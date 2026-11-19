@@ -44,7 +44,8 @@ class PhoneActivity : Activity() {
     private lateinit var setup: LinearLayout
     private val style by lazy { PhoneStyle(this) }
     private var externalBridge = false
-    private val allowed = linkedSetOf("termux", "android")
+    private val allowed = linkedSetOf<String>()
+    private val targetChoices = mutableMapOf<String, NativeCheckBox>()
     private val targets = linkedMapOf("termux" to "Termux", "android" to "Android", "shizuku" to "Shizuku")
     private lateinit var execution: PhoneExecution
     private lateinit var cdp: OwnedCdpSession
@@ -118,6 +119,7 @@ class PhoneActivity : Activity() {
                     render()
                 }
             }
+            targetChoices[key] = choice
             setup.addView(choice)
         }
         launchBrowser = button("Open browser") { openBrowser() }
@@ -175,6 +177,7 @@ class PhoneActivity : Activity() {
         approval.addView(button("Allow once", true) { decide(true) }); approval.addView(button("Deny") { decide(false) })
         cdp = OwnedCdpSession(this)
         execution = PhoneExecution(this) { handler.post { if (foreground && !isDestroyed) render() } }
+        allowed.addAll(availability().defaults())
         render()
     }
 
@@ -227,16 +230,30 @@ class PhoneActivity : Activity() {
         inputType = InputType.TYPE_CLASS_TEXT or (if (password) InputType.TYPE_TEXT_VARIATION_PASSWORD else InputType.TYPE_TEXT_VARIATION_URI)
         fields.addView(style.labeledInput(value, this))
     }
+    private fun availability() = TargetAvailability(TermuxWorkspace.available(this), execution.shizukuState())
+
     private fun render() {
         val running = pairing != null
         fun visible(value: Boolean) = if (value) View.VISIBLE else View.GONE
         setupGroup.visibility = visible(!running); stop.visibility = visible(running)
         fields.visibility = visible(externalBridge)
+        val availability = availability()
+        val shizuku = availability.shizukuState
+        allowed.retainAll(availability.effective(allowed))
+        for ((key, choice) in targetChoices) {
+            val usable = availability.canUse(key)
+            val label = targets.getValue(key)
+            choice.text = when {
+                usable -> label
+                key == "shizuku" -> "$label · ${shizuku.replace('_', ' ')}"
+                else -> "$label · unavailable"
+            }
+            choice.bindChecked(key in allowed, usable && !running)
+        }
         startButton.isEnabled = allowed.isNotEmpty()
-        val shizuku = execution.shizukuState()
-        shizukuNote.text = "Shizuku · " + shizuku.replace('_', ' ')
-        shizukuNote.visibility = visible("shizuku" in allowed || browser != null)
-        shizukuButton.visibility = visible(shizukuNote.visibility == View.VISIBLE && shizuku in setOf("permission_required", "denied"))
+        shizukuNote.text = "Shizuku access is granted. Select it to allow identity checks."
+        shizukuNote.visibility = visible(shizuku == "granted" && "shizuku" !in allowed)
+        shizukuButton.visibility = visible(shizuku in setOf("permission_required", "denied"))
         cdpButton.visibility = visible(browser != null)
         debugNote.visibility = visible(browser != null && debugConfirmation)
         cancelDebug.visibility = debugNote.visibility
@@ -245,7 +262,7 @@ class PhoneActivity : Activity() {
             debugConfirmation -> "Confirm browser debugging"
             else -> "Enable browser debugging"
         }
-        val termuxInstalled = "termux" in allowed && TermuxWorkspace.available(this)
+        val termuxInstalled = availability.termuxInstalled
         val termuxPermitted = termuxInstalled && TermuxWorkspace.permitted(this)
         termuxNote.visibility = visible("termux" in allowed)
         termuxNote.text = when {
@@ -253,7 +270,7 @@ class PhoneActivity : Activity() {
             termuxPermitted -> "Workspace checks require allow-external-apps in Termux."
             else -> "Open Termux directly or enable access for workspace checks."
         }
-        termuxAccess.visibility = visible(termuxInstalled && !termuxPermitted)
+        termuxAccess.visibility = visible("termux" in allowed && termuxInstalled && !termuxPermitted)
         launchBrowser.visibility = visible(browser == null && (!running || "android" in allowed))
         checkButton.visibility = visible(running && clientToken != null)
         prepare.visibility = visible(!running && !externalBridge)
@@ -265,15 +282,21 @@ class PhoneActivity : Activity() {
         if (protectWhilePaused || (!running && externalBridge) || credential.visibility == View.VISIBLE) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
         approvalGroup.visibility = visible(pending != null)
-        val authorized = (pairing?.targets ?: allowed).mapNotNull(targets::get).joinToString(", ")
+        val offered = pairing?.targets ?: allowed
+        val usable = availability.effective(offered)
+        val authorized = usable.mapNotNull(targets::get).joinToString(", ")
+        val lost = (offered - usable).mapNotNull(targets::get).joinToString(", ")
         connection.text = (if (externalBridge) origin.text.toString().ifBlank { "Existing bridge" } else "http://127.0.0.1:8766/mcp") +
-            "\n" + authorized.ifEmpty { "Choose a target" }
+            "\n" + authorized.ifEmpty { if (running) "No available targets" else "Choose a target" } +
+            if (lost.isEmpty()) "" else "\nUnavailable: $lost"
         summary.text = pending?.let { "${targets[it.target]} · ${it.description}" }.orEmpty()
 
     }
 
     private fun start() {
-        if (!foreground || pairing != null || allowed.isEmpty()) return
+        if (!foreground || pairing != null) return
+        val effective = availability().effective(allowed)
+        if (effective.isEmpty()) { render(); return }
         val local = !externalBridge
         val mcp = if (local) preparedToken ?: randomToken() else null
         clearPreparation()
@@ -281,7 +304,7 @@ class PhoneActivity : Activity() {
         val token = if (local) randomToken() else secret.text.toString().trim()
         val api = try { PhoneTransport(if (local) "http://127.0.0.1:8765" else origin.text.toString(), token) }
             catch (e: Exception) { status.text = e.localizedMessage; return }
-        val p = Pairing(api, allowed.toSet())
+        val p = Pairing(api, effective)
         checkButton.isEnabled = true
         pairing = p; secret.text.clear()
         clientToken = mcp; status.text = "Connecting…"; render()
@@ -320,6 +343,8 @@ class PhoneActivity : Activity() {
                 if (action == null) {
                     val id = raw.optString("id")
                     if (id.isBlank() || id.length > 128) revoke("Invalid request") else result(p, id, "denied")
+                } else if (!availability().canUse(action.target)) {
+                    result(p, action.id, "unavailable", "${targets[action.target]} is unavailable")
                 } else {
                     pending = action; status.text = "Approval requested"; render()
                     controlsScroll.post { if (pending === action) controlsScroll.smoothScrollTo(0, approvalGroup.top) }
@@ -355,6 +380,10 @@ class PhoneActivity : Activity() {
         val claimStart = SystemClock.elapsedRealtime()
         request(p, { p.api.post("claim", p.session, action.id) }, { withdrawn(p) }) { claim ->
             if (!hasWindowFocus() || action.target !in p.targets) { result(p, action.id, "cancelled"); return@request }
+            if (!availability().canUse(action.target)) {
+                result(p, action.id, "unavailable", "${targets[action.target]} is unavailable")
+                return@request
+            }
             if (action.name == "execution_status") {
                 result(p, action.id, "completed", content = execution.status(), contentKey = "execution")
                 return@request

@@ -43,7 +43,7 @@ internal object TermuxWorkspace {
         try {
             if (context.startService(command) == null) { end(check, "unavailable", "Termux command service unavailable."); return }
         } catch (_: RuntimeException) { end(check, "failed", "Termux could not start the workspace check."); return }
-        main.postDelayed({ if (active === check) end(check, "failed", "Termux did not return a result. Check its external-apps setting.") }, 30000L)
+        main.postDelayed({ if (active === check) end(check, "failed", "Termux did not return a result. Check its external-apps setting.") }, check, 30000L)
     }
 
     fun receive(intent: Intent) {
@@ -62,6 +62,7 @@ internal object TermuxWorkspace {
     fun cancel(owner: Context) {
         val check = active ?: return
         if (check.owner !== owner) return
+        main.removeCallbacksAndMessages(check)
         check.reply.cancel()
         active = null
     }

@@ -17,17 +17,19 @@ On an authorized Linux host, start `phone-bridge` with fresh independent `RC_MCP
 
 ## Linux host with a USB-connected Android phone
 
-Start the Remote Control app's local bridge. On the authorized ADB host, use the selected device serial. `--no-rebind` makes the forward fail if ADB already uses that socket. Run the tunnel on the same host as the forward.
+Start the Remote Control app's local bridge and use **Test connection** on the phone. On the authorized ADB host, select that same device serial. Request a fresh host port from ADB with `tcp:0`. This also works when host ports 8765 and 8766 are occupied. The device-side MCP port stays 8766.
 
 ```sh
-adb -s "$RC_SERIAL" forward --no-rebind tcp:8766 tcp:8766
 python3 tunnel/rc-tunnel.py install
-python3 tunnel/rc-tunnel.py run "$RC_TUNNEL_ID"
+RC_FORWARD_PORT=$(adb -s "$RC_SERIAL" forward --no-rebind tcp:0 tcp:8766) &&
+adb forward --list | awk -v serial="$RC_SERIAL" -v port="tcp:$RC_FORWARD_PORT" \
+    '$1 == serial && $2 == port && $3 == "tcp:8766" { found=1 } END { exit !found }' &&
+python3 tunnel/rc-tunnel.py run --upstream-port "$RC_FORWARD_PORT" "$RC_TUNNEL_ID"
 ```
 
-In a second terminal, run `python3 tunnel/rc-tunnel.py status`. This checks `/readyz` and the runtime's successful control-plane poll metric. Keep the first terminal running for plugin creation, discovery and use. To stop a foreground runtime, press Ctrl-C in its terminal. Remove the specific forward you created using `adb -s "$RC_SERIAL" forward --remove tcp:8766`.
+In a second terminal, run `python3 tunnel/rc-tunnel.py status`. This checks `/readyz` and the runtime's successful control-plane poll metric. Keep the first terminal running for plugin creation, discovery and use. To stop a foreground runtime, press Ctrl-C in its terminal. Remove the specific forward you created using `adb -s "$RC_SERIAL" forward --remove "tcp:$RC_FORWARD_PORT"` in the original terminal.
 
-On a Linux host already running the standalone RC bridge locally, omit the ADB step. The tunnel transports calls to the listener on that host. To reach the APK over USB, reserve port 8766 for its forward.
+For a standalone RC bridge, pass the verified MCP port of your own bridge to `--upstream-port`. Both the optional readiness probe and MCP traffic use the selected port on `127.0.0.1`.
 
 ## OpenAI setup
 

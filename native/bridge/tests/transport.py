@@ -124,12 +124,30 @@ assert not call(one, "status")["connected"]
 
 for invalid in [[], ["android", "android"], ["root"]]:
     phone("session", targets=invalid, expected=400)
+before_pair = connect()
 session = phone("session", targets=["android"])["session"]
-assert call(one, "status")["allowed_targets"] == ["android"]
+after_pair = connect()
+unused_client = connect()
+for client in (before_pair, after_pair):
+    assert call(client, "status") == {"connected": True, "target": "android", "allowed_targets": ["android"]}
+    job = call(client, "invoke", {"action":"shell_identity"})["id"]
+    assert phone("poll", session=session)["request"]["target"] == "android"
+    assert call(client,"cancel",{"id":job})["outcome"] == "cancelled"
+assert call(one, "status") == {"connected": True, "target": None, "allowed_targets": ["android"]}
+call(one,"invoke",{"action":"shell_identity"},error=True)
 call(two, "select", {"target":"shizuku"}, error=True)
 call(two, "invoke", {"action":"open_termux"}, error=True)
 phone("disconnect", session=session)
-session = phone("session", targets=["android", "shizuku"])["session"]
+session = phone("session", targets=["shizuku"])["session"]
+assert call(connect(), "status")["target"] == "shizuku"
+assert call(after_pair,"status")["target"] is None
+assert call(unused_client,"status")["target"] is None
+call(after_pair,"invoke",{"action":"shell_identity"},error=True)
+assert phone("poll",session=session)["request"] is None
+phone("disconnect",session=session)
+session = phone("session", targets=["shizuku", "android"])["session"]
+assert call(connect(), "status")["target"] == "android"
+call(one,"select",{"target":"android"})
 
 
 def approved(action):

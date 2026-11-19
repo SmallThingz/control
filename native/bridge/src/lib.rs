@@ -2,6 +2,7 @@ mod lifecycle;
 #[cfg(target_os = "android")]
 mod policy_jni;
 mod report;
+mod selection;
 mod state;
 use axum::{
     Json, Router,
@@ -33,7 +34,7 @@ use tokio::net::TcpListener;
 struct Phone {
     hub: Arc<Mutex<Hub>>,
     owner: String,
-    target: Arc<Mutex<String>>,
+    selection: Arc<Mutex<selection::Selection>>,
 }
 fn object(properties: Value, required: &[&str]) -> serde_json::Map<String, Value> {
     json!({"type":"object","properties":properties,"required":required,"additionalProperties":false}).as_object().unwrap().clone()
@@ -130,24 +131,27 @@ impl ServerHandler for Phone {
         let args = req.arguments.unwrap_or_default();
         let mut hub = self.hub.lock().unwrap();
         hub.sweep();
-        let mut target = self.target.lock().unwrap();
+        let mut selection = self.selection.lock().unwrap();
+        selection.observe(&hub);
         let result = match req.name.as_ref() {
             "status" if args.is_empty() => Ok(
-                json!({"connected":hub.connected(),"target":*target,"allowed_targets":hub.targets()}),
+                json!({"connected":hub.connected(),"target":selection.display(),"allowed_targets":hub.targets()}),
             ),
             "select" if args.len() == 1 => match args.get("target").and_then(Value::as_str) {
                 Some(t @ ("termux" | "android" | "shizuku")) if hub.permits(t) => {
-                    *target = t.into();
+                    selection.choose(t);
                     Ok(json!({"target":t}))
                 }
                 _ => Err("Target is not enabled for this phone session"),
             },
-            "android_cua" if target.as_str() != "android" => Err("Select the Android PC first"),
+            "android_cua" if selection.current() != Some("android") => {
+                Err("Select the Android PC first")
+            }
             "android_cua"
                 if args.len() == 1
                     && args.get("action").and_then(Value::as_str) == Some("status") =>
             {
-                Ok(json!({"connected":hub.connected(),"target":*target}))
+                Ok(json!({"connected":hub.connected(),"target":selection.current()}))
             }
             "android_cua"
                 if matches!(
@@ -159,7 +163,15 @@ impl ServerHandler for Phone {
             }
             "invoke" | "android_cua" => serde_json::from_value::<Action>(Value::Object(args))
                 .map_err(|_| "Invalid action parameters")
-                .and_then(|a| hub.submit(&self.owner, &target, a)),
+                .and_then(|a| {
+                    if !hub.connected() {
+                        return Err("Phone session is disconnected");
+                    }
+                    let target = selection.current().ok_or(
+                        "Phone pairing changed. Select a target before invoking an action",
+                    )?;
+                    hub.submit(&self.owner, target, a)
+                }),
             op @ ("request_status" | "cancel") if args.len() == 1 => args
                 .get("id")
                 .and_then(Value::as_str)
@@ -257,10 +269,16 @@ pub async fn serve(
     config.json_response = true;
     let service = StreamableHttpService::new(
         move || {
+            let mut selection = selection::Selection::default();
+            {
+                let mut hub = shared.lock().unwrap();
+                hub.sweep();
+                selection.observe(&hub);
+            }
             Ok(Phone {
                 hub: shared.clone(),
                 owner: random_id(),
-                target: Arc::new(Mutex::new("termux".into())),
+                selection: Arc::new(Mutex::new(selection)),
             })
         },
         Arc::new(LocalSessionManager::default()),

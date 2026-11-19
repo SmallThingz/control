@@ -70,19 +70,25 @@ def secret(name, prompt):
     return value
 
 
-def wait_for_rc(timeout=180):
+def loopback_port(raw):
+    if not re.fullmatch(r'[0-9]{1,5}', raw) or not 1 <= int(raw) <= 65535:
+        raise argparse.ArgumentTypeError('expected a TCP port between 1 and 65535')
+    return int(raw)
+
+
+def wait_for_rc(upstream_port, timeout=180):
     print('Return to Remote Control and start the prepared session within three minutes.', flush=True)
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         try:
-            with socket.create_connection(('127.0.0.1', 8766), timeout=1):
+            with socket.create_connection(('127.0.0.1', upstream_port), timeout=1):
                 return
         except ConnectionRefusedError:
             time.sleep(0.25)
     raise ValueError('Remote Control did not open its local MCP listener in time.')
 
 
-def run(tunnel_id, wait=False):
+def run(tunnel_id, wait=False, upstream_port=8766):
     if not re.fullmatch(r'tunnel_[a-zA-Z0-9_-]+', tunnel_id):
         raise ValueError('Expected a rc tunnel ID starting with tunnel_.')
     if not BINARY.is_file():
@@ -98,10 +104,10 @@ def run(tunnel_id, wait=False):
     env['RC_MCP_AUTH'] = 'Bearer ' + token
     HEALTH.unlink(missing_ok=True)
     if wait:
-        wait_for_rc()
+        wait_for_rc(upstream_port)
     os.execve(BINARY, [str(BINARY), 'run', '--control-plane.tunnel-id', tunnel_id,
                        '--control-plane.api-key', 'env:RC_RUNTIME_KEY',
-                       '--mcp.server-url', 'http://127.0.0.1:8766/mcp',
+                       '--mcp.server-url', f'http://127.0.0.1:{upstream_port}/mcp',
                        '--mcp.extra-headers', 'Authorization: env:RC_MCP_AUTH',
                        '--mcp.discovery-extra-headers', 'Authorization: env:RC_MCP_AUTH',
                        '--health.listen-addr', '127.0.0.1:0', '--health.url-file', str(HEALTH)], env)
@@ -133,6 +139,8 @@ def main():
     commands.add_parser('install').add_argument('--archive', type=Path)
     run_command = commands.add_parser('run')
     run_command.add_argument('tunnel_id')
+    run_command.add_argument('--upstream-port', type=loopback_port, default=8766,
+                             help='Local TCP port of the RC MCP listener or dedicated forward (default: 8766).')
     run_command.add_argument('--wait-for-rc', action='store_true',
                              help='Prompt first, then wait for the RC session to open its local port.')
     commands.add_parser('status')
@@ -144,7 +152,7 @@ def main():
     if args.command == 'install':
         install(args.archive)
     elif args.command == 'run':
-        run(args.tunnel_id, args.wait_for_rc)
+        run(args.tunnel_id, args.wait_for_rc, args.upstream_port)
     else:
         status()
 
