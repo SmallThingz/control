@@ -4,7 +4,14 @@ RC is a standalone Android app (`app.smallthingz.rc`) that lets an MCP client re
 
 Keep RC in the foreground for regular sessions. Review the requested action, then tap **Allow once** or **Deny**. Leaving RC revokes a regular session. The separate **Control another app** preview keeps one selected app in scope and uses a visible Stop notification. Each action still requires review on the phone. [App-control setup](native/bridge/PROTOCOL.md#control-another-app)
 
-Download the signed 0.1.0 preview (version code 15) for ARM64 Android 9 or later. Verify the downloaded APK against the SHA-256 checksum. The preview certificate SHA-256 is `7ec1120aabe42899d857c04fe90e24d4586cf3c4201b8a05b5dbcfb4ce49ffea`. [ARM64 APK](dist/rc-arm64-v8a.apk) · [Checksum](dist/rc-arm64-v8a.apk.sha256)
+Download the signed 0.1.0 preview (version code 17) for ARM64 Android 9 or later. Verify the downloaded APK against the SHA-256 checksum. The preview certificate SHA-256 is `7ec1120aabe42899d857c04fe90e24d4586cf3c4201b8a05b5dbcfb4ce49ffea`. [ARM64 APK](dist/rc-arm64-v8a.apk) · [Checksum](dist/rc-arm64-v8a.apk.sha256)
+
+
+## Preview verification
+
+Version 17 was installed as a preserving update on an ARM64 Android phone. The joined entry controls, browser open and close, and labeled target states were checked. An Android shell command approved on the phone returned exit code 6 and the expected output without truncation. The build passed all 43 JVM tests and the package audit, with zero lint errors and 36 warnings.
+
+The ChatGPT plugin returned a connected Android status on version 15 through the desktop tunnel and USB forward. The tool catalog refresh on version 17 timed out with an unknown outcome. The Android shell command was verified with a local MCP client. Availability through the ChatGPT plugin is still unverified. The tested profile could not find Termux and reported Shizuku disabled. The phone-only tunnel and cross-app control still need device qualification. The checked Block ads switch has low thumb contrast in dark mode in this preview.
 
 | Method | What the client can request |
 | --- | --- |
