@@ -56,7 +56,13 @@ fn action_schema(android: bool) -> JsonObject {
         "cdp_reload",
     ];
     if android {
-        names.push("status");
+        names.extend([
+            "status",
+            "snapshot",
+            "click",
+            "scroll_forward",
+            "scroll_backward",
+        ]);
     } else {
         names.extend([
             "workspace_status",
@@ -70,7 +76,7 @@ fn action_schema(android: bool) -> JsonObject {
         "action": {"type":"string", "enum":names},
         "url":{"type":"string", "description":"HTTPS navigation destination for browser_open or cdp_open", "maxLength":2048},
         "direction":{"type":"string", "enum":["up","down"]},
-        "ref":{"type":"string", "description":"Opaque link reference from this session's last browser_links result"}
+        "ref":{"type":"string", "description":"Opaque reference from this session's locally reviewed browser_links or cross-app snapshot"}
     });
     if !android {
         properties["command"] = json!({
@@ -120,7 +126,7 @@ impl ServerHandler for Phone {
             ),
             Tool::new(
                 "android_cua",
-                "Use the selected Android PC for attended RC controls and browser navigation. Status reports the connection. Other actions return a request ID for local approval.",
+                "Use the selected Android PC for the current RC browser or cross-app control mode. Status reports the connection. Other actions return a request ID for local approval.",
                 action_schema(true),
             ),
             Tool::new(
@@ -147,9 +153,13 @@ impl ServerHandler for Phone {
         let mut selection = self.selection.lock().unwrap();
         selection.observe(&hub);
         let result = match req.name.as_ref() {
-            "status" if args.is_empty() => Ok(
-                json!({"connected":hub.connected(),"target":selection.display(),"allowed_targets":hub.targets()}),
-            ),
+            "status" if args.is_empty() => {
+                let mut status = json!({"connected":hub.connected(),"target":selection.display(),"allowed_targets":hub.targets()});
+                if let Some(package) = hub.cross_app_package() {
+                    status["cross_app_package"] = json!(package);
+                }
+                Ok(status)
+            }
             "select" if args.len() == 1 => match args.get("target").and_then(Value::as_str) {
                 Some(t @ ("termux" | "android" | "shizuku")) if hub.permits(t) => {
                     selection.choose(t);
@@ -164,7 +174,19 @@ impl ServerHandler for Phone {
                 if args.len() == 1
                     && args.get("action").and_then(Value::as_str) == Some("status") =>
             {
-                Ok(json!({"connected":hub.connected(),"target":selection.current()}))
+                let mut status = json!({"connected":hub.connected(),"target":selection.current()});
+                if let Some(package) = hub.cross_app_package() {
+                    status["cross_app_package"] = json!(package);
+                }
+                Ok(status)
+            }
+            "invoke"
+                if args
+                    .get("action")
+                    .and_then(Value::as_str)
+                    .is_some_and(state::cross_app_action) =>
+            {
+                Err("Use android_cua for cross-app actions")
             }
             "android_cua"
                 if matches!(
@@ -218,13 +240,25 @@ async fn phone(
     let mut h = hub.lock().unwrap();
     h.sweep();
     if uri.path() == "/phone/session" {
-        let targets = match obj.len() {
-            0 => vec!["termux".into(), "android".into()],
-            1 => serde_json::from_value(obj.get("targets").ok_or(StatusCode::BAD_REQUEST)?.clone())
-                .map_err(|_| StatusCode::BAD_REQUEST)?,
-            _ => return Err(StatusCode::BAD_REQUEST),
+        let (targets, cross_app_package) = if obj.is_empty() {
+            (vec!["termux".into(), "android".into()], None)
+        } else {
+            let targets =
+                serde_json::from_value(obj.get("targets").ok_or(StatusCode::BAD_REQUEST)?.clone())
+                    .map_err(|_| StatusCode::BAD_REQUEST)?;
+            let package = match obj.len() {
+                1 => None,
+                2 => Some(
+                    obj.get("cross_app_package")
+                        .and_then(Value::as_str)
+                        .ok_or(StatusCode::BAD_REQUEST)?
+                        .to_owned(),
+                ),
+                _ => return Err(StatusCode::BAD_REQUEST),
+            };
+            (targets, package)
         };
-        return h.connect(targets).map(Json);
+        return h.connect(targets, cross_app_package).map(Json);
     }
     let string = |k: &str| {
         obj.get(k)

@@ -29,7 +29,14 @@ python3 scripts/sign-preview.py
 
 The signing script uses a private, machine-local preview key. A new signer produces a different certificate. Android requires the same certificate for updates to an existing installation.
 
-The Android app lives in `app`. Its native bridge builds directly from the Rust source and lockfile in `native/bridge`. To run the host transport tests, use `cargo test --locked --manifest-path native/bridge/Cargo.toml` with Python 3 installed. After fetching the locked dependencies once, add `--offline` to run without a network connection. To regenerate the Android dependency notices, run `python3 native/bridge/generate-notices.py` with the locked dependency graph cached locally.
+The Android app lives in `app`. Its native bridge builds directly from the Rust source and lockfile in `native/bridge`. Run the host transport tests from the repository root with Python 3 installed. The command uses the app's existing Cargo target directory. Add `--offline` after fetching the locked dependencies once.
+
+```sh
+CARGO_TARGET_DIR="$PWD/app/build/native/phone-bridge" \
+  cargo test --locked --release --manifest-path native/bridge/Cargo.toml
+```
+
+To regenerate the Android dependency notices, run `python3 native/bridge/generate-notices.py` with the locked dependency graph cached locally.
 
 The Android phone UI and bridge originated in Core. The bridge adapts the MIT-licensed Streamable HTTP listener pattern from codex-free. The source license and bundled dependency notices are included. [Upstream license](native/bridge/LICENSE.codex-free) · [Android notices](app/src/main/assets/licenses/phone-bridge/NOTICE.txt)
 

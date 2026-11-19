@@ -21,27 +21,37 @@ pub fn allowed_action(target: &str, action: &str) -> bool {
     match target {
         "termux" => matches!(action, "workspace_status" | "open_termux" | "shell_exec"),
         "shizuku" => matches!(action, "shell_identity" | "shell_exec"),
-        "android" => matches!(
-            action,
-            "show_controls"
-                | "browser_open"
-                | "browser_back"
-                | "browser_forward"
-                | "browser_reload"
-                | "browser_scroll"
-                | "browser_links"
-                | "browser_follow"
-                | "execution_status"
-                | "shell_identity"
-                | "shell_exec"
-                | "cdp_status"
-                | "cdp_open"
-                | "cdp_back"
-                | "cdp_forward"
-                | "cdp_reload"
-        ),
+        "android" => {
+            cross_app_action(action)
+                || matches!(
+                    action,
+                    "show_controls"
+                        | "browser_open"
+                        | "browser_back"
+                        | "browser_forward"
+                        | "browser_reload"
+                        | "browser_scroll"
+                        | "browser_links"
+                        | "browser_follow"
+                        | "execution_status"
+                        | "shell_identity"
+                        | "shell_exec"
+                        | "cdp_status"
+                        | "cdp_open"
+                        | "cdp_back"
+                        | "cdp_forward"
+                        | "cdp_reload"
+                )
+        }
         _ => false,
     }
+}
+
+pub(crate) fn cross_app_action(action: &str) -> bool {
+    matches!(
+        action,
+        "snapshot" | "click" | "scroll_forward" | "scroll_backward"
+    )
 }
 
 #[derive(Clone, Deserialize, Serialize)]
@@ -90,7 +100,10 @@ impl Action {
         if self.command.is_some() {
             return false;
         }
-        if self.action == "browser_follow" {
+        if matches!(
+            self.action.as_str(),
+            "browser_follow" | "click" | "scroll_forward" | "scroll_backward"
+        ) {
             return self.url.is_none()
                 && self.direction.is_none()
                 && self.reference.as_deref().is_some_and(valid_ref);
@@ -118,7 +131,7 @@ impl Action {
         }
     }
 }
-fn valid_ref(s: &str) -> bool {
+pub(crate) fn valid_ref(s: &str) -> bool {
     s.len() == 36
         && s.bytes().enumerate().all(|(i, b)| {
             if matches!(i, 8 | 13 | 18 | 23) {
@@ -147,6 +160,10 @@ pub struct Snapshot {
     links: Vec<Link>,
 }
 impl Snapshot {
+    pub(crate) fn admits(&self, reference: &str) -> bool {
+        self.links.iter().any(|link| link.reference == reference)
+    }
+
     pub(crate) fn valid(&self) -> bool {
         let Ok(origin) = url::Url::parse(&self.origin) else {
             return false;
@@ -171,6 +188,7 @@ impl Snapshot {
 struct Session {
     id: String,
     targets: Vec<String>,
+    cross_app_package: Option<String>,
     seen: Instant,
 }
 struct Job {
@@ -241,7 +259,10 @@ impl Hub {
     pub fn permits(&self, target: &str) -> bool {
         self.targets().iter().any(|t| t == target)
     }
-    pub fn connect(&mut self, targets: Vec<String>) -> Reply {
+    pub fn cross_app_package(&self) -> Option<&str> {
+        self.session.as_ref()?.cross_app_package.as_deref()
+    }
+    pub fn connect(&mut self, targets: Vec<String>, cross_app_package: Option<String>) -> Reply {
         if targets.is_empty()
             || targets.len() > 3
             || targets.iter().enumerate().any(|(i, t)| {
@@ -250,16 +271,26 @@ impl Hub {
         {
             return Err(StatusCode::BAD_REQUEST);
         }
+        if let Some(package) = cross_app_package.as_deref() {
+            if targets.len() != 1 || targets[0] != "android" || !valid_package(package) {
+                return Err(StatusCode::BAD_REQUEST);
+            }
+        }
         if self.connected() {
             return Err(StatusCode::CONFLICT);
         }
         let id = random_id();
+        let mut response = json!({"session":id,"workspace_unknown":true});
+        if let Some(package) = cross_app_package.as_deref() {
+            response["cross_app_package"] = json!(package);
+        }
         self.session = Some(Session {
             id: id.clone(),
             targets,
+            cross_app_package,
             seen: Instant::now(),
         });
-        Ok(json!({"session":id,"workspace_unknown":true}))
+        Ok(response)
     }
     pub fn authenticate(&mut self, id: &str) -> Result<(), StatusCode> {
         let session = self
@@ -299,6 +330,9 @@ impl Hub {
         if !self.permits(target) {
             return Err("Target is not enabled for this phone session");
         }
+        if cross_app_action(&action.action) != self.cross_app_package().is_some() {
+            return Err("Action is unavailable in the current control mode");
+        }
         if self.jobs.iter().any(Job::active) {
             return Err("Phone has an active request");
         }
@@ -307,9 +341,13 @@ impl Hub {
                 .jobs
                 .iter()
                 .find(|j| Some(&j.id) == self.last_snapshot.as_ref() && j.owner == owner)
-                .and_then(|j| j.report.as_ref()?.snapshot());
-            if !issued.is_some_and(|s| s.links.iter().any(|l| l.reference == reference)) {
-                return Err("Unknown or stale browser link");
+                .and_then(|j| j.report.as_ref());
+            if !issued.is_some_and(|report| report.admits_ref(&action.action, reference)) {
+                return Err(if action.action == "browser_follow" {
+                    "Unknown or stale browser link"
+                } else {
+                    "Unknown or stale control reference"
+                });
             }
         }
         if self.jobs.len() >= 128 {
@@ -371,6 +409,7 @@ impl Hub {
         }
         j.stage = "claimed".into();
         if j.action.action.starts_with("browser_")
+            || cross_app_action(&j.action.action)
             || matches!(
                 j.action.action.as_str(),
                 "cdp_open" | "cdp_back" | "cdp_forward" | "cdp_reload"
@@ -390,7 +429,8 @@ impl Hub {
             outcome,
             "completed" | "denied" | "cancelled" | "failed" | "unavailable" | "needs_user"
         ) && !(outcome == "unknown"
-            && matches!(j.action.action.as_str(), "workspace_status" | "shell_exec"))
+            && (matches!(j.action.action.as_str(), "workspace_status" | "shell_exec")
+                || cross_app_action(&j.action.action)))
         {
             return Err(StatusCode::BAD_REQUEST);
         }
@@ -407,10 +447,21 @@ impl Hub {
             return Err(StatusCode::CONFLICT);
         }
         j.stage = outcome.into();
-        if report.as_ref().and_then(Report::snapshot).is_some() {
+        if report.as_ref().is_some_and(Report::is_snapshot) {
             self.last_snapshot = Some(j.id.clone());
         }
         j.report = report;
         Ok(json!({"ok":true}))
     }
+}
+
+fn valid_package(package: &str) -> bool {
+    package.len() <= 255
+        && package.contains('.')
+        && package.split('.').all(|part| {
+            part.as_bytes().first().is_some_and(u8::is_ascii_alphabetic)
+                && part
+                    .bytes()
+                    .all(|byte| byte.is_ascii_alphanumeric() || byte == b'_')
+        })
 }

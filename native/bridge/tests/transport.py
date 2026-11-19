@@ -223,3 +223,37 @@ for target, workspace in [("android","app_files"),("shizuku","filesystem_root")]
     assert call(one,"request_status",{"id":job})["identity"] == identity
 call(one,"invoke",{"action":"cdp_open","url":"https://example.org/"},error=True)
 phone("disconnect", session=session)
+
+package = "app.example.controls"
+phone("session", targets=["android", "termux"], cross_app_package=package, expected=400)
+phone("session", targets=["android"], cross_app_package="invalid", expected=400)
+scope = phone("session", targets=["android"], cross_app_package=package)
+assert scope["cross_app_package"] == package
+session = scope["session"]
+for client in (one, two):
+    call(client, "select", {"target": "android"})
+assert call(one, "android_cua", {"action": "status"}) == {
+    "connected": True, "target": "android", "cross_app_package": package
+}
+call(one, "invoke", {"action": "snapshot"}, error=True)
+call(one, "invoke", shell, error=True)
+call(one, "android_cua", {"action": "browser_reload"}, error=True)
+action = {"action": "snapshot"}
+job = call(one, "android_cua", action)["id"]
+assert phone("poll", session=session)["request"] == {**action, "id": job, "target": "android"}
+phone("claim", session=session, id=job)
+item = {"ref": ref, "label": "Open fixture", "actions": ["click"]}
+phone("result", session=session, id=job, outcome="completed", cross_app_snapshot={"items": [item, item]}, expected=400)
+snapshot = {"items": [item]}
+phone("result", session=session, id=job, outcome="completed", cross_app_snapshot=snapshot)
+assert call(one, "request_status", {"id": job})["cross_app_snapshot"] == snapshot
+click = {"action": "click", "ref": ref}
+call(two, "android_cua", click, error=True)
+call(one, "android_cua", {"action": "scroll_forward", "ref": ref}, error=True)
+job = call(one, "android_cua", click)["id"]
+phone("poll", session=session)
+phone("claim", session=session, id=job)
+phone("result", session=session, id=job, outcome="unknown")
+assert call(one, "request_status", {"id": job})["outcome"] == "unknown"
+call(one, "android_cua", click, error=True)
+phone("disconnect", session=session)

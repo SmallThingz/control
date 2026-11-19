@@ -21,10 +21,12 @@ internal class PhoneTransport(address: String, private val bearer: String) {
         require(bearer.matches(Regex("[0-9a-f]{64}"))) { "Enter the 64-character lowercase hexadecimal pairing token." }
     }
 
-    fun post(path: String, session: String? = null, id: String? = null, outcome: String? = null, content: JSONObject? = null, contentKey: String = "snapshot", targets: Set<String>? = null): JSONObject {
+    fun post(path: String, session: String? = null, id: String? = null, outcome: String? = null, content: JSONObject? = null,
+        contentKey: String = "snapshot", targets: Set<String>? = null, crossAppPackage: String? = null): JSONObject {
         val payload = JSONObject().apply {
             put("session", session); put("id", id); put("outcome", outcome); put(contentKey, content)
             if (targets != null) put("targets", JSONArray(targets.toList()))
+            if (crossAppPackage != null) put("cross_app_package", crossAppPackage)
         }.toString().toByteArray(Charsets.UTF_8)
         val url = origin.resolve("/phone/$path").toURL()
         val connection = (if (origin.host in setOf("127.0.0.1", "[::1]")) url.openConnection(Proxy.NO_PROXY)
