@@ -1,12 +1,15 @@
 package dev.aicore.app.phone
 
 import android.app.Activity
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.SystemClock
 import android.os.Looper
+import android.os.PersistableBundle
 import android.provider.Settings
 import android.text.InputType
 import android.view.KeyEvent
@@ -115,6 +118,7 @@ class PhoneActivity : Activity() {
     private lateinit var discard: View
     private lateinit var reveal: NativeMaterialButtonView
     private lateinit var credential: TextView
+    private lateinit var copyCredential: View
     private lateinit var browserHost: FrameLayout
     private lateinit var connection: TextView
     private lateinit var entryActions: View
@@ -272,7 +276,8 @@ class PhoneActivity : Activity() {
             if (credential.text.isEmpty()) (clientToken ?: preparedToken)?.disclosure?.let(::showToken) else credential.text = ""
             render()
         }; state.addView(reveal)
-        credential = style.text().apply { setTextIsSelectable(true); isSaveEnabled = false }; state.addView(credential)
+        credential = style.text().apply { isSaveEnabled = false }; state.addView(credential)
+        copyCredential = button(getString(R.string.rc_token_copy)) { copyGeneratedMcpToken() }; state.addView(copyCredential)
         stop = button("Stop and revoke session") { revoke("Stopped") }; state.addView(stop)
         buildAppControl(state)
         controllerNote = style.text(secondary = true).apply { accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }
@@ -358,6 +363,26 @@ class PhoneActivity : Activity() {
         }
         credential.text = token
         credential.requestLayout()
+    }
+
+    private fun copyGeneratedMcpToken() {
+        if (!foreground || !hasWindowFocus() || !credential.isShown) return
+        val token = (clientToken ?: preparedToken)?.disclosure ?: return
+        if (!token.contentEquals(credential.text)) return
+        val clipboard = getSystemService(ClipboardManager::class.java) ?: return
+        val clip = ClipData.newPlainText(getString(R.string.rc_token_clipboard_label), token).apply {
+            // The sensitive preview hint can be supplied on older Android versions too.
+            description.extras = PersistableBundle().apply { putBoolean("android.content.extra.IS_SENSITIVE", true) }
+        }
+        try {
+            clipboard.setPrimaryClip(clip)
+        } catch (_: SecurityException) {
+            status.setText(R.string.rc_token_copy_failed)
+            return
+        }
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            Toast.makeText(this, R.string.rc_token_copied, Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun clearPreparation() {
@@ -862,6 +887,7 @@ class PhoneActivity : Activity() {
         reveal.visibility = visible(!editingMcpToken && adbOffer == null && (clientToken ?: preparedToken)?.disclosure != null)
         reveal.label.setText(if (credential.text.isEmpty()) "Show MCP token" else "Hide MCP token")
         credential.visibility = visible(credential.text.isNotEmpty())
+        copyCredential.visibility = credential.visibility
         val standaloneBrowser = isStandaloneBrowser()
         val compactBrowser = standaloneBrowser && !standaloneControlsExpanded
         header.visibility = visible(!compactBrowser)
