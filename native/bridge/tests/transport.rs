@@ -27,3 +27,13 @@ async fn independent_mcp_and_phone_sessions() {
     server.abort();
     assert!(status.success());
 }
+
+#[test]
+fn host_cli_loopback_ports() {
+    let status = Command::new("python3")
+        .arg("tests/cli_ports.py")
+        .arg(env!("CARGO_BIN_EXE_phone-bridge"))
+        .status()
+        .unwrap();
+    assert!(status.success());
+}

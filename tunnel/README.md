@@ -29,7 +29,7 @@ python3 tunnel/rc-tunnel.py run --upstream-port "$RC_FORWARD_PORT" "$RC_TUNNEL_I
 
 In a second terminal, run `python3 tunnel/rc-tunnel.py status`. This checks `/readyz` and the runtime's successful control-plane poll metric. Keep the first terminal running for plugin creation, discovery and use. To stop a foreground runtime, press Ctrl-C in its terminal. Remove the specific forward you created using `adb -s "$RC_SERIAL" forward --remove "tcp:$RC_FORWARD_PORT"` in the original terminal.
 
-For a standalone RC bridge, pass the verified MCP port of your own bridge to `--upstream-port`. Both the optional readiness probe and MCP traffic use the selected port on `127.0.0.1`.
+For a standalone RC bridge, set `RC_MCP_PORT` and `RC_PAIR_PORT` to two distinct available ports when starting `phone-bridge`. A successful bind by the new process establishes ownership of those sockets. Route the private device connection to its pairing port and pass its MCP port to `--upstream-port`. Both the optional readiness probe and MCP traffic use the selected port on `127.0.0.1`.
 
 ## OpenAI setup
 

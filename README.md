@@ -4,7 +4,7 @@ RC is a standalone Android app (`app.smallthingz.rc`) that lets an MCP client re
 
 Keep RC in the foreground during control. Review the requested action, then tap **Allow once** or **Deny**. Leaving the app revokes the active session.
 
-Download the signed 0.1.0 preview (version code 2) for ARM64 Android 9 or later. Verify the downloaded APK against the SHA-256 checksum. The preview certificate SHA-256 is `7ec1120aabe42899d857c04fe90e24d4586cf3c4201b8a05b5dbcfb4ce49ffea`. [ARM64 APK](dist/rc-arm64-v8a.apk) · [Checksum](dist/rc-arm64-v8a.apk.sha256)
+Download the signed 0.1.0 preview (version code 3) for ARM64 Android 9 or later. Verify the downloaded APK against the SHA-256 checksum. The preview certificate SHA-256 is `7ec1120aabe42899d857c04fe90e24d4586cf3c4201b8a05b5dbcfb4ce49ffea`. [ARM64 APK](dist/rc-arm64-v8a.apk) · [Checksum](dist/rc-arm64-v8a.apk.sha256)
 
 | Method | What the client can request |
 | --- | --- |
@@ -41,3 +41,16 @@ codex plugin add rc@rc
 To connect without ADB, use Termux on the phone or pair RC with an existing private HTTPS bridge. For a ChatGPT connection through OpenAI's runtime, the tunnel operator supplies a dedicated API key separately. [No-ADB setup](tunnel/README.md#on-the-phone-with-termux)
 
 The `rc` plugin under `plugins/rc` uses `RC_MCP_TOKEN` and connects to port 8766 on the client's loopback interface. For a desktop client, establish the documented USB forward or configure the private tunnel. The protocol guide describes actions, connection lifetime and request receipts. [Bridge protocol](native/bridge/PROTOCOL.md) · [Tunnel setup](tunnel/README.md)
+
+### Using another host port in Codex
+
+If 8766 is occupied, first establish your own RC listener or device-specific USB forward on a different host port. Use the actual port that RC bound or ADB allocated. An existing listener alone does not establish ownership. [Bridge and USB port setup](tunnel/README.md#linux-host-with-a-usb-connected-android-phone)
+
+For example, if you verified that RC owns host port 18766, these options select it for one Codex invocation. Set **both** fields because overriding the URL replaces the plugin's server definition, including its bearer-token setting. Check the effective configuration before supplying your session token:
+
+```sh
+codex -c 'mcp_servers.rc.url="http://127.0.0.1:18766/mcp"' \
+      -c 'mcp_servers.rc.bearer_token_env_var="RC_MCP_TOKEN"' mcp list --json
+```
+
+Confirm the single `rc` entry shows the verified URL and `RC_MCP_TOKEN`. Supply the token privately in the environment, then launch Codex with the same two `-c` options and omit `mcp list --json`. Each new invocation needs the options when using that port.

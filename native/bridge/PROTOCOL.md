@@ -4,6 +4,8 @@
 
 The foreground app uses a second loopback listener at `http://127.0.0.1:8765`. Use JSON POST and `Authorization: Bearer <RC_PAIR_TOKEN>` on every operation. Both keys are independent 32-byte random secrets encoded as lowercase hex. The Android activity owns both listeners using `PhoneBridgeNative.start(mcpToken, pairToken)` and `stop()`. The standalone host binary uses the corresponding environment variables. An explicitly configured remote device client needs authenticated HTTPS to the phone listener.
 
+For a standalone host process, set `RC_MCP_PORT` and `RC_PAIR_PORT` to distinct decimal ports in the range 1 through 65535 when the defaults are in use. Both listeners bind to `127.0.0.1`. Point the MCP client and phone pairing client at their corresponding ports. The Android JNI bridge uses its fixed app-local ports.
+
 | Route | JSON request | JSON response |
 | --- | --- | --- |
 | `/phone/session` | `{"targets":["termux","android"]}` | `{"session":"<opaque id>"}` |
