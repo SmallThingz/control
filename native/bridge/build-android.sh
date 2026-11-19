@@ -15,7 +15,7 @@ export CC_aarch64_linux_android="$CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER"
 export AR_aarch64_linux_android="$tools/llvm-ar"
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$crate/../../app/build/native/phone-bridge}"
 test -x "$CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER"
-cargo rustc --manifest-path "$crate/Cargo.toml" --locked --release --target aarch64-linux-android --lib -- -C link-arg=-Wl,-z,max-page-size=16384
+cargo rustc --manifest-path "$crate/Cargo.toml" --locked --release --target aarch64-linux-android --no-default-features --lib -- -C link-arg=-Wl,-z,max-page-size=16384
 mkdir -p "$out/arm64-v8a"
 temp=$(mktemp "$out/arm64-v8a/.phone-bridge.XXXXXX")
 trap 'rm -f "$temp"' EXIT

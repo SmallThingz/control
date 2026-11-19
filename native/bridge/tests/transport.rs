@@ -1,7 +1,7 @@
 use std::process::Command;
 use tokio::net::TcpListener;
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test]
 async fn independent_mcp_and_phone_sessions() {
     let mcp = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let phone = TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -28,6 +28,7 @@ async fn independent_mcp_and_phone_sessions() {
     assert!(status.success());
 }
 
+#[cfg(feature = "cli")]
 #[test]
 fn host_cli_loopback_ports() {
     let status = Command::new("python3")
