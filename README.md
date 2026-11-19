@@ -4,16 +4,16 @@ RC is a standalone Android app (`app.smallthingz.rc`) that lets an MCP client re
 
 Keep RC in the foreground for regular sessions. Review the requested action, then tap **Allow once** or **Deny**. Leaving RC revokes a regular session. The separate **Control another app** preview keeps one selected app in scope and uses a visible Stop notification. Each action still requires review on the phone. [App-control setup](native/bridge/PROTOCOL.md#control-another-app)
 
-Download the signed 0.1.0 preview (version code 18) for ARM64 Android 9 or later. Verify the downloaded APK against the SHA-256 checksum. The preview certificate SHA-256 is `7ec1120aabe42899d857c04fe90e24d4586cf3c4201b8a05b5dbcfb4ce49ffea`. [ARM64 APK](dist/rc-arm64-v8a.apk) · [Checksum](dist/rc-arm64-v8a.apk.sha256)
+Download the signed 0.1.0 preview (version code 19) for ARM64 Android 9 or later. Verify the downloaded APK against the SHA-256 checksum. The preview certificate SHA-256 is `7ec1120aabe42899d857c04fe90e24d4586cf3c4201b8a05b5dbcfb4ce49ffea`. [ARM64 APK](dist/rc-arm64-v8a.apk) · [Checksum](dist/rc-arm64-v8a.apk.sha256)
 
 
 ## Preview verification
 
-Version 18 retained the app data during an ARM64 Android update. The checked Block ads switch reached 4.91:1 contrast against its track in dark mode, up from 1.78:1 in version 17. At 2× text size the switch and browser label moved together to their own row. The entry controls stacked with both labels visible. The original text size was restored. The build passed 43 JVM tests and the signed package audit, with zero lint errors and 36 warnings. Clipboard behavior was outside this verification.
+Version 19 was installed as an ARM64 Android update and retained its app data. One authenticated local MCP session opted in when requesting the fixed Android identity check. After one approval on the phone, a distinct authenticated MCP session received the completed result with its private receipt proof. The result reported RC’s app UID and verified the app-files working directory. The build passed all 43 JVM tests and the signed package audit, with zero lint errors and 36 warnings.
 
-A local MCP client received the full result of an individually approved Android shell command on version 17. On version 18 the ChatGPT plugin received a connected status through the desktop tunnel and USB forward and queued a fixed Android identity check. The phone showed completion after one approval. The plugin's receipt lookup returned `Unknown request`, so delivery of that result remains unverified. The earlier tool catalog refresh also remains unconfirmed.
+On version 18, the ChatGPT plugin connected through the desktop tunnel and USB forward and queued a fixed identity check. The phone showed completion. The plugin receipt lookup returned `Unknown request`, and the tool catalog refresh remains unconfirmed. The version 19 receipt proof was tested locally. Stopping an on-phone session closes its MCP listener, so a cloud caller may receive an upstream error instead of a phone status.
 
-The tested profile could not find Termux and reported Shizuku disabled. The phone-only tunnel and cross-app control still need device qualification.
+The tested profile could not find Termux and reported Shizuku disabled. The phone-only tunnel and cross-app control still need device qualification. Clipboard behavior was outside the phone tests.
 
 | Method | What the client can request |
 | --- | --- |
