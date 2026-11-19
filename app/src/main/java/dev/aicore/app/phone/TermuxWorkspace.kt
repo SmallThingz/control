@@ -4,6 +4,7 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
@@ -21,12 +22,25 @@ class TermuxWorkspaceResult : BroadcastReceiver() {
 internal object TermuxWorkspace {
     const val permission = "com.termux.permission.RUN_COMMAND"
     const val directory = "/data/data/com.termux/files/home"
+    private const val packageName = "com.termux"
     private data class Check(val owner: Context, val uri: Uri, val reply: PendingIntent, val deadline: Long,
         val finish: (String, Bundle?) -> Unit)
     private var active: Check? = null
     private val main = Handler(Looper.getMainLooper())
 
-    fun available(context: Context) = context.packageManager.getLaunchIntentForPackage("com.termux") != null
+    private fun available(context: Context) = context.packageManager.getLaunchIntentForPackage(packageName) != null
+
+    fun installation(context: Context): TermuxInstallation {
+        if (available(context)) return TermuxInstallation.READY
+        val application = try { context.packageManager.getApplicationInfo(packageName, 0) }
+        catch (_: PackageManager.NameNotFoundException) { return TermuxInstallation.NOT_FOUND }
+        return when {
+            application.flags and ApplicationInfo.FLAG_INSTALLED == 0 -> TermuxInstallation.NOT_FOUND
+            !application.enabled -> TermuxInstallation.DISABLED
+            else -> TermuxInstallation.NO_LAUNCH_ACTIVITY
+        }
+    }
+
     fun permitted(context: Context) = context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
 
     fun check(context: Context, deadline: Long, finish: (String, String) -> Unit) {
@@ -46,7 +60,7 @@ internal object TermuxWorkspace {
     }
 
     fun shellIdentity(context: Context): Int? = runCatching {
-        context.packageManager.getApplicationInfo("com.termux", 0).uid
+        context.packageManager.getApplicationInfo(packageName, 0).uid
     }.getOrNull()
 
     fun runShell(context: Context, command: ShellCommand, uid: Int, deadline: Long, finish: (ShellResult) -> Unit) {

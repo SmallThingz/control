@@ -191,7 +191,7 @@ class PhoneActivity : Activity() {
         shizukuNote = style.text(secondary = true); setup.addView(shizukuNote)
         shizukuButton = button("Request Shizuku access") {
             runCatching { execution.requestPermission() }.onFailure {
-                status.setText(if (execution.shizukuState() == "denied") R.string.rc_shizuku_access_help else R.string.rc_shizuku_request_failed)
+                status.setText(if (execution.shizukuNeedsPermissionSettings()) R.string.rc_shizuku_access_help else R.string.rc_shizuku_request_failed)
             }
         }; setup.addView(shizukuButton)
         debugNote = style.text(secondary = true)
@@ -199,7 +199,7 @@ class PhoneActivity : Activity() {
         cancelDebug = button("Cancel debugging setup") { debugConfirmation = false; render() }; state.addView(cancelDebug)
         cdpButton = button("Enable browser debugging") { toggleDebugging() }; state.addView(cdpButton)
         termuxNote = style.text(secondary = true); setup.addView(termuxNote)
-        termuxAccess = button("Enable Termux workspace checks") { requestPermissions(arrayOf(TermuxWorkspace.permission), 11) }; setup.addView(termuxAccess)
+        termuxAccess = button(getString(R.string.rc_termux_grant)) { requestPermissions(arrayOf(TermuxWorkspace.permission), 11) }; setup.addView(termuxAccess)
         setup.addView(style.text("Connection").apply {
             isAccessibilityHeading = true
             setPaddingRelative(0, dp(8), 0, dp(4))
@@ -589,7 +589,7 @@ class PhoneActivity : Activity() {
     private fun field(value: String, password: Boolean) = setupEditor(password).also {
         fields.addView(style.labeledInput(value, it))
     }
-    private fun availability() = TargetAvailability(TermuxWorkspace.available(this), execution.shizukuState(), cdp.shizukuUid)
+    private fun availability() = TargetAvailability(TermuxWorkspace.installation(this), execution.shizukuState(), cdp.shizukuUid)
 
     private fun buildAppControl(state: LinearLayout) {
         appControlEntry = button(getString(R.string.rc_cross_app_open_setup)) {
@@ -780,24 +780,48 @@ class PhoneActivity : Activity() {
         fields.visibility = visible(externalBridge)
         val availability = availability()
         val shizuku = availability.shizukuState
+        val termux = availability.termuxInstallation
         allowed.retainAll(availability.effective(allowed))
         for ((key, choice) in targetChoices) {
             val usable = availability.canUse(key)
             val label = targets.getValue(key)
-            choice.text = when {
-                usable -> label
-                key == "shizuku" -> "$label · ${shizuku.replace('_', ' ')}"
-                else -> "$label · unavailable"
+            val state = when (key) {
+                "termux" -> when (termux) {
+                    TermuxInstallation.NOT_FOUND -> R.string.rc_target_not_found
+                    TermuxInstallation.DISABLED -> R.string.rc_target_disabled
+                    TermuxInstallation.NO_LAUNCH_ACTIVITY -> R.string.rc_target_no_launch_activity
+                    TermuxInstallation.READY -> null
+                }
+                "shizuku" -> when (shizuku) {
+                    "unavailable" -> R.string.rc_target_not_found
+                    "disabled" -> R.string.rc_target_disabled
+                    "stopped" -> R.string.rc_target_service_stopped
+                    "unsupported" -> R.string.rc_target_service_unsupported
+                    "permission_required" -> R.string.rc_target_permission_needed
+                    "denied" -> R.string.rc_target_permission_denied
+                    else -> null
+                }
+                else -> null
             }
+            choice.text = if (state == null) label else getString(R.string.rc_target_state, label, getString(state))
             choice.bindChecked(key in allowed, usable && !running && !openingController)
         }
         style.bindButton(startButton, allowed.isNotEmpty() && !editingMcpToken && adbOffer == null && !appControlOwned &&
             controllerMetadataReady && ordinarySessionOwner?.get() == null && !openingController, primary = true)
         rememberControllerChoice.visibility = visible(!editingMcpToken && adbOffer == null)
         rememberControllerChoice.bindChecked(rememberController, controllerMetadataReady && !openingController)
-        shizukuNote.text = "Shizuku access is granted. Select it to allow identity checks."
-        shizukuNote.visibility = visible(shizuku == "granted" && "shizuku" !in allowed)
-        shizukuButton.visibility = visible(shizuku in setOf("permission_required", "denied"))
+        val shizukuNeedsSettings = shizuku == "denied" && execution.shizukuNeedsPermissionSettings()
+        val shizukuHelp = when {
+            shizuku == "stopped" -> R.string.rc_shizuku_start_service
+            shizuku == "unsupported" -> R.string.rc_shizuku_update_service
+            shizukuNeedsSettings -> R.string.rc_shizuku_access_help
+            shizuku == "granted" && availability.shizukuUid == 0 -> R.string.rc_shizuku_root_identity
+            shizuku == "granted" && "shizuku" !in allowed -> R.string.rc_shizuku_select
+            else -> null
+        }
+        shizukuNote.text = shizukuHelp?.let { getString(it) }.orEmpty()
+        shizukuNote.visibility = visible(shizukuHelp != null)
+        shizukuButton.visibility = visible(shizuku in setOf("permission_required", "denied") && !shizukuNeedsSettings)
         if (!availability.canOfferBrowserDebugging) debugConfirmation = false
         val remoteBrowserAllowed = "android" in allowed
         cdpButton.visibility = visible(browser != null && remoteBrowserAllowed && (cdp.isEnabled || availability.canOfferBrowserDebugging))
@@ -810,15 +834,18 @@ class PhoneActivity : Activity() {
             debugConfirmation -> "Confirm browser debugging"
             else -> "Enable browser debugging"
         })
-        val termuxInstalled = availability.termuxInstalled
-        val termuxPermitted = termuxInstalled && TermuxWorkspace.permitted(this)
-        termuxNote.visibility = visible("termux" in allowed)
-        termuxNote.text = when {
-            !termuxInstalled -> "Termux is unavailable on this phone."
-            termuxPermitted -> "Workspace checks require allow-external-apps in Termux."
-            else -> "Open Termux directly or enable access for workspace checks."
+        val termuxSelected = "termux" in allowed
+        val termuxPermitted = termuxSelected && TermuxWorkspace.permitted(this)
+        val termuxHelp = when {
+            termux == TermuxInstallation.NOT_FOUND -> R.string.rc_termux_install
+            termux == TermuxInstallation.DISABLED -> R.string.rc_termux_enable
+            termuxPermitted -> R.string.rc_termux_external_apps
+            termuxSelected -> R.string.rc_termux_permission_needed
+            else -> null
         }
-        termuxAccess.visibility = visible("termux" in allowed && termuxInstalled && !termuxPermitted)
+        termuxNote.text = termuxHelp?.let { getString(it) }.orEmpty()
+        termuxNote.visibility = visible(termuxHelp != null)
+        termuxAccess.visibility = visible(termuxSelected && !termuxPermitted)
         launchBrowser.visibility = visible(browser == null && !editingMcpToken && adbOffer == null && !appControlOwned && (!running || remoteBrowserAllowed))
         style.bindButton(launchBrowser, !openingController)
         entryActions.visibility = visible(launchBrowser.visibility == View.VISIBLE || appControlEntry.visibility == View.VISIBLE)

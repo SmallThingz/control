@@ -3,6 +3,7 @@ package dev.aicore.app.phone
 import android.content.ComponentName
 import android.content.Context
 import android.content.ServiceConnection
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.os.Binder
 import android.os.Handler
@@ -115,8 +116,13 @@ internal class PhoneExecution(private val context: Context, private val changed:
     }
     fun shizukuState(): String {
         if (!runCatching { Shizuku.pingBinder() }.getOrDefault(false)) {
-            return try { context.packageManager.getApplicationInfo("moe.shizuku.privileged.api", 0); "stopped" }
-            catch (_: PackageManager.NameNotFoundException) { "unavailable" }
+            val application = try { context.packageManager.getApplicationInfo("moe.shizuku.privileged.api", 0) }
+            catch (_: PackageManager.NameNotFoundException) { return "unavailable" }
+            return when {
+                application.flags and ApplicationInfo.FLAG_INSTALLED == 0 -> "unavailable"
+                !application.enabled -> "disabled"
+                else -> "stopped"
+            }
         }
         return runCatching {
             when {
@@ -127,15 +133,21 @@ internal class PhoneExecution(private val context: Context, private val changed:
             }
         }.getOrDefault("stopped")
     }
+    fun shizukuNeedsPermissionSettings(): Boolean = runCatching {
+        Shizuku.shouldShowRequestPermissionRationale()
+    }.getOrDefault(false)
+
     fun requestPermission() {
         check(shizukuState() in setOf("permission_required", "denied")) { "Start Shizuku and check its authorization settings." }
-        check(!Shizuku.shouldShowRequestPermissionRationale()) { "Allow Phone in Shizuku's authorized apps." }
+        check(!Shizuku.shouldShowRequestPermissionRationale()) { "Allow RC in Shizuku's authorized apps." }
         Shizuku.requestPermission(permissionRequest)
     }
     fun status(): JSONObject {
         val dirs = listOf("/system/bin", "/system/xbin", "/sbin", "/su/bin") + System.getenv("PATH").orEmpty().split(':').filter { it.startsWith('/') }
+        // External bridges understand the existing execution-status enum.
+        val state = shizukuState().let { if (it == "disabled") "unavailable" else it }
         return JSONObject().put("app_uid", Process.myUid()).put("su_visible", dirs.any { File(it, "su").let { f -> f.isFile && f.canExecute() } })
-            .put("shizuku_state", shizukuState()).put("termux_installed", TermuxWorkspace.available(context))
+            .put("shizuku_state", state).put("termux_installed", TermuxWorkspace.installation(context).installed)
             .put("termux_permitted", TermuxWorkspace.permitted(context))
     }
     fun identify(target: String, done: (JSONObject?) -> Unit) {

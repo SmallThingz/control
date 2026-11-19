@@ -2,8 +2,14 @@ package dev.aicore.app.phone
 
 import dev.aicore.app.phone.browser.cdp.OwnedCdpUserService
 
+internal enum class TermuxInstallation {
+    NOT_FOUND, DISABLED, NO_LAUNCH_ACTIVITY, READY;
+
+    val installed: Boolean get() = this != NOT_FOUND
+}
+
 /** Capabilities observed on this phone, independent of the user's selections. */
-internal data class TargetAvailability(val termuxInstalled: Boolean, val shizukuState: String, val shizukuUid: Int? = null) {
+internal data class TargetAvailability(val termuxInstallation: TermuxInstallation, val shizukuState: String, val shizukuUid: Int? = null) {
     private val hasShizukuService = shizukuState == "granted" || shizukuState == "permission_required" || shizukuState == "denied"
 
     val canOfferBrowserDebugging: Boolean
@@ -19,7 +25,7 @@ internal data class TargetAvailability(val termuxInstalled: Boolean, val shizuku
 
     fun canUse(target: String): Boolean = when (target) {
         "android" -> true
-        "termux" -> termuxInstalled
+        "termux" -> termuxInstallation == TermuxInstallation.READY
         "shizuku" -> shizukuState == "granted"
         else -> false
     }

@@ -28,7 +28,7 @@ MCP `status` returns `allowed_targets` from the paired foreground app. Select on
 
 | PC | Action | Completed report field | Report contents |
 | --- | --- | --- | --- |
-| `android` | `execution_status` | `execution` | `app_uid` (unsigned integer), `su_visible`, `termux_installed`, `termux_permitted` (boolean), `shizuku_state` (`unavailable`, `stopped`, `unsupported`, `permission_required`, `denied`, or `granted`) |
+| `android` | `execution_status` | `execution` | `app_uid` (unsigned integer), `su_visible`, `termux_installed` (visible in the current Android profile), `termux_permitted` (Android permission), `shizuku_state` (`unavailable`, `stopped`, `unsupported`, `permission_required`, `denied`, or `granted`) |
 | `android` or `shizuku` | `shell_identity` | `identity` | `uid` (observed effective UID), `workspace_verified` (boolean), `workspace` (`app_files` on Android, `filesystem_root` on Shizuku) |
 | `android` | `cdp_status` | `detail` | `adapter` (`rc_webview`), `enabled`, `ready` (boolean) |
 | `android` | `cdp_open`, `cdp_back`, `cdp_forward`, `cdp_reload` | none | The optional adapter operates only on RC's opted-in foreground browser. `cdp_open` accepts a navigation destination in `url` using HTTPS. |

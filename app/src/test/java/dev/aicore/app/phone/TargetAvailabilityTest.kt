@@ -10,17 +10,17 @@ import org.junit.Test
 class TargetAvailabilityTest {
     @Test fun browserDebuggingSetupRequiresAnAvailableShellService() {
         val shell = OwnedCdpUserService.SHELL_UID
-        for (state in listOf("unavailable", "stopped", "unsupported")) {
-            val observed = TargetAvailability(false, state, shell)
+        for (state in listOf("unavailable", "disabled", "stopped", "unsupported")) {
+            val observed = TargetAvailability(TermuxInstallation.NOT_FOUND, state, shell)
             assertFalse(observed.canOfferBrowserDebugging)
             assertNull(observed.browserDebuggingUnavailableReason)
         }
         for (state in listOf("permission_required", "denied", "granted")) {
-            val observed = TargetAvailability(false, state, shell)
+            val observed = TargetAvailability(TermuxInstallation.NOT_FOUND, state, shell)
             assertTrue(observed.canOfferBrowserDebugging)
             assertNull(observed.browserDebuggingUnavailableReason)
 
-            val root = TargetAvailability(false, state, 0)
+            val root = TargetAvailability(TermuxInstallation.NOT_FOUND, state, 0)
             assertFalse(root.canOfferBrowserDebugging)
             assertTrue(root.browserDebuggingUnavailableReason.orEmpty().contains("root"))
             assertEquals(state == "granted", root.canUse("shizuku"))
@@ -29,18 +29,24 @@ class TargetAvailabilityTest {
 
     @Test fun browserDebuggingRequiresARecognizedServiceUid() {
         for (uid in listOf(null, 1000)) {
-            val observed = TargetAvailability(false, "granted", uid)
+            val observed = TargetAvailability(TermuxInstallation.NOT_FOUND, "granted", uid)
             assertFalse(observed.canOfferBrowserDebugging)
             assertTrue(observed.browserDebuggingUnavailableReason.orEmpty().isNotEmpty())
         }
     }
 
-    @Test fun missingTermuxDefaultsToAndroid() {
-        assertEquals(listOf("android"), TargetAvailability(false, "unavailable").defaults().toList())
+    @Test fun termuxMustBeLaunchableToJoinAllowedTargets() {
+        for (state in listOf(TermuxInstallation.NOT_FOUND, TermuxInstallation.DISABLED, TermuxInstallation.NO_LAUNCH_ACTIVITY)) {
+            val observed = TargetAvailability(state, "unavailable")
+            assertEquals(state != TermuxInstallation.NOT_FOUND, state.installed)
+            assertEquals(listOf("android"), observed.defaults().toList())
+            assertFalse(observed.canUse("termux"))
+        }
     }
 
     @Test fun installedTermuxRemainsFirstAndGrantedShizukuNeedsSelection() {
-        val observed = TargetAvailability(true, "granted")
+        val observed = TargetAvailability(TermuxInstallation.READY, "granted")
+        assertTrue(observed.termuxInstallation.installed)
         assertEquals(listOf("termux", "android"), observed.defaults().toList())
         assertEquals(setOf("shizuku"), observed.effective(setOf("shizuku")))
         assertEquals(emptySet<String>(), observed.effective(emptySet()))
@@ -48,8 +54,8 @@ class TargetAvailabilityTest {
 
     @Test fun lostCapabilitiesAreUnavailableToPreviouslyAllowedRequests() {
         val selected = setOf("termux", "android", "shizuku")
-        for (state in listOf("unavailable", "permission_required", "stopped", "unsupported", "denied")) {
-            val observed = TargetAvailability(false, state)
+        for (state in listOf("unavailable", "disabled", "permission_required", "stopped", "unsupported", "denied")) {
+            val observed = TargetAvailability(TermuxInstallation.NOT_FOUND, state)
             assertEquals(setOf("android"), observed.effective(selected))
             assertFalse(observed.canUse("shizuku"))
             assertFalse(observed.canUse("termux"))
