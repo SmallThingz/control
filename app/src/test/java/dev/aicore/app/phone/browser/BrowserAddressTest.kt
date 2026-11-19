@@ -1,0 +1,49 @@
+package dev.aicore.app.phone.browser
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class BrowserAddressTest {
+    @Test fun defaultsToHttpsAndPreservesExplicitHttpsAddresses() {
+        assertEquals("https://example.org/guide", BrowserAddress.fromInput("  example.org/guide  "))
+        assertEquals("https://example.org/?next=https://example.net", BrowserAddress.fromInput("example.org/?next=https://example.net"))
+        assertEquals("https://localhost:8443/", BrowserAddress.fromInput("localhost:8443/"))
+        assertEquals("https://example.org:8080/", BrowserAddress.fromInput("https://example.org:8080/"))
+    }
+
+    @Test fun cleartextAddressesAreRejectedBeforeNavigation() {
+        assertNull(BrowserAddress.fromInput("http://example.org/"))
+        assertNull(BrowserAddress.fromInput("http://127.0.0.1:8080/"))
+        assertNull(BrowserAddress.navigationUri("HTTP://example.org/"))
+    }
+
+    @Test fun rejectsNonWebAddressesAndAmbiguousAuthority() {
+        for (address in listOf("", "https:///page", "https://user@example.org/", "https://example.org:65536/",
+            "https://example.org\\@odd.example/", "javascript:alert(1)", "file:///etc/hosts", "content://example.org/",
+            "intent://example.org/", "data:text/html,example")) {
+            assertNull(address, BrowserAddress.fromInput(address))
+        }
+        assertNull(BrowserAddress.navigationUri("//example.org"))
+    }
+
+    @Test fun blocksOnlyListedResourceDomainsAndTheirSubdomains() {
+        val rules = BrowserAdRules(setOf("ads.example"))
+        assertTrue(rules.blocks("ads.example", isMainFrame = false))
+        assertTrue(rules.blocks("Images.ADS.example.", isMainFrame = false))
+        assertFalse(rules.blocks("ads.example", isMainFrame = true))
+        assertFalse(rules.blocks("different-ads.example", isMainFrame = false))
+        assertFalse(rules.blocks("ads.example.bad.example", isMainFrame = false))
+        assertFalse(rules.blocks(null, isMainFrame = false))
+    }
+
+    @Test fun sharedOriginOmitsPageDataAndRetainsOriginBoundaries() {
+        assertEquals("https://example.org", BrowserAddress.httpsOrigin("HTTPS://EXAMPLE.ORG:443/private?q=1#section"))
+        assertEquals("https://example.org:1443", BrowserAddress.httpsOrigin("https://example.org:1443/page"))
+        assertEquals("https://sub.example.org", BrowserAddress.httpsOrigin("https://sub.example.org/page"))
+        assertNull(BrowserAddress.httpsOrigin("http://example.org/page"))
+        assertNull(BrowserAddress.httpsOrigin("https://secret@example.org/"))
+    }
+}

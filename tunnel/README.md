@@ -1,0 +1,42 @@
+# Private `rc` tunnel
+
+The launcher uses Python 3.8+ and OpenAI's runtime-only client. It forwards discovery and tool calls to Remote Control at `http://127.0.0.1:8766/mcp`. It prompts for the session's MCP bearer and the dedicated OpenAI runtime API key without echo. Automation may supply `RC_MCP_TOKEN` and `RC_RUNTIME_KEY` through a private process environment.
+
+## On the phone with Termux
+
+This path uses the phone's loopback interface and requires no ADB or USB. The runtime's Android compatibility still needs physical verification.
+
+1. In Termux, install Python and CA certificates (`pkg install python ca-certificates`). Put `rc-tunnel.py` in your private Termux home. Run `python3 rc-tunnel.py install` once. Verify that `~/.local/share/rc-tunnel/0.0.12/tunnel-client-runtime --version` and its `run --help` command work on this device. If Termux has a CA bundle at `$PREFIX/etc/tls/cert.pem`, use `export SSL_CERT_FILE="$PREFIX/etc/tls/cert.pem"` for the Linux runtime.
+2. In Remote Control choose **On this phone** and **Prepare MCP token**. Copy the single-session bearer privately, then switch to Termux while RC is still on its setup screen.
+3. In Termux run `python3 rc-tunnel.py run --wait-for-rc "$RC_TUNNEL_ID"`. Enter the prepared bearer and the separate OpenAI runtime key at the hidden prompts. When prompted to return to RC, leave the Termux process running and switch back. Select **Start session** within three minutes. RC consumes the prepared bearer and the launcher connects as soon as the loopback listener opens. If Android recreated the setup activity during the handoff, prepare a new bearer and restart the launcher.
+4. Keep RC in the foreground for the session. Test the read-only tool from ChatGPT on another device while RC remains visible. After the session closes, stop its runtime in Termux with Ctrl-C. Each new session needs its own bearer. On devices where the Android runtime cannot run, use the existing bridge flow below.
+
+## Existing bridge on a private network
+
+On an authorized Linux host, start `phone-bridge` with fresh independent `RC_MCP_TOKEN` and `RC_PAIR_TOKEN` values as specified in the [bridge protocol](../native/bridge/PROTOCOL.md). Start the runtime on that same host with `python3 tunnel/rc-tunnel.py run "$RC_TUNNEL_ID"` and the matching MCP bearer. For a remote device, configure your existing private HTTPS reverse proxy to route `/phone/` to `127.0.0.1:8765`, preserving the authorization header. The Android device must be able to reach and trust that HTTPS origin. Keep the MCP listener on host loopback. In RC choose **Existing bridge**, enter that private HTTPS origin and the separate pairing token, then start the session. No app switch or ADB forward is needed. Use `python3 tunnel/rc-tunnel.py status` on the host to check readiness and a successful control-plane poll.
+
+## Linux host with a USB-connected Android phone
+
+Start the Remote Control app's local bridge. On the authorized ADB host, use the selected device serial. `--no-rebind` makes the forward fail if ADB already uses that socket. Run the tunnel on the same host as the forward.
+
+```sh
+adb -s "$RC_SERIAL" forward --no-rebind tcp:8766 tcp:8766
+python3 tunnel/rc-tunnel.py install
+python3 tunnel/rc-tunnel.py run "$RC_TUNNEL_ID"
+```
+
+In a second terminal, run `python3 tunnel/rc-tunnel.py status`. This checks `/readyz` and the runtime's successful control-plane poll metric. Keep the first terminal running for plugin creation, discovery and use. To stop a foreground runtime, press Ctrl-C in its terminal. Remove the specific forward you created using `adb -s "$RC_SERIAL" forward --remove tcp:8766`.
+
+On a Linux host already running the standalone RC bridge locally, omit the ADB step. The tunnel transports calls to the listener on that host. To reach the APK over USB, reserve port 8766 for its forward.
+
+## OpenAI setup
+
+1. In [Platform tunnel settings](https://platform.openai.com/settings/organization/tunnels), create a fresh `rc` tunnel under the intended Platform organization and associate the target ChatGPT workspace. The creator needs Tunnels Read + Manage.
+2. Create a separate restricted runtime API key with Tunnels Read + Use in that organization. Supply the new tunnel ID above. Use Remote Control's **MCP token** for the other prompt. Its separate pairing token authenticates mobile clients on a different port.
+3. In [ChatGPT Plugins](https://chatgpt.com/plugins), add a custom MCP server named `rc`, choose Tunnel, and select the new ID. The creator needs Tunnels Read + Use and permission to add custom MCP servers in the workspace. Select no per-user authentication when using Remote Control's service bearer supplied by the runtime. Review the displayed permissions and create the private plugin. Run a read-only phone tool from a new chat to verify the entire route. [OpenAI Secure MCP Tunnel guide](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels)
+
+## Runtime and Termux qualification
+
+`install` selects OpenAI's pinned Linux amd64 or arm64 v0.0.12 ZIP, verifies its SHA-256, and installs the binary, license, notices and SBOM under `~/.local/share/rc-tunnel/0.0.12/`. An offline install accepts `install --archive /path/to/release.zip`. The runtime stays outside the APK. The launcher passes only selected environment settings to its child and uses its own state directory, runtime lock and ephemeral loopback health port. [Official runtime release](https://github.com/openai/tunnel-client/releases/tag/v0.0.12)
+
+The upstream arm64 artifact is a static Linux AArch64 ELF. Android/Termux is not a release target in v0.0.12. `--version` and `run --help` exercise startup. End-to-end qualification additionally requires DNS, TLS, an authenticated control-plane poll, local discovery, and a ChatGPT call on the device.

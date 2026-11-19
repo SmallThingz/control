@@ -1,0 +1,12 @@
+<resources>
+    <style name="Theme.RC" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">@color/rc_accent</item>
+        <item name="android:windowBackground">@color/rc_background</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@color/rc_background</item>
+        <item name="android:windowLightStatusBar">@bool/rc_light_bars</item>
+        <item name="android:windowLightNavigationBar">@bool/rc_light_bars</item>
+        <item name="android:windowActionModeOverlay">true</item>
+    </style>
+</resources>

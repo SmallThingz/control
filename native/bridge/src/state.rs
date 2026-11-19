@@ -1,0 +1,380 @@
+use crate::report::Report;
+use axum::http::StatusCode;
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+use std::{
+    collections::VecDeque,
+    time::{Duration, Instant},
+};
+
+pub type Reply = Result<Value, StatusCode>;
+const LEASE: Duration = Duration::from_secs(45);
+const REQUEST_LIFE: Duration = Duration::from_secs(120);
+
+pub fn random_id() -> String {
+    let mut bytes = [0u8; 16];
+    getrandom::getrandom(&mut bytes).expect("OS random source unavailable");
+    bytes.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+pub fn allowed_action(target: &str, action: &str) -> bool {
+    match target {
+        "termux" => matches!(action, "workspace_status" | "open_termux"),
+        "shizuku" => action == "shell_identity",
+        "android" => matches!(
+            action,
+            "show_controls"
+                | "browser_open"
+                | "browser_back"
+                | "browser_forward"
+                | "browser_reload"
+                | "browser_scroll"
+                | "browser_links"
+                | "browser_follow"
+                | "execution_status"
+                | "shell_identity"
+                | "cdp_status"
+                | "cdp_open"
+                | "cdp_back"
+                | "cdp_forward"
+                | "cdp_reload"
+        ),
+        _ => false,
+    }
+}
+
+#[derive(Clone, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Action {
+    pub action: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub url: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub direction: Option<String>,
+    #[serde(rename = "ref", skip_serializing_if = "Option::is_none")]
+    pub reference: Option<String>,
+}
+impl Action {
+    fn valid(&self, target: &str) -> bool {
+        if !allowed_action(target, &self.action) {
+            return false;
+        }
+        if self.action == "browser_follow" {
+            return self.url.is_none()
+                && self.direction.is_none()
+                && self.reference.as_deref().is_some_and(valid_ref);
+        }
+        if self.reference.is_some() {
+            return false;
+        }
+        match self.action.as_str() {
+            "browser_open" | "cdp_open" => {
+                self.direction.is_none()
+                    && self.url.as_ref().is_some_and(|s| {
+                        s.len() <= 2048
+                            && url::Url::parse(s).is_ok_and(|u| {
+                                u.scheme() == "https"
+                                    && u.host().is_some()
+                                    && u.username().is_empty()
+                                    && u.password().is_none()
+                            })
+                    })
+            }
+            "browser_scroll" => {
+                self.url.is_none() && matches!(self.direction.as_deref(), Some("up" | "down"))
+            }
+            _ => self.url.is_none() && self.direction.is_none(),
+        }
+    }
+}
+fn valid_ref(s: &str) -> bool {
+    s.len() == 36
+        && s.bytes().enumerate().all(|(i, b)| {
+            if matches!(i, 8 | 13 | 18 | 23) {
+                b == b'-'
+            } else {
+                b.is_ascii_digit() || (b'a'..=b'f').contains(&b)
+            }
+        })
+}
+
+#[derive(Deserialize, Serialize, Clone, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Link {
+    #[serde(rename = "ref")]
+    reference: String,
+    label: String,
+}
+
+#[derive(Deserialize, Serialize, Clone, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Snapshot {
+    origin: String,
+    can_go_back: bool,
+    can_go_forward: bool,
+    ad_blocking: bool,
+    links: Vec<Link>,
+}
+impl Snapshot {
+    pub(crate) fn valid(&self) -> bool {
+        let Ok(origin) = url::Url::parse(&self.origin) else {
+            return false;
+        };
+        let canonical = origin.origin().ascii_serialization();
+        origin.scheme() == "https"
+            && origin.host().is_some()
+            && self.origin.len() <= 512
+            && (self.origin == canonical || self.origin == format!("{canonical}/"))
+            && self.links.len() <= 12
+            && self.links.iter().enumerate().all(|(i, link)| {
+                valid_ref(&link.reference)
+                    && !link.label.trim().is_empty()
+                    && link.label.chars().count() <= 100
+                    && !link.label.chars().any(char::is_control)
+                    && !self.links[..i]
+                        .iter()
+                        .any(|other| other.reference == link.reference)
+            })
+    }
+}
+struct Session {
+    id: String,
+    targets: Vec<String>,
+    seen: Instant,
+}
+struct Job {
+    id: String,
+    owner: String,
+    target: String,
+    action: Action,
+    stage: String,
+    born: Instant,
+    report: Option<Report>,
+}
+impl Job {
+    fn active(&self) -> bool {
+        matches!(
+            self.stage.as_str(),
+            "queued" | "awaiting_approval" | "claimed"
+        )
+    }
+    fn receipt(&self) -> Value {
+        let mut result = json!({"id":self.id,"outcome":self.stage});
+        if self.action.action == "workspace_status" && self.stage == "completed" {
+            result["working_directory"] = json!("/data/data/com.termux/files/home");
+        }
+        if let Some(report) = &self.report {
+            result
+                .as_object_mut()
+                .unwrap()
+                .extend(json!(report).as_object().unwrap().clone());
+        }
+        result
+    }
+}
+#[derive(Default)]
+pub struct Hub {
+    session: Option<Session>,
+    jobs: VecDeque<Job>,
+    last_snapshot: Option<String>,
+}
+impl Hub {
+    pub fn sweep(&mut self) {
+        if self
+            .session
+            .as_ref()
+            .is_some_and(|s| s.seen.elapsed() >= LEASE)
+        {
+            self.disconnect();
+        }
+        for job in &mut self.jobs {
+            if job.active() && job.born.elapsed() >= REQUEST_LIFE {
+                job.stage = if job.stage == "claimed" {
+                    "unknown"
+                } else {
+                    "expired"
+                }
+                .into();
+            }
+        }
+    }
+    pub fn connected(&self) -> bool {
+        self.session.is_some()
+    }
+    pub fn targets(&self) -> &[String] {
+        self.session.as_ref().map_or(&[], |s| s.targets.as_slice())
+    }
+    pub fn permits(&self, target: &str) -> bool {
+        self.targets().iter().any(|t| t == target)
+    }
+    pub fn connect(&mut self, targets: Vec<String>) -> Reply {
+        if targets.is_empty()
+            || targets.len() > 3
+            || targets.iter().enumerate().any(|(i, t)| {
+                !matches!(t.as_str(), "android" | "termux" | "shizuku") || targets[..i].contains(t)
+            })
+        {
+            return Err(StatusCode::BAD_REQUEST);
+        }
+        if self.connected() {
+            return Err(StatusCode::CONFLICT);
+        }
+        let id = random_id();
+        self.session = Some(Session {
+            id: id.clone(),
+            targets,
+            seen: Instant::now(),
+        });
+        Ok(json!({"session":id}))
+    }
+    pub fn authenticate(&mut self, id: &str) -> Result<(), StatusCode> {
+        let session = self
+            .session
+            .as_mut()
+            .filter(|s| s.id == id)
+            .ok_or(StatusCode::UNAUTHORIZED)?;
+        session.seen = Instant::now();
+        Ok(())
+    }
+    pub fn disconnect(&mut self) {
+        self.session = None;
+        self.last_snapshot = None;
+        for j in &mut self.jobs {
+            if j.active() {
+                j.stage = if j.stage == "claimed" {
+                    "unknown"
+                } else {
+                    "cancelled"
+                }
+                .into();
+            }
+        }
+    }
+    pub fn submit(
+        &mut self,
+        owner: &str,
+        target: &str,
+        action: Action,
+    ) -> Result<Value, &'static str> {
+        if !action.valid(target) {
+            return Err("Invalid action or parameters for selected PC");
+        }
+        if !self.connected() {
+            return Err("Phone session is disconnected");
+        }
+        if !self.permits(target) {
+            return Err("Target is not enabled for this phone session");
+        }
+        if self.jobs.iter().any(Job::active) {
+            return Err("Phone has an active request");
+        }
+        if let Some(reference) = action.reference.as_deref() {
+            let issued = self
+                .jobs
+                .iter()
+                .find(|j| Some(&j.id) == self.last_snapshot.as_ref() && j.owner == owner)
+                .and_then(|j| j.report.as_ref()?.snapshot());
+            if !issued.is_some_and(|s| s.links.iter().any(|l| l.reference == reference)) {
+                return Err("Unknown or stale browser link");
+            }
+        }
+        if self.jobs.len() >= 128 {
+            self.jobs.pop_front();
+        }
+        let job = Job {
+            id: random_id(),
+            owner: owner.into(),
+            target: target.into(),
+            action,
+            stage: "queued".into(),
+            born: Instant::now(),
+            report: None,
+        };
+        let result = job.receipt();
+        self.jobs.push_back(job);
+        Ok(result)
+    }
+    pub fn receipt(&mut self, owner: &str, id: &str, cancel: bool) -> Result<Value, &'static str> {
+        let j = self
+            .jobs
+            .iter_mut()
+            .find(|j| j.owner == owner && j.id == id)
+            .ok_or("Unknown request")?;
+        if cancel {
+            if j.stage == "claimed" {
+                return Err("Action already claimed; await outcome");
+            }
+            if j.active() {
+                j.stage = "cancelled".into();
+            }
+        }
+        Ok(j.receipt())
+    }
+    pub fn poll(&mut self) -> Value {
+        let Some(j) = self
+            .jobs
+            .iter_mut()
+            .find(|j| j.stage == "queued" || j.stage == "awaiting_approval")
+        else {
+            return json!({"request":null});
+        };
+        j.stage = "awaiting_approval".into();
+        let mut request = serde_json::to_value(&j.action).unwrap();
+        request["id"] = json!(j.id);
+        request["target"] = json!(j.target);
+        json!({"request":request})
+    }
+    pub fn claim(&mut self, id: &str) -> Reply {
+        let j = self
+            .jobs
+            .iter_mut()
+            .find(|j| j.id == id && j.stage == "awaiting_approval")
+            .ok_or(StatusCode::CONFLICT)?;
+        let remaining_ms = REQUEST_LIFE.saturating_sub(j.born.elapsed()).as_millis() as u64;
+        if remaining_ms == 0 {
+            j.stage = "expired".into();
+            return Err(StatusCode::CONFLICT);
+        }
+        j.stage = "claimed".into();
+        if j.action.action.starts_with("browser_")
+            || matches!(
+                j.action.action.as_str(),
+                "cdp_open" | "cdp_back" | "cdp_forward" | "cdp_reload"
+            )
+        {
+            self.last_snapshot = None;
+        }
+        Ok(json!({"ok":true,"remaining_ms":remaining_ms}))
+    }
+    pub fn finish(&mut self, id: &str, outcome: &str, report: Option<Report>) -> Reply {
+        let j = self
+            .jobs
+            .iter_mut()
+            .find(|j| j.id == id)
+            .ok_or(StatusCode::CONFLICT)?;
+        if !matches!(
+            outcome,
+            "completed" | "denied" | "cancelled" | "failed" | "unavailable" | "needs_user"
+        ) {
+            return Err(StatusCode::BAD_REQUEST);
+        }
+        if !Report::valid(report.as_ref(), &j.action.action, &j.target, outcome) {
+            return Err(StatusCode::BAD_REQUEST);
+        }
+        if j.stage == outcome && j.report == report {
+            return Ok(json!({"ok":true}));
+        }
+        if j.stage != "claimed"
+            && !(j.stage == "awaiting_approval"
+                && matches!(outcome, "denied" | "cancelled" | "failed" | "unavailable"))
+        {
+            return Err(StatusCode::CONFLICT);
+        }
+        j.stage = outcome.into();
+        if report.as_ref().and_then(Report::snapshot).is_some() {
+            self.last_snapshot = Some(j.id.clone());
+        }
+        j.report = report;
+        Ok(json!({"ok":true}))
+    }
+}

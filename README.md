@@ -1,0 +1,41 @@
+# RC (Remote Control)
+
+RC is a standalone Android app (`app.smallthingz.rc`) that lets an MCP client request actions on a paired phone. Start the bridge in the app, then connect the client to the authenticated MCP listener. The app creates fresh credentials for each bridge session. Keep the MCP bearer and the separate device pairing token private.
+
+Keep RC in the foreground during control. Review the requested action, then tap **Allow once** or **Deny**. Leaving the app revokes the active session.
+
+| Method | What the client can request |
+| --- | --- |
+| Android shell | Check RC's foreground app UID and verify its app-files directory. Status reports whether an executable `su` is visible. |
+| Shizuku | After granting RC permission in Shizuku, run the fixed UID and working-directory check under the Shizuku service identity. |
+| Termux | After granting `RUN_COMMAND`, run `pwd` in the Termux home directory, or request a manual handoff to Termux. |
+| RC browser | Open HTTPS pages, navigate and scroll in RC's WebView. The client can request reviewed link lists and follow link references. Optional CDP actions target this same WebView through Shizuku. |
+
+## Source and build
+
+On Linux, install Git, Python 3.9+, a JDK compatible with the Gradle wrapper, Android SDK Platform 37, Build Tools 37.0.0, NDK 29.0.14206865 and Rust with the `aarch64-linux-android` target. Set `ANDROID_HOME` to the SDK. The bootstrap script fetches the public UI library at commit `019b36169b6b24c021a246ea66c61aa0d16e5690` into the ignored build directory. [Pinned UI source](https://github.com/SmallThingz/kotlin-ui/tree/019b36169b6b24c021a246ea66c61aa0d16e5690)
+
+```sh
+python3 scripts/prepare-native-ui.py
+./gradlew :app:testDebugUnitTest :app:lintRelease :app:assembleRelease
+python3 scripts/sign-preview.py
+```
+
+The signing script uses a private, machine-local preview key. A new signer produces a different certificate. Android requires the same certificate for updates to an existing installation.
+
+The Android app lives in `app`. Its native bridge builds directly from the Rust source and lockfile in `native/bridge`. To run the host transport tests, use `cargo test --locked --manifest-path native/bridge/Cargo.toml` with Python 3 installed. After fetching the locked dependencies once, add `--offline` to run without a network connection. To regenerate the Android dependency notices, run `python3 native/bridge/generate-notices.py` with the locked dependency graph cached locally.
+
+The Android phone UI and bridge originated in Core. The bridge adapts the MIT-licensed Streamable HTTP listener pattern from codex-free. The source license and bundled dependency notices are included. [Upstream license](native/bridge/LICENSE.codex-free) · [Android notices](app/src/main/assets/licenses/phone-bridge/NOTICE.txt)
+
+## Connecting a client
+
+From the root of a local RC checkout, register the marketplace and install its plugin in Codex:
+
+```sh
+codex plugin marketplace add "$PWD"
+codex plugin add rc@rc
+```
+
+To connect without ADB, use Termux on the phone or pair RC with an existing private HTTPS bridge. For a ChatGPT connection through OpenAI's runtime, the tunnel operator supplies a dedicated API key separately. [No-ADB setup](tunnel/README.md#on-the-phone-with-termux)
+
+The `rc` plugin under `plugins/rc` uses `RC_MCP_TOKEN` and connects to port 8766 on the client's loopback interface. For a desktop client, establish the documented USB forward or configure the private tunnel. The protocol guide describes actions, connection lifetime and request receipts. [Bridge protocol](native/bridge/PROTOCOL.md) · [Tunnel setup](tunnel/README.md)

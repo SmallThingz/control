@@ -1,0 +1,174 @@
+"""Exercise real HTTP endpoints on ephemeral listeners owned by the Rust test."""
+import json
+import sys
+import time
+from http.client import HTTPConnection
+
+mcp, device = sys.argv[1:]
+request_id = 0
+
+
+def post(address, route, data, token, session=None, expected=200):
+    conn = HTTPConnection(address, timeout=10)
+    headers = {"Content-Type": "application/json", "Accept": "application/json, text/event-stream", "Authorization": "Bearer " + token * 64}
+    if session:
+        headers["Mcp-Session-Id"] = session
+        headers["MCP-Protocol-Version"] = "2025-11-25"
+    conn.request("POST", route, json.dumps(data), headers)
+    response = conn.getresponse()
+    body = response.read()
+    assert response.status == expected, (route, response.status, body[:300])
+    sid = response.getheader("Mcp-Session-Id")
+    if response.getheader("Content-Type", "").startswith("text/event-stream"):
+        records = [line[5:].strip() for line in body.splitlines() if line.startswith(b"data:") and line[5:].strip()]
+        assert len(records) == 1, records
+        body = records[0]
+    conn.close()
+    return (json.loads(body) if body and response.status == 200 else None), sid
+
+
+def rpc(method, params, session=None, notification=False):
+    global request_id
+    request_id += 1
+    data = {"jsonrpc": "2.0", "method": method, "params": params}
+    if not notification:
+        data["id"] = request_id
+    return post(mcp, "/mcp", data, "a", session, 202 if notification else 200)
+
+
+def connect():
+    result, sid = rpc("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}, "clientInfo": {"name": "host-test", "version": "1"}})
+    assert result["result"]["serverInfo"]["name"] == "rc" and sid
+    rpc("notifications/initialized", {}, sid, True)
+    return sid
+
+
+def call(session, tool, args=None, error=False):
+    result = rpc("tools/call", {"name": tool, "arguments": args or {}}, session)[0]["result"]
+    assert bool(result.get("isError")) == error, result
+    text = result["content"][0]["text"]
+    return text if error else json.loads(text)
+
+
+def phone(route, **fields):
+    expected = fields.pop("expected", 200)
+    return post(device, "/phone/" + route, fields, "b", expected=expected)[0]
+
+
+post(device, "/phone/session", {}, "a", expected=401)
+post(mcp, "/mcp", {}, "b", expected=401)
+one, two = connect(), connect()
+assert {t["name"] for t in rpc("tools/list", {}, one)[0]["result"]["tools"]} == {"status", "select", "invoke", "android_cua", "cancel", "request_status"}
+call(one, "android_cua", {"action": "status"}, error=True)
+assert call(one, "status") == {"target": "termux", "connected": False, "allowed_targets": []}
+call(one, "invoke", {"action": "open_termux"}, error=True)
+session = phone("session")["session"]
+phone("session", expected=409)
+call(one, "select", {"target": "android"})
+assert call(one, "android_cua", {"action": "status"}) == {"target": "android", "connected": True}
+call(one, "android_cua", {"action": "workspace_status"}, error=True)
+assert call(two, "status")["target"] == "termux"
+for args in [{"action": "workspace_status"}, {"action": "browser_open", "url": "file:///etc/passwd"}, {"action": "show_controls", "script": "invalid"}]:
+    call(one, "invoke", args, error=True)
+job = call(one, "invoke", {"action": "show_controls"})["id"]
+call(two, "cancel", {"id": job}, error=True)
+assert phone("poll", session=session)["request"]["id"] == job
+assert call(one, "cancel", {"id": job})["outcome"] == "cancelled"
+phone("claim", session=session, id=job, expected=409)
+assert phone("poll", session=session) == {"request": None}
+args = {"action": "browser_open", "url": "https://example.org/"}
+job = call(one, "android_cua", args)["id"]
+assert phone("poll", session=session)["request"] == {**args, "id": job, "target": "android"}
+phone("result", session=session, id=job, outcome="completed", expected=409)
+time.sleep(0.03)
+claim = phone("claim", session=session, id=job)
+assert claim["ok"] and 0 < claim["remaining_ms"] <= 119970, claim
+call(one, "cancel", {"id": job}, error=True)
+phone("claim", session=session, id=job, expected=409)
+for _ in range(2):
+    phone("result", session=session, id=job, outcome="completed")
+assert call(one, "request_status", {"id": job})["outcome"] == "completed"
+ref = "01234567-89ab-4def-8123-456789abcdef"
+follow = {"action": "browser_follow", "ref": ref}
+call(one, "invoke", follow, error=True)
+job = call(one, "invoke", {"action": "browser_links"})["id"]
+phone("poll", session=session)
+phone("claim", session=session, id=job)
+snapshot = {"origin": "https://example.org", "can_go_back": True, "can_go_forward": False,
+            "ad_blocking": True, "links": [{"ref": ref, "label": "About"}]}
+for invalid in [{**snapshot, "origin": "https://example.org/private?secret"},
+                {**snapshot, "password": "invalid"}, {**snapshot, "links": snapshot["links"] * 13}]:
+    phone("result", session=session, id=job, outcome="completed", snapshot=invalid, expected=400)
+phone("result", session=session, id=job, outcome="completed", snapshot=snapshot)
+assert call(one, "request_status", {"id": job})["snapshot"] == snapshot
+call(two, "select", {"target": "android"})
+call(two, "invoke", follow, error=True)
+call(two, "select", {"target": "termux"})
+job = call(one, "invoke", follow)["id"]
+assert phone("poll", session=session)["request"]["ref"] == ref
+phone("claim", session=session, id=job)
+phone("result", session=session, id=job, outcome="unavailable")
+call(one, "invoke", follow, error=True)
+job = call(two, "invoke", {"action": "workspace_status"})["id"]
+phone("poll", session=session)
+phone("claim", session=session, id=job)
+phone("result", session=session, id=job, outcome="completed")
+assert call(two, "request_status", {"id": job})["working_directory"] == "/data/data/com.termux/files/home"
+job = call(two, "invoke", {"action": "open_termux"})["id"]
+phone("poll", session=session)
+phone("claim", session=session, id=job)
+phone("disconnect", session=session)
+assert call(two, "request_status", {"id": job})["outcome"] == "unknown"
+phone("poll", session=session, expected=401)
+assert not call(one, "status")["connected"]
+
+for invalid in [[], ["android", "android"], ["root"]]:
+    phone("session", targets=invalid, expected=400)
+session = phone("session", targets=["android"])["session"]
+assert call(one, "status")["allowed_targets"] == ["android"]
+call(two, "select", {"target":"shizuku"}, error=True)
+call(two, "invoke", {"action":"open_termux"}, error=True)
+phone("disconnect", session=session)
+session = phone("session", targets=["android", "shizuku"])["session"]
+
+
+def approved(action):
+    job = call(one, "invoke", {"action":action})["id"]
+    assert phone("poll", session=session)["request"]["action"] == action
+    phone("claim", session=session, id=job)
+    return job
+
+
+execution = {"app_uid":10123,"su_visible":True,"shizuku_state":"permission_required",
+             "termux_installed":True,"termux_permitted":False}
+job = approved("execution_status")
+phone("result", session=session, id=job, outcome="completed", expected=400)
+phone("result", session=session, id=job, outcome="completed", execution={**execution,"root_granted":True}, expected=400)
+phone("result", session=session, id=job, outcome="completed", execution=execution)
+assert call(one, "request_status", {"id":job})["execution"] == execution
+job = approved("cdp_status")
+detail = {"adapter":"rc_webview","enabled":False,"ready":False}
+phone("result", session=session, id=job, outcome="completed", detail={**detail,"ready":True}, expected=400)
+phone("result", session=session, id=job, outcome="completed", detail=detail)
+assert call(one, "request_status", {"id":job})["detail"] == detail
+for args in [{"action":"cdp_open","port":9222,"url":"https://example.org/"},
+             {"action":"cdp_open","url":"ws://localhost/"}, {"action":"shell_identity","command":"any"}]:
+    call(one,"invoke",args,error=True)
+for action in ["cdp_open", "cdp_back", "cdp_forward", "cdp_reload"]:
+    args = {"action":action}
+    if action == "cdp_open":
+        args["url"] = "https://example.org/"
+    job = call(one,"android_cua",args)["id"]
+    assert phone("poll",session=session)["request"] == {**args,"target":"android","id":job}
+    phone("claim",session=session,id=job)
+    phone("result",session=session,id=job,outcome="unavailable")
+    assert call(one,"request_status",{"id":job})["outcome"] == "unavailable"
+for target, workspace in [("android","app_files"),("shizuku","filesystem_root")]:
+    call(one,"select",{"target":target})
+    job = approved("shell_identity")
+    identity = {"uid":10123 if target == "android" else 2000,"workspace":workspace,"workspace_verified":True}
+    phone("result",session=session,id=job,outcome="completed", identity={**identity,"workspace":"arbitrary"},expected=400)
+    phone("result",session=session,id=job,outcome="completed", identity=identity)
+    assert call(one,"request_status",{"id":job})["identity"] == identity
+call(one,"invoke",{"action":"cdp_open","url":"https://example.org/"},error=True)
+phone("disconnect", session=session)

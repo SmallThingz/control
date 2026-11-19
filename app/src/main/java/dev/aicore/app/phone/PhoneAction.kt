@@ -1,0 +1,63 @@
+package dev.aicore.app.phone
+
+import java.net.URI
+import org.json.JSONObject
+
+internal data class PhoneAction(val id: String, val target: String, val name: String, val argument: String = "") {
+    val description: String get() = when (name) {
+        "execution_status" -> "Share RC’s app UID, visible su availability, Shizuku state and Termux access status."
+        "shell_identity" -> "Check the $target process identity and verify its fixed working directory."
+        "cdp_status" -> "Share whether debugging is enabled and ready in the RC browser."
+        "cdp_open" -> "Open in the RC browser through its debug adapter\n$argument"
+        "cdp_back" -> "Go back through the RC browser debug adapter."
+        "cdp_forward" -> "Go forward through the RC browser debug adapter."
+        "cdp_reload" -> "Reload through the RC browser debug adapter."
+        "workspace_status" -> "Run pwd in the Termux home directory and report whether it matches."
+        "open_termux" -> "Open the Termux app."
+        "show_controls" -> "Show Remote Control."
+        "browser_open" -> "Open in RC browser\n$argument"
+        "browser_links" -> "Review page information and visible links to share with the paired controller."
+        "browser_follow" -> "Review the selected browser link before opening it."
+        "browser_back" -> "Go back in RC browser."
+        "browser_forward" -> "Go forward in RC browser."
+        "browser_reload" -> "Reload the current page."
+        "browser_scroll" -> "Scroll $argument in RC browser."
+        else -> error("Unknown phone action")
+    }
+
+    companion object {
+        private val requestId = Regex("[0-9a-f]{32}")
+        private val linkRef = Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
+
+        fun parse(request: JSONObject, allowed: Set<String>): PhoneAction {
+            val id = request.getString("id")
+            require(requestId.matches(id))
+            val target = request.getString("target")
+            val name = request.getString("action")
+            require(target in allowed && PhoneNative.allowedAction(target, name))
+            val fields = when (name) {
+                "cdp_open", "browser_open" -> setOf("url")
+                "browser_follow" -> setOf("ref")
+                "browser_scroll" -> setOf("direction")
+                else -> emptySet()
+            } + setOf("id", "target", "action")
+            require(request.keys().asSequence().toSet() == fields && fields.all { request.opt(it) is String })
+            val argument = when (name) {
+                "cdp_open", "browser_open" -> request.getString("url").also { address ->
+                    val uri = URI(address)
+                    require(address.length <= 2048 && address.all { it.code in 33..126 } &&
+                        uri.scheme == "https" && uri.host != null && uri.rawUserInfo == null)
+                }
+                "browser_follow" -> request.getString("ref").also { ref ->
+                    require(linkRef.matches(ref))
+                }
+                "browser_scroll" -> request.getString("direction").also { require(it in setOf("up", "down")) }
+                "workspace_status", "open_termux" -> { require(target == "termux"); "" }
+                "shell_identity" -> { require(target in setOf("android", "shizuku")); "" }
+                "execution_status", "cdp_status", "cdp_back", "cdp_forward", "cdp_reload", "show_controls", "browser_links", "browser_back", "browser_forward", "browser_reload" -> { require(target == "android"); "" }
+                else -> throw IllegalArgumentException("Unknown phone action")
+            }
+            return PhoneAction(id, target, name, argument)
+        }
+    }
+}

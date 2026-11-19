@@ -1,0 +1,42 @@
+import groovy.json.JsonSlurper
+import groovy.io.FileType
+import java.security.MessageDigest
+
+// Every consumer builds the same explicitly recorded library sources.
+def nativeUiDirectory = new File(providers.gradleProperty('nativeUiDir')
+    .orElse(providers.environmentVariable('NATIVE_UI_DIR'))
+    .getOrElse(new File(settingsDir, 'build/dependencies/native-ui').path))
+if (!nativeUiDirectory.isAbsolute()) nativeUiDirectory = new File(settingsDir, nativeUiDirectory.path)
+def pinFile = new File(settingsDir, 'third_party/native-ui/source.json')
+def pin = new JsonSlurper().parse(pinFile)
+if (pin.schema != 1 || !(pin.files instanceof Map)) {
+    throw new GradleException('Invalid native-ui source pin.')
+}
+def inputs = [:]
+['build.gradle', 'gradle.properties'].each { name ->
+    inputs[name] = new File(nativeUiDirectory, name)
+}
+def sources = new File(nativeUiDirectory, 'src')
+if (!sources.isDirectory()) {
+    throw new GradleException('Missing kotlin/native-ui. Set -PnativeUiDir=/path/to/native-ui; see README.md.')
+}
+sources.eachFileRecurse(FileType.FILES) { entry ->
+    inputs[nativeUiDirectory.toPath().relativize(entry.toPath()).toString().replace('\\', '/')] = entry
+}
+if (inputs.keySet() != pin.files.keySet()) {
+    throw new GradleException('native-ui source files changed. Use the reviewed source pin described in README.md.')
+}
+inputs.each { name, entry ->
+    if (!entry.isFile()) throw new GradleException("Missing native-ui input: ${name}")
+    def digest = MessageDigest.getInstance('SHA-256')
+    entry.withInputStream { input ->
+        byte[] buffer = new byte[65536]
+        int count
+        while ((count = input.read(buffer)) != -1) digest.update(buffer, 0, count)
+    }
+    if (digest.digest().encodeHex().toString() != pin.files[name]) {
+        throw new GradleException("native-ui input changed: ${name}. Use the reviewed source pin described in README.md.")
+    }
+}
+include ':native-ui'
+project(':native-ui').projectDir = nativeUiDirectory

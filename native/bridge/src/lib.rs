@@ -1,0 +1,288 @@
+mod lifecycle;
+#[cfg(target_os = "android")]
+mod policy_jni;
+mod report;
+mod state;
+use axum::{
+    Json, Router,
+    extract::{DefaultBodyLimit, Request, State},
+    http::StatusCode,
+    middleware::{self, Next},
+    response::{IntoResponse, Response},
+    routing::post,
+};
+use rmcp::{
+    ErrorData, ServerHandler,
+    model::*,
+    service::{RequestContext, RoleServer},
+    transport::streamable_http_server::{
+        StreamableHttpServerConfig, StreamableHttpService, session::local::LocalSessionManager,
+    },
+};
+use serde_json::{Value, json};
+pub use state::allowed_action;
+use state::{Action, Hub, random_id};
+use std::{
+    io,
+    sync::{Arc, Mutex},
+};
+use subtle::ConstantTimeEq;
+use tokio::net::TcpListener;
+
+#[derive(Clone)]
+struct Phone {
+    hub: Arc<Mutex<Hub>>,
+    owner: String,
+    target: Arc<Mutex<String>>,
+}
+fn object(properties: Value, required: &[&str]) -> serde_json::Map<String, Value> {
+    json!({"type":"object","properties":properties,"required":required,"additionalProperties":false}).as_object().unwrap().clone()
+}
+fn action_schema(android: bool) -> JsonObject {
+    let mut names = vec![
+        "show_controls",
+        "browser_open",
+        "browser_back",
+        "browser_forward",
+        "browser_reload",
+        "browser_scroll",
+        "browser_links",
+        "browser_follow",
+        "cdp_status",
+        "cdp_open",
+        "cdp_back",
+        "cdp_forward",
+        "cdp_reload",
+    ];
+    if android {
+        names.push("status");
+    } else {
+        names.extend([
+            "workspace_status",
+            "open_termux",
+            "shell_identity",
+            "execution_status",
+        ]);
+    }
+    object(
+        json!({
+            "action": {"type":"string", "enum":names},
+            "url":{"type":"string", "description":"HTTPS navigation destination for browser_open or cdp_open", "maxLength":2048},
+            "direction":{"type":"string", "enum":["up","down"]},
+            "ref":{"type":"string", "description":"Opaque link reference from this session's last browser_links result"}
+        }),
+        &["action"],
+    )
+}
+impl ServerHandler for Phone {
+    fn get_info(&self) -> ServerConfig {
+        InitializeResult::new(ServerCapabilities::builder().enable_tools().build())
+            .with_server_info(Implementation::new("rc", env!("CARGO_PKG_VERSION")).with_title("RC (Remote Control)"))
+            .with_instructions("Use status for locally enabled targets. Select android and invoke execution_status for device-confirmed Termux, Shizuku, and su visibility. shell_identity on android or shizuku returns the effective UID and fixed workspace check. cdp_status checks the optional RC browser adapter. Each action requires local approval.")
+    }
+    async fn list_tools(
+        &self,
+        _: Option<PaginatedRequestParams>,
+        _: RequestContext<RoleServer>,
+    ) -> Result<ListToolsResult, ErrorData> {
+        let id = json!({"id":{"type":"string"}});
+        Ok(ListToolsResult::with_all_items(vec![
+            Tool::new(
+                "status",
+                "Check the foreground phone connection and selected PC",
+                object(json!({}), &[]),
+            ),
+            Tool::new(
+                "select",
+                "Select a PC for this MCP session",
+                object(
+                    json!({"target":{"type":"string","enum":["termux","android","shizuku"]}}),
+                    &["target"],
+                ),
+            ),
+            Tool::new(
+                "invoke",
+                "Queue one action for visible approval. Use request_status for its outcome.",
+                action_schema(false),
+            ),
+            Tool::new(
+                "android_cua",
+                "Use the selected Android PC for attended RC controls and browser navigation. Status reports the connection. Other actions return a request ID for local approval.",
+                action_schema(true),
+            ),
+            Tool::new(
+                "request_status",
+                "Read this session's action receipt",
+                object(id.clone(), &["id"]),
+            ),
+            Tool::new(
+                "cancel",
+                "Cancel a request before the phone claims it",
+                object(id, &["id"]),
+            ),
+        ]))
+    }
+    async fn call_tool(
+        &self,
+        req: CallToolRequestParams,
+        _: RequestContext<RoleServer>,
+    ) -> Result<CallToolResponse, ErrorData> {
+        let args = req.arguments.unwrap_or_default();
+        let mut hub = self.hub.lock().unwrap();
+        hub.sweep();
+        let mut target = self.target.lock().unwrap();
+        let result = match req.name.as_ref() {
+            "status" if args.is_empty() => Ok(
+                json!({"connected":hub.connected(),"target":*target,"allowed_targets":hub.targets()}),
+            ),
+            "select" if args.len() == 1 => match args.get("target").and_then(Value::as_str) {
+                Some(t @ ("termux" | "android" | "shizuku")) if hub.permits(t) => {
+                    *target = t.into();
+                    Ok(json!({"target":t}))
+                }
+                _ => Err("Target is not enabled for this phone session"),
+            },
+            "android_cua" if target.as_str() != "android" => Err("Select the Android PC first"),
+            "android_cua"
+                if args.len() == 1
+                    && args.get("action").and_then(Value::as_str) == Some("status") =>
+            {
+                Ok(json!({"connected":hub.connected(),"target":*target}))
+            }
+            "android_cua"
+                if matches!(
+                    args.get("action").and_then(Value::as_str),
+                    Some("execution_status" | "shell_identity")
+                ) =>
+            {
+                Err("Use invoke for execution actions")
+            }
+            "invoke" | "android_cua" => serde_json::from_value::<Action>(Value::Object(args))
+                .map_err(|_| "Invalid action parameters")
+                .and_then(|a| hub.submit(&self.owner, &target, a)),
+            op @ ("request_status" | "cancel") if args.len() == 1 => args
+                .get("id")
+                .and_then(Value::as_str)
+                .ok_or("Missing id")
+                .and_then(|id| hub.receipt(&self.owner, id, op == "cancel")),
+            _ => Err("Unknown tool or invalid arguments"),
+        };
+        Ok(match result {
+            Ok(v) => CallToolResult::success(vec![ContentBlock::text(v.to_string())]),
+            Err(e) => CallToolResult::error(vec![ContentBlock::text(e)]),
+        }
+        .into())
+    }
+}
+async fn bearer(State(expected): State<Arc<String>>, req: Request, next: Next) -> Response {
+    let matches = req
+        .headers()
+        .get("authorization")
+        .is_some_and(|h| bool::from(h.as_bytes().ct_eq(expected.as_bytes())));
+    if !matches {
+        return StatusCode::UNAUTHORIZED.into_response();
+    }
+    next.run(req).await
+}
+async fn phone(
+    State(hub): State<Arc<Mutex<Hub>>>,
+    uri: axum::http::Uri,
+    Json(v): Json<Value>,
+) -> Result<Json<Value>, StatusCode> {
+    let obj = v.as_object().ok_or(StatusCode::BAD_REQUEST)?;
+    let mut h = hub.lock().unwrap();
+    h.sweep();
+    if uri.path() == "/phone/session" {
+        let targets = match obj.len() {
+            0 => vec!["termux".into(), "android".into()],
+            1 => serde_json::from_value(obj.get("targets").ok_or(StatusCode::BAD_REQUEST)?.clone())
+                .map_err(|_| StatusCode::BAD_REQUEST)?,
+            _ => return Err(StatusCode::BAD_REQUEST),
+        };
+        return h.connect(targets).map(Json);
+    }
+    let string = |k: &str| {
+        obj.get(k)
+            .and_then(Value::as_str)
+            .ok_or(StatusCode::BAD_REQUEST)
+    };
+    h.authenticate(string("session")?)?;
+    match (uri.path(), obj.len()) {
+        ("/phone/poll", 1) => Ok(h.poll()),
+        ("/phone/claim", 2) => h.claim(string("id")?),
+        ("/phone/result", 3) => h.finish(string("id")?, string("outcome")?, None),
+        ("/phone/result", 4) => {
+            let (key, value) = obj
+                .iter()
+                .find(|(k, _)| !matches!(k.as_str(), "session" | "id" | "outcome"))
+                .ok_or(StatusCode::BAD_REQUEST)?;
+            let report =
+                serde_json::from_value(json!({key:value})).map_err(|_| StatusCode::BAD_REQUEST)?;
+            h.finish(string("id")?, string("outcome")?, Some(report))
+        }
+        ("/phone/disconnect", 1) => {
+            h.disconnect();
+            Ok(json!({"ok":true}))
+        }
+        _ => Err(StatusCode::BAD_REQUEST),
+    }
+    .map(Json)
+}
+fn valid_token(s: &str) -> bool {
+    s.len() == 64
+        && s.bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+}
+pub async fn serve(
+    mcp: TcpListener,
+    device: TcpListener,
+    mcp_token: String,
+    pair_token: String,
+) -> io::Result<()> {
+    if !valid_token(&mcp_token)
+        || !valid_token(&pair_token)
+        || mcp_token == pair_token
+        || !mcp.local_addr()?.ip().is_loopback()
+        || !device.local_addr()?.ip().is_loopback()
+    {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "Loopback listeners and two independent 64-character lowercase hex keys required",
+        ));
+    }
+    let hub = Arc::new(Mutex::new(Hub::default()));
+    let shared = hub.clone();
+    // Streamable HTTP factory and per-instance state follow codex-free src/bridge.rs.
+    let mut config = StreamableHttpServerConfig::default();
+    config.json_response = true;
+    let service = StreamableHttpService::new(
+        move || {
+            Ok(Phone {
+                hub: shared.clone(),
+                owner: random_id(),
+                target: Arc::new(Mutex::new("termux".into())),
+            })
+        },
+        Arc::new(LocalSessionManager::default()),
+        config,
+    );
+    let mcp_app =
+        Router::new()
+            .nest_service("/mcp", service)
+            .layer(middleware::from_fn_with_state(
+                Arc::new(format!("Bearer {mcp_token}")),
+                bearer,
+            ));
+    let mut app = Router::new();
+    for path in ["session", "poll", "claim", "result", "disconnect"] {
+        app = app.route(&format!("/phone/{path}"), post(phone));
+    }
+    let app = app
+        .with_state(hub)
+        .layer(DefaultBodyLimit::max(16384))
+        .layer(middleware::from_fn_with_state(
+            Arc::new(format!("Bearer {pair_token}")),
+            bearer,
+        ));
+    tokio::select! {r=axum::serve(mcp,mcp_app).into_future()=>r,r=axum::serve(device,app).into_future()=>r}
+}

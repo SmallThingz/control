@@ -1,0 +1,498 @@
+package dev.aicore.app.phone
+
+import android.app.Activity
+import android.os.Bundle
+import android.os.Handler
+import android.os.SystemClock
+import android.os.Looper
+import android.text.InputType
+import android.view.View
+import android.view.WindowManager
+import android.widget.*
+import dev.aicore.app.phone.browser.PhoneBrowserView
+import dev.aicore.app.R
+import dev.aicore.app.phone.browser.cdp.OwnedCdpSession
+import smallthingz.ui.components.*
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import org.json.JSONObject
+import java.security.SecureRandom
+import java.util.concurrent.Executors
+
+/** All action execution and all changes to the visible pairing are confined to the main thread. */
+class PhoneActivity : Activity() {
+    private class Pairing(val api: PhoneTransport, val targets: Set<String>) {
+        // Accessed only on the serialized transport worker.
+        var session: String? = null
+        var ownsBridge = false
+    }
+
+    private val handler = Handler(Looper.getMainLooper())
+    private var pairing: Pairing? = null
+    private var pending: PhoneAction? = null
+    private var reviewing: PhoneAction? = null
+    private var foreground = false
+    private var clientToken: String? = null
+    private var preparedToken: String? = null
+    private var protectWhilePaused = false
+    private var browser: PhoneBrowserView? = null
+    private lateinit var setupGroup: View
+    private lateinit var approvalGroup: View
+    private lateinit var controlsScroll: ScrollView
+    private lateinit var setup: LinearLayout
+    private val style by lazy { PhoneStyle(this) }
+    private var externalBridge = false
+    private val allowed = linkedSetOf("termux", "android")
+    private val targets = linkedMapOf("termux" to "Termux", "android" to "Android", "shizuku" to "Shizuku")
+    private lateinit var execution: PhoneExecution
+    private lateinit var cdp: OwnedCdpSession
+    private lateinit var shizukuButton: View
+    private lateinit var shizukuNote: TextView
+    private var debugConfirmation = false
+    private lateinit var debugNote: TextView
+    private lateinit var cancelDebug: View
+    private lateinit var cdpButton: TextView
+    private lateinit var checkButton: View
+    private lateinit var startButton: View
+    private lateinit var fields: LinearLayout
+    private lateinit var launchBrowser: View
+    private lateinit var termuxAccess: View
+    private lateinit var termuxNote: TextView
+    private lateinit var origin: EditText
+    private lateinit var secret: EditText
+    private lateinit var status: TextView
+    private lateinit var approval: LinearLayout
+    private lateinit var summary: TextView
+    private lateinit var stop: View
+    private lateinit var prepare: TextView
+    private lateinit var discard: View
+    private lateinit var reveal: TextView
+    private lateinit var credential: TextView
+    private lateinit var browserHost: FrameLayout
+    private lateinit var connection: TextView
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        title = "Remote Control"
+        val body = column().apply { setBackgroundColor(style.componentPalette.surface) }
+        ViewCompat.setOnApplyWindowInsetsListener(body) { view, insets ->
+            val edges = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout() or WindowInsetsCompat.Type.ime())
+            view.setPadding(edges.left, edges.top, edges.right, edges.bottom)
+            insets
+        }
+        val header = LinearLayout(this).apply {
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            setPaddingRelative(dp(16), dp(4), dp(8), dp(4))
+            addView(style.text("Remote Control", heading = true), LinearLayout.LayoutParams(0, -2, 1f))
+            addView(style.icon(R.drawable.rc_close, "Close Remote Control").apply {
+                setOnClickListener { finish() }
+            }, LinearLayout.LayoutParams(dp(48), dp(48)))
+        }
+        body.addView(header)
+        val panel = column().apply { setPadding(dp(16), dp(8), dp(16), dp(12)) }
+        controlsScroll = ScrollView(this).apply { addView(panel) }
+        body.addView(controlsScroll, LinearLayout.LayoutParams(-1, -2))
+        browserHost = FrameLayout(this)
+        body.addView(browserHost, LinearLayout.LayoutParams(-1, 0, 2f))
+        setContentView(body)
+        fun group(content: View): View = NativeSurface(this, NativeSurfaceStyle(style.componentPalette.raised,
+            cornerRadiusDp = 16f, outlineColor = style.componentPalette.outline, outlineWidthDp = 1f)).apply {
+            addView(content, FrameLayout.LayoutParams(-1, -2)); panel.addView(this, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
+        }
+        fun block() = column().apply { setPadding(dp(14), dp(10), dp(14), dp(10)) }
+        val state = block(); group(state)
+        connection = style.text(); state.addView(connection)
+        status = style.text(secondary = true).apply { accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }; state.addView(status)
+        setup = block(); setupGroup = group(setup)
+        setup.addView(style.text("Allowed targets"))
+        for ((key, label) in targets) {
+            val choice = NativeCheckBox(this, style.componentPalette).apply {
+                text = label
+                isChecked = key in allowed
+                onCheckedChange = { checked ->
+                    if (checked) allowed.add(key) else allowed.remove(key)
+                    if (key == "android" && !checked) closeBrowser()
+                    render()
+                }
+            }
+            setup.addView(choice)
+        }
+        launchBrowser = button("Open browser") { openBrowser() }
+        state.addView(launchBrowser)
+        shizukuNote = style.text(secondary = true); setup.addView(shizukuNote)
+        shizukuButton = button("Request Shizuku access") {
+            runCatching { execution.requestPermission() }.onFailure { status.text = "Shizuku permission could not be requested." }
+        }; setup.addView(shizukuButton)
+        debugNote = style.text("Shizuku connects to the RC browser. Already-authorized ADB clients can inspect this browser while debugging is on. Leaving RC turns it off.", secondary = true)
+        state.addView(debugNote)
+        cancelDebug = button("Cancel debugging setup") { debugConfirmation = false; render() }; state.addView(cancelDebug)
+        cdpButton = button("Enable browser debugging") { toggleDebugging() }; state.addView(cdpButton)
+        termuxNote = style.text(secondary = true); setup.addView(termuxNote)
+        termuxAccess = button("Enable Termux workspace checks") { requestPermissions(arrayOf(TermuxWorkspace.permission), 11) }; setup.addView(termuxAccess)
+        setup.addView(style.text("Connection"))
+        setup.addView(choices("On this phone", "Existing bridge") {
+            externalBridge = it
+            if (it) clearPreparation()
+            render()
+        })
+        fields = column(); setup.addView(fields)
+        origin = field("Bridge origin", false); secret = field("Pairing token", true)
+        startButton = button("Start session", true) { start() }; setup.addView(startButton)
+        prepare = button("Prepare MCP token") {
+            if (pairing == null && !externalBridge && foreground) {
+                val token = randomToken()
+                preparedToken = token
+                showToken(token)
+                status.text = "Token ready for the next local session"
+                render()
+            }
+        }; setup.addView(prepare)
+        discard = button("Discard MCP token") { clearPreparation(); status.text = "Token discarded"; render() }
+        setup.addView(discard)
+        checkButton = button("Test connection") {
+            val token = clientToken
+            val p = pairing
+            if (token != null && p != null) {
+                checkButton.isEnabled = false
+                status.text = "Checking local MCP connection…"
+                request(p, { runCatching { PhoneMcpCheck.check(token) }.getOrDefault("Local MCP check failed.") }) {
+                    status.text = it
+                    checkButton.isEnabled = true
+                }
+            }
+        }; state.addView(checkButton)
+        reveal = button("Show MCP token") {
+            if (credential.text.isEmpty()) (clientToken ?: preparedToken)?.let(::showToken) else credential.text = ""
+            render()
+        }; state.addView(reveal)
+        credential = style.text().apply { setTextIsSelectable(true); isSaveEnabled = false }; state.addView(credential)
+        stop = button("Stop and revoke session") { revoke("Stopped") }; state.addView(stop)
+        approval = block(); approvalGroup = group(approval)
+        summary = style.text().apply { accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_ASSERTIVE }; approval.addView(summary)
+        approval.addView(button("Allow once", true) { decide(true) }); approval.addView(button("Deny") { decide(false) })
+        cdp = OwnedCdpSession(this)
+        execution = PhoneExecution(this) { handler.post { if (foreground && !isDestroyed) render() } }
+        render()
+    }
+
+    private fun toggleDebugging() {
+        val view = browser ?: return
+        if (cdp.isEnabled) { cdp.disable(); render(); return }
+        if (!debugConfirmation) { debugConfirmation = true; render(); return }
+        debugConfirmation = false
+        render()
+        if (!foreground || !hasWindowFocus()) return
+        cdp.enable(view) { enabled ->
+            if (foreground && browser === view) {
+                status.text = if (enabled) "Browser debugging enabled" else "Browser debugging unavailable. Check Shizuku access."
+                render()
+            }
+        }
+    }
+
+    private fun showToken(token: String) {
+        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        credential.text = token
+        controlsScroll.post { if (credential.text.isNotEmpty()) controlsScroll.smoothScrollTo(0, 0) }
+    }
+
+    private fun clearPreparation() {
+        preparedToken = null
+        credential.text = ""
+    }
+
+    private fun column() = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+    private fun dp(value: Int) = style.dp(value)
+    private fun choices(first: String, second: String, selected: (Boolean) -> Unit): NativeSegmentedChoice {
+        val entries = listOf(NativeChoice("first", first), NativeChoice("second", second))
+        return NativeSegmentedChoice(this, style.componentPalette, NativeChoiceStyle(radiusDp = 12f), gapDp = 8f,
+            arrangement = ChoiceArrangement.Wrap).apply {
+            bind(entries, "first")
+            onSelectionRequest = { key -> bind(entries, key); selected(key == "second"); true }
+        }
+    }
+    private fun button(value: String, primary: Boolean = false, action: () -> Unit) = style.button(value, primary, outlined = !primary).apply {
+        filterTouchesWhenObscured = true; setOnClickListener { action() }
+    }
+    private fun field(value: String, password: Boolean) = style.input().apply {
+        setSingleLine(); isSaveEnabled = false; importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
+        inputType = InputType.TYPE_CLASS_TEXT or (if (password) InputType.TYPE_TEXT_VARIATION_PASSWORD else InputType.TYPE_TEXT_VARIATION_URI)
+        fields.addView(style.labeledInput(value, this))
+    }
+    private fun render() {
+        val running = pairing != null
+        fun visible(value: Boolean) = if (value) View.VISIBLE else View.GONE
+        setupGroup.visibility = visible(!running); stop.visibility = visible(running)
+        fields.visibility = visible(externalBridge)
+        startButton.isEnabled = allowed.isNotEmpty()
+        val shizuku = execution.shizukuState()
+        shizukuNote.text = "Shizuku · " + shizuku.replace('_', ' ')
+        shizukuNote.visibility = visible("shizuku" in allowed || browser != null)
+        shizukuButton.visibility = visible(shizukuNote.visibility == View.VISIBLE && shizuku in setOf("permission_required", "denied"))
+        cdpButton.visibility = visible(browser != null)
+        debugNote.visibility = visible(browser != null && debugConfirmation)
+        cancelDebug.visibility = debugNote.visibility
+        cdpButton.text = when {
+            cdp.isEnabled -> "Disable browser debugging"
+            debugConfirmation -> "Confirm browser debugging"
+            else -> "Enable browser debugging"
+        }
+        val termuxInstalled = "termux" in allowed && TermuxWorkspace.available(this)
+        val termuxPermitted = termuxInstalled && TermuxWorkspace.permitted(this)
+        termuxNote.visibility = visible("termux" in allowed)
+        termuxNote.text = when {
+            !termuxInstalled -> "Termux is unavailable on this phone."
+            termuxPermitted -> "Workspace checks require allow-external-apps in Termux."
+            else -> "Open Termux directly or enable access for workspace checks."
+        }
+        termuxAccess.visibility = visible(termuxInstalled && !termuxPermitted)
+        launchBrowser.visibility = visible(browser == null && (!running || "android" in allowed))
+        checkButton.visibility = visible(running && clientToken != null)
+        prepare.visibility = visible(!running && !externalBridge)
+        prepare.text = if (preparedToken == null) "Prepare MCP token" else "Replace MCP token"
+        discard.visibility = visible(!running && preparedToken != null)
+        reveal.visibility = visible(clientToken != null || preparedToken != null)
+        reveal.text = if (credential.text.isEmpty()) "Show MCP token" else "Hide MCP token"
+        credential.visibility = visible(credential.text.isNotEmpty())
+        if (protectWhilePaused || (!running && externalBridge) || credential.visibility == View.VISIBLE) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        approvalGroup.visibility = visible(pending != null)
+        val authorized = (pairing?.targets ?: allowed).mapNotNull(targets::get).joinToString(", ")
+        connection.text = (if (externalBridge) origin.text.toString().ifBlank { "Existing bridge" } else "http://127.0.0.1:8766/mcp") +
+            "\n" + authorized.ifEmpty { "Choose a target" }
+        summary.text = pending?.let { "${targets[it.target]} · ${it.description}" }.orEmpty()
+
+    }
+
+    private fun start() {
+        if (!foreground || pairing != null || allowed.isEmpty()) return
+        val local = !externalBridge
+        val mcp = if (local) preparedToken ?: randomToken() else null
+        clearPreparation()
+        render()
+        val token = if (local) randomToken() else secret.text.toString().trim()
+        val api = try { PhoneTransport(if (local) "http://127.0.0.1:8765" else origin.text.toString(), token) }
+            catch (e: Exception) { status.text = e.localizedMessage; return }
+        val p = Pairing(api, allowed.toSet())
+        checkButton.isEnabled = true
+        pairing = p; secret.text.clear()
+        clientToken = mcp; status.text = "Connecting…"; render()
+        request(p, {
+            if (local) {
+                check(PhoneBridgeNative.start(requireNotNull(mcp), token)) { "On-device bridge could not start." }
+                p.ownsBridge = true
+            }
+            val id = api.post("session", targets = p.targets).getString("session")
+            require(id.matches(Regex("[0-9a-f]{32}"))) { "Invalid bridge session." }
+            p.session = id
+        }) { status.text = "Connected · waiting for a request"; poll(p) }
+    }
+
+    private fun <T> request(p: Pairing, work: () -> T, onConflict: (() -> Unit)? = null, complete: (T) -> Unit) {
+        worker.execute {
+            val result = runCatching(work)
+            handler.post {
+                if (pairing === p && foreground) result.fold(complete) { failure ->
+                    if (failure is PhoneHttpFailure && failure.code == 409 && onConflict != null) onConflict()
+                    else revoke((failure as? PhoneHttpFailure)?.message ?: "Bridge disconnected. Start a new session to reconnect.")
+                }
+            }
+        }
+    }
+
+    private fun poll(p: Pairing) {
+        request(p, { p.api.post("poll", p.session).optJSONObject("request") }) { raw ->
+            if (raw == null) {
+                handler.postDelayed({ if (pairing === p && foreground) poll(p) }, 500)
+            } else {
+                val action = runCatching { PhoneAction.parse(raw, p.targets) }.getOrNull()
+                if (action == null) {
+                    val id = raw.optString("id")
+                    if (id.isBlank() || id.length > 128) revoke("Invalid request") else result(p, id, "denied")
+                } else {
+                    pending = action; status.text = "Approval requested"; render()
+                    controlsScroll.post { if (pending === action) controlsScroll.smoothScrollTo(0, approvalGroup.top) }
+                    refreshApproval(p, action)
+                }
+            }
+        }
+    }
+
+    private fun refreshApproval(p: Pairing, action: PhoneAction) {
+        handler.postDelayed({
+            if (pairing === p && pending === action && foreground) {
+                request(p, { p.api.post("poll", p.session).optJSONObject("request") }) { raw ->
+                    if (pending === action) {
+                        if (raw != null && runCatching { PhoneAction.parse(raw, p.targets) }.getOrNull() == action) {
+                            refreshApproval(p, action)
+                        } else {
+                            pending = null; status.text = "Request withdrawn or expired"; render(); poll(p)
+                        }
+                    }
+                }
+            }
+        }, 4000)
+    }
+
+    private fun decide(allow: Boolean) {
+        val p = pairing ?: return
+        val action = pending ?: return
+        if (!foreground || !hasWindowFocus()) return
+        pending = null; render()
+        if (!allow) { result(p, action.id, "denied"); return }
+        status.text = "Confirming request…"
+        val claimStart = SystemClock.elapsedRealtime()
+        request(p, { p.api.post("claim", p.session, action.id) }, { withdrawn(p) }) { claim ->
+            if (!hasWindowFocus() || action.target !in p.targets) { result(p, action.id, "cancelled"); return@request }
+            if (action.name == "execution_status") {
+                result(p, action.id, "completed", content = execution.status(), contentKey = "execution")
+                return@request
+            }
+            if (action.name == "shell_identity") {
+                execution.identify(action.target) { identity ->
+                    if (pairing === p && foreground) result(p, action.id, if (identity != null) "completed" else "unavailable",
+                        content = identity, contentKey = "identity")
+                }
+                return@request
+            }
+            if (action.name.startsWith("cdp_")) {
+                cdp.execute(action.name, action.argument) { outcome, detail ->
+                    if (pairing === p && foreground) result(p, action.id, outcome, content = detail, contentKey = "detail")
+                }
+                return@request
+            }
+            if (action.name == "workspace_status") {
+                status.text = "Checking the Termux workspace…"
+                TermuxWorkspace.check(this) { outcome, message ->
+                    if (pairing === p && foreground) result(p, action.id, outcome, message)
+                }
+                return@request
+            }
+            if (action.name in setOf("browser_links", "browser_follow")) {
+                val view = browser
+                if (view == null) { result(p, action.id, "unavailable"); return@request }
+                val remaining = claim.optLong("remaining_ms", 0L).coerceIn(0L, 120000L) -
+                    (SystemClock.elapsedRealtime() - claimStart) - 1000L
+                if (remaining <= 0L) { result(p, action.id, "cancelled"); return@request }
+                status.text = "Review in RC browser"
+                reviewing = action
+                keepReviewAlive(p, action)
+                handler.postDelayed({
+                    if (pairing === p && reviewing === action) {
+                        reviewing = null
+                        view.invalidateSharedPage()
+                        result(p, action.id, "cancelled", "Browser approval expired")
+                    }
+                }, remaining)
+                if (action.name == "browser_links") {
+                    view.requestVisibleSnapshot { snapshot ->
+                        if (pairing === p && foreground && reviewing === action) {
+                            reviewing = null
+                            if (snapshot == null) result(p, action.id, "unavailable")
+                            else result(p, action.id, "completed", content = snapshot)
+                        }
+                    }
+                } else view.requestFollowLink(action.argument) { opened ->
+                    if (pairing === p && foreground && reviewing === action) {
+                        reviewing = null
+                        result(p, action.id, if (opened) "completed" else "unavailable")
+                    }
+                }
+                return@request
+            }
+            val outcome = runCatching { perform(action) }.getOrDefault("failed")
+            result(p, action.id, outcome)
+        }
+    }
+
+    private fun keepReviewAlive(p: Pairing, action: PhoneAction) {
+        handler.postDelayed({
+            if (pairing === p && reviewing === action && foreground) {
+                request(p, { p.api.post("poll", p.session) }) { if (reviewing === action) keepReviewAlive(p, action) }
+            }
+        }, 10000L)
+    }
+
+    private fun withdrawn(p: Pairing) {
+        status.text = "Request withdrawn or expired"
+        poll(p)
+    }
+
+    private fun perform(action: PhoneAction): String {
+        if (action.target == "termux") {
+            val intent = packageManager.getLaunchIntentForPackage("com.termux") ?: return "unavailable"
+            startActivity(intent)
+            return "completed"
+        }
+        val done = when (action.name) {
+            "show_controls" -> { closeBrowser(); true }
+            "browser_open" -> openBrowser().navigate(action.argument)
+            "browser_back" -> browser?.goBack()
+            "browser_forward" -> browser?.goForward()
+            "browser_reload" -> browser?.reload()
+            "browser_scroll" -> browser?.scrollPage(if (action.argument == "up") -1 else 1)
+            else -> false
+        }
+        return if (done == true) "completed" else "unavailable"
+    }
+
+    private fun result(p: Pairing, id: String, outcome: String, message: String = "Request $outcome", content: JSONObject? = null, contentKey: String = "snapshot") {
+        status.text = message
+        request(p, { p.api.post("result", p.session, id, outcome, content, contentKey) }, { withdrawn(p) }) { poll(p) }
+    }
+
+    private fun openBrowser(): PhoneBrowserView = browser ?: PhoneBrowserView(this) { closeBrowser() }.also {
+        browser = it; browserHost.addView(it, FrameLayout.LayoutParams(-1, -1))
+        controlsScroll.layoutParams = LinearLayout.LayoutParams(-1, 0, 1f)
+        render()
+    }
+
+    private fun closeBrowser() {
+        val view = browser ?: return
+        debugConfirmation = false
+        cdp.disable()
+        browser = null; view.invalidateSharedPage(); browserHost.removeView(view); view.dispose()
+        controlsScroll.layoutParams = LinearLayout.LayoutParams(-1, -2)
+        render()
+    }
+
+    private fun revoke(message: String) {
+        val p = pairing
+        execution.cancel()
+        cdp.disable()
+        TermuxWorkspace.cancel(this)
+        pairing = null; pending = null; reviewing = null; clientToken = null; credential.text = ""; secret.text.clear()
+        closeBrowser(); status.text = message; render()
+        if (p != null) worker.execute {
+            try { p.session?.let { p.api.post("disconnect", it) } }
+            catch (_: Exception) { /* Local approval was revoked synchronously. */ }
+            finally { if (p.ownsBridge) PhoneBridgeNative.stop() }
+        }
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (!hasFocus && ::cdp.isInitialized) { cdp.disable(); debugConfirmation = false; render() }
+    }
+
+    override fun onResume() { super.onResume(); foreground = true; protectWhilePaused = false; render() }
+    override fun onPause() {
+        foreground = false
+        protectWhilePaused = credential.text.isNotEmpty() || (!secret.text.isNullOrEmpty())
+        credential.text = ""
+        secret.text.clear()
+        cdp.disable()
+        if (pairing != null) revoke("Session ended when Remote Control left the foreground.") else render()
+        super.onPause()
+    }
+
+    override fun onDestroy() { clearPreparation(); closeBrowser(); execution.close(); super.onDestroy() }
+
+    private companion object {
+        val worker = Executors.newSingleThreadExecutor()
+        val random = SecureRandom()
+        fun randomToken() = ByteArray(32).also(random::nextBytes).joinToString("") { "%02x".format(it) }
+    }
+}

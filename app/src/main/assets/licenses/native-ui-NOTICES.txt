@@ -1,0 +1,1217 @@
+Kotlin UI
+https://github.com/SmallThingz/kotlin-ui
+Pinned public commit: 019b36169b6b24c021a246ea66c61aa0d16e5690
+
+
+--- LICENSE.txt ---
+
+                                 Apache License
+                           Version 2.0, January 2004
+                        http://www.apache.org/licenses/
+
+   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+   1. Definitions.
+
+      "License" shall mean the terms and conditions for use, reproduction,
+      and distribution as defined by Sections 1 through 9 of this document.
+
+      "Licensor" shall mean the copyright owner or entity authorized by
+      the copyright owner that is granting the License.
+
+      "Legal Entity" shall mean the union of the acting entity and all
+      other entities that control, are controlled by, or are under common
+      control with that entity. For the purposes of this definition,
+      "control" means (i) the power, direct or indirect, to cause the
+      direction or management of such entity, whether by contract or
+      otherwise, or (ii) ownership of fifty percent (50%) or more of the
+      outstanding shares, or (iii) beneficial ownership of such entity.
+
+      "You" (or "Your") shall mean an individual or Legal Entity
+      exercising permissions granted by this License.
+
+      "Source" form shall mean the preferred form for making modifications,
+      including but not limited to software source code, documentation
+      source, and configuration files.
+
+      "Object" form shall mean any form resulting from mechanical
+      transformation or translation of a Source form, including but
+      not limited to compiled object code, generated documentation,
+      and conversions to other media types.
+
+      "Work" shall mean the work of authorship, whether in Source or
+      Object form, made available under the License, as indicated by a
+      copyright notice that is included in or attached to the work
+      (an example is provided in the Appendix below).
+
+      "Derivative Works" shall mean any work, whether in Source or Object
+      form, that is based on (or derived from) the Work and for which the
+      editorial revisions, annotations, elaborations, or other modifications
+      represent, as a whole, an original work of authorship. For the purposes
+      of this License, Derivative Works shall not include works that remain
+      separable from, or merely link (or bind by name) to the interfaces of,
+      the Work and Derivative Works thereof.
+
+      "Contribution" shall mean any work of authorship, including
+      the original version of the Work and any modifications or additions
+      to that Work or Derivative Works thereof, that is intentionally
+      submitted to Licensor for inclusion in the Work by the copyright owner
+      or by an individual or Legal Entity authorized to submit on behalf of
+      the copyright owner. For the purposes of this definition, "submitted"
+      means any form of electronic, verbal, or written communication sent
+      to the Licensor or its representatives, including but not limited to
+      communication on electronic mailing lists, source code control systems,
+      and issue tracking systems that are managed by, or on behalf of, the
+      Licensor for the purpose of discussing and improving the Work, but
+      excluding communication that is conspicuously marked or otherwise
+      designated in writing by the copyright owner as "Not a Contribution."
+
+      "Contributor" shall mean Licensor and any individual or Legal Entity
+      on behalf of whom a Contribution has been received by Licensor and
+      subsequently incorporated within the Work.
+
+   2. Grant of Copyright License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      copyright license to reproduce, prepare Derivative Works of,
+      publicly display, publicly perform, sublicense, and distribute the
+      Work and such Derivative Works in Source or Object form.
+
+   3. Grant of Patent License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      (except as stated in this section) patent license to make, have made,
+      use, offer to sell, sell, import, and otherwise transfer the Work,
+      where such license applies only to those patent claims licensable
+      by such Contributor that are necessarily infringed by their
+      Contribution(s) alone or by combination of their Contribution(s)
+      with the Work to which such Contribution(s) was submitted. If You
+      institute patent litigation against any entity (including a
+      cross-claim or counterclaim in a lawsuit) alleging that the Work
+      or a Contribution incorporated within the Work constitutes direct
+      or contributory patent infringement, then any patent licenses
+      granted to You under this License for that Work shall terminate
+      as of the date such litigation is filed.
+
+   4. Redistribution. You may reproduce and distribute copies of the
+      Work or Derivative Works thereof in any medium, with or without
+      modifications, and in Source or Object form, provided that You
+      meet the following conditions:
+
+      (a) You must give any other recipients of the Work or
+          Derivative Works a copy of this License; and
+
+      (b) You must cause any modified files to carry prominent notices
+          stating that You changed the files; and
+
+      (c) You must retain, in the Source form of any Derivative Works
+          that You distribute, all copyright, patent, trademark, and
+          attribution notices from the Source form of the Work,
+          excluding those notices that do not pertain to any part of
+          the Derivative Works; and
+
+      (d) If the Work includes a "NOTICE" text file as part of its
+          distribution, then any Derivative Works that You distribute must
+          include a readable copy of the attribution notices contained
+          within such NOTICE file, excluding those notices that do not
+          pertain to any part of the Derivative Works, in at least one
+          of the following places: within a NOTICE text file distributed
+          as part of the Derivative Works; within the Source form or
+          documentation, if provided along with the Derivative Works; or,
+          within a display generated by the Derivative Works, if and
+          wherever such third-party notices normally appear. The contents
+          of the NOTICE file are for informational purposes only and
+          do not modify the License. You may add Your own attribution
+          notices within Derivative Works that You distribute, alongside
+          or as an addendum to the NOTICE text from the Work, provided
+          that such additional attribution notices cannot be construed
+          as modifying the License.
+
+      You may add Your own copyright statement to Your modifications and
+      may provide additional or different license terms and conditions
+      for use, reproduction, or distribution of Your modifications, or
+      for any such Derivative Works as a whole, provided Your use,
+      reproduction, and distribution of the Work otherwise complies with
+      the conditions stated in this License.
+
+   5. Submission of Contributions. Unless You explicitly state otherwise,
+      any Contribution intentionally submitted for inclusion in the Work
+      by You to the Licensor shall be under the terms and conditions of
+      this License, without any additional terms or conditions.
+      Notwithstanding the above, nothing herein shall supersede or modify
+      the terms of any separate license agreement you may have executed
+      with Licensor regarding such Contributions.
+
+   6. Trademarks. This License does not grant permission to use the trade
+      names, trademarks, service marks, or product names of the Licensor,
+      except as required for reasonable and customary use in describing the
+      origin of the Work and reproducing the content of the NOTICE file.
+
+   7. Disclaimer of Warranty. Unless required by applicable law or
+      agreed to in writing, Licensor provides the Work (and each
+      Contributor provides its Contributions) on an "AS IS" BASIS,
+      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+      implied, including, without limitation, any warranties or conditions
+      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
+      PARTICULAR PURPOSE. You are solely responsible for determining the
+      appropriateness of using or redistributing the Work and assume any
+      risks associated with Your exercise of permissions under this License.
+
+   8. Limitation of Liability. In no event and under no legal theory,
+      whether in tort (including negligence), contract, or otherwise,
+      unless required by applicable law (such as deliberate and grossly
+      negligent acts) or agreed to in writing, shall any Contributor be
+      liable to You for damages, including any direct, indirect, special,
+      incidental, or consequential damages of any character arising as a
+      result of this License or out of the use or inability to use the
+      Work (including but not limited to damages for loss of goodwill,
+      work stoppage, computer failure or malfunction, or any and all
+      other commercial damages or losses), even if such Contributor
+      has been advised of the possibility of such damages.
+
+   9. Accepting Warranty or Additional Liability. While redistributing
+      the Work or Derivative Works thereof, You may choose to offer,
+      and charge a fee for, acceptance of support, warranty, indemnity,
+      or other liability obligations and/or rights consistent with this
+      License. However, in accepting such obligations, You may act only
+      on Your own behalf and on Your sole responsibility, not on behalf
+      of any other Contributor, and only if You agree to indemnify,
+      defend, and hold each Contributor harmless for any liability
+      incurred by, or claims asserted against, such Contributor by reason
+      of your accepting any such warranty or additional liability.
+
+   END OF TERMS AND CONDITIONS
+
+   APPENDIX: How to apply the Apache License to your work.
+
+      To apply the Apache License to your work, attach the following
+      boilerplate notice, with the fields enclosed by brackets "[]"
+      replaced with your own identifying information. (Don't include
+      the brackets!)  The text should be enclosed in the appropriate
+      comment syntax for the file format. We also recommend that a
+      file or class name and description of purpose be included on the
+      same "printed page" as the copyright notice for easier
+      identification within third-party archives.
+
+   Copyright [yyyy] [name of copyright owner]
+
+   Licensed under the Apache License, Version 2.0 (the "License");
+   you may not use this file except in compliance with the License.
+   You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+   Unless required by applicable law or agreed to in writing, software
+   distributed under the License is distributed on an "AS IS" BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   See the License for the specific language governing permissions and
+   limitations under the License.
+
+
+--- ORIGIN.json ---
+{
+  "source_repository": "https://github.com/SmallThingz/reverb",
+  "source_snapshot": "16f220f9cd24f925513f915350abc56ec8c4a93c",
+  "source_subdirectory": "native-ui",
+  "source_tree": "342cb369e87587912cefe91def318c46ecfea297",
+  "split_commit": "1b323a56309032141bc5c519bb677f77cefefdcc",
+  "extraction": "git subtree split, retaining module-only author/history records",
+  "source_files": 195,
+  "first_party_license": "Apache-2.0",
+  "upstream_licenses": "Existing file notices and SOURCE-* records retained unchanged",
+  "publication": "Local extraction only; the snapshot and new library have not been published by this operation"
+}
+
+
+--- SOURCE-click-interactions.json ---
+{
+  "status": "ownership extraction only; no new input/frame/raster qualification",
+  "original_sources": [
+    {
+      "path": "app/src/main/java/app/smallthingz/reverb/nativeui/ReverbClickController.kt",
+      "sha256": "a84216a6d1b4cd6b4d825a9921b52bc4192486b3b512c5d2986189333f9b9ae5",
+      "lines": 488
+    },
+    {
+      "path": "app/src/main/java/app/smallthingz/reverb/nativeui/ReverbRowIndication.kt",
+      "sha256": "d0ab57998ec4ea434b78b20f5e655d486d3b4058dc933cbc41d12ef389c84fba",
+      "lines": 353
+    },
+    {
+      "path": "app/src/main/java/app/smallthingz/reverb/nativeui/ReverbRowIndicationSink.kt",
+      "sha256": "704424581b1c2fcce7efc3697f528dd61d6475b07b54c3f985c9e628b88c1efa",
+      "lines": 37
+    },
+    {
+      "path": "app/src/main/java/app/smallthingz/reverb/nativeui/ReverbButtonElevation.kt",
+      "sha256": "64a45ada9462ad4c5d454389c8295959fa8d324d9c8f0f209bc67bf4ff7eea37",
+      "lines": 312
+    },
+    {
+      "path": "app/src/main/java/app/smallthingz/reverb/nativeui/ReverbAnimatorDurationScale.kt",
+      "sha256": "ca33e9503cfb1a0bcbf0992b92bf418072758dde8bb717fcf8df7bdb3d657d92",
+      "lines": 72
+    }
+  ],
+  "symbol_renames": {
+    "ReverbClickController": "ViewClickController",
+    "ReverbRowIndication": "RowIndication",
+    "ReverbRowIndicationSink": "RowIndicationSink",
+    "ReverbFilledButtonElevation": "FilledButtonElevation",
+    "ReverbFilledButtonElevationState": "FilledButtonElevationState",
+    "ReverbButtonElevationInteraction": "ButtonElevationInteraction",
+    "ReverbButtonElevationToken": "ButtonElevationToken",
+    "ReverbButtonCapsuleOutline": "ButtonCapsuleOutline",
+    "configureReverbButtonShadowHost": "configureButtonShadowHost",
+    "reverbAnimatorDurationScale": "readCachedAnimatorDurationScale"
+  },
+  "public_symbols": [
+    "ButtonElevationInteraction",
+    "ButtonElevationToken",
+    "FilledButtonElevation",
+    "FilledButtonElevationState",
+    "NativeClickBinding",
+    "NativeClickEnvironment",
+    "NativeClickIndication",
+    "NativePressToken",
+    "NativeStateToken",
+    "RowIndication",
+    "RowIndicationSink",
+    "ViewClickController",
+    "configureButtonShadowHost",
+    "readCachedAnimatorDurationScale"
+  ],
+  "kept_app_specific_factory": "createReverbOnboardingButtonElevation",
+  "intrinsic_copy": "none; labels/accessibility remain host-owned",
+  "duration_policy": "existing app cached observer/retry contract preserved; existing library direct reader is not equivalent",
+  "alpha_policy": "exact original reverbColorWithAlpha formula copied into a private indication helper; no palette dependency"
+}
+
+
+--- SOURCE-controls.json ---
+{
+  "extracted_from_app_commit": "1edddf65a3fd662fe7fc1eabd438fac40d9a5056",
+  "library_base": "b18f9e0875f6b9e148353f78a71cdc7b1943da1d",
+  "sources": [
+    {
+      "path": "app/src/main/java/app/smallthingz/reverb/nativeui/ReverbGroupLayout.kt",
+      "sha256": "2d6d756c0bfbaa437a46319adc2fc2854f0ff46d3d87189825367bfceda89301"
+    },
+    {
+      "path": "app/src/main/java/app/smallthingz/reverb/nativeui/ReverbRecordingGroupGeometry.kt",
+      "sha256": "eeaa5d30ffbd9240e7d0caeb291f2cb2a15a032d3431d098504b497cf3f8cd68"
+    },
+    {
+      "path": "app/src/main/java/app/smallthingz/reverb/nativeui/ReverbRecordingGroupShape.kt",
+      "sha256": "a3a407e0b87a3aee39a71e6daeeb6ac181083c55a81b9e882f2a492e9e9167ca"
+    },
+    {
+      "path": "app/src/main/java/app/smallthingz/reverb/nativeui/ReverbAppTopBarView.kt",
+      "sha256": "033a9ca629dfbc199ad90795045c20db97eca9adde225a023fe2da6d6d4f2132"
+    },
+    {
+      "path": "app/src/main/java/app/smallthingz/reverb/nativeui/ReverbTopBarHitTest.kt",
+      "sha256": "b4f77a040b039ee9e52a5e9011210975ea97ba03a4adfcc07a706075fbff8299"
+    },
+    {
+      "path": "app/src/main/java/app/smallthingz/reverb/nativeui/NativeSettingsTopBarGeometry.kt",
+      "sha256": "502822f4d30671d41b43f017efe0f52d98a020ad60ba78cce77313d6eafe9712"
+    },
+    {
+      "path": "app/src/main/java/app/smallthingz/reverb/nativeui/ReverbSettingsTopBarView.kt",
+      "sha256": "b751bfa05a3f4b1cb8a05221e2a56459d5d030e24d1e00b6b0d0638aa2bc952f"
+    },
+    {
+      "path": "app/src/main/java/app/smallthingz/reverb/nativeui/ReverbStandardIconButtonView.kt",
+      "sha256": "2ac8748f97693de76970b1823fe0b59d6db10f7b78fa599c0b5602dff0d4160f"
+    },
+    {
+      "path": "app/src/main/java/app/smallthingz/reverb/nativeui/NativePointerLayerShape.kt",
+      "sha256": "af2cdf31a4babb792b36acd7b878b1e794c102ef6d1fc5c2020d3e93f56b3305"
+    },
+    {
+      "path": "app/src/main/java/app/smallthingz/reverb/nativeui/NativeHomeLayoutMath.kt",
+      "sha256": "47fefe565230c3c483cd44fca86034adcc0a3f375608a13e83c1fb737f9f7027"
+    }
+  ],
+  "owners": {
+    "groups": [
+      "NativeGroupLayout",
+      "NativeDividerLayout",
+      "NativeGroupEdges"
+    ],
+    "toolbar": [
+      "NativeTopBarLayout",
+      "NativeTopBarAction",
+      "NativeCenteredTopBarLayout",
+      "NativeTopBarInsets",
+      "NativeTopBarHitTarget"
+    ],
+    "circular_action": [
+      "NativeStandardIconButtonView"
+    ],
+    "accessibility": [
+      "NativeActionDescriptionView",
+      "bindActionDescriptionAccessibility"
+    ],
+    "input": [
+      "NativePointerLayerShape"
+    ]
+  },
+  "preserved_contract": "Retained View ownership, rounded/joined clipping and border order, sampled theme colors, device animation scale, density/RTL rounding, direct-before-near hit routing, source accessibility leases and component lifetime. Reverb glyphs/palette and recording/navigation policies remain in app.",
+  "removed_api": [
+    "NativeSettingsGroup"
+  ],
+  "distinct_retained_api": "NativeIconButton uses the platform ImageButton contract; it is not a phase-input replacement.",
+  "qualification": "Source extraction. Existing moved tests and retained reliability fixtures require current build/runtime qualification; no measured speed, memory or battery claim."
+}
+
+
+--- SOURCE-dialogs.json ---
+{
+  "app_base_commit": "1edddf65a3fd662fe7fc1eabd438fac40d9a5056",
+  "library_base_commit": "b18f9e0875f6b9e148353f78a71cdc7b1943da1d",
+  "extraction_inputs": [
+    {
+      "path": "app/src/main/java/app/smallthingz/reverb/nativeui/NativeAboutWindowRuntime.kt",
+      "sha256": "d35c999c7819d1b5d83e3ede78ebd926b130486154730996f2b2730c10d66c83"
+    },
+    {
+      "path": "app/src/main/java/app/smallthingz/reverb/nativeui/NativeActionSheetAccessibility.kt",
+      "sha256": "bc7fc5ece117149bb608505a407e95ef5449bc87dd47076f05283630e6f9f1ff"
+    },
+    {
+      "path": "app/src/main/java/app/smallthingz/reverb/nativeui/NativeActionSheetInput.kt",
+      "sha256": "05de4df0332dc9bba31c5bf398b16bd0466588781f16b0db0840880b4fd6f875"
+    },
+    {
+      "path": "app/src/main/java/app/smallthingz/reverb/nativeui/NativeActionSheetState.kt",
+      "sha256": "cd743762758e9c5cd349815464789a8ed36d25a891470150c0c6f7ff50356202"
+    },
+    {
+      "path": "app/src/main/java/app/smallthingz/reverb/nativeui/NativeActionSheetSurface.kt",
+      "sha256": "fbc203bebbf9cc4865b0a6c90705e8da861c10586d4dbc9432fb12842f7ef8b2"
+    },
+    {
+      "path": "app/src/main/java/app/smallthingz/reverb/nativeui/NativeSheetDragHandle.kt",
+      "sha256": "a61dbcef3e8794a194661fa1fdd0e9289e948eaa7f2b5057dfe234c108c0b645"
+    },
+    {
+      "path": "app/src/main/java/app/smallthingz/reverb/nativeui/NativeSheetTooltip.kt",
+      "sha256": "afa782317e318bfe2c86637f8bc8cdb284edaaaa729be9bfe0d0293a7793b1d9"
+    },
+    {
+      "path": "app/src/main/java/app/smallthingz/reverb/nativeui/NativeWindowInsetsBinding.kt",
+      "sha256": "2fcfa2a0fc11f333c849bbc89660fa674c61f5258ba831ca027dfb979e720091"
+    },
+    {
+      "path": "app/src/main/java/app/smallthingz/reverb/nativeui/ReverbAboutDialog.kt",
+      "sha256": "e5f37bfd0ccec5a70f22434e3076d59cd62ba9f6f02a4344550005d0309fd9c4"
+    },
+    {
+      "path": "app/src/main/java/app/smallthingz/reverb/nativeui/ReverbAboutMotion.kt",
+      "sha256": "87224983d6901328f0f2b6bcb475ea9974e7fefc750607e9fdc3e2aad4549cc0"
+    },
+    {
+      "path": "app/src/main/java/app/smallthingz/reverb/nativeui/ReverbActionSheetDialog.kt",
+      "sha256": "7c94c53f21a820e5ea94119ef9e2e490761d733bcc20546a8366a0c39937cb25"
+    }
+  ],
+  "ownership": {
+    "NativeRetainedViewHitLayout": "Local reuse of the sheet real-View hit layout by menu rows; live geometry, placement, children and clips remain caller-owned. A primitive Size-returning SAM preserves live minimum targets without a generic Function0 result bridge.",
+    "NativeWindowShadowOutline": "Stateless full-bounds zero-alpha outline shared by sheet, floating dialog, menu and tooltip roots; caller elevation, clipping and window policy remain separate.",
+    "NativeActionSheet": "Moved active sheet state, input, window, surface, accessibility, drag handle and tooltip; app supplies colors/typography/glyph/background and domain content.",
+    "NativeFloatingDialog": "Moved active About window/root and visibility/predictive motion; app retains About content, links, scroll restoration and appearance.",
+    "NativeModalWindowRuntime": "Moved native window dispatcher/frame clock/lifecycle gate; existing cached duration-scale reader is shared.",
+    "NativeWindowInsetsBinding": "Moved native root inset/IME stream owner.",
+    "shared_helpers": "closePreservingPrimaryFailure and predictiveBackCommitDurationMillis moved once; app imports same implementation."
+  },
+  "retained_upstream_records": [
+    "src/main/resource-provenance/sheets/SOURCE.md",
+    "src/main/resource-provenance/sheets/LICENSE.txt",
+    "src/main/resource-provenance/dialog-window/SOURCE.json",
+    "src/main/resource-provenance/dialog-window/APACHE-2.0.txt"
+  ],
+  "source_versions": [
+    "AndroidX Material3 1.4.0",
+    "AndroidX Compose UI/animation/foundation 1.11.2",
+    "AndroidX activity 1.13.0"
+  ],
+  "tests_moved": [
+    "NativeActionSheetGeometryTest",
+    "NativeActionSheetStateTest",
+    "NativeTooltipReleaseLifetimeTest",
+    "NativeFloatingDialogMotionTest (formerly ReverbAboutMotionTest)"
+  ],
+  "qualification": "Source extraction only. No build, tests, device qualification or runtime performance claim is made by this manifest.",
+  "shared_helper_inputs": [
+    {
+      "path": "app/src/main/java/app/smallthingz/reverb/CloseableOwnership.kt",
+      "baseline_sha256": "79ab416b1b99effd303e6a85b8c4e98b32e503765dede378cbaf08785f185412"
+    },
+    {
+      "path": "app/src/main/java/app/smallthingz/reverb/PredictiveBackMotion.kt",
+      "baseline_sha256": "e3481c572c732843e80f0e94bc6d3f70ba377c9183ddebeb15f8d73cb6783482"
+    }
+  ]
+}
+
+
+--- SOURCE-foundation.json ---
+{
+  "version": "AndroidX leaf math1.11.2",
+  "scope": "Selected leaf geometry, units, scalar math, color conversion and Android frame dispatch; no composition/rendering framework",
+  "adaptations": [
+    "VelocityTracker LSQ2 fitting is private and quadratic-only: the uncalled internal generic polynomial wrapper and unreachable null-workspace, arbitrary-degree and nonunit-weight branches are removed. Public planar/1D and Impulse APIs, floating-point operation order and reused scratch arrays are retained.",
+    "Matrix rectangle mapping shares one private inline arithmetic body across immutable and mutable outputs. Float expression order and short-array guards are retained; plain rectangle fields are sampled before matrix coefficients rather than after. No concurrent mutation contract is added.",
+    "Own package",
+    "Remove Compose stability/compiler annotations",
+    "Android-only actual bodies",
+    "SparseArray platform cache",
+    "The identical graphics and unit requirePrecondition helpers share util/Preconditions.kt; contract, lazy message and non-inline exception path are unchanged. Original upstream source entries below remain provenance records.",
+    "Local overlaps contract correction in Rect, MutableRect and IntRect: empty or inverted bounds do not overlap; NaN coordinates return false; positive ordered finite/infinite bounds retain upstream results. This intentionally corrects the documented nonzero-area API contract and is not an exact upstream edge-case behavior claim.",
+    "Local rectangle center correction: IntRect midpoints widen the delta before truncating toward zero; Rect/MutableRect retain the original Float operation order unless finite endpoint subtraction overflows, then use a Double midpoint. Width/height ABI and nonfinite endpoint behavior remain unchanged."
+  ],
+  "files": [
+    {
+      "jar": "ui-geometry-android-1.11.2-sources.jar",
+      "entry": "commonMain/androidx/compose/ui/geometry/GeometryUtils.kt",
+      "source_sha256": "3bee49379f12809d0c126370cc0c05ec98e1ee89259a6a7ab808e5e1d725775c",
+      "target": "native-ui/src/main/kotlin/app/smallthingz/nativeui/geometry/GeometryUtils.kt"
+    },
+    {
+      "jar": "ui-geometry-android-1.11.2-sources.jar",
+      "entry": "commonMain/androidx/compose/ui/geometry/InlineClassHelper.kt",
+      "source_sha256": "321c1f0295787258230152594d37d87755fc74831fe223522de65b3ec55e206f",
+      "target": "native-ui/src/main/kotlin/app/smallthingz/nativeui/geometry/InlineClassHelper.kt"
+    },
+    {
+      "jar": "ui-geometry-android-1.11.2-sources.jar",
+      "entry": "commonMain/androidx/compose/ui/geometry/Offset.kt",
+      "source_sha256": "cc113338a6aecdb7873debf0c8bbc76f48e19878e02e2c9df563d380f0c2b98e",
+      "target": "native-ui/src/main/kotlin/app/smallthingz/nativeui/geometry/Offset.kt"
+    },
+    {
+      "jar": "ui-geometry-android-1.11.2-sources.jar",
+      "entry": "commonMain/androidx/compose/ui/geometry/Size.kt",
+      "source_sha256": "fddc127753b43ecf052d77fbb1a786e2ea523e2984e5ab8affea2f9d0efde5d4",
+      "target": "native-ui/src/main/kotlin/app/smallthingz/nativeui/geometry/Size.kt"
+    },
+    {
+      "jar": "ui-geometry-android-1.11.2-sources.jar",
+      "entry": "commonMain/androidx/compose/ui/geometry/Rect.kt",
+      "source_sha256": "8538310d40627d704b903794d71752bb205d254148db6d223c2615dcd5fede45",
+      "target": "native-ui/src/main/kotlin/app/smallthingz/nativeui/geometry/Rect.kt"
+    },
+    {
+      "jar": "ui-geometry-android-1.11.2-sources.jar",
+      "entry": "commonMain/androidx/compose/ui/geometry/MutableRect.kt",
+      "source_sha256": "c7cf50b3e17789822c5d3b6da2a1d9f14c15f35ef27b7d424396784a78211f52",
+      "target": "native-ui/src/main/kotlin/app/smallthingz/nativeui/geometry/MutableRect.kt"
+    },
+    {
+      "jar": "ui-unit-android-1.11.2-sources.jar",
+      "entry": "commonMain/androidx/compose/ui/unit/Constraints.kt",
+      "source_sha256": "21ead836bf0912bd183b300e012a3b9e42e915adad070ef1971b33787f11d2fb",
+      "target": "native-ui/src/main/kotlin/app/smallthingz/nativeui/unit/Constraints.kt"
+    },
+    {
+      "jar": "ui-unit-android-1.11.2-sources.jar",
+      "entry": "commonMain/androidx/compose/ui/unit/Density.kt",
+      "source_sha256": "a5d58a98d88dcd823e76cb608ffa96c316f1c87e825f629994efdfbb9398c290",
+      "target": "native-ui/src/main/kotlin/app/smallthingz/nativeui/unit/Density.kt"
+    },
+    {
+      "jar": "ui-unit-android-1.11.2-sources.jar",
+      "entry": "commonMain/androidx/compose/ui/unit/Dp.kt",
+      "source_sha256": "573146950fec9e356e9bc549350d331aa6fb1537cd367822711cd2d234c3fde0",
+      "target": "native-ui/src/main/kotlin/app/smallthingz/nativeui/unit/Dp.kt"
+    },
+    {
+      "jar": "ui-unit-android-1.11.2-sources.jar",
+      "entry": "commonMain/androidx/compose/ui/unit/InlineClassHelper.kt",
+      "source_sha256": "650fca8cdd02e912287a842e3bc9a762570a23df36e5031293b6b5cd3888a3f9",
+      "target": "native-ui/src/main/kotlin/app/smallthingz/nativeui/unit/InlineClassHelper.kt"
+    },
+    {
+      "jar": "ui-unit-android-1.11.2-sources.jar",
+      "entry": "commonMain/androidx/compose/ui/unit/IntOffset.kt",
+      "source_sha256": "12685f7195e0f38b6839bb201a6466ba21b8995070e4a8980e63b862ceb8e5d1",
+      "target": "native-ui/src/main/kotlin/app/smallthingz/nativeui/unit/IntOffset.kt"
+    },
+    {
+      "jar": "ui-unit-android-1.11.2-sources.jar",
+      "entry": "commonMain/androidx/compose/ui/unit/IntRect.kt",
+      "source_sha256": "edfbbeb51ef19ab3d3a4cdd7b75556a1549ba4ae3a64da4d9b619f6f28d9a9e2",
+      "target": "native-ui/src/main/kotlin/app/smallthingz/nativeui/unit/IntRect.kt"
+    },
+    {
+      "jar": "ui-unit-android-1.11.2-sources.jar",
+      "entry": "commonMain/androidx/compose/ui/unit/IntSize.kt",
+      "source_sha256": "d1e8b1f9fd7be44800269496379f9d00580c842f6df460706b0f881dc56a9d47",
+      "target": "native-ui/src/main/kotlin/app/smallthingz/nativeui/unit/IntSize.kt"
+    },
+    {
+      "jar": "ui-unit-android-1.11.2-sources.jar",
+      "entry": "commonMain/androidx/compose/ui/unit/LayoutDirection.kt",
+      "source_sha256": "d1bcca3402db25abf19b80efdc029c21d9c1df69a1b0cf8a70dffe5fef43ee21",
+      "target": "native-ui/src/main/kotlin/app/smallthingz/nativeui/unit/LayoutDirection.kt"
+    },
+    {
+      "jar": "ui-unit-android-1.11.2-sources.jar",
+      "entry": "commonMain/androidx/compose/ui/unit/TextUnit.kt",
+      "source_sha256": "d8102ed0444570e4a5da18ecc717ca4037f7401b9666d5760b6b2e1513ef6d84",
+      "target": "native-ui/src/main/kotlin/app/smallthingz/nativeui/unit/TextUnit.kt"
+    },
+    {
+      "jar": "ui-unit-android-1.11.2-sources.jar",
+      "entry": "commonMain/androidx/compose/ui/unit/Velocity.kt",
+      "source_sha256": "1bae2ccb9282d1e051546c2195d75a484438b2be140424c7bde493b1ab96bf4d",
+      "target": "native-ui/src/main/kotlin/app/smallthingz/nativeui/unit/Velocity.kt"
+    },
+    {
+      "jar": "ui-unit-android-1.11.2-sources.jar",
+      "entry": "commonMain/androidx/compose/ui/unit/ExperimentalUnitApi.kt",
+      "source_sha256": "fcc00cba4886a3611c7e6a207c04091865fc8b87f252e0853e19197a7fd78629",
+      "target": "native-ui/src/main/kotlin/app/smallthingz/nativeui/unit/ExperimentalUnitApi.kt"
+    },
+    {
+      "jar": "ui-unit-android-1.11.2-sources.jar",
+      "entry": "androidMain/androidx/compose/ui/unit/AndroidDensity.android.kt",
+      "source_sha256": "dc5364115bb62acba184798ceb9c83cacf6e39a0531c0fe015e51f7d3b4f7c24",
+      "target": "native-ui/src/main/kotlin/app/smallthingz/nativeui/unit/AndroidDensity.kt"
+    },
+    {
+      "jar": "ui-unit-android-1.11.2-sources.jar",
+      "entry": "androidMain/androidx/compose/ui/unit/FontScaling.android.kt",
+      "source_sha256": "69fc5f63d02169f180bb5638c63121a80df540eb8e6f9cdf318103cf64623230",
+      "target": "native-ui/src/main/kotlin/app/smallthingz/nativeui/unit/FontScaling.kt"
+    },
+    {
+      "jar": "ui-unit-android-1.11.2-sources.jar",
+      "entry": "androidMain/androidx/compose/ui/unit/fontscaling/FontScaleConverter.android.kt",
+      "source_sha256": "4f98c04374adc68b69ddc8505f1012c834a759f36b30b84ed4fc5792092e76ad",
+      "target": "native-ui/src/main/kotlin/app/smallthingz/nativeui/unit/fontscaling/FontScaleConverter.kt"
+    },
+    {
+      "jar": "ui-unit-android-1.11.2-sources.jar",
+      "entry": "androidMain/androidx/compose/ui/unit/fontscaling/FontScaleConverterFactory.android.kt",
+      "source_sha256": "1a79cbae080b41111e8e330f7d55554816d80f3145f798aeef065d25080907cc",
+      "target": "native-ui/src/main/kotlin/app/smallthingz/nativeui/unit/fontscaling/FontScaleConverterFactory.kt"
+    },
+    {
+      "jar": "ui-unit-android-1.11.2-sources.jar",
+      "entry": "androidMain/androidx/compose/ui/unit/fontscaling/FontScaleConverterTable.android.kt",
+      "source_sha256": "321b12704cb69b38d9ab61ed5981a922b22f456126033076c61982e353d3f73b",
+      "target": "native-ui/src/main/kotlin/app/smallthingz/nativeui/unit/fontscaling/FontScaleConverterTable.kt"
+    },
+    {
+      "jar": "ui-unit-android-1.11.2-sources.jar",
+      "entry": "androidMain/androidx/compose/ui/unit/fontscaling/MathUtils.android.kt",
+      "source_sha256": "1bbd3c1f4d06c39f0f641fd40716caeb104122ee2a081a5916edd87dba3f1893",
+      "target": "native-ui/src/main/kotlin/app/smallthingz/nativeui/unit/fontscaling/MathUtils.kt"
+    },
+    {
+      "jar": "ui-util-android-1.11.2-sources.jar",
+      "entry": "commonMain/androidx/compose/ui/util/InlineClassHelper.kt",
+      "source_sha256": "7476a2aac1483f6d369a61c2520c0d502319f2eb1bdc1f300b1a596c20a7a6b2",
+      "target": "native-ui/src/main/kotlin/app/smallthingz/nativeui/util/InlineClassHelper.kt"
+    },
+    {
+      "jar": "ui-util-android-1.11.2-sources.jar",
+      "entry": "commonMain/androidx/compose/ui/util/MathHelpers.kt",
+      "source_sha256": "6786287f1faca98254974b3d6d3c0ac9f905ca8a18d4bd592430e9c15458e8db",
+      "target": "native-ui/src/main/kotlin/app/smallthingz/nativeui/util/MathHelpers.kt"
+    },
+    {
+      "jar": "ui-util-android-1.11.2-sources.jar",
+      "entry": "jvmAndAndroidMain/androidx/compose/ui/util/InlineClassHelper.jvmAndAndroid.kt",
+      "source_sha256": "c4ef740e80652061cc5d3b3995ae322fdda241d08051000d0ddf1201ffeb7af9",
+      "target": "native-ui/src/main/kotlin/app/smallthingz/nativeui/util/JvmMath.kt"
+    },
+    {
+      "jar": "runtime-android-1.11.2-sources.jar",
+      "entry": "commonMain/androidx/compose/runtime/MonotonicFrameClock.kt",
+      "source_sha256": "3700d936837fae6d98252ec44e4c9c9b002912e40df9134cd6943e337fa2c1f1",
+      "target": "native-ui/src/main/kotlin/app/smallthingz/nativeui/runtime/MonotonicFrameClock.kt"
+    },
+    {
+      "jar": "ui-android-1.11.2-sources.jar",
+      "entry": "androidMain/androidx/compose/ui/platform/AndroidUiDispatcher.android.kt",
+      "source_sha256": "0a5dc529325cb5ea56e91ed7548ebccdaccd420b1eda837849ce2b9e44f05b2d",
+      "target": "native-ui/src/main/kotlin/app/smallthingz/nativeui/platform/AndroidUiDispatcher.kt"
+    },
+    {
+      "jar": "ui-android-1.11.2-sources.jar",
+      "entry": "androidMain/androidx/compose/ui/platform/AndroidUiFrameClock.android.kt",
+      "source_sha256": "ce42a7c02b4974f5af0b74c96f66277eed85802b05dcbbb0eb1c6ffd986e13bb",
+      "target": "native-ui/src/main/kotlin/app/smallthingz/nativeui/platform/AndroidUiFrameClock.kt"
+    },
+    {
+      "jar": "ui-android-1.11.2-sources.jar",
+      "entry": "commonMain/androidx/compose/ui/input/pointer/util/VelocityTracker.kt",
+      "source_sha256": "e8db0497644380b35d595289f3fafcf15c531fb770023e6e8a100af4266ee846",
+      "target": "native-ui/src/main/kotlin/app/smallthingz/nativeui/input/pointer/util/VelocityTracker.kt",
+      "adaptation": "Original-position API only; LSQ2 data and fit algorithms unchanged, no pointer-event framework"
+    },
+    {
+      "jar": "ui-graphics-android-1.11.2-sources.jar",
+      "entry": "commonMain/androidx/compose/ui/graphics/Matrix.kt",
+      "source_sha256": "36cb7aa36bbf77b154976a7c59075526d4e05126c82657d586e2c0a1fc17540f",
+      "target": "native-ui/src/main/kotlin/app/smallthingz/nativeui/graphics/Matrix.kt"
+    },
+    {
+      "destination": "src/main/kotlin/app/smallthingz/nativeui/graphics/Color.kt",
+      "sourceJar": "ui-graphics-android-1.11.2-sources.jar",
+      "sourceEntry": "commonMain/androidx/compose/ui/graphics/Color.kt",
+      "sourceSha256": "74b7d6e52f4a1c69a14bd58ef4479502addbd53824c0c11040327c910fdda256",
+      "adaptation": "Own namespace; stripped declarative annotations; only scalar color/transform algorithms, no rendering tree. HSV/HSL unused constructors omitted; connector cache uses a bounded 36-entry AtomicReferenceArray (no boxed keys)."
+    },
+    {
+      "destination": "src/main/kotlin/app/smallthingz/nativeui/graphics/InlineClassHelper.kt",
+      "sourceJar": "ui-graphics-android-1.11.2-sources.jar",
+      "sourceEntry": "commonMain/androidx/compose/ui/graphics/InlineClassHelper.kt",
+      "sourceSha256": "49fc52f1ba75f646ee6909ef346542039929bb9bb224600638c3e92963f27e19",
+      "adaptation": "Own namespace; stripped declarative annotations; only scalar color/transform algorithms, no rendering tree. HSV/HSL unused constructors omitted; connector cache uses a bounded 36-entry AtomicReferenceArray (no boxed keys)."
+    },
+    {
+      "destination": "src/main/kotlin/app/smallthingz/nativeui/graphics/Shadow.kt",
+      "sourceJar": "ui-graphics-android-1.11.2-sources.jar",
+      "sourceEntry": "commonMain/androidx/compose/ui/graphics/Shadow.kt",
+      "sourceSha256": "ec90920c78d135d6312d9f2ea703b9498df70dc7cf6a948758d7636c519e41f8",
+      "adaptation": "Own namespace; stripped declarative annotations; only scalar color/transform algorithms, no rendering tree. HSV/HSL unused constructors omitted; connector cache uses a bounded 36-entry AtomicReferenceArray (no boxed keys)."
+    },
+    {
+      "destination": "src/main/kotlin/app/smallthingz/nativeui/graphics/colorspace/Adaptation.kt",
+      "sourceJar": "ui-graphics-android-1.11.2-sources.jar",
+      "sourceEntry": "commonMain/androidx/compose/ui/graphics/colorspace/Adaptation.kt",
+      "sourceSha256": "8b9b2a1c56c9e82698b1ac6a946f6d865eb8f4df4ec378e50440dd8442837fbc",
+      "adaptation": "Own namespace; stripped declarative annotations; only scalar color/transform algorithms, no rendering tree. HSV/HSL unused constructors omitted; connector cache uses a bounded 36-entry AtomicReferenceArray (no boxed keys)."
+    },
+    {
+      "destination": "src/main/kotlin/app/smallthingz/nativeui/graphics/colorspace/ColorModel.kt",
+      "sourceJar": "ui-graphics-android-1.11.2-sources.jar",
+      "sourceEntry": "commonMain/androidx/compose/ui/graphics/colorspace/ColorModel.kt",
+      "sourceSha256": "bbbd49186e9b3680218ef042f9dc4360c12745664c92314a0be274b638f544c1",
+      "adaptation": "Own namespace; stripped declarative annotations; only scalar color/transform algorithms, no rendering tree. HSV/HSL unused constructors omitted; connector cache uses a bounded 36-entry AtomicReferenceArray (no boxed keys)."
+    },
+    {
+      "destination": "src/main/kotlin/app/smallthingz/nativeui/graphics/colorspace/ColorSpace.kt",
+      "sourceJar": "ui-graphics-android-1.11.2-sources.jar",
+      "sourceEntry": "commonMain/androidx/compose/ui/graphics/colorspace/ColorSpace.kt",
+      "sourceSha256": "f8fe7ddf3172ab0ee51cb48e2dbd62c3868b929684ee8ce958e9f3e434a6303a",
+      "adaptation": "Own namespace; stripped declarative annotations; only scalar color/transform algorithms, no rendering tree. HSV/HSL unused constructors omitted; connector cache uses a bounded 36-entry AtomicReferenceArray (no boxed keys)."
+    },
+    {
+      "destination": "src/main/kotlin/app/smallthingz/nativeui/graphics/colorspace/Connector.kt",
+      "sourceJar": "ui-graphics-android-1.11.2-sources.jar",
+      "sourceEntry": "commonMain/androidx/compose/ui/graphics/colorspace/Connector.kt",
+      "sourceSha256": "d857a3b8db7f56c3d78a0c567d318dc86fff7c08e936e0612d3bf79989ba1715",
+      "adaptation": "Own namespace; stripped declarative annotations; only scalar color/transform algorithms, no rendering tree. HSV/HSL unused constructors omitted; connector cache uses a bounded 36-entry AtomicReferenceArray (no boxed keys)."
+    },
+    {
+      "destination": "src/main/kotlin/app/smallthingz/nativeui/graphics/colorspace/Illuminant.kt",
+      "sourceJar": "ui-graphics-android-1.11.2-sources.jar",
+      "sourceEntry": "commonMain/androidx/compose/ui/graphics/colorspace/Illuminant.kt",
+      "sourceSha256": "85ca4d5f07eccac963d585e3dfdf57cfe6c2db72faed420c8c6d76c2d10e8c48",
+      "adaptation": "Own namespace; stripped declarative annotations; only scalar color/transform algorithms, no rendering tree. HSV/HSL unused constructors omitted; connector cache uses a bounded 36-entry AtomicReferenceArray (no boxed keys)."
+    },
+    {
+      "destination": "src/main/kotlin/app/smallthingz/nativeui/graphics/colorspace/Rgb.kt",
+      "sourceJar": "ui-graphics-android-1.11.2-sources.jar",
+      "sourceEntry": "commonMain/androidx/compose/ui/graphics/colorspace/Rgb.kt",
+      "sourceSha256": "2c97e1e1f937b13fe155066a0813f02dbdbe1e4318c97c147856b033902c185e",
+      "adaptation": "Own namespace; stripped declarative annotations; only scalar color/transform algorithms, no rendering tree. HSV/HSL unused constructors omitted; connector cache uses a bounded 36-entry AtomicReferenceArray (no boxed keys)."
+    },
+    {
+      "destination": "src/main/kotlin/app/smallthingz/nativeui/graphics/colorspace/TransferParameters.kt",
+      "sourceJar": "ui-graphics-android-1.11.2-sources.jar",
+      "sourceEntry": "commonMain/androidx/compose/ui/graphics/colorspace/TransferParameters.kt",
+      "sourceSha256": "e527eeb69d3be9a8aade70653058d19f9354101317f343e5e28871e2bbfdff85",
+      "adaptation": "Own namespace; stripped declarative annotations; only scalar color/transform algorithms, no rendering tree. HSV/HSL unused constructors omitted; connector cache uses a bounded 36-entry AtomicReferenceArray (no boxed keys)."
+    },
+    {
+      "destination": "src/main/kotlin/app/smallthingz/nativeui/graphics/colorspace/WhitePoint.kt",
+      "sourceJar": "ui-graphics-android-1.11.2-sources.jar",
+      "sourceEntry": "commonMain/androidx/compose/ui/graphics/colorspace/WhitePoint.kt",
+      "sourceSha256": "6457382070145269ede14b998fae960506ed1fde989c284efb44117d46ad766c",
+      "adaptation": "Own namespace; stripped declarative annotations; only scalar color/transform algorithms, no rendering tree. HSV/HSL unused constructors omitted; connector cache uses a bounded 36-entry AtomicReferenceArray (no boxed keys)."
+    },
+    {
+      "destination": "src/main/kotlin/app/smallthingz/nativeui/graphics/colorspace/RenderIntent.kt",
+      "sourceJar": "ui-graphics-android-1.11.2-sources.jar",
+      "sourceEntry": "commonMain/androidx/compose/ui/graphics/colorspace/RenderIntent.kt",
+      "sourceSha256": "90f60f338465168630404499fb01e0746182460377639f4fad1e66e47b401904",
+      "adaptation": "Own namespace; stripped declarative annotations; only scalar color/transform algorithms, no rendering tree. HSV/HSL unused constructors omitted; connector cache uses a bounded 36-entry AtomicReferenceArray (no boxed keys)."
+    },
+    {
+      "destination": "src/main/kotlin/app/smallthingz/nativeui/graphics/colorspace/Oklab.kt",
+      "sourceJar": "ui-graphics-android-1.11.2-sources.jar",
+      "sourceEntry": "commonMain/androidx/compose/ui/graphics/colorspace/Oklab.kt",
+      "sourceSha256": "9a44dd54caed071c9722bf1d3dab07b3a07ffe7ae998e6e50395684b956c6075",
+      "adaptation": "Own namespace; stripped declarative annotations; only scalar color/transform algorithms, no rendering tree. HSV/HSL unused constructors omitted; connector cache uses a bounded 36-entry AtomicReferenceArray (no boxed keys)."
+    },
+    {
+      "destination": "src/main/kotlin/app/smallthingz/nativeui/graphics/HalfFloat.kt",
+      "sourceJar": "ui-graphics-android-1.11.2-sources.jar",
+      "sourceEntry": "commonMain/androidx/compose/ui/graphics/Float16.kt",
+      "sourceSha256": "336df8e7f1841b777b9ce98b91908a134ebb5e9d14da9add2f1a207ff2261c33",
+      "adaptation": "Exact half conversion functions/constants only, no numeric object API."
+    },
+    {
+      "destination": "src/main/kotlin/app/smallthingz/nativeui/graphics/colorspace/ColorSpaces.kt",
+      "sourceJar": "ui-graphics-android-1.11.2-sources.jar",
+      "sourceEntry": "commonMain/androidx/compose/ui/graphics/colorspace/ColorSpaces.kt",
+      "sourceSha256": "9539f3b4c68cadf98bf6cf8c30d8f5b16f47173de3b64c5f23ab5fec1dafbd52",
+      "adaptation": "Registers only application-used sRGB, Unspecified and Oklab; transfer algorithms unchanged."
+    },
+    {
+      "destination": "src/main/kotlin/app/smallthingz/nativeui/graphics/AndroidMatrixConversions.kt",
+      "sourceJar": "ui-graphics-android-1.11.2-sources.jar",
+      "sourceEntry": "androidMain/androidx/compose/ui/graphics/AndroidMatrixConversions.android.kt",
+      "sourceSha256": "701daee969b0c2eaa1b537c106824e2227b16aca8c5cf76cddfd9ee145b0c6b2",
+      "adaptation": "Own namespace only; exact Android Matrix array ordering."
+    }
+  ]
+}
+
+
+--- SOURCE-motion.json ---
+{
+  "version": "AndroidX animation-core/animation1.11.2 selected leaf math; Apache2.0",
+  "adaptations": [
+    "The identical animation-core argument preconditions use ui.util.Preconditions; inline contract, lazy message and non-inline throw path are retained. State/null helpers and original upstream file records remain local and unchanged."
+  ],
+  "files": [
+    {
+      "path": "native-ui/src/main/java/app/smallthingz/nativeui/animation/ColorAnimation.kt",
+      "sha256": "070d17b3889fd5f837d1ab08da7f91fd8ae78ee77fb49ed7ac790ccba50d9b50",
+      "reference": "SingleValueAnimation.kt",
+      "referenceSha256": "e9e130f48de5a411abb21c7c1055e43ee8af5f37a9d76828d14cfbaaf6c478d8"
+    },
+    {
+      "path": "native-ui/src/main/java/app/smallthingz/nativeui/animation/ColorVectorConverter.kt",
+      "sha256": "70e311227277baa4a78c89d50cde2f02910e8bccf1fb5bdde824cafc36b94357",
+      "reference": "ColorVectorConverter.kt",
+      "referenceSha256": "3ff31ad9217f13e9421a4dee0ad0cbf3cc8a1284879dd2b021323bba737d7f93"
+    },
+    {
+      "path": "native-ui/src/main/java/app/smallthingz/nativeui/animation/FlingCalculator.kt",
+      "sha256": "db1ca80e54f87295a6273b419ca7c524d83efde4f19bffd5f2ffec8b36ac7cf5",
+      "reference": "FlingCalculator.kt",
+      "referenceSha256": "40fa8d3a1e78a9160b57a1ef777dd1f8e77a701cf4a77479e94c6680776d6522"
+    },
+    {
+      "path": "native-ui/src/main/java/app/smallthingz/nativeui/animation/SplineBasedDecay.kt",
+      "sha256": "1c3110e9d30bb90f7d065617027adcb7a96a33813232a2bc026e000495320cac",
+      "reference": "SplineBasedDecay.kt",
+      "referenceSha256": "abfb366fe94b09a97f88011439f761282101d42bfe161bb1bfe6c3357965861c"
+    },
+    {
+      "path": "native-ui/src/main/java/app/smallthingz/nativeui/animation/SplineBasedFloatDecayAnimationSpec.kt",
+      "sha256": "06b9effc548407753066a94181d94ad893870372951c753a3892ee404abd1651",
+      "reference": "SplineBasedFloatDecayAnimationSpec.kt",
+      "referenceSha256": "dce7fd07521bb118185eca66e2d20bf7d6a172c9522c9c92abee638e710e124d"
+    },
+    {
+      "path": "native-ui/src/main/java/app/smallthingz/nativeui/animation/core/Animatable.kt",
+      "sha256": "86cb0b880da55fba8b3e3922512d3841b6026a27e19efc219210a6f135f70267",
+      "reference": "Animatable.kt",
+      "referenceSha256": "1561378b721a147fd9b016fc1ec70cfe7bd3f89f64abf0aac92ebb538179bcc7"
+    },
+    {
+      "path": "native-ui/src/main/java/app/smallthingz/nativeui/animation/core/Animation.kt",
+      "sha256": "510ded000dc304472708a6a5842d33acdb1332662c3b76df9e7b25d532d27950",
+      "reference": "Animation.kt",
+      "referenceSha256": "8d396494fd09afc5dda90b6e48327cf86f07b823539e25cbfac9248e23dae6ca"
+    },
+    {
+      "path": "native-ui/src/main/java/app/smallthingz/nativeui/animation/core/AnimationEndReason.kt",
+      "sha256": "ae2797f7167515d3f33435175053536adccd7fd6b743de271c30a88ac3b9de0b",
+      "reference": "AnimationEndReason.kt",
+      "referenceSha256": "ec51f94e02bd6c2fa50b0a65c8cbe9a78594bc7a0bc9c24e4f3a775d0be4260c"
+    },
+    {
+      "path": "native-ui/src/main/java/app/smallthingz/nativeui/animation/core/AnimationSpec.kt",
+      "sha256": "ebb1a765b4debedef077666e0036b00adc0eab2b05d00c35a4b94f5f16efc955",
+      "reference": "AnimationSpec.kt",
+      "referenceSha256": "0c12a2063f4149fcdd0f51d315f40800c74352549d586531cb0cffa8d7366c42"
+    },
+    {
+      "path": "native-ui/src/main/java/app/smallthingz/nativeui/animation/core/AnimationState.kt",
+      "sha256": "861e55a3b8273c1b8e7bedb4c263df80e39a1bf5661b1e5560b4caecc740138b",
+      "reference": "AnimationState.kt",
+      "referenceSha256": "39dde170279e858e17efc5490a90a4fd62248040ad38ccc35b7d9bfb5705c1c9"
+    },
+    {
+      "path": "native-ui/src/main/java/app/smallthingz/nativeui/animation/core/AnimationVectors.kt",
+      "sha256": "6d28295bdf5163b5c0e3528f4149c1d361f846d442c4f5b9e5e6625ab6c93872",
+      "reference": "AnimationVectors.kt",
+      "referenceSha256": "ec86b71dc22e8e4e47e7d9f48e9687e05d5e4e8e33af1b71e69bbd86dfe83e90"
+    },
+    {
+      "path": "native-ui/src/main/java/app/smallthingz/nativeui/animation/core/CubicEasingMath.kt",
+      "sha256": "a1c37af6077fa3ccc1db327b90f31767b534f9cb7957ef1b7a537bdf8654a7e6",
+      "reference": "Bezier.kt",
+      "referenceSha256": "97b1aa9e22370c2a411f86e4d667d974069a3198499419ee6f069b489c1d1d3b"
+    },
+    {
+      "path": "native-ui/src/main/java/app/smallthingz/nativeui/animation/core/DecayAnimationSpec.kt",
+      "sha256": "9c3696efb9186e1ed4d96be2e2037df4c97cb6d85212d05df861f1820bdf67f6",
+      "reference": "DecayAnimationSpec.kt",
+      "referenceSha256": "a58091f3b1c11e2c401fc283f0f076f36410617ba6ef5d467c649cdc0d5c1f53"
+    },
+    {
+      "path": "native-ui/src/main/java/app/smallthingz/nativeui/animation/core/Easing.kt",
+      "sha256": "b433e7c7c65e8a6ecda7d3cebb9f71b87a6fb8210b60f04a4c335482107b0fb5",
+      "reference": "Easing.kt",
+      "referenceSha256": "4a00295b76f9dad81eccb3f9e36e7968bd05802a8b29451226954ecee831b755"
+    },
+    {
+      "path": "native-ui/src/main/java/app/smallthingz/nativeui/animation/core/FloatAnimationSpec.kt",
+      "sha256": "099d34dc19c68ec91c5ec66349a4bdac3e07500e98cfc1bd79a6f7f8dc8a7fc2",
+      "reference": "FloatAnimationSpec.kt",
+      "referenceSha256": "7ffb94a9a8b62bbb65d653bdb21a71d974e57174513aae8fddb68cd183a33513"
+    },
+    {
+      "path": "native-ui/src/main/java/app/smallthingz/nativeui/animation/core/FloatDecayAnimationSpec.kt",
+      "sha256": "50921743d56070ea52e73174c0c2be73d21b0baad66e32655cca90933a70a917",
+      "reference": "FloatDecayAnimationSpec.kt",
+      "referenceSha256": "a06aa26a5b4058d36a48f34187e7b884f0ecc4a6ac00a56ada5b8382f62ccf43"
+    },
+    {
+      "path": "native-ui/src/main/java/app/smallthingz/nativeui/animation/core/InfiniteAnimationPolicy.kt",
+      "sha256": "f2e0ae86f5acdbb84db60b0482ce752100bd3e4deacc13cb1be4efcbe081e3a0",
+      "reference": "InfiniteAnimationPolicy.kt",
+      "referenceSha256": "8971153b6127fbdbcf9e1cb13fd45d1226d3a84f92fe2099e30ec738eeacdf8e"
+    },
+    {
+      "path": "native-ui/src/main/java/app/smallthingz/nativeui/animation/core/Keyframes.kt",
+      "sha256": "682a0c1dd98acd37818946ca676f596e6940996da34cdac8da5afa7713304b1e",
+      "reference": "VectorizedAnimationSpec.kt",
+      "referenceSha256": "ade95e54daad03dbec4e67666c257bf2c6a2c1e836a067187836548bf68a9f56"
+    },
+    {
+      "path": "native-ui/src/main/java/app/smallthingz/nativeui/animation/core/Preconditions.kt",
+      "sha256": "39af4445f19b96691ee0c1789c80f4c4a6b52af3f81af8922491e09d93c391dd",
+      "reference": "Preconditions.kt",
+      "referenceSha256": "27e32a86bf4bae4f05be513afcfb2334d37aef1c6674e289e281be8f868ebce8"
+    },
+    {
+      "path": "native-ui/src/main/java/app/smallthingz/nativeui/animation/core/SpringEstimation.kt",
+      "sha256": "374790a4f5f47eb85d6bb51a0d06090a88a03e5c01fee58eb327fd0cd95e8e03",
+      "reference": "SpringEstimation.kt",
+      "referenceSha256": "7527111793fa8946d37fa684421f245a8d38b9c2445619a9bc784ca5c7367b12"
+    },
+    {
+      "path": "native-ui/src/main/java/app/smallthingz/nativeui/animation/core/SpringSimulation.kt",
+      "sha256": "3673fdafa0fe8f80407f451f9862c3846ff41ee87b6b45758ead1e718a2cb604",
+      "reference": "SpringSimulation.kt",
+      "referenceSha256": "78ccee541bba54e71666376819ec8b5e961421f0ea21ec34965da493827bf721"
+    },
+    {
+      "path": "native-ui/src/main/java/app/smallthingz/nativeui/animation/core/SuspendAnimation.kt",
+      "sha256": "bbceb482175e2b14175ecf031e0f018e7f06618e43a4f27590dcb945211ee08b",
+      "reference": "SuspendAnimation.kt",
+      "referenceSha256": "4301f943eae91b09f85855e889b1cf96f35c59bb3aafbd4809650de2ecde911a"
+    },
+    {
+      "path": "native-ui/src/main/java/app/smallthingz/nativeui/animation/core/VectorConverters.kt",
+      "sha256": "1a21747220e37662281d8de61fab14ae94d545f67f8c4985befcffb8b178e6f6",
+      "reference": "VectorConverters.kt",
+      "referenceSha256": "6cf233e50830c83521a9a4bc8ec7e76f1217fd45f4b6d6d3133ac4d3e938c901"
+    },
+    {
+      "path": "native-ui/src/main/java/app/smallthingz/nativeui/animation/core/VectorizedAnimationSpec.kt",
+      "sha256": "100784e6a3330542963fbec1b00f8d202b4c8401a3f0e3eabe02e3b1feb4fee1",
+      "reference": "VectorizedAnimationSpec.kt",
+      "referenceSha256": "ade95e54daad03dbec4e67666c257bf2c6a2c1e836a067187836548bf68a9f56"
+    },
+    {
+      "path": "native-ui/src/main/java/app/smallthingz/nativeui/animation/core/VectorizedDecayAnimationSpec.kt",
+      "sha256": "7f016f7f7573d0d57221d5a6c3e55a320fb73f20d9a47de2a9a2ed86d832fdb0",
+      "reference": "VectorizedDecayAnimationSpec.kt",
+      "referenceSha256": "f287b4f9413b6720acf2f3076b3858c02f7ab5cbf2355a1ca9bbc67a4ae4746b"
+    },
+    {
+      "path": "native-ui/src/main/java/app/smallthingz/nativeui/animation/core/VisibilityThresholds.kt",
+      "sha256": "5d34895edb962e9701eebfa3b579203207428e0c4ca30e80716f23b8287b09f3",
+      "reference": "VisibilityThresholds.kt",
+      "referenceSha256": "3330c11167539495b682bd8eb6bc43708cf9ec0e580a8c3a8921b64e887b9e41"
+    },
+    {
+      "path": "native-ui/src/main/java/app/smallthingz/nativeui/foundation/MutatorMutex.kt",
+      "sha256": "72e672e5e2f2bcefbcae27667b5aa5829d9d06e900ddc0301887326186a18685",
+      "reference": "own API glue or pinned foundation source recorded separately",
+      "referenceSha256": null
+    },
+    {
+      "path": "native-ui/src/main/java/app/smallthingz/nativeui/foundation/gestures/BringIntoViewSpec.kt",
+      "sha256": "dbe2fea4500a960fcae92f939d3db446d9ab9e5111165a16f33ff569d731b3a7",
+      "reference": "own API glue or pinned foundation source recorded separately",
+      "referenceSha256": null
+    },
+    {
+      "path": "native-ui/src/main/java/app/smallthingz/nativeui/foundation/gestures/ScrollScope.kt",
+      "sha256": "9b5b39685b3866038291db73606dd2501d4d485edb6343060bd014c6a2b4f7c0",
+      "reference": "own API glue or pinned foundation source recorded separately",
+      "referenceSha256": null
+    }
+  ]
+}
+
+
+--- SOURCE-motion.md ---
+# Native motion and gesture primitives
+
+This module contains the small motion/gesture algorithm families used by Reverb's explicit Android View owners. It has no Compose runtime, Composition, Recomposer, Transition, modifier tree or Material dependency. Frame callbacks and state cells come from this module's native runtime; the existing app owners continue to determine layout, invalidation and animation lifetime.
+
+The mathematical source reference is AndroidX animation-core/animation **1.11.2**, matching the prior resolved implementation. Retained source-derived files keep their Apache 2.0 notices. The selected families are scalar/vector spring, tween, snap, linear/eased keyframes, infinite repeat, decay, cubic easing root solving, Oklab color vectors, coroutine Animatable/AnimationState lifecycle, mutation priority and minimum bring-into-view distance. Unused arc/spline keyframes, finite repeat/composition families and composition APIs are omitted. Android fling retains the platform's ViewConfiguration friction and the original spline sampling math.
+
+Delayed tween velocity intentionally corrects an inherited double subtraction of the delay. Value sampling is unchanged; the velocity estimate now samples both positions on the same delay-adjusted timeline. Interrupted and terminal momentum for delayed tweens can therefore differ from the pinned reference. Zero-delay sampling, the one-millisecond difference convention, and initial velocity at or before the start remain unchanged. `FloatTweenDelayTest` covers these boundaries and a delayed fade interrupted by a spring.
+
+`Keyframes.kt` implements only the linear/eased path used by Reverb. It retains the source timestamp clamping, endpoint precedence, easing order and cached-vector velocity behavior. `CubicEasingMath.kt` contains only the scalar Bezier helpers that this path requires. Native state cells are direct values, with explicit View owners handling notifications; there is no snapshot machinery.
+
+Qualification must compare actual compiled implementations. The first frozen core subset passed 76,380 exact raw-bit comparisons against the pinned binaries and 129 deterministic Animatable frame/state/cancellation trace events. This proves the exercised mathematical/lifecycle cases, not rendered pixels or native dispatch smoothness. Color, gesture-priority and actual Android fling probes are separate checks. The Android fling probe uses the real platform method; an SDK stub is not accepted as a native result.
+
+The release/reference renderers live only in the reliability variant. Their mutable models retain the pinned Compose state/animation implementation in separately bound Legacy classes, while native renderers use this module. Read-only QA projections adapt observations without replacing either engine.
+
+
+--- SOURCE-paragraph-views.json ---
+{
+  "status": "ownership extraction candidate; no new TalkBack/translation qualification",
+  "original_package": "app.smallthingz.reverb.nativeui",
+  "library_package": "smallthingz.ui.text.view",
+  "sources": [
+    {
+      "path": "app/src/main/java/app/smallthingz/reverb/nativeui/ReverbParagraphView.kt",
+      "source_lines": 680,
+      "move_body_lines": 680,
+      "sha256": "a413657bc4e1350a2bd002660c24bd8ba3ff3926e2847d1258b6057aea44e787"
+    },
+    {
+      "path": "app/src/main/java/app/smallthingz/reverb/nativeui/NativePlainTextSegments.kt",
+      "source_lines": 535,
+      "move_body_lines": 535,
+      "sha256": "552816be136cdbaeb669fbeb7fa2d82e4ca5133bb35910cfd10613c3182089d8"
+    },
+    {
+      "path": "app/src/main/java/app/smallthingz/reverb/nativeui/PlainTextAccessibility.kt",
+      "source_lines": 312,
+      "move_body_lines": 312,
+      "sha256": "88c039180640aae792b5a72e7e446e45ed5ad5e1ca09b1e53bfc19d1b9057355"
+    },
+    {
+      "path": "app/src/main/java/app/smallthingz/reverb/nativeui/NativePlainTextViewGeometry.kt",
+      "source_lines": 181,
+      "move_body_lines": 181,
+      "sha256": "a554bb60ce6809292ed72dd0329551ffe87c5c736cc6541abb67293dd30e0bec"
+    },
+    {
+      "path": "app/src/main/java/app/smallthingz/reverb/nativeui/NativePlainTextGeometry.kt",
+      "source_lines": 89,
+      "move_body_lines": 89,
+      "sha256": "ae6bd47d3ec7112cd7aa61c2e8b9f5e424ceb606d50e29507a305b27597a410c"
+    },
+    {
+      "path": "app/src/main/java/app/smallthingz/reverb/nativeui/ReverbTextTranslationApi31.kt",
+      "source_lines": 72,
+      "move_body_lines": 72,
+      "sha256": "e4ccf16c6ce1770fcc693468c33adabe10a9023cc40116214573cdf8aa565a67"
+    },
+    {
+      "path": "app/src/main/java/app/smallthingz/reverb/nativeui/ReverbTextSubstitutionState.kt",
+      "source_lines": 50,
+      "move_body_lines": 50,
+      "sha256": "11f25f1a4c1d47b777e190dba44c0594ca1717bfbe4c73eea1b5510d7094da42"
+    },
+    {
+      "path": "app/src/main/java/app/smallthingz/reverb/nativeui/NativeSourceAccessibilityNode.kt",
+      "source_lines": 42,
+      "move_body_lines": 29,
+      "sha256": "50621ab8341798b1a0f3178b66966db2d4986dbb671b041a57a465ecb3abf699"
+    },
+    {
+      "path": "app/src/main/java/app/smallthingz/reverb/nativeui/ReverbMergedRowAccessibility.kt",
+      "source_lines": 407,
+      "move_body_lines": 407,
+      "sha256": "15a49e51dba8867f3f1ada8056ba3bcb4aaa704b2e7c1da344ba1c916b14e0e4"
+    }
+  ],
+  "symbol_renames": {
+    "ReverbParagraphView": "ParagraphView",
+    "ReverbMergedRowAccessibility": "MergedRowAccessibility",
+    "ReverbTextTranslationApi31": "TextTranslationApi31",
+    "ReverbTextSubstitutionState": "TextSubstitutionState"
+  },
+  "public_top_level_symbols": [
+    "MergedRowAccessibility",
+    "NativeMergedRowAccessibilityHost",
+    "NativeMergedRowAccessibilityState",
+    "NativeMergedRowRole",
+    "NativePlainTextViewGeometry",
+    "NativeSourceAccessibilityNode",
+    "NativeSourceAccessibilityNodeProvider",
+    "NativeTextSemanticsClip",
+    "NativeTextSemanticsClipPolicy",
+    "NativeTextSemanticsTransformPolicy",
+    "ParagraphView",
+    "PlainTextAccessibility",
+    "PlainTextAccessibilityGeometry",
+    "PlainTextAccessibilitySnapshot",
+    "PlainTextAccessibilityWindowScope",
+    "nativeMergedRoleBoundsInScreen",
+    "nativeTextSemanticsMatrix"
+  ],
+  "paragraph_read_only_queries_promoted": [
+    "createOriginalSemanticsParagraph",
+    "isAccessibilityNodePresent",
+    "originalAccessibilityBoundsInView"
+  ],
+  "app_retained": [
+    "NativeSurfaceInputAdmission",
+    "nativeSurfaceInputAllowed",
+    "NativePointerLayerShape",
+    "NativePageTextAccessibilityOwner",
+    "ReverbViewEnvironment",
+    "ReverbParagraphStyles",
+    "ReverbPalette"
+  ],
+  "intrinsic_resources_already_library_owned": [
+    "state_on",
+    "state_off",
+    "selected",
+    "not_selected",
+    "switch_role",
+    "tab"
+  ]
+}
+
+
+--- SOURCE-text.json ---
+{
+  "module": "app.smallthingz.nativeui.text",
+  "purpose": "Native Android plain-text layout and editing; no Compose production runtime",
+  "reference": {
+    "version": "androidx.compose.ui:ui-text-android:1.11.2",
+    "sha256": "6b19bce917b4725973ce0365b797644e14610729f0084818163e05ddb360ab59"
+  },
+  "derived_contracts": [
+    "intrinsic rounding and candidate selection",
+    "line-height allocation and edge trimming",
+    "fallback and empty-final-line metrics",
+    "upstream bidi cursor geometry",
+    "Layout draw clipping traversal",
+    "text selection/composition edit semantics"
+  ],
+  "implementation": "Android TextPaint, BoringLayout/StaticLayout, system Typeface, EmojiCompat callbacks, native EditText/InputConnection; no Composition/LayoutNode/Snapshot engine",
+  "unsupported_unneeded_features": [
+    "annotated or inline paragraph content",
+    "downloadable or resource fonts",
+    "brush/shadow paragraph styles"
+  ],
+  "validation": "not yet compiled or native-qualified; reliability-only independent Compose Paragraph metric/pixel oracle added"
+}
+
+
+--- SOURCE-theme.json ---
+{
+  "extracted_from_app_commit": "86d4d0ec0cd1e6b49a6228e2898b0471bacbb9f8",
+  "baseline": "3e16f8ddb78dca15df4b436d34d330801ce83ffd",
+  "appIconsSha256": "baeb2191e2c0e3c98de368c2ab112044abc719f2888fe5527c23d3fab4643273",
+  "generatorSha256": "1664cf0de7c12d4ab62079760cb1e7c9ac66b339bb4e24a349270df43d48ec8a",
+  "artifacts": [
+    {
+      "url": "https://dl.google.com/dl/android/maven2/androidx/compose/material/material-icons-core-android/1.7.8/material-icons-core-android-1.7.8-sources.jar",
+      "sha256": "14db888d2f698178799a4c18a58bb134b3e98063c6748c443b339044e0145432",
+      "bytes": 284036
+    },
+    {
+      "url": "https://dl.google.com/dl/android/maven2/androidx/compose/material/material-icons-extended-android/1.7.8/material-icons-extended-android-1.7.8-sources.jar",
+      "sha256": "77b7e782a519a3e074fc91e09d59334ac1b815edd87d2e89c0c9ca7c95678e93",
+      "bytes": 12086044
+    }
+  ],
+  "sources": [
+    {
+      "glyph": "themeSystem",
+      "artifact": "extended",
+      "path": "commonMain/androidx/compose/material/icons/rounded/Devices.kt",
+      "sha256": "f104d9fec546f387558cc6f07b1a07b66f7ff8306e48dd910d06f6dcc6f00e1e",
+      "paths": 1,
+      "commands": 32
+    },
+    {
+      "glyph": "themeLight",
+      "artifact": "extended",
+      "path": "commonMain/androidx/compose/material/icons/rounded/LightMode.kt",
+      "sha256": "52686725250b4b9d6a49c5f838ed45402f75acf56bdd86c82c15368326719203",
+      "paths": 1,
+      "commands": 71
+    },
+    {
+      "glyph": "themeDark",
+      "artifact": "extended",
+      "path": "commonMain/androidx/compose/material/icons/rounded/DarkMode.kt",
+      "sha256": "01ae3303519c48a829b9604369a4d0de23e5a42deb42c0bcf16cdef2a90facbd",
+      "paths": 1,
+      "commands": 10
+    }
+  ],
+  "unchanged_path_block_sha256": "e0aec1e18127224ba6e935baab4cfdab1ef8ab64105db1662bcea1ce76839a73",
+  "cached_renderer_source_sha256": "a4267e7885604fccc5f1974e49a57de8d9f71ddeb439d6c40f554137ccd4c306",
+  "geometry_policy": "Unchanged Float32 Path commands; cached software ALPHA_8/SrcIn renderer shared with app glyphs.",
+  "qualification": "Source extraction only; existing 32-glyph parity probe remains required for current rendered parity."
+}
+
+
+--- SOURCE-view-animation.json ---
+{
+  "source_repository": "https://github.com/SmallThingz/reverb",
+  "source_commit": "8c08c8c1b87fc915612f07a9d9f5b4037b4c97a8",
+  "source_directory": "app/src/main/java/app/smallthingz/reverb/nativeui",
+  "files": {
+    "ReleasedSpringValue.kt": {
+      "source_sha256": "d85adeaa5a83757b7e5d48f052efa6c146b58c33b9b889c6cf6f5be1cd5e16f6",
+      "targets": [
+        "src/main/kotlin/smallthingz/ui/animation/SpringValue.kt",
+        "src/main/kotlin/smallthingz/ui/animation/view/ViewSpringDriver.kt"
+      ]
+    },
+    "HomeFrameLoop.kt": {
+      "source_sha256": "a3c4b863d09f1f822d94a5a96425edfb8d149719dab6f0671fa4a093aa6efb1d",
+      "target": "src/main/kotlin/smallthingz/ui/animation/view/ViewFrameLoop.kt"
+    },
+    "SettingsExpansionFrames.kt": {
+      "source_sha256": "8877b0a41b6ca0901b5a58db750fadb06da829f5a3a489cf20da4cd6d4bc6216",
+      "target": "src/main/kotlin/smallthingz/ui/animation/view/AttachedFrameLoop.kt"
+    },
+    "NativeUpdatableScrollAnimation.kt": {
+      "source_sha256": "99acfd0843db0b3deb0209e8899d1fa7a48f91c040755907eb824dc816c2af2e",
+      "target": "src/main/kotlin/smallthingz/ui/animation/UpdatableScrollAnimation.kt"
+    },
+    "LibraryRowMotion.kt": {
+      "source_sha256": "f892110cc6402c8df4407e9a754832520d98425e65999f26e307cd19a02ac0a8",
+      "targets": [
+        "src/main/kotlin/smallthingz/ui/animation/AnimatedValue.kt",
+        "src/main/kotlin/smallthingz/ui/animation/TransitionValue.kt"
+      ],
+      "scope": "Only generic LibraryTweenValue and LibraryTransitionValue; timing/visibility policy stays in the app."
+    }
+  },
+  "upstream_provenance": [
+    "motion/PROVENANCE.json",
+    "motion/SOURCE.md",
+    "library/MOTION-SOURCE.md",
+    "scroll/PROVENANCE.json"
+  ],
+  "license": "Apache-2.0; upstream notices retained",
+  "notes": [
+    "SpringValue shares AnimatedValue sampling state while retaining its equal-target admission and public var/private-set properties through value-only internal write bridges. Private backing fields become accessors; source getter/factory/default-argument APIs remain, with one additional construction-time delegate object.",
+    "Typed velocity round-trips and raw-vector transition momentum remain separate contracts.",
+    "ViewFrameLoop rejects captured callbacks after cancellation or owner replacement; AttachedFrameLoop rejects them after scope cancellation.",
+    "UpdatableScrollAnimation checks its captured coroutine context before either captured-frame mutation or delivery.",
+    "Other sampling algorithms are extracted without behavior changes; app-specific durations remain app policy."
+  ]
+}
+
