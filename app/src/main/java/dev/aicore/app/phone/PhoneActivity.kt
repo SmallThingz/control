@@ -33,10 +33,12 @@ import org.json.JSONObject
 import java.lang.ref.WeakReference
 import java.security.SecureRandom
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
 
 /** All action execution and all changes to the visible pairing are confined to the main thread. */
 class PhoneActivity : Activity() {
-    private class Pairing(val api: PhoneTransport, val targets: Set<String>) {
+    private class Pairing(val api: PhoneTransport, val targets: Set<String>, val address: String) {
+        val active = AtomicBoolean(true)
         // Accessed only on the serialized transport worker.
         var session: String? = null
         var ownsBridge = false
@@ -63,6 +65,16 @@ class PhoneActivity : Activity() {
     private var appControlApp: CrossAppSelection? = null
     private var appControlObserver: AutoCloseable? = null
     private var appChooser: NativeFloatingDialog? = null
+    private val controllerStore by lazy { RememberedControllerStore(applicationContext) }
+    private var controllerRead: RememberedControllerRead<RememberedControllerProfile>? = null
+    private var controllerReadRevision = -1L
+    private var controllerPeekRevision = -1L
+    private val controllerMetadataReady get() = controllerRead != null && controllerReadRevision == controllerStoreRevision
+    private var controllerStart: AtomicBoolean? = null
+    private var controllerRevision = 0L
+    private var controllerChanging = false
+    private var controllerMessage = 0
+    private var rememberController = false
     private lateinit var setupGroup: View
     private lateinit var approvalGroup: View
     private lateinit var controlsScroll: ScrollView
@@ -84,7 +96,7 @@ class PhoneActivity : Activity() {
     private lateinit var cancelDebug: View
     private lateinit var cdpButton: TextView
     private lateinit var checkButton: View
-    private lateinit var startButton: View
+    private lateinit var startButton: TextView
     private lateinit var fields: LinearLayout
     private lateinit var launchBrowser: View
     private lateinit var termuxAccess: View
@@ -113,6 +125,9 @@ class PhoneActivity : Activity() {
     private lateinit var appControlStart: View
     private lateinit var appControlOpen: View
     private lateinit var appControlStop: View
+    private lateinit var rememberControllerChoice: NativeCheckBox
+    private lateinit var controllerNote: TextView
+    private lateinit var forgetControllerButton: View
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -160,7 +175,11 @@ class PhoneActivity : Activity() {
                 isChecked = key in allowed
                 onCheckedChange = { checked ->
                     if (checked) allowed.add(key) else allowed.remove(key)
-                    if (key == "android" && !checked) closeBrowser()
+                    if (key == "android" && !checked) {
+                        debugConfirmation = false
+                        cdp.disable()
+                        browser?.invalidateSharedPage()
+                    }
                     render()
                 }
             }
@@ -188,6 +207,8 @@ class PhoneActivity : Activity() {
             setPaddingRelative(0, dp(8), 0, dp(4))
         })
         setup.addView(choices("On this phone", "Existing bridge") {
+            cancelControllerStart()
+            rememberController = false
             externalBridge = it
             if (it) clearPreparation()
             render()
@@ -196,6 +217,10 @@ class PhoneActivity : Activity() {
         origin = field("Bridge origin", false)
         secret = field("Pairing token", true)
         origin.nextFocusForwardId = secret.id
+        rememberControllerChoice = NativeCheckBox(this, style.componentPalette).apply {
+            setText(R.string.rc_controller_remember)
+            onCheckedChange = { checked -> rememberController = checked }
+        }; setup.addView(rememberControllerChoice)
         startButton = button("Start session", true) { start() }; setup.addView(startButton)
         prepare = button("Prepare MCP token") {
             if (pairing == null && !externalBridge && foreground && !editingMcpToken && adbOffer == null &&
@@ -253,6 +278,9 @@ class PhoneActivity : Activity() {
         credential = style.text().apply { setTextIsSelectable(true); isSaveEnabled = false }; state.addView(credential)
         stop = button("Stop and revoke session") { revoke("Stopped") }; state.addView(stop)
         buildAppControl(state)
+        controllerNote = style.text(secondary = true).apply { accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }
+        state.addView(controllerNote)
+        forgetControllerButton = button(getString(R.string.rc_controller_forget)) { forgetController() }; state.addView(forgetControllerButton)
         approval = block(); approvalGroup = group(approval)
         summary = style.text().apply { accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_ASSERTIVE }; approval.addView(summary)
         approval.addView(button("Allow once", true) { decide(true) }); approval.addView(button("Deny") { decide(false) })
@@ -267,6 +295,7 @@ class PhoneActivity : Activity() {
         execution = PhoneExecution(this) { handler.post { if (foreground && !isDestroyed) render() } }
         allowed.addAll(availability().defaults())
         appControlObserver = CrossAppSessionService.observe { if (foreground && !isDestroyed) render() }
+        readController()
         val retainedBrowser = lastNonConfigurationInstance as? StandaloneBrowserState
         when {
             retainedBrowser != null -> openBrowser(retainedBrowser.controlsExpanded)
@@ -307,7 +336,7 @@ class PhoneActivity : Activity() {
         val view = browser ?: return
         if (cdp.isEnabled) { cdp.disable(); render(); return }
         val availability = availability()
-        if (!foreground || !hasWindowFocus() || !availability.canOfferBrowserDebugging) return
+        if (!foreground || !hasWindowFocus() || "android" !in allowed || !availability.canOfferBrowserDebugging) return
         if (!debugConfirmation) { debugConfirmation = true; render(); return }
         debugConfirmation = false
         render()
@@ -341,8 +370,134 @@ class PhoneActivity : Activity() {
         credential.text = ""
     }
 
+    private fun readController() {
+        val store = controllerStore
+        val revision = controllerRevision
+        val storedRevision = controllerStoreRevision
+        if (controllerPeekRevision == storedRevision) return
+        controllerPeekRevision = storedRevision
+        worker.execute {
+            val stored = store.peek()
+            handler.post {
+                if (controllerPeekRevision == storedRevision) controllerPeekRevision = -1L
+                if (revision != controllerRevision || isDestroyed) return@post
+                acceptControllerMetadata(stored, storedRevision)
+                render()
+            }
+        }
+    }
+
+    private fun acceptControllerMetadata(stored: RememberedControllerRead<RememberedControllerProfile>, revision: Long) {
+        if (revision != controllerStoreRevision) readController()
+        else { controllerRead = stored; controllerReadRevision = revision }
+    }
+
+    private fun savedController(kind: RememberedControllerKind? = null): RememberedControllerProfile? =
+        (controllerRead as? RememberedControllerRead.Ready)?.value?.takeIf { controllerMetadataReady && (kind == null || it.kind == kind) }
+
+    private fun controllerForNormalStart(): RememberedControllerProfile? = if (externalBridge) {
+        savedController(RememberedControllerKind.EXISTING_BRIDGE_PAIRING)?.takeIf {
+            val enteredOrigin = origin.text.toString().trim()
+            secret.text.isBlank() && (enteredOrigin.isEmpty() || enteredOrigin == it.origin)
+        }
+    } else savedController(RememberedControllerKind.ON_DEVICE_MCP)?.takeIf { preparedToken == null }
+
+    private fun canStartController() = foreground && hasWindowFocus() && !isFinishing && !isDestroyed && pairing == null &&
+        !editingMcpToken && adbOffer == null && !CrossAppSessionService.ownsSession && !controllerChanging &&
+        ordinarySessionOwner?.get() == null && controllerMetadataReady && controllerStart == null
+
+    private fun loadController(profile: RememberedControllerProfile, use: (RememberedControllerCredentials) -> Unit) {
+        val admission = AtomicBoolean(true)
+        val storedRevision = controllerStoreRevision
+        fun admitted() = admission.get() && controllerStoreRevision == storedRevision
+        val store = controllerStore
+        controllerStart = admission
+        controllerMessage = R.string.rc_controller_loading
+        render()
+        worker.execute {
+            val loaded = store.loadForStart(profile, ::admitted)
+            handler.post {
+                if (controllerStart !== admission) return@post
+                controllerStart = null
+                controllerMessage = 0
+                if (!admitted() || !canStartController()) { readController(); render(); return@post }
+                if (loaded is RememberedControllerRead.Ready) use(loaded.value)
+                else {
+                    controllerMessage = R.string.rc_controller_load_failed
+                    readController()
+                    render()
+                }
+            }
+        }
+    }
+
+    private fun cancelControllerStart() {
+        val admission = controllerStart ?: return
+        admission.set(false)
+        controllerStart = null
+        controllerMessage = 0
+    }
+
+    private fun rememberController(kind: RememberedControllerKind, address: String?, bearer: String) {
+        val store = controllerStore
+        val label = getString(if (kind == RememberedControllerKind.ON_DEVICE_MCP) R.string.rc_controller_local else R.string.rc_controller_bridge)
+        val revision = ++controllerRevision
+        val storedRevision = ++controllerStoreRevision
+        controllerChanging = true
+        controllerMessage = R.string.rc_controller_saving
+        worker.execute {
+            val saved = store.save(label, kind, address, bearer)
+            val latest = if (saved is RememberedControllerRead.Ready) saved else store.peek()
+            handler.post {
+                if (revision == controllerRevision && !isDestroyed) {
+                    controllerChanging = false
+                    controllerMessage = if (saved is RememberedControllerRead.Ready) 0 else R.string.rc_controller_save_failed
+                    acceptControllerMetadata(latest, storedRevision)
+                    render()
+                }
+            }
+        }
+    }
+
+    private fun forgetController() {
+        if (!foreground || !hasWindowFocus() || isFinishing || isDestroyed) return
+        if (!controllerMetadataReady) { readController(); render(); return }
+        val wasFocused = forgetControllerButton.hasFocus()
+        cancelControllerStart()
+        rememberController = false
+        ordinarySessionOwner?.get()?.revoke("Stopped")
+        CrossAppSessionService.stop()
+        clearPreparation()
+        secret.text.clear()
+        val store = controllerStore
+        val revision = ++controllerRevision
+        val storedRevision = ++controllerStoreRevision
+        controllerChanging = true
+        controllerMessage = R.string.rc_controller_forgetting
+        render()
+        worker.execute {
+            val forgotten = store.forget()
+            val latest = if (forgotten) RememberedControllerRead.Missing else store.peek()
+            handler.post {
+                if (revision == controllerRevision && !isDestroyed) {
+                    val returnFocus = wasFocused && (currentFocus == null || currentFocus === forgetControllerButton)
+                    controllerChanging = false
+                    controllerMessage = if (forgotten) R.string.rc_controller_forgotten else R.string.rc_controller_forget_failed
+                    acceptControllerMetadata(latest, storedRevision)
+                    render()
+                    if (forgotten && returnFocus && foreground && hasWindowFocus()) {
+                        if (startButton.isShown && startButton.isEnabled) startButton.requestFocus()
+                        else if (launchBrowser.isShown) launchBrowser.requestFocus()
+                        else if (controlsDisclosure.isShown) controlsDisclosure.requestFocus()
+                    }
+                }
+            }
+        }
+    }
+
     private fun canSupplyMcpToken() = foreground && hasWindowFocus() && !isFinishing && !isDestroyed &&
-        pairing == null && !externalBridge && browser == null && !editingMcpToken && !CrossAppSessionService.ownsSession
+        pairing == null && !externalBridge && browser == null && !editingMcpToken && !CrossAppSessionService.ownsSession &&
+            controllerStart == null && !controllerChanging
 
     private fun beginMcpTokenInput() {
         if (!canSupplyMcpToken() || adbOffer != null) return
@@ -443,6 +598,7 @@ class PhoneActivity : Activity() {
     private fun buildAppControl(state: LinearLayout) {
         appControlEntry = button(getString(R.string.rc_cross_app_open_setup)) {
             appControlExpanded = !appControlExpanded
+            if (!appControlExpanded) cancelControllerStart()
             render()
         }; state.addView(appControlEntry)
         appControlPanel = column().apply {
@@ -466,29 +622,38 @@ class PhoneActivity : Activity() {
         val needsSetup = if (owned) null else CrossAppSessionService.setupStatus(this)
         val current = CrossAppSessionService.status
         val selection = if (owned) CrossAppSessionService.currentSelection else appControlApp
+        val hasBearer = preparedToken != null || savedController(RememberedControllerKind.ON_DEVICE_MCP) != null
+        val ready = controllerMetadataReady && controllerStart == null && !controllerChanging
         appControlChoose.visibility = visible(!owned)
+        appControlChoose.isEnabled = ready
         appControlChoose.text = selection?.let { getString(R.string.rc_cross_app_choice, it.label, it.packageName) }
             ?: getString(R.string.rc_cross_app_choose)
         appControlPermission.visibility = visible(needsSetup != null)
+        appControlPermission.isEnabled = ready
         appControlPermission.setText(if (needsSetup == CrossAppStatus.ACCESSIBILITY_REQUIRED) R.string.rc_cross_app_accessibility_settings
             else R.string.rc_cross_app_notification_settings)
         appControlStart.visibility = visible(!owned)
-        appControlStart.isEnabled = needsSetup == null && selection != null && preparedToken != null
+        appControlStart.isEnabled = ready && ordinarySessionOwner?.get() == null && needsSetup == null && selection != null && hasBearer
         appControlOpen.visibility = visible(owned && selection != null && current == CrossAppStatus.WAITING_FOR_APP)
         appControlStop.visibility = visible(owned)
         appControlStop.isEnabled = current != CrossAppStatus.STOPPING
-        appControlNote.setText(when {
+        val next = when {
             current == CrossAppStatus.STOPPING -> R.string.rc_cross_app_stopping
             owned && current == CrossAppStatus.WAITING_FOR_APP -> R.string.rc_cross_app_waiting
             owned && current == CrossAppStatus.ACTIVE -> R.string.rc_cross_app_active
             owned -> R.string.rc_cross_app_starting
             needsSetup == CrossAppStatus.ACCESSIBILITY_REQUIRED -> R.string.rc_cross_app_enable_service
             needsSetup == CrossAppStatus.NOTIFICATIONS_REQUIRED -> R.string.rc_cross_app_enable_notification
-            current == CrossAppStatus.START_FAILED -> R.string.rc_cross_app_failed
-            current == CrossAppStatus.DISCONNECTED -> R.string.rc_cross_app_disconnected
-            preparedToken == null -> R.string.rc_cross_app_prepare
+            selection == null -> R.string.rc_cross_app_select_first
+            !hasBearer -> R.string.rc_cross_app_prepare
             else -> R.string.rc_cross_app_consent
-        })
+        }
+        val previous = when (current) {
+            CrossAppStatus.START_FAILED -> R.string.rc_cross_app_failed
+            CrossAppStatus.DISCONNECTED -> R.string.rc_cross_app_disconnected
+            else -> 0
+        }
+        appControlNote.text = if (previous == 0) getString(next) else "${getString(previous)}\n${getString(next)}"
     }
 
     private fun openAppControlSettings() {
@@ -518,10 +683,16 @@ class PhoneActivity : Activity() {
         fun dismiss() { if (appChooser === dialog) { appChooser = null; dialog.dismiss() } }
         dialog = NativeFloatingDialog(appControlChoose, resources.displayMetrics.density, { dismiss() }) { context, _, _ ->
             val dialogStyle = PhoneStyle(context)
+            val padding = dialogStyle.dp(16)
             val content = LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
-                setPadding(dp(16), dp(12), dp(16), dp(8))
-                addView(dialogStyle.text(getString(R.string.rc_cross_app_choose), heading = true))
+                setPadding(padding, dialogStyle.dp(8), padding, dialogStyle.dp(8))
+                addView(LinearLayout(context).apply {
+                    gravity = android.view.Gravity.CENTER_VERTICAL
+                    addView(dialogStyle.text(getString(R.string.rc_cross_app_choose), heading = true), LinearLayout.LayoutParams(0, -2, 1f))
+                    addView(dialogStyle.button(getString(R.string.rc_cross_app_cancel), primary = false, outlined = false)
+                        .apply { setOnClickListener { dismiss() } }, LinearLayout.LayoutParams(-2, -2))
+                }, LinearLayout.LayoutParams(-1, -2))
                 addView(ListView(context).apply {
                     adapter = object : BaseAdapter() {
                         override fun getCount() = choices.size
@@ -540,31 +711,56 @@ class PhoneActivity : Activity() {
                     setOnItemClickListener { _, _, position, _ ->
                         if (appChooser === dialog) { appControlApp = choices[position]; dismiss(); render() }
                     }
-                }, LinearLayout.LayoutParams(-1, resources.displayMetrics.heightPixels / 2))
-                addView(dialogStyle.button(getString(R.string.rc_cross_app_cancel), primary = false, outlined = false)
-                    .apply { setOnClickListener { dismiss() } }, LinearLayout.LayoutParams(-1, -2))
+                }, LinearLayout.LayoutParams(-1, 0, 1f))
             }
             val palette = dialogStyle.componentPalette
             val surface = NativeSurface(context, NativeSurfaceStyle(palette.raised, outlineColor = palette.outline)).apply {
                 addView(content, FrameLayout.LayoutParams(-1, -2))
             }
-            val root = FrameLayout(context).apply { setPadding(dp(16), dp(16), dp(16), dp(16)); addView(surface) }
+            val root = FrameLayout(context).apply {
+                setPadding(padding, padding, padding, padding)
+                ViewCompat.setOnApplyWindowInsetsListener(this) { view, insets ->
+                    val edges = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+                    view.setPadding(edges.left + padding, edges.top + padding, edges.right + padding, edges.bottom + padding)
+                    insets
+                }
+                addView(surface, FrameLayout.LayoutParams(-1, -2))
+            }
             NativeFloatingDialogContent(root, surface, { ViewCompat.setAccessibilityPaneTitle(surface, getString(R.string.rc_cross_app_choose)) }, {})
         }
         appChooser = dialog
+        dialog.window?.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         dialog.setOnDismissListener { if (appChooser === dialog) appChooser = null }
         dialog.show()
     }
 
     private fun startAppControl() {
-        if (!canSupplyMcpToken() || adbOffer != null || CrossAppSessionService.setupStatus(this) != null) return
+        if (!controllerMetadataReady && !controllerChanging) { readController(); render(); return }
+        if (!canSupplyMcpToken() || !canStartController() || CrossAppSessionService.setupStatus(this) != null) return
         val selection = appControlApp ?: return
-        val bearer = preparedToken ?: return
+        val bearer = preparedToken
+        if (bearer != null) startAppControl(selection, bearer)
+        else savedController(RememberedControllerKind.ON_DEVICE_MCP)?.let { profile ->
+            loadController(profile) { loaded ->
+                val saved = McpBearer.supplied(loaded.bearer) ?: return@loadController
+                if (appControlApp == selection && !externalBridge) startAppControl(selection, saved)
+            }
+        }
+    }
+
+    private fun startAppControl(selection: CrossAppSelection, bearer: McpBearer) {
+        if (!appControlExpanded || appControlApp != selection || !canSupplyMcpToken() ||
+            CrossAppSessionService.setupStatus(this) != null) return
         if (packageManager.getLaunchIntentForPackage(selection.packageName) == null) {
             status.setText(R.string.rc_cross_app_pick_unavailable); return
         }
         val transport = NativeCrossAppTransport(worker, selection.packageName, bearer.value, randomToken())
-        if (CrossAppSessionService.startFromVisibleRc(this, selection, CrossAppConsent.ATTENDED, transport)) clearPreparation()
+        val save = rememberController && preparedToken === bearer
+        if (CrossAppSessionService.startFromVisibleRc(this, selection, CrossAppConsent.ATTENDED, transport)) {
+            rememberController = false
+            clearPreparation()
+            if (save) rememberController(RememberedControllerKind.ON_DEVICE_MCP, null, bearer.value)
+        }
         render()
     }
 
@@ -579,6 +775,7 @@ class PhoneActivity : Activity() {
     private fun render() {
         val running = pairing != null
         val appControlOwned = CrossAppSessionService.ownsSession
+        val openingController = controllerStart != null || controllerChanging
         fun visible(value: Boolean) = if (value) View.VISIBLE else View.GONE
         setupGroup.visibility = visible(!running && !appControlOwned); stop.visibility = visible(running)
         status.visibility = visible(!appControlOwned)
@@ -595,18 +792,22 @@ class PhoneActivity : Activity() {
                 key == "shizuku" -> "$label · ${shizuku.replace('_', ' ')}"
                 else -> "$label · unavailable"
             }
-            choice.bindChecked(key in allowed, usable && !running)
+            choice.bindChecked(key in allowed, usable && !running && !openingController)
         }
-        startButton.isEnabled = allowed.isNotEmpty() && !editingMcpToken && adbOffer == null && !appControlOwned
+        startButton.isEnabled = allowed.isNotEmpty() && !editingMcpToken && adbOffer == null && !appControlOwned &&
+            controllerMetadataReady && ordinarySessionOwner?.get() == null && !openingController
+        rememberControllerChoice.visibility = visible(!editingMcpToken && adbOffer == null)
+        rememberControllerChoice.bindChecked(rememberController, controllerMetadataReady && !openingController)
         shizukuNote.text = "Shizuku access is granted. Select it to allow identity checks."
         shizukuNote.visibility = visible(shizuku == "granted" && "shizuku" !in allowed)
         shizukuButton.visibility = visible(shizuku in setOf("permission_required", "denied"))
         if (!availability.canOfferBrowserDebugging) debugConfirmation = false
-        cdpButton.visibility = visible(browser != null && (cdp.isEnabled || availability.canOfferBrowserDebugging))
+        val remoteBrowserAllowed = "android" in allowed
+        cdpButton.visibility = visible(browser != null && remoteBrowserAllowed && (cdp.isEnabled || availability.canOfferBrowserDebugging))
         val debugReason = availability.browserDebuggingUnavailableReason
-        debugNote.visibility = visible(browser != null && (debugConfirmation || debugReason != null))
+        debugNote.visibility = visible(browser != null && remoteBrowserAllowed && (debugConfirmation || debugReason != null))
         debugNote.text = if (debugConfirmation) getString(R.string.rc_debug_disclosure) else debugReason.orEmpty()
-        cancelDebug.visibility = visible(browser != null && debugConfirmation)
+        cancelDebug.visibility = visible(browser != null && remoteBrowserAllowed && debugConfirmation)
         cdpButton.text = when {
             cdp.isEnabled -> "Disable browser debugging"
             debugConfirmation -> "Confirm browser debugging"
@@ -621,9 +822,10 @@ class PhoneActivity : Activity() {
             else -> "Open Termux directly or enable access for workspace checks."
         }
         termuxAccess.visibility = visible("termux" in allowed && termuxInstalled && !termuxPermitted)
-        launchBrowser.visibility = visible(browser == null && !editingMcpToken && adbOffer == null && !appControlOwned && (!running || "android" in allowed))
+        launchBrowser.visibility = visible(browser == null && !editingMcpToken && adbOffer == null && !appControlOwned && (!running || remoteBrowserAllowed))
+        launchBrowser.isEnabled = !openingController
         checkButton.visibility = visible(running && clientToken != null)
-        val canSetUpBearer = !running && !externalBridge && !editingMcpToken && !appControlOwned
+        val canSetUpBearer = !running && !externalBridge && !editingMcpToken && !appControlOwned && !openingController
         val canPrepare = canSetUpBearer && adbOffer == null
         prepare.visibility = visible(canPrepare)
         prepare.text = if (preparedToken == null) "Prepare MCP token" else "Replace MCP token"
@@ -653,9 +855,12 @@ class PhoneActivity : Activity() {
             "http://127.0.0.1:8766/mcp\n" + (selection?.let { getString(R.string.rc_cross_app_choice, it.label, it.packageName) }
                 ?: getString(R.string.rc_cross_app_mode))
         }
-        else (if (externalBridge) origin.text.toString().ifBlank { "Existing bridge" } else "http://127.0.0.1:8766/mcp") +
+        else (if (externalBridge) pairing?.address ?: origin.text.toString().ifBlank {
+            savedController(RememberedControllerKind.EXISTING_BRIDGE_PAIRING)?.origin ?: "Existing bridge"
+        } else "http://127.0.0.1:8766/mcp") +
             "\n" + authorized.ifEmpty { if (running) "No available targets" else "Choose a target" } +
             if (lost.isEmpty()) "" else "\nUnavailable: $lost"
+        renderController()
         summary.text = pending?.let { action ->
             val description = action.command?.review(checkNotNull(pendingShellUid), useTermux = action.target == "termux") ?: action.description
             "${targets[action.target]} · $description"
@@ -663,29 +868,79 @@ class PhoneActivity : Activity() {
 
     }
 
+    private fun renderController() {
+        val stored = savedController()
+        val detail = when {
+            stored?.origin != null -> getString(R.string.rc_controller_saved_bridge, stored.origin) +
+                if (externalBridge) "" else "\n${getString(R.string.rc_controller_select_bridge)}"
+            stored != null -> getString(R.string.rc_controller_saved, stored.label)
+            controllerMetadataReady && controllerRead == RememberedControllerRead.Unavailable -> getString(R.string.rc_controller_unavailable)
+            else -> ""
+        }
+        val notice = if (controllerMessage != 0) getString(controllerMessage) else ""
+        controllerNote.text = if (detail.isEmpty() || notice.isEmpty()) detail + notice else "$detail\n$notice"
+        controllerNote.visibility = if (controllerNote.text.isNotEmpty()) View.VISIBLE else View.GONE
+        val canForget = controllerMetadataReady && (stored != null || controllerRead == RememberedControllerRead.Unavailable ||
+            controllerMessage == R.string.rc_controller_forget_failed)
+        forgetControllerButton.visibility = if (canForget) View.VISIBLE else View.GONE
+        forgetControllerButton.isEnabled = controllerMessage != R.string.rc_controller_forgetting
+    }
+
     private fun isStandaloneBrowser() = browser != null && pairing == null && pending == null && reviewing == null &&
         !externalBridge && !editingMcpToken && !cdp.isEnabled && !debugConfirmation && credential.text.isEmpty()
 
     private fun start() {
-        if (!foreground || pairing != null || editingMcpToken || adbOffer != null || CrossAppSessionService.ownsSession) return
+        if (!controllerMetadataReady && !controllerChanging) { readController(); render(); return }
+        if (!canStartController()) return
         val effective = availability().effective(allowed)
         if (effective.isEmpty()) { render(); return }
-        val local = !externalBridge
-        val mcp = if (local) preparedToken ?: McpBearer.generated(randomToken()) else null
+        val profile = controllerForNormalStart()
+        if (profile != null) {
+            loadController(profile) { saved ->
+                if (controllerForNormalStart() != profile) { render(); return@loadController }
+                val refreshed = availability().effective(allowed)
+                if (refreshed.isEmpty()) { render(); return@loadController }
+                val address = saved.profile.origin
+                if (address == null) startPairing(refreshed, mcp = requireNotNull(McpBearer.supplied(saved.bearer)))
+                else startPairing(refreshed, address = address, bridgeBearer = saved.bearer)
+            }
+        } else if (externalBridge) {
+            startPairing(effective, address = origin.text.toString().trim(), bridgeBearer = secret.text.toString().trim(), save = rememberController)
+        } else {
+            val bearer = preparedToken
+            if (bearer == null && controllerRead == RememberedControllerRead.Unavailable) {
+                controllerMessage = R.string.rc_controller_choose_new; render(); return
+            }
+            startPairing(effective, mcp = bearer ?: McpBearer.generated(randomToken()), save = rememberController)
+        }
+    }
+
+    private fun startPairing(effective: Set<String>, mcp: McpBearer? = null, address: String? = null,
+        bridgeBearer: String? = null, save: Boolean = false) {
+        val local = mcp != null
+        val endpoint = address ?: "http://127.0.0.1:8765"
+        val token = if (local) randomToken() else requireNotNull(bridgeBearer)
+        val api = try { PhoneTransport(endpoint, token) }
+            catch (e: IllegalArgumentException) { status.text = e.localizedMessage; render(); return }
+        rememberController = false
         clearPreparation()
-        render()
-        val token = if (local) randomToken() else secret.text.toString().trim()
-        val api = try { PhoneTransport(if (local) "http://127.0.0.1:8765" else origin.text.toString(), token) }
-            catch (e: Exception) { status.text = e.localizedMessage; return }
-        val p = Pairing(api, effective)
+        val p = Pairing(api, effective, endpoint)
         checkButton.isEnabled = true
-        pairing = p; secret.text.clear()
-        clientToken = mcp; status.text = "Connecting…"; render()
+        pairing = p
+        ordinarySessionOwner = WeakReference(this)
+        secret.text.clear()
+        clientToken = mcp; status.text = "Connecting…"
+        if (save) {
+            val kind = if (local) RememberedControllerKind.ON_DEVICE_MCP else RememberedControllerKind.EXISTING_BRIDGE_PAIRING
+            rememberController(kind, address, mcp?.value ?: token)
+        }
+        render()
         request(p, {
             if (local) {
                 check(PhoneBridgeNative.start(requireNotNull(mcp).value, token)) { "On-device bridge could not start." }
                 p.ownsBridge = true
             }
+            if (!p.active.get()) return@request
             val session = api.post("session", targets = p.targets)
             val id = session.getString("session")
             require(id.matches(Regex("[0-9a-f]{32}"))) { "Invalid bridge session." }
@@ -699,6 +954,7 @@ class PhoneActivity : Activity() {
 
     private fun <T> request(p: Pairing, work: () -> T, onConflict: (() -> Unit)? = null, failureMessage: String = "Bridge disconnected. Start a new session to reconnect.", complete: (T) -> Unit) {
         worker.execute {
+            if (!p.active.get()) return@execute
             val result = runCatching(work)
             handler.post {
                 if (pairing === p && foreground) result.fold(complete) { failure ->
@@ -906,6 +1162,8 @@ class PhoneActivity : Activity() {
 
     private fun revoke(message: String) {
         val p = pairing
+        p?.active?.set(false)
+        if (ordinarySessionOwner?.get() === this) ordinarySessionOwner = null
         execution.cancel()
         cdp.disable()
         TermuxWorkspace.cancel(this)
@@ -921,7 +1179,11 @@ class PhoneActivity : Activity() {
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (!hasFocus) focusGeneration++
+        if (hasFocus && ::execution.isInitialized && foreground) {
+            if (!controllerMetadataReady && !controllerChanging) readController()
+            render()
+        }
+        if (!hasFocus) { focusGeneration++; cancelControllerStart() }
         if (!hasFocus && ::cdp.isInitialized) {
             cancelAdbSetup(R.string.rc_adb_canceled)
             if (::execution.isInitialized) execution.cancelShell()
@@ -929,9 +1191,14 @@ class PhoneActivity : Activity() {
         }
     }
 
-    override fun onResume() { super.onResume(); foreground = true; protectWhilePaused = false; render() }
+    override fun onResume() {
+        super.onResume(); foreground = true; protectWhilePaused = false
+        if (!controllerMetadataReady && !controllerChanging) readController()
+        render()
+    }
     override fun onPause() {
         foreground = false
+        cancelControllerStart()
         protectWhilePaused = editingMcpToken || credential.text.isNotEmpty() || (!secret.text.isNullOrEmpty())
         closeMcpTokenInput()
         cancelAdbSetup(R.string.rc_adb_canceled)
@@ -943,6 +1210,8 @@ class PhoneActivity : Activity() {
     }
 
     override fun onDestroy() {
+        cancelControllerStart()
+        if (pairing != null) revoke("Stopped")
         appControlObserver?.close()
         appChooser?.dismiss(); appChooser = null
         clearPreparation(); closeBrowser(); execution.close(); super.onDestroy()
@@ -950,6 +1219,9 @@ class PhoneActivity : Activity() {
 
     private companion object {
         const val EMPTY_BROWSER_CONTROLS_EXPANDED = "rc.emptyBrowser.controlsExpanded"
+        // Confined to the main thread, including multiple app windows.
+        var ordinarySessionOwner: WeakReference<PhoneActivity>? = null
+        @Volatile var controllerStoreRevision = 0L
         val worker = Executors.newSingleThreadExecutor()
         val random = SecureRandom()
         fun randomToken(bytes: Int = 32) = ByteArray(bytes).also(random::nextBytes).joinToString("") { "%02x".format(it) }

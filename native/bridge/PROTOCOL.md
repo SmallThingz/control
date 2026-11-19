@@ -6,6 +6,8 @@ The Android app uses a second loopback listener at `http://127.0.0.1:8765`. Use 
 
 For a standalone host process, set `RC_MCP_PORT` and `RC_PAIR_PORT` to distinct decimal ports in the range 1 through 65535 when the defaults are in use. Both listeners bind to `127.0.0.1`. Point the MCP client and phone pairing client at their corresponding ports. The Android JNI bridge uses its fixed app-local ports.
 
+On Android, optionally select **Remember this new controller on this phone** before starting with a new local MCP bearer or existing bridge pairing. RC keeps one encrypted controller in private storage using Android Keystore. Choose its connection mode and use the normal local **Start session** to open it again. A new local session still creates a new device pairing key. Existing bridge profiles retain the exact saved origin. Each request still requires local approval. **Stop and forget controller** ends the current session and removes the saved credential.
+
 | Route | JSON request | JSON response |
 | --- | --- | --- |
 | `/phone/session` | `{"targets":["termux","android"]}` | `{"session":"<opaque id>","workspace_unknown":true}` |
