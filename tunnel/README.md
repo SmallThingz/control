@@ -19,6 +19,15 @@ On an authorized Linux host, start `phone-bridge` with fresh independent `RC_MCP
 
 For a bearer generated on the host, keep it in a private channel. In Remote Control choose **On this phone**, **Use supplied MCP token**, and **Use token** after entering the fresh 64-character lowercase hexadecimal value. RC keeps the accepted bearer in memory for the next local session, with its value hidden in the setup and session screens. **Discard MCP token** clears it before starting.
 
+For a trusted, already-authorized ADB host, choose **Allow ADB setup** in RC instead. Enter the visible setup code as `RC_SETUP_CODE` and stream the bearer from a private file containing exactly 64 lowercase hexadecimal characters with no newline:
+
+```sh
+adb -s "$RC_SERIAL" shell -T content write --user 0 \
+    --uri "content://app.smallthingz.rc.adb-setup/prepare/$RC_SETUP_CODE" < "$RC_MCP_TOKEN_FILE"
+```
+
+Keep RC in the foreground. The offer accepts one write and expires after 30 seconds or when RC loses focus. Wait for **Token ready for the next local session** in RC, then select **Start session**.
+
 Start the Remote Control app's local bridge and use **Test connection** on the phone. On the authorized ADB host, select that same device serial. Request a fresh host port from ADB with `tcp:0`. This also works when host ports 8765 and 8766 are occupied. The device-side MCP port stays 8766.
 
 ```sh

@@ -1,4 +1,9 @@
 <resources>
     <string name="app_name">RC</string>
     <string name="app_description">Remote Control</string>
+    <string name="rc_adb_waiting">Waiting for one authorized ADB write. Expires in 30 seconds.</string>
+    <string name="rc_adb_active_label">Cancel ADB setup\nSetup code %1$s</string>
+    <string name="rc_adb_expired">ADB setup expired. Allow ADB setup again to retry.</string>
+    <string name="rc_adb_failed">ADB setup did not receive a valid token.</string>
+    <string name="rc_adb_canceled">ADB setup canceled.</string>
 </resources>
