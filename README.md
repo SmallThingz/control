@@ -1,6 +1,6 @@
 # RC (Remote Control)
 
-RC is a standalone Android app (`app.smallthingz.rc`) that lets an MCP client request actions on a paired phone. Start the bridge in the app, then connect the client to the authenticated MCP listener. The app creates fresh credentials for each bridge session. Keep the MCP bearer and the separate device pairing token private.
+RC is a standalone Android app (`app.smallthingz.rc`) that lets an MCP client request actions on a paired phone. Start the bridge in the app, then connect the client to the authenticated MCP listener. Each on-device session creates a fresh device pairing token. You can opt in to keep the controller's MCP bearer for later starts. Keep both credentials private.
 
 Keep RC in the foreground for regular sessions. Review the requested action, then tap **Allow once** or **Deny**. Leaving RC revokes a regular session. The separate **Control another app** preview keeps one selected app in scope and uses a visible Stop notification. Each action still requires review on the phone. [App-control setup](native/bridge/PROTOCOL.md#control-another-app)
 
