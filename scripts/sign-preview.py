@@ -54,20 +54,21 @@ def certificate(keytool, key, env):
     return digest
 
 
-def signing_material(keytool):
+def signing_material(keytool, expected_certificate=None):
     data = Path(os.environ.get('XDG_DATA_HOME') or Path.home() / '.local/share')
     if not data.is_absolute():
         raise ValueError('XDG_DATA_HOME must be absolute.')
     directory = data / 'rc/signing'
     if directory.resolve().is_relative_to(ROOT):
         raise ValueError('The RC signing directory must be outside the repository.')
-    directory.parent.mkdir(parents=True, exist_ok=True)
     created = False
-    try:
-        directory.mkdir(mode=0o700)
-        created = True
-    except FileExistsError:
-        pass
+    if expected_certificate is None:
+        directory.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            directory.mkdir(mode=0o700)
+            created = True
+        except FileExistsError:
+            pass
     private_path(directory, 0o700, directory=True)
     key, password_file, fingerprint = (directory / name for name in ('preview.p12', 'password', 'certificate.sha256'))
     complete = {key.name, password_file.name, fingerprint.name}
@@ -102,6 +103,8 @@ def signing_material(keytool):
             digest = certificate(keytool, key, env)
             if fingerprint.read_text('ascii').strip() != digest:
                 raise ValueError('Existing RC certificate pin does not match its key; nothing was replaced.')
+            if expected_certificate is not None and digest != expected_certificate:
+                raise ValueError('Existing RC certificate does not match the required update signer.')
         return key, env, digest, lock
     except BaseException:
         lock.close()
@@ -148,8 +151,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--sdk', type=Path, default=Path(os.environ.get('ANDROID_SDK_ROOT') or os.environ.get('ANDROID_HOME') or Path.home() / '.android/sdk'))
     parser.add_argument('--keytool', default=str(Path(os.environ['JAVA_HOME']) / 'bin/keytool') if os.environ.get('JAVA_HOME') else shutil.which('keytool'))
+    parser.add_argument('--output-dir', type=Path, default=ROOT / 'dist', help='Keep a candidate separate from dist.')
+    parser.add_argument('--expected-certificate', help='Require the existing signer by its SHA-256 fingerprint.')
     args = parser.parse_args()
+    if args.expected_certificate is not None and not re.fullmatch(r'[0-9a-f]{64}', args.expected_certificate):
+        parser.error('--expected-certificate must be a lowercase SHA-256 fingerprint')
     os.umask(0o077)
+    output = args.output_dir.absolute()
     unsigned = ROOT / 'app/build/outputs/apk/release/app-release-unsigned.apk'
     mapping = ROOT / 'app/build/outputs/mapping/release/mapping.txt'
     audit = ROOT / 'scripts/release-audit.py'
@@ -158,13 +166,13 @@ def main():
     executables = (signer, tools / 'aapt', tools / 'zipalign', tools / 'dexdump')
     if not args.keytool or not shutil.which(args.keytool) or not all(path.is_file() for path in (unsigned, mapping, audit)) or mapping.stat().st_size == 0 or not all(os.access(path, os.X_OK) for path in executables):
         raise ValueError('Build the RC release and its R8 mapping first; the SDK signer and keytool must be available.')
-    for directory in (ROOT / 'build', ROOT / 'dist'):
+    for directory in (ROOT / 'build', output):
         if directory.is_symlink():
             raise ValueError('Artifact directories must not be symlinks.')
         directory.mkdir(exist_ok=True)
-    key, env, digest, lock = signing_material(args.keytool)
+    key, env, digest, lock = signing_material(args.keytool, args.expected_certificate)
     try:
-        with tempfile.TemporaryDirectory(prefix='rc-sign-', dir=ROOT / 'build') as temporary:
+        with tempfile.TemporaryDirectory(prefix='.rc-sign-', dir=output) as temporary:
             stage = Path(temporary)
             apk = stage / 'rc-arm64-v8a.apk'
             compressed_mapping = stage / 'rc-arm64-v8a-mapping.txt.gz'
@@ -184,19 +192,21 @@ def main():
             report['standalone_payload'] = payload
             receipt.write_text(json.dumps(report, indent=2) + '\n')
             checksum = stage / (apk.name + '.sha256')
-            checksum.write_text(f"{report['apks'][0]['sha256']}  dist/{apk.name}\n", encoding='ascii')
+            artifact = output / apk.name
+            checksum_path = artifact.relative_to(ROOT) if artifact.is_relative_to(ROOT) else artifact
+            checksum.write_text(f"{report['apks'][0]['sha256']}  {checksum_path}\n", encoding='ascii')
             # Each artifact replacement is atomic. Publish the hash-binding receipt last.
             for path in (compressed_mapping, apk, checksum, receipt):
                 path.chmod(0o644)
                 with path.open('rb') as stream:
                     os.fsync(stream.fileno())
-                os.replace(path, ROOT / 'dist' / path.name)
-            directory_fd = os.open(ROOT / 'dist', os.O_RDONLY | os.O_DIRECTORY)
+                os.replace(path, output / path.name)
+            directory_fd = os.open(output, os.O_RDONLY | os.O_DIRECTORY)
             try:
                 os.fsync(directory_fd)
             finally:
                 os.close(directory_fd)
-            print(json.dumps({'state': 'preview_signed_and_audited', 'apk': str(ROOT / 'dist' / apk.name),
+            print(json.dumps({'state': 'preview_signed_and_audited', 'apk': str(artifact),
                               'certificateSha256': digest, 'production': False, 'published': False}))
     finally:
         lock.close()
