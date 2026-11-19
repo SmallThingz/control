@@ -52,6 +52,9 @@ try:
             return response.status, response.read()
         assert post(mcp, "/mcp", {}, env["RC_PAIR_TOKEN"])[0] == 401
         assert post(pair, "/phone/session", {}, env["RC_MCP_TOKEN"])[0] == 401
+        # Rejection can close the connection before the request body is drained.
+        mcp.close()
+        pair.close()
         code, body = post(pair, "/phone/session", {"targets": ["android"]}, env["RC_PAIR_TOKEN"])
         assert code == 200 and json.loads(body)["session"]
         code, body = post(mcp, "/mcp", {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {
