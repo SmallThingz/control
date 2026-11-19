@@ -4,16 +4,18 @@ RC is a standalone Android app (`app.smallthingz.rc`) that lets an MCP client re
 
 Keep RC in the foreground during control. Review the requested action, then tap **Allow once** or **Deny**. Leaving the app revokes the active session.
 
-Download the signed 0.1.0 preview (version code 12) for ARM64 Android 9 or later. Verify the downloaded APK against the SHA-256 checksum. The preview certificate SHA-256 is `7ec1120aabe42899d857c04fe90e24d4586cf3c4201b8a05b5dbcfb4ce49ffea`. [ARM64 APK](dist/rc-arm64-v8a.apk) · [Checksum](dist/rc-arm64-v8a.apk.sha256)
+Download the signed 0.1.0 preview (version code 13) for ARM64 Android 9 or later. Verify the downloaded APK against the SHA-256 checksum. The preview certificate SHA-256 is `7ec1120aabe42899d857c04fe90e24d4586cf3c4201b8a05b5dbcfb4ce49ffea`. [ARM64 APK](dist/rc-arm64-v8a.apk) · [Checksum](dist/rc-arm64-v8a.apk.sha256)
 
 | Method | What the client can request |
 | --- | --- |
-| Android shell | Check RC's foreground app UID and verify its app-files directory. Status reports whether an executable `su` is visible. |
-| Shizuku | After granting RC permission in Shizuku, run the fixed UID and working-directory check under the Shizuku service identity. |
-| Termux | After granting `RUN_COMMAND`, run `pwd` in the Termux home directory, or request a manual handoff to Termux. |
+| Android shell | Run an individually approved command as RC's app UID, or verify that UID and its app-files directory. |
+| Shizuku | With RC authorized in Shizuku, run individually approved commands in Android shell mode, or check the service identity. |
+| Termux | With `RUN_COMMAND` and external apps allowed, run an individually approved command, check the Termux home directory, or request a manual handoff. |
 | RC browser | Open HTTPS pages, navigate and scroll in RC's WebView. The client can request reviewed link lists and follow link references. Optional CDP actions target this same WebView through Shizuku. |
 
 When Android recreates the disconnected browser for a configuration change, RC keeps its address draft and WebView history in memory when they fit. The WebView may fetch the restored page again.
+
+Each command approval shows its backend, UID, executable, complete arguments, and working directory. RC observes short commands for up to 30 seconds and retains up to 2,048 UTF-8 bytes of output. An unknown outcome means RC lost observation. The command or its children may still be running.
 
 ## Source and build
 
