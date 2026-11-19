@@ -85,7 +85,7 @@ class PhoneActivity : Activity() {
     private val style by lazy { PhoneStyle(this) }
     private var externalBridge = false
     private val allowed = linkedSetOf<String>()
-    private val targetChoices = mutableMapOf<String, NativeCheckBox>()
+    private val targetChoices = mutableMapOf<String, NativeChip>()
     private val targets = linkedMapOf("termux" to "Termux", "android" to "Android", "shizuku" to "Shizuku")
     private lateinit var execution: PhoneExecution
     private lateinit var cdp: OwnedCdpSession
@@ -94,11 +94,11 @@ class PhoneActivity : Activity() {
     private var debugConfirmation = false
     private lateinit var debugNote: TextView
     private lateinit var cancelDebug: View
-    private lateinit var cdpButton: TextView
-    private lateinit var checkButton: View
-    private lateinit var startButton: TextView
+    private lateinit var cdpButton: NativeMaterialButtonView
+    private lateinit var checkButton: NativeMaterialButtonView
+    private lateinit var startButton: NativeMaterialButtonView
     private lateinit var fields: LinearLayout
-    private lateinit var launchBrowser: View
+    private lateinit var launchBrowser: NativeMaterialButtonView
     private lateinit var termuxAccess: View
     private lateinit var termuxNote: TextView
     private lateinit var origin: EditText
@@ -107,27 +107,28 @@ class PhoneActivity : Activity() {
     private lateinit var approval: LinearLayout
     private lateinit var summary: TextView
     private lateinit var stop: View
-    private lateinit var prepare: TextView
+    private lateinit var prepare: NativeMaterialButtonView
     private lateinit var supply: View
-    private lateinit var adbSetup: TextView
+    private lateinit var adbSetup: NativeMaterialButtonView
     private lateinit var suppliedTokenForm: View
     private lateinit var suppliedTokenField: NativeLabeledTextField
     private lateinit var discard: View
-    private lateinit var reveal: TextView
+    private lateinit var reveal: NativeMaterialButtonView
     private lateinit var credential: TextView
     private lateinit var browserHost: FrameLayout
     private lateinit var connection: TextView
-    private lateinit var appControlEntry: TextView
+    private lateinit var entryActions: View
+    private lateinit var appControlEntry: NativeMaterialButtonView
     private lateinit var appControlPanel: LinearLayout
     private lateinit var appControlNote: TextView
-    private lateinit var appControlPermission: TextView
-    private lateinit var appControlChoose: TextView
-    private lateinit var appControlStart: View
+    private lateinit var appControlPermission: NativeMaterialButtonView
+    private lateinit var appControlChoose: NativeMaterialButtonView
+    private lateinit var appControlStart: NativeMaterialButtonView
     private lateinit var appControlOpen: View
-    private lateinit var appControlStop: View
-    private lateinit var rememberControllerChoice: NativeCheckBox
+    private lateinit var appControlStop: NativeMaterialButtonView
+    private lateinit var rememberControllerChoice: NativeChip
     private lateinit var controllerNote: TextView
-    private lateinit var forgetControllerButton: View
+    private lateinit var forgetControllerButton: NativeMaterialButtonView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -143,13 +144,12 @@ class PhoneActivity : Activity() {
             gravity = android.view.Gravity.CENTER_VERTICAL
             setPaddingRelative(dp(16), dp(4), dp(8), dp(4))
             addView(style.text("Remote Control", heading = true), LinearLayout.LayoutParams(0, -2, 1f))
-            controlsDisclosure = style.icon(R.drawable.rc_session_controls, "Hide session controls").apply {
+            controlsDisclosure = style.icon(R.drawable.rc_session_controls, "Hide session controls", ::toggleStandaloneControls).apply {
                 ViewCompat.setStateDescription(this, "Expanded")
-                setOnClickListener { toggleStandaloneControls() }
             }
             addView(controlsDisclosure, LinearLayout.LayoutParams(dp(48), dp(48)))
-            addView(style.icon(R.drawable.rc_close, "Close Remote Control").apply {
-                setOnClickListener { CrossAppSessionService.stop(); finish() }
+            addView(style.icon(R.drawable.rc_close, "Close Remote Control") {
+                CrossAppSessionService.stop(); finish()
             }, LinearLayout.LayoutParams(dp(48), dp(48)))
         }
         body.addView(header)
@@ -170,8 +170,7 @@ class PhoneActivity : Activity() {
         setup = block(); setupGroup = group(setup)
         setup.addView(style.text("Allowed targets").apply { isAccessibilityHeading = true })
         for ((key, label) in targets) {
-            val choice = NativeCheckBox(this, style.componentPalette).apply {
-                text = label
+            val choice = style.checkbox(label).apply {
                 isChecked = key in allowed
                 onCheckedChange = { checked ->
                     if (checked) allowed.add(key) else allowed.remove(key)
@@ -189,7 +188,6 @@ class PhoneActivity : Activity() {
         launchBrowser = button("Open browser") {
             if (adbOffer == null && !editingMcpToken && !CrossAppSessionService.ownsSession) openBrowser()
         }
-        state.addView(launchBrowser)
         shizukuNote = style.text(secondary = true); setup.addView(shizukuNote)
         shizukuButton = button("Request Shizuku access") {
             runCatching { execution.requestPermission() }.onFailure {
@@ -217,8 +215,7 @@ class PhoneActivity : Activity() {
         origin = field("Bridge origin", false)
         secret = field("Pairing token", true)
         origin.nextFocusForwardId = secret.id
-        rememberControllerChoice = NativeCheckBox(this, style.componentPalette).apply {
-            setText(R.string.rc_controller_remember)
+        rememberControllerChoice = style.checkbox(getString(R.string.rc_controller_remember)).apply {
             onCheckedChange = { checked -> rememberController = checked }
         }; setup.addView(rememberControllerChoice)
         startButton = button("Start session", true) { start() }; setup.addView(startButton)
@@ -263,11 +260,11 @@ class PhoneActivity : Activity() {
             val token = clientToken?.value
             val p = pairing
             if (token != null && p != null) {
-                checkButton.isEnabled = false
+                style.bindButton(checkButton, false)
                 status.text = "Checking local MCP connection…"
                 request(p, { runCatching { PhoneMcpCheck.check(token) }.getOrDefault("Local MCP check failed.") }) {
                     status.text = it
-                    checkButton.isEnabled = true
+                    style.bindButton(checkButton, true)
                 }
             }
         }; state.addView(checkButton)
@@ -577,10 +574,9 @@ class PhoneActivity : Activity() {
             onSelectionRequest = { key -> bind(entries, key); selected(key == "second"); true }
         }
     }
-    private fun button(value: String, primary: Boolean = false, action: () -> Unit) = style.button(value, primary, outlined = !primary).apply {
+    private fun button(value: String, primary: Boolean = false, action: () -> Unit) = style.button(value, primary, action).apply {
         layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) }
         filterTouchesWhenObscured = true
-        setOnClickListener { action() }
     }
     private fun setupEditor(password: Boolean) = style.input().apply {
         setSingleLine(); isSaveEnabled = false; importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
@@ -600,7 +596,9 @@ class PhoneActivity : Activity() {
             appControlExpanded = !appControlExpanded
             if (!appControlExpanded) cancelControllerStart()
             render()
-        }; state.addView(appControlEntry)
+        }
+        entryActions = style.actionPair(launchBrowser, appControlEntry)
+        state.addView(entryActions, state.indexOfChild(status) + 1, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
         appControlPanel = column().apply {
             appControlNote = style.text(secondary = true).apply { accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }
             addView(appControlNote)
@@ -615,7 +613,7 @@ class PhoneActivity : Activity() {
     private fun renderAppControl(available: Boolean, owned: Boolean) {
         fun visible(show: Boolean) = if (show) View.VISIBLE else View.GONE
         appControlEntry.visibility = visible(available && !owned)
-        appControlEntry.setText(if (appControlExpanded) R.string.rc_cross_app_close_setup else R.string.rc_cross_app_open_setup)
+        appControlEntry.label.setText(getString(if (appControlExpanded) R.string.rc_cross_app_close_setup else R.string.rc_cross_app_open_setup))
         val expanded = owned || (available && appControlExpanded)
         appControlPanel.visibility = visible(expanded)
         if (!expanded) return
@@ -625,18 +623,16 @@ class PhoneActivity : Activity() {
         val hasBearer = preparedToken != null || savedController(RememberedControllerKind.ON_DEVICE_MCP) != null
         val ready = controllerMetadataReady && controllerStart == null && !controllerChanging
         appControlChoose.visibility = visible(!owned)
-        appControlChoose.isEnabled = ready
-        appControlChoose.text = selection?.let { getString(R.string.rc_cross_app_choice, it.label, it.packageName) }
-            ?: getString(R.string.rc_cross_app_choose)
+        style.bindButton(appControlChoose, ready, label = selection?.let { getString(R.string.rc_cross_app_choice, it.label, it.packageName) }
+            ?: getString(R.string.rc_cross_app_choose))
         appControlPermission.visibility = visible(needsSetup != null)
-        appControlPermission.isEnabled = ready
-        appControlPermission.setText(if (needsSetup == CrossAppStatus.ACCESSIBILITY_REQUIRED) R.string.rc_cross_app_accessibility_settings
-            else R.string.rc_cross_app_notification_settings)
+        style.bindButton(appControlPermission, ready, label = getString(if (needsSetup == CrossAppStatus.ACCESSIBILITY_REQUIRED)
+            R.string.rc_cross_app_accessibility_settings else R.string.rc_cross_app_notification_settings))
         appControlStart.visibility = visible(!owned)
-        appControlStart.isEnabled = ready && ordinarySessionOwner?.get() == null && needsSetup == null && selection != null && hasBearer
+        style.bindButton(appControlStart, ready && ordinarySessionOwner?.get() == null && needsSetup == null && selection != null && hasBearer, primary = true)
         appControlOpen.visibility = visible(owned && selection != null && current == CrossAppStatus.WAITING_FOR_APP)
         appControlStop.visibility = visible(owned)
-        appControlStop.isEnabled = current != CrossAppStatus.STOPPING
+        style.bindButton(appControlStop, current != CrossAppStatus.STOPPING)
         val next = when {
             current == CrossAppStatus.STOPPING -> R.string.rc_cross_app_stopping
             owned && current == CrossAppStatus.WAITING_FOR_APP -> R.string.rc_cross_app_waiting
@@ -684,14 +680,14 @@ class PhoneActivity : Activity() {
         dialog = NativeFloatingDialog(appControlChoose, resources.displayMetrics.density, { dismiss() }) { context, _, _ ->
             val dialogStyle = PhoneStyle(context)
             val padding = dialogStyle.dp(16)
+            val cancel = dialogStyle.button(getString(R.string.rc_cross_app_cancel), action = ::dismiss)
             val content = LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
                 setPadding(padding, dialogStyle.dp(8), padding, dialogStyle.dp(8))
                 addView(LinearLayout(context).apply {
                     gravity = android.view.Gravity.CENTER_VERTICAL
                     addView(dialogStyle.text(getString(R.string.rc_cross_app_choose), heading = true), LinearLayout.LayoutParams(0, -2, 1f))
-                    addView(dialogStyle.button(getString(R.string.rc_cross_app_cancel), primary = false, outlined = false)
-                        .apply { setOnClickListener { dismiss() } }, LinearLayout.LayoutParams(-2, -2))
+                    addView(cancel, LinearLayout.LayoutParams(-2, -2))
                 }, LinearLayout.LayoutParams(-1, -2))
                 addView(ListView(context).apply {
                     adapter = object : BaseAdapter() {
@@ -726,7 +722,8 @@ class PhoneActivity : Activity() {
                 }
                 addView(surface, FrameLayout.LayoutParams(-1, -2))
             }
-            NativeFloatingDialogContent(root, surface, { ViewCompat.setAccessibilityPaneTitle(surface, getString(R.string.rc_cross_app_choose)) }, {})
+            NativeFloatingDialogContent(root, surface,
+                { ViewCompat.setAccessibilityPaneTitle(surface, getString(R.string.rc_cross_app_choose)) }, cancel::close)
         }
         appChooser = dialog
         dialog.window?.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
@@ -794,8 +791,8 @@ class PhoneActivity : Activity() {
             }
             choice.bindChecked(key in allowed, usable && !running && !openingController)
         }
-        startButton.isEnabled = allowed.isNotEmpty() && !editingMcpToken && adbOffer == null && !appControlOwned &&
-            controllerMetadataReady && ordinarySessionOwner?.get() == null && !openingController
+        style.bindButton(startButton, allowed.isNotEmpty() && !editingMcpToken && adbOffer == null && !appControlOwned &&
+            controllerMetadataReady && ordinarySessionOwner?.get() == null && !openingController, primary = true)
         rememberControllerChoice.visibility = visible(!editingMcpToken && adbOffer == null)
         rememberControllerChoice.bindChecked(rememberController, controllerMetadataReady && !openingController)
         shizukuNote.text = "Shizuku access is granted. Select it to allow identity checks."
@@ -808,11 +805,11 @@ class PhoneActivity : Activity() {
         debugNote.visibility = visible(browser != null && remoteBrowserAllowed && (debugConfirmation || debugReason != null))
         debugNote.text = if (debugConfirmation) getString(R.string.rc_debug_disclosure) else debugReason.orEmpty()
         cancelDebug.visibility = visible(browser != null && remoteBrowserAllowed && debugConfirmation)
-        cdpButton.text = when {
+        cdpButton.label.setText(when {
             cdp.isEnabled -> "Disable browser debugging"
             debugConfirmation -> "Confirm browser debugging"
             else -> "Enable browser debugging"
-        }
+        })
         val termuxInstalled = availability.termuxInstalled
         val termuxPermitted = termuxInstalled && TermuxWorkspace.permitted(this)
         termuxNote.visibility = visible("termux" in allowed)
@@ -823,19 +820,20 @@ class PhoneActivity : Activity() {
         }
         termuxAccess.visibility = visible("termux" in allowed && termuxInstalled && !termuxPermitted)
         launchBrowser.visibility = visible(browser == null && !editingMcpToken && adbOffer == null && !appControlOwned && (!running || remoteBrowserAllowed))
-        launchBrowser.isEnabled = !openingController
+        style.bindButton(launchBrowser, !openingController)
+        entryActions.visibility = visible(launchBrowser.visibility == View.VISIBLE || appControlEntry.visibility == View.VISIBLE)
         checkButton.visibility = visible(running && clientToken != null)
         val canSetUpBearer = !running && !externalBridge && !editingMcpToken && !appControlOwned && !openingController
         val canPrepare = canSetUpBearer && adbOffer == null
         prepare.visibility = visible(canPrepare)
-        prepare.text = if (preparedToken == null) "Prepare MCP token" else "Replace MCP token"
+        prepare.label.setText(if (preparedToken == null) "Prepare MCP token" else "Replace MCP token")
         supply.visibility = visible(canPrepare && browser == null)
         adbSetup.visibility = visible(canSetUpBearer && browser == null)
-        adbSetup.text = adbOffer?.let { getString(R.string.rc_adb_active_label, it.code) } ?: "Allow ADB setup"
+        adbSetup.label.setText(adbOffer?.let { getString(R.string.rc_adb_active_label, it.code) } ?: "Allow ADB setup")
         suppliedTokenForm.visibility = visible(editingMcpToken)
         discard.visibility = visible(canPrepare && preparedToken != null)
         reveal.visibility = visible(!editingMcpToken && adbOffer == null && (clientToken ?: preparedToken)?.disclosure != null)
-        reveal.text = if (credential.text.isEmpty()) "Show MCP token" else "Hide MCP token"
+        reveal.label.setText(if (credential.text.isEmpty()) "Show MCP token" else "Hide MCP token")
         credential.visibility = visible(credential.text.isNotEmpty())
         val standaloneBrowser = isStandaloneBrowser()
         val compactBrowser = standaloneBrowser && !standaloneControlsExpanded
@@ -883,7 +881,7 @@ class PhoneActivity : Activity() {
         val canForget = controllerMetadataReady && (stored != null || controllerRead == RememberedControllerRead.Unavailable ||
             controllerMessage == R.string.rc_controller_forget_failed)
         forgetControllerButton.visibility = if (canForget) View.VISIBLE else View.GONE
-        forgetControllerButton.isEnabled = controllerMessage != R.string.rc_controller_forgetting
+        style.bindButton(forgetControllerButton, controllerMessage != R.string.rc_controller_forgetting)
     }
 
     private fun isStandaloneBrowser() = browser != null && pairing == null && pending == null && reviewing == null &&
@@ -925,7 +923,7 @@ class PhoneActivity : Activity() {
         rememberController = false
         clearPreparation()
         val p = Pairing(api, effective, endpoint)
-        checkButton.isEnabled = true
+        style.bindButton(checkButton, true)
         pairing = p
         ordinarySessionOwner = WeakReference(this)
         secret.text.clear()

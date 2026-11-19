@@ -23,17 +23,14 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import android.widget.LinearLayout
+import android.widget.Switch
 import androidx.core.view.ViewCompat
 import dev.aicore.app.R
 import dev.aicore.app.phone.PhoneStyle
 import java.io.ByteArrayInputStream
 import org.json.JSONObject
 import smallthingz.ui.components.NativeGroupLayout
-import smallthingz.ui.components.NativeIconButton
-import smallthingz.ui.components.NativeIconButtonStyle
 import smallthingz.ui.components.NativeLinearProgress
-import smallthingz.ui.components.NativeSwitch
-import smallthingz.ui.components.NativeSwitchStyle
 
 internal class PhoneBrowserView(
     context: Context,
@@ -51,9 +48,8 @@ internal class PhoneBrowserView(
     private val back = icon(BrowserSymbol.BACK, "Back") { goBack() }
     private val forward = icon(BrowserSymbol.FORWARD, "Forward") { goForward() }
     private val refresh = icon(BrowserSymbol.REFRESH, "Reload") { reload() }
-    private val sessionControls = style.icon(R.drawable.rc_session_controls, "Show session controls").apply {
+    private val sessionControls = style.icon(R.drawable.rc_session_controls, "Show session controls", onShowSessionControls).apply {
         ViewCompat.setStateDescription(this, "Collapsed")
-        setOnClickListener { onShowSessionControls() }
     }
     private val compactActions: LinearLayout
     private val address = style.input().apply {
@@ -112,14 +108,22 @@ internal class PhoneBrowserView(
         setBackgroundColor(controls.surface)
         isFocusableInTouchMode = true
         val close = icon(BrowserSymbol.CLOSE, "Close browser", onClose)
-        val go = style.button("Go", primary = true, outlined = false).apply {
-            setOnClickListener { navigate(address.text.toString()) }
-        }
-        val blocker = NativeSwitch(context, controls, NativeSwitchStyle(horizontalPaddingDp = 8f)).apply {
+        val go = style.button("Go", primary = true) { navigate(address.text.toString()) }
+        // The browser keeps the platform switch's thumb drag in addition to its row click.
+        val blocker = Switch(context).apply {
             text = "Block ads"
+            minHeight = dp(48)
+            isFocusable = true
             setSingleLine(false)
-            bindChecked(blocking)
-            onCheckedChange = { enabled ->
+            setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 14f)
+            setTextColor(controls.content)
+            setPaddingRelative(dp(8), 0, dp(8), 0)
+            switchPadding = dp(8)
+            val states = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
+            thumbTintList = android.content.res.ColorStateList(states, intArrayOf(controls.onAccent, controls.muted))
+            trackTintList = android.content.res.ColorStateList(states, intArrayOf(controls.accent, controls.outline))
+            isChecked = blocking
+            setOnCheckedChangeListener { _, enabled ->
                 blocking = enabled
                 preferences.edit().putBoolean("block_ads", enabled).apply()
                 reload()
@@ -140,10 +144,9 @@ internal class PhoneBrowserView(
             gravity = Gravity.CENTER_VERTICAL
             visibility = View.GONE
             addView(sessionControls, LayoutParams(dp(48), dp(48)))
-            addView(style.button("Exit", primary = false, outlined = false).apply {
+            addView(style.button("Exit", action = onExit).apply {
                 contentDescription = "Exit Remote Control"
                 tooltipText = contentDescription
-                setOnClickListener { onExit() }
             })
         }
         val actions = BrowserControlsRow(context, navigation, compactActions)
@@ -344,12 +347,7 @@ internal class PhoneBrowserView(
     }
 
     private fun icon(symbol: BrowserSymbol, label: String, action: () -> Unit) =
-        NativeIconButton(context, controls, NativeIconButtonStyle()).apply {
-            setImageDrawable(BrowserIcon(symbol, dp(24)))
-            contentDescription = label
-            tooltipText = label
-            setOnClickListener { action() }
-        }
+        style.icon(BrowserIcon(symbol, dp(24)), label, action)
 
     private fun dp(value: Int) = style.dp(value)
 
@@ -439,9 +437,9 @@ internal class PhoneBrowserView(
     }
 
     private fun updateNavigation() {
-        back.isEnabled = page?.canGoBack() == true
-        forward.isEnabled = page?.canGoForward() == true
-        refresh.isEnabled = pageAddress != null
+        style.bindButton(back, page?.canGoBack() == true)
+        style.bindButton(forward, page?.canGoForward() == true)
+        style.bindButton(refresh, pageAddress != null)
     }
 
     private inner class BrowserClient : WebViewClient() {

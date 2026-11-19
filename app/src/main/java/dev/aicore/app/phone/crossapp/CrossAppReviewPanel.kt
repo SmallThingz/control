@@ -11,6 +11,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import androidx.core.view.ViewCompat
 import dev.aicore.app.phone.PhoneStyle
+import smallthingz.ui.components.NativeMaterialButtonView
 import smallthingz.ui.components.NativeSurface
 import smallthingz.ui.components.NativeSurfaceStyle
 
@@ -18,6 +19,7 @@ import smallthingz.ui.components.NativeSurfaceStyle
 internal class CrossAppReviewPanel(private val context: Context) : AutoCloseable {
     private val windows = context.getSystemService(WindowManager::class.java)
     private var view: View? = null
+    private var buttons = emptyList<NativeMaterialButtonView>()
 
     fun show(selection: CrossAppSelection, disclosure: String, allow: () -> Unit, deny: () -> Unit, stop: () -> Unit): Boolean {
         close()
@@ -28,22 +30,18 @@ internal class CrossAppReviewPanel(private val context: Context) : AutoCloseable
         val metrics = context.resources.displayMetrics
         val width = minOf(style.dp(420), metrics.widthPixels - padding * 2)
         if (width <= 0) return false
+        val allowButton = style.button("Allow once", primary = true, action = allow).apply { filterTouchesWhenObscured = true }
+        val denyButton = style.button("Deny", action = deny)
+        val stopButton = style.button("Stop session", action = stop)
+        val actions = listOf(allowButton, denyButton, stopButton)
         val content = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(padding, padding, padding, padding)
             addView(style.text("Remote Control", heading = true))
             addView(style.text("${selection.label}\n${selection.packageName}", secondary = true))
             addView(style.text(disclosure).apply { setPadding(0, padding, 0, padding) })
-            addView(style.button("Allow once", primary = true, outlined = false).apply {
-                filterTouchesWhenObscured = true
-                setOnClickListener { allow() }
-            }, LinearLayout.LayoutParams(-1, -2))
-            addView(LinearLayout(context).apply {
-                addView(style.button("Deny", primary = false, outlined = false).apply { setOnClickListener { deny() } },
-                    LinearLayout.LayoutParams(0, -2, 1f))
-                addView(style.button("Stop session", primary = false, outlined = true).apply { setOnClickListener { stop() } },
-                    LinearLayout.LayoutParams(0, -2, 1f))
-            }, LinearLayout.LayoutParams(-1, -2))
+            addView(allowButton, LinearLayout.LayoutParams(-1, -2))
+            addView(style.actionPair(denyButton, stopButton), LinearLayout.LayoutParams(-1, -2))
         }
         val panel = object : NativeSurface(context, NativeSurfaceStyle(palette.raised, outlineColor = palette.outline, elevationDp = 8f)) {
             override fun dispatchKeyEvent(event: KeyEvent): Boolean {
@@ -68,7 +66,8 @@ internal class CrossAppReviewPanel(private val context: Context) : AutoCloseable
             title = windowTitle
         }
         return runCatching { manager.addView(panel, params) }.isSuccess.also { shown ->
-            if (shown) { view = panel; panel.requestFocus() }
+            if (shown) { view = panel; buttons = actions; panel.requestFocus() }
+            else actions.forEach { it.close() }
         }
     }
 
@@ -76,6 +75,9 @@ internal class CrossAppReviewPanel(private val context: Context) : AutoCloseable
         val panel = view ?: return
         view = null
         runCatching { windows?.removeViewImmediate(panel) }
+        val former = buttons
+        buttons = emptyList()
+        former.forEach { it.close() }
     }
 
     private class ReviewScroll(context: Context, private val limit: Int) : ScrollView(context) {

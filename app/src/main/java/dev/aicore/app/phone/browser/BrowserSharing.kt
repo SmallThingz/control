@@ -2,7 +2,6 @@ package dev.aicore.app.phone.browser
 
 import android.os.Handler
 import android.os.Looper
-import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
@@ -129,21 +128,16 @@ internal class BrowserSharing(
             val style = PhoneStyle(context)
             val palette = style.componentPalette
             val padding = style.dp(16)
+            val cancel = style.button("Cancel") { finish(ReviewDecision.CANCEL) }
+            val approve = style.button(action, primary = true) { finish(ReviewDecision.APPROVE) }.apply {
+                filterTouchesWhenObscured = true
+            }
             val disclosure = LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
                 setPadding(padding, padding, padding, padding)
                 addView(style.text(title, heading = true))
                 addView(style.text(message).apply { setPadding(0, style.dp(8), 0, style.dp(12)) })
-                addView(LinearLayout(context).apply {
-                    gravity = Gravity.END
-                    addView(style.button("Cancel", primary = false, outlined = false).apply {
-                        setOnClickListener { finish(ReviewDecision.CANCEL) }
-                    })
-                    addView(style.button(action, primary = true, outlined = false).apply {
-                        filterTouchesWhenObscured = true
-                        setOnClickListener { finish(ReviewDecision.APPROVE) }
-                    }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginStart = style.dp(8) })
-                }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+                addView(style.actionPair(cancel, approve), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             }
             val surface = NativeSurface(context, NativeSurfaceStyle(palette.raised, outlineColor = palette.outline)).apply {
                 addView(ScrollView(context).apply { addView(disclosure) }, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
@@ -161,7 +155,7 @@ internal class BrowserSharing(
                 ViewCompat.setAccessibilityPaneTitle(surface, title)
                 // The full-size root owns taps around the confirmation panel.
                 root.setOnClickListener { finish(ReviewDecision.CANCEL) }
-            }, dispose = {})
+            }, dispose = { cancel.close(); approve.close() })
         }
         invalidateReview = { finish(ReviewDecision.INVALIDATE) }
         dialog.setTitle(title)

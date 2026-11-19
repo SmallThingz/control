@@ -28,8 +28,8 @@ def prepare_revision(path):
     current = git(path, 'rev-parse', 'HEAD')
     if current == REVISION:
         return
-    if current != PUBLIC_COMMIT:
-        raise SystemExit(f'Expected {PUBLIC_COMMIT} or {REVISION} in {path}.')
+    if current != PUBLIC_COMMIT and current not in BOOTSTRAP.get('upgrade_from', []):
+        raise SystemExit(f'Expected the recorded base or a pinned upgrade revision in {path}.')
 
     bundle = PINS / BOOTSTRAP['bundle']
     if sha256(bundle.read_bytes()).hexdigest() != BOOTSTRAP['bundle_sha256']:

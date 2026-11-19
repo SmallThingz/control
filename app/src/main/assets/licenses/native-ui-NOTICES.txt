@@ -1,6 +1,6 @@
 Kotlin UI
 https://github.com/SmallThingz/kotlin-ui
-Pinned Reverb native-ui commit: 02582d988ac2cf291f6fa6706fc45c646cb1efff
+Pinned Reverb native-ui commit: 4c71d3e6a249f286595e54622c1f0b31f0bbbaf5
 
 
 --- LICENSE.txt ---
@@ -281,7 +281,7 @@ Pinned Reverb native-ui commit: 02582d988ac2cf291f6fa6706fc45c646cb1efff
     "configureButtonShadowHost",
     "readCachedAnimatorDurationScale"
   ],
-  "kept_app_specific_factory": "createReverbOnboardingButtonElevation",
+  "button_configuration": "NativeMaterialButtonView uses the shared elevation owner and an optional NativeButtonInputPolicy",
   "intrinsic_copy": "none; labels/accessibility remain host-owned",
   "duration_policy": "existing app cached observer/retry contract preserved; existing library direct reader is not equivalent",
   "alpha_policy": "exact original reverbColorWithAlpha formula copied into a private indication helper; no palette dependency"
@@ -360,9 +360,17 @@ Pinned Reverb native-ui commit: 02582d988ac2cf291f6fa6706fc45c646cb1efff
   },
   "preserved_contract": "Retained View ownership, rounded/joined clipping and border order, sampled theme colors, device animation scale, density/RTL rounding, direct-before-near hit routing, source accessibility leases and component lifetime. Reverb glyphs/palette and recording/navigation policies remain in app.",
   "removed_api": [
-    "NativeSettingsGroup"
+    "NativeSettingsGroup",
+    "NativeSwitch",
+    "NativeSwitchStyle",
+    "NativeButton",
+    "NativeButtonStyle",
+    "NativeButtonTone",
+    "NativeIconButton",
+    "NativeIconButtonStyle",
+    "NativeCheckBox",
+    "NativeRadioButton"
   ],
-  "distinct_retained_api": "NativeIconButton uses the platform ImageButton contract; it is not a phase-input replacement.",
   "qualification": "Source extraction. Existing moved tests and retained reliability fixtures require current build/runtime qualification; no measured speed, memory or battery claim."
 }
 
