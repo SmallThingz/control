@@ -62,7 +62,9 @@ assert {t["name"] for t in rpc("tools/list", {}, one)[0]["result"]["tools"]} == 
 call(one, "android_cua", {"action": "status"}, error=True)
 assert call(one, "status") == {"target": "termux", "connected": False, "allowed_targets": []}
 call(one, "invoke", {"action": "open_termux"}, error=True)
-session = phone("session")["session"]
+pairing = phone("session")
+assert pairing["workspace_unknown"] is True
+session = pairing["session"]
 phone("session", expected=409)
 call(one, "select", {"target": "android"})
 assert call(one, "android_cua", {"action": "status"}) == {"target": "android", "connected": True}
@@ -114,6 +116,14 @@ phone("poll", session=session)
 phone("claim", session=session, id=job)
 phone("result", session=session, id=job, outcome="completed")
 assert call(two, "request_status", {"id": job})["working_directory"] == "/data/data/com.termux/files/home"
+job = call(two, "invoke", {"action": "workspace_status"})["id"]
+phone("poll", session=session)
+phone("result", session=session, id=job, outcome="unknown", expected=409)
+phone("claim", session=session, id=job)
+phone("result", session=session, id=job, outcome="unknown")
+phone("result", session=session, id=job, outcome="unknown")
+assert call(two, "request_status", {"id": job}) == {"id": job, "outcome": "unknown"}
+phone("result", session=session, id=job, outcome="completed", expected=409)
 job = call(two, "invoke", {"action": "open_termux"})["id"]
 phone("poll", session=session)
 phone("claim", session=session, id=job)

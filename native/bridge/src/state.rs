@@ -228,7 +228,7 @@ impl Hub {
             targets,
             seen: Instant::now(),
         });
-        Ok(json!({"session":id}))
+        Ok(json!({"session":id,"workspace_unknown":true}))
     }
     pub fn authenticate(&mut self, id: &str) -> Result<(), StatusCode> {
         let session = self
@@ -358,7 +358,7 @@ impl Hub {
         if !matches!(
             outcome,
             "completed" | "denied" | "cancelled" | "failed" | "unavailable" | "needs_user"
-        ) {
+        ) && !(outcome == "unknown" && j.action.action == "workspace_status") {
             return Err(StatusCode::BAD_REQUEST);
         }
         if !Report::valid(report.as_ref(), &j.action.action, &j.target, outcome) {

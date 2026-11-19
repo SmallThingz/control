@@ -32,6 +32,7 @@ class PhoneActivity : Activity() {
         // Accessed only on the serialized transport worker.
         var session: String? = null
         var ownsBridge = false
+        var workspaceUnknownSupported = false
     }
 
     private data class StandaloneBrowserState(val controlsExpanded: Boolean, val content: PhoneBrowserView.RecreationState)
@@ -148,9 +149,11 @@ class PhoneActivity : Activity() {
         state.addView(launchBrowser)
         shizukuNote = style.text(secondary = true); setup.addView(shizukuNote)
         shizukuButton = button("Request Shizuku access") {
-            runCatching { execution.requestPermission() }.onFailure { status.text = "Shizuku permission could not be requested." }
+            runCatching { execution.requestPermission() }.onFailure {
+                status.setText(if (execution.shizukuState() == "denied") R.string.rc_shizuku_access_help else R.string.rc_shizuku_request_failed)
+            }
         }; setup.addView(shizukuButton)
-        debugNote = style.text("Shizuku connects to the RC browser. Already-authorized ADB clients can inspect this browser while debugging is on. Leaving RC turns it off.", secondary = true)
+        debugNote = style.text(secondary = true)
         state.addView(debugNote)
         cancelDebug = button("Cancel debugging setup") { debugConfirmation = false; render() }; state.addView(cancelDebug)
         cdpButton = button("Enable browser debugging") { toggleDebugging() }; state.addView(cdpButton)
@@ -227,7 +230,14 @@ class PhoneActivity : Activity() {
         approval = block(); approvalGroup = group(approval)
         summary = style.text().apply { accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_ASSERTIVE }; approval.addView(summary)
         approval.addView(button("Allow once", true) { decide(true) }); approval.addView(button("Deny") { decide(false) })
-        cdp = OwnedCdpSession(this)
+        cdp = OwnedCdpSession(this) {
+            handler.post {
+                if (foreground && !isFinishing && !isDestroyed && !cdp.isEnabled) {
+                    if (getString(R.string.rc_debug_enabled).contentEquals(status.text)) status.setText(R.string.rc_debug_ended)
+                    render()
+                }
+            }
+        }
         execution = PhoneExecution(this) { handler.post { if (foreground && !isDestroyed) render() } }
         allowed.addAll(availability().defaults())
         val retainedBrowser = lastNonConfigurationInstance as? StandaloneBrowserState
@@ -269,13 +279,18 @@ class PhoneActivity : Activity() {
     private fun toggleDebugging() {
         val view = browser ?: return
         if (cdp.isEnabled) { cdp.disable(); render(); return }
+        val availability = availability()
+        if (!foreground || !hasWindowFocus() || !availability.canOfferBrowserDebugging) return
         if (!debugConfirmation) { debugConfirmation = true; render(); return }
         debugConfirmation = false
         render()
-        if (!foreground || !hasWindowFocus()) return
         cdp.enable(view) { enabled ->
             if (foreground && browser === view) {
-                status.text = if (enabled) "Browser debugging enabled" else "Browser debugging unavailable. Check Shizuku access."
+                status.setText(when {
+                    enabled -> R.string.rc_debug_enabled
+                    availability.shizukuState in setOf("permission_required", "denied") -> R.string.rc_debug_needs_permission
+                    else -> R.string.rc_debug_unavailable
+                })
                 render()
             }
         }
@@ -396,7 +411,7 @@ class PhoneActivity : Activity() {
     private fun field(value: String, password: Boolean) = setupEditor(password).also {
         fields.addView(style.labeledInput(value, it))
     }
-    private fun availability() = TargetAvailability(TermuxWorkspace.available(this), execution.shizukuState())
+    private fun availability() = TargetAvailability(TermuxWorkspace.available(this), execution.shizukuState(), cdp.shizukuUid)
 
     private fun render() {
         val running = pairing != null
@@ -422,8 +437,10 @@ class PhoneActivity : Activity() {
         shizukuButton.visibility = visible(shizuku in setOf("permission_required", "denied"))
         if (!availability.canOfferBrowserDebugging) debugConfirmation = false
         cdpButton.visibility = visible(browser != null && (cdp.isEnabled || availability.canOfferBrowserDebugging))
-        debugNote.visibility = visible(browser != null && debugConfirmation)
-        cancelDebug.visibility = debugNote.visibility
+        val debugReason = availability.browserDebuggingUnavailableReason
+        debugNote.visibility = visible(browser != null && (debugConfirmation || debugReason != null))
+        debugNote.text = if (debugConfirmation) getString(R.string.rc_debug_disclosure) else debugReason.orEmpty()
+        cancelDebug.visibility = visible(browser != null && debugConfirmation)
         cdpButton.text = when {
             cdp.isEnabled -> "Disable browser debugging"
             debugConfirmation -> "Confirm browser debugging"
@@ -495,9 +512,11 @@ class PhoneActivity : Activity() {
                 check(PhoneBridgeNative.start(requireNotNull(mcp).value, token)) { "On-device bridge could not start." }
                 p.ownsBridge = true
             }
-            val id = api.post("session", targets = p.targets).getString("session")
+            val session = api.post("session", targets = p.targets)
+            val id = session.getString("session")
             require(id.matches(Regex("[0-9a-f]{32}"))) { "Invalid bridge session." }
             p.session = id
+            p.workspaceUnknownSupported = session.optBoolean("workspace_unknown", false)
         }, failureMessage = if (local) "Could not start the on-device session." else "Could not connect to the selected bridge.") {
             status.text = "Connected · waiting for a request"
             poll(p)
@@ -562,6 +581,9 @@ class PhoneActivity : Activity() {
         val claimStart = SystemClock.elapsedRealtime()
         request(p, { p.api.post("claim", p.session, action.id) }, { withdrawn(p) }) { claim ->
             if (!hasWindowFocus() || action.target !in p.targets) { result(p, action.id, "cancelled"); return@request }
+            val deadline = claimStart + claim.optLong("remaining_ms", 0L).coerceIn(0L, 120000L) - 1000L
+            val remaining = deadline - SystemClock.elapsedRealtime()
+            if (remaining <= 0L) { result(p, action.id, "cancelled", getString(R.string.rc_claim_expired)); return@request }
             if (!availability().canUse(action.target)) {
                 result(p, action.id, "unavailable", "${targets[action.target]} is unavailable")
                 return@request
@@ -585,17 +607,18 @@ class PhoneActivity : Activity() {
             }
             if (action.name == "workspace_status") {
                 status.text = "Checking the Termux workspace…"
-                TermuxWorkspace.check(this) { outcome, message ->
+                TermuxWorkspace.check(this, deadline) { outcome, message ->
                     if (pairing === p && foreground) result(p, action.id, outcome, message)
                 }
+                return@request
+            }
+            if (action.name == "open_termux") {
+                result(p, action.id, "needs_user", getString(R.string.rc_termux_manual_handoff))
                 return@request
             }
             if (action.name in setOf("browser_links", "browser_follow")) {
                 val view = browser
                 if (view == null) { result(p, action.id, "unavailable"); return@request }
-                val remaining = claim.optLong("remaining_ms", 0L).coerceIn(0L, 120000L) -
-                    (SystemClock.elapsedRealtime() - claimStart) - 1000L
-                if (remaining <= 0L) { result(p, action.id, "cancelled"); return@request }
                 status.text = "Review in RC browser"
                 reviewing = action
                 keepReviewAlive(p, action)
@@ -607,17 +630,16 @@ class PhoneActivity : Activity() {
                     }
                 }, remaining)
                 if (action.name == "browser_links") {
-                    view.requestVisibleSnapshot { snapshot ->
+                    view.requestVisibleSnapshot { outcome, snapshot ->
                         if (pairing === p && foreground && reviewing === action) {
                             reviewing = null
-                            if (snapshot == null) result(p, action.id, "unavailable")
-                            else result(p, action.id, "completed", content = snapshot)
+                            result(p, action.id, outcome, content = snapshot)
                         }
                     }
-                } else view.requestFollowLink(action.argument) { opened ->
+                } else view.requestFollowLink(action.argument) { outcome ->
                     if (pairing === p && foreground && reviewing === action) {
                         reviewing = null
-                        result(p, action.id, if (opened) "completed" else "unavailable")
+                        result(p, action.id, outcome)
                     }
                 }
                 return@request
@@ -641,13 +663,8 @@ class PhoneActivity : Activity() {
     }
 
     private fun perform(action: PhoneAction): String {
-        if (action.target == "termux") {
-            val intent = packageManager.getLaunchIntentForPackage("com.termux") ?: return "unavailable"
-            startActivity(intent)
-            return "completed"
-        }
         val done = when (action.name) {
-            "show_controls" -> { closeBrowser(); true }
+            "show_controls" -> { controlsScroll.smoothScrollTo(0, 0); true }
             "browser_open" -> openBrowser().navigate(action.argument)
             "browser_back" -> browser?.goBack()
             "browser_forward" -> browser?.goForward()
@@ -660,7 +677,11 @@ class PhoneActivity : Activity() {
 
     private fun result(p: Pairing, id: String, outcome: String, message: String = "Request $outcome", content: JSONObject? = null, contentKey: String = "snapshot") {
         status.text = message
-        request(p, { p.api.post("result", p.session, id, outcome, content, contentKey) }, { withdrawn(p) }) { poll(p) }
+        request(p, {
+            // Older bridges record an unobserved workspace verification as failed.
+            val reported = if (outcome == "unknown" && !p.workspaceUnknownSupported) "failed" else outcome
+            p.api.post("result", p.session, id, reported, content, contentKey)
+        }, { withdrawn(p) }) { poll(p) }
     }
 
     private fun openBrowser(controlsExpanded: Boolean = false): PhoneBrowserView = browser ?: PhoneBrowserView(

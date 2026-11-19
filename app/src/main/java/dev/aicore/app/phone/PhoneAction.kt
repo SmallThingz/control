@@ -13,7 +13,7 @@ internal data class PhoneAction(val id: String, val target: String, val name: St
         "cdp_forward" -> "Go forward through the RC browser debug adapter."
         "cdp_reload" -> "Reload through the RC browser debug adapter."
         "workspace_status" -> "Run pwd in the Termux home directory and report whether it matches."
-        "open_termux" -> "Open the Termux app."
+        "open_termux" -> "Hand off to Termux."
         "show_controls" -> "Show Remote Control."
         "browser_open" -> "Open in RC browser\n$argument"
         "browser_links" -> "Review page information and visible links to share with the paired controller."

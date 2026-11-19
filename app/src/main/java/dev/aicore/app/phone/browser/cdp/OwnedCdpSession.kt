@@ -14,7 +14,7 @@ import org.json.JSONObject
 import rikka.shizuku.Shizuku
 
 /** Owned by the visible phone controls; all lifecycle methods are called on their main thread. */
-internal class OwnedCdpSession(private val activity: Activity) {
+internal class OwnedCdpSession(private val activity: Activity, private val onDetached: () -> Unit) {
     private var connection: Attachment? = null
     private var remote: IBinder? = null
     private var view: PhoneBrowserView? = null
@@ -26,6 +26,9 @@ internal class OwnedCdpSession(private val activity: Activity) {
         .version(1)
 
     val isEnabled: Boolean get() = connection != null
+    val shizukuUid: Int? get() = runCatching {
+        if (Shizuku.pingBinder() && Shizuku.getVersion() >= 13) Shizuku.getUid().takeIf { it >= 0 } else null
+    }.getOrNull()
 
     fun enable(view: PhoneBrowserView, onResult: (Boolean) -> Unit) {
         if (active != null || !visible(view) || !shellAvailable()) {
@@ -53,6 +56,7 @@ internal class OwnedCdpSession(private val activity: Activity) {
 
     fun disable() {
         val old = connection ?: return
+        val wasReady = remote != null
         connection = null
         old.cancelled = true
         if (active === this) {
@@ -68,6 +72,7 @@ internal class OwnedCdpSession(private val activity: Activity) {
         runCatching { Shizuku.unbindUserService(args, old, true) }
         runCatching { Shizuku.unbindUserService(args, old, false) }
         old.finish(false)
+        if (wasReady) onDetached()
     }
 
     fun execute(action: String, url: String, onResult: (String, JSONObject?) -> Unit) {
@@ -102,9 +107,7 @@ internal class OwnedCdpSession(private val activity: Activity) {
     private fun visible(view: PhoneBrowserView): Boolean = view.isAttachedToWindow && view.isShown &&
         activity.hasWindowFocus() && !activity.isInMultiWindowMode && !activity.isFinishing
 
-    private fun shellAvailable(): Boolean = runCatching {
-        Shizuku.pingBinder() && Shizuku.getVersion() >= 13 && Shizuku.getUid() == OwnedCdpUserService.SHELL_UID
-    }.getOrDefault(false)
+    private fun shellAvailable(): Boolean = shizukuUid == OwnedCdpUserService.SHELL_UID
 
     private fun granted(): Boolean = shellAvailable() && runCatching {
         Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED

@@ -8,7 +8,7 @@ For a standalone host process, set `RC_MCP_PORT` and `RC_PAIR_PORT` to distinct 
 
 | Route | JSON request | JSON response |
 | --- | --- | --- |
-| `/phone/session` | `{"targets":["termux","android"]}` | `{"session":"<opaque id>"}` |
+| `/phone/session` | `{"targets":["termux","android"]}` | `{"session":"<opaque id>","workspace_unknown":true}` |
 | `/phone/poll` | `{"session":"..."}` | `{"request":null}` or `{"request":{"id":"...","target":"android","action":"browser_open","url":"https://example.org/"}}` |
 | `/phone/claim` | `{"session":"...","id":"..."}` | `{"ok":true,"remaining_ms":119500}` |
 | `/phone/result` | `{"session":"...","id":"...","outcome":"completed"}` | `{"ok":true}` |
@@ -20,7 +20,7 @@ For a standalone host process, set `RC_MCP_PORT` and `RC_PAIR_PORT` to distinct 
 
 The Android PC also supports `browser_links` and `browser_follow`. A completed `browser_links` result includes a locally reviewed `snapshot` object with `origin` (HTTPS scheme and authority), `can_go_back`, `can_go_forward`, `ad_blocking` and `links`. Each of up to 12 links contains only a `label` (up to 100 characters) and an opaque lowercase hyphenated UUID `ref`. Submit that same `ref` in `browser_follow`. The bridge restricts refs to the last snapshot visible to that MCP session. Any subsequently claimed browser action clears the refs. The app independently rejects refs after local navigation or document changes and reports `unavailable`.
 
-For `workspace_status`, the app reports `completed` only after the fixed `pwd` command returns a successful exit code and `/data/data/com.termux/files/home`. Its completed receipt then includes that path as `working_directory`. A lost connection before the controller reads its terminal receipt leaves the controller's outcome unknown.
+For `workspace_status`, the app reports `completed` only after the fixed `pwd` command returns a successful exit code and `/data/data/com.termux/files/home`. Its completed receipt then includes that path as `working_directory`. If Termux accepts the request but its result is missing or incomplete, the app reports `unknown` when the bridge advertises `workspace_unknown`. Older bridges receive `failed`, the legacy outcome for a workspace the app could not verify. The phone still shows that the command outcome is unknown. Expiring the one-shot result callback stops RC from waiting. Termux owns the subprocess. A lost connection before the controller reads its terminal receipt leaves the controller's outcome unknown.
 
 MCP `status` returns `allowed_targets` from the paired foreground app. Select one of those PCs using `select`. The device supplies a nonempty subset of `termux`, `android`, `shizuku` at pairing. Older callers sending `{}` enable `termux` and `android`. Session admission and device approval are separate, and a target can report `unavailable` if its dependency or permission changes.
 

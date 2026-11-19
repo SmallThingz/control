@@ -1,17 +1,37 @@
 package dev.aicore.app.phone
 
+import dev.aicore.app.phone.browser.cdp.OwnedCdpUserService
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TargetAvailabilityTest {
-    @Test fun browserDebuggingSetupRequiresAnAvailableService() {
+    @Test fun browserDebuggingSetupRequiresAnAvailableShellService() {
+        val shell = OwnedCdpUserService.SHELL_UID
         for (state in listOf("unavailable", "stopped", "unsupported")) {
-            assertFalse(TargetAvailability(false, state).canOfferBrowserDebugging)
+            val observed = TargetAvailability(false, state, shell)
+            assertFalse(observed.canOfferBrowserDebugging)
+            assertNull(observed.browserDebuggingUnavailableReason)
         }
         for (state in listOf("permission_required", "denied", "granted")) {
-            assertTrue(TargetAvailability(false, state).canOfferBrowserDebugging)
+            val observed = TargetAvailability(false, state, shell)
+            assertTrue(observed.canOfferBrowserDebugging)
+            assertNull(observed.browserDebuggingUnavailableReason)
+
+            val root = TargetAvailability(false, state, 0)
+            assertFalse(root.canOfferBrowserDebugging)
+            assertTrue(root.browserDebuggingUnavailableReason.orEmpty().contains("root"))
+            assertEquals(state == "granted", root.canUse("shizuku"))
+        }
+    }
+
+    @Test fun browserDebuggingRequiresARecognizedServiceUid() {
+        for (uid in listOf(null, 1000)) {
+            val observed = TargetAvailability(false, "granted", uid)
+            assertFalse(observed.canOfferBrowserDebugging)
+            assertTrue(observed.browserDebuggingUnavailableReason.orEmpty().isNotEmpty())
         }
     }
 

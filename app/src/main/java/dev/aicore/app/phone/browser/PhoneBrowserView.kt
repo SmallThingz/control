@@ -2,7 +2,6 @@ package dev.aicore.app.phone.browser
 
 import android.annotation.SuppressLint
 import android.content.Context
-import android.content.res.ColorStateList
 import android.os.Bundle
 import android.os.Parcel
 import android.text.InputType
@@ -24,8 +23,6 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import android.widget.LinearLayout
-import android.widget.ProgressBar
-import android.widget.TextView
 import androidx.core.view.ViewCompat
 import dev.aicore.app.R
 import dev.aicore.app.phone.PhoneStyle
@@ -34,6 +31,7 @@ import org.json.JSONObject
 import smallthingz.ui.components.NativeGroupLayout
 import smallthingz.ui.components.NativeIconButton
 import smallthingz.ui.components.NativeIconButtonStyle
+import smallthingz.ui.components.NativeLinearProgress
 import smallthingz.ui.components.NativeSwitch
 import smallthingz.ui.components.NativeSwitchStyle
 
@@ -74,16 +72,15 @@ internal class PhoneBrowserView(
             true
         }
     }
-    private val progress = ProgressBar(context, null, android.R.attr.progressBarStyleHorizontal).apply {
+    private val progress = NativeLinearProgress(context, controls.accent, controls.outline, gapDp = 0f).apply {
+        isIndeterminate = false
         max = 100
-        progressTintList = ColorStateList.valueOf(controls.accent)
+        applyAppearance(roundedEnds = false, showStopMarker = false)
         visibility = View.INVISIBLE
         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
     }
-    private val status = TextView(context).apply {
+    private val status = style.text().apply {
         setPadding(dp(16), dp(8), dp(16), dp(8))
-        textSize = 14f
-        setTextColor(controls.content)
         setBackgroundColor(controls.raised)
         accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
         visibility = View.GONE
@@ -96,7 +93,7 @@ internal class PhoneBrowserView(
     private var restoredDraft = false
     private var cdpInvalidation: (() -> Unit)? = null
     private val sharing = BrowserSharing(
-        context, { page?.takeIf { pageReady && isAttachedToWindow && isShown && !address.hasFocus() && !restoredDraft } },
+        this, { page?.takeIf { pageReady && isAttachedToWindow && isShown && !address.hasFocus() && !restoredDraft } },
         { blocking }, ::navigate,
     )
 
@@ -325,9 +322,9 @@ internal class PhoneBrowserView(
 
     fun invalidateSharedPage() = sharing.invalidate()
 
-    fun requestVisibleSnapshot(onResult: (JSONObject?) -> Unit) = sharing.requestSnapshot(onResult)
+    fun requestVisibleSnapshot(onResult: (String, JSONObject?) -> Unit) = sharing.requestSnapshot(onResult)
 
-    fun requestFollowLink(ref: String, onResult: (Boolean) -> Unit) = sharing.requestFollowLink(ref, onResult)
+    fun requestFollowLink(ref: String, onResult: (String) -> Unit) = sharing.requestFollowLink(ref, onResult)
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
