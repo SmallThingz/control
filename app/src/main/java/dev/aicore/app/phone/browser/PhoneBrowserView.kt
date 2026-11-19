@@ -72,6 +72,7 @@ internal class PhoneBrowserView(context: Context, onClose: () -> Unit) : LinearL
         visibility = View.GONE
     }
     private var pageAddress: String? = null
+    private val loadingProgress = BrowserLoadingProgress()
     private var loadingFailed = false
     private var pageReady = false
     private var cdpInvalidation: (() -> Unit)? = null
@@ -165,6 +166,8 @@ internal class PhoneBrowserView(context: Context, onClose: () -> Unit) : LinearL
     fun dispose() {
         sharing.invalidate()
         invalidateCdpPage()
+        loadingProgress.end()
+        renderLoadingProgress()
         val web = page ?: return
         page = null
         pageReady = false
@@ -251,8 +254,7 @@ internal class PhoneBrowserView(context: Context, onClose: () -> Unit) : LinearL
         web.webChromeClient = object : WebChromeClient() {
             override fun onProgressChanged(view: WebView, newProgress: Int) {
                 if (view !== page || loadingFailed) return
-                progress.progress = newProgress
-                progress.visibility = if (newProgress < 100) View.VISIBLE else View.INVISIBLE
+                if (loadingProgress.update(newProgress, view.progress, view.url, pageAddress)) renderLoadingProgress()
             }
         }
         page = web
@@ -266,9 +268,18 @@ internal class PhoneBrowserView(context: Context, onClose: () -> Unit) : LinearL
         loadingFailed = false
         status.visibility = View.GONE
         updateAddress(url)
-        progress.progress = 0
-        progress.visibility = View.VISIBLE
+        loadingProgress.start()
+        renderLoadingProgress()
         updateNavigation()
+    }
+
+    private fun renderLoadingProgress() {
+        progress.progress = loadingProgress.value
+        progress.visibility = if (loadingProgress.isLoading) View.VISIBLE else View.INVISIBLE
+    }
+
+    private fun reconcileLoadingProgress(web: WebView) {
+        if (loadingProgress.reconcile(web.progress, web.url, pageAddress)) renderLoadingProgress()
     }
 
     private fun showStatus(message: String) {
@@ -280,7 +291,8 @@ internal class PhoneBrowserView(context: Context, onClose: () -> Unit) : LinearL
         sharing.invalidate()
         pageReady = false
         loadingFailed = true
-        progress.visibility = View.INVISIBLE
+        loadingProgress.end()
+        renderLoadingProgress()
         showStatus(message)
         updateNavigation()
     }
@@ -318,7 +330,8 @@ internal class PhoneBrowserView(context: Context, onClose: () -> Unit) : LinearL
         override fun onPageFinished(view: WebView, url: String) {
             if (view !== page) return
             pageReady = !loadingFailed && view.url == url && BrowserAddress.httpsOrigin(url) != null
-            progress.visibility = View.INVISIBLE
+            if (loadingProgress.finish(url, view.url, pageAddress)) renderLoadingProgress()
+            else reconcileLoadingProgress(view)
             updateNavigation()
         }
 
@@ -326,6 +339,7 @@ internal class PhoneBrowserView(context: Context, onClose: () -> Unit) : LinearL
             if (view !== page) return
             if (url != pageAddress) sharing.invalidate()
             updateAddress(url)
+            reconcileLoadingProgress(view)
             updateNavigation()
         }
 
@@ -349,6 +363,39 @@ internal class PhoneBrowserView(context: Context, onClose: () -> Unit) : LinearL
     private fun emptyResponse() = WebResourceResponse(
         "text/plain", "UTF-8", 204, "No Content", emptyMap(), ByteArrayInputStream(ByteArray(0)),
     )
+}
+
+/** Loading-bar state only; page readiness and sharing authorization remain with the WebView callbacks. */
+internal class BrowserLoadingProgress {
+    var isLoading = false
+        private set
+    var value = 0
+        private set
+
+    fun start() {
+        isLoading = true
+        value = 0
+    }
+
+    fun update(progress: Int, currentProgress: Int, currentUrl: String?, acceptedAddress: String?): Boolean {
+        // History changes can leave onPageFinished naming the previous document address.
+        // A queued 100% callback alone is insufficient: check the current WebView snapshot too.
+        if (!isLoading || progress != currentProgress || currentUrl == null || currentUrl != acceptedAddress) return false
+        value = progress.coerceIn(0, 100)
+        if (progress == 100) end()
+        return true
+    }
+
+    fun reconcile(currentProgress: Int, currentUrl: String?, acceptedAddress: String?): Boolean =
+        update(currentProgress, currentProgress, currentUrl, acceptedAddress)
+
+    fun finish(finishedUrl: String, currentUrl: String?, acceptedAddress: String?): Boolean {
+        if (!isLoading || finishedUrl != currentUrl || finishedUrl != acceptedAddress) return false
+        end()
+        return true
+    }
+
+    fun end() { isLoading = false }
 }
 
 private class BrowserControlsRow(
