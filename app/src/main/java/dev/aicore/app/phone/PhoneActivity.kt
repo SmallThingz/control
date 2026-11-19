@@ -192,7 +192,19 @@ class PhoneActivity : Activity() {
         cdp = OwnedCdpSession(this)
         execution = PhoneExecution(this) { handler.post { if (foreground && !isDestroyed) render() } }
         allowed.addAll(availability().defaults())
-        render()
+        if (savedInstanceState?.containsKey(EMPTY_BROWSER_CONTROLS_EXPANDED) == true) {
+            openBrowser(savedInstanceState.getBoolean(EMPTY_BROWSER_CONTROLS_EXPANDED))
+        } else {
+            render()
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        if (!protectWhilePaused && isStandaloneBrowser() && browser?.canRestoreEmptyBrowser == true) {
+            // The key's presence means the empty standalone browser was open.
+            outState.putBoolean(EMPTY_BROWSER_CONTROLS_EXPANDED, standaloneControlsExpanded)
+        }
     }
 
     private fun toggleStandaloneControls() {
@@ -310,8 +322,7 @@ class PhoneActivity : Activity() {
         reveal.visibility = visible(clientToken != null || preparedToken != null)
         reveal.text = if (credential.text.isEmpty()) "Show MCP token" else "Hide MCP token"
         credential.visibility = visible(credential.text.isNotEmpty())
-        val standaloneBrowser = browser != null && !running && pending == null && reviewing == null && !externalBridge &&
-            !cdp.isEnabled && !debugConfirmation && credential.text.isEmpty()
+        val standaloneBrowser = isStandaloneBrowser()
         val compactBrowser = standaloneBrowser && !standaloneControlsExpanded
         header.visibility = visible(!compactBrowser)
         controlsDisclosure.visibility = visible(standaloneBrowser && standaloneControlsExpanded)
@@ -330,6 +341,9 @@ class PhoneActivity : Activity() {
         summary.text = pending?.let { "${targets[it.target]} · ${it.description}" }.orEmpty()
 
     }
+
+    private fun isStandaloneBrowser() = browser != null && pairing == null && pending == null && reviewing == null &&
+        !externalBridge && !cdp.isEnabled && !debugConfirmation && credential.text.isEmpty()
 
     private fun start() {
         if (!foreground || pairing != null) return
@@ -519,10 +533,10 @@ class PhoneActivity : Activity() {
         request(p, { p.api.post("result", p.session, id, outcome, content, contentKey) }, { withdrawn(p) }) { poll(p) }
     }
 
-    private fun openBrowser(): PhoneBrowserView = browser ?: PhoneBrowserView(
+    private fun openBrowser(controlsExpanded: Boolean = false): PhoneBrowserView = browser ?: PhoneBrowserView(
         this, style, onClose = ::closeBrowser, onShowSessionControls = ::toggleStandaloneControls, onExit = ::finish,
     ).also {
-        standaloneControlsExpanded = false
+        standaloneControlsExpanded = controlsExpanded
         browser = it; browserHost.addView(it, FrameLayout.LayoutParams(-1, -1))
         controlsScroll.layoutParams = LinearLayout.LayoutParams(-1, 0, 1f)
         render()
@@ -570,6 +584,7 @@ class PhoneActivity : Activity() {
     override fun onDestroy() { clearPreparation(); closeBrowser(); execution.close(); super.onDestroy() }
 
     private companion object {
+        const val EMPTY_BROWSER_CONTROLS_EXPANDED = "rc.emptyBrowser.controlsExpanded"
         val worker = Executors.newSingleThreadExecutor()
         val random = SecureRandom()
         fun randomToken() = ByteArray(32).also(random::nextBytes).joinToString("") { "%02x".format(it) }

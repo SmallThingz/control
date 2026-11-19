@@ -94,6 +94,9 @@ internal class PhoneBrowserView(
         context, { page?.takeIf { pageReady && isAttachedToWindow && isShown && !address.hasFocus() } }, { blocking }, ::navigate,
     )
 
+    val canRestoreEmptyBrowser: Boolean
+        get() = page == null && pageAddress == null && address.text.isNullOrEmpty()
+
     init {
         orientation = VERTICAL
         setBackgroundColor(controls.surface)
