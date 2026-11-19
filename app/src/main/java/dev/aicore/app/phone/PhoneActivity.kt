@@ -8,6 +8,7 @@ import android.os.Looper
 import android.text.InputType
 import android.view.View
 import android.view.WindowManager
+import android.view.inputmethod.EditorInfo
 import android.widget.*
 import dev.aicore.app.phone.browser.PhoneBrowserView
 import dev.aicore.app.R
@@ -108,7 +109,7 @@ class PhoneActivity : Activity() {
         connection = style.text(); state.addView(connection)
         status = style.text("Not connected", secondary = true).apply { accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }; state.addView(status)
         setup = block(); setupGroup = group(setup)
-        setup.addView(style.text("Allowed targets"))
+        setup.addView(style.text("Allowed targets").apply { isAccessibilityHeading = true })
         for ((key, label) in targets) {
             val choice = NativeCheckBox(this, style.componentPalette).apply {
                 text = label
@@ -134,14 +135,19 @@ class PhoneActivity : Activity() {
         cdpButton = button("Enable browser debugging") { toggleDebugging() }; state.addView(cdpButton)
         termuxNote = style.text(secondary = true); setup.addView(termuxNote)
         termuxAccess = button("Enable Termux workspace checks") { requestPermissions(arrayOf(TermuxWorkspace.permission), 11) }; setup.addView(termuxAccess)
-        setup.addView(style.text("Connection"))
+        setup.addView(style.text("Connection").apply {
+            isAccessibilityHeading = true
+            setPaddingRelative(0, dp(8), 0, dp(4))
+        })
         setup.addView(choices("On this phone", "Existing bridge") {
             externalBridge = it
             if (it) clearPreparation()
             render()
         })
         fields = column(); setup.addView(fields)
-        origin = field("Bridge origin", false); secret = field("Pairing token", true)
+        origin = field("Bridge origin", false)
+        secret = field("Pairing token", true)
+        origin.nextFocusForwardId = secret.id
         startButton = button("Start session", true) { start() }; setup.addView(startButton)
         prepare = button("Prepare MCP token") {
             if (pairing == null && !externalBridge && foreground) {
@@ -223,11 +229,16 @@ class PhoneActivity : Activity() {
         }
     }
     private fun button(value: String, primary: Boolean = false, action: () -> Unit) = style.button(value, primary, outlined = !primary).apply {
-        filterTouchesWhenObscured = true; setOnClickListener { action() }
+        layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) }
+        filterTouchesWhenObscured = true
+        setOnClickListener { action() }
     }
     private fun field(value: String, password: Boolean) = style.input().apply {
         setSingleLine(); isSaveEnabled = false; importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
         inputType = InputType.TYPE_CLASS_TEXT or (if (password) InputType.TYPE_TEXT_VARIATION_PASSWORD else InputType.TYPE_TEXT_VARIATION_URI)
+        if (id == View.NO_ID) id = View.generateViewId()
+        val imeAction = if (password) EditorInfo.IME_ACTION_DONE else EditorInfo.IME_ACTION_NEXT
+        imeOptions = imeAction or EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
         fields.addView(style.labeledInput(value, this))
     }
     private fun availability() = TargetAvailability(TermuxWorkspace.available(this), execution.shizukuState())
