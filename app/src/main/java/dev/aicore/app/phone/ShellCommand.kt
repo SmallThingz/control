@@ -12,7 +12,7 @@ import org.json.JSONObject
 internal data class ShellCommand(val executable: String, val argv: List<String>, val cwd: String) {
     init {
         require(executable.startsWith('/') && cwd.startsWith('/') && argv.size <= 64)
-        require(arguments().none { '\u0000' in it } && '\u0000' !in cwd)
+        require(arguments().all(::validText) && validText(cwd))
         require(arguments().sumOf { it.toByteArray().size } + cwd.toByteArray().size <= 12_288)
     }
 
@@ -35,6 +35,8 @@ internal data class ShellCommand(val executable: String, val argv: List<String>,
     }
 
     companion object {
+        private fun validText(value: String) = value.codePoints().noneMatch { it == 0 || it in 0xd800..0xdfff }
+
         fun parse(json: JSONObject): ShellCommand {
             require(json.keys().asSequence().toSet() == setOf("executable", "argv", "cwd"))
             require(json.opt("executable") is String && json.opt("cwd") is String)
@@ -53,7 +55,8 @@ internal data class ShellCommand(val executable: String, val argv: List<String>,
                     '\n' -> append("\\n")
                     '\r' -> append("\\r")
                     '\t' -> append("\\t")
-                    else -> if (character.isISOControl() || Character.getType(character) == Character.FORMAT.toInt()) {
+                    else -> if (character.isISOControl() || character == '\u2028' || character == '\u2029' ||
+                        Character.getType(character) == Character.FORMAT.toInt()) {
                         append("\\u").append(character.code.toString(16).padStart(4, '0'))
                     } else append(character)
                 }

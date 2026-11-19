@@ -82,7 +82,13 @@ internal object TermuxWorkspace {
         if (SystemClock.elapsedRealtime() >= check.deadline) { end(check, "cancelled"); return }
         try {
             if (context.startService(intent) == null) { end(check, "unavailable"); return }
-        } catch (_: RuntimeException) { end(check, "failed"); return }
+        } catch (_: SecurityException) {
+            end(check, "unavailable"); return
+        } catch (_: IllegalStateException) {
+            end(check, "unavailable"); return
+        } catch (_: RuntimeException) {
+            end(check, "unknown"); return
+        }
         main.postDelayed({
             if (active === check) end(check, "unknown")
         }, check, (check.deadline - SystemClock.elapsedRealtime()).coerceAtLeast(0L))

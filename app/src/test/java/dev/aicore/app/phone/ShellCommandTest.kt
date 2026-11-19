@@ -7,7 +7,7 @@ import org.junit.Test
 
 class ShellCommandTest {
     @Test fun preservesExactArgumentsAndEscapesControlsInApproval() {
-        val args = listOf("-c", "echo \"space here\"\n", "", "abc\u202edef")
+        val args = listOf("-c", "echo \"space here\"\n", "", "abc\u202edef", "a\u2028b\u2029c", "😀")
         val command = ShellCommand("/system/bin/sh", args, "/data/local/tmp")
 
         assertEquals(listOf("/system/bin/sh") + args, command.arguments())
@@ -17,11 +17,15 @@ class ShellCommandTest {
         assertTrue(review.contains("\"echo \\\"space here\\\"\\n\""))
         assertTrue(review.contains("\"\""))
         assertTrue(review.contains("abc\\u202edef"))
+        assertTrue(review.contains("a\\u2028b\\u2029c"))
+        assertTrue(review.contains("\"😀\""))
     }
 
     @Test fun rejectsUnrepresentableCommandsBeforeDispatch() {
         assertThrows(IllegalArgumentException::class.java) { ShellCommand("pwd", emptyList(), "/") }
         assertThrows(IllegalArgumentException::class.java) { ShellCommand("/system/bin/pwd", emptyList(), "relative") }
         assertThrows(IllegalArgumentException::class.java) { ShellCommand("/system/bin/printf", listOf("before\u0000after"), "/") }
+        assertThrows(IllegalArgumentException::class.java) { ShellCommand("/system/bin/printf", listOf("\ud800"), "/") }
+        assertThrows(IllegalArgumentException::class.java) { ShellCommand("/system/bin/printf", listOf("\udc00"), "/") }
     }
 }
