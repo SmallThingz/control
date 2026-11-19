@@ -13,6 +13,7 @@ import dev.aicore.app.phone.browser.PhoneBrowserView
 import dev.aicore.app.R
 import dev.aicore.app.phone.browser.cdp.OwnedCdpSession
 import smallthingz.ui.components.*
+import androidx.core.view.doOnNextLayout
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -104,7 +105,7 @@ class PhoneActivity : Activity() {
         fun block() = column().apply { setPadding(dp(14), dp(10), dp(14), dp(10)) }
         val state = block(); group(state)
         connection = style.text(); state.addView(connection)
-        status = style.text(secondary = true).apply { accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }; state.addView(status)
+        status = style.text("Not connected", secondary = true).apply { accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }; state.addView(status)
         setup = block(); setupGroup = group(setup)
         setup.addView(style.text("Allowed targets"))
         for ((key, label) in targets) {
@@ -194,8 +195,13 @@ class PhoneActivity : Activity() {
 
     private fun showToken(token: String) {
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        credential.doOnNextLayout { view ->
+            if (view.isShown && credential.text.isNotEmpty()) {
+                view.requestRectangleOnScreen(android.graphics.Rect(0, 0, view.width, view.height), true)
+            }
+        }
         credential.text = token
-        controlsScroll.post { if (credential.text.isNotEmpty()) controlsScroll.smoothScrollTo(0, 0) }
+        credential.requestLayout()
     }
 
     private fun clearPreparation() {
@@ -287,16 +293,19 @@ class PhoneActivity : Activity() {
             val id = api.post("session", targets = p.targets).getString("session")
             require(id.matches(Regex("[0-9a-f]{32}"))) { "Invalid bridge session." }
             p.session = id
-        }) { status.text = "Connected · waiting for a request"; poll(p) }
+        }, failureMessage = if (local) "Could not start the on-device session." else "Could not connect to the selected bridge.") {
+            status.text = "Connected · waiting for a request"
+            poll(p)
+        }
     }
 
-    private fun <T> request(p: Pairing, work: () -> T, onConflict: (() -> Unit)? = null, complete: (T) -> Unit) {
+    private fun <T> request(p: Pairing, work: () -> T, onConflict: (() -> Unit)? = null, failureMessage: String = "Bridge disconnected. Start a new session to reconnect.", complete: (T) -> Unit) {
         worker.execute {
             val result = runCatching(work)
             handler.post {
                 if (pairing === p && foreground) result.fold(complete) { failure ->
                     if (failure is PhoneHttpFailure && failure.code == 409 && onConflict != null) onConflict()
-                    else revoke((failure as? PhoneHttpFailure)?.message ?: "Bridge disconnected. Start a new session to reconnect.")
+                    else revoke(if (failure is PhoneHttpFailure) "$failureMessage HTTP ${failure.code}." else failureMessage)
                 }
             }
         }

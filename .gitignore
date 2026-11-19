@@ -6,8 +6,12 @@ target/
 local.properties
 *.jks
 *.keystore
+*.p12
+*.pfx
 *.apks
 *.aab
 *.apk
+/dist/*
 !dist/rc-arm64-v8a.apk
+!dist/rc-arm64-v8a.apk.sha256
 __pycache__/
