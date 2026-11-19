@@ -30,12 +30,14 @@ class BrowserAddressTest {
     }
 
     @Test fun blocksOnlyListedResourceDomainsAndTheirSubdomains() {
-        val rules = BrowserAdRules(setOf("ads.example"))
+        val rules = BrowserAdRules(setOf("longer.ads.example", "ads.example"))
         assertTrue(rules.blocks("ads.example", isMainFrame = false))
         assertTrue(rules.blocks("Images.ADS.example.", isMainFrame = false))
         assertFalse(rules.blocks("ads.example", isMainFrame = true))
         assertFalse(rules.blocks("different-ads.example", isMainFrame = false))
         assertFalse(rules.blocks("ads.example.bad.example", isMainFrame = false))
+        assertFalse(rules.blocks("ads.example..", isMainFrame = false))
+        assertFalse(rules.blocks("example", isMainFrame = false))
         assertFalse(rules.blocks(null, isMainFrame = false))
     }
 

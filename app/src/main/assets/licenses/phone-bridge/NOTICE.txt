@@ -209,10 +209,6 @@ litemap 0.8.3 (Unicode-3.0)
 https://github.com/unicode-org/icu4x
 LICENSE [cde87abe221f413f]
 
-log 0.4.35 (MIT OR Apache-2.0)
-https://github.com/rust-lang/log
-LICENSE-APACHE [954f335b8baf5e1a], LICENSE-MIT [14435fbcd271e278]
-
 matchit 0.8.4 (MIT AND BSD-3-Clause)
 https://github.com/ibraheemdev/matchit
 LICENSE [805009861c8ca63d], LICENSE.httprouter [2f77e11b6c268b71]

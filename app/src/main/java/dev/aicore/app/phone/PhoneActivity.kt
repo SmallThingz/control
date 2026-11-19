@@ -511,7 +511,7 @@ class PhoneActivity : Activity() {
         request(p, { p.api.post("result", p.session, id, outcome, content, contentKey) }, { withdrawn(p) }) { poll(p) }
     }
 
-    private fun openBrowser(): PhoneBrowserView = browser ?: PhoneBrowserView(this) { closeBrowser() }.also {
+    private fun openBrowser(): PhoneBrowserView = browser ?: PhoneBrowserView(this, style) { closeBrowser() }.also {
         standaloneControlsExpanded = false
         browser = it; browserHost.addView(it, FrameLayout.LayoutParams(-1, -1))
         controlsScroll.layoutParams = LinearLayout.LayoutParams(-1, 0, 1f)

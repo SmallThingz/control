@@ -16,7 +16,7 @@ path = "src/main.rs"
 required-features = ["cli"]
 
 [dependencies]
-axum = { version = "0.8", default-features = false, features = ["http1", "json", "tokio", "tower-log", "tracing"] }
+axum = { version = "0.8", default-features = false, features = ["http1", "json", "tokio"] }
 getrandom = "0.2"
 rmcp = { version = "=3.8.0", default-features = false, features = ["server", "transport-streamable-http-server"] }
 serde = { version = "1", features = ["derive"] }

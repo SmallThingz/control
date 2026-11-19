@@ -36,7 +36,10 @@ internal class BrowserAdRules(private val domains: Set<String> = builtInDomains)
     fun blocks(host: String?, isMainFrame: Boolean): Boolean {
         if (isMainFrame || host.isNullOrEmpty()) return false
         val normalized = host.removeSuffix(".").lowercase(Locale.ROOT)
-        return domains.any { rule -> normalized == rule || normalized.endsWith(".$rule") }
+        return domains.any { rule ->
+            val start = normalized.length - rule.length
+            (start == 0 || start > 0 && normalized[start - 1] == '.') && normalized.startsWith(rule, start)
+        }
     }
 
     private companion object {

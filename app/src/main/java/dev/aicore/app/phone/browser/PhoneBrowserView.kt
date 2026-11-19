@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.ColorStateList
 import android.text.InputType
+import android.text.TextUtils
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
@@ -30,8 +31,7 @@ import smallthingz.ui.components.NativeIconButtonStyle
 import smallthingz.ui.components.NativeSwitch
 import smallthingz.ui.components.NativeSwitchStyle
 
-internal class PhoneBrowserView(context: Context, onClose: () -> Unit) : LinearLayout(context) {
-    private val style = PhoneStyle(context)
+internal class PhoneBrowserView(context: Context, private val style: PhoneStyle, onClose: () -> Unit) : LinearLayout(context) {
     private val controls = style.componentPalette
     private val preferences = context.getSharedPreferences("phone_browser", Context.MODE_PRIVATE)
     private val rules = BrowserAdRules()
@@ -300,7 +300,7 @@ internal class PhoneBrowserView(context: Context, onClose: () -> Unit) : LinearL
     private fun updateAddress(url: String) {
         if (BrowserAddress.navigationUri(url) == null) return
         pageAddress = url
-        if (!address.hasFocus() && address.text.toString() != url) address.setText(url)
+        if (!address.hasFocus() && !TextUtils.equals(address.text, url)) address.setText(url)
     }
 
     private fun updateNavigation() {
@@ -361,8 +361,12 @@ internal class PhoneBrowserView(context: Context, onClose: () -> Unit) : LinearL
     }
 
     private fun emptyResponse() = WebResourceResponse(
-        "text/plain", "UTF-8", 204, "No Content", emptyMap(), ByteArrayInputStream(ByteArray(0)),
+        "text/plain", "UTF-8", 204, "No Content", emptyMap(), ByteArrayInputStream(EMPTY_BODY),
     )
+
+    private companion object {
+        val EMPTY_BODY = ByteArray(0)
+    }
 }
 
 /** Loading-bar state only; page readiness and sharing authorization remain with the WebView callbacks. */
