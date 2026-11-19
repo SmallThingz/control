@@ -13,7 +13,7 @@ const REQUEST_LIFE: Duration = Duration::from_secs(120);
 
 pub fn random_id() -> String {
     let mut bytes = [0u8; 16];
-    getrandom::getrandom(&mut bytes).expect("OS random source unavailable");
+    getrandom::fill(&mut bytes).expect("OS random source unavailable");
     bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 
