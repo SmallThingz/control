@@ -4,7 +4,7 @@ RC is a standalone Android app (`app.smallthingz.rc`) that lets an MCP client re
 
 Keep RC in the foreground during control. Review the requested action, then tap **Allow once** or **Deny**. Leaving the app revokes the active session.
 
-Download the signed 0.1.0 preview (version code 8) for ARM64 Android 9 or later. Verify the downloaded APK against the SHA-256 checksum. The preview certificate SHA-256 is `7ec1120aabe42899d857c04fe90e24d4586cf3c4201b8a05b5dbcfb4ce49ffea`. [ARM64 APK](dist/rc-arm64-v8a.apk) · [Checksum](dist/rc-arm64-v8a.apk.sha256)
+Download the signed 0.1.0 preview (version code 9) for ARM64 Android 9 or later. Verify the downloaded APK against the SHA-256 checksum. The preview certificate SHA-256 is `7ec1120aabe42899d857c04fe90e24d4586cf3c4201b8a05b5dbcfb4ce49ffea`. [ARM64 APK](dist/rc-arm64-v8a.apk) · [Checksum](dist/rc-arm64-v8a.apk.sha256)
 
 | Method | What the client can request |
 | --- | --- |
@@ -15,7 +15,7 @@ Download the signed 0.1.0 preview (version code 8) for ARM64 Android 9 or later.
 
 ## Source and build
 
-On Linux, install Git, Python 3.9+, a JDK compatible with the Gradle wrapper, Android SDK Platform 37, Build Tools 37.0.0, NDK 29.0.14206865 and Rust with the `aarch64-linux-android` target. Set `ANDROID_HOME` to the SDK. The bootstrap script fetches the public UI library at commit `019b36169b6b24c021a246ea66c61aa0d16e5690` into the ignored build directory. [Pinned UI source](https://github.com/SmallThingz/kotlin-ui/tree/019b36169b6b24c021a246ea66c61aa0d16e5690)
+On Linux, install Git, Python 3.9+, a JDK compatible with the Gradle wrapper, Android SDK Platform 37, Build Tools 37.0.0, NDK 29.0.14206865 and Rust with the `aarch64-linux-android` target. Set `ANDROID_HOME` to the SDK. The bootstrap script fetches the public Kotlin UI base and applies the bundled Git commits to check out Reverb's pinned `native-ui` revision `02582d988ac2cf291f6fa6706fc45c646cb1efff` in the ignored build directory. [Library pin](third_party/native-ui/source.json)
 
 ```sh
 python3 scripts/prepare-native-ui.py

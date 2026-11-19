@@ -42,6 +42,7 @@ class PhoneActivity : Activity() {
     private lateinit var setupGroup: View
     private lateinit var approvalGroup: View
     private lateinit var controlsScroll: ScrollView
+    private lateinit var header: View
     private lateinit var controlsDisclosure: View
     private var standaloneControlsExpanded = false
     private lateinit var setup: LinearLayout
@@ -87,16 +88,13 @@ class PhoneActivity : Activity() {
             view.setPadding(edges.left, edges.top, edges.right, edges.bottom)
             insets
         }
-        val header = LinearLayout(this).apply {
+        header = LinearLayout(this).apply {
             gravity = android.view.Gravity.CENTER_VERTICAL
             setPaddingRelative(dp(16), dp(4), dp(8), dp(4))
             addView(style.text("Remote Control", heading = true), LinearLayout.LayoutParams(0, -2, 1f))
-            controlsDisclosure = style.icon(R.drawable.rc_session_controls, "Show session controls").apply {
-                setOnClickListener {
-                    standaloneControlsExpanded = !standaloneControlsExpanded
-                    if (!standaloneControlsExpanded && controlsScroll.hasFocus()) controlsDisclosure.requestFocus()
-                    render()
-                }
+            controlsDisclosure = style.icon(R.drawable.rc_session_controls, "Hide session controls").apply {
+                ViewCompat.setStateDescription(this, "Expanded")
+                setOnClickListener { toggleStandaloneControls() }
             }
             addView(controlsDisclosure, LinearLayout.LayoutParams(dp(48), dp(48)))
             addView(style.icon(R.drawable.rc_close, "Close Remote Control").apply {
@@ -195,6 +193,17 @@ class PhoneActivity : Activity() {
         execution = PhoneExecution(this) { handler.post { if (foreground && !isDestroyed) render() } }
         allowed.addAll(availability().defaults())
         render()
+    }
+
+    private fun toggleStandaloneControls() {
+        val expanding = !standaloneControlsExpanded
+        val moveFocus = controlsDisclosure.hasFocus() || browser?.sessionControlsHasFocus() == true ||
+            (!expanding && controlsScroll.hasFocus())
+        standaloneControlsExpanded = expanding
+        render()
+        if (moveFocus) {
+            if (expanding) controlsDisclosure.requestFocus() else browser?.focusSessionControls()
+        }
     }
 
     private fun toggleDebugging() {
@@ -303,11 +312,10 @@ class PhoneActivity : Activity() {
         credential.visibility = visible(credential.text.isNotEmpty())
         val standaloneBrowser = browser != null && !running && pending == null && reviewing == null && !externalBridge &&
             !cdp.isEnabled && !debugConfirmation && credential.text.isEmpty()
-        controlsDisclosure.visibility = visible(standaloneBrowser)
-        val disclosureLabel = if (standaloneControlsExpanded) "Hide session controls" else "Show session controls"
-        controlsDisclosure.contentDescription = disclosureLabel
-        controlsDisclosure.tooltipText = disclosureLabel
-        ViewCompat.setStateDescription(controlsDisclosure, if (standaloneControlsExpanded) "Expanded" else "Collapsed")
+        val compactBrowser = standaloneBrowser && !standaloneControlsExpanded
+        header.visibility = visible(!compactBrowser)
+        controlsDisclosure.visibility = visible(standaloneBrowser && standaloneControlsExpanded)
+        browser?.showCompactSessionActions(compactBrowser)
         controlsScroll.visibility = visible(!standaloneBrowser || standaloneControlsExpanded)
         if (protectWhilePaused || (!running && externalBridge) || credential.visibility == View.VISIBLE) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
@@ -511,7 +519,9 @@ class PhoneActivity : Activity() {
         request(p, { p.api.post("result", p.session, id, outcome, content, contentKey) }, { withdrawn(p) }) { poll(p) }
     }
 
-    private fun openBrowser(): PhoneBrowserView = browser ?: PhoneBrowserView(this, style) { closeBrowser() }.also {
+    private fun openBrowser(): PhoneBrowserView = browser ?: PhoneBrowserView(
+        this, style, onClose = ::closeBrowser, onShowSessionControls = ::toggleStandaloneControls, onExit = ::finish,
+    ).also {
         standaloneControlsExpanded = false
         browser = it; browserHost.addView(it, FrameLayout.LayoutParams(-1, -1))
         controlsScroll.layoutParams = LinearLayout.LayoutParams(-1, 0, 1f)

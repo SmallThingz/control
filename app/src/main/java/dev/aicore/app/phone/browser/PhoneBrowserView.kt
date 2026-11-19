@@ -23,15 +23,24 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
+import androidx.core.view.ViewCompat
+import dev.aicore.app.R
 import dev.aicore.app.phone.PhoneStyle
 import java.io.ByteArrayInputStream
 import org.json.JSONObject
+import smallthingz.ui.components.NativeGroupLayout
 import smallthingz.ui.components.NativeIconButton
 import smallthingz.ui.components.NativeIconButtonStyle
 import smallthingz.ui.components.NativeSwitch
 import smallthingz.ui.components.NativeSwitchStyle
 
-internal class PhoneBrowserView(context: Context, private val style: PhoneStyle, onClose: () -> Unit) : LinearLayout(context) {
+internal class PhoneBrowserView(
+    context: Context,
+    private val style: PhoneStyle,
+    onClose: () -> Unit,
+    onShowSessionControls: () -> Unit,
+    onExit: () -> Unit,
+) : LinearLayout(context) {
     private val controls = style.componentPalette
     private val preferences = context.getSharedPreferences("phone_browser", Context.MODE_PRIVATE)
     private val rules = BrowserAdRules()
@@ -41,6 +50,11 @@ internal class PhoneBrowserView(context: Context, private val style: PhoneStyle,
     private val back = icon(BrowserSymbol.BACK, "Back") { goBack() }
     private val forward = icon(BrowserSymbol.FORWARD, "Forward") { goForward() }
     private val refresh = icon(BrowserSymbol.REFRESH, "Reload") { reload() }
+    private val sessionControls = style.icon(R.drawable.rc_session_controls, "Show session controls").apply {
+        ViewCompat.setStateDescription(this, "Collapsed")
+        setOnClickListener { onShowSessionControls() }
+    }
+    private val compactActions: LinearLayout
     private val address = style.input().apply {
         hint = "Web address"
         inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
@@ -103,12 +117,24 @@ internal class PhoneBrowserView(context: Context, private val style: PhoneStyle,
             addView(go, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { marginStart = dp(8) })
             addView(close)
         })
-        val navigation = LinearLayout(context).apply {
-            addView(back)
-            addView(forward)
-            addView(refresh)
+        val navigation = NativeGroupLayout(context, cornerRadiusDp = 12f, orientation = HORIZONTAL).apply {
+            setPaletteImmediately(controls.surface, controls.outline)
+            for (button in listOf(back, forward, refresh)) {
+                addRow(button, NativeGroupLayout.LayoutParams(dp(48), dp(48)))
+            }
         }
-        addView(BrowserControlsRow(context, navigation, blocker).apply {
+        compactActions = LinearLayout(context).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            visibility = View.GONE
+            addView(sessionControls, LayoutParams(dp(48), dp(48)))
+            addView(style.button("Exit", primary = false, outlined = false).apply {
+                contentDescription = "Exit Remote Control"
+                tooltipText = contentDescription
+                setOnClickListener { onExit() }
+            })
+        }
+        val actions = BrowserControlsRow(context, navigation, compactActions)
+        addView(BrowserControlsRow(context, actions, blocker).apply {
             setPaddingRelative(dp(12), 0, dp(12), 0)
         }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
         addView(progress, LayoutParams(LayoutParams.MATCH_PARENT, dp(3)))
@@ -117,6 +143,14 @@ internal class PhoneBrowserView(context: Context, private val style: PhoneStyle,
         updateNavigation()
         requestFocus()
     }
+
+    fun showCompactSessionActions(show: Boolean) {
+        compactActions.visibility = if (show) View.VISIBLE else View.GONE
+    }
+
+    fun sessionControlsHasFocus() = sessionControls.hasFocus()
+
+    fun focusSessionControls() = sessionControls.requestFocus()
 
     fun navigate(input: String): Boolean {
         val url = BrowserAddress.fromInput(input)
@@ -404,25 +438,25 @@ internal class BrowserLoadingProgress {
 
 private class BrowserControlsRow(
     context: Context,
-    private val navigation: View,
-    private val blocker: NativeSwitch,
+    private val primary: View,
+    private val secondary: View,
 ) : LinearLayout(context) {
     init {
         gravity = Gravity.START or Gravity.CENTER_VERTICAL
-        addView(navigation, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
-        addView(blocker, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
+        addView(primary, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
+        addView(secondary, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        val arranged = if (MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.UNSPECIFIED) {
+        val arranged = if (secondary.visibility == GONE || MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.UNSPECIFIED) {
             HORIZONTAL
         } else {
             val available = (MeasureSpec.getSize(widthMeasureSpec) - paddingLeft - paddingRight).coerceAtLeast(0)
             val width = MeasureSpec.makeMeasureSpec(available, MeasureSpec.AT_MOST)
             val height = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
-            navigation.measure(width, height)
-            blocker.measure(width, height)
-            if (navigation.measuredWidth + blocker.measuredWidth <= available) HORIZONTAL else VERTICAL
+            primary.measure(width, height)
+            secondary.measure(width, height)
+            if (primary.measuredWidth + secondary.measuredWidth <= available) HORIZONTAL else VERTICAL
         }
         if (orientation != arranged) orientation = arranged
         super.onMeasure(widthMeasureSpec, heightMeasureSpec)

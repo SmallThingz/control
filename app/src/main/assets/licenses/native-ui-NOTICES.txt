@@ -1,6 +1,6 @@
 Kotlin UI
 https://github.com/SmallThingz/kotlin-ui
-Pinned public commit: 019b36169b6b24c021a246ea66c61aa0d16e5690
+Pinned Reverb native-ui commit: 02582d988ac2cf291f6fa6706fc45c646cb1efff
 
 
 --- LICENSE.txt ---
