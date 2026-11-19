@@ -4,7 +4,7 @@ RC is a standalone Android app (`app.smallthingz.rc`) that lets an MCP client re
 
 Keep RC in the foreground during control. Review the requested action, then tap **Allow once** or **Deny**. Leaving the app revokes the active session.
 
-Download the signed 0.1.0 preview (version code 10) for ARM64 Android 9 or later. Verify the downloaded APK against the SHA-256 checksum. The preview certificate SHA-256 is `7ec1120aabe42899d857c04fe90e24d4586cf3c4201b8a05b5dbcfb4ce49ffea`. [ARM64 APK](dist/rc-arm64-v8a.apk) · [Checksum](dist/rc-arm64-v8a.apk.sha256)
+Download the signed 0.1.0 preview (version code 11) for ARM64 Android 9 or later. Verify the downloaded APK against the SHA-256 checksum. The preview certificate SHA-256 is `7ec1120aabe42899d857c04fe90e24d4586cf3c4201b8a05b5dbcfb4ce49ffea`. [ARM64 APK](dist/rc-arm64-v8a.apk) · [Checksum](dist/rc-arm64-v8a.apk.sha256)
 
 | Method | What the client can request |
 | --- | --- |
@@ -12,6 +12,8 @@ Download the signed 0.1.0 preview (version code 10) for ARM64 Android 9 or later
 | Shizuku | After granting RC permission in Shizuku, run the fixed UID and working-directory check under the Shizuku service identity. |
 | Termux | After granting `RUN_COMMAND`, run `pwd` in the Termux home directory, or request a manual handoff to Termux. |
 | RC browser | Open HTTPS pages, navigate and scroll in RC's WebView. The client can request reviewed link lists and follow link references. Optional CDP actions target this same WebView through Shizuku. |
+
+When Android recreates the disconnected browser for a configuration change, RC keeps its address draft and WebView history in memory when they fit. The WebView may fetch the restored page again.
 
 ## Source and build
 

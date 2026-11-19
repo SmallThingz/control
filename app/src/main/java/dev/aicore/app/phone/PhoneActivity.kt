@@ -30,6 +30,8 @@ class PhoneActivity : Activity() {
         var ownsBridge = false
     }
 
+    private data class StandaloneBrowserState(val controlsExpanded: Boolean, val content: PhoneBrowserView.RecreationState)
+
     private val handler = Handler(Looper.getMainLooper())
     private var pairing: Pairing? = null
     private var pending: PhoneAction? = null
@@ -192,10 +194,13 @@ class PhoneActivity : Activity() {
         cdp = OwnedCdpSession(this)
         execution = PhoneExecution(this) { handler.post { if (foreground && !isDestroyed) render() } }
         allowed.addAll(availability().defaults())
-        if (savedInstanceState?.containsKey(EMPTY_BROWSER_CONTROLS_EXPANDED) == true) {
-            openBrowser(savedInstanceState.getBoolean(EMPTY_BROWSER_CONTROLS_EXPANDED))
-        } else {
-            render()
+        val retainedBrowser = lastNonConfigurationInstance as? StandaloneBrowserState
+        when {
+            retainedBrowser != null -> openBrowser(retainedBrowser.controlsExpanded)
+                .restoreAfterRecreation(retainedBrowser.content)
+            savedInstanceState?.containsKey(EMPTY_BROWSER_CONTROLS_EXPANDED) == true ->
+                openBrowser(savedInstanceState.getBoolean(EMPTY_BROWSER_CONTROLS_EXPANDED))
+            else -> render()
         }
     }
 
@@ -205,6 +210,13 @@ class PhoneActivity : Activity() {
             // The key's presence means the empty standalone browser was open.
             outState.putBoolean(EMPTY_BROWSER_CONTROLS_EXPANDED, standaloneControlsExpanded)
         }
+    }
+
+    override fun onRetainNonConfigurationInstance(): Any? {
+        val view = browser ?: return null
+        if (protectWhilePaused || !isStandaloneBrowser() || view.canRestoreEmptyBrowser) return null
+        // Browser history and address drafts stay in memory across configuration changes.
+        return StandaloneBrowserState(standaloneControlsExpanded, view.captureForRecreation())
     }
 
     private fun toggleStandaloneControls() {

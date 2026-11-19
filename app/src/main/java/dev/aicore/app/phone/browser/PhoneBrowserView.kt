@@ -3,6 +3,8 @@ package dev.aicore.app.phone.browser
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.ColorStateList
+import android.os.Bundle
+import android.os.Parcel
 import android.text.InputType
 import android.text.TextUtils
 import android.view.Gravity
@@ -12,6 +14,7 @@ import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.webkit.CookieManager
 import android.webkit.RenderProcessGoneDetail
+import android.webkit.WebBackForwardList
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
@@ -89,13 +92,31 @@ internal class PhoneBrowserView(
     private val loadingProgress = BrowserLoadingProgress()
     private var loadingFailed = false
     private var pageReady = false
+    private var restoredDraft = false
     private var cdpInvalidation: (() -> Unit)? = null
     private val sharing = BrowserSharing(
-        context, { page?.takeIf { pageReady && isAttachedToWindow && isShown && !address.hasFocus() } }, { blocking }, ::navigate,
+        context, { page?.takeIf { pageReady && isAttachedToWindow && isShown && !address.hasFocus() && !restoredDraft } },
+        { blocking }, ::navigate,
     )
 
     val canRestoreEmptyBrowser: Boolean
         get() = page == null && pageAddress == null && address.text.isNullOrEmpty()
+
+    data class AddressState(
+        val text: String,
+        val selectionStart: Int,
+        val selectionEnd: Int,
+        val focused: Boolean,
+        val draft: Boolean,
+    )
+
+    data class RecreationState(
+        val address: AddressState?,
+        val addressTooLong: Boolean,
+        val pageUrl: String?,
+        val hadPage: Boolean,
+        val history: Bundle?,
+    )
 
     init {
         orientation = VERTICAL
@@ -155,6 +176,91 @@ internal class PhoneBrowserView(
 
     fun focusSessionControls() = sessionControls.requestFocus()
 
+    fun captureForRecreation(): RecreationState {
+        val saved = page?.let(::saveHistory)
+        val currentUrl = saved?.first ?: BrowserAddress.restorableUrl(pageAddress)
+        val text = address.text
+        val focused = address.hasFocus()
+        // The provider's history can advance before the address field receives its update.
+        val draft = BrowserAddress.hasDraft(text, pageAddress, restoredDraft)
+        val keepAddress = focused || draft
+        val tooLong = keepAddress && (text?.length ?: 0) > BrowserAddress.MAX_RETAINED_ADDRESS_CHARS
+        val addressState = if (keepAddress && !tooLong) {
+            AddressState(text?.toString().orEmpty(), address.selectionStart, address.selectionEnd, focused, draft)
+        } else null
+        return RecreationState(addressState, tooLong, currentUrl, pageAddress != null || saved != null, saved?.second)
+    }
+
+    fun restoreAfterRecreation(state: RecreationState) {
+        state.pageUrl?.let(::updateAddress)
+        state.address?.let { saved ->
+            val text = if (saved.draft) saved.text else state.pageUrl ?: saved.text
+            restoredDraft = saved.draft && text != state.pageUrl.orEmpty()
+            address.setText(text)
+            if (saved.focused) address.requestFocus()
+            if (saved.selectionStart >= 0 && saved.selectionEnd >= 0) {
+                address.setSelection(saved.selectionStart.coerceAtMost(text.length), saved.selectionEnd.coerceAtMost(text.length))
+            }
+        }
+        val pageRestored = state.history?.let(::restoreHistory) == true
+        if (!pageRestored) state.pageUrl?.let(::updateAddress)
+        updateNavigation()
+        when {
+            state.hadPage && !pageRestored && state.addressTooLong -> showStatus("Could not restore the page or address.")
+            state.hadPage && !pageRestored -> showStatus("Could not restore the page.")
+            state.addressTooLong -> showStatus("The address was too long to restore.")
+        }
+    }
+
+    private fun saveHistory(web: WebView): Pair<String, Bundle>? {
+        val state = Bundle()
+        return try {
+            val history = web.saveState(state) ?: return null
+            val url = restorableHistoryUrl(history) ?: return null
+            val parcel = Parcel.obtain()
+            try {
+                parcel.writeBundle(state)
+                if (parcel.dataSize() <= MAX_RETAINED_HISTORY_BYTES) url to state else null
+            } finally {
+                parcel.recycle()
+            }
+        } catch (_: RuntimeException) {
+            null
+        }
+    }
+
+    private fun restoreHistory(state: Bundle): Boolean {
+        val web = createPage() ?: return false
+        val currentUrl = try {
+            web.restoreState(state)?.let(::restorableHistoryUrl)
+        } catch (_: RuntimeException) {
+            null
+        }
+        if (currentUrl == null) {
+            dispose()
+            return false
+        }
+        updateAddress(currentUrl)
+        return true
+    }
+
+    private fun restorableHistoryUrl(history: WebBackForwardList): String? {
+        val url = BrowserAddress.restorableUrl(history.currentItem?.url) ?: return null
+        for (index in 0 until history.size) {
+            val item = history.getItemAtIndex(index) ?: return null
+            if (BrowserAddress.restorableUrl(item.url) == null || BrowserAddress.restorableUrl(item.originalUrl) == null) return null
+        }
+        return url
+    }
+
+    private fun discardRestoredDraft(url: String? = pageAddress) {
+        if (!restoredDraft) return
+        restoredDraft = false
+        address.clearFocus()
+        requestFocus()
+        if (url != null && !TextUtils.equals(address.text, url)) address.setText(url)
+    }
+
     fun navigate(input: String): Boolean {
         val url = BrowserAddress.fromInput(input)
         if (url == null) {
@@ -162,6 +268,7 @@ internal class PhoneBrowserView(
             return false
         }
         val web = page ?: createPage() ?: return false
+        discardRestoredDraft(url)
         requestFocus()
         context.getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(windowToken, 0)
         startLoading(url)
@@ -171,6 +278,7 @@ internal class PhoneBrowserView(
 
     fun goBack(): Boolean {
         val web = page?.takeIf { it.canGoBack() } ?: return false
+        discardRestoredDraft()
         sharing.invalidate()
         web.goBack()
         return true
@@ -178,6 +286,7 @@ internal class PhoneBrowserView(
 
     fun goForward(): Boolean {
         val web = page?.takeIf { it.canGoForward() } ?: return false
+        discardRestoredDraft()
         sharing.invalidate()
         web.goForward()
         return true
@@ -186,6 +295,7 @@ internal class PhoneBrowserView(
     fun reload(): Boolean {
         val url = pageAddress ?: return false
         val web = page ?: return navigate(url)
+        discardRestoredDraft()
         startLoading(url)
         web.reload()
         return true
@@ -270,6 +380,7 @@ internal class PhoneBrowserView(
             showStatus("Android WebView is unavailable.")
             return null
         }
+        web.isSaveEnabled = false
         web.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
@@ -337,7 +448,7 @@ internal class PhoneBrowserView(
     private fun updateAddress(url: String) {
         if (BrowserAddress.navigationUri(url) == null) return
         pageAddress = url
-        if (!address.hasFocus() && !TextUtils.equals(address.text, url)) address.setText(url)
+        if (!address.hasFocus() && !restoredDraft && !TextUtils.equals(address.text, url)) address.setText(url)
     }
 
     private fun updateNavigation() {
@@ -350,6 +461,7 @@ internal class PhoneBrowserView(
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
             val unsupported = BrowserAddress.navigationUri(request.url.toString()) == null
             if (unsupported && request.isForMainFrame) showStatus("This link requires a valid HTTPS address.")
+            if (!unsupported && view === page && request.isForMainFrame && request.hasGesture()) discardRestoredDraft()
             return unsupported
         }
 
@@ -402,6 +514,7 @@ internal class PhoneBrowserView(
     )
 
     private companion object {
+        const val MAX_RETAINED_HISTORY_BYTES = 256 * 1024
         val EMPTY_BODY = ByteArray(0)
     }
 }

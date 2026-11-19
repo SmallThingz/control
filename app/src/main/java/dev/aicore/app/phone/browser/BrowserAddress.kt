@@ -5,6 +5,7 @@ import java.net.URISyntaxException
 import java.util.Locale
 
 internal object BrowserAddress {
+    const val MAX_RETAINED_ADDRESS_CHARS = 64 * 1024
     private val schemePrefix = Regex("^[A-Za-z][A-Za-z0-9+.-]*://")
 
     fun fromInput(input: String): String? {
@@ -30,6 +31,12 @@ internal object BrowserAddress {
         val port = if (uri.port == -1 || uri.port == 443) "" else ":${uri.port}"
         return "https://${uri.host.lowercase(Locale.ROOT)}$port"
     }
+
+    fun restorableUrl(address: String?): String? =
+        address?.takeIf { it.length <= MAX_RETAINED_ADDRESS_CHARS && navigationUri(it) != null }
+
+    fun hasDraft(text: CharSequence?, boundPageUrl: String?, retainedDraft: Boolean): Boolean =
+        retainedDraft || !boundPageUrl.orEmpty().contentEquals(text ?: "")
 }
 
 internal class BrowserAdRules(private val domains: Set<String> = builtInDomains) {

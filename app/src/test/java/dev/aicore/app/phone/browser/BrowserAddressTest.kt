@@ -29,6 +29,26 @@ class BrowserAddressTest {
         assertNull(BrowserAddress.navigationUri("//example.org"))
     }
 
+    @Test fun recreationRetainsOnlyWholeEligibleHttpsAddresses() {
+        val prefix = "https://example.org/?q="
+        val address = prefix + "a".repeat(BrowserAddress.MAX_RETAINED_ADDRESS_CHARS - prefix.length)
+        val oversized = address + "b"
+        assertEquals(address, BrowserAddress.restorableUrl(address))
+        assertNull(BrowserAddress.restorableUrl(oversized))
+        assertEquals(oversized, BrowserAddress.fromInput(oversized))
+        assertNull(BrowserAddress.restorableUrl("http://example.org/"))
+        assertNull(BrowserAddress.restorableUrl("https://user@example.org/"))
+    }
+
+    @Test fun recreationDetectsDraftsAgainstTheAddressActuallyBoundToTheEditor() {
+        val displayedPage = "https://example.org/previous"
+        assertFalse(BrowserAddress.hasDraft(StringBuilder(displayedPage), displayedPage, retainedDraft = false))
+        assertTrue(BrowserAddress.hasDraft("draft.example.org/notes", displayedPage, retainedDraft = false))
+        assertTrue(BrowserAddress.hasDraft("", displayedPage, retainedDraft = false))
+        assertTrue(BrowserAddress.hasDraft(displayedPage, displayedPage, retainedDraft = true))
+        assertFalse(BrowserAddress.hasDraft("", null, retainedDraft = false))
+    }
+
     @Test fun blocksOnlyListedResourceDomainsAndTheirSubdomains() {
         val rules = BrowserAdRules(setOf("longer.ads.example", "ads.example"))
         assertTrue(rules.blocks("ads.example", isMainFrame = false))
