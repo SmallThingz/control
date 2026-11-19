@@ -17,6 +17,8 @@ Enter credentials at the launcher's hidden prompts or through a private environm
 
 On an authorized Linux host, start `phone-bridge` with fresh independent `RC_MCP_TOKEN` and `RC_PAIR_TOKEN` values as specified in the [bridge protocol](../native/bridge/PROTOCOL.md). Start the runtime on that same host with `python3 tunnel/rc-tunnel.py run "$RC_TUNNEL_ID"` and the matching MCP bearer. For a remote device, configure your existing private HTTPS reverse proxy to route `/phone/` to `127.0.0.1:8765`, preserving the authorization header. The Android device must be able to reach and trust that HTTPS origin. Keep the MCP listener on host loopback. In RC choose **Existing bridge**, enter that private HTTPS origin and the separate pairing token, then start the session. No app switch or ADB forward is needed. Use `python3 tunnel/rc-tunnel.py status` on the host to check readiness and a successful control-plane poll.
 
+When the phone disconnects from an existing bridge that stays running, its `status` tool can report `connected: false`. In **On this phone** mode, stopping the session closes the phone's MCP listener. A tunnel or USB forward that stays active can then report an unavailable upstream. An upstream error leaves the phone's state unknown to the remote caller.
+
 ## Linux host with a USB-connected Android phone
 
 For a bearer generated on the host, keep it in a private channel. In Remote Control choose **On this phone**, **Use supplied MCP token**, and **Use token** after entering the fresh 64-character lowercase hexadecimal value. RC keeps the accepted bearer in memory for the next local session, with its value hidden in the setup and session screens. **Discard MCP token** clears it before starting.
