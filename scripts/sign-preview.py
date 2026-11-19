@@ -183,8 +183,10 @@ def main():
             report = json.loads(receipt.read_text())
             report['standalone_payload'] = payload
             receipt.write_text(json.dumps(report, indent=2) + '\n')
+            checksum = stage / (apk.name + '.sha256')
+            checksum.write_text(f"{report['apks'][0]['sha256']}  dist/{apk.name}\n", encoding='ascii')
             # Each artifact replacement is atomic. Publish the hash-binding receipt last.
-            for path in (compressed_mapping, apk, receipt):
+            for path in (compressed_mapping, apk, checksum, receipt):
                 path.chmod(0o644)
                 with path.open('rb') as stream:
                     os.fsync(stream.fileno())

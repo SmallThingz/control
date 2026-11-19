@@ -42,6 +42,8 @@ class PhoneActivity : Activity() {
     private lateinit var setupGroup: View
     private lateinit var approvalGroup: View
     private lateinit var controlsScroll: ScrollView
+    private lateinit var controlsDisclosure: View
+    private var standaloneControlsExpanded = false
     private lateinit var setup: LinearLayout
     private val style by lazy { PhoneStyle(this) }
     private var externalBridge = false
@@ -89,6 +91,14 @@ class PhoneActivity : Activity() {
             gravity = android.view.Gravity.CENTER_VERTICAL
             setPaddingRelative(dp(16), dp(4), dp(8), dp(4))
             addView(style.text("Remote Control", heading = true), LinearLayout.LayoutParams(0, -2, 1f))
+            controlsDisclosure = style.icon(R.drawable.rc_session_controls, "Show session controls").apply {
+                setOnClickListener {
+                    standaloneControlsExpanded = !standaloneControlsExpanded
+                    if (!standaloneControlsExpanded && controlsScroll.hasFocus()) controlsDisclosure.requestFocus()
+                    render()
+                }
+            }
+            addView(controlsDisclosure, LinearLayout.LayoutParams(dp(48), dp(48)))
             addView(style.icon(R.drawable.rc_close, "Close Remote Control").apply {
                 setOnClickListener { finish() }
             }, LinearLayout.LayoutParams(dp(48), dp(48)))
@@ -265,7 +275,8 @@ class PhoneActivity : Activity() {
         shizukuNote.text = "Shizuku access is granted. Select it to allow identity checks."
         shizukuNote.visibility = visible(shizuku == "granted" && "shizuku" !in allowed)
         shizukuButton.visibility = visible(shizuku in setOf("permission_required", "denied"))
-        cdpButton.visibility = visible(browser != null)
+        if (!availability.canOfferBrowserDebugging) debugConfirmation = false
+        cdpButton.visibility = visible(browser != null && (cdp.isEnabled || availability.canOfferBrowserDebugging))
         debugNote.visibility = visible(browser != null && debugConfirmation)
         cancelDebug.visibility = debugNote.visibility
         cdpButton.text = when {
@@ -290,6 +301,14 @@ class PhoneActivity : Activity() {
         reveal.visibility = visible(clientToken != null || preparedToken != null)
         reveal.text = if (credential.text.isEmpty()) "Show MCP token" else "Hide MCP token"
         credential.visibility = visible(credential.text.isNotEmpty())
+        val standaloneBrowser = browser != null && !running && pending == null && reviewing == null && !externalBridge &&
+            !cdp.isEnabled && !debugConfirmation && credential.text.isEmpty()
+        controlsDisclosure.visibility = visible(standaloneBrowser)
+        val disclosureLabel = if (standaloneControlsExpanded) "Hide session controls" else "Show session controls"
+        controlsDisclosure.contentDescription = disclosureLabel
+        controlsDisclosure.tooltipText = disclosureLabel
+        ViewCompat.setStateDescription(controlsDisclosure, if (standaloneControlsExpanded) "Expanded" else "Collapsed")
+        controlsScroll.visibility = visible(!standaloneBrowser || standaloneControlsExpanded)
         if (protectWhilePaused || (!running && externalBridge) || credential.visibility == View.VISIBLE) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
         approvalGroup.visibility = visible(pending != null)
@@ -493,6 +512,7 @@ class PhoneActivity : Activity() {
     }
 
     private fun openBrowser(): PhoneBrowserView = browser ?: PhoneBrowserView(this) { closeBrowser() }.also {
+        standaloneControlsExpanded = false
         browser = it; browserHost.addView(it, FrameLayout.LayoutParams(-1, -1))
         controlsScroll.layoutParams = LinearLayout.LayoutParams(-1, 0, 1f)
         render()

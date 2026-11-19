@@ -2,9 +2,19 @@ package dev.aicore.app.phone
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TargetAvailabilityTest {
+    @Test fun browserDebuggingSetupRequiresAnAvailableService() {
+        for (state in listOf("unavailable", "stopped", "unsupported")) {
+            assertFalse(TargetAvailability(false, state).canOfferBrowserDebugging)
+        }
+        for (state in listOf("permission_required", "denied", "granted")) {
+            assertTrue(TargetAvailability(false, state).canOfferBrowserDebugging)
+        }
+    }
+
     @Test fun missingTermuxDefaultsToAndroid() {
         assertEquals(listOf("android"), TargetAvailability(false, "unavailable").defaults().toList())
     }
