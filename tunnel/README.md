@@ -17,6 +17,8 @@ On an authorized Linux host, start `phone-bridge` with fresh independent `RC_MCP
 
 ## Linux host with a USB-connected Android phone
 
+For a bearer generated on the host, keep it in a private channel. In Remote Control choose **On this phone**, **Use supplied MCP token**, and **Use token** after entering the fresh 64-character lowercase hexadecimal value. RC keeps the accepted bearer in memory for the next local session, with its value hidden in the setup and session screens. **Discard MCP token** clears it before starting.
+
 Start the Remote Control app's local bridge and use **Test connection** on the phone. On the authorized ADB host, select that same device serial. Request a fresh host port from ADB with `tcp:0`. This also works when host ports 8765 and 8766 are occupied. The device-side MCP port stays 8766.
 
 ```sh

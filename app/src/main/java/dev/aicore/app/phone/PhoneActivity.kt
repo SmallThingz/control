@@ -1,14 +1,17 @@
 package dev.aicore.app.phone
 
 import android.app.Activity
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.SystemClock
 import android.os.Looper
 import android.text.InputType
+import android.view.KeyEvent
 import android.view.View
 import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
 import android.widget.*
 import dev.aicore.app.phone.browser.PhoneBrowserView
 import dev.aicore.app.R
@@ -37,8 +40,9 @@ class PhoneActivity : Activity() {
     private var pending: PhoneAction? = null
     private var reviewing: PhoneAction? = null
     private var foreground = false
-    private var clientToken: String? = null
-    private var preparedToken: String? = null
+    private var clientToken: McpBearer? = null
+    private var preparedToken: McpBearer? = null
+    private var editingMcpToken = false
     private var protectWhilePaused = false
     private var browser: PhoneBrowserView? = null
     private lateinit var setupGroup: View
@@ -74,6 +78,9 @@ class PhoneActivity : Activity() {
     private lateinit var summary: TextView
     private lateinit var stop: View
     private lateinit var prepare: TextView
+    private lateinit var supply: View
+    private lateinit var suppliedTokenForm: View
+    private lateinit var suppliedTokenField: NativeLabeledTextField
     private lateinit var discard: View
     private lateinit var reveal: TextView
     private lateinit var credential: TextView
@@ -160,18 +167,40 @@ class PhoneActivity : Activity() {
         origin.nextFocusForwardId = secret.id
         startButton = button("Start session", true) { start() }; setup.addView(startButton)
         prepare = button("Prepare MCP token") {
-            if (pairing == null && !externalBridge && foreground) {
-                val token = randomToken()
-                preparedToken = token
-                showToken(token)
-                status.text = "Token ready for the next local session"
+            if (pairing == null && !externalBridge && foreground && !editingMcpToken) {
+                val token = McpBearer.generated(randomToken())
+                stagePreparedMcpToken(token)
+                showToken(token.value)
                 render()
             }
         }; setup.addView(prepare)
+        supply = button("Use supplied MCP token") { beginMcpTokenInput() }; setup.addView(supply)
+        suppliedTokenForm = column().apply {
+            suppliedTokenField = style.labeledInput("MCP token", setupEditor(password = true).apply {
+                filterTouchesWhenObscured = true
+                setFreezesText(false)
+                imeOptions = imeOptions or EditorInfo.IME_FLAG_NO_EXTRACT_UI
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) importantForContentCapture = View.IMPORTANT_FOR_CONTENT_CAPTURE_NO
+                setOnEditorActionListener { _, actionId, event ->
+                    if (event != null) {
+                        if (event.keyCode != KeyEvent.KEYCODE_ENTER && event.keyCode != KeyEvent.KEYCODE_NUMPAD_ENTER)
+                            return@setOnEditorActionListener false
+                        if (event.action == KeyEvent.ACTION_UP && !event.isCanceled) acceptSuppliedMcpToken()
+                        return@setOnEditorActionListener true
+                    }
+                    if (actionId != EditorInfo.IME_ACTION_DONE) return@setOnEditorActionListener false
+                    acceptSuppliedMcpToken()
+                    true
+                }
+            }).apply { setSupportingText("Enter a fresh 64-character lowercase hexadecimal token generated on your host.") }
+            addView(suppliedTokenField)
+            addView(button("Use token", primary = true) { acceptSuppliedMcpToken() })
+            addView(button("Cancel token entry") { closeMcpTokenInput(dismissKeyboard = true); render(); supply.requestFocus() })
+        }; setup.addView(suppliedTokenForm)
         discard = button("Discard MCP token") { clearPreparation(); status.text = "Token discarded"; render() }
         setup.addView(discard)
         checkButton = button("Test connection") {
-            val token = clientToken
+            val token = clientToken?.value
             val p = pairing
             if (token != null && p != null) {
                 checkButton.isEnabled = false
@@ -183,7 +212,7 @@ class PhoneActivity : Activity() {
             }
         }; state.addView(checkButton)
         reveal = button("Show MCP token") {
-            if (credential.text.isEmpty()) (clientToken ?: preparedToken)?.let(::showToken) else credential.text = ""
+            if (credential.text.isEmpty()) (clientToken ?: preparedToken)?.disclosure?.let(::showToken) else credential.text = ""
             render()
         }; state.addView(reveal)
         credential = style.text().apply { setTextIsSelectable(true); isSaveEnabled = false }; state.addView(credential)
@@ -257,8 +286,46 @@ class PhoneActivity : Activity() {
     }
 
     private fun clearPreparation() {
+        closeMcpTokenInput()
         preparedToken = null
         credential.text = ""
+    }
+
+    private fun beginMcpTokenInput() {
+        if (!foreground || !hasWindowFocus() || pairing != null || externalBridge || browser != null || editingMcpToken) return
+        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        credential.text = ""
+        editingMcpToken = true
+        render()
+        suppliedTokenField.editor.requestFocus()
+    }
+
+    private fun acceptSuppliedMcpToken() {
+        if (!editingMcpToken || !foreground || !hasWindowFocus() || pairing != null || externalBridge) return
+        val token = McpBearer.supplied(suppliedTokenField.editor.text)
+        if (token == null) {
+            suppliedTokenField.setError("Enter exactly 64 lowercase hexadecimal characters.")
+            return
+        }
+        closeMcpTokenInput(dismissKeyboard = true)
+        stagePreparedMcpToken(token)
+        render()
+        startButton.requestFocus()
+    }
+
+    private fun closeMcpTokenInput(dismissKeyboard: Boolean = false) {
+        if (!editingMcpToken) return
+        val editor = suppliedTokenField.editor
+        if (dismissKeyboard) getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(editor.windowToken, 0)
+        editor.text.clear()
+        editor.clearFocus()
+        suppliedTokenField.setError(null)
+        editingMcpToken = false
+    }
+
+    private fun stagePreparedMcpToken(token: McpBearer) {
+        preparedToken = token
+        status.text = "Token ready for the next local session"
     }
 
     private fun column() = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -276,13 +343,16 @@ class PhoneActivity : Activity() {
         filterTouchesWhenObscured = true
         setOnClickListener { action() }
     }
-    private fun field(value: String, password: Boolean) = style.input().apply {
+    private fun setupEditor(password: Boolean) = style.input().apply {
         setSingleLine(); isSaveEnabled = false; importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
         inputType = InputType.TYPE_CLASS_TEXT or (if (password) InputType.TYPE_TEXT_VARIATION_PASSWORD else InputType.TYPE_TEXT_VARIATION_URI)
         if (id == View.NO_ID) id = View.generateViewId()
         val imeAction = if (password) EditorInfo.IME_ACTION_DONE else EditorInfo.IME_ACTION_NEXT
         imeOptions = imeAction or EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
-        fields.addView(style.labeledInput(value, this))
+    }
+
+    private fun field(value: String, password: Boolean) = setupEditor(password).also {
+        fields.addView(style.labeledInput(value, it))
     }
     private fun availability() = TargetAvailability(TermuxWorkspace.available(this), execution.shizukuState())
 
@@ -304,7 +374,7 @@ class PhoneActivity : Activity() {
             }
             choice.bindChecked(key in allowed, usable && !running)
         }
-        startButton.isEnabled = allowed.isNotEmpty()
+        startButton.isEnabled = allowed.isNotEmpty() && !editingMcpToken
         shizukuNote.text = "Shizuku access is granted. Select it to allow identity checks."
         shizukuNote.visibility = visible(shizuku == "granted" && "shizuku" !in allowed)
         shizukuButton.visibility = visible(shizuku in setOf("permission_required", "denied"))
@@ -326,12 +396,15 @@ class PhoneActivity : Activity() {
             else -> "Open Termux directly or enable access for workspace checks."
         }
         termuxAccess.visibility = visible("termux" in allowed && termuxInstalled && !termuxPermitted)
-        launchBrowser.visibility = visible(browser == null && (!running || "android" in allowed))
+        launchBrowser.visibility = visible(browser == null && !editingMcpToken && (!running || "android" in allowed))
         checkButton.visibility = visible(running && clientToken != null)
-        prepare.visibility = visible(!running && !externalBridge)
+        val canPrepare = !running && !externalBridge && !editingMcpToken
+        prepare.visibility = visible(canPrepare)
         prepare.text = if (preparedToken == null) "Prepare MCP token" else "Replace MCP token"
-        discard.visibility = visible(!running && preparedToken != null)
-        reveal.visibility = visible(clientToken != null || preparedToken != null)
+        supply.visibility = visible(canPrepare && browser == null)
+        suppliedTokenForm.visibility = visible(editingMcpToken)
+        discard.visibility = visible(canPrepare && preparedToken != null)
+        reveal.visibility = visible(!editingMcpToken && (clientToken ?: preparedToken)?.disclosure != null)
         reveal.text = if (credential.text.isEmpty()) "Show MCP token" else "Hide MCP token"
         credential.visibility = visible(credential.text.isNotEmpty())
         val standaloneBrowser = isStandaloneBrowser()
@@ -340,7 +413,7 @@ class PhoneActivity : Activity() {
         controlsDisclosure.visibility = visible(standaloneBrowser && standaloneControlsExpanded)
         browser?.showCompactSessionActions(compactBrowser)
         controlsScroll.visibility = visible(!standaloneBrowser || standaloneControlsExpanded)
-        if (protectWhilePaused || (!running && externalBridge) || credential.visibility == View.VISIBLE) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        if (protectWhilePaused || editingMcpToken || (!running && externalBridge) || credential.visibility == View.VISIBLE) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
         approvalGroup.visibility = visible(pending != null)
         val offered = pairing?.targets ?: allowed
@@ -355,14 +428,14 @@ class PhoneActivity : Activity() {
     }
 
     private fun isStandaloneBrowser() = browser != null && pairing == null && pending == null && reviewing == null &&
-        !externalBridge && !cdp.isEnabled && !debugConfirmation && credential.text.isEmpty()
+        !externalBridge && !editingMcpToken && !cdp.isEnabled && !debugConfirmation && credential.text.isEmpty()
 
     private fun start() {
-        if (!foreground || pairing != null) return
+        if (!foreground || pairing != null || editingMcpToken) return
         val effective = availability().effective(allowed)
         if (effective.isEmpty()) { render(); return }
         val local = !externalBridge
-        val mcp = if (local) preparedToken ?: randomToken() else null
+        val mcp = if (local) preparedToken ?: McpBearer.generated(randomToken()) else null
         clearPreparation()
         render()
         val token = if (local) randomToken() else secret.text.toString().trim()
@@ -374,7 +447,7 @@ class PhoneActivity : Activity() {
         clientToken = mcp; status.text = "Connecting…"; render()
         request(p, {
             if (local) {
-                check(PhoneBridgeNative.start(requireNotNull(mcp), token)) { "On-device bridge could not start." }
+                check(PhoneBridgeNative.start(requireNotNull(mcp).value, token)) { "On-device bridge could not start." }
                 p.ownsBridge = true
             }
             val id = api.post("session", targets = p.targets).getString("session")
@@ -585,7 +658,8 @@ class PhoneActivity : Activity() {
     override fun onResume() { super.onResume(); foreground = true; protectWhilePaused = false; render() }
     override fun onPause() {
         foreground = false
-        protectWhilePaused = credential.text.isNotEmpty() || (!secret.text.isNullOrEmpty())
+        protectWhilePaused = editingMcpToken || credential.text.isNotEmpty() || (!secret.text.isNullOrEmpty())
+        closeMcpTokenInput()
         credential.text = ""
         secret.text.clear()
         cdp.disable()
