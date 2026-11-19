@@ -34,9 +34,45 @@ internal object BrowserAddress {
 
     fun restorableUrl(address: String?): String? =
         address?.takeIf { it.length <= MAX_RETAINED_ADDRESS_CHARS && navigationUri(it) != null }
+}
 
-    fun hasDraft(text: CharSequence?, boundPageUrl: String?, retainedDraft: Boolean): Boolean =
-        retainedDraft || !boundPageUrl.orEmpty().contentEquals(text ?: "")
+/** Tracks the URL written to the editor, which can lag behind the page while editing. */
+internal class BrowserAddressBinding {
+    private var boundAddress = ""
+
+    fun bind(url: String, focused: Boolean = false, preserveDraft: Boolean = false): String? {
+        if (focused || preserveDraft) return null
+        boundAddress = url
+        return url
+    }
+
+    fun capture(text: CharSequence?, focused: Boolean, preserveDraft: Boolean, start: Int, end: Int): Snapshot? {
+        val current = text ?: ""
+        val draft = preserveDraft || !boundAddress.contentEquals(current)
+        if (!focused && !draft) return null
+        val retained = current.takeIf { it.length <= BrowserAddress.MAX_RETAINED_ADDRESS_CHARS }?.toString()
+        return Snapshot(retained, focused, draft, start, end)
+    }
+
+    data class Snapshot(
+        val text: String?,
+        val focused: Boolean,
+        val draft: Boolean,
+        private val selectionStart: Int,
+        private val selectionEnd: Int,
+    ) {
+        val tooLong: Boolean get() = text == null
+
+        fun restoredText(pageUrl: String?): String? {
+            val retained = text ?: return null
+            return if (draft) retained else pageUrl ?: retained
+        }
+
+        fun selectionIn(text: String): Pair<Int, Int>? {
+            if (selectionStart < 0 || selectionEnd < 0) return null
+            return selectionStart.coerceAtMost(text.length) to selectionEnd.coerceAtMost(text.length)
+        }
+    }
 }
 
 internal class BrowserAdRules(private val domains: Set<String> = builtInDomains) {

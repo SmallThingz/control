@@ -92,6 +92,7 @@ internal class PhoneBrowserView(
     private val loadingProgress = BrowserLoadingProgress()
     private var loadingFailed = false
     private var pageReady = false
+    private val addressBinding = BrowserAddressBinding()
     private var restoredDraft = false
     private var cdpInvalidation: (() -> Unit)? = null
     private val sharing = BrowserSharing(
@@ -102,17 +103,8 @@ internal class PhoneBrowserView(
     val canRestoreEmptyBrowser: Boolean
         get() = page == null && pageAddress == null && address.text.isNullOrEmpty()
 
-    data class AddressState(
-        val text: String,
-        val selectionStart: Int,
-        val selectionEnd: Int,
-        val focused: Boolean,
-        val draft: Boolean,
-    )
-
     data class RecreationState(
-        val address: AddressState?,
-        val addressTooLong: Boolean,
+        val address: BrowserAddressBinding.Snapshot?,
         val pageUrl: String?,
         val hadPage: Boolean,
         val history: Bundle?,
@@ -179,36 +171,29 @@ internal class PhoneBrowserView(
     fun captureForRecreation(): RecreationState {
         val saved = page?.let(::saveHistory)
         val currentUrl = saved?.first ?: BrowserAddress.restorableUrl(pageAddress)
-        val text = address.text
-        val focused = address.hasFocus()
-        // The provider's history can advance before the address field receives its update.
-        val draft = BrowserAddress.hasDraft(text, pageAddress, restoredDraft)
-        val keepAddress = focused || draft
-        val tooLong = keepAddress && (text?.length ?: 0) > BrowserAddress.MAX_RETAINED_ADDRESS_CHARS
-        val addressState = if (keepAddress && !tooLong) {
-            AddressState(text?.toString().orEmpty(), address.selectionStart, address.selectionEnd, focused, draft)
-        } else null
-        return RecreationState(addressState, tooLong, currentUrl, pageAddress != null || saved != null, saved?.second)
+        val addressState = addressBinding.capture(
+            address.text, address.hasFocus(), restoredDraft, address.selectionStart, address.selectionEnd,
+        )
+        return RecreationState(addressState, currentUrl, pageAddress != null || saved != null, saved?.second)
     }
 
     fun restoreAfterRecreation(state: RecreationState) {
         state.pageUrl?.let(::updateAddress)
         state.address?.let { saved ->
-            val text = if (saved.draft) saved.text else state.pageUrl ?: saved.text
+            val text = saved.restoredText(state.pageUrl) ?: return@let
             restoredDraft = saved.draft && text != state.pageUrl.orEmpty()
-            address.setText(text)
+            if (saved.draft) address.setText(text) else bindAddress(text)
             if (saved.focused) address.requestFocus()
-            if (saved.selectionStart >= 0 && saved.selectionEnd >= 0) {
-                address.setSelection(saved.selectionStart.coerceAtMost(text.length), saved.selectionEnd.coerceAtMost(text.length))
-            }
+            saved.selectionIn(text)?.let { (start, end) -> address.setSelection(start, end) }
         }
         val pageRestored = state.history?.let(::restoreHistory) == true
         if (!pageRestored) state.pageUrl?.let(::updateAddress)
         updateNavigation()
+        val addressTooLong = state.address?.tooLong == true
         when {
-            state.hadPage && !pageRestored && state.addressTooLong -> showStatus("Could not restore the page or address.")
+            state.hadPage && !pageRestored && addressTooLong -> showStatus("Could not restore the page or address.")
             state.hadPage && !pageRestored -> showStatus("Could not restore the page.")
-            state.addressTooLong -> showStatus("The address was too long to restore.")
+            addressTooLong -> showStatus("The address was too long to restore.")
         }
     }
 
@@ -258,7 +243,7 @@ internal class PhoneBrowserView(
         restoredDraft = false
         address.clearFocus()
         requestFocus()
-        if (url != null && !TextUtils.equals(address.text, url)) address.setText(url)
+        if (url != null) bindAddress(url)
     }
 
     fun navigate(input: String): Boolean {
@@ -448,7 +433,12 @@ internal class PhoneBrowserView(
     private fun updateAddress(url: String) {
         if (BrowserAddress.navigationUri(url) == null) return
         pageAddress = url
-        if (!address.hasFocus() && !restoredDraft && !TextUtils.equals(address.text, url)) address.setText(url)
+        bindAddress(url, address.hasFocus(), restoredDraft)
+    }
+
+    private fun bindAddress(url: String, focused: Boolean = false, preserveDraft: Boolean = false) {
+        val text = addressBinding.bind(url, focused, preserveDraft) ?: return
+        if (!TextUtils.equals(address.text, text)) address.setText(text)
     }
 
     private fun updateNavigation() {

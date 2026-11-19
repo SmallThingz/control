@@ -40,13 +40,35 @@ class BrowserAddressTest {
         assertNull(BrowserAddress.restorableUrl("https://user@example.org/"))
     }
 
-    @Test fun recreationDetectsDraftsAgainstTheAddressActuallyBoundToTheEditor() {
-        val displayedPage = "https://example.org/previous"
-        assertFalse(BrowserAddress.hasDraft(StringBuilder(displayedPage), displayedPage, retainedDraft = false))
-        assertTrue(BrowserAddress.hasDraft("draft.example.org/notes", displayedPage, retainedDraft = false))
-        assertTrue(BrowserAddress.hasDraft("", displayedPage, retainedDraft = false))
-        assertTrue(BrowserAddress.hasDraft(displayedPage, displayedPage, retainedDraft = true))
-        assertFalse(BrowserAddress.hasDraft("", null, retainedDraft = false))
+    @Test fun focusedUntouchedEditorUsesTheRestoredRedirectDestination() {
+        val original = "https://example.org/previous"
+        val redirected = "https://example.org/"
+        val binding = BrowserAddressBinding()
+        assertEquals(original, binding.bind(original))
+        assertNull(binding.bind(redirected, focused = true))
+        val saved = checkNotNull(binding.capture(StringBuilder(original), focused = true,
+            preserveDraft = false, start = 2, end = original.length))
+        assertFalse(saved.draft)
+        assertTrue(saved.focused)
+        assertEquals(redirected, saved.restoredText(redirected))
+        assertEquals(2 to redirected.length, saved.selectionIn(redirected))
+        assertNull(binding.capture(original, focused = false, preserveDraft = false, start = -1, end = -1))
+    }
+
+    @Test fun deliberateEditsKeepTheirTextAndSelectionAcrossAHistoryChange() {
+        val original = "https://example.org/previous"
+        val redirected = "https://example.org/"
+        val draft = "draft.example/notes"
+        val binding = BrowserAddressBinding()
+        binding.bind(original)
+        assertNull(binding.bind(redirected, preserveDraft = true))
+        val saved = checkNotNull(binding.capture(draft, focused = true, preserveDraft = false, start = 9, end = 2))
+        assertTrue(saved.draft)
+        assertEquals(draft, saved.restoredText(redirected))
+        assertEquals(9 to 2, saved.selectionIn(draft))
+        val cleared = checkNotNull(binding.capture("", focused = false, preserveDraft = false, start = 0, end = 0))
+        assertTrue(cleared.draft)
+        assertEquals("", cleared.restoredText(redirected))
     }
 
     @Test fun blocksOnlyListedResourceDomainsAndTheirSubdomains() {
