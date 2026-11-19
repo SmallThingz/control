@@ -79,6 +79,9 @@ fn action_schema(android: bool) -> JsonObject {
         "ref":{"type":"string", "description":"Opaque reference from this session's locally reviewed browser_links or cross-app snapshot"}
     });
     if !android {
+        properties["receipt_continuation"] = json!({
+            "type":"boolean", "description":"Return a private read-only receipt proof for this new request"
+        });
         properties["command"] = json!({
             "type":"object", "description":"Exact command for one locally approved shell_exec",
             "required":["executable","argv","cwd"], "additionalProperties":false,
@@ -103,6 +106,11 @@ impl ServerHandler for Phone {
         _: RequestContext<RoleServer>,
     ) -> Result<ListToolsResult, ErrorData> {
         let id = json!({"id":{"type":"string"}});
+        let mut receipt = id.clone();
+        receipt["receipt_proof"] = json!({
+            "type":"string", "pattern":"^[0-9a-f]{64}$",
+            "description":"Private read-only proof returned by the original invoke when requested"
+        });
         let read_only = ToolAnnotations::new().read_only(true).idempotent(true);
         Ok(ListToolsResult::with_all_items(vec![
             Tool::new(
@@ -131,8 +139,8 @@ impl ServerHandler for Phone {
             ),
             Tool::new(
                 "request_status",
-                "Read this session's action receipt",
-                object(id.clone(), &["id"]),
+                "Read this session's action receipt or continue a read using its private proof",
+                object(receipt, &["id"]),
             )
             .with_annotations(read_only),
             Tool::new(
@@ -147,7 +155,7 @@ impl ServerHandler for Phone {
         req: CallToolRequestParams,
         _: RequestContext<RoleServer>,
     ) -> Result<CallToolResponse, ErrorData> {
-        let args = req.arguments.unwrap_or_default();
+        let mut args = req.arguments.unwrap_or_default();
         let mut hub = self.hub.lock().unwrap();
         hub.sweep();
         let mut selection = self.selection.lock().unwrap();
@@ -196,22 +204,41 @@ impl ServerHandler for Phone {
             {
                 Err("Use invoke for execution actions")
             }
-            "invoke" | "android_cua" => serde_json::from_value::<Action>(Value::Object(args))
-                .map_err(|_| "Invalid action parameters")
-                .and_then(|a| {
+            "invoke" | "android_cua" => {
+                let continuation = match (req.name.as_ref(), args.remove("receipt_continuation")) {
+                    ("invoke", Some(Value::Bool(flag))) => Ok(flag),
+                    (_, None) => Ok(false),
+                    _ => Err("Invalid receipt continuation option"),
+                };
+                continuation.and_then(|continuation| {
+                    let a = serde_json::from_value::<Action>(Value::Object(args))
+                        .map_err(|_| "Invalid action parameters")?;
                     if !hub.connected() {
                         return Err("Phone session is disconnected");
                     }
                     let target = selection.current().ok_or(
                         "Phone pairing changed. Select a target before invoking an action",
                     )?;
-                    hub.submit(&self.owner, target, a)
-                }),
-            op @ ("request_status" | "cancel") if args.len() == 1 => args
+                    hub.submit(&self.owner, target, a, continuation)
+                })
+            }
+            "request_status"
+                if args.len() == 1 || (args.len() == 2 && args.contains_key("receipt_proof")) =>
+            {
+                args.get("id")
+                    .and_then(Value::as_str)
+                    .ok_or("Missing id")
+                    .and_then(|id| match args.get("receipt_proof") {
+                        Some(Value::String(proof)) => hub.receipt_with_proof(id, proof),
+                        None => hub.receipt(&self.owner, id, false),
+                        _ => Err("Invalid receipt proof"),
+                    })
+            }
+            "cancel" if args.len() == 1 => args
                 .get("id")
                 .and_then(Value::as_str)
                 .ok_or("Missing id")
-                .and_then(|id| hub.receipt(&self.owner, id, op == "cancel")),
+                .and_then(|id| hub.receipt(&self.owner, id, true)),
             _ => Err("Unknown tool or invalid arguments"),
         };
         Ok(match result {

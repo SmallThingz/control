@@ -8,7 +8,7 @@ mcp, device = sys.argv[1:]
 request_id = 0
 
 
-def post(address, route, data, token, session=None, expected=200):
+def post(address, route, data, token, session=None, expected=200, discard_reply=False):
     conn = HTTPConnection(address, timeout=10)
     headers = {"Content-Type": "application/json", "Accept": "application/json, text/event-stream", "Authorization": "Bearer " + token * 64}
     if session:
@@ -16,6 +16,10 @@ def post(address, route, data, token, session=None, expected=200):
         headers["MCP-Protocol-Version"] = "2025-11-25"
     conn.request("POST", route, json.dumps(data), headers)
     response = conn.getresponse()
+    if discard_reply:
+        assert response.status == expected
+        conn.close()
+        return
     body = response.read()
     assert response.status == expected, (route, response.status, body[:300])
     sid = response.getheader("Mcp-Session-Id")
@@ -60,6 +64,10 @@ post(mcp, "/mcp", {}, "b", expected=401)
 one, two = connect(), connect()
 tools = {tool["name"]: tool for tool in rpc("tools/list", {}, one)[0]["result"]["tools"]}
 assert set(tools) == {"status", "select", "invoke", "android_cua", "cancel", "request_status"}
+assert tools["invoke"]["inputSchema"]["properties"]["receipt_continuation"]["type"] == "boolean"
+assert "receipt_proof" in tools["request_status"]["inputSchema"]["properties"]
+assert "receipt_proof" not in tools["cancel"]["inputSchema"]["properties"]
+assert "receipt_continuation" not in tools["android_cua"]["inputSchema"]["properties"]
 for name, tool in tools.items():
     annotations = tool.get("annotations", {})
     assert annotations.get("readOnlyHint", False) == (name in {"status", "request_status"})
@@ -77,7 +85,9 @@ call(one, "android_cua", {"action": "workspace_status"}, error=True)
 assert call(two, "status")["target"] == "termux"
 for args in [{"action": "workspace_status"}, {"action": "browser_open", "url": "file:///etc/passwd"}, {"action": "show_controls", "script": "invalid"}]:
     call(one, "invoke", args, error=True)
-job = call(one, "invoke", {"action": "show_controls"})["id"]
+legacy_job = call(one, "invoke", {"action": "show_controls"})
+assert set(legacy_job) == {"id", "outcome"}
+job = legacy_job["id"]
 call(two, "cancel", {"id": job}, error=True)
 assert phone("poll", session=session)["request"]["id"] == job
 assert call(one, "cancel", {"id": job})["outcome"] == "cancelled"
@@ -116,8 +126,23 @@ phone("result", session=session, id=job, outcome="completed", shell_result=obser
 ref = "01234567-89ab-4def-8123-456789abcdef"
 follow = {"action": "browser_follow", "ref": ref}
 call(one, "invoke", follow, error=True)
-job = call(one, "invoke", {"action": "browser_links"})["id"]
-phone("poll", session=session)
+call(one, "invoke", {"action": "browser_links", "receipt_continuation": "yes"}, error=True)
+call(one, "android_cua", {"action": "browser_links", "receipt_continuation": True}, error=True)
+issued = call(one, "invoke", {"action": "browser_links", "receipt_continuation": True})
+job, proof = issued["id"], issued["receipt_proof"]
+assert len(proof) == 64 and all(char in "0123456789abcdef" for char in proof)
+portable = {"id": job, "receipt_proof": proof}
+assert call(two, "request_status", {"id": job}, error=True) == "Unknown request"
+assert call(two, "request_status", {**portable, "id": legacy_job["id"]}, error=True) == "Unknown request"
+wrong_proof = ("a" if proof[0] != "a" else "b") + proof[1:]
+assert call(two, "request_status", {**portable, "receipt_proof": wrong_proof}, error=True) == "Unknown request"
+post(mcp, "/mcp", {"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+                  "params": {"name": "request_status", "arguments": portable}}, "c", two, expected=401)
+call(two, "cancel", portable, error=True)
+assert call(two, "cancel", {"id": job}, error=True) == "Unknown request"
+assert call(two, "request_status", portable) == {"id": job, "outcome": "queued"}
+assert call(two, "status")["target"] == "termux"
+assert phone("poll", session=session)["request"] == {"action": "browser_links", "id": job, "target": "android"}
 phone("claim", session=session, id=job)
 snapshot = {"origin": "https://example.org", "can_go_back": True, "can_go_forward": False,
             "ad_blocking": True, "links": [{"ref": ref, "label": "About"}]}
@@ -125,7 +150,9 @@ for invalid in [{**snapshot, "origin": "https://example.org/private?secret"},
                 {**snapshot, "password": "invalid"}, {**snapshot, "links": snapshot["links"] * 13}]:
     phone("result", session=session, id=job, outcome="completed", snapshot=invalid, expected=400)
 phone("result", session=session, id=job, outcome="completed", snapshot=snapshot)
-assert call(one, "request_status", {"id": job})["snapshot"] == snapshot
+receipt = {"id": job, "outcome": "completed", "snapshot": snapshot}
+assert call(one, "request_status", {"id": job}) == receipt
+assert call(two, "request_status", portable) == receipt
 call(two, "select", {"target": "android"})
 call(two, "invoke", follow, error=True)
 call(two, "select", {"target": "termux"})
@@ -154,6 +181,8 @@ phone("disconnect", session=session)
 assert call(two, "request_status", {"id": job})["outcome"] == "unknown"
 phone("poll", session=session, expected=401)
 assert not call(one, "status")["connected"]
+assert call(two, "request_status", portable, error=True) == "Unknown request"
+assert call(one, "request_status", {"id": portable["id"]}) == receipt
 
 for invalid in [[], ["android", "android"], ["root"]]:
     phone("session", targets=invalid, expected=400)
@@ -256,4 +285,22 @@ phone("claim", session=session, id=job)
 phone("result", session=session, id=job, outcome="unknown")
 assert call(one, "request_status", {"id": job})["outcome"] == "unknown"
 call(one, "android_cua", click, error=True)
+phone("disconnect", session=session)
+
+# Recreating the pairing does not make an original proof valid again.
+session = phone("session", targets=["android"])["session"]
+call(one, "select", {"target": "android"})
+assert call(two, "request_status", portable, error=True) == "Unknown request"
+assert call(one, "request_status", {"id": portable["id"]}) == receipt
+
+# Simulate an interrupted caller after the server accepts the request. It never reads the response body.
+post(mcp, "/mcp", {"jsonrpc": "2.0", "id": 10000, "method": "tools/call", "params": {
+    "name": "invoke", "arguments": {"action": "show_controls", "receipt_continuation": True},
+}}, "a", one, discard_reply=True)
+job = phone("poll", session=session)["request"]["id"]
+assert phone("poll", session=session)["request"] == {"action": "show_controls", "id": job, "target": "android"}
+assert call(two, "request_status", {"id": job}, error=True) == "Unknown request"
+call(one, "invoke", {"action": "show_controls", "receipt_continuation": True}, error=True)
+assert call(one, "request_status", {"id": job}) == {"id": job, "outcome": "awaiting_approval"}
+assert call(one, "cancel", {"id": job}) == {"id": job, "outcome": "cancelled"}
 phone("disconnect", session=session)

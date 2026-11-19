@@ -6,13 +6,19 @@ use std::{
     collections::VecDeque,
     time::{Duration, Instant},
 };
+use subtle::ConstantTimeEq;
 
 pub type Reply = Result<Value, StatusCode>;
 const LEASE: Duration = Duration::from_secs(45);
 const REQUEST_LIFE: Duration = Duration::from_secs(120);
+const RECEIPT_PROOF_LIFE: Duration = Duration::from_secs(300);
 
 pub fn random_id() -> String {
-    let mut bytes = [0u8; 16];
+    random_hex::<16>()
+}
+
+fn random_hex<const N: usize>() -> String {
+    let mut bytes = [0u8; N];
     getrandom::fill(&mut bytes).expect("OS random source unavailable");
     bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
@@ -199,6 +205,7 @@ struct Job {
     stage: String,
     born: Instant,
     report: Option<Report>,
+    receipt_proof: Option<String>,
 }
 impl Job {
     fn active(&self) -> bool {
@@ -237,6 +244,9 @@ impl Hub {
             self.disconnect();
         }
         for job in &mut self.jobs {
+            if job.receipt_proof.is_some() && job.born.elapsed() >= RECEIPT_PROOF_LIFE {
+                job.receipt_proof = None;
+            }
             if job.active() && job.born.elapsed() >= REQUEST_LIFE {
                 job.stage = if job.stage == "claimed" {
                     "unknown"
@@ -305,6 +315,7 @@ impl Hub {
         self.session = None;
         self.last_snapshot = None;
         for j in &mut self.jobs {
+            j.receipt_proof = None;
             if j.active() {
                 j.stage = if j.stage == "claimed" {
                     "unknown"
@@ -320,6 +331,7 @@ impl Hub {
         owner: &str,
         target: &str,
         action: Action,
+        receipt_continuation: bool,
     ) -> Result<Value, &'static str> {
         if !action.valid(target) {
             return Err("Invalid action or parameters for selected PC");
@@ -361,11 +373,32 @@ impl Hub {
             stage: "queued".into(),
             born: Instant::now(),
             report: None,
+            receipt_proof: receipt_continuation.then(random_hex::<32>),
         };
-        let result = job.receipt();
+        let mut result = job.receipt();
+        if let Some(proof) = &job.receipt_proof {
+            result["receipt_proof"] = json!(proof);
+        }
         self.jobs.push_back(job);
         Ok(result)
     }
+
+    pub fn receipt_with_proof(&self, id: &str, proof: &str) -> Result<Value, &'static str> {
+        if !self.connected() || !crate::valid_token(proof) {
+            return Err("Unknown request");
+        }
+        self.jobs
+            .iter()
+            .find(|job| job.id == id && job.born.elapsed() < RECEIPT_PROOF_LIFE)
+            .filter(|job| {
+                job.receipt_proof
+                    .as_ref()
+                    .is_some_and(|expected| bool::from(expected.as_bytes().ct_eq(proof.as_bytes())))
+            })
+            .map(Job::receipt)
+            .ok_or("Unknown request")
+    }
+
     pub fn receipt(&mut self, owner: &str, id: &str, cancel: bool) -> Result<Value, &'static str> {
         let j = self
             .jobs
@@ -464,4 +497,28 @@ fn valid_package(package: &str) -> bool {
                     .bytes()
                     .all(|byte| byte.is_ascii_alphanumeric() || byte == b'_')
         })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn receipt_proof_expires_without_erasing_legacy_receipt() {
+        let mut hub = Hub::default();
+        hub.connect(vec!["android".into()], None).unwrap();
+        let action = serde_json::from_value(json!({"action":"show_controls"})).unwrap();
+        let issued = hub.submit("owner", "android", action, true).unwrap();
+        let id = issued["id"].as_str().unwrap();
+        let proof = issued["receipt_proof"].as_str().unwrap();
+        assert!(hub.receipt_with_proof(id, proof).is_ok());
+        hub.jobs.back_mut().unwrap().born -= RECEIPT_PROOF_LIFE;
+        assert_eq!(hub.receipt_with_proof(id, proof), Err("Unknown request"));
+        hub.sweep();
+        assert!(hub.jobs.back().unwrap().receipt_proof.is_none());
+        assert_eq!(
+            hub.receipt("owner", id, false).unwrap()["outcome"],
+            "expired"
+        );
+    }
 }
