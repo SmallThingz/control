@@ -15,4 +15,8 @@
     <string name="rc_debug_ended">Browser debugging ended</string>
     <string name="rc_debug_needs_permission">Grant RC access in Shizuku, then enable browser debugging again.</string>
     <string name="rc_debug_unavailable">Browser debugging is unavailable. Check that Shizuku and the RC browser are ready.</string>
+    <string name="rc_shell_identity_unavailable">Remote Control could not verify the selected shell identity.</string>
+    <string name="rc_shell_running">Running approved command…</string>
+    <string name="rc_shell_unknown">Remote Control did not observe the command exit. The command or its child processes may still be running.</string>
+    <string name="rc_shell_needs_access">Enable Termux workspace access before starting a session.</string>
 </resources>

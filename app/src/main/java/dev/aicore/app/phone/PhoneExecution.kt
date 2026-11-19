@@ -10,15 +10,21 @@ import android.os.IBinder
 import android.os.Looper
 import android.os.Parcel
 import android.os.Process
+import android.os.SystemClock
 import androidx.annotation.Keep
 import dev.aicore.app.BuildConfig
 import java.io.File
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import org.json.JSONObject
 import rikka.shizuku.Shizuku
 
 private const val descriptor = "dev.aicore.app.phone.Identity"
 private const val identify = IBinder.FIRST_CALL_TRANSACTION
+private const val executeShell = IBinder.FIRST_CALL_TRANSACTION + 1
+private const val shellApprovalDescriptor = "dev.aicore.app.phone.ShellApproval"
+private const val shellUid = 2000
+private const val shellObservationMillis = 30_000L
 private const val permissionRequest = 7315
 
 private fun shellIdentity(directory: File, workspace: String): JSONObject {
@@ -47,9 +53,28 @@ class PhoneIdentityService @Keep constructor(context: Context) : Binder() {
             check(Binder.getCallingUid() in setOf(owner, 0, 2000))
             kotlin.system.exitProcess(0)
         }
-        if (code != identify) return super.onTransact(code, data, reply, flags)
+        if (code != identify && code != executeShell) return super.onTransact(code, data, reply, flags)
         check(Binder.getCallingUid() == owner)
         data.enforceInterface(descriptor)
+        if (code == executeShell) {
+            check(Process.myUid() == shellUid)
+            val command = ShellCommand.parse(JSONObject(requireNotNull(data.readString())))
+            val deadline = minOf(data.readLong(), SystemClock.elapsedRealtime() + shellObservationMillis)
+            val approval = requireNotNull(data.readStrongBinder())
+            require(data.dataAvail() == 0)
+            var nextCheck = 0L
+            val result = ShellResult.observe(command, shellUid, deadline) {
+                val now = SystemClock.elapsedRealtime()
+                if (now < nextCheck) true else {
+                    nextCheck = now + 80
+                    checkShellApproval(approval)
+                }
+            }
+            reply?.writeNoException()
+            reply?.writeString(result.outcome)
+            reply?.writeString(result.report?.toString())
+            return true
+        }
         require(data.dataAvail() == 0)
         val result = shellIdentity(File("/"), "filesystem_root")
         reply?.writeNoException()
@@ -57,6 +82,16 @@ class PhoneIdentityService @Keep constructor(context: Context) : Binder() {
         return true
     }
 }
+
+private fun checkShellApproval(approval: IBinder): Boolean = runCatching {
+    val input = Parcel.obtain(); val reply = Parcel.obtain()
+    try {
+        input.writeInterfaceToken(shellApprovalDescriptor)
+        check(approval.transact(IBinder.FIRST_CALL_TRANSACTION, input, reply, 0))
+        reply.readException()
+        reply.readInt() == 1
+    } finally { input.recycle(); reply.recycle() }
+}.getOrDefault(false)
 
 internal class PhoneExecution(private val context: Context, private val changed: () -> Unit) : AutoCloseable {
     private val main = Handler(Looper.getMainLooper())
@@ -72,6 +107,7 @@ internal class PhoneExecution(private val context: Context, private val changed:
         .tag("${context.packageName}.identity-${Process.myUid()}").processNameSuffix("phone_identity")
         .version(BuildConfig.VERSION_CODE).daemon(false)
     private var active: ServiceConnection? = null
+    private var shellRun: ShellRun? = null
     init {
         Shizuku.addBinderReceivedListenerSticky(received)
         Shizuku.addBinderDeadListener(dead)
@@ -114,7 +150,7 @@ internal class PhoneExecution(private val context: Context, private val changed:
         val connection = object : ServiceConnection {
             fun finish(result: JSONObject?) {
                 if (active !== this) return
-                cancel(); done(result)
+                cancelIdentity(); done(result)
             }
             override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
                 if (active !== this || closed) return
@@ -136,7 +172,131 @@ internal class PhoneExecution(private val context: Context, private val changed:
         try { Shizuku.bindUserService(args, connection); main.postDelayed({ connection.finish(null) }, 8000) }
         catch (_: Exception) { connection.finish(null) }
     }
+
+    fun reviewShellUid(target: String): Int? = when (target) {
+        "android" -> Process.myUid().takeIf { it >= 10000 }
+        "termux" -> TermuxWorkspace.shellIdentity(context)?.takeIf { it >= 10000 }
+        "shizuku" -> runCatching {
+            if (shizukuState() == "granted") Shizuku.getUid().takeIf { it == shellUid } else null
+        }.getOrNull()
+        else -> null
+    }
+
+    fun runShell(target: String, command: ShellCommand, uid: Int, deadline: Long, done: (ShellResult) -> Unit) {
+        if (closed || shellRun != null || active != null || reviewShellUid(target) != uid) {
+            done(ShellResult("unavailable")); return
+        }
+        val now = SystemClock.elapsedRealtime()
+        if (now >= deadline) { done(ShellResult("cancelled")); return }
+        val stopAt = minOf(deadline, now + shellObservationMillis)
+        val run = ShellRun(target, done)
+        shellRun = run
+        when (target) {
+            "termux" -> {
+                if (!run.claim()) return
+                TermuxWorkspace.runShell(context, command, uid, stopAt) { finishShell(run, it) }
+            }
+            "android" -> worker.execute {
+                if (!run.claim()) return@execute
+                val result = ShellResult.observe(command, uid, stopAt, run::isActive)
+                main.post { finishShell(run, result) }
+            }
+            "shizuku" -> runShizukuShell(run, command, stopAt)
+        }
+        if (shellRun === run) main.postDelayed({ if (shellRun === run) cancelShell() }, run, stopAt - now)
+    }
+
+    private fun runShizukuShell(run: ShellRun, command: ShellCommand, deadline: Long) {
+        val connection = object : ServiceConnection {
+            override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
+                if (shellRun !== run || closed) return
+                if (binder == null) { finishShell(run, ShellResult("unavailable")); return }
+                worker.execute {
+                    if (!run.claim()) return@execute
+                    val result = runCatching {
+                        if (reviewShellUid("shizuku") != shellUid || !run.isActive() || SystemClock.elapsedRealtime() >= deadline) {
+                            ShellResult("unavailable")
+                        } else {
+                            val input = Parcel.obtain(); val reply = Parcel.obtain()
+                            try {
+                                input.writeInterfaceToken(descriptor)
+                                input.writeString(command.json().toString())
+                                input.writeLong(deadline)
+                                input.writeStrongBinder(run.approval)
+                                check(binder.transact(executeShell, input, reply, 0))
+                                reply.readException()
+                                val outcome = requireNotNull(reply.readString())
+                                val report = reply.readString()?.let(::JSONObject)
+                                ShellResult(outcome, report)
+                            } finally { input.recycle(); reply.recycle() }
+                        }
+                    }.getOrElse { ShellResult("unknown") }
+                    main.post { finishShell(run, result) }
+                }
+            }
+            override fun onServiceDisconnected(name: ComponentName?) {
+                if (shellRun === run) cancelShell()
+            }
+            override fun onBindingDied(name: ComponentName?) = onServiceDisconnected(name)
+            override fun onNullBinding(name: ComponentName?) = onServiceDisconnected(name)
+        }
+        run.connection = connection
+        runCatching { Shizuku.bindUserService(args, connection) }.onFailure {
+            finishShell(run, ShellResult("unavailable"))
+        }
+    }
+
+    /** Stop observation immediately. A dispatched backend may still have descendants. */
+    fun cancelShell() {
+        val run = shellRun ?: return
+        val dispatched = run.stop()
+        if (run.target == "termux") TermuxWorkspace.cancel(context)
+        finishShell(run, ShellResult(if (dispatched) "unknown" else "cancelled"))
+    }
+
+    private fun finishShell(run: ShellRun, result: ShellResult) {
+        if (shellRun !== run) return
+        shellRun = null
+        run.stop()
+        main.removeCallbacksAndMessages(run)
+        run.connection?.let { connection -> runCatching { Shizuku.unbindUserService(args, connection, true) } }
+        run.done(result)
+    }
+
+    private class ShellRun(val target: String, val done: (ShellResult) -> Unit) {
+        private val state = AtomicInteger(waiting)
+        var connection: ServiceConnection? = null
+        fun claim() = state.compareAndSet(waiting, dispatched)
+        fun isActive() = state.get() == dispatched
+        fun stop() = state.getAndSet(stopped) == dispatched
+
+        val approval: IBinder by lazy {
+            object : Binder() {
+                override fun onTransact(code: Int, data: Parcel, reply: Parcel?, flags: Int): Boolean {
+                    if (code != FIRST_CALL_TRANSACTION) return super.onTransact(code, data, reply, flags)
+                    check(Binder.getCallingUid() == shellUid)
+                    data.enforceInterface(shellApprovalDescriptor)
+                    require(data.dataAvail() == 0)
+                    reply?.writeNoException()
+                    reply?.writeInt(if (isActive()) 1 else 0)
+                    return true
+                }
+            }
+        }
+
+        private companion object {
+            const val waiting = 0
+            const val dispatched = 1
+            const val stopped = 2
+        }
+    }
+
     fun cancel() {
+        cancelShell()
+        cancelIdentity()
+    }
+
+    private fun cancelIdentity() {
         val connection = active ?: return
         active = null
         runCatching { Shizuku.unbindUserService(args, connection, true) }

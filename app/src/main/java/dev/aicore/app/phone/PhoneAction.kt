@@ -3,7 +3,8 @@ package dev.aicore.app.phone
 import java.net.URI
 import org.json.JSONObject
 
-internal data class PhoneAction(val id: String, val target: String, val name: String, val argument: String = "") {
+internal data class PhoneAction(val id: String, val target: String, val name: String, val argument: String = "",
+    val command: ShellCommand? = null) {
     val description: String get() = when (name) {
         "execution_status" -> "Share RC’s app UID, visible su availability, Shizuku state and Termux access status."
         "shell_identity" -> "Check the $target process identity and verify its fixed working directory."
@@ -35,6 +36,10 @@ internal data class PhoneAction(val id: String, val target: String, val name: St
             val target = request.getString("target")
             val name = request.getString("action")
             require(target in allowed && PhoneNative.allowedAction(target, name))
+            if (name == "shell_exec") {
+                require(request.keys().asSequence().toSet() == setOf("id", "target", "action", "command"))
+                return PhoneAction(id, target, name, command = ShellCommand.parse(request.getJSONObject("command")))
+            }
             val fields = when (name) {
                 "cdp_open", "browser_open" -> setOf("url")
                 "browser_follow" -> setOf("ref")

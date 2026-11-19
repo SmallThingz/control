@@ -7,6 +7,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -20,7 +21,8 @@ class TermuxWorkspaceResult : BroadcastReceiver() {
 internal object TermuxWorkspace {
     const val permission = "com.termux.permission.RUN_COMMAND"
     const val directory = "/data/data/com.termux/files/home"
-    private data class Check(val owner: Context, val uri: Uri, val reply: PendingIntent, val finish: (String, String) -> Unit)
+    private data class Check(val owner: Context, val uri: Uri, val reply: PendingIntent, val deadline: Long,
+        val finish: (String, Bundle?) -> Unit)
     private var active: Check? = null
     private val main = Handler(Looper.getMainLooper())
 
@@ -28,44 +30,77 @@ internal object TermuxWorkspace {
     fun permitted(context: Context) = context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
 
     fun check(context: Context, deadline: Long, finish: (String, String) -> Unit) {
-        if (active != null) { finish("unavailable", "Another Termux check is in progress."); return }
-        if (!available(context)) { finish("unavailable", "Termux is unavailable."); return }
-        if (!permitted(context)) { finish("needs_user", "Enable Termux workspace access before starting a session."); return }
+        val command = ShellCommand("/system/bin/pwd", emptyList(), directory)
+        run(context, command, deadline) { outcome, data ->
+            when {
+                outcome == "completed" && data != null && data.getInt("exitCode", -1) == 0 &&
+                    data.getString("stdout")?.trimEnd('\r', '\n') == directory ->
+                    finish("completed", "Termux verified its working directory as $directory.")
+                outcome == "completed" -> finish("failed", "Termux could not verify its working directory.")
+                outcome == "unknown" -> finish(outcome, "No complete result came back from Termux. The command outcome is unknown.")
+                outcome == "needs_user" -> finish(outcome, "Enable Termux workspace access before starting a session.")
+                outcome == "cancelled" -> finish(outcome, "The Termux check expired before starting.")
+                else -> finish(outcome, "Termux could not start the workspace check.")
+            }
+        }
+    }
+
+    fun shellIdentity(context: Context): Int? = runCatching {
+        context.packageManager.getApplicationInfo("com.termux", 0).uid
+    }.getOrNull()
+
+    fun runShell(context: Context, command: ShellCommand, uid: Int, deadline: Long, finish: (ShellResult) -> Unit) {
+        if (shellIdentity(context) != uid) { finish(ShellResult("unavailable")); return }
+        run(context, command, deadline) { outcome, data ->
+            if (outcome != "completed" || data == null) {
+                finish(ShellResult(outcome))
+                return@run
+            }
+            val stdout = data.getString("stdout").orEmpty()
+            val stderr = data.getString("stderr").orEmpty()
+            val output = if (stdout.isEmpty() || stderr.isEmpty()) stdout + stderr else "$stdout\n$stderr"
+            val truncated = (data.getString("stdout_original_length")?.toIntOrNull() ?: 0) > stdout.length ||
+                (data.getString("stderr_original_length")?.toIntOrNull() ?: 0) > stderr.length
+            finish(ShellResult.completed(uid, data.getInt("exitCode"), output, truncated))
+        }
+    }
+
+    private fun run(context: Context, command: ShellCommand, deadline: Long, finish: (String, Bundle?) -> Unit) {
+        if (active != null || !available(context)) { finish("unavailable", null); return }
+        if (!permitted(context)) { finish("needs_user", null); return }
         val uri = Uri.parse("rc://workspace/${UUID.randomUUID()}")
         val reply = PendingIntent.getBroadcast(context, 0, Intent(context, TermuxWorkspaceResult::class.java).setData(uri),
             PendingIntent.FLAG_ONE_SHOT or (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0))
-        val check = Check(context, uri, reply, finish)
+        val check = Check(context, uri, reply, minOf(deadline, SystemClock.elapsedRealtime() + 30_000), finish)
         active = check
-        val command = Intent("com.termux.RUN_COMMAND").setClassName("com.termux", "com.termux.app.RunCommandService")
-            .putExtra("com.termux.RUN_COMMAND_PATH", "/system/bin/pwd")
-            .putExtra("com.termux.RUN_COMMAND_WORKDIR", directory)
+        val intent = Intent("com.termux.RUN_COMMAND").setClassName("com.termux", "com.termux.app.RunCommandService")
+            .putExtra("com.termux.RUN_COMMAND_PATH", command.executable)
+            .putExtra("com.termux.RUN_COMMAND_ARGUMENTS", command.argv.toTypedArray())
+            .putExtra("com.termux.RUN_COMMAND_WORKDIR", command.cwd)
             .putExtra("com.termux.RUN_COMMAND_BACKGROUND", true)
             .putExtra("com.termux.RUN_COMMAND_PENDING_INTENT", reply)
-        if (SystemClock.elapsedRealtime() >= deadline) { end(check, "cancelled", "The Termux check expired before starting."); return }
+        if (SystemClock.elapsedRealtime() >= check.deadline) { end(check, "cancelled"); return }
         try {
-            if (context.startService(command) == null) { end(check, "unavailable", "Termux command service unavailable."); return }
-        } catch (_: RuntimeException) { end(check, "failed", "Termux could not start the workspace check."); return }
+            if (context.startService(intent) == null) { end(check, "unavailable"); return }
+        } catch (_: RuntimeException) { end(check, "failed"); return }
         main.postDelayed({
-            if (active === check) end(check, "unknown", "No result came back from Termux. The command outcome is unknown.")
-        }, check, (deadline - SystemClock.elapsedRealtime()).coerceIn(0L, 30000L))
+            if (active === check) end(check, "unknown")
+        }, check, (check.deadline - SystemClock.elapsedRealtime()).coerceAtLeast(0L))
     }
 
     fun receive(intent: Intent) {
         val check = active ?: return
         if (intent.data != check.uri) return
+        if (SystemClock.elapsedRealtime() >= check.deadline) { end(check, "unknown"); return }
         val data = intent.getBundleExtra("result")
-        if (data == null || !data.containsKey("err") ||
-            (data.getInt("err") == android.app.Activity.RESULT_OK && !data.containsKey("exitCode"))) {
-            end(check, "unknown", "Termux returned an incomplete result. The command outcome is unknown.")
-        } else if (data.getInt("err") == android.app.Activity.RESULT_OK && data.getInt("exitCode", -1) == 0 &&
-            data.getString("stdout")?.trimEnd('\r', '\n') == directory) {
-            end(check, "completed", "Termux verified its working directory as $directory.")
-        } else end(check, "failed", "Termux could not verify the directory. Check that allow-external-apps is enabled in Termux.")
+        if (data != null && data.getInt("err", Int.MIN_VALUE) == android.app.Activity.RESULT_OK && data.getInt("exitCode", -1) >= 0) {
+            end(check, "completed", data)
+        } else end(check, "unknown")
     }
 
-    private fun end(check: Check, outcome: String, message: String) {
+    private fun end(check: Check, outcome: String, data: Bundle? = null) {
         if (active !== check) return
-        cancel(check.owner); check.finish(outcome, message)
+        cancel(check.owner); check.finish(outcome, data)
     }
     fun cancel(owner: Context) {
         val check = active ?: return

@@ -8,6 +8,7 @@ pub enum Report {
     Execution(Execution),
     Identity(Identity),
     Detail(CdpStatus),
+    ShellResult(ShellResult),
 }
 #[derive(Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
@@ -54,6 +55,15 @@ enum Adapter {
     RcWebview,
 }
 
+#[derive(Clone, PartialEq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ShellResult {
+    uid: u32,
+    exit_code: i32,
+    output: String,
+    truncated: bool,
+}
+
 impl Report {
     pub fn snapshot(&self) -> Option<&Snapshot> {
         if let Self::Snapshot(s) = self {
@@ -74,7 +84,20 @@ impl Report {
                 ("android", Workspace::AppFiles) | ("shizuku", Workspace::FilesystemRoot)
             ),
             ("cdp_status", Some(Self::Detail(d))) => !d.ready || d.enabled,
-            ("browser_links" | "execution_status" | "shell_identity" | "cdp_status", _) => false,
+            ("shell_exec", Some(Self::ShellResult(result))) => {
+                result.exit_code >= 0
+                    && result.output.len() <= 2048
+                    && match target {
+                        "android" | "termux" => result.uid >= 10000,
+                        "shizuku" => result.uid == 2000,
+                        _ => false,
+                    }
+            }
+            (
+                "browser_links" | "execution_status" | "shell_identity" | "cdp_status"
+                | "shell_exec",
+                _,
+            ) => false,
             (_, None) => true,
             _ => false,
         }

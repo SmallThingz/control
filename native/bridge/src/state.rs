@@ -19,8 +19,8 @@ pub fn random_id() -> String {
 
 pub fn allowed_action(target: &str, action: &str) -> bool {
     match target {
-        "termux" => matches!(action, "workspace_status" | "open_termux"),
-        "shizuku" => action == "shell_identity",
+        "termux" => matches!(action, "workspace_status" | "open_termux" | "shell_exec"),
+        "shizuku" => matches!(action, "shell_identity" | "shell_exec"),
         "android" => matches!(
             action,
             "show_controls"
@@ -33,6 +33,7 @@ pub fn allowed_action(target: &str, action: &str) -> bool {
                 | "browser_follow"
                 | "execution_status"
                 | "shell_identity"
+                | "shell_exec"
                 | "cdp_status"
                 | "cdp_open"
                 | "cdp_back"
@@ -40,6 +41,25 @@ pub fn allowed_action(target: &str, action: &str) -> bool {
                 | "cdp_reload"
         ),
         _ => false,
+    }
+}
+
+#[derive(Clone, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct ShellCommand {
+    executable: String,
+    argv: Vec<String>,
+    cwd: String,
+}
+impl ShellCommand {
+    fn valid(&self) -> bool {
+        self.executable.starts_with('/')
+            && self.cwd.starts_with('/')
+            && self.argv.len() <= 64
+            && !self.executable.contains('\0')
+            && !self.cwd.contains('\0')
+            && self.argv.iter().all(|arg| !arg.contains('\0'))
+            && serde_json::to_vec(self).is_ok_and(|encoded| encoded.len() <= 12288)
     }
 }
 
@@ -53,10 +73,21 @@ pub struct Action {
     pub direction: Option<String>,
     #[serde(rename = "ref", skip_serializing_if = "Option::is_none")]
     pub reference: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    command: Option<ShellCommand>,
 }
 impl Action {
     fn valid(&self, target: &str) -> bool {
         if !allowed_action(target, &self.action) {
+            return false;
+        }
+        if self.action == "shell_exec" {
+            return self.url.is_none()
+                && self.direction.is_none()
+                && self.reference.is_none()
+                && self.command.as_ref().is_some_and(ShellCommand::valid);
+        }
+        if self.command.is_some() {
             return false;
         }
         if self.action == "browser_follow" {
@@ -358,7 +389,9 @@ impl Hub {
         if !matches!(
             outcome,
             "completed" | "denied" | "cancelled" | "failed" | "unavailable" | "needs_user"
-        ) && !(outcome == "unknown" && j.action.action == "workspace_status") {
+        ) && !(outcome == "unknown"
+            && matches!(j.action.action.as_str(), "workspace_status" | "shell_exec"))
+        {
             return Err(StatusCode::BAD_REQUEST);
         }
         if !Report::valid(report.as_ref(), &j.action.action, &j.target, outcome) {

@@ -58,7 +58,12 @@ def phone(route, **fields):
 post(device, "/phone/session", {}, "a", expected=401)
 post(mcp, "/mcp", {}, "b", expected=401)
 one, two = connect(), connect()
-assert {t["name"] for t in rpc("tools/list", {}, one)[0]["result"]["tools"]} == {"status", "select", "invoke", "android_cua", "cancel", "request_status"}
+tools = {tool["name"]: tool for tool in rpc("tools/list", {}, one)[0]["result"]["tools"]}
+assert set(tools) == {"status", "select", "invoke", "android_cua", "cancel", "request_status"}
+for name, tool in tools.items():
+    annotations = tool.get("annotations", {})
+    assert annotations.get("readOnlyHint", False) == (name in {"status", "request_status"})
+    assert annotations.get("idempotentHint", False) == (name in {"status", "request_status"})
 call(one, "android_cua", {"action": "status"}, error=True)
 assert call(one, "status") == {"target": "termux", "connected": False, "allowed_targets": []}
 call(one, "invoke", {"action": "open_termux"}, error=True)
@@ -90,6 +95,24 @@ phone("claim", session=session, id=job, expected=409)
 for _ in range(2):
     phone("result", session=session, id=job, outcome="completed")
 assert call(one, "request_status", {"id": job})["outcome"] == "completed"
+shell = {"action": "shell_exec", "command": {
+    "executable": "/system/bin/printf", "argv": ["%s\n", "fixture with spaces", ""], "cwd": "/data/local/tmp"
+}}
+call(one, "android_cua", shell, error=True)
+call(one, "invoke", {"action": "shell_exec", "command": {**shell["command"], "cwd": "relative"}}, error=True)
+job = call(one, "invoke", shell)["id"]
+assert phone("poll", session=session)["request"] == {**shell, "id": job, "target": "android"}
+phone("claim", session=session, id=job)
+phone("result", session=session, id=job, outcome="completed", expected=400)
+observation = {"uid": 10123, "exit_code": 2, "output": "fixture with spaces\n", "truncated": False}
+phone("result", session=session, id=job, outcome="completed", shell_result=observation)
+assert call(one, "request_status", {"id": job})["shell_result"] == observation
+job = call(one, "invoke", shell)["id"]
+phone("poll", session=session)
+phone("claim", session=session, id=job)
+phone("result", session=session, id=job, outcome="unknown")
+assert call(one, "request_status", {"id": job})["outcome"] == "unknown"
+phone("result", session=session, id=job, outcome="completed", shell_result=observation, expected=409)
 ref = "01234567-89ab-4def-8123-456789abcdef"
 follow = {"action": "browser_follow", "ref": ref}
 call(one, "invoke", follow, error=True)

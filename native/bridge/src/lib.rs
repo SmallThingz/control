@@ -63,17 +63,27 @@ fn action_schema(android: bool) -> JsonObject {
             "open_termux",
             "shell_identity",
             "execution_status",
+            "shell_exec",
         ]);
     }
-    object(
-        json!({
-            "action": {"type":"string", "enum":names},
-            "url":{"type":"string", "description":"HTTPS navigation destination for browser_open or cdp_open", "maxLength":2048},
-            "direction":{"type":"string", "enum":["up","down"]},
-            "ref":{"type":"string", "description":"Opaque link reference from this session's last browser_links result"}
-        }),
-        &["action"],
-    )
+    let mut properties = json!({
+        "action": {"type":"string", "enum":names},
+        "url":{"type":"string", "description":"HTTPS navigation destination for browser_open or cdp_open", "maxLength":2048},
+        "direction":{"type":"string", "enum":["up","down"]},
+        "ref":{"type":"string", "description":"Opaque link reference from this session's last browser_links result"}
+    });
+    if !android {
+        properties["command"] = json!({
+            "type":"object", "description":"Exact command for one locally approved shell_exec",
+            "required":["executable","argv","cwd"], "additionalProperties":false,
+            "properties":{
+                "executable":{"type":"string", "description":"Absolute path to the executable"},
+                "argv":{"type":"array", "items":{"type":"string"}, "maxItems":64, "description":"Arguments following the executable"},
+                "cwd":{"type":"string", "description":"Absolute working directory"}
+            }
+        });
+    }
+    object(properties, &["action"])
 }
 impl ServerHandler for Phone {
     fn get_info(&self) -> ServerConfig {
@@ -87,12 +97,14 @@ impl ServerHandler for Phone {
         _: RequestContext<RoleServer>,
     ) -> Result<ListToolsResult, ErrorData> {
         let id = json!({"id":{"type":"string"}});
+        let read_only = ToolAnnotations::new().read_only(true).idempotent(true);
         Ok(ListToolsResult::with_all_items(vec![
             Tool::new(
                 "status",
                 "Check the foreground phone connection and selected PC",
                 object(json!({}), &[]),
-            ),
+            )
+            .with_annotations(read_only.clone()),
             Tool::new(
                 "select",
                 "Select a PC for this MCP session",
@@ -115,7 +127,8 @@ impl ServerHandler for Phone {
                 "request_status",
                 "Read this session's action receipt",
                 object(id.clone(), &["id"]),
-            ),
+            )
+            .with_annotations(read_only),
             Tool::new(
                 "cancel",
                 "Cancel a request before the phone claims it",
@@ -156,7 +169,7 @@ impl ServerHandler for Phone {
             "android_cua"
                 if matches!(
                     args.get("action").and_then(Value::as_str),
-                    Some("execution_status" | "shell_identity")
+                    Some("execution_status" | "shell_identity" | "shell_exec")
                 ) =>
             {
                 Err("Use invoke for execution actions")

@@ -1,0 +1,27 @@
+package dev.aicore.app.phone
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ShellCommandTest {
+    @Test fun preservesExactArgumentsAndEscapesControlsInApproval() {
+        val args = listOf("-c", "echo \"space here\"\n", "", "abc\u202edef")
+        val command = ShellCommand("/system/bin/sh", args, "/data/local/tmp")
+
+        assertEquals(listOf("/system/bin/sh") + args, command.arguments())
+        val review = command.review(10238)
+        assertTrue(review.contains("UID 10238"))
+        assertTrue(review.contains("\"/data/local/tmp\""))
+        assertTrue(review.contains("\"echo \\\"space here\\\"\\n\""))
+        assertTrue(review.contains("\"\""))
+        assertTrue(review.contains("abc\\u202edef"))
+    }
+
+    @Test fun rejectsUnrepresentableCommandsBeforeDispatch() {
+        assertThrows(IllegalArgumentException::class.java) { ShellCommand("pwd", emptyList(), "/") }
+        assertThrows(IllegalArgumentException::class.java) { ShellCommand("/system/bin/pwd", emptyList(), "relative") }
+        assertThrows(IllegalArgumentException::class.java) { ShellCommand("/system/bin/printf", listOf("before\u0000after"), "/") }
+    }
+}

@@ -40,8 +40,10 @@ class PhoneActivity : Activity() {
     private val handler = Handler(Looper.getMainLooper())
     private var pairing: Pairing? = null
     private var pending: PhoneAction? = null
+    private var pendingShellUid: Int? = null
     private var reviewing: PhoneAction? = null
     private var foreground = false
+    private var focusGeneration = 0L
     private var clientToken: McpBearer? = null
     private var preparedToken: McpBearer? = null
     private var editingMcpToken = false
@@ -485,7 +487,10 @@ class PhoneActivity : Activity() {
         connection.text = (if (externalBridge) origin.text.toString().ifBlank { "Existing bridge" } else "http://127.0.0.1:8766/mcp") +
             "\n" + authorized.ifEmpty { if (running) "No available targets" else "Choose a target" } +
             if (lost.isEmpty()) "" else "\nUnavailable: $lost"
-        summary.text = pending?.let { "${targets[it.target]} · ${it.description}" }.orEmpty()
+        summary.text = pending?.let { action ->
+            val description = action.command?.review(checkNotNull(pendingShellUid), useTermux = action.target == "termux") ?: action.description
+            "${targets[action.target]} · $description"
+        }.orEmpty()
 
     }
 
@@ -547,6 +552,12 @@ class PhoneActivity : Activity() {
                 } else if (!availability().canUse(action.target)) {
                     result(p, action.id, "unavailable", "${targets[action.target]} is unavailable")
                 } else {
+                    val shellUid = action.command?.let { execution.reviewShellUid(action.target) }
+                    if (action.command != null && shellUid == null) {
+                        result(p, action.id, "unavailable", getString(R.string.rc_shell_identity_unavailable))
+                        return@request
+                    }
+                    pendingShellUid = shellUid
                     pending = action; status.text = "Approval requested"; render()
                     controlsScroll.post { if (pending === action) controlsScroll.smoothScrollTo(0, approvalGroup.top) }
                     refreshApproval(p, action)
@@ -563,7 +574,8 @@ class PhoneActivity : Activity() {
                         if (raw != null && runCatching { PhoneAction.parse(raw, p.targets) }.getOrNull() == action) {
                             refreshApproval(p, action)
                         } else {
-                            pending = null; status.text = "Request withdrawn or expired"; render(); poll(p)
+                            pending = null; pendingShellUid = null
+                            status.text = "Request withdrawn or expired"; render(); poll(p)
                         }
                     }
                 }
@@ -575,17 +587,37 @@ class PhoneActivity : Activity() {
         val p = pairing ?: return
         val action = pending ?: return
         if (!foreground || !hasWindowFocus()) return
-        pending = null; render()
+        val reviewedShellUid = pendingShellUid
+        pending = null; pendingShellUid = null; render()
         if (!allow) { result(p, action.id, "denied"); return }
         status.text = "Confirming request…"
+        val approvalFocus = focusGeneration
         val claimStart = SystemClock.elapsedRealtime()
         request(p, { p.api.post("claim", p.session, action.id) }, { withdrawn(p) }) { claim ->
-            if (!hasWindowFocus() || action.target !in p.targets) { result(p, action.id, "cancelled"); return@request }
+            if (!hasWindowFocus() || action.target !in p.targets ||
+                (action.command != null && approvalFocus != focusGeneration)) {
+                result(p, action.id, "cancelled"); return@request
+            }
             val deadline = claimStart + claim.optLong("remaining_ms", 0L).coerceIn(0L, 120000L) - 1000L
             val remaining = deadline - SystemClock.elapsedRealtime()
             if (remaining <= 0L) { result(p, action.id, "cancelled", getString(R.string.rc_claim_expired)); return@request }
             if (!availability().canUse(action.target)) {
                 result(p, action.id, "unavailable", "${targets[action.target]} is unavailable")
+                return@request
+            }
+            val command = action.command
+            if (command != null) {
+                status.setText(R.string.rc_shell_running)
+                execution.runShell(action.target, command, checkNotNull(reviewedShellUid), deadline) { finished ->
+                    if (pairing === p && foreground) {
+                        val message = when (finished.outcome) {
+                            "unknown" -> getString(R.string.rc_shell_unknown)
+                            "needs_user" -> getString(R.string.rc_shell_needs_access)
+                            else -> "Request ${finished.outcome}"
+                        }
+                        result(p, action.id, finished.outcome, message, finished.report, "shell_result")
+                    }
+                }
                 return@request
             }
             if (action.name == "execution_status") {
@@ -608,7 +640,7 @@ class PhoneActivity : Activity() {
             if (action.name == "workspace_status") {
                 status.text = "Checking the Termux workspace…"
                 TermuxWorkspace.check(this, deadline) { outcome, message ->
-                    if (pairing === p && foreground) result(p, action.id, outcome, message)
+                    if (pairing === p && foreground) result(p, action.id, outcome, message, legacyWorkspaceResult = true)
                 }
                 return@request
             }
@@ -675,11 +707,12 @@ class PhoneActivity : Activity() {
         return if (done == true) "completed" else "unavailable"
     }
 
-    private fun result(p: Pairing, id: String, outcome: String, message: String = "Request $outcome", content: JSONObject? = null, contentKey: String = "snapshot") {
+    private fun result(p: Pairing, id: String, outcome: String, message: String = "Request $outcome", content: JSONObject? = null,
+        contentKey: String = "snapshot", legacyWorkspaceResult: Boolean = false) {
         status.text = message
         request(p, {
             // Older bridges record an unobserved workspace verification as failed.
-            val reported = if (outcome == "unknown" && !p.workspaceUnknownSupported) "failed" else outcome
+            val reported = if (legacyWorkspaceResult && outcome == "unknown" && !p.workspaceUnknownSupported) "failed" else outcome
             p.api.post("result", p.session, id, reported, content, contentKey)
         }, { withdrawn(p) }) { poll(p) }
     }
@@ -707,7 +740,8 @@ class PhoneActivity : Activity() {
         execution.cancel()
         cdp.disable()
         TermuxWorkspace.cancel(this)
-        pairing = null; pending = null; reviewing = null; clientToken = null; credential.text = ""; secret.text.clear()
+        pairing = null; pending = null; pendingShellUid = null; reviewing = null; clientToken = null
+        credential.text = ""; secret.text.clear()
         closeBrowser(); status.text = message; render()
         if (p != null) worker.execute {
             try { p.session?.let { p.api.post("disconnect", it) } }
@@ -718,8 +752,10 @@ class PhoneActivity : Activity() {
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
+        if (!hasFocus) focusGeneration++
         if (!hasFocus && ::cdp.isInitialized) {
             cancelAdbSetup(R.string.rc_adb_canceled)
+            if (::execution.isInitialized) execution.cancelShell()
             cdp.disable(); debugConfirmation = false; render()
         }
     }
