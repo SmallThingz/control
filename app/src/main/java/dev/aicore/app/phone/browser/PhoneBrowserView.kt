@@ -119,9 +119,9 @@ internal class PhoneBrowserView(
             setTextColor(controls.content)
             setPaddingRelative(dp(8), 0, dp(8), 0)
             switchPadding = dp(8)
-            val states = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
-            thumbTintList = android.content.res.ColorStateList(states, intArrayOf(controls.onAccent, controls.muted))
-            trackTintList = android.content.res.ColorStateList(states, intArrayOf(controls.accent, controls.outline))
+            val states = arrayOf(intArrayOf(-android.R.attr.state_enabled), intArrayOf(android.R.attr.state_checked), intArrayOf())
+            thumbTintList = android.content.res.ColorStateList(states, intArrayOf(controls.outline, controls.accent, controls.muted))
+            trackTintList = android.content.res.ColorStateList(states, intArrayOf(controls.outline, controls.accent, controls.outline))
             isChecked = blocking
             setOnCheckedChangeListener { _, enabled ->
                 blocking = enabled
