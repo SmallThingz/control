@@ -27,12 +27,23 @@ reject("1", "1", "must be distinct")
 
 with contextlib.ExitStack() as reserved:
     ports = []
+    sockets = []
     for _ in range(2):
         s = reserved.enter_context(socket.socket())
         s.bind(("127.0.0.1", 0))
         ports.append(s.getsockname()[1])
-assert not {8765, 8766}.intersection(ports)
-server = subprocess.Popen([binary], env={**env, "RC_MCP_PORT": str(ports[0]), "RC_PAIR_PORT": str(ports[1])},
+        sockets.append(s)
+    assert not {8765, 8766}.intersection(ports)
+    listener_env = {**env, "RC_MCP_PORT": str(ports[0]), "RC_PAIR_PORT": str(ports[1])}
+    # Reserve the pairing port so startup fails after binding the MCP port.
+    sockets[0].close()
+    sockets[1].listen()
+    collision = subprocess.run([binary], env=listener_env, capture_output=True, text=True)
+    assert collision.returncode != 0 and "AddrInUse" in collision.stderr
+    with socket.socket() as rebound:
+        rebound.bind(("127.0.0.1", ports[0]))
+
+server = subprocess.Popen([binary], env=listener_env,
                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 try:
     with contextlib.ExitStack() as clients:
