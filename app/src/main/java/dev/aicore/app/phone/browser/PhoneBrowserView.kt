@@ -153,6 +153,7 @@ internal class PhoneBrowserView(
         accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
         visibility = View.GONE
     }
+    private var debugFeedback: String? = null
     private var cdpInvalidation: (() -> Unit)? = null
     private val sharing = BrowserSharing(
         this, { page?.takeIf {
@@ -469,8 +470,10 @@ internal class PhoneBrowserView(
 
     fun invalidateSharedPage() = sharing.invalidate()
 
-    fun showDebugFeedback(message: String, previous: String? = null) {
-        if (previous == null || activeTab.status == previous) showStatus(message)
+    fun showDebugFeedback(message: String?, previous: String? = null) {
+        if (previous != null && debugFeedback != previous) return
+        debugFeedback = message
+        renderStatus()
     }
 
     fun requestVisibleSnapshot(onResult: (String, JSONObject?) -> Unit) = sharing.requestSnapshot(onResult)
@@ -1044,9 +1047,9 @@ internal class PhoneBrowserView(
     }
 
     private fun renderStatus() {
-        val message = activeTab.status
-        status.text = message.orEmpty()
-        status.visibility = if (message == null) View.GONE else View.VISIBLE
+        val message = listOfNotNull(activeTab.status, debugFeedback).joinToString("\n")
+        status.text = message
+        status.visibility = if (message.isEmpty()) View.GONE else View.VISIBLE
     }
 
     private fun failLoading(tab: Tab, message: String) {

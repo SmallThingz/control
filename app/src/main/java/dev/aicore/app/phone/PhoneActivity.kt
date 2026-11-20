@@ -360,10 +360,12 @@ class PhoneActivity : Activity() {
             isAuthorized = { execution.shizukuAccess().commandUid != null },
             requestAuthorization = { execution.requestPermission() },
         ) {
+            browser?.showDebugFeedback(
+                if (foreground && visibleBrowser() != null) getString(R.string.rc_debug_ended) else null,
+                previous = getString(R.string.rc_debug_enabled),
+            )
             handler.post {
                 if (foreground && !isFinishing && !isDestroyed && !cdp.isEnabled) {
-                    visibleBrowser()?.showDebugFeedback(getString(R.string.rc_debug_ended),
-                        previous = getString(R.string.rc_debug_enabled))
                     render()
                 }
             }
