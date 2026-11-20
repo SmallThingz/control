@@ -26,7 +26,7 @@ private const val descriptor = "dev.aicore.app.phone.Identity"
 private const val identifyTransaction = IBinder.FIRST_CALL_TRANSACTION
 private const val executeShell = IBinder.FIRST_CALL_TRANSACTION + 1
 private const val shellApprovalDescriptor = "dev.aicore.app.phone.ShellApproval"
-private const val shellObservationMillis = 30_000L
+internal const val shellObservationMillis = 30_000L
 internal const val SHIZUKU_PERMISSION_TIMEOUT_MILLIS = 30_000L
 private val nextShizukuPermissionRequest = AtomicInteger(10_000)
 
@@ -73,6 +73,7 @@ class PhoneIdentityService @Keep constructor(context: Context) : Binder() {
         check(uid == data.readInt() && isShizukuBrokerUid(uid))
         if (code == executeShell) {
             val command = ShellCommand.parse(JSONObject(requireNotNull(data.readString())))
+                .copy(stdin = data.readString())
             val deadline = minOf(data.readLong(), SystemClock.elapsedRealtime() + shellObservationMillis)
             val approval = requireNotNull(data.readStrongBinder())
             require(data.dataAvail() == 0)
@@ -370,6 +371,7 @@ internal class PhoneExecution(private val context: Context, private val changed:
                                 input.writeInterfaceToken(descriptor)
                                 input.writeInt(run.uid)
                                 input.writeString(command.json().toString())
+                                input.writeString(command.stdin)
                                 input.writeLong(deadline)
                                 input.writeStrongBinder(shizukuShellApproval(run, broker))
                                 check(binder.transact(executeShell, input, reply, 0))

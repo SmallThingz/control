@@ -97,7 +97,7 @@ internal object TermuxWorkspace {
             val output = combineTermuxOutput(stdout, stderr)
             val truncated = (data.getString("stdout_original_length")?.toIntOrNull() ?: 0) > stdout.length ||
                 (data.getString("stderr_original_length")?.toIntOrNull() ?: 0) > stderr.length
-            finish(ShellResult.completed(uid, data.getInt("exitCode"), output, truncated))
+            finish(ShellResult.completed(uid, data.getInt("exitCode"), output, truncated, command.outputBytes))
         }
     }
 
@@ -118,6 +118,12 @@ internal object TermuxWorkspace {
             .putExtra("com.termux.RUN_COMMAND_WORKDIR", command.cwd)
             .putExtra("com.termux.RUN_COMMAND_BACKGROUND", true)
             .putExtra("com.termux.RUN_COMMAND_PENDING_INTENT", reply)
+        command.stdin?.let {
+            intent.putExtra("com.termux.RUN_COMMAND_STDIN", it)
+            // Disable Termux's per-task stdin and stream logging. Its service-wide verbose
+            // diagnostics and error reports are controlled by Termux itself.
+            intent.putExtra("com.termux.RUN_COMMAND_BACKGROUND_CUSTOM_LOG_LEVEL", "0")
+        }
         if (SystemClock.elapsedRealtime() >= check.deadline) { end(check, "cancelled"); return }
         try {
             if (context.startService(intent) == null) { end(check, "unavailable"); return }

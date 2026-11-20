@@ -9,8 +9,11 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /** Exact executable, arguments and working directory approved for one command. */
-internal data class ShellCommand(val executable: String, val argv: List<String>, val cwd: String) {
+internal data class ShellCommand(val executable: String, val argv: List<String>, val cwd: String,
+    val stdin: String? = null) {
+    val outputBytes: Int get() = if (stdin == null) 2048 else PhoneFiles.outputBytes
     init {
+        require(stdin == null || stdin.toByteArray(Charsets.UTF_8).size <= PhoneFiles.inputBytes)
         require(executable.startsWith('/') && cwd.startsWith('/') && argv.size <= 64)
         require(arguments().all(::validText) && validText(cwd))
         require(arguments().sumOf { it.toByteArray().size } + cwd.toByteArray().size <= 12_288)
@@ -71,9 +74,8 @@ internal data class ShellCommand(val executable: String, val argv: List<String>,
 
 internal class ShellResult(val outcome: String, val report: JSONObject? = null) {
     companion object {
-        private const val outputBytes = 2048
-
-        fun completed(uid: Int, exit: Int, observed: String, truncated: Boolean): ShellResult {
+        fun completed(uid: Int, exit: Int, observed: String, truncated: Boolean,
+            outputBytes: Int = 2048): ShellResult {
             val bytes = observed.toByteArray(Charsets.UTF_8)
             var size = minOf(bytes.size, outputBytes)
             // Retain complete UTF-8 characters within the response byte budget.
@@ -94,7 +96,8 @@ internal class ShellResult(val outcome: String, val report: JSONObject? = null) 
                 return ShellResult("unavailable")
             }
             try {
-                child.outputStream.close()
+                supplyStdin(child, command.stdin)
+                val outputBytes = command.outputBytes
                 val stdout = child.inputStream
                 val captured = ByteArrayOutputStream(outputBytes)
                 val buffer = ByteArray(outputBytes)
@@ -114,7 +117,7 @@ internal class ShellResult(val outcome: String, val report: JSONObject? = null) 
                     }
                     if (child.waitFor(minOf(timeLeft, 20), TimeUnit.MILLISECONDS) && stdout.available() == 0) {
                         if (!active() || SystemClock.elapsedRealtime() >= deadline) return ShellResult("unknown")
-                        return completed(uid, child.exitValue(), captured.toString("UTF-8"), truncated)
+                        return completed(uid, child.exitValue(), captured.toString("UTF-8"), truncated, outputBytes)
                     }
                 }
                 return ShellResult("unknown")
@@ -127,8 +130,19 @@ internal class ShellResult(val outcome: String, val report: JSONObject? = null) 
                 if (child.isAlive) runCatching { child.destroyForcibly() }
                 runCatching { child.inputStream.close() }
                 runCatching { child.errorStream.close() }
-                runCatching { child.outputStream.close() }
+                if (command.stdin == null) runCatching { child.outputStream.close() }
             }
         }
     }
+}
+
+/** Write on a separate thread so a full pipe cannot block deadline and permission checks. */
+internal fun supplyStdin(process: java.lang.Process, input: String?) {
+    if (input == null) {
+        process.outputStream.close()
+        return
+    }
+    Thread({
+        runCatching { process.outputStream.use { it.write(input.toByteArray(Charsets.UTF_8)) } }
+    }, "rc-file-stdin").apply { isDaemon = true }.start()
 }

@@ -38,23 +38,23 @@ internal object RootShell {
     fun run(command: ShellCommand, deadline: Long, active: () -> Boolean): ShellResult {
         val su = executable() ?: return ShellResult("unavailable")
         val marker = "control-root-${UUID.randomUUID()}"
-        val result = observeSu(su, script(command, marker), deadline, active)
+        val result = observeSu(su, script(command, marker), command.stdin, command.outputBytes + 256, deadline, active)
         if (result.outcome != "completed") return result
         val report = result.report ?: return ShellResult("unknown")
         val output = report.optString("output")
         val prefix = "$marker\n"
         if (!output.startsWith(prefix)) return ShellResult("unavailable")
         return ShellResult.completed(ROOT_UID, report.getInt("exit_code"), output.removePrefix(prefix),
-            report.optBoolean("truncated"))
+            report.optBoolean("truncated"), command.outputBytes)
     }
 
-    private fun observeSu(su: String, script: String, deadline: Long, active: () -> Boolean): ShellResult {
+    private fun observeSu(su: String, script: String, stdin: String?, outputBytes: Int, deadline: Long, active: () -> Boolean): ShellResult {
         if (!active() || SystemClock.elapsedRealtime() >= deadline) return ShellResult("cancelled")
         val child = try {
             ProcessBuilder(su, "-c", script).directory(File("/")).redirectErrorStream(true).start()
         } catch (_: Exception) { return ShellResult("unavailable") }
         try {
-            child.outputStream.close()
+            supplyStdin(child, stdin)
             // Allow space for the private UID verification marker before the public output budget.
             val captured = ByteArrayOutputStream()
             val buffer = ByteArray(2048)
@@ -66,7 +66,7 @@ internal object RootShell {
                 if (pending > 0) {
                     val read = child.inputStream.read(buffer, 0, minOf(pending, buffer.size))
                     if (read > 0) {
-                        val retained = minOf(read, 2304 - captured.size())
+                        val retained = minOf(read, outputBytes - captured.size())
                         captured.write(buffer, 0, retained)
                         truncated = truncated || retained < read
                         continue
@@ -88,7 +88,7 @@ internal object RootShell {
             if (child.isAlive) runCatching { child.destroyForcibly() }
             runCatching { child.inputStream.close() }
             runCatching { child.errorStream.close() }
-            runCatching { child.outputStream.close() }
+            if (stdin == null) runCatching { child.outputStream.close() }
         }
     }
 }

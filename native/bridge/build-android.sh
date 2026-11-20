@@ -22,3 +22,9 @@ trap 'rm -f "$temp"' EXIT
 "$tools/llvm-strip" --strip-unneeded -o "$temp" "$CARGO_TARGET_DIR/aarch64-linux-android/release/libphone_bridge.so"
 chmod 644 "$temp"
 mv "$temp" "$out/arm64-v8a/libphone_bridge.so"
+
+cargo rustc --manifest-path "$crate/Cargo.toml" --locked --release --target aarch64-linux-android --no-default-features --bin phone-files -- -C link-arg=-Wl,-z,max-page-size=16384
+temp=$(mktemp "$out/arm64-v8a/.rc-files.XXXXXX")
+"$tools/llvm-strip" --strip-unneeded -o "$temp" "$CARGO_TARGET_DIR/aarch64-linux-android/release/phone-files"
+chmod 644 "$temp"
+mv "$temp" "$out/arm64-v8a/librc_files.so"

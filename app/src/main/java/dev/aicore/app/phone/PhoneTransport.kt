@@ -47,10 +47,11 @@ internal class PhoneTransport(address: String, private val bearer: String) {
             val raw = connection.inputStream.use { stream ->
                 val bytes = java.io.ByteArrayOutputStream()
                 val chunk = ByteArray(2048)
+                val limit = if (path == "poll") PhoneFiles.inputBytes else 16384
                 while (true) {
                     val count = stream.read(chunk)
                     if (count == -1) break
-                    check(bytes.size() + count <= 16384) { "Bridge response too large." }
+                    check(bytes.size() + count <= limit) { "Bridge response too large." }
                     bytes.write(chunk, 0, count)
                 }
                 bytes.toString("UTF-8")

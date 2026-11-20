@@ -278,7 +278,7 @@ internal class PhoneSession(
     }
 
     private fun requiresVisibleApp(action: PhoneAction): Boolean =
-        action.command == null && action.name !in setOf("execution_status", "shell_identity", "workspace_status")
+        action.command == null && action.file == null && action.name !in setOf("execution_status", "shell_identity", "workspace_status")
 
     private fun dispatch(action: PhoneAction) {
         val presentation = ownership.presentation
@@ -297,7 +297,9 @@ internal class PhoneSession(
                 return@request
             }
             val command = action.command
+            val file = action.file
             when {
+                file != null -> executeFile(action, file, deadline)
                 command != null -> executeShell(action, command, deadline)
                 action.name == "execution_status" -> result(action.id, "completed", content = execution.status(), contentKey = "execution")
                 action.name == "shell_identity" -> identifyShell(action)
@@ -305,6 +307,22 @@ internal class PhoneSession(
                 else -> requireNotNull(presentation).dispatch(this, action, requireNotNull(focus), remaining)
             }
         }
+    }
+
+    private fun executeFile(action: PhoneAction, file: JSONObject, deadline: Long) {
+        val stopAt = minOf(deadline, SystemClock.elapsedRealtime() + shellObservationMillis)
+        val uid = execution.reviewShellUid(action.target, shizukuCommandUid)
+        val command = uid?.let { PhoneFiles.command(app, action.target, it, file, stopAt) }
+        if (uid == null || command == null) {
+            result(action.id, "unavailable")
+            return
+        }
+        updateStatus("Running file operation…")
+        val finish = requests.finishOnce<ShellResult> { finished ->
+            val parsed = PhoneFiles.receipt(finished, uid)
+            result(action.id, parsed.outcome, content = parsed.report, contentKey = "file_result")
+        }
+        execution.runShell(action.target, command, uid, stopAt, finish)
     }
 
     private fun executeShell(action: PhoneAction, command: ShellCommand, deadline: Long) {
