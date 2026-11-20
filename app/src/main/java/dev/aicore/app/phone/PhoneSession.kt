@@ -38,6 +38,8 @@ internal class PhoneSession(
     private val app = context.applicationContext
     private val main = Handler(Looper.getMainLooper())
     private val ownership = PhoneSessionOwnership<Presentation>()
+    private val processWorker = Executors.newSingleThreadExecutor()
+    private val processes = PhoneProcesses(SystemClock::elapsedRealtime, execution::launchProcess)
     private val requests = PhoneSessionRequests(
         queueTransport = { task -> worker.execute { task() } },
         queueOwner = { task -> main.post { task() } },
@@ -97,7 +99,10 @@ internal class PhoneSession(
         backgroundActive() || (appControl != null && CrossAppSessionService.ownsSession)
 
     fun cancelShellWhileForegroundOnly() {
-        if (!backgroundActive()) execution.cancelShell()
+        if (!backgroundActive()) {
+            execution.cancelShell()
+            processes.revokeRuns()
+        }
     }
 
     fun open(endpoint: String, pairingToken: String) {
@@ -114,7 +119,8 @@ internal class PhoneSession(
                 api = PhoneTransport(endpoint, token)
             }
             if (!active) return@request
-            val connected = api.post("session", targets = targets, appControl = appControlAllowed)
+            val connected = api.post("session", targets = targets, appControl = appControlAllowed,
+                processModes = if (local) execution.processModes(targets) else emptySet())
             val id = connected.getString("session")
             require(id.matches(Regex("[0-9a-f]{32}"))) { "Invalid bridge session." }
             session = id
@@ -155,7 +161,7 @@ internal class PhoneSession(
         val submitted = submittedTargets
         requests.submit({
             val id = requireNotNull(session)
-            val reply = api.post("targets", id, targets = addition)
+            val reply = api.post("targets", id, targets = addition, processModes = execution.processModes(addition))
             check(reply.getString("session") == id)
             val acknowledged = reply.getJSONArray("targets")
             check(acknowledged.length() in 1..4)
@@ -193,12 +199,12 @@ internal class PhoneSession(
     )
 
     fun result(id: String, outcome: String, message: String = "Request $outcome", content: JSONObject? = null,
-        contentKey: String = "snapshot", legacyWorkspaceResult: Boolean = false) {
+        contentKey: String = "snapshot", legacyWorkspaceResult: Boolean = false, onWithdrawn: () -> Unit = {}) {
         request({
             // Older bridges record an unobserved workspace verification as failed.
             val reported = if (legacyWorkspaceResult && outcome == "unknown" && !workspaceUnknownSupported) "failed" else outcome
             api.post("result", session, id, reported, content, contentKey)
-        }, ::withdrawn) {
+        }, { onWithdrawn(); withdrawn() }) {
             updateStatus(message)
             poll()
         }
@@ -214,6 +220,8 @@ internal class PhoneSession(
     fun stop(message: String, beforeDisconnect: () -> Unit = {}) {
         if (!ownership.revoke()) return
         if (current === this) current = null
+        processes.close()
+        processWorker.shutdownNow()
         execution.cancel()
         if (closeExecutionOnStop) execution.close()
         TermuxWorkspace.cancel(app)
@@ -273,12 +281,13 @@ internal class PhoneSession(
             "android" -> true
             else -> false
         }
-        return ownership.canDispatch(unlocked, action.target in targets && available,
+        val processAvailable = action.process == null || mcp != null && action.target in execution.processModes(targets)
+        return ownership.canDispatch(unlocked, action.target in targets && available && processAvailable,
             ownership.presentation?.focused == true, backgroundActive(), requiresVisibleApp(action))
     }
 
     private fun requiresVisibleApp(action: PhoneAction): Boolean =
-        action.command == null && action.file == null && action.name !in setOf("execution_status", "shell_identity", "workspace_status")
+        action.command == null && action.file == null && action.process == null && action.name !in setOf("execution_status", "shell_identity", "workspace_status")
 
     private fun dispatch(action: PhoneAction) {
         val presentation = ownership.presentation
@@ -298,13 +307,37 @@ internal class PhoneSession(
             }
             val command = action.command
             val file = action.file
+            val process = action.process
             when {
+                process != null -> executeProcess(action, process, deadline)
                 file != null -> executeFile(action, file, deadline)
                 command != null -> executeShell(action, command, deadline)
                 action.name == "execution_status" -> result(action.id, "completed", content = execution.status(), contentKey = "execution")
                 action.name == "shell_identity" -> identifyShell(action)
                 action.name == "workspace_status" -> checkWorkspace(action, deadline)
                 else -> requireNotNull(presentation).dispatch(this, action, requireNotNull(focus), remaining)
+            }
+        }
+    }
+
+    private fun executeProcess(action: PhoneAction, process: PhoneProcessRequest, deadline: Long) {
+        val uid = execution.reviewShellUid(action.target, shizukuCommandUid)
+            ?.takeIf { action.expectedUid == null || action.expectedUid == it }
+        if (uid == null) {
+            result(action.id, "unavailable", app.getString(R.string.rc_shell_identity_unavailable))
+            return
+        }
+        val admitted = processes.admission()
+        processWorker.execute {
+            val report = processes.run(action.id, action.target, uid, process, deadline, admitted)
+            main.post {
+                if (!active) return@post
+                if (!sessionActive()) {
+                    stop(app.getString(R.string.rc_session_left_foreground))
+                    return@post
+                }
+                result(action.id, report.outcome, content = report.report, contentKey = "process_result",
+                    onWithdrawn = { if (process is PhoneProcessRequest.Start) processes.discard(action.id) })
             }
         }
     }

@@ -310,6 +310,31 @@ internal class PhoneExecution(private val context: Context, private val changed:
     private fun shizukuCommandStillGranted(broker: IBinder, expectedUid: Int): Boolean =
         Shizuku.getBinder() === broker && shizukuAccess().matchesCommandUid(expectedUid) && Shizuku.getBinder() === broker
 
+    private fun processHelper() = File(context.applicationInfo.nativeLibraryDir, "librc_run.so")
+        .takeIf { it.isFile && it.canExecute() }
+
+    fun processModes(targets: Set<String>): Set<String> =
+        if ("android" in targets && processHelper() != null) setOf("android") else emptySet()
+
+    fun launchProcess(target: String, uid: Int, configuration: ByteArray): Boolean {
+        if (target != "android" || uid != Process.myUid()) return false
+        val helper = processHelper() ?: return false
+        val child = try {
+            ProcessBuilder(helper.absolutePath).directory(File("/"))
+                .redirectOutput(File("/dev/null")).redirectError(File("/dev/null")).start()
+        } catch (_: Exception) {
+            return false
+        }
+        return try {
+            child.outputStream.use { it.write(configuration) }
+            true
+        } catch (_: Exception) {
+            // The helper has not completed its handshake and cannot have started the command.
+            child.destroyForcibly()
+            false
+        }
+    }
+
     fun reviewShellUid(target: String, sessionShizukuUid: Int?): Int? = when (target) {
         "root" -> ROOT_UID.takeIf { rootVerified && RootShell.executable() != null }
         "android" -> Process.myUid().takeIf { it >= 10000 }

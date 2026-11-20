@@ -1,0 +1,218 @@
+package dev.aicore.app.phone
+
+import java.io.Closeable
+import java.io.DataOutputStream
+import java.io.IOException
+import java.net.InetAddress
+import java.net.ServerSocket
+import java.net.Socket
+import java.net.SocketTimeoutException
+import java.nio.ByteBuffer
+import java.security.MessageDigest
+import java.security.SecureRandom
+import org.json.JSONObject
+
+/** Owns the phone-local workers for a single admitted bridge session. */
+internal class PhoneProcesses(private val now: () -> Long, private val launcher: Launcher) : Closeable {
+    fun interface Launcher {
+        fun launch(target: String, uid: Int, configuration: ByteArray): Boolean
+    }
+
+    private val lock = Any()
+    private val runs = mutableMapOf<String, Runner>()
+    private var closed = false
+    private var generation = 0L
+
+    fun admission(): Long = synchronized(lock) { generation }
+
+    // Requests are serialized by the owning session. Revocation can close sockets concurrently.
+    fun run(id: String, target: String, uid: Int, request: PhoneProcessRequest, deadline: Long, admitted: Long): ShellResult {
+        if (now() >= deadline || synchronized(lock) { closed || generation != admitted }) return ShellResult("cancelled")
+        return when (request) {
+            is PhoneProcessRequest.Start -> start(id, target, uid, request, deadline, admitted)
+            is PhoneProcessRequest.Io -> interact(target, uid, request, deadline)
+        }
+    }
+
+    private fun start(id: String, target: String, uid: Int, request: PhoneProcessRequest.Start, deadline: Long,
+        admitted: Long): ShellResult {
+        val runner = synchronized(lock) {
+            if (closed || generation != admitted) return ShellResult("cancelled")
+            if (id in runs || runs.size >= maxRunners) return ShellResult("unavailable")
+            Runner(target, uid).also { runs[id] = it }
+        }
+        var started = false
+        try {
+            val startupDeadline = minOf(deadline, now() + startupTimeout)
+            val nonce = ByteArray(32).also(random::nextBytes).joinToString("") { "%02x".format(it) }
+            val server = ServerSocket(0, 4, loopback)
+            if (!runner.attachServer(server)) return ShellResult("cancelled")
+            val config = request.command.json().put("uid", uid).put("port", server.localPort).put("nonce", nonce)
+                .toString().toByteArray(Charsets.UTF_8)
+            val dispatched = try {
+                now() < startupDeadline && runner.isOpen() && launcher.launch(target, uid, config)
+            } finally { config.fill(0) }
+            if (!dispatched) return ShellResult("unavailable")
+            val socket = authenticate(runner, server, nonce, startupDeadline)
+            runner.closeServer()
+            val response = query(socket, JSONObject().put("op", "start"), startupDeadline)
+            if (response.opt("type") == "error") return ShellResult("failed")
+            check(response.opt("type") == "started" && response.opt("uid") == uid)
+            val yieldUntil = minOf(deadline, now() + request.yieldMillis)
+            val frame = JSONObject().put("op", "read").put("cursor", 0).put("limit", request.limit)
+            var page = query(socket, frame, deadline)
+            while (page.opt("text") == "" && page.opt("running") == true && yieldUntil > now()) {
+                Thread.sleep(minOf(35, yieldUntil - now()).coerceAtLeast(0))
+                if (now() >= yieldUntil) break
+                page = query(socket, frame, deadline)
+            }
+            check(page.opt("type") == "read")
+            val result = receipt(id, uid, page.put("type", "started"))
+            started = true
+            return result
+        } catch (_: InterruptedException) {
+            Thread.currentThread().interrupt()
+            return ShellResult("unknown")
+        } catch (_: Exception) {
+            return ShellResult("unknown")
+        } finally {
+            if (!started) discard(id, runner)
+        }
+    }
+
+    private fun interact(target: String, uid: Int, request: PhoneProcessRequest.Io, deadline: Long): ShellResult {
+        val runner = synchronized(lock) { runs[request.runnerId] }
+        if (runner == null || runner.target != target || runner.uid != uid) return ShellResult("unavailable")
+        val socket = runner.control() ?: return ShellResult("unavailable")
+        try {
+            val response = query(socket, request.frame, deadline)
+            val expected = when (request.op) {
+                "read" -> "read"
+                "stop" -> "stopped"
+                else -> "ack"
+            }
+            check(response.opt("type") in setOf(expected, "error"))
+            if (response.opt("type") == "stopped") discard(request.runnerId, runner)
+            return receipt(request.runnerId, uid, response)
+        } catch (_: Exception) {
+            // The command may have consumed input before this reply was lost.
+            discard(request.runnerId, runner)
+            return ShellResult("unknown")
+        }
+    }
+
+    private fun authenticate(runner: Runner, server: ServerSocket, nonce: String, deadline: Long): Socket {
+        while (true) {
+            server.soTimeout = remaining(deadline)
+            val candidate = server.accept()
+            if (!runner.attachSocket(candidate)) throw IOException("Session closed")
+            val accepted = try {
+                val hello = read(candidate, minOf(deadline, now() + 250))
+                val actual = (hello.opt("nonce") as? String)?.toByteArray(Charsets.US_ASCII)
+                hello.opt("type") == "hello" && hello.opt("uid") == runner.uid && actual != null &&
+                    MessageDigest.isEqual(nonce.toByteArray(Charsets.US_ASCII), actual)
+            } catch (_: Exception) { false }
+            if (accepted) return candidate
+            runner.closeSocket()
+        }
+    }
+
+    private fun query(socket: Socket, frame: JSONObject, deadline: Long): JSONObject {
+        val payload = frame.toString().toByteArray(Charsets.UTF_8)
+        check(payload.size in 1..maxRequestBytes)
+        val responseDeadline = minOf(deadline, now() + requestTimeout)
+        remaining(responseDeadline)
+        DataOutputStream(socket.getOutputStream()).apply {
+            writeInt(payload.size)
+            write(payload)
+            flush()
+        }
+        return read(socket, responseDeadline)
+    }
+
+    private fun read(socket: Socket, deadline: Long): JSONObject {
+        val input = socket.getInputStream()
+        fun readExactly(size: Int): ByteArray {
+            val bytes = ByteArray(size)
+            var offset = 0
+            while (offset < size) {
+                socket.soTimeout = remaining(deadline)
+                val count = input.read(bytes, offset, size - offset)
+                if (count < 0) throw IOException("Worker disconnected")
+                offset += count
+            }
+            return bytes
+        }
+        val size = ByteBuffer.wrap(readExactly(Int.SIZE_BYTES)).int
+        check(size in 1..maxResponseBytes)
+        return JSONObject(Charsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(readExactly(size))).toString())
+    }
+
+    private fun remaining(deadline: Long): Int {
+        val millis = deadline - now()
+        if (millis <= 0L) throw SocketTimeoutException()
+        return millis.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+    }
+
+    private fun receipt(id: String, uid: Int, frame: JSONObject): ShellResult {
+        frame.put("runner_id", id).put("uid", uid)
+        // Keep room for the bridge's session, receipt metadata, and result envelope.
+        check(frame.toString().toByteArray(Charsets.UTF_8).size <= 30 * 1024)
+        return ShellResult("completed", frame)
+    }
+
+    fun discard(id: String) = discard(id, null)
+
+    private fun discard(id: String, expected: Runner?) {
+        val removed = synchronized(lock) {
+            runs[id]?.takeIf { expected == null || it === expected }?.also { runs.remove(id) }
+        }
+        removed?.close()
+    }
+
+    fun revokeRuns() {
+        val previous = synchronized(lock) {
+            generation++
+            runs.values.toList().also { runs.clear() }
+        }
+        previous.forEach(Runner::close)
+    }
+
+    override fun close() {
+        synchronized(lock) { closed = true }
+        revokeRuns()
+    }
+
+    private class Runner(val target: String, val uid: Int) : Closeable {
+        private var closed = false
+        private var server: ServerSocket? = null
+        private var socket: Socket? = null
+
+        @Synchronized fun isOpen() = !closed
+        @Synchronized fun control() = socket
+        @Synchronized fun attachServer(server: ServerSocket): Boolean {
+            if (closed) { server.closeQuietly(); return false }
+            this.server = server
+            return true
+        }
+        @Synchronized fun attachSocket(socket: Socket): Boolean {
+            if (closed) { socket.closeQuietly(); return false }
+            this.socket = socket
+            return true
+        }
+        @Synchronized fun closeServer() { server?.closeQuietly(); server = null }
+        @Synchronized fun closeSocket() { socket?.closeQuietly(); socket = null }
+        @Synchronized override fun close() { closed = true; closeServer(); closeSocket() }
+    }
+
+    private companion object {
+        const val startupTimeout = 6_000L
+        const val requestTimeout = 2_000
+        const val maxRunners = 16
+        const val maxRequestBytes = 256 * 1024
+        const val maxResponseBytes = 28 * 1024
+        val loopback: InetAddress = InetAddress.getByAddress(byteArrayOf(127, 0, 0, 1))
+        val random = SecureRandom()
+        fun Closeable.closeQuietly() { runCatching { close() } }
+    }
+}
