@@ -61,6 +61,8 @@ internal class PhoneBrowserView(
         importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
         isSaveEnabled = false
         imeOptions = EditorInfo.IME_ACTION_GO or EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
+        setOnFocusChangeListener { _, focused -> if (!focused) alignCommittedAddress() }
+        setOnScrollChangeListener { _, x, _, _, _ -> if (x != 0) alignCommittedAddress() }
         setOnEditorActionListener { _, action, event ->
             val enter = event?.keyCode == KeyEvent.KEYCODE_ENTER && event.action == KeyEvent.ACTION_DOWN
             if (action != EditorInfo.IME_ACTION_GO && !enter) return@setOnEditorActionListener false
@@ -434,6 +436,16 @@ internal class PhoneBrowserView(
     private fun bindAddress(url: String, focused: Boolean = false, preserveDraft: Boolean = false) {
         val text = addressBinding.bind(url, focused, preserveDraft) ?: return
         if (!TextUtils.equals(address.text, text)) address.setText(text)
+        alignCommittedAddress()
+    }
+
+    private fun alignCommittedAddress() {
+        val committed = pageAddress ?: return
+        // TextView can scroll to the old selection during layout, even after Go removed focus.
+        // Keep the origin visible in the passive LTR field without changing its text or selection.
+        if (address.scrollX != 0 && !address.hasFocus() && !restoredDraft && TextUtils.equals(address.text, committed)) {
+            address.scrollTo(0, address.scrollY)
+        }
     }
 
     private fun updateNavigation() {
