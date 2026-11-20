@@ -45,7 +45,7 @@ class BrowserAddressTest {
         val redirected = "https://example.org/"
         val binding = BrowserAddressBinding()
         assertEquals(original, binding.bind(original))
-        assertNull(binding.bind(redirected, focused = true))
+        assertNull(binding.bindFromPage(redirected, original, focused = true, preserveDraft = false))
         val saved = checkNotNull(binding.capture(StringBuilder(original), focused = true,
             preserveDraft = false, start = 2, end = original.length))
         assertFalse(saved.draft)
@@ -55,13 +55,50 @@ class BrowserAddressTest {
         assertNull(binding.capture(original, focused = false, preserveDraft = false, start = -1, end = -1))
     }
 
+    @Test fun untouchedEditorShowsTheLatestRedirectDestinationOnBlur() {
+        val original = "https://example.org/previous"
+        val redirected = "https://example.org/"
+        val binding = BrowserAddressBinding()
+        binding.bind(original)
+        assertNull(binding.bindFromPage(redirected, original, focused = true, preserveDraft = false))
+        assertEquals(redirected, binding.bindFromPage(redirected, StringBuilder(original), focused = false, preserveDraft = false))
+        assertFalse(binding.isDraft(redirected, preserveDraft = false))
+    }
+
+    @Test fun blurAndLatePageUpdatesPreserveUnsubmittedDrafts() {
+        val original = "https://example.org/previous"
+        val redirected = "https://example.org/"
+        val later = "https://example.org/next"
+        val binding = BrowserAddressBinding()
+        binding.bind(original)
+        for ((draft, restored) in listOf("draft.example/notes" to false, "" to false, original to true)) {
+            assertNull(binding.bindFromPage(redirected, draft, focused = true, preserveDraft = restored))
+            assertNull(binding.bindFromPage(redirected, draft, focused = false, preserveDraft = restored))
+            assertNull(binding.bindFromPage(later, draft, focused = false, preserveDraft = restored))
+            assertTrue(binding.isDraft(draft, preserveDraft = restored))
+        }
+    }
+
+    @Test fun submittedAddressCanFollowPassiveRedirectsAgain() {
+        val original = "https://example.org/previous"
+        val submitted = "https://example.org/chosen"
+        val redirected = "https://example.org/"
+        val binding = BrowserAddressBinding()
+        binding.bind(original)
+        assertTrue(binding.isDraft("example.org/chosen", preserveDraft = false))
+        assertEquals(submitted, binding.bind(submitted))
+        assertEquals(submitted, binding.bindFromPage(submitted, submitted, focused = false, preserveDraft = false))
+        assertEquals(redirected, binding.bindFromPage(redirected, submitted, focused = false, preserveDraft = false))
+        assertFalse(binding.isDraft(redirected, preserveDraft = false))
+    }
+
     @Test fun deliberateEditsKeepTheirTextAndSelectionAcrossAHistoryChange() {
         val original = "https://example.org/previous"
         val redirected = "https://example.org/"
         val draft = "draft.example/notes"
         val binding = BrowserAddressBinding()
         binding.bind(original)
-        assertNull(binding.bind(redirected, preserveDraft = true))
+        assertNull(binding.bindFromPage(redirected, original, focused = false, preserveDraft = true))
         val saved = checkNotNull(binding.capture(draft, focused = true, preserveDraft = false, start = 9, end = 2))
         assertTrue(saved.draft)
         assertEquals(draft, saved.restoredText(redirected))

@@ -40,15 +40,20 @@ internal object BrowserAddress {
 internal class BrowserAddressBinding {
     private var boundAddress = ""
 
-    fun bind(url: String, focused: Boolean = false, preserveDraft: Boolean = false): String? {
-        if (focused || preserveDraft) return null
+    fun bind(url: String): String {
         boundAddress = url
         return url
     }
 
+    fun bindFromPage(url: String, text: CharSequence?, focused: Boolean, preserveDraft: Boolean): String? =
+        if (focused || isDraft(text, preserveDraft)) null else bind(url)
+
+    fun isDraft(text: CharSequence?, preserveDraft: Boolean): Boolean =
+        preserveDraft || !boundAddress.contentEquals(text ?: "")
+
     fun capture(text: CharSequence?, focused: Boolean, preserveDraft: Boolean, start: Int, end: Int): Snapshot? {
         val current = text ?: ""
-        val draft = preserveDraft || !boundAddress.contentEquals(current)
+        val draft = isDraft(current, preserveDraft)
         if (!focused && !draft) return null
         val retained = current.takeIf { it.length <= BrowserAddress.MAX_RETAINED_ADDRESS_CHARS }?.toString()
         return Snapshot(retained, focused, draft, start, end)

@@ -61,7 +61,7 @@ internal class PhoneBrowserView(
         importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
         isSaveEnabled = false
         imeOptions = EditorInfo.IME_ACTION_GO or EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
-        setOnFocusChangeListener { _, focused -> if (!focused) alignCommittedAddress() }
+        setOnFocusChangeListener { _, focused -> if (!focused) syncCommittedAddress() }
         setOnScrollChangeListener { _, x, _, _, _ -> if (x != 0) alignCommittedAddress() }
         setOnEditorActionListener { _, action, event ->
             val enter = event?.keyCode == KeyEvent.KEYCODE_ENTER && event.action == KeyEvent.ACTION_DOWN
@@ -91,7 +91,9 @@ internal class PhoneBrowserView(
     private var restoredDraft = false
     private var cdpInvalidation: (() -> Unit)? = null
     private val sharing = BrowserSharing(
-        this, { page?.takeIf { pageReady && isAttachedToWindow && isShown && !address.hasFocus() && !restoredDraft } },
+        this, { page?.takeIf {
+            pageReady && isAttachedToWindow && isShown && !address.hasFocus() && !addressBinding.isDraft(address.text, restoredDraft)
+        } },
         { blocking }, ::navigate,
     )
 
@@ -128,7 +130,7 @@ internal class PhoneBrowserView(
             setOnCheckedChangeListener { _, enabled ->
                 blocking = enabled
                 preferences.edit().putBoolean("block_ads", enabled).apply()
-                reload()
+                reload(explicitNavigation = false)
             }
         }
         addView(row().apply {
@@ -240,12 +242,12 @@ internal class PhoneBrowserView(
         return url
     }
 
-    private fun discardRestoredDraft(url: String? = pageAddress) {
-        if (!restoredDraft) return
+    private fun acceptNavigationAddress(url: String) {
+        pageAddress = url
         restoredDraft = false
-        address.clearFocus()
-        requestFocus()
-        if (url != null) bindAddress(url)
+        // Write the accepted URL before the synchronous blur handler can see the old edit.
+        bindAddress(url)
+        if (address.hasFocus()) requestFocus()
     }
 
     fun navigate(input: String): Boolean {
@@ -255,17 +257,15 @@ internal class PhoneBrowserView(
             return false
         }
         val web = page ?: createPage() ?: return false
-        discardRestoredDraft(url)
-        requestFocus()
+        startLoading(url, explicitNavigation = true)
         context.getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(windowToken, 0)
-        startLoading(url)
         web.loadUrl(url)
         return true
     }
 
     fun goBack(): Boolean {
         val web = page?.takeIf { it.canGoBack() } ?: return false
-        discardRestoredDraft()
+        pageAddress?.let(::acceptNavigationAddress)
         sharing.invalidate()
         web.goBack()
         return true
@@ -273,17 +273,16 @@ internal class PhoneBrowserView(
 
     fun goForward(): Boolean {
         val web = page?.takeIf { it.canGoForward() } ?: return false
-        discardRestoredDraft()
+        pageAddress?.let(::acceptNavigationAddress)
         sharing.invalidate()
         web.goForward()
         return true
     }
 
-    fun reload(): Boolean {
+    fun reload(explicitNavigation: Boolean = true): Boolean {
         val url = pageAddress ?: return false
-        val web = page ?: return navigate(url)
-        discardRestoredDraft()
-        startLoading(url)
+        val web = page ?: return explicitNavigation && navigate(url)
+        startLoading(url, explicitNavigation)
         web.reload()
         return true
     }
@@ -392,12 +391,12 @@ internal class PhoneBrowserView(
         return web
     }
 
-    private fun startLoading(url: String) {
+    private fun startLoading(url: String, explicitNavigation: Boolean = false) {
         sharing.invalidate()
         pageReady = false
         loadingFailed = false
         status.visibility = View.GONE
-        updateAddress(url)
+        if (explicitNavigation) acceptNavigationAddress(url) else updateAddress(url)
         loadingProgress.start()
         renderLoadingProgress()
         updateNavigation()
@@ -430,11 +429,18 @@ internal class PhoneBrowserView(
     private fun updateAddress(url: String) {
         if (BrowserAddress.navigationUri(url) == null) return
         pageAddress = url
-        bindAddress(url, address.hasFocus(), restoredDraft)
+        syncCommittedAddress()
     }
 
-    private fun bindAddress(url: String, focused: Boolean = false, preserveDraft: Boolean = false) {
-        val text = addressBinding.bind(url, focused, preserveDraft) ?: return
+    private fun bindAddress(url: String) = showBoundAddress(addressBinding.bind(url))
+
+    private fun syncCommittedAddress() {
+        val url = pageAddress ?: return
+        val text = addressBinding.bindFromPage(url, address.text, address.hasFocus(), restoredDraft) ?: return
+        showBoundAddress(text)
+    }
+
+    private fun showBoundAddress(text: String) {
         if (!TextUtils.equals(address.text, text)) address.setText(text)
         alignCommittedAddress()
     }
@@ -458,7 +464,9 @@ internal class PhoneBrowserView(
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
             val unsupported = BrowserAddress.navigationUri(request.url.toString()) == null
             if (unsupported && request.isForMainFrame) showStatus("This link requires a valid HTTPS address.")
-            if (!unsupported && view === page && request.isForMainFrame && request.hasGesture()) discardRestoredDraft()
+            if (!unsupported && view === page && request.isForMainFrame && request.hasGesture()) {
+                pageAddress?.let(::acceptNavigationAddress)
+            }
             return unsupported
         }
 
