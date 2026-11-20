@@ -104,6 +104,15 @@ assert call(two, "request_status", portable_exec)["shell_result"] == shell_recei
 call(one, "select", {"target": "android"})
 # A one-call client can use the Android-specific tool even with Termux enabled.
 assert call(two, "status")["target"] == "termux"
+probe = call(two, "invoke", {"action": "execution_status"})["id"]
+assert phone("poll", session=session)["request"] == {"action":"execution_status", "id":probe, "target":"android"}
+assert call(two, "cancel", {"id":probe})["outcome"] == "cancelled"
+assert call(two, "status")["target"] == "termux"
+call(two, "invoke", {"action": "shell_identity"}, error=True)
+explicit_termux = connect()
+call(explicit_termux, "mode", {"mode": "termux"})
+call(explicit_termux, "invoke", {"action": "execution_status"}, error=True)
+assert phone("poll", session=session)["request"] is None
 assert call(two, "android_cua", {"action": "status"}) == {"target": "android", "connected": True}
 android_request = call(two, "android_cua", {"action": "browser_reload"})["id"]
 assert phone("poll", session=session)["request"] == {"action": "browser_reload", "id": android_request, "target": "android"}
@@ -322,21 +331,27 @@ phone("result", session=session, id=job, outcome="completed", shell_result=obser
 assert call(root_client, "request_status", {"id": job})["shell_result"] == observation
 phone("disconnect", session=session)
 
-package = "app.example.controls"
-phone("session", targets=["android", "termux"], cross_app_package=package, expected=400)
-phone("session", targets=["android"], cross_app_package="invalid", expected=400)
-scope = phone("session", targets=["android"], cross_app_package=package)
-assert scope["cross_app_package"] == package
+phone("session", targets=["termux"], app_control=True, expected=400)
+phone("session", targets=["android"], app_control="true", expected=400)
+phone("session", targets=["android"], cross_app_package="app.example.controls", expected=400)
+scope = phone("session", targets=["android", "termux"], app_control=True)
+assert scope["app_control"] is True
 session = scope["session"]
 call(two, "android_cua", {"action": "status"}, error=True)
 for client in (one, two):
     call(client, "select", {"target": "android"})
 assert call(one, "android_cua", {"action": "status"}) == {
-    "connected": True, "target": "android", "cross_app_package": package
+    "connected": True, "target": "android", "app_control": True
 }
 call(one, "invoke", {"action": "snapshot"}, error=True)
-call(one, "invoke", shell, error=True)
-call(one, "android_cua", {"action": "browser_reload"}, error=True)
+ordinary = call(one, "invoke", shell)["id"]
+phone("poll", session=session)
+phone("claim", session=session, id=ordinary)
+phone("result", session=session, id=ordinary, outcome="unavailable")
+ordinary = call(one, "android_cua", {"action": "browser_reload"})["id"]
+phone("poll", session=session)
+phone("claim", session=session, id=ordinary)
+phone("result", session=session, id=ordinary, outcome="completed")
 action = {"action": "snapshot"}
 job = call(one, "android_cua", action)["id"]
 assert phone("poll", session=session)["request"] == {**action, "id": job, "target": "android"}

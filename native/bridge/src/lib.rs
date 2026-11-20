@@ -204,8 +204,8 @@ impl ServerHandler for Phone {
         let result = match req.name.as_ref() {
             "status" if args.is_empty() => {
                 let mut status = json!({"connected":hub.connected(),"target":selection.display(),"allowed_targets":hub.targets()});
-                if let Some(package) = hub.cross_app_package() {
-                    status["cross_app_package"] = json!(package);
+                if hub.app_control() {
+                    status["app_control"] = json!(true);
                 }
                 Ok(status)
             }
@@ -255,8 +255,8 @@ impl ServerHandler for Phone {
                     && args.get("action").and_then(Value::as_str) == Some("status") =>
             {
                 let mut status = json!({"connected":hub.connected(),"target":"android"});
-                if let Some(package) = hub.cross_app_package() {
-                    status["cross_app_package"] = json!(package);
+                if hub.app_control() {
+                    status["app_control"] = json!(true);
                 }
                 Ok(status)
             }
@@ -288,9 +288,17 @@ impl ServerHandler for Phone {
                     if !hub.connected() {
                         return Err("Phone session is disconnected");
                     }
-                    let target = action_target?.or(selection.current()).ok_or(
-                        "Phone pairing changed. Select a target or specify one in the action",
-                    )?;
+                    let target = action_target?
+                        .or_else(|| {
+                            if req.name.as_ref() == "invoke" {
+                                selection.for_diagnostic(&a.action, &hub)
+                            } else {
+                                selection.current()
+                            }
+                        })
+                        .ok_or(
+                            "Phone pairing changed. Select a target or specify one in the action",
+                        )?;
                     hub.submit(&self.owner, target, a, continuation)
                 })
             }
@@ -339,25 +347,23 @@ async fn phone(
     let mut h = hub.lock().unwrap();
     h.sweep();
     if uri.path() == "/phone/session" {
-        let (targets, cross_app_package) = if obj.is_empty() {
-            (vec!["termux".into(), "android".into()], None)
+        let (targets, app_control) = if obj.is_empty() {
+            (vec!["termux".into(), "android".into()], false)
         } else {
             let targets =
                 serde_json::from_value(obj.get("targets").ok_or(StatusCode::BAD_REQUEST)?.clone())
                     .map_err(|_| StatusCode::BAD_REQUEST)?;
-            let package = match obj.len() {
-                1 => None,
-                2 => Some(
-                    obj.get("cross_app_package")
-                        .and_then(Value::as_str)
-                        .ok_or(StatusCode::BAD_REQUEST)?
-                        .to_owned(),
-                ),
+            let app_control = match obj.len() {
+                1 => false,
+                2 => obj
+                    .get("app_control")
+                    .and_then(Value::as_bool)
+                    .ok_or(StatusCode::BAD_REQUEST)?,
                 _ => return Err(StatusCode::BAD_REQUEST),
             };
-            (targets, package)
+            (targets, app_control)
         };
-        return h.connect(targets, cross_app_package).map(Json);
+        return h.connect(targets, app_control).map(Json);
     }
     let string = |k: &str| {
         obj.get(k)

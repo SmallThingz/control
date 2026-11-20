@@ -26,7 +26,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 /** Owns only a locally started cross-app session. The existing Activity keeps its ordinary mode. */
 class CrossAppSessionService : Service() {
-    private class Start(val selection: CrossAppSelection, val consent: CrossAppConsent, val transport: CrossAppTransport) {
+    private class Start(val consent: CrossAppConsent, val transport: CrossAppTransport) {
         val nonce = UUID.randomUUID().toString()
         var cancelled = false
         fun uri(): Uri = Uri.parse("rc://cross-app/$nonce")
@@ -115,7 +115,7 @@ class CrossAppSessionService : Service() {
             listening = true
             running.accessibility.disconnected = { end(CrossAppStatus.ACCESSIBILITY_REQUIRED) }
             running.accessibility.windowChanged = { focusChanged, windowPackage, _ ->
-                val foreignWindow = windowPackage != null && windowPackage != running.start.selection.packageName
+                val foreignWindow = windowPackage != null && windowPackage != running.window?.packageName
                 if (foreignWindow || focusChanged != null) invalidateScope(running)
                 checkWindow(running)
             }
@@ -152,7 +152,7 @@ class CrossAppSessionService : Service() {
         if (session !== running || !running.connected) return
         if (running.windowCheckPending) { running.windowCheckAgain = true; return }
         running.windowCheckPending = true
-        running.accessibility.currentWindow(running.start.selection.packageName) { observed ->
+        running.accessibility.currentWindow(null) { observed ->
             if (session !== running) return@currentWindow
             running.windowCheckPending = false
             if (running.windowCheckAgain) {
@@ -196,7 +196,7 @@ class CrossAppSessionService : Service() {
         main.postDelayed({
             if (owns(running, pending)) complete(running, pending, CrossAppReceipt(CrossAppOutcome.CANCELLED))
         }, pending, pending.expiresAt - now)
-        running.accessibility.inspect(running.start.selection.packageName, {
+        running.accessibility.inspect(window.packageName, {
             pending.live.get() && SystemClock.elapsedRealtime() < pending.expiresAt
         }) { inspection ->
             if (!owns(running, pending)) return@inspect
@@ -331,7 +331,7 @@ class CrossAppSessionService : Service() {
         return Notification.Builder(this, channelId)
             .setSmallIcon(R.drawable.rc_session_controls)
             .setContentTitle(getString(R.string.app_name))
-            .setContentText("Controlling ${start.selection.label}")
+            .setContentText("App control is active")
             .setVisibility(Notification.VISIBILITY_PRIVATE)
             .setCategory(Notification.CATEGORY_SERVICE)
             .setOngoing(true)
@@ -354,8 +354,6 @@ class CrossAppSessionService : Service() {
         var status = CrossAppStatus.INACTIVE
             private set
         val ownsSession: Boolean get() = staged != null || owner != null
-        val currentSelection: CrossAppSelection?
-            get() = owner?.session?.start?.selection ?: staged?.takeUnless { it.cancelled }?.selection
 
         fun setupStatus(context: Context): CrossAppStatus? = when {
             CrossAppAccessibilityService.connected == null -> CrossAppStatus.ACCESSIBILITY_REQUIRED
@@ -364,13 +362,12 @@ class CrossAppSessionService : Service() {
         }
 
         fun startFromVisibleRc(
-            activity: Activity, selection: CrossAppSelection, consent: CrossAppConsent, transport: CrossAppTransport,
+            activity: Activity, consent: CrossAppConsent, transport: CrossAppTransport,
         ): Boolean {
             val failure = when {
                 ownsSession -> status
                 activity.isFinishing || activity.isDestroyed || !activity.hasWindowFocus() || !activity.crossAppScreenOpen() ->
                     CrossAppStatus.START_FAILED
-                selection.packageName.isBlank() || selection.packageName == activity.packageName -> CrossAppStatus.START_FAILED
                 else -> setupStatus(activity)
             }
             if (failure != null) {
@@ -378,7 +375,7 @@ class CrossAppSessionService : Service() {
                 if (!ownsSession) publish(failure)
                 return false
             }
-            val start = Start(selection, consent, transport)
+            val start = Start(consent, transport)
             staged = start
             publish(CrossAppStatus.STARTING)
             if (start.cancelled) {
@@ -387,10 +384,10 @@ class CrossAppSessionService : Service() {
                 return false
             }
             return runCatching {
-                activity.startForegroundService(Intent(activity, CrossAppSessionService::class.java).apply {
+                checkNotNull(activity.startForegroundService(Intent(activity, CrossAppSessionService::class.java).apply {
                     action = startAction
                     data = start.uri()
-                })
+                }))
             }.isSuccess.also { accepted ->
                 if (!accepted && staged === start) {
                     staged = null

@@ -3,9 +3,7 @@ package dev.aicore.app.phone.crossapp
 import java.util.Locale
 import java.util.UUID
 
-internal data class CrossAppSelection(val packageName: String, val label: String)
-
-/** Explicit Activity Start consent for the selected app until Stop or session loss. */
+/** Explicit Activity Start consent for the focused app until Stop or session loss. */
 internal enum class CrossAppConsent { SESSION }
 
 internal enum class CrossAppOperation(val wire: String, val label: String) {
@@ -92,7 +90,7 @@ internal data class CrossAppReference(
     val expiresAt: Long,
 )
 
-/** References have one owner and refer only to the latest inspection within the selected app session. */
+/** References have one owner and refer only to the latest inspection within the visible app-control session. */
 internal class CrossAppReferences {
     private var references = emptyMap<String, CrossAppReference>()
     private var generation = 0L

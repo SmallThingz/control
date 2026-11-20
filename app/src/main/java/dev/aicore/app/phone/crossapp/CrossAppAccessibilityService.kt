@@ -3,14 +3,18 @@ package dev.aicore.app.phone.crossapp
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.app.KeyguardManager
+import android.app.admin.DevicePolicyManager
 import android.content.Context
 import android.content.Intent
 import android.graphics.Rect
+import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
+import android.provider.Settings
+import android.view.inputmethod.InputMethodManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction
@@ -82,7 +86,7 @@ class CrossAppAccessibilityService : AccessibilityService() {
     }
 
     internal fun currentWindow(
-        packageName: String, done: (CrossAppWindowObservation?) -> Unit,
+        packageName: String?, done: (CrossAppWindowObservation?) -> Unit,
     ) {
         query({ withWindow(packageName) { observation, _ -> observation } }, done)
     }
@@ -98,12 +102,14 @@ class CrossAppAccessibilityService : AccessibilityService() {
         val nodes = mutableListOf<CrossAppNode>()
         var childReads = 0
         var incomplete = false
+        var sensitiveWindow = false
         val deadline = SystemClock.elapsedRealtime() + inspectionMillis
 
         fun visit(node: AccessibilityNodeInfo, path: List<Int>) {
             if (!active() || SystemClock.elapsedRealtime() >= deadline) return
-            if (!node.isVisibleToUser || node.windowId != window.id || node.packageName?.toString() != window.packageName ||
-                node.isProtected()) return
+            if (!node.isVisibleToUser || node.windowId != window.id || node.packageName?.toString() != window.packageName) return
+            if (node.isSensitive()) { sensitiveWindow = true; return }
+            if (node.isProtected()) return
             describe(node, path, window)?.let(nodes::add)
             for (index in 0 until node.childCount) {
                 if (!active() || SystemClock.elapsedRealtime() >= deadline) break
@@ -117,7 +123,7 @@ class CrossAppAccessibilityService : AccessibilityService() {
         }
 
         visit(root, emptyList())
-        return if (incomplete || !active() || SystemClock.elapsedRealtime() >= deadline) null
+        return if (incomplete || sensitiveWindow || !active() || SystemClock.elapsedRealtime() >= deadline) null
         else CrossAppInspection(window, nodes.unambiguous(itemLimit))
     }
 
@@ -163,7 +169,7 @@ class CrossAppAccessibilityService : AccessibilityService() {
 
     @Suppress("DEPRECATION")
     private fun <T> withWindow(
-        packageName: String, use: (CrossAppWindowObservation, AccessibilityNodeInfo) -> T?,
+        packageName: String?, use: (CrossAppWindowObservation, AccessibilityNodeInfo) -> T?,
     ): T? {
         if (!crossAppScreenOpen()) return null
         val reported = windows
@@ -174,10 +180,12 @@ class CrossAppAccessibilityService : AccessibilityService() {
             if (app.isInPictureInPictureMode) return null
             val root = app.root ?: return null
             try {
-                if (root.packageName?.toString() != packageName || root.windowId != app.id || root.isProtected()) return null
+                val actualPackage = root.packageName?.toString() ?: return null
+                if (packageName != null && actualPackage != packageName) return null
+                if (!ordinaryPackage(actualPackage) || root.windowId != app.id || root.isProtected()) return null
                 val bounds = Rect().also(app::getBoundsInScreen)
                 if (bounds.isEmpty) return null
-                val window = CrossAppWindow(packageName, app.id, bounds.value())
+                val window = CrossAppWindow(actualPackage, app.id, bounds.value())
                 return use(CrossAppWindowObservation(window, focused.id, observedAt), root)
             } finally { root.recycle() }
         } finally { reported.forEach(AccessibilityWindowInfo::recycle) }
@@ -228,8 +236,33 @@ class CrossAppAccessibilityService : AccessibilityService() {
         override fun hashCode(): Int = identity.hashCode()
     }
 
-    private fun AccessibilityNodeInfo.isProtected() = isPassword || isEditable ||
+    private fun AccessibilityNodeInfo.isSensitive() = isPassword ||
         (Build.VERSION.SDK_INT >= 34 && isAccessibilityDataSensitive)
+
+    private fun AccessibilityNodeInfo.isProtected() = isEditable || isSensitive()
+
+    private fun ordinaryPackage(candidate: String): Boolean {
+        // Permission, credential, installer and administration surfaces are outside app control.
+        if (candidate == packageName || candidate in protectedPackages) return false
+        val settingsPackage = packageManager.resolveActivity(Intent(Settings.ACTION_SETTINGS), 0)?.activityInfo?.packageName
+        if (candidate == settingsPackage) return false
+        val installerIntents = listOf(
+            Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse("content://app.smallthingz.control/package.apk"), "application/vnd.android.package-archive"),
+            Intent(Intent.ACTION_INSTALL_PACKAGE, Uri.parse("content://app.smallthingz.control/package.apk")),
+            Intent(Intent.ACTION_UNINSTALL_PACKAGE, Uri.parse("package:app.smallthingz.control")),
+        )
+        val permissionIntents = buildList {
+            if (Build.VERSION.SDK_INT >= 30) add(Intent(Intent.ACTION_AUTO_REVOKE_PERMISSIONS, Uri.parse("package:$packageName")))
+            if (Build.VERSION.SDK_INT >= 31) add(Intent(Intent.ACTION_MANAGE_UNUSED_APPS))
+            if (Build.VERSION.SDK_INT >= 33) add(Intent(Intent.ACTION_SAFETY_CENTER))
+        }
+        if ((installerIntents + permissionIntents).any { intent ->
+            packageManager.queryIntentActivities(intent, 0).any { it.activityInfo.packageName == candidate }
+        }) return false
+        if (getSystemService(InputMethodManager::class.java)?.inputMethodList?.any { it.packageName == candidate } != false) return false
+        val admins = getSystemService(DevicePolicyManager::class.java)?.activeAdmins
+        return admins?.none { it.packageName == candidate } != false
+    }
 
     private fun Rect.value() = CrossAppBounds(left, top, right, bottom)
     private fun CrossAppBounds.rect() = Rect(left, top, right, bottom)
@@ -249,6 +282,9 @@ class CrossAppAccessibilityService : AccessibilityService() {
         private const val nodeLimit = 128
         private const val itemLimit = 12
         private const val labelLimit = 100
+        private val protectedPackages = setOf("android", "com.android.systemui", "com.android.settings",
+            "com.android.permissioncontroller", "com.google.android.permissioncontroller",
+            "com.android.packageinstaller", "com.google.android.packageinstaller", "com.android.certinstaller")
         private val sessionEvents = AccessibilityEvent.TYPE_WINDOWS_CHANGED or AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED or
             AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED or AccessibilityEvent.TYPE_VIEW_SCROLLED or AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED
         private val invisibleCharacters = Regex("[\\p{Cc}\\p{Cf}\\p{Zl}\\p{Zp}]+")
@@ -257,4 +293,4 @@ class CrossAppAccessibilityService : AccessibilityService() {
 
 internal fun Context.crossAppScreenOpen(): Boolean =
     getSystemService(PowerManager::class.java)?.isInteractive == true &&
-        getSystemService(KeyguardManager::class.java)?.isKeyguardLocked == false
+        getSystemService(KeyguardManager::class.java)?.let { !it.isKeyguardLocked && !it.isDeviceLocked } == true

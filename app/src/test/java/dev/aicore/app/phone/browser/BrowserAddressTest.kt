@@ -133,14 +133,29 @@ class BrowserAddressTest {
 
     @Test fun blocksOnlyListedResourceDomainsAndTheirSubdomains() {
         val rules = BrowserAdRules(setOf("longer.ads.example", "ads.example"))
-        assertTrue(rules.blocks("ads.example", isMainFrame = false))
-        assertTrue(rules.blocks("Images.ADS.example.", isMainFrame = false))
-        assertFalse(rules.blocks("ads.example", isMainFrame = true))
-        assertFalse(rules.blocks("different-ads.example", isMainFrame = false))
-        assertFalse(rules.blocks("ads.example.bad.example", isMainFrame = false))
-        assertFalse(rules.blocks("ads.example..", isMainFrame = false))
-        assertFalse(rules.blocks("example", isMainFrame = false))
-        assertFalse(rules.blocks(null, isMainFrame = false))
+        assertEquals("ads.example", rules.matchingDomain("ads.example", isMainFrame = false))
+        assertEquals("ads.example", rules.matchingDomain("Images.ADS.example.", isMainFrame = false))
+        assertNull(rules.matchingDomain("ads.example", isMainFrame = true))
+        assertNull(rules.matchingDomain("different-ads.example", isMainFrame = false))
+        assertNull(rules.matchingDomain("ads.example.bad.example", isMainFrame = false))
+        assertNull(rules.matchingDomain("ads.example..", isMainFrame = false))
+        assertNull(rules.matchingDomain("example", isMainFrame = false))
+        assertNull(rules.matchingDomain(null, isMainFrame = false))
+    }
+
+    @Test fun adLogAggregatesByRuleWithinOneTabAndClearsIndependently() {
+        val rules = BrowserAdRules()
+        val tab = BrowserAdLog()
+        val otherTab = BrowserAdLog()
+        for (host in listOf("account-token.doubleclick.net", "another.doubleclick.net", "doubleclick.net")) {
+            tab.record(checkNotNull(rules.matchingDomain(host, isMainFrame = false)))
+        }
+        otherTab.record(checkNotNull(rules.matchingDomain("adsrvr.org", isMainFrame = false)))
+        val snapshot = tab.snapshot()
+        tab.clear()
+        assertEquals(mapOf("doubleclick.net" to 3L), snapshot)
+        assertTrue(tab.snapshot().isEmpty())
+        assertEquals(mapOf("adsrvr.org" to 1L), otherTab.snapshot())
     }
 
     @Test fun sharedOriginOmitsPageDataAndRetainsOriginBoundaries() {

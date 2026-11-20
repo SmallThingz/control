@@ -31,19 +31,12 @@ internal class TunnelConfigStore(context: Context) {
 
     fun chatGpt(): ChatGptTunnelConfig? = synchronized(lock) {
         runCatching {
-            val stored = storage.read("control-chatgpt", maxLength)
-            if (stored != null) return@synchronized stored.decodeChatGpt()
-            val supplied = bundledChatGpt() ?: return@synchronized null
-            try {
-                val parsed = ChatGptTunnelConfig.decode(supplied) ?: return@synchronized null
-                storage.write("control-chatgpt", supplied)
-                parsed
-            } finally { supplied.fill(0) }
+            storage.read("control-chatgpt", maxLength)?.decodeChatGpt()
         }.getOrNull()
     }
 
     fun chatGptForExport(): ChatGptTunnelConfig? = synchronized(lock) {
-        (storage.read("control-chatgpt", maxLength) ?: bundledChatGpt())?.let { requireNotNull(it.decodeChatGpt()) }
+        storage.read("control-chatgpt", maxLength)?.let { requireNotNull(it.decodeChatGpt()) }
     }
 
     fun saveChatGpt(config: ChatGptTunnelConfig): Boolean = synchronized(lock) {
@@ -68,10 +61,6 @@ internal class TunnelConfigStore(context: Context) {
         if (!token.matches(value)) return@synchronized false
         runCatching { storage.write("control-cloudflare", value.toByteArray(Charsets.US_ASCII)) }.isSuccess
     }
-
-    private fun bundledChatGpt(): ByteArray? = runCatching {
-        app.assets.open("control-chatgpt-tunnel").use { readControlBytes(it, maxLength) }
-    }.getOrNull()
 
     private companion object {
         val lock = Any()

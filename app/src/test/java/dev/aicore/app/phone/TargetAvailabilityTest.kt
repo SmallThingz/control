@@ -10,11 +10,22 @@ import org.junit.Test
 class TargetAvailabilityTest {
     @Test fun shizukuNeverSuppliesRootCommands() {
         val root = TargetAvailability(TermuxInstallation.READY, "granted", ROOT_UID)
+        assertFalse(root.canOfferShizukuCommands)
         assertNull(root.shizukuCommandUid())
         assertNull(root.copy(shizukuState = "denied").shizukuCommandUid())
         assertNull(root.copy(shizukuUid = 1000).shizukuCommandUid())
         assertEquals(ANDROID_SHELL_UID, root.copy(shizukuUid = ANDROID_SHELL_UID).shizukuCommandUid())
         assertFalse(root.canOfferBrowserDebugging)
+    }
+
+    @Test fun shizukuOffersShellSetupBeforeGrantAndRechecksAvailabilityAfterGrant() {
+        val waiting = TargetAvailability(TermuxInstallation.NOT_FOUND, "permission_required", ANDROID_SHELL_UID)
+        assertTrue(waiting.canOfferShizukuCommands)
+        assertNull(waiting.shizukuCommandUid())
+        val granted = waiting.copy(shizukuState = "granted")
+        assertEquals(ANDROID_SHELL_UID, granted.shizukuCommandUid())
+        assertFalse(granted.copy(shizukuState = "stopped").canOfferShizukuCommands)
+        assertFalse(granted.copy(shizukuUid = null).canOfferShizukuCommands)
     }
 
     @Test fun browserDebuggingSetupRequiresAnAvailableShellService() {

@@ -51,6 +51,18 @@ class CrossAppReferencesTest {
         assertNull(references.find(request, authority.expiresAt))
     }
 
+    @Test fun anotherFocusedAppCannotReuseAReferenceEvenWithTheSameWindowAndControl() {
+        val references = CrossAppReferences()
+        val first = references.share(CrossAppInspection(window, listOf(item)), 0).items.single()
+        val old = checkNotNull(references.find(CrossAppRequest("old", CrossAppOperation.CLICK, first.ref), 1))
+        references.clear()
+        val nextWindow = window.copy(packageName = "other.app")
+        val next = references.share(CrossAppInspection(nextWindow, listOf(item)), 2).items.single()
+        assertFalse(references.retains(old, 3))
+        assertNull(references.find(CrossAppRequest("stale", CrossAppOperation.CLICK, first.ref), 3))
+        assertEquals(nextWindow, references.find(CrossAppRequest("new", CrossAppOperation.CLICK, next.ref), 3)?.window)
+    }
+
     @Test fun sameLayoutDoesNotProveIdentityAndAmbiguousControlsAreOmitted() {
         val replacement = item.copy(identity = ObservedIdentity(2))
         assertNotEquals(item, replacement)

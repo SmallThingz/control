@@ -81,7 +81,7 @@ internal class PhoneStyle(private val context: Context) {
     }
 
     fun settingsGroup() = NativeGroupLayout(context, cornerRadiusDp = 23f).apply {
-        setPaletteImmediately(field, fieldBorder)
+        setPaletteImmediately(field, Color.TRANSPARENT)
     }
     fun text(value: String = "", secondary: Boolean = false, heading: Boolean = false) = NativeText(context, componentPalette,
         if (heading) NativeTextStyle(22f, 28f, weight = 600) else NativeTextStyle(15f, 22f),

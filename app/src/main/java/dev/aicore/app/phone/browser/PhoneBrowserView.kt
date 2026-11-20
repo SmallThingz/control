@@ -3,7 +3,7 @@ package dev.aicore.app.phone.browser
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Color
-import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Bundle
 import android.os.Parcel
@@ -38,12 +38,15 @@ import org.json.JSONObject
 import smallthingz.ui.components.NativeGroupLayout
 import smallthingz.ui.components.NativeLinearProgress
 import smallthingz.ui.components.NativeMaterialButtonView
+import smallthingz.ui.components.NativeSettingsRow
+import smallthingz.ui.components.NativeSettingsRowStyle
 import smallthingz.ui.components.NativeToggleRow
 import smallthingz.ui.components.NativeMaterialButtonStyle
 import smallthingz.ui.components.NativeSurface
 import smallthingz.ui.components.NativeSurfaceStyle
 import smallthingz.ui.components.NativeTextField
 import smallthingz.ui.components.NativeTextFieldStyle
+import smallthingz.ui.components.NativeText
 import smallthingz.ui.components.NativeTextStyle
 import smallthingz.ui.text.TextStyle
 import smallthingz.ui.text.font.createFontFamilyResolver
@@ -70,6 +73,7 @@ internal class PhoneBrowserView(
     @Volatile private var blocking = preferences.getBoolean("block_ads", true)
     private class Tab {
         var page: WebView? = null
+        val blockedAds = BrowserAdLog()
         val protectedMediaGrants = mutableSetOf<String>()
         @Volatile var origin: String? = null
             private set
@@ -270,8 +274,6 @@ internal class PhoneBrowserView(
         val tab = Tab()
         tabs.add(tab)
         switchTo(tab)
-        address.requestFocus()
-        requestAddressKeyboard(visible = true)
         onTabCountChanged()
     }
 
@@ -542,6 +544,7 @@ internal class PhoneBrowserView(
         )
         val actions = mutableListOf(
             panelAction("History", BrowserSymbol.HISTORY, action = ::showHistory),
+            panelAction("Ad log", BrowserSymbol.SHIELD, action = ::showAdLog),
             panelAction("Site settings", BrowserSymbol.SITE_SETTINGS, action = ::showSiteSettings),
         )
         if (onBrowserDebugging != null) {
@@ -549,16 +552,16 @@ internal class PhoneBrowserView(
                 if (hasWindowFocus()) onBrowserDebugging?.invoke() else openDebuggingOnFocus = true
             }
         }
-        actions += panelAction("Close browser") {
+        actions += panelAction("Close browser", BrowserSymbol.CLOSE) {
             if (address.hasFocus()) requestFocus()
             hideAddressKeyboard()
             onBackToRc()
         }
-        showPanel(menu, "Browser menu", { (navigation + actions).forEach { it.close() } }) {
-            addPanelRow(toolbar().apply {
+        showPanel(menu, "Browser menu", { (navigation + actions).forEach { it.close() } }, maxWidthDp = 248) {
+            addPanelRow(tonalSurface(controls.surface, 16f, toolbar().apply {
                 for (button in navigation) addView(button, LayoutParams(0, dp(48), 1f))
-            })
-            actions.forEach { addPanelRow(it, divider = true) }
+            }), inset = 6)
+            actions.forEach { addPanelRow(it) }
         }
     }
 
@@ -567,31 +570,62 @@ internal class PhoneBrowserView(
 
     private fun showTabs() {
         val buttons = mutableListOf<NativeMaterialButtonView>()
-        val add = panelAction("New tab", BrowserSymbol.ADD, action = ::newTab).also(buttons::add)
-        showPanel(tabSelector, "Tabs", { buttons.forEach { it.close() } }) {
-            addPanelRow(panelHeading("Tabs"))
-            addPanelRow(add)
+        val add = style.button("New tab", primary = true) {
+            popup?.dismiss()
+            newTab()
+        }.apply { setLeadingIcon(BrowserIcon(BrowserSymbol.ADD, dp(20))) }.also(buttons::add)
+        showPanel(tabSelector, "Tabs", { buttons.forEach { it.close() } }, maxWidthDp = 424) {
+            addPanelRow(toolbar().apply {
+                setPaddingRelative(dp(12), dp(4), dp(4), dp(4))
+                addView(style.text("Tabs", heading = true), LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
+                addView(add, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
+            })
             tabs.forEachIndexed { index, tab ->
                 val origin = tab.origin
                 val title = tab.title?.takeIf { it.isNotBlank() } ?: origin ?: "New tab"
-                val label = listOfNotNull(title, origin?.takeUnless { it == title }).joinToString("\n")
                 val current = tab === activeTab
-                val select = panelAction(label, selected = current) { switchTo(tab) }.apply {
+                val select = browserEntry(title, origin?.takeUnless { it == title },
+                    if (origin == null) BrowserSymbol.TABS else BrowserSymbol.WEB) {
+                    popup?.dismiss()
+                    switchTo(tab)
+                }.apply {
                     isSelected = current
-                    contentDescription = "Tab ${index + 1}, $label"
                     if (current) ViewCompat.setStateDescription(this, "Current tab")
                 }
-                val close = icon(BrowserSymbol.CLOSE, "Close tab ${index + 1}") {
-                    popup?.dismiss()
+                val close = icon(BrowserSymbol.CLOSE, "Close tab ${index + 1}, $title") {
                     closeTab(tab)
+                    showTabs()
                 }
-                buttons.add(select)
                 buttons.add(close)
-                addPanelRow(toolbar().apply {
-                    setPaddingRelative(0, 0, dp(4), 0)
+                addPanelRow(tonalSurface(if (current) controls.selection else controls.surface, 16f, toolbar().apply {
+                    setPaddingRelative(0, 0, dp(2), 0)
                     addView(select, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
                     addView(close)
-                }, divider = true)
+                }), inset = 4)
+            }
+        }
+    }
+
+    private fun showAdLog() {
+        val tab = activeTab
+        val entries = tab.blockedAds.snapshot()
+        val clear = panelAction("Clear ad log") {
+            tab.blockedAds.clear()
+            showAdLog()
+        }
+        showPanel(menu, "Ad log", { clear.close() }) {
+            addPanelRow(panelHeading("Ad log"))
+            if (entries.isEmpty()) {
+                addPanelRow(panelDetail(if (blocksAds(tab.origin)) "No ad requests blocked in this tab yet."
+                    else "Ad blocking is off for this tab."))
+            } else {
+                addPanelRow(panelDetail("Ad domains blocked in this tab"))
+                entries.forEach { (domain, count) ->
+                    addPanelRow(NativeSettingsRow(context, controls).apply {
+                        bind(domain, value = count.toString())
+                    })
+                }
+                addPanelRow(clear)
             }
         }
     }
@@ -748,9 +782,8 @@ internal class PhoneBrowserView(
         label: String,
         symbol: BrowserSymbol? = null,
         enabled: Boolean = true,
-        selected: Boolean = false,
         action: () -> Unit,
-    ) = browserAction(label, symbol, enabled, selected) {
+    ) = browserAction(label, symbol, enabled) {
         popup?.dismiss()
         action()
     }
@@ -759,23 +792,39 @@ internal class PhoneBrowserView(
         label: String,
         symbol: BrowserSymbol? = null,
         enabled: Boolean = true,
-        selected: Boolean = false,
         action: () -> Unit,
     ) = NativeMaterialButtonView(
-        context, selected, buttonTypography, buttonDensity, fontResolver,
+        context, false, buttonTypography, buttonDensity, fontResolver,
         NativeMaterialButtonStyle(16, minimumHeightDp = 48, radiusDp = 16f, alignContentStart = true),
         onClick = action,
     ).apply {
         symbol?.let { setLeadingIcon(BrowserIcon(it, dp(22))) }
-        val fill = if (selected) controls.selection else Color.TRANSPARENT
-        bind(label, enabled, fill, if (enabled) controls.content else controls.muted)
+        bind(label, enabled, Color.TRANSPARENT, if (enabled) controls.content else controls.muted)
     }
 
-    private fun NativeGroupLayout.addPanelRow(row: View, divider: Boolean = false) {
+    private fun NativeGroupLayout.addPanelRow(row: View, divider: Boolean = false, inset: Int = 0) {
         addRow(row, NativeGroupLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply {
             dividerTop = divider
+            setMargins(dp(inset), dp(inset), dp(inset), dp(inset))
         })
     }
+
+    private fun tonalSurface(color: Int, radius: Float, child: View) =
+        NativeSurface(context, NativeSurfaceStyle(color, cornerRadiusDp = radius)).apply {
+            addView(child, FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+        }
+
+    private fun browserEntry(title: String, detail: String?, symbol: BrowserSymbol, action: () -> Unit) =
+        NativeSettingsRow(context, controls, NativeSettingsRowStyle(
+            minHeightDp = 60f, horizontalPaddingDp = 12f, verticalPaddingDp = 8f,
+            titleSizeSp = 15f, cornerRadiusDp = 16,
+        )).apply {
+            bind(title, detail, BrowserIcon(symbol, dp(24)), onClick = action)
+            titleView.maxLines = 2
+            titleView.ellipsize = TextUtils.TruncateAt.END
+            detailView.maxLines = 1
+            detailView.ellipsize = TextUtils.TruncateAt.END
+        }
 
     private fun renderStartPage() {
         removeStartPage()
@@ -787,26 +836,33 @@ internal class PhoneBrowserView(
         }.also(startPageButtons::add)
         val column = LinearLayout(context).apply {
             orientation = VERTICAL
-            setPaddingRelative(dp(24), dp(28), dp(24), dp(20))
-            addView(style.text("New tab", heading = true).apply {
-                setPaddingRelative(0, 0, 0, dp(18))
+            setPaddingRelative(dp(24), dp(32), dp(24), dp(24))
+            addView(NativeText(context, controls, NativeTextStyle(34f, 42f, weight = 600)).apply {
+                text = "New tab"
+                isAccessibilityHeading = true
+                gravity = Gravity.CENTER
+                setPaddingRelative(0, dp(24), 0, dp(20))
             })
-            addView(style.settingsGroup().apply { addPanelRow(search) }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+            addView(tonalSurface(controls.raised, 24f, search), LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
             if (recent.isNotEmpty()) {
-                addView(style.text("Recent visits", heading = true).apply {
-                    setPaddingRelative(0, dp(26), 0, dp(8))
-                })
-                val group = style.settingsGroup().apply {
-                    recent.forEachIndexed { index, entry ->
-                        val item = browserAction(historyLabel(entry)) { openUrl(entry.url) }
-                        startPageButtons.add(item)
-                        addPanelRow(item, divider = index > 0)
+                addView(NativeText(context, controls, NativeTextStyle(18f, 24f, weight = 600)).apply {
+                    text = "Recent visits"
+                    isAccessibilityHeading = true
+                    setPaddingRelative(dp(4), dp(32), dp(4), dp(8))
+                }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+                recent.forEach { entry ->
+                    val item = browserEntry(entry.label, entry.origin.takeUnless { it == entry.label }, BrowserSymbol.HISTORY) {
+                        openUrl(entry.url)
                     }
+                    addView(tonalSurface(controls.raised, 16f, item), LayoutParams(
+                        LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT,
+                    ).apply { bottomMargin = dp(6) })
                 }
-                addView(group, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
             }
         }
-        val scroll = ScrollView(context).apply { addView(column) }
+        val scroll = ScrollView(context).apply {
+            addView(column, FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+        }
         startPage = scroll
         pageContainer.addView(scroll, FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
     }
@@ -830,25 +886,31 @@ internal class PhoneBrowserView(
         address.setCompoundDrawablesRelativeWithIntrinsicBounds(glyph, null, null, null)
     }
 
-    private fun showPanel(anchor: View, title: String, dispose: () -> Unit, fill: NativeGroupLayout.() -> Unit) {
+    private fun showPanel(
+        anchor: View, title: String, dispose: () -> Unit, maxWidthDp: Int = 344, fill: NativeGroupLayout.() -> Unit,
+    ) {
         popup?.dismiss()
         if (!canPresentPage() || !anchor.isAttachedToWindow) {
             dispose()
             return
         }
         sharing.invalidate()
-        val group = NativeGroupLayout(context, cornerRadiusDp = 20f).apply {
-            setPaletteImmediately(controls.raised, controls.outline)
+        val group = NativeGroupLayout(context, cornerRadiusDp = 0f).apply {
+            setPaletteImmediately(Color.TRANSPARENT, Color.TRANSPARENT)
             fill()
         }
         val content = ScrollView(context).apply {
-            isFillViewport = true
+            setPadding(dp(6), dp(6), dp(6), dp(6))
             ViewCompat.setAccessibilityPaneTitle(this, title)
             addView(group, FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
         }
-        val panel = PopupWindow(content, minOf(width, dp(328)), LayoutParams.WRAP_CONTENT, true).apply {
-            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
-            elevation = dp(8).toFloat()
+        val panelWidth = minOf((width - dp(16)).coerceAtLeast(1), dp(maxWidthDp))
+        val panel = PopupWindow(content, panelWidth, LayoutParams.WRAP_CONTENT, true).apply {
+            setBackgroundDrawable(GradientDrawable().apply {
+                setColor(controls.raised)
+                cornerRadius = dp(22).toFloat()
+            })
+            elevation = dp(6).toFloat()
             isOutsideTouchable = true
             inputMethodMode = PopupWindow.INPUT_METHOD_NOT_NEEDED
         }
@@ -858,7 +920,8 @@ internal class PhoneBrowserView(
         }
         popup = panel
         try {
-            panel.showAsDropDown(anchor, 0, dp(2), Gravity.END)
+            val inset = if (anchor.layoutDirection == View.LAYOUT_DIRECTION_RTL) dp(8) else -dp(8)
+            panel.showAsDropDown(anchor, inset, dp(4), Gravity.END)
         } catch (_: WindowManager.BadTokenException) {
             if (popup === panel) {
                 popup = null
@@ -1040,7 +1103,10 @@ internal class PhoneBrowserView(
             when (request.url.scheme) {
                 "http", "file", "content" -> return emptyResponse()
             }
-            return if (blocksAds(tab.origin) && rules.blocks(request.url.host, request.isForMainFrame)) emptyResponse() else null
+            if (!blocksAds(tab.origin)) return null
+            val domain = rules.matchingDomain(request.url.host, request.isForMainFrame) ?: return null
+            tab.blockedAds.record(domain)
+            return emptyResponse()
         }
 
         override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {

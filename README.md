@@ -6,7 +6,7 @@ control runs its own outbound tunnel on Android. Enable the targets you want and
 - **Cloudflare** uses `cloudflared`. In Cloudflare, point the configured hostname to `http://127.0.0.1:8766`. Enter its connector token under **Settings → Tunnel**. The caller also needs the MCP bearer. [Cloudflare configuration](https://developers.cloudflare.com/tunnel/configuration/)
 - **Root** uses `su` after the device’s root manager grants control access. control checks UID 0 before dispatch. **Shizuku** is a separate Android shell target (UID 2000).
 - **Termux** requires its Run Command permission and external commands enabled in Termux. The toggle turns on after Termux returns a successful probe.
-- **App control** requires the Android accessibility grant. Choose an app and start the session to share its focused, supported controls. Stop it from the session notification.
+- **App control** uses Android’s accessibility grant and notifications. Start a session with Android enabled to use supported controls in the focused app. System permission screens and sensitive windows remain protected. Use the session notification to stop.
 - **Keep session running in background** keeps enabled shell targets connected when control goes into the background. It requires a saved controller and notifications. The listener can start during Direct Boot. New commands require an unlocked device, and browser actions require control to be in focus.
 - **Import and export** uses Android’s file picker. The browser archive can contain cookies and signed-in sessions. The app archive can contain tunnel credentials and settings. Handle both as secrets.
 

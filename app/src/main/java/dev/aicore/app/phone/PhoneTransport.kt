@@ -22,11 +22,11 @@ internal class PhoneTransport(address: String, private val bearer: String) {
     }
 
     fun post(path: String, session: String? = null, id: String? = null, outcome: String? = null, content: JSONObject? = null,
-        contentKey: String = "snapshot", targets: Set<String>? = null, crossAppPackage: String? = null): JSONObject {
+        contentKey: String = "snapshot", targets: Set<String>? = null, appControl: Boolean = false): JSONObject {
         val payload = JSONObject().apply {
             put("session", session); put("id", id); put("outcome", outcome); put(contentKey, content)
             if (targets != null) put("targets", JSONArray(targets.toList()))
-            if (crossAppPackage != null) put("cross_app_package", crossAppPackage)
+            if (appControl) put("app_control", true)
         }.toString().toByteArray(Charsets.UTF_8)
         val url = origin.resolve("/phone/$path").toURL()
         val connection = (if (origin.host in setOf("127.0.0.1", "[::1]")) url.openConnection(Proxy.NO_PROXY)

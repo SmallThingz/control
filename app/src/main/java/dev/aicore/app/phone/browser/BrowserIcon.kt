@@ -10,7 +10,7 @@ import android.graphics.PixelFormat
 import android.graphics.drawable.Drawable
 import android.view.View
 
-internal enum class BrowserSymbol { BACK, FORWARD, REFRESH, TABS, MENU, CLOSE, ADD, SEARCH, LOCK, HISTORY, SITE_SETTINGS }
+internal enum class BrowserSymbol { BACK, FORWARD, REFRESH, TABS, MENU, CLOSE, ADD, SEARCH, LOCK, HISTORY, SITE_SETTINGS, WEB, SHIELD }
 
 internal class BrowserIcon(
     private val symbol: BrowserSymbol,
@@ -37,6 +37,16 @@ internal class BrowserIcon(
         lineTo(18f, 4f)
         quadTo(20f, 4f, 20f, 6f)
         lineTo(20f, 16f)
+    }
+
+    private val shield = Path().apply {
+        moveTo(12f, 3.5f)
+        lineTo(19.5f, 6.5f)
+        lineTo(19.5f, 11.5f)
+        quadTo(19.5f, 17f, 12f, 21f)
+        quadTo(4.5f, 17f, 4.5f, 11.5f)
+        lineTo(4.5f, 6.5f)
+        close()
     }
 
     override fun draw(canvas: Canvas) {
@@ -100,6 +110,16 @@ internal class BrowserIcon(
             BrowserSymbol.CLOSE -> {
                 canvas.drawLine(6f, 6f, 18f, 18f, stroke)
                 canvas.drawLine(18f, 6f, 6f, 18f, stroke)
+            }
+            BrowserSymbol.WEB -> {
+                canvas.drawCircle(12f, 12f, 8.5f, stroke)
+                canvas.drawOval(8.5f, 3.5f, 15.5f, 20.5f, stroke)
+                canvas.drawLine(3.5f, 12f, 20.5f, 12f, stroke)
+            }
+            BrowserSymbol.SHIELD -> {
+                canvas.drawPath(shield, stroke)
+                canvas.drawLine(9f, 12f, 11f, 14f, stroke)
+                canvas.drawLine(11f, 14f, 15f, 10f, stroke)
             }
         }
         canvas.restore()

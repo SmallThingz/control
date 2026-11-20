@@ -16,8 +16,10 @@ internal data class TargetAvailability(val termuxInstallation: TermuxInstallatio
     val termuxVerified: Boolean = false, val rootVerified: Boolean = false) {
     private val hasShizukuService = shizukuState == "granted" || shizukuState == "permission_required" || shizukuState == "denied"
 
-    val canOfferBrowserDebugging: Boolean
-        get() = hasShizukuService && shizukuUid == OwnedCdpUserService.SHELL_UID
+    val canOfferShizukuCommands: Boolean
+        get() = hasShizukuService && shizukuUid == ANDROID_SHELL_UID
+
+    val canOfferBrowserDebugging: Boolean get() = canOfferShizukuCommands
 
     fun shizukuCommandUid(): Int? =
         shizukuUid?.takeIf {

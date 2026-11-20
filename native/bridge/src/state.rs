@@ -194,7 +194,7 @@ impl Snapshot {
 struct Session {
     id: String,
     targets: Vec<String>,
-    cross_app_package: Option<String>,
+    app_control: bool,
     seen: Instant,
 }
 struct Job {
@@ -269,10 +269,10 @@ impl Hub {
     pub fn permits(&self, target: &str) -> bool {
         self.targets().iter().any(|t| t == target)
     }
-    pub fn cross_app_package(&self) -> Option<&str> {
-        self.session.as_ref()?.cross_app_package.as_deref()
+    pub fn app_control(&self) -> bool {
+        self.session.as_ref().is_some_and(|session| session.app_control)
     }
-    pub fn connect(&mut self, targets: Vec<String>, cross_app_package: Option<String>) -> Reply {
+    pub fn connect(&mut self, targets: Vec<String>, app_control: bool) -> Reply {
         if targets.is_empty()
             || targets.len() > 4
             || targets.iter().enumerate().any(|(i, t)| {
@@ -281,23 +281,19 @@ impl Hub {
         {
             return Err(StatusCode::BAD_REQUEST);
         }
-        if let Some(package) = cross_app_package.as_deref() {
-            if targets.len() != 1 || targets[0] != "android" || !valid_package(package) {
-                return Err(StatusCode::BAD_REQUEST);
-            }
+        if app_control && !targets.iter().any(|target| target == "android") {
+            return Err(StatusCode::BAD_REQUEST);
         }
         if self.connected() {
             return Err(StatusCode::CONFLICT);
         }
         let id = random_id();
         let mut response = json!({"session":id,"workspace_unknown":true,"root_shell":true});
-        if let Some(package) = cross_app_package.as_deref() {
-            response["cross_app_package"] = json!(package);
-        }
+        response["app_control"] = json!(app_control);
         self.session = Some(Session {
             id: id.clone(),
             targets,
-            cross_app_package,
+            app_control,
             seen: Instant::now(),
         });
         Ok(response)
@@ -342,7 +338,7 @@ impl Hub {
         if !self.permits(target) {
             return Err("Target is not enabled for this phone session");
         }
-        if cross_app_action(&action.action) != self.cross_app_package().is_some() {
+        if cross_app_action(&action.action) && !self.app_control() {
             return Err("Action is unavailable in the current control mode");
         }
         if self.jobs.iter().any(Job::active) {
@@ -488,25 +484,29 @@ impl Hub {
     }
 }
 
-fn valid_package(package: &str) -> bool {
-    package.len() <= 255
-        && package.contains('.')
-        && package.split('.').all(|part| {
-            part.as_bytes().first().is_some_and(u8::is_ascii_alphabetic)
-                && part
-                    .bytes()
-                    .all(|byte| byte.is_ascii_alphanumeric() || byte == b'_')
-        })
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
+    fn app_control_is_an_additive_capability_with_session_revocation() {
+        let mut hub = Hub::default();
+        assert!(hub.connect(vec!["android".into(), "termux".into()], true).is_ok());
+        assert!(hub.app_control());
+        assert!(hub.permits("termux"));
+        let ordinary = serde_json::from_value(json!({"action":"browser_reload"})).unwrap();
+        assert!(hub.submit("owner", "android", ordinary, false).is_ok());
+        hub.disconnect();
+        assert!(!hub.app_control());
+        assert!(hub.connect(vec!["android".into()], false).is_ok());
+        let snapshot = serde_json::from_value(json!({"action":"snapshot"})).unwrap();
+        assert!(hub.submit("owner", "android", snapshot, false).is_err());
+    }
+
+    #[test]
     fn distinct_root_target_is_limited_to_shell_actions() {
         let mut hub = Hub::default();
-        assert!(hub.connect(vec!["root".into()], None).is_ok());
+        assert!(hub.connect(vec!["root".into()], false).is_ok());
         assert!(hub.permits("root"));
         assert!(!hub.permits("shizuku"));
         for action in ["shell_identity", "shell_exec"] {
@@ -515,16 +515,16 @@ mod tests {
         for action in ["execution_status", "workspace_status", "snapshot", "click", "browser_open"] {
             assert!(!allowed_action("root", action));
         }
-        assert!(hub.connect(vec!["root".into(), "root".into()], None).is_err());
-        assert!(hub.connect(vec!["root".into()], Some("app.example.controls".into())).is_err());
+        assert!(hub.connect(vec!["root".into(), "root".into()], false).is_err());
+        assert!(hub.connect(vec!["root".into()], true).is_err());
         let mut hub = Hub::default();
-        assert!(hub.connect(vec!["android".into(), "termux".into(), "shizuku".into(), "root".into()], None).is_ok());
+        assert!(hub.connect(vec!["android".into(), "termux".into(), "shizuku".into(), "root".into()], false).is_ok());
     }
 
     #[test]
     fn receipt_proof_expires_without_erasing_legacy_receipt() {
         let mut hub = Hub::default();
-        hub.connect(vec!["android".into()], None).unwrap();
+        hub.connect(vec!["android".into()], false).unwrap();
         let action = serde_json::from_value(json!({"action":"show_controls"})).unwrap();
         let issued = hub.submit("owner", "android", action, true).unwrap();
         let id = issued["id"].as_str().unwrap();

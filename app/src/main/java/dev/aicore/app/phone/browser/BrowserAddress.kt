@@ -108,10 +108,10 @@ internal class BrowserAddressBinding {
 }
 
 internal class BrowserAdRules(private val domains: Set<String> = builtInDomains) {
-    fun blocks(host: String?, isMainFrame: Boolean): Boolean {
-        if (isMainFrame || host.isNullOrEmpty()) return false
+    fun matchingDomain(host: String?, isMainFrame: Boolean): String? {
+        if (isMainFrame || host.isNullOrEmpty()) return null
         val normalized = host.removeSuffix(".").lowercase(Locale.ROOT)
-        return domains.any { rule ->
+        return domains.firstOrNull { rule ->
             val start = normalized.length - rule.length
             (start == 0 || start > 0 && normalized[start - 1] == '.') && normalized.startsWith(rule, start)
         }

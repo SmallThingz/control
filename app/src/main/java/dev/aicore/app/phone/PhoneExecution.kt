@@ -18,6 +18,7 @@ import java.io.File
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicBoolean
+import moe.shizuku.server.IShizukuService
 import org.json.JSONObject
 import rikka.shizuku.Shizuku
 
@@ -97,14 +98,31 @@ private fun checkShellApproval(approval: IBinder): Boolean = runCatching {
 }.getOrDefault(false)
 
 internal class PhoneExecution(private val context: Context, private val changed: () -> Unit) : AutoCloseable {
+    data class ShizukuAccess(val state: String, val uid: Int? = null, val needsPermissionSettings: Boolean = false) {
+        val commandUid: Int? get() = uid?.takeIf { state == "granted" && it == ANDROID_SHELL_UID }
+    }
+
     private val main = Handler(Looper.getMainLooper())
     private val worker = java.util.concurrent.Executors.newSingleThreadExecutor()
     private var closed = false
-    private var denied = false
-    private val received = Shizuku.OnBinderReceivedListener { denied = false; main.post { if (!closed) changed() } }
-    private val dead = Shizuku.OnBinderDeadListener { denied = false; changed() }
+    @Volatile private var deniedBinder: IBinder? = null
+    private var permissionBinder: IBinder? = null
+    private val received = Shizuku.OnBinderReceivedListener { if (!closed) changed() }
+    private val dead = Shizuku.OnBinderDeadListener {
+        deniedBinder = null
+        permissionBinder = null
+        if (!closed) {
+            if (shellRun?.target == "shizuku") cancelShell()
+            changed()
+        }
+    }
     private val permission = Shizuku.OnRequestPermissionResultListener { code, result ->
-        if (code == permissionRequest) { denied = result != PackageManager.PERMISSION_GRANTED; changed() }
+        val binder = permissionBinder
+        if (code == permissionRequest && !closed && binder != null && Shizuku.getBinder() === binder) {
+            permissionBinder = null
+            deniedBinder = binder.takeIf { result != PackageManager.PERMISSION_GRANTED }
+            changed()
+        }
     }
     private val args = Shizuku.UserServiceArgs(ComponentName(context, PhoneIdentityService::class.java))
         .tag("${context.packageName}.identity-${Process.myUid()}").processNameSuffix("phone_identity")
@@ -120,37 +138,60 @@ internal class PhoneExecution(private val context: Context, private val changed:
         else -> "unverified"
     }
     init {
-        Shizuku.addBinderReceivedListenerSticky(received)
-        Shizuku.addBinderDeadListener(dead)
-        Shizuku.addRequestPermissionResultListener(permission)
+        Shizuku.addBinderReceivedListenerSticky(received, main)
+        Shizuku.addBinderDeadListener(dead, main)
+        Shizuku.addRequestPermissionResultListener(permission, main)
     }
-    fun shizukuState(): String {
-        if (!runCatching { Shizuku.pingBinder() }.getOrDefault(false)) {
+    fun shizukuAccess(): ShizukuAccess {
+        val binder = Shizuku.getBinder()
+        if (binder == null || !binder.pingBinder()) {
             val application = try { context.packageManager.getApplicationInfo("moe.shizuku.privileged.api", 0) }
-            catch (_: PackageManager.NameNotFoundException) { return "unavailable" }
-            return when {
+            catch (_: PackageManager.NameNotFoundException) { return ShizukuAccess("unavailable") }
+            return ShizukuAccess(when {
                 application.flags and ApplicationInfo.FLAG_INSTALLED == 0 -> "unavailable"
                 !application.enabled -> "disabled"
                 else -> "stopped"
-            }
+            })
         }
         return runCatching {
-            when {
-                Shizuku.isPreV11() || Shizuku.getVersion() < 13 -> "unsupported"
-                Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED -> "granted"
-                denied || Shizuku.shouldShowRequestPermissionRationale() -> "denied"
+            if (Shizuku.isPreV11()) return ShizukuAccess("unsupported")
+            val version = Shizuku.getVersion()
+            if (version < 0) return ShizukuAccess("stopped")
+            if (version < 13) return ShizukuAccess("unsupported")
+            val uid = Shizuku.getUid().takeIf { it >= 0 }
+            // The SDK caches grants and rationale. Settings can change either while this binder stays alive.
+            val service = IShizukuService.Stub.asInterface(binder)
+            val granted = service.checkSelfPermission()
+            val needsSettings = !granted && service.shouldShowRequestPermissionRationale()
+            if (Shizuku.getBinder() !== binder) return ShizukuAccess("stopped")
+            if (granted && deniedBinder === binder) deniedBinder = null
+            val state = when {
+                granted -> "granted"
+                deniedBinder === binder || needsSettings -> "denied"
                 else -> "permission_required"
             }
-        }.getOrDefault("stopped")
+            ShizukuAccess(state, uid, needsSettings)
+        }.getOrDefault(ShizukuAccess("stopped"))
     }
-    fun shizukuNeedsPermissionSettings(): Boolean = runCatching {
-        Shizuku.shouldShowRequestPermissionRationale()
-    }.getOrDefault(false)
+
+    fun shizukuState(): String = shizukuAccess().state
+    fun shizukuNeedsPermissionSettings(): Boolean = shizukuAccess().needsPermissionSettings
 
     fun requestPermission() {
-        check(shizukuState() in setOf("permission_required", "denied")) { "Start Shizuku and check its authorization settings." }
-        check(!Shizuku.shouldShowRequestPermissionRationale()) { "Allow control in Shizuku's authorized apps." }
-        Shizuku.requestPermission(permissionRequest)
+        val binder = Shizuku.getBinder()
+        val access = shizukuAccess()
+        check(binder != null && Shizuku.getBinder() === binder && access.uid == ANDROID_SHELL_UID &&
+            access.state in setOf("permission_required", "denied")) {
+            "Start Shizuku through wireless debugging or ADB."
+        }
+        check(!access.needsPermissionSettings) { "Allow control in Shizuku's authorized apps." }
+        permissionBinder = binder
+        try {
+            IShizukuService.Stub.asInterface(binder).requestPermission(permissionRequest)
+        } catch (failure: Exception) {
+            permissionBinder = null
+            throw failure
+        }
     }
     fun status(): JSONObject {
         val dirs = listOf("/system/bin", "/system/xbin", "/sbin", "/su/bin") + System.getenv("PATH").orEmpty().split(':').filter { it.startsWith('/') }
@@ -187,8 +228,7 @@ internal class PhoneExecution(private val context: Context, private val changed:
             }
             return
         }
-        if (target != "shizuku" || shizukuState() != "granted" || active != null ||
-            runCatching { Shizuku.getUid() }.getOrNull() != ANDROID_SHELL_UID) { done(null); return }
+        if (target != "shizuku" || shizukuAccess().commandUid == null || active != null) { done(null); return }
         val connection = object : ServiceConnection {
             fun finish(result: JSONObject?) {
                 if (active !== this) return
@@ -198,6 +238,7 @@ internal class PhoneExecution(private val context: Context, private val changed:
                 if (active !== this || closed) return
                 worker.execute {
                     val result = runCatching {
+                        check(shizukuAccess().commandUid == ANDROID_SHELL_UID)
                         val input = Parcel.obtain(); val reply = Parcel.obtain()
                         try {
                             input.writeInterfaceToken(descriptor)
@@ -219,11 +260,7 @@ internal class PhoneExecution(private val context: Context, private val changed:
         "root" -> ROOT_UID.takeIf { rootVerified && RootShell.executable() != null }
         "android" -> Process.myUid().takeIf { it >= 10000 }
         "termux" -> TermuxWorkspace.shellIdentity(context)?.takeIf { it >= 10000 }
-        "shizuku" -> runCatching {
-            if (shizukuState() == "granted") Shizuku.getUid().takeIf {
-                it == sessionShizukuUid && it == ANDROID_SHELL_UID
-            } else null
-        }.getOrNull()
+        "shizuku" -> shizukuAccess().commandUid?.takeIf { it == sessionShizukuUid }
         else -> null
     }
 
