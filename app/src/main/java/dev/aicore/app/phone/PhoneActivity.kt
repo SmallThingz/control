@@ -122,10 +122,10 @@ class PhoneActivity : Activity() {
     private val externalBridge = false
     private val allowed = linkedSetOf<String>()
     private val targetChoices = mutableMapOf<String, NativeToggleRow>()
+    private val targetLabels = mutableMapOf<String, TextView>()
     private val targets = linkedMapOf("termux" to "Termux", "android" to "Android", "shizuku" to "Shizuku")
     private lateinit var execution: PhoneExecution
     private lateinit var cdp: OwnedCdpSession
-    private lateinit var shizukuLabel: TextView
     private lateinit var shizukuNote: TextView
     private var debugConfirmation = false
     private lateinit var startButton: NativeMaterialButtonView
@@ -225,7 +225,7 @@ class PhoneActivity : Activity() {
         setup.addView(targetRows, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
         for ((key, label) in targets) {
             val title = style.text(label)
-            if (key == "shizuku") shizukuLabel = title
+            targetLabels[key] = title
             val choice = style.toggle(title) { selected ->
                 if (key == "termux" && selected) {
                     checkTermux(requestAccess = true)
@@ -262,7 +262,9 @@ class PhoneActivity : Activity() {
             })
             targetChoices[key] = choice
         }
-        rootShellChoice = style.toggle("Root", ::chooseRoot)
+        val rootTitle = style.text("Root")
+        targetLabels["root"] = rootTitle
+        rootShellChoice = style.toggle(rootTitle, ::chooseRoot)
         targetRows.addRow(rootShellChoice, NativeGroupLayout.LayoutParams(-1, -2).apply { dividerTop = true })
         val settings = column(); settingsPanel = settings; panel.addView(settings)
         themeSelector = NativeThemeSelector(this, style.settingsSelectionPalette, PhoneTheme.mode(this), inputAllowed = ::canChangeTheme) { mode ->
@@ -1079,24 +1081,28 @@ class PhoneActivity : Activity() {
         val shizuku = execution.shizukuAccess()
         val capabilities = availability(shizuku)
         val activeTargets = capabilities.sessionTargets(allowed, rootShellOptIn, selectedShizukuUid)
-        val displayedShizukuUid = pairing?.admittedShizukuUid ?: shizuku.uid.takeIf { capabilities.canOfferShizukuCommands }
-        shizukuLabel.setText(when (displayedShizukuUid) {
+        val display = displayPhoneTargets(
+            PhoneTargetSelection(activeTargets, shizuku.uid.takeIf { capabilities.canOfferShizukuCommands }),
+            pairing?.let { PhoneTargetSelection(it.targets, it.admittedShizukuUid) }
+                ?: PhoneTargetSelection(emptySet(), null).takeIf { appControlOwned },
+            BridgeAvailabilityService.approvedTargetSelection().takeIf { running },
+        )
+        val shizukuTitle = getString(when (display.shizukuUid) {
             ROOT_UID -> R.string.rc_shizuku_mode_root
             ANDROID_SHELL_UID -> R.string.rc_shizuku_mode_shell
             else -> R.string.rc_shizuku_mode_unspecified
         })
         val rootAvailable = execution.rootState() != "unavailable"
-        rootShellChoice.visibility = visible(rootAvailable || rootShellOptIn || "root" in pairing?.targets.orEmpty())
-        val rootSelected = if (running) "root" in pairing?.targets.orEmpty() else rootShellOptIn && capabilities.canUse("root")
-        style.bindToggle(rootShellChoice, rootSelected, canEdit && !verifyingRoot && rootAvailable)
+        rootShellChoice.visibility = visible(rootAvailable || rootShellOptIn || "root" in display.checked)
+        bindTargetChoice("root", rootShellChoice, "Root", display, canEdit && !verifyingRoot && rootAvailable)
         for ((key, choice) in targetChoices) {
-            val active = if (running) key in pairing?.targets.orEmpty() else key in activeTargets
             val offered = when (key) {
                 "termux" -> capabilities.termuxInstallation.installed && !verifyingTermux
                 "shizuku" -> !requestingShizuku && capabilities.canOfferShizukuCommands
                 else -> true
             }
-            style.bindToggle(choice, active, canEdit && offered)
+            val title = if (key == "shizuku") shizukuTitle else targets.getValue(key)
+            bindTargetChoice(key, choice, title, display, canEdit && offered)
         }
         val canStart = activeTargets.isNotEmpty() && !editingMcpToken && adbOffer == null &&
             PhoneSession.current == null && !openingController && !targetVerificationPending
@@ -1153,6 +1159,15 @@ class PhoneActivity : Activity() {
         copyCredential.visibility = credential.visibility
         updateWindowProtection()
         renderController()
+    }
+
+    private fun bindTargetChoice(key: String, row: NativeToggleRow, title: String, display: PhoneTargetDisplay, enabled: Boolean) {
+        val pendingTitle = if (key in display.pending) getString(R.string.rc_target_state, title, getString(R.string.rc_target_pending)) else null
+        val label = targetLabels.getValue(key)
+        val text = if (display.showsPendingLabel(key)) requireNotNull(pendingTitle) else title
+        if (!text.contentEquals(label.text)) label.text = text
+        if (row.contentDescription != pendingTitle) row.contentDescription = pendingTitle
+        style.bindToggle(row, key in display.checked, enabled)
     }
 
     private fun updateWindowProtection() {

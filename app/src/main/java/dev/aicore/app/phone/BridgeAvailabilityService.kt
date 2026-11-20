@@ -364,8 +364,13 @@ class BridgeAvailabilityService : Service() {
 
         fun currentSession(): PhoneSession? = runningService?.ownedSession?.takeIf { it.active }
         fun restoringSession(): Boolean = runningService?.activeGrant != null && currentSession() == null
+        fun approvedTargetSelection(): PhoneTargetSelection? = runningService?.activeGrant?.let {
+            PhoneTargetSelection(it.targets, it.shizukuUid)
+        }
         fun recoveryMessage(): Int? = if (stopPersistenceFailed) R.string.rc_background_stop_not_saved
-            else runningService?.notificationMessage?.takeIf { restoringSession() }
+            else runningService?.notificationMessage?.takeIf { restoringSession() }?.let {
+                if (it == R.string.rc_background_ready) R.string.rc_background_restoring else it
+            }
 
         fun observe(change: () -> Unit): AutoCloseable {
             observers.add(change)
