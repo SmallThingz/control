@@ -44,7 +44,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 /** All action execution and all changes to the visible pairing are confined to the main thread. */
 class PhoneActivity : Activity() {
-    private class Pairing(val api: PhoneTransport, val targets: Set<String>, val address: String, val shizukuCommandUid: Int?) {
+    private class Pairing(var api: PhoneTransport, val targets: Set<String>, val address: String, val shizukuCommandUid: Int?) {
         val active = AtomicBoolean(true)
         // Accessed only on the serialized transport worker.
         var session: String? = null
@@ -87,6 +87,7 @@ class PhoneActivity : Activity() {
     private var rememberController = false
     private var rootShellOptIn = false
     private lateinit var rootShellChoice: NativeChip
+    private lateinit var backgroundChoice: NativeChip
     private lateinit var setupGroup: View
     private lateinit var approvalGroup: View
     private lateinit var controlsScroll: ControlsScroll
@@ -338,6 +339,11 @@ class PhoneActivity : Activity() {
         buildAppControl(state)
         controllerNote = style.text(secondary = true).apply { accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }
         state.addView(controllerNote)
+        backgroundChoice = style.checkbox(getString(R.string.rc_background_enable)).apply {
+            filterTouchesWhenObscured = true
+            onCheckedChange = ::setBackgroundAvailability
+        }
+        state.addView(backgroundChoice)
         forgetControllerButton = button(getString(R.string.rc_controller_forget)) { forgetController() }; state.addView(forgetControllerButton)
         approval = block(); approvalGroup = group(approval, index = 0)
         approval.addView(style.text(getString(R.string.rc_review_request)).apply { isAccessibilityHeading = true })
@@ -561,6 +567,9 @@ class PhoneActivity : Activity() {
         controllerMessage = R.string.rc_controller_saving
         worker.execute {
             val saved = store.save(label, kind, address, bearer)
+            if (saved is RememberedControllerRead.Ready && BridgeAvailabilityService.profileId(applicationContext) != null) {
+                BridgeAvailabilityService.disable(applicationContext)
+            }
             val latest = if (saved is RememberedControllerRead.Ready) saved else store.peek()
             handler.post {
                 if (revision == controllerRevision && !isDestroyed) {
@@ -579,6 +588,7 @@ class PhoneActivity : Activity() {
         val wasFocused = forgetControllerButton.hasFocus()
         cancelControllerStart()
         rememberController = false
+        BridgeAvailabilityService.disable(this)
         ordinarySessionOwner?.get()?.revoke("Stopped")
         CrossAppSessionService.stop()
         clearPreparation()
@@ -1061,6 +1071,11 @@ class PhoneActivity : Activity() {
 
     private fun renderController() {
         val stored = savedController()
+        val canChangeBackground = pairing == null && !CrossAppSessionService.ownsSession && !externalBridge &&
+            !editingMcpToken && adbOffer == null && stored?.kind == RememberedControllerKind.ON_DEVICE_MCP
+        backgroundChoice.visibility = if (canChangeBackground) View.VISIBLE else View.GONE
+        backgroundChoice.bindChecked(stored != null && BridgeAvailabilityService.profileId(this) == stored.id,
+            canChangeBackground && !controllerChanging && controllerStart == null)
         val detail = when {
             stored?.origin != null -> getString(R.string.rc_controller_saved_bridge, stored.origin) +
                 if (externalBridge) "" else "\n${getString(R.string.rc_controller_select_bridge)}"
@@ -1075,6 +1090,14 @@ class PhoneActivity : Activity() {
             controllerMessage == R.string.rc_controller_forget_failed)
         forgetControllerButton.visibility = if (canForget) View.VISIBLE else View.GONE
         style.bindButton(forgetControllerButton, controllerMessage != R.string.rc_controller_forgetting)
+    }
+
+    private fun setBackgroundAvailability(enabled: Boolean) {
+        if (!canStartController() || externalBridge) { render(); return }
+        val local = savedController(RememberedControllerKind.ON_DEVICE_MCP) ?: run { render(); return }
+        if (!enabled) BridgeAvailabilityService.disable(this)
+        else if (!BridgeAvailabilityService.enable(this, local)) status.setText(R.string.rc_background_failed)
+        render()
     }
 
     private fun isStandaloneBrowser() = browser != null && pairing == null && pending == null && reviewing == null &&
@@ -1131,8 +1154,11 @@ class PhoneActivity : Activity() {
         render()
         request(p, {
             if (local) {
-                check(PhoneBridgeNative.start(requireNotNull(mcp).value, token)) { "On-device bridge could not start." }
+                val pairingToken = checkNotNull(LocalPhoneBridge.shared.open(p, requireNotNull(mcp).value, token)) {
+                    "On-device bridge could not start."
+                }
                 p.ownsBridge = true
+                p.api = PhoneTransport(endpoint, pairingToken)
             }
             if (!p.active.get()) return@request
             val session = api.post("session", targets = p.targets)
@@ -1379,9 +1405,8 @@ class PhoneActivity : Activity() {
         credential.text = ""; secret.text.clear()
         closeBrowser(); status.text = message; render()
         if (p != null) worker.execute {
-            try { p.session?.let { p.api.post("disconnect", it) } }
-            catch (_: Exception) { /* Local approval was revoked synchronously. */ }
-            finally { if (p.ownsBridge) PhoneBridgeNative.stop() }
+            val disconnected = runCatching { p.session?.let { p.api.post("disconnect", it) } != null }.getOrDefault(false)
+            if (p.ownsBridge) LocalPhoneBridge.shared.close(p, disconnected)
         }
     }
 
@@ -1415,6 +1440,7 @@ class PhoneActivity : Activity() {
 
     override fun onResume() {
         super.onResume(); foreground = true; protectWhilePaused = false
+        BridgeAvailabilityService.resume(this)
         if (!controllerMetadataReady && !controllerChanging) readController()
         render()
     }

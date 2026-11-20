@@ -1,0 +1,126 @@
+package dev.aicore.app.phone
+
+import android.Manifest
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.content.pm.ServiceInfo
+import android.graphics.drawable.Icon
+import android.os.Build
+import android.os.IBinder
+import dev.aicore.app.R
+import java.util.concurrent.Executors
+
+/** Maintains the authenticated listener. A foreground RC screen still owns command approval. */
+class BridgeAvailabilityService : Service() {
+    private val worker = Executors.newSingleThreadExecutor()
+    @Volatile private var generation = 0
+    private val notifications get() = getSystemService(NotificationManager::class.java)
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == STOP) {
+            disable(this)
+            return START_NOT_STICKY
+        }
+        val id = profileId(this)
+        if (id == null) {
+            stopSelf(startId)
+            return START_NOT_STICKY
+        }
+        notifications.createNotificationChannel(NotificationChannel(CHANNEL, getString(R.string.rc_background_title),
+            NotificationManager.IMPORTANCE_LOW))
+        val opening = notification(R.string.rc_background_starting)
+        try {
+            if (Build.VERSION.SDK_INT >= 34) startForeground(NOTIFICATION, opening, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+            else startForeground(NOTIFICATION, opening)
+        } catch (_: IllegalStateException) {
+            stopSelf(startId)
+            return START_NOT_STICKY
+        } catch (_: SecurityException) {
+            stopSelf(startId)
+            return START_NOT_STICKY
+        }
+        val ticket = ++generation
+        fun current() = ticket == generation && profileId(this) == id
+        worker.execute {
+            val store = RememberedControllerStore(applicationContext)
+            val profile = (store.peek() as? RememberedControllerRead.Ready)?.value
+            val credential = profile?.takeIf { it.id == id && it.kind == RememberedControllerKind.ON_DEVICE_MCP }
+                ?.let { (store.loadForStart(it, ::current) as? RememberedControllerRead.Ready)?.value }
+            if (!current()) return@execute
+            if (credential == null) LocalPhoneBridge.shared.suspendAvailability(this)
+            val ready = credential != null && LocalPhoneBridge.shared.keepAvailable(this, credential.bearer, ::current)
+            mainExecutor.execute {
+                if (current() && (Build.VERSION.SDK_INT < 33 ||
+                        checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED)) {
+                    notifications.notify(NOTIFICATION, notification(if (ready) R.string.rc_background_ready else R.string.rc_background_failed))
+                }
+            }
+        }
+        return START_STICKY
+    }
+
+    private fun notification(message: Int): Notification {
+        val immutable = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        val open = Intent(this, PhoneActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        val stop = Intent(this, BridgeAvailabilityService::class.java).setAction(STOP)
+        return Notification.Builder(this, CHANNEL)
+            .setContentTitle(getString(R.string.rc_background_title)).setContentText(getString(message))
+            .setSmallIcon(R.drawable.rc_session_controls).setOnlyAlertOnce(true).setOngoing(true)
+            .setVisibility(Notification.VISIBILITY_PRIVATE)
+            .setContentIntent(PendingIntent.getActivity(this, 0, open, immutable))
+            .addAction(Notification.Action.Builder(Icon.createWithResource(this, R.drawable.rc_close), getString(R.string.rc_background_disable),
+                PendingIntent.getService(this, 1, stop, immutable)).build())
+            .build()
+    }
+
+    override fun onDestroy() {
+        generation++
+        worker.execute { LocalPhoneBridge.shared.suspendAvailability(this) }
+        worker.shutdown()
+        super.onDestroy()
+    }
+
+    internal companion object {
+        private const val CHANNEL = "rc.background"
+        private const val NOTIFICATION = 7320
+        private const val STOP = "app.smallthingz.rc.action.DISABLE_BACKGROUND"
+        internal const val PROFILE = "profile"
+        fun preferences(context: Context) = context.getSharedPreferences("rc.background", Context.MODE_PRIVATE)
+        fun profileId(context: Context): String? = preferences(context).getString(PROFILE, null)
+
+        fun enable(context: Context, profile: RememberedControllerProfile): Boolean {
+            require(profile.kind == RememberedControllerKind.ON_DEVICE_MCP)
+            preferences(context).edit().putString(PROFILE, profile.id).apply()
+            if (resume(context)) return true
+            disable(context)
+            return false
+        }
+
+        fun resume(context: Context): Boolean {
+            if (profileId(context) == null) return false
+            return runCatching { context.startForegroundService(Intent(context, BridgeAvailabilityService::class.java)) }.isSuccess
+        }
+
+        fun disable(context: Context) {
+            preferences(context).edit().remove(PROFILE).apply()
+            context.stopService(Intent(context, BridgeAvailabilityService::class.java))
+        }
+    }
+}
+
+class BridgeRestartReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action == Intent.ACTION_BOOT_COMPLETED || intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) {
+            BridgeAvailabilityService.resume(context)
+        }
+    }
+}

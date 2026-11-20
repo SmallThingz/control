@@ -24,6 +24,12 @@
     <string name="rc_shizuku_root_identity">Root commands can change the whole device. Review each command before allowing it.</string>
     <string name="rc_shizuku_root_opt_in">Allow root command requests this session</string>
     <string name="rc_shizuku_root_target">root, UID 0</string>
+    <string name="rc_background_enable">Keep RC available in background</string>
+    <string name="rc_background_disable">Turn off background mode</string>
+    <string name="rc_background_title">Remote Control background mode</string>
+    <string name="rc_background_starting">Starting connection…</string>
+    <string name="rc_background_ready">Open RC to start or review a session.</string>
+    <string name="rc_background_failed">Could not start the listener. Open RC to retry.</string>
     <string name="rc_shizuku_select">Select Shizuku for identity checks. Commands also require Shizuku started using wireless debugging or ADB.</string>
     <string name="rc_target_state">%1$s · %2$s</string>
     <string name="rc_target_not_found">not found in this profile</string>

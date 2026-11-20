@@ -1,0 +1,76 @@
+package dev.aicore.app.phone
+
+import java.security.SecureRandom
+
+/** One loopback listener. An attended session borrows it or temporarily owns it. */
+internal class LocalPhoneBridge(private val startNative: (String, String) -> Boolean, private val stopNative: () -> Unit) {
+    companion object {
+        val shared = LocalPhoneBridge({ bearer, pairingToken -> PhoneBridgeNative.start(bearer, pairingToken) },
+            { PhoneBridgeNative.stop() })
+    }
+
+    private class Standby(val owner: Any, val bearer: String, val pairingToken: String)
+
+    private var standby: Standby? = null
+    private var runningStandby: Standby? = null
+    private var session: Any? = null
+    private val random = SecureRandom()
+
+    @Synchronized fun keepAvailable(owner: Any, bearer: String, admitted: () -> Boolean): Boolean {
+        if (!admitted()) return false
+        val current = standby
+        if (current == null || current.owner !== owner || current.bearer != bearer) {
+            val token = ByteArray(32).also(random::nextBytes).joinToString("") { "%02x".format(it) }
+            standby = Standby(owner, bearer, token)
+        }
+        return session != null || restoreStandby()
+    }
+
+    @Synchronized fun suspendAvailability(owner: Any) {
+        if (standby?.owner !== owner) return
+        standby = null
+        if (session == null) stopStandby()
+    }
+
+    /** Returns the private pairing token for this visit. */
+    @Synchronized fun open(owner: Any, bearer: String, freshPairingToken: String): String? {
+        if (session != null) return null
+        val running = runningStandby
+        if (running != null && running.bearer == bearer) {
+            session = owner
+            return running.pairingToken
+        }
+        stopStandby()
+        if (!startNative(bearer, freshPairingToken)) {
+            restoreStandby()
+            return null
+        }
+        session = owner
+        return freshPairingToken
+    }
+
+    @Synchronized fun close(owner: Any, disconnected: Boolean) {
+        if (session !== owner) return
+        session = null
+        if (!disconnected || runningStandby == null) {
+            stopNative()
+            runningStandby = null
+        }
+        restoreStandby()
+    }
+
+    private fun stopStandby() {
+        if (runningStandby == null) return
+        stopNative()
+        runningStandby = null
+    }
+
+    private fun restoreStandby(): Boolean {
+        val current = standby
+        if (runningStandby !== current) stopStandby()
+        if (current == null || runningStandby === current) return true
+        if (!startNative(current.bearer, current.pairingToken)) return false
+        runningStandby = current
+        return true
+    }
+}

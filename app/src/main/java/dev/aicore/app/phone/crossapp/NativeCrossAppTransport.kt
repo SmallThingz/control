@@ -3,7 +3,7 @@ package dev.aicore.app.phone.crossapp
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
-import dev.aicore.app.phone.PhoneBridgeNative
+import dev.aicore.app.phone.LocalPhoneBridge
 import dev.aicore.app.phone.PhoneHttpFailure
 import dev.aicore.app.phone.PhoneTransport
 import java.util.concurrent.Executor
@@ -18,7 +18,7 @@ internal class NativeCrossAppTransport(
     private val pairToken: String,
 ) : CrossAppTransport {
     private val main = Handler(Looper.getMainLooper())
-    private val api = PhoneTransport("http://127.0.0.1:8765", pairToken)
+    private var api = PhoneTransport("http://127.0.0.1:8765", pairToken)
     private var startupToken: String? = mcpToken
     @Volatile private var closed = false
     private var events: ((CrossAppTransportEvent) -> Unit)? = null
@@ -36,8 +36,9 @@ internal class NativeCrossAppTransport(
         startupToken = null
         events = onEvent
         request({
-            check(PhoneBridgeNative.start(mcp, pairToken))
+            val actualToken = checkNotNull(LocalPhoneBridge.shared.open(this, mcp, pairToken))
             ownsBridge = true
+            api = PhoneTransport("http://127.0.0.1:8765", actualToken)
             check(!closed)
             val opened = api.post("session", targets = setOf("android"), crossAppPackage = packageName)
             val id = opened.getString("session")
@@ -132,9 +133,8 @@ internal class NativeCrossAppTransport(
         main.removeCallbacksAndMessages(null)
         worker.execute {
             if (ownsBridge) {
-                try { session?.let { api.post("disconnect", it) } }
-                catch (_: Exception) { /* Local authority is already revoked. */ }
-                finally { PhoneBridgeNative.stop() }
+                val disconnected = runCatching { session?.let { api.post("disconnect", it) } != null }.getOrDefault(false)
+                LocalPhoneBridge.shared.close(this, disconnected)
             }
         }
     }
