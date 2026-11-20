@@ -120,7 +120,8 @@ internal class PhoneSession(
             }
             if (!active) return@request
             val connected = api.post("session", targets = targets, appControl = appControlAllowed,
-                processModes = if (local) execution.processModes(targets) else emptySet())
+                processModes = if (local) execution.processModes(targets) else emptySet(),
+                processGeneration = processes.admission().takeIf { local })
             val id = connected.getString("session")
             require(id.matches(Regex("[0-9a-f]{32}"))) { "Invalid bridge session." }
             session = id
@@ -200,13 +201,13 @@ internal class PhoneSession(
 
     fun result(id: String, outcome: String, message: String = "Request $outcome", content: JSONObject? = null,
         contentKey: String = "snapshot", legacyWorkspaceResult: Boolean = false, onWithdrawn: () -> Unit = {},
-        onAccepted: () -> Unit = {}, reportAllowed: () -> Boolean = { true }) {
+        onAccepted: () -> Unit = {}, reportAllowed: () -> Boolean = { true }, processGeneration: Long? = null) {
         request({
             // Older bridges record an unobserved workspace verification as failed.
             val reported = if (legacyWorkspaceResult && outcome == "unknown" && !workspaceUnknownSupported) "failed" else outcome
             val stillAllowed = reportAllowed()
             api.post("result", session, id, if (stillAllowed) reported else "unknown",
-                content.takeIf { stillAllowed }, contentKey)
+                content.takeIf { stillAllowed }, contentKey, processGeneration = processGeneration)
         }, { onWithdrawn(); withdrawn() }) {
             onAccepted()
             updateStatus(message)
@@ -215,7 +216,7 @@ internal class PhoneSession(
     }
 
     fun keepReviewAlive(complete: () -> Unit) {
-        request({ api.post("poll", session) }) { complete() }
+        request(::pollTransport) { complete() }
     }
 
     fun canUsePresentation(presentation: Presentation, action: PhoneAction, focus: Long): Boolean =
@@ -253,11 +254,15 @@ internal class PhoneSession(
         }
     }
 
+    private fun pollTransport(): JSONObject {
+        processes.revokeUnauthorized()
+        return api.post("poll", session, processGeneration = processes.admission().takeIf { mcp != null })
+    }
+
     private fun poll() {
-        request({ api.post("poll", session).optJSONObject("request") }) { raw ->
+        request({ pollTransport().optJSONObject("request") }) { raw ->
             if (raw == null) {
                 updateTunnelStatus()
-                processWorker.execute(processes::revokeUnauthorized)
                 main.postDelayed({
                     if (sessionActive()) poll() else if (active) stop(app.getString(R.string.rc_session_left_foreground))
                 }, 500)
@@ -265,9 +270,9 @@ internal class PhoneSession(
                 val action = runCatching { PhoneAction.parse(raw, targets) }.getOrNull()
                 if (action == null) {
                     val id = raw.optString("id")
-                    if (id.isBlank() || id.length > 128) stop("Invalid request") else result(id, "denied")
+                    if (id.isBlank() || id.length > 128) stop("Invalid request") else result(id, "denied", processGeneration = PhoneAction.generation(raw))
                 } else if (!mayDispatch(action)) {
-                    result(action.id, "unavailable", "Selected target is unavailable")
+                    result(action.id, "unavailable", "Selected target is unavailable", processGeneration = action.processGeneration)
                 } else dispatch(action)
             }
         }
@@ -289,7 +294,8 @@ internal class PhoneSession(
             "android" -> true
             else -> false
         }
-        val processAvailable = action.process == null || mcp != null && action.target in execution.processModes(targets)
+        val processAvailable = action.process == null || mcp != null && action.target in execution.processModes(targets) &&
+            action.processGeneration?.let(processes::isCurrent) == true
         return ownership.canDispatch(deviceUnlocked(), action.target in targets && available && processAvailable,
             ownership.presentation?.focused == true, backgroundActive(), requiresVisibleApp(action))
     }
@@ -304,13 +310,13 @@ internal class PhoneSession(
         request({ api.post("claim", session, action.id) }, ::withdrawn) { claimed ->
             val visible = presentation != null && focus != null && canUsePresentation(presentation, action, focus)
             if (!mayDispatch(action) || !visible && (requiresVisibleApp(action) || !backgroundActive())) {
-                result(action.id, "cancelled")
+                result(action.id, "cancelled", processGeneration = action.processGeneration)
                 return@request
             }
             val deadline = claimStart + claimed.optLong("remaining_ms", 0L).coerceIn(0L, 120_000L) - 1000L
             val remaining = deadline - SystemClock.elapsedRealtime()
             if (remaining <= 0L) {
-                result(action.id, "cancelled", app.getString(R.string.rc_claim_expired))
+                result(action.id, "cancelled", app.getString(R.string.rc_claim_expired), processGeneration = action.processGeneration)
                 return@request
             }
             val command = action.command
@@ -332,26 +338,27 @@ internal class PhoneSession(
         val uid = execution.reviewShellUid(action.target, shizukuCommandUid)
             ?.takeIf { action.expectedUid == null || action.expectedUid == it }
         if (uid == null) {
-            result(action.id, "unavailable", app.getString(R.string.rc_shell_identity_unavailable))
+            result(action.id, "unavailable", app.getString(R.string.rc_shell_identity_unavailable),
+                processGeneration = action.processGeneration)
             return
         }
         val authorized: (() -> Boolean)? = if (process is PhoneProcessRequest.Start) {
             execution.processAuthorization(action.target, uid)
         } else ({ true })
         if (authorized == null) {
-            result(action.id, "unavailable")
+            result(action.id, "unavailable", processGeneration = action.processGeneration)
             return
         }
-        val admitted = processes.admission()
+        val admitted = requireNotNull(action.processGeneration)
         val runnerId = if (process is PhoneProcessRequest.Io) process.runnerId else action.id
         val operationAllowed = { processes.isCurrent(admitted) && deviceUnlocked() }
-        val reportAllowed = {
-            val allowed = operationAllowed()
-            if (!allowed) processes.discard(runnerId)
-            allowed
-        }
         processWorker.execute {
             val report = processes.run(action.id, action.target, uid, process, deadline, admitted, authorized, operationAllowed)
+            val reportAllowed = {
+                val allowed = report.report == null || operationAllowed() && report.reportAuthorized()
+                if (!allowed) processes.discard(runnerId)
+                allowed
+            }
             main.post {
                 if (!active) return@post
                 if (!sessionActive()) {
@@ -359,14 +366,14 @@ internal class PhoneSession(
                     return@post
                 }
                 if (!reportAllowed()) {
-                    result(action.id, if (report.outcome == "cancelled") "cancelled" else "unknown")
+                    result(action.id, if (report.outcome == "cancelled") "cancelled" else "unknown", processGeneration = admitted)
                     return@post
                 }
                 result(action.id, report.outcome, content = report.report, contentKey = "process_result",
-                    onWithdrawn = { if (process is PhoneProcessRequest.Start) processes.discard(action.id) },
+                    onWithdrawn = { processes.discard(runnerId) },
                     onAccepted = {
                         if (processes.isCurrent(admitted)) processes.acceptTerminal(runnerId, report.report)
-                    }, reportAllowed = reportAllowed)
+                    }, reportAllowed = reportAllowed, processGeneration = admitted)
             }
         }
     }

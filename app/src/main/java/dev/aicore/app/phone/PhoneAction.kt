@@ -5,7 +5,7 @@ import org.json.JSONObject
 
 internal data class PhoneAction(val id: String, val target: String, val name: String, val argument: String = "",
     val command: ShellCommand? = null, val file: JSONObject? = null, val expectedUid: Int? = null,
-    val process: PhoneProcessRequest? = null) {
+    val process: PhoneProcessRequest? = null, val processGeneration: Long? = null) {
     val description: String get() = when (name) {
         "execution_status" -> "Share control’s app UID, visible su availability, Shizuku state and Termux access status."
         "shell_identity" -> "Check the $target process identity and verify its fixed working directory."
@@ -34,6 +34,15 @@ internal data class PhoneAction(val id: String, val target: String, val name: St
         private val requestId = Regex("[0-9a-f]{32}")
         private val linkRef = Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 
+        fun generation(request: JSONObject): Long? {
+            if (request.opt("action") !in setOf("process_start", "process_io")) return null
+            return when (val value = request.opt("process_generation")) {
+                is Int -> value.toLong()
+                is Long -> value
+                else -> null
+            }?.takeIf { it >= 0L }
+        }
+
         fun parse(request: JSONObject, allowed: Set<String>): PhoneAction {
             val id = request.getString("id")
             require(requestId.matches(id))
@@ -47,7 +56,10 @@ internal data class PhoneAction(val id: String, val target: String, val name: St
                     else -> "process"
                 }
                 require(name != "process_io" || request.has("expected_uid"))
-                val fields = setOf("id", "target", "action", payload)
+                val generation = if (payload == "process") generation(request)
+                    ?: throw IllegalArgumentException("Invalid process generation") else null
+                val fields = setOf("id", "target", "action", payload) +
+                    if (generation != null) setOf("process_generation") else emptySet()
                 val expectedUid = if (request.has("expected_uid")) {
                     require(request.keys().asSequence().toSet() == fields + "expected_uid")
                     (request.get("expected_uid") as? Int)?.takeIf { it >= 0 }
@@ -60,7 +72,8 @@ internal data class PhoneAction(val id: String, val target: String, val name: St
                 return when (payload) {
                     "file" -> PhoneAction(id, target, name, file = body, expectedUid = expectedUid)
                     "command" -> PhoneAction(id, target, name, command = ShellCommand.parse(body), expectedUid = expectedUid)
-                    else -> PhoneAction(id, target, name, expectedUid = expectedUid, process = PhoneProcessRequest.parse(name, body))
+                    else -> PhoneAction(id, target, name, expectedUid = expectedUid,
+                        process = PhoneProcessRequest.parse(name, body), processGeneration = generation)
                 }
             }
             val fields = when (name) {

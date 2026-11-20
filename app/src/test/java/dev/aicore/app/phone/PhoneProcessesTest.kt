@@ -77,7 +77,7 @@ class PhoneProcessesTest {
 
     @Test fun closingRevokesPendingHandshakeAndFutureLaunches() {
         val launching = CountDownLatch(1)
-        val returned = AtomicReference<ShellResult?>()
+        val returned = AtomicReference<PhoneProcesses.Result?>()
         val manager = PhoneProcesses(::now) { _, _, _, _ -> launching.countDown(); true }
         val admission = manager.admission()
         val task = thread(isDaemon = true) {
@@ -184,6 +184,79 @@ class PhoneProcessesTest {
                 assertEquals("unavailable", manager.run(id, "android", 11316, write, now() + 1000, manager.admission()).outcome)
             }
         } finally { finish.countDown() }
+    }
+
+    @Test fun grantRevokedWhileWaitingForInputAckSuppressesTheReceipt() {
+        val allowed = AtomicBoolean(true)
+        val closed = CountDownLatch(1)
+        PhoneProcesses(::now) { _, uid, config, _ ->
+            val boot = JSONObject(config.toString(Charsets.UTF_8))
+            thread(isDaemon = true) {
+                Socket("127.0.0.1", boot.getInt("port")).use { worker ->
+                    worker.soTimeout = 3000
+                    worker.send(JSONObject().put("type", "hello").put("uid", uid).put("nonce", boot.getString("nonce")))
+                    worker.receive()
+                    worker.send(JSONObject().put("type", "started").put("uid", uid))
+                    worker.receive()
+                    worker.send(JSONObject().put("type", "read").put("text", "ready").put("running", true))
+                    val write = worker.receive()
+                    allowed.set(false)
+                    worker.send(JSONObject().put("type", "ack").put("seq", write.getInt("seq")))
+                    if (worker.getInputStream().read() == -1) closed.countDown()
+                }
+            }
+            true
+        }.use { manager ->
+            val started = manager.run(id, "android", 11316, start(), now() + 3000, manager.admission(), allowed::get)
+            assertEquals("completed", started.outcome)
+            val write = io(JSONObject().put("op", "write").put("seq", 0).put("text", "queued"))
+            val result = manager.run(id, "android", 11316, write, now() + 1000, manager.admission())
+            assertEquals("unknown", result.outcome)
+            assertEquals(null, result.report)
+            assertTrue(closed.await(1, TimeUnit.SECONDS))
+            // A true grant again cannot revive this discarded worker's old receipt.
+            allowed.set(true)
+            assertFalse(started.reportAuthorized())
+            assertEquals("unavailable", manager.run(id, "android", 11316, write, now() + 1000, manager.admission()).outcome)
+        }
+    }
+
+    @Test fun checksCapturedGrantAgainAtPublication() {
+        val allowed = AtomicBoolean(true)
+        val closed = CountDownLatch(1)
+        PhoneProcesses(::now) { _, uid, config, _ ->
+            val boot = JSONObject(config.toString(Charsets.UTF_8))
+            thread(isDaemon = true) {
+                Socket("127.0.0.1", boot.getInt("port")).use { worker ->
+                    worker.soTimeout = 3000
+                    worker.send(JSONObject().put("type", "hello").put("uid", uid).put("nonce", boot.getString("nonce")))
+                    worker.receive()
+                    worker.send(JSONObject().put("type", "started").put("uid", uid))
+                    worker.receive()
+                    worker.send(JSONObject().put("type", "read").put("text", "ready").put("running", true))
+                    if (worker.getInputStream().read() == -1) closed.countDown()
+                }
+            }
+            true
+        }.use { manager ->
+            val started = manager.run(id, "android", 11316, start(), now() + 3000, manager.admission(), allowed::get)
+            assertEquals("completed", started.outcome)
+            assertTrue(started.reportAuthorized())
+            allowed.set(false)
+            assertFalse(started.reportAuthorized())
+            assertTrue(closed.await(1, TimeUnit.SECONDS))
+        }
+    }
+
+    @Test fun readsOnlyNonnegativeIntegralGenerationFromProcessActions() {
+        val request = JSONObject().put("action", "process_start").put("process_generation", 0)
+        assertEquals(0L, PhoneAction.generation(request))
+        request.put("action", "process_io").put("process_generation", 2147483648L)
+        assertEquals(2147483648L, PhoneAction.generation(request))
+        assertEquals(null, PhoneAction.generation(request.put("process_generation", -1)))
+        assertEquals(null, PhoneAction.generation(request.put("process_generation", 1.5)))
+        assertEquals(null, PhoneAction.generation(request.put("process_generation", "1")))
+        assertEquals(null, PhoneAction.generation(request.put("action", "shell_exec").put("process_generation", 1)))
     }
 
     @Test fun rejectsMalformedInputAndPreservesUnicode() {
