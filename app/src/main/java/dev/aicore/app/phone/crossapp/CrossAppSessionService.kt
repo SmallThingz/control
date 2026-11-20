@@ -384,7 +384,7 @@ class CrossAppSessionService : Service() {
 
     private fun makeNotification(start: Start): Notification {
         val manager = getSystemService(NotificationManager::class.java)!!
-        manager.createNotificationChannel(NotificationChannel(channelId, "Remote Control sessions", NotificationManager.IMPORTANCE_LOW))
+        manager.createNotificationChannel(NotificationChannel(channelId, getString(R.string.rc_cross_app_channel), NotificationManager.IMPORTANCE_LOW))
         val stop = PendingIntent.getService(this, 0, Intent(this, CrossAppSessionService::class.java).apply {
             action = stopAction
             data = start.uri()
@@ -412,8 +412,8 @@ class CrossAppSessionService : Service() {
         private const val reviewMillis = 120_000L
         private const val focusReturnMillis = 1_500L
         private const val focusRetryMillis = 40L
-        private const val startAction = "app.smallthingz.rc.crossapp.START"
-        private const val stopAction = "app.smallthingz.rc.crossapp.STOP"
+        private const val startAction = "app.smallthingz.control.crossapp.START"
+        private const val stopAction = "app.smallthingz.control.crossapp.STOP"
         private var staged: Start? = null
         private var owner: CrossAppSessionService? = null
         private val observers = mutableSetOf<(CrossAppStatus) -> Unit>()

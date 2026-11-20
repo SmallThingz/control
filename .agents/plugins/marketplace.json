@@ -1,6 +1,6 @@
 {
   "name": "rc",
-  "interface": { "displayName": "Remote Control" },
+  "interface": { "displayName": "Control" },
   "plugins": [
     {
       "name": "rc",

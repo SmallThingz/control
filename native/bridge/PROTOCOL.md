@@ -1,4 +1,4 @@
-# RC (Remote Control) bridge
+# Control bridge
 
 `phone-bridge` serves Streamable HTTP MCP at `http://127.0.0.1:8766/mcp`. Route the separately authenticated tunnel only to this listener, preserving a loopback Host header. Supply `Authorization: Bearer <RC_MCP_TOKEN>` on every request. On its first paired operation, each MCP connection selects the first allowed PC in preference order `termux`, `android`, `shizuku`. Before pairing, `termux` is the offline preference and `allowed_targets` is empty. When the phone pairing changes, the existing client reports `target: null` until `select` binds it to an allowed target. `select` changes its logical PC and `invoke` queues one request. The creating MCP session can read the receipt with `request_status` and the returned `id`. It can withdraw an unclaimed request with `cancel`. PC selection belongs to that MCP session.
 

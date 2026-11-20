@@ -32,23 +32,34 @@ internal class PhoneStyle(private val context: Context) {
         systemColor("${family}_${if (dark) night else day}", ink(light, deep))
 
     val componentPalette = ControlPalette(
-        surface = tonal("neutral1", 10, 900, "#FFFBFE", "#1C1B1F"),
-        raised = tonal("neutral1", 50, 800, "#F5EFF7", "#2B2930"),
-        content = tonal("neutral1", 900, 100, "#1D1B20", "#E6E1E5"),
-        muted = tonal("neutral2", 700, 200, "#49454F", "#CAC4D0"),
-        accent = tonal("accent1", 600, 200, "#6750A4", "#D0BCFF"),
-        onAccent = tonal("accent1", 0, 800, "#FFFFFF", "#381E72"),
-        selection = tonal("accent1", 100, 700, "#EADDFF", "#4F378B"),
-        outline = tonal("neutral2", 300, 700, "#CAC4D0", "#49454F"),
+        surface = tonal("neutral1", 10, 900, "#F8FBF9", "#151B19"),
+        raised = tonal("neutral1", 50, 800, "#ECF2EE", "#252F2B"),
+        content = tonal("neutral1", 900, 100, "#17231F", "#DFEBE5"),
+        muted = tonal("neutral2", 700, 200, "#46564F", "#B9CAC1"),
+        accent = tonal("accent1", 600, 200, "#1A654E", "#A0D5BE"),
+        onAccent = tonal("accent1", 0, 800, "#FFFFFF", "#153B2E"),
+        selection = tonal("accent1", 100, 700, "#D0EEE0", "#234D3D"),
+        outline = tonal("neutral2", 300, 700, "#BFCFC6", "#41564C"),
     )
     private val switchColors = NativeMaterialSwitchPalette(componentPalette.surface, componentPalette.content,
         componentPalette.accent, componentPalette.onAccent,
-        tonal("neutral2", 500, 400, "#79747E", "#938F99"),
-        tonal("neutral2", 100, 800, "#E7E0EC", "#49454F"))
+        tonal("neutral2", 500, 400, "#6D8076", "#91A89B"),
+        tonal("neutral2", 100, 800, "#DFEAE3", "#41564C"))
     private val buttonDensity = Density(context)
     private val buttonTypography = TextStyle(fontSize = 15.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium)
     private val fontResolver by lazy { createFontFamilyResolver(context) }
     fun dp(value: Int) = (value * context.resources.displayMetrics.density).roundToInt()
+    fun sectionLabel(label: Int) = NativeText(context, componentPalette,
+        NativeTextStyle(14f, 20f, weight = 600)).apply {
+        setText(label)
+        setTextColor(componentPalette.accent)
+        isAccessibilityHeading = true
+        setPaddingRelative(dp(16), dp(16), dp(16), dp(8))
+    }
+
+    fun settingsGroup() = NativeGroupLayout(context, cornerRadiusDp = 22f).apply {
+        setPaletteImmediately(componentPalette.raised, componentPalette.outline)
+    }
     fun text(value: String = "", secondary: Boolean = false, heading: Boolean = false) = NativeText(context, componentPalette,
         if (heading) NativeTextStyle(22f, 28f, weight = 600) else NativeTextStyle(15f, 22f),
         if (secondary) NativeTextRole.MUTED else NativeTextRole.CONTENT).apply { text = value; isAccessibilityHeading = heading }
@@ -120,4 +131,29 @@ internal class PhoneStyle(private val context: Context) {
     fun input() = NativeTextField(context, componentPalette)
     fun labeledInput(label: String, editor: NativeTextField) = NativeLabeledTextField(context, componentPalette, label,
         NativeLabeledTextFieldStyle(errorColor = ink("#A12E27", "#FFBBB0")), editor)
+}
+
+internal object PhoneTheme {
+    private const val PREFERENCES = "rc.appearance"
+    private const val MODE = "theme"
+
+    fun mode(context: Context): NativeThemeMode {
+        val saved = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).getString(MODE, null)
+        return NativeThemeMode.entries.firstOrNull { it.name == saved } ?: NativeThemeMode.SYSTEM
+    }
+
+    fun select(context: Context, mode: NativeThemeMode) {
+        context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).edit().putString(MODE, mode.name).apply()
+    }
+
+    fun wrap(context: Context): Context {
+        val night = when (mode(context)) {
+            NativeThemeMode.SYSTEM -> return context
+            NativeThemeMode.LIGHT -> Configuration.UI_MODE_NIGHT_NO
+            NativeThemeMode.DARK -> Configuration.UI_MODE_NIGHT_YES
+        }
+        return context.createConfigurationContext(Configuration().apply {
+            uiMode = (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or night
+        })
+    }
 }

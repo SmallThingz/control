@@ -36,15 +36,13 @@ import org.json.JSONObject
 import smallthingz.ui.components.NativeGroupLayout
 import smallthingz.ui.components.NativeLinearProgress
 import smallthingz.ui.components.NativeMaterialButtonView
-import smallthingz.ui.components.NativeMaterialSwitchPalette
-import smallthingz.ui.components.NativeMaterialSwitchView
 import smallthingz.ui.components.NativeToggleRow
 import smallthingz.ui.components.NativeTextField
 
 internal class PhoneBrowserView(
     context: Context,
     private val style: PhoneStyle,
-    onBackToRc: () -> Unit,
+    private val onBackToRc: () -> Unit,
     private val onTabCountChanged: () -> Unit = {},
 ) : LinearLayout(context) {
     private val controls = style.componentPalette
@@ -75,12 +73,6 @@ internal class PhoneBrowserView(
     private var resumedPage: WebView? = null
     var onBrowserDebugging: (() -> Unit)? = null
     private val pageContainer = FrameLayout(context)
-    private val returnToRc = icon(BrowserSymbol.BACK, "Back to Remote Control") {
-        if (address.hasFocus()) requestFocus()
-        hideAddressKeyboard()
-        onBackToRc()
-    }
-    private val shields = icon(BrowserSymbol.SHIELD, "Shields") { showShields() }
     private val tabSelector = icon(BrowserSymbol.TABS, "Tabs") { showTabs() }
     private val menu = icon(BrowserSymbol.MENU, "Browser menu") { showNavigationMenu() }
     private val address: NativeTextField = style.input().apply {
@@ -150,16 +142,14 @@ internal class PhoneBrowserView(
         setBackgroundColor(controls.surface)
         isFocusableInTouchMode = true
         addView(toolbar().apply {
-            addView(returnToRc)
-            addView(address, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
-            addView(shields)
+            setPaddingRelative(dp(10), dp(4), dp(4), dp(4))
+            addView(address, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(2) })
             addView(tabSelector)
             addView(menu)
         })
         addView(progress, LayoutParams(LayoutParams.MATCH_PARENT, dp(3)))
         addView(status, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
         addView(pageContainer, LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f))
-        updateShields()
         updateTabSelector()
         requestFocus()
     }
@@ -391,7 +381,7 @@ internal class PhoneBrowserView(
         sharing.invalidate()
         invalidateCdpPage()
         tabs.forEach(::destroyPage)
-        for (button in listOf(returnToRc, shields, tabSelector, menu)) button.close()
+        for (button in listOf(tabSelector, menu)) button.close()
     }
 
     private fun destroyPage(tab: Tab) {
@@ -481,61 +471,56 @@ internal class PhoneBrowserView(
         pauseVisiblePage()
     }
 
-    private fun updateShields() {
-        shields.isSelected = blocking
-        ViewCompat.setStateDescription(shields, if (blocking) "Ad blocking on" else "Ad blocking off")
-        shields.setLeadingIcon(BrowserIcon(if (blocking) BrowserSymbol.SHIELD_ON else BrowserSymbol.SHIELD, dp(24)))
-        style.bindButton(shields, true, label = "")
-    }
-
     private fun updateTabSelector() {
         val count = tabs.size
         ViewCompat.setStateDescription(tabSelector, if (count == 1) "1 tab" else "$count tabs")
     }
 
-    private fun showShields() {
-        val colors = NativeMaterialSwitchPalette(
-            controls.raised, controls.content, controls.accent, controls.onAccent, controls.outline, controls.selection,
+    private fun showNavigationMenu() {
+        val navigation = listOf(
+            menuIcon(BrowserSymbol.BACK, "Back", page?.canGoBack() == true) { goBack() },
+            menuIcon(BrowserSymbol.FORWARD, "Forward", page?.canGoForward() == true) { goForward() },
+            menuIcon(BrowserSymbol.REFRESH, "Reload", activeTab.pageAddress != null) { reload() },
         )
-        lateinit var toggle: NativeToggleRow
-        val density = resources.displayMetrics.density
-        toggle = NativeToggleRow(
-            context, style.text("Block ads"), null, NativeMaterialSwitchView(context, colors, blocking),
-        ) { enabled ->
+        lateinit var shields: NativeToggleRow
+        shields = style.toggle("Shields · Block ads") { enabled ->
             blocking = enabled
             preferences.edit().putBoolean("block_ads", enabled).apply()
-            for (tab in tabs) {
-                if (tab !== activeTab && tab.page != null) tab.reloadForShields = true
-            }
-            updateShields()
-            toggle.bindToggle(blocking, true, density, controls.content, colors)
+            for (tab in tabs) if (tab !== activeTab && tab.page != null) tab.reloadForShields = true
+            style.bindToggle(shields, blocking)
             reload(explicitNavigation = false)
-        }.apply { bindToggle(blocking, true, density, controls.content, colors) }
-        showPanel(shields, "Shields", { toggle.close() }) {
-            addRow(toggle, NativeGroupLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
         }
-    }
-
-    private fun showNavigationMenu() {
-        val actions = mutableListOf(
-            panelAction("Back", page?.canGoBack() == true) { goBack() },
-            panelAction("Forward", page?.canGoForward() == true) { goForward() },
-            panelAction("Reload", activeTab.pageAddress != null) { reload() },
-        )
+        style.bindToggle(shields, blocking)
+        val actions = mutableListOf<NativeMaterialButtonView>()
         if (onBrowserDebugging != null) {
             actions += panelAction("Browser debugging", canEnableCdp) {
                 if (hasWindowFocus()) onBrowserDebugging?.invoke() else openDebuggingOnFocus = true
             }
         }
-        showPanel(menu, "Browser menu", { actions.forEach { it.close() } }) {
+        actions += panelAction("Close browser") {
+            if (address.hasFocus()) requestFocus()
+            hideAddressKeyboard()
+            onBackToRc()
+        }
+        showPanel(menu, "Browser menu", {
+            (navigation + actions).forEach { it.close() }
+            shields.close()
+        }) {
+            addRow(toolbar().apply {
+                for (button in navigation) addView(button, LayoutParams(0, dp(48), 1f))
+            }, NativeGroupLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+            addRow(shields, NativeGroupLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { dividerTop = true })
             actions.forEach { addAction(it) }
         }
     }
 
+    private fun menuIcon(symbol: BrowserSymbol, label: String, enabled: Boolean, action: () -> Unit) =
+        icon(symbol, label) { popup?.dismiss(); action() }.apply { style.bindButton(this, enabled, label = "") }
+
     private fun showTabs() {
         val buttons = mutableListOf<NativeMaterialButtonView>()
         showPanel(tabSelector, "Tabs", { buttons.forEach { it.close() } }) {
-            addAction(panelAction("New tab") { newTab() }.also(buttons::add))
+            addAction(panelAction("Add tab") { newTab() }.also(buttons::add))
             tabs.forEachIndexed { index, tab ->
                 val origin = tab.pageAddress?.let(BrowserAddress::httpsOrigin)
                 val label = tab.title?.takeIf { it.isNotBlank() } ?: origin ?: "New tab"

@@ -128,8 +128,16 @@ def standalone_payload(apk, dexdump, stage):
     with zipfile.ZipFile(apk) as archive:
         names = archive.namelist()
         libraries = {name for name in names if name.startswith('lib/') and name.endswith('.so')}
-        if libraries != {'lib/arm64-v8a/libphone_bridge.so'}:
-            raise ValueError('RC must package only its arm64 libphone_bridge.so.')
+        native = 'lib/arm64-v8a/'
+        bridge = native + 'libphone_bridge.so'
+        launcher = native + 'librc_tunnel_launcher.so'
+        runtimes = {native + 'librc_openai_tunnel.so', native + 'librc_cloudflared.so'}
+        if bridge not in libraries or libraries - {bridge, launcher} - runtimes:
+            raise ValueError('Unexpected native payload in Control.')
+        if bool(libraries & runtimes) != (launcher in libraries):
+            raise ValueError('Tunnel clients and their Android launcher must be packaged together.')
+        if 'assets/control-chatgpt-tunnel' in names and native + 'librc_openai_tunnel.so' not in libraries:
+            raise ValueError('Private ChatGPT settings require the OpenAI tunnel runtime.')
         for name in names:
             if name.startswith('assets/') and (name.startswith(('assets/models/', 'assets/model/')) or
                     Path(name).suffix.lower() in {'.gguf', '.tflite', '.onnx', '.ort', '.safetensors', '.pte'} or
@@ -170,13 +178,19 @@ def main():
         if directory.is_symlink():
             raise ValueError('Artifact directories must not be symlinks.')
         directory.mkdir(exist_ok=True)
+    with zipfile.ZipFile(unsigned) as archive:
+        private = bool(set(archive.namelist()) & {'assets/control-mcp', 'assets/control-chatgpt-tunnel'})
+    if private:
+        private_path(output, 0o700, directory=True)
+        if output.resolve().is_relative_to(ROOT) and not output.resolve().is_relative_to(ROOT / 'build'):
+            raise ValueError('Write credential-bearing APKs to an owner-only build directory.')
     key, env, digest, lock = signing_material(args.keytool, args.expected_certificate)
     try:
         with tempfile.TemporaryDirectory(prefix='.rc-sign-', dir=output) as temporary:
             stage = Path(temporary)
-            apk = stage / 'rc-arm64-v8a.apk'
-            compressed_mapping = stage / 'rc-arm64-v8a-mapping.txt.gz'
-            receipt = stage / 'rc-arm64-v8a-release.json'
+            apk = stage / 'control-arm64-v8a.apk'
+            compressed_mapping = stage / 'control-arm64-v8a-mapping.txt.gz'
+            receipt = stage / 'control-arm64-v8a-release.json'
             run([str(signer), 'sign', '--ks', str(key), '--ks-key-alias', ALIAS,
                  '--ks-pass', 'env:' + PASSWORD_ENV, '--key-pass', 'env:' + PASSWORD_ENV,
                  '--out', str(apk), str(unsigned)], env)
@@ -184,7 +198,7 @@ def main():
                 with gzip.GzipFile(filename='', fileobj=target, mode='wb', mtime=0) as compressed:
                     shutil.copyfileobj(source, compressed)
             payload = standalone_payload(apk, tools / 'dexdump', stage)
-            run([sys.executable, str(audit), '--sdk', str(args.sdk), '--package', 'app.smallthingz.rc',
+            run([sys.executable, str(audit), '--sdk', str(args.sdk), '--package', 'app.smallthingz.control',
                  '--version', '0.1.0', '--expected-certificate', digest,
                  '--expected-abi', apk.name + '=arm64-v8a', '--mapping', str(compressed_mapping),
                  '--relative-paths', '--output', str(receipt), str(apk)])
@@ -197,7 +211,7 @@ def main():
             checksum.write_text(f"{report['apks'][0]['sha256']}  {checksum_path}\n", encoding='ascii')
             # Each artifact replacement is atomic. Publish the hash-binding receipt last.
             for path in (compressed_mapping, apk, checksum, receipt):
-                path.chmod(0o644)
+                path.chmod(0o600 if private else 0o644)
                 with path.open('rb') as stream:
                     os.fsync(stream.fileno())
                 os.replace(path, output / path.name)

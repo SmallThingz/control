@@ -29,6 +29,7 @@ class BridgeAvailabilityService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        PhoneTunnel.initialize(this)
         if (intent?.action == STOP) {
             disable(this)
             return START_NOT_STICKY
@@ -121,9 +122,9 @@ class BridgeAvailabilityService : Service() {
     internal companion object {
         private const val CHANNEL = "rc.background"
         private const val NOTIFICATION = 7320
-        private const val STOP = "app.smallthingz.rc.action.DISABLE_BACKGROUND"
+        private const val STOP = "app.smallthingz.control.action.DISABLE_BACKGROUND"
         internal const val PROFILE = "profile"
-        fun preferences(context: Context) = context.getSharedPreferences("rc.background", Context.MODE_PRIVATE)
+        fun preferences(context: Context) = deviceStorage(context).getSharedPreferences("control.background", Context.MODE_PRIVATE)
         fun profileId(context: Context): String? = preferences(context).getString(PROFILE, null)
 
         fun enable(context: Context, profile: RememberedControllerProfile): Boolean {
@@ -148,7 +149,7 @@ class BridgeAvailabilityService : Service() {
 
 class BridgeRestartReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action == Intent.ACTION_BOOT_COMPLETED || intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) {
+        if (intent.action in setOf(Intent.ACTION_LOCKED_BOOT_COMPLETED, Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED)) {
             BridgeAvailabilityService.resume(context)
         }
     }

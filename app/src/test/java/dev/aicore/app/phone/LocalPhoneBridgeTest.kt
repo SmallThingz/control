@@ -12,6 +12,7 @@ class LocalPhoneBridgeTest {
     private var starts = 0
     private var dead = false
     private var portBusy = false
+    private val events = mutableListOf<String?>()
     private val bridge = LocalPhoneBridge({ token, pair ->
         check(running == null)
         if (!portBusy) {
@@ -23,7 +24,7 @@ class LocalPhoneBridgeTest {
     }, {
         check(running != null)
         running = null
-    }, { running != null && !dead })
+    }, { running != null && !dead }, { events += it })
 
     @Test fun foregroundBorrowsListenerAndRevokesPairingWithoutUnbinding() {
         val service = Any()
@@ -36,6 +37,9 @@ class LocalPhoneBridgeTest {
         bridge.close(visit, disconnected = true)
         assertEquals(standby, running)
         assertEquals(1, starts)
+        assertEquals(listOf<String?>("saved"), events)
+        bridge.suspendAvailability(service)
+        assertEquals(listOf<String?>("saved", null), events)
     }
 
     @Test fun lostDisconnectRestartsListenerAndRevokesOldSession() {
@@ -56,6 +60,7 @@ class LocalPhoneBridgeTest {
         assertEquals("oneTime", running?.first)
         bridge.close(visit, disconnected = true)
         assertEquals("saved", running?.first)
+        assertEquals(listOf<String?>("saved", null, "oneTime", null, "saved"), events)
 
         assertNotNull(bridge.open(visit, "saved", "fresh"))
         bridge.suspendAvailability(service)

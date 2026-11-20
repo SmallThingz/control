@@ -6,23 +6,23 @@ import org.json.JSONObject
 internal data class PhoneAction(val id: String, val target: String, val name: String, val argument: String = "",
     val command: ShellCommand? = null) {
     val description: String get() = when (name) {
-        "execution_status" -> "Share RC’s app UID, visible su availability, Shizuku state and Termux access status."
+        "execution_status" -> "Share Control’s app UID, visible su availability, Shizuku state and Termux access status."
         "shell_identity" -> "Check the $target process identity and verify its fixed working directory."
-        "cdp_status" -> "Share whether debugging is enabled and ready in the RC browser."
-        "cdp_open" -> "Open in the RC browser through its debug adapter\n$argument"
-        "cdp_back" -> "Go back through the RC browser debug adapter."
-        "cdp_forward" -> "Go forward through the RC browser debug adapter."
-        "cdp_reload" -> "Reload through the RC browser debug adapter."
+        "cdp_status" -> "Share whether debugging is enabled and ready in the Control browser."
+        "cdp_open" -> "Open in the Control browser through its debug adapter\n$argument"
+        "cdp_back" -> "Go back through the Control browser debug adapter."
+        "cdp_forward" -> "Go forward through the Control browser debug adapter."
+        "cdp_reload" -> "Reload through the Control browser debug adapter."
         "workspace_status" -> "Run pwd in the Termux home directory and report whether it matches."
         "open_termux" -> "Hand off to Termux."
-        "show_controls" -> "Show Remote Control."
-        "browser_open" -> "Open in RC browser\n$argument"
+        "show_controls" -> "Show Control."
+        "browser_open" -> "Open in Control browser\n$argument"
         "browser_links" -> "Review page information and visible links to share with the paired controller."
         "browser_follow" -> "Review the selected browser link before opening it."
-        "browser_back" -> "Go back in RC browser."
-        "browser_forward" -> "Go forward in RC browser."
+        "browser_back" -> "Go back in Control browser."
+        "browser_forward" -> "Go forward in Control browser."
         "browser_reload" -> "Reload the current page."
-        "browser_scroll" -> "Scroll $argument in RC browser."
+        "browser_scroll" -> "Scroll $argument in Control browser."
         else -> error("Unknown phone action")
     }
 

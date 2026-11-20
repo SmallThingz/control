@@ -10,6 +10,7 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import androidx.core.view.ViewCompat
+import dev.aicore.app.R
 import dev.aicore.app.phone.PhoneStyle
 import smallthingz.ui.components.NativeMaterialButtonView
 import smallthingz.ui.components.NativeSurface
@@ -37,7 +38,7 @@ internal class CrossAppReviewPanel(private val context: Context) : AutoCloseable
         val content = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(padding, padding, padding, padding)
-            addView(style.text("Remote Control", heading = true))
+            addView(style.text(context.getString(R.string.app_name), heading = true))
             addView(style.text("${selection.label}\n${selection.packageName}", secondary = true))
             addView(style.text(disclosure).apply { setPadding(0, padding, 0, padding) })
             addView(allowButton, LinearLayout.LayoutParams(-1, -2))
@@ -88,5 +89,5 @@ internal class CrossAppReviewPanel(private val context: Context) : AutoCloseable
         }
     }
 
-    companion object { const val windowTitle = "Remote Control approval" }
+    companion object { const val windowTitle = "Control approval" }
 }

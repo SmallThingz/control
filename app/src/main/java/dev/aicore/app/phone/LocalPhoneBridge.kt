@@ -7,10 +7,11 @@ internal class LocalPhoneBridge(
     private val startNative: (String, String) -> Boolean,
     private val stopNative: () -> Unit,
     private val nativeRunning: () -> Boolean,
+    private val listenerChanged: (String?) -> Unit = {},
 ) {
     companion object {
         val shared = LocalPhoneBridge({ bearer, pairingToken -> PhoneBridgeNative.start(bearer, pairingToken) },
-            { PhoneBridgeNative.stop() }, { PhoneBridgeNative.isRunning() })
+            { PhoneBridgeNative.stop() }, { PhoneBridgeNative.isRunning() }, PhoneTunnel::listenerChanged)
     }
 
     private class Standby(val owner: Any, val bearer: String, val pairingToken: String)
@@ -46,7 +47,7 @@ internal class LocalPhoneBridge(
             return running.pairingToken
         }
         stopStandby()
-        if (!startNative(bearer, freshPairingToken)) {
+        if (!startListener(bearer, freshPairingToken)) {
             restoreStandby()
             return null
         }
@@ -58,15 +59,23 @@ internal class LocalPhoneBridge(
         if (session !== owner) return
         session = null
         if (!disconnected || runningStandby == null) {
-            stopNative()
+            stopListener()
             runningStandby = null
         }
         restoreStandby()
     }
 
+    private fun startListener(bearer: String, pairingToken: String): Boolean = startNative(bearer, pairingToken).also {
+        if (it) listenerChanged(bearer)
+    }
+
+    private fun stopListener() {
+        try { stopNative() } finally { listenerChanged(null) }
+    }
+
     private fun stopStandby() {
         if (runningStandby == null) return
-        stopNative()
+        stopListener()
         runningStandby = null
     }
 
@@ -74,7 +83,7 @@ internal class LocalPhoneBridge(
         val current = standby
         if (runningStandby != null && (runningStandby !== current || !nativeRunning())) stopStandby()
         if (current == null || runningStandby === current) return true
-        if (!startNative(current.bearer, current.pairingToken)) return false
+        if (!startListener(current.bearer, current.pairingToken)) return false
         runningStandby = current
         return true
     }
