@@ -112,18 +112,7 @@ internal object TermuxWorkspace {
             PendingIntent.FLAG_ONE_SHOT or (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0))
         val check = Check(context, uri, reply, minOf(deadline, SystemClock.elapsedRealtime() + 30_000), finish)
         active = check
-        val intent = Intent("com.termux.RUN_COMMAND").setClassName("com.termux", "com.termux.app.RunCommandService")
-            .putExtra("com.termux.RUN_COMMAND_PATH", command.executable)
-            .putExtra("com.termux.RUN_COMMAND_ARGUMENTS", command.argv.toTypedArray())
-            .putExtra("com.termux.RUN_COMMAND_WORKDIR", command.cwd)
-            .putExtra("com.termux.RUN_COMMAND_BACKGROUND", true)
-            .putExtra("com.termux.RUN_COMMAND_PENDING_INTENT", reply)
-        command.stdin?.let {
-            intent.putExtra("com.termux.RUN_COMMAND_STDIN", it)
-            // Disable Termux's per-task stdin and stream logging. Its service-wide verbose
-            // diagnostics and error reports are controlled by Termux itself.
-            intent.putExtra("com.termux.RUN_COMMAND_BACKGROUND_CUSTOM_LOG_LEVEL", "0")
-        }
+        val intent = backgroundCommand(command).putExtra("com.termux.RUN_COMMAND_PENDING_INTENT", reply)
         if (SystemClock.elapsedRealtime() >= check.deadline) { end(check, "cancelled"); return }
         try {
             if (context.startService(intent) == null) { end(check, "unavailable"); return }
@@ -138,6 +127,27 @@ internal object TermuxWorkspace {
             if (active === check) end(check, "unknown")
         }, check, (check.deadline - SystemClock.elapsedRealtime()).coerceAtLeast(0L))
     }
+
+    /** Persistent worker results arrive on the authenticated phone-local socket. */
+    fun launchProcess(context: Context, helper: String, uid: Int, configuration: ByteArray): Boolean {
+        if (accessState(context) != "probe_required" || shellIdentity(context) != uid) return false
+        val command = ShellCommand(helper, emptyList(), directory, stdin = configuration.toString(Charsets.UTF_8))
+        return runCatching { context.startService(backgroundCommand(command)) != null }.getOrDefault(false)
+    }
+
+    private fun backgroundCommand(command: ShellCommand): Intent =
+        Intent("com.termux.RUN_COMMAND").setClassName(packageName, "com.termux.app.RunCommandService")
+            .putExtra("com.termux.RUN_COMMAND_PATH", command.executable)
+            .putExtra("com.termux.RUN_COMMAND_ARGUMENTS", command.argv.toTypedArray())
+            .putExtra("com.termux.RUN_COMMAND_WORKDIR", command.cwd)
+            .putExtra("com.termux.RUN_COMMAND_BACKGROUND", true)
+            .apply {
+                command.stdin?.let {
+                    putExtra("com.termux.RUN_COMMAND_STDIN", it)
+                    // Termux owns its service-wide diagnostics.
+                    putExtra("com.termux.RUN_COMMAND_BACKGROUND_CUSTOM_LOG_LEVEL", "0")
+                }
+            }
 
     fun receive(intent: Intent) {
         val check = active ?: return

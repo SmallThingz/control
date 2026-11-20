@@ -161,7 +161,7 @@ internal class PhoneSession(
         val submitted = submittedTargets
         requests.submit({
             val id = requireNotNull(session)
-            val reply = api.post("targets", id, targets = addition, processModes = execution.processModes(addition))
+            val reply = api.post("targets", id, targets = addition, processModes = if (mcp != null) execution.processModes(addition) else emptySet())
             check(reply.getString("session") == id)
             val acknowledged = reply.getJSONArray("targets")
             check(acknowledged.length() in 1..4)
@@ -199,12 +199,16 @@ internal class PhoneSession(
     )
 
     fun result(id: String, outcome: String, message: String = "Request $outcome", content: JSONObject? = null,
-        contentKey: String = "snapshot", legacyWorkspaceResult: Boolean = false, onWithdrawn: () -> Unit = {}) {
+        contentKey: String = "snapshot", legacyWorkspaceResult: Boolean = false, onWithdrawn: () -> Unit = {},
+        onAccepted: () -> Unit = {}, reportAllowed: () -> Boolean = { true }) {
         request({
             // Older bridges record an unobserved workspace verification as failed.
             val reported = if (legacyWorkspaceResult && outcome == "unknown" && !workspaceUnknownSupported) "failed" else outcome
-            api.post("result", session, id, reported, content, contentKey)
+            val stillAllowed = reportAllowed()
+            api.post("result", session, id, if (stillAllowed) reported else "unknown",
+                content.takeIf { stillAllowed }, contentKey)
         }, { onWithdrawn(); withdrawn() }) {
+            onAccepted()
             updateStatus(message)
             poll()
         }
@@ -253,6 +257,7 @@ internal class PhoneSession(
         request({ api.post("poll", session).optJSONObject("request") }) { raw ->
             if (raw == null) {
                 updateTunnelStatus()
+                processWorker.execute(processes::revokeUnauthorized)
                 main.postDelayed({
                     if (sessionActive()) poll() else if (active) stop(app.getString(R.string.rc_session_left_foreground))
                 }, 500)
@@ -270,10 +275,13 @@ internal class PhoneSession(
 
     private fun sessionActive() = active && (ownership.presentation?.foreground == true || staysConnectedWithoutActivity())
 
-    private fun mayDispatch(action: PhoneAction): Boolean {
+    private fun deviceUnlocked(): Boolean {
         val keyguard = app.getSystemService(KeyguardManager::class.java)
-        val unlocked = app.getSystemService(UserManager::class.java)?.isUserUnlocked == true &&
+        return app.getSystemService(UserManager::class.java)?.isUserUnlocked == true &&
             keyguard != null && !keyguard.isDeviceLocked && !keyguard.isKeyguardLocked
+    }
+
+    private fun mayDispatch(action: PhoneAction): Boolean {
         val available = when (action.target) {
             "termux" -> TermuxWorkspace.accessState(app) == "probe_required"
             "shizuku" -> execution.reviewShellUid("shizuku", shizukuCommandUid) != null
@@ -282,7 +290,7 @@ internal class PhoneSession(
             else -> false
         }
         val processAvailable = action.process == null || mcp != null && action.target in execution.processModes(targets)
-        return ownership.canDispatch(unlocked, action.target in targets && available && processAvailable,
+        return ownership.canDispatch(deviceUnlocked(), action.target in targets && available && processAvailable,
             ownership.presentation?.focused == true, backgroundActive(), requiresVisibleApp(action))
     }
 
@@ -327,17 +335,38 @@ internal class PhoneSession(
             result(action.id, "unavailable", app.getString(R.string.rc_shell_identity_unavailable))
             return
         }
+        val authorized: (() -> Boolean)? = if (process is PhoneProcessRequest.Start) {
+            execution.processAuthorization(action.target, uid)
+        } else ({ true })
+        if (authorized == null) {
+            result(action.id, "unavailable")
+            return
+        }
         val admitted = processes.admission()
+        val runnerId = if (process is PhoneProcessRequest.Io) process.runnerId else action.id
+        val operationAllowed = { processes.isCurrent(admitted) && deviceUnlocked() }
+        val reportAllowed = {
+            val allowed = operationAllowed()
+            if (!allowed) processes.discard(runnerId)
+            allowed
+        }
         processWorker.execute {
-            val report = processes.run(action.id, action.target, uid, process, deadline, admitted)
+            val report = processes.run(action.id, action.target, uid, process, deadline, admitted, authorized, operationAllowed)
             main.post {
                 if (!active) return@post
                 if (!sessionActive()) {
                     stop(app.getString(R.string.rc_session_left_foreground))
                     return@post
                 }
+                if (!reportAllowed()) {
+                    result(action.id, if (report.outcome == "cancelled") "cancelled" else "unknown")
+                    return@post
+                }
                 result(action.id, report.outcome, content = report.report, contentKey = "process_result",
-                    onWithdrawn = { if (process is PhoneProcessRequest.Start) processes.discard(action.id) })
+                    onWithdrawn = { if (process is PhoneProcessRequest.Start) processes.discard(action.id) },
+                    onAccepted = {
+                        if (processes.isCurrent(admitted)) processes.acceptTerminal(runnerId, report.report)
+                    }, reportAllowed = reportAllowed)
             }
         }
     }

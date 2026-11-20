@@ -15,9 +15,12 @@ import android.os.SystemClock
 import androidx.annotation.Keep
 import dev.aicore.app.BuildConfig
 import java.io.File
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.TimeoutException
+import kotlin.concurrent.thread
 import moe.shizuku.server.IShizukuService
 import org.json.JSONObject
 import rikka.shizuku.Shizuku
@@ -25,6 +28,8 @@ import rikka.shizuku.Shizuku
 private const val descriptor = "dev.aicore.app.phone.Identity"
 private const val identifyTransaction = IBinder.FIRST_CALL_TRANSACTION
 private const val executeShell = IBinder.FIRST_CALL_TRANSACTION + 1
+private const val launchWorker = IBinder.FIRST_CALL_TRANSACTION + 2
+private const val processBootstrapLimit = 128 * 1024
 private const val shellApprovalDescriptor = "dev.aicore.app.phone.ShellApproval"
 internal const val shellObservationMillis = 30_000L
 internal const val SHIZUKU_PERMISSION_TIMEOUT_MILLIS = 30_000L
@@ -55,8 +60,46 @@ private fun shellIdentity(directory: File, workspace: String): JSONObject {
     }
 }
 
+private fun processHelper(context: Context) = File(context.applicationInfo.nativeLibraryDir, "librc_run.so")
+    .takeIf { it.isFile && it.canExecute() }
+
+private fun launchWorkerProcess(arguments: List<String>, configuration: ByteArray, active: () -> Boolean): Boolean {
+    if (configuration.size !in 1..processBootstrapLimit || !active()) return false
+    val child = try {
+        ProcessBuilder(arguments).directory(File("/"))
+            .redirectOutput(File("/dev/null")).redirectError(File("/dev/null")).start()
+    } catch (_: Exception) {
+        return false
+    }
+    val payload = configuration.copyOf()
+    val written = CompletableFuture<Boolean>()
+    thread(name = "phone-worker-bootstrap", isDaemon = true) {
+        val sent = try { runCatching { child.outputStream.use { it.write(payload) } }.isSuccess }
+            finally { payload.fill(0) }
+        written.complete(sent)
+    }
+    val deadline = SystemClock.elapsedRealtime() + 3500L
+    var success = false
+    try {
+        while (SystemClock.elapsedRealtime() < deadline && active()) {
+            try {
+                success = written.get(50, TimeUnit.MILLISECONDS)
+                break
+            } catch (_: TimeoutException) { continue }
+        }
+    } catch (_: InterruptedException) {
+        Thread.currentThread().interrupt()
+    } finally {
+        // Without complete stdin and a separate start ACK, the worker cannot have run the command.
+        if (!success) thread(name = "phone-worker-bootstrap-cancel", isDaemon = true) {
+            runCatching { child.destroyForcibly() }
+        }
+    }
+    return success
+}
+
 @Keep
-class PhoneIdentityService @Keep constructor(context: Context) : Binder() {
+class PhoneIdentityService @Keep constructor(private val context: Context) : Binder() {
     private val owner = context.applicationInfo.uid
     override fun onTransact(code: Int, data: Parcel, reply: Parcel?, flags: Int): Boolean {
         if (code == IBinder.INTERFACE_TRANSACTION) { reply?.writeString(descriptor); return true }
@@ -65,12 +108,26 @@ class PhoneIdentityService @Keep constructor(context: Context) : Binder() {
             check(caller == owner || isShizukuBrokerUid(caller))
             kotlin.system.exitProcess(0)
         }
-        if (code != identifyTransaction && code != executeShell) return super.onTransact(code, data, reply, flags)
+        if (code !in setOf(identifyTransaction, executeShell, launchWorker)) return super.onTransact(code, data, reply, flags)
         check(Binder.getCallingUid() == owner)
         data.enforceInterface(descriptor)
         require(data.dataAvail() >= Int.SIZE_BYTES)
         val uid = Process.myUid()
         check(uid == data.readInt() && isShizukuBrokerUid(uid))
+        if (code == launchWorker) {
+            val configuration = requireNotNull(data.createByteArray())
+            try {
+                val approval = requireNotNull(data.readStrongBinder())
+                require(data.dataAvail() == 0)
+                val helper = processHelper(context)
+                val started = helper != null && launchWorkerProcess(listOf(helper.absolutePath), configuration) {
+                    checkShellApproval(approval)
+                }
+                reply?.writeNoException()
+                reply?.writeInt(if (started) 1 else 0)
+            } finally { configuration.fill(0) }
+            return true
+        }
         if (code == executeShell) {
             val command = ShellCommand.parse(JSONObject(requireNotNull(data.readString())))
                 .copy(stdin = data.readString())
@@ -117,7 +174,7 @@ internal class PhoneExecution(private val context: Context, private val changed:
 
     private val main = Handler(Looper.getMainLooper())
     private val worker = java.util.concurrent.Executors.newSingleThreadExecutor()
-    private var closed = false
+    @Volatile private var closed = false
     @Volatile private var deniedBinder: IBinder? = null
     private var permissionAttempt: ShizukuPermissionAttempt<IBinder>? = null
     private val received = Shizuku.OnBinderReceivedListener { if (!closed) changed() }
@@ -140,10 +197,13 @@ internal class PhoneExecution(private val context: Context, private val changed:
     private val args = Shizuku.UserServiceArgs(ComponentName(context, PhoneIdentityService::class.java))
         .tag("${context.packageName}.identity-${Process.myUid()}").processNameSuffix("phone_identity")
         .version(BuildConfig.VERSION_CODE).daemon(false)
+    private val processArgs = Shizuku.UserServiceArgs(ComponentName(context, PhoneIdentityService::class.java))
+        .tag("${context.packageName}.process-${Process.myUid()}").processNameSuffix("phone_process_launcher")
+        .version(BuildConfig.VERSION_CODE).daemon(false)
     private var active: ServiceConnection? = null
     private var shellRun: ShellRun? = null
     private var rootIdentity: AtomicBoolean? = null
-    private var rootVerified = false
+    @Volatile private var rootVerified = false
 
     fun rootState(): String = when {
         RootShell.executable() == null -> "unavailable"
@@ -310,28 +370,96 @@ internal class PhoneExecution(private val context: Context, private val changed:
     private fun shizukuCommandStillGranted(broker: IBinder, expectedUid: Int): Boolean =
         Shizuku.getBinder() === broker && shizukuAccess().matchesCommandUid(expectedUid) && Shizuku.getBinder() === broker
 
-    private fun processHelper() = File(context.applicationInfo.nativeLibraryDir, "librc_run.so")
-        .takeIf { it.isFile && it.canExecute() }
-
     fun processModes(targets: Set<String>): Set<String> =
-        if ("android" in targets && processHelper() != null) setOf("android") else emptySet()
+        if (processHelper(context) != null) targets.intersect(setOf("android", "root", "shizuku", "termux")) else emptySet()
 
-    fun launchProcess(target: String, uid: Int, configuration: ByteArray): Boolean {
-        if (target != "android" || uid != Process.myUid()) return false
-        val helper = processHelper() ?: return false
-        val child = try {
-            ProcessBuilder(helper.absolutePath).directory(File("/"))
-                .redirectOutput(File("/dev/null")).redirectError(File("/dev/null")).start()
-        } catch (_: Exception) {
-            return false
+    /** Captures the approved identity, including the current Shizuku broker instance. */
+    fun processAuthorization(target: String, uid: Int): (() -> Boolean)? {
+        val approved: () -> Boolean = when (target) {
+            "android" -> { { !closed && uid == Process.myUid() } }
+            "root" -> { { !closed && uid == ROOT_UID && rootState() == "verified" } }
+            "termux" -> { { !closed && TermuxWorkspace.accessState(context) == "probe_required" &&
+                TermuxWorkspace.shellIdentity(context) == uid } }
+            "shizuku" -> {
+                val broker = Shizuku.getBinder() ?: return null
+                ({ !closed && shizukuCommandStillGranted(broker, uid) })
+            }
+            else -> return null
+        }
+        return approved.takeIf { it() }
+    }
+
+    fun launchProcess(target: String, uid: Int, configuration: ByteArray, active: () -> Boolean): Boolean {
+        if (!active()) return false
+        val helper = processHelper(context) ?: return false
+        return when (target) {
+            "android" -> launchWorkerProcess(listOf(helper.absolutePath), configuration, active)
+            "root" -> {
+                val su = RootShell.executable() ?: return false
+                launchWorkerProcess(listOf(su, "-c", "exec " + RootShell.quote(helper.absolutePath)), configuration, active)
+            }
+            "termux" -> TermuxWorkspace.launchProcess(context, helper.absolutePath, uid, configuration)
+            "shizuku" -> launchShizukuProcess(uid, configuration, active)
+            else -> false
+        }
+    }
+
+    private fun launchShizukuProcess(uid: Int, configuration: ByteArray, active: () -> Boolean): Boolean {
+        val broker = Shizuku.getBinder() ?: return false
+        val admitted = AtomicBoolean(true)
+        val completed = CompletableFuture<Boolean>()
+        val payload = configuration.copyOf()
+        val allowed = { admitted.get() && active() && shizukuCommandStillGranted(broker, uid) }
+        var bound = false // Main thread only.
+        val connection = object : ServiceConnection {
+            override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
+                if (binder == null || !allowed()) { completed.complete(false); return }
+                runCatching {
+                    worker.execute {
+                        val started = runCatching {
+                            check(allowed())
+                            val input = Parcel.obtain()
+                            val reply = Parcel.obtain()
+                            try {
+                                input.writeInterfaceToken(descriptor)
+                                input.writeInt(uid)
+                                synchronized(payload) {
+                                    check(admitted.get())
+                                    input.writeByteArray(payload)
+                                }
+                                input.writeStrongBinder(shizukuApproval(uid, allowed))
+                                check(binder.transact(launchWorker, input, reply, 0))
+                                reply.readException()
+                                reply.readInt() == 1
+                            } finally { input.recycle(); reply.recycle() }
+                        }.getOrDefault(false)
+                        completed.complete(started)
+                    }
+                }.onFailure { completed.complete(false) }
+            }
+
+            override fun onServiceDisconnected(name: ComponentName?) { completed.complete(false) }
+            override fun onBindingDied(name: ComponentName?) = onServiceDisconnected(name)
+            override fun onNullBinding(name: ComponentName?) = onServiceDisconnected(name)
         }
         return try {
-            child.outputStream.use { it.write(configuration) }
-            true
-        } catch (_: Exception) {
-            // The helper has not completed its handshake and cannot have started the command.
-            child.destroyForcibly()
+            check(main.post {
+                if (!allowed()) { completed.complete(false); return@post }
+                runCatching {
+                    Shizuku.bindUserService(processArgs, connection)
+                    bound = true
+                }.onFailure { completed.complete(false) }
+            })
+            completed.get(4, TimeUnit.SECONDS)
+        } catch (_: InterruptedException) {
+            Thread.currentThread().interrupt()
             false
+        } catch (_: Exception) {
+            false
+        } finally {
+            admitted.set(false)
+            synchronized(payload) { payload.fill(0) }
+            main.post { if (bound) runCatching { Shizuku.unbindUserService(processArgs, connection, true) } }
         }
     }
 
@@ -427,14 +555,17 @@ internal class PhoneExecution(private val context: Context, private val changed:
         }
     }
 
-    private fun shizukuShellApproval(run: ShellRun, broker: IBinder): IBinder = object : Binder() {
+    private fun shizukuShellApproval(run: ShellRun, broker: IBinder): IBinder =
+        shizukuApproval(run.uid) { run.isActive() && shizukuCommandStillGranted(broker, run.uid) }
+
+    private fun shizukuApproval(uid: Int, allowed: () -> Boolean): IBinder = object : Binder() {
         override fun onTransact(code: Int, data: Parcel, reply: Parcel?, flags: Int): Boolean {
             if (code != FIRST_CALL_TRANSACTION) return super.onTransact(code, data, reply, flags)
-            check(Binder.getCallingUid() == run.uid)
+            check(Binder.getCallingUid() == uid)
             data.enforceInterface(shellApprovalDescriptor)
             require(data.dataAvail() == 0)
             val identity = Binder.clearCallingIdentity()
-            val approved = try { run.isActive() && shizukuCommandStillGranted(broker, run.uid) }
+            val approved = try { allowed() }
                 finally { Binder.restoreCallingIdentity(identity) }
             reply?.writeNoException()
             reply?.writeInt(if (approved) 1 else 0)

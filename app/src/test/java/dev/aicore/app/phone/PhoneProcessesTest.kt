@@ -2,9 +2,11 @@ package dev.aicore.app.phone
 
 import java.io.DataInputStream
 import java.io.DataOutputStream
+import java.net.InetSocketAddress
 import java.net.Socket
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.concurrent.thread
 import org.json.JSONArray
@@ -19,7 +21,7 @@ class PhoneProcessesTest {
     @Test fun routesOnlyToTheAuthenticatedSessionWorker() {
         val disconnected = CountDownLatch(1)
         val caught = AtomicReference<Throwable?>()
-        PhoneProcesses(::now) { target, uid, config ->
+        PhoneProcesses(::now) { target, uid, config, _ ->
             assertEquals("android", target)
             assertEquals(11316, uid)
             val boot = JSONObject(config.toString(Charsets.UTF_8))
@@ -76,7 +78,7 @@ class PhoneProcessesTest {
     @Test fun closingRevokesPendingHandshakeAndFutureLaunches() {
         val launching = CountDownLatch(1)
         val returned = AtomicReference<ShellResult?>()
-        val manager = PhoneProcesses(::now) { _, _, _ -> launching.countDown(); true }
+        val manager = PhoneProcesses(::now) { _, _, _, _ -> launching.countDown(); true }
         val admission = manager.admission()
         val task = thread(isDaemon = true) {
             returned.set(manager.run(id, "android", 11316, start(), now() + 6000, admission))
@@ -86,8 +88,102 @@ class PhoneProcessesTest {
         } finally { manager.close() }
         task.join(2000)
         assertFalse(task.isAlive)
-        assertEquals("unknown", returned.get()?.outcome)
+        assertEquals("cancelled", returned.get()?.outcome)
         assertEquals("cancelled", manager.run(id, "android", 11316, start(), now() + 1000, manager.admission()).outcome)
+    }
+
+    @Test fun rechecksAdmissionAfterHelloBeforeStart() {
+        val stillUnlocked = AtomicBoolean(true)
+        val closed = CountDownLatch(1)
+        val received = AtomicReference<Int?>()
+        PhoneProcesses(::now) { _, uid, config, _ ->
+            val boot = JSONObject(config.toString(Charsets.UTF_8))
+            thread(isDaemon = true) {
+                Socket("127.0.0.1", boot.getInt("port")).use { worker ->
+                    worker.soTimeout = 3000
+                    stillUnlocked.set(false)
+                    worker.send(JSONObject().put("type", "hello").put("uid", uid).put("nonce", boot.getString("nonce")))
+                    received.set(worker.getInputStream().read())
+                    closed.countDown()
+                }
+            }
+            true
+        }.use { manager ->
+            val launch = manager.run(id, "android", 11316, start(), now() + 4000, manager.admission(),
+                operationAllowed = stillUnlocked::get)
+            assertEquals("unavailable", launch.outcome)
+            assertTrue(closed.await(1, TimeUnit.SECONDS))
+            assertEquals(-1, received.get())
+        }
+    }
+
+    @Test fun evictsOldestObservedTerminalWorkerAtCapacity() {
+        val firstDisconnected = CountDownLatch(1)
+        var startup = 0
+        PhoneProcesses(::now) { _, uid, config, _ ->
+            val index = startup++
+            val boot = JSONObject(config.toString(Charsets.UTF_8))
+            thread(isDaemon = true) {
+                runCatching {
+                    Socket("127.0.0.1", boot.getInt("port")).use { worker ->
+                        worker.send(JSONObject().put("type", "hello").put("uid", uid).put("nonce", boot.getString("nonce")))
+                        assertEquals("start", worker.receive().getString("op"))
+                        worker.send(JSONObject().put("type", "started").put("uid", uid))
+                        while (worker.receive().getString("op") == "read") {
+                            worker.send(JSONObject().put("type", "read").put("text", "").put("running", false)
+                                .put("output_closed", true).put("exit_code", 0))
+                        }
+                    }
+                }
+                if (index == 0) firstDisconnected.countDown()
+            }
+            true
+        }.use { manager ->
+            repeat(17) { index ->
+                val newId = index.toString(16).padStart(32, '0')
+                val result = manager.run(newId, "android", 11316, start(), now() + 3000, manager.admission())
+                assertEquals("completed", result.outcome)
+                manager.acceptTerminal(newId, result.report)
+            }
+            assertTrue(firstDisconnected.await(1, TimeUnit.SECONDS))
+            val read = JSONObject().put("op", "read").put("cursor", 0)
+            val expired = PhoneProcessRequest.Io("0".repeat(32), "read", read)
+            val retained = PhoneProcessRequest.Io("0".repeat(31) + "1", "read", read)
+            assertEquals("unavailable", manager.run(id, "android", 11316, expired, now() + 1000, manager.admission()).outcome)
+            assertEquals("completed", manager.run(id, "android", 11316, retained, now() + 1000, manager.admission()).outcome)
+        }
+    }
+
+    @Test fun unresponsivePeerCannotPinTheCommandDispatcher() {
+        val finish = CountDownLatch(1)
+        val ready = CountDownLatch(1)
+        try {
+            PhoneProcesses(::now) { _, uid, config, _ ->
+                val boot = JSONObject(config.toString(Charsets.UTF_8))
+                thread(isDaemon = true) {
+                    Socket().use { peer ->
+                        peer.receiveBufferSize = 1024
+                        peer.connect(InetSocketAddress("127.0.0.1", boot.getInt("port")))
+                        peer.send(JSONObject().put("type", "hello").put("uid", uid).put("nonce", boot.getString("nonce")))
+                        peer.receive()
+                        peer.send(JSONObject().put("type", "started").put("uid", uid))
+                        peer.receive()
+                        peer.send(JSONObject().put("type", "read").put("text", "ready").put("running", true))
+                        ready.countDown()
+                        finish.await(5, TimeUnit.SECONDS)
+                    }
+                }
+                true
+            }.use { manager ->
+                assertEquals("completed", manager.run(id, "android", 11316, start(), now() + 3000, manager.admission()).outcome)
+                assertTrue(ready.await(1, TimeUnit.SECONDS))
+                val write = io(JSONObject().put("op", "write").put("seq", 0).put("text", "\u0000".repeat(16384)))
+                val before = now()
+                assertEquals("unknown", manager.run(id, "android", 11316, write, before + 400, manager.admission()).outcome)
+                assertTrue(now() - before < 2000)
+                assertEquals("unavailable", manager.run(id, "android", 11316, write, now() + 1000, manager.admission()).outcome)
+            }
+        } finally { finish.countDown() }
     }
 
     @Test fun rejectsMalformedInputAndPreservesUnicode() {
