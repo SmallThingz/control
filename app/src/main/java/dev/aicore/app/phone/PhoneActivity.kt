@@ -12,6 +12,7 @@ import android.os.Looper
 import android.os.PersistableBundle
 import android.provider.Settings
 import android.text.InputType
+import android.text.TextUtils
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
@@ -28,10 +29,12 @@ import dev.aicore.app.phone.crossapp.CrossAppSessionService
 import dev.aicore.app.phone.crossapp.CrossAppStatus
 import dev.aicore.app.phone.crossapp.NativeCrossAppTransport
 import smallthingz.ui.components.*
+import androidx.core.view.doOnLayout
 import androidx.core.view.doOnNextLayout
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.widget.doAfterTextChanged
 import org.json.JSONObject
 import java.lang.ref.WeakReference
 import java.security.SecureRandom
@@ -83,7 +86,7 @@ class PhoneActivity : Activity() {
     private lateinit var controlsScroll: ScrollView
     private lateinit var header: View
     private lateinit var controlsDisclosure: View
-    private var standaloneControlsExpanded = false
+    private var browserControlsExpanded = false
     private lateinit var setup: LinearLayout
     private val style by lazy { PhoneStyle(this) }
     private var externalBridge = false
@@ -120,6 +123,8 @@ class PhoneActivity : Activity() {
     private lateinit var credential: TextView
     private lateinit var copyCredential: View
     private lateinit var browserHost: FrameLayout
+    private lateinit var browserSessionBar: View
+    private lateinit var browserSessionStatus: TextView
     private lateinit var connection: TextView
     private lateinit var entryActions: View
     private lateinit var appControlEntry: NativeMaterialButtonView
@@ -148,7 +153,7 @@ class PhoneActivity : Activity() {
             gravity = android.view.Gravity.CENTER_VERTICAL
             setPaddingRelative(dp(16), dp(4), dp(8), dp(4))
             addView(style.text("Remote Control", heading = true), LinearLayout.LayoutParams(0, -2, 1f))
-            controlsDisclosure = style.icon(R.drawable.rc_session_controls, "Hide session controls", ::toggleStandaloneControls).apply {
+            controlsDisclosure = style.icon(R.drawable.rc_session_controls, "Hide session controls", ::toggleBrowserControls).apply {
                 ViewCompat.setStateDescription(this, "Expanded")
             }
             addView(controlsDisclosure, LinearLayout.LayoutParams(dp(48), dp(48)))
@@ -157,6 +162,11 @@ class PhoneActivity : Activity() {
             }, LinearLayout.LayoutParams(dp(48), dp(48)))
         }
         body.addView(header)
+        browserSessionBar = createBrowserSessionBar().also { bar ->
+            body.addView(bar, LinearLayout.LayoutParams(-1, -2).apply {
+                marginStart = dp(12); marginEnd = dp(12); topMargin = dp(4); bottomMargin = dp(4)
+            })
+        }
         val panel = column().apply { setPadding(dp(16), dp(8), dp(16), dp(12)) }
         controlsScroll = ScrollView(this).apply { addView(panel) }
         body.addView(controlsScroll, LinearLayout.LayoutParams(-1, -2))
@@ -170,7 +180,10 @@ class PhoneActivity : Activity() {
         fun block() = column().apply { setPadding(dp(14), dp(10), dp(14), dp(10)) }
         val state = block(); group(state)
         connection = style.text(); state.addView(connection)
-        status = style.text("Not connected", secondary = true).apply { accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }; state.addView(status)
+        status = style.text("Not connected", secondary = true).apply {
+            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+            doAfterTextChanged { text -> if (browserSessionStatus.isShown) browserSessionStatus.text = text }
+        }; state.addView(status)
         setup = block(); setupGroup = group(setup)
         setup.addView(style.text("Allowed targets").apply { isAccessibilityHeading = true })
         for ((key, label) in targets) {
@@ -278,7 +291,7 @@ class PhoneActivity : Activity() {
         }; state.addView(reveal)
         credential = style.text().apply { isSaveEnabled = false }; state.addView(credential)
         copyCredential = button(getString(R.string.rc_token_copy)) { copyGeneratedMcpToken() }; state.addView(copyCredential)
-        stop = button("Stop and revoke session") { revoke("Stopped") }; state.addView(stop)
+        stop = button(getString(R.string.rc_session_stop)) { revoke("Stopped") }; state.addView(stop)
         buildAppControl(state)
         controllerNote = style.text(secondary = true).apply { accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }
         state.addView(controllerNote)
@@ -312,7 +325,7 @@ class PhoneActivity : Activity() {
         super.onSaveInstanceState(outState)
         if (!protectWhilePaused && isStandaloneBrowser() && browser?.canRestoreEmptyBrowser == true) {
             // The key's presence means the empty standalone browser was open.
-            outState.putBoolean(EMPTY_BROWSER_CONTROLS_EXPANDED, standaloneControlsExpanded)
+            outState.putBoolean(EMPTY_BROWSER_CONTROLS_EXPANDED, browserControlsExpanded)
         }
     }
 
@@ -320,14 +333,42 @@ class PhoneActivity : Activity() {
         val view = browser ?: return null
         if (protectWhilePaused || !isStandaloneBrowser() || view.canRestoreEmptyBrowser) return null
         // Browser history and address drafts stay in memory across configuration changes.
-        return StandaloneBrowserState(standaloneControlsExpanded, view.captureForRecreation())
+        return StandaloneBrowserState(browserControlsExpanded, view.captureForRecreation())
     }
 
-    private fun toggleStandaloneControls() {
-        val expanding = !standaloneControlsExpanded
+    private fun createBrowserSessionBar(): View {
+        val palette = style.componentPalette
+        val details = column().apply {
+            addView(style.text(getString(R.string.rc_browser_session)))
+            browserSessionStatus = style.text(secondary = true).apply {
+                accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+                maxLines = 2
+                ellipsize = TextUtils.TruncateAt.END
+            }
+            addView(browserSessionStatus)
+        }
+        val stopSession = button(getString(R.string.rc_browser_stop)) { revoke("Stopped") }.apply {
+            contentDescription = getString(R.string.rc_session_stop)
+            tooltipText = contentDescription
+        }
+        val row = LinearLayout(this).apply {
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            setPaddingRelative(dp(12), 0, dp(4), 0)
+            addView(details, LinearLayout.LayoutParams(0, -2, 1f))
+            addView(stopSession, LinearLayout.LayoutParams(-2, -2))
+        }
+        return NativeSurface(this, NativeSurfaceStyle(palette.raised, cornerRadiusDp = 12f,
+            outlineColor = palette.outline, outlineWidthDp = 1f)).apply {
+            visibility = View.GONE
+            addView(row, FrameLayout.LayoutParams(-1, -2))
+        }
+    }
+
+    private fun toggleBrowserControls() {
+        val expanding = !browserControlsExpanded
         val moveFocus = controlsDisclosure.hasFocus() || browser?.sessionControlsHasFocus() == true ||
             (!expanding && controlsScroll.hasFocus())
-        standaloneControlsExpanded = expanding
+        browserControlsExpanded = expanding
         render()
         if (moveFocus) {
             if (expanding) controlsDisclosure.requestFocus() else browser?.focusSessionControls()
@@ -799,8 +840,9 @@ class PhoneActivity : Activity() {
         val appControlOwned = CrossAppSessionService.ownsSession
         val openingController = controllerStart != null || controllerChanging
         fun visible(value: Boolean) = if (value) View.VISIBLE else View.GONE
-        setupGroup.visibility = visible(!running && !appControlOwned); stop.visibility = visible(running)
-        status.visibility = visible(!appControlOwned)
+        val pairedBrowser = running && browser != null
+        setupGroup.visibility = visible(!running && !appControlOwned)
+        stop.visibility = visible(running && !pairedBrowser)
         renderAppControl(!running && !externalBridge && browser == null && !editingMcpToken && adbOffer == null, appControlOwned)
         fields.visibility = visible(externalBridge)
         val availability = availability()
@@ -889,11 +931,19 @@ class PhoneActivity : Activity() {
         credential.visibility = visible(credential.text.isNotEmpty())
         copyCredential.visibility = credential.visibility
         val standaloneBrowser = isStandaloneBrowser()
-        val compactBrowser = standaloneBrowser && !standaloneControlsExpanded
+        val requiresControls = pairedBrowser && (pending != null || debugConfirmation || cdp.isEnabled ||
+            credential.text.isNotEmpty())
+        val compactBrowser = (standaloneBrowser || pairedBrowser) && !browserControlsExpanded && !requiresControls
         header.visibility = visible(!compactBrowser)
-        controlsDisclosure.visibility = visible(standaloneBrowser && standaloneControlsExpanded)
+        controlsDisclosure.visibility = visible((standaloneBrowser || pairedBrowser) && browserControlsExpanded && !requiresControls)
         browser?.showCompactSessionActions(compactBrowser)
-        controlsScroll.visibility = visible(!standaloneBrowser || standaloneControlsExpanded)
+        controlsScroll.visibility = visible(!compactBrowser)
+        browserSessionBar.visibility = visible(pairedBrowser)
+        browserSessionStatus.visibility = visible(pairedBrowser && compactBrowser)
+        status.visibility = visible(!appControlOwned && (!pairedBrowser || !compactBrowser))
+        if (pairedBrowser && compactBrowser && !TextUtils.equals(browserSessionStatus.text, status.text)) {
+            browserSessionStatus.text = status.text
+        }
         if (protectWhilePaused || editingMcpToken || (!running && externalBridge) || credential.visibility == View.VISIBLE) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
         approvalGroup.visibility = visible(pending != null)
@@ -1035,7 +1085,7 @@ class PhoneActivity : Activity() {
                     }
                     pendingShellUid = shellUid
                     pending = action; status.text = "Approval requested"; render()
-                    controlsScroll.post { if (pending === action) controlsScroll.smoothScrollTo(0, approvalGroup.top) }
+                    approvalGroup.doOnLayout { if (pending === action) controlsScroll.smoothScrollTo(0, it.top) }
                     refreshApproval(p, action)
                 }
             }
@@ -1172,7 +1222,21 @@ class PhoneActivity : Activity() {
 
     private fun perform(action: PhoneAction): String {
         val done = when (action.name) {
-            "show_controls" -> { controlsScroll.smoothScrollTo(0, 0); true }
+            "show_controls" -> {
+                val owner = pairing
+                val page = browser
+                if (page != null && !browserControlsExpanded) {
+                    browserControlsExpanded = true
+                    render()
+                }
+                controlsScroll.doOnLayout {
+                    if (foreground && pairing === owner && browser === page && pending == null &&
+                        controlsScroll.isShown && (page == null || browserControlsExpanded)) {
+                        controlsScroll.smoothScrollTo(0, 0)
+                    }
+                }
+                true
+            }
             "browser_open" -> openBrowser().navigate(action.argument)
             "browser_back" -> browser?.goBack()
             "browser_forward" -> browser?.goForward()
@@ -1194,9 +1258,9 @@ class PhoneActivity : Activity() {
     }
 
     private fun openBrowser(controlsExpanded: Boolean = false): PhoneBrowserView = browser ?: PhoneBrowserView(
-        this, style, onClose = ::closeBrowser, onShowSessionControls = ::toggleStandaloneControls, onExit = ::finish,
+        this, style, onClose = ::closeBrowser, onShowSessionControls = ::toggleBrowserControls, onExit = ::finish,
     ).also {
-        standaloneControlsExpanded = controlsExpanded
+        browserControlsExpanded = controlsExpanded
         browser = it; browserHost.addView(it, FrameLayout.LayoutParams(-1, -1))
         controlsScroll.layoutParams = LinearLayout.LayoutParams(-1, 0, 1f)
         render()
