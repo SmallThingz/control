@@ -22,7 +22,7 @@ use rmcp::{
 };
 use serde_json::{Value, json};
 pub use state::allowed_action;
-use state::{Action, Hub, random_id};
+use state::{Action, Continuations, Hub, random_id};
 use std::{
     io,
     sync::{Arc, Mutex},
@@ -49,6 +49,27 @@ fn command_fields() -> Value {
         "argv":{"type":"array", "items":{"type":"string"}, "maxItems":64, "description":"Arguments following the executable"},
         "cwd":{"type":"string", "description":"Absolute working directory"}
     })
+}
+
+fn cancel_continuation_schema() -> Value {
+    json!({"type":"boolean", "description":"Return a private cancellation proof for this new request"})
+}
+
+fn continuations(
+    args: &mut JsonObject,
+    allow_receipt: bool,
+) -> Result<Continuations, &'static str> {
+    let receipt = match args.remove("receipt_continuation") {
+        Some(Value::Bool(flag)) if allow_receipt => flag,
+        None => false,
+        _ => return Err("Invalid receipt continuation option"),
+    };
+    let cancel = match args.remove("cancel_continuation") {
+        Some(Value::Bool(flag)) => flag,
+        None => false,
+        _ => return Err("Invalid cancel continuation option"),
+    };
+    Ok(Continuations { receipt, cancel })
 }
 
 fn action_schema(android: bool) -> JsonObject {
@@ -94,6 +115,7 @@ fn action_schema(android: bool) -> JsonObject {
         "type":"string", "enum": if android { vec!["android"] } else { vec!["termux", "android", "shizuku", "root"] },
         "description":"Target for this action. Specify it when separate calls may use different MCP sessions."
     });
+    properties["cancel_continuation"] = cancel_continuation_schema();
     if !android {
         properties["receipt_continuation"] = json!({
             "type":"boolean", "description":"Return a private read-only receipt proof for this new request"
@@ -121,13 +143,19 @@ impl ServerHandler for Phone {
         let mut receipt = id.clone();
         receipt["receipt_proof"] = json!({
             "type":"string", "pattern":"^[0-9a-f]{64}$",
-            "description":"Private read-only proof returned by the original invoke when requested"
+            "description":"Private read-only proof returned by the original exec or invoke when requested"
+        });
+        let mut cancel = id;
+        cancel["cancel_proof"] = json!({
+            "type":"string", "pattern":"^[0-9a-f]{64}$",
+            "description":"Private cancellation proof from the original submission. Required when cancelling from another MCP session."
         });
         let read_only = ToolAnnotations::new().read_only(true).idempotent(true);
         let mut exec = command_fields();
         exec["mode"] = mode_schema();
         exec["receipt_continuation"] =
             json!({"type":"boolean", "description":"Return a private read-only receipt proof"});
+        exec["cancel_continuation"] = cancel_continuation_schema();
         Ok(ListToolsResult::with_all_items(vec![
             Tool::new(
                 "status",
@@ -171,8 +199,8 @@ impl ServerHandler for Phone {
             .with_annotations(read_only),
             Tool::new(
                 "cancel",
-                "Cancel a request before the phone claims it",
-                object(id, &["id"]),
+                "Cancel a request before the phone claims it. Use its private cancellation proof after reconnecting.",
+                object(cancel, &["id"]),
             ),
         ]))
     }
@@ -225,13 +253,7 @@ impl ServerHandler for Phone {
             }
             "exec" => {
                 let mode = args.remove("mode");
-                let receipt = args.remove("receipt_continuation");
-                let continuation = match receipt {
-                    Some(Value::Bool(flag)) => Ok(flag),
-                    None => Ok(false),
-                    _ => Err("Invalid receipt continuation option"),
-                };
-                continuation.and_then(|continuation| {
+                continuations(&mut args, true).and_then(|continuations| {
                     let mode = mode
                         .as_ref()
                         .and_then(Value::as_str)
@@ -241,7 +263,7 @@ impl ServerHandler for Phone {
                         json!({"action":"shell_exec", "command":args}),
                     )
                     .map_err(|_| "Invalid command parameters")?;
-                    hub.submit(&self.owner, mode, action, continuation)
+                    hub.submit(&self.owner, mode, action, continuations)
                 })
             }
             "android_cua"
@@ -276,13 +298,8 @@ impl ServerHandler for Phone {
             {
                 Err("Use invoke for execution actions")
             }
-            "invoke" | "android_cua" => {
-                let continuation = match (req.name.as_ref(), args.remove("receipt_continuation")) {
-                    ("invoke", Some(Value::Bool(flag))) => Ok(flag),
-                    (_, None) => Ok(false),
-                    _ => Err("Invalid receipt continuation option"),
-                };
-                continuation.and_then(|continuation| {
+            "invoke" | "android_cua" => continuations(&mut args, req.name.as_ref() == "invoke")
+                .and_then(|continuations| {
                     let a = serde_json::from_value::<Action>(Value::Object(args))
                         .map_err(|_| "Invalid action parameters")?;
                     if !hub.connected() {
@@ -299,9 +316,8 @@ impl ServerHandler for Phone {
                         .ok_or(
                             "Phone pairing changed. Select a target or specify one in the action",
                         )?;
-                    hub.submit(&self.owner, target, a, continuation)
-                })
-            }
+                    hub.submit(&self.owner, target, a, continuations)
+                }),
             "request_status"
                 if args.len() == 1 || (args.len() == 2 && args.contains_key("receipt_proof")) =>
             {
@@ -310,15 +326,22 @@ impl ServerHandler for Phone {
                     .ok_or("Missing id")
                     .and_then(|id| match args.get("receipt_proof") {
                         Some(Value::String(proof)) => hub.receipt_with_proof(id, proof),
-                        None => hub.receipt(&self.owner, id, false),
+                        None => hub.receipt(&self.owner, id),
                         _ => Err("Invalid receipt proof"),
                     })
             }
-            "cancel" if args.len() == 1 => args
-                .get("id")
-                .and_then(Value::as_str)
-                .ok_or("Missing id")
-                .and_then(|id| hub.receipt(&self.owner, id, true)),
+            "cancel"
+                if args.len() == 1 || (args.len() == 2 && args.contains_key("cancel_proof")) =>
+            {
+                args.get("id")
+                    .and_then(Value::as_str)
+                    .ok_or("Missing id")
+                    .and_then(|id| match args.get("cancel_proof") {
+                        Some(Value::String(proof)) => hub.cancel(&self.owner, id, Some(proof)),
+                        None => hub.cancel(&self.owner, id, None),
+                        _ => Err("Invalid cancel proof"),
+                    })
+            }
             _ => Err("Unknown tool or invalid arguments"),
         };
         Ok(match result {

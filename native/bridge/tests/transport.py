@@ -2,7 +2,9 @@
 import json
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 from http.client import HTTPConnection
+from threading import Barrier
 
 mcp, device = sys.argv[1:]
 request_id = 0
@@ -21,7 +23,7 @@ def post(address, route, data, token, session=None, expected=200, discard_reply=
         conn.close()
         return
     body = response.read()
-    assert response.status == expected, (route, response.status, body[:300])
+    assert response.status in (expected if isinstance(expected, tuple) else (expected,)), (route, response.status, body[:300])
     sid = response.getheader("Mcp-Session-Id")
     if response.getheader("Content-Type", "").startswith("text/event-stream"):
         records = [line[5:].strip() for line in body.splitlines() if line.startswith(b"data:") and line[5:].strip()]
@@ -49,9 +51,10 @@ def connect():
 
 def call(session, tool, args=None, error=False):
     result = rpc("tools/call", {"name": tool, "arguments": args or {}}, session)[0]["result"]
-    assert bool(result.get("isError")) == error, result
+    is_error = bool(result.get("isError"))
+    assert error is None or is_error == error, result
     text = result["content"][0]["text"]
-    return text if error else json.loads(text)
+    return text if is_error else json.loads(text)
 
 
 def phone(route, **fields):
@@ -68,6 +71,10 @@ assert set(tools["exec"]["inputSchema"]["required"]) == {"mode", "executable", "
 assert tools["invoke"]["inputSchema"]["properties"]["receipt_continuation"]["type"] == "boolean"
 assert "receipt_proof" in tools["request_status"]["inputSchema"]["properties"]
 assert "receipt_proof" not in tools["cancel"]["inputSchema"]["properties"]
+assert "cancel_proof" not in tools["request_status"]["inputSchema"]["properties"]
+assert tools["cancel"]["inputSchema"]["properties"]["cancel_proof"]["pattern"] == "^[0-9a-f]{64}$"
+for name in ("exec", "invoke", "android_cua"):
+    assert tools[name]["inputSchema"]["properties"]["cancel_continuation"]["type"] == "boolean"
 assert "receipt_continuation" not in tools["android_cua"]["inputSchema"]["properties"]
 for name, tool in tools.items():
     annotations = tool.get("annotations", {})
@@ -91,10 +98,16 @@ command = {"executable":"/system/bin/id", "argv":["-u"], "cwd":"/"}
 call(one,"exec",command,error=True)
 call(one,"exec",dict(command,mode="root"),error=True)
 call(one,"exec",dict(command,mode="android",unexpected=True),error=True)
-job = call(one,"exec",dict(command,mode="android",receipt_continuation=True))
+call(one, "exec", dict(command, mode="android", cancel_continuation="yes"), error=True)
+job = call(one,"exec",dict(command,mode="android",receipt_continuation=True,cancel_continuation=True))
 portable_exec = {"id": job["id"], "receipt_proof": job["receipt_proof"]}
+portable_cancel = {"id": job["id"], "cancel_proof": job["cancel_proof"]}
+assert len(job["cancel_proof"]) == 64 and job["cancel_proof"] != job["receipt_proof"]
 assert call(two, "request_status", portable_exec) == {"id": job["id"], "outcome": "queued"}
 call(two, "request_status", {**portable_exec, "receipt_proof": "0" * 64}, error=True)
+assert call(two, "request_status", {**portable_exec, "receipt_proof": job["cancel_proof"]}, error=True) == "Unknown request"
+post(mcp, "/mcp", {"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+                  "params": {"name": "cancel", "arguments": portable_cancel}}, "c", two, expected=401)
 assert phone("poll",session=session)["request"] == {"action":"shell_exec", "id":job["id"], "target":"android", "command":command}
 phone("claim",session=session,id=job["id"])
 late_shizuku = {"session": session, "targets": ["shizuku"]}
@@ -106,6 +119,8 @@ assert phone("targets", **late_shizuku) == {"session": session, "targets": ["ter
 assert call(one, "status")["target"] == "termux"
 assert call(two, "request_status", portable_exec) == {"id": job["id"], "outcome": "claimed"}
 shell_receipt = {"uid":10238,"exit_code":0,"output":"10238\n","truncated":False}
+assert call(two, "cancel", portable_cancel, error=True) == "Action already claimed; await outcome"
+assert call(two, "request_status", portable_exec)["outcome"] == "claimed"
 phone("result",session=session,id=job["id"],outcome="completed",shell_result=shell_receipt)
 assert call(one,"request_status",{"id":job["id"]})["shell_result"] == shell_receipt
 assert call(two, "request_status", portable_exec)["shell_result"] == shell_receipt
@@ -115,6 +130,7 @@ assert phone("poll", session=session)["request"] == {
 }
 assert call(one, "cancel", {"id": late_job})["outcome"] == "cancelled"
 call(one, "select", {"target": "android"})
+assert call(two, "cancel", portable_cancel) == {"id": job["id"], "outcome": "completed"}
 # A one-call client can use the Android-specific tool even with Termux enabled.
 assert call(two, "status")["target"] == "termux"
 probe = call(two, "invoke", {"action": "execution_status"})["id"]
@@ -127,9 +143,17 @@ call(explicit_termux, "mode", {"mode": "termux"})
 call(explicit_termux, "invoke", {"action": "execution_status"}, error=True)
 assert phone("poll", session=session)["request"] is None
 assert call(two, "android_cua", {"action": "status"}) == {"target": "android", "connected": True}
-android_request = call(two, "android_cua", {"action": "browser_reload"})["id"]
-assert phone("poll", session=session)["request"] == {"action": "browser_reload", "id": android_request, "target": "android"}
-assert call(two, "cancel", {"id": android_request})["outcome"] == "cancelled"
+android_request = call(two, "android_cua", {"action": "browser_reload", "cancel_continuation": True})
+cancel_android = {"id": android_request["id"], "cancel_proof": android_request["cancel_proof"]}
+wrong_cancel = ("a" if cancel_android["cancel_proof"][0] != "a" else "b") + cancel_android["cancel_proof"][1:]
+assert call(one, "cancel", {"id": android_request["id"]}, error=True) == "Unknown request"
+assert call(one, "cancel", {**cancel_android, "cancel_proof": wrong_cancel}, error=True) == "Unknown request"
+assert call(one, "cancel", {**cancel_android, "cancel_proof": portable_cancel["cancel_proof"]}, error=True) == "Unknown request"
+assert call(two, "request_status", {"id": android_request["id"]})["outcome"] == "queued"
+for _ in range(2):
+    assert call(one, "cancel", cancel_android) == {"id": android_request["id"], "outcome": "cancelled"}
+assert phone("poll", session=session)["request"] is None
+phone("claim", session=session, id=android_request["id"], expected=409)
 assert call(two, "status")["target"] == "termux"
 call(one, "android_cua", {"action": "workspace_status"}, error=True)
 assert call(two, "status")["target"] == "termux"
@@ -143,6 +167,37 @@ assert phone("poll", session=session)["request"]["id"] == job
 assert call(one, "cancel", {"id": job})["outcome"] == "cancelled"
 phone("claim", session=session, id=job, expected=409)
 assert phone("poll", session=session) == {"request": None}
+
+# Start a phone claim and a reconnecting client's cancellation of the same pending ID together.
+race = call(one, "invoke", {"action": "browser_reload", "cancel_continuation": True})
+assert phone("poll", session=session)["request"]["id"] == race["id"]
+start = Barrier(2, timeout=10)
+
+
+def claim_pending():
+    start.wait()
+    return phone("claim", session=session, id=race["id"], expected=(200, 409))
+
+
+def cancel_pending():
+    start.wait()
+    return call(two, "cancel", {"id": race["id"], "cancel_proof": race["cancel_proof"]}, error=None)
+
+
+with ThreadPoolExecutor(max_workers=2) as pool:
+    claim_future = pool.submit(claim_pending)
+    cancel_future = pool.submit(cancel_pending)
+    claim_result = claim_future.result()
+    cancel_result = cancel_future.result()
+if claim_result is None:
+    assert cancel_result == {"id": race["id"], "outcome": "cancelled"}
+    phone("result", session=session, id=race["id"], outcome="completed", expected=409)
+else:
+    assert claim_result["ok"] is True
+    assert cancel_result == "Action already claimed; await outcome"
+    phone("result", session=session, id=race["id"], outcome="completed")
+assert phone("poll", session=session)["request"] is None
+
 args = {"action": "browser_open", "url": "https://example.org/"}
 job = call(one, "android_cua", args)["id"]
 assert phone("poll", session=session)["request"] == {**args, "id": job, "target": "android"}
@@ -190,6 +245,7 @@ assert call(two, "request_status", {**portable, "receipt_proof": wrong_proof}, e
 post(mcp, "/mcp", {"jsonrpc": "2.0", "id": 1, "method": "tools/call",
                   "params": {"name": "request_status", "arguments": portable}}, "c", two, expected=401)
 call(two, "cancel", portable, error=True)
+assert call(two, "cancel", {"id": job, "cancel_proof": proof}, error=True) == "Unknown request"
 assert call(two, "cancel", {"id": job}, error=True) == "Unknown request"
 assert call(two, "request_status", portable) == {"id": job, "outcome": "queued"}
 assert call(two, "status")["target"] == "termux"
@@ -234,12 +290,14 @@ phone("poll", session=session, expected=401)
 phone("targets", **late_shizuku, expected=401)
 assert not call(one, "status")["connected"]
 assert call(two, "request_status", portable, error=True) == "Unknown request"
+assert call(two, "cancel", portable_cancel, error=True) == "Unknown request"
 assert call(one, "request_status", {"id": portable["id"]}) == receipt
 
 for invalid in [[], ["android", "android"], ["unknown"], ["root", "root"]]:
     phone("session", targets=invalid, expected=400)
 before_pair = connect()
 session = phone("session", targets=["android"])["session"]
+assert call(two, "cancel", portable_cancel, error=True) == "Unknown request"
 after_pair = connect()
 unused_client = connect()
 for client in (before_pair, after_pair):

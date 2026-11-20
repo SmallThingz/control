@@ -11,7 +11,13 @@ use subtle::ConstantTimeEq;
 pub type Reply = Result<Value, StatusCode>;
 const LEASE: Duration = Duration::from_secs(45);
 const REQUEST_LIFE: Duration = Duration::from_secs(120);
-const RECEIPT_PROOF_LIFE: Duration = Duration::from_secs(300);
+const CONTINUATION_LIFE: Duration = Duration::from_secs(300);
+
+#[derive(Default)]
+pub struct Continuations {
+    pub receipt: bool,
+    pub cancel: bool,
+}
 
 pub fn random_id() -> String {
     random_hex::<16>()
@@ -206,6 +212,7 @@ struct Job {
     born: Instant,
     report: Option<Report>,
     receipt_proof: Option<String>,
+    cancel_proof: Option<String>,
 }
 impl Job {
     fn active(&self) -> bool {
@@ -214,8 +221,11 @@ impl Job {
             "queued" | "awaiting_approval" | "claimed"
         )
     }
+    fn status(&self) -> Value {
+        json!({"id":self.id,"outcome":self.stage})
+    }
     fn receipt(&self) -> Value {
-        let mut result = json!({"id":self.id,"outcome":self.stage});
+        let mut result = self.status();
         if self.action.action == "workspace_status" && self.stage == "completed" {
             result["working_directory"] = json!("/data/data/com.termux/files/home");
         }
@@ -226,6 +236,12 @@ impl Job {
                 .extend(json!(report).as_object().unwrap().clone());
         }
         result
+    }
+    fn accepts_proof(&self, expected: Option<&str>, proof: &str) -> bool {
+        self.born.elapsed() < CONTINUATION_LIFE
+            && crate::valid_token(proof)
+            && expected
+                .is_some_and(|expected| bool::from(expected.as_bytes().ct_eq(proof.as_bytes())))
     }
 }
 #[derive(Default)]
@@ -254,8 +270,11 @@ impl Hub {
             self.disconnect();
         }
         for job in &mut self.jobs {
-            if job.receipt_proof.is_some() && job.born.elapsed() >= RECEIPT_PROOF_LIFE {
+            if (job.receipt_proof.is_some() || job.cancel_proof.is_some())
+                && job.born.elapsed() >= CONTINUATION_LIFE
+            {
                 job.receipt_proof = None;
+                job.cancel_proof = None;
             }
             if job.active() && job.born.elapsed() >= REQUEST_LIFE {
                 job.stage = if job.stage == "claimed" {
@@ -330,6 +349,7 @@ impl Hub {
         self.last_snapshot = None;
         for j in &mut self.jobs {
             j.receipt_proof = None;
+            j.cancel_proof = None;
             if j.active() {
                 j.stage = if j.stage == "claimed" {
                     "unknown"
@@ -345,7 +365,7 @@ impl Hub {
         owner: &str,
         target: &str,
         action: Action,
-        receipt_continuation: bool,
+        continuations: Continuations,
     ) -> Result<Value, &'static str> {
         if !action.valid(target) {
             return Err("Invalid action or parameters for selected PC");
@@ -387,47 +407,70 @@ impl Hub {
             stage: "queued".into(),
             born: Instant::now(),
             report: None,
-            receipt_proof: receipt_continuation.then(random_hex::<32>),
+            receipt_proof: continuations.receipt.then(random_hex::<32>),
+            cancel_proof: continuations.cancel.then(random_hex::<32>),
         };
         let mut result = job.receipt();
         if let Some(proof) = &job.receipt_proof {
             result["receipt_proof"] = json!(proof);
+        }
+        if let Some(proof) = &job.cancel_proof {
+            result["cancel_proof"] = json!(proof);
         }
         self.jobs.push_back(job);
         Ok(result)
     }
 
     pub fn receipt_with_proof(&self, id: &str, proof: &str) -> Result<Value, &'static str> {
-        if !self.connected() || !crate::valid_token(proof) {
+        if !self.connected() {
             return Err("Unknown request");
         }
         self.jobs
             .iter()
-            .find(|job| job.id == id && job.born.elapsed() < RECEIPT_PROOF_LIFE)
-            .filter(|job| {
-                job.receipt_proof
-                    .as_ref()
-                    .is_some_and(|expected| bool::from(expected.as_bytes().ct_eq(proof.as_bytes())))
-            })
+            .find(|job| job.id == id && job.accepts_proof(job.receipt_proof.as_deref(), proof))
             .map(Job::receipt)
             .ok_or("Unknown request")
     }
 
-    pub fn receipt(&mut self, owner: &str, id: &str, cancel: bool) -> Result<Value, &'static str> {
+    pub fn receipt(&self, owner: &str, id: &str) -> Result<Value, &'static str> {
+        self.jobs
+            .iter()
+            .find(|j| j.owner == owner && j.id == id)
+            .map(Job::receipt)
+            .ok_or("Unknown request")
+    }
+
+    pub fn cancel(
+        &mut self,
+        owner: &str,
+        id: &str,
+        proof: Option<&str>,
+    ) -> Result<Value, &'static str> {
+        if proof.is_some() && !self.connected() {
+            return Err("Unknown request");
+        }
         let j = self
             .jobs
             .iter_mut()
-            .find(|j| j.owner == owner && j.id == id)
+            .find(|j| {
+                j.id == id
+                    && match proof {
+                        Some(proof) => j.accepts_proof(j.cancel_proof.as_deref(), proof),
+                        None => j.owner == owner,
+                    }
+            })
             .ok_or("Unknown request")?;
-        if cancel {
-            if j.stage == "claimed" {
-                return Err("Action already claimed; await outcome");
-            }
-            if j.active() {
-                j.stage = "cancelled".into();
-            }
+        if j.stage == "claimed" {
+            return Err("Action already claimed; await outcome");
         }
-        Ok(j.receipt())
+        if j.active() {
+            j.stage = "cancelled".into();
+        }
+        Ok(if proof.is_some() {
+            j.status()
+        } else {
+            j.receipt()
+        })
     }
     pub fn poll(&mut self) -> Value {
         let Some(j) = self
@@ -513,12 +556,18 @@ mod tests {
         assert!(hub.app_control());
         assert!(hub.permits("termux"));
         let ordinary = serde_json::from_value(json!({"action":"browser_reload"})).unwrap();
-        assert!(hub.submit("owner", "android", ordinary, false).is_ok());
+        assert!(
+            hub.submit("owner", "android", ordinary, Continuations::default())
+                .is_ok()
+        );
         hub.disconnect();
         assert!(!hub.app_control());
         assert!(hub.connect(vec!["android".into()], false).is_ok());
         let snapshot = serde_json::from_value(json!({"action":"snapshot"})).unwrap();
-        assert!(hub.submit("owner", "android", snapshot, false).is_err());
+        assert!(
+            hub.submit("owner", "android", snapshot, Continuations::default())
+                .is_err()
+        );
     }
 
     #[test]
@@ -540,21 +589,34 @@ mod tests {
     }
 
     #[test]
-    fn receipt_proof_expires_without_erasing_legacy_receipt() {
+    fn continuation_proofs_expire_without_erasing_legacy_receipt() {
         let mut hub = Hub::default();
         hub.connect(vec!["android".into()], false).unwrap();
         let action = serde_json::from_value(json!({"action":"show_controls"})).unwrap();
-        let issued = hub.submit("owner", "android", action, true).unwrap();
+        let issued = hub
+            .submit(
+                "owner",
+                "android",
+                action,
+                Continuations {
+                    receipt: true,
+                    cancel: true,
+                },
+            )
+            .unwrap();
         let id = issued["id"].as_str().unwrap();
-        let proof = issued["receipt_proof"].as_str().unwrap();
-        assert!(hub.receipt_with_proof(id, proof).is_ok());
-        hub.jobs.back_mut().unwrap().born -= RECEIPT_PROOF_LIFE;
-        assert_eq!(hub.receipt_with_proof(id, proof), Err("Unknown request"));
+        let receipt = issued["receipt_proof"].as_str().unwrap();
+        let cancel = issued["cancel_proof"].as_str().unwrap();
+        assert!(hub.receipt_with_proof(id, receipt).is_ok());
+        hub.jobs.back_mut().unwrap().born -= CONTINUATION_LIFE;
+        assert_eq!(hub.receipt_with_proof(id, receipt), Err("Unknown request"));
+        assert_eq!(
+            hub.cancel("other", id, Some(cancel)),
+            Err("Unknown request")
+        );
         hub.sweep();
         assert!(hub.jobs.back().unwrap().receipt_proof.is_none());
-        assert_eq!(
-            hub.receipt("owner", id, false).unwrap()["outcome"],
-            "expired"
-        );
+        assert!(hub.jobs.back().unwrap().cancel_proof.is_none());
+        assert_eq!(hub.receipt("owner", id).unwrap()["outcome"], "expired");
     }
 }
