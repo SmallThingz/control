@@ -55,6 +55,7 @@ internal class PhoneSession(
     private var submittedTargets = targets.toSet()
     var targets = targets.toSet()
         private set
+    val admittedShizukuUid get() = shizukuCommandUid.takeIf { "shizuku" in targets }
     var backgroundProfile: String? = null
     var appControl: SessionCrossAppTransport? = null
     val active get() = ownership.isActive
@@ -134,13 +135,14 @@ internal class PhoneSession(
 
     fun targetsForRecovery(): Set<String> = if (execution.rootState() == "verified") targets else targets - "root"
 
-    fun addRecoveredTargets(approved: Set<String>, verified: Set<String>, shizukuUid: Int?, probe: PhoneExecution,
-        admitted: () -> Boolean) {
+    fun addRecoveredTargets(approved: Set<String>, approvedShizukuUid: Int?, verified: Set<String>, shizukuUid: Int?,
+        probe: PhoneExecution, admitted: () -> Boolean) {
         if (!canRefreshTargets() || !admitted()) return
         val eligible = (verified intersect approved).filterTo(linkedSetOf()) { target ->
             when (target) {
                 "root" -> probe.rootState() == "verified"
-                "shizuku" -> shizukuUid == ANDROID_SHELL_UID
+                "shizuku" -> shizukuUid != null && shizukuUid == approvedShizukuUid &&
+                    execution.reviewShellUid("shizuku", approvedShizukuUid) != null
                 else -> true
             }
         }
@@ -266,7 +268,7 @@ internal class PhoneSession(
             keyguard != null && !keyguard.isDeviceLocked && !keyguard.isKeyguardLocked
         val available = when (action.target) {
             "termux" -> TermuxWorkspace.accessState(app) == "probe_required"
-            "shizuku" -> execution.shizukuAccess().commandUid == shizukuCommandUid && shizukuCommandUid == ANDROID_SHELL_UID
+            "shizuku" -> execution.reviewShellUid("shizuku", shizukuCommandUid) != null
             "root" -> execution.rootState() == "verified"
             "android" -> true
             else -> false
@@ -328,7 +330,7 @@ internal class PhoneSession(
             result(action.id, "unavailable", app.getString(R.string.rc_shell_identity_unavailable))
             return
         }
-        execution.identify(action.target) { identity ->
+        execution.identify(action.target, shizukuCommandUid) { identity ->
             if (sessionActive()) result(action.id, if (identity != null) "completed" else "unavailable",
                 content = identity, contentKey = "identity")
         }

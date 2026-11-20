@@ -11,6 +11,7 @@ internal data class BackgroundRunGrant(
     val controller: UUID,
     val provider: TunnelProvider,
     val targets: Set<String>,
+    val shizukuUid: Int?,
     val process: Int,
     val recordedAt: Long,
     val packageUpdatedAt: Long,
@@ -18,6 +19,7 @@ internal data class BackgroundRunGrant(
 ) {
     init {
         require(targets.isNotEmpty() && targets.all(targetNames::contains))
+        require(if ("shizuku" in targets) shizukuUid == ROOT_UID || shizukuUid == ANDROID_SHELL_UID else shizukuUid == null)
         require(process > 0 && recordedAt > 0 && packageUpdatedAt > 0 && boot >= 0)
     }
 
@@ -34,6 +36,7 @@ internal data class BackgroundRunGrant(
             output.writeByte(targetNames.foldIndexed(0) { index, mask, target ->
                 if (target in targets) mask or (1 shl index) else mask
             })
+            output.writeInt(shizukuUid ?: -1)
             output.writeInt(process)
             output.writeLong(recordedAt)
             output.writeLong(packageUpdatedAt)
@@ -44,7 +47,7 @@ internal data class BackgroundRunGrant(
 
     companion object {
         const val maxLength = 128
-        private const val format = 1
+        private const val format = 2
         private val targetNames = listOf("android", "termux", "shizuku", "root")
         fun stopped(): ByteArray = byteArrayOf(format.toByte(), 0)
 
@@ -64,8 +67,9 @@ internal data class BackgroundRunGrant(
             val mask = input.readUnsignedByte()
             require(mask in 1 until (1 shl targetNames.size))
             val targets = targetNames.filterIndexed { index, _ -> (mask and (1 shl index)) != 0 }.toSet()
-            val result = BackgroundRunGrant(id, controller, provider, targets, input.readInt(), input.readLong(),
-                input.readLong(), input.readInt())
+            val shizukuUid = input.readInt().takeUnless { it == -1 }
+            val result = BackgroundRunGrant(id, controller, provider, targets, shizukuUid, input.readInt(),
+                input.readLong(), input.readLong(), input.readInt())
             require(input.read() == -1)
             return result
         }

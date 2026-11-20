@@ -5,13 +5,14 @@ internal fun refreshBackgroundTargets(
     approved: Set<String>,
     liveTargets: Set<String>?,
     admitted: () -> Boolean,
+    expectedShizukuUid: Int? = null,
     termux: ((Boolean) -> Unit) -> Unit,
     root: ((Boolean) -> Unit) -> Unit,
     shizukuUid: () -> Int?,
     complete: (Set<String>, Int?, Boolean) -> Unit,
 ) {
     val pending = approved - liveTargets.orEmpty()
-    revalidateBackgroundTargets(pending, admitted, termux, root, shizukuUid) { verified, uid ->
+    revalidateBackgroundTargets(pending, admitted, expectedShizukuUid, termux, root, shizukuUid) { verified, uid ->
         complete(verified, uid, liveTargets != null)
     }
 }
@@ -20,6 +21,7 @@ internal fun refreshBackgroundTargets(
 internal fun revalidateBackgroundTargets(
     approved: Set<String>,
     admitted: () -> Boolean,
+    expectedShizukuUid: Int? = null,
     termux: ((Boolean) -> Unit) -> Unit,
     root: ((Boolean) -> Unit) -> Unit,
     shizukuUid: () -> Int?,
@@ -29,7 +31,9 @@ internal fun revalidateBackgroundTargets(
     val eligible = approved.filterTo(linkedSetOf()) { it == "android" }
     fun finish() {
         if (!admitted()) return
-        val shellUid = if ("shizuku" in approved) shizukuUid()?.takeIf { it == ANDROID_SHELL_UID } else null
+        val shellUid = if ("shizuku" in approved && (expectedShizukuUid == ROOT_UID || expectedShizukuUid == ANDROID_SHELL_UID)) {
+            shizukuUid()?.takeIf { it == expectedShizukuUid }
+        } else null
         if (shellUid != null) eligible.add("shizuku")
         complete(eligible.toSet(), shellUid)
     }

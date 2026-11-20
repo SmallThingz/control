@@ -42,6 +42,7 @@ class BackgroundTargetRecoveryTest {
         val restored = mutableListOf<Pair<Set<String>, Int?>>()
         var shizukuUid = ROOT_UID
         fun revalidate() = revalidateBackgroundTargets(setOf("android", "termux", "shizuku"), { true },
+            expectedShizukuUid = ANDROID_SHELL_UID,
             termux = { it(false) },
             root = { error("Root was never approved") },
             shizukuUid = { shizukuUid },
@@ -59,6 +60,7 @@ class BackgroundTargetRecoveryTest {
         val additions = mutableListOf<Pair<Set<String>, Int?>>()
 
         fun listenerReady() = refreshBackgroundTargets(setOf("android", "shizuku"), liveTargets, { true },
+            expectedShizukuUid = ANDROID_SHELL_UID,
             termux = { error("Termux was never approved") },
             root = { error("Root was never approved") },
             shizukuUid = { shizukuUid },
@@ -84,6 +86,26 @@ class BackgroundTargetRecoveryTest {
         assertEquals(listOf(setOf("shizuku") to ANDROID_SHELL_UID), additions)
         assertEquals(listOf(setOf("android")), opened)
         assertEquals(setOf("android", "shizuku"), liveTargets)
+    }
+
+    @Test fun liveRecoveryAcceptsOnlyThePreviouslyAdmittedBrokerIdentity() {
+        val observed = listOf(ANDROID_SHELL_UID, ROOT_UID, 1000, null)
+        for (pinned in listOf(ANDROID_SHELL_UID, ROOT_UID, null)) {
+            val result = mutableListOf<Pair<Set<String>, Int?>>()
+            for (uid in observed) {
+                refreshBackgroundTargets(setOf("android", "shizuku"), setOf("android"), { true },
+                    expectedShizukuUid = pinned,
+                    termux = { error("Termux was never approved") },
+                    root = { error("Root mode is independent of the Shizuku UID") },
+                    shizukuUid = { uid },
+                ) { targets, verifiedUid, existing ->
+                    assertTrue(existing)
+                    if (targets.isNotEmpty()) result += targets to verifiedUid
+                }
+            }
+            val expected = if (pinned == null) emptyList() else listOf(setOf("shizuku") to pinned)
+            assertEquals(expected, result)
+        }
     }
 
     @Test fun aLateProbeCannotExtendTheRunAfterItsAdmissionIsRevoked() {

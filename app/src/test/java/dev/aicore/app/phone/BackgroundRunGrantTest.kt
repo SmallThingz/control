@@ -12,7 +12,7 @@ class BackgroundRunGrantTest {
     private val run = BackgroundRunGrant(
         UUID.fromString("12345678-1234-1234-1234-123456789abc"),
         UUID.fromString("98765432-4321-4321-4321-987654321abc"),
-        TunnelProvider.CHATGPT, setOf("android", "shizuku"), 123, 2000, 1000, 8,
+        TunnelProvider.CHATGPT, setOf("android", "shizuku"), ANDROID_SHELL_UID, 123, 2000, 1000, 8,
     )
 
     @Test fun restoresOnlyTheExactRecordedScopeAndRejectsUnknownOrTrailingData() {
@@ -22,6 +22,18 @@ class BackgroundRunGrantTest {
         assertThrows(IllegalArgumentException::class.java) { BackgroundRunGrant.decode(encoded + byteArrayOf(1)) }
         val unknownVersion = encoded.copyOf().also { it[0] = 99 }
         assertThrows(IllegalArgumentException::class.java) { BackgroundRunGrant.decode(unknownVersion) }
+    }
+
+    @Test fun shizukuGrantRecordsExactBrokerUidAndRejectsAnUnpinnedRecord() {
+        val rootMode = run.copy(shizukuUid = ROOT_UID)
+        assertEquals(ROOT_UID, BackgroundRunGrant.decode(rootMode.encode())?.shizukuUid)
+        assertEquals(ANDROID_SHELL_UID, BackgroundRunGrant.decode(run.encode())?.shizukuUid)
+        assertNull(BackgroundRunGrant.decode(run.copy(targets = setOf("android"), shizukuUid = null).encode())?.shizukuUid)
+        assertThrows(IllegalArgumentException::class.java) { run.copy(shizukuUid = null) }
+        assertThrows(IllegalArgumentException::class.java) { run.copy(shizukuUid = 1000) }
+        assertThrows(IllegalArgumentException::class.java) { run.copy(targets = setOf("android")) }
+        val unpinnedVersion = run.encode().also { it[0] = 1 }
+        assertThrows(IllegalArgumentException::class.java) { BackgroundRunGrant.decode(unpinnedVersion) }
     }
 
     @Test fun genuineBootAfterAbruptLossOrSeveralRebootsAdmitsThePreservedRun() {

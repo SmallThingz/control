@@ -206,7 +206,7 @@ class BridgeAvailabilityService : Service() {
 
     private fun newStagedGrant(profile: String): BackgroundRunGrant? = stagedSession
         ?.takeIf { it.active && it.backgroundProfile == profile }
-        ?.let { runStore.newGrant(profile, it.targets) }
+        ?.let { runStore.newGrant(profile, it.targets, it.admittedShizukuUid) }
 
     private fun activateGrant(grant: BackgroundRunGrant): Boolean {
         if (!runStore.save(grant)) return false
@@ -256,7 +256,7 @@ class BridgeAvailabilityService : Service() {
             return false
         }
         if (live == null) updateNotification(R.string.rc_background_restoring)
-        refreshBackgroundTargets(grant.targets, liveTargets, ::current,
+        refreshBackgroundTargets(grant.targets, liveTargets, ::current, expectedShizukuUid = grant.shizukuUid,
             termux = { complete ->
                 if (TermuxWorkspace.accessState(this) != "probe_required") complete(false)
                 else TermuxWorkspace.probe(this, SystemClock.elapsedRealtime() + 8000L) { outcome, _ ->
@@ -278,7 +278,8 @@ class BridgeAvailabilityService : Service() {
         ) { targets, shizukuUid, existing ->
             restoringExecution = null
             if (existing) {
-                requireNotNull(live).addRecoveredTargets(grant.targets, targets, shizukuUid, execution, ::runAdmitted)
+                requireNotNull(live).addRecoveredTargets(grant.targets, grant.shizukuUid, targets,
+                    shizukuUid, execution, ::runAdmitted)
                 execution.close()
                 return@refreshBackgroundTargets
             }
