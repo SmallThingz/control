@@ -2,6 +2,7 @@ package dev.aicore.app.phone.browser
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.os.Build
 import android.os.Bundle
 import android.os.Parcel
 import android.text.InputType
@@ -9,6 +10,7 @@ import android.text.TextUtils
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
+import android.view.WindowInsets
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.webkit.CookieManager
@@ -248,6 +250,13 @@ internal class PhoneBrowserView(
         // Write the accepted URL before the synchronous blur handler can see the old edit.
         bindAddress(url)
         if (address.hasFocus()) requestFocus()
+        // Tab can leave the address keyboard open after focus moves to a toolbar button.
+        val token = windowToken ?: return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            windowInsetsController?.hide(WindowInsets.Type.ime())
+        } else {
+            context.getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(token, 0)
+        }
     }
 
     fun navigate(input: String): Boolean {
@@ -258,7 +267,6 @@ internal class PhoneBrowserView(
         }
         val web = page ?: createPage() ?: return false
         startLoading(url, explicitNavigation = true)
-        context.getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(windowToken, 0)
         web.loadUrl(url)
         return true
     }
