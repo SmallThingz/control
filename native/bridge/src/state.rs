@@ -260,6 +260,7 @@ struct Session {
     seen: Instant,
     directories: VecDeque<Directory>,
     process_modes: Vec<String>,
+    process_generation: u64,
     runs: Vec<Run>,
 }
 
@@ -291,6 +292,7 @@ struct Job {
     reference_proof: Option<String>,
     expected_uid: Option<u32>,
     directory_token: Option<String>,
+    process_generation: Option<u64>,
 }
 impl Job {
     fn active(&self) -> bool {
@@ -402,6 +404,7 @@ impl Hub {
         targets: Vec<String>,
         app_control: bool,
         process_modes: Vec<String>,
+        process_generation: u64,
     ) -> Reply {
         if !valid_targets(&targets) || !valid_process_modes(&process_modes, &targets) {
             return Err(StatusCode::BAD_REQUEST);
@@ -425,6 +428,7 @@ impl Hub {
             seen: Instant::now(),
             directories: VecDeque::new(),
             process_modes,
+            process_generation,
             runs: Vec::new(),
         });
         Ok(response)
@@ -463,6 +467,28 @@ impl Hub {
             .filter(|s| s.id == id)
             .ok_or(StatusCode::UNAUTHORIZED)?;
         session.seen = Instant::now();
+        Ok(())
+    }
+
+    pub fn observe_process_generation(&mut self, generation: u64) -> Result<(), StatusCode> {
+        let session = self.session.as_mut().ok_or(StatusCode::UNAUTHORIZED)?;
+        if generation < session.process_generation {
+            return Err(StatusCode::CONFLICT);
+        }
+        if generation > session.process_generation {
+            session.process_generation = generation;
+            session.runs.clear();
+            for job in &mut self.jobs {
+                if job.active() && job.process_generation.is_some_and(|old| old < generation) {
+                    job.stage = if job.stage == "claimed" {
+                        "unknown"
+                    } else {
+                        "cancelled"
+                    }
+                    .into();
+                }
+            }
+        }
         Ok(())
     }
     pub fn disconnect(&mut self) {
@@ -678,6 +704,10 @@ impl Hub {
         }
         let directory_token =
             matches!(&action.file, Some(FileRequest::Cd { .. })).then(random_hex::<32>);
+        let process_generation = action
+            .process
+            .is_some()
+            .then(|| self.session.as_ref().unwrap().process_generation);
         let job = Job {
             id: random_id(),
             owner: owner.into(),
@@ -691,6 +721,7 @@ impl Hub {
             reference_proof: continuations.issue_reference.then(random_hex::<32>),
             expected_uid,
             directory_token,
+            process_generation,
         };
         let mut result = job.receipt();
         if let Some(proof) = &job.receipt_proof {
@@ -786,6 +817,9 @@ impl Hub {
         if let Some(uid) = j.expected_uid {
             request["expected_uid"] = json!(uid);
         }
+        if let Some(generation) = j.process_generation {
+            request["process_generation"] = json!(generation);
+        }
         json!({"request":request})
     }
     pub fn claim(&mut self, id: &str) -> Reply {
@@ -812,12 +846,32 @@ impl Hub {
         }
         Ok(json!({"ok":true,"remaining_ms":remaining_ms}))
     }
-    pub fn finish(&mut self, id: &str, outcome: &str, report: Option<Report>) -> Reply {
+    pub fn finish(
+        &mut self,
+        id: &str,
+        outcome: &str,
+        report: Option<Report>,
+        process_generation: Option<u64>,
+    ) -> Reply {
         let j = self
             .jobs
             .iter_mut()
             .find(|j| j.id == id)
             .ok_or(StatusCode::CONFLICT)?;
+        match (j.process_generation, process_generation) {
+            (None, None) => {}
+            (Some(expected), Some(observed)) => {
+                if expected != observed
+                    || !self
+                        .session
+                        .as_ref()
+                        .is_some_and(|session| session.process_generation == observed)
+                {
+                    return Err(StatusCode::CONFLICT);
+                }
+            }
+            _ => return Err(StatusCode::BAD_REQUEST),
+        }
         if !matches!(
             outcome,
             "completed" | "denied" | "cancelled" | "failed" | "unavailable" | "needs_user"
@@ -850,6 +904,13 @@ impl Hub {
             return Err(StatusCode::BAD_REQUEST);
         }
         if j.stage == outcome && j.report == report {
+            if outcome == "unknown" {
+                if let (Some(session), Some(ProcessAction::Io(io))) =
+                    (&mut self.session, &j.action.process)
+                {
+                    session.runs.retain(|run| run.id != io.runner_id);
+                }
+            }
             return Ok(json!({"ok":true}));
         }
         if j.stage != "claimed"
@@ -921,7 +982,9 @@ impl Hub {
                         _ => {}
                     }
                 }
-                (Some(ProcessAction::Io(io)), None) if matches!(outcome, "unavailable" | "unknown") => {
+                (Some(ProcessAction::Io(io)), None)
+                    if matches!(outcome, "unavailable" | "unknown") =>
+                {
                     session.runs.retain(|run| run.id != io.runner_id);
                 }
                 _ => {}
@@ -944,7 +1007,7 @@ mod tests {
     #[test]
     fn app_control_is_an_additive_capability_with_session_revocation() {
         let mut hub = Hub::default();
-        assert!(hub.connect(vec!["android".into(), "termux".into()], true, vec![]).is_ok());
+        assert!(hub.connect(vec!["android".into(), "termux".into()], true, vec![], 0).is_ok());
         assert!(hub.app_control());
         assert!(hub.permits("termux"));
         let ordinary = serde_json::from_value(json!({"action":"browser_reload"})).unwrap();
@@ -954,7 +1017,7 @@ mod tests {
         );
         hub.disconnect();
         assert!(!hub.app_control());
-        assert!(hub.connect(vec!["android".into()], false, vec![]).is_ok());
+        assert!(hub.connect(vec!["android".into()], false, vec![], 0).is_ok());
         let snapshot = serde_json::from_value(json!({"action":"snapshot"})).unwrap();
         assert!(
             hub.submit("owner", "android", snapshot, Continuations::default())
@@ -965,7 +1028,7 @@ mod tests {
     #[test]
     fn distinct_root_target_is_limited_to_shell_and_file_actions() {
         let mut hub = Hub::default();
-        assert!(hub.connect(vec!["root".into()], false, vec![]).is_ok());
+        assert!(hub.connect(vec!["root".into()], false, vec![], 0).is_ok());
         assert!(hub.permits("root"));
         assert!(!hub.permits("shizuku"));
         for action in ["shell_identity", "shell_exec", "file_op"] {
@@ -974,16 +1037,16 @@ mod tests {
         for action in ["execution_status", "workspace_status", "snapshot", "click", "browser_open"] {
             assert!(!allowed_action("root", action));
         }
-        assert!(hub.connect(vec!["root".into(), "root".into()], false, vec![]).is_err());
-        assert!(hub.connect(vec!["root".into()], true, vec![]).is_err());
+        assert!(hub.connect(vec!["root".into(), "root".into()], false, vec![], 0).is_err());
+        assert!(hub.connect(vec!["root".into()], true, vec![], 0).is_err());
         let mut hub = Hub::default();
-        assert!(hub.connect(vec!["android".into(), "termux".into(), "shizuku".into(), "root".into()], false, vec![]).is_ok());
+        assert!(hub.connect(vec!["android".into(), "termux".into(), "shizuku".into(), "root".into()], false, vec![], 0).is_ok());
     }
 
     #[test]
     fn expired_reference_proof_cannot_continue_the_current_snapshot() {
         let mut hub = Hub::default();
-        hub.connect(vec!["android".into()], false, vec![]).unwrap();
+        hub.connect(vec!["android".into()], false, vec![], 0).unwrap();
         let action = serde_json::from_value(json!({"action":"browser_links"})).unwrap();
         let issued = hub
             .submit(
@@ -1006,7 +1069,7 @@ mod tests {
         .unwrap();
         hub.poll();
         hub.claim(id).unwrap();
-        hub.finish(id, "completed", Some(report)).unwrap();
+        hub.finish(id, "completed", Some(report), None).unwrap();
 
         let follow: Action =
             serde_json::from_value(json!({"action":"browser_follow", "ref":reference})).unwrap();
@@ -1037,7 +1100,7 @@ mod tests {
     #[test]
     fn continuation_proofs_expire_without_erasing_legacy_receipt() {
         let mut hub = Hub::default();
-        hub.connect(vec!["android".into()], false, vec![]).unwrap();
+        hub.connect(vec!["android".into()], false, vec![], 0).unwrap();
         let action = serde_json::from_value(json!({"action":"show_controls"})).unwrap();
         let issued = hub
             .submit(

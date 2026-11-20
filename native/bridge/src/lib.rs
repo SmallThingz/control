@@ -59,11 +59,23 @@ async fn phone(
             Ok(Vec::new())
         }
     };
+    let process_generation = || {
+        obj.get("process_generation")
+            .map(|value| {
+                value
+                    .as_u64()
+                    .filter(|&value| value <= i64::MAX as u64)
+                    .ok_or(StatusCode::BAD_REQUEST)
+            })
+            .transpose()
+    };
     if uri.path() == "/phone/session" {
-        if obj
-            .keys()
-            .any(|key| !matches!(key.as_str(), "targets" | "app_control" | "process_modes"))
-        {
+        if obj.keys().any(|key| {
+            !matches!(
+                key.as_str(),
+                "targets" | "app_control" | "process_modes" | "process_generation"
+            )
+        }) {
             return Err(StatusCode::BAD_REQUEST);
         }
         let (targets, app_control) = if obj.is_empty() {
@@ -77,7 +89,14 @@ async fn phone(
                 },
             )
         };
-        return h.connect(targets, app_control, process_modes()?).map(Json);
+        return h
+            .connect(
+                targets,
+                app_control,
+                process_modes()?,
+                process_generation()?.unwrap_or(0),
+            )
+            .map(Json);
     }
     let string = |k: &str| {
         obj.get(k)
@@ -93,17 +112,39 @@ async fn phone(
         {
             h.add_targets(targets("targets")?, process_modes()?)
         }
-        ("/phone/poll", 1) => Ok(h.poll()),
+        ("/phone/poll", 1) | ("/phone/poll", 2)
+            if obj
+                .keys()
+                .all(|key| matches!(key.as_str(), "session" | "process_generation")) =>
+        {
+            if let Some(generation) = process_generation()? {
+                h.observe_process_generation(generation)?;
+            }
+            Ok(h.poll())
+        }
         ("/phone/claim", 2) => h.claim(string("id")?),
-        ("/phone/result", 3) => h.finish(string("id")?, string("outcome")?, None),
-        ("/phone/result", 4) => {
-            let (key, value) = obj
-                .iter()
-                .find(|(k, _)| !matches!(k.as_str(), "session" | "id" | "outcome"))
-                .ok_or(StatusCode::BAD_REQUEST)?;
-            let report =
-                serde_json::from_value(json!({key:value})).map_err(|_| StatusCode::BAD_REQUEST)?;
-            h.finish(string("id")?, string("outcome")?, Some(report))
+        ("/phone/result", 3..=5) => {
+            let mut fields = obj.iter().filter(|(key, _)| {
+                !matches!(
+                    key.as_str(),
+                    "session" | "id" | "outcome" | "process_generation"
+                )
+            });
+            let report = fields
+                .next()
+                .map(|(key, value)| {
+                    serde_json::from_value(json!({key:value})).map_err(|_| StatusCode::BAD_REQUEST)
+                })
+                .transpose()?;
+            if fields.next().is_some() {
+                return Err(StatusCode::BAD_REQUEST);
+            }
+            h.finish(
+                string("id")?,
+                string("outcome")?,
+                report,
+                process_generation()?,
+            )
         }
         ("/phone/disconnect", 1) => {
             h.disconnect();

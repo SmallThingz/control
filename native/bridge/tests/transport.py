@@ -63,13 +63,21 @@ def cancel(session, args, **kwargs):
     return call(session, "job", {"op": "cancel", **args}, **kwargs)
 
 
+process_generations = {}
+
+
 def phone(route, **fields):
     expected = fields.pop("expected", 200)
-    return post(device, "/phone/" + route, fields, "b", expected=expected)[0]
+    if route == "result" and fields["id"] in process_generations:
+        fields.setdefault("process_generation", process_generations[fields["id"]])
+    result = post(device, "/phone/" + route, fields, "b", expected=expected)[0]
+    if route == "poll" and result and (request := result["request"]) and "process_generation" in request:
+        process_generations[request["id"]] = request["process_generation"]
+    return result
 
 
-def process_start(command, mode, job, **options):
-    return {"action": "process_start", "target": mode, "id": job,
+def process_start(command, mode, job, generation=0, **options):
+    return {"action": "process_start", "target": mode, "id": job, "process_generation": generation,
             "process": {**command, "yield_ms": 1000, "limit": 8192, **options}}
 
 
@@ -581,6 +589,7 @@ def interact(client, process, op, **options):
 def claim_process_io(job, started, op, **input_fields):
     assert phone("poll", session=session)["request"] == {
         "id": job["id"], "target": "android", "action": "process_io", "expected_uid": 10238,
+        "process_generation": process_generations[started["id"]],
         "process": {"runner_id": started["id"], "op": op, **input_fields},
     }
     phone("claim", session=session, id=job["id"])
@@ -658,4 +667,63 @@ call(two, "interact", {"run": lost["run"], "op": "read", "cursor": 0}, error=Tru
 phone("disconnect", session=session)
 session = phone("session", targets=["android"], process_modes=["android"])["session"]
 call(two, "interact", {"run": second["run"], "op": "read", "cursor": 0}, error=True)
+phone("disconnect", session=session)
+
+# A phone-reported ownership change retires the entire old process scope, including jobs in flight.
+phone("session", targets=["android"], process_modes=["android"], process_generation=False, expected=400)
+session = phone("session", targets=["android"], process_modes=["android"], process_generation=4)["session"]
+runs = []
+for _ in range(16):
+    started = begin()
+    assert phone("poll", session=session, process_generation=4)["request"] == process_start(command, "android", started["id"], generation=4)
+    phone("claim", session=session, id=started["id"])
+    frame = output_frame(started["id"], 10238, running=True, output_closed=False, exit_code=None)
+    phone("result", session=session, id=started["id"], outcome="completed", process_result=frame)
+    runs.append(started)
+assert call(one, "exec", {**command, "mode": "android"}, error=True) == "Phone process limit reached"
+older = interact(two, runs[0], "read", cursor=0)
+for invalid_generation in (None, False, -1, "5", 2**63):
+    phone("poll", session=session, process_generation=invalid_generation, expected=400)
+post(device, "/phone/poll", {"session": session, "process_generation": 5}, "a", expected=401)
+phone("poll", session=session, process_generation=5, extra=True, expected=400)
+assert phone("poll", session=session, process_generation=4)["request"]["id"] == older["id"]
+phone("claim", session=session, id=older["id"])
+older_page = output_frame(runs[0]["id"], 10238, type="read", running=True, output_closed=False, exit_code=None)
+phone("result", session=session, id=older["id"], outcome="completed", process_generation=5, process_result=older_page, expected=409)
+assert call(two, "job", {"id": older["id"]})["outcome"] == "claimed"
+assert phone("poll", session=session, process_generation=5)["request"] is None
+assert call(two, "job", {"id": older["id"]}) == {"id": older["id"], "outcome": "unknown"}
+phone("result", session=session, id=older["id"], outcome="completed", process_result=older_page, expected=409)
+assert call(two, "job", {"id": older["id"]})["outcome"] == "unknown"
+for run in runs:
+    call(two, "interact", {"run": run["run"], "op": "read", "cursor": 0}, error=True)
+assert call(one, "job", {"id": runs[-1]["id"]})["process_result"]["running"] is True
+
+start = begin()
+assert phone("poll", session=session, process_generation=5)["request"] == process_start(command, "android", start["id"], generation=5)
+phone("claim", session=session, id=start["id"])
+assert phone("poll", session=session, process_generation=6)["request"] is None
+late_start = output_frame(start["id"], 10238, running=True, output_closed=False, exit_code=None)
+phone("result", session=session, id=start["id"], outcome="completed", process_result=late_start, expected=409)
+assert call(one, "job", {"id": start["id"]})["outcome"] == "unknown"
+call(two, "interact", {"run": start["run"], "op": "read", "cursor": 0}, error=True)
+
+queued = begin()
+assert phone("poll", session=session, process_generation=7)["request"] is None
+assert call(one, "job", {"id": queued["id"]})["outcome"] == "cancelled"
+phone("poll", session=session, process_generation=6, expected=409)
+nonprocess = call(one, "ui", {"action": "show_controls"})["id"]
+assert phone("poll", session=session, process_generation=8)["request"] == {
+    "id": nonprocess, "action": "show_controls", "target": "android",
+}
+phone("claim", session=session, id=nonprocess)
+phone("result", session=session, id=nonprocess, outcome="completed", process_generation=8, expected=400)
+phone("result", session=session, id=nonprocess, outcome="completed")
+start = begin()
+assert phone("poll", session=session, process_generation=8)["request"] == process_start(command, "android", start["id"], generation=8)
+phone("claim", session=session, id=start["id"])
+new_frame = output_frame(start["id"], 10238)
+post(device, "/phone/result", {"session": session, "id": start["id"], "outcome": "completed", "process_result": new_frame}, "b", expected=400)
+phone("result", session=session, id=start["id"], outcome="completed", process_result=new_frame)
+assert call(one, "job", {"id": start["id"]})["process_result"] == new_frame
 phone("disconnect", session=session)
