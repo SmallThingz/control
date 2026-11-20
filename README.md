@@ -4,10 +4,12 @@ RC is a standalone Android app (`app.smallthingz.rc`) that lets an MCP client re
 
 Keep RC in the foreground for regular sessions. Review the requested action, then tap **Allow once** or **Deny**. Leaving RC revokes a regular session. The separate **Control another app** preview keeps one selected app in scope and uses a visible Stop notification. Each action still requires review on the phone. [App-control setup](native/bridge/PROTOCOL.md#control-another-app)
 
-Download the signed 0.1.0 preview (version code 21) for ARM64 Android 9 or later. Verify the downloaded APK against the SHA-256 checksum. The preview certificate SHA-256 is `7ec1120aabe42899d857c04fe90e24d4586cf3c4201b8a05b5dbcfb4ce49ffea`. [ARM64 APK](dist/rc-arm64-v8a.apk) · [Checksum](dist/rc-arm64-v8a.apk.sha256)
+Download the signed 0.1.0 preview (version code 24) for ARM64 Android 9 or later. Verify the downloaded APK against the SHA-256 checksum. The preview certificate SHA-256 is `7ec1120aabe42899d857c04fe90e24d4586cf3c4201b8a05b5dbcfb4ce49ffea`. [ARM64 APK](dist/rc-arm64-v8a.apk) · [Checksum](dist/rc-arm64-v8a.apk.sha256)
 
 
 ## Preview verification
+
+Version 24 was installed as an ARM64 Android update over version 22 and retained its app data. In the standalone browser, Tab moved focus away from the address and kept the draft and keyboard visible. Reload restored the current HTTPS address and dismissed the keyboard. In disconnected setup, the Android target stayed unchecked after recreating the activity at 2× text size, and **Start session** stayed disabled. The check restored the original font and target selection. Version 24 passed all 48 JVM tests and the signed package audit, with zero lint errors and 36 warnings.
 
 Version 21 was installed as an ARM64 Android update and retained its app data. At 2× text size, the paired browser kept the HTTPS origin visible after navigation. Opening and closing session controls preserved the public page, address selection, and keyboard. Restoring the original font recreated the activity, ended the session, and displayed a prompt to start a new one. Version 21 passed all 43 JVM tests and the signed package audit, with zero lint errors and 36 warnings.
 
