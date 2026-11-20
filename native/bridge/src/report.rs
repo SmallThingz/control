@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
 pub enum Report {
     Snapshot(Snapshot),
     CrossAppSnapshot(CrossAppSnapshot),
+    BrowserControls(BrowserControls),
     Execution(Execution),
     Identity(Identity),
     Detail(CdpStatus),
@@ -79,6 +80,13 @@ pub struct CrossAppSnapshot {
 
 #[derive(Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
+pub struct BrowserControls {
+    origin: String,
+    items: Vec<CrossAppItem>,
+}
+
+#[derive(Clone, PartialEq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
 struct CrossAppItem {
     #[serde(rename = "ref")]
     reference: String,
@@ -92,6 +100,14 @@ enum Control {
     Click,
     ScrollForward,
     ScrollBackward,
+    SetText,
+    PressEnter,
+    Back,
+    Home,
+    Recents,
+    BrowserClick,
+    BrowserFill,
+    BrowserEnter,
 }
 
 impl Control {
@@ -101,12 +117,23 @@ impl Control {
             (Self::Click, "click")
                 | (Self::ScrollForward, "scroll_forward")
                 | (Self::ScrollBackward, "scroll_backward")
+                | (Self::SetText, "set_text")
+                | (Self::PressEnter, "press_enter")
+                | (Self::Back, "back")
+                | (Self::Home, "home")
+                | (Self::Recents, "recents")
+                | (Self::BrowserClick, "browser_click")
+                | (Self::BrowserFill, "browser_fill")
+                | (Self::BrowserEnter, "browser_enter")
         )
     }
 }
 
 impl CrossAppSnapshot {
     fn valid(&self) -> bool {
+        self.valid_family(false)
+    }
+    fn valid_family(&self, browser: bool) -> bool {
         self.items.len() <= 12
             && self.items.iter().enumerate().all(|(index, item)| {
                 valid_ref(&item.reference)
@@ -119,12 +146,36 @@ impl CrossAppSnapshot {
                         .iter()
                         .any(|other| other.reference == item.reference)
                     && !item.actions.is_empty()
+                    && item.actions.iter().all(|action| {
+                        matches!(
+                            action,
+                            Control::BrowserClick | Control::BrowserFill | Control::BrowserEnter
+                        ) == browser
+                    })
                     && item
                         .actions
                         .iter()
                         .enumerate()
                         .all(|(offset, action)| !item.actions[..offset].contains(action))
             })
+    }
+}
+
+impl BrowserControls {
+    fn valid(&self) -> bool {
+        url::Url::parse(&self.origin).is_ok_and(|url| {
+            url.scheme() == "https"
+                && url.host().is_some()
+                && url.username().is_empty()
+                && url.password().is_none()
+                && url.query().is_none()
+                && url.fragment().is_none()
+                && url.path() == "/"
+                && url.origin().ascii_serialization() == self.origin
+        }) && CrossAppSnapshot {
+            items: self.items.clone(),
+        }
+        .valid_family(true)
     }
 }
 
@@ -140,13 +191,20 @@ impl Report {
     }
 
     pub fn is_snapshot(&self) -> bool {
-        matches!(self, Self::Snapshot(_) | Self::CrossAppSnapshot(_))
+        matches!(
+            self,
+            Self::Snapshot(_) | Self::CrossAppSnapshot(_) | Self::BrowserControls(_)
+        )
     }
 
     pub fn admits_ref(&self, action: &str, reference: &str) -> bool {
         match self {
             Self::Snapshot(snapshot) if action == "browser_follow" => snapshot.admits(reference),
             Self::CrossAppSnapshot(snapshot) => snapshot.items.iter().any(|item| {
+                item.reference == reference
+                    && item.actions.iter().any(|allowed| allowed.admits(action))
+            }),
+            Self::BrowserControls(snapshot) => snapshot.items.iter().any(|item| {
                 item.reference == reference
                     && item.actions.iter().any(|allowed| allowed.admits(action))
             }),
@@ -159,6 +217,9 @@ impl Report {
         }
         match (action, report) {
             ("browser_links", Some(Self::Snapshot(s))) => s.valid(),
+            ("browser_snapshot", Some(Self::BrowserControls(s))) => {
+                target == "android" && s.valid()
+            }
             ("snapshot", Some(Self::CrossAppSnapshot(s))) => target == "android" && s.valid(),
             ("execution_status", Some(Self::Execution(_))) => target == "android",
             ("shell_identity", Some(Self::Identity(i))) => matches!(
@@ -180,7 +241,7 @@ impl Report {
             }
             (
                 "browser_links" | "execution_status" | "shell_identity" | "cdp_status"
-                | "shell_exec" | "snapshot",
+                | "shell_exec" | "snapshot" | "browser_snapshot",
                 _,
             ) => false,
             (_, None) => true,
@@ -208,6 +269,45 @@ mod tests {
     use serde_json::json;
 
     #[test]
+    fn browser_and_android_control_authorities_have_distinct_action_families() {
+        let reference = "01234567-89ab-4def-8123-456789abcdef";
+        let item = json!({"ref":reference, "label":"Owned field", "actions":["browser_fill", "browser_enter"]});
+        let browser: Report = serde_json::from_value(json!({"browser_controls":{
+            "origin":"https://fixture.example", "items":[item.clone()]
+        }}))
+        .unwrap();
+        assert!(Report::valid(
+            Some(&browser),
+            "browser_snapshot",
+            "android",
+            "completed"
+        ));
+        assert!(browser.admits_ref("browser_fill", reference));
+        assert!(!browser.admits_ref("set_text", reference));
+        assert!(!browser.admits_ref("browser_click", reference));
+        let forged: Report =
+            serde_json::from_value(json!({"cross_app_snapshot":{"items":[item]}})).unwrap();
+        assert!(!Report::valid(
+            Some(&forged),
+            "snapshot",
+            "android",
+            "completed"
+        ));
+        let android: Report = serde_json::from_value(json!({"cross_app_snapshot":{"items":[{
+            "ref":reference, "label":"Owned field", "actions":["set_text", "press_enter"]
+        }]}}))
+        .unwrap();
+        assert!(Report::valid(
+            Some(&android),
+            "snapshot",
+            "android",
+            "completed"
+        ));
+        assert!(android.admits_ref("set_text", reference));
+        assert!(!android.admits_ref("home", reference));
+    }
+
+    #[test]
     fn shell_receipts_admit_only_uids_allowed_for_the_job_target() {
         for (target, expected) in [
             ("root", &[0][..]),
@@ -222,7 +322,8 @@ mod tests {
                     .unwrap();
                     assert_eq!(
                         Report::valid(Some(&report), "shell_identity", target, "completed"),
-                        expected.contains(&uid) && (target == "android") == (workspace == "app_files"),
+                        expected.contains(&uid)
+                            && (target == "android") == (workspace == "app_files"),
                         "{target} uid={uid} workspace={workspace}"
                     );
                 }

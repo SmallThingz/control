@@ -112,6 +112,16 @@ internal class BrowserSharing(
         }
     }
 
+    fun reviewControls(title: String, message: String, action: String, done: (Boolean?) -> Unit) {
+        confirm(title, message, action) { decision ->
+            done(when (decision) {
+                ReviewDecision.APPROVE -> true
+                ReviewDecision.CANCEL -> false
+                ReviewDecision.INVALIDATE -> null
+            })
+        }
+    }
+
     private enum class ReviewDecision { APPROVE, CANCEL, INVALIDATE }
 
     private fun confirm(title: String, message: String, action: String, onResult: (ReviewDecision) -> Unit) {

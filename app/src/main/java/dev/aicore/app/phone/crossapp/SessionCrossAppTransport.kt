@@ -76,12 +76,14 @@ internal fun parseCrossAppRequest(raw: JSONObject): CrossAppRequest {
     val id = raw.getString("id")
     require(Regex("[0-9a-f]{32}").matches(id) && raw.getString("target") == "android")
     val operation = CrossAppOperation.entries.first { it.wire == raw.getString("action") }
-    val fields = setOf("id", "target", "action") + if (operation == CrossAppOperation.SNAPSHOT) emptySet() else setOf("ref")
+    val fields = setOf("id", "target", "action") +
+        (if (operation == CrossAppOperation.SNAPSHOT) emptySet() else setOf("ref")) +
+        (if (operation == CrossAppOperation.SET_TEXT) setOf("text") else emptySet())
     require(raw.keys().asSequence().toSet() == fields && fields.all { raw.opt(it) is String })
     val ref = if (operation == CrossAppOperation.SNAPSHOT) null else raw.getString("ref").also {
         require(Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}").matches(it))
     }
-    return CrossAppRequest(id, operation, ref)
+    return CrossAppRequest(id, operation, ref, if (operation == CrossAppOperation.SET_TEXT) raw.getString("text") else null)
 }
 
 internal fun CrossAppSnapshot.toJson() = JSONObject().put("items", JSONArray(items.map { item ->

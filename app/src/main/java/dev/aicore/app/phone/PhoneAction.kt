@@ -18,6 +18,9 @@ internal data class PhoneAction(val id: String, val target: String, val name: St
         "open_termux" -> "Hand off to Termux."
         "show_controls" -> "Show control."
         "browser_open" -> "Open in control browser\n$argument"
+        "browser_snapshot" -> "Review ordinary visible browser controls; field values are omitted."
+        "browser_fill" -> "Replace text in the reviewed browser control without submitting."
+        "browser_click", "browser_enter" -> "Use the reviewed browser control."
         "browser_links" -> "Review page information and visible links to share with the paired controller."
         "browser_follow" -> "Review the selected browser link before opening it."
         "browser_back" -> "Go back in control browser."
@@ -62,7 +65,8 @@ internal data class PhoneAction(val id: String, val target: String, val name: St
             }
             val fields = when (name) {
                 "cdp_open", "browser_open" -> setOf("url")
-                "browser_follow" -> setOf("ref")
+                "browser_fill" -> setOf("ref", "text")
+                "browser_follow", "browser_click", "browser_enter" -> setOf("ref")
                 "browser_scroll" -> setOf("direction")
                 else -> emptySet()
             } + setOf("id", "target", "action")
@@ -73,16 +77,19 @@ internal data class PhoneAction(val id: String, val target: String, val name: St
                     require(address.length <= 2048 && address.all { it.code in 33..126 } &&
                         uri.scheme == "https" && uri.host != null && uri.rawUserInfo == null)
                 }
-                "browser_follow" -> request.getString("ref").also { ref ->
+                "browser_follow", "browser_click", "browser_fill", "browser_enter" -> request.getString("ref").also { ref ->
                     require(linkRef.matches(ref))
                 }
                 "browser_scroll" -> request.getString("direction").also { require(it in setOf("up", "down")) }
                 "workspace_status", "open_termux" -> { require(target == "termux"); "" }
                 "shell_identity" -> { require(target in setOf("android", "shizuku", "root")); "" }
-                "execution_status", "cdp_status", "cdp_back", "cdp_forward", "cdp_reload", "show_controls", "browser_links", "browser_back", "browser_forward", "browser_reload" -> { require(target == "android"); "" }
+                "execution_status", "cdp_status", "cdp_back", "cdp_forward", "cdp_reload", "show_controls", "browser_links", "browser_snapshot", "browser_back", "browser_forward", "browser_reload" -> { require(target == "android"); "" }
                 else -> throw IllegalArgumentException("Unknown phone action")
             }
-            return PhoneAction(id, target, name, argument)
+            val text = if (name == "browser_fill") request.getString("text").also {
+                require(dev.aicore.app.phone.crossapp.ordinaryUiText(it))
+            } else null
+            return PhoneAction(id, target, name, argument, text = text)
         }
     }
 }

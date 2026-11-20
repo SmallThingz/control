@@ -727,3 +727,75 @@ post(device, "/phone/result", {"session": session, "id": start["id"], "outcome":
 phone("result", session=session, id=start["id"], outcome="completed", process_result=new_frame)
 assert call(one, "job", {"id": start["id"]})["process_result"] == new_frame
 phone("disconnect", session=session)
+
+# Ordinary text/key actions require their own advertised refs and the current authorization.
+session = phone("session", targets=["android"])["session"]
+control_ref = "21234567-89ab-4def-8123-456789abcdef"
+button_ref = "31234567-89ab-4def-8123-456789abcdef"
+call(one, "ui", {"action": "set_text", "ref": control_ref, "text": "owned fixture"}, error=True)
+call(one, "ui", {"action": "browser_fill", "ref": control_ref}, error=True)
+call(one, "ui", {"action": "browser_enter", "ref": control_ref, "text": "unexpected"}, error=True)
+
+
+def share_controls(action, report_key, report):
+    issued = call(one, "ui", {"action": action, "receipt_continuation": True, "ref_continuation": True})
+    phone("poll", session=session)
+    phone("claim", session=session, id=issued["id"])
+    phone("result", session=session, id=issued["id"], outcome="completed", **{report_key: report})
+    return {"snapshot_id": issued["id"], "ref_proof": issued["ref_proof"]}
+
+
+browser_report = {"origin": "https://fixture.example", "items": [
+    {"ref": control_ref, "label": "Fixture search", "actions": ["browser_fill", "browser_enter"]},
+    {"ref": button_ref, "label": "Fixture button", "actions": ["browser_click"]},
+]}
+authority = share_controls("browser_snapshot", "browser_controls", browser_report)
+call(two, "ui", {"action": "browser_click", "ref": control_ref, **authority}, error=True)
+call(two, "ui", {"action": "browser_fill", "ref": control_ref, "text": "bad\0text", **authority}, error=True)
+call(two, "ui", {"action": "set_text", "ref": control_ref, "text": "fixture", **authority}, error=True)
+fill = {"action": "browser_fill", "ref": control_ref, "text": 'owned "fixture"\ntext'}
+issued = call(two, "ui", {**fill, **authority})
+assert phone("poll", session=session)["request"] == {**fill, "id": issued["id"], "target": "android"}
+phone("claim", session=session, id=issued["id"])
+phone("result", session=session, id=issued["id"], outcome="unknown")
+call(two, "ui", {"action": "browser_enter", "ref": control_ref, **authority}, error=True)
+authority = share_controls("browser_snapshot", "browser_controls", browser_report)
+enter = call(two, "ui", {"action": "browser_enter", "ref": control_ref, **authority})
+phone("poll", session=session)
+phone("claim", session=session, id=enter["id"])
+phone("result", session=session, id=enter["id"], outcome="completed")
+phone("disconnect", session=session)
+
+session = phone("session", targets=["android"], app_control=True)["session"]
+app_report = {"items": [{"ref": control_ref, "label": "Owned note", "actions": ["set_text", "press_enter"]}]}
+authority = share_controls("snapshot", "cross_app_snapshot", app_report)
+call(two, "ui", {"action": "click", "ref": control_ref, **authority}, error=True)
+call(two, "ui", {"action": "set_text", "ref": control_ref, **authority}, error=True)
+call(two, "ui", {"action": "set_text", "ref": control_ref, "text": "x" * 4097, **authority}, error=True)
+text_action = {"action": "set_text", "ref": control_ref, "text": "owned note"}
+issued = call(two, "ui", {**text_action, **authority})
+assert phone("poll", session=session)["request"] == {**text_action, "target": "android", "id": issued["id"]}
+phone("claim", session=session, id=issued["id"])
+phone("result", session=session, id=issued["id"], outcome="completed")
+call(two, "ui", {"action": "press_enter", "ref": control_ref, **authority}, error=True)
+authority = share_controls("snapshot", "cross_app_snapshot", app_report)
+issued = call(two, "ui", {"action": "press_enter", "ref": control_ref, **authority})
+phone("poll", session=session)
+phone("claim", session=session, id=issued["id"])
+phone("result", session=session, id=issued["id"], outcome="completed")
+phone("disconnect", session=session)
+call(two, "ui", {"action": "set_text", "ref": control_ref, "text": "revoked", **authority}, error=True)
+
+# Global navigation is separately advertised on a window ref, never inferred from a text field.
+session = phone("session", targets=["android"], app_control=True)["session"]
+nav_ref = "41234567-89ab-4def-8123-456789abcdef"
+nav_report = {"items": [{"ref": nav_ref, "label": "System navigation", "actions": ["back", "home", "recents"]}]}
+for navigation in ["back", "home", "recents"]:
+    authority = share_controls("snapshot", "cross_app_snapshot", nav_report)
+    call(two, "ui", {"action": "set_text", "ref": nav_ref, "text": "not a field", **authority}, error=True)
+    issued = call(two, "ui", {"action": navigation, "ref": nav_ref, **authority})
+    assert phone("poll", session=session)["request"] == {"action": navigation, "ref": nav_ref, "target": "android", "id": issued["id"]}
+    phone("claim", session=session, id=issued["id"])
+    phone("result", session=session, id=issued["id"], outcome="completed")
+    call(two, "ui", {"action": navigation, "ref": nav_ref, **authority}, error=True)
+phone("disconnect", session=session)

@@ -9,12 +9,21 @@ internal enum class CrossAppConsent { SESSION }
 internal enum class CrossAppOperation(val wire: String, val label: String) {
     SNAPSHOT("snapshot", "Share controls"),
     CLICK("click", "Click"),
+    SET_TEXT("set_text", "Replace text"),
+    PRESS_ENTER("press_enter", "Enter"),
+    BACK("back", "Back"),
+    HOME("home", "Home"),
+    RECENTS("recents", "Recents"),
     SCROLL_FORWARD("scroll_forward", "Scroll forward"),
     SCROLL_BACKWARD("scroll_backward", "Scroll backward"),
 }
 
-internal data class CrossAppRequest(val id: String, val operation: CrossAppOperation, val ref: String? = null) {
-    init { require((ref == null) == (operation == CrossAppOperation.SNAPSHOT)) }
+internal data class CrossAppRequest(val id: String, val operation: CrossAppOperation, val ref: String? = null, val text: String? = null) {
+    init {
+        require((ref == null) == (operation == CrossAppOperation.SNAPSHOT))
+        require((text != null) == (operation == CrossAppOperation.SET_TEXT))
+        require(text == null || ordinaryUiText(text))
+    }
 }
 
 internal data class CrossAppItem(val ref: String, val label: String, val actions: Set<CrossAppOperation>)
@@ -71,6 +80,8 @@ internal data class CrossAppNode(
     val label: String,
     val actions: Set<CrossAppOperation>,
     val identity: CrossAppNodeIdentity,
+    val inputFingerprint: String? = null,
+    val navigation: Boolean = false,
 )
 internal data class CrossAppInspection(val window: CrossAppWindow, val nodes: List<CrossAppNode>)
 
@@ -125,3 +136,10 @@ internal class CrossAppReferences {
 
     companion object { const val lifetimeMillis = 120_000L }
 }
+
+/** Never infer permission to edit a password or accessibility-sensitive control. */
+internal fun ordinaryEditable(editable: Boolean, password: Boolean, sensitive: Boolean, inputType: Int): Boolean =
+    editable && !password && !sensitive && (inputType and 0xfff) !in setOf(0x81, 0x91, 0xe1, 0x12)
+
+internal fun ordinaryUiText(text: String): Boolean = text.codePointCount(0, text.length) <= 4096 &&
+    text.none { it.isISOControl() && it != '\n' && it != '\t' }

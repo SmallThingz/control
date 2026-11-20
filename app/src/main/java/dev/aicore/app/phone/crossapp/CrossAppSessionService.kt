@@ -255,7 +255,7 @@ class CrossAppSessionService : Service() {
                 complete(running, pending, receipt)
             }
         } else {
-            running.accessibility.act(inspection.window, target, pending.request.operation, active) { outcome ->
+            running.accessibility.act(inspection.window, target, pending.request.operation, pending.request.text, active) { outcome ->
                 if (owns(running, pending)) complete(running, pending, CrossAppReceipt(outcome ?: CrossAppOutcome.UNAVAILABLE))
             }
         }

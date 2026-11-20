@@ -1421,7 +1421,7 @@ class PhoneActivity : Activity() {
             session.result(action.id, if (opened) "completed" else "unavailable")
             return
         }
-        if (action.name in setOf("browser_links", "browser_follow")) {
+        if (action.name in setOf("browser_links", "browser_follow", "browser_snapshot", "browser_fill", "browser_click", "browser_enter")) {
             reviewBrowserAction(session, action, focus, remaining)
             return
         }
@@ -1450,6 +1450,20 @@ class PhoneActivity : Activity() {
                     if (pairing === session && reviewing === action) {
                         reviewing = null
                         session.result(action.id, outcome, content = snapshot)
+                    }
+                }
+            } else if (action.name == "browser_snapshot") {
+                view.requestBrowserControls { outcome, snapshot ->
+                    if (pairing === session && reviewing === action) {
+                        reviewing = null
+                        session.result(action.id, outcome, content = snapshot, contentKey = "browser_controls")
+                    }
+                }
+            } else if (action.name in setOf("browser_fill", "browser_click", "browser_enter")) {
+                view.requestBrowserControl(action.name, action.argument, action.text) { outcome ->
+                    if (pairing === session && reviewing === action) {
+                        reviewing = null
+                        session.result(action.id, outcome)
                     }
                 }
             } else view.requestFollowLink(action.argument) { outcome ->

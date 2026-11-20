@@ -121,7 +121,7 @@ internal class PhoneBrowserView(
         isSaveEnabled = false
         imeOptions = EditorInfo.IME_ACTION_GO or EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
         setOnFocusChangeListener { _, focused ->
-            sharing.invalidate()
+            invalidateSharedPage()
             if (!focused) syncCommittedAddress()
             updateAddressGlyph()
         }
@@ -155,6 +155,7 @@ internal class PhoneBrowserView(
     }
     private var debugFeedback: String? = null
     private var cdpInvalidation: (() -> Unit)? = null
+    private lateinit var formControls: BrowserControls
     private val sharing = BrowserSharing(
         this, { page?.takeIf {
             activeTab.pageReady && canPresentPage() && popup == null && !address.hasFocus() &&
@@ -162,6 +163,13 @@ internal class PhoneBrowserView(
         } },
         { blocksAds(activeTab.origin) }, ::navigate,
     )
+
+    init {
+        formControls = BrowserControls({ page?.takeIf {
+            activeTab.pageReady && canPresentPage() && popup == null && !address.hasFocus() &&
+                !activeTab.addressBinding.isDraft(address.text, activeTab.restoredDraft)
+        } }, sharing::reviewControls)
+    }
 
     val canEnableCdp: Boolean get() = tabs.size == 1
 
@@ -238,7 +246,7 @@ internal class PhoneBrowserView(
     private fun showTab(tab: Tab) {
         val saved = tab.savedAddress
         val wasEditingAddress = address.hasFocus()
-        sharing.invalidate()
+        invalidateSharedPage()
         requestFocus()
         pageContainer.removeAllViews()
         activeTab = tab
@@ -401,7 +409,7 @@ internal class PhoneBrowserView(
     fun goBack(): Boolean {
         val web = page?.takeIf { it.canGoBack() } ?: return false
         activeTab.pageAddress?.let(::acceptNavigationAddress)
-        sharing.invalidate()
+        invalidateSharedPage()
         web.goBack()
         return true
     }
@@ -409,7 +417,7 @@ internal class PhoneBrowserView(
     fun goForward(): Boolean {
         val web = page?.takeIf { it.canGoForward() } ?: return false
         activeTab.pageAddress?.let(::acceptNavigationAddress)
-        sharing.invalidate()
+        invalidateSharedPage()
         web.goForward()
         return true
     }
@@ -433,7 +441,7 @@ internal class PhoneBrowserView(
 
     fun dispose() {
         popup?.dismiss()
-        sharing.invalidate()
+        invalidateSharedPage()
         invalidateCdpPage()
         tabs.forEach(::destroyPage)
         removeStartPage()
@@ -468,7 +476,10 @@ internal class PhoneBrowserView(
         callback()
     }
 
-    fun invalidateSharedPage() = sharing.invalidate()
+    fun invalidateSharedPage() {
+        sharing.invalidate()
+        if (::formControls.isInitialized) formControls.invalidate()
+    }
 
     fun showDebugFeedback(message: String?, previous: String? = null) {
         if (previous != null && debugFeedback != previous) return
@@ -480,9 +491,18 @@ internal class PhoneBrowserView(
 
     fun requestFollowLink(ref: String, onResult: (String) -> Unit) = sharing.requestFollowLink(ref, onResult)
 
+    fun requestBrowserControls(onResult: (String, JSONObject?) -> Unit) {
+        invalidateSharedPage()
+        formControls.snapshot(onResult)
+    }
+
+    fun requestBrowserControl(action: String, ref: String, text: String?, onResult: (String) -> Unit) =
+        formControls.act(action, ref, text, onResult)
+
+
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
-        sharing.invalidate()
+        invalidateSharedPage()
     }
 
     override fun onDetachedFromWindow() {
@@ -530,7 +550,7 @@ internal class PhoneBrowserView(
         openDebuggingOnFocus = false
         popup?.dismiss()
         invalidateCdpPage()
-        sharing.invalidate()
+        invalidateSharedPage()
         pauseVisiblePage()
     }
 
@@ -733,7 +753,7 @@ internal class PhoneBrowserView(
 
     private fun setProtectedMedia(origin: String, allowed: Boolean) {
         popup?.dismiss()
-        sharing.invalidate()
+        invalidateSharedPage()
         protectedMediaOrigins = if (allowed) protectedMediaOrigins + origin else protectedMediaOrigins - origin
         preferences.edit().putStringSet(BrowserProtectedMedia.ALLOWED_ORIGINS, protectedMediaOrigins).apply()
         if (allowed) {
@@ -758,7 +778,7 @@ internal class PhoneBrowserView(
     }
 
     private fun clearSessionCookies() {
-        sharing.invalidate()
+        invalidateSharedPage()
         runCatching {
             CookieManager.getInstance().removeSessionCookies { removed ->
                 if (canPresentPage()) showStatus(if (removed) "Session cookies cleared." else "No session cookies to clear.")
@@ -901,7 +921,7 @@ internal class PhoneBrowserView(
             dispose()
             return
         }
-        sharing.invalidate()
+        invalidateSharedPage()
         val group = NativeGroupLayout(context, cornerRadiusDp = 0f).apply {
             setPaletteImmediately(Color.TRANSPARENT, Color.TRANSPARENT)
             fill()
@@ -980,7 +1000,7 @@ internal class PhoneBrowserView(
             setAcceptCookie(cookiesAllowed)
             setAcceptThirdPartyCookies(web, false)
         }
-        web.setOnScrollChangeListener { _, _, _, _, _ -> if (tab === activeTab) sharing.invalidate() }
+        web.setOnScrollChangeListener { _, _, _, _, _ -> if (tab === activeTab) invalidateSharedPage() }
         web.webViewClient = BrowserClient(tab)
         web.webChromeClient = object : WebChromeClient() {
             override fun onPermissionRequest(request: PermissionRequest) {
@@ -1022,7 +1042,7 @@ internal class PhoneBrowserView(
     }
 
     private fun startLoading(tab: Tab, url: String, explicitNavigation: Boolean = false) {
-        if (tab === activeTab) sharing.invalidate()
+        if (tab === activeTab) invalidateSharedPage()
         tab.pageReady = false
         tab.loadingFailed = false
         showStatus(null, tab)
@@ -1053,7 +1073,7 @@ internal class PhoneBrowserView(
     }
 
     private fun failLoading(tab: Tab, message: String) {
-        if (tab === activeTab) sharing.invalidate()
+        if (tab === activeTab) invalidateSharedPage()
         tab.pageReady = false
         tab.loadingFailed = true
         tab.loadingProgress.end()
@@ -1136,7 +1156,7 @@ internal class PhoneBrowserView(
 
         override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) {
             if (view !== tab.page) return
-            if (tab === activeTab && url != tab.pageAddress) sharing.invalidate()
+            if (tab === activeTab && url != tab.pageAddress) invalidateSharedPage()
             updateAddress(tab, url)
             reconcileLoadingProgress(tab, view)
         }

@@ -22,6 +22,10 @@ const UI_ACTIONS: &[&str] = &[
     "browser_scroll",
     "browser_links",
     "browser_follow",
+    "browser_snapshot",
+    "browser_click",
+    "browser_fill",
+    "browser_enter",
     "cdp_status",
     "cdp_open",
     "cdp_back",
@@ -31,6 +35,11 @@ const UI_ACTIONS: &[&str] = &[
     "click",
     "scroll_forward",
     "scroll_backward",
+    "set_text",
+    "press_enter",
+    "back",
+    "home",
+    "recents",
 ];
 
 type ToolReply = Result<Value, &'static str>;
@@ -359,7 +368,8 @@ impl ServerHandler for Phone {
                         "url":{"type":"string", "maxLength":2048, "description":"HTTPS URL for browser_open or cdp_open"},
                         "direction":{"type":"string", "enum":["up","down"]},
                         "ref":{"type":"string", "description":"Opaque control or link reference from the latest applicable snapshot"},
-                        "ref_continuation":{"type":"boolean", "description":"Request a private proof to use this browser_links or snapshot reference set after reconnecting"},
+                        "text":{"type":"string", "maxLength":4096, "description":"Replacement ordinary text for set_text or browser_fill; never submits"},
+                        "ref_continuation":{"type":"boolean", "description":"Request a private proof to use this browser_links, browser_snapshot or snapshot reference set after reconnecting"},
                         "snapshot_id":{"type":"string", "description":"Original snapshot job ID when using a ref_proof"},
                         "ref_proof":proof_schema("Private reference proof issued when the snapshot was submitted")
                     }),

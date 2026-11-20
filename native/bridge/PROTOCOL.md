@@ -77,13 +77,15 @@ The phone receives file actions through `/phone/poll` as `action: "file_op"` wit
 
 For `cd`, the internal `file` request contains `op: "cd"`, `path`, and `cwd`. Its successful `file_result` includes the physical `cwd`. A contextual shell or file request also includes the top-level `expected_uid` field. The phone checks that value against the current backend identity before running and returns `unavailable` if the identity cannot be verified.
 
+`ui` also supports `browser_snapshot` for ordinary visible main-document form controls in the foreground RC browser. Its `browser_controls` receipt includes `origin` and `items` with `ref`, `label`, and advertised `actions`; field values stay inside the WebView. Use `browser_fill` plus `text`, `browser_click`, or `browser_enter` with the current matching ref. Enter submits the field's associated form and is offered only for single-line form fields. Every snapshot and action uses local review. Visible password fields and controls tagged for payment/OTP credentials block this form-control snapshot; document, visibility, field-value, or content changes invalidate it. No caller-supplied JavaScript is accepted. `ref_continuation` can be requested for `browser_snapshot` just as for other snapshots.
+
 ## Control the focused app
 
 Enable **App control** and its notification permission from Control Settings. **Start** in Control opens one pairing for the locally enabled targets. When Android is enabled and both permissions are granted, the pairing also supports accessibility actions in the eligible foreground app. The notification provides a Stop action. Screen lock, permission loss, or Stop revokes app control.
 
 The phone includes `app_control: true` alongside `targets` on `/phone/session`. `mode` reports the capability while the pairing supports it.
 
-Use `ui` with `action: "snapshot"` to get the supported visible controls. Its terminal receipt contains `cross_app_snapshot.items` with `ref`, `label`, and `actions`. Use a listed `click`, `scroll_forward`, or `scroll_backward` with that ref. Focus, package or window changes invalidate it. Control rejects protected OS surfaces and visible password or accessibility-sensitive windows. Request a fresh snapshot after an action.
+Use `ui` with `action: "snapshot"` to get the supported visible controls. Its terminal receipt contains `cross_app_snapshot.items` with `ref`, `label`, and `actions`. Use a listed `click`, `scroll_forward`, `scroll_backward`, `set_text`, or `press_enter` with that ref. `set_text` takes replacement `text` (up to 4,096 characters) and does not submit. `press_enter` is offered only when Android advertises IME Enter for that ordinary editable control (Android 11 or later). Field values are omitted from shared labels. A separate System navigation ref advertises `back`, `home`, and `recents`; these use normal Accessibility global navigation only after rechecking the same eligible app window. Focus, package or window changes invalidate it. Control rejects protected OS surfaces and visible password or accessibility-sensitive windows. Request a fresh snapshot after an action.
 
 Android acknowledgement is reported as `completed`. An interrupted or unobserved action can return `unknown`. Recheck the app state before claiming a visible change.
 

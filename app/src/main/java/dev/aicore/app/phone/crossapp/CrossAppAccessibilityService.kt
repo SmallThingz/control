@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Rect
 import android.net.Uri
+import android.os.Bundle
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -20,6 +21,7 @@ import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction
 import android.view.accessibility.AccessibilityWindowInfo
 import java.util.concurrent.Executors
+import java.security.MessageDigest
 
 /** The system binding supplies access. Only the explicitly running session can request a read or action. */
 class CrossAppAccessibilityService : AccessibilityService() {
@@ -124,13 +126,19 @@ class CrossAppAccessibilityService : AccessibilityService() {
 
         visit(root, emptyList())
         return if (incomplete || sensitiveWindow || !active() || SystemClock.elapsedRealtime() >= deadline) null
-        else CrossAppInspection(window, nodes.unambiguous(itemLimit))
+        else {
+            val navigation = CrossAppNode(emptyList(), null, null, "Window navigation", window.bounds,
+                "System navigation", setOf(CrossAppOperation.BACK, CrossAppOperation.HOME, CrossAppOperation.RECENTS),
+                NavigationIdentity(window), navigation = true)
+            CrossAppInspection(window, (listOf(navigation) + nodes).unambiguous(itemLimit))
+        }
     }
 
     internal fun act(
         window: CrossAppWindow,
         expected: CrossAppNode,
         operation: CrossAppOperation,
+        text: String?,
         active: () -> Boolean,
         done: (CrossAppOutcome?) -> Unit,
     ) {
@@ -140,6 +148,20 @@ class CrossAppAccessibilityService : AccessibilityService() {
                 if (observation.window == window) inspectWindow(window, root, active) else null
             }
             if (inspection?.nodes?.contains(expected) != true) return@query CrossAppOutcome.UNAVAILABLE
+            if (expected.navigation) {
+                return@query withWindow(window.packageName) { observation, _ ->
+                    val global = when (operation) {
+                        CrossAppOperation.BACK -> GLOBAL_ACTION_BACK
+                        CrossAppOperation.HOME -> GLOBAL_ACTION_HOME
+                        CrossAppOperation.RECENTS -> GLOBAL_ACTION_RECENTS
+                        else -> return@withWindow CrossAppOutcome.UNAVAILABLE
+                    }
+                    if (observation.window != window || operation !in expected.actions) CrossAppOutcome.UNAVAILABLE
+                    else if (!active() || !crossAppScreenOpen()) CrossAppOutcome.CANCELLED
+                    else if (runCatching { performGlobalAction(global) }.getOrNull() == true) CrossAppOutcome.COMPLETED
+                    else CrossAppOutcome.UNKNOWN
+                }
+            }
             withWindow(window.packageName) { observation, root ->
                 val current = observation.window
                 if (current != window) CrossAppOutcome.UNAVAILABLE else withNode(root, current, expected.path) { node ->
@@ -151,7 +173,10 @@ class CrossAppAccessibilityService : AccessibilityService() {
                         CrossAppOutcome.CANCELLED
                     } else {
                         // A false from the framework can also mean a timed-out result after dispatch.
-                        if (runCatching { node.performAction(action.id) }.getOrNull() == true) CrossAppOutcome.COMPLETED
+                        val arguments = if (operation == CrossAppOperation.SET_TEXT) Bundle().apply {
+                            putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text)
+                        } else null
+                        if (runCatching { node.performAction(action.id, arguments) }.getOrNull() == true) CrossAppOutcome.COMPLETED
                         else CrossAppOutcome.UNKNOWN
                     }
                 }
@@ -211,13 +236,17 @@ class CrossAppAccessibilityService : AccessibilityService() {
             node.packageName?.toString() != window.packageName) return null
         val actions = node.actionList.mapNotNullTo(linkedSetOf()) {
             when (it.id) {
+                AccessibilityAction.ACTION_SET_TEXT.id -> CrossAppOperation.SET_TEXT.takeIf { node.ordinaryEditable() }
+                (if (Build.VERSION.SDK_INT >= 30) AccessibilityAction.ACTION_IME_ENTER.id else -1) ->
+                    CrossAppOperation.PRESS_ENTER.takeIf { node.ordinaryEditable() }
                 AccessibilityAction.ACTION_CLICK.id -> CrossAppOperation.CLICK
                 AccessibilityAction.ACTION_SCROLL_FORWARD.id -> CrossAppOperation.SCROLL_FORWARD
                 AccessibilityAction.ACTION_SCROLL_BACKWARD.id -> CrossAppOperation.SCROLL_BACKWARD
                 else -> null
             }
         }
-        val sourceLabel = (node.contentDescription?.toString()?.takeIf(String::isNotBlank) ?: node.text?.toString())
+        val sourceLabel = (node.contentDescription?.toString()?.takeIf(String::isNotBlank) ?:
+            if (node.isEditable) node.hintText?.toString()?.takeIf(String::isNotBlank) ?: "Text field" else node.text?.toString())
             ?.takeIf(String::isNotBlank)
         if (sourceLabel != null && (sourceLabel.length > labelLimit || invisibleCharacters.containsMatchIn(sourceLabel))) return null
         if (sourceLabel == null) actions.remove(CrossAppOperation.CLICK)
@@ -226,8 +255,12 @@ class CrossAppAccessibilityService : AccessibilityService() {
         if (bounds.isEmpty || !Rect.intersects(bounds, window.bounds.rect())) return null
         val label = sourceLabel ?: "Scroll area"
         return CrossAppNode(path, if (Build.VERSION.SDK_INT >= 33) node.uniqueId else null, node.viewIdResourceName,
-            node.className?.toString().orEmpty(), bounds.value(), label, actions, ObservedIdentity(node))
+            node.className?.toString().orEmpty(), bounds.value(), label, actions, ObservedIdentity(node),
+            if (node.isEditable) MessageDigest.getInstance("SHA-256").digest(node.text?.toString().orEmpty().toByteArray())
+                .joinToString("") { "%02x".format(it) } else null)
     }
+
+    private data class NavigationIdentity(val window: CrossAppWindow) : CrossAppNodeIdentity
 
     private class ObservedIdentity(node: AccessibilityNodeInfo) : CrossAppNodeIdentity {
         // Keep an owned copy with the short-lived reference. The queried nodes are recycled separately.
@@ -237,9 +270,13 @@ class CrossAppAccessibilityService : AccessibilityService() {
     }
 
     private fun AccessibilityNodeInfo.isSensitive() = isPassword ||
+        (inputType and 0xfff) in setOf(0x81, 0x91, 0xe1, 0x12) ||
         (Build.VERSION.SDK_INT >= 34 && isAccessibilityDataSensitive)
 
-    private fun AccessibilityNodeInfo.isProtected() = isEditable || isSensitive()
+    private fun AccessibilityNodeInfo.ordinaryEditable() = ordinaryEditable(isEditable, isPassword,
+        Build.VERSION.SDK_INT >= 34 && isAccessibilityDataSensitive, inputType)
+
+    private fun AccessibilityNodeInfo.isProtected() = isSensitive()
 
     private fun ordinaryPackage(candidate: String): Boolean {
         // Permission, credential, installer and administration surfaces are outside app control.
@@ -268,9 +305,13 @@ class CrossAppAccessibilityService : AccessibilityService() {
     private fun CrossAppBounds.rect() = Rect(left, top, right, bottom)
 
     private fun CrossAppOperation.platformAction(): AccessibilityAction = when (this) {
+        CrossAppOperation.SET_TEXT -> AccessibilityAction.ACTION_SET_TEXT
+        CrossAppOperation.PRESS_ENTER -> if (Build.VERSION.SDK_INT >= 30) AccessibilityAction.ACTION_IME_ENTER
+            else error("IME Enter is unavailable")
         CrossAppOperation.CLICK -> AccessibilityAction.ACTION_CLICK
         CrossAppOperation.SCROLL_FORWARD -> AccessibilityAction.ACTION_SCROLL_FORWARD
         CrossAppOperation.SCROLL_BACKWARD -> AccessibilityAction.ACTION_SCROLL_BACKWARD
+        CrossAppOperation.BACK, CrossAppOperation.HOME, CrossAppOperation.RECENTS -> error("Navigation uses a guarded global action")
         CrossAppOperation.SNAPSHOT -> error("A snapshot cannot perform an Android action.")
     }
 

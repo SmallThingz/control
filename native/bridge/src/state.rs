@@ -69,6 +69,10 @@ pub fn allowed_action(target: &str, action: &str) -> bool {
                         | "browser_scroll"
                         | "browser_links"
                         | "browser_follow"
+                        | "browser_snapshot"
+                        | "browser_click"
+                        | "browser_fill"
+                        | "browser_enter"
                         | "execution_status"
                         | "shell_identity"
                         | "shell_exec"
@@ -89,7 +93,15 @@ pub fn allowed_action(target: &str, action: &str) -> bool {
 pub(crate) fn cross_app_action(action: &str) -> bool {
     matches!(
         action,
-        "snapshot" | "click" | "scroll_forward" | "scroll_backward"
+        "snapshot"
+            | "click"
+            | "scroll_forward"
+            | "scroll_backward"
+            | "set_text"
+            | "press_enter"
+            | "back"
+            | "home"
+            | "recents"
     )
 }
 
@@ -120,6 +132,8 @@ pub struct Action {
     pub url: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub direction: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub text: Option<String>,
     #[serde(rename = "ref", skip_serializing_if = "Option::is_none")]
     pub reference: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -149,6 +163,15 @@ impl Action {
         if self.process.is_some() {
             return false;
         }
+        let fills = matches!(self.action.as_str(), "set_text" | "browser_fill");
+        if fills != self.text.is_some()
+            || self
+                .text
+                .as_deref()
+                .is_some_and(|text| !valid_ui_text(text))
+        {
+            return false;
+        }
         if self.action == "file_op" {
             return self.url.is_none()
                 && self.direction.is_none()
@@ -170,7 +193,18 @@ impl Action {
         }
         if matches!(
             self.action.as_str(),
-            "browser_follow" | "click" | "scroll_forward" | "scroll_backward"
+            "browser_follow"
+                | "browser_click"
+                | "browser_fill"
+                | "browser_enter"
+                | "click"
+                | "scroll_forward"
+                | "scroll_backward"
+                | "set_text"
+                | "press_enter"
+                | "back"
+                | "home"
+                | "recents"
         ) {
             return self.url.is_none()
                 && self.direction.is_none()
@@ -199,6 +233,13 @@ impl Action {
         }
     }
 }
+fn valid_ui_text(text: &str) -> bool {
+    text.chars().count() <= 4096
+        && !text
+            .chars()
+            .any(|c| c.is_control() && !matches!(c, '\n' | '\t'))
+}
+
 pub(crate) fn valid_ref(s: &str) -> bool {
     s.len() == 36
         && s.bytes().enumerate().all(|(i, b)| {
@@ -543,6 +584,7 @@ impl Hub {
             action: "file_op".into(),
             url: None,
             direction: None,
+            text: None,
             reference: None,
             command: None,
             file: Some(file),
@@ -567,6 +609,7 @@ impl Hub {
             .into(),
             url: None,
             direction: None,
+            text: None,
             reference: None,
             command: None,
             file: None,
@@ -643,7 +686,10 @@ impl Hub {
             return Err("Invalid action or parameters for selected PC");
         }
         if continuations.issue_reference
-            && !matches!(action.action.as_str(), "browser_links" | "snapshot")
+            && !matches!(
+                action.action.as_str(),
+                "browser_links" | "browser_snapshot" | "snapshot"
+            )
         {
             return Err("Reference continuation is only available for a snapshot");
         }
@@ -878,7 +924,14 @@ impl Hub {
         ) && !(outcome == "unknown"
             && (matches!(
                 j.action.action.as_str(),
-                "workspace_status" | "shell_exec" | "file_op" | "process_start" | "process_io"
+                "workspace_status"
+                    | "shell_exec"
+                    | "file_op"
+                    | "process_start"
+                    | "process_io"
+                    | "browser_fill"
+                    | "browser_click"
+                    | "browser_enter"
             ) || cross_app_action(&j.action.action)))
         {
             return Err(StatusCode::BAD_REQUEST);
@@ -1034,7 +1087,13 @@ mod tests {
         for action in ["shell_identity", "shell_exec", "file_op"] {
             assert!(allowed_action("root", action));
         }
-        for action in ["execution_status", "workspace_status", "snapshot", "click", "browser_open"] {
+        for action in [
+            "execution_status",
+            "workspace_status",
+            "snapshot",
+            "click",
+            "browser_open",
+        ] {
             assert!(!allowed_action("root", action));
         }
         assert!(hub.connect(vec!["root".into(), "root".into()], false, vec![], 0).is_err());
