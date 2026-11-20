@@ -14,6 +14,10 @@ const DIRECTORY_LIMIT: usize = 16_384;
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
 pub enum FileRequest {
+    Cd {
+        path: String,
+        cwd: String,
+    },
     Read {
         path: String,
         #[serde(skip_serializing_if = "Option::is_none")]
@@ -48,10 +52,11 @@ impl FileRequest {
 
     fn valid_request(&self) -> bool {
         let path = self.path();
-        if !path.starts_with('/') || path.len() > 4096 || path.chars().any(char::is_control) {
+        if !valid_path(path) || !(path.starts_with('/') || matches!(self, Self::Cd { .. })) {
             return false;
         }
         match self {
+            Self::Cd { cwd, .. } => valid_absolute_path(cwd),
             Self::Read { offset, limit, .. } => {
                 offset.unwrap_or(0) <= FILE_LIMIT
                     && (4..=READ_LIMIT).contains(&limit.unwrap_or(READ_DEFAULT))
@@ -83,7 +88,8 @@ impl FileRequest {
 
     fn path(&self) -> &str {
         match self {
-            Self::Read { path, .. }
+            Self::Cd { path, .. }
+            | Self::Read { path, .. }
             | Self::List { path, .. }
             | Self::Write { path, .. }
             | Self::Patch { path, .. } => path,
@@ -92,12 +98,29 @@ impl FileRequest {
 
     fn op(&self) -> &str {
         match self {
+            Self::Cd { .. } => "cd",
             Self::Read { .. } => "read",
             Self::List { .. } => "list",
             Self::Write { .. } => "write",
             Self::Patch { .. } => "patch",
         }
     }
+}
+
+fn valid_path(path: &str) -> bool {
+    !path.is_empty() && path.len() <= 4096 && !path.chars().any(char::is_control)
+}
+
+fn valid_absolute_path(path: &str) -> bool {
+    path.starts_with('/') && valid_path(path)
+}
+
+fn valid_physical_path(path: &str) -> bool {
+    valid_absolute_path(path)
+        && (path == "/"
+            || path[1..]
+                .split('/')
+                .all(|part| !matches!(part, "" | "." | "..")))
 }
 
 fn valid_target(target: &str) -> bool {
@@ -154,6 +177,8 @@ pub struct FileResult {
     op: String,
     status: String,
     #[serde(skip_serializing_if = "Option::is_none")]
+    cwd: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     text: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     sha256: Option<String>,
@@ -166,6 +191,14 @@ pub struct FileResult {
 }
 
 impl FileResult {
+    pub fn physical_cwd(&self) -> Option<&str> {
+        if self.op == "cd" && self.status == "ok" {
+            self.cwd.as_deref()
+        } else {
+            None
+        }
+    }
+
     pub fn valid(&self, request: &FileRequest, target: &str) -> bool {
         if self.op != request.op()
             || !match target {
@@ -177,8 +210,12 @@ impl FileResult {
         {
             return false;
         }
+        if self.cwd.is_some() && !matches!(request, FileRequest::Cd { .. }) {
+            return false;
+        }
         if self.status == "error" {
             return self.error.is_some()
+                && self.cwd.is_none()
                 && self.text.is_none()
                 && self.sha256.is_none()
                 && self.entries.is_none()
@@ -189,6 +226,13 @@ impl FileResult {
         }
         let has_hash = self.sha256.as_deref().is_some_and(valid_hash);
         match request {
+            FileRequest::Cd { .. } => {
+                self.cwd.as_deref().is_some_and(valid_physical_path)
+                    && self.text.is_none()
+                    && self.sha256.is_none()
+                    && self.entries.is_none()
+                    && self.next_offset.is_none()
+            }
             FileRequest::Read { offset, limit, .. } => {
                 self.entries.is_none()
                     && has_hash

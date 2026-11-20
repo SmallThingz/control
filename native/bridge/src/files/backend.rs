@@ -32,6 +32,7 @@ pub struct HelperRequest {
     pub file: FileRequest,
 }
 
+/// Execute in the dedicated, single-request helper process. A directory probe changes its cwd.
 pub fn execute(request: HelperRequest) -> Option<FileResult> {
     let uid = unsafe { libc::geteuid() };
     if uid != request.uid || !request.file.valid_request() {
@@ -41,6 +42,7 @@ pub fn execute(request: HelperRequest) -> Option<FileResult> {
         uid,
         op: request.file.op().into(),
         status: "ok".into(),
+        cwd: None,
         text: None,
         sha256: None,
         entries: None,
@@ -70,6 +72,21 @@ fn process(request: &FileRequest, deadline: u64, result: &mut FileResult) -> Res
     check_deadline(deadline)?;
     let path = Path::new(request.path());
     match request {
+        FileRequest::Cd { cwd, .. } => {
+            if path.is_relative() {
+                std::env::set_current_dir(cwd)?;
+            }
+            std::env::set_current_dir(path)?;
+            let physical = std::env::current_dir()?
+                .into_os_string()
+                .into_string()
+                .map_err(|_| FileError::InvalidUtf8)?;
+            if !valid_physical_path(&physical) {
+                return Err(FileError::WrongFileType);
+            }
+            check_deadline(deadline)?;
+            result.cwd = Some(physical);
+        }
         FileRequest::Read { offset, limit, .. } => {
             let (parent, name) = open_parent(path, request.path())?;
             let (text, _) = read_file(open_at(parent.as_raw_fd(), &name, libc::O_RDONLY, 0)?)?;
