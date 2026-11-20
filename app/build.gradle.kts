@@ -17,7 +17,7 @@ android {
         applicationId = "app.smallthingz.rc"
         minSdk = 28
         targetSdk = 37
-        versionCode = 24
+        versionCode = 25
         versionName = "0.1.0"
         ndk { abiFilters += "arm64-v8a" }
     }
