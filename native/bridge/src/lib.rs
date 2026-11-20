@@ -132,7 +132,7 @@ impl ServerHandler for Phone {
     fn get_info(&self) -> ServerConfig {
         InitializeResult::new(ServerCapabilities::builder().enable_tools().build())
             .with_server_info(Implementation::new("rc", env!("CARGO_PKG_VERSION")).with_title("control"))
-            .with_instructions("Use status for locally enabled targets. Select android and invoke execution_status for device-confirmed Termux, Shizuku, and su visibility. shell_identity on android, shizuku or root returns the effective UID and fixed workspace check. Root uses ordinary app-authorized su; Shizuku uses UID 2000 only. cdp_status checks the optional RC browser adapter. Actions run only within the targets and control scope enabled for the current phone session.")
+            .with_instructions("Use status for locally enabled targets. Select android and invoke execution_status for device-confirmed Termux, Shizuku, and su visibility. shell_identity on android, shizuku or root returns the effective UID and fixed workspace check. Root uses ordinary app-authorized su. Shizuku uses its granted broker UID, 0 for root or 2000 for shell, as approved locally at Start. cdp_status checks the optional RC browser adapter. Actions run within the targets and control scope enabled for the current phone session.")
     }
     async fn list_tools(
         &self,

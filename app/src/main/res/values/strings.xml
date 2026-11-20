@@ -24,8 +24,11 @@
     <string name="rc_tunnel_setup_chatgpt">Enter your ChatGPT tunnel configuration before starting.</string>
     <string name="rc_tunnel_setup_cloudflare">Enter your Cloudflare connector token before starting.</string>
     <string name="rc_termux_ready">Termux ready</string>
-    <string name="rc_shizuku_shell_required">Shizuku commands need Shizuku started through ADB or wireless debugging. Use Root for root commands.</string>
-    <string name="rc_shizuku_uid_unverified">Could not verify Shizuku’s shell identity. Restart Shizuku and try again.</string>
+    <string name="rc_shizuku_mode_unspecified">Shizuku</string>
+    <string name="rc_shizuku_mode_root">Shizuku (root)</string>
+    <string name="rc_shizuku_mode_shell">Shizuku (shell)</string>
+    <string name="rc_shizuku_uid_unverified">Could not verify Shizuku’s identity. Restart Shizuku and try again.</string>
+    <string name="rc_shizuku_enable_current_mode">Enable Shizuku for its current mode before starting.</string>
     <string name="rc_tunnel_cloudflare">Cloudflare</string>
     <string name="rc_tunnel_cloudflare_token">Cloudflare connector token</string>
     <string name="rc_tunnel_cloudflare_save">Save connector token</string>
@@ -65,7 +68,6 @@
     <string name="rc_background_foreground_only">%1$s\nAllow notifications to keep the session running in the background.</string>
     <string name="rc_background_failed">Could not start the listener. Open control to retry.</string>
     <string name="rc_background_retrying">Waiting for the listener. control will retry automatically.</string>
-    <string name="rc_shizuku_select">Select Shizuku for identity checks. Commands also require Shizuku started using wireless debugging or ADB.</string>
     <string name="rc_target_state">%1$s · %2$s</string>
     <string name="rc_target_not_found">not found in this profile</string>
     <string name="rc_target_disabled">disabled in this profile</string>

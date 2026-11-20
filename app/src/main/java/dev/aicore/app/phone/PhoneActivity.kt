@@ -82,7 +82,9 @@ class PhoneActivity : Activity() {
     private var restoredRootChecked = false
     private var termuxVerified = false
     private var verifyingTermux = false
-    private var requestingShizuku = false
+    private var selectedShizukuUid: Int? = null
+    private var requestingShizukuUid: Int? = null
+    private val requestingShizuku get() = requestingShizukuUid != null
     private val targetVerificationPending get() = verifyingRoot || verifyingTermux || requestingShizuku
     private lateinit var backgroundNote: TextView
     private lateinit var rootShellChoice: NativeToggleRow
@@ -123,6 +125,7 @@ class PhoneActivity : Activity() {
     private val targets = linkedMapOf("termux" to "Termux", "android" to "Android", "shizuku" to "Shizuku")
     private lateinit var execution: PhoneExecution
     private lateinit var cdp: OwnedCdpSession
+    private lateinit var shizukuLabel: TextView
     private lateinit var shizukuNote: TextView
     private var debugConfirmation = false
     private lateinit var startButton: NativeMaterialButtonView
@@ -221,25 +224,29 @@ class PhoneActivity : Activity() {
         val targetRows = style.settingsGroup()
         setup.addView(targetRows, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
         for ((key, label) in targets) {
-            val choice = style.toggle(label) { selected ->
+            val title = style.text(label)
+            if (key == "shizuku") shizukuLabel = title
+            val choice = style.toggle(title) { selected ->
                 if (key == "termux" && selected) {
                     checkTermux(requestAccess = true)
                 } else if (key == "shizuku" && selected) {
                     val access = execution.shizukuAccess()
-                    if (access.commandUid != null) {
-                        selectShizukuTarget()
-                    } else if (access.uid == ANDROID_SHELL_UID && access.state in setOf("permission_required", "denied")) {
-                        requestingShizuku = true
-                        runCatching { execution.requestPermission() }.onSuccess {
+                    val uid = access.uid
+                    if (uid != null && access.matchesCommandUid(uid)) {
+                        selectShizukuTarget(uid)
+                    } else if (uid != null && isShizukuBrokerUid(uid) && access.state in setOf("permission_required", "denied")) {
+                        requestingShizukuUid = uid
+                        runCatching { execution.requestPermission(uid) }.onSuccess {
                             refreshShizukuRequest()
                         }.onFailure {
-                            requestingShizuku = false
+                            requestingShizukuUid = null
                             status.setText(if (execution.shizukuNeedsPermissionSettings())
                                 R.string.rc_shizuku_access_help else R.string.rc_shizuku_request_failed)
                         }
                     }
                 } else {
                     if (selected) allowed.add(key) else allowed.remove(key)
+                    if (key == "shizuku" && !selected) selectedShizukuUid = null
                     if (key == "termux" && !selected) termuxVerified = false
                     saveTargets()
                     if (key == "android" && !selected) {
@@ -348,8 +355,8 @@ class PhoneActivity : Activity() {
         cdp = OwnedCdpSession(
             this,
             canAuthorize = { execution.shizukuAccess().uid == ANDROID_SHELL_UID },
-            isAuthorized = { execution.shizukuAccess().commandUid != null },
-            requestAuthorization = { execution.requestPermission() },
+            isAuthorized = { execution.shizukuAccess().matchesCommandUid(ANDROID_SHELL_UID) },
+            requestAuthorization = { execution.requestPermission(ANDROID_SHELL_UID) },
         ) {
             browser?.showDebugFeedback(
                 if (foreground && visibleBrowser() != null) getString(R.string.rc_debug_ended) else null,
@@ -372,6 +379,8 @@ class PhoneActivity : Activity() {
         val restoredTargets = savedInstanceState?.getStringArrayList(SELECTED_TARGETS)
             ?: selectionPreferences.getStringSet(SELECTED_TARGETS, null)?.toList()
         allowed.addAll(restoredTargets?.filter(targets::containsKey) ?: availability().initialSelection())
+        selectedShizukuUid = (savedInstanceState?.getInt(SELECTED_SHIZUKU_UID, -1)
+            ?: selectionPreferences.getInt(SELECTED_SHIZUKU_UID, -1)).takeIf(::isShizukuBrokerUid)
         rootShellOptIn = selectionPreferences.getBoolean(ROOT_SELECTED, false)
         appControlObserver = CrossAppSessionService.observe { if (foreground && !isDestroyed) render() }
         backgroundObserver = BridgeAvailabilityService.observe {
@@ -390,6 +399,7 @@ class PhoneActivity : Activity() {
         super.onSaveInstanceState(outState)
         exports.saveState(outState)
         outState.putStringArrayList(SELECTED_TARGETS, ArrayList(allowed))
+        outState.putInt(SELECTED_SHIZUKU_UID, selectedShizukuUid ?: -1)
         outState.putBoolean(SETTINGS_OPEN, screen == Screen.SETTINGS)
         outState.putBoolean(TOKEN_OPTIONS_EXPANDED, tokenOptionsExpanded)
         termuxPermissionNotice?.let { outState.putString(TERMUX_PERMISSION_NOTICE, it.name) }
@@ -753,13 +763,16 @@ class PhoneActivity : Activity() {
             termuxVerified && TermuxWorkspace.accessState(this) == "probe_required", execution.rootState() == "verified")
 
     private fun refreshShizukuRequest() {
-        if (!requestingShizuku) return
+        val expectedUid = requestingShizukuUid ?: return
         val shizuku = execution.shizukuAccess()
-        if (shizuku.commandUid == null && execution.isShizukuPermissionPending()) return
-        requestingShizuku = false
+        val granted = shizuku.matchesCommandUid(expectedUid)
+        if (!granted && shizuku.uid == expectedUid && execution.isShizukuPermissionPending()) return
+        requestingShizukuUid = null
         execution.clearShizukuPermissionAttempt()
-        if (shizuku.commandUid != null) {
-            selectShizukuTarget()
+        if (granted) {
+            selectShizukuTarget(expectedUid)
+        } else if (isShizukuBrokerUid(shizuku.uid) && shizuku.uid != expectedUid) {
+            status.setText(R.string.rc_shizuku_enable_current_mode)
         } else if (shizuku.state == "denied" && !shizuku.needsPermissionSettings) {
             status.setText(R.string.rc_shizuku_denied)
         } else if (shizuku.state == "permission_required") {
@@ -767,15 +780,19 @@ class PhoneActivity : Activity() {
         }
     }
 
-    private fun selectShizukuTarget() {
+    private fun selectShizukuTarget(uid: Int) {
+        selectedShizukuUid = uid
         allowed.add("shizuku")
         saveTargets()
         if (getString(R.string.rc_shizuku_request_failed).contentEquals(status.text) ||
             getString(R.string.rc_shizuku_denied).contentEquals(status.text) ||
-            getString(R.string.rc_shizuku_access_help).contentEquals(status.text)) status.text = ""
+            getString(R.string.rc_shizuku_access_help).contentEquals(status.text) ||
+            getString(R.string.rc_shizuku_enable_current_mode).contentEquals(status.text)) status.text = ""
     }
 
-    private fun saveTargets() = selectionPreferences.edit().putStringSet(SELECTED_TARGETS, allowed.toSet()).apply()
+    private fun saveTargets() = selectionPreferences.edit()
+        .putStringSet(SELECTED_TARGETS, allowed.toSet())
+        .putInt(SELECTED_SHIZUKU_UID, selectedShizukuUid ?: -1).apply()
 
     private fun checkTermux(requestAccess: Boolean) {
         if (pairing != null || verifyingTermux || isFinishing || isDestroyed || BridgeAvailabilityService.restoringSession()) return
@@ -1061,12 +1078,19 @@ class PhoneActivity : Activity() {
 
         val shizuku = execution.shizukuAccess()
         val capabilities = availability(shizuku)
+        val activeTargets = capabilities.sessionTargets(allowed, rootShellOptIn, selectedShizukuUid)
+        val displayedShizukuUid = pairing?.admittedShizukuUid ?: shizuku.uid.takeIf { capabilities.canOfferShizukuCommands }
+        shizukuLabel.setText(when (displayedShizukuUid) {
+            ROOT_UID -> R.string.rc_shizuku_mode_root
+            ANDROID_SHELL_UID -> R.string.rc_shizuku_mode_shell
+            else -> R.string.rc_shizuku_mode_unspecified
+        })
         val rootAvailable = execution.rootState() != "unavailable"
         rootShellChoice.visibility = visible(rootAvailable || rootShellOptIn || "root" in pairing?.targets.orEmpty())
         val rootSelected = if (running) "root" in pairing?.targets.orEmpty() else rootShellOptIn && capabilities.canUse("root")
         style.bindToggle(rootShellChoice, rootSelected, canEdit && !verifyingRoot && rootAvailable)
         for ((key, choice) in targetChoices) {
-            val active = if (running) key in pairing?.targets.orEmpty() else key in allowed && capabilities.canUse(key)
+            val active = if (running) key in pairing?.targets.orEmpty() else key in activeTargets
             val offered = when (key) {
                 "termux" -> capabilities.termuxInstallation.installed && !verifyingTermux
                 "shizuku" -> !requestingShizuku && capabilities.canOfferShizukuCommands
@@ -1074,7 +1098,7 @@ class PhoneActivity : Activity() {
             }
             style.bindToggle(choice, active, canEdit && offered)
         }
-        val canStart = capabilities.sessionTargets(allowed, rootShellOptIn).isNotEmpty() && !editingMcpToken && adbOffer == null &&
+        val canStart = activeTargets.isNotEmpty() && !editingMcpToken && adbOffer == null &&
             PhoneSession.current == null && !openingController && !targetVerificationPending
         val sessionLabel = when {
             running -> "Stop"
@@ -1085,11 +1109,11 @@ class PhoneActivity : Activity() {
         rememberControllerChoice.visibility = visible(!running && (externalBridge || preparedToken != null))
         rememberControllerChoice.bindChecked(rememberController, canEdit)
         val shizukuHelp = when {
-            shizuku.uid == ROOT_UID -> R.string.rc_shizuku_shell_required
-            shizuku.state in setOf("granted", "permission_required", "denied") && shizuku.uid != ANDROID_SHELL_UID -> R.string.rc_shizuku_uid_unverified
+            shizuku.state in setOf("granted", "permission_required", "denied") && !isShizukuBrokerUid(shizuku.uid) -> R.string.rc_shizuku_uid_unverified
             shizuku.state == "stopped" -> R.string.rc_shizuku_start_service
             shizuku.state == "unsupported" -> R.string.rc_shizuku_update_service
             shizuku.state == "denied" && shizuku.needsPermissionSettings -> R.string.rc_shizuku_access_help
+            shizuku.commandUid != null && "shizuku" in allowed && "shizuku" !in activeTargets -> R.string.rc_shizuku_enable_current_mode
             else -> null
         }
         val accessNote = when {
@@ -1150,7 +1174,7 @@ class PhoneActivity : Activity() {
         }
     }
 
-    private fun effectiveTargets(): Set<String> = availability().sessionTargets(allowed, rootShellOptIn)
+    private fun effectiveTargets(): Set<String> = availability().sessionTargets(allowed, rootShellOptIn, selectedShizukuUid)
 
     private fun renderController() {
         val stored = savedController()
@@ -1278,8 +1302,9 @@ class PhoneActivity : Activity() {
     private fun startPairing(effective: Set<String>, mcp: McpBearer? = null, address: String? = null,
         bridgeBearer: String? = null, save: Boolean = false, backgroundController: RememberedControllerProfile? = null) {
         val capabilities = availability()
-        val uid = if ("shizuku" in effective) capabilities.shizukuCommandUid() else null
+        val uid = selectedShizukuUid?.takeIf { "shizuku" in effective && capabilities.shizukuCommandUid() == it }
         val activeTargets = effective.filterTo(linkedSetOf(), capabilities::canUse)
+        if (uid == null) activeTargets.remove("shizuku")
         if (activeTargets.isEmpty()) {
             status.text = "No selected target is available"
             render()
@@ -1606,6 +1631,7 @@ class PhoneActivity : Activity() {
         private const val BACKGROUND_NOTIFICATION_REQUEST = 12
         const val TERMUX_PERMISSION_NOTICE = "rc.setup.termuxPermissionNotice"
         const val SELECTED_TARGETS = "rc.setup.selectedTargets"
+        private const val SELECTED_SHIZUKU_UID = "rc.setup.selectedShizukuUid"
         const val SETTINGS_OPEN = "rc.settingsOpen"
         const val ROOT_SELECTED = "rc.rootSelected"
         const val RECONNECT_AFTER_FOREGROUND_SESSION = "rc.foregroundSession.showReconnectNotice"

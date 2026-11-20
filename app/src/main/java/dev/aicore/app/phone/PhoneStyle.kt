@@ -11,6 +11,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.LinearLayout
+import android.widget.TextView
 import androidx.core.graphics.ColorUtils
 import dev.aicore.app.R
 import smallthingz.ui.components.*
@@ -132,8 +133,10 @@ internal class PhoneStyle(private val context: Context) {
         setLeadingIcon(glyph?.mutate())
         bindButton(this, true, label = "")
     }
-    fun toggle(label: String, changed: (Boolean) -> Unit) = NativeToggleRow(context,
-        text(label), null, NativeMaterialSwitchView(context, switchColors), onChanged = changed).apply {
+    fun toggle(label: String, changed: (Boolean) -> Unit) = toggle(text(label), changed)
+
+    fun toggle(label: TextView, changed: (Boolean) -> Unit) = NativeToggleRow(context,
+        label, null, NativeMaterialSwitchView(context, switchColors), onChanged = changed).apply {
         filterTouchesWhenObscured = true
     }
     fun bindToggle(row: NativeToggleRow, checked: Boolean, enabled: Boolean = true) = row.bindToggle(

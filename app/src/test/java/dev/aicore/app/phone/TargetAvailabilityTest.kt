@@ -8,24 +8,36 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TargetAvailabilityTest {
-    @Test fun shizukuNeverSuppliesRootCommands() {
-        val root = TargetAvailability(TermuxInstallation.READY, "granted", ROOT_UID)
-        assertFalse(root.canOfferShizukuCommands)
-        assertNull(root.shizukuCommandUid())
-        assertNull(root.copy(shizukuState = "denied").shizukuCommandUid())
-        assertNull(root.copy(shizukuUid = 1000).shizukuCommandUid())
-        assertEquals(ANDROID_SHELL_UID, root.copy(shizukuUid = ANDROID_SHELL_UID).shizukuCommandUid())
-        assertFalse(root.canOfferBrowserDebugging)
+    @Test fun shizukuOffersBothBrokerModesAndRequiresAGrant() {
+        for (uid in listOf(ROOT_UID, ANDROID_SHELL_UID)) {
+            val waiting = TargetAvailability(TermuxInstallation.NOT_FOUND, "permission_required", uid)
+            assertTrue(waiting.canOfferShizukuCommands)
+            assertNull(waiting.shizukuCommandUid())
+            val granted = waiting.copy(shizukuState = "granted")
+            assertEquals(uid, granted.shizukuCommandUid())
+            assertTrue(granted.canUse("shizuku"))
+            assertFalse(granted.copy(shizukuState = "stopped").canOfferShizukuCommands)
+            assertFalse(granted.copy(shizukuUid = null).canOfferShizukuCommands)
+            assertNull(granted.copy(shizukuUid = 1000).shizukuCommandUid())
+        }
     }
 
-    @Test fun shizukuOffersShellSetupBeforeGrantAndRechecksAvailabilityAfterGrant() {
-        val waiting = TargetAvailability(TermuxInstallation.NOT_FOUND, "permission_required", ANDROID_SHELL_UID)
-        assertTrue(waiting.canOfferShizukuCommands)
-        assertNull(waiting.shizukuCommandUid())
-        val granted = waiting.copy(shizukuState = "granted")
-        assertEquals(ANDROID_SHELL_UID, granted.shizukuCommandUid())
-        assertFalse(granted.copy(shizukuState = "stopped").canOfferShizukuCommands)
-        assertFalse(granted.copy(shizukuUid = null).canOfferShizukuCommands)
+    @Test fun sessionSelectionAndDispatchRequireTheSameLiveGrantedMode() {
+        val selected = setOf("android", "shizuku")
+        for ((approved, other) in listOf(ROOT_UID to ANDROID_SHELL_UID, ANDROID_SHELL_UID to ROOT_UID)) {
+            val original = TargetAvailability(TermuxInstallation.NOT_FOUND, "granted", approved)
+            assertEquals(selected, original.sessionTargets(selected, false, approved))
+            assertEquals(setOf("android"), original.sessionTargets(selected, false, null))
+            assertEquals(setOf("android"), original.copy(shizukuUid = other).sessionTargets(selected, false, approved))
+            assertEquals(setOf("android"), original.copy(shizukuState = "denied").sessionTargets(selected, false, approved))
+
+            assertTrue(PhoneExecution.ShizukuAccess("granted", approved).matchesCommandUid(approved))
+            assertFalse(PhoneExecution.ShizukuAccess("granted", approved).matchesCommandUid(null))
+            assertFalse(PhoneExecution.ShizukuAccess("granted", other).matchesCommandUid(approved))
+            assertFalse(PhoneExecution.ShizukuAccess("denied", approved).matchesCommandUid(approved))
+            assertFalse(PhoneExecution.ShizukuAccess("stopped").matchesCommandUid(approved))
+            assertFalse(PhoneExecution.ShizukuAccess("granted", 1000).matchesCommandUid(1000))
+        }
     }
 
     @Test fun shizukuPermissionRetryIgnoresExpiredAndSupersededResults() {
@@ -59,7 +71,7 @@ class TargetAvailabilityTest {
             val root = TargetAvailability(TermuxInstallation.NOT_FOUND, state, 0)
             assertFalse(root.canOfferBrowserDebugging)
             assertTrue(root.browserDebuggingUnavailableReason.orEmpty().contains("root"))
-            assertFalse(root.canUse("shizuku"))
+            assertEquals(state == "granted", root.canUse("shizuku"))
         }
     }
 
@@ -114,11 +126,11 @@ class TargetAvailabilityTest {
     @Test fun rootRequiresIndependentVerificationAndExplicitSelection() {
         val observed = TargetAvailability(TermuxInstallation.READY, "granted", ROOT_UID)
         assertFalse(observed.canUse("root"))
-        assertFalse(observed.canUse("shizuku"))
-        assertEquals(setOf("android"), observed.sessionTargets(setOf("android", "root", "shizuku"), true))
+        assertTrue(observed.canUse("shizuku"))
+        assertEquals(setOf("android", "shizuku"), observed.sessionTargets(setOf("android", "root", "shizuku"), true, ROOT_UID))
         val verified = observed.copy(rootVerified = true)
-        assertEquals(setOf("android"), verified.sessionTargets(setOf("android", "root"), false))
-        assertEquals(setOf("android", "root"), verified.sessionTargets(setOf("android"), true))
+        assertEquals(setOf("android"), verified.sessionTargets(setOf("android", "root"), false, null))
+        assertEquals(setOf("android", "root"), verified.sessionTargets(setOf("android"), true, null))
     }
 
     @Test fun deniedOrMissingShizukuCannotBecomeAShellTargetWithRootVerification() {
@@ -126,7 +138,7 @@ class TargetAvailabilityTest {
             for (uid in listOf(null, ROOT_UID, ANDROID_SHELL_UID)) {
                 val observed = TargetAvailability(TermuxInstallation.NOT_FOUND, state, uid, rootVerified = true)
                 assertNull("state=$state uid=$uid", observed.shizukuCommandUid())
-                assertEquals(setOf("android", "root"), observed.sessionTargets(setOf("android", "shizuku"), true))
+                assertEquals(setOf("android", "root"), observed.sessionTargets(setOf("android", "shizuku"), true, uid))
             }
         }
     }
@@ -145,10 +157,10 @@ class TargetAvailabilityTest {
     @Test fun capabilityLossAndRecoveryDoNotMutateTheRememberedSelection() {
         val selected = linkedSetOf("android", "termux", "shizuku")
         val ready = TargetAvailability(TermuxInstallation.READY, "granted", ANDROID_SHELL_UID, true, true)
-        assertEquals(setOf("android", "termux", "shizuku", "root"), ready.sessionTargets(selected, true))
+        assertEquals(setOf("android", "termux", "shizuku", "root"), ready.sessionTargets(selected, true, ANDROID_SHELL_UID))
         val lost = ready.copy(shizukuState = "denied", termuxVerified = false, rootVerified = false)
-        assertEquals(setOf("android"), lost.sessionTargets(selected, true))
-        assertEquals(setOf("android", "termux", "shizuku", "root"), ready.sessionTargets(selected, true))
+        assertEquals(setOf("android"), lost.sessionTargets(selected, true, ANDROID_SHELL_UID))
+        assertEquals(setOf("android", "termux", "shizuku", "root"), ready.sessionTargets(selected, true, ANDROID_SHELL_UID))
         assertEquals(setOf("android", "termux", "shizuku"), selected)
     }
 }

@@ -4,7 +4,7 @@ control runs its own outbound tunnel on Android. Enable the targets you want and
 
 - **ChatGPT** uses the OpenAI tunnel client. Under **Settings → Tunnel**, select ChatGPT and save your tunnel ID, dedicated runtime key and optional organization ID.
 - **Cloudflare** uses `cloudflared`. In Cloudflare, point the configured hostname to `http://127.0.0.1:8766`. Enter its connector token under **Settings → Tunnel**. The caller also needs the MCP bearer. [Cloudflare configuration](https://developers.cloudflare.com/tunnel/configuration/)
-- **Root** uses `su` after the device’s root manager grants control access. control checks UID 0 before dispatch. **Shizuku** is a separate Android shell target (UID 2000).
+- **Root** uses `su` after the device’s root manager grants control access. control checks UID 0 before dispatch. **Shizuku** uses its own permission and the selected broker mode, root (UID 0) or shell (UID 2000).
 - **Termux** requires its Run Command permission and external commands enabled in Termux. The toggle turns on after Termux returns a successful probe.
 - **App control** uses Android’s accessibility grant and notifications. Start a session with Android enabled to use supported controls in the focused app. System permission screens and sensitive windows remain protected. Use the session notification to stop.
 - **Keep session running in background** keeps enabled shell targets connected after you leave control. It is on by default when notifications are allowed. New commands require an unlocked device, and browser actions require control to be in focus. Stop in control or its notification to end the session.
