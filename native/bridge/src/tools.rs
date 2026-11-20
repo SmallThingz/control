@@ -1,7 +1,4 @@
-use crate::{
-    selection::Selection,
-    state::{Action, Continuations, Hub, ReferenceAccess, random_id},
-};
+use crate::state::{Action, Continuations, Hub, ReferenceAccess, random_id};
 use rmcp::{
     ErrorData, ServerHandler,
     model::*,
@@ -38,7 +35,6 @@ type ToolReply = Result<Value, &'static str>;
 pub(super) struct Phone {
     hub: Arc<Mutex<Hub>>,
     owner: String,
-    selection: Arc<Mutex<Selection>>,
 }
 
 fn object(properties: Value, required: &[&str]) -> JsonObject {
@@ -100,33 +96,18 @@ fn continuations(args: &mut JsonObject) -> Result<Continuations, &'static str> {
 
 impl Phone {
     pub(super) fn new(hub: Arc<Mutex<Hub>>) -> Self {
-        let mut selection = Selection::default();
-        {
-            let mut hub = hub.lock().unwrap();
-            hub.sweep();
-            selection.observe(&hub);
-        }
         Self {
             hub,
             owner: random_id(),
-            selection: Arc::new(Mutex::new(selection)),
         }
     }
 
-    fn mode(hub: &Hub, selection: &mut Selection, args: &JsonObject) -> ToolReply {
-        if !args.is_empty() {
-            let selected = args
-                .get("mode")
-                .and_then(Value::as_str)
-                .filter(|mode| args.len() == 1 && hub.permits(mode))
-                .ok_or("Execution mode is not enabled for this phone session")?;
-            selection.choose(selected);
-        }
-        let mut status = json!({"connected":hub.connected(), "mode":selection.display(), "allowed_modes":hub.targets()});
+    fn mode(hub: &Hub) -> Value {
+        let mut status = json!({"connected":hub.connected(), "allowed_modes":hub.targets()});
         if hub.app_control() {
             status["app_control"] = json!(true);
         }
-        Ok(status)
+        status
     }
 
     fn submit(&self, hub: &mut Hub, name: &str, mut args: JsonObject) -> ToolReply {
@@ -212,9 +193,10 @@ impl ServerHandler for Phone {
         Ok(ListToolsResult::with_all_items(vec![
             Tool::new(
                 "mode",
-                "Check the phone connection and choose an allowed mode for this MCP session.",
-                object(json!({"mode":mode}), &[]),
-            ),
+                "Check the phone connection and allowed execution modes.",
+                object(json!({}), &[]),
+            )
+            .with_annotations(ToolAnnotations::new().read_only(true).idempotent(true)),
             Tool::new(
                 "exec",
                 "Run one command in the specified phone mode.",
@@ -286,10 +268,9 @@ impl ServerHandler for Phone {
         let args = req.arguments.unwrap_or_default();
         let mut hub = self.hub.lock().unwrap();
         hub.sweep();
-        let mut selection = self.selection.lock().unwrap();
-        selection.observe(&hub);
         let result = match req.name.as_ref() {
-            "mode" => Self::mode(&hub, &mut selection, &args),
+            "mode" if args.is_empty() => Ok(Self::mode(&hub)),
+            "mode" => Err("Mode takes no arguments"),
             name @ ("exec" | "fs" | "ui") => self.submit(&mut hub, name, args),
             "job" => self.job(&mut hub, args),
             _ => Err("Unknown tool"),

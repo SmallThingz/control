@@ -4,13 +4,13 @@
 
 | MCP tool | Input |
 | --- | --- |
-| `mode` | Omit arguments to see `connected`, the selected `mode`, `allowed_modes`, and `app_control` when enabled. Supply `mode` to select an allowed mode for this MCP session. |
+| `mode` | Takes no arguments. Shows `connected`, `allowed_modes`, and `app_control` when enabled. |
 | `exec` | Supply `mode`, `executable`, `argv`, and `cwd`. |
 | `fs` | Supply `mode`, `op`, `path`, and any fields required by that operation. |
 | `ui` | Supply an `action` and its parameters. `open_termux` uses Termux. The browser and focused app actions use Android. |
 | `job` | Supply the returned `id`. `op` defaults to `get`. Use `op: "cancel"` to withdraw a request before claim. |
 
-Each fresh MCP session selects the first locally allowed mode in order `termux`, `android`, `shizuku`, `root`. Before pairing, `termux` is the offline preference and `allowed_modes` is empty. After a pairing changes, an existing client reports `mode: null` until it selects an allowed mode. Each `exec` and `fs` call specifies its own mode so it uses the intended identity even when the connector opens another session.
+`mode` reports the currently authorized phone session on every call. `allowed_modes` is empty while disconnected. Each `exec` and `fs` call specifies its mode so it uses the intended identity even when the connector opens another MCP session.
 
 `exec`, `fs`, and `ui` queue one request. The original MCP session can use `job` with the returned `id`. To continue across authenticated MCP sessions, set `receipt_continuation: true` on submission and supply the returned `receipt_proof` to `job`. Set `cancel_continuation: true` on submission to get a separate `cancel_proof` for `job` with `op: "cancel"`. If the phone has claimed the job, cancellation reports that state and the action continues. A proof-based cancellation returns only `id` and `outcome` when the request is withdrawn or already terminal.
 

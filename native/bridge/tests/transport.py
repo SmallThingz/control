@@ -73,7 +73,11 @@ post(mcp, "/mcp", {}, "b", expected=401)
 one, two = connect(), connect()
 tools = {tool["name"]: tool for tool in rpc("tools/list", {}, one)[0]["result"]["tools"]}
 assert set(tools) == {"mode", "exec", "fs", "ui", "job"}
-assert tools["mode"]["inputSchema"]["required"] == []
+assert tools["mode"]["inputSchema"] == {
+    "type": "object", "properties": {}, "required": [], "additionalProperties": False,
+}
+assert tools["mode"]["annotations"]["readOnlyHint"] is True
+assert tools["mode"]["annotations"]["idempotentHint"] is True
 assert set(tools["exec"]["inputSchema"]["required"]) == {"mode", "executable", "argv", "cwd"}
 assert set(tools["fs"]["inputSchema"]["required"]) == {"mode", "op", "path"}
 assert set(tools["job"]["inputSchema"]["properties"]) == {"id", "op", "receipt_proof", "cancel_proof"}
@@ -82,20 +86,17 @@ for name in ("exec", "fs", "ui"):
         assert tools[name]["inputSchema"]["properties"][option]["type"] == "boolean"
 for old_name in ("status", "select", "invoke", "android_cua", "cancel", "request_status"):
     assert call(one, old_name, error=True) == "Unknown tool"
-assert call(one, "mode") == {"mode": "termux", "connected": False, "allowed_modes": []}
+assert call(one, "mode") == {"connected": False, "allowed_modes": []}
 call(one, "ui", {"action": "open_termux"}, error=True)
 pairing = phone("session")
 assert pairing["workspace_unknown"] is True
 assert pairing["root_shell"] is True
 session = pairing["session"]
 phone("session", expected=409)
-assert call(one, "mode", {"mode": "android"})["mode"] == "android"
-# Execution uses the explicit mode even when a different connection mode was selected.
-assert call(one, "mode", {"mode": "termux"}) == {
-    "mode": "termux", "connected": True, "allowed_modes": ["termux", "android"],
-}
-assert call(one, "mode")["mode"] == "termux"
-call(one, "mode", {"mode":"root"}, error=True)
+initial_status = {"connected": True, "allowed_modes": ["termux", "android"]}
+assert call(one, "mode") == initial_status
+assert call(one, "mode", {"mode": "android"}, error=True) == "Mode takes no arguments"
+assert call(two, "mode") == initial_status
 command = {"executable":"/system/bin/id", "argv":["-u"], "cwd":"/"}
 call(one,"exec",command,error=True)
 call(one,"exec",dict(command,mode="root"),error=True)
@@ -119,7 +120,7 @@ phone("targets", session=session, targets=["shizuku", "shizuku"], expected=400)
 assert call(one, "mode")["allowed_modes"] == ["termux", "android"]
 post(device, "/phone/targets", late_shizuku, "b", discard_reply=True)
 assert phone("targets", **late_shizuku) == {"session": session, "targets": ["termux", "android", "shizuku"]}
-assert call(one, "mode")["mode"] == "termux"
+assert call(one, "mode")["allowed_modes"] == ["termux", "android", "shizuku"]
 assert call(two, "job", portable_exec) == {"id": job["id"], "outcome": "claimed"}
 shell_receipt = {"uid":10238,"exit_code":0,"output":"10238\n","truncated":False}
 assert cancel(two, portable_cancel, error=True) == "Action already claimed; await outcome"
@@ -132,10 +133,7 @@ assert phone("poll", session=session)["request"] == {
     "action": "shell_exec", "id": late_job, "target": "shizuku", "command": command,
 }
 assert cancel(one, {"id": late_job})["outcome"] == "cancelled"
-call(one, "mode", {"mode": "android"})
 assert cancel(two, portable_cancel) == {"id": job["id"], "outcome": "completed"}
-# UI actions address Android even when a new connection starts with Termux selected.
-assert call(two, "mode")["mode"] == "termux"
 android_request = call(two, "ui", {"action": "browser_reload", "cancel_continuation": True})
 cancel_android = {"id": android_request["id"], "cancel_proof": android_request["cancel_proof"]}
 wrong_cancel = ("a" if cancel_android["cancel_proof"][0] != "a" else "b") + cancel_android["cancel_proof"][1:]
@@ -147,7 +145,6 @@ for _ in range(2):
     assert cancel(one, cancel_android) == {"id": android_request["id"], "outcome": "cancelled"}
 assert phone("poll", session=session)["request"] is None
 phone("claim", session=session, id=android_request["id"], expected=409)
-assert call(two, "mode")["mode"] == "termux"
 for args in [{"action": "status"}, {"action": "workspace_status"},
              {"action": "browser_open", "url": "file:///etc/passwd"},
              {"action": "show_controls", "script": "invalid"}, {"action": "snapshot"}]:
@@ -294,7 +291,6 @@ cancel(two, portable, error=True)
 assert cancel(two, {"id": job, "cancel_proof": proof}, error=True) == "Unknown request"
 assert cancel(two, {"id": job}, error=True) == "Unknown request"
 assert call(two, "job", portable) == {"id": job, "outcome": "queued"}
-assert call(two, "mode")["mode"] == "termux"
 assert phone("poll", session=session)["request"] == {"action": "browser_links", "id": job, "target": "android"}
 phone("claim", session=session, id=job)
 snapshot = {"origin": "https://example.org", "can_go_back": True, "can_go_forward": False,
@@ -341,27 +337,23 @@ before_pair = connect()
 session = phone("session", targets=["android"])["session"]
 assert cancel(two, portable_cancel, error=True) == "Unknown request"
 after_pair = connect()
-unused_client = connect()
 for client in (before_pair, after_pair):
-    assert call(client, "mode") == {"connected": True, "mode": "android", "allowed_modes": ["android"]}
+    assert call(client, "mode") == {"connected": True, "allowed_modes": ["android"]}
     job = call(client, "exec", dict(command, mode="android"))["id"]
     assert phone("poll", session=session)["request"]["target"] == "android"
     assert cancel(client, {"id":job})["outcome"] == "cancelled"
-assert call(one, "mode") == {"connected": True, "mode": None, "allowed_modes": ["android"]}
+assert call(one, "mode") == {"connected": True, "allowed_modes": ["android"]}
 call(one, "exec", command, error=True)
-call(two, "mode", {"mode": "shizuku"}, error=True)
 call(two, "ui", {"action":"open_termux"}, error=True)
 phone("disconnect", session=session)
 session = phone("session", targets=["shizuku"])["session"]
-assert call(connect(), "mode")["mode"] == "shizuku"
-assert call(after_pair, "mode")["mode"] is None
-assert call(unused_client, "mode")["mode"] is None
+for client in (after_pair, connect()):
+    assert call(client, "mode") == {"connected": True, "allowed_modes": ["shizuku"]}
 call(after_pair, "exec", command, error=True)
 assert phone("poll",session=session)["request"] is None
 phone("disconnect",session=session)
 session = phone("session", targets=["shizuku", "android"])["session"]
-assert call(connect(), "mode")["mode"] == "android"
-call(one, "mode", {"mode": "android"})
+assert call(one, "mode")["allowed_modes"] == ["shizuku", "android"]
 
 
 def approved(action):
@@ -388,7 +380,6 @@ for action in ["cdp_open", "cdp_back", "cdp_forward", "cdp_reload"]:
     phone("claim",session=session,id=job)
     phone("result",session=session,id=job,outcome="unavailable")
     assert call(one,"job",{"id":job})["outcome"] == "unavailable"
-call(one, "mode", {"mode": "shizuku"})
 identity_command = {"action": "shell_exec", "command": command}
 for uid in (2000, 0):
     job = call(one, "exec", dict(command, mode="shizuku"))["id"]
@@ -402,20 +393,18 @@ for uid in (2000, 0):
     assert call(one, "job", {"id": job}) == {
         "id": job, "outcome": "completed", "shell_result": shizuku_observation,
     }
-assert call(one, "mode")["mode"] == "shizuku"
 fresh = connect()
-assert call(fresh, "mode")["mode"] == "android"
+assert call(fresh, "mode") == call(one, "mode")
 call(fresh, "exec", dict(command, mode="termux"), error=True)
 call(fresh, "exec", dict(command, mode=True), error=True)
 job = call(fresh, "exec", dict(shell["command"], mode="shizuku"))["id"]
 assert phone("poll", session=session)["request"] == {**shell, "target": "shizuku", "id": job}
-assert call(fresh, "mode")["mode"] == "android"
 assert cancel(fresh, {"id": job})["outcome"] == "cancelled"
 phone("disconnect", session=session)
 
 session = phone("session", targets=["root"])["session"]
 root_client = connect()
-assert call(root_client, "mode")["mode"] == "root"
+assert call(root_client, "mode")["allowed_modes"] == ["root"]
 for action in ["show_controls", "execution_status", "workspace_status", "snapshot"]:
     call(root_client, "ui", {"action": action}, error=True)
 job = call(root_client, "exec", dict(command, mode="root"))["id"]
@@ -433,10 +422,8 @@ phone("session", targets=["android"], cross_app_package="app.example.controls", 
 scope = phone("session", targets=["android", "termux"], app_control=True)
 assert scope["app_control"] is True
 session = scope["session"]
-for client in (one, two):
-    call(client, "mode", {"mode": "android"})
 assert call(one, "mode") == {
-    "connected": True, "mode": "android", "allowed_modes": ["android", "termux"], "app_control": True,
+    "connected": True, "allowed_modes": ["android", "termux"], "app_control": True,
 }
 ordinary = call(one, "exec", dict(shell["command"], mode="android"))["id"]
 phone("poll", session=session)
@@ -479,7 +466,6 @@ phone("disconnect", session=session)
 
 # Recreating the pairing does not make an original proof valid again.
 session = phone("session", targets=["android"])["session"]
-call(one, "mode", {"mode": "android"})
 assert call(two, "job", portable, error=True) == "Unknown request"
 assert call(one, "job", {"id": portable["id"]}) == receipt
 call(two, "ui", continued_follow, error=True)

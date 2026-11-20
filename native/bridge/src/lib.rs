@@ -3,7 +3,6 @@ mod lifecycle;
 #[cfg(target_os = "android")]
 mod policy_jni;
 mod report;
-mod selection;
 mod state;
 mod tools;
 use axum::{

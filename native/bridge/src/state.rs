@@ -316,9 +316,6 @@ impl Hub {
     pub fn connected(&self) -> bool {
         self.session.is_some()
     }
-    pub fn pairing(&self) -> Option<&str> {
-        self.session.as_ref().map(|s| s.id.as_str())
-    }
     pub fn targets(&self) -> &[String] {
         self.session.as_ref().map_or(&[], |s| s.targets.as_slice())
     }
