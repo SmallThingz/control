@@ -117,6 +117,9 @@ class PhoneActivity : Activity() {
     private lateinit var approval: LinearLayout
     private lateinit var summary: TextView
     private lateinit var stop: View
+    private var tokenOptionsExpanded = false
+    private lateinit var tokenDisclosure: NativeMaterialButtonView
+    private lateinit var tokenOptions: LinearLayout
     private lateinit var prepare: NativeMaterialButtonView
     private lateinit var supply: View
     private lateinit var adbSetup: NativeMaterialButtonView
@@ -146,6 +149,7 @@ class PhoneActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         showReconnectNotice = savedInstanceState?.getBoolean(RECONNECT_AFTER_FOREGROUND_SESSION) == true
+        tokenOptionsExpanded = savedInstanceState?.getBoolean(TOKEN_OPTIONS_EXPANDED) == true
         val savedTermuxPermissionNotice = savedInstanceState?.getString(TERMUX_PERMISSION_NOTICE)
         termuxPermissionNotice = TermuxPermissionNotice.entries.firstOrNull { it.name == savedTermuxPermissionNotice }
         WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -262,6 +266,11 @@ class PhoneActivity : Activity() {
             onCheckedChange = { checked -> rememberController = checked }
         }; setup.addView(rememberControllerChoice)
         startButton = button("Start session", true) { start() }; setup.addView(startButton)
+        tokenDisclosure = button(getString(R.string.rc_token_options)) {
+            tokenOptionsExpanded = !tokenOptionsExpanded
+            render()
+        }; setup.addView(tokenDisclosure)
+        tokenOptions = column(); setup.addView(tokenOptions)
         prepare = button("Prepare MCP token") {
             if (pairing == null && !externalBridge && foreground && !editingMcpToken && adbOffer == null &&
                 !CrossAppSessionService.ownsSession) {
@@ -270,8 +279,8 @@ class PhoneActivity : Activity() {
                 showToken(token.value)
                 render()
             }
-        }; setup.addView(prepare)
-        supply = button("Use supplied MCP token") { beginMcpTokenInput() }; setup.addView(supply)
+        }; tokenOptions.addView(prepare)
+        supply = button("Use supplied MCP token") { beginMcpTokenInput() }; tokenOptions.addView(supply)
         suppliedTokenForm = column().apply {
             suppliedTokenField = style.labeledInput("MCP token", setupEditor(password = true).apply {
                 filterTouchesWhenObscured = true
@@ -293,12 +302,12 @@ class PhoneActivity : Activity() {
             addView(suppliedTokenField)
             addView(button("Use token", primary = true) { acceptSuppliedMcpToken() })
             addView(button("Cancel token entry") { closeMcpTokenInput(dismissKeyboard = true); render(); supply.requestFocus() })
-        }; setup.addView(suppliedTokenForm)
+        }; tokenOptions.addView(suppliedTokenForm)
         adbSetup = button("Allow ADB setup") {
             if (adbOffer == null) beginAdbSetup() else { cancelAdbSetup(R.string.rc_adb_canceled); render() }
-        }; setup.addView(adbSetup)
+        }; tokenOptions.addView(adbSetup)
         discard = button("Discard MCP token") { clearPreparation(); status.text = "Token discarded"; render() }
-        setup.addView(discard)
+        tokenOptions.addView(discard)
         checkButton = button("Test connection") {
             val token = clientToken?.value
             val p = pairing
@@ -353,6 +362,7 @@ class PhoneActivity : Activity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putStringArrayList(SELECTED_TARGETS, ArrayList(allowed))
+        outState.putBoolean(TOKEN_OPTIONS_EXPANDED, tokenOptionsExpanded)
         termuxPermissionNotice?.let { outState.putString(TERMUX_PERMISSION_NOTICE, it.name) }
         // A restored activity can explain the ended session without retaining its authority or page.
         if (showReconnectNotice || pairing != null) outState.putBoolean(RECONNECT_AFTER_FOREGROUND_SESSION, true)
@@ -959,6 +969,11 @@ class PhoneActivity : Activity() {
         checkButton.visibility = visible(running && clientToken != null)
         val canSetUpBearer = !running && !externalBridge && !editingMcpToken && !appControlOwned && !openingController
         val canPrepare = canSetUpBearer && adbOffer == null
+        tokenDisclosure.visibility = visible(canPrepare)
+        tokenOptions.visibility = visible(editingMcpToken || adbOffer != null || (canSetUpBearer && tokenOptionsExpanded))
+        tokenDisclosure.label.setText(getString(if (tokenOptionsExpanded) R.string.rc_token_options_hide else R.string.rc_token_options))
+        ViewCompat.setStateDescription(tokenDisclosure, getString(if (tokenOptionsExpanded)
+            R.string.rc_controls_expanded else R.string.rc_controls_collapsed))
         prepare.visibility = visible(canPrepare)
         prepare.label.setText(if (preparedToken == null) "Prepare MCP token" else "Replace MCP token")
         supply.visibility = visible(canPrepare && browser == null)
@@ -1325,7 +1340,6 @@ class PhoneActivity : Activity() {
     ).also {
         browserControlsExpanded = controlsExpanded
         browser = it; browserHost.addView(it, FrameLayout.LayoutParams(-1, -1))
-        controlsScroll.layoutParams = LinearLayout.LayoutParams(-1, 0, 1f)
         render()
     }
 
@@ -1334,7 +1348,6 @@ class PhoneActivity : Activity() {
         debugConfirmation = false
         cdp.disable()
         browser = null; view.invalidateSharedPage(); browserHost.removeView(view); view.dispose()
-        controlsScroll.layoutParams = LinearLayout.LayoutParams(-1, -2)
         render()
     }
 
@@ -1413,6 +1426,7 @@ class PhoneActivity : Activity() {
     }
 
     private companion object {
+        const val TOKEN_OPTIONS_EXPANDED = "tokenOptionsExpanded"
         const val TERMUX_PERMISSION_REQUEST = 11
         const val TERMUX_PERMISSION_NOTICE = "rc.setup.termuxPermissionNotice"
         const val SELECTED_TARGETS = "rc.setup.selectedTargets"
