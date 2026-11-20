@@ -103,7 +103,8 @@ internal data class BrowserControlPage(val url: String, val origin: String, val 
 
 private val unsafeControlLabel = Regex("[\\p{Cc}\\p{Cf}\\p{Zl}\\p{Zp}]")
 
-internal fun parseBrowserControls(raw: String?, url: String, origin: String, token: String): BrowserControlPage? = runCatching {
+internal fun parseBrowserControls(raw: String?, url: String, origin: String, token: String): BrowserControlPage? {
+    return runCatching {
     if (raw == null || raw.length > 16000) return null
     val page = JSONObject(raw)
     if (page.optString("location") != url || page.optString("origin") != origin) return null
@@ -121,7 +122,8 @@ internal fun parseBrowserControls(raw: String?, url: String, origin: String, tok
     }
     if (parsed.map { it.label }.toSet().size != parsed.size) return null
     BrowserControlPage(url, origin, token, parsed)
-}.getOrNull()
+    }.getOrNull()
+}
 
 // Values are compared privately in the document for stale-input detection, never returned.
 // Only a fixed selector set and fixed operations are supported; callers cannot supply script.
