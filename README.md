@@ -4,10 +4,12 @@ RC is a standalone Android app (`app.smallthingz.rc`) that lets an MCP client re
 
 Keep RC in the foreground for regular sessions. Review the requested action, then tap **Allow once** or **Deny**. Leaving RC revokes a regular session. The separate **Control another app** preview keeps one selected app in scope and uses a visible Stop notification. Each action still requires review on the phone. [App-control setup](native/bridge/PROTOCOL.md#control-another-app)
 
-Download the signed 0.1.0 preview (version code 26) for ARM64 Android 9 or later. Verify the downloaded APK against the SHA-256 checksum. The preview certificate SHA-256 is `7ec1120aabe42899d857c04fe90e24d4586cf3c4201b8a05b5dbcfb4ce49ffea`. [ARM64 APK](dist/rc-arm64-v8a.apk) · [Checksum](dist/rc-arm64-v8a.apk.sha256)
+Download the signed 0.1.0 preview (version code 27) for ARM64 Android 9 or later. Verify the downloaded APK against the SHA-256 checksum. The preview certificate SHA-256 is `7ec1120aabe42899d857c04fe90e24d4586cf3c4201b8a05b5dbcfb4ce49ffea`. [ARM64 APK](dist/rc-arm64-v8a.apk) · [Checksum](dist/rc-arm64-v8a.apk.sha256)
 
 
 ## Preview verification
+
+Version 27 updated version 26 on an ARM64 phone with the same signer, app UID and data directory. An attended Termux command showed its executable, arguments, working directory and UID before approval. It returned exit code 7 and all 79 expected bytes, including Termux's trailing newline. The session was stopped, its USB forward removed and the previous app restored. All 49 JVM tests passed. Lint reported zero errors and 36 warnings.
 
 Version 26 was installed as an ARM64 Android update over version 25 and retained its app data. With Termux 0.118.3, the test preserved the bundled settings and added `allow-external-apps=true`. RC displayed the granted Android permission. A local MCP session chose Termux by default with Android also allowed. After one approval on the phone, `workspace_status` reported `/data/data/com.termux/files/home`. The same session advertised `shell_exec` in its tool list. Execution coverage in this session was limited to the fixed workspace check. The test stopped the session, removed its temporary USB forward, and restored the previous foreground app. Version 26 passed the signed package audit. Lint reported zero errors and 36 warnings.
 
