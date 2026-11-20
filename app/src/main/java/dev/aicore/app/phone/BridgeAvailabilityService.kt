@@ -13,13 +13,16 @@ import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.graphics.drawable.Icon
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import dev.aicore.app.R
 import java.util.concurrent.Executors
 
 /** Maintains the authenticated listener. A foreground RC screen still owns command approval. */
 class BridgeAvailabilityService : Service() {
     private val worker = Executors.newSingleThreadExecutor()
+    private val main = Handler(Looper.getMainLooper())
     @Volatile private var generation = 0
     private val notifications get() = getSystemService(NotificationManager::class.java)
 
@@ -49,23 +52,43 @@ class BridgeAvailabilityService : Service() {
             return START_NOT_STICKY
         }
         val ticket = ++generation
+        main.removeCallbacksAndMessages(null)
         fun current() = ticket == generation && profileId(this) == id
         worker.execute {
             val store = RememberedControllerStore(applicationContext)
             val profile = (store.peek() as? RememberedControllerRead.Ready)?.value
             val credential = profile?.takeIf { it.id == id && it.kind == RememberedControllerKind.ON_DEVICE_MCP }
                 ?.let { (store.loadForStart(it, ::current) as? RememberedControllerRead.Ready)?.value }
-            if (!current()) return@execute
-            if (credential == null) LocalPhoneBridge.shared.suspendAvailability(this)
-            val ready = credential != null && LocalPhoneBridge.shared.keepAvailable(this, credential.bearer, ::current)
-            mainExecutor.execute {
-                if (current() && (Build.VERSION.SDK_INT < 33 ||
-                        checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED)) {
-                    notifications.notify(NOTIFICATION, notification(if (ready) R.string.rc_background_ready else R.string.rc_background_failed))
-                }
+            main.post {
+                if (!current()) return@post
+                if (credential == null) {
+                    worker.execute { LocalPhoneBridge.shared.suspendAvailability(this) }
+                    updateNotification(R.string.rc_background_failed)
+                } else checkListener(credential.bearer, ::current)
             }
         }
         return START_STICKY
+    }
+
+    private fun checkListener(bearer: String, current: () -> Boolean, lastReady: Boolean? = null,
+        retryDelay: Long = 1_000L) {
+        if (!current()) return
+        worker.execute {
+            val ready = LocalPhoneBridge.shared.keepAvailable(this, bearer, current)
+            main.post {
+                if (!current()) return@post
+                if (ready != lastReady) updateNotification(if (ready) R.string.rc_background_ready else R.string.rc_background_retrying)
+                val nextCheck = if (ready) 60_000L else retryDelay
+                val nextRetry = if (ready) 1_000L else (retryDelay * 2).coerceAtMost(30_000L)
+                main.postDelayed({ checkListener(bearer, current, ready, nextRetry) }, nextCheck)
+            }
+        }
+    }
+
+    private fun updateNotification(message: Int) {
+        if (Build.VERSION.SDK_INT < 33 || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) {
+            notifications.notify(NOTIFICATION, notification(message))
+        }
     }
 
     private fun notification(message: Int): Notification {
@@ -84,6 +107,7 @@ class BridgeAvailabilityService : Service() {
 
     override fun onDestroy() {
         generation++
+        main.removeCallbacksAndMessages(null)
         worker.execute { LocalPhoneBridge.shared.suspendAvailability(this) }
         worker.shutdown()
         super.onDestroy()

@@ -81,6 +81,17 @@ mod android {
         1
     }
     #[unsafe(no_mangle)]
+    pub extern "system" fn Java_dev_aicore_app_phone_PhoneBridgeNative_isRunning(
+        _: *mut JNIEnv,
+        _: jclass,
+    ) -> jboolean {
+        u8::from(
+            RUNNING
+                .lock()
+                .is_ok_and(|guard| guard.as_ref().is_some_and(|r| !r.thread.is_finished())),
+        )
+    }
+    #[unsafe(no_mangle)]
     pub extern "system" fn Java_dev_aicore_app_phone_PhoneBridgeNative_stop(
         _: *mut JNIEnv,
         _: jclass,

@@ -3,10 +3,14 @@ package dev.aicore.app.phone
 import java.security.SecureRandom
 
 /** One loopback listener. An attended session borrows it or temporarily owns it. */
-internal class LocalPhoneBridge(private val startNative: (String, String) -> Boolean, private val stopNative: () -> Unit) {
+internal class LocalPhoneBridge(
+    private val startNative: (String, String) -> Boolean,
+    private val stopNative: () -> Unit,
+    private val nativeRunning: () -> Boolean,
+) {
     companion object {
         val shared = LocalPhoneBridge({ bearer, pairingToken -> PhoneBridgeNative.start(bearer, pairingToken) },
-            { PhoneBridgeNative.stop() })
+            { PhoneBridgeNative.stop() }, { PhoneBridgeNative.isRunning() })
     }
 
     private class Standby(val owner: Any, val bearer: String, val pairingToken: String)
@@ -23,7 +27,8 @@ internal class LocalPhoneBridge(private val startNative: (String, String) -> Boo
             val token = ByteArray(32).also(random::nextBytes).joinToString("") { "%02x".format(it) }
             standby = Standby(owner, bearer, token)
         }
-        return session != null || restoreStandby()
+        if (session != null) return runningStandby === standby && nativeRunning()
+        return restoreStandby()
     }
 
     @Synchronized fun suspendAvailability(owner: Any) {
@@ -36,7 +41,7 @@ internal class LocalPhoneBridge(private val startNative: (String, String) -> Boo
     @Synchronized fun open(owner: Any, bearer: String, freshPairingToken: String): String? {
         if (session != null) return null
         val running = runningStandby
-        if (running != null && running.bearer == bearer) {
+        if (running != null && running.bearer == bearer && nativeRunning()) {
             session = owner
             return running.pairingToken
         }
@@ -67,7 +72,7 @@ internal class LocalPhoneBridge(private val startNative: (String, String) -> Boo
 
     private fun restoreStandby(): Boolean {
         val current = standby
-        if (runningStandby !== current) stopStandby()
+        if (runningStandby != null && (runningStandby !== current || !nativeRunning())) stopStandby()
         if (current == null || runningStandby === current) return true
         if (!startNative(current.bearer, current.pairingToken)) return false
         runningStandby = current

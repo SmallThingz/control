@@ -10,15 +10,20 @@ import org.junit.Test
 class LocalPhoneBridgeTest {
     private var running: Pair<String, String>? = null
     private var starts = 0
+    private var dead = false
+    private var portBusy = false
     private val bridge = LocalPhoneBridge({ token, pair ->
         check(running == null)
-        running = token to pair
-        starts++
-        true
+        if (!portBusy) {
+            running = token to pair
+            dead = false
+            starts++
+        }
+        !portBusy
     }, {
         check(running != null)
         running = null
-    })
+    }, { running != null && !dead })
 
     @Test fun foregroundBorrowsListenerAndRevokesPairingWithoutUnbinding() {
         val service = Any()
@@ -58,5 +63,29 @@ class LocalPhoneBridgeTest {
         assertNull(running)
         assertFalse(bridge.keepAvailable(service, "saved") { false })
         assertNull(running)
+    }
+
+    @Test fun retriesBlockedBindAndRestartsExitedIdleListener() {
+        val service = Any()
+        portBusy = true
+        assertFalse(bridge.keepAvailable(service, "saved") { true })
+        assertNull(running)
+        portBusy = false
+        assertTrue(bridge.keepAvailable(service, "saved") { true })
+        dead = true
+        assertTrue(bridge.keepAvailable(service, "saved") { true })
+        assertEquals(2, starts)
+        assertEquals("saved", running?.first)
+    }
+
+    @Test fun unusedStandbyWaitsForAnAttendedOwnerAndDoesNotReportReady() {
+        val service = Any()
+        val visit = Any()
+        assertEquals("fresh", bridge.open(visit, "oneTime", "fresh"))
+        assertFalse(bridge.keepAvailable(service, "saved") { true })
+        assertEquals("oneTime", running?.first)
+        bridge.close(visit, disconnected = true)
+        assertTrue(bridge.keepAvailable(service, "saved") { true })
+        assertEquals("saved", running?.first)
     }
 }
