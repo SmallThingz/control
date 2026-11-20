@@ -1,0 +1,683 @@
+use super::*;
+use sha2::{Digest, Sha256};
+use std::ffi::{CStr, CString};
+use std::fs::{File, Metadata, OpenOptions};
+use std::io::{self, Read, Write};
+use std::os::fd::{AsRawFd, FromRawFd, RawFd};
+use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
+use std::path::Path;
+
+impl From<io::Error> for FileError {
+    fn from(error: io::Error) -> Self {
+        match error.kind() {
+            io::ErrorKind::NotFound => Self::NotFound,
+            io::ErrorKind::PermissionDenied => Self::PermissionDenied,
+            io::ErrorKind::WouldBlock => Self::Busy,
+            _ if matches!(
+                error.raw_os_error(),
+                Some(libc::ELOOP | libc::EISDIR | libc::ENOTDIR)
+            ) =>
+            {
+                Self::WrongFileType
+            }
+            _ => Self::Io,
+        }
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HelperRequest {
+    pub uid: u32,
+    pub deadline: u64,
+    pub file: FileRequest,
+}
+
+pub fn execute(request: HelperRequest) -> Option<FileResult> {
+    let uid = unsafe { libc::geteuid() };
+    if uid != request.uid || !request.file.valid_request() {
+        return None;
+    }
+    let mut result = FileResult {
+        uid,
+        op: request.file.op().into(),
+        status: "ok".into(),
+        text: None,
+        sha256: None,
+        entries: None,
+        next_offset: None,
+        error: None,
+    };
+    if let Err(error) = process(&request.file, request.deadline, &mut result) {
+        result.status = "error".into();
+        result.error = Some(error);
+    }
+    Some(result)
+}
+
+fn check_deadline(deadline: u64) -> Result<(), FileError> {
+    let mut time = std::mem::MaybeUninit::<libc::timespec>::uninit();
+    if unsafe { libc::clock_gettime(libc::CLOCK_BOOTTIME, time.as_mut_ptr()) } != 0 {
+        return Err(FileError::Io);
+    }
+    let time = unsafe { time.assume_init() };
+    if time.tv_sec as u64 * 1000 + time.tv_nsec as u64 / 1_000_000 >= deadline {
+        return Err(FileError::Expired);
+    }
+    Ok(())
+}
+
+fn process(request: &FileRequest, deadline: u64, result: &mut FileResult) -> Result<(), FileError> {
+    check_deadline(deadline)?;
+    let path = Path::new(request.path());
+    match request {
+        FileRequest::Read { offset, limit, .. } => {
+            let (parent, name) = open_parent(path, request.path())?;
+            let (text, _) = read_file(open_at(parent.as_raw_fd(), &name, libc::O_RDONLY, 0)?)?;
+            let start = offset.unwrap_or(0);
+            if !text.is_char_boundary(start) {
+                return Err(FileError::InvalidOffset);
+            }
+            let mut end = (start + limit.unwrap_or(READ_LIMIT)).min(text.len());
+            while !text.is_char_boundary(end) {
+                end -= 1;
+            }
+            result.sha256 = Some(hash(&text));
+            result.next_offset = (end < text.len()).then_some(end);
+            result.text = Some(text[start..end].to_owned());
+        }
+        FileRequest::List { offset, limit, .. } => {
+            let trimmed = request.path().trim_end_matches('/');
+            let directory = open_directory(
+                Path::new(if trimmed.is_empty() { "/" } else { trimmed }),
+                true,
+            )?;
+            let mut entries = directory_entries(directory, deadline)?;
+            let start = offset.unwrap_or(0);
+            if start > entries.len() {
+                return Err(FileError::InvalidOffset);
+            }
+            let end = entries.len().min(start + limit.unwrap_or(LIST_LIMIT));
+            result.next_offset = (end < entries.len()).then_some(end);
+            result.entries = Some(entries.drain(start..end).collect());
+        }
+        FileRequest::Write {
+            text,
+            expected_sha256,
+            ..
+        } => {
+            result.sha256 = Some(mutate(
+                path,
+                request.path(),
+                expected_sha256,
+                deadline,
+                |_| Ok(text.clone()),
+            )?);
+        }
+        FileRequest::Patch {
+            old_text,
+            new_text,
+            expected_sha256,
+            ..
+        } => {
+            result.sha256 = Some(mutate(
+                path,
+                request.path(),
+                expected_sha256,
+                deadline,
+                |text| {
+                    let mut matches = text.match_indices(old_text);
+                    let Some((start, _)) = matches.next() else {
+                        return Err(FileError::ContextMissing);
+                    };
+                    // Include overlapping matches when checking for ambiguous context.
+                    let following = start + text[start..].chars().next().unwrap().len_utf8();
+                    if text[following..].contains(old_text) {
+                        return Err(FileError::ContextAmbiguous);
+                    }
+                    let mut edited = text.to_owned();
+                    edited.replace_range(start..start + old_text.len(), new_text);
+                    Ok(edited)
+                },
+            )?);
+        }
+    }
+    Ok(())
+}
+
+fn hash(text: &str) -> String {
+    format!("{:x}", Sha256::digest(text.as_bytes()))
+}
+
+fn open_directory(path: &Path, no_follow: bool) -> io::Result<File> {
+    OpenOptions::new()
+        .read(true)
+        .custom_flags(libc::O_DIRECTORY | if no_follow { libc::O_NOFOLLOW } else { 0 })
+        .open(path)
+}
+
+fn open_parent(path: &Path, raw_path: &str) -> Result<(File, CString), FileError> {
+    let name = raw_path
+        .rsplit('/')
+        .next()
+        .ok_or(FileError::WrongFileType)?;
+    if name.is_empty() || matches!(name, "." | "..") {
+        return Err(FileError::WrongFileType);
+    }
+    let parent = open_directory(path.parent().ok_or(FileError::WrongFileType)?, false)?;
+    Ok((
+        parent,
+        CString::new(name).map_err(|_| FileError::WrongFileType)?,
+    ))
+}
+
+fn open_at(dir: RawFd, name: &CStr, flags: i32, mode: libc::mode_t) -> io::Result<File> {
+    let fd = unsafe {
+        libc::openat(
+            dir,
+            name.as_ptr(),
+            flags | libc::O_CLOEXEC | libc::O_NOFOLLOW | libc::O_NONBLOCK,
+            mode,
+        )
+    };
+    if fd < 0 {
+        Err(io::Error::last_os_error())
+    } else {
+        Ok(unsafe { File::from_raw_fd(fd) })
+    }
+}
+
+fn read_file(file: File) -> Result<(String, Metadata), FileError> {
+    let before = file.metadata()?;
+    if !before.is_file() {
+        return Err(FileError::WrongFileType);
+    }
+    if before.len() > FILE_LIMIT as u64 {
+        return Err(FileError::TooLarge);
+    }
+    let mut bytes = Vec::with_capacity(before.len() as usize);
+    (&file)
+        .take(FILE_LIMIT as u64 + 1)
+        .read_to_end(&mut bytes)?;
+    if bytes.len() > FILE_LIMIT {
+        return Err(FileError::TooLarge);
+    }
+    if !same_metadata(&before, &file.metadata()?) {
+        return Err(FileError::Changed);
+    }
+    Ok((
+        String::from_utf8(bytes).map_err(|_| FileError::InvalidUtf8)?,
+        before,
+    ))
+}
+
+fn same_metadata(before: &Metadata, after: &Metadata) -> bool {
+    before.dev() == after.dev()
+        && before.ino() == after.ino()
+        && before.len() == after.len()
+        && before.mtime() == after.mtime()
+        && before.mtime_nsec() == after.mtime_nsec()
+        && before.ctime() == after.ctime()
+        && before.ctime_nsec() == after.ctime_nsec()
+}
+
+// Use a directory stream on the already-open descriptor to keep the lookup pinned.
+fn directory_entries(file: File, deadline: u64) -> Result<Vec<FileEntry>, FileError> {
+    let mut entries = Vec::new();
+    use std::os::fd::IntoRawFd;
+    let fd = file.into_raw_fd();
+    let stream = unsafe { libc::fdopendir(fd) };
+    if stream.is_null() {
+        let error = io::Error::last_os_error();
+        unsafe { libc::close(fd) };
+        return Err(error.into());
+    }
+    struct Dir(*mut libc::DIR);
+    impl Drop for Dir {
+        fn drop(&mut self) {
+            unsafe { libc::closedir(self.0) };
+        }
+    }
+    let stream = Dir(stream);
+    loop {
+        check_deadline(deadline)?;
+        set_errno_zero();
+        let entry = unsafe { libc::readdir(stream.0) };
+        if entry.is_null() {
+            let error = io::Error::last_os_error();
+            if error.raw_os_error() != Some(0) {
+                return Err(error.into());
+            }
+            break;
+        }
+        let name = unsafe { CStr::from_ptr((*entry).d_name.as_ptr()) };
+        let name_text = name.to_str().map_err(|_| FileError::InvalidUtf8)?;
+        if matches!(name_text, "." | "..") {
+            continue;
+        }
+        if entries.len() == DIRECTORY_LIMIT {
+            return Err(FileError::TooLarge);
+        }
+        let kind = match unsafe { (*entry).d_type } {
+            libc::DT_REG => "file",
+            libc::DT_DIR => "directory",
+            libc::DT_LNK => "symlink",
+            libc::DT_UNKNOWN => {
+                let mut stat = std::mem::MaybeUninit::<libc::stat>::uninit();
+                if unsafe {
+                    libc::fstatat(
+                        fd,
+                        name.as_ptr(),
+                        stat.as_mut_ptr(),
+                        libc::AT_SYMLINK_NOFOLLOW,
+                    )
+                } != 0
+                {
+                    return Err(io::Error::last_os_error().into());
+                }
+                match unsafe { stat.assume_init().st_mode } & libc::S_IFMT {
+                    libc::S_IFREG => "file",
+                    libc::S_IFDIR => "directory",
+                    libc::S_IFLNK => "symlink",
+                    _ => "other",
+                }
+            }
+            _ => "other",
+        };
+        entries.push(FileEntry {
+            name: name_text.into(),
+            kind: kind.into(),
+        });
+    }
+    entries.sort_unstable_by(|left, right| left.name.cmp(&right.name));
+    Ok(entries)
+}
+
+fn set_errno_zero() {
+    #[cfg(target_os = "android")]
+    unsafe {
+        *libc::__errno() = 0;
+    }
+    #[cfg(target_os = "linux")]
+    unsafe {
+        *libc::__errno_location() = 0;
+    }
+}
+
+struct StagedFile<'a> {
+    directory: RawFd,
+    name: &'a CStr,
+}
+impl Drop for StagedFile<'_> {
+    fn drop(&mut self) {
+        unsafe { libc::unlinkat(self.directory, self.name.as_ptr(), 0) };
+    }
+}
+
+fn mutate(
+    path: &Path,
+    raw_path: &str,
+    expected: &str,
+    deadline: u64,
+    edit: impl FnOnce(&str) -> Result<String, FileError>,
+) -> Result<String, FileError> {
+    let (parent, name) = open_parent(path, raw_path)?;
+    let dir = parent.as_raw_fd();
+    // Serialize cooperating RC writers, including requests arriving in different processes.
+    if unsafe { libc::flock(dir, libc::LOCK_EX | libc::LOCK_NB) } != 0 {
+        return Err(io::Error::last_os_error().into());
+    }
+    let (original, before, source) = match open_at(dir, &name, libc::O_RDONLY, 0) {
+        Err(error) if error.kind() == io::ErrorKind::NotFound && expected == "missing" => {
+            (String::new(), None, None)
+        }
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return Err(FileError::Changed),
+        Err(error) => return Err(error.into()),
+        Ok(_) if expected == "missing" => return Err(FileError::Changed),
+        Ok(file) => {
+            let (text, metadata) = read_file(file.try_clone()?)?;
+            if hash(&text) != expected {
+                return Err(FileError::Changed);
+            }
+            (text, Some(metadata), Some(file))
+        }
+    };
+    let edited = edit(&original)?;
+    if edited.len() > FILE_LIMIT {
+        return Err(FileError::TooLarge);
+    }
+    let digest = hash(&edited);
+    if before.is_some() && edited == original {
+        return Ok(digest);
+    }
+    check_deadline(deadline)?;
+    let random = getrandom::u64().map_err(|_| FileError::Io)?;
+    let stage_name = CString::new(format!(".rc-file-{random:016x}")).unwrap();
+    let mut stage = open_at(
+        dir,
+        &stage_name,
+        libc::O_WRONLY | libc::O_CREAT | libc::O_EXCL,
+        0o600,
+    )?;
+    let staged = StagedFile {
+        directory: dir,
+        name: &stage_name,
+    };
+    stage.write_all(edited.as_bytes())?;
+    if let (Some(metadata), Some(source)) = (&before, &source) {
+        preserve_metadata(source, metadata, &stage)?;
+    }
+    stage.sync_all()?;
+    if let Some(before) = before {
+        let current = open_at(dir, &name, libc::O_RDONLY, 0)
+            .map_err(|_| FileError::Changed)?
+            .metadata()?;
+        if !same_metadata(&before, &current) {
+            return Err(FileError::Changed);
+        }
+        check_deadline(deadline)?;
+        if unsafe { libc::renameat(dir, staged.name.as_ptr(), dir, name.as_ptr()) } != 0 {
+            return Err(io::Error::last_os_error().into());
+        }
+        // The staging name is gone. Avoid unlinking a future, unrelated entry at that name.
+        std::mem::forget(staged);
+    } else {
+        check_deadline(deadline)?;
+        // NOREPLACE is atomic and prevents overwriting an independently created file.
+        if unsafe {
+            libc::syscall(
+                libc::SYS_renameat2,
+                dir,
+                staged.name.as_ptr(),
+                dir,
+                name.as_ptr(),
+                1u32,
+            )
+        } != 0
+        {
+            let error = io::Error::last_os_error();
+            if error.kind() == io::ErrorKind::AlreadyExists {
+                return Err(FileError::Changed);
+            }
+            return Err(error.into());
+        }
+        std::mem::forget(staged);
+    }
+    Ok(digest)
+}
+
+fn preserve_metadata(source: &File, metadata: &Metadata, stage: &File) -> Result<(), FileError> {
+    // Replacing a multiply linked inode would split its aliases. Privileged bits are unsafe to copy onto new content.
+    if metadata.nlink() != 1 || metadata.mode() & 0o6000 != 0 {
+        return Err(FileError::MetadataUnsupported);
+    }
+    let stage_info = stage.metadata()?;
+    let fd = stage.as_raw_fd();
+    if (stage_info.uid(), stage_info.gid()) != (metadata.uid(), metadata.gid())
+        && unsafe { libc::fchown(fd, metadata.uid(), metadata.gid()) } != 0
+    {
+        return Err(io::Error::last_os_error().into());
+    }
+    if unsafe { libc::fchmod(fd, metadata.mode() & 0o777) } != 0 {
+        return Err(io::Error::last_os_error().into());
+    }
+    if xattrs(source.as_raw_fd())? != xattrs(fd)? {
+        return Err(FileError::MetadataUnsupported);
+    }
+    Ok(())
+}
+
+fn xattrs(fd: RawFd) -> Result<Vec<(Vec<u8>, Vec<u8>)>, FileError> {
+    let mut names = vec![0u8; 8192];
+    let count = unsafe { libc::flistxattr(fd, names.as_mut_ptr().cast(), names.len()) };
+    if count < 0 {
+        return match io::Error::last_os_error().raw_os_error() {
+            Some(libc::EOPNOTSUPP) => Ok(Vec::new()),
+            _ => Err(FileError::MetadataUnsupported),
+        };
+    }
+    let mut attrs = Vec::new();
+    for name in names[..count as usize].split_inclusive(|byte| *byte == 0) {
+        let name = CStr::from_bytes_with_nul(name).map_err(|_| FileError::MetadataUnsupported)?;
+        let mut value = vec![0u8; 8192];
+        let count =
+            unsafe { libc::fgetxattr(fd, name.as_ptr(), value.as_mut_ptr().cast(), value.len()) };
+        if count < 0 {
+            return Err(FileError::MetadataUnsupported);
+        }
+        value.truncate(count as usize);
+        attrs.push((name.to_bytes().to_vec(), value));
+    }
+    attrs.sort_unstable();
+    Ok(attrs)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs;
+    use std::os::unix::fs::{PermissionsExt, symlink};
+    use std::path::PathBuf;
+
+    struct Sandbox(PathBuf);
+    impl Sandbox {
+        fn new() -> Self {
+            let scratch = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../.tmp");
+            fs::create_dir_all(&scratch).unwrap();
+            let path = scratch.join(format!(
+                "file-helper-test-{:016x}",
+                getrandom::u64().unwrap()
+            ));
+            fs::create_dir(&path).unwrap();
+            Self(path)
+        }
+        fn path(&self, name: &str) -> String {
+            self.0.join(name).into_os_string().into_string().unwrap()
+        }
+    }
+    impl Drop for Sandbox {
+        fn drop(&mut self) {
+            fs::remove_dir_all(&self.0).unwrap();
+        }
+    }
+
+    fn run(file: FileRequest) -> FileResult {
+        execute(HelperRequest {
+            uid: unsafe { libc::geteuid() },
+            deadline: u64::MAX,
+            file,
+        })
+        .unwrap()
+    }
+
+    #[test]
+    fn pages_text_at_utf8_boundaries_and_lists_sorted_names() {
+        let sandbox = Sandbox::new();
+        let path = sandbox.path("b");
+        let source = "ab😀z\r\n";
+        fs::write(&path, source).unwrap();
+        symlink(&path, sandbox.path("a")).unwrap();
+        let page = run(FileRequest::Read {
+            path: path.clone(),
+            offset: None,
+            limit: Some(4),
+        });
+        assert_eq!(
+            (page.text.as_deref(), page.next_offset),
+            (Some("ab"), Some(2))
+        );
+        assert_eq!(page.sha256, Some(hash(source)));
+        let page = run(FileRequest::Read {
+            path: path.clone(),
+            offset: Some(2),
+            limit: Some(4),
+        });
+        assert_eq!(
+            (page.text.as_deref(), page.next_offset),
+            (Some("😀"), Some(6))
+        );
+        let page = run(FileRequest::Read {
+            path,
+            offset: Some(3),
+            limit: None,
+        });
+        assert_eq!(page.error, Some(FileError::InvalidOffset));
+        let page = run(FileRequest::List {
+            path: sandbox.path(""),
+            offset: None,
+            limit: Some(1),
+        });
+        let entries = page.entries.unwrap();
+        assert_eq!(
+            (
+                entries[0].name.as_str(),
+                entries[0].kind.as_str(),
+                page.next_offset
+            ),
+            ("a", "symlink", Some(1))
+        );
+        let page = run(FileRequest::List {
+            path: sandbox.path(""),
+            offset: Some(1),
+            limit: Some(1),
+        });
+        assert_eq!(
+            (page.entries.unwrap()[0].name.as_str(), page.next_offset),
+            ("b", None)
+        );
+        let page = run(FileRequest::Read {
+            path: sandbox.path("a"),
+            offset: None,
+            limit: None,
+        });
+        assert_eq!(page.error, Some(FileError::WrongFileType));
+    }
+
+    #[test]
+    fn guarded_write_and_patch_preserve_unrelated_bytes_and_mode() {
+        let sandbox = Sandbox::new();
+        let path = sandbox.path("script '$(literal)'.txt");
+        let initial = "prefix\r\nold\n尾部\0";
+        let create = |text: &str| {
+            run(FileRequest::Write {
+                path: path.clone(),
+                text: text.into(),
+                expected_sha256: "missing".into(),
+            })
+        };
+        let digest = hash(initial);
+        assert_eq!(create(initial).sha256, Some(digest.clone()));
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o640)).unwrap();
+        assert_eq!(create("clobber").error, Some(FileError::Changed));
+        let patch = |context: &str, expected: String| {
+            run(FileRequest::Patch {
+                path: path.clone(),
+                old_text: context.into(),
+                new_text: "new '😀'\r\n".into(),
+                expected_sha256: expected,
+            })
+        };
+        assert_eq!(
+            patch("missing", digest.clone()).error,
+            Some(FileError::ContextMissing)
+        );
+        assert_eq!(
+            patch("old\n", hash("stale")).error,
+            Some(FileError::Changed)
+        );
+        assert_eq!(fs::read_to_string(&path).unwrap(), initial);
+        let updated = "prefix\r\nnew '😀'\r\n尾部\0";
+        assert_eq!(patch("old\n", digest).sha256, Some(hash(updated)));
+        assert_eq!(fs::read_to_string(&path).unwrap(), updated);
+        assert_eq!(fs::metadata(&path).unwrap().mode() & 0o777, 0o640);
+        assert_eq!(fs::read_dir(&sandbox.0).unwrap().count(), 1);
+    }
+
+    #[test]
+    fn rejects_overlapping_context_and_wrong_uid_before_writes() {
+        let sandbox = Sandbox::new();
+        let path = sandbox.path("input");
+        fs::write(&path, "aaa").unwrap();
+        let patch = FileRequest::Patch {
+            path: path.clone(),
+            old_text: "aa".into(),
+            new_text: "edited".into(),
+            expected_sha256: hash("aaa"),
+        };
+        let uid = unsafe { libc::geteuid() };
+        assert!(
+            execute(HelperRequest {
+                uid: uid ^ 1,
+                deadline: u64::MAX,
+                file: patch.clone()
+            })
+            .is_none()
+        );
+        let expired = execute(HelperRequest {
+            uid,
+            deadline: 0,
+            file: patch.clone(),
+        })
+        .unwrap();
+        assert_eq!(expired.error, Some(FileError::Expired));
+        assert_eq!(run(patch).error, Some(FileError::ContextAmbiguous));
+        assert_eq!(fs::read_to_string(path).unwrap(), "aaa");
+    }
+
+    #[test]
+    fn escaped_file_payloads_fit_their_transport_envelopes() {
+        let path = format!("/{}", "\\".repeat(4095));
+        let file = FileRequest::Patch {
+            path,
+            old_text: "\0".into(),
+            new_text: "\0".repeat(TEXT_LIMIT - 1),
+            expected_sha256: hash("\0"),
+        };
+        assert!(file.valid("termux"));
+        let poll = serde_json::to_vec(&serde_json::json!({
+            "request": {"id": "a".repeat(32), "target": "termux", "action": "file_op", "file": file}
+        }))
+        .unwrap();
+        assert!((190_000..256 * 1024).contains(&poll.len()));
+        let input = serde_json::to_string(
+            &serde_json::json!({"uid": 10001, "deadline": u64::MAX, "file": file}),
+        )
+        .unwrap();
+        assert!(input.len() + 1 < 256 * 1024);
+        assert!((input.encode_utf16().count() + 1) * 2 < 500 * 1024);
+        assert_eq!(
+            serde_json::from_str::<HelperRequest>(&format!("{input}\n"))
+                .unwrap()
+                .file,
+            file
+        );
+
+        let sandbox = Sandbox::new();
+        for index in 0..LIST_LIMIT {
+            fs::write(
+                sandbox.path(&format!("{:02}{}", index, "\u{001f}".repeat(253))),
+                "",
+            )
+            .unwrap();
+        }
+        let list = FileRequest::List {
+            path: sandbox.path(""),
+            offset: None,
+            limit: None,
+        };
+        let mut report = run(list.clone());
+        report.uid = 10001;
+        assert!(report.valid(&list, "termux"));
+        let observed = serde_json::to_string(&report).unwrap();
+        assert!((24_000..32 * 1024).contains(&observed.len()));
+        let binder = serde_json::to_string(&serde_json::json!({
+            "uid": report.uid, "exit_code": 0, "output": observed + "\n", "truncated": false
+        }))
+        .unwrap();
+        assert!(binder.encode_utf16().count() * 2 < 500 * 1024);
+        let phone_result = serde_json::to_vec(&serde_json::json!({
+            "session": "b".repeat(32), "id": "a".repeat(32), "outcome": "completed", "file_result": report
+        })).unwrap();
+        assert!(phone_result.len() < 32 * 1024);
+    }
+}

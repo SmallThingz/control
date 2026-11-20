@@ -1,3 +1,4 @@
+pub mod files;
 mod lifecycle;
 #[cfg(target_os = "android")]
 mod policy_jni;
