@@ -27,7 +27,7 @@ internal class PhoneStyle(private val context: Context) {
         surface = ink("#F5F7F5", "#131916"), raised = ink("#FFFFFF", "#1D2521"),
         content = ink("#18241E", "#E6EEE8"), muted = ink("#495D50", "#B5C8BC"),
         accent = ink("#156247", "#92D7B4"), onAccent = ink("#FFFFFF", "#092D1D"),
-        selection = ink("#CFEDDC", "#254A38"), outline = ink("#B7C9BD", "#56675C"),
+        selection = ink("#CFEDDC", "#254A38"), outline = ink("#D4DED7", "#3A4941"),
     )
     private val buttonDensity = Density(context)
     private val buttonTypography = TextStyle(fontSize = 15.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium)

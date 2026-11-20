@@ -86,7 +86,7 @@ class PhoneActivity : Activity() {
     private var rememberController = false
     private lateinit var setupGroup: View
     private lateinit var approvalGroup: View
-    private lateinit var controlsScroll: ScrollView
+    private lateinit var controlsScroll: ControlsScroll
     private lateinit var header: View
     private lateinit var controlsDisclosure: View
     private var browserControlsExpanded = false
@@ -174,26 +174,34 @@ class PhoneActivity : Activity() {
                 marginStart = dp(12); marginEnd = dp(12); topMargin = dp(4); bottomMargin = dp(4)
             })
         }
-        val panel = column().apply { setPadding(dp(16), dp(8), dp(16), dp(12)) }
-        controlsScroll = ScrollView(this).apply { addView(panel) }
+        val panel = column().apply { setPaddingRelative(dp(12), dp(4), dp(12), dp(12)) }
+        controlsScroll = ControlsScroll(this).apply { addView(panel) }
         body.addView(controlsScroll, LinearLayout.LayoutParams(-1, -2))
         browserHost = FrameLayout(this)
         body.addView(browserHost, LinearLayout.LayoutParams(-1, 0, 2f))
         setContentView(body)
-        fun group(content: View): View = NativeSurface(this, NativeSurfaceStyle(style.componentPalette.raised,
-            cornerRadiusDp = 16f, outlineColor = style.componentPalette.outline, outlineWidthDp = 1f)).apply {
-            addView(content, FrameLayout.LayoutParams(-1, -2)); panel.addView(this, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
+        fun group(content: View, index: Int = panel.childCount): View = NativeSurface(this, NativeSurfaceStyle(
+            style.componentPalette.raised, cornerRadiusDp = 14f,
+            outlineColor = style.componentPalette.outline, outlineWidthDp = 1f,
+        )).apply {
+            addView(content, FrameLayout.LayoutParams(-1, -2))
+            panel.addView(this, index, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
         }
-        fun block() = column().apply { setPadding(dp(14), dp(10), dp(14), dp(10)) }
+        fun block() = column().apply { setPaddingRelative(dp(12), dp(10), dp(12), dp(10)) }
         val state = block(); group(state)
-        connection = style.text(); state.addView(connection)
         val initialStatus = if (showReconnectNotice) getString(R.string.rc_session_reconnect) else "Not connected"
-        status = style.text(initialStatus, secondary = true).apply {
+        status = style.text(initialStatus).apply {
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
             doAfterTextChanged { text -> if (browserSessionStatus.isShown) browserSessionStatus.text = text }
         }; state.addView(status)
+        connection = style.text(secondary = true); state.addView(connection)
         setup = block(); setupGroup = group(setup)
         setup.addView(style.text("Allowed targets").apply { isAccessibilityHeading = true })
+        val targetRows = NativeGroupLayout(this, cornerRadiusDp = 10f).apply {
+            val palette = style.componentPalette
+            setPaletteImmediately(palette.surface, palette.outline)
+        }
+        setup.addView(targetRows, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
         for ((key, label) in targets) {
             val choice = style.checkbox(label).apply {
                 isChecked = key in allowed
@@ -207,8 +215,10 @@ class PhoneActivity : Activity() {
                     render()
                 }
             }
+            targetRows.addRow(choice, NativeGroupLayout.LayoutParams(-1, -2).apply {
+                dividerTop = targetChoices.isNotEmpty()
+            })
             targetChoices[key] = choice
-            setup.addView(choice)
         }
         launchBrowser = button("Open browser") {
             if (adbOffer == null && !editingMcpToken && !CrossAppSessionService.ownsSession) openBrowser()
@@ -312,9 +322,11 @@ class PhoneActivity : Activity() {
         controllerNote = style.text(secondary = true).apply { accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }
         state.addView(controllerNote)
         forgetControllerButton = button(getString(R.string.rc_controller_forget)) { forgetController() }; state.addView(forgetControllerButton)
-        approval = block(); approvalGroup = group(approval)
+        approval = block(); approvalGroup = group(approval, index = 0)
+        approval.addView(style.text(getString(R.string.rc_review_request)).apply { isAccessibilityHeading = true })
         summary = style.text().apply { accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_ASSERTIVE }; approval.addView(summary)
-        approval.addView(button("Allow once", true) { decide(true) }); approval.addView(button("Deny") { decide(false) })
+        approval.addView(style.actionPair(button("Allow once", true) { decide(true) }, button("Deny") { decide(false) }),
+            LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
         cdp = OwnedCdpSession(this) {
             handler.post {
                 if (foreground && !isFinishing && !isDestroyed && !cdp.isEnabled) {
@@ -662,7 +674,7 @@ class PhoneActivity : Activity() {
         }
     }
     private fun button(value: String, primary: Boolean = false, action: () -> Unit) = style.button(value, primary, action).apply {
-        layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) }
+        layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) }
         filterTouchesWhenObscured = true
     }
     private fun setupEditor(password: Boolean) = style.input().apply {
@@ -685,7 +697,7 @@ class PhoneActivity : Activity() {
             render()
         }
         entryActions = style.actionPair(launchBrowser, appControlEntry)
-        state.addView(entryActions, state.indexOfChild(status) + 1, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
+        state.addView(entryActions, state.indexOfChild(connection) + 1, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
         appControlPanel = column().apply {
             appControlNote = style.text(secondary = true).apply { accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }
             addView(appControlNote)
@@ -965,6 +977,11 @@ class PhoneActivity : Activity() {
         header.visibility = visible(!compactBrowser)
         controlsDisclosure.visibility = visible((standaloneBrowser || pairedBrowser) && browserControlsExpanded && !requiresControls)
         browser?.showCompactSessionActions(compactBrowser)
+        controlsScroll.limitPercent = when {
+            browser == null -> 100
+            pending != null -> 75
+            else -> 45
+        }
         controlsScroll.visibility = visible(!compactBrowser)
         browserSessionBar.visibility = visible(pairedBrowser)
         browserSessionStatus.visibility = visible(pairedBrowser && compactBrowser)
@@ -979,6 +996,7 @@ class PhoneActivity : Activity() {
         val usable = availability.effective(offered)
         val authorized = usable.mapNotNull(targets::get).joinToString(", ")
         val lost = (offered - usable).mapNotNull(targets::get).joinToString(", ")
+        connection.visibility = visible(running || appControlOwned)
         connection.text = if (appControlOwned) {
             val selection = CrossAppSessionService.currentSelection
             "http://127.0.0.1:8766/mcp\n" + (selection?.let { getString(R.string.rc_cross_app_choice, it.label, it.packageName) }
@@ -995,6 +1013,22 @@ class PhoneActivity : Activity() {
             "${targets[action.target]} · $description"
         }.orEmpty()
 
+    }
+
+    private class ControlsScroll(context: android.content.Context) : ScrollView(context) {
+        var limitPercent = 100
+            set(value) {
+                if (field == value) return
+                field = value
+                requestLayout()
+            }
+
+        override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+            val height = if (limitPercent < 100 && MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.AT_MOST) {
+                MeasureSpec.makeMeasureSpec(MeasureSpec.getSize(heightMeasureSpec) * limitPercent / 100, MeasureSpec.AT_MOST)
+            } else heightMeasureSpec
+            super.onMeasure(widthMeasureSpec, height)
+        }
     }
 
     private fun renderController() {
