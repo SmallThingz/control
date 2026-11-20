@@ -496,8 +496,9 @@ class PhoneActivity : Activity() {
         val storedRevision = controllerStoreRevision
         if (controllerPeekRevision == storedRevision) return
         controllerPeekRevision = storedRevision
+        val localLabel = getString(R.string.rc_controller_local)
         worker.execute {
-            val stored = store.peek()
+            val stored = store.peekWithReleaseController(localLabel)
             handler.post {
                 if (controllerPeekRevision == storedRevision) controllerPeekRevision = -1L
                 if (revision != controllerRevision || isDestroyed) return@post

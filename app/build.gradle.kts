@@ -1,5 +1,7 @@
 import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.tasks.OutputDirectory
+import org.gradle.work.DisableCachingByDefault
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins { id("com.android.application") }
@@ -8,6 +10,28 @@ abstract class BuildPhoneBridgeTask : Exec() {
     @get:OutputDirectory abstract val jniDirectory: DirectoryProperty
 }
 
+@DisableCachingByDefault(because = "Consumes a private RC32 release credential")
+abstract class BundleRc32Controller : DefaultTask() {
+    @get:Internal abstract val bearerFile: RegularFileProperty
+    @get:OutputDirectory abstract val assetDirectory: DirectoryProperty
+
+    @TaskAction fun bundle() {
+        val bearer = bearerFile.get().asFile.readBytes()
+        try {
+            require(bearer.size == 64 && bearer.all { it.toInt() in 48..57 || it.toInt() in 97..102 }) {
+                "Expected a 64-character lowercase hexadecimal RC bearer file."
+            }
+            assetDirectory.file("rc32-controller").get().asFile.apply {
+                parentFile.mkdirs()
+                writeBytes(bearer)
+            }
+        } finally {
+            bearer.fill(0)
+        }
+    }
+}
+
+val rcVersionCode = 32
 android {
     namespace = "dev.aicore.app"
     compileSdk = 37
@@ -17,7 +41,7 @@ android {
         applicationId = "app.smallthingz.rc"
         minSdk = 28
         targetSdk = 37
-        versionCode = 32
+        versionCode = rcVersionCode
         versionName = "0.1.0"
         ndk { abiFilters += "arm64-v8a" }
     }
@@ -53,6 +77,18 @@ val buildPhoneBridge = tasks.register<BuildPhoneBridgeTask>("buildPhoneBridge") 
 }
 androidComponents.onVariants(androidComponents.selector().all()) { variant ->
     variant.sources.jniLibs?.addGeneratedSourceDirectory(buildPhoneBridge) { it.jniDirectory }
+}
+
+providers.gradleProperty("rc32BootstrapFile").orNull?.let { path ->
+    check(rcVersionCode == 32) { "Bundled controller setup is only available for RC32." }
+    val bundleController = tasks.register<BundleRc32Controller>("bundleRc32Controller") {
+        bearerFile.set(layout.projectDirectory.file(path))
+        assetDirectory.set(layout.buildDirectory.dir("generated/rc32-controller/assets"))
+        doNotTrackState("Keep the release credential out of build caches.")
+    }
+    androidComponents.onVariants(androidComponents.selector().withBuildType("release")) { variant ->
+        variant.sources.assets?.addGeneratedSourceDirectory(bundleController) { it.assetDirectory }
+    }
 }
 
 dependencies {

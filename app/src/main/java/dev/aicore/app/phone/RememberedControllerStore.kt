@@ -5,6 +5,7 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.AtomicFile
 import androidx.annotation.WorkerThread
+import dev.aicore.app.BuildConfig
 import java.io.DataInputStream
 import java.io.File
 import java.io.FileNotFoundException
@@ -28,6 +29,29 @@ internal class RememberedControllerStore(context: Context) {
             RememberedControllerRead.Missing -> RememberedControllerRead.Missing
             else -> RememberedControllerRead.Unavailable
         }
+    }
+
+    fun peekWithReleaseController(label: String): RememberedControllerRead<RememberedControllerProfile> = synchronized(lock) {
+        val stored = peek()
+        if (BuildConfig.VERSION_CODE != 32) return@synchronized stored
+        val setup = app.getSharedPreferences("rc.release-setup", Context.MODE_PRIVATE)
+        if (setup.getBoolean("rc32Consumed", false)) return@synchronized stored
+        val bearer = runCatching {
+            app.assets.open("rc32-controller").use { input ->
+                val bytes = ByteArray(64)
+                try {
+                    DataInputStream(input).readFully(bytes)
+                    check(input.read() == -1)
+                    McpBearer.supplied(bytes.toString(Charsets.US_ASCII))
+                } finally {
+                    bytes.fill(0)
+                }
+            }
+        }.getOrNull() ?: return@synchronized stored
+        // A later explicit Forget must never resurrect the bundled controller.
+        if (!setup.edit().putBoolean("rc32Consumed", true).commit()) return@synchronized stored
+        if (stored != RememberedControllerRead.Missing) return@synchronized stored
+        save(label, RememberedControllerKind.ON_DEVICE_MCP, null, bearer.value)
     }
 
     fun save(

@@ -6,10 +6,14 @@ Keep RC in the foreground for regular sessions. Review the requested action, the
 
 To keep the on-device plugin listener available, remember the local controller, then enable **Keep RC available in background**. Android can restart this service after a process kill, a reboot after first unlock, or an RC update. The notification can turn background mode off. Open RC and start a fresh session to approve actions. Android force-stop requires opening the app again. A remote client still needs its configured private route to the listener. [Connection setup](tunnel/README.md)
 
-Download the signed 0.1.0 preview (version code 27) for ARM64 Android 9 or later. Verify the downloaded APK against the SHA-256 checksum. The preview certificate SHA-256 is `7ec1120aabe42899d857c04fe90e24d4586cf3c4201b8a05b5dbcfb4ce49ffea`. [ARM64 APK](dist/rc-arm64-v8a.apk) · [Checksum](dist/rc-arm64-v8a.apk.sha256)
+Download the signed RC32 preview for ARM64 Android 9 or later. The release includes the APK and its SHA-256 checksum. The signing certificate SHA-256 is `7ec1120aabe42899d857c04fe90e24d4586cf3c4201b8a05b5dbcfb4ce49ffea`. [GitHub release](https://github.com/ItsMeSamey/rc/releases/tag/v0.1.0-rc.32)
+
+The private RC32 APK includes its controller bearer. On first launch, RC can import it into app-private data encrypted with Android Keystore. Existing controllers take precedence. Source builds use the normal controller setup. Install later releases as updates to retain that setup. Uninstalling RC removes the saved controller from that phone.
 
 
 ## Preview verification
+
+Version 31 updated version 30 with the same signer, app UID and data directory. With background mode enabled, the installed plugin reached the listener after package replacement while AllDoc stayed in the foreground. No credential was entered during the update.
 
 Version 27 updated version 26 on an ARM64 phone with the same signer, app UID and data directory. An attended Termux command showed its executable, arguments, working directory and UID before approval. It returned exit code 7 and all 79 expected bytes, including Termux's trailing newline. The session was stopped, its USB forward removed and the previous app restored. All 49 JVM tests passed. Lint reported zero errors and 36 warnings.
 
