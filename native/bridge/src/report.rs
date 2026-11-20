@@ -1,4 +1,7 @@
-use crate::state::{Snapshot, valid_ref};
+use crate::{
+    files::{FileRequest, FileResult},
+    state::{Snapshot, valid_ref},
+};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, PartialEq, Deserialize, Serialize)]
@@ -10,6 +13,7 @@ pub enum Report {
     Identity(Identity),
     Detail(CdpStatus),
     ShellResult(ShellResult),
+    FileResult(FileResult),
 }
 #[derive(Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
@@ -169,6 +173,19 @@ impl Report {
             ) => false,
             (_, None) => true,
             _ => false,
+        }
+    }
+
+    pub fn valid_file(
+        report: Option<&Self>,
+        request: &FileRequest,
+        target: &str,
+        outcome: &str,
+    ) -> bool {
+        if outcome == "completed" {
+            matches!(report, Some(Self::FileResult(result)) if result.valid(request, target))
+        } else {
+            report.is_none()
         }
     }
 }

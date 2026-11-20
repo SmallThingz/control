@@ -1,11 +1,11 @@
 {
   "name": "rc",
   "version": "0.1.0",
-  "description": "Connect to a user-started control session for Android shell, Termux, optional Shizuku execution, and browser controls.",
+  "description": "Run commands, edit files, and use approved Android controls in a user-started session.",
   "mcpServers": "./.mcp.json",
   "interface": {
-    "displayName": "control",
-    "shortDescription": "Choose an execution method and control the Android browser.",
+    "displayName": "rc",
+    "shortDescription": "Run commands, edit files, and control Android.",
     "defaultPrompt": ["Check my phone connection", "Show the Android browser controls"]
   }
 }

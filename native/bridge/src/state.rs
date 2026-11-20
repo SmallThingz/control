@@ -1,4 +1,4 @@
-use crate::report::Report;
+use crate::{files::FileRequest, report::Report};
 use axum::http::StatusCode;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -17,6 +17,13 @@ const CONTINUATION_LIFE: Duration = Duration::from_secs(300);
 pub struct Continuations {
     pub receipt: bool,
     pub cancel: bool,
+    pub issue_reference: bool,
+    pub reference: Option<ReferenceAccess>,
+}
+
+pub struct ReferenceAccess {
+    pub snapshot_id: String,
+    pub proof: String,
 }
 
 pub fn random_id() -> String {
@@ -31,8 +38,11 @@ fn random_hex<const N: usize>() -> String {
 
 pub fn allowed_action(target: &str, action: &str) -> bool {
     match target {
-        "termux" => matches!(action, "workspace_status" | "open_termux" | "shell_exec"),
-        "shizuku" | "root" => matches!(action, "shell_identity" | "shell_exec"),
+        "termux" => matches!(
+            action,
+            "workspace_status" | "open_termux" | "shell_exec" | "file_op"
+        ),
+        "shizuku" | "root" => matches!(action, "shell_identity" | "shell_exec" | "file_op"),
         "android" => {
             cross_app_action(action)
                 || matches!(
@@ -48,6 +58,7 @@ pub fn allowed_action(target: &str, action: &str) -> bool {
                         | "execution_status"
                         | "shell_identity"
                         | "shell_exec"
+                        | "file_op"
                         | "cdp_status"
                         | "cdp_open"
                         | "cdp_back"
@@ -97,10 +108,22 @@ pub struct Action {
     pub reference: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     command: Option<ShellCommand>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    file: Option<FileRequest>,
 }
 impl Action {
     fn valid(&self, target: &str) -> bool {
         if !allowed_action(target, &self.action) {
+            return false;
+        }
+        if self.action == "file_op" {
+            return self.url.is_none()
+                && self.direction.is_none()
+                && self.reference.is_none()
+                && self.command.is_none()
+                && self.file.as_ref().is_some_and(|file| file.valid(target));
+        }
+        if self.file.is_some() {
             return false;
         }
         if self.action == "shell_exec" {
@@ -213,6 +236,7 @@ struct Job {
     report: Option<Report>,
     receipt_proof: Option<String>,
     cancel_proof: Option<String>,
+    reference_proof: Option<String>,
 }
 impl Job {
     fn active(&self) -> bool {
@@ -270,11 +294,14 @@ impl Hub {
             self.disconnect();
         }
         for job in &mut self.jobs {
-            if (job.receipt_proof.is_some() || job.cancel_proof.is_some())
+            if (job.receipt_proof.is_some()
+                || job.cancel_proof.is_some()
+                || job.reference_proof.is_some())
                 && job.born.elapsed() >= CONTINUATION_LIFE
             {
                 job.receipt_proof = None;
                 job.cancel_proof = None;
+                job.reference_proof = None;
             }
             if job.active() && job.born.elapsed() >= REQUEST_LIFE {
                 job.stage = if job.stage == "claimed" {
@@ -350,6 +377,7 @@ impl Hub {
         for j in &mut self.jobs {
             j.receipt_proof = None;
             j.cancel_proof = None;
+            j.reference_proof = None;
             if j.active() {
                 j.stage = if j.stage == "claimed" {
                     "unknown"
@@ -370,6 +398,14 @@ impl Hub {
         if !action.valid(target) {
             return Err("Invalid action or parameters for selected PC");
         }
+        if continuations.issue_reference
+            && !matches!(action.action.as_str(), "browser_links" | "snapshot")
+        {
+            return Err("Reference continuation is only available for a snapshot");
+        }
+        if continuations.reference.is_some() && action.reference.is_none() {
+            return Err("Reference proof requires an action using a reference");
+        }
         if !self.connected() {
             return Err("Phone session is disconnected");
         }
@@ -386,7 +422,14 @@ impl Hub {
             let issued = self
                 .jobs
                 .iter()
-                .find(|j| Some(&j.id) == self.last_snapshot.as_ref() && j.owner == owner)
+                .find(|j| Some(&j.id) == self.last_snapshot.as_ref())
+                .filter(|j| match continuations.reference.as_ref() {
+                    Some(access) => {
+                        j.id == access.snapshot_id
+                            && j.accepts_proof(j.reference_proof.as_deref(), &access.proof)
+                    }
+                    None => j.owner == owner,
+                })
                 .and_then(|j| j.report.as_ref());
             if !issued.is_some_and(|report| report.admits_ref(&action.action, reference)) {
                 return Err(if action.action == "browser_follow" {
@@ -409,6 +452,7 @@ impl Hub {
             report: None,
             receipt_proof: continuations.receipt.then(random_hex::<32>),
             cancel_proof: continuations.cancel.then(random_hex::<32>),
+            reference_proof: continuations.issue_reference.then(random_hex::<32>),
         };
         let mut result = job.receipt();
         if let Some(proof) = &job.receipt_proof {
@@ -416,6 +460,9 @@ impl Hub {
         }
         if let Some(proof) = &job.cancel_proof {
             result["cancel_proof"] = json!(proof);
+        }
+        if let Some(proof) = &job.reference_proof {
+            result["ref_proof"] = json!(proof);
         }
         self.jobs.push_back(job);
         Ok(result)
@@ -519,12 +566,19 @@ impl Hub {
             outcome,
             "completed" | "denied" | "cancelled" | "failed" | "unavailable" | "needs_user"
         ) && !(outcome == "unknown"
-            && (matches!(j.action.action.as_str(), "workspace_status" | "shell_exec")
-                || cross_app_action(&j.action.action)))
+            && (matches!(
+                j.action.action.as_str(),
+                "workspace_status" | "shell_exec" | "file_op"
+            ) || cross_app_action(&j.action.action)))
         {
             return Err(StatusCode::BAD_REQUEST);
         }
-        if !Report::valid(report.as_ref(), &j.action.action, &j.target, outcome) {
+        let valid_report = if let Some(file) = &j.action.file {
+            Report::valid_file(report.as_ref(), file, &j.target, outcome)
+        } else {
+            Report::valid(report.as_ref(), &j.action.action, &j.target, outcome)
+        };
+        if !valid_report {
             return Err(StatusCode::BAD_REQUEST);
         }
         if j.stage == outcome && j.report == report {
@@ -571,12 +625,12 @@ mod tests {
     }
 
     #[test]
-    fn distinct_root_target_is_limited_to_shell_actions() {
+    fn distinct_root_target_is_limited_to_shell_and_file_actions() {
         let mut hub = Hub::default();
         assert!(hub.connect(vec!["root".into()], false).is_ok());
         assert!(hub.permits("root"));
         assert!(!hub.permits("shizuku"));
-        for action in ["shell_identity", "shell_exec"] {
+        for action in ["shell_identity", "shell_exec", "file_op"] {
             assert!(allowed_action("root", action));
         }
         for action in ["execution_status", "workspace_status", "snapshot", "click", "browser_open"] {
@@ -586,6 +640,60 @@ mod tests {
         assert!(hub.connect(vec!["root".into()], true).is_err());
         let mut hub = Hub::default();
         assert!(hub.connect(vec!["android".into(), "termux".into(), "shizuku".into(), "root".into()], false).is_ok());
+    }
+
+    #[test]
+    fn expired_reference_proof_cannot_continue_the_current_snapshot() {
+        let mut hub = Hub::default();
+        hub.connect(vec!["android".into()], false).unwrap();
+        let action = serde_json::from_value(json!({"action":"browser_links"})).unwrap();
+        let issued = hub
+            .submit(
+                "owner",
+                "android",
+                action,
+                Continuations {
+                    issue_reference: true,
+                    ..Continuations::default()
+                },
+            )
+            .unwrap();
+        let id = issued["id"].as_str().unwrap();
+        let proof = issued["ref_proof"].as_str().unwrap();
+        let reference = "01234567-89ab-4def-8123-456789abcdef";
+        let report = serde_json::from_value(json!({"snapshot": {
+            "origin": "https://example.org", "can_go_back": false, "can_go_forward": false,
+            "ad_blocking": true, "links": [{"ref": reference, "label": "Example"}]
+        }}))
+        .unwrap();
+        hub.poll();
+        hub.claim(id).unwrap();
+        hub.finish(id, "completed", Some(report)).unwrap();
+
+        let follow: Action =
+            serde_json::from_value(json!({"action":"browser_follow", "ref":reference})).unwrap();
+        hub.jobs.back_mut().unwrap().born -= CONTINUATION_LIFE;
+        assert_eq!(
+            hub.submit(
+                "other",
+                "android",
+                follow.clone(),
+                Continuations {
+                    reference: Some(ReferenceAccess {
+                        snapshot_id: id.into(),
+                        proof: proof.into(),
+                    }),
+                    ..Continuations::default()
+                },
+            ),
+            Err("Unknown or stale browser link")
+        );
+        hub.sweep();
+        assert!(hub.jobs.back().unwrap().reference_proof.is_none());
+        assert!(
+            hub.submit("owner", "android", follow, Continuations::default())
+                .is_ok()
+        );
     }
 
     #[test]
@@ -601,6 +709,7 @@ mod tests {
                 Continuations {
                     receipt: true,
                     cancel: true,
+                    ..Continuations::default()
                 },
             )
             .unwrap();

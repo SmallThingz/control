@@ -27,10 +27,10 @@ internal object PhoneMcpCheck {
             client.call(null, "notifications/initialized")
             val tools = client.call(2, "tools/list").getJSONArray("tools")
             val names = (0 until tools.length()).map { tools.getJSONObject(it).getString("name") }
-            check(names.containsAll(listOf("status", "mode", "exec", "select", "invoke", "android_cua", "request_status", "cancel"))) {
+            check(names.size == 5 && names.toSet() == setOf("mode", "exec", "fs", "ui", "job")) {
                 "Local MCP tool catalog is incomplete."
             }
-            val result = client.call(3, "tools/call", JSONObject().put("name", "status").put("arguments", JSONObject()))
+            val result = client.call(3, "tools/call", JSONObject().put("name", "mode").put("arguments", JSONObject()))
             check(!result.optBoolean("isError"))
             val status = JSONObject(result.getJSONArray("content").getJSONObject(0).getString("text"))
             val active = status.getBoolean("connected")

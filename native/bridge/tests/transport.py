@@ -3,6 +3,7 @@ import json
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
+from hashlib import sha256
 from http.client import HTTPConnection
 from threading import Barrier
 
@@ -45,6 +46,7 @@ def rpc(method, params, session=None, notification=False):
 def connect():
     result, sid = rpc("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}, "clientInfo": {"name": "host-test", "version": "1"}})
     assert result["result"]["serverInfo"]["name"] == "rc" and sid
+    assert result["result"]["serverInfo"]["title"] == "rc"
     rpc("notifications/initialized", {}, sid, True)
     return sid
 
@@ -57,6 +59,10 @@ def call(session, tool, args=None, error=False):
     return text if is_error else json.loads(text)
 
 
+def cancel(session, args, **kwargs):
+    return call(session, "job", {"op": "cancel", **args}, **kwargs)
+
+
 def phone(route, **fields):
     expected = fields.pop("expected", 200)
     return post(device, "/phone/" + route, fields, "b", expected=expected)[0]
@@ -66,33 +72,29 @@ post(device, "/phone/session", {}, "a", expected=401)
 post(mcp, "/mcp", {}, "b", expected=401)
 one, two = connect(), connect()
 tools = {tool["name"]: tool for tool in rpc("tools/list", {}, one)[0]["result"]["tools"]}
-assert set(tools) == {"status", "mode", "exec", "select", "invoke", "android_cua", "cancel", "request_status"}
+assert set(tools) == {"mode", "exec", "fs", "ui", "job"}
+assert tools["mode"]["inputSchema"]["required"] == []
 assert set(tools["exec"]["inputSchema"]["required"]) == {"mode", "executable", "argv", "cwd"}
-assert tools["invoke"]["inputSchema"]["properties"]["receipt_continuation"]["type"] == "boolean"
-assert "receipt_proof" in tools["request_status"]["inputSchema"]["properties"]
-assert "receipt_proof" not in tools["cancel"]["inputSchema"]["properties"]
-assert "cancel_proof" not in tools["request_status"]["inputSchema"]["properties"]
-assert tools["cancel"]["inputSchema"]["properties"]["cancel_proof"]["pattern"] == "^[0-9a-f]{64}$"
-for name in ("exec", "invoke", "android_cua"):
-    assert tools[name]["inputSchema"]["properties"]["cancel_continuation"]["type"] == "boolean"
-assert "receipt_continuation" not in tools["android_cua"]["inputSchema"]["properties"]
-for name, tool in tools.items():
-    annotations = tool.get("annotations", {})
-    assert annotations.get("readOnlyHint", False) == (name in {"status", "request_status"})
-    assert annotations.get("idempotentHint", False) == (name in {"status", "request_status"})
-call(one, "android_cua", {"action": "status"}, error=True)
-assert call(one, "status") == {"target": "termux", "connected": False, "allowed_targets": []}
-call(one, "invoke", {"action": "open_termux"}, error=True)
+assert set(tools["fs"]["inputSchema"]["required"]) == {"mode", "op", "path"}
+assert set(tools["job"]["inputSchema"]["properties"]) == {"id", "op", "receipt_proof", "cancel_proof"}
+for name in ("exec", "fs", "ui"):
+    for option in ("receipt_continuation", "cancel_continuation"):
+        assert tools[name]["inputSchema"]["properties"][option]["type"] == "boolean"
+for old_name in ("status", "select", "invoke", "android_cua", "cancel", "request_status"):
+    assert call(one, old_name, error=True) == "Unknown tool"
+assert call(one, "mode") == {"mode": "termux", "connected": False, "allowed_modes": []}
+call(one, "ui", {"action": "open_termux"}, error=True)
 pairing = phone("session")
 assert pairing["workspace_unknown"] is True
 assert pairing["root_shell"] is True
 session = pairing["session"]
 phone("session", expected=409)
-call(one, "select", {"target": "android"})
-assert call(one, "android_cua", {"action": "status"}) == {"target": "android", "connected": True}
-# Flat execution uses the explicit mode even when a different default was selected.
-assert call(one, "mode", {"mode":"termux"}) == {"mode":"termux"}
-assert call(one, "status")["target"] == "termux"
+assert call(one, "mode", {"mode": "android"})["mode"] == "android"
+# Execution uses the explicit mode even when a different connection mode was selected.
+assert call(one, "mode", {"mode": "termux"}) == {
+    "mode": "termux", "connected": True, "allowed_modes": ["termux", "android"],
+}
+assert call(one, "mode")["mode"] == "termux"
 call(one, "mode", {"mode":"root"}, error=True)
 command = {"executable":"/system/bin/id", "argv":["-u"], "cwd":"/"}
 call(one,"exec",command,error=True)
@@ -103,73 +105,64 @@ job = call(one,"exec",dict(command,mode="android",receipt_continuation=True,canc
 portable_exec = {"id": job["id"], "receipt_proof": job["receipt_proof"]}
 portable_cancel = {"id": job["id"], "cancel_proof": job["cancel_proof"]}
 assert len(job["cancel_proof"]) == 64 and job["cancel_proof"] != job["receipt_proof"]
-assert call(two, "request_status", portable_exec) == {"id": job["id"], "outcome": "queued"}
-call(two, "request_status", {**portable_exec, "receipt_proof": "0" * 64}, error=True)
-assert call(two, "request_status", {**portable_exec, "receipt_proof": job["cancel_proof"]}, error=True) == "Unknown request"
+assert call(two, "job", portable_exec) == {"id": job["id"], "outcome": "queued"}
+call(two, "job", {"op": "get", **portable_cancel}, error=True)
+call(two, "job", {**portable_exec, "receipt_proof": "0" * 64}, error=True)
+assert call(two, "job", {**portable_exec, "receipt_proof": job["cancel_proof"]}, error=True) == "Unknown request"
 post(mcp, "/mcp", {"jsonrpc": "2.0", "id": 1, "method": "tools/call",
-                  "params": {"name": "cancel", "arguments": portable_cancel}}, "c", two, expected=401)
+                  "params": {"name": "job", "arguments": {"op": "cancel", **portable_cancel}}}, "c", two, expected=401)
 assert phone("poll",session=session)["request"] == {"action":"shell_exec", "id":job["id"], "target":"android", "command":command}
 phone("claim",session=session,id=job["id"])
 late_shizuku = {"session": session, "targets": ["shizuku"]}
 post(device, "/phone/targets", late_shizuku, "a", expected=401)
 phone("targets", session=session, targets=["shizuku", "shizuku"], expected=400)
-assert call(one, "status")["allowed_targets"] == ["termux", "android"]
+assert call(one, "mode")["allowed_modes"] == ["termux", "android"]
 post(device, "/phone/targets", late_shizuku, "b", discard_reply=True)
 assert phone("targets", **late_shizuku) == {"session": session, "targets": ["termux", "android", "shizuku"]}
-assert call(one, "status")["target"] == "termux"
-assert call(two, "request_status", portable_exec) == {"id": job["id"], "outcome": "claimed"}
+assert call(one, "mode")["mode"] == "termux"
+assert call(two, "job", portable_exec) == {"id": job["id"], "outcome": "claimed"}
 shell_receipt = {"uid":10238,"exit_code":0,"output":"10238\n","truncated":False}
-assert call(two, "cancel", portable_cancel, error=True) == "Action already claimed; await outcome"
-assert call(two, "request_status", portable_exec)["outcome"] == "claimed"
+assert cancel(two, portable_cancel, error=True) == "Action already claimed; await outcome"
+assert call(two, "job", portable_exec)["outcome"] == "claimed"
 phone("result",session=session,id=job["id"],outcome="completed",shell_result=shell_receipt)
-assert call(one,"request_status",{"id":job["id"]})["shell_result"] == shell_receipt
-assert call(two, "request_status", portable_exec)["shell_result"] == shell_receipt
+assert call(one,"job",{"id":job["id"]})["shell_result"] == shell_receipt
+assert call(two, "job", portable_exec)["shell_result"] == shell_receipt
 late_job = call(one, "exec", dict(command, mode="shizuku"))["id"]
 assert phone("poll", session=session)["request"] == {
     "action": "shell_exec", "id": late_job, "target": "shizuku", "command": command,
 }
-assert call(one, "cancel", {"id": late_job})["outcome"] == "cancelled"
-call(one, "select", {"target": "android"})
-assert call(two, "cancel", portable_cancel) == {"id": job["id"], "outcome": "completed"}
-# A one-call client can use the Android-specific tool even with Termux enabled.
-assert call(two, "status")["target"] == "termux"
-probe = call(two, "invoke", {"action": "execution_status"})["id"]
-assert phone("poll", session=session)["request"] == {"action":"execution_status", "id":probe, "target":"android"}
-assert call(two, "cancel", {"id":probe})["outcome"] == "cancelled"
-assert call(two, "status")["target"] == "termux"
-call(two, "invoke", {"action": "shell_identity"}, error=True)
-explicit_termux = connect()
-call(explicit_termux, "mode", {"mode": "termux"})
-call(explicit_termux, "invoke", {"action": "execution_status"}, error=True)
-assert phone("poll", session=session)["request"] is None
-assert call(two, "android_cua", {"action": "status"}) == {"target": "android", "connected": True}
-android_request = call(two, "android_cua", {"action": "browser_reload", "cancel_continuation": True})
+assert cancel(one, {"id": late_job})["outcome"] == "cancelled"
+call(one, "mode", {"mode": "android"})
+assert cancel(two, portable_cancel) == {"id": job["id"], "outcome": "completed"}
+# UI actions address Android even when a new connection starts with Termux selected.
+assert call(two, "mode")["mode"] == "termux"
+android_request = call(two, "ui", {"action": "browser_reload", "cancel_continuation": True})
 cancel_android = {"id": android_request["id"], "cancel_proof": android_request["cancel_proof"]}
 wrong_cancel = ("a" if cancel_android["cancel_proof"][0] != "a" else "b") + cancel_android["cancel_proof"][1:]
-assert call(one, "cancel", {"id": android_request["id"]}, error=True) == "Unknown request"
-assert call(one, "cancel", {**cancel_android, "cancel_proof": wrong_cancel}, error=True) == "Unknown request"
-assert call(one, "cancel", {**cancel_android, "cancel_proof": portable_cancel["cancel_proof"]}, error=True) == "Unknown request"
-assert call(two, "request_status", {"id": android_request["id"]})["outcome"] == "queued"
+assert cancel(one, {"id": android_request["id"]}, error=True) == "Unknown request"
+assert cancel(one, {**cancel_android, "cancel_proof": wrong_cancel}, error=True) == "Unknown request"
+assert cancel(one, {**cancel_android, "cancel_proof": portable_cancel["cancel_proof"]}, error=True) == "Unknown request"
+assert call(two, "job", {"id": android_request["id"]})["outcome"] == "queued"
 for _ in range(2):
-    assert call(one, "cancel", cancel_android) == {"id": android_request["id"], "outcome": "cancelled"}
+    assert cancel(one, cancel_android) == {"id": android_request["id"], "outcome": "cancelled"}
 assert phone("poll", session=session)["request"] is None
 phone("claim", session=session, id=android_request["id"], expected=409)
-assert call(two, "status")["target"] == "termux"
-call(one, "android_cua", {"action": "workspace_status"}, error=True)
-assert call(two, "status")["target"] == "termux"
-for args in [{"action": "workspace_status"}, {"action": "browser_open", "url": "file:///etc/passwd"}, {"action": "show_controls", "script": "invalid"}]:
-    call(one, "invoke", args, error=True)
-legacy_job = call(one, "invoke", {"action": "show_controls"})
-assert set(legacy_job) == {"id", "outcome"}
-job = legacy_job["id"]
-call(two, "cancel", {"id": job}, error=True)
+assert call(two, "mode")["mode"] == "termux"
+for args in [{"action": "status"}, {"action": "workspace_status"},
+             {"action": "browser_open", "url": "file:///etc/passwd"},
+             {"action": "show_controls", "script": "invalid"}, {"action": "snapshot"}]:
+    call(one, "ui", args, error=True)
+owner_only_job = call(one, "ui", {"action": "show_controls"})
+assert set(owner_only_job) == {"id", "outcome"}
+job = owner_only_job["id"]
+cancel(two, {"id": job}, error=True)
 assert phone("poll", session=session)["request"]["id"] == job
-assert call(one, "cancel", {"id": job})["outcome"] == "cancelled"
+assert cancel(one, {"id": job})["outcome"] == "cancelled"
 phone("claim", session=session, id=job, expected=409)
 assert phone("poll", session=session) == {"request": None}
 
 # Start a phone claim and a reconnecting client's cancellation of the same pending ID together.
-race = call(one, "invoke", {"action": "browser_reload", "cancel_continuation": True})
+race = call(one, "ui", {"action": "browser_reload", "cancel_continuation": True})
 assert phone("poll", session=session)["request"]["id"] == race["id"]
 start = Barrier(2, timeout=10)
 
@@ -181,7 +174,7 @@ def claim_pending():
 
 def cancel_pending():
     start.wait()
-    return call(two, "cancel", {"id": race["id"], "cancel_proof": race["cancel_proof"]}, error=None)
+    return cancel(two, {"id": race["id"], "cancel_proof": race["cancel_proof"]}, error=None)
 
 
 with ThreadPoolExecutor(max_workers=2) as pool:
@@ -199,56 +192,109 @@ else:
 assert phone("poll", session=session)["request"] is None
 
 args = {"action": "browser_open", "url": "https://example.org/"}
-job = call(one, "android_cua", args)["id"]
+job = call(one, "ui", args)["id"]
 assert phone("poll", session=session)["request"] == {**args, "id": job, "target": "android"}
 phone("result", session=session, id=job, outcome="completed", expected=409)
 time.sleep(0.03)
 claim = phone("claim", session=session, id=job)
 assert claim["ok"] and 0 < claim["remaining_ms"] <= 119970, claim
-call(one, "cancel", {"id": job}, error=True)
+cancel(one, {"id": job}, error=True)
 phone("claim", session=session, id=job, expected=409)
 for _ in range(2):
     phone("result", session=session, id=job, outcome="completed")
-assert call(one, "request_status", {"id": job})["outcome"] == "completed"
+assert call(one, "job", {"id": job})["outcome"] == "completed"
 shell = {"action": "shell_exec", "command": {
     "executable": "/system/bin/printf", "argv": ["%s\n", "fixture with spaces", ""], "cwd": "/data/local/tmp"
 }}
-call(one, "android_cua", shell, error=True)
-call(one, "invoke", {"action": "shell_exec", "command": {**shell["command"], "cwd": "relative"}}, error=True)
-job = call(one, "invoke", shell)["id"]
+call(one, "ui", shell, error=True)
+call(one, "exec", {**shell["command"], "mode": "android", "cwd": "relative"}, error=True)
+job = call(one, "exec", dict(shell["command"], mode="android"))["id"]
 assert phone("poll", session=session)["request"] == {**shell, "id": job, "target": "android"}
 phone("claim", session=session, id=job)
 phone("result", session=session, id=job, outcome="completed", expected=400)
 observation = {"uid": 10123, "exit_code": 2, "output": "fixture with spaces\n", "truncated": False}
 phone("result", session=session, id=job, outcome="completed", shell_result={**observation, "uid": 0}, expected=400)
 phone("result", session=session, id=job, outcome="completed", shell_result=observation)
-assert call(one, "request_status", {"id": job})["shell_result"] == observation
-job = call(one, "invoke", shell)["id"]
+assert call(one, "job", {"id": job})["shell_result"] == observation
+job = call(one, "exec", dict(shell["command"], mode="android"))["id"]
 phone("poll", session=session)
 phone("claim", session=session, id=job)
 phone("result", session=session, id=job, outcome="unknown")
-assert call(one, "request_status", {"id": job})["outcome"] == "unknown"
+assert call(one, "job", {"id": job})["outcome"] == "unknown"
 phone("result", session=session, id=job, outcome="completed", shell_result=observation, expected=409)
+
+# The file request and result stay typed through the ordinary claim and receipt routes.
+path = "/data/local/tmp/fixture.txt"
+text = "hello\n"
+digest = sha256(text.encode()).hexdigest()
+read = {"op": "read", "path": path, "offset": 0, "limit": 4}
+write = {"op": "write", "path": path, "text": text, "expected_sha256": "missing"}
+patch = {"op": "patch", "path": path, "old_text": "hello", "new_text": "world", "expected_sha256": digest}
+listing = {"op": "list", "path": "/data/local/tmp", "offset": 0, "limit": 2}
+for invalid in [read, {**read, "mode": "root"}, {**read, "mode": "android", "path": "relative"},
+                {**read, "mode": "android", "limit": 3}, {**read, "mode": "android", "text": text},
+                {**read, "mode": "android", "limit": 16385},
+                {**patch, "mode": "android", "expected_sha256": "missing"}]:
+    call(one, "fs", invalid, error=True)
+
+file_cases = [
+    (read, {"text": "hell", "sha256": digest, "next_offset": 4}),
+    ({**read, "limit": 16384}, {"text": "x" * 16384, "sha256": sha256(b"x" * 16384).hexdigest()}),
+    (listing, {"entries": [{"name": "fixture.txt", "kind": "file"}]}),
+    (write, {"sha256": digest}),
+    (patch, {"sha256": sha256(b"world\n").hexdigest()}),
+]
+for request, report in file_cases:
+    issued_file = call(one, "fs", {**request, "mode": "android", "receipt_continuation": True})
+    file_id = issued_file["id"]
+    assert phone("poll", session=session)["request"] == {
+        "action": "file_op", "target": "android", "id": file_id, "file": request,
+    }
+    phone("claim", session=session, id=file_id)
+    file_result = {"uid": 10238, "op": request["op"], "status": "ok", **report}
+    for invalid in [{**file_result, "uid": 0}, {**file_result, "op": "not_requested"}]:
+        phone("result", session=session, id=file_id, outcome="completed", file_result=invalid, expected=400)
+    phone("result", session=session, id=file_id, outcome="completed", file_result=file_result)
+    assert call(two, "job", {"id": file_id, "receipt_proof": issued_file["receipt_proof"]}) == {
+        "id": file_id, "outcome": "completed", "file_result": file_result,
+    }
+missing = {"op": "read", "path": "/data/local/tmp/missing.txt"}
+file_id = call(one, "fs", {**missing, "mode": "android"})["id"]
+assert phone("poll", session=session)["request"] == {
+    "action": "file_op", "target": "android", "id": file_id, "file": missing,
+}
+phone("claim", session=session, id=file_id)
+missing_result = {"uid": 10238, "op": "read", "status": "error", "error": "not_found"}
+phone("result", session=session, id=file_id, outcome="completed", file_result=missing_result)
+assert call(one, "job", {"id": file_id}) == {
+    "id": file_id, "outcome": "completed", "file_result": missing_result,
+}
+
 ref = "01234567-89ab-4def-8123-456789abcdef"
 follow = {"action": "browser_follow", "ref": ref}
-call(one, "invoke", follow, error=True)
-call(one, "invoke", {"action": "browser_links", "receipt_continuation": "yes"}, error=True)
-call(one, "android_cua", {"action": "browser_links", "receipt_continuation": True}, error=True)
-issued = call(one, "invoke", {"action": "browser_links", "receipt_continuation": True})
+call(one, "ui", follow, error=True)
+call(one, "ui", {"action": "browser_links", "receipt_continuation": "yes"}, error=True)
+call(one, "ui", {"action": "browser_reload", "ref_continuation": True}, error=True)
+issued = call(one, "ui", {
+    "action": "browser_links", "receipt_continuation": True,
+    "cancel_continuation": True, "ref_continuation": True,
+})
 job, proof = issued["id"], issued["receipt_proof"]
 assert len(proof) == 64 and all(char in "0123456789abcdef" for char in proof)
+assert len({proof, issued["ref_proof"], issued["cancel_proof"]}) == 3
 portable = {"id": job, "receipt_proof": proof}
-assert call(two, "request_status", {"id": job}, error=True) == "Unknown request"
-assert call(two, "request_status", {**portable, "id": legacy_job["id"]}, error=True) == "Unknown request"
+continued_follow = {**follow, "snapshot_id": job, "ref_proof": issued["ref_proof"]}
+assert call(two, "job", {"id": job}, error=True) == "Unknown request"
+assert call(two, "job", {**portable, "id": owner_only_job["id"]}, error=True) == "Unknown request"
 wrong_proof = ("a" if proof[0] != "a" else "b") + proof[1:]
-assert call(two, "request_status", {**portable, "receipt_proof": wrong_proof}, error=True) == "Unknown request"
+assert call(two, "job", {**portable, "receipt_proof": wrong_proof}, error=True) == "Unknown request"
 post(mcp, "/mcp", {"jsonrpc": "2.0", "id": 1, "method": "tools/call",
-                  "params": {"name": "request_status", "arguments": portable}}, "c", two, expected=401)
-call(two, "cancel", portable, error=True)
-assert call(two, "cancel", {"id": job, "cancel_proof": proof}, error=True) == "Unknown request"
-assert call(two, "cancel", {"id": job}, error=True) == "Unknown request"
-assert call(two, "request_status", portable) == {"id": job, "outcome": "queued"}
-assert call(two, "status")["target"] == "termux"
+                  "params": {"name": "job", "arguments": portable}}, "c", two, expected=401)
+cancel(two, portable, error=True)
+assert cancel(two, {"id": job, "cancel_proof": proof}, error=True) == "Unknown request"
+assert cancel(two, {"id": job}, error=True) == "Unknown request"
+assert call(two, "job", portable) == {"id": job, "outcome": "queued"}
+assert call(two, "mode")["mode"] == "termux"
 assert phone("poll", session=session)["request"] == {"action": "browser_links", "id": job, "target": "android"}
 phone("claim", session=session, id=job)
 snapshot = {"origin": "https://example.org", "can_go_back": True, "can_go_forward": False,
@@ -258,158 +304,127 @@ for invalid in [{**snapshot, "origin": "https://example.org/private?secret"},
     phone("result", session=session, id=job, outcome="completed", snapshot=invalid, expected=400)
 phone("result", session=session, id=job, outcome="completed", snapshot=snapshot)
 receipt = {"id": job, "outcome": "completed", "snapshot": snapshot}
-assert call(one, "request_status", {"id": job}) == receipt
-assert call(two, "request_status", portable) == receipt
-call(two, "select", {"target": "android"})
-call(two, "invoke", follow, error=True)
-call(two, "select", {"target": "termux"})
-job = call(one, "invoke", follow)["id"]
-assert phone("poll", session=session)["request"]["ref"] == ref
+assert call(one, "job", {"id": job}) == receipt
+assert call(two, "job", portable) == receipt
+for invalid in [follow, {**follow, "snapshot_id": job}, {**follow, "ref_proof": issued["ref_proof"]},
+                {**continued_follow, "ref": "11234567-89ab-4def-8123-456789abcdef"},
+                {**continued_follow, "snapshot_id": owner_only_job["id"]},
+                {**continued_follow, "ref_proof": "0" * 64}, {**continued_follow, "ref_proof": proof},
+                {**continued_follow, "ref_proof": issued["cancel_proof"]}]:
+    call(two, "ui", invalid, error=True)
+call(one, "ui", {**continued_follow, "ref_proof": proof}, error=True)
+call(two, "job", {"id": job, "receipt_proof": issued["ref_proof"]}, error=True)
+cancel(two, {"id": job, "cancel_proof": issued["ref_proof"]}, error=True)
+assert cancel(one, {"id": call(one, "ui", follow)["id"]})["outcome"] == "cancelled"
+job = call(two, "ui", continued_follow)["id"]
+assert phone("poll", session=session)["request"] == {**follow, "id": job, "target": "android"}
 phone("claim", session=session, id=job)
 phone("result", session=session, id=job, outcome="unavailable")
-call(one, "invoke", follow, error=True)
-job = call(two, "invoke", {"action": "workspace_status"})["id"]
-phone("poll", session=session)
-phone("claim", session=session, id=job)
-phone("result", session=session, id=job, outcome="completed")
-assert call(two, "request_status", {"id": job})["working_directory"] == "/data/data/com.termux/files/home"
-job = call(two, "invoke", {"action": "workspace_status"})["id"]
-phone("poll", session=session)
-phone("result", session=session, id=job, outcome="unknown", expected=409)
-phone("claim", session=session, id=job)
-phone("result", session=session, id=job, outcome="unknown")
-phone("result", session=session, id=job, outcome="unknown")
-assert call(two, "request_status", {"id": job}) == {"id": job, "outcome": "unknown"}
-phone("result", session=session, id=job, outcome="completed", expected=409)
-job = call(two, "invoke", {"action": "open_termux"})["id"]
+call(one, "ui", follow, error=True)
+call(two, "ui", continued_follow, error=True)
+job = call(two, "ui", {"action": "open_termux"})["id"]
 phone("poll", session=session)
 phone("claim", session=session, id=job)
 phone("disconnect", session=session)
-assert call(two, "request_status", {"id": job})["outcome"] == "unknown"
+assert call(two, "job", {"id": job})["outcome"] == "unknown"
 phone("poll", session=session, expected=401)
 phone("targets", **late_shizuku, expected=401)
-assert not call(one, "status")["connected"]
-assert call(two, "request_status", portable, error=True) == "Unknown request"
-assert call(two, "cancel", portable_cancel, error=True) == "Unknown request"
-assert call(one, "request_status", {"id": portable["id"]}) == receipt
+assert not call(one, "mode")["connected"]
+assert call(two, "job", portable, error=True) == "Unknown request"
+assert cancel(two, portable_cancel, error=True) == "Unknown request"
+call(two, "ui", continued_follow, error=True)
+assert call(one, "job", {"id": portable["id"]}) == receipt
 
 for invalid in [[], ["android", "android"], ["unknown"], ["root", "root"]]:
     phone("session", targets=invalid, expected=400)
 before_pair = connect()
 session = phone("session", targets=["android"])["session"]
-assert call(two, "cancel", portable_cancel, error=True) == "Unknown request"
+assert cancel(two, portable_cancel, error=True) == "Unknown request"
 after_pair = connect()
 unused_client = connect()
 for client in (before_pair, after_pair):
-    assert call(client, "status") == {"connected": True, "target": "android", "allowed_targets": ["android"]}
-    job = call(client, "invoke", {"action":"shell_identity"})["id"]
+    assert call(client, "mode") == {"connected": True, "mode": "android", "allowed_modes": ["android"]}
+    job = call(client, "exec", dict(command, mode="android"))["id"]
     assert phone("poll", session=session)["request"]["target"] == "android"
-    assert call(client,"cancel",{"id":job})["outcome"] == "cancelled"
-assert call(one, "status") == {"connected": True, "target": None, "allowed_targets": ["android"]}
-call(one,"invoke",{"action":"shell_identity"},error=True)
-call(two, "select", {"target":"shizuku"}, error=True)
-call(two, "invoke", {"action":"open_termux"}, error=True)
+    assert cancel(client, {"id":job})["outcome"] == "cancelled"
+assert call(one, "mode") == {"connected": True, "mode": None, "allowed_modes": ["android"]}
+call(one, "exec", command, error=True)
+call(two, "mode", {"mode": "shizuku"}, error=True)
+call(two, "ui", {"action":"open_termux"}, error=True)
 phone("disconnect", session=session)
 session = phone("session", targets=["shizuku"])["session"]
-assert call(connect(), "status")["target"] == "shizuku"
-assert call(after_pair,"status")["target"] is None
-assert call(unused_client,"status")["target"] is None
-call(after_pair,"invoke",{"action":"shell_identity"},error=True)
+assert call(connect(), "mode")["mode"] == "shizuku"
+assert call(after_pair, "mode")["mode"] is None
+assert call(unused_client, "mode")["mode"] is None
+call(after_pair, "exec", command, error=True)
 assert phone("poll",session=session)["request"] is None
 phone("disconnect",session=session)
 session = phone("session", targets=["shizuku", "android"])["session"]
-assert call(connect(), "status")["target"] == "android"
-call(one,"select",{"target":"android"})
+assert call(connect(), "mode")["mode"] == "android"
+call(one, "mode", {"mode": "android"})
 
 
 def approved(action):
-    job = call(one, "invoke", {"action":action})["id"]
+    job = call(one, "ui", {"action":action})["id"]
     assert phone("poll", session=session)["request"]["action"] == action
     phone("claim", session=session, id=job)
     return job
 
 
-execution = {"app_uid":10123,"su_visible":True,"shizuku_state":"permission_required",
-             "termux_installed":True,"termux_permitted":False}
-job = approved("execution_status")
-phone("result", session=session, id=job, outcome="completed", expected=400)
-phone("result", session=session, id=job, outcome="completed", execution={**execution,"root_granted":True}, expected=400)
-phone("result", session=session, id=job, outcome="completed", execution=execution)
-assert call(one, "request_status", {"id":job})["execution"] == execution
 job = approved("cdp_status")
 detail = {"adapter":"rc_webview","enabled":False,"ready":False}
 phone("result", session=session, id=job, outcome="completed", detail={**detail,"ready":True}, expected=400)
 phone("result", session=session, id=job, outcome="completed", detail=detail)
-assert call(one, "request_status", {"id":job})["detail"] == detail
+assert call(one, "job", {"id":job})["detail"] == detail
 for args in [{"action":"cdp_open","port":9222,"url":"https://example.org/"},
              {"action":"cdp_open","url":"ws://localhost/"}, {"action":"shell_identity","command":"any"}]:
-    call(one,"invoke",args,error=True)
+    call(one,"ui",args,error=True)
 for action in ["cdp_open", "cdp_back", "cdp_forward", "cdp_reload"]:
     args = {"action":action}
     if action == "cdp_open":
         args["url"] = "https://example.org/"
-    job = call(one,"android_cua",args)["id"]
+    job = call(one,"ui",args)["id"]
     assert phone("poll",session=session)["request"] == {**args,"target":"android","id":job}
     phone("claim",session=session,id=job)
     phone("result",session=session,id=job,outcome="unavailable")
-    assert call(one,"request_status",{"id":job})["outcome"] == "unavailable"
-for target, workspace, uid in [
-    ("android", "app_files", 10123),
-    ("shizuku", "filesystem_root", 2000),
-    ("shizuku", "filesystem_root", 0),
-]:
-    call(one,"select",{"target":target})
-    job = approved("shell_identity")
-    identity = {"uid": uid, "workspace": workspace, "workspace_verified": True}
-    phone("result",session=session,id=job,outcome="completed", identity={**identity,"workspace":"arbitrary"},expected=400)
-    phone("result",session=session,id=job,outcome="completed", identity=identity)
-    assert call(one,"request_status",{"id":job})["identity"] == identity
-call(one,"invoke",{"action":"cdp_open","url":"https://example.org/"},error=True)
-shizuku_command = {"action": "shell_exec", "command": command}
+    assert call(one,"job",{"id":job})["outcome"] == "unavailable"
+call(one, "mode", {"mode": "shizuku"})
+identity_command = {"action": "shell_exec", "command": command}
 for uid in (2000, 0):
-    job = call(one, "invoke", shizuku_command)["id"]
-    assert phone("poll", session=session)["request"] == {**shizuku_command, "target": "shizuku", "id": job}
+    job = call(one, "exec", dict(command, mode="shizuku"))["id"]
+    assert phone("poll", session=session)["request"] == {**identity_command, "target": "shizuku", "id": job}
     phone("claim", session=session, id=job)
     shizuku_observation = {"uid": uid, "exit_code": 0, "output": f"{uid}\n", "truncated": False}
     for invalid_uid in (1000, 10001):
         phone("result", session=session, id=job, outcome="completed",
               shell_result={**shizuku_observation, "uid": invalid_uid}, expected=400)
     phone("result", session=session, id=job, outcome="completed", shell_result=shizuku_observation)
-    assert call(one, "request_status", {"id": job}) == {
+    assert call(one, "job", {"id": job}) == {
         "id": job, "outcome": "completed", "shell_result": shizuku_observation,
     }
-call(one, "android_cua", {"action": "status", "target": "shizuku"}, error=True)
-assert call(one, "android_cua", {"action": "status", "target": "android"})["target"] == "android"
-assert call(one, "status")["target"] == "shizuku"
+assert call(one, "mode")["mode"] == "shizuku"
 fresh = connect()
-assert call(fresh, "status")["target"] == "android"
-call(fresh, "invoke", {**shell, "target": "termux"}, error=True)
-call(fresh, "invoke", {**shell, "target": True}, error=True)
-job = call(fresh, "invoke", {**shell, "target": "shizuku"})["id"]
+assert call(fresh, "mode")["mode"] == "android"
+call(fresh, "exec", dict(command, mode="termux"), error=True)
+call(fresh, "exec", dict(command, mode=True), error=True)
+job = call(fresh, "exec", dict(shell["command"], mode="shizuku"))["id"]
 assert phone("poll", session=session)["request"] == {**shell, "target": "shizuku", "id": job}
-assert call(fresh, "status")["target"] == "android"
-assert call(fresh, "cancel", {"id": job})["outcome"] == "cancelled"
+assert call(fresh, "mode")["mode"] == "android"
+assert cancel(fresh, {"id": job})["outcome"] == "cancelled"
 phone("disconnect", session=session)
 
 session = phone("session", targets=["root"])["session"]
 root_client = connect()
-assert call(root_client, "status")["target"] == "root"
+assert call(root_client, "mode")["mode"] == "root"
 for action in ["show_controls", "execution_status", "workspace_status", "snapshot"]:
-    call(root_client, "invoke", {"action": action}, error=True)
-job = call(root_client, "invoke", {"action": "shell_identity"})["id"]
-phone("poll", session=session)
-phone("claim", session=session, id=job)
-identity = {"uid": 0, "workspace": "filesystem_root", "workspace_verified": True}
-for invalid in [{**identity, "uid": 2000}, {**identity, "workspace": "app_files"}]:
-    phone("result", session=session, id=job, outcome="completed", identity=invalid, expected=400)
-phone("result", session=session, id=job, outcome="completed", identity=identity)
-job = call(root_client, "invoke", shell)["id"]
+    call(root_client, "ui", {"action": action}, error=True)
+job = call(root_client, "exec", dict(command, mode="root"))["id"]
 phone("poll", session=session)
 phone("claim", session=session, id=job)
 observation = {"uid": 0, "exit_code": 0, "output": "0\n", "truncated": False}
 phone("result", session=session, id=job, outcome="completed", shell_result={**observation, "uid": 2000}, expected=400)
 phone("result", session=session, id=job, outcome="completed", shell_result=observation)
-assert call(root_client, "request_status", {"id": job})["shell_result"] == observation
+assert call(root_client, "job", {"id": job})["shell_result"] == observation
 phone("disconnect", session=session)
 
 phone("session", targets=["termux"], app_control=True, expected=400)
@@ -418,55 +433,65 @@ phone("session", targets=["android"], cross_app_package="app.example.controls", 
 scope = phone("session", targets=["android", "termux"], app_control=True)
 assert scope["app_control"] is True
 session = scope["session"]
-call(two, "android_cua", {"action": "status"}, error=True)
 for client in (one, two):
-    call(client, "select", {"target": "android"})
-assert call(one, "android_cua", {"action": "status"}) == {
-    "connected": True, "target": "android", "app_control": True
+    call(client, "mode", {"mode": "android"})
+assert call(one, "mode") == {
+    "connected": True, "mode": "android", "allowed_modes": ["android", "termux"], "app_control": True,
 }
-call(one, "invoke", {"action": "snapshot"}, error=True)
-ordinary = call(one, "invoke", shell)["id"]
+ordinary = call(one, "exec", dict(shell["command"], mode="android"))["id"]
 phone("poll", session=session)
 phone("claim", session=session, id=ordinary)
 phone("result", session=session, id=ordinary, outcome="unavailable")
-ordinary = call(one, "android_cua", {"action": "browser_reload"})["id"]
+ordinary = call(one, "ui", {"action": "browser_reload"})["id"]
 phone("poll", session=session)
 phone("claim", session=session, id=ordinary)
 phone("result", session=session, id=ordinary, outcome="completed")
 action = {"action": "snapshot"}
-job = call(one, "android_cua", action)["id"]
+issued_snapshot = call(one, "ui", {**action, "receipt_continuation": True, "ref_continuation": True})
+job = issued_snapshot["id"]
 assert phone("poll", session=session)["request"] == {**action, "id": job, "target": "android"}
 phone("claim", session=session, id=job)
 item = {"ref": ref, "label": "Open fixture", "actions": ["click"]}
 phone("result", session=session, id=job, outcome="completed", cross_app_snapshot={"items": [item, item]}, expected=400)
 snapshot = {"items": [item]}
 phone("result", session=session, id=job, outcome="completed", cross_app_snapshot=snapshot)
-assert call(one, "request_status", {"id": job})["cross_app_snapshot"] == snapshot
+assert call(one, "job", {"id": job})["cross_app_snapshot"] == snapshot
 click = {"action": "click", "ref": ref}
-call(two, "android_cua", click, error=True)
-call(one, "android_cua", {"action": "scroll_forward", "ref": ref}, error=True)
-job = call(one, "android_cua", click)["id"]
-phone("poll", session=session)
+call(two, "ui", click, error=True)
+call(one, "ui", {"action": "scroll_forward", "ref": ref}, error=True)
+continued_click = {**click, "snapshot_id": job, "ref_proof": issued_snapshot["ref_proof"]}
+call(two, "ui", {**continued_click, "action": "scroll_forward"}, error=True)
+call(two, "ui", {**continued_click, "action": "browser_follow"}, error=True)
+replacement = call(one, "ui", {**action, "ref_continuation": True})
+assert phone("poll", session=session)["request"]["id"] == replacement["id"]
+phone("claim", session=session, id=replacement["id"])
+phone("result", session=session, id=replacement["id"], outcome="completed", cross_app_snapshot=snapshot)
+call(two, "ui", continued_click, error=True)
+continued_click = {**click, "snapshot_id": replacement["id"], "ref_proof": replacement["ref_proof"]}
+job = call(two, "ui", continued_click)["id"]
+assert phone("poll", session=session)["request"] == {**click, "id": job, "target": "android"}
 phone("claim", session=session, id=job)
 phone("result", session=session, id=job, outcome="unknown")
-assert call(one, "request_status", {"id": job})["outcome"] == "unknown"
-call(one, "android_cua", click, error=True)
+assert call(two, "job", {"id": job})["outcome"] == "unknown"
+call(one, "ui", click, error=True)
+call(two, "ui", continued_click, error=True)
 phone("disconnect", session=session)
 
 # Recreating the pairing does not make an original proof valid again.
 session = phone("session", targets=["android"])["session"]
-call(one, "select", {"target": "android"})
-assert call(two, "request_status", portable, error=True) == "Unknown request"
-assert call(one, "request_status", {"id": portable["id"]}) == receipt
+call(one, "mode", {"mode": "android"})
+assert call(two, "job", portable, error=True) == "Unknown request"
+assert call(one, "job", {"id": portable["id"]}) == receipt
+call(two, "ui", continued_follow, error=True)
 
 # Simulate an interrupted caller after the server accepts the request. It never reads the response body.
 post(mcp, "/mcp", {"jsonrpc": "2.0", "id": 10000, "method": "tools/call", "params": {
-    "name": "invoke", "arguments": {"action": "show_controls", "receipt_continuation": True},
+    "name": "ui", "arguments": {"action": "show_controls", "receipt_continuation": True},
 }}, "a", one, discard_reply=True)
 job = phone("poll", session=session)["request"]["id"]
 assert phone("poll", session=session)["request"] == {"action": "show_controls", "id": job, "target": "android"}
-assert call(two, "request_status", {"id": job}, error=True) == "Unknown request"
-call(one, "invoke", {"action": "show_controls", "receipt_continuation": True}, error=True)
-assert call(one, "request_status", {"id": job}) == {"id": job, "outcome": "awaiting_approval"}
-assert call(one, "cancel", {"id": job}) == {"id": job, "outcome": "cancelled"}
+assert call(two, "job", {"id": job}, error=True) == "Unknown request"
+call(one, "ui", {"action": "show_controls", "receipt_continuation": True}, error=True)
+assert call(one, "job", {"id": job}) == {"id": job, "outcome": "awaiting_approval"}
+assert cancel(one, {"id": job}) == {"id": job, "outcome": "cancelled"}
 phone("disconnect", session=session)
