@@ -53,6 +53,7 @@ class PhoneActivity : Activity() {
     }
 
     private data class StandaloneBrowserState(val controlsExpanded: Boolean, val content: PhoneBrowserView.RecreationState)
+    private enum class TermuxPermissionNotice { DENIED, CANCELLED }
 
     private val handler = Handler(Looper.getMainLooper())
     private var pairing: Pairing? = null
@@ -109,7 +110,7 @@ class PhoneActivity : Activity() {
     private lateinit var launchBrowser: NativeMaterialButtonView
     private lateinit var termuxAccess: View
     private lateinit var termuxNote: TextView
-    private var termuxPermissionNotice: Int? = null
+    private var termuxPermissionNotice: TermuxPermissionNotice? = null
     private lateinit var origin: EditText
     private lateinit var secret: EditText
     private lateinit var status: TextView
@@ -145,6 +146,8 @@ class PhoneActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         showReconnectNotice = savedInstanceState?.getBoolean(RECONNECT_AFTER_FOREGROUND_SESSION) == true
+        val savedTermuxPermissionNotice = savedInstanceState?.getString(TERMUX_PERMISSION_NOTICE)
+        termuxPermissionNotice = TermuxPermissionNotice.entries.firstOrNull { it.name == savedTermuxPermissionNotice }
         WindowCompat.setDecorFitsSystemWindows(window, false)
         title = "Remote Control"
         val body = column().apply { setBackgroundColor(style.componentPalette.surface) }
@@ -338,6 +341,7 @@ class PhoneActivity : Activity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putStringArrayList(SELECTED_TARGETS, ArrayList(allowed))
+        termuxPermissionNotice?.let { outState.putString(TERMUX_PERMISSION_NOTICE, it.name) }
         // A restored activity can explain the ended session without retaining its authority or page.
         if (showReconnectNotice || pairing != null) outState.putBoolean(RECONNECT_AFTER_FOREGROUND_SESSION, true)
         if (!protectWhilePaused && isStandaloneBrowser() && browser?.canRestoreEmptyBrowser == true) {
@@ -921,18 +925,21 @@ class PhoneActivity : Activity() {
         val termuxSelected = "termux" in allowed
         val termuxPermitted = termuxSelected && TermuxWorkspace.permitted(this)
         if (!termuxSelected || termuxPermitted) termuxPermissionNotice = null
+        val termuxDenied = termuxPermissionNotice == TermuxPermissionNotice.DENIED
+        val canRequestTermux = !termuxDenied || shouldShowRequestPermissionRationale(TermuxWorkspace.permission)
         val termuxHelp = when {
             termux == TermuxInstallation.NOT_FOUND -> R.string.rc_termux_install
             termux == TermuxInstallation.DISABLED -> R.string.rc_termux_enable
             termuxPermitted -> R.string.rc_termux_external_apps
-            termuxSelected -> termuxPermissionNotice ?: R.string.rc_termux_permission_needed
-            else -> null
+            !termuxSelected -> null
+            termuxDenied && !canRequestTermux -> R.string.rc_termux_permission_settings
+            termuxDenied -> R.string.rc_termux_permission_denied
+            termuxPermissionNotice == TermuxPermissionNotice.CANCELLED -> R.string.rc_termux_permission_cancelled
+            else -> R.string.rc_termux_permission_needed
         }
         val termuxMessage = termuxHelp?.let { getString(it) }.orEmpty()
         if (!TextUtils.equals(termuxNote.text, termuxMessage)) termuxNote.text = termuxMessage
         termuxNote.visibility = visible(termuxHelp != null)
-        val canRequestTermux = termuxPermissionNotice != R.string.rc_termux_permission_denied ||
-            shouldShowRequestPermissionRationale(TermuxWorkspace.permission)
         termuxAccess.visibility = visible(termuxSelected && !termuxPermitted && canRequestTermux)
         launchBrowser.visibility = visible(browser == null && !editingMcpToken && adbOffer == null && !appControlOwned && (!running || remoteBrowserAllowed))
         style.bindButton(launchBrowser, !openingController)
@@ -1333,10 +1340,10 @@ class PhoneActivity : Activity() {
         if (requestCode != TERMUX_PERMISSION_REQUEST || isFinishing || isDestroyed) return
         if (permissions.isNotEmpty() && permissions.singleOrNull() != TermuxWorkspace.permission) return
         termuxPermissionNotice = when {
-            grantResults.isEmpty() -> R.string.rc_termux_permission_cancelled
+            grantResults.isEmpty() -> TermuxPermissionNotice.CANCELLED
             permissions.size != 1 || grantResults.size != 1 -> return
             grantResults[0] == PackageManager.PERMISSION_GRANTED -> null
-            grantResults[0] == PackageManager.PERMISSION_DENIED -> R.string.rc_termux_permission_denied
+            grantResults[0] == PackageManager.PERMISSION_DENIED -> TermuxPermissionNotice.DENIED
             else -> return
         }
         render()
@@ -1373,6 +1380,7 @@ class PhoneActivity : Activity() {
 
     private companion object {
         const val TERMUX_PERMISSION_REQUEST = 11
+        const val TERMUX_PERMISSION_NOTICE = "rc.setup.termuxPermissionNotice"
         const val SELECTED_TARGETS = "rc.setup.selectedTargets"
         const val EMPTY_BROWSER_CONTROLS_EXPANDED = "rc.emptyBrowser.controlsExpanded"
         const val RECONNECT_AFTER_FOREGROUND_SESSION = "rc.foregroundSession.showReconnectNotice"
