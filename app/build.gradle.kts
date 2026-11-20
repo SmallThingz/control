@@ -10,8 +10,8 @@ abstract class BuildPhoneBridgeTask : Exec() {
     @get:OutputDirectory abstract val jniDirectory: DirectoryProperty
 }
 
-@DisableCachingByDefault(because = "Consumes a private RC32 release credential")
-abstract class BundleRc32Controller : DefaultTask() {
+@DisableCachingByDefault(because = "Consumes a private release credential")
+abstract class BundleReleaseController : DefaultTask() {
     @get:Internal abstract val bearerFile: RegularFileProperty
     @get:OutputDirectory abstract val assetDirectory: DirectoryProperty
 
@@ -31,7 +31,7 @@ abstract class BundleRc32Controller : DefaultTask() {
     }
 }
 
-val rcVersionCode = 32
+val rcVersionCode = 33
 android {
     namespace = "dev.aicore.app"
     compileSdk = 37
@@ -79,11 +79,13 @@ androidComponents.onVariants(androidComponents.selector().all()) { variant ->
     variant.sources.jniLibs?.addGeneratedSourceDirectory(buildPhoneBridge) { it.jniDirectory }
 }
 
-providers.gradleProperty("rc32BootstrapFile").orNull?.let { path ->
-    check(rcVersionCode == 32) { "Bundled controller setup is only available for RC32." }
-    val bundleController = tasks.register<BundleRc32Controller>("bundleRc32Controller") {
+providers.gradleProperty("rcReleaseBootstrapFile").orNull?.let { path ->
+    check(!gradle.startParameter.isBuildCacheEnabled && !gradle.startParameter.isConfigurationCacheRequested) {
+        "Use --no-build-cache and --no-configuration-cache when bundling a private release credential."
+    }
+    val bundleController = tasks.register<BundleReleaseController>("bundleReleaseController") {
         bearerFile.set(layout.projectDirectory.file(path))
-        assetDirectory.set(layout.buildDirectory.dir("generated/rc32-controller/assets"))
+        assetDirectory.set(layout.buildDirectory.dir("generated/release-controller/assets"))
         doNotTrackState("Keep the release credential out of build caches.")
     }
     androidComponents.onVariants(androidComponents.selector().withBuildType("release")) { variant ->

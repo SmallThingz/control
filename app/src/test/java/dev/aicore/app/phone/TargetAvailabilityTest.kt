@@ -85,4 +85,12 @@ class TargetAvailabilityTest {
             assertFalse(observed.canUse("termux"))
         }
     }
+    @Test fun rootModeRequiresItsOwnOptIn() {
+        val root = TargetAvailability(TermuxInstallation.READY, "granted", ROOT_UID)
+        assertEquals(setOf("android"), root.sessionTargets(setOf("android", "shizuku"), rootOptIn = false))
+        assertEquals(setOf("android", "shizuku"), root.sessionTargets(setOf("android"), rootOptIn = true))
+        val shell = TargetAvailability(TermuxInstallation.READY, "granted", ANDROID_SHELL_UID)
+        assertEquals(setOf("android"), shell.sessionTargets(setOf("android"), rootOptIn = true))
+        assertEquals(setOf("shizuku"), shell.sessionTargets(setOf("shizuku"), rootOptIn = false))
+    }
 }

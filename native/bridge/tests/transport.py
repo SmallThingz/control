@@ -82,6 +82,13 @@ session = pairing["session"]
 phone("session", expected=409)
 call(one, "select", {"target": "android"})
 assert call(one, "android_cua", {"action": "status"}) == {"target": "android", "connected": True}
+# A one-call client can use the Android-specific tool even with Termux enabled.
+assert call(two, "status")["target"] == "termux"
+assert call(two, "android_cua", {"action": "status"}) == {"target": "android", "connected": True}
+android_request = call(two, "android_cua", {"action": "browser_reload"})["id"]
+assert phone("poll", session=session)["request"] == {"action": "browser_reload", "id": android_request, "target": "android"}
+assert call(two, "cancel", {"id": android_request})["outcome"] == "cancelled"
+assert call(two, "status")["target"] == "termux"
 call(one, "android_cua", {"action": "workspace_status"}, error=True)
 assert call(two, "status")["target"] == "termux"
 for args in [{"action": "workspace_status"}, {"action": "browser_open", "url": "file:///etc/passwd"}, {"action": "show_controls", "script": "invalid"}]:
@@ -279,6 +286,7 @@ phone("session", targets=["android"], cross_app_package="invalid", expected=400)
 scope = phone("session", targets=["android"], cross_app_package=package)
 assert scope["cross_app_package"] == package
 session = scope["session"]
+call(two, "android_cua", {"action": "status"}, error=True)
 for client in (one, two):
     call(client, "select", {"target": "android"})
 assert call(one, "android_cua", {"action": "status"}) == {

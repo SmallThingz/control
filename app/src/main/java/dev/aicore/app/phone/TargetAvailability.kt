@@ -40,6 +40,12 @@ internal data class TargetAvailability(val termuxInstallation: TermuxInstallatio
 
     fun effective(selected: Set<String>): Set<String> = selected.filterTo(linkedSetOf(), ::canUse)
 
+    fun sessionTargets(selected: Set<String>, rootOptIn: Boolean): Set<String> {
+        val usable = effective(selected)
+        if (shizukuCommandUid(rootOptIn = true) != ROOT_UID) return usable
+        return if (rootOptIn) usable + "shizuku" else usable - "shizuku"
+    }
+
     fun initialSelection(restored: List<String>? = null): Set<String> =
         effective(restored?.toSet() ?: linkedSetOf("termux", "android"))
 }

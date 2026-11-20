@@ -138,7 +138,7 @@ impl ServerHandler for Phone {
             ),
             Tool::new(
                 "android_cua",
-                "Use the selected Android PC for the current RC browser or cross-app control mode. Status reports the connection. Other actions return a request ID for local approval.",
+                "Use Android for the current RC browser or cross-app control mode. Status reports the connection. Other actions return a request ID for local approval.",
                 action_schema(true),
             ),
             Tool::new(
@@ -171,6 +171,12 @@ impl ServerHandler for Phone {
         let action_target = match explicit_target.as_ref() {
             Some(Value::String(target)) if hub.permits(target) => Ok(Some(target.as_str())),
             Some(_) => Err("Target is not enabled for this phone session"),
+            None if req.name.as_ref() == "android_cua"
+                && selection.current().is_some()
+                && hub.permits("android") =>
+            {
+                Ok(Some("android"))
+            }
             None => Ok(None),
         };
         let result = match req.name.as_ref() {

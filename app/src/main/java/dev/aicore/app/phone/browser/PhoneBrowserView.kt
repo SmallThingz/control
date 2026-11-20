@@ -2,6 +2,8 @@ package dev.aicore.app.phone.browser
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.os.Build
 import android.os.Bundle
 import android.os.Parcel
@@ -25,36 +27,63 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import android.widget.LinearLayout
-import android.widget.Switch
+import android.widget.PopupWindow
+import android.widget.ScrollView
 import androidx.core.view.ViewCompat
-import dev.aicore.app.R
 import dev.aicore.app.phone.PhoneStyle
 import java.io.ByteArrayInputStream
 import org.json.JSONObject
 import smallthingz.ui.components.NativeGroupLayout
 import smallthingz.ui.components.NativeLinearProgress
+import smallthingz.ui.components.NativeMaterialButtonView
+import smallthingz.ui.components.NativeMaterialSwitchPalette
+import smallthingz.ui.components.NativeMaterialSwitchView
+import smallthingz.ui.components.NativeToggleRow
+import smallthingz.ui.components.NativeTextField
 
 internal class PhoneBrowserView(
     context: Context,
     private val style: PhoneStyle,
-    onClose: () -> Unit,
-    onShowSessionControls: () -> Unit,
-    onExit: () -> Unit,
+    onBackToRc: () -> Unit,
+    private val onTabCountChanged: () -> Unit = {},
 ) : LinearLayout(context) {
     private val controls = style.componentPalette
     private val preferences = context.getSharedPreferences("phone_browser", Context.MODE_PRIVATE)
     private val rules = BrowserAdRules()
     @Volatile private var blocking = preferences.getBoolean("block_ads", true)
-    private var page: WebView? = null
-    private val pageContainer = FrameLayout(context)
-    private val back = icon(BrowserSymbol.BACK, "Back") { goBack() }
-    private val forward = icon(BrowserSymbol.FORWARD, "Forward") { goForward() }
-    private val refresh = icon(BrowserSymbol.REFRESH, "Reload") { reload() }
-    private val sessionControls = style.icon(R.drawable.rc_session_controls, "Show session controls", onShowSessionControls).apply {
-        ViewCompat.setStateDescription(this, "Collapsed")
+    private class Tab {
+        var page: WebView? = null
+        var pageAddress: String? = null
+        var title: String? = null
+        var status: String? = null
+        val loadingProgress = BrowserLoadingProgress()
+        var loadingFailed = false
+        var pageReady = false
+        var reloadForShields = false
+        val addressBinding = BrowserAddressBinding()
+        var restoredDraft = false
+        var savedAddress: BrowserAddressBinding.Snapshot? = null
     }
-    private val compactActions: LinearLayout
-    private val address = style.input().apply {
+
+    private var activeTab = Tab()
+    private val tabs = mutableListOf(activeTab)
+    private val page get() = activeTab.page
+    private var popup: PopupWindow? = null
+    private var openDebuggingOnFocus = false
+    private var pendingAddressKeyboard: Boolean? = null
+    private var browserForeground = false
+    private var resumedPage: WebView? = null
+    var onBrowserDebugging: (() -> Unit)? = null
+    private val pageContainer = FrameLayout(context)
+    private val returnToRc = icon(BrowserSymbol.BACK, "Back to Remote Control") {
+        if (address.hasFocus()) requestFocus()
+        hideAddressKeyboard()
+        onBackToRc()
+    }
+    private val shields = icon(BrowserSymbol.SHIELD, "Shields") { showShields() }
+    private val tabSelector = icon(BrowserSymbol.TABS, "Tabs") { showTabs() }
+    private val menu = icon(BrowserSymbol.MENU, "Browser menu") { showNavigationMenu() }
+    private val address: NativeTextField = style.input().apply {
         hint = "Web address"
         inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
         setSingleLine(true)
@@ -63,12 +92,22 @@ internal class PhoneBrowserView(
         importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
         isSaveEnabled = false
         imeOptions = EditorInfo.IME_ACTION_GO or EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
-        setOnFocusChangeListener { _, focused -> if (!focused) syncCommittedAddress() }
+        setOnFocusChangeListener { _, focused ->
+            sharing.invalidate()
+            if (!focused) syncCommittedAddress()
+        }
         setOnScrollChangeListener { _, x, _, _, _ -> if (x != 0) alignCommittedAddress() }
         setOnEditorActionListener { _, action, event ->
-            val enter = event?.keyCode == KeyEvent.KEYCODE_ENTER && event.action == KeyEvent.ACTION_DOWN
-            if (action != EditorInfo.IME_ACTION_GO && !enter) return@setOnEditorActionListener false
-            navigate(text.toString())
+            if (event != null) {
+                if (event.keyCode != KeyEvent.KEYCODE_ENTER && event.keyCode != KeyEvent.KEYCODE_NUMPAD_ENTER) {
+                    return@setOnEditorActionListener false
+                }
+                if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) navigate(text.toString())
+            } else if (action == EditorInfo.IME_ACTION_GO) {
+                navigate(text.toString())
+            } else {
+                return@setOnEditorActionListener false
+            }
             true
         }
     }
@@ -85,26 +124,23 @@ internal class PhoneBrowserView(
         accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
         visibility = View.GONE
     }
-    private var pageAddress: String? = null
-    private val loadingProgress = BrowserLoadingProgress()
-    private var loadingFailed = false
-    private var pageReady = false
-    private val addressBinding = BrowserAddressBinding()
-    private var restoredDraft = false
     private var cdpInvalidation: (() -> Unit)? = null
     private val sharing = BrowserSharing(
         this, { page?.takeIf {
-            pageReady && isAttachedToWindow && isShown && !address.hasFocus() && !addressBinding.isDraft(address.text, restoredDraft)
+            activeTab.pageReady && canPresentPage() && popup == null && !address.hasFocus() &&
+                !activeTab.addressBinding.isDraft(address.text, activeTab.restoredDraft)
         } },
         { blocking }, ::navigate,
     )
 
-    val canRestoreEmptyBrowser: Boolean
-        get() = page == null && pageAddress == null && address.text.isNullOrEmpty()
+    val canEnableCdp: Boolean get() = tabs.size == 1
 
-    data class RecreationState(
+    data class RecreationState(val tabs: List<TabState>, val activeIndex: Int)
+
+    data class TabState(
         val address: BrowserAddressBinding.Snapshot?,
         val pageUrl: String?,
+        val title: String?,
         val hadPage: Boolean,
         val history: Bundle?,
     )
@@ -113,94 +149,110 @@ internal class PhoneBrowserView(
         orientation = VERTICAL
         setBackgroundColor(controls.surface)
         isFocusableInTouchMode = true
-        val close = icon(BrowserSymbol.CLOSE, "Close browser", onClose)
-        val go = style.button("Go", primary = true) { navigate(address.text.toString()) }
-        // The browser keeps the platform switch's thumb drag in addition to its row click.
-        val blocker = Switch(context).apply {
-            text = "Block ads"
-            minHeight = dp(48)
-            isFocusable = true
-            setSingleLine(false)
-            setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 14f)
-            setTextColor(controls.content)
-            setPaddingRelative(dp(8), 0, dp(8), 0)
-            switchPadding = dp(8)
-            val states = arrayOf(intArrayOf(-android.R.attr.state_enabled), intArrayOf(android.R.attr.state_checked), intArrayOf())
-            thumbTintList = android.content.res.ColorStateList(states, intArrayOf(controls.outline, controls.accent, controls.muted))
-            trackTintList = android.content.res.ColorStateList(states, intArrayOf(controls.outline, controls.accent, controls.outline))
-            isChecked = blocking
-            setOnCheckedChangeListener { _, enabled ->
-                blocking = enabled
-                preferences.edit().putBoolean("block_ads", enabled).apply()
-                reload(explicitNavigation = false)
-            }
-        }
-        addView(row().apply {
+        addView(toolbar().apply {
+            addView(returnToRc)
             addView(address, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
-            addView(go, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { marginStart = dp(8) })
-            addView(close)
+            addView(shields)
+            addView(tabSelector)
+            addView(menu)
         })
-        val navigation = NativeGroupLayout(context, cornerRadiusDp = 12f, orientation = HORIZONTAL).apply {
-            setPaletteImmediately(controls.surface, controls.outline)
-            for (button in listOf(back, forward, refresh)) {
-                addRow(button, NativeGroupLayout.LayoutParams(dp(48), dp(48)))
-            }
-        }
-        compactActions = LinearLayout(context).apply {
-            gravity = Gravity.CENTER_VERTICAL
-            visibility = View.GONE
-            addView(sessionControls, LayoutParams(dp(48), dp(48)))
-            addView(style.button("Exit", action = onExit).apply {
-                contentDescription = "Exit Remote Control"
-                tooltipText = contentDescription
-            })
-        }
-        val actions = BrowserControlsRow(context, navigation, compactActions)
-        addView(BrowserControlsRow(context, actions, blocker).apply {
-            setPaddingRelative(dp(12), 0, dp(12), 0)
-        }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
         addView(progress, LayoutParams(LayoutParams.MATCH_PARENT, dp(3)))
         addView(status, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
         addView(pageContainer, LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f))
-        updateNavigation()
+        updateShields()
+        updateTabSelector()
         requestFocus()
     }
 
-    fun showCompactSessionActions(show: Boolean) {
-        compactActions.visibility = if (show) View.VISIBLE else View.GONE
-    }
-
-    fun sessionControlsHasFocus() = sessionControls.hasFocus()
-
-    fun focusSessionControls() = sessionControls.requestFocus()
-
     fun captureForRecreation(): RecreationState {
-        val saved = page?.let(::saveHistory)
-        val currentUrl = saved?.first ?: BrowserAddress.restorableUrl(pageAddress)
-        val addressState = addressBinding.capture(
-            address.text, address.hasFocus(), restoredDraft, address.selectionStart, address.selectionEnd,
-        )
-        return RecreationState(addressState, currentUrl, pageAddress != null || saved != null, saved?.second)
+        saveAddress()
+        return RecreationState(tabs.map { tab ->
+            val saved = tab.page?.let(::saveHistory)
+            val currentUrl = saved?.first ?: BrowserAddress.restorableUrl(tab.pageAddress)
+            TabState(tab.savedAddress, currentUrl, tab.title, tab.pageAddress != null || saved != null, saved?.second)
+        }, tabs.indexOf(activeTab))
     }
 
     fun restoreAfterRecreation(state: RecreationState) {
-        state.pageUrl?.let(::updateAddress)
-        state.address?.let { saved ->
-            val text = saved.restoredText(state.pageUrl) ?: return@let
-            restoredDraft = saved.draft && text != state.pageUrl.orEmpty()
-            if (saved.draft) address.setText(text) else bindAddress(text)
-            if (saved.focused) address.requestFocus()
-            saved.selectionIn(text)?.let { (start, end) -> address.setSelection(start, end) }
+        val restored = state.tabs.map { saved ->
+            Tab().apply {
+                pageAddress = saved.pageUrl
+                title = saved.title
+                savedAddress = saved.address
+                val pageRestored = saved.history?.let { restoreHistory(this, it) } == true
+                val addressTooLong = saved.address?.tooLong == true
+                status = when {
+                    saved.hadPage && !pageRestored && addressTooLong -> "Could not restore the page or address."
+                    saved.hadPage && !pageRestored -> "Could not restore the page."
+                    addressTooLong -> "The address was too long to restore."
+                    else -> null
+                }
+            }
         }
-        val pageRestored = state.history?.let(::restoreHistory) == true
-        if (!pageRestored) state.pageUrl?.let(::updateAddress)
-        updateNavigation()
-        val addressTooLong = state.address?.tooLong == true
-        when {
-            state.hadPage && !pageRestored && addressTooLong -> showStatus("Could not restore the page or address.")
-            state.hadPage && !pageRestored -> showStatus("Could not restore the page.")
-            addressTooLong -> showStatus("The address was too long to restore.")
+        tabs.clear()
+        tabs.addAll(restored)
+        showTab(tabs[state.activeIndex])
+        onTabCountChanged()
+    }
+
+    private fun saveAddress() {
+        activeTab.savedAddress = activeTab.addressBinding.capture(
+            address.text, address.hasFocus(), activeTab.restoredDraft, address.selectionStart, address.selectionEnd,
+        )
+    }
+
+    private fun showTab(tab: Tab) {
+        val saved = tab.savedAddress
+        val wasEditingAddress = address.hasFocus()
+        sharing.invalidate()
+        requestFocus()
+        pageContainer.removeAllViews()
+        activeTab = tab
+        tab.page?.let(::attachPage)
+        syncPageLifecycle()
+        val url = tab.pageAddress.orEmpty()
+        val text = saved?.restoredText(tab.pageAddress) ?: url
+        bindAddress(url)
+        tab.restoredDraft = saved?.draft == true && text != url
+        if (tab.restoredDraft) address.setText(text)
+        if (saved?.focused == true) address.requestFocus()
+        else if (wasEditingAddress) requestAddressKeyboard(visible = false)
+        saved?.selectionIn(text)?.let { (start, end) -> address.setSelection(start, end) }
+        alignCommittedAddress()
+        renderStatus()
+        renderLoadingProgress()
+        updateTabSelector()
+        if (tab.reloadForShields) {
+            tab.reloadForShields = false
+            reload(explicitNavigation = false)
         }
+    }
+
+    private fun switchTo(tab: Tab) {
+        if (tab === activeTab) return
+        saveAddress()
+        showTab(tab)
+    }
+
+    private fun newTab() {
+        invalidateCdpPage()
+        val tab = Tab()
+        tabs.add(tab)
+        switchTo(tab)
+        address.requestFocus()
+        requestAddressKeyboard(visible = true)
+        onTabCountChanged()
+    }
+
+    private fun closeTab(tab: Tab) {
+        invalidateCdpPage()
+        val index = tabs.indexOf(tab)
+        tabs.removeAt(index)
+        if (tabs.isEmpty()) tabs.add(Tab())
+        if (tab === activeTab) showTab(tabs[minOf(index, tabs.lastIndex)])
+        destroyPage(tab)
+        updateTabSelector()
+        onTabCountChanged()
     }
 
     private fun saveHistory(web: WebView): Pair<String, Bundle>? {
@@ -220,18 +272,18 @@ internal class PhoneBrowserView(
         }
     }
 
-    private fun restoreHistory(state: Bundle): Boolean {
-        val web = createPage() ?: return false
+    private fun restoreHistory(tab: Tab, state: Bundle): Boolean {
+        val web = createPage(tab) ?: return false
         val currentUrl = try {
             web.restoreState(state)?.let(::restorableHistoryUrl)
         } catch (_: RuntimeException) {
             null
         }
         if (currentUrl == null) {
-            dispose()
+            destroyPage(tab)
             return false
         }
-        updateAddress(currentUrl)
+        updateAddress(tab, currentUrl)
         return true
     }
 
@@ -245,14 +297,42 @@ internal class PhoneBrowserView(
     }
 
     private fun acceptNavigationAddress(url: String) {
-        pageAddress = url
-        restoredDraft = false
+        activeTab.pageAddress = url
+        activeTab.restoredDraft = false
         // Same-document history does not pass through onPageStarted.
-        if (TextUtils.equals(status.text, INVALID_ADDRESS_NOTICE)) status.visibility = View.GONE
+        if (activeTab.status == INVALID_ADDRESS_NOTICE) showStatus(null)
         // Write the accepted URL before the synchronous blur handler can see the old edit.
         bindAddress(url)
         if (address.hasFocus()) requestFocus()
-        // Tab can leave the address keyboard open after focus moves to a toolbar button.
+        hideAddressKeyboard()
+    }
+
+    private fun requestAddressKeyboard(visible: Boolean) {
+        pendingAddressKeyboard = visible
+        applyAddressKeyboardWhenFocused()
+    }
+
+    private fun applyAddressKeyboardWhenFocused() {
+        if (!hasWindowFocus() || pendingAddressKeyboard == null) return
+        // Wait for focus to settle after the tab picker closes and the editor is selected.
+        post {
+            if (!hasWindowFocus() || !canPresentPage()) return@post
+            val visible = pendingAddressKeyboard ?: return@post
+            pendingAddressKeyboard = null
+            if (!visible) {
+                if (!address.hasFocus()) hideAddressKeyboard()
+            } else if (address.hasFocus()) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    address.windowInsetsController?.show(WindowInsets.Type.ime())
+                } else {
+                    context.getSystemService(InputMethodManager::class.java)?.showSoftInput(address, InputMethodManager.SHOW_IMPLICIT)
+                }
+            }
+        }
+    }
+
+    private fun hideAddressKeyboard() {
+        // Moving focus to a toolbar button can leave the address keyboard open.
         val token = windowToken ?: return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             windowInsetsController?.hide(WindowInsets.Type.ime())
@@ -268,14 +348,14 @@ internal class PhoneBrowserView(
             return false
         }
         val web = page ?: createPage() ?: return false
-        startLoading(url, explicitNavigation = true)
+        startLoading(activeTab, url, explicitNavigation = true)
         web.loadUrl(url)
         return true
     }
 
     fun goBack(): Boolean {
         val web = page?.takeIf { it.canGoBack() } ?: return false
-        pageAddress?.let(::acceptNavigationAddress)
+        activeTab.pageAddress?.let(::acceptNavigationAddress)
         sharing.invalidate()
         web.goBack()
         return true
@@ -283,16 +363,16 @@ internal class PhoneBrowserView(
 
     fun goForward(): Boolean {
         val web = page?.takeIf { it.canGoForward() } ?: return false
-        pageAddress?.let(::acceptNavigationAddress)
+        activeTab.pageAddress?.let(::acceptNavigationAddress)
         sharing.invalidate()
         web.goForward()
         return true
     }
 
     fun reload(explicitNavigation: Boolean = true): Boolean {
-        val url = pageAddress ?: return false
+        val url = activeTab.pageAddress ?: return false
         val web = page ?: return explicitNavigation && navigate(url)
-        startLoading(url, explicitNavigation)
+        startLoading(activeTab, url, explicitNavigation)
         web.reload()
         return true
     }
@@ -307,19 +387,26 @@ internal class PhoneBrowserView(
     }
 
     fun dispose() {
+        popup?.dismiss()
         sharing.invalidate()
         invalidateCdpPage()
-        loadingProgress.end()
-        renderLoadingProgress()
-        val web = page ?: return
-        page = null
-        pageReady = false
-        pageContainer.removeView(web)
+        tabs.forEach(::destroyPage)
+        for (button in listOf(returnToRc, shields, tabSelector, menu)) button.close()
+    }
+
+    private fun destroyPage(tab: Tab) {
+        tab.loadingProgress.end()
+        val web = tab.page ?: return
+        tab.page = null
+        tab.pageReady = false
+        if (resumedPage === web) resumedPage = null
+        if (web.parent === pageContainer) pageContainer.removeView(web)
         web.destroy()
     }
 
     fun prepareCdpPage(onInvalidated: () -> Unit): Boolean {
-        if (!isAttachedToWindow || !isShown || cdpInvalidation != null) return false
+        // WebView debugging is process-wide, including detached background tabs.
+        if (!canEnableCdp || !canPresentPage() || cdpInvalidation != null) return false
         if (page == null && createPage() == null) return false
         cdpInvalidation = onInvalidated
         return true
@@ -346,15 +433,176 @@ internal class PhoneBrowserView(
     }
 
     override fun onDetachedFromWindow() {
-        invalidateCdpPage()
-        sharing.invalidate()
+        suspendBrowser()
         super.onDetachedFromWindow()
     }
 
-    private fun row() = LinearLayout(context).apply {
+    override fun onWindowFocusChanged(hasWindowFocus: Boolean) {
+        super.onWindowFocusChanged(hasWindowFocus)
+        if (hasWindowFocus) applyAddressKeyboardWhenFocused()
+        if (hasWindowFocus && openDebuggingOnFocus) {
+            openDebuggingOnFocus = false
+            if (isShown) onBrowserDebugging?.invoke()
+        }
+    }
+
+    override fun onVisibilityAggregated(isVisible: Boolean) {
+        super.onVisibilityAggregated(isVisible)
+        if (isVisible) syncPageLifecycle() else suspendBrowser()
+    }
+
+    fun setBrowserForeground(foreground: Boolean) {
+        if (browserForeground == foreground) return
+        browserForeground = foreground
+        if (foreground) syncPageLifecycle() else suspendBrowser()
+    }
+
+    private fun canPresentPage() = browserForeground && isAttachedToWindow && isShown && windowVisibility == View.VISIBLE
+
+    private fun syncPageLifecycle() {
+        val visiblePage = page.takeIf { canPresentPage() }
+        if (visiblePage === resumedPage) return
+        pauseVisiblePage()
+        resumedPage = visiblePage
+        visiblePage?.onResume()
+    }
+
+    private fun pauseVisiblePage() {
+        resumedPage?.onPause()
+        resumedPage = null
+    }
+
+    private fun suspendBrowser() {
+        pendingAddressKeyboard = null
+        openDebuggingOnFocus = false
+        popup?.dismiss()
+        invalidateCdpPage()
+        sharing.invalidate()
+        pauseVisiblePage()
+    }
+
+    private fun updateShields() {
+        shields.isSelected = blocking
+        ViewCompat.setStateDescription(shields, if (blocking) "Ad blocking on" else "Ad blocking off")
+        shields.setLeadingIcon(BrowserIcon(if (blocking) BrowserSymbol.SHIELD_ON else BrowserSymbol.SHIELD, dp(24)))
+        style.bindButton(shields, true, label = "")
+    }
+
+    private fun updateTabSelector() {
+        val count = tabs.size
+        ViewCompat.setStateDescription(tabSelector, if (count == 1) "1 tab" else "$count tabs")
+    }
+
+    private fun showShields() {
+        val colors = NativeMaterialSwitchPalette(
+            controls.raised, controls.content, controls.accent, controls.onAccent, controls.outline, controls.selection,
+        )
+        lateinit var toggle: NativeToggleRow
+        val density = resources.displayMetrics.density
+        toggle = NativeToggleRow(
+            context, style.text("Block ads"), null, NativeMaterialSwitchView(context, colors, blocking),
+        ) { enabled ->
+            blocking = enabled
+            preferences.edit().putBoolean("block_ads", enabled).apply()
+            for (tab in tabs) {
+                if (tab !== activeTab && tab.page != null) tab.reloadForShields = true
+            }
+            updateShields()
+            toggle.bindToggle(blocking, true, density, controls.content, colors)
+            reload(explicitNavigation = false)
+        }.apply { bindToggle(blocking, true, density, controls.content, colors) }
+        showPanel(shields, "Shields", { toggle.close() }) {
+            addRow(toggle, NativeGroupLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+        }
+    }
+
+    private fun showNavigationMenu() {
+        val actions = mutableListOf(
+            panelAction("Back", page?.canGoBack() == true) { goBack() },
+            panelAction("Forward", page?.canGoForward() == true) { goForward() },
+            panelAction("Reload", activeTab.pageAddress != null) { reload() },
+        )
+        if (onBrowserDebugging != null) {
+            actions += panelAction("Browser debugging", canEnableCdp) {
+                if (hasWindowFocus()) onBrowserDebugging?.invoke() else openDebuggingOnFocus = true
+            }
+        }
+        showPanel(menu, "Browser menu", { actions.forEach { it.close() } }) {
+            actions.forEach { addAction(it) }
+        }
+    }
+
+    private fun showTabs() {
+        val buttons = mutableListOf<NativeMaterialButtonView>()
+        showPanel(tabSelector, "Tabs", { buttons.forEach { it.close() } }) {
+            addAction(panelAction("New tab") { newTab() }.also(buttons::add))
+            tabs.forEachIndexed { index, tab ->
+                val origin = tab.pageAddress?.let(BrowserAddress::httpsOrigin)
+                val label = tab.title?.takeIf { it.isNotBlank() } ?: origin ?: "New tab"
+                val select = style.button(label, primary = tab === activeTab) {
+                    popup?.dismiss()
+                    switchTo(tab)
+                }.apply {
+                    isSelected = tab === activeTab
+                    contentDescription = "Tab ${index + 1}, $label"
+                    if (isSelected) ViewCompat.setStateDescription(this, "Current tab")
+                }
+                val close = icon(BrowserSymbol.CLOSE, "Close tab ${index + 1}") {
+                    popup?.dismiss()
+                    closeTab(tab)
+                }
+                buttons.add(select)
+                buttons.add(close)
+                addRow(toolbar().apply {
+                    addView(select, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
+                    addView(close)
+                }, NativeGroupLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply {
+                    dividerTop = true
+                })
+            }
+        }
+    }
+
+    private fun panelAction(label: String, enabled: Boolean = true, action: () -> Unit) = style.button(label) {
+        popup?.dismiss()
+        action()
+    }.apply { style.bindButton(this, enabled) }
+
+    private fun NativeGroupLayout.addAction(button: NativeMaterialButtonView) {
+        addRow(button, NativeGroupLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+    }
+
+    private fun showPanel(anchor: View, title: String, dispose: () -> Unit, fill: NativeGroupLayout.() -> Unit) {
+        popup?.dismiss()
+        sharing.invalidate()
+        val group = NativeGroupLayout(context, cornerRadiusDp = 12f).apply {
+            setPaletteImmediately(controls.raised, controls.outline)
+            fill()
+        }
+        val content = ScrollView(context).apply {
+            isFillViewport = true
+            isVerticalScrollBarEnabled = false
+            ViewCompat.setAccessibilityPaneTitle(this, title)
+            addView(group, FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+        }
+        val panel = PopupWindow(content, minOf(width, dp(300)), LayoutParams.WRAP_CONTENT, true).apply {
+            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            elevation = dp(8).toFloat()
+            isOutsideTouchable = true
+            inputMethodMode = PopupWindow.INPUT_METHOD_NOT_NEEDED
+            setOnDismissListener {
+                dispose()
+                popup = null
+            }
+        }
+        popup = panel
+        panel.showAsDropDown(anchor, 0, 0, Gravity.END)
+    }
+
+    private fun toolbar() = LinearLayout(context).apply {
         orientation = HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
-        setPaddingRelative(dp(12), 0, dp(12), 0)
+        setPaddingRelative(dp(4), 0, dp(4), 0)
     }
 
     private fun icon(symbol: BrowserSymbol, label: String, action: () -> Unit) =
@@ -363,12 +611,12 @@ internal class PhoneBrowserView(
     private fun dp(value: Int) = style.dp(value)
 
     @SuppressLint("SetJavaScriptEnabled")
-    private fun createPage(): WebView? {
+    private fun createPage(tab: Tab = activeTab): WebView? {
         val web = try {
             WebView.setWebContentsDebuggingEnabled(false)
             WebView(context)
         } catch (_: RuntimeException) {
-            showStatus("Android WebView is unavailable.")
+            showStatus("Android WebView is unavailable.", tab)
             return null
         }
         web.isSaveEnabled = false
@@ -388,65 +636,81 @@ internal class PhoneBrowserView(
             displayZoomControls = false
         }
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, false)
-        web.setOnScrollChangeListener { _, _, _, _, _ -> sharing.invalidate() }
-        web.webViewClient = BrowserClient()
+        web.setOnScrollChangeListener { _, _, _, _, _ -> if (tab === activeTab) sharing.invalidate() }
+        web.webViewClient = BrowserClient(tab)
         web.webChromeClient = object : WebChromeClient() {
             override fun onProgressChanged(view: WebView, newProgress: Int) {
-                if (view !== page || loadingFailed) return
-                if (loadingProgress.update(newProgress, view.progress, view.url, pageAddress)) renderLoadingProgress()
+                if (view !== tab.page || tab.loadingFailed) return
+                if (tab.loadingProgress.update(newProgress, view.progress, view.url, tab.pageAddress) && tab === activeTab) {
+                    renderLoadingProgress()
+                }
+            }
+
+            override fun onReceivedTitle(view: WebView, title: String) {
+                if (view === tab.page) tab.title = title.take(200)
             }
         }
-        page = web
-        pageContainer.addView(web, FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        tab.page = web
+        if (tab === activeTab) attachPage(web)
+        if (tab === activeTab && canPresentPage()) syncPageLifecycle() else web.onPause()
         return web
     }
 
-    private fun startLoading(url: String, explicitNavigation: Boolean = false) {
-        sharing.invalidate()
-        pageReady = false
-        loadingFailed = false
-        status.visibility = View.GONE
-        if (explicitNavigation) acceptNavigationAddress(url) else updateAddress(url)
-        loadingProgress.start()
-        renderLoadingProgress()
-        updateNavigation()
+    private fun attachPage(web: WebView) {
+        pageContainer.addView(web, FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+    }
+
+    private fun startLoading(tab: Tab, url: String, explicitNavigation: Boolean = false) {
+        if (tab === activeTab) sharing.invalidate()
+        tab.pageReady = false
+        tab.loadingFailed = false
+        showStatus(null, tab)
+        if (explicitNavigation) acceptNavigationAddress(url) else updateAddress(tab, url)
+        tab.loadingProgress.start()
+        if (tab === activeTab) renderLoadingProgress()
     }
 
     private fun renderLoadingProgress() {
+        val loadingProgress = activeTab.loadingProgress
         if (progress.progress != loadingProgress.value) progress.progress = loadingProgress.value
         progress.visibility = if (loadingProgress.isLoading) View.VISIBLE else View.INVISIBLE
     }
 
-    private fun reconcileLoadingProgress(web: WebView) {
-        if (loadingProgress.reconcile(web.progress, web.url, pageAddress)) renderLoadingProgress()
+    private fun reconcileLoadingProgress(tab: Tab, web: WebView) {
+        if (tab.loadingProgress.reconcile(web.progress, web.url, tab.pageAddress) && tab === activeTab) renderLoadingProgress()
     }
 
-    private fun showStatus(message: String) {
-        status.text = message
-        status.visibility = View.VISIBLE
+    private fun showStatus(message: String?, tab: Tab = activeTab) {
+        tab.status = message
+        if (tab === activeTab) renderStatus()
     }
 
-    private fun failLoading(message: String) {
-        sharing.invalidate()
-        pageReady = false
-        loadingFailed = true
-        loadingProgress.end()
-        renderLoadingProgress()
-        showStatus(message)
-        updateNavigation()
+    private fun renderStatus() {
+        val message = activeTab.status
+        status.text = message.orEmpty()
+        status.visibility = if (message == null) View.GONE else View.VISIBLE
     }
 
-    private fun updateAddress(url: String) {
+    private fun failLoading(tab: Tab, message: String) {
+        if (tab === activeTab) sharing.invalidate()
+        tab.pageReady = false
+        tab.loadingFailed = true
+        tab.loadingProgress.end()
+        if (tab === activeTab) renderLoadingProgress()
+        showStatus(message, tab)
+    }
+
+    private fun updateAddress(tab: Tab, url: String) {
         if (BrowserAddress.navigationUri(url) == null) return
-        pageAddress = url
-        syncCommittedAddress()
+        tab.pageAddress = url
+        if (tab === activeTab) syncCommittedAddress()
     }
 
-    private fun bindAddress(url: String) = showBoundAddress(addressBinding.bind(url))
+    private fun bindAddress(url: String) = showBoundAddress(activeTab.addressBinding.bind(url))
 
     private fun syncCommittedAddress() {
-        val url = pageAddress ?: return
-        val text = addressBinding.bindFromPage(url, address.text, address.hasFocus(), restoredDraft) ?: return
+        val url = activeTab.pageAddress ?: return
+        val text = activeTab.addressBinding.bindFromPage(url, address.text, address.hasFocus(), activeTab.restoredDraft) ?: return
         showBoundAddress(text)
     }
 
@@ -456,26 +720,21 @@ internal class PhoneBrowserView(
     }
 
     private fun alignCommittedAddress() {
-        val committed = pageAddress ?: return
-        // TextView can scroll to the old selection during layout, even after Go removed focus.
+        val committed = activeTab.pageAddress ?: return
+        // TextView can scroll to the old selection during layout, even after navigation removed focus.
         // Keep the origin visible in the passive LTR field without changing its text or selection.
-        if (address.scrollX != 0 && !address.hasFocus() && !restoredDraft && TextUtils.equals(address.text, committed)) {
+        if (address.scrollX != 0 && !address.hasFocus() && !activeTab.restoredDraft && TextUtils.equals(address.text, committed)) {
             address.scrollTo(0, address.scrollY)
         }
     }
 
-    private fun updateNavigation() {
-        style.bindButton(back, page?.canGoBack() == true)
-        style.bindButton(forward, page?.canGoForward() == true)
-        style.bindButton(refresh, pageAddress != null)
-    }
-
-    private inner class BrowserClient : WebViewClient() {
+    private inner class BrowserClient(private val tab: Tab) : WebViewClient() {
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
             val unsupported = BrowserAddress.navigationUri(request.url.toString()) == null
-            if (unsupported && request.isForMainFrame) showStatus("This link requires a valid HTTPS address.")
-            if (!unsupported && view === page && request.isForMainFrame && request.hasGesture()) {
-                pageAddress?.let(::acceptNavigationAddress)
+            if (view !== tab.page || !request.isForMainFrame) return unsupported
+            if (unsupported) showStatus("This link requires a valid HTTPS address.", tab)
+            if (!unsupported && tab === activeTab && request.hasGesture()) {
+                tab.pageAddress?.let(::acceptNavigationAddress)
             }
             return unsupported
         }
@@ -488,37 +747,39 @@ internal class PhoneBrowserView(
         }
 
         override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
-            if (view === page) startLoading(url)
+            if (view === tab.page) startLoading(tab, url)
         }
 
         override fun onPageFinished(view: WebView, url: String) {
-            if (view !== page) return
-            pageReady = !loadingFailed && view.url == url && BrowserAddress.httpsOrigin(url) != null
-            if (loadingProgress.finish(url, view.url, pageAddress)) renderLoadingProgress()
-            else reconcileLoadingProgress(view)
-            updateNavigation()
+            if (view !== tab.page) return
+            tab.pageReady = !tab.loadingFailed && view.url == url && BrowserAddress.httpsOrigin(url) != null
+            if (tab.loadingProgress.finish(url, view.url, tab.pageAddress)) {
+                if (tab === activeTab) renderLoadingProgress()
+            } else {
+                reconcileLoadingProgress(tab, view)
+            }
         }
 
         override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) {
-            if (view !== page) return
-            if (url != pageAddress) sharing.invalidate()
-            updateAddress(url)
-            reconcileLoadingProgress(view)
-            updateNavigation()
+            if (view !== tab.page) return
+            if (tab === activeTab && url != tab.pageAddress) sharing.invalidate()
+            updateAddress(tab, url)
+            reconcileLoadingProgress(tab, view)
         }
 
         override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
-            if (view === page && request.isForMainFrame) failLoading("Page could not load. Try reloading.")
+            if (view === tab.page && request.isForMainFrame) failLoading(tab, "Page could not load. Try reloading.")
         }
 
         override fun onReceivedHttpError(view: WebView, request: WebResourceRequest, errorResponse: WebResourceResponse) {
-            if (view === page && request.isForMainFrame) showStatus("Page returned HTTP ${errorResponse.statusCode}.")
+            if (view === tab.page && request.isForMainFrame) showStatus("Page returned HTTP ${errorResponse.statusCode}.", tab)
         }
 
         override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
-            if (view === page) {
-                dispose()
-                failLoading("The page closed. Try reloading.")
+            if (view === tab.page) {
+                if (tab === activeTab) invalidateCdpPage()
+                destroyPage(tab)
+                failLoading(tab, "The page closed. Try reloading.")
             }
             return true
         }
@@ -566,31 +827,4 @@ internal class BrowserLoadingProgress {
     }
 
     fun end() { isLoading = false }
-}
-
-private class BrowserControlsRow(
-    context: Context,
-    private val primary: View,
-    private val secondary: View,
-) : LinearLayout(context) {
-    init {
-        gravity = Gravity.START or Gravity.CENTER_VERTICAL
-        addView(primary, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
-        addView(secondary, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
-    }
-
-    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        val arranged = if (secondary.visibility == GONE || MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.UNSPECIFIED) {
-            HORIZONTAL
-        } else {
-            val available = (MeasureSpec.getSize(widthMeasureSpec) - paddingLeft - paddingRight).coerceAtLeast(0)
-            val width = MeasureSpec.makeMeasureSpec(available, MeasureSpec.AT_MOST)
-            val height = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
-            primary.measure(width, height)
-            secondary.measure(width, height)
-            if (primary.measuredWidth + secondary.measuredWidth <= available) HORIZONTAL else VERTICAL
-        }
-        if (orientation != arranged) orientation = arranged
-        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
-    }
 }

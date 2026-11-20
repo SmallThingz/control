@@ -1,15 +1,14 @@
 # RC (Remote Control)
 
-RC is a standalone Android app (`app.smallthingz.rc`) that lets an MCP client request actions on a paired phone. Start the bridge in the app, then connect the client to the authenticated MCP listener. Each on-device session creates a fresh device pairing token. You can opt in to keep the controller's MCP bearer for later starts. Keep both credentials private.
+Enable the targets you want and tap **Start**. To review an action, tap **Allow once** or **Deny**. **Stop** ends the session. Rotation and navigation within RC keep the session open. Leaving the app ends an ordinary attended session.
 
-Keep RC in the foreground for regular sessions. Review the requested action, then tap **Allow once** or **Deny**. Leaving RC revokes a regular session. The separate **Control another app** preview keeps one selected app in scope and uses a visible Stop notification. Each action still requires review on the phone. [App-control setup](native/bridge/PROTOCOL.md#control-another-app)
+**Browser** opens the tabbed browser. Use **Shields** to change ad blocking, or the browser menu for history and reload. **Settings** contains advanced connection options and **Set up app control** for one selected app with on-device review. [App-control setup](native/bridge/PROTOCOL.md#control-another-app)
 
-To keep the on-device plugin listener available, remember the local controller, then enable **Keep RC available in background**. Android can restart this service after a process kill, a reboot after first unlock, or an RC update. The notification can turn background mode off. Open RC and start a fresh session to approve actions. Android force-stop requires opening the app again. A remote client still needs its configured private route to the listener. [Connection setup](tunnel/README.md)
+An ordinary local session accepts Android, Termux, and Shizuku targets as available. **Root** appears when the authorized Shizuku service confirms root mode; it requires a separate opt-in per session. Toggle **Keep listener available in background** in Settings to let Android restore the idle listener after a process restart, app update or reboot after unlock. Session approval still requires the RC screen. A remote client needs a working private route to the phone's listener. [Connection setup](tunnel/README.md)
 
-Download the signed RC32 preview for ARM64 Android 9 or later. The release includes the APK and its SHA-256 checksum. The signing certificate SHA-256 is `7ec1120aabe42899d857c04fe90e24d4586cf3c4201b8a05b5dbcfb4ce49ffea`. [GitHub release](https://github.com/ItsMeSamey/rc/releases/tag/v0.1.0-rc.32)
+The [private RC33 release](https://github.com/ItsMeSamey/rc/releases/tag/v0.1.0-rc.33) includes the signed ARM64 APK for Android 9 or later and its SHA-256 checksum. The signing certificate SHA-256 is `7ec1120aabe42899d857c04fe90e24d4586cf3c4201b8a05b5dbcfb4ce49ffea`.
 
-The private RC32 APK includes its controller bearer. On first launch, RC can import it into app-private data encrypted with Android Keystore. Existing controllers take precedence. Source builds use the normal controller setup. Install later releases as updates to retain that setup. Uninstalling RC removes the saved controller from that phone.
-
+The private APK can import the bundled controller bearer into Android Keystore-encrypted app data. Existing controllers take precedence. Install later versions as updates to retain it. Uninstalling RC removes that phone's saved controller. Keep the private APK within the authorized group because the APK contains the bearer.
 
 ## Preview verification
 

@@ -3,9 +3,10 @@ package dev.aicore.app.phone
 import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
+import android.system.Os
+import android.system.OsConstants
 import android.util.AtomicFile
 import androidx.annotation.WorkerThread
-import dev.aicore.app.BuildConfig
 import java.io.DataInputStream
 import java.io.File
 import java.io.FileNotFoundException
@@ -33,25 +34,36 @@ internal class RememberedControllerStore(context: Context) {
 
     fun peekWithReleaseController(label: String): RememberedControllerRead<RememberedControllerProfile> = synchronized(lock) {
         val stored = peek()
-        if (BuildConfig.VERSION_CODE != 32) return@synchronized stored
-        val setup = app.getSharedPreferences("rc.release-setup", Context.MODE_PRIVATE)
-        if (setup.getBoolean("rc32Consumed", false)) return@synchronized stored
-        val bearer = runCatching {
-            app.assets.open("rc32-controller").use { input ->
+        if (stored == RememberedControllerRead.Unavailable) return@synchronized stored
+        try {
+            val marker = releaseMarker
+            if (marker.exists()) {
+                check(marker.isFile)
+                return@synchronized stored
+            }
+            val assets = checkNotNull(app.assets.list(""))
+            if (releaseAsset !in assets) return@synchronized stored
+            val setup = app.getSharedPreferences("rc.release-setup", Context.MODE_PRIVATE)
+            if (setup.getBoolean("rc32Consumed", false) || stored is RememberedControllerRead.Ready) {
+                markReleaseConsumed()
+                return@synchronized stored
+            }
+            val bearer = app.assets.open(releaseAsset).use { input ->
                 val bytes = ByteArray(64)
                 try {
                     DataInputStream(input).readFully(bytes)
                     check(input.read() == -1)
-                    McpBearer.supplied(bytes.toString(Charsets.US_ASCII))
+                    checkNotNull(McpBearer.supplied(bytes.toString(Charsets.US_ASCII)))
                 } finally {
                     bytes.fill(0)
                 }
             }
-        }.getOrNull() ?: return@synchronized stored
-        // A later explicit Forget must never resurrect the bundled controller.
-        if (!setup.edit().putBoolean("rc32Consumed", true).commit()) return@synchronized stored
-        if (stored != RememberedControllerRead.Missing) return@synchronized stored
-        save(label, RememberedControllerKind.ON_DEVICE_MCP, null, bearer.value)
+            val result = save(label, RememberedControllerKind.ON_DEVICE_MCP, null, bearer.value)
+            if (result is RememberedControllerRead.Ready) markReleaseConsumed()
+            result
+        } catch (_: Exception) {
+            RememberedControllerRead.Unavailable
+        }
     }
 
     fun save(
@@ -97,6 +109,12 @@ internal class RememberedControllerStore(context: Context) {
 
     /** End the active session before calling this. Delete both the record and its key. */
     fun forget(): Boolean = synchronized(lock) {
+        // Persist the opt-out before deleting anything a later launch might try to import again.
+        try {
+            markReleaseConsumed()
+        } catch (_: Exception) {
+            return@synchronized false
+        }
         val fileRemoved = runCatching {
             file.delete()
             !hasFileVersion()
@@ -107,6 +125,19 @@ internal class RememberedControllerStore(context: Context) {
             !store.containsAlias(keyAlias)
         }.getOrDefault(false)
         fileRemoved && keyRemoved
+    }
+
+    private val releaseMarker get() = File(checkNotNull(file.baseFile.parentFile), "rc32-controller-consumed")
+
+    private fun markReleaseConsumed() {
+        val marker = releaseMarker
+        check(marker.createNewFile() || marker.isFile)
+        val dir = Os.open(checkNotNull(marker.parent), OsConstants.O_RDONLY, 0)
+        try {
+            Os.fsync(dir)
+        } finally {
+            Os.close(dir)
+        }
     }
 
     private fun readRecord(): RememberedControllerRead<RememberedControllerRecord> = try {
@@ -143,6 +174,7 @@ internal class RememberedControllerStore(context: Context) {
 
     private companion object {
         const val fileName = "rc-remembered-controller"
+        const val releaseAsset = "rc32-controller"
         const val keyAlias = "rc.remembered-controller.v1"
         const val provider = "AndroidKeyStore"
         val lock = Any()

@@ -1,6 +1,6 @@
 <resources>
-    <color name="rc_background">#F5F7F5</color>
-    <color name="rc_accent">#156247</color>
-    <color name="rc_icon_background">#122D23</color>
+    <color name="rc_background">#FFFBFE</color>
+    <color name="rc_accent">#6750A4</color>
+    <color name="rc_icon_background">#381E72</color>
     <bool name="rc_light_bars">true</bool>
 </resources>

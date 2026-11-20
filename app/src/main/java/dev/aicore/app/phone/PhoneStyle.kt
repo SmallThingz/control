@@ -23,12 +23,28 @@ import kotlin.math.roundToInt
 internal class PhoneStyle(private val context: Context) {
     private val dark = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
     private fun ink(light: String, night: String) = Color.parseColor(if (dark) night else light)
+    private fun systemColor(name: String, fallback: Int): Int {
+        if (android.os.Build.VERSION.SDK_INT < 31) return fallback
+        val id = context.resources.getIdentifier("system_$name", "color", "android")
+        return if (id == 0) fallback else context.getColor(id)
+    }
+    private fun tonal(family: String, day: Int, night: Int, light: String, deep: String): Int =
+        systemColor("${family}_${if (dark) night else day}", ink(light, deep))
+
     val componentPalette = ControlPalette(
-        surface = ink("#F5F7F5", "#131916"), raised = ink("#FFFFFF", "#1D2521"),
-        content = ink("#18241E", "#E6EEE8"), muted = ink("#495D50", "#B5C8BC"),
-        accent = ink("#156247", "#92D7B4"), onAccent = ink("#FFFFFF", "#092D1D"),
-        selection = ink("#CFEDDC", "#254A38"), outline = ink("#D4DED7", "#3A4941"),
+        surface = tonal("neutral1", 10, 900, "#FFFBFE", "#1C1B1F"),
+        raised = tonal("neutral1", 50, 800, "#F5EFF7", "#2B2930"),
+        content = tonal("neutral1", 900, 100, "#1D1B20", "#E6E1E5"),
+        muted = tonal("neutral2", 700, 200, "#49454F", "#CAC4D0"),
+        accent = tonal("accent1", 600, 200, "#6750A4", "#D0BCFF"),
+        onAccent = tonal("accent1", 0, 800, "#FFFFFF", "#381E72"),
+        selection = tonal("accent1", 100, 700, "#EADDFF", "#4F378B"),
+        outline = tonal("neutral2", 300, 700, "#CAC4D0", "#49454F"),
     )
+    private val switchColors = NativeMaterialSwitchPalette(componentPalette.surface, componentPalette.content,
+        componentPalette.accent, componentPalette.onAccent,
+        tonal("neutral2", 500, 400, "#79747E", "#938F99"),
+        tonal("neutral2", 100, 800, "#E7E0EC", "#49454F"))
     private val buttonDensity = Density(context)
     private val buttonTypography = TextStyle(fontSize = 15.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium)
     private val fontResolver by lazy { createFontFamilyResolver(context) }
@@ -82,6 +98,13 @@ internal class PhoneStyle(private val context: Context) {
         setLeadingIcon(glyph?.mutate())
         bindButton(this, true, label = "")
     }
+    fun toggle(label: String, changed: (Boolean) -> Unit) = NativeToggleRow(context,
+        text(label), null, NativeMaterialSwitchView(context, switchColors), onChanged = changed).apply {
+        filterTouchesWhenObscured = true
+    }
+    fun bindToggle(row: NativeToggleRow, checked: Boolean, enabled: Boolean = true) = row.bindToggle(
+        checked, enabled, context.resources.displayMetrics.density, componentPalette.content, switchColors,
+    )
     fun checkbox(label: String) = NativeChip(context, componentPalette,
         NativeChoiceStyle(textSizeSp = 14f, outlined = false, selectedFill = false), NativeChoiceSemantics.CHECKBOX).apply {
         gravity = Gravity.START or Gravity.CENTER_VERTICAL

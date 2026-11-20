@@ -62,7 +62,7 @@ class BridgeAvailabilityService : Service() {
             main.post {
                 if (!current()) return@post
                 if (credential == null) {
-                    worker.execute { LocalPhoneBridge.shared.suspendAvailability(this) }
+                    worker.execute { runCatching { LocalPhoneBridge.shared.suspendAvailability(this) } }
                     updateNotification(R.string.rc_background_failed)
                 } else checkListener(credential.bearer, ::current)
             }
@@ -74,7 +74,12 @@ class BridgeAvailabilityService : Service() {
         retryDelay: Long = 1_000L) {
         if (!current()) return
         worker.execute {
-            val ready = LocalPhoneBridge.shared.keepAvailable(this, bearer, current)
+            val ready = try {
+                LocalPhoneBridge.shared.keepAvailable(this, bearer, current)
+            } catch (_: LinkageError) {
+                main.post { if (current()) updateNotification(R.string.rc_background_failed) }
+                return@execute
+            }
             main.post {
                 if (!current()) return@post
                 if (ready != lastReady) updateNotification(if (ready) R.string.rc_background_ready else R.string.rc_background_retrying)
@@ -108,7 +113,7 @@ class BridgeAvailabilityService : Service() {
     override fun onDestroy() {
         generation++
         main.removeCallbacksAndMessages(null)
-        worker.execute { LocalPhoneBridge.shared.suspendAvailability(this) }
+        worker.execute { runCatching { LocalPhoneBridge.shared.suspendAvailability(this) } }
         worker.shutdown()
         super.onDestroy()
     }
