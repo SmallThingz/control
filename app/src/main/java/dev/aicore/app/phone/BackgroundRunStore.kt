@@ -32,8 +32,9 @@ internal class BackgroundRunStore(context: Context) {
             val lastExit = if (Build.VERSION.SDK_INT >= 30) {
                 runCatching { previousExit(saved) }.getOrDefault(BackgroundPreviousExit.UNKNOWN)
             } else BackgroundPreviousExit.UNKNOWN
-            if (saved.provider != PhoneTunnel.provider(app) || !saved.admitsRecovery(origin, boot, packageInfo.lastUpdateTime,
-                    packageFlags and ApplicationInfo.FLAG_STOPPED != 0, lastExit)) return@runCatching null
+            val admitted = saved.admitsRecovery(origin, boot, packageInfo.lastUpdateTime,
+                packageFlags and ApplicationInfo.FLAG_STOPPED != 0, lastExit) { revoke(it) }
+            if (!admitted || saved.provider != PhoneTunnel.provider(app)) return@runCatching null
             saved.copy(process = Process.myPid(), recordedAt = System.currentTimeMillis(),
                 packageUpdatedAt = packageInfo.lastUpdateTime, boot = boot)
         }.getOrNull()
@@ -48,9 +49,12 @@ internal class BackgroundRunStore(context: Context) {
     }
 
     fun stop(): Boolean = synchronized(lock) {
-        val stopped = runCatching { read()?.id }.getOrNull()
+        revoke(runCatching { read()?.id }.getOrNull())
+    }
+
+    private fun revoke(stopped: UUID?): Boolean {
         revokedInProcess = stopped ?: revokedInProcess
-        persistBackgroundRevocation({ storage.write(recordName, BackgroundRunGrant.stopped()) }, { storage.remove(recordName) }) {
+        return persistBackgroundRevocation({ storage.write(recordName, BackgroundRunGrant.stopped()) }, { storage.remove(recordName) }) {
             stopped != null && revocation.edit().putString(revokedRunKey, stopped.toString()).commit()
         }
     }

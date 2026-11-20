@@ -38,27 +38,57 @@ class BackgroundRunGrantTest {
 
     @Test fun genuineBootAfterAbruptLossOrSeveralRebootsAdmitsThePreservedRun() {
         for (boot in listOf(run.boot + 1, run.boot + 3)) {
-            assertTrue(run.admitsRecovery(BackgroundRecoveryOrigin.BOOT, boot, 1000, false, BackgroundPreviousExit.UNKNOWN))
+            assertTrue(admitsRecovery(BackgroundRecoveryOrigin.BOOT, boot, 1000, false, BackgroundPreviousExit.UNKNOWN))
         }
-        assertFalse(run.admitsRecovery(BackgroundRecoveryOrigin.BOOT, run.boot, 1000, false, BackgroundPreviousExit.UNKNOWN))
+        assertFalse(admitsRecovery(BackgroundRecoveryOrigin.BOOT, run.boot, 1000, false, BackgroundPreviousExit.UNKNOWN))
     }
 
     @Test fun stickyRestartAndPackageReplacementRequireMatchingPlatformEvents() {
-        assertTrue(run.admitsRecovery(BackgroundRecoveryOrigin.STICKY, run.boot, 1000, false, BackgroundPreviousExit.SYSTEM_INTERRUPTION))
-        assertFalse(run.admitsRecovery(BackgroundRecoveryOrigin.STICKY, run.boot + 1, 1000, false, BackgroundPreviousExit.UNKNOWN))
-        assertFalse(run.admitsRecovery(BackgroundRecoveryOrigin.STICKY, run.boot, 1001, false, BackgroundPreviousExit.UNKNOWN))
-        assertTrue(run.admitsRecovery(BackgroundRecoveryOrigin.PACKAGE_REPLACED, run.boot, 1001, false, BackgroundPreviousExit.PACKAGE_UPDATED))
-        assertTrue(run.admitsRecovery(BackgroundRecoveryOrigin.PACKAGE_REPLACED, run.boot, 1001, false, BackgroundPreviousExit.UNKNOWN))
-        assertFalse(run.admitsRecovery(BackgroundRecoveryOrigin.PACKAGE_REPLACED, run.boot, 1000, false, BackgroundPreviousExit.UNKNOWN))
+        assertTrue(admitsRecovery(BackgroundRecoveryOrigin.STICKY, run.boot, 1000, false, BackgroundPreviousExit.SYSTEM_INTERRUPTION))
+        assertFalse(admitsRecovery(BackgroundRecoveryOrigin.STICKY, run.boot + 1, 1000, false, BackgroundPreviousExit.UNKNOWN))
+        assertFalse(admitsRecovery(BackgroundRecoveryOrigin.STICKY, run.boot, 1001, false, BackgroundPreviousExit.UNKNOWN))
+        assertTrue(admitsRecovery(BackgroundRecoveryOrigin.PACKAGE_REPLACED, run.boot, 1001, false, BackgroundPreviousExit.PACKAGE_UPDATED))
+        assertTrue(admitsRecovery(BackgroundRecoveryOrigin.PACKAGE_REPLACED, run.boot, 1001, false, BackgroundPreviousExit.UNKNOWN))
+        assertFalse(admitsRecovery(BackgroundRecoveryOrigin.PACKAGE_REPLACED, run.boot, 1000, false, BackgroundPreviousExit.UNKNOWN))
     }
 
     @Test fun forceStopTaskManagerAndAmbiguousLegacyExitVetoEveryRecoveryOrigin() {
         for (origin in BackgroundRecoveryOrigin.entries) {
             val boot = if (origin == BackgroundRecoveryOrigin.BOOT) run.boot + 1 else run.boot
             val update = if (origin == BackgroundRecoveryOrigin.PACKAGE_REPLACED) 1001L else 1000L
-            assertFalse(run.admitsRecovery(origin, boot, update, true, BackgroundPreviousExit.UNKNOWN))
-            assertFalse(run.admitsRecovery(origin, boot, update, false, BackgroundPreviousExit.USER_STOP))
-            assertFalse(run.admitsRecovery(origin, boot, update, false, BackgroundPreviousExit.PERMISSION_CHANGE))
+            assertFalse(admitsRecovery(origin, boot, update, true, BackgroundPreviousExit.UNKNOWN))
+            assertFalse(admitsRecovery(origin, boot, update, false, BackgroundPreviousExit.USER_STOP))
+            assertFalse(admitsRecovery(origin, boot, update, false, BackgroundPreviousExit.PERMISSION_CHANGE))
+        }
+    }
+
+    @Test fun aKnownStopRemainsRevokedWhenAndroidDropsTheExitEvidence() {
+        val stopObservations = listOf(
+            false to BackgroundPreviousExit.USER_STOP,
+            false to BackgroundPreviousExit.PERMISSION_CHANGE,
+            true to BackgroundPreviousExit.UNKNOWN,
+        )
+        for ((stopped, exit) in stopObservations) {
+            var stored = run.encode()
+            fun recover(origin: BackgroundRecoveryOrigin, boot: Int, packageStopped: Boolean,
+                lastExit: BackgroundPreviousExit): BackgroundRunGrant? {
+                val saved = BackgroundRunGrant.decode(stored) ?: return null
+                return saved.takeIf {
+                    it.admitsRecovery(origin, boot, saved.packageUpdatedAt, packageStopped, lastExit) { revoked ->
+                        assertEquals(saved.id, revoked)
+                        stored = BackgroundRunGrant.stopped()
+                    }
+                }
+            }
+
+            assertEquals(run, recover(BackgroundRecoveryOrigin.STICKY, run.boot, false, BackgroundPreviousExit.UNKNOWN))
+            assertNull(recover(BackgroundRecoveryOrigin.STICKY, run.boot, stopped, exit))
+            assertNull(BackgroundRunGrant.decode(stored))
+            assertNull(recover(BackgroundRecoveryOrigin.BOOT, run.boot + 1, false, BackgroundPreviousExit.UNKNOWN))
+
+            val newlyStarted = run.copy(id = UUID.fromString("a2345678-1234-1234-1234-123456789abc"))
+            stored = newlyStarted.encode()
+            assertEquals(newlyStarted, recover(BackgroundRecoveryOrigin.BOOT, run.boot + 1, false, BackgroundPreviousExit.UNKNOWN))
         }
     }
 
@@ -78,4 +108,7 @@ class BackgroundRunGrantTest {
         assertEquals(listOf("tombstone", "remove", "veto"), calls)
         assertFalse(persistBackgroundRevocation({ error("write") }, { error("remove") }, { false }))
     }
+
+    private fun admitsRecovery(origin: BackgroundRecoveryOrigin, boot: Int, update: Long, stopped: Boolean,
+        exit: BackgroundPreviousExit) = run.admitsRecovery(origin, boot, update, stopped, exit) {}
 }

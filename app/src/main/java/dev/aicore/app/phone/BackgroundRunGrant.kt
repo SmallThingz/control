@@ -80,8 +80,11 @@ internal enum class BackgroundRecoveryOrigin { STICKY, BOOT, PACKAGE_REPLACED }
 internal enum class BackgroundPreviousExit { UNKNOWN, SYSTEM_INTERRUPTION, PACKAGE_UPDATED, USER_STOP, PERMISSION_CHANGE }
 
 internal fun BackgroundRunGrant.admitsRecovery(origin: BackgroundRecoveryOrigin, bootNow: Int, packageUpdatedNow: Long,
-    packageStopped: Boolean, lastExit: BackgroundPreviousExit): Boolean {
-    if (packageStopped || lastExit in setOf(BackgroundPreviousExit.USER_STOP, BackgroundPreviousExit.PERMISSION_CHANGE)) return false
+    packageStopped: Boolean, lastExit: BackgroundPreviousExit, revoke: (UUID) -> Unit): Boolean {
+    if (packageStopped || lastExit == BackgroundPreviousExit.USER_STOP || lastExit == BackgroundPreviousExit.PERMISSION_CHANGE) {
+        revoke(id)
+        return false
+    }
     return when (origin) {
         BackgroundRecoveryOrigin.STICKY -> bootNow == boot && packageUpdatedNow == packageUpdatedAt
         BackgroundRecoveryOrigin.BOOT -> bootNow > boot && packageUpdatedNow >= packageUpdatedAt
