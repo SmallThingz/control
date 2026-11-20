@@ -88,10 +88,27 @@ def wait_for_rc(upstream_port, timeout=180):
     raise ValueError('Remote Control did not open its local MCP listener in time.')
 
 
-def run(tunnel_id, wait=False, upstream_port=8766):
+def android_binary(bundle):
+    folder = bundle.resolve(strict=True)
+    runtime = folder / 'tunnel-client-runtime'
+    manifest = folder / 'SHA256SUMS.txt'
+    for path in (folder, runtime, manifest):
+        info = path.lstat()
+        if path.is_symlink() or info.st_uid != os.getuid() or info.st_mode & 0o022:
+            raise ValueError('The Android runtime bundle must be owned and writable only by you.')
+    if not manifest.is_file() or manifest.stat().st_size != 88:
+        raise ValueError('The Android runtime bundle needs its original checksum manifest.')
+    checksum = re.fullmatch(r'([0-9a-f]{64})  tunnel-client-runtime\n', manifest.read_text())
+    if not runtime.is_file() or not os.access(runtime, os.X_OK) or not checksum or hashlib.sha256(runtime.read_bytes()).hexdigest() != checksum[1]:
+        raise ValueError('The Android runtime bundle checksum or executable mode did not verify.')
+    return runtime
+
+
+def run(tunnel_id, wait=False, upstream_port=8766, android_runtime=None):
     if not re.fullmatch(r'tunnel_[a-zA-Z0-9_-]+', tunnel_id):
         raise ValueError('Expected a rc tunnel ID starting with tunnel_.')
-    if not BINARY.is_file():
+    runtime = android_binary(android_runtime) if android_runtime is not None else BINARY
+    if not runtime.is_file():
         raise ValueError('Install the official runtime first.')
     lock = os.open(STATE / 'run.lock', os.O_CREAT | os.O_RDWR, 0o600)
     fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -100,12 +117,14 @@ def run(tunnel_id, wait=False, upstream_port=8766):
     if not re.fullmatch('[0-9a-f]{64}', token):
         raise ValueError('Expected the 64-character Remote Control MCP token.')
     env = {k: os.environ[k] for k in ('HOME', 'PATH', 'SSL_CERT_FILE', 'SSL_CERT_DIR', 'TMPDIR') if k in os.environ}
+    if android_runtime is not None:
+        env['GODEBUG'] = 'netdns=cgo'
     env['RC_RUNTIME_KEY'] = secret('RC_RUNTIME_KEY', 'Dedicated OpenAI RC runtime key: ')
     env['RC_MCP_AUTH'] = 'Bearer ' + token
     HEALTH.unlink(missing_ok=True)
     if wait:
         wait_for_rc(upstream_port)
-    os.execve(BINARY, [str(BINARY), 'run', '--control-plane.tunnel-id', tunnel_id,
+    os.execve(runtime, [str(runtime), 'run', '--control-plane.tunnel-id', tunnel_id,
                        '--control-plane.api-key', 'env:RC_RUNTIME_KEY',
                        '--mcp.server-url', f'http://127.0.0.1:{upstream_port}/mcp',
                        '--mcp.extra-headers', 'Authorization: env:RC_MCP_AUTH',
@@ -143,6 +162,8 @@ def main():
                              help='Local TCP port of the RC MCP listener or dedicated forward (default: 8766).')
     run_command.add_argument('--wait-for-rc', action='store_true',
                              help='Prompt first, then wait for the RC session to open its local port.')
+    run_command.add_argument('--android-runtime', type=Path,
+                             help='Use an Android-native bundle built by build-android-runtime.sh.')
     commands.add_parser('status')
     args = parser.parse_args()
     os.umask(0o077)
@@ -152,7 +173,7 @@ def main():
     if args.command == 'install':
         install(args.archive)
     elif args.command == 'run':
-        run(args.tunnel_id, args.wait_for_rc, args.upstream_port)
+        run(args.tunnel_id, args.wait_for_rc, args.upstream_port, args.android_runtime)
     else:
         status()
 
