@@ -1,4 +1,4 @@
-# Control bridge
+# control bridge
 
 `phone-bridge` serves Streamable HTTP MCP at `http://127.0.0.1:8766/mcp`. Route the separately authenticated tunnel only to this listener, preserving a loopback Host header. Supply `Authorization: Bearer <RC_MCP_TOKEN>` on every request. On its first paired operation, each MCP connection selects the first allowed PC in preference order `termux`, `android`, `shizuku`. Before pairing, `termux` is the offline preference and `allowed_targets` is empty. When the phone pairing changes, the existing client reports `target: null` until `select` binds it to an allowed target. `select` changes its logical PC and `invoke` queues one request. The creating MCP session can read the receipt with `request_status` and the returned `id`. It can withdraw an unclaimed request with `cancel`. PC selection belongs to that MCP session.
 
@@ -43,9 +43,9 @@ Android uses RC's app UID. Termux uses its existing `RUN_COMMAND` permission and
 
 This action supports short commands. The observation lasts up to 30 seconds, or until the earlier claim deadline, and retains up to 2,048 UTF-8 bytes of output. An observed exit returns `completed` with `shell_result`, containing `uid`, `exit_code`, `output`, and `truncated`. A nonzero exit code remains visible. The output combines stdout and stderr. For Termux, the combined field contains line-buffered text. Termux adds line endings while collecting each stream. RC places stdout before stderr, preserving returned line endings and adding a separating newline when needed. If RC loses observation after dispatch, it reports `unknown` when the bridge can still receive the result. The command or its child processes may still be running. [Termux stream handling](https://github.com/termux/termux-app/blob/v0.118.3/termux-shared/src/main/java/com/termux/shared/shell/StreamGobbler.java#L184-L193)
 
-## Control another app
+## control another app
 
-This locally started mode uses the phone's existing RC listener with one selected app. Open **Control another app** in RC, enable the accessibility service and notifications through their Android settings, choose the app, and prepare or supply the paired client's MCP token. Tap **Start app control** and then **Open selected app**. The mode stays visible through an Android notification with a Stop action. Each request requires approval on the phone while the selected app is in focus.
+This locally started mode uses the phone's existing RC listener with one selected app. Open **control another app** in RC, enable the accessibility service and notifications through their Android settings, choose the app, and prepare or supply the paired client's MCP token. Tap **Start app control** and then **Open selected app**. The mode stays visible through an Android notification with a Stop action. Each request requires approval on the phone while the selected app is in focus.
 
 The phone opens `/phone/session` with `targets: ["android"]` and `cross_app_package` set to the selected package name. Status reports that package while this mode owns the bridge.
 

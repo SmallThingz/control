@@ -139,7 +139,7 @@ internal class PhoneExecution(private val context: Context, private val changed:
 
     fun requestPermission() {
         check(shizukuState() in setOf("permission_required", "denied")) { "Start Shizuku and check its authorization settings." }
-        check(!Shizuku.shouldShowRequestPermissionRationale()) { "Allow Control in Shizuku's authorized apps." }
+        check(!Shizuku.shouldShowRequestPermissionRationale()) { "Allow control in Shizuku's authorized apps." }
         Shizuku.requestPermission(permissionRequest)
     }
     fun status(): JSONObject {

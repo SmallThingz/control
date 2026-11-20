@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Install and run the official runtime for Remote Control's MCP listener."""
+"""Install and run the official runtime for control's MCP listener."""
 import argparse
 import fcntl
 import getpass
@@ -77,7 +77,7 @@ def loopback_port(raw):
 
 
 def wait_for_rc(upstream_port, timeout=180):
-    print('Return to Remote Control and start the prepared session within three minutes.', flush=True)
+    print('Return to control and start the prepared session within three minutes.', flush=True)
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         try:
@@ -85,7 +85,7 @@ def wait_for_rc(upstream_port, timeout=180):
                 return
         except ConnectionRefusedError:
             time.sleep(0.25)
-    raise ValueError('Remote Control did not open its local MCP listener in time.')
+    raise ValueError('control did not open its local MCP listener in time.')
 
 
 def android_binary(bundle):
@@ -113,9 +113,9 @@ def run(tunnel_id, wait=False, upstream_port=8766, android_runtime=None):
     lock = os.open(STATE / 'run.lock', os.O_CREAT | os.O_RDWR, 0o600)
     fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
     os.set_inheritable(lock, True)
-    token = secret('RC_MCP_TOKEN', 'Remote Control MCP token: ')
+    token = secret('RC_MCP_TOKEN', 'control MCP token: ')
     if not re.fullmatch('[0-9a-f]{64}', token):
-        raise ValueError('Expected the 64-character Remote Control MCP token.')
+        raise ValueError('Expected the 64-character control MCP token.')
     env = {k: os.environ[k] for k in ('HOME', 'PATH', 'SSL_CERT_FILE', 'SSL_CERT_DIR', 'TMPDIR') if k in os.environ}
     if android_runtime is not None:
         env['GODEBUG'] = 'netdns=cgo'
@@ -147,7 +147,7 @@ def status():
         metric = re.compile(rb'^commands_poll_last_successful_timestamp_seconds(?:\{[^\n]*\})?\s+(\S+)', re.M)
         if not any(float(value) > 0 for value in metric.findall(body)):
             raise ValueError('Waiting for a successful control-plane poll.')
-        print('Remote Control runtime ready. A successful OpenAI control-plane poll was recorded.')
+        print('control runtime ready. A successful OpenAI control-plane poll was recorded.')
     finally:
         conn.close()
 

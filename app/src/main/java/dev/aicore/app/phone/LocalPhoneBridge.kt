@@ -65,8 +65,15 @@ internal class LocalPhoneBridge(
         restoreStandby()
     }
 
-    private fun startListener(bearer: String, pairingToken: String): Boolean = startNative(bearer, pairingToken).also {
-        if (it) listenerChanged(bearer)
+    private fun startListener(bearer: String, pairingToken: String): Boolean {
+        if (!startNative(bearer, pairingToken)) return false
+        try {
+            listenerChanged(bearer)
+        } catch (failure: Exception) {
+            runCatching { stopListener() }
+            throw failure
+        }
+        return true
     }
 
     private fun stopListener() {

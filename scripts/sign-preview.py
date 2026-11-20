@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Sign and audit an already-built RC preview APK with its own private local key."""
+"""Sign and audit a built control preview APK with the private local signing key."""
 import argparse
 import fcntl
 import gzip
@@ -133,7 +133,7 @@ def standalone_payload(apk, dexdump, stage):
         launcher = native + 'librc_tunnel_launcher.so'
         runtimes = {native + 'librc_openai_tunnel.so', native + 'librc_cloudflared.so'}
         if bridge not in libraries or libraries - {bridge, launcher} - runtimes:
-            raise ValueError('Unexpected native payload in Control.')
+            raise ValueError('Unexpected native payload in control.')
         if bool(libraries & runtimes) != (launcher in libraries):
             raise ValueError('Tunnel clients and their Android launcher must be packaged together.')
         if 'assets/control-chatgpt-tunnel' in names and native + 'librc_openai_tunnel.so' not in libraries:
@@ -231,5 +231,5 @@ if __name__ == '__main__':
     try:
         raise SystemExit(main())
     except (OSError, ValueError, zipfile.BadZipFile) as error:
-        print(f'RC preview signing failed: {error}', file=sys.stderr)
+        print(f'control preview signing failed: {error}', file=sys.stderr)
         raise SystemExit(1)

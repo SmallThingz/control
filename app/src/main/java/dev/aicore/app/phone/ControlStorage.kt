@@ -50,5 +50,5 @@ internal fun readControlBytes(input: InputStream, limit: Int): ByteArray {
         check(count > 0)
         size += count
     }
-    throw IllegalArgumentException("Control settings exceed size limit")
+    throw IllegalArgumentException("control settings exceed size limit")
 }

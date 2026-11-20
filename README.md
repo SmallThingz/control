@@ -1,11 +1,11 @@
-# Control
+# control
 
-Control runs an attended Android control session and its own outbound tunnel on the phone. Turn on the targets you want and tap **Start**. **Tunnel connected** means the connector has reached its provider. Individual remote actions still need approval on the phone.
+control runs an attended Android control session and its own outbound tunnel on the phone. Turn on the targets you want and tap **Start**. **Tunnel connected** means the connector has reached its provider. Individual remote actions still need approval on the phone.
 
 - **ChatGPT** uses the OpenAI tunnel client. The private APK includes the dedicated tunnel configuration and the local MCP bearer.
 - **Cloudflare** uses `cloudflared`. In Cloudflare, point the configured hostname to `http://127.0.0.1:8766`. Enter its connector token under **Settings → Tunnel**. The caller also needs the MCP bearer. [Cloudflare configuration](https://developers.cloudflare.com/tunnel/configuration/)
-- **Root** uses authorized root-mode Shizuku. Control checks the service's effective UID before admitting root for a session. The selection is remembered.
-- **Keep listener available in background** also requests listener startup during Direct Boot. The phone can reconnect the tunnel before the first unlock. Approval and browser use require unlocking and opening Control.
+- **Root** uses authorized root-mode Shizuku. control checks the service's effective UID before admitting root for a session. The selection is remembered.
+- **Keep listener available in background** also requests listener startup during Direct Boot. The phone can reconnect the tunnel before the first unlock. Approval and browser use require unlocking and opening control.
 - **Exports** opens Android's save dialog after confirmation. The browser archive can contain cookies and signed-in sessions. The app archive can contain tunnel credentials and settings. Handle both as secrets.
 
 ## Build

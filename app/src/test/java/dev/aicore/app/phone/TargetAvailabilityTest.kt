@@ -93,4 +93,37 @@ class TargetAvailabilityTest {
         assertEquals(setOf("android"), shell.sessionTargets(setOf("android"), rootOptIn = true))
         assertEquals(setOf("shizuku"), shell.sessionTargets(setOf("shizuku"), rootOptIn = false))
     }
+
+    @Test fun rememberedRootOptInDoesNotGrantMissingOrDeniedShizuku() {
+        for (state in listOf("unavailable", "disabled", "stopped", "unsupported", "permission_required", "denied")) {
+            for (uid in listOf(null, ROOT_UID, ANDROID_SHELL_UID)) {
+                val observed = TargetAvailability(TermuxInstallation.NOT_FOUND, state, uid)
+                assertNull("state=$state uid=$uid", observed.shizukuCommandUid(rootOptIn = true))
+                assertEquals("state=$state uid=$uid", setOf("android"),
+                    observed.sessionTargets(setOf("android", "shizuku"), rootOptIn = true))
+            }
+        }
+    }
+
+    @Test fun permissionAndModeChangesDoNotMutateTheRememberedSelection() {
+        val selected = linkedSetOf("android", "shizuku")
+        val root = TargetAvailability(TermuxInstallation.NOT_FOUND, "granted", ROOT_UID)
+        assertEquals(setOf("android", "shizuku"), root.sessionTargets(selected, rootOptIn = true))
+        assertEquals(setOf("android"), root.copy(shizukuState = "denied").sessionTargets(selected, rootOptIn = true))
+        assertEquals(setOf("android"), root.copy(shizukuState = "stopped").sessionTargets(selected, rootOptIn = true))
+        assertEquals(setOf("android", "shizuku"), root.sessionTargets(selected, rootOptIn = true))
+        assertEquals(setOf("android", "shizuku"), selected)
+        assertEquals(setOf("android"), root.sessionTargets(selected, rootOptIn = false))
+        assertEquals(setOf("android", "shizuku"),
+            root.copy(shizukuUid = ANDROID_SHELL_UID).sessionTargets(selected, rootOptIn = false))
+    }
+
+    @Test fun rootPreferenceDoesNotSelectShellModeShizukuAfterAServiceRestart() {
+        val selected = setOf("android")
+        val root = TargetAvailability(TermuxInstallation.NOT_FOUND, "granted", ROOT_UID)
+        assertEquals(setOf("android", "shizuku"), root.sessionTargets(selected, rootOptIn = true))
+        assertEquals(selected, root.copy(shizukuState = "stopped").sessionTargets(selected, rootOptIn = true))
+        assertEquals(selected, root.copy(shizukuUid = ANDROID_SHELL_UID).sessionTargets(selected, rootOptIn = true))
+        assertEquals(setOf("android", "shizuku"), root.sessionTargets(selected, rootOptIn = true))
+    }
 }

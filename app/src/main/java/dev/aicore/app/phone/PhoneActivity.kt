@@ -554,7 +554,7 @@ class PhoneActivity : Activity() {
                 controllerStart = null
                 controllerMessage = 0
                 if (!admitted() || !canStartController()) {
-                    status.text = "Start cancelled. Try again from Control."
+                    status.text = "Start cancelled. Try again from control."
                     readController(); render(); return@post
                 }
                 if (loaded is RememberedControllerRead.Ready) use(loaded.value)
@@ -1210,7 +1210,7 @@ class PhoneActivity : Activity() {
     private fun verifyRoot(onSuccess: () -> Unit) {
         if (verifyingRoot || !foreground || !hasWindowFocus() || pairing != null) return
         if (availability().shizukuCommandUid(true) != ROOT_UID) {
-            status.text = "Grant Control access to root-mode Shizuku first."
+            status.text = "Grant control access to root-mode Shizuku first."
             render()
             return
         }
@@ -1226,7 +1226,7 @@ class PhoneActivity : Activity() {
             } else if (identity?.optInt("uid", -1) == ROOT_UID && availability().shizukuCommandUid(true) == ROOT_UID) {
                 onSuccess()
             } else {
-                status.text = "Control could not verify root access. Check Shizuku and try again."
+                status.text = "control could not verify root access. Check Shizuku and try again."
                 render()
             }
         }
@@ -1235,7 +1235,7 @@ class PhoneActivity : Activity() {
     private fun start(local: Boolean = !externalBridge) {
         if (!controllerMetadataReady && !controllerChanging) { readController(); render(); return }
         if (!canStartController()) {
-            status.text = "Could not start. Return to Control and try again."
+            status.text = "Could not start. Return to control and try again."
             render(); return
         }
         val effective = effectiveTargets()
@@ -1307,7 +1307,7 @@ class PhoneActivity : Activity() {
             p.session = id
             p.workspaceUnknownSupported = session.optBoolean("workspace_unknown", false)
             p.rootShellSupported = session.optBoolean("root_shell", false)
-        }, failureMessage = if (local) "Could not start Control. Try Start again." else "Could not connect to the selected bridge.") {
+        }, failureMessage = if (local) "Could not start control. Try Start again." else "Could not connect to the selected bridge.") {
             if (local) updateTunnelStatus(p) else status.text = "Bridge connected"
             poll(p)
         }
@@ -1451,7 +1451,7 @@ class PhoneActivity : Activity() {
             if (action.name in setOf("browser_links", "browser_follow")) {
                 val view = browser
                 if (view == null || screen != Screen.BROWSER) { result(p, action.id, "unavailable"); return@request }
-                status.text = "Review in Control browser"
+                status.text = "Review in control browser"
                 reviewing = action
                 keepReviewAlive(p, action)
                 handler.postDelayed({

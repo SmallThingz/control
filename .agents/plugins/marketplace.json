@@ -1,6 +1,6 @@
 {
   "name": "rc",
-  "interface": { "displayName": "Control" },
+  "interface": { "displayName": "control" },
   "plugins": [
     {
       "name": "rc",

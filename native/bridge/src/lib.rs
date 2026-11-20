@@ -101,7 +101,7 @@ fn action_schema(android: bool) -> JsonObject {
 impl ServerHandler for Phone {
     fn get_info(&self) -> ServerConfig {
         InitializeResult::new(ServerCapabilities::builder().enable_tools().build())
-            .with_server_info(Implementation::new("rc", env!("CARGO_PKG_VERSION")).with_title("Control"))
+            .with_server_info(Implementation::new("rc", env!("CARGO_PKG_VERSION")).with_title("control"))
             .with_instructions("Use status for locally enabled targets. Select android and invoke execution_status for device-confirmed Termux, Shizuku, and su visibility. shell_identity on android or shizuku returns the effective UID and fixed workspace check. cdp_status checks the optional RC browser adapter. Each action requires local approval.")
     }
     async fn list_tools(

@@ -52,7 +52,7 @@ private fun validateBridgeOrigin(origin: String) {
         (uri.port == -1 || uri.port in 1..65535))
 }
 
-/** Versionless record stored in Control's private device-protected directory. */
+/** Versionless record stored in control's private device-protected directory. */
 internal class RememberedControllerRecord private constructor(
     val profile: RememberedControllerProfile,
     private val bearer: String,

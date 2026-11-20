@@ -3,6 +3,8 @@ package dev.aicore.app.phone
 import android.content.Context
 import android.os.Process
 import android.os.SystemClock
+import android.util.Log
+import java.io.InputStream
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.InetAddress
@@ -81,6 +83,7 @@ internal object PhoneTunnel {
         val choice = provider(context)
         var child = running
         if (child != null && !child.process.isAlive) {
+            Log.w("PhoneTunnel", "stage=child-exit provider=${child.provider.name} exit=${child.process.exitValue()}")
             closeChild()
             state = State.RETRYING
             schedule(ticket, nextDelay)
@@ -96,7 +99,12 @@ internal object PhoneTunnel {
             val chatGpt = if (choice == TunnelProvider.CHATGPT) store.chatGpt() else null
             val cloudflare = if (choice == TunnelProvider.CLOUDFLARE) store.cloudflareToken() else null
             if (chatGpt == null && cloudflare == null) { state = State.NOT_CONFIGURED; return }
-            child = runCatching { launch(context, launcher, binary, choice, credential, chatGpt, cloudflare) }.getOrNull()
+            child = try {
+                launch(context, launcher, binary, choice, credential, chatGpt, cloudflare)
+            } catch (failure: Exception) {
+                Log.w("PhoneTunnel", "stage=launch provider=${choice.name} exception=${failure.javaClass.simpleName}")
+                null
+            }
             running = child
             if (child == null) {
                 state = State.RETRYING
@@ -106,8 +114,8 @@ internal object PhoneTunnel {
         }
         val ready = child.port()?.let { port ->
             when (child.provider) {
-                TunnelProvider.CHATGPT -> get(port, "readyz") != null && hasRecentPoll(get(port, "metrics"))
-                TunnelProvider.CLOUDFLARE -> get(port, "ready") != null
+                TunnelProvider.CHATGPT -> healthy(port, "readyz") && healthy(port, "metrics")
+                TunnelProvider.CLOUDFLARE -> healthy(port, "ready")
             }
         } == true
         val now = SystemClock.elapsedRealtime()
@@ -120,6 +128,7 @@ internal object PhoneTunnel {
             if (child.unhealthySince == 0L) child.unhealthySince = now
             val duration = now - child.unhealthySince
             if (duration >= 60_000) {
+                Log.w("PhoneTunnel", "stage=health-timeout provider=${child.provider.name}")
                 state = State.RETRYING
                 if (!closeChild()) {
                     worker.schedule({ if (ticket == generation) restart() }, 2, TimeUnit.SECONDS)
@@ -196,33 +205,60 @@ internal object PhoneTunnel {
             ?.groupValues?.get(1)?.toIntOrNull()?.takeIf { it in 1..65535 }
     }
 
-    private fun get(port: Int, path: String): String? = runCatching {
+    private fun healthy(port: Int, path: String): Boolean = runCatching {
         val connection = URL("http://127.0.0.1:$port/$path").openConnection(Proxy.NO_PROXY) as HttpURLConnection
         try {
             connection.connectTimeout = 1200
             connection.readTimeout = 1200
             connection.instanceFollowRedirects = false
-            if (connection.responseCode != 200) null else if (path != "metrics") "" else {
-                connection.inputStream.use { stream ->
-                    val bytes = ByteArray(256 * 1024)
-                    var offset = 0
-                    while (offset < bytes.size) {
-                        val count = stream.read(bytes, offset, bytes.size - offset)
-                        if (count <= 0) break
-                        offset += count
-                    }
-                    String(bytes, 0, offset, Charsets.UTF_8)
+            connection.responseCode == 200 && (path != "metrics" || connection.inputStream.use {
+                val deadline = SystemClock.elapsedRealtime() + 1200
+                hasRecentTunnelPoll(it, System.currentTimeMillis() / 1000.0) {
+                    SystemClock.elapsedRealtime() >= deadline
+                }
+            })
+        } finally { connection.disconnect() }
+    }.getOrDefault(false)
+}
+
+private const val pollMetricName = "commands_poll_last_successful_timestamp_seconds"
+private val pollMetric = Regex("""^commands_poll_last_successful_timestamp_seconds(?:\{[^\r\n]*\})?[ \t]+(\S+)""")
+
+internal fun hasRecentTunnelPoll(input: InputStream, now: Double, expired: () -> Boolean = { false }): Boolean {
+    val chunk = ByteArray(8192)
+    val line = ByteArray(16 * 1024)
+    var remaining = 4 * 1024 * 1024
+    var length = 0
+    var skipped = false
+
+    fun recent(): Boolean {
+        if (skipped || length < pollMetricName.length) return false
+        val sample = pollMetric.find(String(line, 0, length, Charsets.UTF_8)) ?: return false
+        val seconds = sample.groupValues[1].toDoubleOrNull() ?: return false
+        return seconds > 0.0 && now - seconds in -30.0..180.0
+    }
+
+    while (remaining > 0 && !expired()) {
+        val count = input.read(chunk, 0, minOf(chunk.size, remaining))
+        if (expired()) return false
+        if (count < 0) return recent()
+        if (count == 0) return false
+        remaining -= count
+        for (index in 0 until count) {
+            val byte = chunk[index]
+            if (byte == 10.toByte()) {
+                if (recent()) return true
+                length = 0
+                skipped = false
+            } else if (!skipped) {
+                if (length == line.size || (length < pollMetricName.length && byte.toInt() != pollMetricName[length].code)) {
+                    skipped = true
+                } else {
+                    line[length++] = byte
                 }
             }
-        } finally { connection.disconnect() }
-    }.getOrNull()
-
-    private val pollMetric = Regex("(?m)^commands_poll_last_successful_timestamp_seconds(?:\\{[^\\r\\n]*\\})?[ \\t]+(\\S+)")
-    private fun hasRecentPoll(metrics: String?): Boolean {
-        val now = System.currentTimeMillis() / 1000.0
-        return metrics != null && pollMetric.findAll(metrics).any {
-            val seconds = it.groupValues[1].toDoubleOrNull() ?: 0.0
-            seconds > 0.0 && now - seconds in -30.0..180.0
         }
     }
+    // The limit may split a timestamp. Only complete samples count as healthy.
+    return false
 }

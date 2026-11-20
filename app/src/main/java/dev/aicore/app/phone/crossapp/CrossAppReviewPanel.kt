@@ -89,5 +89,5 @@ internal class CrossAppReviewPanel(private val context: Context) : AutoCloseable
         }
     }
 
-    companion object { const val windowTitle = "Control approval" }
+    companion object { const val windowTitle = "control approval" }
 }

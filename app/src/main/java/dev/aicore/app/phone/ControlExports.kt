@@ -46,21 +46,22 @@ internal class ControlExports(
 ) {
     enum class Kind(val title: String, val archive: String, val disclosure: String) {
         BROWSER(
-            "Export browser profile", "Control-browser-profile.zip",
-            "This closes Control's open browser tabs and saves an unencrypted ZIP of its WebView profile. " +
+            "Export browser profile", "control-browser-profile.zip",
+            "This closes control's open browser tabs and saves an unencrypted ZIP of its WebView profile. " +
                 "It can include browsing data, cookies, site storage, and active sign-ins. Anyone with the ZIP may be able " +
                 "to use those sign-ins. Android Keystore keys cannot be exported, and some private or live data may be " +
                 "missing. Keep the ZIP somewhere private.",
         ),
         SETTINGS(
-            "Export app settings", "Control-app-settings.zip",
-            "This saves an unencrypted ZIP of Control's settings and configured credentials, including controller and " +
+            "Export app settings", "control-app-settings.zip",
+            "This saves an unencrypted ZIP of control's settings and configured credentials, including controller and " +
                 "tunnel tokens. Anyone with the ZIP may be able to use those credentials. Keep the ZIP somewhere private.",
         ),
     }
 
     private var confirmation: NativeFloatingDialog? = null
     private var pending = Kind.entries.firstOrNull { it.name == savedState?.getString(pendingKey) }
+    private var pendingPreparedBearer = pending == Kind.SETTINGS && savedState?.getBoolean(preparedKey) == true
     private var localStatus = savedState?.getString(statusKey).orEmpty()
     private var operation = savedState?.getString(operationKey)
     val busy get() = pending != null || active != null
@@ -79,6 +80,7 @@ internal class ControlExports(
 
     fun saveState(state: Bundle) {
         state.putString(pendingKey, pending?.name)
+        state.putBoolean(preparedKey, pendingPreparedBearer)
         val complete = operation != null && operation == lastOperation
         state.putString(statusKey, if (complete) lastResult else localStatus)
         state.putString(operationKey, operation.takeUnless { complete })
@@ -154,6 +156,7 @@ internal class ControlExports(
     @Suppress("DEPRECATION")
     private fun chooseDocument(kind: Kind) {
         pending = kind
+        pendingPreparedBearer = kind == Kind.SETTINGS && preparedBearer() != null
         operation = null
         localStatus = ""
         try {
@@ -164,6 +167,7 @@ internal class ControlExports(
             }, requestCode)
         } catch (_: Exception) {
             pending = null
+            pendingPreparedBearer = false
             localStatus = "Android's document picker could not be opened."
         }
         announce()
@@ -172,7 +176,9 @@ internal class ControlExports(
     fun onActivityResult(request: Int, result: Int, data: Intent?): Boolean {
         if (request != requestCode) return false
         val kind = pending ?: return true
+        val needsPreparedBearer = pendingPreparedBearer
         pending = null
+        pendingPreparedBearer = false
         val uri = data?.data
         if (result != Activity.RESULT_OK) {
             localStatus = "Export cancelled."
@@ -180,21 +186,34 @@ internal class ControlExports(
             return true
         }
         if (uri == null || uri.scheme != ContentResolver.SCHEME_CONTENT ||
-            !DocumentsContract.isDocumentUri(activity, uri) || !isUnlocked(activity) || active != null
+            !runCatching { DocumentsContract.isDocumentUri(activity, uri) }.getOrDefault(false)
         ) {
             localStatus = "Export could not start. Check the selected location and try again."
             announce()
             return true
         }
         val context = activity.applicationContext
-        val transientBearer = if (kind == Kind.SETTINGS) preparedBearer() else null
+        if (!isUnlocked(context) || active != null || activity.isFinishing || activity.isDestroyed) {
+            localStatus = "Export could not start. Check the selected location and try again."
+            worker.execute { removeDocument(context, uri) }
+            announce()
+            return true
+        }
+        val transientBearer = if (needsPreparedBearer) preparedBearer() else null
+        val preparedBearerMissing = needsPreparedBearer && transientBearer == null
         val id = UUID.randomUUID().toString()
         operation = id
         active = kind
-        if (kind == Kind.BROWSER) observers.mapNotNull { it.get() }.forEach { it.closeBrowser() }
+        val browserClosed = kind != Kind.BROWSER || runCatching {
+            observers.mapNotNull { it.get() }.forEach { it.closeBrowser() }
+        }.isSuccess
         updateObservers()
         worker.execute {
-            val message = writeArchive(context, uri, kind, transientBearer)
+            val message = if (preparedBearerMissing) {
+                val removed = removeDocument(context, uri)
+                "The prepared controller credential is no longer available. Prepare it again and retry export." +
+                    if (removed) "" else " Check the selected location for an empty file."
+            } else writeArchive(context, uri, kind, transientBearer, browserClosed)
             main.post {
                 active = null
                 lastOperation = id
@@ -214,6 +233,7 @@ internal class ControlExports(
     companion object {
         private const val requestCode = 42
         private const val pendingKey = "control.export.pending"
+        private const val preparedKey = "control.export.preparedBearerPresent"
         private const val statusKey = "control.export.status"
         private const val operationKey = "control.export.operation"
         private val main = Handler(Looper.getMainLooper())
@@ -232,26 +252,34 @@ internal class ControlExports(
 
         private fun isUnlocked(context: Context) = context.getSystemService(UserManager::class.java)?.isUserUnlocked == true
 
-        private fun writeArchive(context: Context, uri: Uri, kind: Kind, transientBearer: String?): String {
-            val resolver = context.contentResolver
-            return try {
-                check(isUnlocked(context))
-                val output = resolver.openOutputStream(uri, "wt") ?: throw IOException("Document unavailable")
-                val complete = ZipOutputStream(output.buffered()).use { zip ->
-                    when (kind) {
-                        Kind.BROWSER -> writeBrowser(context, zip)
-                        Kind.SETTINGS -> writeSettings(context, zip, transientBearer)
-                    }
+        private fun removeDocument(context: Context, uri: Uri) = runCatching {
+            DocumentsContract.deleteDocument(context.contentResolver, uri)
+        }.getOrDefault(false)
+
+        private fun writeArchive(context: Context, uri: Uri, kind: Kind, transientBearer: String?, browserClosed: Boolean): String {
+            val result = writeControlExportArchive(
+                open = {
+                    check(isUnlocked(context) && browserClosed)
+                    context.contentResolver.openOutputStream(uri, "wt") ?: throw IOException("Document unavailable")
+                },
+                removeIncomplete = { removeDocument(context, uri) },
+            ) { zip ->
+                when (kind) {
+                    Kind.BROWSER -> writeBrowser(context, zip)
+                    Kind.SETTINGS -> writeSettings(context, zip, transientBearer)
                 }
-                when {
-                    kind == Kind.BROWSER && !complete -> "Browser export saved. Some profile data could not be flushed or read."
-                    kind == Kind.BROWSER -> "Browser export saved. Some private or live data may be missing."
-                    else -> "App settings export saved. Keep the ZIP private."
+            }
+            return when (result) {
+                is ControlExportArchiveResult.Saved -> when {
+                    kind != Kind.BROWSER -> "App settings export saved. Keep the ZIP private."
+                    result.value -> "Browser export saved. Some private or live data may be missing."
+                    else -> "Browser export saved. Some profile data could not be flushed or read."
                 }
-            } catch (_: Exception) {
-                val removed = runCatching { DocumentsContract.deleteDocument(resolver, uri) }.getOrDefault(false)
-                if (removed) "Export failed. The incomplete file was removed."
-                else "Export failed. Check the selected location for an incomplete file."
+                is ControlExportArchiveResult.Failed -> {
+                    val outcome = if (result.interrupted) "Export interrupted." else "Export failed."
+                    outcome + if (result.removed) " The incomplete file was removed."
+                    else " Check the selected location for an incomplete file."
+                }
             }
         }
 
@@ -273,6 +301,7 @@ internal class ControlExports(
         }
 
         private fun copyProfile(parent: File, path: File, zip: ZipOutputStream, entry: String): Boolean {
+            checkControlExportInterrupted()
             val canonical = path.canonicalFile
             if (canonical.parentFile != parent || Files.isSymbolicLink(path.toPath()) || '\\' in path.name) return false
             if (canonical.isDirectory) {
@@ -287,7 +316,17 @@ internal class ControlExports(
             val input = try { canonical.inputStream() } catch (_: IOException) { return false }
             input.use {
                 zip.putNextEntry(ZipEntry(entry))
-                it.copyTo(zip)
+                val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                try {
+                    while (true) {
+                        checkControlExportInterrupted()
+                        val count = it.read(buffer)
+                        if (count == -1) break
+                        zip.write(buffer, 0, count)
+                    }
+                } finally {
+                    buffer.fill(0)
+                }
                 zip.closeEntry()
             }
             return true

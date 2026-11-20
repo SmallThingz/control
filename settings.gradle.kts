@@ -5,6 +5,6 @@ dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.PREFER_SETTINGS)
     repositories { google(); mavenCentral() }
 }
-rootProject.name = "RC"
+rootProject.name = "control"
 include(":app")
 apply(from = "gradle/native-ui.settings.gradle")

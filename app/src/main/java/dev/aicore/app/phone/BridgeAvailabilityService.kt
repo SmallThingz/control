@@ -23,13 +23,14 @@ import java.util.concurrent.Executors
 class BridgeAvailabilityService : Service() {
     private val worker = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
-    @Volatile private var generation = 0
+    @Volatile private var admission: BackgroundControllerAdmission? = null
     private val notifications get() = getSystemService(NotificationManager::class.java)
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        PhoneTunnel.initialize(this)
+        admission = null
+        main.removeCallbacksAndMessages(null)
         if (intent?.action == STOP) {
             disable(this)
             return START_NOT_STICKY
@@ -52,18 +53,19 @@ class BridgeAvailabilityService : Service() {
             stopSelf(startId)
             return START_NOT_STICKY
         }
-        val ticket = ++generation
-        main.removeCallbacksAndMessages(null)
-        fun current() = ticket == generation && profileId(this) == id
+        PhoneTunnel.initialize(this)
+        val request = BackgroundControllerAdmission(id)
+        admission = request
+        fun current() = request.current(admission, profileId(this))
         worker.execute {
             val store = RememberedControllerStore(applicationContext)
             val profile = (store.peek() as? RememberedControllerRead.Ready)?.value
-            val credential = profile?.takeIf { it.id == id && it.kind == RememberedControllerKind.ON_DEVICE_MCP }
+            val credential = profile?.takeIf(request::accepts)
                 ?.let { (store.loadForStart(it, ::current) as? RememberedControllerRead.Ready)?.value }
             main.post {
                 if (!current()) return@post
                 if (credential == null) {
-                    worker.execute { runCatching { LocalPhoneBridge.shared.suspendAvailability(this) } }
+                    worker.execute { if (current()) runCatching { LocalPhoneBridge.shared.suspendAvailability(this) } }
                     updateNotification(R.string.rc_background_failed)
                 } else checkListener(credential.bearer, ::current)
             }
@@ -76,7 +78,10 @@ class BridgeAvailabilityService : Service() {
         if (!current()) return
         worker.execute {
             val ready = try {
-                LocalPhoneBridge.shared.keepAvailable(this, bearer, current)
+                checkBackgroundListener(
+                    attempt = { LocalPhoneBridge.shared.keepAvailable(this, bearer, current) },
+                    release = { if (current()) LocalPhoneBridge.shared.suspendAvailability(this) },
+                )
             } catch (_: LinkageError) {
                 main.post { if (current()) updateNotification(R.string.rc_background_failed) }
                 return@execute
@@ -112,7 +117,7 @@ class BridgeAvailabilityService : Service() {
     }
 
     override fun onDestroy() {
-        generation++
+        admission = null
         main.removeCallbacksAndMessages(null)
         worker.execute { runCatching { LocalPhoneBridge.shared.suspendAvailability(this) } }
         worker.shutdown()
