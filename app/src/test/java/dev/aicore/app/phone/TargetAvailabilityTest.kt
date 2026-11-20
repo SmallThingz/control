@@ -39,7 +39,7 @@ class TargetAvailabilityTest {
         for (state in listOf(TermuxInstallation.NOT_FOUND, TermuxInstallation.DISABLED, TermuxInstallation.NO_LAUNCH_ACTIVITY)) {
             val observed = TargetAvailability(state, "unavailable")
             assertEquals(state != TermuxInstallation.NOT_FOUND, state.installed)
-            assertEquals(listOf("android"), observed.defaults().toList())
+            assertEquals(listOf("android"), observed.initialSelection().toList())
             assertFalse(observed.canUse("termux"))
         }
     }
@@ -47,9 +47,23 @@ class TargetAvailabilityTest {
     @Test fun installedTermuxRemainsFirstAndGrantedShizukuNeedsSelection() {
         val observed = TargetAvailability(TermuxInstallation.READY, "granted")
         assertTrue(observed.termuxInstallation.installed)
-        assertEquals(listOf("termux", "android"), observed.defaults().toList())
+        assertEquals(listOf("termux", "android"), observed.initialSelection().toList())
         assertEquals(setOf("shizuku"), observed.effective(setOf("shizuku")))
         assertEquals(emptySet<String>(), observed.effective(emptySet()))
+    }
+
+    @Test fun restoredEmptySelectionDoesNotFallBackToFreshDefaults() {
+        val observed = TargetAvailability(TermuxInstallation.NOT_FOUND, "disabled")
+        assertEquals(setOf("android"), observed.initialSelection())
+        assertEquals(emptySet<String>(), observed.initialSelection(emptyList()))
+    }
+
+    @Test fun restoredSelectionRetainsOnlyKnownCurrentlyAvailableTargets() {
+        val observed = TargetAvailability(TermuxInstallation.READY, "granted")
+        assertEquals(listOf("shizuku", "android"), observed.initialSelection(listOf("shizuku", "android", "shizuku")).toList())
+
+        val unavailable = TargetAvailability(TermuxInstallation.DISABLED, "stopped")
+        assertEquals(emptySet<String>(), unavailable.initialSelection(listOf("termux", "shizuku", "unknown")))
     }
 
     @Test fun lostCapabilitiesAreUnavailableToPreviouslyAllowedRequests() {

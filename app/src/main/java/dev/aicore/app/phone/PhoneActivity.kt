@@ -311,7 +311,8 @@ class PhoneActivity : Activity() {
             }
         }
         execution = PhoneExecution(this) { handler.post { if (foreground && !isDestroyed) render() } }
-        allowed.addAll(availability().defaults())
+        val restoredTargets = savedInstanceState?.getStringArrayList(SELECTED_TARGETS)
+        allowed.addAll(availability().initialSelection(restoredTargets))
         appControlObserver = CrossAppSessionService.observe { if (foreground && !isDestroyed) render() }
         readController()
         val retainedBrowser = lastNonConfigurationInstance as? StandaloneBrowserState
@@ -326,6 +327,7 @@ class PhoneActivity : Activity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
+        outState.putStringArrayList(SELECTED_TARGETS, ArrayList(allowed))
         // A restored activity can explain the ended session without retaining its authority or page.
         if (showReconnectNotice || pairing != null) outState.putBoolean(RECONNECT_AFTER_FOREGROUND_SESSION, true)
         if (!protectWhilePaused && isStandaloneBrowser() && browser?.canRestoreEmptyBrowser == true) {
@@ -1342,6 +1344,7 @@ class PhoneActivity : Activity() {
     }
 
     private companion object {
+        const val SELECTED_TARGETS = "rc.setup.selectedTargets"
         const val EMPTY_BROWSER_CONTROLS_EXPANDED = "rc.emptyBrowser.controlsExpanded"
         const val RECONNECT_AFTER_FOREGROUND_SESSION = "rc.foregroundSession.showReconnectNotice"
         // Confined to the main thread, including multiple app windows.

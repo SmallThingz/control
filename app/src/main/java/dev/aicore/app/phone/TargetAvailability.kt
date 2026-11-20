@@ -31,5 +31,7 @@ internal data class TargetAvailability(val termuxInstallation: TermuxInstallatio
     }
 
     fun effective(selected: Set<String>): Set<String> = selected.filterTo(linkedSetOf(), ::canUse)
-    fun defaults(): Set<String> = effective(linkedSetOf("termux", "android"))
+
+    fun initialSelection(restored: List<String>? = null): Set<String> =
+        effective(restored?.toSet() ?: linkedSetOf("termux", "android"))
 }
