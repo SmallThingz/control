@@ -312,6 +312,7 @@ internal class PhoneSession(
     private fun executeFile(action: PhoneAction, file: JSONObject, deadline: Long) {
         val stopAt = minOf(deadline, SystemClock.elapsedRealtime() + shellObservationMillis)
         val uid = execution.reviewShellUid(action.target, shizukuCommandUid)
+            ?.takeIf { action.expectedUid == null || action.expectedUid == it }
         val command = uid?.let { PhoneFiles.command(app, action.target, it, file, stopAt) }
         if (uid == null || command == null) {
             result(action.id, "unavailable")
@@ -327,6 +328,7 @@ internal class PhoneSession(
 
     private fun executeShell(action: PhoneAction, command: ShellCommand, deadline: Long) {
         val uid = execution.reviewShellUid(action.target, shizukuCommandUid)
+            ?.takeIf { action.expectedUid == null || action.expectedUid == it }
         if (uid == null) {
             result(action.id, "unavailable", app.getString(R.string.rc_shell_identity_unavailable))
             return

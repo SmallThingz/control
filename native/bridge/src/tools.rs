@@ -1,4 +1,7 @@
-use crate::state::{Action, Continuations, Hub, ReferenceAccess, random_id};
+use crate::{
+    files::FileRequest,
+    state::{Action, Continuations, Hub, ReferenceAccess, random_id},
+};
 use rmcp::{
     ErrorData, ServerHandler,
     model::*,
@@ -112,7 +115,7 @@ impl Phone {
 
     fn submit(&self, hub: &mut Hub, name: &str, mut args: JsonObject) -> ToolReply {
         let mut continuations = continuations(&mut args)?;
-        let (mode, action) = if name == "ui" {
+        if name == "ui" {
             continuations.issue_reference = flag(
                 &mut args,
                 "ref_continuation",
@@ -135,20 +138,74 @@ impl Phone {
             } else {
                 "android"
             };
-            (mode.to_owned(), Value::Object(args))
-        } else {
-            let mode = string(&mut args, "mode", "Invalid execution mode")?
-                .ok_or("An explicit execution mode is required")?;
-            let action = if name == "exec" {
-                json!({"action":"shell_exec", "command":args})
-            } else {
-                json!({"action":"file_op", "file":args})
-            };
-            (mode, action)
+            let action = serde_json::from_value(Value::Object(args))
+                .map_err(|_| "Invalid action parameters")?;
+            return hub.submit(&self.owner, mode, action, continuations);
+        }
+
+        let context = string(&mut args, "ctx", "Invalid directory context")?;
+        let mode = string(&mut args, "mode", "Invalid execution mode")?;
+        let (mode, cwd, uid) = match (context.as_deref(), mode) {
+            (Some(_), Some(_)) => return Err("Use either ctx or mode"),
+            (Some(ctx), None) => {
+                let directory = hub.directory(ctx)?;
+                (
+                    directory.target.clone(),
+                    Some(directory.path.clone()),
+                    Some(directory.uid),
+                )
+            }
+            (None, Some(mode)) => (mode, None, None),
+            (None, None) => return Err("Supply mode or ctx"),
         };
-        let action =
-            serde_json::from_value::<Action>(action).map_err(|_| "Invalid action parameters")?;
-        hub.submit(&self.owner, &mode, action, continuations)
+        let action = match name {
+            "cd" => {
+                let path =
+                    string(&mut args, "path", "Invalid directory path")?.ok_or("Missing path")?;
+                if !args.is_empty() || (cwd.is_none() && !path.starts_with('/')) {
+                    return Err("Use an absolute path with mode, or a path with ctx");
+                }
+                return hub.submit_cd(
+                    &self.owner,
+                    &mode,
+                    FileRequest::Cd {
+                        path,
+                        cwd: cwd.unwrap_or_else(|| "/".into()),
+                    },
+                    continuations,
+                    uid,
+                );
+            }
+            "exec" => {
+                if let Some(cwd) = cwd {
+                    if args.insert("cwd".into(), json!(cwd)).is_some() {
+                        return Err("Use either ctx or cwd");
+                    }
+                }
+                json!({"action":"shell_exec", "command":args})
+            }
+            "fs" => {
+                if args.get("op").and_then(Value::as_str) == Some("cd") {
+                    return Err("Use cd to select a working directory");
+                }
+                if let Some(cwd) = cwd {
+                    let path = string(&mut args, "path", "Invalid file path")?
+                        .filter(|path| !path.is_empty())
+                        .ok_or("Missing path")?;
+                    let path = if path.starts_with('/') {
+                        path
+                    } else {
+                        format!("{}/{path}", cwd.trim_end_matches('/'))
+                    };
+                    args.insert("path".into(), json!(path));
+                }
+                json!({"action":"file_op", "file":args})
+            }
+            _ => return Err("Unknown tool"),
+        };
+        let action: Action =
+            serde_json::from_value(action).map_err(|_| "Invalid action parameters")?;
+        hub.submit_with_uid(&self.owner, &mode, action, continuations, uid)
     }
 
     fn job(&self, hub: &mut Hub, mut args: JsonObject) -> ToolReply {
@@ -181,7 +238,7 @@ impl ServerHandler for Phone {
     fn get_info(&self) -> ServerConfig {
         InitializeResult::new(ServerCapabilities::builder().enable_tools().build())
             .with_server_info(Implementation::new("rc", env!("CARGO_PKG_VERSION")).with_title("rc"))
-            .with_instructions("Use mode without arguments to check the connection and locally enabled modes. Supply mode on each exec or fs call. Use job to check the outcome of a queued request. For clients that reconnect, request private proofs at submission and retain them with the request ID. Shizuku uses its locally approved broker UID. Root requires a separate app-authorized su grant.")
+            .with_instructions("Use mode without arguments to check the connection and locally enabled modes. Use cd to create a private working-directory context for exec and fs. Keep the returned ctx private and check the cd result with job before using it. For clients that reconnect, request private proofs at submission and retain them with the request ID. Shizuku uses its locally approved broker UID. Root requires a separate app-authorized su grant.")
     }
 
     async fn list_tools(
@@ -190,6 +247,7 @@ impl ServerHandler for Phone {
         _: RequestContext<RoleServer>,
     ) -> Result<ListToolsResult, ErrorData> {
         let mode = json!({"type":"string", "enum":MODES});
+        let ctx = proof_schema("Private working-directory context from a completed cd");
         Ok(ListToolsResult::with_all_items(vec![
             Tool::new(
                 "mode",
@@ -198,16 +256,29 @@ impl ServerHandler for Phone {
             )
             .with_annotations(ToolAnnotations::new().read_only(true).idempotent(true)),
             Tool::new(
+                "cd",
+                "Verify a working directory on the phone and create a private ctx for subsequent commands and file operations.",
+                queued(
+                    json!({
+                        "mode":mode,
+                        "ctx":ctx,
+                        "path":{"type":"string", "description":"Absolute path with mode, or relative or absolute path with ctx"}
+                    }),
+                    &["path"],
+                ),
+            ),
+            Tool::new(
                 "exec",
                 "Run one command in the specified phone mode.",
                 queued(
                     json!({
                         "mode":mode,
+                        "ctx":ctx,
                         "executable":{"type":"string", "description":"Absolute executable path"},
                         "argv":{"type":"array", "items":{"type":"string"}, "maxItems":64},
                         "cwd":{"type":"string", "description":"Absolute working directory"}
                     }),
-                    &["mode", "executable", "argv", "cwd"],
+                    &["executable", "argv"],
                 ),
             ),
             Tool::new(
@@ -216,8 +287,9 @@ impl ServerHandler for Phone {
                 queued(
                     json!({
                         "mode":mode,
+                        "ctx":ctx,
                         "op":{"type":"string", "enum":["list","read","write","patch"]},
-                        "path":{"type":"string", "description":"Absolute path"},
+                        "path":{"type":"string", "description":"Absolute path with mode, or relative or absolute path with ctx"},
                         "offset":{"type":"integer", "minimum":0, "description":"Byte offset for read or entry index for list"},
                     "limit":{"type":"integer", "minimum":1, "maximum":16384, "description":"Read 4 to 16384 bytes (default 8192) or list 1 to 64 entries (default 16)"},
                         "text":{"type":"string", "description":"Complete UTF-8 text for write"},
@@ -225,7 +297,7 @@ impl ServerHandler for Phone {
                         "new_text":{"type":"string", "description":"Replacement text for patch"},
                         "expected_sha256":{"type":"string", "pattern":"^([0-9a-f]{64}|missing)$", "description":"Required full-file SHA-256 for write or patch. Use missing only to create a new file."}
                     }),
-                    &["mode", "op", "path"],
+                    &["op", "path"],
                 ),
             ),
             Tool::new(
@@ -271,7 +343,7 @@ impl ServerHandler for Phone {
         let result = match req.name.as_ref() {
             "mode" if args.is_empty() => Ok(Self::mode(&hub)),
             "mode" => Err("Mode takes no arguments"),
-            name @ ("exec" | "fs" | "ui") => self.submit(&mut hub, name, args),
+            name @ ("cd" | "exec" | "fs" | "ui") => self.submit(&mut hub, name, args),
             "job" => self.job(&mut hub, args),
             _ => Err("Unknown tool"),
         };

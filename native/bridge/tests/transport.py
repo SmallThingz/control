@@ -72,16 +72,17 @@ post(device, "/phone/session", {}, "a", expected=401)
 post(mcp, "/mcp", {}, "b", expected=401)
 one, two = connect(), connect()
 tools = {tool["name"]: tool for tool in rpc("tools/list", {}, one)[0]["result"]["tools"]}
-assert set(tools) == {"mode", "exec", "fs", "ui", "job"}
+assert set(tools) == {"mode", "cd", "exec", "fs", "ui", "job"}
 assert tools["mode"]["inputSchema"] == {
     "type": "object", "properties": {}, "required": [], "additionalProperties": False,
 }
 assert tools["mode"]["annotations"]["readOnlyHint"] is True
 assert tools["mode"]["annotations"]["idempotentHint"] is True
-assert set(tools["exec"]["inputSchema"]["required"]) == {"mode", "executable", "argv", "cwd"}
-assert set(tools["fs"]["inputSchema"]["required"]) == {"mode", "op", "path"}
+assert set(tools["cd"]["inputSchema"]["required"]) == {"path"}
+assert set(tools["exec"]["inputSchema"]["required"]) == {"executable", "argv"}
+assert set(tools["fs"]["inputSchema"]["required"]) == {"op", "path"}
 assert set(tools["job"]["inputSchema"]["properties"]) == {"id", "op", "receipt_proof", "cancel_proof"}
-for name in ("exec", "fs", "ui"):
+for name in ("cd", "exec", "fs", "ui"):
     for option in ("receipt_continuation", "cancel_continuation"):
         assert tools[name]["inputSchema"]["properties"][option]["type"] == "boolean"
 for old_name in ("status", "select", "invoke", "android_cua", "cancel", "request_status"):
@@ -483,4 +484,66 @@ assert call(two, "job", {"id": job}, error=True) == "Unknown request"
 call(one, "ui", {"action": "show_controls", "receipt_continuation": True}, error=True)
 assert call(one, "job", {"id": job}) == {"id": job, "outcome": "awaiting_approval"}
 assert cancel(one, {"id": job}) == {"id": job, "outcome": "cancelled"}
+phone("disconnect", session=session)
+
+# An authorized receipt reader learns the physical path, but only submission returns ctx.
+session = phone("session", targets=["android", "termux"])["session"]
+call(one, "cd", {"mode": "android", "path": "relative"}, error=True)
+call(one, "fs", {"mode": "android", "op": "cd", "path": "/", "cwd": "/"}, error=True)
+selected = call(one, "cd", {"mode": "android", "path": "/alias", "receipt_continuation": True})
+ctx = selected["ctx"]
+receipt_access = {k: selected[k] for k in ("id", "receipt_proof")}
+relative_file = {"op": "read", "path": "notes.txt"}
+assert len(ctx) == 64 and ctx != receipt_access["receipt_proof"]
+call(two, "fs", {**relative_file, "ctx": ctx}, error=True)
+call(two, "job", {"id": selected["id"]}, error=True)
+assert call(two, "job", receipt_access) == {"id": selected["id"], "outcome": "queued"}
+assert phone("poll", session=session)["request"] == {
+    "action": "file_op", "id": selected["id"], "target": "android",
+    "file": {"op": "cd", "path": "/alias", "cwd": "/"},
+}
+phone("claim", session=session, id=selected["id"])
+cwd = "/data/user/0/control/files"
+report = {"uid": 10238, "op": "cd", "status": "ok", "cwd": cwd}
+phone("result", session=session, id=selected["id"], outcome="completed", file_result={**report, "cwd": "relative"}, expected=400)
+phone("result", session=session, id=selected["id"], outcome="completed", file_result=report)
+assert call(two, "job", receipt_access) == {"id": selected["id"], "outcome": "completed", "file_result": report}
+call(two, "fs", {**relative_file, "ctx": selected["receipt_proof"]}, error=True)
+call(two, "fs", {**relative_file, "ctx": ctx, "mode": "termux"}, error=True)
+call(two, "exec", {**command, "ctx": ctx}, error=True)
+using_file = call(two, "fs", {**relative_file, "ctx": ctx})
+assert phone("poll", session=session)["request"] == {
+    "action": "file_op", "id": using_file["id"], "target": "android", "expected_uid": 10238,
+    "file": {**relative_file, "path": cwd + "/notes.txt"},
+}
+cancel(two, {"id": using_file["id"]})
+
+relative_cd = call(two, "cd", {"ctx": ctx, "path": "missing"})
+assert phone("poll", session=session)["request"] == {
+    "action": "file_op", "id": relative_cd["id"], "target": "android", "expected_uid": 10238,
+    "file": {"op": "cd", "path": "missing", "cwd": cwd},
+}
+phone("claim", session=session, id=relative_cd["id"])
+phone("result", session=session, id=relative_cd["id"], outcome="completed",
+      file_result={"uid": 10238, "op": "cd", "status": "error", "error": "not_found"})
+call(one, "fs", {**relative_file, "ctx": relative_cd["ctx"]}, error=True)
+
+using_exec = call(two, "exec", {"executable": command["executable"], "argv": command["argv"], "ctx": ctx})
+assert phone("poll", session=session)["request"] == {
+    "action": "shell_exec", "id": using_exec["id"], "target": "android", "expected_uid": 10238,
+    "command": {**command, "cwd": cwd},
+}
+phone("claim", session=session, id=using_exec["id"])
+phone("result", session=session, id=using_exec["id"], outcome="completed",
+      shell_result={**shell_receipt, "uid": 10239}, expected=400)
+phone("result", session=session, id=using_exec["id"], outcome="unavailable")
+call(two, "fs", {**relative_file, "ctx": ctx}, error=True)
+
+fresh = call(one, "cd", {"mode": "android", "path": "/"})
+phone("poll", session=session)
+phone("claim", session=session, id=fresh["id"])
+phone("result", session=session, id=fresh["id"], outcome="completed", file_result={**report, "cwd": "/"})
+phone("disconnect", session=session)
+session = phone("session", targets=["android"])["session"]
+call(two, "fs", {**relative_file, "ctx": fresh["ctx"]}, error=True)
 phone("disconnect", session=session)

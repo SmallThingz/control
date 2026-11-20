@@ -5,14 +5,15 @@
 | MCP tool | Input |
 | --- | --- |
 | `mode` | Takes no arguments. Shows `connected`, `allowed_modes`, and `app_control` when enabled. |
-| `exec` | Supply `mode`, `executable`, `argv`, and `cwd`. |
-| `fs` | Supply `mode`, `op`, `path`, and any fields required by that operation. |
+| `cd` | Supply `path` and either an explicit `mode` or an existing `ctx`. |
+| `exec` | Supply `executable`, `argv`, and either `mode` with `cwd` or `ctx`. |
+| `fs` | Supply `op`, `path`, any fields required by the operation, and either `mode` or `ctx`. |
 | `ui` | Supply an `action` and its parameters. `open_termux` uses Termux. The browser and focused app actions use Android. |
 | `job` | Supply the returned `id`. `op` defaults to `get`. Use `op: "cancel"` to withdraw a request before claim. |
 
-`mode` reports the currently authorized phone session on every call. `allowed_modes` is empty while disconnected. Each `exec` and `fs` call specifies its mode so it uses the intended identity even when the connector opens another MCP session.
+`mode` reports the currently authorized phone session on every call. `allowed_modes` is empty while disconnected.
 
-`exec`, `fs`, and `ui` queue one request. The original MCP session can use `job` with the returned `id`. To continue across authenticated MCP sessions, set `receipt_continuation: true` on submission and supply the returned `receipt_proof` to `job`. Set `cancel_continuation: true` on submission to get a separate `cancel_proof` for `job` with `op: "cancel"`. If the phone has claimed the job, cancellation reports that state and the action continues. A proof-based cancellation returns only `id` and `outcome` when the request is withdrawn or already terminal.
+`cd`, `exec`, `fs`, and `ui` queue one request. The original MCP session can use `job` with the returned `id`. To continue across authenticated MCP sessions, set `receipt_continuation: true` on submission and supply the returned `receipt_proof` to `job`. Set `cancel_continuation: true` on submission to get a separate `cancel_proof` for `job` with `op: "cancel"`. If the phone has claimed the job, cancellation reports that state and the action continues. A proof-based cancellation returns only `id` and `outcome` when the request is withdrawn or already terminal.
 
 Keep each proof private. RC returns proofs only in the successful submission reply. Proofs last up to five minutes from submission while the original phone pairing and request are retained. Phone disconnect, bridge restart, or receipt eviction ends proof access. If a receipt read fails temporarily, repeat the read using the original ID and proof. A lost submission reply can leave the outcome unknown.
 
@@ -47,15 +48,21 @@ The original MCP session can use the latest snapshot's advertised refs and actio
 
 ## Commands and files
 
-Use `exec` with `mode`, `executable`, `argv`, and `cwd`. Both paths must be absolute. `argv` contains the arguments following the executable. For example, `{"mode":"android","executable":"/system/bin/id","argv":["-u"],"cwd":"/"}`. RC uses the enabled session scope and verifies the backend identity at dispatch.
+Use `cd` with an explicit `mode` and absolute `path`. Keep the private `ctx` returned with the submission. Check `job` for a completed `file_result` with `status: "ok"` and the physical `cwd` before using `ctx`. A failed, cancelled or expired `cd` produces no usable context.
+
+Supply `ctx` on a later `exec`, `fs`, or `cd` call, including after an MCP reconnect. A relative `fs` or `cd` path starts in the verified directory. An absolute path starts at the filesystem root. Another `cd` issues a new context and the earlier context remains usable while retained. RC retains at most the latest 128 successful contexts for the active pairing. A phone Stop, lease loss, bridge restart, or change in the observed backend UID invalidates the affected contexts. RC reopens the recorded path for each operation, so removal or replacement of the directory can affect later operations. Keep `ctx` private. Its bearer authority is separate from the job ID and receipt and cancellation proofs.
+
+Use `exec` with an absolute `executable` and `argv` containing the arguments that follow it. To choose the working directory explicitly, supply both `mode` and absolute `cwd`. For example, `{"mode":"android","executable":"/system/bin/id","argv":["-u"],"cwd":"/"}`. When using `ctx`, omit both `mode` and `cwd`. RC checks the contextual UID before dispatch.
 
 Android uses RC's app UID. Termux uses its existing `RUN_COMMAND` permission and external-app setting. Shizuku requires its ordinary grant and runs as the broker UID approved at Start, either root (UID 0) or Android shell (UID 2000). Enable Shizuku again and start a new session to use a different mode. The `root` mode requires a verified, ordinary app-authorized `su` grant (UID 0). Termux is admitted after a RUN_COMMAND callback probe verifies its access. Browser debugging requires Android shell (UID 2000).
 
 This action supports short commands. The observation lasts up to 30 seconds, or until the earlier claim deadline, and retains up to 2,048 UTF-8 bytes of output. An observed exit returns `completed` with `shell_result`, containing `uid`, `exit_code`, `output`, and `truncated`. A nonzero exit code remains visible. The output combines stdout and stderr. For Termux, the combined field contains line-buffered text. Termux adds line endings while collecting each stream. RC places stdout before stderr, preserving returned line endings and adding a separating newline when needed. If RC loses observation after dispatch, it reports `unknown` when the bridge can still receive the result. The command or its child processes may still be running. [Termux stream handling](https://github.com/termux/termux-app/blob/v0.118.3/termux-shared/src/main/java/com/termux/shared/shell/StreamGobbler.java#L184-L193)
 
-`fs` accepts an absolute `path` and operates with the same locally enabled execution identity. `read` uses byte `offset` and `limit` and returns UTF-8 `text`, the full-file `sha256`, and `next_offset` when more bytes remain. The default is 8,192 bytes and the maximum is 16,384. `list` uses entry `offset` and `limit` and returns `entries` and `next_offset` when more entries remain. The default is 16 entries and the maximum is 64. The response may end a page early to fit the available encoded result size. `write` takes complete `text` plus `expected_sha256`. Use `missing` to create a file only if absent. `patch` takes `old_text`, `new_text`, and the current full-file `expected_sha256`. It requires exactly one match. Read the current file and hash before changing it.
+`fs` requires an absolute `path` with explicit `mode` and accepts relative paths with `ctx`. It operates with the same locally enabled execution identity. `read` uses byte `offset` and `limit` and returns UTF-8 `text`, the full-file `sha256`, and `next_offset` when more bytes remain. The default is 8,192 bytes and the maximum is 16,384. `list` uses entry `offset` and `limit` and returns `entries` and `next_offset` when more entries remain. The default is 16 entries and the maximum is 64. The response may end a page early to fit the available encoded result size. `write` takes complete `text` plus `expected_sha256`. Use `missing` to create a file only if absent. `patch` takes `old_text`, `new_text`, and the current full-file `expected_sha256`. It requires exactly one match. Read the current file and hash before changing it.
 
 The phone receives file actions through `/phone/poll` as `action: "file_op"` with the validated parameters in `file`. A completed result includes `file_result` with the observed `uid`, `op`, and `status`. The result carries the operation-specific fields on `ok` or an error code on `error`. The phone includes this field alongside `id`, `session`, and `outcome` on `/phone/result`. The bridge returns it through `job`.
+
+For `cd`, the internal `file` request contains `op: "cd"`, `path`, and `cwd`. Its successful `file_result` includes the physical `cwd`. A contextual shell or file request also includes the top-level `expected_uid` field. The phone checks that value against the current backend identity before running and returns `unavailable` if the identity cannot be verified.
 
 ## Control the focused app
 

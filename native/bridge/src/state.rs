@@ -12,6 +12,7 @@ pub type Reply = Result<Value, StatusCode>;
 const LEASE: Duration = Duration::from_secs(45);
 const REQUEST_LIFE: Duration = Duration::from_secs(120);
 const CONTINUATION_LIFE: Duration = Duration::from_secs(300);
+const DIRECTORY_LIMIT: usize = 128;
 
 #[derive(Default)]
 pub struct Continuations {
@@ -225,7 +226,16 @@ struct Session {
     targets: Vec<String>,
     app_control: bool,
     seen: Instant,
+    directories: VecDeque<Directory>,
 }
+
+pub struct Directory {
+    token: String,
+    pub target: String,
+    pub path: String,
+    pub uid: u32,
+}
+
 struct Job {
     id: String,
     owner: String,
@@ -237,6 +247,8 @@ struct Job {
     receipt_proof: Option<String>,
     cancel_proof: Option<String>,
     reference_proof: Option<String>,
+    expected_uid: Option<u32>,
+    directory_token: Option<String>,
 }
 impl Job {
     fn active(&self) -> bool {
@@ -304,6 +316,7 @@ impl Hub {
                 job.reference_proof = None;
             }
             if job.active() && job.born.elapsed() >= REQUEST_LIFE {
+                job.directory_token = None;
                 job.stage = if job.stage == "claimed" {
                     "unknown"
                 } else {
@@ -323,7 +336,9 @@ impl Hub {
         self.targets().iter().any(|t| t == target)
     }
     pub fn app_control(&self) -> bool {
-        self.session.as_ref().is_some_and(|session| session.app_control)
+        self.session
+            .as_ref()
+            .is_some_and(|session| session.app_control)
     }
     pub fn connect(&mut self, targets: Vec<String>, app_control: bool) -> Reply {
         if !valid_targets(&targets) {
@@ -343,6 +358,7 @@ impl Hub {
             targets,
             app_control,
             seen: Instant::now(),
+            directories: VecDeque::new(),
         });
         Ok(response)
     }
@@ -375,6 +391,7 @@ impl Hub {
             j.receipt_proof = None;
             j.cancel_proof = None;
             j.reference_proof = None;
+            j.directory_token = None;
             if j.active() {
                 j.stage = if j.stage == "claimed" {
                     "unknown"
@@ -391,6 +408,48 @@ impl Hub {
         target: &str,
         action: Action,
         continuations: Continuations,
+    ) -> Result<Value, &'static str> {
+        self.submit_with_uid(owner, target, action, continuations, None)
+    }
+
+    pub fn directory(&self, token: &str) -> Result<&Directory, &'static str> {
+        self.session
+            .as_ref()
+            .filter(|_| crate::valid_token(token))
+            .and_then(|session| {
+                session.directories.iter().find(|directory| {
+                    bool::from(directory.token.as_bytes().ct_eq(token.as_bytes()))
+                })
+            })
+            .ok_or("Unknown or inactive directory context")
+    }
+
+    pub fn submit_cd(
+        &mut self,
+        owner: &str,
+        target: &str,
+        file: FileRequest,
+        continuations: Continuations,
+        expected_uid: Option<u32>,
+    ) -> Result<Value, &'static str> {
+        let action = Action {
+            action: "file_op".into(),
+            url: None,
+            direction: None,
+            reference: None,
+            command: None,
+            file: Some(file),
+        };
+        self.submit_with_uid(owner, target, action, continuations, expected_uid)
+    }
+
+    pub fn submit_with_uid(
+        &mut self,
+        owner: &str,
+        target: &str,
+        action: Action,
+        continuations: Continuations,
+        expected_uid: Option<u32>,
     ) -> Result<Value, &'static str> {
         if !action.valid(target) {
             return Err("Invalid action or parameters for selected PC");
@@ -439,6 +498,8 @@ impl Hub {
         if self.jobs.len() >= 128 {
             self.jobs.pop_front();
         }
+        let directory_token =
+            matches!(&action.file, Some(FileRequest::Cd { .. })).then(random_hex::<32>);
         let job = Job {
             id: random_id(),
             owner: owner.into(),
@@ -450,6 +511,8 @@ impl Hub {
             receipt_proof: continuations.receipt.then(random_hex::<32>),
             cancel_proof: continuations.cancel.then(random_hex::<32>),
             reference_proof: continuations.issue_reference.then(random_hex::<32>),
+            expected_uid,
+            directory_token,
         };
         let mut result = job.receipt();
         if let Some(proof) = &job.receipt_proof {
@@ -460,6 +523,9 @@ impl Hub {
         }
         if let Some(proof) = &job.reference_proof {
             result["ref_proof"] = json!(proof);
+        }
+        if let Some(token) = &job.directory_token {
+            result["ctx"] = json!(token);
         }
         self.jobs.push_back(job);
         Ok(result)
@@ -509,6 +575,7 @@ impl Hub {
         }
         if j.active() {
             j.stage = "cancelled".into();
+            j.directory_token = None;
         }
         Ok(if proof.is_some() {
             j.status()
@@ -528,6 +595,9 @@ impl Hub {
         let mut request = serde_json::to_value(&j.action).unwrap();
         request["id"] = json!(j.id);
         request["target"] = json!(j.target);
+        if let Some(uid) = j.expected_uid {
+            request["expected_uid"] = json!(uid);
+        }
         json!({"request":request})
     }
     pub fn claim(&mut self, id: &str) -> Reply {
@@ -539,6 +609,7 @@ impl Hub {
         let remaining_ms = REQUEST_LIFE.saturating_sub(j.born.elapsed()).as_millis() as u64;
         if remaining_ms == 0 {
             j.stage = "expired".into();
+            j.directory_token = None;
             return Err(StatusCode::CONFLICT);
         }
         j.stage = "claimed".into();
@@ -587,6 +658,39 @@ impl Hub {
         {
             return Err(StatusCode::CONFLICT);
         }
+        let uid = report.as_ref().and_then(Report::execution_uid);
+        if let Some(session) = &mut self.session {
+            if let Some(uid) = uid {
+                session
+                    .directories
+                    .retain(|directory| directory.target != j.target || directory.uid == uid);
+            } else if j.stage == "claimed" && outcome == "unavailable" && j.expected_uid.is_some() {
+                session
+                    .directories
+                    .retain(|directory| directory.target != j.target);
+            }
+            if let (Some(actual), Some(expected)) = (uid, j.expected_uid) {
+                if actual != expected {
+                    return Err(StatusCode::BAD_REQUEST);
+                }
+            }
+            if let (Some(token), Some(Report::FileResult(file))) =
+                (j.directory_token.take(), &report)
+            {
+                if let Some(path) = file.physical_cwd() {
+                    if session.directories.len() == DIRECTORY_LIMIT {
+                        session.directories.pop_front();
+                    }
+                    session.directories.push_back(Directory {
+                        token,
+                        target: j.target.clone(),
+                        path: path.into(),
+                        uid: file.uid,
+                    });
+                }
+            }
+        }
+        j.directory_token = None;
         j.stage = outcome.into();
         if report.as_ref().is_some_and(Report::is_snapshot) {
             self.last_snapshot = Some(j.id.clone());

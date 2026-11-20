@@ -127,6 +127,15 @@ impl CrossAppSnapshot {
 }
 
 impl Report {
+    pub fn execution_uid(&self) -> Option<u32> {
+        match self {
+            Self::Identity(result) => Some(result.uid),
+            Self::ShellResult(result) => Some(result.uid),
+            Self::FileResult(result) => Some(result.uid),
+            _ => None,
+        }
+    }
+
     pub fn is_snapshot(&self) -> bool {
         matches!(self, Self::Snapshot(_) | Self::CrossAppSnapshot(_))
     }

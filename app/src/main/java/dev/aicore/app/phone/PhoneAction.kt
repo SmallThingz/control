@@ -4,7 +4,7 @@ import java.net.URI
 import org.json.JSONObject
 
 internal data class PhoneAction(val id: String, val target: String, val name: String, val argument: String = "",
-    val command: ShellCommand? = null, val file: JSONObject? = null) {
+    val command: ShellCommand? = null, val file: JSONObject? = null, val expectedUid: Int? = null) {
     val description: String get() = when (name) {
         "execution_status" -> "Share control’s app UID, visible su availability, Shizuku state and Termux access status."
         "shell_identity" -> "Check the $target process identity and verify its fixed working directory."
@@ -36,13 +36,21 @@ internal data class PhoneAction(val id: String, val target: String, val name: St
             val target = request.getString("target")
             val name = request.getString("action")
             require(target in allowed && PhoneNative.allowedAction(target, name))
-            if (name == "file_op") {
-                require(request.keys().asSequence().toSet() == setOf("id", "target", "action", "file"))
-                return PhoneAction(id, target, name, file = request.getJSONObject("file"))
-            }
-            if (name == "shell_exec") {
-                require(request.keys().asSequence().toSet() == setOf("id", "target", "action", "command"))
-                return PhoneAction(id, target, name, command = ShellCommand.parse(request.getJSONObject("command")))
+            if (name == "file_op" || name == "shell_exec") {
+                val isFile = name == "file_op"
+                val payload = if (isFile) "file" else "command"
+                val fields = setOf("id", "target", "action", payload)
+                val expectedUid = if (request.has("expected_uid")) {
+                    require(request.keys().asSequence().toSet() == fields + "expected_uid")
+                    (request.get("expected_uid") as? Int)?.takeIf { it >= 0 }
+                        ?: throw IllegalArgumentException("Invalid expected UID")
+                } else {
+                    require(request.keys().asSequence().toSet() == fields)
+                    null
+                }
+                val body = request.getJSONObject(payload)
+                return if (isFile) PhoneAction(id, target, name, file = body, expectedUid = expectedUid)
+                else PhoneAction(id, target, name, command = ShellCommand.parse(body), expectedUid = expectedUid)
             }
             val fields = when (name) {
                 "cdp_open", "browser_open" -> setOf("url")
