@@ -636,6 +636,25 @@ phone("result", session=session, id=stop_job["id"], outcome="completed", process
 assert call(two, "job", {"id": stop_job["id"]})["process_result"] == stop
 call(two, "interact", {"run": first["run"], "op": "read", "cursor": 0}, error=True)
 
+lost = begin()
+phone("poll", session=session)
+phone("claim", session=session, id=lost["id"])
+frame = output_frame(lost["id"], 10238, running=True, output_closed=False, exit_code=None)
+phone("result", session=session, id=lost["id"], outcome="completed", process_result=frame)
+write_job = interact(two, lost, "write", seq=0, text="input")
+claim_process_io(write_job, lost, "write", seq=0, text="input")
+busy = {"runner_id": lost["id"], "uid": 10238, "type": "error", "error": "input_busy"}
+phone("result", session=session, id=write_job["id"], outcome="completed", process_result=busy)
+read_job = interact(two, lost, "read", cursor=0)
+claim_process_io(read_job, lost, "read", cursor=0)
+phone("result", session=session, id=read_job["id"], outcome="unknown", process_result=frame, expected=400)
+phone("result", session=session, id=read_job["id"], outcome="completed", process_result={**frame, "type": "read"})
+read_job = interact(two, lost, "read", cursor=0)
+claim_process_io(read_job, lost, "read", cursor=0)
+phone("result", session=session, id=read_job["id"], outcome="unknown")
+assert call(two, "job", {"id": read_job["id"]}) == {"id": read_job["id"], "outcome": "unknown"}
+call(two, "interact", {"run": lost["run"], "op": "read", "cursor": 0}, error=True)
+
 phone("disconnect", session=session)
 session = phone("session", targets=["android"], process_modes=["android"])["session"]
 call(two, "interact", {"run": second["run"], "op": "read", "cursor": 0}, error=True)

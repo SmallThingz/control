@@ -921,7 +921,7 @@ impl Hub {
                         _ => {}
                     }
                 }
-                (Some(ProcessAction::Io(io)), None) if outcome == "unavailable" => {
+                (Some(ProcessAction::Io(io)), None) if matches!(outcome, "unavailable" | "unknown") => {
                     session.runs.retain(|run| run.id != io.runner_id);
                 }
                 _ => {}
