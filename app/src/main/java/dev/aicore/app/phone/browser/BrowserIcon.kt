@@ -10,9 +10,19 @@ import android.graphics.PixelFormat
 import android.graphics.drawable.Drawable
 import android.view.View
 
-internal enum class BrowserSymbol { BACK, FORWARD, REFRESH, TABS, MENU, CLOSE }
+internal enum class BrowserSymbol { BACK, FORWARD, REFRESH, TABS, MENU, CLOSE, ADD, SEARCH, LOCK, HISTORY, SITE_SETTINGS }
 
-internal class BrowserIcon(private val symbol: BrowserSymbol, private val size: Int) : Drawable() {
+internal class BrowserIcon(
+    private val symbol: BrowserSymbol,
+    private val size: Int,
+    tabCount: Int? = null,
+) : Drawable() {
+    private val tabLabel = tabCount?.let { if (it > 99) "99+" else it.toString() }
+    private val counter = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        textAlign = Paint.Align.CENTER
+        textSize = if (tabLabel.orEmpty().length > 2) 6.8f else 8f
+        typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+    }
     private var tints: ColorStateList? = null
     private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.WHITE
@@ -48,9 +58,44 @@ internal class BrowserIcon(private val symbol: BrowserSymbol, private val size: 
             BrowserSymbol.TABS -> {
                 canvas.drawRoundRect(4f, 7f, 17f, 20f, 2f, 2f, stroke)
                 canvas.drawPath(tabBehind, stroke)
+                tabLabel?.let {
+                    counter.color = stroke.color
+                    counter.colorFilter = stroke.colorFilter
+                    canvas.drawText(it, 10.5f, 16.3f, counter)
+                }
             }
             BrowserSymbol.MENU -> {
-                for (y in listOf(5f, 12f, 19f)) canvas.drawCircle(12f, y, 0.8f, stroke)
+                canvas.drawCircle(12f, 5f, 0.8f, stroke)
+                canvas.drawCircle(12f, 12f, 0.8f, stroke)
+                canvas.drawCircle(12f, 19f, 0.8f, stroke)
+            }
+            BrowserSymbol.ADD -> {
+                canvas.drawLine(5f, 12f, 19f, 12f, stroke)
+                canvas.drawLine(12f, 5f, 12f, 19f, stroke)
+            }
+            BrowserSymbol.SEARCH -> {
+                canvas.drawCircle(10.5f, 10.5f, 5.5f, stroke)
+                canvas.drawLine(14.5f, 14.5f, 20f, 20f, stroke)
+            }
+            BrowserSymbol.LOCK -> {
+                canvas.drawRoundRect(6f, 10f, 18f, 20f, 2f, 2f, stroke)
+                canvas.drawArc(8.5f, 4f, 15.5f, 11f, 180f, 180f, false, stroke)
+                canvas.drawLine(8.5f, 7.5f, 8.5f, 10f, stroke)
+                canvas.drawLine(15.5f, 7.5f, 15.5f, 10f, stroke)
+                canvas.drawLine(12f, 14f, 12f, 16f, stroke)
+            }
+            BrowserSymbol.HISTORY -> {
+                canvas.drawArc(4f, 4f, 20f, 20f, -182f, 305f, false, stroke)
+                canvas.drawLine(4f, 7f, 4f, 12f, stroke)
+                canvas.drawLine(4f, 12f, 9f, 12f, stroke)
+                canvas.drawLine(12f, 8f, 12f, 12f, stroke)
+                canvas.drawLine(12f, 12f, 15f, 14f, stroke)
+            }
+            BrowserSymbol.SITE_SETTINGS -> {
+                for (y in listOf(6f, 12f, 18f)) canvas.drawLine(4f, y, 20f, y, stroke)
+                canvas.drawLine(9f, 4f, 9f, 8f, stroke)
+                canvas.drawLine(15f, 10f, 15f, 14f, stroke)
+                canvas.drawLine(10f, 16f, 10f, 20f, stroke)
             }
             BrowserSymbol.CLOSE -> {
                 canvas.drawLine(6f, 6f, 18f, 18f, stroke)

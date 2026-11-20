@@ -79,7 +79,7 @@ fn action_schema(android: bool) -> JsonObject {
         "ref":{"type":"string", "description":"Opaque reference from this session's locally reviewed browser_links or cross-app snapshot"}
     });
     properties["target"] = json!({
-        "type":"string", "enum": if android { vec!["android"] } else { vec!["termux", "android", "shizuku"] },
+        "type":"string", "enum": if android { vec!["android"] } else { vec!["termux", "android", "shizuku", "root"] },
         "description":"Target for this action. Specify it when separate calls may use different MCP sessions."
     });
     if !android {
@@ -87,7 +87,7 @@ fn action_schema(android: bool) -> JsonObject {
             "type":"boolean", "description":"Return a private read-only receipt proof for this new request"
         });
         properties["command"] = json!({
-            "type":"object", "description":"Exact command for one locally approved shell_exec",
+            "type":"object", "description":"Exact command for one shell_exec within the enabled session scope",
             "required":["executable","argv","cwd"], "additionalProperties":false,
             "properties":{
                 "executable":{"type":"string", "description":"Absolute path to the executable"},
@@ -102,7 +102,7 @@ impl ServerHandler for Phone {
     fn get_info(&self) -> ServerConfig {
         InitializeResult::new(ServerCapabilities::builder().enable_tools().build())
             .with_server_info(Implementation::new("rc", env!("CARGO_PKG_VERSION")).with_title("control"))
-            .with_instructions("Use status for locally enabled targets. Select android and invoke execution_status for device-confirmed Termux, Shizuku, and su visibility. shell_identity on android or shizuku returns the effective UID and fixed workspace check. cdp_status checks the optional RC browser adapter. Each action requires local approval.")
+            .with_instructions("Use status for locally enabled targets. Select android and invoke execution_status for device-confirmed Termux, Shizuku, and su visibility. shell_identity on android, shizuku or root returns the effective UID and fixed workspace check. Root uses ordinary app-authorized su; Shizuku uses UID 2000 only. cdp_status checks the optional RC browser adapter. Actions run only within the targets and control scope enabled for the current phone session.")
     }
     async fn list_tools(
         &self,
@@ -127,18 +127,18 @@ impl ServerHandler for Phone {
                 "select",
                 "Select a PC for this MCP session",
                 object(
-                    json!({"target":{"type":"string","enum":["termux","android","shizuku"]}}),
+                    json!({"target":{"type":"string","enum":["termux","android","shizuku","root"]}}),
                     &["target"],
                 ),
             ),
             Tool::new(
                 "invoke",
-                "Queue one action for visible approval. Use request_status for its outcome.",
+                "Queue one action within the enabled phone session scope. Use request_status for its outcome.",
                 action_schema(false),
             ),
             Tool::new(
                 "android_cua",
-                "Use Android for the current RC browser or cross-app control mode. Status reports the connection. Other actions return a request ID for local approval.",
+                "Use Android for the current RC browser or cross-app control mode. Status reports the connection. Other actions return a request ID within the enabled session scope.",
                 action_schema(true),
             ),
             Tool::new(
@@ -188,7 +188,7 @@ impl ServerHandler for Phone {
                 Ok(status)
             }
             "select" if args.len() == 1 => match args.get("target").and_then(Value::as_str) {
-                Some(t @ ("termux" | "android" | "shizuku")) if hub.permits(t) => {
+                Some(t @ ("termux" | "android" | "shizuku" | "root")) if hub.permits(t) => {
                     selection.choose(t);
                     Ok(json!({"target":t}))
                 }

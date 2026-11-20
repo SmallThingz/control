@@ -146,8 +146,10 @@ impl Report {
             ("snapshot", Some(Self::CrossAppSnapshot(s))) => target == "android" && s.valid(),
             ("execution_status", Some(Self::Execution(_))) => target == "android",
             ("shell_identity", Some(Self::Identity(i))) => matches!(
-                (target, &i.workspace),
-                ("android", Workspace::AppFiles) | ("shizuku", Workspace::FilesystemRoot)
+                (target, &i.workspace, i.uid),
+                ("android", Workspace::AppFiles, 10000..)
+                    | ("shizuku", Workspace::FilesystemRoot, 2000)
+                    | ("root", Workspace::FilesystemRoot, 0)
             ),
             ("cdp_status", Some(Self::Detail(d))) => !d.ready || d.enabled,
             ("shell_exec", Some(Self::ShellResult(result))) => {
@@ -155,7 +157,8 @@ impl Report {
                     && result.output.len() <= 2048
                     && match target {
                         "android" | "termux" => result.uid >= 10000,
-                        "shizuku" => matches!(result.uid, 0 | 2000),
+                        "shizuku" => result.uid == 2000,
+                        "root" => result.uid == 0,
                         _ => false,
                     }
             }
@@ -166,6 +169,36 @@ impl Report {
             ) => false,
             (_, None) => true,
             _ => false,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn root_and_shizuku_receipts_cannot_impersonate_each_other() {
+        for (target, uid) in [("root", 0), ("shizuku", 2000), ("android", 10123)] {
+            let workspace = if target == "android" { "app_files" } else { "filesystem_root" };
+            let report: Report = serde_json::from_value(json!({"identity": {
+                "uid": uid, "workspace": workspace, "workspace_verified": true
+            }})).unwrap();
+            assert!(Report::valid(Some(&report), "shell_identity", target, "completed"));
+            for other in ["root", "shizuku", "android"] {
+                if other != target {
+                    assert!(!Report::valid(Some(&report), "shell_identity", other, "completed"));
+                }
+            }
+        }
+        for (target, uid) in [("root", 0), ("shizuku", 2000)] {
+            let report: Report = serde_json::from_value(json!({"shell_result": {
+                "uid": uid, "exit_code": 0, "output": "ok", "truncated": false
+            }})).unwrap();
+            assert!(Report::valid(Some(&report), "shell_exec", target, "completed"));
+            let other = if target == "root" { "shizuku" } else { "root" };
+            assert!(!Report::valid(Some(&report), "shell_exec", other, "completed"));
         }
     }
 }

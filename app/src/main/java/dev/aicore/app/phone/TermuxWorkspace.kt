@@ -3,6 +3,7 @@ package dev.aicore.app.phone
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
@@ -46,6 +47,24 @@ internal object TermuxWorkspace {
 
     fun permitted(context: Context) = context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
 
+    /** Static admission only. Termux's private allow-external-apps setting needs a real callback probe. */
+    fun accessState(context: Context): String {
+        if (installation(context) != TermuxInstallation.READY) return "unavailable"
+        if (!permitted(context)) return "permission_required"
+        val service = try {
+            context.packageManager.getServiceInfo(ComponentName(packageName, "com.termux.app.RunCommandService"), 0)
+        } catch (_: PackageManager.NameNotFoundException) { return "unavailable" }
+        if (!service.enabled || !service.applicationInfo.enabled || !service.exported) return "unavailable"
+        val required = service.permission
+        if (!required.isNullOrEmpty() && context.checkSelfPermission(required) != PackageManager.PERMISSION_GRANTED) {
+            return "permission_required"
+        }
+        return "probe_required"
+    }
+
+    /** Confirms permission, service/config admission and a returned command result; never infers success from installation. */
+    fun probe(context: Context, deadline: Long, finish: (String, String) -> Unit) = check(context, deadline, finish)
+
     fun check(context: Context, deadline: Long, finish: (String, String) -> Unit) {
         val command = ShellCommand("/system/bin/pwd", emptyList(), directory)
         run(context, command, deadline) { outcome, data ->
@@ -84,7 +103,10 @@ internal object TermuxWorkspace {
 
     private fun run(context: Context, command: ShellCommand, deadline: Long, finish: (String, Bundle?) -> Unit) {
         if (active != null || !available(context)) { finish("unavailable", null); return }
-        if (!permitted(context)) { finish("needs_user", null); return }
+        when (accessState(context)) {
+            "permission_required" -> { finish("needs_user", null); return }
+            "unavailable" -> { finish("unavailable", null); return }
+        }
         val uri = Uri.parse("rc://workspace/${UUID.randomUUID()}")
         val reply = PendingIntent.getBroadcast(context, 0, Intent(context, TermuxWorkspaceResult::class.java).setData(uri),
             PendingIntent.FLAG_ONE_SHOT or (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0))

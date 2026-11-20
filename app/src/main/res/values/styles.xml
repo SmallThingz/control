@@ -1,5 +1,6 @@
 <resources>
-    <style name="Theme.RC" parent="android:style/Theme.Material.NoActionBar">
+    <style name="Theme.RC.Base" parent="android:style/Theme.Material.Light.NoActionBar" />
+    <style name="Theme.RC" parent="Theme.RC.Base">
         <item name="android:fontFamily">sans</item>
         <item name="android:colorAccent">@color/rc_accent</item>
         <item name="android:windowBackground">@color/rc_background</item>

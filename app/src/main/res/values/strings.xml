@@ -11,7 +11,7 @@
     <string name="rc_settings_appearance">Appearance</string>
     <string name="rc_settings_access">Access</string>
     <string name="rc_settings_tunnel">Tunnel provider</string>
-    <string name="rc_settings_exports">Exports</string>
+    <string name="rc_settings_exports">Import and export</string>
     <string name="rc_settings_controller">Controller</string>
     <string name="rc_settings_app_control_detail">Choose a foreground app and approve requests to control it.</string>
     <string name="rc_tunnel_chatgpt">ChatGPT</string>
@@ -43,9 +43,9 @@
     <string name="rc_shizuku_root_target">root, UID 0</string>
     <string name="rc_background_enable">Keep control available in background</string>
     <string name="rc_background_disable">Turn off background mode</string>
-    <string name="rc_background_title">control background mode</string>
+    <string name="rc_background_title">Background connection</string>
     <string name="rc_background_starting">Starting connection…</string>
-    <string name="rc_background_ready">Open control to start or review a session.</string>
+    <string name="rc_background_ready">Open control to start or stop a session.</string>
     <string name="rc_background_failed">Could not start the listener. Open control to retry.</string>
     <string name="rc_background_retrying">Waiting for the listener. control will retry automatically.</string>
     <string name="rc_shizuku_select">Select Shizuku for identity checks. Commands also require Shizuku started using wireless debugging or ADB.</string>
@@ -71,7 +71,7 @@
     <string name="rc_debug_needs_permission">Grant control access in Shizuku, then enable browser debugging again.</string>
     <string name="rc_debug_unavailable">Browser debugging is unavailable. Check that Shizuku and the control browser are ready.</string>
     <string name="rc_shell_identity_unavailable">control could not verify the selected shell identity.</string>
-    <string name="rc_shell_running">Running approved command…</string>
+    <string name="rc_shell_running">Running command…</string>
     <string name="rc_shell_unknown">control did not observe the command exit. The command or its child processes may still be running.</string>
     <string name="rc_shell_needs_access">Enable Termux workspace access before starting a session.</string>
     <string name="rc_browser_session">control session</string>
@@ -79,12 +79,12 @@
     <string name="rc_session_stop">Stop and revoke session</string>
     <string name="rc_session_reconnect">The previous session ended. Start a new session to reconnect.</string>
     <string name="rc_cross_app_accessibility_name">control app access</string>
-    <string name="rc_cross_app_accessibility_description">Review remote requests to share, click or scroll controls in the app you select. control asks before each request and you can stop the session at any time.</string>
-    <string name="rc_cross_app_open_setup">Control another app</string>
+    <string name="rc_cross_app_accessibility_description">Allow your paired controller to read controls, click and scroll within the app you select. Stop this access at any time from the session notification.</string>
+    <string name="rc_cross_app_open_setup">App control</string>
     <string name="rc_cross_app_close_setup">Close app control setup</string>
     <string name="rc_cross_app_choose">Choose an app</string>
     <string name="rc_cross_app_choice">%1$s\n%2$s</string>
-    <string name="rc_cross_app_consent">Keep the selected app in focus and review each request on this phone before it runs.</string>
+    <string name="rc_cross_app_consent">Start allows your controller to read controls, click and scroll in the selected app while it is in focus.</string>
     <string name="rc_cross_app_accessibility_settings">Open accessibility settings</string>
     <string name="rc_cross_app_enable_service">Enable control app access in Android Accessibility settings.</string>
     <string name="rc_cross_app_notification_settings">Open notification settings</string>

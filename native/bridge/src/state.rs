@@ -26,7 +26,7 @@ fn random_hex<const N: usize>() -> String {
 pub fn allowed_action(target: &str, action: &str) -> bool {
     match target {
         "termux" => matches!(action, "workspace_status" | "open_termux" | "shell_exec"),
-        "shizuku" => matches!(action, "shell_identity" | "shell_exec"),
+        "shizuku" | "root" => matches!(action, "shell_identity" | "shell_exec"),
         "android" => {
             cross_app_action(action)
                 || matches!(
@@ -274,9 +274,9 @@ impl Hub {
     }
     pub fn connect(&mut self, targets: Vec<String>, cross_app_package: Option<String>) -> Reply {
         if targets.is_empty()
-            || targets.len() > 3
+            || targets.len() > 4
             || targets.iter().enumerate().any(|(i, t)| {
-                !matches!(t.as_str(), "android" | "termux" | "shizuku") || targets[..i].contains(t)
+                !matches!(t.as_str(), "android" | "termux" | "shizuku" | "root") || targets[..i].contains(t)
             })
         {
             return Err(StatusCode::BAD_REQUEST);
@@ -502,6 +502,24 @@ fn valid_package(package: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn distinct_root_target_is_limited_to_shell_actions() {
+        let mut hub = Hub::default();
+        assert!(hub.connect(vec!["root".into()], None).is_ok());
+        assert!(hub.permits("root"));
+        assert!(!hub.permits("shizuku"));
+        for action in ["shell_identity", "shell_exec"] {
+            assert!(allowed_action("root", action));
+        }
+        for action in ["execution_status", "workspace_status", "snapshot", "click", "browser_open"] {
+            assert!(!allowed_action("root", action));
+        }
+        assert!(hub.connect(vec!["root".into(), "root".into()], None).is_err());
+        assert!(hub.connect(vec!["root".into()], Some("app.example.controls".into())).is_err());
+        let mut hub = Hub::default();
+        assert!(hub.connect(vec!["android".into(), "termux".into(), "shizuku".into(), "root".into()], None).is_ok());
+    }
 
     #[test]
     fn receipt_proof_expires_without_erasing_legacy_receipt() {

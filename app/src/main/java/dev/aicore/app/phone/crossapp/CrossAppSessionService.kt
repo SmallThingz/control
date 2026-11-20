@@ -33,7 +33,6 @@ class CrossAppSessionService : Service() {
     }
 
     private class Session(val start: Start, val accessibility: CrossAppAccessibilityService) {
-        val panel = CrossAppReviewPanel(accessibility)
         val references = CrossAppReferences()
         var connected = false
         var window: CrossAppWindow? = null
@@ -43,7 +42,7 @@ class CrossAppSessionService : Service() {
         var request: Pending? = null
     }
 
-    private enum class Stage { PREPARING, REVIEW, RETURNING_FOCUS, CLAIMING, DISPATCHING }
+    private enum class Stage { PREPARING, CLAIMING, DISPATCHING }
 
     private class Pending(
         val request: CrossAppRequest,
@@ -54,13 +53,7 @@ class CrossAppSessionService : Service() {
     ) {
         val live = AtomicBoolean(true)
         var inspection: CrossAppInspection? = null
-        var allowReceived = false
-        var reviewWindowId: Int? = null
-        var reviewFocusAtUptime = Long.MIN_VALUE
-        var returnFocusBy = 0L
-        var focusRestoredAtUptime = Long.MIN_VALUE
         var stage = Stage.PREPARING
-        val ownsReviewFocus: Boolean get() = stage == Stage.REVIEW || stage == Stage.RETURNING_FOCUS
     }
 
     private val main = Handler(Looper.getMainLooper())
@@ -121,14 +114,9 @@ class CrossAppSessionService : Service() {
             ContextCompat.registerReceiver(this, systemChanges, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
             listening = true
             running.accessibility.disconnected = { end(CrossAppStatus.ACCESSIBILITY_REQUIRED) }
-            running.accessibility.windowChanged = { focusChanged, windowPackage, eventUptime ->
-                val foreignWindow = windowPackage != null && windowPackage != packageName && windowPackage != running.start.selection.packageName
-                val pending = running.request
-                val foreignFocus = pending != null && pending.stage == Stage.RETURNING_FOCUS && focusChanged != null &&
-                    eventUptime > pending.reviewFocusAtUptime && focusChanged != pending.window.id && focusChanged != pending.reviewWindowId
-                val focusChangedSinceReview = focusChanged != null && focusChanged == running.window?.id &&
-                    pending?.ownsReviewFocus != true && eventUptime > (pending?.focusRestoredAtUptime ?: Long.MIN_VALUE)
-                if (foreignWindow || foreignFocus || focusChangedSinceReview) invalidateScope(running)
+            running.accessibility.windowChanged = { focusChanged, windowPackage, _ ->
+                val foreignWindow = windowPackage != null && windowPackage != running.start.selection.packageName
+                if (foreignWindow || focusChanged != null) invalidateScope(running)
                 checkWindow(running)
             }
             running.accessibility.contentChanged = { windowId, eventPackage ->
@@ -164,32 +152,15 @@ class CrossAppSessionService : Service() {
         if (session !== running || !running.connected) return
         if (running.windowCheckPending) { running.windowCheckAgain = true; return }
         running.windowCheckPending = true
-        val review = running.request?.takeIf { it.ownsReviewFocus }
-        val reviewStage = review?.stage
-        running.accessibility.currentWindow(running.start.selection.packageName, review?.window) { observed ->
+        running.accessibility.currentWindow(running.start.selection.packageName) { observed ->
             if (session !== running) return@currentWindow
             running.windowCheckPending = false
-            if (running.windowCheckAgain || running.request?.takeIf { it.ownsReviewFocus } !== review || review?.stage != reviewStage) {
+            if (running.windowCheckAgain) {
                 running.windowCheckAgain = false
                 checkWindow(running)
                 return@currentWindow
             }
-            val returning = running.request?.takeIf { it.stage == Stage.RETURNING_FOCUS }
-            if (returning != null && observed != null && observed.window == returning.window && observed.focusedWindowId == returning.reviewWindowId &&
-                SystemClock.elapsedRealtime() < returning.returnFocusBy) {
-                main.postDelayed({ if (owns(running, returning)) checkWindow(running) }, returning, focusRetryMillis)
-            } else {
-                updateWindow(running, observed?.window)
-                if (returning != null && owns(running, returning)) {
-                    if (observed?.inputFocused == true && SystemClock.elapsedRealtime() < returning.returnFocusBy && fresh(running, returning)) {
-                        returning.focusRestoredAtUptime = observed.observedAtUptime
-                        claim(running, returning)
-                    } else complete(running, returning, CrossAppReceipt(CrossAppOutcome.UNAVAILABLE))
-                } else if (review != null && review.stage == Stage.REVIEW && review.allowReceived && owns(running, review)) {
-                    if (observed?.inputFocused == false && fresh(running, review)) returnFocus(running, review, observed)
-                    else complete(running, review, CrossAppReceipt(CrossAppOutcome.UNAVAILABLE))
-                }
-            }
+            updateWindow(running, observed?.takeIf { it.inputFocused }?.window)
         }
     }
 
@@ -220,7 +191,7 @@ class CrossAppSessionService : Service() {
             sendReceipt(running, request, CrossAppReceipt(CrossAppOutcome.UNAVAILABLE))
             return
         }
-        val pending = Pending(request, window, running.generation, selected, minOf(now + reviewMillis, selected?.expiresAt ?: Long.MAX_VALUE))
+        val pending = Pending(request, window, running.generation, selected, minOf(now + requestMillis, selected?.expiresAt ?: Long.MAX_VALUE))
         running.request = pending
         main.postDelayed({
             if (owns(running, pending)) complete(running, pending, CrossAppReceipt(CrossAppOutcome.CANCELLED))
@@ -242,44 +213,10 @@ class CrossAppSessionService : Service() {
                     complete(running, pending, CrossAppReceipt(CrossAppOutcome.UNAVAILABLE))
                 } else {
                     pending.inspection = inspection
-                    presentReview(running, pending, inspection)
+                    claim(running, pending)
                 }
             }
         }
-    }
-
-    private fun presentReview(running: Session, pending: Pending, inspection: CrossAppInspection) {
-        val target = pending.reference?.node
-        val disclosure = if (target == null) snapshotDisclosure(inspection) else "${pending.request.operation.label}\n\n${target.label}"
-        when (running.start.consent) {
-            CrossAppConsent.ATTENDED -> {
-                pending.stage = Stage.REVIEW
-                val shown = running.panel.show(running.start.selection, disclosure,
-                    allow = { approve(running, pending) },
-                    deny = { if (owns(running, pending)) complete(running, pending, CrossAppReceipt(CrossAppOutcome.DENIED)) },
-                    stop = { if (session === running) end(CrossAppStatus.INACTIVE) })
-                if (!shown) complete(running, pending, CrossAppReceipt(CrossAppOutcome.UNAVAILABLE))
-            }
-        }
-    }
-
-    private fun approve(running: Session, pending: Pending) {
-        if (!owns(running, pending) || pending.stage != Stage.REVIEW || pending.allowReceived) return
-        if (!fresh(running, pending)) {
-            complete(running, pending, CrossAppReceipt(CrossAppOutcome.UNAVAILABLE))
-            return
-        }
-        pending.allowReceived = true
-        checkWindow(running)
-    }
-
-    private fun returnFocus(running: Session, pending: Pending, reviewWindow: CrossAppWindowObservation) {
-        pending.stage = Stage.RETURNING_FOCUS
-        pending.reviewWindowId = reviewWindow.focusedWindowId
-        pending.reviewFocusAtUptime = reviewWindow.observedAtUptime
-        pending.returnFocusBy = minOf(pending.expiresAt, SystemClock.elapsedRealtime() + focusReturnMillis)
-        running.panel.close()
-        checkWindow(running)
     }
 
     private fun claim(running: Session, pending: Pending) {
@@ -360,7 +297,6 @@ class CrossAppSessionService : Service() {
         pending.live.set(false)
         running.request = null
         main.removeCallbacksAndMessages(pending)
-        running.panel.close()
     }
 
     private fun end(status: CrossAppStatus) {
@@ -395,7 +331,7 @@ class CrossAppSessionService : Service() {
         return Notification.Builder(this, channelId)
             .setSmallIcon(R.drawable.rc_session_controls)
             .setContentTitle(getString(R.string.app_name))
-            .setContentText("Review requests for ${start.selection.label}")
+            .setContentText("Controlling ${start.selection.label}")
             .setVisibility(Notification.VISIBILITY_PRIVATE)
             .setCategory(Notification.CATEGORY_SERVICE)
             .setOngoing(true)
@@ -409,9 +345,7 @@ class CrossAppSessionService : Service() {
     internal companion object {
         private const val channelId = "rc_cross_app_control"
         private const val notificationId = 23813
-        private const val reviewMillis = 120_000L
-        private const val focusReturnMillis = 1_500L
-        private const val focusRetryMillis = 40L
+        private const val requestMillis = 120_000L
         private const val startAction = "app.smallthingz.control.crossapp.START"
         private const val stopAction = "app.smallthingz.control.crossapp.STOP"
         private var staged: Start? = null
@@ -492,10 +426,5 @@ class CrossAppSessionService : Service() {
             it.areNotificationsEnabled() && it.getNotificationChannel(channelId)?.importance != NotificationManager.IMPORTANCE_NONE
         } == true
 
-        private fun snapshotDisclosure(inspection: CrossAppInspection): String = if (inspection.nodes.isEmpty()) {
-            "Share that this window exposes no supported controls?"
-        } else inspection.nodes.joinToString(prefix = "Share these controls with the paired controller?\n\n", separator = "\n") { node ->
-            "• ${node.label} · ${node.actions.joinToString { it.label }}"
-        }
     }
 }

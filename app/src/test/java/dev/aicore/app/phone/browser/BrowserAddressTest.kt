@@ -29,6 +29,29 @@ class BrowserAddressTest {
         assertNull(BrowserAddress.navigationUri("//example.org"))
     }
 
+    @Test fun localOmniboxSearchesTextAndKeepsValidAddresses() {
+        assertEquals("https://duckduckgo.com/?q=weather", BrowserAddress.fromOmnibox("weather"))
+        assertEquals("https://duckduckgo.com/?q=coffee+%26+tea", BrowserAddress.fromOmnibox(" coffee & tea "))
+        assertEquals("https://example.org/guide", BrowserAddress.fromOmnibox("example.org/guide"))
+        assertEquals("https://localhost:8443", BrowserAddress.fromOmnibox("localhost:8443"))
+        assertEquals("https://[::1]:8443/", BrowserAddress.fromOmnibox("[::1]:8443/"))
+    }
+
+    @Test fun omniboxDoesNotSendMalformedOrUnsupportedAddressesToSearch() {
+        for (address in listOf("http://example.org", "file: /etc/hosts", "javascript:alert(1)",
+            "https://example.org:65536/", "https://user@example.org", "https://example.org/example path", "")) {
+            assertNull(address, BrowserAddress.fromOmnibox(address))
+        }
+        assertNull(BrowserAddress.fromInput("coffee and tea"))
+    }
+
+    @Test fun persistentHistoryExcludesQueryStringsAndFragments() {
+        assertEquals("https://example.org/guide", BrowserAddress.historyUrl("https://example.org/guide"))
+        assertNull(BrowserAddress.historyUrl("https://example.org/guide?q=term"))
+        assertNull(BrowserAddress.historyUrl("https://example.org/guide#section"))
+        assertNull(BrowserAddress.historyUrl("https://user@example.org/guide"))
+    }
+
     @Test fun recreationRetainsOnlyWholeEligibleHttpsAddresses() {
         val prefix = "https://example.org/?q="
         val address = prefix + "a".repeat(BrowserAddress.MAX_RETAINED_ADDRESS_CHARS - prefix.length)

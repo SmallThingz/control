@@ -82,9 +82,9 @@ class CrossAppAccessibilityService : AccessibilityService() {
     }
 
     internal fun currentWindow(
-        packageName: String, reviewWindow: CrossAppWindow? = null, done: (CrossAppWindowObservation?) -> Unit,
+        packageName: String, done: (CrossAppWindowObservation?) -> Unit,
     ) {
-        query({ withWindow(packageName, reviewWindow) { observation, _ -> observation } }, done)
+        query({ withWindow(packageName) { observation, _ -> observation } }, done)
     }
 
     internal fun inspect(packageName: String, active: () -> Boolean, done: (CrossAppInspection?) -> Unit) {
@@ -163,18 +163,14 @@ class CrossAppAccessibilityService : AccessibilityService() {
 
     @Suppress("DEPRECATION")
     private fun <T> withWindow(
-        packageName: String, reviewWindow: CrossAppWindow? = null, use: (CrossAppWindowObservation, AccessibilityNodeInfo) -> T?,
+        packageName: String, use: (CrossAppWindowObservation, AccessibilityNodeInfo) -> T?,
     ): T? {
         if (!crossAppScreenOpen()) return null
         val reported = windows
         val observedAt = SystemClock.uptimeMillis()
         try {
             val focused = reported.singleOrNull { it.isFocused } ?: return null
-            val app = if (focused.type == AccessibilityWindowInfo.TYPE_APPLICATION) focused else {
-                if (reviewWindow == null || !isReviewPanel(focused)) return null
-                reported.filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }.maxByOrNull { it.layer }
-                    ?.takeIf { it.id == reviewWindow.id } ?: return null
-            }
+            val app = focused.takeIf { it.type == AccessibilityWindowInfo.TYPE_APPLICATION } ?: return null
             if (app.isInPictureInPictureMode) return null
             val root = app.root ?: return null
             try {
@@ -182,18 +178,9 @@ class CrossAppAccessibilityService : AccessibilityService() {
                 val bounds = Rect().also(app::getBoundsInScreen)
                 if (bounds.isEmpty) return null
                 val window = CrossAppWindow(packageName, app.id, bounds.value())
-                if (app !== focused && window != reviewWindow) return null
                 return use(CrossAppWindowObservation(window, focused.id, observedAt), root)
             } finally { root.recycle() }
         } finally { reported.forEach(AccessibilityWindowInfo::recycle) }
-    }
-
-    @Suppress("DEPRECATION")
-    private fun isReviewPanel(window: AccessibilityWindowInfo): Boolean {
-        if (window.type != AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY ||
-            window.title?.toString() != CrossAppReviewPanel.windowTitle) return false
-        val root = window.root ?: return false
-        return try { root.packageName?.toString() == packageName } finally { root.recycle() }
     }
 
     @Suppress("DEPRECATION")

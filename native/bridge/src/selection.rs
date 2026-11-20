@@ -18,7 +18,7 @@ impl Selection {
         // Only a fresh MCP client gets a default. A replacement phone pairing
         // must never change the destination of an existing client's commands.
         self.target = if self.pairing.is_none() {
-            ["termux", "android", "shizuku"]
+            ["termux", "android", "shizuku", "root"]
                 .into_iter()
                 .find(|pc| hub.permits(pc))
                 .map(str::to_owned)

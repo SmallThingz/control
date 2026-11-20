@@ -17,6 +17,7 @@ import dev.aicore.app.BuildConfig
 import java.io.File
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicBoolean
 import org.json.JSONObject
 import rikka.shizuku.Shizuku
 
@@ -58,7 +59,7 @@ class PhoneIdentityService @Keep constructor(context: Context) : Binder() {
         data.enforceInterface(descriptor)
         if (code == executeShell) {
             val uid = Process.myUid()
-            check(uid == data.readInt() && (uid == ANDROID_SHELL_UID || uid == ROOT_UID))
+            check(uid == data.readInt() && uid == ANDROID_SHELL_UID)
             val command = ShellCommand.parse(JSONObject(requireNotNull(data.readString())))
             val deadline = minOf(data.readLong(), SystemClock.elapsedRealtime() + shellObservationMillis)
             val approval = requireNotNull(data.readStrongBinder())
@@ -77,6 +78,7 @@ class PhoneIdentityService @Keep constructor(context: Context) : Binder() {
             return true
         }
         require(data.dataAvail() == 0)
+        check(Process.myUid() == ANDROID_SHELL_UID)
         val result = shellIdentity(File("/"), "filesystem_root")
         reply?.writeNoException()
         reply?.writeString(result.toString())
@@ -109,6 +111,14 @@ internal class PhoneExecution(private val context: Context, private val changed:
         .version(BuildConfig.VERSION_CODE).daemon(false)
     private var active: ServiceConnection? = null
     private var shellRun: ShellRun? = null
+    private var rootIdentity: AtomicBoolean? = null
+    private var rootVerified = false
+
+    fun rootState(): String = when {
+        RootShell.executable() == null -> "unavailable"
+        rootVerified -> "verified"
+        else -> "unverified"
+    }
     init {
         Shizuku.addBinderReceivedListenerSticky(received)
         Shizuku.addBinderDeadListener(dead)
@@ -151,6 +161,25 @@ internal class PhoneExecution(private val context: Context, private val changed:
             .put("termux_permitted", TermuxWorkspace.permitted(context))
     }
     fun identify(target: String, done: (JSONObject?) -> Unit) {
+        if (target == "root") {
+            if (closed || rootIdentity != null || shellRun != null || active != null) { done(null); return }
+            val admission = AtomicBoolean(true)
+            rootIdentity = admission
+            rootVerified = false
+            val deadline = SystemClock.elapsedRealtime() + 8_000
+            worker.execute {
+                val verified = RootShell.identify(deadline, admission::get)
+                main.post {
+                    if (rootIdentity !== admission || !admission.get() || closed) return@post
+                    rootIdentity = null
+                    admission.set(false)
+                    rootVerified = verified
+                    done(if (verified) JSONObject().put("uid", ROOT_UID).put("workspace", "filesystem_root")
+                        .put("workspace_verified", true) else null)
+                }
+            }
+            return
+        }
         if (target == "android") {
             worker.execute {
                 val result = runCatching { shellIdentity(context.filesDir, "app_files") }.getOrNull()
@@ -158,7 +187,8 @@ internal class PhoneExecution(private val context: Context, private val changed:
             }
             return
         }
-        if (target != "shizuku" || shizukuState() != "granted" || active != null) { done(null); return }
+        if (target != "shizuku" || shizukuState() != "granted" || active != null ||
+            runCatching { Shizuku.getUid() }.getOrNull() != ANDROID_SHELL_UID) { done(null); return }
         val connection = object : ServiceConnection {
             fun finish(result: JSONObject?) {
                 if (active !== this) return
@@ -186,18 +216,19 @@ internal class PhoneExecution(private val context: Context, private val changed:
     }
 
     fun reviewShellUid(target: String, sessionShizukuUid: Int?): Int? = when (target) {
+        "root" -> ROOT_UID.takeIf { rootVerified && RootShell.executable() != null }
         "android" -> Process.myUid().takeIf { it >= 10000 }
         "termux" -> TermuxWorkspace.shellIdentity(context)?.takeIf { it >= 10000 }
         "shizuku" -> runCatching {
             if (shizukuState() == "granted") Shizuku.getUid().takeIf {
-                it == sessionShizukuUid && (it == ANDROID_SHELL_UID || it == ROOT_UID)
+                it == sessionShizukuUid && it == ANDROID_SHELL_UID
             } else null
         }.getOrNull()
         else -> null
     }
 
     fun runShell(target: String, command: ShellCommand, uid: Int, deadline: Long, done: (ShellResult) -> Unit) {
-        if (closed || shellRun != null || active != null || reviewShellUid(target, uid) != uid) {
+        if (closed || shellRun != null || active != null || rootIdentity != null || reviewShellUid(target, uid) != uid) {
             done(ShellResult("unavailable")); return
         }
         val now = SystemClock.elapsedRealtime()
@@ -206,6 +237,14 @@ internal class PhoneExecution(private val context: Context, private val changed:
         val run = ShellRun(target, uid, done)
         shellRun = run
         when (target) {
+            "root" -> worker.execute {
+                if (!run.claim()) return@execute
+                val result = RootShell.run(command, stopAt, run::isActive)
+                main.post {
+                    if (result.outcome == "unavailable") rootVerified = false
+                    finishShell(run, result)
+                }
+            }
             "termux" -> {
                 if (!run.claim()) return
                 TermuxWorkspace.runShell(context, command, uid, stopAt) { finishShell(run, it) }
@@ -309,6 +348,8 @@ internal class PhoneExecution(private val context: Context, private val changed:
     fun cancel() {
         cancelShell()
         cancelIdentity()
+        rootIdentity?.set(false)
+        rootIdentity = null
     }
 
     private fun cancelIdentity() {

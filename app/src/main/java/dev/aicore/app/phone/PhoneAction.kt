@@ -58,7 +58,7 @@ internal data class PhoneAction(val id: String, val target: String, val name: St
                 }
                 "browser_scroll" -> request.getString("direction").also { require(it in setOf("up", "down")) }
                 "workspace_status", "open_termux" -> { require(target == "termux"); "" }
-                "shell_identity" -> { require(target in setOf("android", "shizuku")); "" }
+                "shell_identity" -> { require(target in setOf("android", "shizuku", "root")); "" }
                 "execution_status", "cdp_status", "cdp_back", "cdp_forward", "cdp_reload", "show_controls", "browser_links", "browser_back", "browser_forward", "browser_reload" -> { require(target == "android"); "" }
                 else -> throw IllegalArgumentException("Unknown phone action")
             }

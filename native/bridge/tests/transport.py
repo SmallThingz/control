@@ -193,7 +193,7 @@ assert not call(one, "status")["connected"]
 assert call(two, "request_status", portable, error=True) == "Unknown request"
 assert call(one, "request_status", {"id": portable["id"]}) == receipt
 
-for invalid in [[], ["android", "android"], ["root"]]:
+for invalid in [[], ["android", "android"], ["unknown"], ["root", "root"]]:
     phone("session", targets=invalid, expected=400)
 before_pair = connect()
 session = phone("session", targets=["android"])["session"]
@@ -263,8 +263,9 @@ call(one,"invoke",{"action":"cdp_open","url":"https://example.org/"},error=True)
 job = call(one, "invoke", shell)["id"]
 assert phone("poll", session=session)["request"]["target"] == "shizuku"
 phone("claim", session=session, id=job)
-root_observation = {"uid": 0, "exit_code": 0, "output": "0\n", "truncated": False}
+root_observation = {"uid": 2000, "exit_code": 0, "output": "2000\n", "truncated": False}
 phone("result", session=session, id=job, outcome="completed", shell_result={**root_observation, "uid": 1000}, expected=400)
+phone("result", session=session, id=job, outcome="completed", shell_result={**root_observation, "uid": 0}, expected=400)
 phone("result", session=session, id=job, outcome="completed", shell_result=root_observation)
 assert call(one, "request_status", {"id": job})["shell_result"] == root_observation
 call(one, "android_cua", {"action": "status", "target": "shizuku"}, error=True)
@@ -278,6 +279,27 @@ job = call(fresh, "invoke", {**shell, "target": "shizuku"})["id"]
 assert phone("poll", session=session)["request"] == {**shell, "target": "shizuku", "id": job}
 assert call(fresh, "status")["target"] == "android"
 assert call(fresh, "cancel", {"id": job})["outcome"] == "cancelled"
+phone("disconnect", session=session)
+
+session = phone("session", targets=["root"])["session"]
+root_client = connect()
+assert call(root_client, "status")["target"] == "root"
+for action in ["show_controls", "execution_status", "workspace_status", "snapshot"]:
+    call(root_client, "invoke", {"action": action}, error=True)
+job = call(root_client, "invoke", {"action": "shell_identity"})["id"]
+phone("poll", session=session)
+phone("claim", session=session, id=job)
+identity = {"uid": 0, "workspace": "filesystem_root", "workspace_verified": True}
+for invalid in [{**identity, "uid": 2000}, {**identity, "workspace": "app_files"}]:
+    phone("result", session=session, id=job, outcome="completed", identity=invalid, expected=400)
+phone("result", session=session, id=job, outcome="completed", identity=identity)
+job = call(root_client, "invoke", shell)["id"]
+phone("poll", session=session)
+phone("claim", session=session, id=job)
+observation = {"uid": 0, "exit_code": 0, "output": "0\n", "truncated": False}
+phone("result", session=session, id=job, outcome="completed", shell_result={**observation, "uid": 2000}, expected=400)
+phone("result", session=session, id=job, outcome="completed", shell_result=observation)
+assert call(root_client, "request_status", {"id": job})["shell_result"] == observation
 phone("disconnect", session=session)
 
 package = "app.example.controls"

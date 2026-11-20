@@ -46,13 +46,12 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 /** All action execution and all changes to the visible pairing are confined to the main thread. */
 class PhoneActivity : Activity() {
-    private class Pairing(var api: PhoneTransport, val targets: Set<String>, val address: String, val shizukuCommandUid: Int?) {
+    private class Pairing(var api: PhoneTransport, val targets: Set<String>, val shizukuCommandUid: Int?, val backgroundProfile: String?) {
         val active = AtomicBoolean(true)
         // Accessed only on the serialized transport worker.
         var session: String? = null
         var ownsBridge = false
         var workspaceUnknownSupported = false
-        var rootShellSupported = false
         var tunnelState: PhoneTunnel.State? = null
     }
 
@@ -61,8 +60,6 @@ class PhoneActivity : Activity() {
 
     private val handler = Handler(Looper.getMainLooper())
     private var pairing: Pairing? = null
-    private var pending: PhoneAction? = null
-    private var pendingShellUid: Int? = null
     private var reviewing: PhoneAction? = null
     private var foreground = false
     private var focusGeneration = 0L
@@ -91,9 +88,13 @@ class PhoneActivity : Activity() {
     private val selectionPreferences by lazy { getSharedPreferences("rc.target-selection", MODE_PRIVATE) }
     private var rootShellOptIn = false
     private var verifyingRoot = false
+    private var restoredRootChecked = false
+    private var termuxVerified = false
+    private var verifyingTermux = false
+    private var requestingShizuku = false
+    private lateinit var backgroundNote: TextView
     private lateinit var rootShellChoice: NativeToggleRow
     private lateinit var backgroundChoice: NativeToggleRow
-    private lateinit var approvalGroup: View
     private lateinit var controlsScroll: ControlsScroll
     private lateinit var header: View
     private lateinit var headerTitle: TextView
@@ -102,8 +103,6 @@ class PhoneActivity : Activity() {
     private lateinit var browserButton: View
     private lateinit var settingsPanel: View
     private lateinit var exports: ControlExports
-    private lateinit var exportButtons: Map<ControlExports.Kind, NativeMaterialButtonView>
-    private lateinit var exportNote: TextView
     private lateinit var themeSelector: NativeThemeSelector
     private lateinit var tunnelProviderChoice: NativeSegmentedChoice
     private lateinit var cloudflareForm: View
@@ -126,19 +125,15 @@ class PhoneActivity : Activity() {
     private val targets = linkedMapOf("termux" to "Termux", "android" to "Android", "shizuku" to "Shizuku")
     private lateinit var execution: PhoneExecution
     private lateinit var cdp: OwnedCdpSession
-    private lateinit var shizukuButton: View
     private lateinit var shizukuNote: TextView
     private var debugConfirmation = false
     private lateinit var startButton: NativeMaterialButtonView
     private lateinit var fields: LinearLayout
-    private lateinit var termuxAccess: View
     private lateinit var termuxNote: TextView
     private var termuxPermissionNotice: TermuxPermissionNotice? = null
     private lateinit var origin: EditText
     private lateinit var secret: EditText
     private lateinit var status: TextView
-    private lateinit var approval: LinearLayout
-    private lateinit var summary: TextView
     private var tokenOptionsExpanded = false
     private lateinit var tokenDisclosure: NativeMaterialButtonView
     private lateinit var tokenOptions: LinearLayout
@@ -180,13 +175,17 @@ class PhoneActivity : Activity() {
             isAppearanceLightNavigationBars = resources.getBoolean(R.bool.rc_light_bars)
         }
         title = getString(R.string.app_name)
-        val body = column().apply { setBackgroundColor(style.componentPalette.surface) }
+        val body = column().apply {
+            background = style.background()
+            if (Build.VERSION.SDK_INT >= 29) isForceDarkAllowed = false
+        }
         ViewCompat.setOnApplyWindowInsetsListener(body) { view, insets ->
             val edges = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout() or WindowInsetsCompat.Type.ime())
             view.setPadding(edges.left, edges.top, edges.right, edges.bottom)
             insets
         }
         header = LinearLayout(this).apply {
+            background = style.background(topBar = true)
             gravity = android.view.Gravity.CENTER_VERTICAL
             minimumHeight = dp(56)
             setPaddingRelative(dp(12), 0, dp(8), 0)
@@ -219,11 +218,6 @@ class PhoneActivity : Activity() {
             panel.addView(this, index, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
         }
         fun block() = column().apply { setPaddingRelative(dp(12), dp(10), dp(12), dp(10)) }
-        approval = block(); approvalGroup = group(approval)
-        approval.addView(style.text(getString(R.string.rc_review_request)).apply { isAccessibilityHeading = true })
-        summary = style.text().apply { accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_ASSERTIVE }; approval.addView(summary)
-        approval.addView(style.actionPair(button("Allow once", true) { decide(true) }, button("Deny") { decide(false) }),
-            LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
         val initialStatus = if (showReconnectNotice) getString(R.string.rc_session_reconnect) else "Stopped"
         status = style.text(initialStatus, secondary = true).apply {
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
@@ -232,19 +226,30 @@ class PhoneActivity : Activity() {
         setup = column(); panel.addView(setup)
         startButton = button("Start", true, ::toggleSession)
         setup.addView(startButton)
-        val targetRows = NativeGroupLayout(this, cornerRadiusDp = 16f).apply {
-            val palette = style.componentPalette
-            setPaletteImmediately(palette.raised, palette.outline)
-        }
+        val targetRows = style.settingsGroup()
         setup.addView(targetRows, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
         for ((key, label) in targets) {
             val choice = style.toggle(label) { selected ->
-                if (selected) allowed.add(key) else allowed.remove(key)
-                selectionPreferences.edit().putStringSet(SELECTED_TARGETS, allowed.toSet()).apply()
-                if (key == "android" && !selected) {
-                    debugConfirmation = false
-                    cdp.disable()
-                    browser?.invalidateSharedPage()
+                if (key == "termux" && selected) {
+                    checkTermux(requestAccess = true)
+                } else if (key == "shizuku" && selected && !availability().canUse(key)) {
+                    if (execution.shizukuState() in setOf("permission_required", "denied")) {
+                        requestingShizuku = true
+                        runCatching { execution.requestPermission() }.onFailure {
+                            requestingShizuku = false
+                            status.setText(if (execution.shizukuNeedsPermissionSettings())
+                                R.string.rc_shizuku_access_help else R.string.rc_shizuku_request_failed)
+                        }
+                    }
+                } else {
+                    if (selected) allowed.add(key) else allowed.remove(key)
+                    if (key == "termux" && !selected) termuxVerified = false
+                    saveTargets()
+                    if (key == "android" && !selected) {
+                        debugConfirmation = false
+                        cdp.disable()
+                        browser?.invalidateSharedPage()
+                    }
                 }
                 render()
             }
@@ -257,7 +262,7 @@ class PhoneActivity : Activity() {
         targetRows.addRow(rootShellChoice, NativeGroupLayout.LayoutParams(-1, -2).apply { dividerTop = true })
         val settings = column(); settingsPanel = settings; panel.addView(settings)
         val appearance = settingsSection(settings, R.string.rc_settings_appearance)
-        themeSelector = NativeThemeSelector(this, style.componentPalette, PhoneTheme.mode(this), inputAllowed = ::canChangeTheme) { mode ->
+        themeSelector = NativeThemeSelector(this, style.settingsSelectionPalette, PhoneTheme.mode(this), inputAllowed = ::canChangeTheme) { mode ->
             if (!canChangeTheme()) false else {
                 if (mode != PhoneTheme.mode(this)) {
                     PhoneTheme.select(this, mode)
@@ -273,11 +278,6 @@ class PhoneActivity : Activity() {
         buildExportSettings(settings)
         val state = column()
         settingsSection(settings, R.string.rc_settings_controller).addRow(state, NativeGroupLayout.LayoutParams(-1, -2))
-        shizukuButton = button("Grant Shizuku access") {
-            runCatching { execution.requestPermission() }.onFailure {
-                status.setText(if (execution.shizukuNeedsPermissionSettings()) R.string.rc_shizuku_access_help else R.string.rc_shizuku_request_failed)
-            }
-        }; setup.addView(shizukuButton)
         shizukuNote = style.text(secondary = true); setup.addView(shizukuNote)
         val debug = block()
         debuggingPanel = group(debug, index = 1)
@@ -287,14 +287,6 @@ class PhoneActivity : Activity() {
         debug.addView(style.actionPair(cdpButton, cancelDebug))
         termuxNote = style.text(secondary = true).apply { accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }
         setup.addView(termuxNote)
-        termuxAccess = button(getString(R.string.rc_termux_grant)) {
-            if (TermuxWorkspace.permitted(this)) {
-                render()
-            } else {
-                requestPermissions(arrayOf(TermuxWorkspace.permission), TERMUX_PERMISSION_REQUEST)
-            }
-        }
-        setup.addView(termuxAccess)
         fields = column(); state.addView(fields)
         origin = field("Bridge origin", false)
         secret = field("Pairing token", true)
@@ -350,8 +342,12 @@ class PhoneActivity : Activity() {
         copyCredential = button(getString(R.string.rc_token_copy)) { copyGeneratedMcpToken() }; state.addView(copyCredential)
         controllerNote = style.text(secondary = true).apply { accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }
         state.addView(controllerNote)
-        backgroundChoice = style.toggle("Keep listener available in background", ::setBackgroundAvailability)
-        state.addView(backgroundChoice)
+        backgroundChoice = style.toggle("Keep session running in background", ::setBackgroundAvailability)
+        settingsSection(settings, R.string.rc_background_title).apply {
+            addRow(backgroundChoice, NativeGroupLayout.LayoutParams(-1, -2))
+            backgroundNote = style.text(secondary = true).apply { setPaddingRelative(dp(16), 0, dp(16), dp(10)) }
+            addRow(backgroundNote, NativeGroupLayout.LayoutParams(-1, -2))
+        }
         forgetControllerButton = button(getString(R.string.rc_controller_forget)) { forgetController() }; state.addView(forgetControllerButton)
         cdp = OwnedCdpSession(this) {
             handler.post {
@@ -361,7 +357,18 @@ class PhoneActivity : Activity() {
                 }
             }
         }
-        execution = PhoneExecution(this) { handler.post { if (foreground && !isDestroyed) render() } }
+        execution = PhoneExecution(this) { handler.post {
+            if (!isDestroyed) {
+                if (requestingShizuku && execution.shizukuState() in setOf("granted", "denied", "stopped")) {
+                    requestingShizuku = false
+                    if (availability().canUse("shizuku")) {
+                        allowed.add("shizuku")
+                        saveTargets()
+                    }
+                }
+                if (foreground) render()
+            }
+        } }
         val restoredTargets = savedInstanceState?.getStringArrayList(SELECTED_TARGETS)
             ?: selectionPreferences.getStringSet(SELECTED_TARGETS, null)?.toList()
         allowed.addAll(restoredTargets?.filter(targets::containsKey) ?: availability().initialSelection())
@@ -575,7 +582,7 @@ class PhoneActivity : Activity() {
         controllerMessage = 0
     }
 
-    private fun rememberController(kind: RememberedControllerKind, address: String?, bearer: String) {
+    private fun rememberController(kind: RememberedControllerKind, address: String?, bearer: String, finished: (Boolean) -> Unit = {}) {
         val store = controllerStore
         val label = getString(if (kind == RememberedControllerKind.ON_DEVICE_MCP) R.string.rc_controller_local else R.string.rc_controller_bridge)
         val revision = ++controllerRevision
@@ -593,6 +600,7 @@ class PhoneActivity : Activity() {
                     controllerChanging = false
                     controllerMessage = if (saved is RememberedControllerRead.Ready) 0 else R.string.rc_controller_save_failed
                     acceptControllerMetadata(latest, storedRevision)
+                    finished(saved is RememberedControllerRead.Ready)
                     render()
                 }
             }
@@ -711,7 +719,7 @@ class PhoneActivity : Activity() {
     private fun dp(value: Int) = style.dp(value)
     private fun choices(first: String, second: String, selected: (Boolean) -> Unit): NativeSegmentedChoice {
         val entries = listOf(NativeChoice("first", first), NativeChoice("second", second))
-        return NativeSegmentedChoice(this, style.componentPalette, NativeChoiceStyle(radiusDp = 12f), gapDp = 8f,
+        return NativeSegmentedChoice(this, style.settingsSelectionPalette, NativeChoiceStyle(radiusDp = 12f), gapDp = 8f,
             arrangement = ChoiceArrangement.Wrap).apply {
             bind(entries, "first")
             onSelectionRequest = { key -> bind(entries, key); selected(key == "second"); true }
@@ -732,7 +740,33 @@ class PhoneActivity : Activity() {
     private fun field(value: String, password: Boolean) = setupEditor(password).also {
         fields.addView(style.labeledInput(value, it))
     }
-    private fun availability() = TargetAvailability(TermuxWorkspace.installation(this), execution.shizukuState(), cdp.shizukuUid)
+    private fun availability() = TargetAvailability(TermuxWorkspace.installation(this), execution.shizukuState(), cdp.shizukuUid,
+        termuxVerified && TermuxWorkspace.accessState(this) == "probe_required", execution.rootState() == "verified")
+
+    private fun saveTargets() = selectionPreferences.edit().putStringSet(SELECTED_TARGETS, allowed.toSet()).apply()
+
+    private fun checkTermux(requestAccess: Boolean) {
+        if (pairing != null || verifyingTermux || isFinishing || isDestroyed) return
+        when (TermuxWorkspace.accessState(this)) {
+            "permission_required" -> if (requestAccess) requestPermissions(arrayOf(TermuxWorkspace.permission), TERMUX_PERMISSION_REQUEST)
+            "probe_required" -> {
+                verifyingTermux = true
+                TermuxWorkspace.probe(this, SystemClock.elapsedRealtime() + 8000L) { outcome, message ->
+                    if (isDestroyed || isFinishing) return@probe
+                    verifyingTermux = false
+                    termuxVerified = outcome == "completed"
+                    if (termuxVerified) {
+                        allowed.add("termux")
+                        saveTargets()
+                    }
+                    status.text = message
+                    render()
+                }
+            }
+            else -> if (requestAccess) status.text = "Install and enable Termux before enabling this target."
+        }
+        render()
+    }
 
     private fun settingsSection(parent: LinearLayout, label: Int): NativeGroupLayout {
         parent.addView(style.sectionLabel(label))
@@ -744,29 +778,17 @@ class PhoneActivity : Activity() {
         controllerMetadataReady && controllerStart == null && !controllerChanging && !savingTunnelConfig && !editingMcpToken && adbOffer == null
 
     private fun buildExportSettings(parent: LinearLayout) {
-        val group = settingsSection(parent, R.string.rc_settings_exports)
-        exportButtons = ControlExports.Kind.entries.associateWith { kind ->
-            lateinit var entry: NativeMaterialButtonView
-            entry = button(kind.title) {
-                if (hasWindowFocus()) exports.confirm(entry, kind, ::canExport)
-            }.apply { filterTouchesWhenObscured = true }
-            group.addRow(entry, NativeGroupLayout.LayoutParams(-1, -2).apply {
-                dividerTop = kind != ControlExports.Kind.BROWSER
+        exports.buildSettings(settingsSection(parent, R.string.rc_settings_exports), style, ::canExport,
+            ::applyImportedController, hasLocalController = {
+                preparedToken != null || savedController(RememberedControllerKind.ON_DEVICE_MCP) != null
             })
-            entry
-        }
-        exportNote = style.text(secondary = true).apply {
-            setPaddingRelative(dp(16), dp(8), dp(16), dp(12))
-            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
-        }
-        group.addRow(exportNote, NativeGroupLayout.LayoutParams(-1, -2))
     }
 
-    private fun renderExportSettings() {
-        val enabled = canExport() && !exports.busy
-        exportButtons.forEach { (kind, button) -> style.bindButton(button, enabled, label = kind.title) }
-        exportNote.text = exports.status
-        exportNote.visibility = if (exports.status.isNotEmpty()) View.VISIBLE else View.GONE
+    private fun applyImportedController(bearer: String, finished: (Boolean) -> Unit) {
+        if (!canExport()) { finished(false); return }
+        clearPreparation()
+        rememberController(RememberedControllerKind.ON_DEVICE_MCP, null, bearer, finished)
+        render()
     }
 
     private fun canChangeTheme() = foreground && hasWindowFocus() && screen == Screen.SETTINGS &&
@@ -781,7 +803,7 @@ class PhoneActivity : Activity() {
 
     private fun buildTunnelSettings(group: NativeGroupLayout) {
         val content = column().apply { setPaddingRelative(dp(12), dp(12), dp(12), dp(12)) }
-        tunnelProviderChoice = NativeSegmentedChoice(this, style.componentPalette, NativeChoiceStyle(radiusDp = 12f),
+        tunnelProviderChoice = NativeSegmentedChoice(this, style.settingsSelectionPalette, NativeChoiceStyle(radiusDp = 12f),
             gapDp = 8f, arrangement = ChoiceArrangement.Wrap).apply {
             filterTouchesWhenObscured = true
             onSelectionRequest = { key ->
@@ -1016,15 +1038,17 @@ class PhoneActivity : Activity() {
     private fun startAppControl(selection: CrossAppSelection, bearer: McpBearer) {
         if (!appControlExpanded || appControlApp != selection || !canSupplyMcpToken() ||
             CrossAppSessionService.setupStatus(this) != null) return
-        if (packageManager.getLaunchIntentForPackage(selection.packageName) == null) {
+        val launch = packageManager.getLaunchIntentForPackage(selection.packageName)
+        if (launch == null) {
             status.setText(R.string.rc_cross_app_pick_unavailable); return
         }
         val transport = NativeCrossAppTransport(worker, selection.packageName, bearer.value, randomToken())
         val save = rememberController && preparedToken === bearer
-        if (CrossAppSessionService.startFromVisibleRc(this, selection, CrossAppConsent.ATTENDED, transport)) {
+        if (CrossAppSessionService.startFromVisibleRc(this, selection, CrossAppConsent.SESSION, transport)) {
             rememberController = false
             clearPreparation()
             if (save) rememberController(RememberedControllerKind.ON_DEVICE_MCP, null, bearer.value)
+            runCatching { startActivity(launch) }.onFailure { appControlNote.setText(R.string.rc_cross_app_pick_unavailable) }
         }
         render()
     }
@@ -1052,7 +1076,7 @@ class PhoneActivity : Activity() {
         settingsButton.visibility = visible(!inSettings && !appControlOwned)
         browserButton.visibility = visible(!inSettings && !appControlOwned && !ControlExports.browserBusy)
         browserHost.visibility = visible(inBrowser)
-        val browserPrompt = inBrowser && (pending != null || debugConfirmation)
+        val browserPrompt = inBrowser && debugConfirmation
         controlsScroll.visibility = visible(!inBrowser || browserPrompt)
         if (controlsScroll.limited != browserPrompt) {
             controlsScroll.limited = browserPrompt
@@ -1063,7 +1087,7 @@ class PhoneActivity : Activity() {
         setup.visibility = visible(!inBrowser && (!inSettings || appControlOwned))
         settingsPanel.visibility = visible(inSettings)
         renderTunnelSettings()
-        renderExportSettings()
+        exports.renderSettings()
         status.visibility = visible(!inBrowser && status.text.isNotEmpty() &&
             !(inSettings && PhoneTunnel.State.STOPPED.label.contentEquals(status.text)))
         fields.visibility = visible(externalBridge && !running)
@@ -1071,14 +1095,19 @@ class PhoneActivity : Activity() {
 
         val capabilities = availability()
         val shizuku = capabilities.shizukuState
-        val rootAvailable = capabilities.shizukuCommandUid(rootOptIn = true) == ROOT_UID
-        rootShellChoice.visibility = visible(rootAvailable || rootShellOptIn || pairing?.shizukuCommandUid == ROOT_UID)
-        val rootSelected = if (running) pairing?.shizukuCommandUid == ROOT_UID else rootShellOptIn && rootAvailable
-        style.bindToggle(rootShellChoice, rootSelected, canEdit && !verifyingRoot && (rootAvailable || rootShellOptIn))
+        val rootAvailable = execution.rootState() != "unavailable"
+        rootShellChoice.visibility = visible(rootAvailable || rootShellOptIn || "root" in pairing?.targets.orEmpty())
+        val rootSelected = if (running) "root" in pairing?.targets.orEmpty() else rootShellOptIn && capabilities.canUse("root")
+        style.bindToggle(rootShellChoice, rootSelected, canEdit && !verifyingRoot && rootAvailable)
         for ((key, choice) in targetChoices) {
-            val usable = capabilities.canUse(key)
-            val active = if (running) key in pairing?.targets.orEmpty() else key in allowed && usable
-            style.bindToggle(choice, active, canEdit && usable)
+            val active = if (running) key in pairing?.targets.orEmpty() else key in allowed && capabilities.canUse(key)
+            val offered = when (key) {
+                "termux" -> capabilities.termuxInstallation.installed && !verifyingTermux
+                "shizuku" -> !requestingShizuku && shizuku in setOf("granted", "permission_required", "denied") &&
+                    cdp.shizukuUid == ANDROID_SHELL_UID
+                else -> true
+            }
+            style.bindToggle(choice, active, canEdit && offered)
         }
         val canStart = effectiveTargets().isNotEmpty() && !editingMcpToken && adbOffer == null &&
             ordinarySessionOwner?.get() == null && !openingController && !verifyingRoot
@@ -1097,27 +1126,24 @@ class PhoneActivity : Activity() {
             else -> null
         }
         val accessNote = when {
-            rootShellOptIn && !rootAvailable -> "Root access is currently unavailable. Check Shizuku’s permission and startup mode."
-            rootAvailable && "shizuku" in allowed && !rootShellOptIn -> "Shizuku is running as root. Enable Root to use it for this connection."
+            verifyingRoot -> "Checking the root grant…"
+            rootShellOptIn && !capabilities.canUse("root") -> "Enable Root to verify the saved selection."
             else -> shizukuHelp?.let(::getString).orEmpty()
         }
         shizukuNote.text = accessNote
         shizukuNote.visibility = visible(!running && accessNote.isNotEmpty())
-        shizukuButton.visibility = visible(canEdit && (shizuku == "permission_required" ||
-            (shizuku == "denied" && !execution.shizukuNeedsPermissionSettings())))
         val termuxSelected = "termux" in allowed && capabilities.canUse("termux")
         val termuxPermitted = termuxSelected && TermuxWorkspace.permitted(this)
-        if (!termuxSelected || termuxPermitted) termuxPermissionNotice = null
+        if (termuxPermitted) termuxPermissionNotice = null
         val canRequestTermux = termuxPermissionNotice != TermuxPermissionNotice.DENIED ||
             shouldShowRequestPermissionRationale(TermuxWorkspace.permission)
-        termuxAccess.visibility = visible(canEdit && termuxSelected && !termuxPermitted && canRequestTermux)
         termuxNote.setText(R.string.rc_termux_permission_settings)
-        termuxNote.visibility = visible(canEdit && termuxSelected && !termuxPermitted && !canRequestTermux)
+        termuxNote.visibility = visible(canEdit && !termuxPermitted && termuxPermissionNotice == TermuxPermissionNotice.DENIED && !canRequestTermux)
 
         val debugAvailable = browser?.canEnableCdp == true && "android" in allowed && capabilities.canOfferBrowserDebugging
         if (!debugAvailable) debugConfirmation = false
         browser?.onBrowserDebugging = if (inBrowser && (cdp.isEnabled || debugAvailable)) ::toggleDebugging else null
-        debuggingPanel.visibility = visible(inBrowser && debugConfirmation && pending == null)
+        debuggingPanel.visibility = visible(inBrowser && debugConfirmation)
         val canSetUpBearer = canEdit && !externalBridge && !editingMcpToken
         val canPrepare = canSetUpBearer && adbOffer == null
         tokenDisclosure.visibility = visible(canPrepare)
@@ -1139,12 +1165,6 @@ class PhoneActivity : Activity() {
             window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
         renderController()
-        approvalGroup.visibility = visible(pending != null)
-        summary.text = pending?.let { action ->
-            val description = action.command?.review(checkNotNull(pendingShellUid), useTermux = action.target == "termux") ?: action.description
-            val target = if (pendingShellUid == ROOT_UID) "Root" else targets[action.target]
-            "$target · $description"
-        }.orEmpty()
     }
 
     private class ControlsScroll(context: android.content.Context) : ScrollView(context) {
@@ -1164,7 +1184,11 @@ class PhoneActivity : Activity() {
         val stored = savedController()
         val canChangeBackground = pairing == null && !CrossAppSessionService.ownsSession && !externalBridge &&
             !editingMcpToken && adbOffer == null && stored?.kind == RememberedControllerKind.ON_DEVICE_MCP
-        backgroundChoice.visibility = if (canChangeBackground) View.VISIBLE else View.GONE
+        backgroundNote.text = when {
+            stored?.kind != RememberedControllerKind.ON_DEVICE_MCP -> "Import or save a controller to enable background mode."
+            !BridgeAvailabilityService.canNotify(this) -> "Allow notifications to keep Stop available in the background."
+            else -> "Keeps shell targets connected when you leave control."
+        }
         style.bindToggle(backgroundChoice, stored != null && BridgeAvailabilityService.profileId(this) == stored.id,
             canChangeBackground && !controllerChanging && controllerStart == null)
         val detail = when {
@@ -1187,19 +1211,20 @@ class PhoneActivity : Activity() {
         if (!canStartController() || externalBridge) { render(); return }
         val local = savedController(RememberedControllerKind.ON_DEVICE_MCP) ?: run { render(); return }
         if (!enabled) BridgeAvailabilityService.disable(this)
-        else if (!BridgeAvailabilityService.enable(this, local)) status.setText(R.string.rc_background_failed)
+        else if (!BridgeAvailabilityService.canNotify(this)) {
+            val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+            runCatching { startActivity(intent) }.onFailure { status.setText(R.string.rc_background_failed) }
+        } else if (!BridgeAvailabilityService.enable(this, local)) status.setText(R.string.rc_background_failed)
         render()
     }
 
     private fun chooseRoot(enabled: Boolean) {
-        if (!enabled || rootShellOptIn && availability().shizukuCommandUid(true) != ROOT_UID) {
+        if (!enabled) {
             setRootPreference(false)
             render()
-        } else verifyRoot {
-            setRootPreference(true)
-            status.text = "Root access verified"
-            render()
+            return
         }
+        verifyRoot { setRootPreference(true) }
     }
 
     private fun setRootPreference(enabled: Boolean) {
@@ -1208,27 +1233,17 @@ class PhoneActivity : Activity() {
     }
 
     private fun verifyRoot(onSuccess: () -> Unit) {
-        if (verifyingRoot || !foreground || !hasWindowFocus() || pairing != null) return
-        if (availability().shizukuCommandUid(true) != ROOT_UID) {
-            status.text = "Grant control access to root-mode Shizuku first."
-            render()
-            return
-        }
-        val focus = focusGeneration
+        if (verifyingRoot || !foreground || pairing != null || execution.rootState() == "unavailable") return
         verifyingRoot = true
         status.text = "Checking root access…"
         render()
-        execution.identify("shizuku") { identity ->
+        execution.identify("root") { identity ->
             verifyingRoot = false
-            if (!foreground || !hasWindowFocus() || focusGeneration != focus || isDestroyed) {
-                status.text = "Root check interrupted"
-                render()
-            } else if (identity?.optInt("uid", -1) == ROOT_UID && availability().shizukuCommandUid(true) == ROOT_UID) {
-                onSuccess()
-            } else {
-                status.text = "control could not verify root access. Check Shizuku and try again."
-                render()
-            }
+            if (isDestroyed || isFinishing) return@identify
+            val verified = identity?.optInt("uid", -1) == ROOT_UID
+            if (verified) onSuccess()
+            status.text = if (verified) "Root access verified" else "Root access could not be verified. Check your root manager."
+            render()
         }
     }
 
@@ -1247,7 +1262,7 @@ class PhoneActivity : Activity() {
                 val refreshed = effectiveTargets()
                 if (refreshed.isEmpty()) { render(); return@loadController }
                 val address = saved.profile.origin
-                if (address == null) startPairing(refreshed, mcp = requireNotNull(McpBearer.supplied(saved.bearer)))
+                if (address == null) startPairing(refreshed, mcp = requireNotNull(McpBearer.supplied(saved.bearer)), backgroundProfile = saved.profile.id)
                 else startPairing(refreshed, address = address, bridgeBearer = saved.bearer)
             }
         } else if (!local) {
@@ -1262,13 +1277,9 @@ class PhoneActivity : Activity() {
     }
 
     private fun startPairing(effective: Set<String>, mcp: McpBearer? = null, address: String? = null,
-        bridgeBearer: String? = null, save: Boolean = false, rootVerified: Boolean = false) {
-        val uid = if ("shizuku" in effective) availability().shizukuCommandUid(rootShellOptIn) else null
-        if (uid == ROOT_UID && !rootVerified) {
-            verifyRoot { startPairing(effectiveTargets(), mcp, address, bridgeBearer, save, rootVerified = true) }
-            return
-        }
-        val activeTargets = if (uid == null) effective - "shizuku" else effective
+        bridgeBearer: String? = null, save: Boolean = false, backgroundProfile: String? = null) {
+        val uid = if ("shizuku" in effective) availability().shizukuCommandUid() else null
+        val activeTargets = effective.filterTo(linkedSetOf(), availability()::canUse)
         if (activeTargets.isEmpty()) {
             status.text = "No selected target is available"
             render()
@@ -1281,7 +1292,7 @@ class PhoneActivity : Activity() {
             catch (e: IllegalArgumentException) { status.text = e.localizedMessage; render(); return }
         rememberController = false
         clearPreparation()
-        val p = Pairing(api, activeTargets, endpoint, uid)
+        val p = Pairing(api, activeTargets, uid, backgroundProfile)
         showReconnectNotice = false
         pairing = p
         ordinarySessionOwner = WeakReference(this)
@@ -1306,7 +1317,6 @@ class PhoneActivity : Activity() {
             require(id.matches(Regex("[0-9a-f]{32}"))) { "Invalid bridge session." }
             p.session = id
             p.workspaceUnknownSupported = session.optBoolean("workspace_unknown", false)
-            p.rootShellSupported = session.optBoolean("root_shell", false)
         }, failureMessage = if (local) "Could not start control. Try Start again." else "Could not connect to the selected bridge.") {
             if (local) updateTunnelStatus(p) else status.text = "Bridge connected"
             poll(p)
@@ -1318,7 +1328,12 @@ class PhoneActivity : Activity() {
             if (!p.active.get()) return@execute
             val result = runCatching(work)
             handler.post {
-                if (pairing === p && foreground) result.fold(complete) { failure ->
+                if (pairing !== p || !p.active.get()) return@post
+                if (!sessionActive(p)) {
+                    revoke(getString(R.string.rc_session_left_foreground))
+                    return@post
+                }
+                result.fold(complete) { failure ->
                     if (failure is PhoneHttpFailure && failure.code == 409 && onConflict != null) onConflict()
                     else revoke(if (failure is PhoneHttpFailure) "$failureMessage HTTP ${failure.code}." else failureMessage)
                 }
@@ -1338,73 +1353,59 @@ class PhoneActivity : Activity() {
         request(p, { p.api.post("poll", p.session).optJSONObject("request") }) { raw ->
             if (raw == null) {
                 updateTunnelStatus(p)
-                handler.postDelayed({ if (pairing === p && foreground) poll(p) }, 500)
+                handler.postDelayed({
+                    if (sessionActive(p)) poll(p)
+                    else if (pairing === p) revoke(getString(R.string.rc_session_left_foreground))
+                }, 500)
             } else {
                 val action = runCatching { PhoneAction.parse(raw, p.targets) }.getOrNull()
                 if (action == null) {
                     val id = raw.optString("id")
                     if (id.isBlank() || id.length > 128) revoke("Invalid request") else result(p, id, "denied")
-                } else if (!availability().canUse(action.target)) {
-                    result(p, action.id, "unavailable", "${targets[action.target]} is unavailable")
+                } else if (!mayDispatch(p, action)) {
+                    result(p, action.id, "unavailable", "Selected target is unavailable")
                 } else {
-                    val permittedUid = p.shizukuCommandUid?.takeUnless { it == ROOT_UID && !p.rootShellSupported }
-                    val shellUid = action.command?.let { execution.reviewShellUid(action.target, permittedUid) }
-                    if (action.command != null && shellUid == null) {
-                        result(p, action.id, "unavailable", getString(R.string.rc_shell_identity_unavailable))
-                        return@request
-                    }
-                    pendingShellUid = shellUid
-                    pending = action; status.text = "Approval requested"; render()
-                    approvalGroup.doOnLayout { if (pending === action) controlsScroll.smoothScrollTo(0, it.top) }
-                    refreshApproval(p, action)
+                    execute(p, action)
                 }
             }
         }
     }
 
-    private fun refreshApproval(p: Pairing, action: PhoneAction) {
-        handler.postDelayed({
-            if (pairing === p && pending === action && foreground) {
-                request(p, { p.api.post("poll", p.session).optJSONObject("request") }) { raw ->
-                    if (pending === action) {
-                        if (raw != null && runCatching { PhoneAction.parse(raw, p.targets) }.getOrNull() == action) {
-                            refreshApproval(p, action)
-                        } else {
-                            pending = null; pendingShellUid = null
-                            status.text = "Request withdrawn or expired"; render(); poll(p)
-                        }
-                    }
-                }
-            }
-        }, 4000)
+    private fun backgroundActive(p: Pairing) = p.backgroundProfile?.let {
+        BridgeAvailabilityService.isRunning(this, it)
+    } == true
+
+    private fun sessionActive(p: Pairing) = pairing === p && p.active.get() && (foreground || backgroundActive(p))
+
+    private fun requiresVisibleApp(action: PhoneAction) = action.command == null &&
+        action.name !in setOf("execution_status", "shell_identity", "workspace_status")
+
+    private fun mayDispatch(p: Pairing, action: PhoneAction): Boolean {
+        val keyguard = getSystemService(android.app.KeyguardManager::class.java)
+        return sessionActive(p) && action.target in p.targets && availability().canUse(action.target) &&
+            keyguard != null && !keyguard.isDeviceLocked && !keyguard.isKeyguardLocked &&
+            (foreground && hasWindowFocus() || backgroundActive(p) && !requiresVisibleApp(action))
     }
 
-    private fun decide(allow: Boolean) {
-        val p = pairing ?: return
-        val action = pending ?: return
-        if (!foreground || !hasWindowFocus()) return
-        val reviewedShellUid = pendingShellUid
-        pending = null; pendingShellUid = null; render()
-        if (!allow) { result(p, action.id, "denied"); return }
-        status.text = "Confirming request…"
-        val approvalFocus = focusGeneration
+    private fun execute(p: Pairing, action: PhoneAction) {
+        val focus = focusGeneration
         val claimStart = SystemClock.elapsedRealtime()
         request(p, { p.api.post("claim", p.session, action.id) }, { withdrawn(p) }) { claim ->
-            if (!hasWindowFocus() || action.target !in p.targets || approvalFocus != focusGeneration) {
+            if (!mayDispatch(p, action) || (focus != focusGeneration && (requiresVisibleApp(action) || !backgroundActive(p)))) {
                 result(p, action.id, "cancelled"); return@request
             }
             val deadline = claimStart + claim.optLong("remaining_ms", 0L).coerceIn(0L, 120000L) - 1000L
             val remaining = deadline - SystemClock.elapsedRealtime()
             if (remaining <= 0L) { result(p, action.id, "cancelled", getString(R.string.rc_claim_expired)); return@request }
-            if (!availability().canUse(action.target)) {
-                result(p, action.id, "unavailable", "${targets[action.target]} is unavailable")
-                return@request
-            }
             val command = action.command
             if (command != null) {
+                val uid = execution.reviewShellUid(action.target, p.shizukuCommandUid)
+                if (uid == null) {
+                    result(p, action.id, "unavailable", getString(R.string.rc_shell_identity_unavailable)); return@request
+                }
                 status.setText(R.string.rc_shell_running)
-                execution.runShell(action.target, command, checkNotNull(reviewedShellUid), deadline) { finished ->
-                    if (pairing === p && foreground) {
+                execution.runShell(action.target, command, uid, deadline) { finished ->
+                    if (sessionActive(p)) {
                         val message = when (finished.outcome) {
                             "unknown" -> getString(R.string.rc_shell_unknown)
                             "needs_user" -> getString(R.string.rc_shell_needs_access)
@@ -1420,61 +1421,64 @@ class PhoneActivity : Activity() {
                 return@request
             }
             if (action.name == "shell_identity") {
-                val sessionUid = p.shizukuCommandUid?.takeUnless { it == ROOT_UID && !p.rootShellSupported }
-                if (action.target == "shizuku" && execution.reviewShellUid(action.target, sessionUid) == null) {
-                    result(p, action.id, "unavailable", getString(R.string.rc_shell_identity_unavailable))
-                    return@request
+                if (execution.reviewShellUid(action.target, p.shizukuCommandUid) == null) {
+                    result(p, action.id, "unavailable", getString(R.string.rc_shell_identity_unavailable)); return@request
                 }
                 execution.identify(action.target) { identity ->
-                    if (pairing === p && foreground) result(p, action.id, if (identity != null) "completed" else "unavailable",
+                    if (sessionActive(p)) result(p, action.id, if (identity != null) "completed" else "unavailable",
                         content = identity, contentKey = "identity")
                 }
                 return@request
             }
             if (action.name.startsWith("cdp_")) {
                 cdp.execute(action.name, action.argument) { outcome, detail ->
-                    if (pairing === p && foreground) result(p, action.id, outcome, content = detail, contentKey = "detail")
+                    if (sessionActive(p)) result(p, action.id, outcome, content = detail, contentKey = "detail")
                 }
                 return@request
             }
             if (action.name == "workspace_status") {
                 status.text = "Checking the Termux workspace…"
                 TermuxWorkspace.check(this, deadline) { outcome, message ->
-                    if (pairing === p && foreground) result(p, action.id, outcome, message, legacyWorkspaceResult = true)
+                    if (sessionActive(p)) result(p, action.id, outcome, message, legacyWorkspaceResult = true)
                 }
                 return@request
             }
             if (action.name == "open_termux") {
-                result(p, action.id, "needs_user", getString(R.string.rc_termux_manual_handoff))
+                if (!backgroundActive(p)) {
+                    result(p, action.id, "needs_user", "Enable background mode before opening Termux remotely.")
+                    return@request
+                }
+                val launch = packageManager.getLaunchIntentForPackage("com.termux")
+                val opened = launch != null && runCatching { startActivity(launch) }.isSuccess
+                result(p, action.id, if (opened) "completed" else "unavailable")
                 return@request
             }
             if (action.name in setOf("browser_links", "browser_follow")) {
-                val view = browser
-                if (view == null || screen != Screen.BROWSER) { result(p, action.id, "unavailable"); return@request }
-                status.text = "Review in control browser"
+                val view = visibleBrowser()
+                if (view == null) { result(p, action.id, "unavailable"); return@request }
                 reviewing = action
                 keepReviewAlive(p, action)
                 handler.postDelayed({
                     if (pairing === p && reviewing === action) {
                         reviewing = null
                         view.invalidateSharedPage()
-                        result(p, action.id, "cancelled", "Browser approval expired")
+                        result(p, action.id, "cancelled", "Browser review expired")
                     }
                 }, remaining)
                 view.doOnLayout {
                     if (pairing !== p || reviewing !== action) return@doOnLayout
-                    if (!foreground || !hasWindowFocus() || focusGeneration != approvalFocus || visibleBrowser() !== view) {
+                    if (!mayDispatch(p, action) || focusGeneration != focus || visibleBrowser() !== view) {
                         reviewing = null
                         result(p, action.id, "cancelled")
                     } else if (action.name == "browser_links") {
                         view.requestVisibleSnapshot { outcome, snapshot ->
-                            if (pairing === p && foreground && reviewing === action) {
+                            if (sessionActive(p) && reviewing === action) {
                                 reviewing = null
                                 result(p, action.id, outcome, content = snapshot)
                             }
                         }
                     } else view.requestFollowLink(action.argument) { outcome ->
-                        if (pairing === p && foreground && reviewing === action) {
+                        if (sessionActive(p) && reviewing === action) {
                             reviewing = null
                             result(p, action.id, outcome)
                         }
@@ -1556,7 +1560,7 @@ class PhoneActivity : Activity() {
         execution.cancel()
         cdp.disable()
         TermuxWorkspace.cancel(this)
-        pairing = null; pending = null; pendingShellUid = null; reviewing = null; clientToken = null
+        pairing = null; reviewing = null; clientToken = null
         browser?.invalidateSharedPage()
         credential.text = ""; secret.text.clear()
         status.text = message; render()
@@ -1575,7 +1579,7 @@ class PhoneActivity : Activity() {
         if (!hasFocus) { focusGeneration++; cancelControllerStart() }
         if (!hasFocus && ::cdp.isInitialized) {
             cancelAdbSetup(R.string.rc_adb_canceled)
-            if (::execution.isInitialized) execution.cancelShell()
+            if (::execution.isInitialized && pairing?.let(::backgroundActive) != true) execution.cancelShell()
             cdp.disable(); debugConfirmation = false; render()
         }
     }
@@ -1591,7 +1595,8 @@ class PhoneActivity : Activity() {
             grantResults[0] == PackageManager.PERMISSION_DENIED -> TermuxPermissionNotice.DENIED
             else -> return
         }
-        render()
+        if (termuxPermissionNotice == null) checkTermux(requestAccess = false)
+        else render()
     }
 
     @Deprecated("Uses the platform Activity document picker result")
@@ -1602,20 +1607,24 @@ class PhoneActivity : Activity() {
 
     override fun onResume() {
         super.onResume(); foreground = true; protectWhilePaused = false
+        if (pairing?.let { !backgroundActive(it) } == true) {
+            showReconnectNotice = true
+            revoke(getString(R.string.rc_session_left_foreground))
+        }
         browser?.setBrowserForeground(true)
         BridgeAvailabilityService.resume(this)
         if (!controllerMetadataReady && !controllerChanging) readController()
+        if ("termux" in allowed && !termuxVerified) checkTermux(requestAccess = false)
+        if (rootShellOptIn && execution.rootState() == "unverified" && !restoredRootChecked) {
+            restoredRootChecked = true
+            verifyRoot {}
+        }
         render()
     }
     override fun onPause() {
         foreground = false
         exports.dismissConfirmation()
         browser?.setBrowserForeground(false)
-        if (verifyingRoot) {
-            verifyingRoot = false
-            execution.cancel()
-            status.text = "Root check interrupted"
-        }
         cancelControllerStart()
         protectWhilePaused = editingMcpToken || credential.text.isNotEmpty() || secret.text.isNotEmpty() || cloudflareToken.text.isNotEmpty()
         closeMcpTokenInput()
@@ -1624,7 +1633,7 @@ class PhoneActivity : Activity() {
         secret.text.clear()
         cloudflareToken.text.clear()
         cdp.disable()
-        if (pairing != null) {
+        if (pairing?.let { !backgroundActive(it) } == true) {
             showReconnectNotice = true
             revoke(getString(R.string.rc_session_left_foreground))
         } else render()
@@ -1636,16 +1645,21 @@ class PhoneActivity : Activity() {
         updateRouteBack()
         cancelControllerStart()
         if (pairing != null) revoke("Stopped")
+        TermuxWorkspace.cancel(this)
         appControlObserver?.close()
         appChooser?.dismiss(); appChooser = null
         exports.close()
-        exportButtons.values.forEach { it.close() }
         themeSelector.close()
         tunnelProviderChoice.close()
         clearPreparation(); closeBrowser(); execution.close(); super.onDestroy()
     }
 
-    private companion object {
+    internal companion object {
+        fun stopBackgroundSession(profile: String) {
+            val owner = ordinarySessionOwner?.get() ?: return
+            if (owner.pairing?.backgroundProfile == profile) owner.revoke("Stopped")
+        }
+
         const val TOKEN_OPTIONS_EXPANDED = "tokenOptionsExpanded"
         const val TERMUX_PERMISSION_REQUEST = 11
         const val TERMUX_PERMISSION_NOTICE = "rc.setup.termuxPermissionNotice"

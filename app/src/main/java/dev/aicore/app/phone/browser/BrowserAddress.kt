@@ -2,10 +2,14 @@ package dev.aicore.app.phone.browser
 
 import java.net.URI
 import java.net.URISyntaxException
+import java.net.URLEncoder
 import java.util.Locale
 
 internal object BrowserAddress {
     const val MAX_RETAINED_ADDRESS_CHARS = 64 * 1024
+    private const val MAX_SEARCH_CHARS = 4096
+    private const val MAX_HISTORY_URL_CHARS = 2048
+    private val UNSAFE_SCHEME = Regex("^[A-Za-z][A-Za-z0-9+.-]*:.*")
     private val schemePrefix = Regex("^[A-Za-z][A-Za-z0-9+.-]*://")
 
     fun fromInput(input: String): String? {
@@ -13,6 +17,29 @@ internal object BrowserAddress {
         if (trimmed.isEmpty()) return null
         val address = if (schemePrefix.containsMatchIn(trimmed)) trimmed else "https://$trimmed"
         return navigationUri(address)?.toASCIIString()
+    }
+
+    /** Only the local editor can turn arbitrary text into a search. */
+    fun fromOmnibox(input: String): String? {
+        val text = input.trim()
+        if (text.isEmpty() || text.any { it.isISOControl() }) return null
+        val first = text.substringBefore('/')
+        val hasScheme = schemePrefix.containsMatchIn(text)
+        val authority = fromInput(text)?.let(::navigationUri)
+        val host = authority?.host.orEmpty()
+        val resemblesAddress = hasScheme || !text.any(Char::isWhitespace) &&
+            ('.' in first || '/' in text || ':' in first || '@' in first || host.equals("localhost", ignoreCase = true))
+        if (resemblesAddress) return authority?.toASCIIString()
+        if (text.length > MAX_SEARCH_CHARS || text.substringBefore(' ').matches(UNSAFE_SCHEME)) return null
+        return "https://duckduckgo.com/?q=" + URLEncoder.encode(text, Charsets.UTF_8.name())
+    }
+
+    fun historyUrl(address: String): String? {
+        if (address.length > MAX_HISTORY_URL_CHARS) return null
+        val uri = navigationUri(address) ?: return null
+        // Query strings and fragments can contain search terms or page-session values.
+        if (uri.rawQuery != null || uri.rawFragment != null) return null
+        return uri.toASCIIString()
     }
 
     fun navigationUri(address: String): URI? {

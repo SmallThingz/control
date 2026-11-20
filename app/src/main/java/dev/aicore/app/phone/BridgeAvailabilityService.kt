@@ -19,23 +19,26 @@ import android.os.Looper
 import dev.aicore.app.R
 import java.util.concurrent.Executors
 
-/** Maintains the authenticated listener. A foreground RC screen still owns command approval. */
+/** Keeps the authenticated listener available under an opt-in foreground service. */
 class BridgeAvailabilityService : Service() {
     private val worker = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
     @Volatile private var admission: BackgroundControllerAdmission? = null
+    private var promotedProfile: String? = null
     private val notifications get() = getSystemService(NotificationManager::class.java)
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        admission = null
-        main.removeCallbacksAndMessages(null)
         if (intent?.action == STOP) {
             disable(this)
             return START_NOT_STICKY
         }
         val id = profileId(this)
+        if (id == promotedProfile && id != null && runningService === this && admission != null) return START_STICKY
+        detachSession()
+        admission = null
+        main.removeCallbacksAndMessages(null)
         if (id == null) {
             stopSelf(startId)
             return START_NOT_STICKY
@@ -53,6 +56,8 @@ class BridgeAvailabilityService : Service() {
             stopSelf(startId)
             return START_NOT_STICKY
         }
+        promotedProfile = id
+        runningService = this
         PhoneTunnel.initialize(this)
         val request = BackgroundControllerAdmission(id)
         admission = request
@@ -116,7 +121,17 @@ class BridgeAvailabilityService : Service() {
             .build()
     }
 
+    private fun detachSession() {
+        val previous = promotedProfile
+        promotedProfile = null
+        if (runningService === this) {
+            runningService = null
+            previous?.let { PhoneActivity.stopBackgroundSession(it) }
+        }
+    }
+
     override fun onDestroy() {
+        detachSession()
         admission = null
         main.removeCallbacksAndMessages(null)
         worker.execute { runCatching { LocalPhoneBridge.shared.suspendAvailability(this) } }
@@ -129,6 +144,15 @@ class BridgeAvailabilityService : Service() {
         private const val NOTIFICATION = 7320
         private const val STOP = "app.smallthingz.control.action.DISABLE_BACKGROUND"
         internal const val PROFILE = "profile"
+        private var runningService: BridgeAvailabilityService? = null
+
+        /** Used on the main thread, after Android has accepted the foreground promotion. */
+        fun isRunning(context: Context, profile: String): Boolean =
+            runningService?.promotedProfile == profile && profileId(context) == profile && canNotify(context)
+
+        fun canNotify(context: Context): Boolean = context.getSystemService(NotificationManager::class.java)?.let {
+            it.areNotificationsEnabled() && it.getNotificationChannel(CHANNEL)?.importance != NotificationManager.IMPORTANCE_NONE
+        } == true
         fun preferences(context: Context) = deviceStorage(context).getSharedPreferences("control.background", Context.MODE_PRIVATE)
         fun profileId(context: Context): String? = preferences(context).getString(PROFILE, null)
 
@@ -146,7 +170,9 @@ class BridgeAvailabilityService : Service() {
         }
 
         fun disable(context: Context) {
+            val previous = profileId(context)
             preferences(context).edit().remove(PROFILE).apply()
+            if (previous != null) Handler(Looper.getMainLooper()).post { PhoneActivity.stopBackgroundSession(previous) }
             context.stopService(Intent(context, BridgeAvailabilityService::class.java))
         }
     }

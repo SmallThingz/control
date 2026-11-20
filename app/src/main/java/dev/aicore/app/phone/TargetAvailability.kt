@@ -12,15 +12,16 @@ internal enum class TermuxInstallation {
 }
 
 /** Capabilities observed on this phone, independent of the user's selections. */
-internal data class TargetAvailability(val termuxInstallation: TermuxInstallation, val shizukuState: String, val shizukuUid: Int? = null) {
+internal data class TargetAvailability(val termuxInstallation: TermuxInstallation, val shizukuState: String, val shizukuUid: Int? = null,
+    val termuxVerified: Boolean = false, val rootVerified: Boolean = false) {
     private val hasShizukuService = shizukuState == "granted" || shizukuState == "permission_required" || shizukuState == "denied"
 
     val canOfferBrowserDebugging: Boolean
         get() = hasShizukuService && shizukuUid == OwnedCdpUserService.SHELL_UID
 
-    fun shizukuCommandUid(rootOptIn: Boolean): Int? =
+    fun shizukuCommandUid(): Int? =
         shizukuUid?.takeIf {
-            shizukuState == "granted" && (it == ANDROID_SHELL_UID || (it == ROOT_UID && rootOptIn))
+            shizukuState == "granted" && it == ANDROID_SHELL_UID
         }
 
     val browserDebuggingUnavailableReason: String?
@@ -33,17 +34,17 @@ internal data class TargetAvailability(val termuxInstallation: TermuxInstallatio
 
     fun canUse(target: String): Boolean = when (target) {
         "android" -> true
-        "termux" -> termuxInstallation == TermuxInstallation.READY
-        "shizuku" -> shizukuState == "granted"
+        "termux" -> termuxInstallation == TermuxInstallation.READY && termuxVerified
+        "shizuku" -> shizukuCommandUid() != null
+        "root" -> rootVerified
         else -> false
     }
 
     fun effective(selected: Set<String>): Set<String> = selected.filterTo(linkedSetOf(), ::canUse)
 
     fun sessionTargets(selected: Set<String>, rootOptIn: Boolean): Set<String> {
-        val usable = effective(selected)
-        if (shizukuCommandUid(rootOptIn = true) != ROOT_UID) return usable
-        return if (rootOptIn) usable + "shizuku" else usable - "shizuku"
+        val usable = effective(selected) - "root"
+        return if (rootOptIn && rootVerified) usable + "root" else usable
     }
 
     fun initialSelection(restored: List<String>? = null): Set<String> =
