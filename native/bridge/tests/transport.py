@@ -544,7 +544,12 @@ assert phone("poll", session=session)["request"] == {
 phone("claim", session=session, id=using_exec["id"])
 phone("result", session=session, id=using_exec["id"], outcome="completed",
       process_result=output_frame(using_exec["id"], 10239), expected=400)
-phone("result", session=session, id=using_exec["id"], outcome="unavailable")
+phone("result", session=session, id=using_exec["id"], outcome="completed",
+      process_result=output_frame(using_exec["id"], 10238))
+using_file = call(two, "fs", {**relative_file, "ctx": ctx})
+phone("poll", session=session)
+phone("claim", session=session, id=using_file["id"])
+phone("result", session=session, id=using_file["id"], outcome="unavailable")
 call(two, "fs", {**relative_file, "ctx": ctx}, error=True)
 
 fresh = call(one, "cd", {"mode": "android", "path": "/"})
@@ -609,6 +614,7 @@ write_job = interact(two, first, "write", seq=0, text="hi\n", receipt_continuati
 claim_process_io(write_job, first, "write", seq=0, text="hi\n")
 ack = {"runner_id": first["id"], "uid": 10238, "type": "ack", "seq": 0}
 phone("result", session=session, id=write_job["id"], outcome="completed", process_result={**ack, "seq": 1}, expected=400)
+phone("result", session=session, id=write_job["id"], outcome="completed", process_result={**ack, "uid": 10239}, expected=400)
 phone("result", session=session, id=write_job["id"], outcome="completed", process_result=ack)
 assert call(one, "job", {key: write_job[key] for key in ("id", "receipt_proof")})["process_result"] == ack
 

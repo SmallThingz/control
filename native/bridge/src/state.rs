@@ -859,6 +859,11 @@ impl Hub {
             return Err(StatusCode::CONFLICT);
         }
         let uid = report.as_ref().and_then(Report::execution_uid);
+        if let (Some(actual), Some(expected)) = (uid, j.expected_uid) {
+            if actual != expected {
+                return Err(StatusCode::BAD_REQUEST);
+            }
+        }
         if let Some(session) = &mut self.session {
             if let Some(uid) = uid {
                 session
@@ -875,11 +880,6 @@ impl Hub {
                 session
                     .directories
                     .retain(|directory| directory.target != j.target);
-            }
-            if let (Some(actual), Some(expected)) = (uid, j.expected_uid) {
-                if actual != expected {
-                    return Err(StatusCode::BAD_REQUEST);
-                }
             }
             if let (Some(token), Some(Report::FileResult(file))) =
                 (j.directory_token.take(), &report)
