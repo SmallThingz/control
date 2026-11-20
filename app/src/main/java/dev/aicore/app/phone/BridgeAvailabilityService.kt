@@ -35,11 +35,12 @@ class BridgeAvailabilityService : Service() {
             return START_NOT_STICKY
         }
         val id = profileId(this)
-        if (id == promotedProfile && id != null && runningService === this && admission != null) return START_STICKY
+        val allowed = keepSessionsInBackground(this) && canNotify(this)
+        if (allowed && id == promotedProfile && id != null && runningService === this && admission != null) return START_STICKY
         detachSession()
         admission = null
         main.removeCallbacksAndMessages(null)
-        if (id == null) {
+        if (id == null || !allowed) {
             stopSelf(startId)
             return START_NOT_STICKY
         }
@@ -64,9 +65,7 @@ class BridgeAvailabilityService : Service() {
         fun current() = request.current(admission, profileId(this))
         worker.execute {
             val store = RememberedControllerStore(applicationContext)
-            val profile = (store.peek() as? RememberedControllerRead.Ready)?.value
-            val credential = profile?.takeIf(request::accepts)
-                ?.let { (store.loadForStart(it, ::current) as? RememberedControllerRead.Ready)?.value }
+            val credential = (store.loadForBackground(request, ::current) as? RememberedControllerRead.Ready)?.value
             main.post {
                 if (!current()) return@post
                 if (credential == null) {
@@ -144,7 +143,10 @@ class BridgeAvailabilityService : Service() {
         private const val NOTIFICATION = 7320
         private const val STOP = "app.smallthingz.control.action.DISABLE_BACKGROUND"
         internal const val PROFILE = "profile"
+        private const val KEEP_SESSIONS = "keepSessions"
+        private const val NOTIFICATION_PERMISSION_ASKED = "notificationPermissionAsked"
         private var runningService: BridgeAvailabilityService? = null
+        @Volatile private var sessionProfileId: String? = null
 
         /** Used on the main thread, after Android has accepted the foreground promotion. */
         fun isRunning(context: Context, profile: String): Boolean =
@@ -154,23 +156,42 @@ class BridgeAvailabilityService : Service() {
             it.areNotificationsEnabled() && it.getNotificationChannel(CHANNEL)?.importance != NotificationManager.IMPORTANCE_NONE
         } == true
         fun preferences(context: Context) = deviceStorage(context).getSharedPreferences("control.background", Context.MODE_PRIVATE)
-        fun profileId(context: Context): String? = preferences(context).getString(PROFILE, null)
+        fun profileId(context: Context): String? = sessionProfileId ?: preferences(context).getString(PROFILE, null)
+        fun keepSessionsInBackground(context: Context) = preferences(context).getBoolean(KEEP_SESSIONS, true)
+        fun setKeepSessionsInBackground(context: Context, enabled: Boolean) {
+            preferences(context).edit().putBoolean(KEEP_SESSIONS, enabled).apply()
+        }
 
-        fun enable(context: Context, profile: RememberedControllerProfile): Boolean {
+        fun takeNotificationPermissionRequest(context: Context): Boolean {
+            if (Build.VERSION.SDK_INT < 33 || context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED ||
+                !keepSessionsInBackground(context)) return false
+            val prefs = preferences(context)
+            if (prefs.getBoolean(NOTIFICATION_PERMISSION_ASKED, false)) return false
+            prefs.edit().putBoolean(NOTIFICATION_PERMISSION_ASKED, true).apply()
+            return true
+        }
+
+        fun beginSession(context: Context, profile: RememberedControllerProfile): Boolean {
             require(profile.kind == RememberedControllerKind.ON_DEVICE_MCP)
-            preferences(context).edit().putString(PROFILE, profile.id).apply()
+            if (!keepSessionsInBackground(context) || !canNotify(context)) return false
+            sessionProfileId = profile.id
             if (resume(context)) return true
-            disable(context)
+            sessionProfileId = null
             return false
         }
 
+        fun endSession(context: Context, profile: String) {
+            if (profileId(context) == profile) disable(context)
+        }
+
         fun resume(context: Context): Boolean {
-            if (profileId(context) == null) return false
+            if (profileId(context) == null || !keepSessionsInBackground(context) || !canNotify(context)) return false
             return runCatching { context.startForegroundService(Intent(context, BridgeAvailabilityService::class.java)) }.isSuccess
         }
 
         fun disable(context: Context) {
             val previous = profileId(context)
+            sessionProfileId = null
             preferences(context).edit().remove(PROFILE).apply()
             if (previous != null) Handler(Looper.getMainLooper()).post { PhoneActivity.stopBackgroundSession(previous) }
             context.stopService(Intent(context, BridgeAvailabilityService::class.java))

@@ -20,7 +20,7 @@ internal class RememberedControllerStore(context: Context) {
     fun save(label: String, kind: RememberedControllerKind, origin: String?, bearer: String): RememberedControllerRead<RememberedControllerProfile> = synchronized(lock) {
         try {
             val profile = RememberedControllerProfile(UUID.randomUUID().toString(), label, kind, origin)
-            files.write(storageName, RememberedControllerRecord.encode(profile, bearer))
+            write(storageName, profile, bearer)
             RememberedControllerRead.Ready(profile)
         } catch (_: Exception) { RememberedControllerRead.Unavailable }
     }
@@ -33,14 +33,46 @@ internal class RememberedControllerStore(context: Context) {
         } catch (_: Exception) { RememberedControllerRead.Unavailable }
     }
 
+    fun loadOrCreateNative(label: String, admitted: () -> Boolean, newBearer: () -> String): RememberedControllerRead<RememberedControllerCredentials> = synchronized(lock) {
+        if (!admitted()) return@synchronized RememberedControllerRead.Cancelled
+        try {
+            val existing = read(nativeStorageName)
+            if (existing != null) return@synchronized existing.loadForStart(existing.profile, admitted)
+            val profile = RememberedControllerProfile(UUID.randomUUID().toString(), label, RememberedControllerKind.ON_DEVICE_MCP, null)
+            val bearer = newBearer()
+            if (!admitted()) return@synchronized RememberedControllerRead.Cancelled
+            write(nativeStorageName, profile, bearer)
+            if (!admitted()) RememberedControllerRead.Cancelled
+            else RememberedControllerRead.Ready(RememberedControllerCredentials(profile, bearer))
+        } catch (_: Exception) { RememberedControllerRead.Unavailable }
+    }
+
+    fun loadForBackground(request: BackgroundControllerAdmission, admitted: () -> Boolean): RememberedControllerRead<RememberedControllerCredentials> = synchronized(lock) {
+        if (!admitted()) return@synchronized RememberedControllerRead.Cancelled
+        try {
+            val record = read()?.takeIf { request.accepts(it.profile) }
+                ?: read(nativeStorageName)?.takeIf { request.accepts(it.profile) }
+                ?: return@synchronized RememberedControllerRead.Changed
+            record.loadForStart(record.profile, admitted)
+        } catch (_: Exception) { RememberedControllerRead.Unavailable }
+    }
+
     fun forget(): Boolean = synchronized(lock) {
         runCatching { files.remove(storageName) }.isSuccess
     }
 
-    private fun read() = files.read(storageName, 1024)?.let { RememberedControllerRecord.read(ByteArrayInputStream(it)) }
+    private fun read(name: String = storageName) = files.read(name, 1024)?.let { bytes ->
+        try { RememberedControllerRecord.read(ByteArrayInputStream(bytes)) } finally { bytes.fill(0) }
+    }
+
+    private fun write(name: String, profile: RememberedControllerProfile, bearer: String) {
+        val bytes = RememberedControllerRecord.encode(profile, bearer)
+        try { files.write(name, bytes) } finally { bytes.fill(0) }
+    }
 
     private companion object {
         val lock = Any()
         const val storageName = "control-controller"
+        const val nativeStorageName = "control-native-controller"
     }
 }

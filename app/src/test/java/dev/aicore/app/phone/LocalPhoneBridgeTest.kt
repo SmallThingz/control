@@ -93,4 +93,23 @@ class LocalPhoneBridgeTest {
         assertTrue(bridge.keepAvailable(service, "saved") { true })
         assertEquals("saved", running?.first)
     }
+
+    @Test fun sameBearerBackgroundAdmissionUsesActiveListenerAndStopRevokesIt() {
+        val service = Any()
+        val visit = Any()
+        val profile = "local-controller"
+        val start = BackgroundControllerAdmission(profile)
+        var activeProfile: String? = profile
+        assertEquals("fresh", bridge.open(visit, "internal", "fresh"))
+        assertTrue(bridge.keepAvailable(service, "internal") { start.current(start, activeProfile) })
+        assertEquals(1, starts)
+        assertEquals(listOf<String?>("internal"), events)
+
+        activeProfile = null
+        bridge.suspendAvailability(service)
+        bridge.close(visit, disconnected = true)
+        assertFalse(bridge.keepAvailable(service, "internal") { start.current(start, activeProfile) })
+        assertNull(running)
+        assertEquals(listOf<String?>("internal", null), events)
+    }
 }

@@ -1,5 +1,6 @@
 package dev.aicore.app.phone
 
+import android.Manifest
 import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -49,7 +50,8 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 /** All action execution and all changes to the visible pairing are confined to the main thread. */
 class PhoneActivity : Activity() {
-    private class Pairing(var api: PhoneTransport, val targets: Set<String>, val shizukuCommandUid: Int?, val backgroundProfile: String?) {
+    private class Pairing(var api: PhoneTransport, val targets: Set<String>, val shizukuCommandUid: Int?,
+        val backgroundProfile: String?, val backgroundNotificationsMissing: Boolean) {
         val active = AtomicBoolean(true)
         // Accessed only on the serialized transport worker.
         var session: String? = null
@@ -61,6 +63,7 @@ class PhoneActivity : Activity() {
 
     private enum class Screen { HOME, SETTINGS, BROWSER }
     private enum class TermuxPermissionNotice { DENIED, CANCELLED }
+    private enum class NotificationStart { REQUESTING, RETURNING }
 
     private val handler = Handler(Looper.getMainLooper())
     private var pairing: Pairing? = null
@@ -82,6 +85,7 @@ class PhoneActivity : Activity() {
     private var controllerPeekRevision = -1L
     private val controllerMetadataReady get() = controllerRead != null && controllerReadRevision == controllerStoreRevision
     private var controllerStart: AtomicBoolean? = null
+    private var notificationStart: NotificationStart? = null
     private var controllerRevision = 0L
     private var controllerChanging = false
     private var controllerMessage = 0
@@ -93,6 +97,7 @@ class PhoneActivity : Activity() {
     private var termuxVerified = false
     private var verifyingTermux = false
     private var requestingShizuku = false
+    private val targetVerificationPending get() = verifyingRoot || verifyingTermux || requestingShizuku
     private lateinit var backgroundNote: TextView
     private lateinit var rootShellChoice: NativeToggleRow
     private lateinit var backgroundChoice: NativeToggleRow
@@ -406,7 +411,7 @@ class PhoneActivity : Activity() {
     }
 
     private fun backWithinRc(): Boolean {
-        if (screen == Screen.HOME) return false
+        if (screen == Screen.HOME) return pairing?.backgroundProfile != null && moveTaskToBack(true)
         if (screen != Screen.BROWSER || browser?.goBack() != true) showScreen(Screen.HOME)
         return true
     }
@@ -420,11 +425,11 @@ class PhoneActivity : Activity() {
 
     private fun updateRouteBack() {
         if (Build.VERSION.SDK_INT < 33) return
-        if (screen == Screen.HOME) {
+        if (screen == Screen.HOME && pairing?.backgroundProfile == null) {
             routeBack?.let(onBackInvokedDispatcher::unregisterOnBackInvokedCallback)
             routeBack = null
         } else if (routeBack == null) {
-            val callback = OnBackInvokedCallback { backWithinRc() }
+            val callback = OnBackInvokedCallback { if (!backWithinRc()) finish() }
             onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, callback)
             routeBack = callback
         }
@@ -453,7 +458,10 @@ class PhoneActivity : Activity() {
 
     private fun toggleSession() {
         when {
-            pairing != null -> revoke("")
+            pairing != null -> {
+                if (clientToken != null) BridgeAvailabilityService.disable(this)
+                revoke("")
+            }
             CrossAppSessionService.ownsSession -> { CrossAppSessionService.stop(); render() }
             else -> start(local = true)
         }
@@ -552,18 +560,21 @@ class PhoneActivity : Activity() {
 
     private fun canStartController() = foreground && hasWindowFocus() && !isFinishing && !isDestroyed && pairing == null &&
         !editingMcpToken && adbOffer == null && !CrossAppSessionService.ownsSession && !controllerChanging &&
-        ordinarySessionOwner?.get() == null && controllerMetadataReady && controllerStart == null && !savingTunnelConfig && !exports.busy
+        ordinarySessionOwner?.get() == null && controllerMetadataReady && controllerStart == null && !savingTunnelConfig &&
+        !exports.busy && !targetVerificationPending && notificationStart == null
 
-    private fun loadController(profile: RememberedControllerProfile, use: (RememberedControllerCredentials) -> Unit) {
+    private fun loadController(
+        read: (() -> Boolean) -> RememberedControllerRead<RememberedControllerCredentials>,
+        use: (RememberedControllerCredentials) -> Unit,
+    ) {
         val admission = AtomicBoolean(true)
         val storedRevision = controllerStoreRevision
         fun admitted() = admission.get() && controllerStoreRevision == storedRevision
-        val store = controllerStore
         controllerStart = admission
         controllerMessage = R.string.rc_controller_loading
         render()
         worker.execute {
-            val loaded = store.loadForStart(profile, ::admitted)
+            val loaded = read(::admitted)
             handler.post {
                 if (controllerStart !== admission) return@post
                 controllerStart = null
@@ -1021,7 +1032,7 @@ class PhoneActivity : Activity() {
     private fun render() {
         val appControlOwned = CrossAppSessionService.ownsSession
         val running = pairing != null || appControlOwned
-        val openingController = controllerStart != null || controllerChanging || !controllerMetadataReady || savingTunnelConfig
+        val openingController = controllerStart != null || notificationStart != null || controllerChanging || !controllerMetadataReady || savingTunnelConfig
         fun visible(value: Boolean) = if (value) View.VISIBLE else View.GONE
         updateRouteBack()
         val inBrowser = screen == Screen.BROWSER && browser != null
@@ -1065,10 +1076,10 @@ class PhoneActivity : Activity() {
             style.bindToggle(choice, active, canEdit && offered)
         }
         val canStart = capabilities.sessionTargets(allowed, rootShellOptIn).isNotEmpty() && !editingMcpToken && adbOffer == null &&
-            ordinarySessionOwner?.get() == null && !openingController && !verifyingRoot
+            ordinarySessionOwner?.get() == null && !openingController && !targetVerificationPending
         val sessionLabel = when {
             running -> "Stop"
-            !controllerMetadataReady || controllerStart != null || verifyingRoot -> "Getting ready…"
+            !controllerMetadataReady || controllerStart != null || notificationStart != null || targetVerificationPending -> "Getting ready…"
             else -> "Start"
         }
         style.bindButton(startButton, running || canStart, primary = true, label = sessionLabel)
@@ -1145,14 +1156,12 @@ class PhoneActivity : Activity() {
     private fun renderController() {
         val stored = savedController()
         val canChangeBackground = pairing == null && !CrossAppSessionService.ownsSession && !externalBridge &&
-            !editingMcpToken && adbOffer == null && stored?.kind == RememberedControllerKind.ON_DEVICE_MCP
-        backgroundNote.text = when {
-            stored?.kind != RememberedControllerKind.ON_DEVICE_MCP -> "Import or save a controller to enable background mode."
-            !BridgeAvailabilityService.canNotify(this) -> "Allow notifications to keep Stop available in the background."
-            else -> "Keeps shell targets connected when you leave control."
-        }
-        style.bindToggle(backgroundChoice, stored != null && BridgeAvailabilityService.profileId(this) == stored.id,
-            canChangeBackground && !controllerChanging && controllerStart == null)
+            !editingMcpToken && adbOffer == null
+        val canNotify = BridgeAvailabilityService.canNotify(this)
+        backgroundNote.text = if (canNotify) "Keeps shell targets connected when you leave control."
+            else "Allow notifications to keep Stop available in the background."
+        style.bindToggle(backgroundChoice, canNotify && BridgeAvailabilityService.keepSessionsInBackground(this),
+            canChangeBackground && !controllerChanging && controllerStart == null && notificationStart == null && !targetVerificationPending)
         val detail = when {
             stored?.origin != null -> getString(R.string.rc_controller_saved_bridge, stored.origin) +
                 if (externalBridge) "" else "\n${getString(R.string.rc_controller_select_bridge)}"
@@ -1171,16 +1180,11 @@ class PhoneActivity : Activity() {
 
     private fun setBackgroundAvailability(enabled: Boolean) {
         if (!canStartController() || externalBridge) { render(); return }
-        val local = savedController(RememberedControllerKind.ON_DEVICE_MCP) ?: run { render(); return }
+        BridgeAvailabilityService.setKeepSessionsInBackground(this, enabled)
         if (!enabled) BridgeAvailabilityService.disable(this)
         else if (!BridgeAvailabilityService.canNotify(this)) {
             val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
             runCatching { startActivity(intent) }.onFailure { status.setText(R.string.rc_background_failed) }
-        } else ensureTunnelConfigured {
-            if (savedController(RememberedControllerKind.ON_DEVICE_MCP) == local && !BridgeAvailabilityService.enable(this, local)) {
-                status.setText(R.string.rc_background_failed)
-            }
-            render()
         }
         render()
     }
@@ -1220,7 +1224,25 @@ class PhoneActivity : Activity() {
             status.text = "Could not start. Return to control and try again."
             render(); return
         }
-        if (local) ensureTunnelConfigured { startConfigured(local) } else startConfigured(local)
+        if (local) ensureTunnelConfigured {
+            if (!requestBackgroundNotifications()) startConfigured(local)
+        } else startConfigured(local)
+    }
+
+    private fun requestBackgroundNotifications(): Boolean {
+        if (Build.VERSION.SDK_INT < 33 || preparedToken != null || effectiveTargets().isEmpty() ||
+            !BridgeAvailabilityService.takeNotificationPermissionRequest(this)) return false
+        notificationStart = NotificationStart.REQUESTING
+        render()
+        val requested = runCatching { requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), BACKGROUND_NOTIFICATION_REQUEST) }.isSuccess
+        if (!requested) notificationStart = null
+        return requested
+    }
+
+    private fun resumeNotificationStart() {
+        if (notificationStart != NotificationStart.RETURNING || !foreground || !hasWindowFocus()) return
+        notificationStart = null
+        if (canStartController()) ensureTunnelConfigured { startConfigured(local = true) }
     }
 
     private fun startConfigured(local: Boolean) {
@@ -1228,27 +1250,34 @@ class PhoneActivity : Activity() {
         if (effective.isEmpty()) { render(); return }
         val profile = controllerForNormalStart(local)
         if (profile != null) {
-            loadController(profile) { saved ->
+            loadController({ admitted -> controllerStore.loadForStart(profile, admitted) }) { saved ->
                 if (controllerForNormalStart(local) != profile) { render(); return@loadController }
                 val refreshed = effectiveTargets()
                 if (refreshed.isEmpty()) { render(); return@loadController }
                 val address = saved.profile.origin
-                if (address == null) startPairing(refreshed, mcp = requireNotNull(McpBearer.supplied(saved.bearer)), backgroundProfile = saved.profile.id)
+                if (address == null) startPairing(refreshed, mcp = requireNotNull(McpBearer.supplied(saved.bearer)), backgroundController = saved.profile)
                 else startPairing(refreshed, address = address, bridgeBearer = saved.bearer)
             }
         } else if (!local) {
             startPairing(effective, address = origin.text.toString().trim(), bridgeBearer = secret.text.toString().trim(), save = rememberController)
         } else {
             val bearer = preparedToken
-            if (bearer == null && controllerRead == RememberedControllerRead.Unavailable) {
+            if (bearer != null) {
+                startPairing(effective, mcp = bearer, save = rememberController)
+            } else if (controllerRead == RememberedControllerRead.Unavailable) {
                 status.text = "Controller credential unavailable. Open Settings to reconnect."; render(); return
+            } else {
+                val label = getString(R.string.rc_controller_local)
+                loadController({ admitted -> controllerStore.loadOrCreateNative(label, admitted) { randomToken() } }) { saved ->
+                    val mcp = requireNotNull(McpBearer.supplied(saved.bearer))
+                    startPairing(effectiveTargets(), mcp = mcp, backgroundController = saved.profile)
+                }
             }
-            startPairing(effective, mcp = bearer ?: McpBearer.generated(randomToken()), save = rememberController)
         }
     }
 
     private fun startPairing(effective: Set<String>, mcp: McpBearer? = null, address: String? = null,
-        bridgeBearer: String? = null, save: Boolean = false, backgroundProfile: String? = null) {
+        bridgeBearer: String? = null, save: Boolean = false, backgroundController: RememberedControllerProfile? = null) {
         val capabilities = availability()
         val uid = if ("shizuku" in effective) capabilities.shizukuCommandUid() else null
         val activeTargets = effective.filterTo(linkedSetOf(), capabilities::canUse)
@@ -1264,7 +1293,10 @@ class PhoneActivity : Activity() {
             catch (e: IllegalArgumentException) { status.text = e.localizedMessage; render(); return }
         rememberController = false
         clearPreparation()
-        val p = Pairing(api, activeTargets, uid, backgroundProfile)
+        val backgroundProfile = backgroundController?.takeIf { BridgeAvailabilityService.beginSession(this, it) }?.id
+        val notificationsMissing = backgroundController != null && BridgeAvailabilityService.keepSessionsInBackground(this) &&
+            !BridgeAvailabilityService.canNotify(this)
+        val p = Pairing(api, activeTargets, uid, backgroundProfile, notificationsMissing)
         showReconnectNotice = false
         pairing = p
         ordinarySessionOwner = WeakReference(this)
@@ -1360,7 +1392,8 @@ class PhoneActivity : Activity() {
         val state = PhoneTunnel.state
         if (p.tunnelState == state) return
         p.tunnelState = state
-        status.text = if (state == PhoneTunnel.State.STOPPED) PhoneTunnel.State.STARTING.label else state.label
+        val label = if (state == PhoneTunnel.State.STOPPED) PhoneTunnel.State.STARTING.label else state.label
+        status.text = if (p.backgroundNotificationsMissing) getString(R.string.rc_background_foreground_only, label) else label
         render()
     }
 
@@ -1579,6 +1612,7 @@ class PhoneActivity : Activity() {
     private fun revoke(message: String) {
         val p = pairing
         p?.active?.set(false)
+        p?.backgroundProfile?.let { BridgeAvailabilityService.endSession(this, it) }
         if (ordinarySessionOwner?.get() === this) ordinarySessionOwner = null
         execution.cancel()
         cdp.disable()
@@ -1598,6 +1632,7 @@ class PhoneActivity : Activity() {
         super.onWindowFocusChanged(hasFocus)
         if (hasFocus && ::execution.isInitialized && foreground && !isDestroyed) {
             if (!controllerMetadataReady && !controllerChanging) readController()
+            resumeNotificationStart()
             render()
         }
         if (!hasFocus) { focusGeneration++; cancelControllerStart() }
@@ -1610,6 +1645,14 @@ class PhoneActivity : Activity() {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == BACKGROUND_NOTIFICATION_REQUEST) {
+            if (notificationStart != NotificationStart.REQUESTING || isFinishing || isDestroyed) return
+            notificationStart = if (permissions.singleOrNull() == Manifest.permission.POST_NOTIFICATIONS && grantResults.size == 1)
+                NotificationStart.RETURNING else null
+            resumeNotificationStart()
+            render()
+            return
+        }
         if (requestCode != TERMUX_PERMISSION_REQUEST || isFinishing || isDestroyed) return
         if (permissions.isNotEmpty() && permissions.singleOrNull() != TermuxWorkspace.permission) return
         termuxPermissionNotice = when {
@@ -1644,6 +1687,7 @@ class PhoneActivity : Activity() {
             restoredRootChecked = true
             verifyRoot {}
         }
+        resumeNotificationStart()
         render()
     }
     override fun onPause() {
@@ -1663,6 +1707,11 @@ class PhoneActivity : Activity() {
             revoke(getString(R.string.rc_session_left_foreground))
         } else render()
         super.onPause()
+    }
+
+    override fun onStop() {
+        notificationStart = null
+        super.onStop()
     }
 
     override fun onDestroy() {
@@ -1686,6 +1735,7 @@ class PhoneActivity : Activity() {
 
         const val TOKEN_OPTIONS_EXPANDED = "tokenOptionsExpanded"
         const val TERMUX_PERMISSION_REQUEST = 11
+        private const val BACKGROUND_NOTIFICATION_REQUEST = 12
         const val TERMUX_PERMISSION_NOTICE = "rc.setup.termuxPermissionNotice"
         const val SELECTED_TARGETS = "rc.setup.selectedTargets"
         const val SETTINGS_OPEN = "rc.settingsOpen"

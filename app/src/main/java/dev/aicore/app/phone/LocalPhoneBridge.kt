@@ -18,7 +18,8 @@ internal class LocalPhoneBridge(
 
     private var standby: Standby? = null
     private var runningStandby: Standby? = null
-    private var session: Any? = null
+    private class Session(val owner: Any, val bearer: String)
+    private var session: Session? = null
     private val random = SecureRandom()
 
     @Synchronized fun keepAvailable(owner: Any, bearer: String, admitted: () -> Boolean): Boolean {
@@ -28,7 +29,7 @@ internal class LocalPhoneBridge(
             val token = ByteArray(32).also(random::nextBytes).joinToString("") { "%02x".format(it) }
             standby = Standby(owner, bearer, token)
         }
-        if (session != null) return runningStandby === standby && nativeRunning()
+        session?.let { return it.bearer == bearer && nativeRunning() }
         return restoreStandby()
     }
 
@@ -43,7 +44,7 @@ internal class LocalPhoneBridge(
         if (session != null) return null
         val running = runningStandby
         if (running != null && running.bearer == bearer && nativeRunning()) {
-            session = owner
+            session = Session(owner, bearer)
             return running.pairingToken
         }
         stopStandby()
@@ -51,12 +52,12 @@ internal class LocalPhoneBridge(
             restoreStandby()
             return null
         }
-        session = owner
+        session = Session(owner, bearer)
         return freshPairingToken
     }
 
     @Synchronized fun close(owner: Any, disconnected: Boolean) {
-        if (session !== owner) return
+        if (session?.owner !== owner) return
         session = null
         if (!disconnected || runningStandby == null) {
             stopListener()

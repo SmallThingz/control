@@ -54,10 +54,11 @@
     <string name="rc_shizuku_root_opt_in">Allow root command requests this session</string>
     <string name="rc_shizuku_root_target">root, UID 0</string>
     <string name="rc_background_enable">Keep control available in background</string>
-    <string name="rc_background_disable">Turn off background mode</string>
+    <string name="rc_background_disable">Stop connection</string>
     <string name="rc_background_title">Background connection</string>
     <string name="rc_background_starting">Starting connection…</string>
-    <string name="rc_background_ready">Open control to start or stop a session.</string>
+    <string name="rc_background_ready">Connection available.</string>
+    <string name="rc_background_foreground_only">%1$s\nAllow notifications to keep the session running in the background.</string>
     <string name="rc_background_failed">Could not start the listener. Open control to retry.</string>
     <string name="rc_background_retrying">Waiting for the listener. control will retry automatically.</string>
     <string name="rc_shizuku_select">Select Shizuku for identity checks. Commands also require Shizuku started using wireless debugging or ADB.</string>

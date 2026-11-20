@@ -562,7 +562,7 @@ internal class ControlExports(
                 .put("theme", PhoneTheme.mode(context).name)
                 .put("selectedTargets", selection.getStringSet("rc.setup.selectedTargets", null)?.sorted()?.let { JSONArray(it) })
                 .put("rootSelected", selection.getBoolean("rc.rootSelected", false))
-                .put("backgroundAvailability", BridgeAvailabilityService.profileId(context) != null)
+                .put("backgroundAvailability", BridgeAvailabilityService.keepSessionsInBackground(context))
                 .put("controllerForgotten", provisioning.getBoolean("controllerForgotten", false))
                 .put("tunnelProvider", PhoneTunnel.provider(context).name)
                 .put("browserBlockAds", context.getSharedPreferences("phone_browser", Context.MODE_PRIVATE)
