@@ -27,7 +27,16 @@ private const val identify = IBinder.FIRST_CALL_TRANSACTION
 private const val executeShell = IBinder.FIRST_CALL_TRANSACTION + 1
 private const val shellApprovalDescriptor = "dev.aicore.app.phone.ShellApproval"
 private const val shellObservationMillis = 30_000L
-private const val permissionRequest = 7315
+internal const val SHIZUKU_PERMISSION_TIMEOUT_MILLIS = 30_000L
+private val nextShizukuPermissionRequest = AtomicInteger(10_000)
+
+internal class ShizukuPermissionAttempt<T : Any>(val code: Int, val binder: T, startedAt: Long) {
+    val expiresAt = startedAt + SHIZUKU_PERMISSION_TIMEOUT_MILLIS
+
+    fun isPending(currentBinder: T?, now: Long) = currentBinder === binder && now < expiresAt
+
+    fun accepts(code: Int, currentBinder: T?, now: Long) = this.code == code && isPending(currentBinder, now)
+}
 
 private fun shellIdentity(directory: File, workspace: String): JSONObject {
     val child = ProcessBuilder("/system/bin/sh", "-c", "/system/bin/id -u && pwd -P")
@@ -106,21 +115,21 @@ internal class PhoneExecution(private val context: Context, private val changed:
     private val worker = java.util.concurrent.Executors.newSingleThreadExecutor()
     private var closed = false
     @Volatile private var deniedBinder: IBinder? = null
-    private var permissionBinder: IBinder? = null
+    private var permissionAttempt: ShizukuPermissionAttempt<IBinder>? = null
     private val received = Shizuku.OnBinderReceivedListener { if (!closed) changed() }
     private val dead = Shizuku.OnBinderDeadListener {
         deniedBinder = null
-        permissionBinder = null
+        clearShizukuPermissionAttempt()
         if (!closed) {
             if (shellRun?.target == "shizuku") cancelShell()
             changed()
         }
     }
     private val permission = Shizuku.OnRequestPermissionResultListener { code, result ->
-        val binder = permissionBinder
-        if (code == permissionRequest && !closed && binder != null && Shizuku.getBinder() === binder) {
-            permissionBinder = null
-            deniedBinder = binder.takeIf { result != PackageManager.PERMISSION_GRANTED }
+        val attempt = permissionAttempt
+        if (!closed && attempt != null && attempt.accepts(code, Shizuku.getBinder(), SystemClock.elapsedRealtime())) {
+            clearShizukuPermissionAttempt()
+            deniedBinder = attempt.binder.takeIf { result != PackageManager.PERMISSION_GRANTED }
             changed()
         }
     }
@@ -177,19 +186,38 @@ internal class PhoneExecution(private val context: Context, private val changed:
     fun shizukuState(): String = shizukuAccess().state
     fun shizukuNeedsPermissionSettings(): Boolean = shizukuAccess().needsPermissionSettings
 
+    fun isShizukuPermissionPending(): Boolean =
+        permissionAttempt?.isPending(Shizuku.getBinder(), SystemClock.elapsedRealtime()) == true
+
+    fun clearShizukuPermissionAttempt() {
+        val attempt = permissionAttempt ?: return
+        permissionAttempt = null
+        main.removeCallbacksAndMessages(attempt)
+    }
+
     fun requestPermission() {
         val binder = Shizuku.getBinder()
         val access = shizukuAccess()
-        check(binder != null && Shizuku.getBinder() === binder && access.uid == ANDROID_SHELL_UID &&
-            access.state in setOf("permission_required", "denied")) {
+        check(binder != null && Shizuku.getBinder() === binder && access.uid == ANDROID_SHELL_UID) {
             "Start Shizuku through wireless debugging or ADB."
         }
+        if (access.commandUid != null) return
+        check(access.state in setOf("permission_required", "denied")) { "Shizuku permission is unavailable." }
         check(!access.needsPermissionSettings) { "Allow control in Shizuku's authorized apps." }
-        permissionBinder = binder
+        check(!isShizukuPermissionPending()) { "Shizuku permission is already being requested." }
+        clearShizukuPermissionAttempt()
+        val attempt = ShizukuPermissionAttempt(nextShizukuPermissionRequest.getAndIncrement(), binder, SystemClock.elapsedRealtime())
+        permissionAttempt = attempt
+        main.postDelayed({
+            if (permissionAttempt === attempt) {
+                clearShizukuPermissionAttempt()
+                changed()
+            }
+        }, attempt, SHIZUKU_PERMISSION_TIMEOUT_MILLIS)
         try {
-            IShizukuService.Stub.asInterface(binder).requestPermission(permissionRequest)
+            IShizukuService.Stub.asInterface(binder).requestPermission(attempt.code)
         } catch (failure: Exception) {
-            permissionBinder = null
+            clearShizukuPermissionAttempt()
             throw failure
         }
     }
@@ -395,6 +423,7 @@ internal class PhoneExecution(private val context: Context, private val changed:
         runCatching { Shizuku.unbindUserService(args, connection, true) }
     }
     override fun close() {
+        clearShizukuPermissionAttempt()
         closed = true; cancel(); worker.shutdownNow()
         Shizuku.removeBinderReceivedListener(received)
         Shizuku.removeBinderDeadListener(dead)

@@ -28,6 +28,22 @@ class TargetAvailabilityTest {
         assertFalse(granted.copy(shizukuUid = null).canOfferShizukuCommands)
     }
 
+    @Test fun shizukuPermissionRetryIgnoresExpiredAndSupersededResults() {
+        val binder = Any()
+        val first = ShizukuPermissionAttempt(10_000, binder, startedAt = 500L)
+        assertTrue(first.isPending(binder, first.expiresAt - 1))
+        assertTrue(first.accepts(first.code, binder, first.expiresAt - 1))
+        assertFalse(first.isPending(binder, first.expiresAt))
+        assertFalse(first.accepts(first.code, binder, first.expiresAt))
+
+        val retry = ShizukuPermissionAttempt(10_001, binder, startedAt = first.expiresAt)
+        assertTrue(retry.isPending(binder, first.expiresAt))
+        assertFalse(retry.accepts(first.code, binder, first.expiresAt))
+        assertFalse(retry.accepts(retry.code, Any(), first.expiresAt))
+        assertFalse(retry.isPending(null, first.expiresAt))
+        assertTrue(retry.accepts(retry.code, binder, first.expiresAt))
+    }
+
     @Test fun browserDebuggingSetupRequiresAnAvailableShellService() {
         val shell = OwnedCdpUserService.SHELL_UID
         for (state in listOf("unavailable", "disabled", "stopped", "unsupported")) {

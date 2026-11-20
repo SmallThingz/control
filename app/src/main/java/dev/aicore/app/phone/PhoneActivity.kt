@@ -233,10 +233,15 @@ class PhoneActivity : Activity() {
             val choice = style.toggle(label) { selected ->
                 if (key == "termux" && selected) {
                     checkTermux(requestAccess = true)
-                } else if (key == "shizuku" && selected && !availability().canUse(key)) {
-                    if (execution.shizukuState() in setOf("permission_required", "denied")) {
+                } else if (key == "shizuku" && selected) {
+                    val access = execution.shizukuAccess()
+                    if (access.commandUid != null) {
+                        selectShizukuTarget()
+                    } else if (access.uid == ANDROID_SHELL_UID && access.state in setOf("permission_required", "denied")) {
                         requestingShizuku = true
-                        runCatching { execution.requestPermission() }.onFailure {
+                        runCatching { execution.requestPermission() }.onSuccess {
+                            refreshShizukuRequest()
+                        }.onFailure {
                             requestingShizuku = false
                             status.setText(if (execution.shizukuNeedsPermissionSettings())
                                 R.string.rc_shizuku_access_help else R.string.rc_shizuku_request_failed)
@@ -349,7 +354,12 @@ class PhoneActivity : Activity() {
         }
         forgetControllerButton = button(getString(R.string.rc_controller_forget)) { forgetController() }; state.addView(forgetControllerButton)
         buildExportSettings(settings)
-        cdp = OwnedCdpSession(this) {
+        cdp = OwnedCdpSession(
+            this,
+            canAuthorize = { execution.shizukuAccess().uid == ANDROID_SHELL_UID },
+            isAuthorized = { execution.shizukuAccess().commandUid != null },
+            requestAuthorization = { execution.requestPermission() },
+        ) {
             handler.post {
                 if (foreground && !isFinishing && !isDestroyed && !cdp.isEnabled) {
                     if (getString(R.string.rc_debug_enabled).contentEquals(status.text)) status.setText(R.string.rc_debug_ended)
@@ -733,12 +743,21 @@ class PhoneActivity : Activity() {
     private fun refreshShizukuRequest() {
         if (!requestingShizuku) return
         val shizuku = execution.shizukuAccess()
-        if (shizuku.state == "permission_required") return
+        if (shizuku.commandUid == null && execution.isShizukuPermissionPending()) return
         requestingShizuku = false
+        execution.clearShizukuPermissionAttempt()
         if (shizuku.commandUid != null) {
-            allowed.add("shizuku")
-            saveTargets()
+            selectShizukuTarget()
+        } else if (shizuku.state == "permission_required") {
+            status.setText(R.string.rc_shizuku_request_failed)
         }
+    }
+
+    private fun selectShizukuTarget() {
+        allowed.add("shizuku")
+        saveTargets()
+        if (getString(R.string.rc_shizuku_request_failed).contentEquals(status.text) ||
+            getString(R.string.rc_shizuku_access_help).contentEquals(status.text)) status.text = ""
     }
 
     private fun saveTargets() = selectionPreferences.edit().putStringSet(SELECTED_TARGETS, allowed.toSet()).apply()
@@ -1266,8 +1285,23 @@ class PhoneActivity : Activity() {
             require(!appControl || session.opt("app_control") == true) { "App control was not accepted." }
             p.workspaceUnknownSupported = session.optBoolean("workspace_unknown", false)
         }, failureMessage = if (local) "Could not start control. Try Start again." else "Could not connect to the selected bridge.") {
-            if (local) updateTunnelStatus(p) else status.text = "Bridge connected"
+            if (mcp != null) {
+                updateTunnelStatus(p)
+                checkLocalMcp(p, mcp)
+            } else status.text = "Bridge connected"
             poll(p)
+        }
+    }
+
+    private fun checkLocalMcp(p: Pairing, mcp: McpBearer) {
+        connectionChecks.execute {
+            if (!p.active.get()) return@execute
+            val result = runCatching { PhoneMcpCheck.check(mcp.value) }
+            if (!p.active.get()) return@execute
+            result.fold(
+                { android.util.Log.i("PhoneTunnel", it) },
+                { android.util.Log.w("PhoneTunnel", "stage=local-mcp-check exception=${it.javaClass.simpleName}") },
+            )
         }
     }
 
@@ -1654,6 +1688,7 @@ class PhoneActivity : Activity() {
         var ordinarySessionOwner: WeakReference<PhoneActivity>? = null
         @Volatile var controllerStoreRevision = 0L
         val worker = Executors.newSingleThreadExecutor()
+        private val connectionChecks = Executors.newSingleThreadExecutor()
         val random = SecureRandom()
         fun randomToken(bytes: Int = 32) = ByteArray(bytes).also(random::nextBytes).joinToString("") { "%02x".format(it) }
     }

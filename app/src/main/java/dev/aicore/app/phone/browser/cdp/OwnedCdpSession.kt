@@ -3,7 +3,6 @@ package dev.aicore.app.phone.browser.cdp
 import android.app.Activity
 import android.content.ComponentName
 import android.content.ServiceConnection
-import android.content.pm.PackageManager
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
@@ -14,7 +13,13 @@ import org.json.JSONObject
 import rikka.shizuku.Shizuku
 
 /** Owned by the visible phone controls; all lifecycle methods are called on their main thread. */
-internal class OwnedCdpSession(private val activity: Activity, private val onDetached: () -> Unit) {
+internal class OwnedCdpSession(
+    private val activity: Activity,
+    private val canAuthorize: () -> Boolean,
+    private val isAuthorized: () -> Boolean,
+    private val requestAuthorization: () -> Unit,
+    private val onDetached: () -> Unit,
+) {
     private var connection: Attachment? = null
     private var remote: IBinder? = null
     private var view: PhoneBrowserView? = null
@@ -26,21 +31,20 @@ internal class OwnedCdpSession(private val activity: Activity, private val onDet
         .version(1)
 
     val isEnabled: Boolean get() = connection != null
-    val shizukuUid: Int? get() = runCatching {
-        if (Shizuku.pingBinder() && Shizuku.getVersion() >= 13) Shizuku.getUid().takeIf { it >= 0 } else null
-    }.getOrNull()
-
     fun enable(view: PhoneBrowserView, onResult: (Boolean) -> Unit) {
-        if (active != null || !visible(view) || !shellAvailable()) {
+        val shizukuBinder = Shizuku.getBinder()
+        if (active != null || !visible(view) || shizukuBinder == null || !canAuthorize()) {
             onResult(false)
             return
         }
-        if (!granted()) {
-            runCatching { Shizuku.requestPermission(permissionRequest) }
+        if (!granted(shizukuBinder)) {
+            if (Shizuku.getBinder() === shizukuBinder) {
+                runCatching(requestAuthorization)
+            }
             onResult(false)
             return
         }
-        val opening = Attachment(onResult)
+        val opening = Attachment(shizukuBinder, onResult)
         if (!view.prepareCdpPage(::disable)) {
             onResult(false)
             return
@@ -76,7 +80,8 @@ internal class OwnedCdpSession(private val activity: Activity, private val onDet
     }
 
     fun execute(action: String, url: String, onResult: (String, JSONObject?) -> Unit) {
-        if (isEnabled && (!granted() || view?.let(::visible) != true)) disable()
+        val opening = connection
+        if (opening != null && (!opening.granted() || view?.let(::visible) != true)) disable()
         val session = connection
         val binder = remote
         if (action == "cdp_status" && url.isEmpty()) {
@@ -90,12 +95,13 @@ internal class OwnedCdpSession(private val activity: Activity, private val onDet
             return
         }
         worker.execute {
-            val success = !session.cancelled && granted() && runCatching {
+            val success = !session.cancelled && session.granted() && runCatching {
                 OwnedCdpUserService.call(binder, OwnedCdpUserService.ACTION, operation, url)
             }.getOrDefault(false)
             main.post {
                 val outcome = when {
                     connection !== session -> "cancelled"
+                    !session.granted() -> { disable(); "cancelled" }
                     success -> "completed"
                     else -> "unavailable"
                 }
@@ -107,13 +113,14 @@ internal class OwnedCdpSession(private val activity: Activity, private val onDet
     private fun visible(view: PhoneBrowserView): Boolean = view.isAttachedToWindow && view.isShown &&
         activity.hasWindowFocus() && !activity.isInMultiWindowMode && !activity.isFinishing
 
-    private fun shellAvailable(): Boolean = shizukuUid == OwnedCdpUserService.SHELL_UID
+    private fun granted(binder: IBinder): Boolean = Shizuku.getBinder() === binder &&
+        isAuthorized() && Shizuku.getBinder() === binder
 
-    private fun granted(): Boolean = shellAvailable() && runCatching {
-        Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
-    }.getOrDefault(false)
-
-    private inner class Attachment(private var onResult: ((Boolean) -> Unit)?) : ServiceConnection {
+    private inner class Attachment(
+        private val shizukuBinder: IBinder,
+        private var onResult: ((Boolean) -> Unit)?,
+    ) : ServiceConnection {
+        fun granted(): Boolean = this@OwnedCdpSession.granted(shizukuBinder)
         @Volatile var cancelled = false
         val timeout = Runnable { if (connection === this) disable() }
         val dead = Shizuku.OnBinderDeadListener { main.post { if (connection === this) disable() } }
@@ -174,7 +181,6 @@ internal class OwnedCdpSession(private val activity: Activity, private val onDet
     }
 
     companion object {
-        private const val permissionRequest = 7318
         private val worker = Executors.newSingleThreadExecutor()
         private var active: OwnedCdpSession? = null
     }
