@@ -66,6 +66,7 @@ class PhoneActivity : Activity() {
     private var adbOffer: AdbSetupOffers.Offer? = null
     private val adbExpiry = Runnable { cancelAdbSetup(R.string.rc_adb_expired); render() }
     private var protectWhilePaused = false
+    private var showReconnectNotice = false
     private var browser: PhoneBrowserView? = null
     private var appControlExpanded = false
     private var appControlApp: CrossAppSelection? = null
@@ -141,6 +142,7 @@ class PhoneActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        showReconnectNotice = savedInstanceState?.getBoolean(RECONNECT_AFTER_FOREGROUND_SESSION) == true
         WindowCompat.setDecorFitsSystemWindows(window, false)
         title = "Remote Control"
         val body = column().apply { setBackgroundColor(style.componentPalette.surface) }
@@ -180,7 +182,8 @@ class PhoneActivity : Activity() {
         fun block() = column().apply { setPadding(dp(14), dp(10), dp(14), dp(10)) }
         val state = block(); group(state)
         connection = style.text(); state.addView(connection)
-        status = style.text("Not connected", secondary = true).apply {
+        val initialStatus = if (showReconnectNotice) getString(R.string.rc_session_reconnect) else "Not connected"
+        status = style.text(initialStatus, secondary = true).apply {
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
             doAfterTextChanged { text -> if (browserSessionStatus.isShown) browserSessionStatus.text = text }
         }; state.addView(status)
@@ -323,6 +326,8 @@ class PhoneActivity : Activity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
+        // A restored activity can explain the ended session without retaining its authority or page.
+        if (showReconnectNotice || pairing != null) outState.putBoolean(RECONNECT_AFTER_FOREGROUND_SESSION, true)
         if (!protectWhilePaused && isStandaloneBrowser() && browser?.canRestoreEmptyBrowser == true) {
             // The key's presence means the empty standalone browser was open.
             outState.putBoolean(EMPTY_BROWSER_CONTROLS_EXPANDED, browserControlsExpanded)
@@ -1027,6 +1032,7 @@ class PhoneActivity : Activity() {
         clearPreparation()
         val p = Pairing(api, effective, endpoint)
         style.bindButton(checkButton, true)
+        showReconnectNotice = false
         pairing = p
         ordinarySessionOwner = WeakReference(this)
         secret.text.clear()
@@ -1320,7 +1326,10 @@ class PhoneActivity : Activity() {
         credential.text = ""
         secret.text.clear()
         cdp.disable()
-        if (pairing != null) revoke("Session ended when Remote Control left the foreground.") else render()
+        if (pairing != null) {
+            showReconnectNotice = true
+            revoke("Session ended when Remote Control left the foreground.")
+        } else render()
         super.onPause()
     }
 
@@ -1334,6 +1343,7 @@ class PhoneActivity : Activity() {
 
     private companion object {
         const val EMPTY_BROWSER_CONTROLS_EXPANDED = "rc.emptyBrowser.controlsExpanded"
+        const val RECONNECT_AFTER_FOREGROUND_SESSION = "rc.foregroundSession.showReconnectNotice"
         // Confined to the main thread, including multiple app windows.
         var ordinarySessionOwner: WeakReference<PhoneActivity>? = null
         @Volatile var controllerStoreRevision = 0L
