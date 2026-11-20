@@ -247,6 +247,8 @@ internal class PhoneBrowserView(
     private fun acceptNavigationAddress(url: String) {
         pageAddress = url
         restoredDraft = false
+        // Same-document history does not pass through onPageStarted.
+        if (TextUtils.equals(status.text, INVALID_ADDRESS_NOTICE)) status.visibility = View.GONE
         // Write the accepted URL before the synchronous blur handler can see the old edit.
         bindAddress(url)
         if (address.hasFocus()) requestFocus()
@@ -262,7 +264,7 @@ internal class PhoneBrowserView(
     fun navigate(input: String): Boolean {
         val url = BrowserAddress.fromInput(input)
         if (url == null) {
-            showStatus("Enter a valid HTTPS address.")
+            showStatus(INVALID_ADDRESS_NOTICE)
             return false
         }
         val web = page ?: createPage() ?: return false
@@ -411,7 +413,7 @@ internal class PhoneBrowserView(
     }
 
     private fun renderLoadingProgress() {
-        progress.progress = loadingProgress.value
+        if (progress.progress != loadingProgress.value) progress.progress = loadingProgress.value
         progress.visibility = if (loadingProgress.isLoading) View.VISIBLE else View.INVISIBLE
     }
 
@@ -527,6 +529,7 @@ internal class PhoneBrowserView(
     )
 
     private companion object {
+        const val INVALID_ADDRESS_NOTICE = "Enter a valid HTTPS address."
         const val MAX_RETAINED_HISTORY_BYTES = 256 * 1024
         val EMPTY_BODY = ByteArray(0)
     }
