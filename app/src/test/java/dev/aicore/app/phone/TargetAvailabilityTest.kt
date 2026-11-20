@@ -8,6 +8,16 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TargetAvailabilityTest {
+    @Test fun rootCommandsRequireAGrantedRootServiceAndExplicitOptIn() {
+        val root = TargetAvailability(TermuxInstallation.READY, "granted", ROOT_UID)
+        assertNull(root.shizukuCommandUid(rootOptIn = false))
+        assertEquals(ROOT_UID, root.shizukuCommandUid(rootOptIn = true))
+        assertNull(root.copy(shizukuState = "denied").shizukuCommandUid(rootOptIn = true))
+        assertNull(root.copy(shizukuUid = 1000).shizukuCommandUid(rootOptIn = true))
+        assertEquals(ANDROID_SHELL_UID, root.copy(shizukuUid = ANDROID_SHELL_UID).shizukuCommandUid(rootOptIn = false))
+        assertFalse(root.canOfferBrowserDebugging)
+    }
+
     @Test fun browserDebuggingSetupRequiresAnAvailableShellService() {
         val shell = OwnedCdpUserService.SHELL_UID
         for (state in listOf("unavailable", "disabled", "stopped", "unsupported")) {

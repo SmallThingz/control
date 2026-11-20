@@ -30,7 +30,7 @@ Shizuku remained disabled in the tested profile. The phone-only tunnel, cross-ap
 | Method | What the client can request |
 | --- | --- |
 | Android shell | Run an individually approved command as RC's app UID, or verify that UID and its app-files directory. |
-| Shizuku | With RC authorized in Shizuku, run individually approved commands in Android shell mode, or check the service identity. |
+| Shizuku | With RC authorized in Shizuku, check the service identity or approve one command at a time. In root mode, enable **Allow root command requests this session** before starting the session. |
 | Termux | With `RUN_COMMAND` and external apps allowed, run an individually approved command, check the Termux home directory, or request a manual handoff. |
 | RC browser | Open HTTPS pages, navigate and scroll in RC's WebView. The client can request reviewed link lists and follow link references. Optional CDP actions target this same WebView through Shizuku. |
 
@@ -43,6 +43,10 @@ Each command approval shows its backend, UID, executable, complete arguments, an
 1. If Termux is missing from the phone's main Android profile, install the suggested stable main app from [F-Droid](https://f-droid.org/packages/com.termux/). If it is already installed, keep its existing installation and signing source. Open Termux once and wait for its shell prompt. [Termux installation guide](https://github.com/termux/termux-app#installation)
 2. In Termux, set `allow-external-apps=true` in `~/.termux/termux.properties`, keeping any other settings. In RC, select **Termux** and tap **Grant RC Termux access** to approve the Android permission. [Termux command setup](https://github.com/termux/termux-app/wiki/RUN_COMMAND-Intent)
 3. With RC in the foreground, start a session and connect a fresh MCP client. When Termux is an allowed target, `status` selects it by default. To verify workspace access, request `workspace_status` and approve it on the phone. A completed receipt reports `/data/data/com.termux/files/home` as the working directory.
+
+### Check root execution
+
+On a rooted phone, start Shizuku in root mode and authorize RC in Shizuku. In RC, select **Shizuku** and enable **Allow root command requests this session**, then start a session. In `invoke`, use `target: "shizuku"` and request `shell_exec` with `/system/bin/id`, arguments `["-u"]`, and working directory `/`. The phone must show **UID 0** before approval. The completed receipt should report UID `0`, exit code `0`, and output `0` followed by a newline.
 
 ## Source and build
 

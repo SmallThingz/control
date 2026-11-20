@@ -2,6 +2,9 @@ package dev.aicore.app.phone
 
 import dev.aicore.app.phone.browser.cdp.OwnedCdpUserService
 
+internal const val ROOT_UID = 0
+internal const val ANDROID_SHELL_UID = OwnedCdpUserService.SHELL_UID
+
 internal enum class TermuxInstallation {
     NOT_FOUND, DISABLED, NO_LAUNCH_ACTIVITY, READY;
 
@@ -14,6 +17,11 @@ internal data class TargetAvailability(val termuxInstallation: TermuxInstallatio
 
     val canOfferBrowserDebugging: Boolean
         get() = hasShizukuService && shizukuUid == OwnedCdpUserService.SHELL_UID
+
+    fun shizukuCommandUid(rootOptIn: Boolean): Int? =
+        shizukuUid?.takeIf {
+            shizukuState == "granted" && (it == ANDROID_SHELL_UID || (it == ROOT_UID && rootOptIn))
+        }
 
     val browserDebuggingUnavailableReason: String?
         get() = when {

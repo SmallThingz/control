@@ -24,7 +24,6 @@ private const val descriptor = "dev.aicore.app.phone.Identity"
 private const val identify = IBinder.FIRST_CALL_TRANSACTION
 private const val executeShell = IBinder.FIRST_CALL_TRANSACTION + 1
 private const val shellApprovalDescriptor = "dev.aicore.app.phone.ShellApproval"
-private const val shellUid = 2000
 private const val shellObservationMillis = 30_000L
 private const val permissionRequest = 7315
 
@@ -58,13 +57,14 @@ class PhoneIdentityService @Keep constructor(context: Context) : Binder() {
         check(Binder.getCallingUid() == owner)
         data.enforceInterface(descriptor)
         if (code == executeShell) {
-            check(Process.myUid() == shellUid)
+            val uid = Process.myUid()
+            check(uid == data.readInt() && (uid == ANDROID_SHELL_UID || uid == ROOT_UID))
             val command = ShellCommand.parse(JSONObject(requireNotNull(data.readString())))
             val deadline = minOf(data.readLong(), SystemClock.elapsedRealtime() + shellObservationMillis)
             val approval = requireNotNull(data.readStrongBinder())
             require(data.dataAvail() == 0)
             var nextCheck = 0L
-            val result = ShellResult.observe(command, shellUid, deadline) {
+            val result = ShellResult.observe(command, uid, deadline) {
                 val now = SystemClock.elapsedRealtime()
                 if (now < nextCheck) true else {
                     nextCheck = now + 80
@@ -185,23 +185,25 @@ internal class PhoneExecution(private val context: Context, private val changed:
         catch (_: Exception) { connection.finish(null) }
     }
 
-    fun reviewShellUid(target: String): Int? = when (target) {
+    fun reviewShellUid(target: String, sessionShizukuUid: Int?): Int? = when (target) {
         "android" -> Process.myUid().takeIf { it >= 10000 }
         "termux" -> TermuxWorkspace.shellIdentity(context)?.takeIf { it >= 10000 }
         "shizuku" -> runCatching {
-            if (shizukuState() == "granted") Shizuku.getUid().takeIf { it == shellUid } else null
+            if (shizukuState() == "granted") Shizuku.getUid().takeIf {
+                it == sessionShizukuUid && (it == ANDROID_SHELL_UID || it == ROOT_UID)
+            } else null
         }.getOrNull()
         else -> null
     }
 
     fun runShell(target: String, command: ShellCommand, uid: Int, deadline: Long, done: (ShellResult) -> Unit) {
-        if (closed || shellRun != null || active != null || reviewShellUid(target) != uid) {
+        if (closed || shellRun != null || active != null || reviewShellUid(target, uid) != uid) {
             done(ShellResult("unavailable")); return
         }
         val now = SystemClock.elapsedRealtime()
         if (now >= deadline) { done(ShellResult("cancelled")); return }
         val stopAt = minOf(deadline, now + shellObservationMillis)
-        val run = ShellRun(target, done)
+        val run = ShellRun(target, uid, done)
         shellRun = run
         when (target) {
             "termux" -> {
@@ -226,12 +228,13 @@ internal class PhoneExecution(private val context: Context, private val changed:
                 worker.execute {
                     if (!run.claim()) return@execute
                     val result = runCatching {
-                        if (reviewShellUid("shizuku") != shellUid || !run.isActive() || SystemClock.elapsedRealtime() >= deadline) {
+                        if (reviewShellUid("shizuku", run.uid) != run.uid || !run.isActive() || SystemClock.elapsedRealtime() >= deadline) {
                             ShellResult("unavailable")
                         } else {
                             val input = Parcel.obtain(); val reply = Parcel.obtain()
                             try {
                                 input.writeInterfaceToken(descriptor)
+                                input.writeInt(run.uid)
                                 input.writeString(command.json().toString())
                                 input.writeLong(deadline)
                                 input.writeStrongBinder(run.approval)
@@ -275,7 +278,7 @@ internal class PhoneExecution(private val context: Context, private val changed:
         run.done(result)
     }
 
-    private class ShellRun(val target: String, val done: (ShellResult) -> Unit) {
+    private class ShellRun(val target: String, val uid: Int, val done: (ShellResult) -> Unit) {
         private val state = AtomicInteger(waiting)
         var connection: ServiceConnection? = null
         fun claim() = state.compareAndSet(waiting, dispatched)
@@ -286,7 +289,7 @@ internal class PhoneExecution(private val context: Context, private val changed:
             object : Binder() {
                 override fun onTransact(code: Int, data: Parcel, reply: Parcel?, flags: Int): Boolean {
                     if (code != FIRST_CALL_TRANSACTION) return super.onTransact(code, data, reply, flags)
-                    check(Binder.getCallingUid() == shellUid)
+                    check(Binder.getCallingUid() == uid)
                     data.enforceInterface(shellApprovalDescriptor)
                     require(data.dataAvail() == 0)
                     reply?.writeNoException()

@@ -77,6 +77,7 @@ assert call(one, "status") == {"target": "termux", "connected": False, "allowed_
 call(one, "invoke", {"action": "open_termux"}, error=True)
 pairing = phone("session")
 assert pairing["workspace_unknown"] is True
+assert pairing["root_shell"] is True
 session = pairing["session"]
 phone("session", expected=409)
 call(one, "select", {"target": "android"})
@@ -115,6 +116,7 @@ assert phone("poll", session=session)["request"] == {**shell, "id": job, "target
 phone("claim", session=session, id=job)
 phone("result", session=session, id=job, outcome="completed", expected=400)
 observation = {"uid": 10123, "exit_code": 2, "output": "fixture with spaces\n", "truncated": False}
+phone("result", session=session, id=job, outcome="completed", shell_result={**observation, "uid": 0}, expected=400)
 phone("result", session=session, id=job, outcome="completed", shell_result=observation)
 assert call(one, "request_status", {"id": job})["shell_result"] == observation
 job = call(one, "invoke", shell)["id"]
@@ -251,6 +253,24 @@ for target, workspace in [("android","app_files"),("shizuku","filesystem_root")]
     phone("result",session=session,id=job,outcome="completed", identity=identity)
     assert call(one,"request_status",{"id":job})["identity"] == identity
 call(one,"invoke",{"action":"cdp_open","url":"https://example.org/"},error=True)
+job = call(one, "invoke", shell)["id"]
+assert phone("poll", session=session)["request"]["target"] == "shizuku"
+phone("claim", session=session, id=job)
+root_observation = {"uid": 0, "exit_code": 0, "output": "0\n", "truncated": False}
+phone("result", session=session, id=job, outcome="completed", shell_result={**root_observation, "uid": 1000}, expected=400)
+phone("result", session=session, id=job, outcome="completed", shell_result=root_observation)
+assert call(one, "request_status", {"id": job})["shell_result"] == root_observation
+call(one, "android_cua", {"action": "status", "target": "shizuku"}, error=True)
+assert call(one, "android_cua", {"action": "status", "target": "android"})["target"] == "android"
+assert call(one, "status")["target"] == "shizuku"
+fresh = connect()
+assert call(fresh, "status")["target"] == "android"
+call(fresh, "invoke", {**shell, "target": "termux"}, error=True)
+call(fresh, "invoke", {**shell, "target": True}, error=True)
+job = call(fresh, "invoke", {**shell, "target": "shizuku"})["id"]
+assert phone("poll", session=session)["request"] == {**shell, "target": "shizuku", "id": job}
+assert call(fresh, "status")["target"] == "android"
+assert call(fresh, "cancel", {"id": job})["outcome"] == "cancelled"
 phone("disconnect", session=session)
 
 package = "app.example.controls"

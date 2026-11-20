@@ -155,7 +155,7 @@ impl Report {
                     && result.output.len() <= 2048
                     && match target {
                         "android" | "termux" => result.uid >= 10000,
-                        "shizuku" => result.uid == 2000,
+                        "shizuku" => matches!(result.uid, 0 | 2000),
                         _ => false,
                     }
             }

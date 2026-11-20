@@ -78,6 +78,10 @@ fn action_schema(android: bool) -> JsonObject {
         "direction":{"type":"string", "enum":["up","down"]},
         "ref":{"type":"string", "description":"Opaque reference from this session's locally reviewed browser_links or cross-app snapshot"}
     });
+    properties["target"] = json!({
+        "type":"string", "enum": if android { vec!["android"] } else { vec!["termux", "android", "shizuku"] },
+        "description":"Target for this action. Specify it when separate calls may use different MCP sessions."
+    });
     if !android {
         properties["receipt_continuation"] = json!({
             "type":"boolean", "description":"Return a private read-only receipt proof for this new request"
@@ -160,6 +164,15 @@ impl ServerHandler for Phone {
         hub.sweep();
         let mut selection = self.selection.lock().unwrap();
         selection.observe(&hub);
+        let explicit_target = match req.name.as_ref() {
+            "invoke" | "android_cua" => args.remove("target"),
+            _ => None,
+        };
+        let action_target = match explicit_target.as_ref() {
+            Some(Value::String(target)) if hub.permits(target) => Ok(Some(target.as_str())),
+            Some(_) => Err("Target is not enabled for this phone session"),
+            None => Ok(None),
+        };
         let result = match req.name.as_ref() {
             "status" if args.is_empty() => {
                 let mut status = json!({"connected":hub.connected(),"target":selection.display(),"allowed_targets":hub.targets()});
@@ -175,14 +188,17 @@ impl ServerHandler for Phone {
                 }
                 _ => Err("Target is not enabled for this phone session"),
             },
-            "android_cua" if selection.current() != Some("android") => {
-                Err("Select the Android PC first")
+            "android_cua"
+                if action_target.map(|target| target.or(selection.current()))
+                    != Ok(Some("android")) =>
+            {
+                Err("Select the Android PC or specify target android")
             }
             "android_cua"
                 if args.len() == 1
                     && args.get("action").and_then(Value::as_str) == Some("status") =>
             {
-                let mut status = json!({"connected":hub.connected(),"target":selection.current()});
+                let mut status = json!({"connected":hub.connected(),"target":"android"});
                 if let Some(package) = hub.cross_app_package() {
                     status["cross_app_package"] = json!(package);
                 }
@@ -216,8 +232,8 @@ impl ServerHandler for Phone {
                     if !hub.connected() {
                         return Err("Phone session is disconnected");
                     }
-                    let target = selection.current().ok_or(
-                        "Phone pairing changed. Select a target before invoking an action",
+                    let target = action_target?.or(selection.current()).ok_or(
+                        "Phone pairing changed. Select a target or specify one in the action",
                     )?;
                     hub.submit(&self.owner, target, a, continuation)
                 })

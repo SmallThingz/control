@@ -21,8 +21,11 @@ internal data class ShellCommand(val executable: String, val argv: List<String>,
     fun json() = JSONObject().put("executable", executable).put("argv", JSONArray(argv)).put("cwd", cwd)
 
     fun review(uid: Int, useTermux: Boolean = false): String = buildString {
-        append(if (useTermux) "Send one command to Termux as UID " else "Run once as UID ")
-        append(uid).append(" and share the observed output.")
+        when {
+            uid == ROOT_UID -> append("Run once with full root privileges (UID 0) and share the observed output.")
+            useTermux -> append("Send one command to Termux as UID ").append(uid).append(" and share the observed output.")
+            else -> append("Run once as UID ").append(uid).append(" and share the observed output.")
+        }
         append("\n\nExecutable ").append(display(executable))
         append("\nWorking directory ").append(display(cwd)).append("\nArguments [")
         argv.forEachIndexed { index, argument ->

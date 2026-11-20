@@ -290,7 +290,7 @@ impl Hub {
             return Err(StatusCode::CONFLICT);
         }
         let id = random_id();
-        let mut response = json!({"session":id,"workspace_unknown":true});
+        let mut response = json!({"session":id,"workspace_unknown":true,"root_shell":true});
         if let Some(package) = cross_app_package.as_deref() {
             response["cross_app_package"] = json!(package);
         }

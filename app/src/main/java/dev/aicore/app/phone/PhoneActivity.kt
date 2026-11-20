@@ -44,12 +44,13 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 /** All action execution and all changes to the visible pairing are confined to the main thread. */
 class PhoneActivity : Activity() {
-    private class Pairing(val api: PhoneTransport, val targets: Set<String>, val address: String) {
+    private class Pairing(val api: PhoneTransport, val targets: Set<String>, val address: String, val shizukuCommandUid: Int?) {
         val active = AtomicBoolean(true)
         // Accessed only on the serialized transport worker.
         var session: String? = null
         var ownsBridge = false
         var workspaceUnknownSupported = false
+        var rootShellSupported = false
     }
 
     private data class StandaloneBrowserState(val controlsExpanded: Boolean, val content: PhoneBrowserView.RecreationState)
@@ -84,6 +85,8 @@ class PhoneActivity : Activity() {
     private var controllerChanging = false
     private var controllerMessage = 0
     private var rememberController = false
+    private var rootShellOptIn = false
+    private lateinit var rootShellChoice: NativeChip
     private lateinit var setupGroup: View
     private lateinit var approvalGroup: View
     private lateinit var controlsScroll: ControlsScroll
@@ -224,6 +227,11 @@ class PhoneActivity : Activity() {
             })
             targetChoices[key] = choice
         }
+        rootShellChoice = style.checkbox(getString(R.string.rc_shizuku_root_opt_in)).apply {
+            filterTouchesWhenObscured = true
+            onCheckedChange = { rootShellOptIn = it }
+        }
+        setup.addView(rootShellChoice)
         launchBrowser = button("Open browser") {
             if (adbOffer == null && !editingMcpToken && !CrossAppSessionService.ownsSession) openBrowser()
         }
@@ -892,6 +900,10 @@ class PhoneActivity : Activity() {
         val shizuku = availability.shizukuState
         val termux = availability.termuxInstallation
         allowed.retainAll(availability.effective(allowed))
+        val offerRootShell = "shizuku" in allowed && availability.shizukuCommandUid(rootOptIn = true) == ROOT_UID
+        if (!offerRootShell) rootShellOptIn = false
+        rootShellChoice.visibility = visible(offerRootShell && !running)
+        rootShellChoice.bindChecked(rootShellOptIn, !openingController)
         for ((key, choice) in targetChoices) {
             val usable = availability.canUse(key)
             val label = targets.getValue(key)
@@ -909,6 +921,7 @@ class PhoneActivity : Activity() {
                     "unsupported" -> R.string.rc_target_service_unsupported
                     "permission_required" -> R.string.rc_target_permission_needed
                     "denied" -> R.string.rc_target_permission_denied
+                    "granted" -> R.string.rc_shizuku_root_target.takeIf { availability.shizukuUid == ROOT_UID }
                     else -> null
                 }
                 else -> null
@@ -925,7 +938,7 @@ class PhoneActivity : Activity() {
             shizuku == "stopped" -> R.string.rc_shizuku_start_service
             shizuku == "unsupported" -> R.string.rc_shizuku_update_service
             shizukuNeedsSettings -> R.string.rc_shizuku_access_help
-            shizuku == "granted" && availability.shizukuUid == 0 -> R.string.rc_shizuku_root_identity
+            offerRootShell -> R.string.rc_shizuku_root_identity
             shizuku == "granted" && "shizuku" !in allowed -> R.string.rc_shizuku_select
             else -> null
         }
@@ -1102,7 +1115,9 @@ class PhoneActivity : Activity() {
             catch (e: IllegalArgumentException) { status.text = e.localizedMessage; render(); return }
         rememberController = false
         clearPreparation()
-        val p = Pairing(api, effective, endpoint)
+        val shizukuCommandUid = if ("shizuku" in effective) availability().shizukuCommandUid(rootShellOptIn) else null
+        val p = Pairing(api, effective, endpoint, shizukuCommandUid)
+        rootShellOptIn = false
         style.bindButton(checkButton, true)
         showReconnectNotice = false
         pairing = p
@@ -1125,6 +1140,7 @@ class PhoneActivity : Activity() {
             require(id.matches(Regex("[0-9a-f]{32}"))) { "Invalid bridge session." }
             p.session = id
             p.workspaceUnknownSupported = session.optBoolean("workspace_unknown", false)
+            p.rootShellSupported = session.optBoolean("root_shell", false)
         }, failureMessage = if (local) "Could not start the on-device session." else "Could not connect to the selected bridge.") {
             status.text = "Connected · waiting for a request"
             poll(p)
@@ -1156,7 +1172,8 @@ class PhoneActivity : Activity() {
                 } else if (!availability().canUse(action.target)) {
                     result(p, action.id, "unavailable", "${targets[action.target]} is unavailable")
                 } else {
-                    val shellUid = action.command?.let { execution.reviewShellUid(action.target) }
+                    val permittedUid = p.shizukuCommandUid?.takeUnless { it == ROOT_UID && !p.rootShellSupported }
+                    val shellUid = action.command?.let { execution.reviewShellUid(action.target, permittedUid) }
                     if (action.command != null && shellUid == null) {
                         result(p, action.id, "unavailable", getString(R.string.rc_shell_identity_unavailable))
                         return@request
@@ -1403,6 +1420,7 @@ class PhoneActivity : Activity() {
     }
     override fun onPause() {
         foreground = false
+        rootShellOptIn = false
         cancelControllerStart()
         protectWhilePaused = editingMcpToken || credential.text.isNotEmpty() || (!secret.text.isNullOrEmpty())
         closeMcpTokenInput()
