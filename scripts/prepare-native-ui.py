@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Prepare the Kotlin UI source pinned by RC and Reverb."""
 from hashlib import sha256
+from argparse import ArgumentParser
 import json
 from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[1]
-CACHE = ROOT / 'build/dependencies/native-ui'
 PINS = ROOT / 'third_party/native-ui'
 SOURCE = json.loads((PINS / 'source.json').read_text(encoding='utf-8'))
 URL = SOURCE['repository']
@@ -42,9 +42,12 @@ def prepare_revision(path):
 
 
 def main():
-    CACHE.parent.mkdir(parents=True, exist_ok=True)
-    if not CACHE.exists():
-        with TemporaryDirectory(prefix='.native-ui-', dir=CACHE.parent) as staging:
+    parser = ArgumentParser(description=__doc__)
+    parser.add_argument('cache', type=Path)
+    cache = parser.parse_args().cache
+    cache.parent.mkdir(parents=True, exist_ok=True)
+    if not cache.exists():
+        with TemporaryDirectory(prefix='.native-ui-', dir=cache.parent) as staging:
             checkout = Path(staging) / 'checkout'
             checkout.mkdir()
             git(checkout, 'init', '--quiet')
@@ -52,9 +55,12 @@ def main():
             git(checkout, 'fetch', '--quiet', '--depth=1', 'origin', PUBLIC_COMMIT)
             git(checkout, 'checkout', '--quiet', '--detach', 'FETCH_HEAD')
             prepare_revision(checkout)
-            if not CACHE.exists():
-                checkout.rename(CACHE)
-    prepare_revision(CACHE)
+            try:
+                checkout.rename(cache)
+            except OSError:
+                if not cache.is_dir():
+                    raise
+    prepare_revision(cache)
     print(f'Native UI ready at {REVISION}.')
 
 

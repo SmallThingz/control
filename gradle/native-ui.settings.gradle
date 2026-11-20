@@ -2,15 +2,21 @@ import groovy.json.JsonSlurper
 import groovy.io.FileType
 import java.security.MessageDigest
 
-// Every consumer builds the same explicitly recorded library sources.
-def nativeUiDirectory = new File(providers.gradleProperty('nativeUiDir')
-    .orElse(providers.environmentVariable('NATIVE_UI_DIR'))
-    .getOrElse(new File(settingsDir, 'build/dependencies/native-ui').path))
-if (!nativeUiDirectory.isAbsolute()) nativeUiDirectory = new File(settingsDir, nativeUiDirectory.path)
 def pinFile = new File(settingsDir, 'third_party/native-ui/source.json')
 def pin = new JsonSlurper().parse(pinFile)
-if (pin.schema != 1 || !(pin.files instanceof Map)) {
+if (pin.schema != 1 || !(pin.files instanceof Map) || !(pin.base_commit ==~ /[0-9a-f]{40}/)) {
     throw new GradleException('Invalid native-ui source pin.')
+}
+def nativeUiDirectory = new File(gradle.gradleUserHomeDir, "caches/rc-kotlin-ui/${pin.base_commit}")
+if (!nativeUiDirectory.isDirectory()) {
+    if (gradle.startParameter.offline) {
+        throw new GradleException('Kotlin UI is not cached. Run Gradle online once to fetch the pinned dependency.')
+    }
+    logger.lifecycle("Fetching Kotlin UI ${pin.base_commit} from ${pin.repository}")
+    providers.exec {
+        workingDir(settingsDir)
+        commandLine('python3', 'scripts/prepare-native-ui.py', nativeUiDirectory.path)
+    }.result.get().assertNormalExitValue()
 }
 def inputs = [:]
 ['build.gradle', 'gradle.properties'].each { name ->
@@ -18,13 +24,13 @@ def inputs = [:]
 }
 def sources = new File(nativeUiDirectory, 'src')
 if (!sources.isDirectory()) {
-    throw new GradleException('Missing kotlin/native-ui. Set -PnativeUiDir=/path/to/native-ui; see README.md.')
+    throw new GradleException('The Kotlin UI dependency cache is incomplete. See README.md.')
 }
 sources.eachFileRecurse(FileType.FILES) { entry ->
     inputs[nativeUiDirectory.toPath().relativize(entry.toPath()).toString().replace('\\', '/')] = entry
 }
 if (inputs.keySet() != pin.files.keySet()) {
-    throw new GradleException('native-ui source files changed. Use the reviewed source pin described in README.md.')
+    throw new GradleException('Kotlin UI source files do not match the dependency pin. See README.md.')
 }
 inputs.each { name, entry ->
     if (!entry.isFile()) throw new GradleException("Missing native-ui input: ${name}")
@@ -35,7 +41,7 @@ inputs.each { name, entry ->
         while ((count = input.read(buffer)) != -1) digest.update(buffer, 0, count)
     }
     if (digest.digest().encodeHex().toString() != pin.files[name]) {
-        throw new GradleException("native-ui input changed: ${name}. Use the reviewed source pin described in README.md.")
+        throw new GradleException("Kotlin UI input does not match the dependency pin: ${name}. See README.md.")
     }
 }
 include ':native-ui'

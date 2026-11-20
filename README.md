@@ -46,10 +46,9 @@ Each command approval shows its backend, UID, executable, complete arguments, an
 
 ## Source and build
 
-On Linux, install Git, Python 3.9+, a JDK compatible with the Gradle wrapper, Android SDK Platform 37, Build Tools 37.0.0, NDK 29.0.14206865 and Rust with the `aarch64-linux-android` target. Set `ANDROID_HOME` to the SDK. The bootstrap script fetches the public Kotlin UI base and applies the bundled Git commits to check out Reverb's pinned `native-ui` revision `4c71d3e6a249f286595e54622c1f0b31f0bbbaf5` in the ignored build directory. [Library pin](third_party/native-ui/source.json)
+On Linux, install Git, Python 3.9+, a JDK compatible with the Gradle wrapper, Android SDK Platform 37, Build Tools 37.0.0, NDK 29.0.14206865 and Rust with the `aarch64-linux-android` target. Set `ANDROID_HOME` to the SDK. Gradle fetches Kotlin UI from its GitHub repository on the first online build. It applies the bundled Reverb commits, verifies the source pin and caches that revision under the Gradle user home. Later builds can use the verified cache offline. [Library pin](third_party/native-ui/source.json)
 
 ```sh
-python3 scripts/prepare-native-ui.py
 ./gradlew :app:testDebugUnitTest :app:lintRelease :app:assembleRelease
 python3 scripts/sign-preview.py
 ```

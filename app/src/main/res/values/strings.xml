@@ -1,4 +1,9 @@
 <resources>
+    <string name="rc_review_request">Review request</string>
+    <string name="rc_token_options">Token and ADB setup</string>
+    <string name="rc_token_options_hide">Hide token and ADB setup</string>
+    <string name="rc_controls_expanded">Expanded</string>
+    <string name="rc_controls_collapsed">Collapsed</string>
     <string name="app_name">RC</string>
     <string name="app_description">Remote Control</string>
     <string name="rc_adb_waiting">Waiting for one authorized ADB write. Expires in 30 seconds.</string>
