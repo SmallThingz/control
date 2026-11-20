@@ -4,10 +4,14 @@ RC is a standalone Android app (`app.smallthingz.rc`) that lets an MCP client re
 
 Keep RC in the foreground for regular sessions. Review the requested action, then tap **Allow once** or **Deny**. Leaving RC revokes a regular session. The separate **Control another app** preview keeps one selected app in scope and uses a visible Stop notification. Each action still requires review on the phone. [App-control setup](native/bridge/PROTOCOL.md#control-another-app)
 
-Download the signed 0.1.0 preview (version code 24) for ARM64 Android 9 or later. Verify the downloaded APK against the SHA-256 checksum. The preview certificate SHA-256 is `7ec1120aabe42899d857c04fe90e24d4586cf3c4201b8a05b5dbcfb4ce49ffea`. [ARM64 APK](dist/rc-arm64-v8a.apk) · [Checksum](dist/rc-arm64-v8a.apk.sha256)
+Download the signed 0.1.0 preview (version code 26) for ARM64 Android 9 or later. Verify the downloaded APK against the SHA-256 checksum. The preview certificate SHA-256 is `7ec1120aabe42899d857c04fe90e24d4586cf3c4201b8a05b5dbcfb4ce49ffea`. [ARM64 APK](dist/rc-arm64-v8a.apk) · [Checksum](dist/rc-arm64-v8a.apk.sha256)
 
 
 ## Preview verification
+
+Version 26 was installed as an ARM64 Android update over version 25 and retained its app data. With Termux 0.118.3, the test preserved the bundled settings and added `allow-external-apps=true`. RC displayed the granted Android permission. A local MCP session chose Termux by default with Android also allowed. After one approval on the phone, `workspace_status` reported `/data/data/com.termux/files/home`. The same session advertised `shell_exec` in its tool list. Execution coverage in this session was limited to the fixed workspace check. The test stopped the session, removed its temporary USB forward, and restored the previous foreground app. Version 26 passed the signed package audit. Lint reported zero errors and 36 warnings.
+
+The version 25 standalone browser kept the current page visible after an invalid address was submitted. Back cleared the address warning, and Forward restored the fragment without bringing the warning back.
 
 Version 24 was installed as an ARM64 Android update over version 22 and retained its app data. In the standalone browser, Tab moved focus away from the address and kept the draft and keyboard visible. Reload restored the current HTTPS address and dismissed the keyboard. In disconnected setup, the Android target stayed unchecked after recreating the activity at 2× text size, and **Start session** stayed disabled. The check restored the original font and target selection. Version 24 passed all 48 JVM tests and the signed package audit, with zero lint errors and 36 warnings.
 
@@ -15,9 +19,9 @@ Version 21 was installed as an ARM64 Android update and retained its app data. A
 
 On version 19, one authenticated local MCP session opted in when requesting the fixed Android identity check. After one approval on the phone, a distinct authenticated MCP session received the completed result with its private receipt proof. The result reported RC’s app UID and verified the app-files working directory. A separate attended browser request opened `https://example.com/` and rendered the page on the phone.
 
-On version 18, the ChatGPT plugin connected through the desktop tunnel and USB forward and queued a fixed identity check. The phone showed completion. The plugin receipt lookup returned `Unknown request`, and the tool catalog refresh remains unconfirmed. The version 19 receipt proof was tested locally. Stopping an on-phone session closes its MCP listener, so a cloud caller may receive an upstream error instead of a phone status.
+On version 18, the ChatGPT plugin connected through the desktop tunnel and USB forward and queued a fixed identity check. The phone showed completion. The plugin receipt lookup returned `Unknown request`. The version 19 receipt proof was tested locally. The latest ChatGPT tool catalog observed after refresh still lacked `shell_exec`. Stopping an on-phone session closes its MCP listener, so a cloud caller may receive an upstream error instead of a phone status.
 
-The tested profile could not find Termux and reported Shizuku disabled. The phone-only tunnel and cross-app control still need device qualification. Clipboard behavior was outside the phone tests.
+Shizuku remained disabled in the tested profile. The phone-only tunnel, cross-app control, and clipboard behavior still need device qualification.
 
 | Method | What the client can request |
 | --- | --- |
