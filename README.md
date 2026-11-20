@@ -12,7 +12,7 @@ control runs its own outbound tunnel on Android. Enable the targets you want and
 
 To pair a new client, go to **Settings → Controller → Connection options**, choose **Generate controller credential**, then **Copy MCP token**. Set that token as the bearer in your calling client. Use **Remember this new controller on this phone** if you want the same token after restarting. You can supply an existing MCP token or import a controller backup instead.
 
-The `rc` connector exposes five tools. Use `mode` to check the connection, `exec` for commands, `fs` to list, read, write, or patch files, `ui` for browser and focused app actions, and `job` for request outcomes and cancellation. Supply the intended `mode` on each `exec` or `fs` call. [MCP protocol](native/bridge/PROTOCOL.md)
+Use `mode` to check the connection, `cd` to select a phone working directory, `exec` for commands, `fs` to list, read, write, or patch files, `ui` for browser and focused app actions, and `job` for request outcomes and cancellation. Use the private `ctx` from `cd` with subsequent commands and file operations, or supply the intended mode and absolute paths directly. [MCP protocol](native/bridge/PROTOCOL.md)
 
 Android can restore an authorized background connection after a restart or app update. The tunnel can report status before the first unlock. After unlock, control rechecks the previously enabled targets and adds them as they become available. Shizuku must use the broker UID approved at Start. Current requests keep running when a target rejoins.
 
