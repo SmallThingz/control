@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Process
 import android.os.SystemClock
 import android.util.Log
+import dev.aicore.app.BuildConfig
 import java.io.InputStream
 import java.io.File
 import java.net.HttpURLConnection
@@ -38,7 +39,10 @@ internal object PhoneTunnel {
     private var running: Running? = null
     private var nextDelay = 1L
 
-    fun initialize(context: Context) { app = context.applicationContext }
+    fun initialize(context: Context) {
+        if (BuildConfig.PRIVATE_CHATGPT_BOOTSTRAP) TunnelConfigStore(context).seedPrivateChatGpt()
+        app = context.applicationContext
+    }
 
     fun provider(context: Context): TunnelProvider {
         val name = preferences(context).getString("provider", null)

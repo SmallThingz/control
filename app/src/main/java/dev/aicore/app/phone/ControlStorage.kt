@@ -14,9 +14,13 @@ internal class ControlStorage(context: Context) {
 
     private fun file(name: String) = AtomicFile(File(device.noBackupFilesDir, name))
 
+    private fun exists(record: AtomicFile) = record.baseFile.exists() || File(record.baseFile.path + ".bak").exists()
+
+    fun exists(name: String): Boolean = exists(file(name))
+
     fun read(name: String, limit: Int): ByteArray? {
         val record = file(name)
-        if (!record.baseFile.exists() && !File(record.baseFile.path + ".bak").exists()) return null
+        if (!exists(record)) return null
         return record.openRead().use { readControlBytes(it, limit) }
     }
 
@@ -37,7 +41,7 @@ internal class ControlStorage(context: Context) {
     fun remove(name: String) {
         val record = file(name)
         record.delete()
-        check(!record.baseFile.exists() && !File(record.baseFile.path + ".bak").exists())
+        check(!exists(record))
     }
 }
 

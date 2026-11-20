@@ -29,19 +29,33 @@ internal class TunnelConfigStore(context: Context) {
     private val app = context.applicationContext
     private val storage = ControlStorage(app)
 
+    fun seedPrivateChatGpt() {
+        synchronized(lock) {
+            runCatching {
+                seedPrivateChatGptTunnel(
+                    alreadySeeded = storage.exists(privateSeedRecord),
+                    hasConfig = storage.exists(chatGptRecord),
+                    readBootstrap = { app.assets.open("control-chatgpt-tunnel").use { readControlBytes(it, maxLength) } },
+                    save = { storage.write(chatGptRecord, it) },
+                    markSeeded = { storage.write(privateSeedRecord, byteArrayOf(1)) },
+                )
+            }
+        }
+    }
+
     fun chatGpt(): ChatGptTunnelConfig? = synchronized(lock) {
         runCatching {
-            storage.read("control-chatgpt", maxLength)?.decodeChatGpt()
+            storage.read(chatGptRecord, maxLength)?.decodeChatGpt()
         }.getOrNull()
     }
 
     fun chatGptForExport(): ChatGptTunnelConfig? = synchronized(lock) {
-        storage.read("control-chatgpt", maxLength)?.let { requireNotNull(it.decodeChatGpt()) }
+        storage.read(chatGptRecord, maxLength)?.let { requireNotNull(it.decodeChatGpt()) }
     }
 
     fun saveChatGpt(config: ChatGptTunnelConfig): Boolean = synchronized(lock) {
         val bytes = config.encode()
-        try { runCatching { storage.write("control-chatgpt", bytes) }.isSuccess }
+        try { runCatching { storage.write(chatGptRecord, bytes) }.isSuccess }
         finally { bytes.fill(0) }
     }
 
@@ -64,7 +78,27 @@ internal class TunnelConfigStore(context: Context) {
 
     private companion object {
         val lock = Any()
+        const val chatGptRecord = "control-chatgpt"
+        const val privateSeedRecord = "control-chatgpt-seeded"
         const val maxLength = 8192
         val token = Regex("[A-Za-z0-9+/_-]{16,8190}={0,2}")
     }
+}
+
+internal fun seedPrivateChatGptTunnel(
+    alreadySeeded: Boolean,
+    hasConfig: Boolean,
+    readBootstrap: () -> ByteArray,
+    save: (ByteArray) -> Unit,
+    markSeeded: () -> Unit,
+) {
+    if (alreadySeeded) return
+    if (!hasConfig) {
+        val bytes = readBootstrap()
+        try {
+            if (ChatGptTunnelConfig.decode(bytes) == null) return
+            save(bytes)
+        } finally { bytes.fill(0) }
+    }
+    markSeeded()
 }

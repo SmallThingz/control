@@ -1,5 +1,16 @@
+import java.nio.file.FileSystems
+import java.nio.file.Files
+import java.nio.file.LinkOption.NOFOLLOW_LINKS
+import java.nio.file.StandardCopyOption.ATOMIC_MOVE
+import java.nio.file.StandardCopyOption.REPLACE_EXISTING
+import java.nio.file.attribute.PosixFileAttributes
+import java.nio.file.attribute.PosixFilePermissions
 import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.file.RegularFileProperty
+import org.gradle.api.tasks.Internal
 import org.gradle.api.tasks.OutputDirectory
+import org.gradle.api.tasks.TaskAction
+import org.gradle.work.DisableCachingByDefault
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins { id("com.android.application") }
@@ -13,6 +24,44 @@ abstract class BuildPhoneBridgeTask : Exec() {
     @get:OutputDirectory abstract val jniDirectory: DirectoryProperty
 }
 
+@DisableCachingByDefault(because = "Contains a private tunnel credential")
+abstract class PackagePrivateChatGptTunnel : DefaultTask() {
+    @get:Internal abstract val credentialFile: RegularFileProperty
+    @get:OutputDirectory abstract val assetDirectory: DirectoryProperty
+
+    @TaskAction fun bundle() {
+        val input = credentialFile.get().asFile.toPath()
+        val attributes = Files.readAttributes(input, PosixFileAttributes::class.java, NOFOLLOW_LINKS)
+        val mode = PosixFilePermissions.fromString("rw-------")
+        require(attributes.isRegularFile && attributes.owner() == Files.getOwner(input.parent) &&
+            attributes.permissions() == mode) { "Expected an owned, non-symlink mode 0600 tunnel record." }
+        val bytes = Files.newInputStream(input, NOFOLLOW_LINKS).use { it.readNBytes(8193) }
+        try {
+            require(bytes.size in 1..8192 && bytes.all { it.toInt() == 10 || it.toInt() in 33..126 }) {
+                "Invalid private ChatGPT tunnel record."
+            }
+            val fields = bytes.toString(Charsets.US_ASCII).removeSuffix("\n").split('\n')
+            require(fields.size in 2..3 && fields[0].matches(Regex("tunnel_[A-Za-z0-9_-]{1,240}")) &&
+                fields[1].matches(Regex("[A-Za-z0-9_-]{1,4096}")) &&
+                (fields.size == 2 || fields[2].matches(Regex("[A-Za-z0-9_-]{1,256}")))) {
+                "Invalid private ChatGPT tunnel record."
+            }
+            val directory = Files.createDirectories(assetDirectory.get().asFile.toPath())
+            val asset = directory.resolve("control-chatgpt-tunnel")
+            Files.list(directory).use { entries ->
+                require(entries.allMatch { it == asset && Files.isRegularFile(it, NOFOLLOW_LINKS) }) {
+                    "The private tunnel asset directory contains unexpected files."
+                }
+            }
+            val staged = Files.createTempFile(directory.parent, "tunnel-", ".tmp", PosixFilePermissions.asFileAttribute(mode))
+            try {
+                Files.write(staged, bytes)
+                Files.move(staged, asset, ATOMIC_MOVE, REPLACE_EXISTING)
+            } finally { Files.deleteIfExists(staged) }
+        } finally { bytes.fill(0) }
+    }
+}
+
 for (legacyProperty in listOf("rcReleaseBootstrapFile", "rcChatGptTunnelFile")) {
     check(!providers.gradleProperty(legacyProperty).isPresent) {
         "$legacyProperty is no longer supported. Enter credentials in control Settings after installing."
@@ -22,6 +71,26 @@ for (legacyProperty in listOf("rcReleaseBootstrapFile", "rcChatGptTunnelFile")) 
 val rcVersionCode = 36
 val openAiBundle = providers.gradleProperty("rcOpenAiRuntimeBundle").orNull?.let(::file)
 val cloudflareBundle = providers.gradleProperty("rcCloudflareRuntimeBundle").orNull?.let(::file)
+val privateChatGptFile = providers.gradleProperty("rcPrivateChatGptTunnelFile").orNull?.let { path ->
+    check(openAiBundle != null) { "The private ChatGPT record requires the Android OpenAI runtime bundle." }
+    check(!gradle.startParameter.isBuildCacheEnabled && !gradle.startParameter.isConfigurationCacheRequested) {
+        "Use --no-build-cache and --no-configuration-cache for private QA builds."
+    }
+    val record = rootProject.file(path).toPath().normalize()
+    val directory = record.parent.toRealPath()
+    val ignored = rootProject.projectDir.toPath().toRealPath().resolve(".tmp")
+    val owner = FileSystems.getDefault().userPrincipalLookupService.lookupPrincipalByName(System.getProperty("user.name"))
+    check(ignored.toRealPath() == ignored && directory.startsWith(ignored) && directory != ignored &&
+        Files.getOwner(directory) == owner &&
+        Files.getPosixFilePermissions(directory) == PosixFilePermissions.fromString("rwx------")) {
+        "Keep the private ChatGPT record in an owned mode 0700 subdirectory of .tmp."
+    }
+    val privateBuild = directory.resolve("app-build")
+    check(!Files.isSymbolicLink(privateBuild)) { "The private QA build directory must not be a symlink." }
+    layout.buildDirectory.set(privateBuild.toFile())
+    directory.resolve(record.fileName).toFile()
+}
+
 android {
     namespace = "dev.aicore.app"
     compileSdk = 37
@@ -33,6 +102,7 @@ android {
         targetSdk = 37
         versionCode = rcVersionCode
         versionName = "0.1.0"
+        buildConfigField("boolean", "PRIVATE_CHATGPT_BOOTSTRAP", "false")
         ndk { abiFilters += "arm64-v8a" }
     }
     buildFeatures { buildConfig = true }
@@ -45,6 +115,11 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+        if (privateChatGptFile != null) create("privateQa") {
+            initWith(getByName("release"))
+            matchingFallbacks += listOf("release")
+            buildConfigField("boolean", "PRIVATE_CHATGPT_BOOTSTRAP", "true")
         }
     }
     if (openAiBundle != null || cloudflareBundle != null) {
@@ -88,9 +163,22 @@ if (openAiBundle != null || cloudflareBundle != null) {
             jniDirectory.get().asFile.absolutePath, licenseDirectory.get().asFile.absolutePath,
             ndk.get().asFile.absolutePath, openAiBundle?.absolutePath.orEmpty(), cloudflareBundle?.absolutePath.orEmpty())
     }
-    androidComponents.onVariants(androidComponents.selector().withBuildType("release")) { variant ->
-        variant.sources.jniLibs?.addGeneratedSourceDirectory(packageClients) { it.jniDirectory }
-        variant.sources.assets?.addGeneratedSourceDirectory(packageClients) { it.licenseDirectory }
+    androidComponents.onVariants(androidComponents.selector().all()) { variant ->
+        if (variant.buildType == "release" || variant.buildType == "privateQa") {
+            variant.sources.jniLibs?.addGeneratedSourceDirectory(packageClients) { it.jniDirectory }
+            variant.sources.assets?.addGeneratedSourceDirectory(packageClients) { it.licenseDirectory }
+        }
+    }
+}
+
+if (privateChatGptFile != null) {
+    val privateTunnel = tasks.register<PackagePrivateChatGptTunnel>("packagePrivateChatGptTunnel") {
+        credentialFile.set(privateChatGptFile)
+        assetDirectory.set(layout.buildDirectory.dir("generated/private-chatgpt/assets"))
+        doNotTrackState("Keep private tunnel credentials out of build caches.")
+    }
+    androidComponents.onVariants(androidComponents.selector().withBuildType("privateQa")) { variant ->
+        variant.sources.assets?.addGeneratedSourceDirectory(privateTunnel) { it.assetDirectory }
     }
 }
 
