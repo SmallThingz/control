@@ -24,6 +24,7 @@ internal class PhoneSession(
     private val execution: PhoneExecution,
     val mcp: McpBearer?,
     private val backgroundNotificationsMissing: Boolean,
+    private var closeExecutionOnStop: Boolean = false,
 ) {
     interface Presentation {
         val foreground: Boolean
@@ -48,7 +49,6 @@ internal class PhoneSession(
     private var ownsBridge = false
     private var workspaceUnknownSupported = false
     private var tunnelState: PhoneTunnel.State? = null
-    private var closeExecutionOnStop = false
     var backgroundProfile: String? = null
     var appControl: SessionCrossAppTransport? = null
     val active get() = ownership.isActive
@@ -158,14 +158,15 @@ internal class PhoneSession(
     fun canUsePresentation(presentation: Presentation, action: PhoneAction, focus: Long): Boolean =
         ownership.presentation === presentation && presentation.focusGeneration == focus && presentation.focused && mayDispatch(action)
 
-    fun stop(message: String) {
+    fun stop(message: String, beforeDisconnect: () -> Unit = {}) {
         if (!ownership.revoke()) return
         if (current === this) current = null
-        backgroundProfile?.let { BridgeAvailabilityService.endSession(app, it, this) }
         execution.cancel()
         if (closeExecutionOnStop) execution.close()
         TermuxWorkspace.cancel(app)
         if (appControl != null) CrossAppSessionService.stop()
+        beforeDisconnect()
+        backgroundProfile?.let { BridgeAvailabilityService.endSession(app, it, this) }
         ownership.presentation?.let {
             ownership.detach(it)
             it.onDetached(this, message)

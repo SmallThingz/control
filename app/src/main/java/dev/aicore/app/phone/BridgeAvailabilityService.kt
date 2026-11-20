@@ -1,6 +1,7 @@
 package dev.aicore.app.phone
 
 import android.Manifest
+import android.app.KeyguardManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -9,14 +10,21 @@ import android.app.Service
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.graphics.drawable.Icon
+import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.SystemClock
+import android.os.UserManager
+import android.widget.Toast
+import androidx.core.content.ContextCompat
 import dev.aicore.app.R
+import java.util.UUID
 import java.util.concurrent.Executors
 
 /** Keeps the authenticated listener available under an opt-in foreground service. */
@@ -26,19 +34,62 @@ class BridgeAvailabilityService : Service() {
     @Volatile private var admission: BackgroundControllerAdmission? = null
     private var promotedProfile: String? = null
     private var ownedSession: PhoneSession? = null
+    private val runStore by lazy { BackgroundRunStore(this) }
+    private var activeGrant: BackgroundRunGrant? = null
+    private var readyCredential: RememberedControllerCredentials? = null
+    private var restoringExecution: PhoneExecution? = null
+    private var rootUnavailableDuringRecovery = false
+    private var observingSystem = false
+    private var notificationMessage = R.string.rc_background_starting
+    private val systemChanges = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            when (intent.action) {
+                Intent.ACTION_SCREEN_OFF -> {
+                    cancelRestore()
+                    if (readyCredential != null) updateNotification(R.string.rc_background_locked)
+                }
+                Intent.ACTION_USER_UNLOCKED, Intent.ACTION_USER_PRESENT -> {
+                    if (readyCredential != null) {
+                        updateNotification(if (commandsUnlocked()) R.string.rc_background_ready else R.string.rc_background_locked)
+                        restoreWhenUnlocked()
+                    }
+                }
+                else -> if (!canNotify(this@BridgeAvailabilityService)) disable(this@BridgeAvailabilityService)
+            }
+        }
+    }
     private val notifications get() = getSystemService(NotificationManager::class.java)
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == STOP) {
-            disable(this)
+            val expected = intent.data?.lastPathSegment?.let { runCatching { UUID.fromString(it) }.getOrNull() }
+            val grant = activeGrant
+            val durableStop = expected != null && (grant?.matchesStop(expected) == true ||
+                (grant == null && stagedSession == null && runStore.contains(expected)))
+            val legacyStop = intent.data == null && grant == null && stagedSession == null && promotedProfile != null
+            if (durableStop || legacyStop) {
+                disable(this)
+                return START_NOT_STICKY
+            }
+            if (promotedProfile != null) return START_STICKY
+            stopSelf(startId)
             return START_NOT_STICKY
         }
-        val id = profileId(this)
+        val origin = if (intent == null) BackgroundRecoveryOrigin.STICKY else recoveryOrigin(intent.action)
+        val restored = origin?.takeIf { activeGrant == null && stagedSession == null }?.let(runStore::recover)
+        val id = restored?.controller?.toString() ?: profileId(this)
         val allowed = keepSessionsInBackground(this) && canNotify(this)
         if (allowed && id == promotedProfile && id != null && runningService === this && admission != null) {
-            adoptSession(id)
+            val stagedGrant = newStagedGrant(id)
+            if (stagedSession != null) {
+                if (stagedGrant != null && activateGrant(stagedGrant)) {
+                    adoptSession(id)
+                    updateNotification(notificationMessage)
+                } else abandonStagedSession(id)
+            }
+            restoreWhenUnlocked()
             return START_STICKY
         }
         detachSession()
@@ -49,9 +100,16 @@ class BridgeAvailabilityService : Service() {
             stopSelf(startId)
             return START_NOT_STICKY
         }
+        val grant = restored ?: newStagedGrant(id)
+        if (stagedSession != null && grant == null) {
+            abandonStagedSession(id)
+            stopSelf(startId)
+            return START_NOT_STICKY
+        }
         notifications.createNotificationChannel(NotificationChannel(CHANNEL, getString(R.string.rc_background_title),
             NotificationManager.IMPORTANCE_LOW))
-        val opening = notification(R.string.rc_background_starting)
+        notificationMessage = R.string.rc_background_starting
+        val opening = notification(notificationMessage, grant)
         try {
             if (Build.VERSION.SDK_INT >= 34) startForeground(NOTIFICATION, opening, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
             else startForeground(NOTIFICATION, opening)
@@ -64,9 +122,16 @@ class BridgeAvailabilityService : Service() {
             stopSelf(startId)
             return START_NOT_STICKY
         }
+        if (grant != null && !activateGrant(grant)) {
+            abandonStagedSession(id)
+            stopSelf(startId)
+            return START_NOT_STICKY
+        }
         promotedProfile = id
         runningService = this
         adoptSession(id)
+        observeSystem()
+        notifyObservers()
         PhoneTunnel.initialize(this)
         val request = BackgroundControllerAdmission(id)
         admission = request
@@ -79,19 +144,19 @@ class BridgeAvailabilityService : Service() {
                 if (credential == null) {
                     worker.execute { if (current()) runCatching { LocalPhoneBridge.shared.suspendAvailability(this) } }
                     updateNotification(R.string.rc_background_failed)
-                } else checkListener(credential.bearer, ::current)
+                } else checkListener(credential, ::current)
             }
         }
         return START_STICKY
     }
 
-    private fun checkListener(bearer: String, current: () -> Boolean, lastReady: Boolean? = null,
+    private fun checkListener(credential: RememberedControllerCredentials, current: () -> Boolean, lastReady: Boolean? = null,
         retryDelay: Long = 1_000L) {
         if (!current()) return
         worker.execute {
             val ready = try {
                 checkBackgroundListener(
-                    attempt = { LocalPhoneBridge.shared.keepAvailable(this, bearer, current) },
+                    attempt = { LocalPhoneBridge.shared.keepAvailable(this, credential.bearer, current) },
                     release = { if (current()) LocalPhoneBridge.shared.suspendAvailability(this) },
                 )
             } catch (_: LinkageError) {
@@ -100,24 +165,34 @@ class BridgeAvailabilityService : Service() {
             }
             main.post {
                 if (!current()) return@post
-                if (ready != lastReady) updateNotification(if (ready) R.string.rc_background_ready else R.string.rc_background_retrying)
+                readyCredential = credential.takeIf { ready }
+                if (ready != lastReady) updateNotification(when {
+                    !ready -> R.string.rc_background_retrying
+                    !commandsUnlocked() -> R.string.rc_background_locked
+                    else -> R.string.rc_background_ready
+                })
+                if (ready) restoreWhenUnlocked()
                 val nextCheck = if (ready) 60_000L else retryDelay
                 val nextRetry = if (ready) 1_000L else (retryDelay * 2).coerceAtMost(30_000L)
-                main.postDelayed({ checkListener(bearer, current, ready, nextRetry) }, nextCheck)
+                main.postDelayed({ checkListener(credential, current, ready, nextRetry) }, nextCheck)
             }
         }
     }
 
     private fun updateNotification(message: Int) {
+        notificationMessage = message
         if (Build.VERSION.SDK_INT < 33 || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) {
             notifications.notify(NOTIFICATION, notification(message))
         }
+        if (ownedSession == null && activeGrant != null) notifyObservers()
     }
 
-    private fun notification(message: Int): Notification {
+    private fun notification(message: Int, grant: BackgroundRunGrant? = activeGrant): Notification {
         val immutable = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         val open = Intent(this, PhoneActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-        val stop = Intent(this, BridgeAvailabilityService::class.java).setAction(STOP)
+        val stop = Intent(this, BridgeAvailabilityService::class.java).setAction(STOP).apply {
+            grant?.let { data = Uri.parse("rc://background/${it.id}") }
+        }
         return Notification.Builder(this, CHANNEL)
             .setContentTitle(getString(R.string.rc_background_title)).setContentText(getString(message))
             .setSmallIcon(R.drawable.rc_session_controls).setOnlyAlertOnce(true).setOngoing(true)
@@ -128,13 +203,110 @@ class BridgeAvailabilityService : Service() {
             .build()
     }
 
+    private fun newStagedGrant(profile: String): BackgroundRunGrant? = stagedSession
+        ?.takeIf { it.active && it.backgroundProfile == profile }
+        ?.let { runStore.newGrant(profile, it.targets) }
+
+    private fun activateGrant(grant: BackgroundRunGrant): Boolean {
+        if (!runStore.save(grant)) return false
+        activeGrant = grant
+        sessionProfileId = grant.controller.toString()
+        preferences(this).edit().remove(PROFILE).apply()
+        return true
+    }
+
+    private fun observeSystem() {
+        if (observingSystem) return
+        val filter = IntentFilter(Intent.ACTION_USER_UNLOCKED).apply {
+            addAction(Intent.ACTION_USER_PRESENT)
+            addAction(Intent.ACTION_SCREEN_OFF)
+            addAction(NotificationManager.ACTION_APP_BLOCK_STATE_CHANGED)
+            addAction(NotificationManager.ACTION_NOTIFICATION_CHANNEL_BLOCK_STATE_CHANGED)
+        }
+        observingSystem = runCatching {
+            ContextCompat.registerReceiver(this, systemChanges, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+        }.isSuccess
+    }
+
+    private fun commandsUnlocked(): Boolean {
+        val keyguard = getSystemService(KeyguardManager::class.java) ?: return false
+        return getSystemService(UserManager::class.java)?.isUserUnlocked == true &&
+            !keyguard.isDeviceLocked && !keyguard.isKeyguardLocked
+    }
+
+    private fun restoreWhenUnlocked() {
+        val grant = activeGrant ?: return
+        val credential = readyCredential?.takeIf { it.profile.id == grant.controller.toString() } ?: return
+        if (restoringExecution != null || ownedSession != null || PhoneSession.current != null || !commandsUnlocked() || !canNotify(this)) return
+        val execution = PhoneExecution(applicationContext) {}
+        restoringExecution = execution
+        fun current(): Boolean {
+            if (activeGrant !== grant || restoringExecution !== execution || admission == null) return false
+            if (commandsUnlocked() && canNotify(this) && readyCredential === credential) return true
+            cancelRestore()
+            return false
+        }
+        updateNotification(R.string.rc_background_restoring)
+        revalidateBackgroundTargets(grant.targets, ::current,
+            termux = { complete ->
+                if (TermuxWorkspace.accessState(applicationContext) != "probe_required") complete(false)
+                else TermuxWorkspace.probe(applicationContext, SystemClock.elapsedRealtime() + 8000L) { outcome, _ ->
+                    complete(outcome == "completed")
+                }
+            },
+            root = { complete ->
+                if (rootUnavailableDuringRecovery) complete(false)
+                else execution.identify("root") { identity ->
+                    if (current()) {
+                        val verified = identity?.optInt("uid", -1) == ROOT_UID
+                        rootUnavailableDuringRecovery = !verified
+                        complete(verified)
+                    }
+                }
+            },
+            shizukuUid = { execution.shizukuAccess().commandUid },
+        ) { targets, shizukuUid ->
+            restoringExecution = null
+            if (targets.isEmpty() || PhoneSession.current != null) {
+                execution.close()
+                updateNotification(R.string.rc_background_targets_unavailable)
+                return@revalidateBackgroundTargets
+            }
+            val endpoint = "http://127.0.0.1:8765"
+            val pairing = PhoneActivity.randomToken()
+            val session = PhoneSession(applicationContext, PhoneTransport(endpoint, pairing), targets, shizukuUid,
+                execution, requireNotNull(McpBearer.supplied(credential.bearer)), backgroundNotificationsMissing = false,
+                closeExecutionOnStop = true)
+            session.backgroundProfile = credential.profile.id
+            check(session.transferTo(this))
+            ownedSession = session
+            session.open(endpoint, pairing)
+            notifyObservers()
+        }
+    }
+
+    private fun cancelRestore() {
+        val execution = restoringExecution ?: return
+        restoringExecution = null
+        execution.close()
+        TermuxWorkspace.cancel(applicationContext)
+    }
+
     private fun detachSession() {
+        cancelRestore()
+        rootUnavailableDuringRecovery = false
+        readyCredential = null
+        val grant = activeGrant
+        activeGrant = null
         promotedProfile = null
         if (runningService === this) runningService = null
-        val session = ownedSession ?: return
+        val session = ownedSession
         ownedSession = null
-        if (stagedSession == null && sessionProfileId == session.backgroundProfile) sessionProfileId = null
-        session.serviceEnded(this)
+        if (stagedSession == null && sessionProfileId == (grant?.controller?.toString() ?: session?.backgroundProfile)) {
+            sessionProfileId = null
+        }
+        session?.serviceEnded(this)
+        if (grant != null || session != null) notifyObservers()
     }
 
     private fun adoptSession(profile: String) {
@@ -153,6 +325,7 @@ class BridgeAvailabilityService : Service() {
 
     override fun onDestroy() {
         detachSession()
+        if (observingSystem) unregisterReceiver(systemChanges)
         admission = null
         main.removeCallbacksAndMessages(null)
         worker.execute { runCatching { LocalPhoneBridge.shared.suspendAvailability(this) } }
@@ -170,8 +343,20 @@ class BridgeAvailabilityService : Service() {
         private var runningService: BridgeAvailabilityService? = null
         @Volatile private var sessionProfileId: String? = null
         private var stagedSession: PhoneSession? = null
+        private val observers = mutableSetOf<() -> Unit>()
+        private var stopPersistenceFailed = false
 
         fun currentSession(): PhoneSession? = runningService?.ownedSession?.takeIf { it.active }
+        fun restoringSession(): Boolean = runningService?.activeGrant != null && currentSession() == null
+        fun recoveryMessage(): Int? = if (stopPersistenceFailed) R.string.rc_background_stop_not_saved
+            else runningService?.notificationMessage?.takeIf { restoringSession() }
+
+        fun observe(change: () -> Unit): AutoCloseable {
+            observers.add(change)
+            return AutoCloseable { observers.remove(change) }
+        }
+
+        private fun notifyObservers() { observers.toList().forEach { it() } }
 
         /** Used on the main thread, after Android has accepted the foreground promotion. */
         fun isRunning(context: Context, profile: String): Boolean =
@@ -200,6 +385,7 @@ class BridgeAvailabilityService : Service() {
             require(profile.kind == RememberedControllerKind.ON_DEVICE_MCP)
             if (!keepSessionsInBackground(context) || !canNotify(context)) return false
             check(stagedSession == null && currentSession() == null)
+            stopPersistenceFailed = false
             session.backgroundProfile = profile.id
             sessionProfileId = profile.id
             stagedSession = session
@@ -218,10 +404,32 @@ class BridgeAvailabilityService : Service() {
 
         fun resume(context: Context): Boolean {
             if (profileId(context) == null || !keepSessionsInBackground(context) || !canNotify(context)) return false
-            return runCatching { context.startForegroundService(Intent(context, BridgeAvailabilityService::class.java)) }.isSuccess
+            return startService(context, null)
         }
 
+        fun systemResume(context: Context, action: String) {
+            if (!keepSessionsInBackground(context) || !canNotify(context)) return
+            val origin = recoveryOrigin(action) ?: return
+            if (runningService?.activeGrant == null && BackgroundRunStore(context).recover(origin) == null) return
+            startService(context, action)
+        }
+
+        private fun recoveryOrigin(action: String?): BackgroundRecoveryOrigin? = when (action) {
+            Intent.ACTION_LOCKED_BOOT_COMPLETED, Intent.ACTION_BOOT_COMPLETED -> BackgroundRecoveryOrigin.BOOT
+            Intent.ACTION_MY_PACKAGE_REPLACED -> BackgroundRecoveryOrigin.PACKAGE_REPLACED
+            else -> null
+        }
+
+        private fun startService(context: Context, action: String?): Boolean = runCatching {
+            context.startForegroundService(Intent(context, BridgeAvailabilityService::class.java).setAction(action))
+        }.isSuccess
+
         fun disable(context: Context) {
+            if (Looper.myLooper() != Looper.getMainLooper()) {
+                val app = context.applicationContext
+                Handler(Looper.getMainLooper()).post { disable(app) }
+                return
+            }
             val pending = stagedSession
             val service = runningService
             val owned = service?.ownedSession
@@ -229,18 +437,31 @@ class BridgeAvailabilityService : Service() {
             sessionProfileId = null
             service?.admission = null
             service?.ownedSession = null
-            preferences(context).edit().remove(PROFILE).apply()
-            pending?.stop("")
-            owned?.stop("")
+            service?.activeGrant = null
+            service?.cancelRestore()
+            fun persistStop() {
+                stopPersistenceFailed = !runCatching {
+                    val saved = BackgroundRunStore(context).stop()
+                    preferences(context).edit().remove(PROFILE).apply()
+                    saved
+                }.getOrDefault(false)
+            }
+            val session = owned?.takeIf { it.active } ?: pending?.takeIf { it.active }
+            if (session == null) persistStop() else session.stop("", ::persistStop)
             context.stopService(Intent(context, BridgeAvailabilityService::class.java))
+            if (stopPersistenceFailed) {
+                Toast.makeText(context, R.string.rc_background_stop_not_saved, Toast.LENGTH_LONG).show()
+            }
+            notifyObservers()
         }
     }
 }
 
 class BridgeRestartReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action in setOf(Intent.ACTION_LOCKED_BOOT_COMPLETED, Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED)) {
-            BridgeAvailabilityService.resume(context)
+        val action = intent.action ?: return
+        if (action in setOf(Intent.ACTION_LOCKED_BOOT_COMPLETED, Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED)) {
+            BridgeAvailabilityService.systemResume(context, action)
         }
     }
 }

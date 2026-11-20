@@ -63,6 +63,8 @@ class PhoneActivity : Activity() {
     private var showReconnectNotice = false
     private var browser: PhoneBrowserView? = null
     private var appControlObserver: AutoCloseable? = null
+    private var backgroundObserver: AutoCloseable? = null
+    private var showingBackgroundRecovery = false
     private val controllerStore by lazy { RememberedControllerStore(applicationContext) }
     private var controllerRead: RememberedControllerRead<RememberedControllerProfile>? = null
     private var controllerReadRevision = -1L
@@ -372,6 +374,12 @@ class PhoneActivity : Activity() {
         allowed.addAll(restoredTargets?.filter(targets::containsKey) ?: availability().initialSelection())
         rootShellOptIn = selectionPreferences.getBoolean(ROOT_SELECTED, false)
         appControlObserver = CrossAppSessionService.observe { if (foreground && !isDestroyed) render() }
+        backgroundObserver = BridgeAvailabilityService.observe {
+            if (foreground && !isDestroyed) {
+                refreshBackgroundPresentation()
+                render()
+            }
+        }
         readController()
         (lastNonConfigurationInstance as? PhoneBrowserView.RecreationState)?.let {
             if (!ControlExports.browserBusy) openBrowser().restoreAfterRecreation(it) else render()
@@ -446,9 +454,10 @@ class PhoneActivity : Activity() {
         val session = pairing
         when {
             session != null -> {
-                if (session.mcp != null) BridgeAvailabilityService.disable(this)
-                session.stop("")
+                if (session.mcp != null) session.stop("") { BridgeAvailabilityService.disable(this) }
+                else session.stop("")
             }
+            BridgeAvailabilityService.restoringSession() -> BridgeAvailabilityService.disable(this)
             CrossAppSessionService.ownsSession -> { CrossAppSessionService.stop(); render() }
             else -> start(local = true)
         }
@@ -548,7 +557,7 @@ class PhoneActivity : Activity() {
     private fun canStartController() = foreground && hasWindowFocus() && !isFinishing && !isDestroyed && pairing == null &&
         !editingMcpToken && adbOffer == null && !CrossAppSessionService.ownsSession && !controllerChanging &&
         PhoneSession.current == null && controllerMetadataReady && controllerStart == null && !savingTunnelConfig &&
-        !exports.busy && !targetVerificationPending && notificationStart == null
+        !exports.busy && !targetVerificationPending && notificationStart == null && !BridgeAvailabilityService.restoringSession()
 
     private fun loadController(
         read: (() -> Boolean) -> RememberedControllerRead<RememberedControllerCredentials>,
@@ -619,8 +628,9 @@ class PhoneActivity : Activity() {
         val wasFocused = forgetControllerButton.hasFocus()
         cancelControllerStart()
         rememberController = false
-        BridgeAvailabilityService.disable(this)
-        PhoneSession.current?.stop("")
+        val session = PhoneSession.current
+        if (session == null) BridgeAvailabilityService.disable(this)
+        else session.stop("") { BridgeAvailabilityService.disable(this) }
         CrossAppSessionService.stop()
         clearPreparation()
         secret.text.clear()
@@ -768,7 +778,7 @@ class PhoneActivity : Activity() {
     private fun saveTargets() = selectionPreferences.edit().putStringSet(SELECTED_TARGETS, allowed.toSet()).apply()
 
     private fun checkTermux(requestAccess: Boolean) {
-        if (pairing != null || verifyingTermux || isFinishing || isDestroyed) return
+        if (pairing != null || verifyingTermux || isFinishing || isDestroyed || BridgeAvailabilityService.restoringSession()) return
         when (TermuxWorkspace.accessState(this)) {
             "permission_required" -> if (requestAccess) requestPermissions(arrayOf(TermuxWorkspace.permission), TERMUX_PERMISSION_REQUEST)
             "probe_required" -> {
@@ -797,7 +807,8 @@ class PhoneActivity : Activity() {
 
     private fun canExport() = foreground && screen == Screen.SETTINGS && !isFinishing && !isDestroyed &&
         PhoneSession.current == null && !CrossAppSessionService.ownsSession &&
-        controllerMetadataReady && controllerStart == null && !controllerChanging && !savingTunnelConfig && !editingMcpToken && adbOffer == null
+        controllerMetadataReady && controllerStart == null && !controllerChanging && !savingTunnelConfig && !editingMcpToken && adbOffer == null &&
+        !BridgeAvailabilityService.restoringSession()
 
     private fun buildExportSettings(parent: LinearLayout) {
         exports.buildSettings(settingsSection(parent, R.string.rc_settings_exports), style, ::canExport,
@@ -990,7 +1001,8 @@ class PhoneActivity : Activity() {
     }
 
     private fun canOpenAppControlSettings() = foreground && screen == Screen.SETTINGS && !isFinishing && !isDestroyed &&
-        PhoneSession.current == null && !CrossAppSessionService.ownsSession && !editingMcpToken && adbOffer == null
+        PhoneSession.current == null && !CrossAppSessionService.ownsSession && !editingMcpToken && adbOffer == null &&
+        !BridgeAvailabilityService.restoringSession()
 
     private fun renderAppControl() {
         val detail = when (CrossAppSessionService.setupStatus(this)) {
@@ -1018,7 +1030,7 @@ class PhoneActivity : Activity() {
 
     private fun render() {
         val appControlOwned = CrossAppSessionService.ownsSession
-        val running = pairing != null || appControlOwned
+        val running = pairing != null || appControlOwned || BridgeAvailabilityService.restoringSession()
         val openingController = controllerStart != null || notificationStart != null || controllerChanging || !controllerMetadataReady || savingTunnelConfig
         fun visible(value: Boolean) = if (value) View.VISIBLE else View.GONE
         updateRouteBack()
@@ -1331,6 +1343,19 @@ class PhoneActivity : Activity() {
         status.text = session.status
     }
 
+    private fun refreshBackgroundPresentation() {
+        attachServiceSession()
+        val recoveryMessage = BridgeAvailabilityService.recoveryMessage()
+        if (pairing != null) showingBackgroundRecovery = false
+        else if (recoveryMessage != null) {
+            showingBackgroundRecovery = true
+            status.setText(recoveryMessage)
+        } else if (showingBackgroundRecovery) {
+            showingBackgroundRecovery = false
+            status.text = ""
+        }
+    }
+
     private fun dispatchVisibleAction(session: PhoneSession, action: PhoneAction, focus: Long, remaining: Long) {
         if (pairing !== session || !session.canUsePresentation(sessionPresentation, action, focus)) {
             session.result(action.id, "cancelled")
@@ -1457,7 +1482,9 @@ class PhoneActivity : Activity() {
         browser?.invalidateSharedPage()
         credential.text = ""
         secret.text.clear()
-        status.text = message
+        val recoveryMessage = BridgeAvailabilityService.recoveryMessage()?.takeIf { message.isEmpty() }
+        showingBackgroundRecovery = recoveryMessage != null
+        if (recoveryMessage != null) status.setText(recoveryMessage) else status.text = message
         render()
         if (session?.active == true && pendingReview != null) session.result(pendingReview.id, "cancelled")
     }
@@ -1512,7 +1539,7 @@ class PhoneActivity : Activity() {
 
     override fun onResume() {
         super.onResume(); foreground = true; protectWhilePaused = false
-        attachServiceSession()
+        refreshBackgroundPresentation()
         if (pairing?.let { !it.staysConnectedWithoutActivity() } == true) {
             showReconnectNotice = true
             revoke(getString(R.string.rc_session_left_foreground))
@@ -1522,7 +1549,7 @@ class PhoneActivity : Activity() {
         refreshShizukuRequest()
         if (!controllerMetadataReady && !controllerChanging) readController()
         if ("termux" in allowed && !termuxVerified) checkTermux(requestAccess = false)
-        if (rootShellOptIn && execution.rootState() == "unverified" && !restoredRootChecked) {
+        if (rootShellOptIn && execution.rootState() == "unverified" && !restoredRootChecked && !BridgeAvailabilityService.restoringSession()) {
             restoredRootChecked = true
             verifyRoot {}
         }
@@ -1563,6 +1590,7 @@ class PhoneActivity : Activity() {
         }
         TermuxWorkspace.cancel(this)
         appControlObserver?.close()
+        backgroundObserver?.close()
         exports.close()
         themeSelector.close()
         tunnelProviderChoice.close()

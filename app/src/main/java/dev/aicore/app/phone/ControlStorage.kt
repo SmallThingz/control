@@ -8,7 +8,7 @@ import java.io.InputStream
 
 internal fun deviceStorage(context: Context): Context = context.applicationContext.createDeviceProtectedStorageContext()
 
-/** Only the idle listener reads these app-private files before unlock. */
+/** App-private settings and authorization metadata used by the Direct Boot listener. */
 internal class ControlStorage(context: Context) {
     private val device = deviceStorage(context)
 

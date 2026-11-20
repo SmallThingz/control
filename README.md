@@ -12,6 +12,8 @@ control runs its own outbound tunnel on Android. Enable the targets you want and
 
 To pair a new client, go to **Settings → Controller → Connection options**, choose **Generate controller credential**, then **Copy MCP token**. Set that token as the bearer in your calling client. Use **Remember this new controller on this phone** if you want the same token after restarting. You can supply an existing MCP token or import a controller backup instead.
 
+Android can restore an authorized background connection after a restart or app update. The tunnel can report status before the first unlock. After unlock, control rechecks the previously enabled targets and reconnects those that are available. If another target becomes available after the session reconnects, tap **Stop**, then **Start** to include it.
+
 ## Build
 
 Linux, Android SDK Platform 37, Build Tools 37.0.0, NDK 29.0.14206865, Rust with `aarch64-linux-android`, and Go 1.27.4 build the Android client binaries. Gradle fetches and verifies the pinned Kotlin UI source dependency automatically. [Kotlin UI pin](third_party/native-ui/source.json)

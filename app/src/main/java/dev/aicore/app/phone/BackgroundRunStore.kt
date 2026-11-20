@@ -1,0 +1,86 @@
+package dev.aicore.app.phone
+
+import android.app.ActivityManager
+import android.app.ApplicationExitInfo
+import android.content.Context
+import android.content.pm.ApplicationInfo
+import android.content.pm.PackageInfo
+import android.os.Build
+import android.os.Process
+import android.provider.Settings
+import androidx.annotation.RequiresApi
+import java.util.UUID
+
+/** A background grant contains only the user's selected scope and recovery provenance. */
+internal class BackgroundRunStore(context: Context) {
+    private val app = context.applicationContext
+    private val storage = ControlStorage(app)
+    private val revocation get() = deviceStorage(app).getSharedPreferences("control.background.revocation", Context.MODE_PRIVATE)
+
+    fun newGrant(profile: String, targets: Set<String>): BackgroundRunGrant? = runCatching {
+        BackgroundRunGrant(UUID.randomUUID(), UUID.fromString(profile), PhoneTunnel.provider(app), targets.toSet(),
+            Process.myPid(), System.currentTimeMillis(), packageInfo().lastUpdateTime, bootCount())
+    }.getOrNull()
+
+    fun recover(origin: BackgroundRecoveryOrigin): BackgroundRunGrant? = synchronized(lock) {
+        runCatching {
+            val saved = read() ?: return@runCatching null
+            if (saved.id == revokedInProcess || revocation.getString(revokedRunKey, null) == saved.id.toString()) return@runCatching null
+            val packageInfo = packageInfo()
+            val boot = bootCount()
+            val packageFlags = requireNotNull(packageInfo.applicationInfo).flags
+            val lastExit = if (Build.VERSION.SDK_INT >= 30) {
+                runCatching { previousExit(saved) }.getOrDefault(BackgroundPreviousExit.UNKNOWN)
+            } else BackgroundPreviousExit.UNKNOWN
+            if (saved.provider != PhoneTunnel.provider(app) || !saved.admitsRecovery(origin, boot, packageInfo.lastUpdateTime,
+                    packageFlags and ApplicationInfo.FLAG_STOPPED != 0, lastExit)) return@runCatching null
+            saved.copy(process = Process.myPid(), recordedAt = System.currentTimeMillis(),
+                packageUpdatedAt = packageInfo.lastUpdateTime, boot = boot)
+        }.getOrNull()
+    }
+
+    fun save(grant: BackgroundRunGrant): Boolean = synchronized(lock) {
+        runCatching { storage.write(recordName, grant.encode()) }.isSuccess
+    }
+
+    fun contains(expected: UUID): Boolean = synchronized(lock) {
+        runCatching { read()?.matchesStop(expected) == true }.getOrDefault(false)
+    }
+
+    fun stop(): Boolean = synchronized(lock) {
+        val stopped = runCatching { read()?.id }.getOrNull()
+        revokedInProcess = stopped ?: revokedInProcess
+        persistBackgroundRevocation({ storage.write(recordName, BackgroundRunGrant.stopped()) }, { storage.remove(recordName) }) {
+            stopped != null && revocation.edit().putString(revokedRunKey, stopped.toString()).commit()
+        }
+    }
+
+    private fun read() = storage.read(recordName, BackgroundRunGrant.maxLength)?.let(BackgroundRunGrant::decode)
+    private fun packageInfo(): PackageInfo = app.packageManager.getPackageInfo(app.packageName, 0)
+    private fun bootCount() = Settings.Global.getInt(app.contentResolver, Settings.Global.BOOT_COUNT, -1)
+
+    @RequiresApi(30)
+    private fun previousExit(grant: BackgroundRunGrant): BackgroundPreviousExit {
+        val manager = app.getSystemService(ActivityManager::class.java) ?: return BackgroundPreviousExit.UNKNOWN
+        val exit = manager.getHistoricalProcessExitReasons(app.packageName, grant.process, 8).firstOrNull {
+            it.timestamp >= grant.recordedAt && it.processName == app.applicationInfo.processName && it.packageUid == Process.myUid()
+        } ?: return BackgroundPreviousExit.UNKNOWN
+        if (Build.VERSION.SDK_INT >= 34 && exit.reason == ApplicationExitInfo.REASON_PACKAGE_UPDATED) {
+            return BackgroundPreviousExit.PACKAGE_UPDATED
+        }
+        return when (exit.reason) {
+            ApplicationExitInfo.REASON_USER_REQUESTED, ApplicationExitInfo.REASON_USER_STOPPED -> BackgroundPreviousExit.USER_STOP
+            ApplicationExitInfo.REASON_PERMISSION_CHANGE -> BackgroundPreviousExit.PERMISSION_CHANGE
+            ApplicationExitInfo.REASON_CRASH, ApplicationExitInfo.REASON_CRASH_NATIVE, ApplicationExitInfo.REASON_ANR,
+            ApplicationExitInfo.REASON_LOW_MEMORY, ApplicationExitInfo.REASON_SIGNALED -> BackgroundPreviousExit.SYSTEM_INTERRUPTION
+            else -> BackgroundPreviousExit.UNKNOWN
+        }
+    }
+
+    private companion object {
+        val lock = Any()
+        const val recordName = "control-background-run"
+        const val revokedRunKey = "run"
+        var revokedInProcess: UUID? = null
+    }
+}
