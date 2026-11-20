@@ -1,0 +1,264 @@
+use serde_json::{Value, json};
+use std::io::{Read, Write};
+use std::net::{Ipv4Addr, TcpListener, TcpStream};
+use std::process::{Child, Command, Stdio};
+use std::thread::sleep;
+use std::time::{Duration, Instant};
+
+const NONCE: &str = "SyntheticOnly_12345678901234567890";
+
+fn send(mut stream: impl Write, value: Value) {
+    let bytes = serde_json::to_vec(&value).unwrap();
+    stream
+        .write_all(&(bytes.len() as u32).to_be_bytes())
+        .unwrap();
+    stream.write_all(&bytes).unwrap();
+}
+
+fn receive(mut stream: impl Read) -> (Value, usize) {
+    let mut size = [0; 4];
+    stream.read_exact(&mut size).unwrap();
+    let size = u32::from_be_bytes(size) as usize;
+    assert!(size <= 28 * 1024);
+    let mut bytes = vec![0; size];
+    stream.read_exact(&mut bytes).unwrap();
+    (serde_json::from_slice(&bytes).unwrap(), size)
+}
+
+struct Worker(Child);
+
+impl Drop for Worker {
+    fn drop(&mut self) {
+        let _ = self.0.kill();
+        let _ = self.0.wait();
+    }
+}
+
+impl Worker {
+    fn finish(&mut self) -> bool {
+        let deadline = Instant::now() + Duration::from_secs(5);
+        loop {
+            if let Some(status) = self.0.try_wait().unwrap() {
+                return status.success();
+            }
+            assert!(Instant::now() < deadline);
+            sleep(Duration::from_millis(10));
+        }
+    }
+}
+
+fn worker(cwd: &str, code: &str) -> (Worker, TcpStream) {
+    let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+    listener.set_nonblocking(true).unwrap();
+    let mut child = Worker(
+        Command::new(env!("CARGO_BIN_EXE_phone-run"))
+            .stdin(Stdio::piped())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .unwrap(),
+    );
+    let uid = unsafe { libc::geteuid() };
+    serde_json::to_writer(
+        child.0.stdin.take().unwrap(),
+        &json!({ "uid": uid, "port": listener.local_addr().unwrap().port(),
+        "nonce": NONCE, "executable": "/bin/sh", "argv": ["-c", code], "cwd": cwd }),
+    )
+    .unwrap();
+    let deadline = Instant::now() + Duration::from_secs(5);
+    let mut socket = loop {
+        match listener.accept() {
+            Ok((socket, _)) => break socket,
+            Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
+                assert!(Instant::now() < deadline);
+                sleep(Duration::from_millis(10));
+            }
+            Err(error) => panic!("accept: {error}"),
+        }
+    };
+    socket
+        .set_read_timeout(Some(Duration::from_secs(5)))
+        .unwrap();
+    assert_eq!(
+        receive(&mut socket).0,
+        json!({"type":"hello","nonce":NONCE,"uid":uid})
+    );
+    (child, socket)
+}
+
+fn start(socket: &mut TcpStream) {
+    assert_eq!(
+        call(socket, json!({"op":"start"})).0,
+        json!({"type":"started","uid":unsafe{libc::geteuid()}})
+    );
+}
+
+fn call(socket: &mut TcpStream, request: Value) -> (Value, usize) {
+    send(&mut *socket, request);
+    receive(socket)
+}
+
+fn drain(socket: &mut TcpStream) -> (String, Value) {
+    let mut cursor = 0;
+    let mut output = String::new();
+    let deadline = Instant::now() + Duration::from_secs(5);
+    loop {
+        let (page, _) = call(socket, json!({"op":"read","cursor":cursor,"limit":16384}));
+        let text = page["text"].as_str().unwrap();
+        output.push_str(text);
+        let next = page["next_cursor"].as_u64().unwrap();
+        if next == cursor && page["running"] == false && page["output_closed"] == true {
+            return (output, page);
+        }
+        cursor = next;
+        assert!(Instant::now() < deadline);
+        sleep(Duration::from_millis(10));
+    }
+}
+
+#[test]
+fn requires_start_before_spawning_and_propagates_nonzero_exit() {
+    let (mut unstarted, mut socket) = worker("/tmp", "exit 17");
+    send(&mut socket, json!({"op":"stop"}));
+    let mut byte = [0];
+    assert_eq!(socket.read(&mut byte).unwrap(), 0);
+    assert!(!unstarted.finish());
+
+    let (mut child, mut socket) = worker("/tmp", "pwd; printf err >&2; exit 17");
+    start(&mut socket);
+    let (output, page) = drain(&mut socket);
+    assert_eq!(output, "/tmp\nerr");
+    assert_eq!(page["exit_code"], 17);
+    assert_eq!(page["signal"], Value::Null);
+    assert_eq!(
+        call(&mut socket, json!({"op":"stop"})).0,
+        json!({"type":"stopped","exit_code":17,"signal":null})
+    );
+    assert!(child.finish());
+}
+
+#[test]
+fn stdin_is_ordered_and_duplicate_payload_is_not_replayed() {
+    let (mut child, mut socket) = worker("/tmp", "cat");
+    start(&mut socket);
+    let write = json!({"op":"write","seq":0,"text":"line 雪\0\n"});
+    let ack = json!({"type":"ack","seq":0});
+    assert_eq!(call(&mut socket, write.clone()).0, ack);
+    assert_eq!(call(&mut socket, write).0, ack);
+    assert_eq!(
+        call(&mut socket, json!({"op":"write","seq":0,"text":"wrong"})).0["error"],
+        "invalid_sequence"
+    );
+    let eof = json!({"op":"eof","seq":1});
+    assert_eq!(
+        call(&mut socket, eof.clone()).0,
+        json!({"type":"ack","seq":1})
+    );
+    assert_eq!(call(&mut socket, eof).0, json!({"type":"ack","seq":1}));
+    assert_eq!(
+        call(&mut socket, json!({"op":"write","seq":2,"text":"wrong"})).0["error"],
+        "input_closed"
+    );
+    let (output, page) = drain(&mut socket);
+    assert_eq!(output, "line 雪\0\n");
+    assert_eq!(page["exit_code"], 0);
+    assert_eq!(page["accepted_seq"], 1);
+    assert_eq!(page["delivered_seq"], 1);
+    assert_eq!(page["input_error"], Value::Null);
+    drop(socket);
+    assert!(child.finish());
+}
+
+#[test]
+fn escaped_output_is_paged_and_old_cursor_reports_loss() {
+    let (mut child, mut socket) = worker(
+        "/tmp",
+        "head -c 70000 /dev/zero; printf '\\342'; sleep 0.05; printf '\\230\\203'; printf '\\377'",
+    );
+    start(&mut socket);
+    let deadline = Instant::now() + Duration::from_secs(5);
+    let (page, size) = loop {
+        let result = call(&mut socket, json!({"op":"read","cursor":0,"limit":16384}));
+        if result.0["output_closed"] == true {
+            break result;
+        }
+        assert!(Instant::now() < deadline);
+        sleep(Duration::from_millis(10));
+    };
+    assert_eq!(page["lost_before"], 4468);
+    assert_eq!(page["cursor"], 4468);
+    assert!(size > 26000);
+    assert!(page["next_cursor"].as_u64().unwrap() - 4468 < 16384);
+    let (output, status) = drain(&mut socket);
+    assert!(output.starts_with(&"\0".repeat(65532)));
+    assert_eq!(&output[65532..], "☃�");
+    assert_eq!(status["next_cursor"], 70004);
+    assert_eq!(status["exit_code"], 0);
+    drop(socket);
+    assert!(child.finish());
+}
+
+#[test]
+fn disconnect_stops_active_child_even_with_backpressured_stdin() {
+    let (mut child, mut socket) = worker("/tmp", "printf '%s' \"$$\"; exec sleep 60");
+    start(&mut socket);
+    let deadline = Instant::now() + Duration::from_secs(5);
+    let pid = loop {
+        let (page, _) = call(&mut socket, json!({"op":"read","cursor":0}));
+        if let Ok(pid) = page["text"].as_str().unwrap().parse::<libc::pid_t>() {
+            break pid;
+        }
+        assert!(Instant::now() < deadline);
+    };
+    assert_eq!(
+        call(
+            &mut socket,
+            json!({"op":"write","seq":0,"text":"x".repeat(16384)})
+        )
+        .0["type"],
+        "ack"
+    );
+    socket.write_all(&[0, 0]).unwrap();
+    drop(socket);
+    assert!(child.finish());
+    assert_eq!(unsafe { libc::kill(pid, 0) }, -1);
+    assert_eq!(
+        std::io::Error::last_os_error().raw_os_error(),
+        Some(libc::ESRCH)
+    );
+}
+
+#[test]
+fn failed_stdin_delivery_is_visible_after_ack() {
+    let (mut child, mut socket) = worker("/tmp", "exec 0<&-; printf ready; exec sleep 60");
+    start(&mut socket);
+    let deadline = Instant::now() + Duration::from_secs(5);
+    loop {
+        let (page, _) = call(&mut socket, json!({"op":"read","cursor":0}));
+        if page["text"] == "ready" {
+            break;
+        }
+        assert!(Instant::now() < deadline);
+        sleep(Duration::from_millis(10));
+    }
+    assert_eq!(
+        call(&mut socket, json!({"op":"write","seq":0,"text":"x"})).0["type"],
+        "ack"
+    );
+    loop {
+        let (page, _) = call(&mut socket, json!({"op":"read","cursor":5}));
+        assert_eq!(page["accepted_seq"], 0);
+        assert_eq!(page["delivered_seq"], Value::Null);
+        if page["input_error"] != Value::Null {
+            assert_eq!(page["input_error"], json!({"seq":0,"error":"write_failed"}));
+            break;
+        }
+        assert!(Instant::now() < deadline);
+        sleep(Duration::from_millis(10));
+    }
+    assert_eq!(
+        call(&mut socket, json!({"op":"stop"})).0["signal"],
+        libc::SIGKILL
+    );
+    assert!(child.finish());
+}

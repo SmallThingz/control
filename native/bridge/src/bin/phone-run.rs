@@ -1,0 +1,462 @@
+//! Phone-local command worker. A lost control connection stops the owned group.
+//! Abrupt worker death and descendants that escape the group are outside that guarantee.
+use phone_bridge::local_child::LocalChild;
+use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
+use std::collections::VecDeque;
+use std::io::{self, Read, Write};
+use std::net::{Ipv4Addr, SocketAddrV4, TcpStream};
+use std::os::fd::OwnedFd;
+use std::os::unix::net::UnixStream;
+use std::os::unix::process::ExitStatusExt;
+use std::path::Path;
+use std::process::{Command, ExitStatus, Stdio};
+use std::sync::{Arc, Mutex, mpsc};
+use std::thread;
+use std::time::Duration;
+
+const MAX_FRAME: usize = 256 * 1024;
+const MAX_PAGE: usize = 28 * 1024;
+const MAX_INPUT: usize = 16 * 1024;
+const RETAINED_OUTPUT: usize = 64 * 1024;
+const HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(5);
+const MONITOR_INTERVAL: Duration = Duration::from_millis(200);
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Config {
+    uid: u32,
+    port: u16,
+    nonce: String,
+    executable: String,
+    argv: Vec<String>,
+    cwd: String,
+}
+
+#[derive(Deserialize)]
+#[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
+enum Request {
+    Start,
+    Read { cursor: u64, limit: Option<usize> },
+    Write { seq: u64, text: String },
+    Eof { seq: u64 },
+    Stop,
+}
+
+#[derive(Serialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+enum Response<'a> {
+    Hello {
+        nonce: &'a str,
+        uid: u32,
+    },
+    Started {
+        uid: u32,
+    },
+    Read {
+        text: String,
+        cursor: u64,
+        next_cursor: u64,
+        lost_before: u64,
+        running: bool,
+        output_closed: bool,
+        accepted_seq: Option<u64>,
+        delivered_seq: Option<u64>,
+        input_error: Option<InputError>,
+        exit_code: Option<i32>,
+        signal: Option<i32>,
+    },
+    Ack {
+        seq: u64,
+    },
+    Stopped {
+        exit_code: Option<i32>,
+        signal: Option<i32>,
+    },
+    Error {
+        error: &'static str,
+    },
+}
+
+fn invalid() -> io::Error {
+    io::ErrorKind::InvalidData.into()
+}
+
+fn read_frame(
+    mut stream: impl Read,
+    mut tick: impl FnMut() -> io::Result<()>,
+) -> io::Result<Vec<u8>> {
+    let mut read = |mut remaining: &mut [u8]| {
+        while !remaining.is_empty() {
+            tick()?;
+            match stream.read(remaining) {
+                Ok(0) => return Err(io::Error::from(io::ErrorKind::UnexpectedEof)),
+                Ok(bytes) => remaining = &mut remaining[bytes..],
+                Err(error)
+                    if matches!(
+                        error.kind(),
+                        io::ErrorKind::Interrupted
+                            | io::ErrorKind::WouldBlock
+                            | io::ErrorKind::TimedOut
+                    ) => {}
+                Err(error) => return Err(error),
+            }
+        }
+        Ok(())
+    };
+    let mut header = [0; 4];
+    read(&mut header)?;
+    let length = u32::from_be_bytes(header) as usize;
+    if !(1..=MAX_FRAME).contains(&length) {
+        return Err(invalid());
+    }
+    let mut body = vec![0; length];
+    read(&mut body)?;
+    Ok(body)
+}
+
+fn decode<T: serde::de::DeserializeOwned>(bytes: &[u8]) -> io::Result<T> {
+    serde_json::from_slice(bytes).map_err(|_| invalid())
+}
+
+fn send(mut stream: impl Write, response: Response<'_>) -> io::Result<()> {
+    let body = serde_json::to_vec(&response).map_err(|_| invalid())?;
+    if body.len() > MAX_PAGE {
+        return Err(invalid());
+    }
+    stream.write_all(&(body.len() as u32).to_be_bytes())?;
+    stream.write_all(&body)
+}
+
+#[derive(Default)]
+struct Output {
+    chars: VecDeque<(char, u8)>,
+    retained_bytes: usize,
+    start: u64,
+    closed: bool,
+}
+
+impl Output {
+    fn push(&mut self, ch: char, raw_bytes: u8) {
+        self.chars.push_back((ch, raw_bytes));
+        self.retained_bytes += raw_bytes as usize;
+        while self.retained_bytes > RETAINED_OUTPUT {
+            let (_, removed) = self.chars.pop_front().unwrap();
+            self.retained_bytes -= removed as usize;
+            self.start += removed as u64;
+        }
+    }
+
+    fn page(
+        &self,
+        cursor: u64,
+        limit: Option<usize>,
+        status: Option<ExitStatus>,
+        accepted_seq: Option<u64>,
+        delivery: Delivery,
+    ) -> Response<'static> {
+        let cursor = cursor.max(self.start);
+        let limit = limit.unwrap_or(8192);
+        if !(4..=16384).contains(&limit) {
+            return Response::Error {
+                error: "invalid_limit",
+            };
+        }
+        let mut chars = self.chars.iter();
+        let mut position = self.start;
+        while position < cursor {
+            let Some((_, raw_bytes)) = chars.next() else {
+                return Response::Error {
+                    error: "invalid_cursor",
+                };
+            };
+            position += *raw_bytes as u64;
+        }
+        if position != cursor {
+            return Response::Error {
+                error: "invalid_cursor",
+            };
+        }
+        let mut text = String::new();
+        let mut bytes = 0;
+        let mut encoded = 0;
+        for &(ch, raw_bytes) in chars {
+            let cost = match ch {
+                '"' | '\\' | '\u{08}' | '\t' | '\n' | '\u{0c}' | '\r' => 2,
+                '\u{00}'..='\u{1f}' => 6,
+                _ => ch.len_utf8(),
+            };
+            if bytes + raw_bytes as usize > limit || encoded + cost > MAX_PAGE - 512 {
+                break;
+            }
+            text.push(ch);
+            bytes += raw_bytes as usize;
+            encoded += cost;
+        }
+        Response::Read {
+            text,
+            cursor,
+            next_cursor: cursor + bytes as u64,
+            lost_before: self.start,
+            running: status.is_none(),
+            output_closed: self.closed,
+            accepted_seq,
+            delivered_seq: delivery.delivered_seq,
+            input_error: delivery.error,
+            exit_code: status.and_then(|value| value.code()),
+            signal: status.and_then(|value| value.signal()),
+        }
+    }
+}
+
+fn collect_output(mut pipe: UnixStream, output: &Mutex<Output>) {
+    let mut buffer = [0; 8192];
+    let mut carry = 0;
+    loop {
+        let read = match pipe.read(&mut buffer[carry..]) {
+            Ok(0) => break,
+            Ok(read) => read,
+            Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
+            Err(_) => break,
+        };
+        let total = carry + read;
+        let mut offset = 0;
+        let mut output = output.lock().unwrap();
+        carry = 0;
+        while offset < total {
+            let bytes = &buffer[offset..total];
+            match std::str::from_utf8(bytes) {
+                Ok(text) => {
+                    for ch in text.chars() {
+                        output.push(ch, ch.len_utf8() as u8);
+                    }
+                    break;
+                }
+                Err(error) => {
+                    let valid = error.valid_up_to();
+                    for ch in std::str::from_utf8(&bytes[..valid]).unwrap().chars() {
+                        output.push(ch, ch.len_utf8() as u8);
+                    }
+                    offset += valid;
+                    if let Some(invalid) = error.error_len() {
+                        output.push('\u{fffd}', invalid as u8);
+                        offset += invalid;
+                    } else {
+                        carry = total - offset;
+                        buffer.copy_within(offset..total, 0);
+                        break;
+                    }
+                }
+            }
+        }
+    }
+    let mut output = output.lock().unwrap();
+    if carry != 0 {
+        output.push('\u{fffd}', carry as u8);
+    }
+    output.closed = true;
+}
+
+#[derive(Clone, Copy, Default)]
+struct Delivery {
+    delivered_seq: Option<u64>,
+    error: Option<InputError>,
+}
+
+#[derive(Clone, Copy, Serialize)]
+struct InputError {
+    seq: u64,
+    error: &'static str,
+}
+
+#[derive(Default)]
+struct Input {
+    previous: Option<(u64, Option<[u8; 32]>)>,
+}
+
+impl Input {
+    fn submit(
+        &mut self,
+        tx: &mpsc::SyncSender<(u64, Option<String>)>,
+        seq: u64,
+        text: Option<String>,
+    ) -> Response<'static> {
+        if text.as_ref().is_some_and(|text| text.len() > MAX_INPUT) {
+            return Response::Error {
+                error: "input_too_large",
+            };
+        }
+        let digest = text.as_ref().map(|text| Sha256::digest(text).into());
+        if self.previous == Some((seq, digest)) {
+            return Response::Ack { seq };
+        }
+        let expected = self
+            .previous
+            .map_or(Some(0), |(previous, _)| previous.checked_add(1));
+        if expected != Some(seq) {
+            return Response::Error {
+                error: "invalid_sequence",
+            };
+        }
+        if self.previous.is_some_and(|(_, digest)| digest.is_none()) {
+            return Response::Error {
+                error: "input_closed",
+            };
+        }
+        match tx.try_send((seq, text)) {
+            Ok(()) => {
+                self.previous = Some((seq, digest));
+                Response::Ack { seq }
+            }
+            Err(mpsc::TrySendError::Full(_)) => Response::Error {
+                error: "input_busy",
+            },
+            Err(mpsc::TrySendError::Disconnected(_)) => Response::Error {
+                error: "input_closed",
+            },
+        }
+    }
+}
+
+fn run() -> io::Result<()> {
+    let mut config_bytes = Vec::new();
+    io::stdin()
+        .lock()
+        .take((MAX_FRAME + 1) as u64)
+        .read_to_end(&mut config_bytes)?;
+    if config_bytes.len() > MAX_FRAME {
+        return Err(invalid());
+    }
+    let config: Config = decode(&config_bytes)?;
+    drop(config_bytes);
+    if config.uid != unsafe { libc::geteuid() }
+        || config.port == 0
+        || !Path::new(&config.cwd).is_absolute()
+        || !Path::new(&config.executable).is_absolute()
+        || !(32..=128).contains(&config.nonce.len())
+        || !config
+            .nonce
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-'))
+    {
+        return Err(invalid());
+    }
+    let address = SocketAddrV4::new(Ipv4Addr::LOCALHOST, config.port);
+    let mut socket = TcpStream::connect_timeout(&address.into(), HANDSHAKE_TIMEOUT)?;
+    socket.set_nodelay(true)?;
+    socket.set_write_timeout(Some(HANDSHAKE_TIMEOUT))?;
+    socket.set_read_timeout(Some(MONITOR_INTERVAL))?;
+    send(
+        &mut socket,
+        Response::Hello {
+            nonce: &config.nonce,
+            uid: config.uid,
+        },
+    )?;
+    let deadline = std::time::Instant::now() + HANDSHAKE_TIMEOUT;
+    let start = decode(&read_frame(&mut socket, || {
+        if std::time::Instant::now() >= deadline {
+            return Err(io::ErrorKind::TimedOut.into());
+        }
+        Ok(())
+    })?)?;
+    if !matches!(start, Request::Start) {
+        return Err(invalid());
+    }
+    let (read, write) = UnixStream::pair()?;
+    let stdout = Stdio::from(OwnedFd::from(write.try_clone()?));
+    let stderr = Stdio::from(OwnedFd::from(write));
+    let child = LocalChild::spawn(
+        Command::new(config.executable)
+            .args(config.argv)
+            .current_dir(config.cwd)
+            .stdin(Stdio::piped())
+            .stdout(stdout)
+            .stderr(stderr),
+    );
+    let mut child = match child {
+        Ok(child) => child,
+        Err(_) => {
+            return send(
+                socket,
+                Response::Error {
+                    error: "spawn_failed",
+                },
+            );
+        }
+    };
+    let stdin = child.take_stdin().ok_or_else(invalid)?;
+    let (tx, rx) = mpsc::sync_channel::<(u64, Option<String>)>(1);
+    let delivery = Arc::new(Mutex::new(Delivery::default()));
+    let input_delivery = delivery.clone();
+    thread::Builder::new().spawn(move || {
+        let mut stdin = Some(stdin);
+        while let Ok((seq, text)) = rx.recv() {
+            let mut result = Ok(());
+            if let Some(text) = text {
+                result = stdin.as_mut().unwrap().write_all(text.as_bytes());
+            } else {
+                drop(stdin.take());
+            }
+            let mut state = input_delivery.lock().unwrap();
+            if result.is_err() {
+                state.error = Some(InputError {
+                    seq,
+                    error: "write_failed",
+                });
+                break;
+            }
+            state.delivered_seq = Some(seq);
+        }
+    })?;
+    let output = Arc::new(Mutex::new(Output::default()));
+    let reader = output.clone();
+    thread::Builder::new().spawn(move || collect_output(read, &reader))?;
+    send(&mut socket, Response::Started { uid: config.uid })?;
+    let mut input = Input::default();
+    let mut status = None;
+    loop {
+        let bytes = match read_frame(&mut socket, || {
+            status = child.try_finish()?;
+            Ok(())
+        }) {
+            Ok(bytes) => bytes,
+            Err(error) if error.kind() == io::ErrorKind::UnexpectedEof => return Ok(()),
+            Err(error) => return Err(error),
+        };
+        let response = match decode(&bytes) {
+            Ok(Request::Read { cursor, limit }) => output.lock().unwrap().page(
+                cursor,
+                limit,
+                status,
+                input.previous.map(|(seq, _)| seq),
+                *delivery.lock().unwrap(),
+            ),
+            Ok(Request::Write { seq, text }) => input.submit(&tx, seq, Some(text)),
+            Ok(Request::Eof { seq }) => input.submit(&tx, seq, None),
+            Ok(Request::Stop) => {
+                let status = child.stop()?;
+                return send(
+                    socket,
+                    Response::Stopped {
+                        exit_code: status.code(),
+                        signal: status.signal(),
+                    },
+                );
+            }
+            Ok(Request::Start) | Err(_) => Response::Error {
+                error: "invalid_request",
+            },
+        };
+        send(&mut socket, response)?;
+    }
+}
+
+fn main() -> std::process::ExitCode {
+    if run().is_ok() {
+        std::process::ExitCode::SUCCESS
+    } else {
+        // Config, nonce, and command data may be sensitive.
+        std::process::ExitCode::FAILURE
+    }
+}

@@ -30,3 +30,7 @@ jni-sys = "=0.3.1"
 
 [profile.release]
 opt-level = "s"
+
+[[bin]]
+name = "phone-run"
+path = "src/bin/phone-run.rs"
