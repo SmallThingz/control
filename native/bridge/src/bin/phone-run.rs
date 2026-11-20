@@ -6,8 +6,6 @@ use sha2::{Digest, Sha256};
 use std::collections::VecDeque;
 use std::io::{self, Read, Write};
 use std::net::{Ipv4Addr, SocketAddrV4, TcpStream};
-use std::os::fd::OwnedFd;
-use std::os::unix::net::UnixStream;
 use std::os::unix::process::ExitStatusExt;
 use std::path::Path;
 use std::process::{Command, ExitStatus, Stdio};
@@ -181,8 +179,9 @@ impl Output {
         let mut bytes = 0;
         let mut encoded = 0;
         for &(ch, raw_bytes) in chars {
+            // Android's JSONObject escapes slashes when forwarding the page.
             let cost = match ch {
-                '"' | '\\' | '\u{08}' | '\t' | '\n' | '\u{0c}' | '\r' => 2,
+                '"' | '\\' | '/' | '\u{08}' | '\t' | '\n' | '\u{0c}' | '\r' => 2,
                 '\u{00}'..='\u{1f}' => 6,
                 _ => ch.len_utf8(),
             };
@@ -209,7 +208,7 @@ impl Output {
     }
 }
 
-fn collect_output(mut pipe: UnixStream, output: &Mutex<Output>) {
+fn collect_output(mut pipe: io::PipeReader, output: &Mutex<Output>) {
     let mut buffer = [0; 8192];
     let mut carry = 0;
     loop {
@@ -277,7 +276,7 @@ struct Input {
 impl Input {
     fn submit(
         &mut self,
-        tx: &mpsc::SyncSender<(u64, Option<String>)>,
+        tx: Option<&mpsc::SyncSender<(u64, Option<String>)>>,
         seq: u64,
         text: Option<String>,
     ) -> Response<'static> {
@@ -303,15 +302,15 @@ impl Input {
                 error: "input_closed",
             };
         }
-        match tx.try_send((seq, text)) {
-            Ok(()) => {
+        match tx.map(|tx| tx.try_send((seq, text))) {
+            Some(Ok(())) => {
                 self.previous = Some((seq, digest));
                 Response::Ack { seq }
             }
-            Err(mpsc::TrySendError::Full(_)) => Response::Error {
+            Some(Err(mpsc::TrySendError::Full(_))) => Response::Error {
                 error: "input_busy",
             },
-            Err(mpsc::TrySendError::Disconnected(_)) => Response::Error {
+            Some(Err(mpsc::TrySendError::Disconnected(_))) | None => Response::Error {
                 error: "input_closed",
             },
         }
@@ -363,9 +362,9 @@ fn run() -> io::Result<()> {
     if !matches!(start, Request::Start) {
         return Err(invalid());
     }
-    let (read, write) = UnixStream::pair()?;
-    let stdout = Stdio::from(OwnedFd::from(write.try_clone()?));
-    let stderr = Stdio::from(OwnedFd::from(write));
+    let (read, write) = io::pipe()?;
+    let stdout = Stdio::from(write.try_clone()?);
+    let stderr = Stdio::from(write);
     let child = LocalChild::spawn(
         Command::new(config.executable)
             .args(config.argv)
@@ -392,6 +391,7 @@ fn run() -> io::Result<()> {
     thread::Builder::new().spawn(move || {
         let mut stdin = Some(stdin);
         while let Ok((seq, text)) = rx.recv() {
+            let eof = text.is_none();
             let mut result = Ok(());
             if let Some(text) = text {
                 result = stdin.as_mut().unwrap().write_all(text.as_bytes());
@@ -407,6 +407,9 @@ fn run() -> io::Result<()> {
                 break;
             }
             state.delivered_seq = Some(seq);
+            if eof {
+                break;
+            }
         }
     })?;
     let output = Arc::new(Mutex::new(Output::default()));
@@ -414,16 +417,25 @@ fn run() -> io::Result<()> {
     thread::Builder::new().spawn(move || collect_output(read, &reader))?;
     send(&mut socket, Response::Started { uid: config.uid })?;
     let mut input = Input::default();
+    let mut tx = Some(tx);
     let mut status = None;
     loop {
-        let bytes = match read_frame(&mut socket, || {
-            status = child.try_finish()?;
+        let mut refresh_status = || {
+            if status.is_none() {
+                status = child.try_finish()?;
+                if status.is_some() {
+                    drop(tx.take());
+                }
+            }
             Ok(())
-        }) {
+        };
+        let bytes = match read_frame(&mut socket, &mut refresh_status) {
             Ok(bytes) => bytes,
             Err(error) if error.kind() == io::ErrorKind::UnexpectedEof => return Ok(()),
             Err(error) => return Err(error),
         };
+        // The last socket read could have blocked after the previous status check.
+        refresh_status()?;
         let response = match decode(&bytes) {
             Ok(Request::Read { cursor, limit }) => output.lock().unwrap().page(
                 cursor,
@@ -432,8 +444,8 @@ fn run() -> io::Result<()> {
                 input.previous.map(|(seq, _)| seq),
                 *delivery.lock().unwrap(),
             ),
-            Ok(Request::Write { seq, text }) => input.submit(&tx, seq, Some(text)),
-            Ok(Request::Eof { seq }) => input.submit(&tx, seq, None),
+            Ok(Request::Write { seq, text }) => input.submit(tx.as_ref(), seq, Some(text)),
+            Ok(Request::Eof { seq }) => input.submit(tx.as_ref(), seq, None),
             Ok(Request::Stop) => {
                 let status = child.stop()?;
                 return send(

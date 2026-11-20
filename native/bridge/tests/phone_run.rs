@@ -165,6 +165,10 @@ fn stdin_is_ordered_and_duplicate_payload_is_not_replayed() {
     assert_eq!(page["accepted_seq"], 1);
     assert_eq!(page["delivered_seq"], 1);
     assert_eq!(page["input_error"], Value::Null);
+    assert_eq!(
+        call(&mut socket, json!({"op":"eof","seq":1})).0,
+        json!({"type":"ack","seq":1})
+    );
     drop(socket);
     assert!(child.finish());
 }
@@ -260,5 +264,73 @@ fn failed_stdin_delivery_is_visible_after_ack() {
         call(&mut socket, json!({"op":"stop"})).0["signal"],
         libc::SIGKILL
     );
+    assert!(child.finish());
+}
+
+#[test]
+fn slash_output_fits_android_http_result_envelope() {
+    let (mut child, mut socket) = worker("/", "head -c 16384 /dev/zero | tr '\\000' '/'");
+    start(&mut socket);
+    let deadline = Instant::now() + Duration::from_secs(5);
+    let page = loop {
+        let (page, _) = call(&mut socket, json!({"op":"read","cursor":0,"limit":16384}));
+        if page["output_closed"] == true {
+            break page;
+        }
+        assert!(Instant::now() < deadline);
+        sleep(Duration::from_millis(10));
+    };
+    // Android's JSONObject also escapes each slash when it forwards the page.
+    let envelope = serde_json::to_string(&json!({
+        "session":"a".repeat(32), "id":"b".repeat(32), "outcome":"completed", "process_result":page,
+    }))
+    .unwrap()
+    .replace('/', "\\/");
+    assert!(
+        envelope.len() < 32 * 1024,
+        "HTTP result needs {} bytes",
+        envelope.len()
+    );
+    let (text, page) = drain(&mut socket);
+    assert_eq!(text, "/".repeat(16384));
+    assert_eq!(page["next_cursor"], 16384);
+    drop(socket);
+    assert!(child.finish());
+}
+
+#[test]
+fn exited_process_rejects_new_input_and_eof() {
+    let (mut child, mut socket) = worker("/", "exit 0");
+    start(&mut socket);
+    let (_, status) = drain(&mut socket);
+    assert_eq!(status["exit_code"], 0);
+    assert_eq!(status["accepted_seq"], Value::Null);
+    for request in [
+        json!({"op":"write","seq":0,"text":""}),
+        json!({"op":"eof","seq":0}),
+    ] {
+        assert_eq!(
+            call(&mut socket, request).0,
+            json!({"type":"error","error":"input_closed"})
+        );
+    }
+    let (page, _) = call(&mut socket, json!({"op":"read","cursor":0}));
+    assert_eq!(page["accepted_seq"], Value::Null);
+    assert_eq!(page["delivered_seq"], Value::Null);
+    drop(socket);
+    assert!(child.finish());
+}
+
+#[test]
+fn captured_stdout_and_stderr_are_write_only() {
+    let (mut child, mut socket) = worker(
+        "/",
+        "exec python3 -c 'import fcntl, os; print(*(fcntl.fcntl(fd, fcntl.F_GETFL) & os.O_ACCMODE for fd in (1, 2)))'",
+    );
+    start(&mut socket);
+    let (output, page) = drain(&mut socket);
+    assert_eq!(page["exit_code"], 0);
+    assert_eq!(output, "1 1\n");
+    drop(socket);
     assert!(child.finish());
 }
