@@ -469,6 +469,10 @@ internal class PhoneBrowserView(
 
     fun invalidateSharedPage() = sharing.invalidate()
 
+    fun showDebugFeedback(message: String, previous: String? = null) {
+        if (previous == null || activeTab.status == previous) showStatus(message)
+    }
+
     fun requestVisibleSnapshot(onResult: (String, JSONObject?) -> Unit) = sharing.requestSnapshot(onResult)
 
     fun requestFollowLink(ref: String, onResult: (String) -> Unit) = sharing.requestFollowLink(ref, onResult)

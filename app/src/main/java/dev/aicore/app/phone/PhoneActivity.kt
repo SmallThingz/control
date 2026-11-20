@@ -362,7 +362,8 @@ class PhoneActivity : Activity() {
         ) {
             handler.post {
                 if (foreground && !isFinishing && !isDestroyed && !cdp.isEnabled) {
-                    if (getString(R.string.rc_debug_enabled).contentEquals(status.text)) status.setText(R.string.rc_debug_ended)
+                    visibleBrowser()?.showDebugFeedback(getString(R.string.rc_debug_ended),
+                        previous = getString(R.string.rc_debug_enabled))
                     render()
                 }
             }
@@ -466,11 +467,12 @@ class PhoneActivity : Activity() {
         render()
         cdp.enable(view) { enabled ->
             if (foreground && visibleBrowser() === view) {
-                status.setText(when {
-                    enabled -> R.string.rc_debug_enabled
-                    availability.shizukuState in setOf("permission_required", "denied") -> R.string.rc_debug_needs_permission
+                val message = when {
+                    enabled && cdp.isEnabled -> R.string.rc_debug_enabled
+                    execution.shizukuState() in setOf("permission_required", "denied") -> R.string.rc_debug_needs_permission
                     else -> R.string.rc_debug_unavailable
-                })
+                }
+                view.showDebugFeedback(getString(message))
                 render()
             }
         }
@@ -748,6 +750,8 @@ class PhoneActivity : Activity() {
         execution.clearShizukuPermissionAttempt()
         if (shizuku.commandUid != null) {
             selectShizukuTarget()
+        } else if (shizuku.state == "denied" && !shizuku.needsPermissionSettings) {
+            status.setText(R.string.rc_shizuku_denied)
         } else if (shizuku.state == "permission_required") {
             status.setText(R.string.rc_shizuku_request_failed)
         }
@@ -757,6 +761,7 @@ class PhoneActivity : Activity() {
         allowed.add("shizuku")
         saveTargets()
         if (getString(R.string.rc_shizuku_request_failed).contentEquals(status.text) ||
+            getString(R.string.rc_shizuku_denied).contentEquals(status.text) ||
             getString(R.string.rc_shizuku_access_help).contentEquals(status.text)) status.text = ""
     }
 

@@ -204,7 +204,7 @@ internal class PhoneExecution(private val context: Context, private val changed:
         if (access.commandUid != null) return
         check(access.state in setOf("permission_required", "denied")) { "Shizuku permission is unavailable." }
         check(!access.needsPermissionSettings) { "Allow control in Shizuku's authorized apps." }
-        check(!isShizukuPermissionPending()) { "Shizuku permission is already being requested." }
+        if (isShizukuPermissionPending()) return
         clearShizukuPermissionAttempt()
         val attempt = ShizukuPermissionAttempt(nextShizukuPermissionRequest.getAndIncrement(), binder, SystemClock.elapsedRealtime())
         permissionAttempt = attempt
