@@ -133,9 +133,10 @@ def standalone_payload(apk, dexdump, stage):
         native = 'lib/arm64-v8a/'
         bridge = native + 'libphone_bridge.so'
         files = native + 'librc_files.so'
+        runner = native + 'librc_run.so'
         launcher = native + 'librc_tunnel_launcher.so'
         runtimes = {native + 'librc_openai_tunnel.so', native + 'librc_cloudflared.so'}
-        if not {bridge, files} <= libraries or libraries - {bridge, files, launcher} - runtimes:
+        if not {bridge, files, runner} <= libraries or libraries - {bridge, files, runner, launcher} - runtimes:
             raise ValueError('Unexpected native payload in control.')
         if bool(libraries & runtimes) != (launcher in libraries):
             raise ValueError('Tunnel clients and their Android launcher must be packaged together.')

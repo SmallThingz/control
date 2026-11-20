@@ -122,9 +122,9 @@ android {
             buildConfigField("boolean", "PRIVATE_CHATGPT_BOOTSTRAP", "true")
         }
     }
-    // The file helper and tunnel executables run from Android’s immutable native library directory.
+    // Helpers and tunnel executables run from Android’s immutable native library directory.
     packaging.jniLibs.useLegacyPackaging = true
-    packaging.jniLibs.keepDebugSymbols += "**/librc_files.so"
+    packaging.jniLibs.keepDebugSymbols += setOf("**/librc_files.so", "**/librc_run.so")
     if (openAiBundle != null || cloudflareBundle != null) {
         packaging.jniLibs.keepDebugSymbols += setOf("**/librc_openai_tunnel.so", "**/librc_cloudflared.so", "**/librc_tunnel_launcher.so")
     }
