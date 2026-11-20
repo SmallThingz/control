@@ -31,7 +31,7 @@
     <string name="rc_termux_enable">Enable Termux in Android App info to use it as a target.</string>
     <string name="rc_termux_permission_needed">Termux commands and workspace checks need Android permission for RC.</string>
     <string name="rc_termux_permission_denied">Android did not grant RC permission for Termux commands and workspace checks.</string>
-    <string name="rc_termux_permission_settings">Android did not grant Termux access. You can allow RC to run commands in Termux under App info → Permissions → Additional permissions.</string>
+    <string name="rc_termux_permission_settings">Android did not grant Termux access. To allow it, open RC’s App info → Permissions.</string>
     <string name="rc_termux_permission_cancelled">Termux permission request canceled.</string>
     <string name="rc_termux_external_apps">Android permission is granted. Termux also needs allow-external-apps enabled before it accepts commands.</string>
     <string name="rc_debug_disclosure">Shizuku connects to the RC browser. Already-authorized ADB clients can inspect this browser while debugging is on. Leaving RC turns it off.</string>
