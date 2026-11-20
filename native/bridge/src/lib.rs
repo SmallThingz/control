@@ -39,6 +39,18 @@ struct Phone {
 fn object(properties: Value, required: &[&str]) -> serde_json::Map<String, Value> {
     json!({"type":"object","properties":properties,"required":required,"additionalProperties":false}).as_object().unwrap().clone()
 }
+fn mode_schema() -> Value {
+    json!({"type":"string", "enum":["termux", "android", "shizuku", "root"]})
+}
+
+fn command_fields() -> Value {
+    json!({
+        "executable":{"type":"string", "description":"Absolute path to the executable"},
+        "argv":{"type":"array", "items":{"type":"string"}, "maxItems":64, "description":"Arguments following the executable"},
+        "cwd":{"type":"string", "description":"Absolute working directory"}
+    })
+}
+
 fn action_schema(android: bool) -> JsonObject {
     let mut names = vec![
         "show_controls",
@@ -89,11 +101,7 @@ fn action_schema(android: bool) -> JsonObject {
         properties["command"] = json!({
             "type":"object", "description":"Exact command for one shell_exec within the enabled session scope",
             "required":["executable","argv","cwd"], "additionalProperties":false,
-            "properties":{
-                "executable":{"type":"string", "description":"Absolute path to the executable"},
-                "argv":{"type":"array", "items":{"type":"string"}, "maxItems":64, "description":"Arguments following the executable"},
-                "cwd":{"type":"string", "description":"Absolute working directory"}
-            }
+            "properties":command_fields()
         });
     }
     object(properties, &["action"])
@@ -116,16 +124,30 @@ impl ServerHandler for Phone {
             "description":"Private read-only proof returned by the original invoke when requested"
         });
         let read_only = ToolAnnotations::new().read_only(true).idempotent(true);
+        let mut exec = command_fields();
+        exec["mode"] = mode_schema();
+        exec["receipt_continuation"] =
+            json!({"type":"boolean", "description":"Return a private read-only receipt proof"});
         Ok(ListToolsResult::with_all_items(vec![
             Tool::new(
                 "status",
-                "Check the foreground phone connection and selected PC",
+                "Check the phone connection and enabled execution modes",
                 object(json!({}), &[]),
             )
             .with_annotations(read_only.clone()),
             Tool::new(
+                "mode",
+                "Switch execution modes for this connection: Termux, Android, Shizuku, or Root",
+                object(json!({"mode":mode_schema()}), &["mode"]),
+            ),
+            Tool::new(
+                "exec",
+                "Run one bounded command in an enabled phone execution mode. Use request_status for its receipt.",
+                object(exec, &["mode", "executable", "argv", "cwd"]),
+            ),
+            Tool::new(
                 "select",
-                "Select a PC for this MCP session",
+                "Select an execution mode for this connection",
                 object(
                     json!({"target":{"type":"string","enum":["termux","android","shizuku","root"]}}),
                     &["target"],
@@ -187,13 +209,41 @@ impl ServerHandler for Phone {
                 }
                 Ok(status)
             }
-            "select" if args.len() == 1 => match args.get("target").and_then(Value::as_str) {
-                Some(t @ ("termux" | "android" | "shizuku" | "root")) if hub.permits(t) => {
-                    selection.choose(t);
-                    Ok(json!({"target":t}))
+            name @ ("mode" | "select") if args.len() == 1 => {
+                let field = if name == "mode" { "mode" } else { "target" };
+                match args.get(field).and_then(Value::as_str) {
+                    Some(t @ ("termux" | "android" | "shizuku" | "root")) if hub.permits(t) => {
+                        selection.choose(t);
+                        Ok(if name == "mode" {
+                            json!({"mode":t})
+                        } else {
+                            json!({"target":t})
+                        })
+                    }
+                    _ => Err("Execution mode is not enabled for this phone session"),
                 }
-                _ => Err("Target is not enabled for this phone session"),
-            },
+            }
+            "exec" => {
+                let mode = args.remove("mode");
+                let receipt = args.remove("receipt_continuation");
+                let continuation = match receipt {
+                    Some(Value::Bool(flag)) => Ok(flag),
+                    None => Ok(false),
+                    _ => Err("Invalid receipt continuation option"),
+                };
+                continuation.and_then(|continuation| {
+                    let mode = mode
+                        .as_ref()
+                        .and_then(Value::as_str)
+                        .filter(|mode| hub.permits(mode))
+                        .ok_or("Execution mode is not enabled for this phone session")?;
+                    let action = serde_json::from_value::<Action>(
+                        json!({"action":"shell_exec", "command":args}),
+                    )
+                    .map_err(|_| "Invalid command parameters")?;
+                    hub.submit(&self.owner, mode, action, continuation)
+                })
+            }
             "android_cua"
                 if action_target.map(|target| target.or(selection.current()))
                     != Ok(Some("android")) =>

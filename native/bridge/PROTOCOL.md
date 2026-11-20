@@ -54,3 +54,5 @@ Use `android_cua` with `action: "snapshot"` to request a locally reviewed list o
 An Android action reports `completed` when Android acknowledges it. Recheck the app state if a visual change matters. An unobserved action can return `unknown`. The scoped mode uses accessibility semantics and its own protected review panel. Regular RC browser and shell requests use the ordinary local session mode.
 
 Build with `cargo build --locked`. Run `cargo test --locked` with Python 3 available to exercise real Streamable HTTP and device routes on ephemeral loopback listeners. The bridge uses the official `rmcp` SDK and adapts the Streamable HTTP listener, service factory and bearer middleware pattern from `codex-free/src/bridge.rs` (see included MIT license).
+
+`mode` switches the enabled execution mode for the current connection. `exec` takes `mode`, `executable`, `argv`, and `cwd` directly and uses the same claim and receipt flow as shell execution through `invoke`. The explicit mode keeps commands bound to the intended identity across tool connections.

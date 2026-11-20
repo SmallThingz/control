@@ -63,7 +63,8 @@ post(device, "/phone/session", {}, "a", expected=401)
 post(mcp, "/mcp", {}, "b", expected=401)
 one, two = connect(), connect()
 tools = {tool["name"]: tool for tool in rpc("tools/list", {}, one)[0]["result"]["tools"]}
-assert set(tools) == {"status", "select", "invoke", "android_cua", "cancel", "request_status"}
+assert set(tools) == {"status", "mode", "exec", "select", "invoke", "android_cua", "cancel", "request_status"}
+assert set(tools["exec"]["inputSchema"]["required"]) == {"mode", "executable", "argv", "cwd"}
 assert tools["invoke"]["inputSchema"]["properties"]["receipt_continuation"]["type"] == "boolean"
 assert "receipt_proof" in tools["request_status"]["inputSchema"]["properties"]
 assert "receipt_proof" not in tools["cancel"]["inputSchema"]["properties"]
@@ -82,6 +83,21 @@ session = pairing["session"]
 phone("session", expected=409)
 call(one, "select", {"target": "android"})
 assert call(one, "android_cua", {"action": "status"}) == {"target": "android", "connected": True}
+# Flat execution uses the explicit mode even when a different default was selected.
+assert call(one, "mode", {"mode":"termux"}) == {"mode":"termux"}
+assert call(one, "status")["target"] == "termux"
+call(one, "mode", {"mode":"root"}, error=True)
+command = {"executable":"/system/bin/id", "argv":["-u"], "cwd":"/"}
+call(one,"exec",command,error=True)
+call(one,"exec",dict(command,mode="root"),error=True)
+call(one,"exec",dict(command,mode="android",unexpected=True),error=True)
+job = call(one,"exec",dict(command,mode="android",receipt_continuation=True))
+assert phone("poll",session=session)["request"] == {"action":"shell_exec", "id":job["id"], "target":"android", "command":command}
+phone("claim",session=session,id=job["id"])
+shell_receipt = {"uid":10238,"exit_code":0,"output":"10238\n","truncated":False}
+phone("result",session=session,id=job["id"],outcome="completed",shell_result=shell_receipt)
+assert call(one,"request_status",{"id":job["id"]})["shell_result"] == shell_receipt
+call(one, "select", {"target": "android"})
 # A one-call client can use the Android-specific tool even with Termux enabled.
 assert call(two, "status")["target"] == "termux"
 assert call(two, "android_cua", {"action": "status"}) == {"target": "android", "connected": True}
