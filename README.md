@@ -2,13 +2,15 @@
 
 control runs its own outbound tunnel on Android. Enable the targets you want and tap **Start** to authorize those targets for the session. **Stop** revokes the session. **Tunnel connected** reports the connector connection.
 
-- **ChatGPT** uses the OpenAI tunnel client. The private APK includes the dedicated tunnel configuration and the local MCP bearer.
+- **ChatGPT** uses the OpenAI tunnel client. Under **Settings → Tunnel**, select ChatGPT and save your tunnel ID, dedicated runtime key and optional organization ID.
 - **Cloudflare** uses `cloudflared`. In Cloudflare, point the configured hostname to `http://127.0.0.1:8766`. Enter its connector token under **Settings → Tunnel**. The caller also needs the MCP bearer. [Cloudflare configuration](https://developers.cloudflare.com/tunnel/configuration/)
 - **Root** uses `su` after the device’s root manager grants control access. control checks UID 0 before dispatch. **Shizuku** is a separate Android shell target (UID 2000).
 - **Termux** requires its Run Command permission and external commands enabled in Termux. The toggle turns on after Termux returns a successful probe.
 - **App control** requires the Android accessibility grant. Choose an app and start the session to share its focused, supported controls. Stop it from the session notification.
 - **Keep session running in background** keeps enabled shell targets connected when control goes into the background. It requires a saved controller and notifications. The listener can start during Direct Boot. New commands require an unlocked device, and browser actions require control to be in focus.
 - **Import and export** uses Android’s file picker. The browser archive can contain cookies and signed-in sessions. The app archive can contain tunnel credentials and settings. Handle both as secrets.
+
+To pair a new client, go to **Settings → Controller → Connection options**, choose **Generate controller credential**, then **Copy MCP token**. Set that token as the bearer in your calling client. Use **Remember this new controller on this phone** if you want the same token after restarting. You can supply an existing MCP token or import a controller backup instead.
 
 ## Build
 
@@ -22,7 +24,7 @@ sh tunnel/build-android-cloudflared.sh build/control-cloudflare-client
   -PrcCloudflareRuntimeBundle="$PWD/build/control-cloudflare-client"
 ```
 
-The connector bundles are optional for a source build. The APK runs only the selected connector. For a private build, supply `-PrcReleaseBootstrapFile` and `-PrcChatGptTunnelFile` as paths to owner-only input files, plus `--no-build-cache --no-configuration-cache`. The tunnel file has the tunnel ID, dedicated runtime key, and optional organization ID on separate lines. Do not commit those files. Use `scripts/sign-preview.py --output-dir` with an owner-only build directory and the intended signer. Anyone who can extract a private APK can read its bundled credentials.
+The connector bundles are optional for a source build. The APK runs only the selected connector. Configure tunnel credentials in the installed app. Use `scripts/sign-preview.py --output-dir` with a fresh output directory and `--expected-certificate` for the current update signer. Signing and release audit reject APKs that contain bundled controller or ChatGPT credentials.
 
 ```sh
 cargo test --locked --release --manifest-path native/bridge/Cargo.toml

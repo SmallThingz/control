@@ -6,7 +6,7 @@ control launches one selected connector on Android. The MCP listener binds phone
 
 The release client is OpenAI's runtime-only `tunnel-client-runtime` v0.0.21. The Android build uses Go 1.27.4, NDK 29.0.14206865, ARM64, cgo, and the native resolver. `build-android-runtime.sh` downloads and verifies the pinned upstream source archive. Pass its output directory through `rcOpenAiRuntimeBundle`.
 
-Use an existing private OpenAI tunnel attached to the intended ChatGPT workspace and a dedicated runtime key authorized to use it. The private APK accepts the tunnel ID, key, and optional organization ID from a release-only asset. It uses a separate bearer for authenticated calls to phone loopback. control reports connected after the client records a successful control-plane poll. [OpenAI tunnel guide](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels)
+Use an existing private OpenAI tunnel attached to the intended ChatGPT workspace and a dedicated runtime key authorized to use it. Under **Settings → Tunnel**, select ChatGPT and save the tunnel ID, runtime key and optional organization ID. Use the separate MCP bearer from **Settings → Controller** to authenticate calls through the tunnel. control reports connected after the client records a successful control-plane poll. [OpenAI tunnel guide](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels)
 
 ## Cloudflare
 

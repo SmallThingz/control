@@ -50,6 +50,14 @@ internal object PhoneTunnel {
         refresh()
     }
 
+    fun hasConfiguration(context: Context, provider: TunnelProvider): Boolean {
+        val store = TunnelConfigStore(context)
+        return when (provider) {
+            TunnelProvider.CHATGPT -> store.chatGpt() != null
+            TunnelProvider.CLOUDFLARE -> store.cloudflareToken() != null
+        }
+    }
+
     private fun preferences(context: Context) = deviceStorage(context).getSharedPreferences("control.tunnel", Context.MODE_PRIVATE)
 
     fun listenerChanged(credential: String?) {

@@ -14,6 +14,8 @@ import android.os.SystemClock
 import android.os.Looper
 import android.os.PersistableBundle
 import android.provider.Settings
+import android.graphics.Rect
+import android.text.InputFilter
 import android.text.InputType
 import android.view.KeyEvent
 import android.view.View
@@ -35,6 +37,7 @@ import dev.aicore.app.phone.crossapp.NativeCrossAppTransport
 import smallthingz.ui.components.*
 import androidx.core.view.doOnLayout
 import androidx.core.view.doOnNextLayout
+import androidx.core.widget.doAfterTextChanged
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -105,6 +108,12 @@ class PhoneActivity : Activity() {
     private lateinit var exports: ControlExports
     private lateinit var themeSelector: NativeThemeSelector
     private lateinit var tunnelProviderChoice: NativeSegmentedChoice
+    private lateinit var tunnelSettingsGroup: NativeGroupLayout
+    private lateinit var chatGptForm: View
+    private lateinit var chatGptId: NativeTextField
+    private lateinit var chatGptKey: NativeTextField
+    private lateinit var chatGptOrganization: NativeTextField
+    private lateinit var chatGptSave: NativeMaterialButtonView
     private lateinit var cloudflareForm: View
     private lateinit var cloudflareToken: NativeTextField
     private lateinit var cloudflareSave: NativeMaterialButtonView
@@ -425,8 +434,9 @@ class PhoneActivity : Activity() {
 
     private fun showScreen(next: Screen) {
         if (next != screen) {
+            cancelControllerStart()
             if (screen == Screen.SETTINGS) {
-                cloudflareToken.text.clear()
+                clearTunnelInputs()
                 closeMcpTokenInput(dismissKeyboard = true)
                 cancelAdbSetup(R.string.rc_adb_canceled)
                 credential.text = ""
@@ -544,7 +554,7 @@ class PhoneActivity : Activity() {
 
     private fun canStartController() = foreground && hasWindowFocus() && !isFinishing && !isDestroyed && pairing == null &&
         !editingMcpToken && adbOffer == null && !CrossAppSessionService.ownsSession && !controllerChanging &&
-        ordinarySessionOwner?.get() == null && controllerMetadataReady && controllerStart == null && !exports.busy
+        ordinarySessionOwner?.get() == null && controllerMetadataReady && controllerStart == null && !savingTunnelConfig && !exports.busy
 
     private fun loadController(profile: RememberedControllerProfile, use: (RememberedControllerCredentials) -> Unit) {
         val admission = AtomicBoolean(true)
@@ -759,7 +769,7 @@ class PhoneActivity : Activity() {
                         allowed.add("termux")
                         saveTargets()
                     }
-                    status.text = message
+                    status.text = if (termuxVerified) getString(R.string.rc_termux_ready) else message
                     render()
                 }
             }
@@ -794,7 +804,7 @@ class PhoneActivity : Activity() {
     private fun canChangeTheme() = foreground && hasWindowFocus() && screen == Screen.SETTINGS &&
         pairing == null && !CrossAppSessionService.ownsSession && controllerStart == null && !controllerChanging &&
         preparedToken == null && !editingMcpToken && adbOffer == null && !savingTunnelConfig &&
-        cloudflareToken.text.isEmpty() && secret.text.isEmpty()
+        !hasTunnelDraft() && secret.text.isEmpty()
 
     private fun canEditTunnelSettings() = foreground && screen == Screen.SETTINGS &&
         ordinarySessionOwner?.get() == null && !CrossAppSessionService.ownsSession &&
@@ -802,6 +812,7 @@ class PhoneActivity : Activity() {
         controllerMetadataReady && controllerStart == null && !controllerChanging && !savingTunnelConfig && !editingMcpToken && adbOffer == null
 
     private fun buildTunnelSettings(group: NativeGroupLayout) {
+        tunnelSettingsGroup = group
         val content = column().apply { setPaddingRelative(dp(12), dp(12), dp(12), dp(12)) }
         tunnelProviderChoice = NativeSegmentedChoice(this, style.settingsSelectionPalette, NativeChoiceStyle(radiusDp = 12f),
             gapDp = 8f, arrangement = ChoiceArrangement.Wrap).apply {
@@ -810,7 +821,7 @@ class PhoneActivity : Activity() {
                 val provider = TunnelProvider.entries.firstOrNull { it.name == key }
                 if (provider == null || !hasWindowFocus() || !canEditTunnelSettings()) false else {
                     if (provider != PhoneTunnel.provider(this@PhoneActivity)) {
-                        cloudflareToken.text.clear()
+                        clearTunnelInputs()
                         tunnelSettingsNote.text = ""
                         PhoneTunnel.setProvider(this@PhoneActivity, provider)
                         render()
@@ -820,25 +831,62 @@ class PhoneActivity : Activity() {
             }
         }
         content.addView(tunnelProviderChoice)
+        chatGptForm = column().apply {
+            setPaddingRelative(0, dp(12), 0, 0)
+            chatGptId = tunnelEditor(password = false, maxLength = 247, imeAction = EditorInfo.IME_ACTION_NEXT)
+            chatGptKey = tunnelEditor(password = true, maxLength = 4096, imeAction = EditorInfo.IME_ACTION_NEXT)
+            chatGptOrganization = tunnelEditor(password = false, maxLength = 256, imeAction = EditorInfo.IME_ACTION_DONE)
+            chatGptId.nextFocusForwardId = chatGptKey.id
+            chatGptKey.nextFocusForwardId = chatGptOrganization.id
+            addView(style.labeledInput(getString(R.string.rc_tunnel_chatgpt_id), chatGptId))
+            addView(style.labeledInput(getString(R.string.rc_tunnel_chatgpt_key), chatGptKey))
+            addView(style.labeledInput(getString(R.string.rc_tunnel_chatgpt_org), chatGptOrganization))
+            chatGptSave = button(getString(R.string.rc_tunnel_chatgpt_save), true, ::saveChatGptConfig)
+            addView(chatGptSave)
+        }
+        content.addView(chatGptForm)
         cloudflareForm = column().apply {
             setPaddingRelative(0, dp(12), 0, 0)
-            cloudflareToken = setupEditor(password = true).apply {
-                filterTouchesWhenObscured = true
-                isSaveEnabled = false
-                setFreezesText(false)
-                imeOptions = imeOptions or EditorInfo.IME_FLAG_NO_EXTRACT_UI
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) importantForContentCapture = View.IMPORTANT_FOR_CONTENT_CAPTURE_NO
-            }
+            cloudflareToken = tunnelEditor(password = true, maxLength = 8192, imeAction = EditorInfo.IME_ACTION_DONE)
             addView(style.labeledInput(getString(R.string.rc_tunnel_cloudflare_token), cloudflareToken))
             cloudflareSave = button(getString(R.string.rc_tunnel_cloudflare_save), true, ::saveCloudflareToken)
             addView(cloudflareSave)
         }
         content.addView(cloudflareForm)
+        tunnelInputs().forEach { field -> field.doAfterTextChanged { updateWindowProtection() } }
         tunnelSettingsNote = style.text(secondary = true).apply {
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
         }
         content.addView(tunnelSettingsNote)
         group.addRow(content, NativeGroupLayout.LayoutParams(-1, -2))
+    }
+
+    private fun tunnelEditor(password: Boolean, maxLength: Int, imeAction: Int) = setupEditor(password).apply {
+        filterTouchesWhenObscured = true
+        setFreezesText(false)
+        filters = arrayOf(InputFilter.LengthFilter(maxLength + 1))
+        imeOptions = imeAction or EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING or EditorInfo.IME_FLAG_NO_EXTRACT_UI
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) importantForContentCapture = View.IMPORTANT_FOR_CONTENT_CAPTURE_NO
+    }
+
+    private fun tunnelInputs() = listOf(chatGptId, chatGptKey, chatGptOrganization, cloudflareToken)
+
+    private fun clearTunnelInputs() = tunnelInputs().forEach { it.text.clear() }
+
+    private fun hasTunnelDraft() = tunnelInputs().any { it.text.isNotEmpty() }
+
+    private fun saveChatGptConfig() {
+        if (!hasWindowFocus() || !canEditTunnelSettings() || PhoneTunnel.provider(this) != TunnelProvider.CHATGPT) return
+        val config = ChatGptTunnelConfig.fromFields(chatGptId.text.toString().trim(), chatGptKey.text.toString().trim(),
+            chatGptOrganization.text.toString().trim().ifEmpty { null })
+        if (config == null) {
+            tunnelSettingsNote.setText(R.string.rc_tunnel_chatgpt_invalid)
+            render()
+            return
+        }
+        persistTunnelConfig(R.string.rc_tunnel_chatgpt_saving, R.string.rc_tunnel_chatgpt_saved, R.string.rc_tunnel_chatgpt_failed) {
+            it.saveChatGpt(config)
+        }
     }
 
     private fun saveCloudflareToken() {
@@ -850,19 +898,25 @@ class PhoneActivity : Activity() {
             cloudflareToken.requestFocus()
             return
         }
-        cloudflareToken.text.clear()
-        getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(cloudflareToken.windowToken, 0)
+        persistTunnelConfig(R.string.rc_tunnel_cloudflare_saving, R.string.rc_tunnel_cloudflare_saved, R.string.rc_tunnel_cloudflare_failed) {
+            it.saveCloudflare(rawToken)
+        }
+    }
+
+    private fun persistTunnelConfig(saving: Int, saved: Int, failed: Int, write: (TunnelConfigStore) -> Boolean) {
+        clearTunnelInputs()
+        getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(tunnelSettingsGroup.windowToken, 0)
         savingTunnelConfig = true
-        tunnelSettingsNote.setText(R.string.rc_tunnel_cloudflare_saving)
+        tunnelSettingsNote.setText(saving)
         render()
         val app = applicationContext
         worker.execute {
-            val saved = TunnelConfigStore(app).saveCloudflare(rawToken)
-            if (saved) PhoneTunnel.refresh()
+            val success = write(TunnelConfigStore(app))
+            if (success) PhoneTunnel.refresh()
             handler.post {
                 if (isDestroyed) return@post
                 savingTunnelConfig = false
-                tunnelSettingsNote.setText(if (saved) R.string.rc_tunnel_cloudflare_saved else R.string.rc_tunnel_cloudflare_failed)
+                tunnelSettingsNote.setText(if (success) saved else failed)
                 render()
             }
         }
@@ -873,10 +927,39 @@ class PhoneActivity : Activity() {
         val canEdit = canEditTunnelSettings()
         tunnelProviderChoice.isEnabled = canEdit
         tunnelProviderChoice.bind(tunnelChoices, provider.name)
+        chatGptForm.visibility = if (provider == TunnelProvider.CHATGPT) View.VISIBLE else View.GONE
         cloudflareForm.visibility = if (provider == TunnelProvider.CLOUDFLARE) View.VISIBLE else View.GONE
-        cloudflareToken.isEnabled = canEdit
+        tunnelInputs().forEach { it.isEnabled = canEdit }
+        style.bindButton(chatGptSave, canEdit, primary = true)
         style.bindButton(cloudflareSave, canEdit, primary = true)
         tunnelSettingsNote.visibility = if (tunnelSettingsNote.text.isEmpty()) View.GONE else View.VISIBLE
+    }
+
+    private fun ensureTunnelConfigured(use: () -> Unit) {
+        val admission = AtomicBoolean(true)
+        val app = applicationContext
+        val provider = PhoneTunnel.provider(app)
+        controllerStart = admission
+        render()
+        worker.execute {
+            val configured = PhoneTunnel.hasConfiguration(app, provider)
+            handler.post {
+                if (controllerStart !== admission) return@post
+                controllerStart = null
+                if (!admission.get() || !canStartController() || provider != PhoneTunnel.provider(app)) {
+                    render()
+                    return@post
+                }
+                if (configured) use()
+                else {
+                    tunnelSettingsNote.setText(if (provider == TunnelProvider.CHATGPT) R.string.rc_tunnel_setup_chatgpt else R.string.rc_tunnel_setup_cloudflare)
+                    showScreen(Screen.SETTINGS)
+                    tunnelSettingsGroup.doOnLayout { group ->
+                        if (screen == Screen.SETTINGS) group.requestRectangleOnScreen(Rect(0, 0, 1, 1), true)
+                    }
+                }
+            }
+        }
     }
 
     private fun buildAppControl(state: NativeGroupLayout) {
@@ -1025,6 +1108,11 @@ class PhoneActivity : Activity() {
         if (!controllerMetadataReady && !controllerChanging) { readController(); render(); return }
         if (!canSupplyMcpToken() || !canStartController() || CrossAppSessionService.setupStatus(this) != null) return
         val selection = appControlApp ?: return
+        ensureTunnelConfigured { prepareAppControl(selection) }
+    }
+
+    private fun prepareAppControl(selection: CrossAppSelection) {
+        if (!appControlExpanded || appControlApp != selection) { render(); return }
         val bearer = preparedToken
         if (bearer != null) startAppControl(selection, bearer)
         else savedController(RememberedControllerKind.ON_DEVICE_MCP)?.let { profile ->
@@ -1064,7 +1152,7 @@ class PhoneActivity : Activity() {
     private fun render() {
         val appControlOwned = CrossAppSessionService.ownsSession
         val running = pairing != null || appControlOwned
-        val openingController = controllerStart != null || controllerChanging || !controllerMetadataReady
+        val openingController = controllerStart != null || controllerChanging || !controllerMetadataReady || savingTunnelConfig
         fun visible(value: Boolean) = if (value) View.VISIBLE else View.GONE
         updateRouteBack()
         val inBrowser = screen == Screen.BROWSER && browser != null
@@ -1120,6 +1208,8 @@ class PhoneActivity : Activity() {
         rememberControllerChoice.visibility = visible(!running && (externalBridge || preparedToken != null))
         rememberControllerChoice.bindChecked(rememberController, canEdit)
         val shizukuHelp = when {
+            shizuku in setOf("granted", "permission_required", "denied") && capabilities.shizukuUid == ROOT_UID -> R.string.rc_shizuku_shell_required
+            shizuku == "granted" && capabilities.shizukuUid == null -> R.string.rc_shizuku_uid_unverified
             shizuku == "stopped" -> R.string.rc_shizuku_start_service
             shizuku == "unsupported" -> R.string.rc_shizuku_update_service
             shizuku == "denied" && execution.shizukuNeedsPermissionSettings() -> R.string.rc_shizuku_access_help
@@ -1160,11 +1250,16 @@ class PhoneActivity : Activity() {
         reveal.label.setText(if (credential.text.isEmpty()) "Show controller credential" else "Hide controller credential")
         credential.visibility = visible(credential.text.isNotEmpty())
         copyCredential.visibility = credential.visibility
-        if (protectWhilePaused || editingMcpToken ||
-            (inSettings && ((!running && externalBridge) || cloudflareForm.visibility == View.VISIBLE)) || credential.visibility == View.VISIBLE)
-            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        updateWindowProtection()
         renderController()
+    }
+
+    private fun updateWindowProtection() {
+        if (!::credential.isInitialized) return
+        if (protectWhilePaused || editingMcpToken || credential.text.isNotEmpty() ||
+            (screen == Screen.SETTINGS && (hasTunnelDraft() || (pairing == null && externalBridge)))) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        } else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
     }
 
     private class ControlsScroll(context: android.content.Context) : ScrollView(context) {
@@ -1214,7 +1309,12 @@ class PhoneActivity : Activity() {
         else if (!BridgeAvailabilityService.canNotify(this)) {
             val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
             runCatching { startActivity(intent) }.onFailure { status.setText(R.string.rc_background_failed) }
-        } else if (!BridgeAvailabilityService.enable(this, local)) status.setText(R.string.rc_background_failed)
+        } else ensureTunnelConfigured {
+            if (savedController(RememberedControllerKind.ON_DEVICE_MCP) == local && !BridgeAvailabilityService.enable(this, local)) {
+                status.setText(R.string.rc_background_failed)
+            }
+            render()
+        }
         render()
     }
 
@@ -1253,6 +1353,10 @@ class PhoneActivity : Activity() {
             status.text = "Could not start. Return to control and try again."
             render(); return
         }
+        if (local) ensureTunnelConfigured { startConfigured(local) } else startConfigured(local)
+    }
+
+    private fun startConfigured(local: Boolean) {
         val effective = effectiveTargets()
         if (effective.isEmpty()) { render(); return }
         val profile = controllerForNormalStart(local)
@@ -1628,12 +1732,12 @@ class PhoneActivity : Activity() {
         exports.dismissConfirmation()
         browser?.setBrowserForeground(false)
         cancelControllerStart()
-        protectWhilePaused = editingMcpToken || credential.text.isNotEmpty() || secret.text.isNotEmpty() || cloudflareToken.text.isNotEmpty()
+        protectWhilePaused = editingMcpToken || credential.text.isNotEmpty() || secret.text.isNotEmpty() || hasTunnelDraft()
         closeMcpTokenInput()
         cancelAdbSetup(R.string.rc_adb_canceled)
         credential.text = ""
         secret.text.clear()
-        cloudflareToken.text.clear()
+        clearTunnelInputs()
         cdp.disable()
         if (pairing?.let { !backgroundActive(it) } == true) {
             showReconnectNotice = true

@@ -92,11 +92,15 @@ call(one,"exec",command,error=True)
 call(one,"exec",dict(command,mode="root"),error=True)
 call(one,"exec",dict(command,mode="android",unexpected=True),error=True)
 job = call(one,"exec",dict(command,mode="android",receipt_continuation=True))
+portable_exec = {"id": job["id"], "receipt_proof": job["receipt_proof"]}
+assert call(two, "request_status", portable_exec) == {"id": job["id"], "outcome": "queued"}
+call(two, "request_status", {**portable_exec, "receipt_proof": "0" * 64}, error=True)
 assert phone("poll",session=session)["request"] == {"action":"shell_exec", "id":job["id"], "target":"android", "command":command}
 phone("claim",session=session,id=job["id"])
 shell_receipt = {"uid":10238,"exit_code":0,"output":"10238\n","truncated":False}
 phone("result",session=session,id=job["id"],outcome="completed",shell_result=shell_receipt)
 assert call(one,"request_status",{"id":job["id"]})["shell_result"] == shell_receipt
+assert call(two, "request_status", portable_exec)["shell_result"] == shell_receipt
 call(one, "select", {"target": "android"})
 # A one-call client can use the Android-specific tool even with Termux enabled.
 assert call(two, "status")["target"] == "termux"

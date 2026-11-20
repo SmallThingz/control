@@ -16,6 +16,8 @@ import sys
 import tempfile
 import zipfile
 
+from release_payload import require_credential_free_apk
+
 ROOT = Path(__file__).resolve().parent.parent
 CORE_CERT = '451d06e1441fd8288e80d82b28598c36668478744db78f192c9e17ec459977fd'
 ALIAS = 'rc-preview'
@@ -136,8 +138,6 @@ def standalone_payload(apk, dexdump, stage):
             raise ValueError('Unexpected native payload in control.')
         if bool(libraries & runtimes) != (launcher in libraries):
             raise ValueError('Tunnel clients and their Android launcher must be packaged together.')
-        if 'assets/control-chatgpt-tunnel' in names and native + 'librc_openai_tunnel.so' not in libraries:
-            raise ValueError('Private ChatGPT settings require the OpenAI tunnel runtime.')
         for name in names:
             if name.startswith('assets/') and (name.startswith(('assets/models/', 'assets/model/')) or
                     Path(name).suffix.lower() in {'.gguf', '.tflite', '.onnx', '.ort', '.safetensors', '.pte'} or
@@ -174,16 +174,11 @@ def main():
     executables = (signer, tools / 'aapt', tools / 'zipalign', tools / 'dexdump')
     if not args.keytool or not shutil.which(args.keytool) or not all(path.is_file() for path in (unsigned, mapping, audit)) or mapping.stat().st_size == 0 or not all(os.access(path, os.X_OK) for path in executables):
         raise ValueError('Build the RC release and its R8 mapping first; the SDK signer and keytool must be available.')
+    require_credential_free_apk(unsigned)
     for directory in (ROOT / 'build', output):
         if directory.is_symlink():
             raise ValueError('Artifact directories must not be symlinks.')
         directory.mkdir(exist_ok=True)
-    with zipfile.ZipFile(unsigned) as archive:
-        private = bool(set(archive.namelist()) & {'assets/control-mcp', 'assets/control-chatgpt-tunnel'})
-    if private:
-        private_path(output, 0o700, directory=True)
-        if output.resolve().is_relative_to(ROOT) and not output.resolve().is_relative_to(ROOT / 'build'):
-            raise ValueError('Write credential-bearing APKs to an owner-only build directory.')
     key, env, digest, lock = signing_material(args.keytool, args.expected_certificate)
     try:
         with tempfile.TemporaryDirectory(prefix='.rc-sign-', dir=output) as temporary:
@@ -211,7 +206,7 @@ def main():
             checksum.write_text(f"{report['apks'][0]['sha256']}  {checksum_path}\n", encoding='ascii')
             # Each artifact replacement is atomic. Publish the hash-binding receipt last.
             for path in (compressed_mapping, apk, checksum, receipt):
-                path.chmod(0o600 if private else 0o644)
+                path.chmod(0o644)
                 with path.open('rb') as stream:
                     os.fsync(stream.fileno())
                 os.replace(path, output / path.name)

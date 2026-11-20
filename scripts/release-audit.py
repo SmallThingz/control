@@ -12,6 +12,8 @@ import subprocess
 import sys
 import zipfile
 
+from release_payload import require_credential_free_apk
+
 
 def sha256(path):
     digest = hashlib.sha256()
@@ -153,6 +155,7 @@ def shell_profileable(manifest):
 
 
 def audit(apk, sdk, expected, production, package, version):
+    require_credential_free_apk(apk)
     tools = sdk / "build-tools" / "37.0.0"
     signatures = tool([str(tools / "apksigner"), "verify", "--verbose", "--print-certs", str(apk)])
     digests = set(re.findall(r"certificate SHA-256 digest: ([0-9a-fA-F]{64})", signatures))
@@ -185,6 +188,7 @@ def audit(apk, sdk, expected, production, package, version):
         "version_code": int(values["versionCode"]), "certificate_sha256": digest,
         "certificate_subjects": subjects, "debuggable": False, "test_only": False,
         "shell_profileable": shell_profileable(manifest),
+        "bootstrap_credential_assets": [],
         "native_libraries": native_inventory(apk),
     }
 
@@ -225,7 +229,7 @@ def main(argv=None):
             raise ValueError("APK signing certificates differ")
         report = {
             "result": "pass", "mode": "production" if args.production else "preview",
-            "scope": "Signature, manifest and 16 KiB packaging structure only; no device-runtime or performance claim.",
+            "scope": "Signature, manifest, absence of bootstrap credential assets, and 16 KiB packaging checks.",
             "apks": rows,
         }
         if args.mapping is not None:

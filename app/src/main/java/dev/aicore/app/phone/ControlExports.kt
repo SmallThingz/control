@@ -310,7 +310,7 @@ internal class ControlExports(
 
     private fun reviewImport() {
         showConfirmation(importRow, "Import controller?",
-            "This replaces the saved on-device controller credential. Importing leaves other settings unchanged. " +
+            "This replaces the saved controller credential and turns off background connection for the previous controller. " +
                 "Control waits for you to press Start before connecting.", "Import controller", onCancel = {
                 importDraft = null
                 localStatus = "Controller import cancelled."
