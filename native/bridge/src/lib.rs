@@ -4,6 +4,7 @@ pub mod local_child;
 mod lifecycle;
 #[cfg(target_os = "android")]
 mod policy_jni;
+mod process;
 mod report;
 mod state;
 mod tools;
@@ -47,24 +48,36 @@ async fn phone(
     let obj = v.as_object().ok_or(StatusCode::BAD_REQUEST)?;
     let mut h = hub.lock().unwrap();
     h.sweep();
+    let targets = |name: &str| -> Result<Vec<String>, StatusCode> {
+        serde_json::from_value(obj.get(name).ok_or(StatusCode::BAD_REQUEST)?.clone())
+            .map_err(|_| StatusCode::BAD_REQUEST)
+    };
+    let process_modes = || {
+        if obj.contains_key("process_modes") {
+            targets("process_modes")
+        } else {
+            Ok(Vec::new())
+        }
+    };
     if uri.path() == "/phone/session" {
+        if obj
+            .keys()
+            .any(|key| !matches!(key.as_str(), "targets" | "app_control" | "process_modes"))
+        {
+            return Err(StatusCode::BAD_REQUEST);
+        }
         let (targets, app_control) = if obj.is_empty() {
             (vec!["termux".into(), "android".into()], false)
         } else {
-            let targets =
-                serde_json::from_value(obj.get("targets").ok_or(StatusCode::BAD_REQUEST)?.clone())
-                    .map_err(|_| StatusCode::BAD_REQUEST)?;
-            let app_control = match obj.len() {
-                1 => false,
-                2 => obj
-                    .get("app_control")
-                    .and_then(Value::as_bool)
-                    .ok_or(StatusCode::BAD_REQUEST)?,
-                _ => return Err(StatusCode::BAD_REQUEST),
-            };
-            (targets, app_control)
+            (
+                targets("targets")?,
+                match obj.get("app_control") {
+                    Some(value) => value.as_bool().ok_or(StatusCode::BAD_REQUEST)?,
+                    None => false,
+                },
+            )
         };
-        return h.connect(targets, app_control).map(Json);
+        return h.connect(targets, app_control, process_modes()?).map(Json);
     }
     let string = |k: &str| {
         obj.get(k)
@@ -73,11 +86,12 @@ async fn phone(
     };
     h.authenticate(string("session")?)?;
     match (uri.path(), obj.len()) {
-        ("/phone/targets", 2) => {
-            let targets =
-                serde_json::from_value(obj.get("targets").ok_or(StatusCode::BAD_REQUEST)?.clone())
-                    .map_err(|_| StatusCode::BAD_REQUEST)?;
-            h.add_targets(targets)
+        ("/phone/targets", 2) | ("/phone/targets", 3)
+            if obj
+                .keys()
+                .all(|key| matches!(key.as_str(), "session" | "targets" | "process_modes")) =>
+        {
+            h.add_targets(targets("targets")?, process_modes()?)
         }
         ("/phone/poll", 1) => Ok(h.poll()),
         ("/phone/claim", 2) => h.claim(string("id")?),

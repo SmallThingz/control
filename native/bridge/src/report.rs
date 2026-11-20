@@ -1,5 +1,6 @@
 use crate::{
     files::{FileRequest, FileResult},
+    process::ProcessResult,
     state::{Snapshot, valid_ref},
 };
 use serde::{Deserialize, Serialize};
@@ -14,6 +15,7 @@ pub enum Report {
     Detail(CdpStatus),
     ShellResult(ShellResult),
     FileResult(FileResult),
+    ProcessResult(ProcessResult),
 }
 #[derive(Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
@@ -132,6 +134,7 @@ impl Report {
             Self::Identity(result) => Some(result.uid),
             Self::ShellResult(result) => Some(result.uid),
             Self::FileResult(result) => Some(result.uid),
+            Self::ProcessResult(result) => Some(result.uid),
             _ => None,
         }
     }

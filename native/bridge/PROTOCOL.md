@@ -4,16 +4,17 @@
 
 | MCP tool | Input |
 | --- | --- |
-| `mode` | Takes no arguments. Shows `connected`, `allowed_modes`, and `app_control` when enabled. |
+| `mode` | Takes no arguments. Shows `connected`, `allowed_modes`, and `process_modes` or `app_control` when enabled. |
 | `cd` | Supply `path` and either an explicit `mode` or an existing `ctx`. |
-| `exec` | Supply `executable`, `argv`, and either `mode` with `cwd` or `ctx`. |
+| `exec` | Supply `executable`, `argv`, and either `mode` with `cwd` or `ctx`. Optionally set `yield_ms` and `limit` for the first output page. |
+| `interact` | Supply the private `run` key, an `op` of `read`, `write`, `eof`, or `stop`, and the fields required by that operation. |
 | `fs` | Supply `op`, `path`, any fields required by the operation, and either `mode` or `ctx`. |
 | `ui` | Supply an `action` and its parameters. `open_termux` uses Termux. The browser and focused app actions use Android. |
 | `job` | Supply the returned `id`. `op` defaults to `get`. Use `op: "cancel"` to withdraw a request before claim. |
 
-`mode` reports the currently authorized phone session on every call. `allowed_modes` is empty while disconnected.
+`mode` reports the currently authorized phone session on every call. `allowed_modes` is empty while disconnected. `process_modes` lists the enabled backends that can start and supervise a command.
 
-`cd`, `exec`, `fs`, and `ui` queue one request. The original MCP session can use `job` with the returned `id`. To continue across authenticated MCP sessions, set `receipt_continuation: true` on submission and supply the returned `receipt_proof` to `job`. Set `cancel_continuation: true` on submission to get a separate `cancel_proof` for `job` with `op: "cancel"`. If the phone has claimed the job, cancellation reports that state and the action continues. A proof-based cancellation returns only `id` and `outcome` when the request is withdrawn or already terminal.
+`cd`, `exec`, `interact`, `fs`, and `ui` use the phone request queue. The original MCP session can use `job` with the returned `id`. To continue across authenticated MCP sessions, set `receipt_continuation: true` on submission and supply the returned `receipt_proof` to `job`. Set `cancel_continuation: true` on submission to get a separate `cancel_proof` for `job` with `op: "cancel"`. After claim, `job` only reports the request outcome. Use `interact` with `op: "stop"` to stop an owned process. A proof-based cancellation returns only `id` and `outcome` when the request is withdrawn or already terminal.
 
 Keep each proof private. RC returns proofs only in the successful submission reply. Proofs last up to five minutes from submission while the original phone pairing and request are retained. Phone disconnect, bridge restart, or receipt eviction ends proof access. If a receipt read fails temporarily, repeat the read using the original ID and proof. A lost submission reply can leave the outcome unknown.
 
@@ -33,6 +34,8 @@ On Android, optionally select **Remember this new controller on this phone** bef
 | `/phone/disconnect` | `{"session":"..."}` | `{"ok":true}` |
 
 The phone adds only targets it previously authorized and has now revalidated. Repeating an addition returns the current target list for that same pairing. Any queued or claimed request, its receipt proof, and the MCP client's selected target remain in place.
+
+The phone may include `process_modes` on `/phone/session` and `/phone/targets` to advertise process support for backends it has verified. The returned list is a subset of the current targets.
 
 `remaining_ms` counts down from the original 120-second queue deadline. Account for time spent awaiting the claim response before starting a local review. Continue polling to maintain the separate session lease.
 
@@ -56,7 +59,15 @@ Use `exec` with an absolute `executable` and `argv` containing the arguments tha
 
 Android uses RC's app UID. Termux uses its existing `RUN_COMMAND` permission and external-app setting. Shizuku requires its ordinary grant and runs as the broker UID approved at Start, either root (UID 0) or Android shell (UID 2000). Enable Shizuku again and start a new session to use a different mode. The `root` mode requires a verified, ordinary app-authorized `su` grant (UID 0). Termux is admitted after a RUN_COMMAND callback probe verifies its access. Browser debugging requires Android shell (UID 2000).
 
-This action supports short commands. The observation lasts up to 30 seconds, or until the earlier claim deadline, and retains up to 2,048 UTF-8 bytes of output. An observed exit returns `completed` with `shell_result`, containing `uid`, `exit_code`, `output`, and `truncated`. A nonzero exit code remains visible. The output combines stdout and stderr. For Termux, the combined field contains line-buffered text. Termux adds line endings while collecting each stream. RC places stdout before stderr, preserving returned line endings and adding a separating newline when needed. If RC loses observation after dispatch, it reports `unknown` when the bridge can still receive the result. The command or its child processes may still be running. [Termux stream handling](https://github.com/termux/termux-app/blob/v0.118.3/termux-shared/src/main/java/com/termux/shared/shell/StreamGobbler.java#L184-L193)
+`exec` returns a queued request ID and a private `run` key on submission. Use `job` to read the initial output in `process_result`. `yield_ms` is the observation window, with a default of 1,000 milliseconds and a maximum of 5,000. A command still running after the first page remains available through `interact`. A command that exits during the window returns its exit code or signal in the initial page. `limit` sets the page size in child bytes from 4 to 16,384, with a default of 8,192. Multiple processes can remain active while the bridge serializes individual requests.
+
+- `interact` with `op: "read"` takes a `cursor` and optional `limit`. Use zero to start or a prior page's `next_cursor` to continue. `text` combines stdout and stderr. Cursors count source bytes, including bytes rendered as a UTF-8 replacement character. `lost_before` is the oldest retained byte. If your requested cursor is older, the page starts at `lost_before`. RC retains up to 64 KiB of output per runner. `running` describes the command and `output_closed` describes the output stream. Read after exit to drain retained output.
+- `write` takes `seq` and UTF-8 `text` up to 16,384 bytes. `eof` takes `seq` and closes child stdin. Use sequences starting at zero and increment by one after acceptance. `ack` means the worker accepted the input. Read output state for `accepted_seq`, `delivered_seq`, and `input_error`. To reconcile an uncertain latest input, repeat the same sequence and payload.
+- `stop` closes the owned process and returns an observed `stopped` result. A queued launch can be cancelled with its run key. While startup is claimed, `read` returns its request state. If `stop` reports claimed startup, retry once the launch has a receipt.
+
+Keep `run` private. The original `exec` reply alone returns it. It works across authenticated MCP reconnects during the same phone pairing. `process_result` carries the runner's public `runner_id` and the verified `uid`. Job proofs authorize receipt reads and queue cancellation independently of the run key. Phone Stop, a lost pairing, or a changed backend UID revokes access to affected run keys. The bridge retains at most 16 entries and can discard the oldest completed entry when starting another process.
+
+The phone receives `process_start` with `process: {executable, argv, cwd, yield_ms, limit}`. Follow-up actions use `process_io` with `process: {runner_id, op, ...parameters}`. `runner_id` is the launch job ID. Every follow-up and any contextual launch also carries a top-level `expected_uid` to check before dispatch. On `/phone/result` the phone sends `process_result: {runner_id, uid, type, ...fields}` alongside `session`, `id`, and `outcome`. A successful launch returns `type: "started"` with initial read fields. Follow-ups return `read`, `ack`, `stopped`, or an operation-specific `error`. The bridge validates the runner, operation, UID, and cursor or sequence before accepting a receipt.
 
 `fs` requires an absolute `path` with explicit `mode` and accepts relative paths with `ctx`. It operates with the same locally enabled execution identity. `read` uses byte `offset` and `limit` and returns UTF-8 `text`, the full-file `sha256`, and `next_offset` when more bytes remain. The default is 8,192 bytes and the maximum is 16,384. `list` uses entry `offset` and `limit` and returns `entries` and `next_offset` when more entries remain. The default is 16 entries and the maximum is 64. The response may end a page early to fit the available encoded result size. `write` takes complete `text` plus `expected_sha256`. Use `missing` to create a file only if absent. `patch` takes `old_text`, `new_text`, and the current full-file `expected_sha256`. It requires exactly one match. Read the current file and hash before changing it.
 

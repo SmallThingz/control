@@ -1,4 +1,8 @@
-use crate::{files::FileRequest, report::Report};
+use crate::{
+    files::FileRequest,
+    process::{ProcessAction, ProcessFrame, ProcessInput, ProcessIo},
+    report::Report,
+};
 use axum::http::StatusCode;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -13,6 +17,7 @@ const LEASE: Duration = Duration::from_secs(45);
 const REQUEST_LIFE: Duration = Duration::from_secs(120);
 const CONTINUATION_LIFE: Duration = Duration::from_secs(300);
 const DIRECTORY_LIMIT: usize = 128;
+const RUN_LIMIT: usize = 16;
 
 #[derive(Default)]
 pub struct Continuations {
@@ -41,9 +46,17 @@ pub fn allowed_action(target: &str, action: &str) -> bool {
     match target {
         "termux" => matches!(
             action,
-            "workspace_status" | "open_termux" | "shell_exec" | "file_op"
+            "workspace_status"
+                | "open_termux"
+                | "shell_exec"
+                | "file_op"
+                | "process_start"
+                | "process_io"
         ),
-        "shizuku" | "root" => matches!(action, "shell_identity" | "shell_exec" | "file_op"),
+        "shizuku" | "root" => matches!(
+            action,
+            "shell_identity" | "shell_exec" | "file_op" | "process_start" | "process_io"
+        ),
         "android" => {
             cross_app_action(action)
                 || matches!(
@@ -60,6 +73,8 @@ pub fn allowed_action(target: &str, action: &str) -> bool {
                         | "shell_identity"
                         | "shell_exec"
                         | "file_op"
+                        | "process_start"
+                        | "process_io"
                         | "cdp_status"
                         | "cdp_open"
                         | "cdp_back"
@@ -80,13 +95,13 @@ pub(crate) fn cross_app_action(action: &str) -> bool {
 
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
-struct ShellCommand {
+pub struct ShellCommand {
     executable: String,
     argv: Vec<String>,
     cwd: String,
 }
 impl ShellCommand {
-    fn valid(&self) -> bool {
+    pub fn valid(&self) -> bool {
         self.executable.starts_with('/')
             && self.cwd.starts_with('/')
             && self.argv.len() <= 64
@@ -111,10 +126,27 @@ pub struct Action {
     command: Option<ShellCommand>,
     #[serde(skip_serializing_if = "Option::is_none")]
     file: Option<FileRequest>,
+    #[serde(skip_deserializing, skip_serializing_if = "Option::is_none")]
+    process: Option<ProcessAction>,
 }
 impl Action {
     fn valid(&self, target: &str) -> bool {
         if !allowed_action(target, &self.action) {
+            return false;
+        }
+        if matches!(self.action.as_str(), "process_start" | "process_io") {
+            return self.url.is_none()
+                && self.direction.is_none()
+                && self.reference.is_none()
+                && self.command.is_none()
+                && self.file.is_none()
+                && match (self.action.as_str(), &self.process) {
+                    ("process_start", Some(ProcessAction::Start(start))) => start.valid(),
+                    ("process_io", Some(ProcessAction::Io(io))) => io.input.valid(),
+                    _ => false,
+                };
+        }
+        if self.process.is_some() {
             return false;
         }
         if self.action == "file_op" {
@@ -227,6 +259,8 @@ struct Session {
     app_control: bool,
     seen: Instant,
     directories: VecDeque<Directory>,
+    process_modes: Vec<String>,
+    runs: Vec<Run>,
 }
 
 pub struct Directory {
@@ -234,6 +268,14 @@ pub struct Directory {
     pub target: String,
     pub path: String,
     pub uid: u32,
+}
+
+struct Run {
+    token: String,
+    id: String,
+    target: String,
+    uid: Option<u32>,
+    exited: bool,
 }
 
 struct Job {
@@ -296,6 +338,10 @@ fn valid_targets(targets: &[String]) -> bool {
         })
 }
 
+fn valid_process_modes(modes: &[String], targets: &[String]) -> bool {
+    modes.is_empty() || valid_targets(modes) && modes.iter().all(|mode| targets.contains(mode))
+}
+
 impl Hub {
     pub fn sweep(&mut self) {
         if self
@@ -325,6 +371,11 @@ impl Hub {
                 .into();
             }
         }
+        if let Some(session) = &mut self.session {
+            session.runs.retain(|run| {
+                run.uid.is_some() || self.jobs.iter().any(|job| job.id == run.id && job.active())
+            });
+        }
     }
     pub fn connected(&self) -> bool {
         self.session.is_some()
@@ -340,8 +391,19 @@ impl Hub {
             .as_ref()
             .is_some_and(|session| session.app_control)
     }
-    pub fn connect(&mut self, targets: Vec<String>, app_control: bool) -> Reply {
-        if !valid_targets(&targets) {
+    pub fn process_modes(&self) -> &[String] {
+        self.session
+            .as_ref()
+            .map_or(&[], |s| s.process_modes.as_slice())
+    }
+
+    pub fn connect(
+        &mut self,
+        targets: Vec<String>,
+        app_control: bool,
+        process_modes: Vec<String>,
+    ) -> Reply {
+        if !valid_targets(&targets) || !valid_process_modes(&process_modes, &targets) {
             return Err(StatusCode::BAD_REQUEST);
         }
         if app_control && !targets.iter().any(|target| target == "android") {
@@ -353,27 +415,46 @@ impl Hub {
         let id = random_id();
         let mut response = json!({"session":id,"workspace_unknown":true,"root_shell":true});
         response["app_control"] = json!(app_control);
+        if !process_modes.is_empty() {
+            response["process_modes"] = json!(process_modes);
+        }
         self.session = Some(Session {
             id: id.clone(),
             targets,
             app_control,
             seen: Instant::now(),
             directories: VecDeque::new(),
+            process_modes,
+            runs: Vec::new(),
         });
         Ok(response)
     }
 
-    pub fn add_targets(&mut self, targets: Vec<String>) -> Reply {
+    pub fn add_targets(&mut self, targets: Vec<String>, process_modes: Vec<String>) -> Reply {
         if !valid_targets(&targets) {
             return Err(StatusCode::BAD_REQUEST);
         }
         let session = self.session.as_mut().ok_or(StatusCode::UNAUTHORIZED)?;
+        let mut merged_targets = session.targets.clone();
         for target in targets {
-            if !session.targets.contains(&target) {
-                session.targets.push(target);
+            if !merged_targets.contains(&target) {
+                merged_targets.push(target);
             }
         }
-        Ok(json!({"session":session.id,"targets":session.targets}))
+        if !valid_process_modes(&process_modes, &merged_targets) {
+            return Err(StatusCode::BAD_REQUEST);
+        }
+        session.targets = merged_targets;
+        for mode in process_modes {
+            if !session.process_modes.contains(&mode) {
+                session.process_modes.push(mode);
+            }
+        }
+        let mut response = json!({"session":session.id,"targets":session.targets});
+        if !session.process_modes.is_empty() {
+            response["process_modes"] = json!(session.process_modes);
+        }
+        Ok(response)
     }
     pub fn authenticate(&mut self, id: &str) -> Result<(), StatusCode> {
         let session = self
@@ -439,8 +520,89 @@ impl Hub {
             reference: None,
             command: None,
             file: Some(file),
+            process: None,
         };
         self.submit_with_uid(owner, target, action, continuations, expected_uid)
+    }
+
+    pub fn submit_process(
+        &mut self,
+        owner: &str,
+        target: &str,
+        process: ProcessAction,
+        continuations: Continuations,
+        expected_uid: Option<u32>,
+    ) -> Result<Value, &'static str> {
+        let action = Action {
+            action: match process {
+                ProcessAction::Start(_) => "process_start",
+                ProcessAction::Io(_) => "process_io",
+            }
+            .into(),
+            url: None,
+            direction: None,
+            reference: None,
+            command: None,
+            file: None,
+            process: Some(process),
+        };
+        self.submit_with_uid(owner, target, action, continuations, expected_uid)
+    }
+
+    pub fn interact(
+        &mut self,
+        owner: &str,
+        token: &str,
+        input: ProcessInput,
+        continuations: Continuations,
+    ) -> Result<Value, &'static str> {
+        if !input.valid() {
+            return Err("Invalid process input");
+        }
+        let run = self
+            .session
+            .as_mut()
+            .filter(|_| crate::valid_token(token))
+            .and_then(|session| {
+                session
+                    .runs
+                    .iter()
+                    .find(|run| bool::from(run.token.as_bytes().ct_eq(token.as_bytes())))
+            })
+            .ok_or("Unknown run")?;
+        let runner_id = run.id.clone();
+        let Some(uid) = run.uid else {
+            let job = self
+                .jobs
+                .iter_mut()
+                .find(|job| job.id == runner_id && job.active())
+                .ok_or("Unknown run")?;
+            return match input {
+                ProcessInput::Read { .. } => Ok(job.status()),
+                ProcessInput::Stop if job.stage != "claimed" => {
+                    job.stage = "cancelled".into();
+                    self.session
+                        .as_mut()
+                        .unwrap()
+                        .runs
+                        .retain(|run| run.id != runner_id);
+                    Ok(job.status())
+                }
+                ProcessInput::Stop => Err("Process startup is claimed; retry stop after startup"),
+                _ => Err("Process startup has not been verified"),
+            };
+        };
+        if run.exited && matches!(input, ProcessInput::Write { .. } | ProcessInput::Eof { .. }) {
+            return Err("Process has exited");
+        }
+        let target = run.target.clone();
+        self.submit_process(
+            owner,
+            &target,
+            ProcessAction::Io(ProcessIo { runner_id, input }),
+            continuations,
+            Some(uid),
+        )
     }
 
     pub fn submit_with_uid(
@@ -467,6 +629,9 @@ impl Hub {
         }
         if !self.permits(target) {
             return Err("Target is not enabled for this phone session");
+        }
+        if action.process.is_some() && !self.process_modes().iter().any(|mode| mode == target) {
+            return Err("Processes are unavailable for this mode");
         }
         if cross_app_action(&action.action) && !self.app_control() {
             return Err("Action is unavailable in the current control mode");
@@ -495,6 +660,19 @@ impl Hub {
                 });
             }
         }
+        let run_token = if matches!(&action.process, Some(ProcessAction::Start(_))) {
+            let runs = &mut self.session.as_mut().unwrap().runs;
+            if runs.len() >= RUN_LIMIT {
+                let expired = runs
+                    .iter()
+                    .position(|run| run.exited)
+                    .ok_or("Phone process limit reached")?;
+                runs.remove(expired);
+            }
+            Some(random_hex::<32>())
+        } else {
+            None
+        };
         if self.jobs.len() >= 128 {
             self.jobs.pop_front();
         }
@@ -526,6 +704,16 @@ impl Hub {
         }
         if let Some(token) = &job.directory_token {
             result["ctx"] = json!(token);
+        }
+        if let Some(token) = run_token {
+            result["run"] = json!(token);
+            self.session.as_mut().unwrap().runs.push(Run {
+                token,
+                id: job.id.clone(),
+                target: target.into(),
+                uid: None,
+                exited: false,
+            });
         }
         self.jobs.push_back(job);
         Ok(result)
@@ -636,13 +824,25 @@ impl Hub {
         ) && !(outcome == "unknown"
             && (matches!(
                 j.action.action.as_str(),
-                "workspace_status" | "shell_exec" | "file_op"
+                "workspace_status" | "shell_exec" | "file_op" | "process_start" | "process_io"
             ) || cross_app_action(&j.action.action)))
         {
             return Err(StatusCode::BAD_REQUEST);
         }
         let valid_report = if let Some(file) = &j.action.file {
             Report::valid_file(report.as_ref(), file, &j.target, outcome)
+        } else if let Some(process) = &j.action.process {
+            match (outcome, &report, process) {
+                ("completed", Some(Report::ProcessResult(result)), ProcessAction::Start(start)) => {
+                    result.valid(&j.target, &j.id, start.limit, None)
+                }
+                ("completed", Some(Report::ProcessResult(result)), ProcessAction::Io(io)) => {
+                    result.valid(&j.target, &io.runner_id, 0, Some(&io.input))
+                }
+                ("completed", _, _) => false,
+                (_, None, _) => true,
+                _ => false,
+            }
         } else {
             Report::valid(report.as_ref(), &j.action.action, &j.target, outcome)
         };
@@ -664,7 +864,14 @@ impl Hub {
                 session
                     .directories
                     .retain(|directory| directory.target != j.target || directory.uid == uid);
-            } else if j.stage == "claimed" && outcome == "unavailable" && j.expected_uid.is_some() {
+                session.runs.retain(|run| {
+                    run.target != j.target || run.uid.is_none_or(|bound| uid == bound)
+                });
+            } else if j.stage == "claimed"
+                && outcome == "unavailable"
+                && j.expected_uid.is_some()
+                && !matches!(&j.action.process, Some(ProcessAction::Io(_)))
+            {
                 session
                     .directories
                     .retain(|directory| directory.target != j.target);
@@ -689,6 +896,36 @@ impl Hub {
                     });
                 }
             }
+            match (&j.action.process, &report) {
+                (Some(ProcessAction::Start(_)), Some(Report::ProcessResult(result))) => {
+                    if let ProcessFrame::Started(output) = &result.frame {
+                        if let Some(run) = session.runs.iter_mut().find(|run| run.id == j.id) {
+                            run.uid = Some(result.uid);
+                            run.exited = output.exited();
+                        }
+                    }
+                }
+                (Some(ProcessAction::Start(_)), _) => session.runs.retain(|run| run.id != j.id),
+                (Some(ProcessAction::Io(io)), Some(Report::ProcessResult(result))) => {
+                    match &result.frame {
+                        ProcessFrame::Stopped { .. } => {
+                            session.runs.retain(|run| run.id != io.runner_id)
+                        }
+                        ProcessFrame::Read(output) if output.exited() => {
+                            if let Some(run) =
+                                session.runs.iter_mut().find(|run| run.id == io.runner_id)
+                            {
+                                run.exited = true;
+                            }
+                        }
+                        _ => {}
+                    }
+                }
+                (Some(ProcessAction::Io(io)), None) if outcome == "unavailable" => {
+                    session.runs.retain(|run| run.id != io.runner_id);
+                }
+                _ => {}
+            }
         }
         j.directory_token = None;
         j.stage = outcome.into();
@@ -707,7 +944,7 @@ mod tests {
     #[test]
     fn app_control_is_an_additive_capability_with_session_revocation() {
         let mut hub = Hub::default();
-        assert!(hub.connect(vec!["android".into(), "termux".into()], true).is_ok());
+        assert!(hub.connect(vec!["android".into(), "termux".into()], true, vec![]).is_ok());
         assert!(hub.app_control());
         assert!(hub.permits("termux"));
         let ordinary = serde_json::from_value(json!({"action":"browser_reload"})).unwrap();
@@ -717,7 +954,7 @@ mod tests {
         );
         hub.disconnect();
         assert!(!hub.app_control());
-        assert!(hub.connect(vec!["android".into()], false).is_ok());
+        assert!(hub.connect(vec!["android".into()], false, vec![]).is_ok());
         let snapshot = serde_json::from_value(json!({"action":"snapshot"})).unwrap();
         assert!(
             hub.submit("owner", "android", snapshot, Continuations::default())
@@ -728,7 +965,7 @@ mod tests {
     #[test]
     fn distinct_root_target_is_limited_to_shell_and_file_actions() {
         let mut hub = Hub::default();
-        assert!(hub.connect(vec!["root".into()], false).is_ok());
+        assert!(hub.connect(vec!["root".into()], false, vec![]).is_ok());
         assert!(hub.permits("root"));
         assert!(!hub.permits("shizuku"));
         for action in ["shell_identity", "shell_exec", "file_op"] {
@@ -737,16 +974,16 @@ mod tests {
         for action in ["execution_status", "workspace_status", "snapshot", "click", "browser_open"] {
             assert!(!allowed_action("root", action));
         }
-        assert!(hub.connect(vec!["root".into(), "root".into()], false).is_err());
-        assert!(hub.connect(vec!["root".into()], true).is_err());
+        assert!(hub.connect(vec!["root".into(), "root".into()], false, vec![]).is_err());
+        assert!(hub.connect(vec!["root".into()], true, vec![]).is_err());
         let mut hub = Hub::default();
-        assert!(hub.connect(vec!["android".into(), "termux".into(), "shizuku".into(), "root".into()], false).is_ok());
+        assert!(hub.connect(vec!["android".into(), "termux".into(), "shizuku".into(), "root".into()], false, vec![]).is_ok());
     }
 
     #[test]
     fn expired_reference_proof_cannot_continue_the_current_snapshot() {
         let mut hub = Hub::default();
-        hub.connect(vec!["android".into()], false).unwrap();
+        hub.connect(vec!["android".into()], false, vec![]).unwrap();
         let action = serde_json::from_value(json!({"action":"browser_links"})).unwrap();
         let issued = hub
             .submit(
@@ -800,7 +1037,7 @@ mod tests {
     #[test]
     fn continuation_proofs_expire_without_erasing_legacy_receipt() {
         let mut hub = Hub::default();
-        hub.connect(vec!["android".into()], false).unwrap();
+        hub.connect(vec!["android".into()], false, vec![]).unwrap();
         let action = serde_json::from_value(json!({"action":"show_controls"})).unwrap();
         let issued = hub
             .submit(

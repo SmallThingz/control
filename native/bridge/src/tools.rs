@@ -1,5 +1,6 @@
 use crate::{
     files::FileRequest,
+    process::{DEFAULT_READ_LIMIT, DEFAULT_YIELD_MS, ProcessAction, ProcessInput, ProcessStart},
     state::{Action, Continuations, Hub, ReferenceAccess, random_id},
 };
 use rmcp::{
@@ -81,6 +82,13 @@ fn string(
     }
 }
 
+fn number(args: &mut JsonObject, name: &str, default: u64) -> Result<u64, &'static str> {
+    match args.remove(name) {
+        Some(value) => value.as_u64().ok_or("Invalid numeric parameter"),
+        None => Ok(default),
+    }
+}
+
 fn continuations(args: &mut JsonObject) -> Result<Continuations, &'static str> {
     Ok(Continuations {
         receipt: flag(
@@ -109,6 +117,9 @@ impl Phone {
         let mut status = json!({"connected":hub.connected(), "allowed_modes":hub.targets()});
         if hub.app_control() {
             status["app_control"] = json!(true);
+        }
+        if !hub.process_modes().is_empty() {
+            status["process_modes"] = json!(hub.process_modes());
         }
         status
     }
@@ -182,7 +193,21 @@ impl Phone {
                         return Err("Use either ctx or cwd");
                     }
                 }
-                json!({"action":"shell_exec", "command":args})
+                let yield_ms = number(&mut args, "yield_ms", DEFAULT_YIELD_MS)?;
+                let limit = number(&mut args, "limit", DEFAULT_READ_LIMIT)?;
+                let command = serde_json::from_value(Value::Object(args))
+                    .map_err(|_| "Invalid command parameters")?;
+                return hub.submit_process(
+                    &self.owner,
+                    &mode,
+                    ProcessAction::Start(ProcessStart {
+                        command,
+                        yield_ms,
+                        limit,
+                    }),
+                    continuations,
+                    uid,
+                );
             }
             "fs" => {
                 if args.get("op").and_then(Value::as_str) == Some("cd") {
@@ -206,6 +231,14 @@ impl Phone {
         let action: Action =
             serde_json::from_value(action).map_err(|_| "Invalid action parameters")?;
         hub.submit_with_uid(&self.owner, &mode, action, continuations, uid)
+    }
+
+    fn interact(&self, hub: &mut Hub, mut args: JsonObject) -> ToolReply {
+        let continuations = continuations(&mut args)?;
+        let token = string(&mut args, "run", "Invalid run key")?.ok_or("Missing run key")?;
+        let input = serde_json::from_value::<ProcessInput>(Value::Object(args))
+            .map_err(|_| "Invalid process input")?;
+        hub.interact(&self.owner, &token, input, continuations)
     }
 
     fn job(&self, hub: &mut Hub, mut args: JsonObject) -> ToolReply {
@@ -238,7 +271,7 @@ impl ServerHandler for Phone {
     fn get_info(&self) -> ServerConfig {
         InitializeResult::new(ServerCapabilities::builder().enable_tools().build())
             .with_server_info(Implementation::new("rc", env!("CARGO_PKG_VERSION")).with_title("rc"))
-            .with_instructions("Use mode without arguments to check the connection and locally enabled modes. Use cd to create a private working-directory context for exec and fs. Keep the returned ctx private and check the cd result with job before using it. For clients that reconnect, request private proofs at submission and retain them with the request ID. Shizuku uses its locally approved broker UID. Root requires a separate app-authorized su grant.")
+            .with_instructions("Use mode to check the connection and locally enabled modes. Use cd to create a private working-directory context for exec and fs. Check the cd result with job before using ctx. Exec starts a phone process and later returns initial output through job. Use its run key with interact for further output, input, EOF or stop. Keep ctx and run keys private. For clients that reconnect, request private receipt proofs at submission and retain them with the request ID. Shizuku uses its locally approved broker UID. Root requires a separate app-authorized su grant.")
     }
 
     async fn list_tools(
@@ -269,16 +302,33 @@ impl ServerHandler for Phone {
             ),
             Tool::new(
                 "exec",
-                "Run one command in the specified phone mode.",
+                "Start a phone process and return initial output after a short yield. Keep its private run key to continue with interact.",
                 queued(
                     json!({
                         "mode":mode,
                         "ctx":ctx,
                         "executable":{"type":"string", "description":"Absolute executable path"},
                         "argv":{"type":"array", "items":{"type":"string"}, "maxItems":64},
-                        "cwd":{"type":"string", "description":"Absolute working directory"}
+                        "cwd":{"type":"string", "description":"Absolute working directory when using mode"},
+                        "yield_ms":{"type":"integer", "minimum":0, "maximum":5000, "default":1000, "description":"Initial observation time, independent of process lifetime"},
+                        "limit":{"type":"integer", "minimum":4, "maximum":16384, "default":8192, "description":"Initial output page size in child bytes"}
                     }),
                     &["executable", "argv"],
+                ),
+            ),
+            Tool::new(
+                "interact",
+                "Read output, write stdin, close stdin with EOF, or stop the owned phone process.",
+                queued(
+                    json!({
+                        "run":proof_schema("Private run key from exec"),
+                        "op":{"type":"string", "enum":["read","write","eof","stop"]},
+                        "cursor":{"type":"integer", "minimum":0, "description":"Output byte cursor for read. Use 0 or the previous next_cursor."},
+                        "limit":{"type":"integer", "minimum":4, "maximum":16384, "default":8192, "description":"Maximum child bytes for read"},
+                        "seq":{"type":"integer", "minimum":0, "description":"Input sequence for write or eof, starting at 0. Reuse the sequence when reconciling an uncertain request."},
+                        "text":{"type":"string", "description":"UTF-8 text for write, at most 16384 bytes"}
+                    }),
+                    &["run", "op"],
                 ),
             ),
             Tool::new(
@@ -344,6 +394,7 @@ impl ServerHandler for Phone {
             "mode" if args.is_empty() => Ok(Self::mode(&hub)),
             "mode" => Err("Mode takes no arguments"),
             name @ ("cd" | "exec" | "fs" | "ui") => self.submit(&mut hub, name, args),
+            "interact" => self.interact(&mut hub, args),
             "job" => self.job(&mut hub, args),
             _ => Err("Unknown tool"),
         };
