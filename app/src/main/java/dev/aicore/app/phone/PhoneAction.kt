@@ -5,7 +5,7 @@ import org.json.JSONObject
 
 internal data class PhoneAction(val id: String, val target: String, val name: String, val argument: String = "",
     val command: ShellCommand? = null, val file: JSONObject? = null, val expectedUid: Int? = null,
-    val process: PhoneProcessRequest? = null, val processGeneration: Long? = null) {
+    val process: PhoneProcessRequest? = null, val processGeneration: Long? = null, val text: String? = null) {
     val description: String get() = when (name) {
         "execution_status" -> "Share control’s app UID, visible su availability, Shizuku state and Termux access status."
         "shell_identity" -> "Check the $target process identity and verify its fixed working directory."
