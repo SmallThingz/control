@@ -24,6 +24,7 @@ import android.os.UserManager
 import android.widget.Toast
 import androidx.core.content.ContextCompat
 import dev.aicore.app.R
+import java.io.File
 import java.util.UUID
 import java.util.concurrent.Executors
 
@@ -38,7 +39,7 @@ class BridgeAvailabilityService : Service() {
     private var activeGrant: BackgroundRunGrant? = null
     private var readyCredential: RememberedControllerCredentials? = null
     private var restoringExecution: PhoneExecution? = null
-    private var rootUnavailableDuringRecovery = false
+    private var unverifiedRootExecutable: Pair<String, Long>? = null
     private var observingSystem = false
     private var notificationMessage = R.string.rc_background_starting
     private val systemChanges = object : BroadcastReceiver() {
@@ -237,40 +238,54 @@ class BridgeAvailabilityService : Service() {
     private fun restoreWhenUnlocked() {
         val grant = activeGrant ?: return
         val credential = readyCredential?.takeIf { it.profile.id == grant.controller.toString() } ?: return
-        if (restoringExecution != null || ownedSession != null || PhoneSession.current != null || !commandsUnlocked() || !canNotify(this)) return
-        val execution = PhoneExecution(applicationContext) {}
+        val live = ownedSession
+        if (restoringExecution != null || PhoneSession.current !== live || !commandsUnlocked() || !canNotify(this)) return
+        val liveTargets = live?.targetsForRecovery()
+        if (live != null && (!live.canRefreshTargets() || liveTargets?.containsAll(grant.targets) == true)) return
+        lateinit var execution: PhoneExecution
+        execution = PhoneExecution(applicationContext) {
+            main.post { if (ownedSession?.usesExecution(execution) == true) restoreWhenUnlocked() }
+        }
         restoringExecution = execution
+        fun runAdmitted() = activeGrant === grant && ownedSession === live && PhoneSession.current === live &&
+            admission != null && commandsUnlocked() && canNotify(this) && readyCredential === credential
         fun current(): Boolean {
-            if (activeGrant !== grant || restoringExecution !== execution || admission == null) return false
-            if (commandsUnlocked() && canNotify(this) && readyCredential === credential) return true
+            if (restoringExecution !== execution) return false
+            if (runAdmitted()) return true
             cancelRestore()
             return false
         }
-        updateNotification(R.string.rc_background_restoring)
-        revalidateBackgroundTargets(grant.targets, ::current,
+        if (live == null) updateNotification(R.string.rc_background_restoring)
+        refreshBackgroundTargets(grant.targets, liveTargets, ::current,
             termux = { complete ->
-                if (TermuxWorkspace.accessState(applicationContext) != "probe_required") complete(false)
-                else TermuxWorkspace.probe(applicationContext, SystemClock.elapsedRealtime() + 8000L) { outcome, _ ->
+                if (TermuxWorkspace.accessState(this) != "probe_required") complete(false)
+                else TermuxWorkspace.probe(this, SystemClock.elapsedRealtime() + 8000L) { outcome, _ ->
                     complete(outcome == "completed")
                 }
             },
             root = { complete ->
-                if (rootUnavailableDuringRecovery) complete(false)
-                else execution.identify("root") { identity ->
+                val executable = RootShell.executable()?.let { it to File(it).lastModified() }
+                if (executable == null) unverifiedRootExecutable = null
+                if (executable == null || executable == unverifiedRootExecutable) complete(false)
+                else execution.identifyRoot { identity ->
                     if (current()) {
-                        val verified = identity?.optInt("uid", -1) == ROOT_UID
-                        rootUnavailableDuringRecovery = !verified
-                        complete(verified)
+                        if (identity == RootShell.Identity.UNVERIFIED) unverifiedRootExecutable = executable
+                        complete(identity == RootShell.Identity.VERIFIED)
                     }
                 }
             },
             shizukuUid = { execution.shizukuAccess().commandUid },
-        ) { targets, shizukuUid ->
+        ) { targets, shizukuUid, existing ->
             restoringExecution = null
-            if (targets.isEmpty() || PhoneSession.current != null) {
+            if (existing) {
+                requireNotNull(live).addRecoveredTargets(grant.targets, targets, shizukuUid, execution, ::runAdmitted)
+                execution.close()
+                return@refreshBackgroundTargets
+            }
+            if (targets.isEmpty()) {
                 execution.close()
                 updateNotification(R.string.rc_background_targets_unavailable)
-                return@revalidateBackgroundTargets
+                return@refreshBackgroundTargets
             }
             val endpoint = "http://127.0.0.1:8765"
             val pairing = PhoneActivity.randomToken()
@@ -289,12 +304,12 @@ class BridgeAvailabilityService : Service() {
         val execution = restoringExecution ?: return
         restoringExecution = null
         execution.close()
-        TermuxWorkspace.cancel(applicationContext)
+        TermuxWorkspace.cancel(this)
     }
 
     private fun detachSession() {
         cancelRestore()
-        rootUnavailableDuringRecovery = false
+        unverifiedRootExecutable = null
         readyCredential = null
         val grant = activeGrant
         activeGrant = null

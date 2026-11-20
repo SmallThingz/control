@@ -229,23 +229,35 @@ internal class PhoneExecution(private val context: Context, private val changed:
             .put("shizuku_state", state).put("termux_installed", TermuxWorkspace.installation(context).installed)
             .put("termux_permitted", TermuxWorkspace.permitted(context))
     }
+
+    fun identifyRoot(done: (RootShell.Identity) -> Unit) {
+        if (closed || rootIdentity != null || shellRun != null || active != null) { done(RootShell.Identity.UNAVAILABLE); return }
+        val admission = AtomicBoolean(true)
+        rootIdentity = admission
+        rootVerified = false
+        val deadline = SystemClock.elapsedRealtime() + 8_000
+        worker.execute {
+            val observed = RootShell.identify(deadline, admission::get)
+            main.post {
+                if (rootIdentity !== admission || !admission.get() || closed) return@post
+                rootIdentity = null
+                admission.set(false)
+                rootVerified = observed == RootShell.Identity.VERIFIED
+                done(observed)
+            }
+        }
+    }
+
+    fun inheritRootVerification(probe: PhoneExecution) {
+        check(probe.rootVerified)
+        rootVerified = true
+    }
+
     fun identify(target: String, done: (JSONObject?) -> Unit) {
         if (target == "root") {
-            if (closed || rootIdentity != null || shellRun != null || active != null) { done(null); return }
-            val admission = AtomicBoolean(true)
-            rootIdentity = admission
-            rootVerified = false
-            val deadline = SystemClock.elapsedRealtime() + 8_000
-            worker.execute {
-                val verified = RootShell.identify(deadline, admission::get)
-                main.post {
-                    if (rootIdentity !== admission || !admission.get() || closed) return@post
-                    rootIdentity = null
-                    admission.set(false)
-                    rootVerified = verified
-                    done(if (verified) JSONObject().put("uid", ROOT_UID).put("workspace", "filesystem_root")
-                        .put("workspace_verified", true) else null)
-                }
+            identifyRoot { observed ->
+                done(if (observed == RootShell.Identity.VERIFIED) JSONObject().put("uid", ROOT_UID)
+                    .put("workspace", "filesystem_root").put("workspace_verified", true) else null)
             }
             return
         }

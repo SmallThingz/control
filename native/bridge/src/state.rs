@@ -234,6 +234,16 @@ pub struct Hub {
     jobs: VecDeque<Job>,
     last_snapshot: Option<String>,
 }
+
+fn valid_targets(targets: &[String]) -> bool {
+    !targets.is_empty()
+        && targets.len() <= 4
+        && targets.iter().enumerate().all(|(i, target)| {
+            matches!(target.as_str(), "android" | "termux" | "shizuku" | "root")
+                && !targets[..i].contains(target)
+        })
+}
+
 impl Hub {
     pub fn sweep(&mut self) {
         if self
@@ -273,12 +283,7 @@ impl Hub {
         self.session.as_ref().is_some_and(|session| session.app_control)
     }
     pub fn connect(&mut self, targets: Vec<String>, app_control: bool) -> Reply {
-        if targets.is_empty()
-            || targets.len() > 4
-            || targets.iter().enumerate().any(|(i, t)| {
-                !matches!(t.as_str(), "android" | "termux" | "shizuku" | "root") || targets[..i].contains(t)
-            })
-        {
+        if !valid_targets(&targets) {
             return Err(StatusCode::BAD_REQUEST);
         }
         if app_control && !targets.iter().any(|target| target == "android") {
@@ -297,6 +302,19 @@ impl Hub {
             seen: Instant::now(),
         });
         Ok(response)
+    }
+
+    pub fn add_targets(&mut self, targets: Vec<String>) -> Reply {
+        if !valid_targets(&targets) {
+            return Err(StatusCode::BAD_REQUEST);
+        }
+        let session = self.session.as_mut().ok_or(StatusCode::UNAUTHORIZED)?;
+        for target in targets {
+            if !session.targets.contains(&target) {
+                session.targets.push(target);
+            }
+        }
+        Ok(json!({"session":session.id,"targets":session.targets}))
     }
     pub fn authenticate(&mut self, id: &str) -> Result<(), StatusCode> {
         let session = self

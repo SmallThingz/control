@@ -372,6 +372,12 @@ async fn phone(
     };
     h.authenticate(string("session")?)?;
     match (uri.path(), obj.len()) {
+        ("/phone/targets", 2) => {
+            let targets =
+                serde_json::from_value(obj.get("targets").ok_or(StatusCode::BAD_REQUEST)?.clone())
+                    .map_err(|_| StatusCode::BAD_REQUEST)?;
+            h.add_targets(targets)
+        }
         ("/phone/poll", 1) => Ok(h.poll()),
         ("/phone/claim", 2) => h.claim(string("id")?),
         ("/phone/result", 3) => h.finish(string("id")?, string("outcome")?, None),
@@ -444,7 +450,7 @@ pub async fn serve(
                 bearer,
             ));
     let mut app = Router::new();
-    for path in ["session", "poll", "claim", "result", "disconnect"] {
+    for path in ["session", "targets", "poll", "claim", "result", "disconnect"] {
         app = app.route(&format!("/phone/{path}"), post(phone));
     }
     let app = app

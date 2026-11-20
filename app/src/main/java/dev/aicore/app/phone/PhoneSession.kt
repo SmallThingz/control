@@ -19,8 +19,8 @@ import java.util.concurrent.Executors
 internal class PhoneSession(
     context: Context,
     private var api: PhoneTransport,
-    val targets: Set<String>,
-    private val shizukuCommandUid: Int?,
+    targets: Set<String>,
+    private var shizukuCommandUid: Int?,
     private val execution: PhoneExecution,
     val mcp: McpBearer?,
     private val backgroundNotificationsMissing: Boolean,
@@ -49,6 +49,12 @@ internal class PhoneSession(
     private var ownsBridge = false
     private var workspaceUnknownSupported = false
     private var tunnelState: PhoneTunnel.State? = null
+    private var connected = false
+    private var targetUpdatePending = false
+    private var targetUpdatesUnavailable = false
+    private var submittedTargets = targets.toSet()
+    var targets = targets.toSet()
+        private set
     var backgroundProfile: String? = null
     var appControl: SessionCrossAppTransport? = null
     val active get() = ownership.isActive
@@ -114,11 +120,56 @@ internal class PhoneSession(
             require(!appControlAllowed || connected.opt("app_control") == true) { "App control was not accepted." }
             workspaceUnknownSupported = connected.optBoolean("workspace_unknown", false)
         }, failureMessage = if (local) "Could not start control. Try Start again." else "Could not connect to the selected bridge.") {
+            connected = true
             if (mcp != null) {
                 updateTunnelStatus()
                 checkLocalMcp(mcp)
             } else updateStatus("Bridge connected")
             poll()
+        }
+    }
+
+    fun canRefreshTargets() = active && connected && mcp != null && backgroundActive() &&
+        !targetUpdatePending && !targetUpdatesUnavailable
+
+    fun targetsForRecovery(): Set<String> = if (execution.rootState() == "verified") targets else targets - "root"
+
+    fun addRecoveredTargets(approved: Set<String>, verified: Set<String>, shizukuUid: Int?, probe: PhoneExecution,
+        admitted: () -> Boolean) {
+        if (!canRefreshTargets() || !admitted()) return
+        val eligible = (verified intersect approved).filterTo(linkedSetOf()) { target ->
+            when (target) {
+                "root" -> probe.rootState() == "verified"
+                "shizuku" -> shizukuUid == ANDROID_SHELL_UID
+                else -> true
+            }
+        }
+        if ("root" in eligible && "root" in targets) execution.inheritRootVerification(probe)
+        val addition = eligible - targets
+        if (addition.isEmpty()) return
+        targetUpdatePending = true
+        submittedTargets += addition
+        val expected = targets + addition
+        val submitted = submittedTargets
+        requests.submit({
+            val id = requireNotNull(session)
+            val reply = api.post("targets", id, targets = addition)
+            check(reply.getString("session") == id)
+            val acknowledged = reply.getJSONArray("targets")
+            check(acknowledged.length() in 1..4)
+            val reported = (0 until acknowledged.length()).map(acknowledged::getString).toSet()
+            check(reported.size == acknowledged.length() && reported.containsAll(expected) && submitted.containsAll(reported))
+        }) { response ->
+            targetUpdatePending = false
+            if (!admitted()) return@submit
+            response.onSuccess {
+                if ("shizuku" in addition) shizukuCommandUid = shizukuUid
+                if ("root" in addition) execution.inheritRootVerification(probe)
+                targets = expected
+                ownership.presentation?.onStatus(this, status)
+            }.onFailure { failure ->
+                if (failure is PhoneHttpFailure && failure.code in setOf(400, 401, 404, 405)) targetUpdatesUnavailable = true
+            }
         }
     }
 

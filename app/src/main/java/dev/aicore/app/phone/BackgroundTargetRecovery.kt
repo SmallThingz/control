@@ -1,5 +1,21 @@
 package dev.aicore.app.phone
 
+/** Resume a missing session or offer newly revalidated targets to its existing owner. */
+internal fun refreshBackgroundTargets(
+    approved: Set<String>,
+    liveTargets: Set<String>?,
+    admitted: () -> Boolean,
+    termux: ((Boolean) -> Unit) -> Unit,
+    root: ((Boolean) -> Unit) -> Unit,
+    shizukuUid: () -> Int?,
+    complete: (Set<String>, Int?, Boolean) -> Unit,
+) {
+    val pending = approved - liveTargets.orEmpty()
+    revalidateBackgroundTargets(pending, admitted, termux, root, shizukuUid) { verified, uid ->
+        complete(verified, uid, liveTargets != null)
+    }
+}
+
 /** Recheck only previously enabled targets. These callbacks are serialized on the service's main thread. */
 internal fun revalidateBackgroundTargets(
     approved: Set<String>,

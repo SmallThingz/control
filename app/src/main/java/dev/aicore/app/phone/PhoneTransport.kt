@@ -33,8 +33,8 @@ internal class PhoneTransport(address: String, private val bearer: String) {
             else url.openConnection()) as HttpURLConnection
         try {
             connection.instanceFollowRedirects = false
-            connection.connectTimeout = 5000
-            connection.readTimeout = 15000
+            connection.connectTimeout = if (path == "targets") 1000 else 5000
+            connection.readTimeout = if (path == "targets") 1000 else 15000
             connection.useCaches = false
             connection.requestMethod = "POST"
             connection.doOutput = true

@@ -4,7 +4,7 @@
 
 When the MCP client may reconnect, set `receipt_continuation` to `true` on `exec` or `invoke` to opt in for that new request. The successful submission reply includes a private `receipt_proof`. An authenticated MCP session can send both the original `id` and `receipt_proof` to `request_status` for up to five minutes from submission, while the original phone pairing and receipt are both retained. Phone disconnect, bridge restart or receipt eviction ends this access. Use the original MCP session for `cancel` and actions that use control or browser-link references. Keep the proof private. If a connector receipt read returns a transient error, repeat only the read with the same `id` and proof. A missing receipt leaves the command outcome unknown. RC only returns it in the original successful submission reply. If that reply is lost, the original MCP session can read the receipt using its request ID, when known.
 
-The Android app uses a second loopback listener at `http://127.0.0.1:8765`. Use JSON POST and `Authorization: Bearer <RC_PAIR_TOKEN>` on every operation. Both keys are independent 32-byte random secrets encoded as lowercase hex. The Android activity owns both listeners for ordinary local sessions. The app-control foreground service owns them in its separate mode. Both use `PhoneBridgeNative.start(mcpToken, pairToken)` and `stop()`. The standalone host binary uses the corresponding environment variables. An explicitly configured remote device client needs authenticated HTTPS to the phone listener.
+The Android app uses a second loopback listener at `http://127.0.0.1:8765`. Use JSON POST and `Authorization: Bearer <RC_PAIR_TOKEN>` on every operation. Both keys are independent 32-byte random secrets encoded as lowercase hex. The Android foreground service retains authorized background sessions and both listeners while control is away. Android uses `PhoneBridgeNative.start(mcpToken, pairToken)` and `stop()`. The standalone host binary uses the corresponding environment variables. An explicitly configured remote device client needs authenticated HTTPS to the phone listener.
 
 For a standalone host process, set `RC_MCP_PORT` and `RC_PAIR_PORT` to distinct decimal ports in the range 1 through 65535 when the defaults are in use. Both listeners bind to `127.0.0.1`. Point the MCP client and phone pairing client at their corresponding ports. The Android JNI bridge uses its fixed app-local ports.
 
@@ -13,10 +13,13 @@ On Android, optionally select **Remember this new controller on this phone** bef
 | Route | JSON request | JSON response |
 | --- | --- | --- |
 | `/phone/session` | `{"targets":["termux","android"]}` | `{"session":"<opaque id>","workspace_unknown":true}` |
+| `/phone/targets` | `{"session":"...","targets":["shizuku"]}` | `{"session":"...","targets":["termux","android","shizuku"]}` |
 | `/phone/poll` | `{"session":"..."}` | `{"request":null}` or `{"request":{"id":"...","target":"android","action":"browser_open","url":"https://example.org/"}}` |
 | `/phone/claim` | `{"session":"...","id":"..."}` | `{"ok":true,"remaining_ms":119500}` |
 | `/phone/result` | `{"session":"...","id":"...","outcome":"completed"}` | `{"ok":true}` |
 | `/phone/disconnect` | `{"session":"..."}` | `{"ok":true}` |
+
+The phone adds only targets it previously authorized and has now revalidated. Repeating an addition returns the current target list for that same pairing. Any queued or claimed request, its receipt proof, and the MCP client's selected target remain in place.
 
 `remaining_ms` counts down from the original 120-second queue deadline. Account for time spent awaiting the claim response before starting a local review. Continue polling to maintain the separate session lease. `android_cua` uses the attended Android target when it is enabled, including when a fresh caller otherwise defaults to Termux. Once an existing caller observes a replacement pairing, it must select a target again or supply `target: "android"` explicitly. Its `status` action reports the Android connection.
 
@@ -35,7 +38,7 @@ MCP `status` returns `allowed_targets` from the paired foreground app. Select on
 | `android` | `cdp_status` | `detail` | `adapter` (`rc_webview`), `enabled`, `ready` (boolean) |
 | `android` | `cdp_open`, `cdp_back`, `cdp_forward`, `cdp_reload` | none | The optional adapter operates only on RC's opted-in foreground browser. `cdp_open` accepts a navigation destination in `url` using HTTPS. |
 
-Include the report field alongside `id`, `session` and `outcome` on `/phone/result`. `request_status` returns the same field after completion. `su_visible` describes local visibility only. The `uid` from `shell_identity` is the identity observed for that action. The app reports `workspace_verified` after checking its fixed working directory. Capability changes require a fresh attended request.
+Include the report field alongside `id`, `session` and `outcome` on `/phone/result`. `request_status` returns the same field after completion. `su_visible` describes local visibility only. The `uid` from `shell_identity` is the identity observed for that action. The app reports `workspace_verified` after checking its fixed working directory.
 
 Use `invoke` with `action: "shell_exec"` and `command` containing `executable`, `argv`, and `cwd` to request one command. Both paths must be absolute. `argv` is the list of arguments after the executable. For example, `{"action":"shell_exec","target":"android","command":{"executable":"/system/bin/pwd","argv":[],"cwd":"/"}}`. The optional `target` applies to this action only. Use it when the client starts a new MCP session per call. RC uses the enabled session scope and preserves the backend, reviewed UID, working directory, executable, and exact arguments for dispatch. RC passes those values to the selected backend. To choose a script interpreter explicitly, supply it as the executable and put the script in its arguments.
 

@@ -8,6 +8,8 @@ import java.util.concurrent.TimeUnit
 
 /** Ordinary app-authorized su only; never a Shizuku or ADB transport. */
 internal object RootShell {
+    enum class Identity { VERIFIED, UNAVAILABLE, UNVERIFIED }
+
     fun executable(): String? {
         val directories = listOf("/system/bin", "/system/xbin", "/sbin", "/su/bin") +
             System.getenv("PATH").orEmpty().split(':').filter { it.startsWith('/') }
@@ -23,13 +25,14 @@ internal object RootShell {
             "cd ${quote(command.cwd)} || exit 125\n" +
             "exec " + command.arguments().joinToString(" ", transform = ::quote)
 
-    fun identify(deadline: Long, active: () -> Boolean): Boolean {
-        val su = executable() ?: return false
+    fun identify(deadline: Long, active: () -> Boolean): Identity {
+        val su = executable() ?: return Identity.UNAVAILABLE
         val result = ShellResult.observe(ShellCommand(su, listOf("-c", "cd / && /system/bin/id -u && /system/bin/pwd -P"), "/"),
             ROOT_UID, deadline, active)
         val report = result.report
-        return result.outcome == "completed" && report != null && report.optInt("exit_code", -1) == 0 &&
-            report.optString("output").trimEnd('\r', '\n') == "0\n/"
+        if (result.outcome in setOf("failed", "unavailable", "cancelled")) return Identity.UNAVAILABLE
+        return if (result.outcome == "completed" && report != null && report.optInt("exit_code", -1) == 0 &&
+            report.optString("output").trimEnd('\r', '\n') == "0\n/") Identity.VERIFIED else Identity.UNVERIFIED
     }
 
     fun run(command: ShellCommand, deadline: Long, active: () -> Boolean): ShellResult {

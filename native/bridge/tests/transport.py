@@ -97,10 +97,23 @@ assert call(two, "request_status", portable_exec) == {"id": job["id"], "outcome"
 call(two, "request_status", {**portable_exec, "receipt_proof": "0" * 64}, error=True)
 assert phone("poll",session=session)["request"] == {"action":"shell_exec", "id":job["id"], "target":"android", "command":command}
 phone("claim",session=session,id=job["id"])
+late_shizuku = {"session": session, "targets": ["shizuku"]}
+post(device, "/phone/targets", late_shizuku, "a", expected=401)
+phone("targets", session=session, targets=["shizuku", "shizuku"], expected=400)
+assert call(one, "status")["allowed_targets"] == ["termux", "android"]
+post(device, "/phone/targets", late_shizuku, "b", discard_reply=True)
+assert phone("targets", **late_shizuku) == {"session": session, "targets": ["termux", "android", "shizuku"]}
+assert call(one, "status")["target"] == "termux"
+assert call(two, "request_status", portable_exec) == {"id": job["id"], "outcome": "claimed"}
 shell_receipt = {"uid":10238,"exit_code":0,"output":"10238\n","truncated":False}
 phone("result",session=session,id=job["id"],outcome="completed",shell_result=shell_receipt)
 assert call(one,"request_status",{"id":job["id"]})["shell_result"] == shell_receipt
 assert call(two, "request_status", portable_exec)["shell_result"] == shell_receipt
+late_job = call(one, "exec", dict(command, mode="shizuku"))["id"]
+assert phone("poll", session=session)["request"] == {
+    "action": "shell_exec", "id": late_job, "target": "shizuku", "command": command,
+}
+assert call(one, "cancel", {"id": late_job})["outcome"] == "cancelled"
 call(one, "select", {"target": "android"})
 # A one-call client can use the Android-specific tool even with Termux enabled.
 assert call(two, "status")["target"] == "termux"
@@ -218,6 +231,7 @@ phone("claim", session=session, id=job)
 phone("disconnect", session=session)
 assert call(two, "request_status", {"id": job})["outcome"] == "unknown"
 phone("poll", session=session, expected=401)
+phone("targets", **late_shizuku, expected=401)
 assert not call(one, "status")["connected"]
 assert call(two, "request_status", portable, error=True) == "Unknown request"
 assert call(one, "request_status", {"id": portable["id"]}) == receipt
