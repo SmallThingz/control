@@ -1,5 +1,4 @@
 use super::*;
-use sha2::{Digest, Sha256};
 use std::ffi::{CStr, CString};
 use std::fs::{File, Metadata, OpenOptions};
 use std::io::{self, Read, Write};
@@ -165,10 +164,6 @@ fn process(request: &FileRequest, deadline: u64, result: &mut FileResult) -> Res
         }
     }
     Ok(())
-}
-
-fn hash(text: &str) -> String {
-    format!("{:x}", Sha256::digest(text.as_bytes()))
 }
 
 fn open_directory(path: &Path, no_follow: bool) -> io::Result<File> {
@@ -440,7 +435,7 @@ fn preserve_metadata(source: &File, metadata: &Metadata, stage: &File) -> Result
     {
         return Err(io::Error::last_os_error().into());
     }
-    if unsafe { libc::fchmod(fd, metadata.mode() & 0o777) } != 0 {
+    if unsafe { libc::fchmod(fd, metadata.mode() & 0o1777) } != 0 {
         return Err(io::Error::last_os_error().into());
     }
     if xattrs(source.as_raw_fd())? != xattrs(fd)? {
@@ -589,7 +584,7 @@ mod tests {
         };
         let digest = hash(initial);
         assert_eq!(create(initial).sha256, Some(digest.clone()));
-        fs::set_permissions(&path, fs::Permissions::from_mode(0o640)).unwrap();
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o1640)).unwrap();
         assert_eq!(create("clobber").error, Some(FileError::Changed));
         let patch = |context: &str, expected: String| {
             run(FileRequest::Patch {
@@ -611,7 +606,7 @@ mod tests {
         let updated = "prefix\r\nnew '😀'\r\n尾部\0";
         assert_eq!(patch("old\n", digest).sha256, Some(hash(updated)));
         assert_eq!(fs::read_to_string(&path).unwrap(), updated);
-        assert_eq!(fs::metadata(&path).unwrap().mode() & 0o777, 0o640);
+        assert_eq!(fs::metadata(&path).unwrap().mode() & 0o7777, 0o1640);
         assert_eq!(fs::read_dir(&sandbox.0).unwrap().count(), 1);
     }
 

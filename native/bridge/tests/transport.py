@@ -249,7 +249,10 @@ for request, report in file_cases:
     }
     phone("claim", session=session, id=file_id)
     file_result = {"uid": 10238, "op": request["op"], "status": "ok", **report}
-    for invalid in [{**file_result, "uid": 0}, {**file_result, "op": "not_requested"}]:
+    invalid_results = [{**file_result, "uid": 0}, {**file_result, "op": "not_requested"}]
+    if request["op"] == "write" or (request["op"] == "read" and "next_offset" not in report):
+        invalid_results.append({**file_result, "sha256": "a" * 64})
+    for invalid in invalid_results:
         phone("result", session=session, id=file_id, outcome="completed", file_result=invalid, expected=400)
     phone("result", session=session, id=file_id, outcome="completed", file_result=file_result)
     assert call(two, "job", {"id": file_id, "receipt_proof": issued_file["receipt_proof"]}) == {

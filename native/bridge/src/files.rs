@@ -1,4 +1,5 @@
 use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
 
 const READ_DEFAULT: usize = 8192;
 const READ_LIMIT: usize = 16 * 1024;
@@ -110,6 +111,16 @@ fn valid_hash(hash: &str) -> bool {
             .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
 }
 
+fn hash(text: &str) -> String {
+    format!("{:x}", Sha256::digest(text.as_bytes()))
+}
+
+fn valid_page(offset: usize, count: usize, next: Option<usize>, cap: usize) -> bool {
+    offset.checked_add(count).is_some_and(|end| {
+        end <= cap && next.is_none_or(|next| count > 0 && next == end && end < cap)
+    })
+}
+
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct FileEntry {
@@ -184,11 +195,15 @@ impl FileResult {
                     && self.text.as_ref().is_some_and(|text| {
                         text.len() <= limit.unwrap_or(READ_DEFAULT)
                             && escaped_size(text) <= PAYLOAD_WIRE_BUDGET
-                            && self.next_offset.is_none_or(|next| {
-                                !text.is_empty()
-                                    && next <= FILE_LIMIT
-                                    && offset.unwrap_or(0).checked_add(text.len()) == Some(next)
-                            })
+                            && valid_page(
+                                offset.unwrap_or(0),
+                                text.len(),
+                                self.next_offset,
+                                FILE_LIMIT,
+                            )
+                            && (offset.unwrap_or(0) != 0
+                                || self.next_offset.is_some()
+                                || self.sha256.as_deref() == Some(hash(text).as_str()))
                     })
             }
             FileRequest::List { offset, limit, .. } => {
@@ -210,11 +225,12 @@ impl FileResult {
                                     )
                             })
                             && entries.windows(2).all(|pair| pair[0].name < pair[1].name)
-                            && self.next_offset.is_none_or(|next| {
-                                !entries.is_empty()
-                                    && next <= DIRECTORY_LIMIT
-                                    && offset.unwrap_or(0).checked_add(entries.len()) == Some(next)
-                            })
+                            && valid_page(
+                                offset.unwrap_or(0),
+                                entries.len(),
+                                self.next_offset,
+                                DIRECTORY_LIMIT,
+                            )
                     })
             }
             FileRequest::Write { .. } | FileRequest::Patch { .. } => {
@@ -222,6 +238,12 @@ impl FileResult {
                     && self.text.is_none()
                     && self.entries.is_none()
                     && self.next_offset.is_none()
+                    && match request {
+                        FileRequest::Write { text, .. } => {
+                            self.sha256.as_deref() == Some(hash(text).as_str())
+                        }
+                        _ => true,
+                    }
             }
         }
     }
@@ -249,3 +271,104 @@ enum FileError {
 mod backend;
 #[cfg(any(target_os = "android", target_os = "linux"))]
 pub use backend::{HelperRequest, execute};
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    fn assert_page_bounds(op: &str, boundary: usize, content: serde_json::Value) {
+        let request = |offset| {
+            serde_json::from_value::<FileRequest>(json!({"op":op,"path":"/file","offset":offset}))
+                .unwrap()
+        };
+        let report = |next_offset: Option<usize>| {
+            let mut value = content.clone();
+            value["op"] = json!(op);
+            value["uid"] = json!(10_001);
+            value["status"] = json!("ok");
+            if let Some(next) = next_offset {
+                value["next_offset"] = json!(next);
+            }
+            serde_json::from_value::<FileResult>(value).unwrap()
+        };
+        assert!(
+            !report(None).valid(&request(boundary), "android"),
+            "terminal page exceeds the cap"
+        );
+        assert!(
+            !report(Some(boundary)).valid(&request(boundary - 1), "android"),
+            "continued page cannot reach the cap"
+        );
+        assert!(
+            !report(Some(boundary - 2)).valid(&request(boundary - 2), "android"),
+            "continued offset must equal the end"
+        );
+        assert!(
+            report(None).valid(&request(boundary - 1), "android"),
+            "terminal page can reach the cap"
+        );
+        assert!(
+            report(Some(boundary - 1)).valid(&request(boundary - 2), "android"),
+            "continued page can end below the cap"
+        );
+    }
+
+    #[test]
+    fn rejects_read_pages_beyond_file_cap() {
+        assert_page_bounds(
+            "read",
+            FILE_LIMIT,
+            json!({"text":"a","sha256":"a".repeat(64)}),
+        );
+    }
+
+    #[test]
+    fn rejects_list_pages_beyond_directory_cap() {
+        assert_page_bounds(
+            "list",
+            DIRECTORY_LIMIT,
+            json!({"entries":[{"name":"a","kind":"file"}]}),
+        );
+    }
+
+    #[test]
+    fn write_receipt_hash_matches_requested_utf8() {
+        let request = FileRequest::Write {
+            path: "/file".into(),
+            text: "abc".into(),
+            expected_sha256: "missing".into(),
+        };
+        let report = |sha256: String| {
+            serde_json::from_value::<FileResult>(json!({
+                "uid":10_001,"op":"write","status":"ok","sha256":sha256
+            }))
+            .unwrap()
+        };
+        assert!(!report("a".repeat(64)).valid(&request, "android"));
+        assert!(
+            report("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad".into())
+                .valid(&request, "android")
+        );
+    }
+
+    #[test]
+    fn complete_read_receipt_hash_matches_observed_utf8() {
+        let request = FileRequest::Read {
+            path: "/file".into(),
+            offset: None,
+            limit: None,
+        };
+        let report = |sha256: String| {
+            serde_json::from_value::<FileResult>(json!({
+                "uid":10_001,"op":"read","status":"ok","text":"abc","sha256":sha256
+            }))
+            .unwrap()
+        };
+        assert!(!report("a".repeat(64)).valid(&request, "android"));
+        assert!(
+            report("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad".into())
+                .valid(&request, "android")
+        );
+    }
+}
