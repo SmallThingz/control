@@ -168,8 +168,11 @@ impl ProcessOutput {
                 self.accepted_seq.is_some_and(|seq| seq >= error.seq)
                     && self.delivered_seq.is_none_or(|seq| seq < error.seq)
             })
-            && valid_exit(self.exit_code, self.signal)
-            && self.running == (self.exit_code.is_none() && self.signal.is_none())
+            && if self.running {
+                self.exit_code.is_none() && self.signal.is_none()
+            } else {
+                valid_exit(self.exit_code, self.signal)
+            }
     }
 
     pub fn exited(&self) -> bool {
@@ -181,7 +184,6 @@ fn valid_exit(exit_code: Option<i32>, signal: Option<i32>) -> bool {
     match (exit_code, signal) {
         (Some(code), None) => (0..=255).contains(&code),
         (None, Some(signal)) => (1..=64).contains(&signal),
-        (None, None) => true,
         _ => false,
     }
 }

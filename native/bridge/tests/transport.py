@@ -631,6 +631,7 @@ phone("result", session=session, id=close_job["id"], outcome="completed", proces
 stop_job = interact(two, first, "stop")
 claim_process_io(stop_job, first, "stop")
 stop = {"runner_id": first["id"], "uid": 10238, "type": "stopped", "exit_code": None, "signal": 15}
+phone("result", session=session, id=stop_job["id"], outcome="completed", process_result={**stop, "signal": None}, expected=400)
 phone("result", session=session, id=stop_job["id"], outcome="completed", process_result=stop)
 assert call(two, "job", {"id": stop_job["id"]})["process_result"] == stop
 call(two, "interact", {"run": first["run"], "op": "read", "cursor": 0}, error=True)
