@@ -353,22 +353,31 @@ for action in ["cdp_open", "cdp_back", "cdp_forward", "cdp_reload"]:
     phone("claim",session=session,id=job)
     phone("result",session=session,id=job,outcome="unavailable")
     assert call(one,"request_status",{"id":job})["outcome"] == "unavailable"
-for target, workspace in [("android","app_files"),("shizuku","filesystem_root")]:
+for target, workspace, uid in [
+    ("android", "app_files", 10123),
+    ("shizuku", "filesystem_root", 2000),
+    ("shizuku", "filesystem_root", 0),
+]:
     call(one,"select",{"target":target})
     job = approved("shell_identity")
-    identity = {"uid":10123 if target == "android" else 2000,"workspace":workspace,"workspace_verified":True}
+    identity = {"uid": uid, "workspace": workspace, "workspace_verified": True}
     phone("result",session=session,id=job,outcome="completed", identity={**identity,"workspace":"arbitrary"},expected=400)
     phone("result",session=session,id=job,outcome="completed", identity=identity)
     assert call(one,"request_status",{"id":job})["identity"] == identity
 call(one,"invoke",{"action":"cdp_open","url":"https://example.org/"},error=True)
-job = call(one, "invoke", shell)["id"]
-assert phone("poll", session=session)["request"]["target"] == "shizuku"
-phone("claim", session=session, id=job)
-root_observation = {"uid": 2000, "exit_code": 0, "output": "2000\n", "truncated": False}
-phone("result", session=session, id=job, outcome="completed", shell_result={**root_observation, "uid": 1000}, expected=400)
-phone("result", session=session, id=job, outcome="completed", shell_result={**root_observation, "uid": 0}, expected=400)
-phone("result", session=session, id=job, outcome="completed", shell_result=root_observation)
-assert call(one, "request_status", {"id": job})["shell_result"] == root_observation
+shizuku_command = {"action": "shell_exec", "command": command}
+for uid in (2000, 0):
+    job = call(one, "invoke", shizuku_command)["id"]
+    assert phone("poll", session=session)["request"] == {**shizuku_command, "target": "shizuku", "id": job}
+    phone("claim", session=session, id=job)
+    shizuku_observation = {"uid": uid, "exit_code": 0, "output": f"{uid}\n", "truncated": False}
+    for invalid_uid in (1000, 10001):
+        phone("result", session=session, id=job, outcome="completed",
+              shell_result={**shizuku_observation, "uid": invalid_uid}, expected=400)
+    phone("result", session=session, id=job, outcome="completed", shell_result=shizuku_observation)
+    assert call(one, "request_status", {"id": job}) == {
+        "id": job, "outcome": "completed", "shell_result": shizuku_observation,
+    }
 call(one, "android_cua", {"action": "status", "target": "shizuku"}, error=True)
 assert call(one, "android_cua", {"action": "status", "target": "android"})["target"] == "android"
 assert call(one, "status")["target"] == "shizuku"
