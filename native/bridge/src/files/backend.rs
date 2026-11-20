@@ -78,9 +78,18 @@ fn process(request: &FileRequest, deadline: u64, result: &mut FileResult) -> Res
             if !text.is_char_boundary(start) {
                 return Err(FileError::InvalidOffset);
             }
-            let mut end = (start + limit.unwrap_or(READ_LIMIT)).min(text.len());
-            while !text.is_char_boundary(end) {
-                end -= 1;
+            let mut bytes_left = limit.unwrap_or(READ_DEFAULT);
+            let mut wire_left = PAYLOAD_WIRE_BUDGET;
+            let mut end = start;
+            for character in text[start..].chars() {
+                let bytes = character.len_utf8();
+                let wire = escaped_char_size(character);
+                if bytes > bytes_left || wire > wire_left {
+                    break;
+                }
+                bytes_left -= bytes;
+                wire_left -= wire;
+                end += bytes;
             }
             result.sha256 = Some(hash(&text));
             result.next_offset = (end < text.len()).then_some(end);
@@ -97,7 +106,20 @@ fn process(request: &FileRequest, deadline: u64, result: &mut FileResult) -> Res
             if start > entries.len() {
                 return Err(FileError::InvalidOffset);
             }
-            let end = entries.len().min(start + limit.unwrap_or(LIST_LIMIT));
+            let mut wire_left = PAYLOAD_WIRE_BUDGET;
+            let count = entries[start..]
+                .iter()
+                .take(limit.unwrap_or(LIST_DEFAULT))
+                .take_while(|entry| {
+                    let wire = entry.wire_size();
+                    if wire > wire_left {
+                        return false;
+                    }
+                    wire_left -= wire;
+                    true
+                })
+                .count();
+            let end = start + count;
             result.next_offset = (end < entries.len()).then_some(end);
             result.entries = Some(entries.drain(start..end).collect());
         }
@@ -663,10 +685,13 @@ mod tests {
         let list = FileRequest::List {
             path: sandbox.path(""),
             offset: None,
-            limit: None,
+            limit: Some(LIST_LIMIT),
         };
         let mut report = run(list.clone());
         report.uid = 10001;
+        assert!(report.next_offset.is_some_and(
+            |next| next < LIST_LIMIT && next == report.entries.as_ref().unwrap().len()
+        ));
         assert!(report.valid(&list, "termux"));
         let observed = serde_json::to_string(&report).unwrap();
         assert!((24_000..32 * 1024).contains(&observed.len()));
@@ -679,5 +704,30 @@ mod tests {
             "session": "b".repeat(32), "id": "a".repeat(32), "outcome": "completed", "file_result": report
         })).unwrap();
         assert!(phone_result.len() < 32 * 1024);
+    }
+
+    #[test]
+    fn read_uses_larger_pages_until_escaping_consumes_the_wire_budget() {
+        let sandbox = Sandbox::new();
+        let path = sandbox.path("text");
+        let read = |limit| {
+            run(FileRequest::Read {
+                path: path.clone(),
+                offset: None,
+                limit,
+            })
+        };
+        fs::write(&path, "😀".repeat(READ_LIMIT)).unwrap();
+        assert_eq!(read(None).next_offset, Some(READ_DEFAULT));
+        assert_eq!(read(Some(READ_LIMIT)).next_offset, Some(READ_LIMIT));
+        fs::write(&path, "\0".repeat(READ_LIMIT)).unwrap();
+        let result = read(Some(READ_LIMIT));
+        let end = result.next_offset.unwrap();
+        assert_eq!(end, PAYLOAD_WIRE_BUDGET / 6);
+        assert_eq!(result.text.as_ref().unwrap().len(), end);
+        let serialized = serde_json::to_vec(&serde_json::json!({
+            "session": "b".repeat(32), "id": "a".repeat(32), "outcome": "completed", "file_result": result
+        })).unwrap();
+        assert!((28 * 1024..32 * 1024).contains(&serialized.len()));
     }
 }

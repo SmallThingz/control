@@ -1,7 +1,11 @@
 use serde::{Deserialize, Serialize};
 
-const READ_LIMIT: usize = 1024;
-const LIST_LIMIT: usize = 16;
+const READ_DEFAULT: usize = 8192;
+const READ_LIMIT: usize = 16 * 1024;
+const LIST_DEFAULT: usize = 16;
+const LIST_LIMIT: usize = 64;
+// Reserve space below the 32 KiB phone result limit for report and claim metadata.
+const PAYLOAD_WIRE_BUDGET: usize = 28 * 1024;
 const TEXT_LIMIT: usize = 32_768;
 const FILE_LIMIT: usize = 8 * 1024 * 1024;
 const DIRECTORY_LIMIT: usize = 16_384;
@@ -49,11 +53,11 @@ impl FileRequest {
         match self {
             Self::Read { offset, limit, .. } => {
                 offset.unwrap_or(0) <= FILE_LIMIT
-                    && (4..=READ_LIMIT).contains(&limit.unwrap_or(READ_LIMIT))
+                    && (4..=READ_LIMIT).contains(&limit.unwrap_or(READ_DEFAULT))
             }
             Self::List { offset, limit, .. } => {
                 offset.unwrap_or(0) <= DIRECTORY_LIMIT
-                    && (1..=LIST_LIMIT).contains(&limit.unwrap_or(LIST_LIMIT))
+                    && (1..=LIST_LIMIT).contains(&limit.unwrap_or(LIST_DEFAULT))
             }
             Self::Write {
                 text,
@@ -113,6 +117,25 @@ pub struct FileEntry {
     kind: String,
 }
 
+impl FileEntry {
+    fn wire_size(&self) -> usize {
+        escaped_size(&self.name) + 64
+    }
+}
+
+fn escaped_size(text: &str) -> usize {
+    text.chars().map(escaped_char_size).sum()
+}
+
+fn escaped_char_size(character: char) -> usize {
+    // Count escapes conservatively for both serde_json and Android's JSONObject.
+    match character {
+        '\u{0}'..='\u{1f}' | '\u{2028}' | '\u{2029}' => 6,
+        '"' | '\\' | '/' => 2,
+        _ => character.len_utf8(),
+    }
+}
+
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct FileResult {
@@ -159,7 +182,8 @@ impl FileResult {
                 self.entries.is_none()
                     && has_hash
                     && self.text.as_ref().is_some_and(|text| {
-                        text.len() <= limit.unwrap_or(READ_LIMIT)
+                        text.len() <= limit.unwrap_or(READ_DEFAULT)
+                            && escaped_size(text) <= PAYLOAD_WIRE_BUDGET
                             && self.next_offset.is_none_or(|next| {
                                 !text.is_empty()
                                     && next <= FILE_LIMIT
@@ -171,7 +195,9 @@ impl FileResult {
                 self.text.is_none()
                     && self.sha256.is_none()
                     && self.entries.as_ref().is_some_and(|entries| {
-                        entries.len() <= limit.unwrap_or(LIST_LIMIT)
+                        entries.len() <= limit.unwrap_or(LIST_DEFAULT)
+                            && entries.iter().map(FileEntry::wire_size).sum::<usize>()
+                                <= PAYLOAD_WIRE_BUDGET
                             && entries.iter().all(|entry| {
                                 !entry.name.is_empty()
                                     && entry.name.len() <= 255
