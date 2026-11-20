@@ -29,12 +29,9 @@ import android.window.OnBackInvokedDispatcher
 import dev.aicore.app.phone.browser.PhoneBrowserView
 import dev.aicore.app.R
 import dev.aicore.app.phone.browser.cdp.OwnedCdpSession
-import dev.aicore.app.phone.crossapp.CrossAppClaim
 import dev.aicore.app.phone.crossapp.CrossAppConsent
 import dev.aicore.app.phone.crossapp.CrossAppSessionService
 import dev.aicore.app.phone.crossapp.CrossAppStatus
-import dev.aicore.app.phone.crossapp.SessionCrossAppTransport
-import dev.aicore.app.phone.crossapp.toJson
 import smallthingz.ui.components.*
 import androidx.core.view.doOnLayout
 import androidx.core.view.doOnNextLayout
@@ -42,7 +39,6 @@ import androidx.core.widget.doAfterTextChanged
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
-import org.json.JSONObject
 import java.lang.ref.WeakReference
 import java.security.SecureRandom
 import java.util.concurrent.Executors
@@ -50,27 +46,15 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 /** All action execution and all changes to the visible pairing are confined to the main thread. */
 class PhoneActivity : Activity() {
-    private class Pairing(var api: PhoneTransport, val targets: Set<String>, val shizukuCommandUid: Int?,
-        val backgroundProfile: String?, val backgroundNotificationsMissing: Boolean) {
-        val active = AtomicBoolean(true)
-        // Accessed only on the serialized transport worker.
-        var session: String? = null
-        var ownsBridge = false
-        var workspaceUnknownSupported = false
-        var tunnelState: PhoneTunnel.State? = null
-        var appControl: SessionCrossAppTransport? = null
-    }
-
     private enum class Screen { HOME, SETTINGS, BROWSER }
     private enum class TermuxPermissionNotice { DENIED, CANCELLED }
     private enum class NotificationStart { REQUESTING, RETURNING }
 
     private val handler = Handler(Looper.getMainLooper())
-    private var pairing: Pairing? = null
+    private var pairing: PhoneSession? = null
     private var reviewing: PhoneAction? = null
     private var foreground = false
     private var focusGeneration = 0L
-    private var clientToken: McpBearer? = null
     private var preparedToken: McpBearer? = null
     private var editingMcpToken = false
     private var adbOffer: AdbSetupOffers.Offer? = null
@@ -344,7 +328,7 @@ class PhoneActivity : Activity() {
         discard = button("Discard MCP token") { clearPreparation(); status.text = "Token discarded"; render() }
         tokenOptions.addView(discard)
         reveal = button("Show MCP token") {
-            if (credential.text.isEmpty()) (clientToken ?: preparedToken)?.disclosure?.let(::showToken) else credential.text = ""
+            if (credential.text.isEmpty()) (pairing?.mcp ?: preparedToken)?.disclosure?.let(::showToken) else credential.text = ""
             render()
         }; state.addView(reveal)
         credential = style.text().apply { isSaveEnabled = false }; state.addView(credential)
@@ -375,10 +359,12 @@ class PhoneActivity : Activity() {
                 }
             }
         }
-        execution = PhoneExecution(this) { handler.post {
-            if (!isDestroyed) {
-                refreshShizukuRequest()
-                if (foreground) render()
+        val activity = WeakReference(this)
+        val activityHandler = handler
+        execution = PhoneExecution(applicationContext) { activityHandler.post {
+            activity.get()?.takeUnless { it.isDestroyed }?.let { owner ->
+                owner.refreshShizukuRequest()
+                if (owner.foreground) owner.render()
             }
         } }
         val restoredTargets = savedInstanceState?.getStringArrayList(SELECTED_TARGETS)
@@ -457,10 +443,11 @@ class PhoneActivity : Activity() {
     }
 
     private fun toggleSession() {
+        val session = pairing
         when {
-            pairing != null -> {
-                if (clientToken != null) BridgeAvailabilityService.disable(this)
-                revoke("")
+            session != null -> {
+                if (session.mcp != null) BridgeAvailabilityService.disable(this)
+                session.stop("")
             }
             CrossAppSessionService.ownsSession -> { CrossAppSessionService.stop(); render() }
             else -> start(local = true)
@@ -501,7 +488,7 @@ class PhoneActivity : Activity() {
 
     private fun copyGeneratedMcpToken() {
         if (!foreground || !hasWindowFocus() || !credential.isShown) return
-        val token = (clientToken ?: preparedToken)?.disclosure ?: return
+        val token = (pairing?.mcp ?: preparedToken)?.disclosure ?: return
         if (!token.contentEquals(credential.text)) return
         val clipboard = getSystemService(ClipboardManager::class.java) ?: return
         val clip = ClipData.newPlainText(getString(R.string.rc_token_clipboard_label), token).apply {
@@ -560,7 +547,7 @@ class PhoneActivity : Activity() {
 
     private fun canStartController() = foreground && hasWindowFocus() && !isFinishing && !isDestroyed && pairing == null &&
         !editingMcpToken && adbOffer == null && !CrossAppSessionService.ownsSession && !controllerChanging &&
-        ordinarySessionOwner?.get() == null && controllerMetadataReady && controllerStart == null && !savingTunnelConfig &&
+        PhoneSession.current == null && controllerMetadataReady && controllerStart == null && !savingTunnelConfig &&
         !exports.busy && !targetVerificationPending && notificationStart == null
 
     private fun loadController(
@@ -633,7 +620,7 @@ class PhoneActivity : Activity() {
         cancelControllerStart()
         rememberController = false
         BridgeAvailabilityService.disable(this)
-        ordinarySessionOwner?.get()?.revoke("")
+        PhoneSession.current?.stop("")
         CrossAppSessionService.stop()
         clearPreparation()
         secret.text.clear()
@@ -809,7 +796,7 @@ class PhoneActivity : Activity() {
     }
 
     private fun canExport() = foreground && screen == Screen.SETTINGS && !isFinishing && !isDestroyed &&
-        ordinarySessionOwner?.get() == null && !CrossAppSessionService.ownsSession &&
+        PhoneSession.current == null && !CrossAppSessionService.ownsSession &&
         controllerMetadataReady && controllerStart == null && !controllerChanging && !savingTunnelConfig && !editingMcpToken && adbOffer == null
 
     private fun buildExportSettings(parent: LinearLayout) {
@@ -832,7 +819,7 @@ class PhoneActivity : Activity() {
         !hasTunnelDraft() && secret.text.isEmpty()
 
     private fun canEditTunnelSettings() = foreground && screen == Screen.SETTINGS &&
-        ordinarySessionOwner?.get() == null && !CrossAppSessionService.ownsSession &&
+        PhoneSession.current == null && !CrossAppSessionService.ownsSession &&
         BridgeAvailabilityService.profileId(this) == null && PhoneTunnel.state == PhoneTunnel.State.STOPPED &&
         controllerMetadataReady && controllerStart == null && !controllerChanging && !savingTunnelConfig && !editingMcpToken && adbOffer == null
 
@@ -1003,7 +990,7 @@ class PhoneActivity : Activity() {
     }
 
     private fun canOpenAppControlSettings() = foreground && screen == Screen.SETTINGS && !isFinishing && !isDestroyed &&
-        ordinarySessionOwner?.get() == null && !CrossAppSessionService.ownsSession && !editingMcpToken && adbOffer == null
+        PhoneSession.current == null && !CrossAppSessionService.ownsSession && !editingMcpToken && adbOffer == null
 
     private fun renderAppControl() {
         val detail = when (CrossAppSessionService.setupStatus(this)) {
@@ -1076,7 +1063,7 @@ class PhoneActivity : Activity() {
             style.bindToggle(choice, active, canEdit && offered)
         }
         val canStart = capabilities.sessionTargets(allowed, rootShellOptIn).isNotEmpty() && !editingMcpToken && adbOffer == null &&
-            ordinarySessionOwner?.get() == null && !openingController && !targetVerificationPending
+            PhoneSession.current == null && !openingController && !targetVerificationPending
         val sessionLabel = when {
             running -> "Stop"
             !controllerMetadataReady || controllerStart != null || notificationStart != null || targetVerificationPending -> "Getting ready…"
@@ -1124,7 +1111,7 @@ class PhoneActivity : Activity() {
         supply.visibility = visible(canPrepare)
         suppliedTokenForm.visibility = visible(editingMcpToken)
         discard.visibility = visible(canPrepare && preparedToken != null)
-        reveal.visibility = visible(!editingMcpToken && adbOffer == null && (clientToken ?: preparedToken)?.disclosure != null)
+        reveal.visibility = visible(!editingMcpToken && adbOffer == null && (pairing?.mcp ?: preparedToken)?.disclosure != null)
         reveal.label.setText(if (credential.text.isEmpty()) "Show controller credential" else "Hide controller credential")
         credential.visibility = visible(credential.text.isNotEmpty())
         copyCredential.visibility = credential.visibility
@@ -1293,268 +1280,128 @@ class PhoneActivity : Activity() {
             catch (e: IllegalArgumentException) { status.text = e.localizedMessage; render(); return }
         rememberController = false
         clearPreparation()
-        val backgroundProfile = backgroundController?.takeIf { BridgeAvailabilityService.beginSession(this, it) }?.id
         val notificationsMissing = backgroundController != null && BridgeAvailabilityService.keepSessionsInBackground(this) &&
             !BridgeAvailabilityService.canNotify(this)
-        val p = Pairing(api, activeTargets, uid, backgroundProfile, notificationsMissing)
+        val session = PhoneSession(applicationContext, api, activeTargets, uid, execution, mcp, notificationsMissing)
+        check(session.attach(sessionPresentation))
         showReconnectNotice = false
-        pairing = p
-        ordinarySessionOwner = WeakReference(this)
+        pairing = session
         secret.text.clear()
-        clientToken = mcp; status.text = "Connecting…"
+        status.text = session.status
         if (save) {
             val kind = if (local) RememberedControllerKind.ON_DEVICE_MCP else RememberedControllerKind.EXISTING_BRIDGE_PAIRING
             rememberController(kind, address, mcp?.value ?: token)
         }
+        backgroundController?.let { BridgeAvailabilityService.beginSession(this, it, session) }
         showScreen(Screen.HOME)
-        val appControl = local && "android" in p.targets && attachAppControl(p)
-        request(p, {
-            if (local) {
-                val pairingToken = checkNotNull(LocalPhoneBridge.shared.open(p, requireNotNull(mcp).value, token)) {
-                    "On-device bridge could not start."
-                }
-                p.ownsBridge = true
-                p.api = PhoneTransport(endpoint, pairingToken)
-            }
-            if (!p.active.get()) return@request
-            val session = p.api.post("session", targets = p.targets, appControl = appControl)
-            val id = session.getString("session")
-            require(id.matches(Regex("[0-9a-f]{32}"))) { "Invalid bridge session." }
-            p.session = id
-            require(!appControl || session.opt("app_control") == true) { "App control was not accepted." }
-            p.workspaceUnknownSupported = session.optBoolean("workspace_unknown", false)
-        }, failureMessage = if (local) "Could not start control. Try Start again." else "Could not connect to the selected bridge.") {
-            if (mcp != null) {
-                updateTunnelStatus(p)
-                checkLocalMcp(p, mcp)
-            } else status.text = "Bridge connected"
-            poll(p)
+        if (local && "android" in session.targets && CrossAppSessionService.setupStatus(this) == null) {
+            val transport = session.appControlTransport()
+            if (CrossAppSessionService.startFromVisibleRc(this, CrossAppConsent.SESSION, transport)) session.appControl = transport
+        }
+        session.open(endpoint, token)
+    }
+
+    private val sessionPresentation = object : PhoneSession.Presentation {
+        override val foreground get() = this@PhoneActivity.foreground
+        override val focused get() = foreground && hasWindowFocus() && !isFinishing && !isDestroyed
+        override val focusGeneration get() = this@PhoneActivity.focusGeneration
+
+        override fun onStatus(session: PhoneSession, message: String) {
+            if (pairing !== session) return
+            status.text = message
+            render()
+        }
+
+        override fun onDetached(session: PhoneSession, message: String) {
+            if (pairing !== session) return
+            clearSessionPresentation(message)
+        }
+
+        override fun dispatch(session: PhoneSession, action: PhoneAction, focus: Long, remaining: Long) {
+            dispatchVisibleAction(session, action, focus, remaining)
         }
     }
 
-    private fun checkLocalMcp(p: Pairing, mcp: McpBearer) {
-        connectionChecks.execute {
-            if (!p.active.get()) return@execute
-            val result = runCatching { PhoneMcpCheck.check(mcp.value) }
-            if (!p.active.get()) return@execute
-            result.fold(
-                { android.util.Log.i("PhoneTunnel", it) },
-                { android.util.Log.w("PhoneTunnel", "stage=local-mcp-check exception=${it.javaClass.simpleName}") },
-            )
+    private fun attachServiceSession() {
+        if (pairing != null || !foreground) return
+        val session = BridgeAvailabilityService.currentSession() ?: return
+        if (!session.backgroundActive() || !session.attach(sessionPresentation)) return
+        showReconnectNotice = false
+        pairing = session
+        status.text = session.status
+    }
+
+    private fun dispatchVisibleAction(session: PhoneSession, action: PhoneAction, focus: Long, remaining: Long) {
+        if (pairing !== session || !session.canUsePresentation(sessionPresentation, action, focus)) {
+            session.result(action.id, "cancelled")
+            return
         }
-    }
-
-    private fun attachAppControl(p: Pairing): Boolean {
-        if (CrossAppSessionService.setupStatus(this) != null) return false
-        val transport = SessionCrossAppTransport(
-            claimRequest = { id, complete ->
-                val started = SystemClock.elapsedRealtime()
-                request(p, { p.api.post("claim", p.session, id).also { check(it.opt("ok") == true) } }, {
-                    complete(CrossAppClaim.Withdrawn)
-                }) { claim ->
-                    val remaining = claim.optLong("remaining_ms", 0L).coerceIn(0L, 120_000L)
-                    complete(CrossAppClaim.Granted(started + remaining - 1000L))
-                }
-            },
-            finishRequest = { id, receipt ->
-                result(p, id, receipt.outcome.wire, content = receipt.snapshot?.toJson(), contentKey = "cross_app_snapshot")
-            },
-            onClaimWithdrawn = { poll(p) },
-            onClosed = {
-                if (pairing === p && p.appControl != null) revoke(getString(R.string.rc_cross_app_disconnected))
-            },
-        )
-        if (!CrossAppSessionService.startFromVisibleRc(this, CrossAppConsent.SESSION, transport)) return false
-        p.appControl = transport
-        return true
-    }
-
-    private fun <T> request(p: Pairing, work: () -> T, onConflict: (() -> Unit)? = null, failureMessage: String = "Bridge disconnected. Start a new session to reconnect.", complete: (T) -> Unit) {
-        worker.execute {
-            if (!p.active.get()) return@execute
-            val result = runCatching(work)
-            handler.post {
-                if (pairing !== p || !p.active.get()) return@post
-                if (!sessionActive(p)) {
-                    revoke(getString(R.string.rc_session_left_foreground))
-                    return@post
-                }
-                result.fold(complete) { failure ->
-                    if (failure is PhoneHttpFailure && failure.code == 409 && onConflict != null) onConflict()
-                    else revoke(if (failure is PhoneHttpFailure) "$failureMessage HTTP ${failure.code}." else failureMessage)
+        if (action.name.startsWith("cdp_")) {
+            reviewing = action
+            cdp.execute(action.name, action.argument) { outcome, detail ->
+                if (pairing === session && reviewing === action) {
+                    reviewing = null
+                    session.result(action.id, outcome, content = detail, contentKey = "detail")
                 }
             }
+            return
         }
-    }
-
-    private fun updateTunnelStatus(p: Pairing) {
-        if (!p.ownsBridge) return
-        val state = PhoneTunnel.state
-        if (p.tunnelState == state) return
-        p.tunnelState = state
-        val label = if (state == PhoneTunnel.State.STOPPED) PhoneTunnel.State.STARTING.label else state.label
-        status.text = if (p.backgroundNotificationsMissing) getString(R.string.rc_background_foreground_only, label) else label
-        render()
-    }
-
-    private fun poll(p: Pairing) {
-        request(p, { p.api.post("poll", p.session).optJSONObject("request") }) { raw ->
-            if (raw == null) {
-                updateTunnelStatus(p)
-                handler.postDelayed({
-                    if (sessionActive(p)) poll(p)
-                    else if (pairing === p) revoke(getString(R.string.rc_session_left_foreground))
-                }, 500)
-            } else if (p.appControl?.offer(raw) != true) {
-                val action = runCatching { PhoneAction.parse(raw, p.targets) }.getOrNull()
-                if (action == null) {
-                    val id = raw.optString("id")
-                    if (id.isBlank() || id.length > 128) revoke("Invalid request") else result(p, id, "denied")
-                } else if (!mayDispatch(p, action)) {
-                    result(p, action.id, "unavailable", "Selected target is unavailable")
-                } else {
-                    execute(p, action)
-                }
+        if (action.name == "open_termux") {
+            if (!session.backgroundActive()) {
+                session.result(action.id, "needs_user", "Enable background mode before opening Termux remotely.")
+                return
             }
+            val launch = packageManager.getLaunchIntentForPackage("com.termux")
+            val opened = launch != null && runCatching { startActivity(launch) }.isSuccess
+            session.result(action.id, if (opened) "completed" else "unavailable")
+            return
         }
-    }
-
-    private fun backgroundActive(p: Pairing) = p.backgroundProfile?.let {
-        BridgeAvailabilityService.isRunning(this, it)
-    } == true
-
-    private fun staysConnectedWithoutActivity(p: Pairing) =
-        backgroundActive(p) || (p.appControl != null && CrossAppSessionService.ownsSession)
-
-    private fun sessionActive(p: Pairing) = pairing === p && p.active.get() &&
-        (foreground || staysConnectedWithoutActivity(p))
-
-    private fun requiresVisibleApp(action: PhoneAction) = action.command == null &&
-        action.name !in setOf("execution_status", "shell_identity", "workspace_status")
-
-    private fun mayDispatch(p: Pairing, action: PhoneAction): Boolean {
-        val keyguard = getSystemService(android.app.KeyguardManager::class.java)
-        return sessionActive(p) && action.target in p.targets && availability().canUse(action.target) &&
-            keyguard != null && !keyguard.isDeviceLocked && !keyguard.isKeyguardLocked &&
-            (foreground && hasWindowFocus() || backgroundActive(p) && !requiresVisibleApp(action))
-    }
-
-    private fun execute(p: Pairing, action: PhoneAction) {
-        val focus = focusGeneration
-        val claimStart = SystemClock.elapsedRealtime()
-        request(p, { p.api.post("claim", p.session, action.id) }, { withdrawn(p) }) { claim ->
-            if (!mayDispatch(p, action) || (focus != focusGeneration && (requiresVisibleApp(action) || !backgroundActive(p)))) {
-                result(p, action.id, "cancelled"); return@request
-            }
-            val deadline = claimStart + claim.optLong("remaining_ms", 0L).coerceIn(0L, 120000L) - 1000L
-            val remaining = deadline - SystemClock.elapsedRealtime()
-            if (remaining <= 0L) { result(p, action.id, "cancelled", getString(R.string.rc_claim_expired)); return@request }
-            val command = action.command
-            if (command != null) {
-                val uid = execution.reviewShellUid(action.target, p.shizukuCommandUid)
-                if (uid == null) {
-                    result(p, action.id, "unavailable", getString(R.string.rc_shell_identity_unavailable)); return@request
-                }
-                status.setText(R.string.rc_shell_running)
-                execution.runShell(action.target, command, uid, deadline) { finished ->
-                    if (sessionActive(p)) {
-                        val message = when (finished.outcome) {
-                            "unknown" -> getString(R.string.rc_shell_unknown)
-                            "needs_user" -> getString(R.string.rc_shell_needs_access)
-                            else -> "Request ${finished.outcome}"
-                        }
-                        result(p, action.id, finished.outcome, message, finished.report, "shell_result")
-                    }
-                }
-                return@request
-            }
-            if (action.name == "execution_status") {
-                result(p, action.id, "completed", content = execution.status(), contentKey = "execution")
-                return@request
-            }
-            if (action.name == "shell_identity") {
-                if (execution.reviewShellUid(action.target, p.shizukuCommandUid) == null) {
-                    result(p, action.id, "unavailable", getString(R.string.rc_shell_identity_unavailable)); return@request
-                }
-                execution.identify(action.target) { identity ->
-                    if (sessionActive(p)) result(p, action.id, if (identity != null) "completed" else "unavailable",
-                        content = identity, contentKey = "identity")
-                }
-                return@request
-            }
-            if (action.name.startsWith("cdp_")) {
-                cdp.execute(action.name, action.argument) { outcome, detail ->
-                    if (sessionActive(p)) result(p, action.id, outcome, content = detail, contentKey = "detail")
-                }
-                return@request
-            }
-            if (action.name == "workspace_status") {
-                status.text = "Checking the Termux workspace…"
-                TermuxWorkspace.check(this, deadline) { outcome, message ->
-                    if (sessionActive(p)) result(p, action.id, outcome, message, legacyWorkspaceResult = true)
-                }
-                return@request
-            }
-            if (action.name == "open_termux") {
-                if (!backgroundActive(p)) {
-                    result(p, action.id, "needs_user", "Enable background mode before opening Termux remotely.")
-                    return@request
-                }
-                val launch = packageManager.getLaunchIntentForPackage("com.termux")
-                val opened = launch != null && runCatching { startActivity(launch) }.isSuccess
-                result(p, action.id, if (opened) "completed" else "unavailable")
-                return@request
-            }
-            if (action.name in setOf("browser_links", "browser_follow")) {
-                val view = visibleBrowser()
-                if (view == null) { result(p, action.id, "unavailable"); return@request }
-                reviewing = action
-                keepReviewAlive(p, action)
-                handler.postDelayed({
-                    if (pairing === p && reviewing === action) {
-                        reviewing = null
-                        view.invalidateSharedPage()
-                        result(p, action.id, "cancelled", "Browser review expired")
-                    }
-                }, remaining)
-                view.doOnLayout {
-                    if (pairing !== p || reviewing !== action) return@doOnLayout
-                    if (!mayDispatch(p, action) || focusGeneration != focus || visibleBrowser() !== view) {
-                        reviewing = null
-                        result(p, action.id, "cancelled")
-                    } else if (action.name == "browser_links") {
-                        view.requestVisibleSnapshot { outcome, snapshot ->
-                            if (sessionActive(p) && reviewing === action) {
-                                reviewing = null
-                                result(p, action.id, outcome, content = snapshot)
-                            }
-                        }
-                    } else view.requestFollowLink(action.argument) { outcome ->
-                        if (sessionActive(p) && reviewing === action) {
-                            reviewing = null
-                            result(p, action.id, outcome)
-                        }
-                    }
-                }
-                return@request
-            }
-            val outcome = runCatching { perform(action) }.getOrDefault("failed")
-            result(p, action.id, outcome)
+        if (action.name in setOf("browser_links", "browser_follow")) {
+            reviewBrowserAction(session, action, focus, remaining)
+            return
         }
+        session.result(action.id, runCatching { perform(action) }.getOrDefault("failed"))
     }
 
-    private fun keepReviewAlive(p: Pairing, action: PhoneAction) {
+    private fun reviewBrowserAction(session: PhoneSession, action: PhoneAction, focus: Long, remaining: Long) {
+        val view = visibleBrowser()
+        if (view == null) { session.result(action.id, "unavailable"); return }
+        reviewing = action
+        keepReviewAlive(session, action)
         handler.postDelayed({
-            if (pairing === p && reviewing === action && foreground) {
-                request(p, { p.api.post("poll", p.session) }) { if (reviewing === action) keepReviewAlive(p, action) }
+            if (pairing === session && reviewing === action) {
+                reviewing = null
+                view.invalidateSharedPage()
+                session.result(action.id, "cancelled", "Browser review expired")
+            }
+        }, remaining)
+        view.doOnLayout {
+            if (pairing !== session || reviewing !== action) return@doOnLayout
+            if (!session.canUsePresentation(sessionPresentation, action, focus) || visibleBrowser() !== view) {
+                reviewing = null
+                session.result(action.id, "cancelled")
+            } else if (action.name == "browser_links") {
+                view.requestVisibleSnapshot { outcome, snapshot ->
+                    if (pairing === session && reviewing === action) {
+                        reviewing = null
+                        session.result(action.id, outcome, content = snapshot)
+                    }
+                }
+            } else view.requestFollowLink(action.argument) { outcome ->
+                if (pairing === session && reviewing === action) {
+                    reviewing = null
+                    session.result(action.id, outcome)
+                }
+            }
+        }
+    }
+
+    private fun keepReviewAlive(session: PhoneSession, action: PhoneAction) {
+        handler.postDelayed({
+            if (pairing === session && reviewing === action && foreground) {
+                session.keepReviewAlive { if (reviewing === action) keepReviewAlive(session, action) }
             }
         }, 10000L)
-    }
-
-    private fun withdrawn(p: Pairing) {
-        status.text = "Request withdrawn or expired"
-        render()
-        poll(p)
     }
 
     private fun perform(action: PhoneAction): String {
@@ -1571,19 +1418,6 @@ class PhoneActivity : Activity() {
             else -> false
         }
         return if (done == true) "completed" else "unavailable"
-    }
-
-    private fun result(p: Pairing, id: String, outcome: String, message: String = "Request $outcome", content: JSONObject? = null,
-        contentKey: String = "snapshot", legacyWorkspaceResult: Boolean = false) {
-        request(p, {
-            // Older bridges record an unobserved workspace verification as failed.
-            val reported = if (legacyWorkspaceResult && outcome == "unknown" && !p.workspaceUnknownSupported) "failed" else outcome
-            p.api.post("result", p.session, id, reported, content, contentKey)
-        }, { withdrawn(p) }) {
-            status.text = message
-            render()
-            poll(p)
-        }
     }
 
     private fun visibleBrowser() = browser?.takeIf { screen == Screen.BROWSER && it.isShown }
@@ -1610,35 +1444,39 @@ class PhoneActivity : Activity() {
     }
 
     private fun revoke(message: String) {
-        val p = pairing
-        p?.active?.set(false)
-        p?.backgroundProfile?.let { BridgeAvailabilityService.endSession(this, it) }
-        if (ordinarySessionOwner?.get() === this) ordinarySessionOwner = null
-        execution.cancel()
+        pairing?.stop(message) ?: clearSessionPresentation(message)
+    }
+
+    private fun clearSessionPresentation(message: String) {
+        val session = pairing
+        val pendingReview = reviewing
+        pairing = null
+        reviewing = null
         cdp.disable()
         TermuxWorkspace.cancel(this)
-        pairing = null; reviewing = null; clientToken = null
-        if (p?.appControl != null) CrossAppSessionService.stop()
         browser?.invalidateSharedPage()
-        credential.text = ""; secret.text.clear()
-        status.text = message; render()
-        if (p != null) worker.execute {
-            val disconnected = runCatching { p.session?.let { p.api.post("disconnect", it) } != null }.getOrDefault(false)
-            if (p.ownsBridge) runCatching { LocalPhoneBridge.shared.close(p, disconnected) }
-        }
+        credential.text = ""
+        secret.text.clear()
+        status.text = message
+        render()
+        if (session?.active == true && pendingReview != null) session.result(pendingReview.id, "cancelled")
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         if (hasFocus && ::execution.isInitialized && foreground && !isDestroyed) {
             if (!controllerMetadataReady && !controllerChanging) readController()
+            attachServiceSession()
             resumeNotificationStart()
             render()
         }
         if (!hasFocus) { focusGeneration++; cancelControllerStart() }
         if (!hasFocus && ::cdp.isInitialized) {
             cancelAdbSetup(R.string.rc_adb_canceled)
-            if (::execution.isInitialized && pairing?.let(::backgroundActive) != true) execution.cancelShell()
+            if (::execution.isInitialized) {
+                val session = pairing ?: PhoneSession.current?.takeIf { it.usesExecution(execution) }
+                session?.cancelShellWhileForegroundOnly() ?: execution.cancelShell()
+            }
             cdp.disable(); debugConfirmation = false; render()
         }
     }
@@ -1674,7 +1512,8 @@ class PhoneActivity : Activity() {
 
     override fun onResume() {
         super.onResume(); foreground = true; protectWhilePaused = false
-        if (pairing?.let { !staysConnectedWithoutActivity(it) } == true) {
+        attachServiceSession()
+        if (pairing?.let { !it.staysConnectedWithoutActivity() } == true) {
             showReconnectNotice = true
             revoke(getString(R.string.rc_session_left_foreground))
         }
@@ -1702,7 +1541,7 @@ class PhoneActivity : Activity() {
         secret.text.clear()
         clearTunnelInputs()
         cdp.disable()
-        if (pairing?.let { !staysConnectedWithoutActivity(it) } == true) {
+        if (pairing?.let { !it.staysConnectedWithoutActivity() } == true) {
             showReconnectNotice = true
             revoke(getString(R.string.rc_session_left_foreground))
         } else render()
@@ -1718,21 +1557,22 @@ class PhoneActivity : Activity() {
         screen = Screen.HOME
         updateRouteBack()
         cancelControllerStart()
-        if (pairing != null) revoke("")
+        val retainExecution = PhoneSession.current?.retainExecutionAfterDestroy(execution) == true
+        pairing?.let { session ->
+            if (session.backgroundActive()) session.detach(sessionPresentation) else session.stop("")
+        }
         TermuxWorkspace.cancel(this)
         appControlObserver?.close()
         exports.close()
         themeSelector.close()
         tunnelProviderChoice.close()
-        clearPreparation(); closeBrowser(); execution.close(); super.onDestroy()
+        clearPreparation()
+        closeBrowser()
+        if (!retainExecution) execution.close()
+        super.onDestroy()
     }
 
     internal companion object {
-        fun stopBackgroundSession(profile: String) {
-            val owner = ordinarySessionOwner?.get() ?: return
-            if (owner.pairing?.backgroundProfile == profile) owner.revoke("")
-        }
-
         const val TOKEN_OPTIONS_EXPANDED = "tokenOptionsExpanded"
         const val TERMUX_PERMISSION_REQUEST = 11
         private const val BACKGROUND_NOTIFICATION_REQUEST = 12
@@ -1741,11 +1581,8 @@ class PhoneActivity : Activity() {
         const val SETTINGS_OPEN = "rc.settingsOpen"
         const val ROOT_SELECTED = "rc.rootSelected"
         const val RECONNECT_AFTER_FOREGROUND_SESSION = "rc.foregroundSession.showReconnectNotice"
-        // Confined to the main thread, including multiple app windows.
-        var ordinarySessionOwner: WeakReference<PhoneActivity>? = null
         @Volatile var controllerStoreRevision = 0L
         val worker = Executors.newSingleThreadExecutor()
-        private val connectionChecks = Executors.newSingleThreadExecutor()
         val random = SecureRandom()
         fun randomToken(bytes: Int = 32) = ByteArray(bytes).also(random::nextBytes).joinToString("") { "%02x".format(it) }
     }

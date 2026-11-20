@@ -1,0 +1,329 @@
+package dev.aicore.app.phone
+
+import android.app.KeyguardManager
+import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
+import android.os.UserManager
+import android.util.Log
+import dev.aicore.app.R
+import dev.aicore.app.phone.crossapp.CrossAppClaim
+import dev.aicore.app.phone.crossapp.CrossAppSessionService
+import dev.aicore.app.phone.crossapp.SessionCrossAppTransport
+import dev.aicore.app.phone.crossapp.toJson
+import org.json.JSONObject
+import java.util.concurrent.Executors
+
+/** Owns one bridge session and its shell executor, with an optional visible Activity. */
+internal class PhoneSession(
+    context: Context,
+    private var api: PhoneTransport,
+    val targets: Set<String>,
+    private val shizukuCommandUid: Int?,
+    private val execution: PhoneExecution,
+    val mcp: McpBearer?,
+    private val backgroundNotificationsMissing: Boolean,
+) {
+    interface Presentation {
+        val foreground: Boolean
+        val focused: Boolean
+        val focusGeneration: Long
+        fun onStatus(session: PhoneSession, message: String)
+        fun onDetached(session: PhoneSession, message: String)
+        fun dispatch(session: PhoneSession, action: PhoneAction, focus: Long, remaining: Long)
+    }
+
+    private val app = context.applicationContext
+    private val main = Handler(Looper.getMainLooper())
+    private val ownership = PhoneSessionOwnership<Presentation>()
+    private val requests = PhoneSessionRequests(
+        queueTransport = { task -> worker.execute { task() } },
+        queueOwner = { task -> main.post { task() } },
+        active = { active },
+        admitted = ::sessionActive,
+        admissionLost = { stop(app.getString(R.string.rc_session_left_foreground)) },
+    )
+    private var session: String? = null
+    private var ownsBridge = false
+    private var workspaceUnknownSupported = false
+    private var tunnelState: PhoneTunnel.State? = null
+    private var closeExecutionOnStop = false
+    var backgroundProfile: String? = null
+    var appControl: SessionCrossAppTransport? = null
+    val active get() = ownership.isActive
+    var status: String = "Connecting…"
+        private set
+
+    fun attach(presentation: Presentation): Boolean {
+        val previous = ownership.presentation
+        if (previous != null && previous !== presentation) {
+            if (previous.focused) return false
+            detach(previous)
+        }
+        return ownership.attach(presentation)
+    }
+
+    fun detach(presentation: Presentation) {
+        if (ownership.detach(presentation)) presentation.onDetached(this, "")
+    }
+
+    fun transferTo(service: BridgeAvailabilityService): Boolean = ownership.transferTo(service)
+
+    fun serviceEnded(service: BridgeAvailabilityService) {
+        if (ownership.service === service) stop("")
+    }
+
+    fun usesExecution(owner: PhoneExecution): Boolean = execution === owner
+
+    fun retainExecutionAfterDestroy(owner: PhoneExecution): Boolean {
+        if (!usesExecution(owner) || !backgroundActive()) return false
+        closeExecutionOnStop = true
+        return true
+    }
+
+    fun backgroundActive(): Boolean = ownership.service != null && backgroundProfile?.let {
+        BridgeAvailabilityService.isRunning(app, it)
+    } == true
+
+    fun staysConnectedWithoutActivity(): Boolean =
+        backgroundActive() || (appControl != null && CrossAppSessionService.ownsSession)
+
+    fun cancelShellWhileForegroundOnly() {
+        if (!backgroundActive()) execution.cancelShell()
+    }
+
+    fun open(endpoint: String, pairingToken: String) {
+        check(current == null && active)
+        current = this
+        val local = mcp != null
+        val appControlAllowed = appControl != null
+        request({
+            if (mcp != null) {
+                val token = checkNotNull(LocalPhoneBridge.shared.open(this, mcp.value, pairingToken)) {
+                    "On-device bridge could not start."
+                }
+                ownsBridge = true
+                api = PhoneTransport(endpoint, token)
+            }
+            if (!active) return@request
+            val connected = api.post("session", targets = targets, appControl = appControlAllowed)
+            val id = connected.getString("session")
+            require(id.matches(Regex("[0-9a-f]{32}"))) { "Invalid bridge session." }
+            session = id
+            require(!appControlAllowed || connected.opt("app_control") == true) { "App control was not accepted." }
+            workspaceUnknownSupported = connected.optBoolean("workspace_unknown", false)
+        }, failureMessage = if (local) "Could not start control. Try Start again." else "Could not connect to the selected bridge.") {
+            if (mcp != null) {
+                updateTunnelStatus()
+                checkLocalMcp(mcp)
+            } else updateStatus("Bridge connected")
+            poll()
+        }
+    }
+
+    fun appControlTransport() = SessionCrossAppTransport(
+        claimRequest = { id, complete ->
+            val started = SystemClock.elapsedRealtime()
+            request({ api.post("claim", session, id).also { check(it.opt("ok") == true) } }, {
+                complete(CrossAppClaim.Withdrawn)
+            }) { claimed ->
+                val remaining = claimed.optLong("remaining_ms", 0L).coerceIn(0L, 120_000L)
+                complete(CrossAppClaim.Granted(started + remaining - 1000L))
+            }
+        },
+        finishRequest = { id, receipt ->
+            result(id, receipt.outcome.wire, content = receipt.snapshot?.toJson(), contentKey = "cross_app_snapshot")
+        },
+        onClaimWithdrawn = ::poll,
+        onClosed = { if (appControl != null) stop(app.getString(R.string.rc_cross_app_disconnected)) },
+    )
+
+    fun result(id: String, outcome: String, message: String = "Request $outcome", content: JSONObject? = null,
+        contentKey: String = "snapshot", legacyWorkspaceResult: Boolean = false) {
+        request({
+            // Older bridges record an unobserved workspace verification as failed.
+            val reported = if (legacyWorkspaceResult && outcome == "unknown" && !workspaceUnknownSupported) "failed" else outcome
+            api.post("result", session, id, reported, content, contentKey)
+        }, ::withdrawn) {
+            updateStatus(message)
+            poll()
+        }
+    }
+
+    fun keepReviewAlive(complete: () -> Unit) {
+        request({ api.post("poll", session) }) { complete() }
+    }
+
+    fun canUsePresentation(presentation: Presentation, action: PhoneAction, focus: Long): Boolean =
+        ownership.presentation === presentation && presentation.focusGeneration == focus && presentation.focused && mayDispatch(action)
+
+    fun stop(message: String) {
+        if (!ownership.revoke()) return
+        if (current === this) current = null
+        backgroundProfile?.let { BridgeAvailabilityService.endSession(app, it, this) }
+        execution.cancel()
+        if (closeExecutionOnStop) execution.close()
+        TermuxWorkspace.cancel(app)
+        if (appControl != null) CrossAppSessionService.stop()
+        ownership.presentation?.let {
+            ownership.detach(it)
+            it.onDetached(this, message)
+        }
+        main.removeCallbacksAndMessages(null)
+        worker.execute {
+            val disconnected = runCatching { session?.let { api.post("disconnect", it) } != null }.getOrDefault(false)
+            if (ownsBridge) runCatching { LocalPhoneBridge.shared.close(this, disconnected) }
+        }
+    }
+
+    private fun <T> request(work: () -> T, onConflict: (() -> Unit)? = null,
+        failureMessage: String = "Bridge disconnected. Start a new session to reconnect.", complete: (T) -> Unit) {
+        requests.submit(work) { result ->
+            result.fold(complete) { failure ->
+                if (failure is PhoneHttpFailure && failure.code == 409 && onConflict != null) onConflict()
+                else stop(if (failure is PhoneHttpFailure) "$failureMessage HTTP ${failure.code}." else failureMessage)
+            }
+        }
+    }
+
+    private fun poll() {
+        request({ api.post("poll", session).optJSONObject("request") }) { raw ->
+            if (raw == null) {
+                updateTunnelStatus()
+                main.postDelayed({
+                    if (sessionActive()) poll() else if (active) stop(app.getString(R.string.rc_session_left_foreground))
+                }, 500)
+            } else if (appControl?.offer(raw) != true) {
+                val action = runCatching { PhoneAction.parse(raw, targets) }.getOrNull()
+                if (action == null) {
+                    val id = raw.optString("id")
+                    if (id.isBlank() || id.length > 128) stop("Invalid request") else result(id, "denied")
+                } else if (!mayDispatch(action)) {
+                    result(action.id, "unavailable", "Selected target is unavailable")
+                } else dispatch(action)
+            }
+        }
+    }
+
+    private fun sessionActive() = active && (ownership.presentation?.foreground == true || staysConnectedWithoutActivity())
+
+    private fun mayDispatch(action: PhoneAction): Boolean {
+        val keyguard = app.getSystemService(KeyguardManager::class.java)
+        val unlocked = app.getSystemService(UserManager::class.java)?.isUserUnlocked == true &&
+            keyguard != null && !keyguard.isDeviceLocked && !keyguard.isKeyguardLocked
+        val available = when (action.target) {
+            "termux" -> TermuxWorkspace.accessState(app) == "probe_required"
+            "shizuku" -> execution.shizukuAccess().commandUid == shizukuCommandUid && shizukuCommandUid == ANDROID_SHELL_UID
+            "root" -> execution.rootState() == "verified"
+            "android" -> true
+            else -> false
+        }
+        return ownership.canDispatch(unlocked, action.target in targets && available,
+            ownership.presentation?.focused == true, backgroundActive(), requiresVisibleApp(action))
+    }
+
+    private fun requiresVisibleApp(action: PhoneAction): Boolean =
+        action.command == null && action.name !in setOf("execution_status", "shell_identity", "workspace_status")
+
+    private fun dispatch(action: PhoneAction) {
+        val presentation = ownership.presentation
+        val focus = presentation?.focusGeneration
+        val claimStart = SystemClock.elapsedRealtime()
+        request({ api.post("claim", session, action.id) }, ::withdrawn) { claimed ->
+            val visible = presentation != null && focus != null && canUsePresentation(presentation, action, focus)
+            if (!mayDispatch(action) || !visible && (requiresVisibleApp(action) || !backgroundActive())) {
+                result(action.id, "cancelled")
+                return@request
+            }
+            val deadline = claimStart + claimed.optLong("remaining_ms", 0L).coerceIn(0L, 120_000L) - 1000L
+            val remaining = deadline - SystemClock.elapsedRealtime()
+            if (remaining <= 0L) {
+                result(action.id, "cancelled", app.getString(R.string.rc_claim_expired))
+                return@request
+            }
+            val command = action.command
+            when {
+                command != null -> executeShell(action, command, deadline)
+                action.name == "execution_status" -> result(action.id, "completed", content = execution.status(), contentKey = "execution")
+                action.name == "shell_identity" -> identifyShell(action)
+                action.name == "workspace_status" -> checkWorkspace(action, deadline)
+                else -> requireNotNull(presentation).dispatch(this, action, requireNotNull(focus), remaining)
+            }
+        }
+    }
+
+    private fun executeShell(action: PhoneAction, command: ShellCommand, deadline: Long) {
+        val uid = execution.reviewShellUid(action.target, shizukuCommandUid)
+        if (uid == null) {
+            result(action.id, "unavailable", app.getString(R.string.rc_shell_identity_unavailable))
+            return
+        }
+        updateStatus(app.getString(R.string.rc_shell_running))
+        val finish = requests.finishOnce<ShellResult> { finished ->
+            val message = when (finished.outcome) {
+                "unknown" -> app.getString(R.string.rc_shell_unknown)
+                "needs_user" -> app.getString(R.string.rc_shell_needs_access)
+                else -> "Request ${finished.outcome}"
+            }
+            result(action.id, finished.outcome, message, finished.report, "shell_result")
+        }
+        execution.runShell(action.target, command, uid, deadline, finish)
+    }
+
+    private fun identifyShell(action: PhoneAction) {
+        if (execution.reviewShellUid(action.target, shizukuCommandUid) == null) {
+            result(action.id, "unavailable", app.getString(R.string.rc_shell_identity_unavailable))
+            return
+        }
+        execution.identify(action.target) { identity ->
+            if (sessionActive()) result(action.id, if (identity != null) "completed" else "unavailable",
+                content = identity, contentKey = "identity")
+        }
+    }
+
+    private fun checkWorkspace(action: PhoneAction, deadline: Long) {
+        updateStatus("Checking the Termux workspace…")
+        TermuxWorkspace.check(app, deadline) { outcome, message ->
+            if (sessionActive()) result(action.id, outcome, message, legacyWorkspaceResult = true)
+        }
+    }
+
+    private fun updateTunnelStatus() {
+        if (!ownsBridge) return
+        val state = PhoneTunnel.state
+        if (tunnelState == state) return
+        tunnelState = state
+        val label = if (state == PhoneTunnel.State.STOPPED) PhoneTunnel.State.STARTING.label else state.label
+        updateStatus(if (backgroundNotificationsMissing) app.getString(R.string.rc_background_foreground_only, label) else label)
+    }
+
+    private fun withdrawn() {
+        updateStatus("Request withdrawn or expired")
+        poll()
+    }
+
+    private fun updateStatus(message: String) {
+        status = message
+        ownership.presentation?.onStatus(this, message)
+    }
+
+    private fun checkLocalMcp(mcp: McpBearer) {
+        connectionChecks.execute {
+            if (!active) return@execute
+            val result = runCatching { PhoneMcpCheck.check(mcp.value) }
+            if (!active) return@execute
+            result.fold(
+                { Log.i("PhoneTunnel", it) },
+                { Log.w("PhoneTunnel", "stage=local-mcp-check exception=${it.javaClass.simpleName}") },
+            )
+        }
+    }
+
+    companion object {
+        var current: PhoneSession? = null
+            private set
+        private val worker = Executors.newSingleThreadExecutor()
+        private val connectionChecks = Executors.newSingleThreadExecutor()
+    }
+}
