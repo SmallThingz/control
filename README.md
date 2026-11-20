@@ -30,6 +30,12 @@ When Android recreates the disconnected browser for a configuration change, RC k
 
 Each command approval shows its backend, UID, executable, complete arguments, and working directory. RC observes short commands for up to 30 seconds and retains up to 2,048 UTF-8 bytes of output. An unknown outcome means RC lost observation. The command or its children may still be running.
 
+### Set up the Termux target
+
+1. If Termux is missing from the phone's main Android profile, install the suggested stable main app from [F-Droid](https://f-droid.org/packages/com.termux/). If it is already installed, keep its existing installation and signing source. Open Termux once and wait for its shell prompt. [Termux installation guide](https://github.com/termux/termux-app#installation)
+2. In Termux, set `allow-external-apps=true` in `~/.termux/termux.properties`, keeping any other settings. In RC, select **Termux** and tap **Grant RC Termux access** to approve the Android permission. [Termux command setup](https://github.com/termux/termux-app/wiki/RUN_COMMAND-Intent)
+3. With RC in the foreground, start a session and connect a fresh MCP client. When Termux is an allowed target, `status` selects it by default. To verify workspace access, request `workspace_status` and approve it on the phone. A completed receipt reports `/data/data/com.termux/files/home` as the working directory.
+
 ## Source and build
 
 On Linux, install Git, Python 3.9+, a JDK compatible with the Gradle wrapper, Android SDK Platform 37, Build Tools 37.0.0, NDK 29.0.14206865 and Rust with the `aarch64-linux-android` target. Set `ANDROID_HOME` to the SDK. The bootstrap script fetches the public Kotlin UI base and applies the bundled Git commits to check out Reverb's pinned `native-ui` revision `4c71d3e6a249f286595e54622c1f0b31f0bbbaf5` in the ignored build directory. [Library pin](third_party/native-ui/source.json)
@@ -62,7 +68,7 @@ codex plugin marketplace add "$PWD"
 codex plugin add rc@rc
 ```
 
-To connect without ADB, use Termux on the phone or pair RC with an existing private HTTPS bridge. For a ChatGPT connection through OpenAI's runtime, the tunnel operator supplies a dedicated API key separately. [No-ADB setup](tunnel/README.md#on-the-phone-with-termux)
+To connect without ADB, pair RC with an existing private HTTPS bridge. The phone-hosted Termux tunnel instructions also describe how to check the runtime's Android compatibility, which still needs physical verification. For a ChatGPT connection through OpenAI's runtime, the tunnel operator supplies a dedicated API key separately. [No-ADB setup](tunnel/README.md#on-the-phone-with-termux)
 
 The `rc` plugin under `plugins/rc` uses `RC_MCP_TOKEN` and connects to port 8766 on the client's loopback interface. For a desktop client, establish the documented USB forward or configure the private tunnel. The protocol guide describes actions, connection lifetime and request receipts. [Bridge protocol](native/bridge/PROTOCOL.md) · [Tunnel setup](tunnel/README.md)
 
