@@ -1522,12 +1522,14 @@ class PhoneActivity : Activity() {
 
     private fun result(p: Pairing, id: String, outcome: String, message: String = "Request $outcome", content: JSONObject? = null,
         contentKey: String = "snapshot", legacyWorkspaceResult: Boolean = false) {
-        status.text = message
         request(p, {
             // Older bridges record an unobserved workspace verification as failed.
             val reported = if (legacyWorkspaceResult && outcome == "unknown" && !p.workspaceUnknownSupported) "failed" else outcome
             p.api.post("result", p.session, id, reported, content, contentKey)
-        }, { withdrawn(p) }) { poll(p) }
+        }, { withdrawn(p) }) {
+            status.text = message
+            poll(p)
+        }
     }
 
     private fun visibleBrowser() = browser?.takeIf { screen == Screen.BROWSER && it.isShown }
