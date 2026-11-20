@@ -11,6 +11,8 @@ Download the signed 0.1.0 preview (version code 26) for ARM64 Android 9 or later
 
 Version 26 was installed as an ARM64 Android update over version 25 and retained its app data. With Termux 0.118.3, the test preserved the bundled settings and added `allow-external-apps=true`. RC displayed the granted Android permission. A local MCP session chose Termux by default with Android also allowed. After one approval on the phone, `workspace_status` reported `/data/data/com.termux/files/home`. The same session advertised `shell_exec` in its tool list. Execution coverage in this session was limited to the fixed workspace check. The test stopped the session, removed its temporary USB forward, and restored the previous foreground app. Version 26 passed the signed package audit. Lint reported zero errors and 36 warnings.
 
+A separate attended Termux command on version 26 returned exit code 7 and the expected working directory, literal argument, and diagnostic text. The exact-byte assertion failed because the combined output included an additional blank line and a final newline.
+
 The version 25 standalone browser kept the current page visible after an invalid address was submitted. Back cleared the address warning, and Forward restored the fragment without bringing the warning back.
 
 Version 24 was installed as an ARM64 Android update over version 22 and retained its app data. In the standalone browser, Tab moved focus away from the address and kept the draft and keyboard visible. Reload restored the current HTTPS address and dismissed the keyboard. In disconnected setup, the Android target stayed unchecked after recreating the activity at 2× text size, and **Start session** stayed disabled. The check restored the original font and target selection. Version 24 passed all 48 JVM tests and the signed package audit, with zero lint errors and 36 warnings.
@@ -32,7 +34,7 @@ Shizuku remained disabled in the tested profile. The phone-only tunnel, cross-ap
 
 When Android recreates the disconnected browser for a configuration change, RC keeps its address draft and WebView history in memory when they fit. The WebView may fetch the restored page again.
 
-Each command approval shows its backend, UID, executable, complete arguments, and working directory. RC observes short commands for up to 30 seconds and retains up to 2,048 UTF-8 bytes of output. An unknown outcome means RC lost observation. The command or its children may still be running.
+Each command approval shows its backend, UID, executable, complete arguments, and working directory. RC observes short commands for up to 30 seconds and retains up to 2,048 UTF-8 bytes of output. Termux receipts combine line-buffered stdout and stderr as text. An unknown outcome means RC lost observation. The command or its children may still be running.
 
 ### Set up the Termux target
 

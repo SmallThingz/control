@@ -28,4 +28,15 @@ class ShellCommandTest {
         assertThrows(IllegalArgumentException::class.java) { ShellCommand("/system/bin/printf", listOf("\ud800"), "/") }
         assertThrows(IllegalArgumentException::class.java) { ShellCommand("/system/bin/printf", listOf("\udc00"), "/") }
     }
+
+    @Test fun preservesTermuxLineEndingsWithoutAddingABlankSeparator() {
+        val stdout = "cwd=/data/data/com.termux/files/usr\narg=RC26 Termux argv [x] %s\n"
+        val stderr = "fixture-stderr\n"
+
+        assertEquals("cwd=/data/data/com.termux/files/usr\narg=RC26 Termux argv [x] %s\nfixture-stderr\n",
+            combineTermuxOutput(stdout, stderr))
+        assertEquals("out\nerr\n", combineTermuxOutput("out", "err\n"))
+        assertEquals(stdout, combineTermuxOutput(stdout, ""))
+        assertEquals(stderr, combineTermuxOutput("", stderr))
+    }
 }

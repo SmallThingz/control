@@ -19,6 +19,9 @@ class TermuxWorkspaceResult : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) { TermuxWorkspace.receive(intent) }
 }
 
+internal fun combineTermuxOutput(stdout: String, stderr: String): String =
+    if (stdout.isEmpty() || stderr.isEmpty() || stdout.endsWith('\n')) stdout + stderr else "$stdout\n$stderr"
+
 internal object TermuxWorkspace {
     const val permission = "com.termux.permission.RUN_COMMAND"
     const val directory = "/data/data/com.termux/files/home"
@@ -72,7 +75,7 @@ internal object TermuxWorkspace {
             }
             val stdout = data.getString("stdout").orEmpty()
             val stderr = data.getString("stderr").orEmpty()
-            val output = if (stdout.isEmpty() || stderr.isEmpty()) stdout + stderr else "$stdout\n$stderr"
+            val output = combineTermuxOutput(stdout, stderr)
             val truncated = (data.getString("stdout_original_length")?.toIntOrNull() ?: 0) > stdout.length ||
                 (data.getString("stderr_original_length")?.toIntOrNull() ?: 0) > stderr.length
             finish(ShellResult.completed(uid, data.getInt("exitCode"), output, truncated))
