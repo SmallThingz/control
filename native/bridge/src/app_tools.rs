@@ -14,7 +14,7 @@ pub(crate) fn lock_tool_data() -> RwLockReadGuard<'static, ()> {
     TOOL_DATA.read().unwrap_or_else(PoisonError::into_inner)
 }
 
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", test))]
 pub(crate) fn with_exclusive_tool_data(action: impl FnOnce()) {
     let _guard = TOOL_DATA.write().unwrap_or_else(PoisonError::into_inner);
     action();
@@ -74,4 +74,27 @@ impl AppTools {
 
 pub(crate) fn tool_error(text: impl Into<String>) -> CallToolResult {
     CallToolResult::error(vec![ContentBlock::text(text.into())])
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::TryLockError;
+
+    #[test]
+    fn transfer_gate_excludes_tool_calls_until_the_transfer_finishes() {
+        let call = lock_tool_data();
+        assert!(matches!(
+            TOOL_DATA.try_write(),
+            Err(TryLockError::WouldBlock)
+        ));
+        drop(call);
+        with_exclusive_tool_data(|| {
+            assert!(matches!(
+                TOOL_DATA.try_read(),
+                Err(TryLockError::WouldBlock)
+            ));
+        });
+        assert!(TOOL_DATA.try_read().is_ok());
+    }
 }

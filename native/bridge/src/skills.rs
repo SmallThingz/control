@@ -17,7 +17,7 @@ const BUILTIN_PATH: &str = "builtin:create-skills/SKILL.md";
 const CREATE_SKILLS: &str = include_str!("create_skills.md");
 const UI_TESTING: &str = include_str!("ui_testing_skill.md");
 const SEED_MARKER: &str = ".control-skills-initialized";
-const INITIALIZATION_NOTICE: &str = "Android skill storage has not finished initializing."
+const INITIALIZATION_NOTICE: &str = "Android skill storage has not finished initializing.";
 const MAX_NAME_BYTES: usize = 64;
 const MAX_HEADER_BYTES: usize = 16 * 1024;
 const MAX_FILE_BYTES: usize = 8 * 1024 * 1024;
@@ -291,7 +291,8 @@ fn catalog(files_dir: Option<&Path>) -> Catalog {
             .and_then(|dir| open_regular(&dir, SKILL_FILE))
             .and_then(|file| {
                 let mut bytes = Vec::new();
-                file.take((MAX_HEADER_BYTES + 1) as u64).read_to_end(&mut bytes)?;
+                file.take((MAX_HEADER_BYTES + 1) as u64)
+                    .read_to_end(&mut bytes)?;
                 if bytes.len() > MAX_HEADER_BYTES {
                     let end = bytes[..MAX_HEADER_BYTES]
                         .iter()
@@ -327,7 +328,9 @@ fn catalog(files_dir: Option<&Path>) -> Catalog {
             folder: Some(folder),
         });
     }
-    catalog.skills.sort_by(|left, right| left.name.cmp(&right.name));
+    catalog
+        .skills
+        .sort_by(|left, right| left.name.cmp(&right.name));
     catalog.root = Some(root);
     catalog
 }
@@ -354,7 +357,10 @@ fn list(catalog: Catalog, files_dir: Option<&Path>, initialization_failed: bool)
         "{count} skill{suffix} available. Read one with skills(name=...) before using it.\n\n{details}"
     );
     if let Some(files_dir) = files_dir {
-        text.push_str(&format!("\nUser skills: {}\n", files_dir.join("skills").display()));
+        text.push_str(&format!(
+            "\nUser skills: {}\n",
+            files_dir.join("skills").display()
+        ));
     }
     if initialization_failed {
         text.push_str(&format!("\n{INITIALIZATION_NOTICE}\n"));
@@ -378,8 +384,8 @@ fn list(catalog: Catalog, files_dir: Option<&Path>, initialization_failed: bool)
 fn resolve_resource(resource: &str) -> Result<String, String> {
     let relative = resource.replace('\\', "/");
     let relative = relative.strip_prefix("./").unwrap_or(&relative);
-    let is_drive = resource.as_bytes().get(1) == Some(&b':')
-        && resource.as_bytes()[0].is_ascii_alphabetic();
+    let is_drive =
+        resource.as_bytes().get(1) == Some(&b':') && resource.as_bytes()[0].is_ascii_alphabetic();
     if is_drive
         || relative.len() > 4096
         || relative.split('/').count() > MAX_RESOURCE_DEPTH
@@ -398,9 +404,13 @@ fn read_resource(dir: &File, name: &str) -> io::Result<String> {
     }
     let file = open_regular(&dir, file)?;
     let mut bytes = Vec::new();
-    file.take((MAX_FILE_BYTES + 1) as u64).read_to_end(&mut bytes)?;
+    file.take((MAX_FILE_BYTES + 1) as u64)
+        .read_to_end(&mut bytes)?;
     if bytes.len() > MAX_FILE_BYTES {
-        return Err(io::Error::new(io::ErrorKind::InvalidData, "file is too large"));
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "file is too large",
+        ));
     }
     String::from_utf8(bytes).map_err(|_| io::ErrorKind::InvalidData.into())
 }
@@ -414,7 +424,9 @@ fn package_files(dir: &File) -> Vec<String> {
         bytes: &mut usize,
         found: &mut Vec<String>,
     ) {
-        let Ok((names, _)) = sorted_entries(dir, remaining) else { return };
+        let Ok((names, _)) = sorted_entries(dir, remaining) else {
+            return;
+        };
         for name in names {
             if found.len() >= MAX_RESOURCES {
                 return;
@@ -422,7 +434,14 @@ fn package_files(dir: &File) -> Vec<String> {
             let relative = format!("{prefix}{name}");
             if let Ok(child) = open_dir(dir, &name) {
                 if depth < MAX_RESOURCE_DEPTH {
-                    walk(&child, &(relative + "/"), depth + 1, remaining, bytes, found);
+                    walk(
+                        &child,
+                        &(relative + "/"),
+                        depth + 1,
+                        remaining,
+                        bytes,
+                        found,
+                    );
                 }
             } else if relative != SKILL_FILE
                 && relative.len() <= 4096
@@ -442,7 +461,11 @@ fn package_files(dir: &File) -> Vec<String> {
 }
 
 /// Render a line page with the reference tool's exact offset and cutoff rules.
-fn file_window(contents: &str, offset: usize, requested: Option<usize>) -> (String, Option<String>) {
+fn file_window(
+    contents: &str,
+    offset: usize,
+    requested: Option<usize>,
+) -> (String, Option<String>) {
     let total = contents.split('\n').count();
     let start = offset.min(total);
     let limit = requested.unwrap_or(MAX_PAGE_LINES).min(MAX_PAGE_LINES);
@@ -466,7 +489,11 @@ fn file_window(contents: &str, offset: usize, requested: Option<usize>) -> (Stri
     let notice = if start == 0 && end == total && !cut_on_bytes {
         None
     } else {
-        let reason = if cut_on_bytes { ", cut at the byte budget" } else { "" };
+        let reason = if cut_on_bytes {
+            ", cut at the byte budget"
+        } else {
+            ""
+        };
         let more = if end < total {
             format!(" — call again with offset={end} for the rest")
         } else {
@@ -474,7 +501,11 @@ fn file_window(contents: &str, offset: usize, requested: Option<usize>) -> (Stri
         };
         Some(format!(
             "(showing lines {}-{} of {}{}{})",
-            start + 1, end, total, reason, more
+            start + 1,
+            end,
+            total,
+            reason,
+            more
         ))
     };
     (kept.join("\n"), notice)
@@ -483,7 +514,8 @@ fn file_window(contents: &str, offset: usize, requested: Option<usize>) -> (Stri
 fn uint_arg(args: &Value, key: &str) -> Option<usize> {
     let value = args.get(key)?;
     let number = value.as_u64().or_else(|| {
-        value.as_f64()
+        value
+            .as_f64()
             .filter(|value| value.is_finite() && *value >= 0.0 && value.fract() == 0.0)
             .map(|value| value as u64)
     })?;
@@ -504,14 +536,23 @@ fn call_inner(
     args: &Value,
 ) -> Result<SkillReply, String> {
     if args.is_null() || args.as_object().is_some_and(|args| args.is_empty()) {
-        let disk_root = if initialization_failed { None } else { files_dir };
+        let disk_root = if initialization_failed {
+            None
+        } else {
+            files_dir
+        };
         return Ok(list(catalog(disk_root), files_dir, initialization_failed));
     }
-    let fields = args.as_object().ok_or("Expected a skills argument object.")?;
+    let fields = args
+        .as_object()
+        .ok_or("Expected a skills argument object.")?;
     if !fields.contains_key("name") {
         return Err("name is required when reading a resource or specifying a page.".into());
     }
-    if fields.keys().any(|key| !matches!(key.as_str(), "name" | "resource" | "offset" | "limit")) {
+    if fields
+        .keys()
+        .any(|key| !matches!(key.as_str(), "name" | "resource" | "offset" | "limit"))
+    {
         return Err("Unsupported skills argument.".into());
     }
     let name = args["name"].as_str().unwrap_or("").trim();
@@ -522,7 +563,11 @@ fn call_inner(
         return Err("Skill names can be at most 64 UTF-8 bytes.".into());
     }
     let resource = args["resource"].as_str().unwrap_or("").trim();
-    let resource = resolve_resource(if resource.is_empty() { SKILL_FILE } else { resource })?;
+    let resource = resolve_resource(if resource.is_empty() {
+        SKILL_FILE
+    } else {
+        resource
+    })?;
     let offset = uint_arg(args, "offset").unwrap_or(0);
     let limit = uint_arg(args, "limit");
 
@@ -537,13 +582,21 @@ fn call_inner(
             || CREATE_SKILLS.to_string(),
             |path| CREATE_SKILLS.replace("<APP_FILES_DIR>", &path.to_string_lossy()),
         );
-        (BUILTIN_NAME.to_string(), BUILTIN_PATH.to_string(), content, None)
+        (
+            BUILTIN_NAME.to_string(),
+            BUILTIN_PATH.to_string(),
+            content,
+            None,
+        )
     } else {
         if initialization_failed {
             return Err(INITIALIZATION_NOTICE.into());
         }
         let catalog = catalog(files_dir);
-        let skill = catalog.skills.iter().find(|skill| skill.name.to_lowercase() == wanted);
+        let skill = catalog
+            .skills
+            .iter()
+            .find(|skill| skill.name.to_lowercase() == wanted);
         let (Some(skill), Some(root)) = (skill, catalog.root) else {
             return Err(if catalog.unavailable {
                 "Android skill storage is unavailable.".into()
@@ -555,10 +608,19 @@ fn call_inner(
             return Err(format!("No skill named {name}."));
         };
         let dir = open_dir(&root, folder).map_err(|_| format!("No skill named {name}."))?;
-        let content = read_resource(&dir, &resource)
-            .map_err(|_| format!("{} has no readable UTF-8 file at {resource} (limit 8 MiB).", skill.name))?;
+        let content = read_resource(&dir, &resource).map_err(|_| {
+            format!(
+                "{} has no readable UTF-8 file at {resource} (limit 8 MiB).",
+                skill.name
+            )
+        })?;
         let path = Path::new(&skill.path).with_file_name(&resource);
-        (skill.name.clone(), path.to_string_lossy().into_owned(), content, Some(dir))
+        (
+            skill.name.clone(),
+            path.to_string_lossy().into_owned(),
+            content,
+            Some(dir),
+        )
     };
     let (body, notice) = file_window(&content, offset, limit);
     let mut text = format!("{name} — {path}\n\n{body}");
@@ -576,7 +638,11 @@ fn call_inner(
             }
         }
     }
-    Ok(SkillReply { text, structured: None, truncated })
+    Ok(SkillReply {
+        text,
+        structured: None,
+        truncated,
+    })
 }
 
 #[cfg(test)]
@@ -594,10 +660,8 @@ mod tests {
         fn new() -> Self {
             loop {
                 let id = NEXT_TEMP.fetch_add(1, Ordering::Relaxed);
-                let path = std::env::temp_dir().join(format!(
-                    "control-skills-{}-{id}",
-                    std::process::id()
-                ));
+                let path = std::env::temp_dir()
+                    .join(format!("control-skills-{}-{id}", std::process::id()));
                 match fs::create_dir(&path) {
                     Ok(()) => return Self(path),
                     Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {}
@@ -636,8 +700,14 @@ mod tests {
         assert!(guide.structured.is_none());
 
         let fixture = Fixture::new();
-        fixture.skill("from-disk", "---\nname: Create-Skills\ndescription: Shadow\n---\n");
-        fixture.skill("create-skills", "---\nname: other\ndescription: Shadow\n---\n");
+        fixture.skill(
+            "from-disk",
+            "---\nname: Create-Skills\ndescription: Shadow\n---\n",
+        );
+        fixture.skill(
+            "create-skills",
+            "---\nname: other\ndescription: Shadow\n---\n",
+        );
         let list = fixture.call(json!({}));
         let structured = list.structured.unwrap();
         assert_eq!(structured["skills"].as_array().unwrap().len(), 1);
@@ -668,17 +738,28 @@ mod tests {
             "\u{feff}---\r\nname: \"Demo Skill\"\r\ndescription: >-\r\n  A folded\r\n  description.\r\n---\r\n",
         );
         fixture.skill("b", "---\nname: demo skill\ndescription: Duplicate\n---");
-        fixture.skill("fallback", "---\nname: null\ndescription: Use the folder name.\n---");
+        fixture.skill(
+            "fallback",
+            "---\nname: null\ndescription: Use the folder name.\n---",
+        );
         fixture.skill("bad", "---\nname: bad\ndescription: false\n---");
         let list = fixture.call(json!({})).structured.unwrap();
         let skills = list["skills"].as_array().unwrap();
         assert_eq!(
-            skills.iter().map(|skill| skill["name"].as_str().unwrap()).collect::<Vec<_>>(),
+            skills
+                .iter()
+                .map(|skill| skill["name"].as_str().unwrap())
+                .collect::<Vec<_>>(),
             ["Demo Skill", "create-skills", "fallback"]
         );
         assert_eq!(skills[0]["description"], "A folded description.");
         assert_eq!(skills[0]["scope"], "user");
-        assert!(fixture.call(json!({"name":"DEMO SKILL"})).text.contains("A folded"));
+        assert!(
+            fixture
+                .call(json!({"name":"DEMO SKILL"}))
+                .text
+                .contains("A folded")
+        );
     }
 
     #[test]
@@ -701,15 +782,31 @@ mod tests {
         assert!(!body.text.contains("redirect"));
         let resource = fixture.call(json!({"name":"demo", "resource":"./references\\info.md"}));
         assert!(resource.text.contains("resource example"));
-        for resource in ["../outside.txt", "/outside.txt", "C:\\outside.txt", "leak.md", "hardlink.md", "redirect/outside.txt"] {
-            assert!(call(Some(&fixture.0), &json!({"name":"demo", "resource":resource})).is_err());
+        for resource in [
+            "../outside.txt",
+            "/outside.txt",
+            "C:\\outside.txt",
+            "leak.md",
+            "hardlink.md",
+            "redirect/outside.txt",
+        ] {
+            assert!(
+                call(
+                    Some(&fixture.0),
+                    &json!({"name":"demo", "resource":resource})
+                )
+                .is_err()
+            );
         }
     }
 
     #[test]
     fn skill_pages_return_reference_offsets_and_no_package_file_list() {
         let fixture = Fixture::new();
-        let dir = fixture.skill("demo", "---\nname: demo\ndescription: Demo.\n---\nHello\nWorld\n");
+        let dir = fixture.skill(
+            "demo",
+            "---\nname: demo\ndescription: Demo.\n---\nHello\nWorld\n",
+        );
         fs::write(dir.join("guide.md"), "a\nb\nc\n").unwrap();
         let page = fixture.call(json!({"name":"demo", "offset":4, "limit": 1.0}));
         assert!(page.truncated);
@@ -733,7 +830,12 @@ mod tests {
         let metadata = example.metadata().unwrap();
         assert_eq!(metadata.uid(), fixture.0.metadata().unwrap().uid());
         assert_eq!(metadata.mode() & 0o777, 0o600);
-        assert!(fixture.call(json!({"name":"ui-testing"})).text.contains("Android UI testing"));
+        assert!(
+            fixture
+                .call(json!({"name":"ui-testing"}))
+                .text
+                .contains("Android UI testing")
+        );
 
         let edit = "---\nname: ui-testing\ndescription: Customized.\n---\nMy notes.";
         fs::write(&example, edit).unwrap();
@@ -755,7 +857,11 @@ mod tests {
         let readable = File::open(&file).is_ok();
         let list = fixture.call(json!({}));
         // A root-hosted test runner can read mode 000 anyway. Android app UID cannot.
-        assert_eq!(list.text.contains("Control could not read some SKILL.md files"), !readable);
+        assert_eq!(
+            list.text
+                .contains("Control could not read some SKILL.md files"),
+            !readable
+        );
         fs::set_permissions(&file, fs::Permissions::from_mode(0o600)).unwrap();
         assert!(fixture.call(json!({"name":"demo"})).text.contains("Demo."));
     }
@@ -787,12 +893,18 @@ mod tests {
         fs::write(&obstructed, "Pre-existing non-directory").unwrap();
         assert!(provision(&fixture.0).is_err());
         assert!(!fixture.0.join(SEED_MARKER).exists());
-        assert_eq!(fs::read_to_string(&obstructed).unwrap(), "Pre-existing non-directory");
+        assert_eq!(
+            fs::read_to_string(&obstructed).unwrap(),
+            "Pre-existing non-directory"
+        );
 
         fs::remove_file(&obstructed).unwrap();
         provision(&fixture.0).unwrap();
         assert!(fixture.0.join(SEED_MARKER).is_file());
-        assert_eq!(fs::read_to_string(obstructed.join(SKILL_FILE)).unwrap(), UI_TESTING);
+        assert_eq!(
+            fs::read_to_string(obstructed.join(SKILL_FILE)).unwrap(),
+            UI_TESTING
+        );
     }
 
     #[test]
@@ -804,8 +916,14 @@ mod tests {
         fs::write(&interrupted, "An earlier staged write").unwrap();
 
         provision(&fixture.0).unwrap();
-        assert_eq!(fs::read_to_string(skills.join(SKILL_FILE)).unwrap(), UI_TESTING);
-        assert_eq!(fs::read_to_string(&interrupted).unwrap(), "An earlier staged write");
+        assert_eq!(
+            fs::read_to_string(skills.join(SKILL_FILE)).unwrap(),
+            UI_TESTING
+        );
+        assert_eq!(
+            fs::read_to_string(&interrupted).unwrap(),
+            "An earlier staged write"
+        );
         assert_eq!(skills.join(SKILL_FILE).metadata().unwrap().nlink(), 1);
         assert!(fixture.0.join(SEED_MARKER).is_file());
     }
@@ -821,7 +939,12 @@ mod tests {
         let redirected = Fixture::new();
         symlink(&fixture.0, redirected.0.join("skills")).unwrap();
         assert!(provision(&redirected.0).is_err());
-        assert!(redirected.call(json!({})).text.contains("Android skill storage is unavailable"));
+        assert!(
+            redirected
+                .call(json!({}))
+                .text
+                .contains("Android skill storage is unavailable")
+        );
         assert!(!fixture.0.join("ui-testing").exists());
     }
 }
