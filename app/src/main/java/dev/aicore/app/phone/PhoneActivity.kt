@@ -188,22 +188,22 @@ class PhoneActivity : Activity() {
             view.setPadding(edges.left, edges.top, edges.right, edges.bottom)
             insets
         }
-        header = LinearLayout(this).apply {
-            background = style.background(topBar = true)
-            gravity = android.view.Gravity.CENTER_VERTICAL
-            minimumHeight = dp(56)
-            setPaddingRelative(dp(12), 0, dp(8), 0)
-            headerBack = style.icon(R.drawable.rc_back, getString(R.string.rc_back_to_control)) { showScreen(Screen.HOME) }
-            addView(headerBack, LinearLayout.LayoutParams(dp(48), dp(48)))
-            headerTitle = style.text(getString(R.string.app_name), heading = true)
-            addView(headerTitle, LinearLayout.LayoutParams(0, -2, 1f))
-            browserButton = style.icon(R.drawable.rc_browser, "Browser") {
-                if (!ControlExports.browserBusy) openBrowser()
-            }
-            addView(browserButton, LinearLayout.LayoutParams(dp(48), dp(48)))
-            settingsButton = style.icon(R.drawable.rc_settings, getString(R.string.rc_settings_title)) { showScreen(Screen.SETTINGS) }
-            addView(settingsButton, LinearLayout.LayoutParams(dp(48), dp(48)))
+        headerBack = style.icon(R.drawable.rc_back, getString(R.string.rc_back_to_control)) { showScreen(Screen.HOME) }
+        browserButton = style.icon(R.drawable.rc_browser, getString(R.string.rc_open_browser)) {
+            if (!ControlExports.browserBusy) openBrowser()
         }
+        settingsButton = style.icon(R.drawable.rc_settings, getString(R.string.rc_settings_title)) { showScreen(Screen.SETTINGS) }
+        headerTitle = style.text(getString(R.string.app_name), heading = true).apply {
+            gravity = android.view.Gravity.CENTER
+        }
+        header = NativeCenteredTopBarLayout(this, resources.displayMetrics.density,
+            navigationView = FrameLayout(this).apply {
+                addView(browserButton, -2, -2)
+                addView(headerBack, -2, -2)
+            },
+            titleView = headerTitle,
+            actionView = FrameLayout(this).apply { addView(settingsButton, -2, -2) },
+        ).apply { background = style.background(topBar = true) }
         body.addView(header)
         val panel = column().apply { setPaddingRelative(dp(16), dp(8), dp(16), dp(16)) }
         controlsScroll = ControlsScroll(this).apply { addView(panel) }

@@ -7,6 +7,7 @@
     <string name="app_name">control</string>
     <string name="app_description">control</string>
     <string name="rc_back_to_control">Back to control</string>
+    <string name="rc_open_browser">Browser</string>
     <string name="rc_settings_title">Settings</string>
     <string name="rc_settings_access">Access</string>
     <string name="rc_settings_tunnel">Tunnel provider</string>

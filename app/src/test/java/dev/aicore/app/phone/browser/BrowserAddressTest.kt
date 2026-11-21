@@ -143,21 +143,6 @@ class BrowserAddressTest {
         assertNull(rules.matchingDomain(null, isMainFrame = false))
     }
 
-    @Test fun adLogAggregatesByRuleWithinOneTabAndClearsIndependently() {
-        val rules = BrowserAdRules()
-        val tab = BrowserAdLog()
-        val otherTab = BrowserAdLog()
-        for (host in listOf("account-token.doubleclick.net", "another.doubleclick.net", "doubleclick.net")) {
-            tab.record(checkNotNull(rules.matchingDomain(host, isMainFrame = false)))
-        }
-        otherTab.record(checkNotNull(rules.matchingDomain("adsrvr.org", isMainFrame = false)))
-        val snapshot = tab.snapshot()
-        tab.clear()
-        assertEquals(mapOf("doubleclick.net" to 3L), snapshot)
-        assertTrue(tab.snapshot().isEmpty())
-        assertEquals(mapOf("adsrvr.org" to 1L), otherTab.snapshot())
-    }
-
     @Test fun sharedOriginOmitsPageDataAndRetainsOriginBoundaries() {
         assertEquals("https://example.org", BrowserAddress.httpsOrigin("HTTPS://EXAMPLE.ORG:443/private?q=1#section"))
         assertEquals("https://example.org:1443", BrowserAddress.httpsOrigin("https://example.org:1443/page"))
