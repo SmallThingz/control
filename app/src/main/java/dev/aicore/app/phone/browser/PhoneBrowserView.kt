@@ -38,7 +38,6 @@ import smallthingz.ui.components.NativeGroupLayout
 import smallthingz.ui.components.NativeLinearProgress
 import smallthingz.ui.components.NativeMaterialButtonView
 import smallthingz.ui.components.NativeSettingsRow
-import smallthingz.ui.components.NativeSettingsRowStyle
 import smallthingz.ui.components.NativeToggleRow
 import smallthingz.ui.components.NativeMaterialButtonStyle
 import smallthingz.ui.components.NativeSurface
@@ -598,7 +597,7 @@ internal class PhoneBrowserView(
         }.apply { setLeadingIcon(BrowserIcon(BrowserSymbol.ADD, dp(20))) }.also(buttons::add)
         showPanel(tabSelector, "Tabs", { buttons.forEach { it.close() } }, maxWidthDp = 424) {
             addPanelRow(panelHeading("Tabs"))
-            addPanelRow(add, inset = 4)
+            addPanelRow(add, inset = 4, width = LayoutParams.WRAP_CONTENT)
             addPanelRow(browserList {
                 tabs.forEachIndexed { index, tab ->
                     val origin = tab.origin
@@ -789,8 +788,10 @@ internal class PhoneBrowserView(
         bind(label, enabled, Color.TRANSPARENT, if (enabled) controls.content else controls.muted)
     }
 
-    private fun NativeGroupLayout.addPanelRow(row: View, divider: Boolean = false, inset: Int = 0) {
-        addRow(row, NativeGroupLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply {
+    private fun NativeGroupLayout.addPanelRow(
+        row: View, divider: Boolean = false, inset: Int = 0, width: Int = LayoutParams.MATCH_PARENT,
+    ) {
+        addRow(row, NativeGroupLayout.LayoutParams(width, LayoutParams.WRAP_CONTENT).apply {
             dividerTop = divider
             setMargins(dp(inset), dp(inset), dp(inset), dp(inset))
         })
@@ -804,10 +805,7 @@ internal class PhoneBrowserView(
     private fun browserList(fill: NativeGroupLayout.() -> Unit) = style.settingsGroup().apply(fill)
 
     private fun browserEntry(title: String, detail: String?, symbol: BrowserSymbol, action: () -> Unit) =
-        NativeSettingsRow(context, controls, NativeSettingsRowStyle(
-            minHeightDp = 60f, horizontalPaddingDp = 12f, verticalPaddingDp = 8f,
-            titleSizeSp = 15f, cornerRadiusDp = 16,
-        )).apply {
+        NativeSettingsRow(context, controls).apply {
             bind(title, detail, BrowserIcon(symbol, dp(24)), onClick = action)
             titleView.maxLines = 2
             titleView.ellipsize = TextUtils.TruncateAt.END

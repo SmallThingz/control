@@ -12,13 +12,18 @@ internal fun <T> writeControlExportArchive(
     open: () -> OutputStream,
     removeIncomplete: () -> Boolean,
     write: (ZipOutputStream) -> T,
+): ControlExportArchiveResult<T> = writeControlExportFile(open, removeIncomplete) { output ->
+    ZipOutputStream(output).use(write)
+}
+
+internal fun <T> writeControlExportFile(
+    open: () -> OutputStream,
+    removeIncomplete: () -> Boolean,
+    write: (OutputStream) -> T,
 ): ControlExportArchiveResult<T> = try {
     checkControlExportInterrupted()
     val result = open().buffered().use { output ->
-        // ZIP finalization can fail before ZipOutputStream closes its destination.
-        ZipOutputStream(output).use { zip ->
-            write(zip).also { checkControlExportInterrupted() }
-        }
+        write(output).also { checkControlExportInterrupted() }
     }
     checkControlExportInterrupted()
     ControlExportArchiveResult.Saved(result)

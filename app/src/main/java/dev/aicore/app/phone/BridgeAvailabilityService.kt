@@ -88,7 +88,7 @@ class BridgeAvailabilityService : Service() {
         val origin = if (intent == null) BackgroundRecoveryOrigin.STICKY else recoveryOrigin(intent.action)
         val restored = origin?.takeIf { activeGrant == null && stagedSession == null }?.let(runStore::recover)
         val id = restored?.controller?.toString() ?: profileId(this)
-        val allowed = keepSessionsInBackground(this) && canNotify(this)
+        val allowed = canNotify(this)
         if (allowed && id == promotedProfile && id != null && runningService === this && admission != null) {
             val stagedGrant = newStagedGrant(id)
             if (stagedSession != null) {
@@ -350,7 +350,7 @@ class BridgeAvailabilityService : Service() {
     private fun recoverExpiredPairing(session: PhoneSession): Boolean {
         if (PhoneSession.current !== session) return false
         return recoverExpiredBackgroundPairing(session, { ownedSession }, {
-            activeGrant?.takeIf { admission != null && runningService === this && keepSessionsInBackground(this) &&
+            activeGrant?.takeIf { admission != null && runningService === this &&
                 isRunning(this, it.controller.toString()) }
         }, release = { ready ->
             cancelRestore()
@@ -419,7 +419,6 @@ class BridgeAvailabilityService : Service() {
         private const val NOTIFICATION = 7320
         private const val STOP = "app.smallthingz.control.action.DISABLE_BACKGROUND"
         internal const val PROFILE = "profile"
-        private const val KEEP_SESSIONS = "keepSessions"
         private const val NOTIFICATION_PERMISSION_ASKED = "notificationPermissionAsked"
         private var runningService: BridgeAvailabilityService? = null
         @Volatile private var sessionProfileId: String? = null
@@ -461,14 +460,9 @@ class BridgeAvailabilityService : Service() {
         } == true
         fun preferences(context: Context) = deviceStorage(context).getSharedPreferences("control.background", Context.MODE_PRIVATE)
         fun profileId(context: Context): String? = sessionProfileId ?: preferences(context).getString(PROFILE, null)
-        fun keepSessionsInBackground(context: Context) = preferences(context).getBoolean(KEEP_SESSIONS, true)
-        fun setKeepSessionsInBackground(context: Context, enabled: Boolean) {
-            preferences(context).edit().putBoolean(KEEP_SESSIONS, enabled).apply()
-        }
 
         fun takeNotificationPermissionRequest(context: Context): Boolean {
-            if (Build.VERSION.SDK_INT < 33 || context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED ||
-                !keepSessionsInBackground(context)) return false
+            if (Build.VERSION.SDK_INT < 33 || context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) return false
             val prefs = preferences(context)
             if (prefs.getBoolean(NOTIFICATION_PERMISSION_ASKED, false)) return false
             prefs.edit().putBoolean(NOTIFICATION_PERMISSION_ASKED, true).apply()
@@ -477,7 +471,7 @@ class BridgeAvailabilityService : Service() {
 
         fun beginSession(context: Context, profile: RememberedControllerProfile, session: PhoneSession): Boolean {
             require(profile.kind == RememberedControllerKind.ON_DEVICE_MCP)
-            if (!keepSessionsInBackground(context) || !canNotify(context)) return false
+            if (!canNotify(context)) return false
             check(stagedSession == null && currentSession() == null)
             stopPersistenceFailed = false
             session.backgroundProfile = profile.id
@@ -508,12 +502,12 @@ class BridgeAvailabilityService : Service() {
         }
 
         fun resume(context: Context): Boolean {
-            if (profileId(context) == null || !keepSessionsInBackground(context) || !canNotify(context)) return false
+            if (profileId(context) == null || !canNotify(context)) return false
             return startService(context, null)
         }
 
         fun systemResume(context: Context, action: String) {
-            if (!keepSessionsInBackground(context) || !canNotify(context)) return
+            if (!canNotify(context)) return
             val origin = recoveryOrigin(action) ?: return
             if (runningService?.activeGrant == null && BackgroundRunStore(context).recover(origin) == null) return
             startService(context, action)

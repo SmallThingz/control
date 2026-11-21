@@ -2,21 +2,21 @@
 
 control runs its own outbound tunnel on Android. Enable the targets you want and tap **Start** to authorize those targets for the session. **Stop** revokes the session. **Tunnel connected** reports the connector connection.
 
-- **ChatGPT** uses the OpenAI tunnel client. Under **Settings → Tunnel**, select ChatGPT and save your tunnel ID, dedicated runtime key and optional organization ID.
+- **ChatGPT** uses the OpenAI tunnel client. Under **Settings → Tunnel**, select ChatGPT, enter your tunnel ID and dedicated runtime key, then apply the change. Undo discards pending edits.
 - **Cloudflare** uses `cloudflared`. In Cloudflare, point the configured hostname to `http://127.0.0.1:8766`. Enter its connector token under **Settings → Tunnel**. The caller also needs the MCP bearer. [Cloudflare configuration](https://developers.cloudflare.com/tunnel/configuration/)
 - **Root** uses `su` after the device’s root manager grants control access. control checks UID 0 before dispatch. **Shizuku** uses its own permission and the selected broker mode, root (UID 0) or shell (UID 2000).
 - **Termux** requires its Run Command permission and external commands enabled in Termux. The toggle turns on after Termux returns a successful probe.
 - **App control** uses Android’s accessibility grant and notifications. Start a session with Android enabled to use supported controls in the focused app. System permission screens and sensitive windows remain protected. Use the session notification to stop.
-- **Keep session running in background** keeps enabled shell targets connected after you leave control. It is on by default when notifications are allowed. New commands require an unlocked device, and browser actions require control to be in focus. Stop in control or its notification to end the session.
-- **Import and export** uses Android’s file picker. The browser archive can contain cookies and signed-in sessions. The app archive can contain tunnel credentials and settings. Handle both as secrets.
+- **Background sessions** keep enabled shell targets connected after you leave control. This is automatic when notifications are allowed. New commands require an unlocked device, and browser actions require control to be in focus. Stop in control or its notification to end the session.
+- **Import and export** uses Android’s file picker. Export settings and credentials as JSON, or browser data as a ZIP archive. One Import action detects either format. Browser data is restored before WebView opens; importing while the browser has been used requires a new app process. Cookies can expose signed-in sessions, and settings exports can expose access tokens. Share neither with untrusted recipients.
 
-To pair a new client, go to **Settings → Controller → Connection options**, choose **Generate controller credential**, then **Copy MCP token**. Set that token as the bearer in your calling client. Use **Remember this new controller on this phone** if you want the same token after restarting. You can supply an existing MCP token or import a controller backup instead.
+To pair a new client, go to **Settings → Controller → Connection options**, choose **Generate controller credential**, then **Copy MCP token**. Set that token as the bearer in your calling client. On-device controller credentials are stored for background recovery. You can supply an existing MCP token or import settings and credentials instead.
 
 Use `mode` to check the connection, `cd` to select a phone working directory, `exec` to run commands or list directories, and `interact` to read command output, send input, or stop a command. Use `read`, `write`, and `patch` for UTF-8 files, `ui` for browser and focused app actions, and `job` for request outcomes and cancellation. Use the private `ctx` from `cd` with later commands and file operations, or supply the intended mode and absolute paths directly. [MCP protocol](native/bridge/PROTOCOL.md)
 
 Android can restore an authorized background connection after a restart or app update. The tunnel can report status before the first unlock. After unlock, control rechecks the previously enabled targets and adds them as they become available. Shizuku must use the broker UID approved at Start. Current requests keep running when a target rejoins.
 
-Previously admitted App control pauses while the screen is locked or Accessibility is reconnecting. With background recovery enabled, it resumes after unlock and permission checks, without replaying input. Old UI references must be replaced with a new snapshot. Stop or revoking the Accessibility permission ends that admission; granting permission alone does not start a new session.
+Previously admitted App control pauses while the screen is locked or Accessibility is reconnecting. It resumes after unlock and permission checks, without replaying input. Old UI references must be replaced with a new snapshot. Stop or revoking the Accessibility permission ends that admission; granting permission alone does not start a new session.
 
 ## Build
 
@@ -71,10 +71,17 @@ when Termux has Java. Invoke the wrapper with Termux's `sh` rather than Android'
 `/bin/sh`. The `file_cd` integration tests currently have a Linux-only compile
 guard, so a passing Android test run does not include those four cases.
 
-Source editing and native tests do not establish APK-build support. The current
-Android packaging scripts select the NDK's `linux-x86_64` host tools on Linux.
-An ARM64 phone needs a compatible SDK/NDK, AAPT2 and connector toolchain before
-it can assemble and sign a complete APK; `gradlew --version` alone does not
-validate that path.
+For an ARM64 Termux debug build and JVM tests:
+
+```sh
+pkg install openjdk-25 clang rust aapt2 python git curl unzip
+bash scripts/build-on-termux.sh
+```
+
+The helper verifies the official SDK/NDK archives and uses Termux's native
+compiler and AAPT2. Its cache defaults to `.tmp/phone-build`; pass Gradle task
+names to override the default APK and unit-test tasks. The debug APK is written
+to `app/build/outputs/apk/debug/app-debug.apk`. Optional tunnel-client bundles
+and release signing remain separate build steps.
 
 [Protocol](native/bridge/PROTOCOL.md) · [Connector build instructions](tunnel/README.md)

@@ -49,6 +49,10 @@ internal class TunnelConfigStore(context: Context) {
         }.getOrNull()
     }
 
+    fun <T> withTransferRecords(action: (Map<String, Int>) -> T): T = synchronized(lock) {
+        action(mapOf(chatGptRecord to maxLength, cloudflareRecord to maxLength))
+    }
+
     fun chatGptForExport(): ChatGptTunnelConfig? = synchronized(lock) {
         storage.read(chatGptRecord, maxLength)?.let { requireNotNull(it.decodeChatGpt()) }
     }
@@ -63,21 +67,22 @@ internal class TunnelConfigStore(context: Context) {
     finally { fill(0) }
 
     fun cloudflareToken(): String? = synchronized(lock) {
-        runCatching { storage.read("control-cloudflare", maxLength)?.toString(Charsets.US_ASCII)?.takeIf(token::matches) }.getOrNull()
+        runCatching { storage.read(cloudflareRecord, maxLength)?.toString(Charsets.US_ASCII)?.takeIf(token::matches) }.getOrNull()
     }
 
     fun cloudflareTokenForExport(): String? = synchronized(lock) {
-        storage.read("control-cloudflare", maxLength)?.toString(Charsets.US_ASCII)?.also { require(token.matches(it)) }
+        storage.read(cloudflareRecord, maxLength)?.toString(Charsets.US_ASCII)?.also { require(token.matches(it)) }
     }
 
     fun saveCloudflare(rawToken: String): Boolean = synchronized(lock) {
         val value = rawToken.trim()
         if (!token.matches(value)) return@synchronized false
-        runCatching { storage.write("control-cloudflare", value.toByteArray(Charsets.US_ASCII)) }.isSuccess
+        runCatching { storage.write(cloudflareRecord, value.toByteArray(Charsets.US_ASCII)) }.isSuccess
     }
 
     private companion object {
         val lock = Any()
+        const val cloudflareRecord = "control-cloudflare"
         const val chatGptRecord = "control-chatgpt"
         const val privateSeedRecord = "control-chatgpt-seeded"
         const val maxLength = 8192

@@ -1,0 +1,309 @@
+package dev.aicore.app.phone
+
+import android.content.Context
+import android.util.JsonReader
+import android.util.JsonToken
+import dev.aicore.app.phone.browser.BrowserAddress
+import dev.aicore.app.phone.browser.BrowserProtectedMedia
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import java.io.InputStream
+import java.io.InputStreamReader
+import java.nio.charset.CodingErrorAction
+import java.nio.file.Files
+import java.nio.file.SimpleFileVisitor
+import java.nio.file.FileVisitResult
+import java.nio.file.Path
+import java.nio.file.attribute.BasicFileAttributes
+
+internal sealed class ControlImport {
+    class Settings(val data: JSONObject) : ControlImport()
+    class Browser(val directory: File) : ControlImport()
+}
+
+internal fun readControlImport(context: Context, source: InputStream, checkCancelled: () -> Unit): ControlImport {
+    val input = source.buffered()
+    input.mark(4)
+    val zip = input.read() == 'P'.code && input.read() == 'K'.code
+    input.reset()
+    if (!zip) {
+        val json = readControlJson(input, 64 * 1024)
+        validateControlSettings(json)
+        return ControlImport.Settings(json)
+    }
+    val cache = File(context.cacheDir.canonicalFile, "control-import")
+    check(cache.isDirectory || cache.mkdir())
+    val directory = Files.createTempDirectory(cache.toPath(), "browser-").toFile()
+    try {
+        val archive = File(directory, "input.zip")
+        archive.outputStream().buffered().use { copyControlBytes(input, it, maxProfileBytes + 80L * 1024 * 1024, checkCancelled) }
+        unpackControlBrowserArchive(archive, directory, checkCancelled)
+        check(archive.delete())
+        val profile = File(directory, "app_webview")
+        val settings = browserManifest(directory)
+        validateBrowserSettings(settings)
+        require(settings.getBoolean("webViewProfilePresent") || !profile.exists())
+        check(profile.isDirectory || profile.mkdir())
+        return ControlImport.Browser(directory)
+    } catch (failure: Exception) {
+        removeControlTree(directory)
+        throw failure
+    }
+}
+
+private fun readControlJson(input: InputStream, limit: Int): JSONObject {
+    val bytes = readControlBytes(input, limit)
+    try {
+        val decoder = Charsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT)
+        return JsonReader(InputStreamReader(bytes.inputStream(), decoder)).use { reader ->
+            reader.isLenient = false
+            val value = readJsonValue(reader, 0) as JSONObject
+            require(reader.peek() == JsonToken.END_DOCUMENT)
+            value
+        }
+    } finally {
+        bytes.fill(0)
+    }
+}
+
+private fun readJsonValue(reader: JsonReader, depth: Int): Any {
+    require(depth <= 8)
+    return when (reader.peek()) {
+        JsonToken.BEGIN_OBJECT -> JSONObject().also { result ->
+            reader.beginObject()
+            while (reader.hasNext()) {
+                val key = reader.nextName()
+                require(!result.has(key) && result.length() < 32)
+                result.put(key, readJsonValue(reader, depth + 1))
+            }
+            reader.endObject()
+        }
+        JsonToken.BEGIN_ARRAY -> JSONArray().also { result ->
+            reader.beginArray()
+            while (reader.hasNext()) {
+                require(result.length() < maxBrowserExportOrigins)
+                result.put(readJsonValue(reader, depth + 1))
+            }
+            reader.endArray()
+        }
+        JsonToken.STRING -> reader.nextString()
+        JsonToken.BOOLEAN -> reader.nextBoolean()
+        JsonToken.NUMBER -> reader.nextString().toInt()
+        JsonToken.NULL -> { reader.nextNull(); JSONObject.NULL }
+        else -> throw IllegalArgumentException("Invalid JSON")
+    }
+}
+
+private fun JSONObject.string(key: String) = get(key) as String
+private fun JSONObject.optionalString(key: String) = if (has(key)) string(key) else null
+private fun JSONObject.flag(key: String) = get(key) as Boolean
+private fun JSONObject.strings(key: String): List<String> {
+    val values = getJSONArray(key)
+    return (0 until values.length()).map { values.get(it) as String }
+}
+
+internal fun validateControlSettings(value: JSONObject) {
+    require(value.get("schemaVersion") == 1 && value.string("format") == "control-settings")
+    require(value.string("theme") in setOf("SYSTEM", "LIGHT", "DARK"))
+    TunnelProvider.valueOf(value.string("tunnelProvider"))
+    value.flag("rootSelected")
+    if (value.has("selectedTargets")) {
+        require(value.strings("selectedTargets").all { it in setOf("android", "termux", "shizuku", "root") })
+    }
+    if (value.has("selectedShizukuUid")) require(isShizukuBrokerUid(value.get("selectedShizukuUid") as Int))
+    value.optJSONObjectOrMissing("controller")?.let(::controller)
+    value.optJSONObjectOrMissing("nativeController")?.let { require(controller(it).profile.kind == RememberedControllerKind.ON_DEVICE_MCP) }
+    value.optionalString("preparedControllerBearer")?.let { require(Regex("[0-9a-f]{64}").matches(it)) }
+    value.optJSONObjectOrMissing("chatgpt")?.let(::chatGpt)
+    value.optionalString("cloudflareToken")?.let { require(Regex("[A-Za-z0-9+/_-]{16,8190}={0,2}").matches(it)) }
+}
+
+private fun JSONObject.optJSONObjectOrMissing(key: String) = if (has(key)) getJSONObject(key) else null
+
+private fun controller(value: JSONObject): RememberedControllerCredentials {
+    val profile = RememberedControllerProfile(value.string("id"), value.string("label"),
+        RememberedControllerKind.valueOf(value.string("kind")), value.optionalString("origin"))
+    val bearer = value.string("bearer")
+    require(Regex("[0-9a-f]{64}").matches(bearer))
+    return RememberedControllerCredentials(profile, bearer)
+}
+
+private fun chatGpt(value: JSONObject) = requireNotNull(ChatGptTunnelConfig.fromFields(
+    value.string("tunnelId"), value.string("apiKey"), value.optionalString("organizationId")))
+
+private fun browserManifest(directory: File): JSONObject =
+    File(directory, "browser-settings.json").inputStream().use { readControlJson(it, maxBrowserSettingsBytes) }
+
+private fun validateBrowserSettings(value: JSONObject) {
+    require(value.get("schemaVersion") == 1)
+    value.flag("webViewProfilePresent")
+    value.flag("blockAds")
+    value.flag("cookiesAllowed")
+    for (key in listOf("unblockedOrigins", "protectedMediaOrigins")) {
+        require(value.strings(key).all { it.length <= 512 && BrowserAddress.httpsOrigin(it) == it })
+    }
+    val visits = value.getJSONArray("recentVisits")
+    require(visits.length() <= 80)
+    for (index in 0 until visits.length()) {
+        val visit = visits.getJSONObject(index)
+        val url = visit.string("url")
+        require(BrowserAddress.historyUrl(url) == url && visit.string("title").length <= 120)
+    }
+}
+
+internal fun pendingBrowserImport(context: Context) = File(context.noBackupFilesDir, "control-browser-restore")
+
+/** Only called in a fresh process, before the activity permits any browser work. */
+internal fun activateControlBrowserImport(context: Context) {
+    val pending = pendingBrowserImport(context)
+    if (!pending.exists()) return
+    val settings = browserManifest(pending)
+    validateBrowserSettings(settings)
+    installControlProfile(pending, File(context.dataDir, "app_webview")) {
+        val preferences = context.getSharedPreferences("phone_browser", Context.MODE_PRIVATE)
+        check(preferences.edit().putBoolean("block_ads", settings.flag("blockAds"))
+            .putBoolean("cookies_allowed", settings.flag("cookiesAllowed"))
+            .putStringSet("unblocked_origins", settings.strings("unblockedOrigins").toSet())
+            .putStringSet(BrowserProtectedMedia.ALLOWED_ORIGINS, settings.strings("protectedMediaOrigins").toSet())
+            .putString("recent_visits", settings.getJSONArray("recentVisits").toString()).commit())
+    }
+    retireControlImport(pending, File(context.cacheDir, "control-import"))
+}
+
+internal fun removeControlTree(file: File) {
+    if (!Files.exists(file.toPath(), java.nio.file.LinkOption.NOFOLLOW_LINKS)) return
+    Files.walkFileTree(file.toPath(), object : SimpleFileVisitor<Path>() {
+        override fun visitFile(path: Path, attrs: BasicFileAttributes): FileVisitResult {
+            Files.delete(path)
+            return FileVisitResult.CONTINUE
+        }
+        override fun postVisitDirectory(path: Path, error: java.io.IOException?): FileVisitResult {
+            if (error != null) throw error
+            Files.delete(path)
+            return FileVisitResult.CONTINUE
+        }
+    })
+}
+
+
+internal fun pendingSettingsImport(context: Context) = File(context.noBackupFilesDir, "control-settings-restore")
+
+internal fun stageSettingsImport(context: Context, settings: JSONObject) {
+    val pending = pendingSettingsImport(context)
+    check(!pending.exists())
+    val cache = File(context.cacheDir, "control-import")
+    check(cache.isDirectory || cache.mkdir())
+    val stage = Files.createTempDirectory(cache.toPath(), "settings-").toFile()
+    val bytes = settings.toString().toByteArray(Charsets.UTF_8)
+    try {
+        writeTransferRecord(File(stage, "settings.json"), bytes)
+        Files.move(stage.toPath(), pending.toPath(), java.nio.file.StandardCopyOption.ATOMIC_MOVE)
+    } finally {
+        bytes.fill(0)
+        runCatching { removeControlTree(stage) }
+    }
+}
+
+private fun captureControlSettings(context: Context, records: Map<String, Int>): ByteArray {
+    val files = ControlStorage(context)
+    val credentials = JSONObject()
+    for ((name, limit) in records) {
+        files.read(name, limit)?.let { bytes ->
+            try { credentials.put(name, java.util.Base64.getEncoder().encodeToString(bytes)) }
+            finally { bytes.fill(0) }
+        }
+    }
+    val selection = context.getSharedPreferences("rc.target-selection", Context.MODE_PRIVATE)
+    val theme = context.getSharedPreferences("rc.appearance", Context.MODE_PRIVATE)
+    val tunnel = deviceStorage(context).getSharedPreferences("control.tunnel", Context.MODE_PRIVATE)
+    val settings = JSONObject().put("originalCredentials", credentials)
+        .put("theme", theme.getString("theme", null))
+        .put("tunnelProvider", tunnel.getString("provider", null))
+        .put("selectedTargets", selection.getStringSet("rc.setup.selectedTargets", null)?.let { JSONArray(it) })
+    if (selection.contains("rc.setup.selectedShizukuUid")) settings.put("selectedShizukuUid", selection.getInt("rc.setup.selectedShizukuUid", -1))
+    if (selection.contains("rc.rootSelected")) settings.put("rootSelected", selection.getBoolean("rc.rootSelected", false))
+    return settings.toString().toByteArray(Charsets.UTF_8)
+}
+
+// Each preference file must finish its disk write before the transaction can commit.
+private fun writeTransferPreferences(context: Context, settings: JSONObject) {
+    val selection = context.getSharedPreferences("rc.target-selection", Context.MODE_PRIVATE).edit()
+    selection.putStringSet("rc.setup.selectedTargets", if (settings.has("selectedTargets")) settings.strings("selectedTargets").toSet() else null)
+    if (settings.has("selectedShizukuUid")) selection.putInt("rc.setup.selectedShizukuUid", settings.getInt("selectedShizukuUid"))
+    else selection.remove("rc.setup.selectedShizukuUid")
+    if (settings.has("rootSelected")) selection.putBoolean("rc.rootSelected", settings.flag("rootSelected"))
+    else selection.remove("rc.rootSelected")
+    check(selection.commit())
+    check(context.getSharedPreferences("rc.appearance", Context.MODE_PRIVATE).edit()
+        .putString("theme", settings.optionalString("theme")).commit())
+    check(deviceStorage(context).getSharedPreferences("control.tunnel", Context.MODE_PRIVATE).edit()
+        .putString("provider", settings.optionalString("tunnelProvider")).commit())
+}
+
+private fun restoreOriginalSettings(context: Context, records: Set<String>, bytes: ByteArray) {
+    val original = bytes.inputStream().use { readControlJson(it, 64 * 1024) }
+    val credentials = original.getJSONObject("originalCredentials")
+    val files = ControlStorage(context)
+    for (name in records) {
+        val encoded = credentials.optionalString(name)
+        if (encoded == null) files.remove(name)
+        else {
+            val raw = java.util.Base64.getDecoder().decode(encoded)
+            try { files.write(name, raw) } finally { raw.fill(0) }
+        }
+    }
+    writeTransferPreferences(context, original)
+}
+
+internal fun activateSettingsImport(context: Context): String? {
+    val pending = pendingSettingsImport(context)
+    val settings = File(pending, "settings.json").inputStream().use { readControlJson(it, 64 * 1024) }
+    validateControlSettings(settings)
+    val prepared = settings.optionalString("preparedControllerBearer")
+    if (BridgeAvailabilityService.profileId(context) != null) BridgeAvailabilityService.disable(context)
+    val store = RememberedControllerStore(context)
+    val tunnel = TunnelConfigStore(context)
+    // Cold-start metadata reads and private tunnel seeding use these same store locks.
+    store.withTransferRecords { controllerRecords ->
+        tunnel.withTransferRecords { tunnelRecords ->
+            val records = controllerRecords + tunnelRecords
+            transactControlSettings(pending, File(context.cacheDir, "control-import"), { captureControlSettings(context, records) }, {
+                settings.optJSONObjectOrMissing("chatgpt")?.let { check(tunnel.saveChatGpt(chatGpt(it))) }
+                settings.optionalString("cloudflareToken")?.let { check(tunnel.saveCloudflare(it)) }
+                settings.optJSONObjectOrMissing("nativeController")?.let { store.restoreForImport(controller(it), native = true) }
+                settings.optJSONObjectOrMissing("controller")?.let { store.restoreForImport(controller(it), native = false) }
+                writeTransferPreferences(context, settings)
+            }, { restoreOriginalSettings(context, records.keys, it) })
+        }
+    }
+    runCatching { PhoneTunnel.refresh() }
+    return prepared
+}
+
+internal fun controlSettingsBackup(context: Context, transientBearer: String?): JSONObject {
+    val selection = context.getSharedPreferences("rc.target-selection", Context.MODE_PRIVATE)
+    val settings = JSONObject().put("format", "control-settings").put("schemaVersion", 1)
+        .put("theme", PhoneTheme.mode(context).name)
+        .put("selectedTargets", selection.getStringSet("rc.setup.selectedTargets", null)?.sorted()?.let { JSONArray(it) })
+        .put("rootSelected", selection.getBoolean("rc.rootSelected", false))
+        .put("selectedShizukuUid", selection.getInt("rc.setup.selectedShizukuUid", -1).takeIf(::isShizukuBrokerUid))
+        .put("tunnelProvider", PhoneTunnel.provider(context).name)
+    val store = RememberedControllerStore(context)
+    for (native in listOf(false, true)) {
+        store.credentialsForExport(native)?.let { credential ->
+            val profile = credential.profile
+            settings.put(if (native) "nativeController" else "controller", JSONObject()
+                .put("id", profile.id).put("label", profile.label)
+                .put("kind", profile.kind.name).put("origin", profile.origin).put("bearer", credential.bearer))
+        }
+    }
+    transientBearer?.let { settings.put("preparedControllerBearer", it) }
+    val tunnel = TunnelConfigStore(context)
+    tunnel.chatGptForExport()?.let { config ->
+        settings.put("chatgpt", JSONObject().put("tunnelId", config.tunnelId).put("apiKey", config.apiKey)
+            .put("organizationId", config.organizationId))
+    }
+    tunnel.cloudflareTokenForExport()?.let { settings.put("cloudflareToken", it) }
+    return settings
+}

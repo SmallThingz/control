@@ -57,6 +57,23 @@ internal class RememberedControllerStore(context: Context) {
         } catch (_: Exception) { RememberedControllerRead.Unavailable }
     }
 
+    fun <T> withTransferRecords(action: (Map<String, Int>) -> T): T = synchronized(lock) {
+        action(mapOf(storageName to 1024, nativeStorageName to 1024))
+    }
+
+    fun credentialsForExport(native: Boolean): RememberedControllerCredentials? = synchronized(lock) {
+        val record = read(if (native) nativeStorageName else storageName) ?: return@synchronized null
+        val result = record.loadForStart(record.profile) { true }
+        check(result is RememberedControllerRead.Ready)
+        result.value
+    }
+
+    fun restoreForImport(credential: RememberedControllerCredentials, native: Boolean) = synchronized(lock) {
+        require(!native || credential.profile.kind == RememberedControllerKind.ON_DEVICE_MCP)
+        val profile = credential.profile.copy(id = UUID.randomUUID().toString())
+        write(if (native) nativeStorageName else storageName, profile, credential.bearer)
+    }
+
     fun forget(): Boolean = synchronized(lock) {
         runCatching { files.remove(storageName) }.isSuccess
     }

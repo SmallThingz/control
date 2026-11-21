@@ -10,6 +10,7 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.graphics.ColorUtils
@@ -126,14 +127,25 @@ internal class PhoneStyle(private val context: Context) {
         }.apply { addView(group, FrameLayout.LayoutParams(-1, -2)) }
     }
     fun icon(resource: Int, label: String, action: () -> Unit) = icon(context.getDrawable(resource), label, action)
-    fun icon(glyph: Drawable?, label: String, action: () -> Unit) = NativeMaterialButtonView(
+    fun icon(glyph: Drawable?, label: String, action: () -> Unit) = iconButton(label, action).apply {
+        setLeadingIcon(glyph?.mutate())
+    }
+
+    fun brandIcon(label: String, action: () -> Unit) = iconButton(label, action).apply {
+        setLeadingView(ImageView(context).apply {
+            setImageResource(R.mipmap.ic_launcher)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+        })
+    }
+
+    private fun iconButton(label: String, action: () -> Unit) = NativeMaterialButtonView(
         context, false, buttonTypography, buttonDensity, fontResolver,
         NativeMaterialButtonStyle(0, verticalPaddingDp = 0, minimumWidthDp = 48, minimumHeightDp = 48,
             iconSizeDp = 24, radiusDp = 24f, showLabel = false), onClick = action,
     ).apply {
         contentDescription = label
         tooltipText = label
-        setLeadingIcon(glyph?.mutate())
+        filterTouchesWhenObscured = true
         bindButton(this, true, label = "")
     }
     fun toggle(label: String, changed: (Boolean) -> Unit) = toggle(text(label), changed)
@@ -158,9 +170,28 @@ internal class PhoneStyle(private val context: Context) {
             intArrayOf(android.R.attr.state_checked), intArrayOf()), intArrayOf(
             ColorUtils.setAlphaComponent(palette.content, 96), palette.accent, palette.muted))
     }
+    fun settingsSegments(inputAllowed: () -> Boolean) =
+        NativeSegmentedControl(context, settingsSelectionPalette, inputAllowed = inputAllowed)
+
+    fun settingWithControl(label: String, control: View) = NativeSettingsRow(context, componentPalette).apply {
+        bind(label)
+        setAccessory(control, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
+    }
+
+    private val labeledInputStyle = NativeLabeledTextFieldStyle(errorColor = ink("#A12E27", "#FFBBB0"))
+
     fun input() = NativeTextField(context, componentPalette)
-    fun labeledInput(label: String, editor: NativeTextField) = NativeLabeledTextField(context, componentPalette, label,
-        NativeLabeledTextFieldStyle(errorColor = ink("#A12E27", "#FFBBB0")), editor)
+    fun labeledInput(label: String, editor: NativeTextField) =
+        NativeLabeledTextField(context, componentPalette, label, labeledInputStyle, editor)
+
+    fun joinedInputs(vararg fields: Pair<String, NativeTextField>) = settingsGroup().apply {
+        setPaletteImmediately(Color.TRANSPARENT, fieldBorder)
+        val joinedStyle = labeledInputStyle.copy(outlineWidthDp = 0f, focusedOutlineWidthDp = 0f)
+        fields.forEachIndexed { index, (label, editor) ->
+            val input = NativeLabeledTextField(context, componentPalette, label, joinedStyle, editor)
+            addRow(input, NativeGroupLayout.LayoutParams(-1, -2).apply { dividerTop = index > 0 })
+        }
+    }
 }
 
 internal object PhoneTheme {
