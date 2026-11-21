@@ -2,6 +2,7 @@ package dev.aicore.app.phone
 
 import android.content.Context
 import android.content.res.ColorStateList
+import android.graphics.Path
 import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
@@ -9,9 +10,11 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import dev.aicore.app.R
+import smallthingz.ui.components.CachedPathIconDrawable
 import smallthingz.ui.components.NativeButtonTouchTarget
 import smallthingz.ui.components.NativeDetailCardMarker
 import smallthingz.ui.components.NativeGroupLayout
+import smallthingz.ui.components.NativePathIconMask
 import smallthingz.ui.components.NativePermissionRow
 import smallthingz.ui.text.NativeTypographyRole
 
@@ -132,13 +135,18 @@ internal class PhonePermissionScreen(
             orientation = VERTICAL
             setPaddingRelative(style.dp(16), style.dp(16), style.dp(16), style.dp(16))
             addView(style.text(context.getString(R.string.rc_settings_access), heading = true))
-            addView(style.brandMark(), LayoutParams(style.dp(72), style.dp(72)).apply {
+            val hero = ImageView(context).apply {
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                scaleType = ImageView.ScaleType.FIT_XY
+                setImageDrawable(CachedPathIconDrawable(
+                    pathMask = { onboardingPermissionsIcon },
+                    density = resources.displayMetrics.density,
+                    tint = style.colors.primary,
+                ))
+            }
+            addView(hero, LayoutParams(style.dp(40), style.dp(40)).apply {
                 gravity = Gravity.CENTER_HORIZONTAL
-                topMargin = style.dp(24)
-            })
-            addView(style.text(context.getString(R.string.app_name)), LayoutParams(-2, -2).apply {
-                gravity = Gravity.CENTER_HORIZONTAL
-                topMargin = style.dp(4)
+                topMargin = style.dp(16)
             })
             addView(permissions.view, LayoutParams(-1, -2).apply { topMargin = style.dp(24) })
             addView(unavailable, LayoutParams(-1, -2).apply { topMargin = style.dp(8) })

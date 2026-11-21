@@ -10,3 +10,9 @@ The add, arrow_back, arrow_forward, close, history, language, lock, more_vert,
 refresh, search, and tab 24px Material Icons SVGs were converted to Android VectorDrawables. The visible
 paths are unchanged. The drawables use one tintable fill, and the directional
 arrows mirror in right-to-left layouts.
+
+The onboarding permissions icon uses AndroidX Compose Material Icons Extended
+1.7.8, rounded GppMaybe (Apache License, Version 2.0).
+Source: commonMain/androidx/compose/material/icons/rounded/GppMaybe.kt
+SHA-256: cb9f5b6fd5eb0313892d22edf85aeeeccfa915342079ef4f5215e0596b5009c9
+The path is preserved as used by Reverb's BackgroundWarning permissions icon.
