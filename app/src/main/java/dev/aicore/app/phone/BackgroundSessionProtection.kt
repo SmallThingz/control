@@ -23,6 +23,8 @@ internal class BackgroundSessionProtection<Session : Any>(private val acquireWak
         return session?.let { Lease(it, acquireWake()).also { lease -> current = lease } }
     }
 
+    fun leaseFor(session: Session): Lease<Session>? = current?.takeIf { it.session === session }
+
     fun clear() {
         val previous = current
         current = null

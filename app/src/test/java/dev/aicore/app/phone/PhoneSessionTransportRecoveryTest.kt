@@ -22,7 +22,7 @@ class PhoneSessionTransportRecoveryTest {
             { active }, { admitted }, { admissionLosses++ },
         )
         fun <T> submit(work: () -> T, complete: (Result<T>) -> Unit) =
-            requests.submitWithRetry(work, { recoverable },
+            requests.submitWithRetry(work, { if (recoverable) ({ recoverable }) else null },
                 { delay, task -> retry.addLast(delay to task) }, complete)
         fun exchange() {
             transport.removeFirst().invoke()
@@ -128,6 +128,22 @@ class PhoneSessionTransportRecoveryTest {
         assertEquals(1, sends)
         assertEquals(1, f.admissionLosses)
         assertTrue(f.transport.isEmpty())
+    }
+
+    @Test fun withdrawalAfterRetryIsQueuedPreventsAnotherTransportSend() {
+        val f = Fixture()
+        var sends = 0
+        var withdrawn = false
+        f.submit<String>({ sends++; throw IOException() }) {
+            withdrawn = it.exceptionOrNull() is PhoneTransportRetryWithdrawn
+        }
+        f.exchange()
+        f.resume()
+        f.recoverable = false
+        f.exchange()
+        assertEquals(1, sends)
+        assertTrue(withdrawn)
+        assertTrue(f.retry.isEmpty())
     }
 
     @Test fun unsupportedRecoveryOrNonIoFailureNeverRetries() {

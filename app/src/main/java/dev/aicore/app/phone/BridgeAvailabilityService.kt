@@ -405,6 +405,18 @@ class BridgeAvailabilityService : Service() {
         return true
     }
 
+    private fun transportRecoveryAdmission(session: PhoneSession): (() -> Boolean)? {
+        val grant = activeGrant ?: return null
+        val lease = protection.leaseFor(session) ?: return null
+        if (ownedSession !== session || admission == null || runningService !== this ||
+            !isRunning(this, grant.controller.toString()) || PhoneTunnel.provider(this) != grant.provider) return null
+        val app = applicationContext
+        return {
+            session.active && lease.isActive() && canNotify(app) &&
+                PhoneTunnel.provider(app) == grant.provider
+        }
+    }
+
     private fun recoverExpiredPairing(session: PhoneSession): Boolean {
         if (PhoneSession.current !== session) return false
         return recoverExpiredBackgroundPairing(session, { ownedSession }, {
@@ -563,6 +575,9 @@ class BridgeAvailabilityService : Service() {
             val su = RootShell.executable() ?: return
             stagedRootProtection = BackgroundDirectRootProtection(context, session).also { it.prepare(su) }
         }
+
+        fun transportRecoveryAdmission(session: PhoneSession): (() -> Boolean)? =
+            runningService?.transportRecoveryAdmission(session)
 
         fun recoverExpiredPairing(session: PhoneSession): Boolean = runningService?.recoverExpiredPairing(session) == true
 

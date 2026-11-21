@@ -501,24 +501,18 @@ internal class PhoneSession(
 
     fun result(id: String, outcome: String, message: String? = null, content: JSONObject? = null,
         contentKey: String = "snapshot", legacyWorkspaceResult: Boolean = false, onWithdrawn: () -> Unit = {},
-        onAccepted: () -> Unit = {}, reportAllowed: () -> Boolean = { true }, processGeneration: Long? = null) {
+        onAccepted: () -> Unit = {}, reportAllowed: (() -> Boolean)? = null, processGeneration: Long? = null,
+        retryReportAllowed: (() -> Boolean)? = reportAllowed) {
         // Native receipt acknowledgement is idempotent only for the same report and generation.
         val deliveryApi = api
         val deliverySession = session
-        val frozenContent = content?.let { JSONObject(it.toString()) }
+        val delivery = PhoneResultDelivery(content, reportAllowed, retryReportAllowed)
         val reported = if (legacyWorkspaceResult && outcome == "unknown" && !workspaceUnknownSupported) "failed" else outcome
-        var attempted = false
-        var deliveryAllowed = false
         request({
-            if (!attempted) {
-                deliveryAllowed = reportAllowed()
-                attempted = true
-            } else if (deliveryAllowed && !reportAllowed()) {
-                throw PhoneResultAuthorizationLost()
+            delivery.send { allowed, report ->
+                deliveryApi.post("result", deliverySession, id, if (allowed) reported else "unknown",
+                    report, contentKey, processGeneration = processGeneration)
             }
-            deliveryApi.post("result", deliverySession, id, if (deliveryAllowed) reported else "unknown",
-                frozenContent.takeIf { deliveryAllowed }, contentKey, processGeneration = processGeneration)
-            deliveryAllowed
         }, { onWithdrawn(); commandTranscript?.withdraw(id); withdrawn() }, retryTransport = true,
             onUncertainTransport = {
                 // A prior send may already have committed. Never replace its receipt or repeat work.
@@ -528,7 +522,8 @@ internal class PhoneSession(
                 poll()
             }) { stillAllowed ->
             if (stillAllowed) onAccepted()
-            commandTranscript?.finish(id, if (stillAllowed) outcome else "unknown", frozenContent.takeIf { stillAllowed }, contentKey)
+            commandTranscript?.finish(id, if (stillAllowed) outcome else "unknown",
+                delivery.content.takeIf { stillAllowed }, contentKey)
             updateStatus(when {
                 !stillAllowed -> "Request unknown"
                 message != null -> message
@@ -581,17 +576,19 @@ internal class PhoneSession(
         }
     }
 
-    private fun canRecoverTransport(): Boolean = connected && ownsBridge && backgroundActive()
+    private fun transportRecoveryAdmission(): (() -> Boolean)? =
+        if (connected && ownsBridge) BridgeAvailabilityService.transportRecoveryAdmission(this) else null
 
     private fun <T> request(work: () -> T, onConflict: (() -> Unit)? = null,
         failureMessage: String = "Bridge disconnected. Start a new session to reconnect.",
         retryTransport: Boolean = false, onUncertainTransport: (() -> Unit)? = null, complete: (T) -> Unit) {
+        val ownsConnectedBridge = connected && ownsBridge
         val attempt = {
             try {
                 work()
             } catch (failure: IOException) {
                 // A timeout does not establish listener death. Only a finished local thread does.
-                if (connected && ownsBridge &&
+                if (ownsConnectedBridge &&
                     runCatching { PhoneBridgeNative.isRunning() }.getOrDefault(true) == false) {
                     throw PhoneLocalBridgeLost(failure)
                 }
@@ -600,20 +597,21 @@ internal class PhoneSession(
         }
         val finished: (Result<T>) -> Unit = { result ->
             result.fold(complete) { failure ->
-                if (failure is PhoneLocalBridgeLost && canRecoverTransport() &&
+                if (failure is PhoneLocalBridgeLost && transportRecoveryAdmission() != null &&
                     BridgeAvailabilityService.recoverExpiredPairing(this)) return@fold
                 if (failure is PhoneHttpFailure && failure.code == HttpURLConnection.HTTP_GONE && ownsBridge &&
                     BridgeAvailabilityService.recoverExpiredPairing(this)) return@fold
                 if (failure is PhoneResultAuthorizationLost && onUncertainTransport != null) {
                     onUncertainTransport()
-                } else if (failure is IOException && canRecoverTransport() && onUncertainTransport != null) {
+                } else if ((failure is IOException || failure is PhoneTransportRetryWithdrawn) &&
+                    onUncertainTransport != null && transportRecoveryAdmission() != null) {
                     onUncertainTransport()
                 } else if (failure is PhoneHttpFailure && failure.code == 409 && onConflict != null) onConflict()
                 else stop(if (failure is PhoneHttpFailure) "$failureMessage HTTP ${failure.code}." else failureMessage)
             }
         }
         if (retryTransport) {
-            requests.submitWithRetry(attempt, ::canRecoverTransport,
+            requests.submitWithRetry(attempt, ::transportRecoveryAdmission,
                 { delay, task -> main.postDelayed({ task() }, delay) }, finished)
         } else requests.submit(attempt, finished)
     }
@@ -865,10 +863,12 @@ internal class PhoneSession(
             result(action.id, "unavailable")
             return
         }
+        val retryReport = shellRetryReport(action.target, uid)
         updateStatus("Running file operation…")
         val finish = requests.finishOnce<ShellResult> { finished ->
             val parsed = PhoneFiles.receipt(finished, uid)
-            result(action.id, parsed.outcome, content = parsed.report, contentKey = "file_result")
+            result(action.id, parsed.outcome, content = parsed.report, contentKey = "file_result",
+                retryReportAllowed = retryReport)
         }
         execution.runShell(action.target, command, uid, stopAt, finish)
     }
@@ -880,6 +880,7 @@ internal class PhoneSession(
             result(action.id, "unavailable", app.getString(R.string.rc_shell_identity_unavailable))
             return
         }
+        val retryReport = shellRetryReport(action.target, uid)
         updateStatus(app.getString(R.string.rc_shell_running))
         val finish = requests.finishOnce<ShellResult> { finished ->
             val message = when (finished.outcome) {
@@ -887,9 +888,19 @@ internal class PhoneSession(
                 "needs_user" -> app.getString(R.string.rc_shell_needs_access)
                 else -> null
             }
-            result(action.id, finished.outcome, message, finished.report, "shell_result")
+            result(action.id, finished.outcome, message, finished.report, "shell_result",
+                retryReportAllowed = retryReport)
         }
         execution.runShell(action.target, command, uid, deadline, finish)
+    }
+
+    private fun shellRetryReport(target: String, uid: Int): (() -> Boolean)? {
+        val authorized = execution.processAuthorization(target, uid) ?: return null
+        val background = backgroundActive()
+        return {
+            active && app.phoneActionUnlocked(allowNonsecureKeyguard = background && BridgeAvailabilityService.canNotify(app)) &&
+                authorized()
+        }
     }
 
     private fun identifyShell(action: PhoneAction) {

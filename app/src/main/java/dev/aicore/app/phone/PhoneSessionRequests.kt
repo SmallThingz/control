@@ -26,24 +26,30 @@ internal class PhoneSessionRequests(
     /** Only call sites with replay-safe transport work opt in; operation dispatch is never retried. */
     fun <ResultType> submitWithRetry(
         work: () -> ResultType,
-        retryAllowed: () -> Boolean,
+        prepareRetry: () -> (() -> Boolean)?,
         queueRetry: (Long, () -> Unit) -> Unit,
         complete: (Result<ResultType>) -> Unit,
     ) {
-        fun attempt(delay: Long) {
-            submit(work) { result ->
-                if (result.exceptionOrNull() is IOException && retryAllowed()) {
+        fun attempt(delay: Long, task: () -> ResultType) {
+            submit(task) { result ->
+                val retry = if (result.exceptionOrNull() is IOException) prepareRetry() else null
+                if (retry == null) {
+                    complete(result)
+                } else {
                     queueRetry(delay) {
                         if (active()) {
                             if (!admitted()) admissionLost()
-                            else if (retryAllowed()) attempt((delay * 2).coerceAtMost(30_000L))
-                            else complete(result)
+                            else if (!retry()) complete(result)
+                            else attempt((delay * 2).coerceAtMost(30_000L)) {
+                                if (!retry()) throw PhoneTransportRetryWithdrawn()
+                                work()
+                            }
                         }
                     }
-                } else complete(result)
+                }
             }
         }
-        attempt(1_000L)
+        attempt(1_000L, work)
     }
 
     /** Shell completions arrive on the owner thread, including after presentation replacement. */
@@ -60,6 +66,9 @@ internal class PhoneSessionRequests(
 
 /** A finished native listener has lost its in-memory pairing; timeout alone never implies this. */
 internal class PhoneLocalBridgeLost(cause: IOException) : Exception(cause)
+
+/** The captured, worker-safe background authorization expired after retry was queued. */
+internal class PhoneTransportRetryWithdrawn : Exception()
 
 /** Do not replace a possibly committed result when its original report is no longer authorized. */
 internal class PhoneResultAuthorizationLost : Exception()
