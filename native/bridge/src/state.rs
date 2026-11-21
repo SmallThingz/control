@@ -7,10 +7,7 @@ use crate::{
 use axum::http::StatusCode;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use std::{
-    collections::VecDeque,
-    time::{Duration, Instant},
-};
+use std::{collections::VecDeque, time::Duration};
 use subtle::ConstantTimeEq;
 
 pub type Reply = Result<Value, StatusCode>;
@@ -299,7 +296,7 @@ struct Session {
     id: String,
     targets: Vec<String>,
     app_control: bool,
-    seen: Instant,
+    seen: Duration,
     directories: VecDeque<Directory>,
     process_modes: Vec<String>,
     process_generation: u64,
@@ -328,7 +325,7 @@ struct Job {
     target: String,
     action: Action,
     stage: String,
-    born: Instant,
+    deadline: Duration,
     report: Option<Report>,
     proof_expires_at: Option<Duration>,
     receipt_proof: Option<String>,
@@ -372,6 +369,7 @@ impl Job {
 #[derive(Default)]
 pub struct Hub {
     session: Option<Session>,
+    lease_expired_session: Option<String>,
     jobs: VecDeque<Job>,
     last_snapshot: Option<String>,
 }
@@ -395,25 +393,24 @@ impl Hub {
     }
 
     pub fn sweep(&mut self) {
-        if self
-            .session
-            .as_ref()
-            .is_some_and(|s| s.seen.elapsed() >= LEASE)
-        {
-            self.disconnect();
-        }
-        let now = self.pairing_elapsed();
+        self.sweep_at(self.pairing_elapsed());
+    }
+
+    fn sweep_at(&mut self, now: Option<Duration>) {
+        let Some(now) = now else {
+            if self.connected() {
+                self.disconnect();
+            }
+            return;
+        };
         for job in &mut self.jobs {
-            if now
-                .zip(job.proof_expires_at)
-                .is_some_and(|(now, expiry)| now >= expiry)
-            {
+            if job.proof_expires_at.is_some_and(|expiry| now >= expiry) {
                 job.proof_expires_at = None;
                 job.receipt_proof = None;
                 job.cancel_proof = None;
                 job.reference_proof = None;
             }
-            if job.active() && job.born.elapsed() >= REQUEST_LIFE {
+            if job.active() && now >= job.deadline {
                 job.directory_token = None;
                 job.stage = if job.stage == "claimed" {
                     "unknown"
@@ -423,7 +420,15 @@ impl Hub {
                 .into();
             }
         }
-        if let Some(session) = &mut self.session {
+        let expired = self
+            .session
+            .as_ref()
+            .filter(|session| now.saturating_sub(session.seen) >= LEASE)
+            .map(|session| session.id.clone());
+        if expired.is_some() {
+            self.disconnect();
+            self.lease_expired_session = expired;
+        } else if let Some(session) = &mut self.session {
             session.runs.retain(|run| {
                 run.uid.is_some() || self.jobs.iter().any(|job| job.id == run.id && job.active())
             });
@@ -484,16 +489,21 @@ impl Hub {
         if !process_modes.is_empty() {
             response["process_modes"] = json!(process_modes);
         }
+        let submissions = Submissions::new(random_id());
+        let seen = submissions
+            .pairing_elapsed()
+            .ok_or(StatusCode::SERVICE_UNAVAILABLE)?;
+        self.lease_expired_session = None;
         self.session = Some(Session {
             id: id.clone(),
             targets,
             app_control,
-            seen: Instant::now(),
+            seen,
             directories: VecDeque::new(),
             process_modes,
             process_generation,
             runs: Vec::new(),
-            submissions: Submissions::new(random_id()),
+            submissions,
         });
         Ok(response)
     }
@@ -525,13 +535,17 @@ impl Hub {
         Ok(response)
     }
     pub fn authenticate(&mut self, id: &str) -> Result<(), StatusCode> {
-        let session = self
-            .session
-            .as_mut()
-            .filter(|s| s.id == id)
-            .ok_or(StatusCode::UNAUTHORIZED)?;
-        session.seen = Instant::now();
-        Ok(())
+        let now = self.pairing_elapsed();
+        self.sweep_at(now);
+        let session = self.session.as_mut().filter(|session| session.id == id);
+        if let (Some(session), Some(now)) = (session, now) {
+            session.seen = now;
+            Ok(())
+        } else if self.lease_expired_session.as_deref() == Some(id) {
+            Err(StatusCode::GONE)
+        } else {
+            Err(StatusCode::UNAUTHORIZED)
+        }
     }
 
     pub fn observe_process_generation(&mut self, generation: u64) -> Result<(), StatusCode> {
@@ -557,6 +571,7 @@ impl Hub {
     }
     pub fn disconnect(&mut self) {
         self.session = None;
+        self.lease_expired_session = None;
         self.last_snapshot = None;
         for j in &mut self.jobs {
             j.proof_expires_at = None;
@@ -735,7 +750,12 @@ impl Hub {
         if self.jobs.iter().any(Job::active) {
             return Err("Phone has an active request");
         }
-        let now = self.pairing_elapsed();
+        let now = self
+            .pairing_elapsed()
+            .ok_or("Phone session clock is unavailable")?;
+        let deadline = now
+            .checked_add(REQUEST_LIFE)
+            .ok_or("Phone session clock is unavailable")?;
         if let Some(reference) = action.reference.as_deref() {
             let issued = self
                 .jobs
@@ -744,7 +764,11 @@ impl Hub {
                 .filter(|j| match continuations.reference.as_ref() {
                     Some(access) => {
                         j.id == access.snapshot_id
-                            && j.accepts_proof(now, j.reference_proof.as_deref(), &access.proof)
+                            && j.accepts_proof(
+                                Some(now),
+                                j.reference_proof.as_deref(),
+                                &access.proof,
+                            )
                     }
                     None => j.owner == owner,
                 })
@@ -760,7 +784,7 @@ impl Hub {
         let proof_expires_at =
             if continuations.receipt || continuations.cancel || continuations.issue_reference {
                 Some(
-                    now.and_then(|now| now.checked_add(CONTINUATION_LIFE))
+                    now.checked_add(CONTINUATION_LIFE)
                         .ok_or("Continuation proof clock is unavailable")?,
                 )
             } else {
@@ -794,7 +818,7 @@ impl Hub {
             target: target.into(),
             action,
             stage: "queued".into(),
-            born: Instant::now(),
+            deadline,
             report: None,
             proof_expires_at,
             receipt_proof: continuations.receipt.then(random_hex::<32>),
@@ -900,12 +924,15 @@ impl Hub {
         json!({"request":request})
     }
     pub fn claim(&mut self, id: &str) -> Reply {
+        let now = self
+            .pairing_elapsed()
+            .ok_or(StatusCode::SERVICE_UNAVAILABLE)?;
         let j = self
             .jobs
             .iter_mut()
             .find(|j| j.id == id && j.stage == "awaiting_approval")
             .ok_or(StatusCode::CONFLICT)?;
-        let remaining_ms = REQUEST_LIFE.saturating_sub(j.born.elapsed()).as_millis() as u64;
+        let remaining_ms = j.deadline.saturating_sub(now).as_millis() as u64;
         if remaining_ms == 0 {
             j.stage = "expired".into();
             j.directory_token = None;
@@ -1098,9 +1125,125 @@ mod tests {
         let mut hub = Hub::default();
         hub.connect(vec!["android".into()], false, vec![], 0)
             .unwrap();
-        hub.session.as_mut().unwrap().submissions =
+        let session = hub.session.as_mut().unwrap();
+        session.submissions =
             Submissions::with_clock(random_id(), || BOOT_SECONDS.get().map(Duration::from_secs));
+        session.seen = Duration::ZERO;
         hub
+    }
+
+    fn renew_test_pairing_until(hub: &mut Hub, target: u64) {
+        let session = hub.session.as_ref().unwrap().id.clone();
+        let mut at = BOOT_SECONDS.get().unwrap();
+        while at < target {
+            at = (at + 40).min(target);
+            BOOT_SECONDS.set(Some(at));
+            hub.authenticate(&session).unwrap();
+        }
+    }
+
+    #[test]
+    fn suspend_expires_queued_and_claimed_requests() {
+        for claimed in [false, true] {
+            let mut hub = paired_with_test_clock();
+            let session = hub.session.as_ref().unwrap().id.clone();
+            let action = serde_json::from_value(json!({"action":"show_controls"})).unwrap();
+            let issued = hub
+                .submit("owner", "android", action, Continuations::default())
+                .unwrap();
+            let id = issued["id"].as_str().unwrap();
+            if claimed {
+                hub.poll();
+                BOOT_SECONDS.set(Some(105));
+                assert_eq!(hub.claim(id).unwrap()["remaining_ms"], 115_000);
+            }
+            for seconds in [139, 178, 217] {
+                BOOT_SECONDS.set(Some(seconds));
+                hub.sweep();
+                hub.authenticate(&session).unwrap();
+            }
+            BOOT_SECONDS.set(Some(221));
+            hub.sweep();
+            assert!(hub.connected());
+            assert_eq!(hub.poll(), json!({"request": null}));
+            assert_eq!(
+                hub.receipt("owner", id).unwrap()["outcome"],
+                if claimed { "unknown" } else { "expired" },
+            );
+        }
+    }
+
+    #[test]
+    fn suspend_expires_the_pairing_without_authorizing_old_requests() {
+        let mut hub = paired_with_test_clock();
+        let session = hub.session.as_ref().unwrap().id.clone();
+        let action = serde_json::from_value(json!({"action":"show_controls"})).unwrap();
+        let issued = hub
+            .submit(
+                "owner",
+                "android",
+                action,
+                Continuations {
+                    receipt: true,
+                    ..Continuations::default()
+                },
+            )
+            .unwrap();
+        let id = issued["id"].as_str().unwrap();
+        let proof = issued["receipt_proof"].as_str().unwrap();
+        BOOT_SECONDS.set(Some(144));
+        hub.sweep();
+        assert!(hub.connected());
+        BOOT_SECONDS.set(Some(145));
+        hub.sweep();
+        assert!(!hub.connected());
+        assert_eq!(hub.authenticate(&session), Err(StatusCode::GONE));
+        assert_eq!(hub.authenticate("other"), Err(StatusCode::UNAUTHORIZED));
+        assert_eq!(hub.receipt("owner", id).unwrap()["outcome"], "cancelled");
+        assert_eq!(hub.receipt_with_proof(id, proof), Err("Unknown request"));
+        assert_eq!(hub.poll(), json!({"request": null}));
+        let replacement = hub
+            .connect(vec!["android".into()], false, vec![], 0)
+            .unwrap();
+        assert_ne!(replacement["session"], session);
+        assert_eq!(hub.authenticate(&session), Err(StatusCode::UNAUTHORIZED));
+        assert_eq!(hub.poll(), json!({"request": null}));
+    }
+
+    #[test]
+    fn clock_failure_revokes_dispatch_without_rewriting_completed_receipts() {
+        let mut hub = paired_with_test_clock();
+        let session = hub.session.as_ref().unwrap().id.clone();
+        let action: Action = serde_json::from_value(json!({"action":"show_controls"})).unwrap();
+        let completed = hub
+            .submit("owner", "android", action.clone(), Continuations::default())
+            .unwrap();
+        let completed_id = completed["id"].as_str().unwrap();
+        hub.poll();
+        hub.claim(completed_id).unwrap();
+        hub.finish(completed_id, "completed", None, None).unwrap();
+        let claimed = hub
+            .submit("owner", "android", action.clone(), Continuations::default())
+            .unwrap();
+        let claimed_id = claimed["id"].as_str().unwrap();
+        hub.poll();
+        hub.claim(claimed_id).unwrap();
+        BOOT_SECONDS.set(None);
+        hub.sweep();
+        assert!(!hub.connected());
+        assert_eq!(hub.authenticate(&session), Err(StatusCode::UNAUTHORIZED));
+        assert!(
+            hub.submit("owner", "android", action, Continuations::default())
+                .is_err()
+        );
+        assert_eq!(
+            hub.receipt("owner", completed_id).unwrap()["outcome"],
+            "completed"
+        );
+        assert_eq!(
+            hub.receipt("owner", claimed_id).unwrap()["outcome"],
+            "unknown"
+        );
     }
 
     #[test]
@@ -1177,7 +1320,7 @@ mod tests {
 
         let follow: Action =
             serde_json::from_value(json!({"action":"browser_follow", "ref":reference})).unwrap();
-        BOOT_SECONDS.set(Some(401));
+        renew_test_pairing_until(&mut hub, 401);
         assert_eq!(
             hub.submit(
                 "other",
@@ -1202,11 +1345,12 @@ mod tests {
     }
 
     #[test]
-    fn unavailable_clock_rejects_proof_issuance_before_queueing() {
+    fn unavailable_clock_rejects_submissions_before_queueing() {
         let mut hub = paired_with_test_clock();
         let action: Action = serde_json::from_value(json!({"action":"browser_links"})).unwrap();
         BOOT_SECONDS.set(None);
         for (receipt, cancel, issue_reference) in [
+            (false, false, false),
             (true, false, false),
             (false, true, false),
             (false, false, true),
@@ -1219,21 +1363,17 @@ mod tests {
             };
             assert_eq!(
                 hub.submit("owner", "android", action.clone(), flags),
-                Err("Continuation proof clock is unavailable")
+                Err("Phone session clock is unavailable")
             );
             assert_eq!(hub.poll(), json!({"request": null}));
         }
-        assert!(
-            hub.submit("owner", "android", action, Continuations::default())
-                .is_ok()
-        );
     }
 
     #[test]
     fn continuation_proofs_expire_without_erasing_legacy_receipt() {
         let mut hub = paired_with_test_clock();
         let issued_at = 250;
-        BOOT_SECONDS.set(Some(issued_at));
+        renew_test_pairing_until(&mut hub, issued_at);
         let action = serde_json::from_value(json!({"action":"show_controls"})).unwrap();
         let issued = hub
             .submit(
@@ -1250,18 +1390,11 @@ mod tests {
         let id = issued["id"].as_str().unwrap();
         let receipt = issued["receipt_proof"].as_str().unwrap();
         let cancel = issued["cancel_proof"].as_str().unwrap();
-        BOOT_SECONDS.set(None);
-        hub.sweep();
-        assert_eq!(hub.receipt_with_proof(id, receipt), Err("Unknown request"));
-        assert_eq!(
-            hub.cancel("other", id, Some(cancel)),
-            Err("Unknown request")
-        );
-        BOOT_SECONDS.set(Some(issued_at + 299));
+        renew_test_pairing_until(&mut hub, issued_at + 299);
         assert!(hub.receipt_with_proof(id, receipt).is_ok());
-        BOOT_SECONDS.set(Some(issued_at + 300));
+        renew_test_pairing_until(&mut hub, issued_at + 300);
         assert_eq!(hub.receipt_with_proof(id, receipt), Err("Unknown request"));
-        BOOT_SECONDS.set(Some(issued_at + 301));
+        renew_test_pairing_until(&mut hub, issued_at + 301);
         assert_eq!(hub.receipt_with_proof(id, receipt), Err("Unknown request"));
         assert_eq!(
             hub.cancel("other", id, Some(cancel)),
@@ -1271,7 +1404,7 @@ mod tests {
         assert!(hub.jobs.back().unwrap().receipt_proof.is_none());
         assert!(hub.jobs.back().unwrap().cancel_proof.is_none());
         assert!(hub.connected());
-        assert_eq!(hub.receipt("owner", id).unwrap()["outcome"], "queued");
+        assert_eq!(hub.receipt("owner", id).unwrap()["outcome"], "expired");
         assert_eq!(hub.receipt("other", id), Err("Unknown request"));
     }
 }

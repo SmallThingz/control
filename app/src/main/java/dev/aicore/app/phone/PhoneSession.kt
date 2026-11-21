@@ -13,6 +13,7 @@ import dev.aicore.app.phone.crossapp.CrossAppSessionService
 import dev.aicore.app.phone.crossapp.SessionCrossAppTransport
 import dev.aicore.app.phone.crossapp.toJson
 import org.json.JSONObject
+import java.net.HttpURLConnection
 import java.util.concurrent.Executors
 
 /** Owns one bridge session and its shell executor, with an optional visible Activity. */
@@ -228,7 +229,11 @@ internal class PhoneSession(
     fun canUsePresentation(presentation: Presentation, action: PhoneAction, focus: Long): Boolean =
         ownership.presentation === presentation && presentation.focusGeneration == focus && presentation.focused && mayDispatch(action)
 
-    fun stop(message: String, beforeDisconnect: () -> Unit = {}) {
+    fun stop(message: String, beforeDisconnect: () -> Unit = {}) = closePairing(message, beforeDisconnect)
+
+    fun releaseExpiredPairing(ready: () -> Unit) = closePairing("", afterExpiry = ready)
+
+    private fun closePairing(message: String, beforeDisconnect: () -> Unit = {}, afterExpiry: (() -> Unit)? = null) {
         if (!ownership.revoke()) return
         if (current === this) current = null
         processes.close()
@@ -238,15 +243,17 @@ internal class PhoneSession(
         TermuxWorkspace.cancel(app)
         if (appControl != null) CrossAppSessionService.stop()
         beforeDisconnect()
-        backgroundProfile?.let { BridgeAvailabilityService.endSession(app, it, this) }
+        if (afterExpiry == null) backgroundProfile?.let { BridgeAvailabilityService.endSession(app, it, this) }
         ownership.presentation?.let {
             ownership.detach(it)
             it.onDetached(this, message)
         }
         main.removeCallbacksAndMessages(null)
         worker.execute {
-            val disconnected = runCatching { session?.let { api.post("disconnect", it) } != null }.getOrDefault(false)
+            val disconnected = afterExpiry != null ||
+                runCatching { session?.let { api.post("disconnect", it) } != null }.getOrDefault(false)
             if (ownsBridge) runCatching { LocalPhoneBridge.shared.close(this, disconnected) }
+            if (afterExpiry != null) main.post { afterExpiry() }
         }
     }
 
@@ -254,6 +261,8 @@ internal class PhoneSession(
         failureMessage: String = "Bridge disconnected. Start a new session to reconnect.", complete: (T) -> Unit) {
         requests.submit(work) { result ->
             result.fold(complete) { failure ->
+                if (failure is PhoneHttpFailure && failure.code == HttpURLConnection.HTTP_GONE && ownsBridge &&
+                    BridgeAvailabilityService.recoverExpiredPairing(this)) return@fold
                 if (failure is PhoneHttpFailure && failure.code == 409 && onConflict != null) onConflict()
                 else stop(if (failure is PhoneHttpFailure) "$failureMessage HTTP ${failure.code}." else failureMessage)
             }

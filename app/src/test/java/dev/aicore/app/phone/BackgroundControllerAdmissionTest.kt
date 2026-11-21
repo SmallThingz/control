@@ -4,6 +4,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.UUID
 
 class BackgroundControllerAdmissionTest {
     private val id = "12345678-1234-1234-1234-123456789abc"
@@ -25,6 +26,40 @@ class BackgroundControllerAdmissionTest {
         assertFalse(request.current(request, null))
         assertFalse(request.current(request, other))
     }
+
+    @Test fun expiryWaitsForListenerReleaseThenRestoresTheSameGrant() {
+        val session = Any()
+        val grant = grant()
+        var released: (() -> Unit)? = null
+        var restores = 0
+        assertTrue(recoverExpiredBackgroundPairing(session, { session }, { grant },
+            release = { released = it }, restore = { restores++ }))
+        assertEquals(0, restores)
+        requireNotNull(released).invoke()
+        assertEquals(1, restores)
+    }
+
+    @Test fun stopOrReplacementWhileReleaseIsPendingPreventsRecovery() {
+        val session = Any()
+        val originalGrant = grant()
+        for ((nextSession, nextGrant) in listOf(null to null, session to null, session to originalGrant.copy(), Any() to originalGrant)) {
+            var ownedSession: Any? = session
+            var activeGrant: BackgroundRunGrant? = originalGrant
+            var released: (() -> Unit)? = null
+            assertTrue(recoverExpiredBackgroundPairing(session, { ownedSession }, { activeGrant },
+                release = { released = it }, restore = { throw AssertionError("stale pairing was restored") }))
+            ownedSession = nextSession
+            activeGrant = nextGrant
+            requireNotNull(released).invoke()
+        }
+        assertFalse(recoverExpiredBackgroundPairing(session, { session }, { null },
+            release = { throw AssertionError("no authorized background grant") }, restore = {}))
+        assertFalse(recoverExpiredBackgroundPairing(session, { Any() }, { originalGrant },
+            release = { throw AssertionError("another pairing owns the service") }, restore = {}))
+    }
+
+    private fun grant() = BackgroundRunGrant(UUID.randomUUID(), UUID.fromString(id), TunnelProvider.CHATGPT,
+        setOf("android"), null, 1, 1, 1, 0)
 
     @Test fun recoverableFailureReleasesAndAllowsTheNextCheck() {
         var released = false

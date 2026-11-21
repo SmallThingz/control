@@ -48,7 +48,6 @@ async fn phone(
 ) -> Result<Json<Value>, StatusCode> {
     let obj = v.as_object().ok_or(StatusCode::BAD_REQUEST)?;
     let mut h = hub.lock().unwrap();
-    h.sweep();
     let targets = |name: &str| -> Result<Vec<String>, StatusCode> {
         serde_json::from_value(obj.get(name).ok_or(StatusCode::BAD_REQUEST)?.clone())
             .map_err(|_| StatusCode::BAD_REQUEST)
@@ -71,6 +70,7 @@ async fn phone(
             .transpose()
     };
     if uri.path() == "/phone/session" {
+        h.sweep();
         if obj.keys().any(|key| {
             !matches!(
                 key.as_str(),

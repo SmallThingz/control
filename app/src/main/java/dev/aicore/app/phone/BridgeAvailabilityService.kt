@@ -301,6 +301,22 @@ class BridgeAvailabilityService : Service() {
         }
     }
 
+    private fun recoverExpiredPairing(session: PhoneSession): Boolean {
+        if (PhoneSession.current !== session) return false
+        return recoverExpiredBackgroundPairing(session, { ownedSession }, {
+            activeGrant?.takeIf { admission != null && runningService === this && keepSessionsInBackground(this) &&
+                isRunning(this, it.controller.toString()) }
+        }, release = { ready ->
+            cancelRestore()
+            session.releaseExpiredPairing(ready)
+            notifyObservers()
+        }, restore = {
+            ownedSession = null
+            updateNotification(if (commandsUnlocked()) R.string.rc_background_restoring else R.string.rc_background_locked)
+            restoreWhenUnlocked()
+        })
+    }
+
     private fun cancelRestore() {
         val execution = restoringExecution ?: return
         restoringExecution = null
@@ -416,6 +432,8 @@ class BridgeAvailabilityService : Service() {
             session.backgroundProfile = null
             return false
         }
+
+        fun recoverExpiredPairing(session: PhoneSession): Boolean = runningService?.recoverExpiredPairing(session) == true
 
         fun endSession(context: Context, profile: String, session: PhoneSession) {
             if (profileId(context) == profile && (stagedSession === session || runningService?.ownedSession === session)) {
