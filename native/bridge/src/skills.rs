@@ -32,7 +32,6 @@ const MAX_RESOURCE_BYTES: usize = 16 * 1024;
 pub(crate) struct SkillReply {
     pub text: String,
     pub structured: Option<Value>,
-    pub truncated: bool,
 }
 
 #[derive(Serialize)]
@@ -377,7 +376,6 @@ fn list(catalog: Catalog, files_dir: Option<&Path>, initialization_failed: bool)
     SkillReply {
         structured: Some(json!({ "skills": skills, "content": text })),
         text,
-        truncated,
     }
 }
 
@@ -624,7 +622,6 @@ fn call_inner(
     };
     let (body, notice) = file_window(&content, offset, limit);
     let mut text = format!("{name} — {path}\n\n{body}");
-    let truncated = notice.is_some();
     if let Some(notice) = notice {
         text.push_str(&format!("\n{notice}"));
     } else if resource == SKILL_FILE {
@@ -641,7 +638,6 @@ fn call_inner(
     Ok(SkillReply {
         text,
         structured: None,
-        truncated,
     })
 }
 
@@ -772,7 +768,17 @@ mod tests {
         fs::write(dir.join("references/info.md"), "resource example").unwrap();
         symlink(&outside, dir.join("leak.md")).unwrap();
         symlink(&fixture.0, dir.join("redirect")).unwrap();
-        fs::hard_link(&outside, dir.join("hardlink.md")).unwrap();
+        let hardlink = match fs::hard_link(&outside, dir.join("hardlink.md")) {
+            Ok(()) => Some("hardlink.md"),
+            // Android app domains may deny creation even for a file owned by the test UID.
+            Err(error)
+                if cfg!(target_os = "android")
+                    && error.kind() == io::ErrorKind::PermissionDenied =>
+            {
+                None
+            }
+            Err(error) => panic!("create hard-link fixture: {error}"),
+        };
         symlink(&dir, fixture.0.join("skills/link")).unwrap();
 
         let body = fixture.call(json!({"name":"demo"}));
@@ -787,9 +793,11 @@ mod tests {
             "/outside.txt",
             "C:\\outside.txt",
             "leak.md",
-            "hardlink.md",
             "redirect/outside.txt",
-        ] {
+        ]
+        .into_iter()
+        .chain(hardlink)
+        {
             assert!(
                 call(
                     Some(&fixture.0),
@@ -809,7 +817,6 @@ mod tests {
         );
         fs::write(dir.join("guide.md"), "a\nb\nc\n").unwrap();
         let page = fixture.call(json!({"name":"demo", "offset":4, "limit": 1.0}));
-        assert!(page.truncated);
         assert!(page.text.contains("\n\nHello\n(showing lines 5-5 of 7"));
         assert!(page.text.contains("offset=5"));
         assert!(!page.text.contains("guide.md"));
