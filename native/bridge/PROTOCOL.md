@@ -4,7 +4,7 @@
 
 | MCP tool | Input |
 | --- | --- |
-| `mode` | Takes no arguments. Shows `connected`, `allowed_modes`, and `process_modes` or `app_control` when enabled. |
+| `mode` | Takes no arguments. Shows `connected`, `allowed_modes`, and `process_modes` or `app_control` when enabled. A live pairing also supplies `request_scope` and `request_time`. |
 | `cd` | Supply `path` and either an explicit `mode` or an existing `ctx`. |
 | `exec` | Supply `executable`, `argv`, and either `mode` with `cwd` or `ctx`. Optionally set `yield_ms` and `limit` for the first output page. |
 | `interact` | Supply the private `run` key, an `op` of `read`, `write`, `eof`, or `stop`, and the fields required by that operation. |
@@ -16,7 +16,11 @@
 
 `cd`, `exec`, `interact`, `fs`, and `ui` use the phone request queue. The original MCP session can use `job` with the returned `id`. To continue across authenticated MCP sessions, set `receipt_continuation: true` on submission and supply the returned `receipt_proof` to `job`. Set `cancel_continuation: true` on submission to get a separate `cancel_proof` for `job` with `op: "cancel"`. After claim, `job` only reports the request outcome. Use `interact` with `op: "stop"` to stop an owned process. A proof-based cancellation returns only `id` and `outcome` when the request is withdrawn or already terminal.
 
-Keep each proof private. RC returns proofs only in the successful submission reply. Proofs last up to five minutes from submission while the original phone pairing and request are retained. Phone disconnect, bridge restart, or receipt eviction ends proof access. If a receipt read fails temporarily, repeat the read using the original ID and proof. A lost submission reply can leave the outcome unknown.
+Keep each proof private. RC returns proofs in the successful submission reply. Proofs last up to five minutes from submission while the original phone pairing and request are retained. Phone disconnect, bridge restart, or receipt eviction ends proof access. If a receipt read fails temporarily, repeat the read using the original ID and proof.
+
+For a submission you may need to recover, create and save a private `request_key` before calling `cd`, `exec`, `interact`, `fs`, or `ui`. Join the current `mode.request_scope`, the decimal `mode.request_time`, and 64 fresh random lowercase hexadecimal characters with dots. Generate the random part from 32 cryptographically random bytes. Use a new key for each intended action. If you lose the submission reply, repeat the same tool with the same key and the same argument values, including continuation flags. JSON object field order can differ. The original submission response is returned even if the job has since finished or been cancelled. Use `job` to read the current outcome.
+
+RC accepts keys from the current phone pairing for 300 seconds from their `request_time`. It retains up to 2,048 successful keyed submissions per pairing. At capacity, existing keys can still recover their replies and new keyed submissions are rejected until entries expire. Invalid, expired, and previous-pairing keys are rejected before execution. A retained key cannot submit different arguments or a different tool. A replay does not extend the receipt, run, reference, or directory context lifetime. Keep the key private because it can recover the original capabilities. A lost reply to an unkeyed submission can leave the outcome unknown.
 
 The Android app uses a second loopback listener at `http://127.0.0.1:8765`. Use JSON POST and `Authorization: Bearer <RC_PAIR_TOKEN>` on every operation. Both keys are independent 32-byte random secrets encoded as lowercase hex. The Android foreground service retains authorized background sessions and both listeners while control is away. Android uses `PhoneBridgeNative.start(mcpToken, pairToken)` and `stop()`. The standalone host binary uses the corresponding environment variables. An explicitly configured remote device client needs authenticated HTTPS to the phone listener.
 

@@ -2,6 +2,7 @@ use crate::{
     files::FileRequest,
     process::{ProcessAction, ProcessFrame, ProcessInput, ProcessIo},
     report::Report,
+    submissions::Submissions,
 };
 use axum::http::StatusCode;
 use serde::{Deserialize, Serialize};
@@ -303,6 +304,7 @@ struct Session {
     process_modes: Vec<String>,
     process_generation: u64,
     runs: Vec<Run>,
+    submissions: Submissions,
 }
 
 pub struct Directory {
@@ -440,6 +442,19 @@ impl Hub {
             .map_or(&[], |s| s.process_modes.as_slice())
     }
 
+    pub fn request_scope(&self) -> Option<(&str, u64)> {
+        self.session
+            .as_ref()
+            .map(|session| (session.submissions.scope(), session.submissions.time()))
+    }
+
+    pub fn submissions(&mut self) -> Result<&mut Submissions, &'static str> {
+        self.session
+            .as_mut()
+            .map(|session| &mut session.submissions)
+            .ok_or("Phone session is disconnected")
+    }
+
     pub fn connect(
         &mut self,
         targets: Vec<String>,
@@ -471,6 +486,7 @@ impl Hub {
             process_modes,
             process_generation,
             runs: Vec::new(),
+            submissions: Submissions::new(random_id()),
         });
         Ok(response)
     }

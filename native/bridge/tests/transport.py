@@ -5,6 +5,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
 from http.client import HTTPConnection
+from secrets import token_hex
 from threading import Barrier
 
 mcp, device = sys.argv[1:]
@@ -63,6 +64,13 @@ def cancel(session, args, **kwargs):
     return call(session, "job", {"op": "cancel", **args}, **kwargs)
 
 
+def mode_status(client):
+    result = call(client, "mode")
+    result.pop("request_scope", None)
+    result.pop("request_time", None)
+    return result
+
+
 process_generations = {}
 
 
@@ -103,6 +111,7 @@ assert set(tools["exec"]["inputSchema"]["required"]) == {"executable", "argv"}
 assert set(tools["fs"]["inputSchema"]["required"]) == {"op", "path"}
 assert set(tools["job"]["inputSchema"]["properties"]) == {"id", "op", "receipt_proof", "cancel_proof"}
 for name in ("cd", "exec", "interact", "fs", "ui"):
+    assert tools[name]["inputSchema"]["properties"]["request_key"]["type"] == "string"
     for option in ("receipt_continuation", "cancel_continuation"):
         assert tools[name]["inputSchema"]["properties"][option]["type"] == "boolean"
 for old_name in ("status", "select", "invoke", "android_cua", "cancel", "request_status"):
@@ -115,9 +124,9 @@ assert pairing["root_shell"] is True
 session = pairing["session"]
 phone("session", expected=409)
 initial_status = {"connected": True, "allowed_modes": ["termux", "android"], "process_modes": ["android"]}
-assert call(one, "mode") == initial_status
+assert mode_status(one) == initial_status
 assert call(one, "mode", {"mode": "android"}, error=True) == "Mode takes no arguments"
-assert call(two, "mode") == initial_status
+assert mode_status(two) == initial_status
 command = {"executable":"/system/bin/id", "argv":["-u"], "cwd":"/"}
 call(one,"exec",command,error=True)
 call(one,"exec",dict(command,mode="root"),error=True)
@@ -360,17 +369,17 @@ session = phone("session", targets=["android"], process_modes=["android"])["sess
 assert cancel(two, portable_cancel, error=True) == "Unknown request"
 after_pair = connect()
 for client in (before_pair, after_pair):
-    assert call(client, "mode") == {"connected": True, "allowed_modes": ["android"], "process_modes": ["android"]}
+    assert mode_status(client) == {"connected": True, "allowed_modes": ["android"], "process_modes": ["android"]}
     job = call(client, "exec", dict(command, mode="android"))["id"]
     assert phone("poll", session=session)["request"]["target"] == "android"
     assert cancel(client, {"id":job})["outcome"] == "cancelled"
-assert call(one, "mode") == {"connected": True, "allowed_modes": ["android"], "process_modes": ["android"]}
+assert mode_status(one) == {"connected": True, "allowed_modes": ["android"], "process_modes": ["android"]}
 call(one, "exec", command, error=True)
 call(two, "ui", {"action":"open_termux"}, error=True)
 phone("disconnect", session=session)
 session = phone("session", targets=["shizuku"])["session"]
 for client in (after_pair, connect()):
-    assert call(client, "mode") == {"connected": True, "allowed_modes": ["shizuku"]}
+    assert mode_status(client) == {"connected": True, "allowed_modes": ["shizuku"]}
 call(after_pair, "exec", command, error=True)
 assert phone("poll",session=session)["request"] is None
 phone("disconnect",session=session)
@@ -415,7 +424,7 @@ for uid in (2000, 0):
         "id": job, "outcome": "completed", "process_result": shizuku_observation,
     }
 fresh = connect()
-assert call(fresh, "mode") == call(one, "mode")
+assert mode_status(fresh) == mode_status(one)
 call(fresh, "exec", dict(command, mode="termux"), error=True)
 call(fresh, "exec", dict(command, mode=True), error=True)
 job = call(fresh, "exec", dict(printf_command, mode="shizuku"))["id"]
@@ -443,7 +452,7 @@ phone("session", targets=["android"], cross_app_package="app.example.controls", 
 scope = phone("session", targets=["android", "termux"], app_control=True, process_modes=["android"])
 assert scope["app_control"] is True
 session = scope["session"]
-assert call(one, "mode") == {
+assert mode_status(one) == {
     "connected": True, "allowed_modes": ["android", "termux"], "app_control": True, "process_modes": ["android"],
 }
 ordinary = call(one, "exec", dict(printf_command, mode="android"))["id"]
@@ -798,4 +807,68 @@ for navigation in ["back", "home", "recents"]:
     phone("claim", session=session, id=issued["id"])
     phone("result", session=session, id=issued["id"], outcome="completed")
     call(two, "ui", {"action": navigation, "ref": nav_ref, **authority}, error=True)
+phone("disconnect", session=session)
+
+# A lost submission reply is recovered through a fresh MCP session without starting another process.
+session = phone("session", targets=["android"], process_modes=["android"])["session"]
+metadata = call(one, "mode")
+scope, issued_at = metadata["request_scope"], metadata["request_time"]
+assert isinstance(issued_at, int) and len(scope) == 32 and scope != session
+
+
+def request_key(timestamp=issued_at):
+    return ".".join((scope, str(timestamp), token_hex(32)))
+
+
+key = request_key()
+args = {**command, "mode": "android", "request_key": key,
+        "receipt_continuation": True, "cancel_continuation": True}
+post(mcp, "/mcp", {"jsonrpc": "2.0", "id": 11000, "method": "tools/call", "params": {
+    "name": "exec", "arguments": args,
+}}, "a", one, discard_reply=True)
+queued = phone("poll", session=session)["request"]
+assert queued == process_start(command, "android", queued["id"])
+new_client = connect()
+recovered = call(new_client, "exec", dict(reversed(list(args.items()))))
+assert recovered["id"] == queued["id"] and recovered["outcome"] == "queued"
+assert set(recovered) == {"id", "outcome", "run", "receipt_proof", "cancel_proof"}
+assert call(new_client, "exec", args) == recovered
+assert call(new_client, "exec", {**args, "argv": ["different"]}, error=True) == "Request key was used with different arguments or tool"
+assert call(new_client, "exec", {**args, "cancel_continuation": False}, error=True) == "Request key was used with different arguments or tool"
+call(new_client, "cd", {"mode": "android", "path": "/", "request_key": key}, error=True)
+phone("claim", session=session, id=queued["id"])
+frame = output_frame(queued["id"], 10238, running=True, output_closed=False, exit_code=None)
+phone("result", session=session, id=queued["id"], outcome="completed", process_result=frame)
+assert call(new_client, "exec", args) == recovered
+assert call(new_client, "job", {"id": recovered["id"], "receipt_proof": recovered["receipt_proof"]}) == {
+    "id": queued["id"], "outcome": "completed", "process_result": frame,
+}
+assert phone("poll", session=session)["request"] is None
+assert "request_key" not in call(new_client, "mode")
+
+for tool, parameters in (
+    ("cd", {"mode": "android", "path": "/"}),
+    ("interact", {"run": recovered["run"], "op": "read", "cursor": 0}),
+    ("fs", {"mode": "android", "op": "read", "path": "/sample"}),
+    ("ui", {"action": "show_controls"}),
+):
+    parameters = {**parameters, "request_key": request_key(), "cancel_continuation": True}
+    original = call(one, tool, parameters)
+    assert call(new_client, tool, parameters) == original
+    pending = phone("poll", session=session)["request"]
+    assert pending["id"] == original["id"] and parameters["request_key"] not in json.dumps(pending)
+    assert cancel(new_client, {field: original[field] for field in ("id", "cancel_proof")})["outcome"] == "cancelled"
+    assert call(new_client, tool, parameters) == original
+    assert phone("poll", session=session)["request"] is None
+
+for stamp in (issued_at - 300, issued_at + 60):
+    assert call(new_client, "exec", {**args, "request_key": request_key(stamp)}, error=True) == "Request key has expired or is from the future"
+assert phone("poll", session=session)["request"] is None
+phone("disconnect", session=session)
+assert "request_scope" not in call(new_client, "mode")
+call(new_client, "exec", args, error=True)
+session = phone("session", targets=["android"], process_modes=["android"])["session"]
+assert call(new_client, "mode")["request_scope"] != scope
+assert call(new_client, "exec", args, error=True) == "Request key belongs to another phone pairing"
+assert phone("poll", session=session)["request"] is None
 phone("disconnect", session=session)

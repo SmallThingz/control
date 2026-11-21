@@ -2,6 +2,7 @@ use crate::{
     files::FileRequest,
     process::{DEFAULT_READ_LIMIT, DEFAULT_YIELD_MS, ProcessAction, ProcessInput, ProcessStart},
     state::{Action, Continuations, Hub, ReferenceAccess, random_id},
+    submissions::Admission,
 };
 use rmcp::{
     ErrorData, ServerHandler,
@@ -62,6 +63,10 @@ fn proof_schema(description: &str) -> Value {
 }
 
 fn queued(mut properties: Value, required: &[&str]) -> JsonObject {
+    properties["request_key"] = json!({
+        "type":"string", "pattern":"^[0-9a-f]{32}\\.[0-9]{1,20}\\.[0-9a-f]{64}$",
+        "description":"Optional private submission key: mode's request_scope, request_time, and 64 fresh random lowercase hex characters, joined with dots. Save it before submitting. To recover the reply, repeat the exact tool and arguments with the same key within five minutes."
+    });
     properties["receipt_continuation"] = json!({
         "type":"boolean", "description":"Return a private receipt proof for job after reconnecting"
     });
@@ -130,10 +135,32 @@ impl Phone {
         if !hub.process_modes().is_empty() {
             status["process_modes"] = json!(hub.process_modes());
         }
+        if let Some((scope, time)) = hub.request_scope() {
+            status["request_scope"] = json!(scope);
+            status["request_time"] = json!(time);
+        }
         status
     }
 
     fn submit(&self, hub: &mut Hub, name: &str, mut args: JsonObject) -> ToolReply {
+        let ticket = match string(&mut args, "request_key", "Invalid request key")? {
+            Some(key) => match hub.submissions()?.check(&key, name, &args)? {
+                Admission::Replay(reply) => return Ok(reply),
+                Admission::New(ticket) => Some(ticket),
+            },
+            None => None,
+        };
+        let reply = self.dispatch_submission(hub, name, args)?;
+        if let Some(ticket) = ticket {
+            hub.submissions()?.remember(ticket, &reply);
+        }
+        Ok(reply)
+    }
+
+    fn dispatch_submission(&self, hub: &mut Hub, name: &str, mut args: JsonObject) -> ToolReply {
+        if name == "interact" {
+            return self.interact(hub, args);
+        }
         let mut continuations = continuations(&mut args)?;
         if name == "ui" {
             continuations.issue_reference = flag(
@@ -280,7 +307,7 @@ impl ServerHandler for Phone {
     fn get_info(&self) -> ServerConfig {
         InitializeResult::new(ServerCapabilities::builder().enable_tools().build())
             .with_server_info(Implementation::new("rc", env!("CARGO_PKG_VERSION")).with_title("rc"))
-            .with_instructions("Use mode to check the connection and locally enabled modes. Use cd to create a private working-directory context for exec and fs. Check the cd result with job before using ctx. Exec starts a phone process and later returns initial output through job. Use its run key with interact for further output, input, EOF or stop. Keep ctx and run keys private. For clients that reconnect, request private receipt proofs at submission and retain them with the request ID. Shizuku uses its locally approved broker UID. Root requires a separate app-authorized su grant.")
+            .with_instructions("Use mode to check the connection and locally enabled modes. Use cd to create a private working-directory context for exec and fs. Check the cd result with job before using ctx. Exec queues a phone process and job provides its initial output. Use the run key with interact for further output, input, EOF or stop. Set request_key before submission to recover a lost reply with the same arguments. Ask for receipt_continuation to read job across reconnects. Keep request keys, ctx, run keys and proofs private. Shizuku uses its locally approved broker UID. Root requires a separate app-authorized su grant.")
     }
 
     async fn list_tools(
@@ -288,8 +315,10 @@ impl ServerHandler for Phone {
         _: Option<PaginatedRequestParams>,
         _: RequestContext<RoleServer>,
     ) -> Result<ListToolsResult, ErrorData> {
-        let mode = json!({"type":"string", "enum":MODES});
-        let ctx = proof_schema("Private working-directory context from a completed cd");
+        let mode = json!({"type":"string", "enum":MODES, "description":"Explicit phone backend when ctx is omitted. For exec also supply cwd."});
+        let ctx = proof_schema(
+            "Private working-directory context from a completed cd. Omit mode and cwd when supplying ctx.",
+        );
         Ok(ListToolsResult::with_all_items(vec![
             Tool::new(
                 "mode",
@@ -311,7 +340,7 @@ impl ServerHandler for Phone {
             ),
             Tool::new(
                 "exec",
-                "Start a phone process and return initial output after a short yield. Keep its private run key to continue with interact.",
+                "Queue a phone process and return its job ID and private run key. Use job for initial output and interact to continue.",
                 queued(
                     json!({
                         "mode":mode,
@@ -403,8 +432,7 @@ impl ServerHandler for Phone {
         let result = match req.name.as_ref() {
             "mode" if args.is_empty() => Ok(Self::mode(&hub)),
             "mode" => Err("Mode takes no arguments"),
-            name @ ("cd" | "exec" | "fs" | "ui") => self.submit(&mut hub, name, args),
-            "interact" => self.interact(&mut hub, args),
+            name @ ("cd" | "exec" | "interact" | "fs" | "ui") => self.submit(&mut hub, name, args),
             "job" => self.job(&mut hub, args),
             _ => Err("Unknown tool"),
         };
