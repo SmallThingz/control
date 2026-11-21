@@ -689,7 +689,7 @@ impl Hub {
             .ok_or("Unknown or inactive directory context")
     }
 
-    pub fn submit_cd(
+    pub fn submit_file(
         &mut self,
         owner: &str,
         target: &str,

@@ -1,7 +1,7 @@
 use crate::{
     files::FileRequest,
     process::{DEFAULT_READ_LIMIT, DEFAULT_YIELD_MS, ProcessAction, ProcessInput, ProcessStart},
-    state::{Action, Continuations, Hub, ReferenceAccess, random_id},
+    state::{Continuations, Hub, ReferenceAccess, random_id},
     submissions::Admission,
 };
 use rmcp::{
@@ -213,14 +213,14 @@ impl Phone {
             (None, Some(mode)) => (mode, None, None),
             (None, None) => return Err("Supply mode or ctx"),
         };
-        let action = match name {
+        match name {
             "cd" => {
                 let path =
                     string(&mut args, "path", "Invalid directory path")?.ok_or("Missing path")?;
                 if !args.is_empty() || (cwd.is_none() && !path.starts_with('/')) {
                     return Err("Use an absolute path with mode, or a path with ctx");
                 }
-                return hub.submit_cd(
+                hub.submit_file(
                     &self.owner,
                     &mode,
                     FileRequest::Cd {
@@ -229,7 +229,7 @@ impl Phone {
                     },
                     continuations,
                     uid,
-                );
+                )
             }
             "exec" => {
                 if let Some(cwd) = cwd {
@@ -241,7 +241,7 @@ impl Phone {
                 let limit = number(&mut args, "limit", DEFAULT_READ_LIMIT)?;
                 let command = serde_json::from_value(Value::Object(args))
                     .map_err(|_| "Invalid command parameters")?;
-                return hub.submit_process(
+                hub.submit_process(
                     &self.owner,
                     &mode,
                     ProcessAction::Start(ProcessStart {
@@ -251,11 +251,11 @@ impl Phone {
                     }),
                     continuations,
                     uid,
-                );
+                )
             }
-            "fs" => {
-                if args.get("op").and_then(Value::as_str) == Some("cd") {
-                    return Err("Use cd to select a working directory");
+            "read" | "write" | "patch" => {
+                if args.insert("op".into(), json!(name)).is_some() {
+                    return Err("The tool name selects the file operation");
                 }
                 if let Some(cwd) = cwd {
                     let path = string(&mut args, "path", "Invalid file path")?
@@ -268,13 +268,12 @@ impl Phone {
                     };
                     args.insert("path".into(), json!(path));
                 }
-                json!({"action":"file_op", "file":args})
+                let file = serde_json::from_value(Value::Object(args))
+                    .map_err(|_| "Invalid file parameters")?;
+                hub.submit_file(&self.owner, &mode, file, continuations, uid)
             }
-            _ => return Err("Unknown tool"),
-        };
-        let action: Action =
-            serde_json::from_value(action).map_err(|_| "Invalid action parameters")?;
-        hub.submit_with_uid(&self.owner, &mode, action, continuations, uid)
+            _ => Err("Unknown tool"),
+        }
     }
 
     fn interact(&self, hub: &mut Hub, mut args: JsonObject) -> ToolReply {
@@ -327,6 +326,7 @@ impl ServerHandler for Phone {
         let ctx = proof_schema(
             "Private context from the cd submission. Use after job reports file_result.status ok. Omit mode and cwd with ctx.",
         );
+        let path = json!({"type":"string", "description":"Absolute path with mode, or relative or absolute path with ctx"});
         Ok(ListToolsResult::with_all_items(vec![
             Tool::new(
                 "mode",
@@ -341,7 +341,7 @@ impl ServerHandler for Phone {
                     json!({
                         "mode":mode,
                         "ctx":ctx,
-                        "path":{"type":"string", "description":"Absolute path with mode, or relative or absolute path with ctx"}
+                        "path":path
                     }),
                     &["path"],
                 ),
@@ -378,22 +378,47 @@ impl ServerHandler for Phone {
                 ),
             ),
             Tool::new(
-                "fs",
-                "Queue a directory list or a UTF-8 file read, write, or exact patch. Use job and check file_result.status. Files are limited to 8 MiB.",
+                "read",
+                "Queue a page read of a UTF-8 file up to 8 MiB. Use job for file_result with text, the full-file SHA-256 and next_offset when more bytes remain.",
                 queued(
                     json!({
                         "mode":mode,
                         "ctx":ctx,
-                        "op":{"type":"string", "enum":["list","read","write","patch"]},
-                        "path":{"type":"string", "description":"Absolute path with mode, or relative or absolute path with ctx"},
-                        "offset":{"type":"integer", "minimum":0, "description":"Byte offset at a UTF-8 character boundary for read, or entry index for list. Use next_offset to continue."},
-                        "limit":{"type":"integer", "minimum":1, "maximum":16384, "description":"Read 4 to 16384 bytes (default 8192) or list 1 to 64 entries per page (default 16). Directories over 16,384 entries return too_large before paging."},
-                        "text":{"type":"string", "description":"Complete UTF-8 file content for write, at most 32,768 bytes"},
-                        "old_text":{"type":"string", "description":"Nonempty exact text occurring once. For patch, old_text and new_text can total up to 32,768 UTF-8 bytes."},
-                        "new_text":{"type":"string", "description":"Replacement text for patch"},
-                        "expected_sha256":{"type":"string", "pattern":"^([0-9a-f]{64}|missing)$", "description":"Required current full-file SHA-256 for write or patch. Use missing only with write to create a file."}
+                        "path":path,
+                        "offset":{"type":"integer", "minimum":0, "default":0, "description":"Byte offset at a UTF-8 character boundary. Use next_offset to continue."},
+                        "limit":{"type":"integer", "minimum":4, "maximum":16384, "default":8192, "description":"Maximum bytes in the page"}
                     }),
-                    &["op", "path"],
+                    &["path"],
+                ),
+            )
+            .with_annotations(ToolAnnotations::new().read_only(true)),
+            Tool::new(
+                "write",
+                "Create or replace a UTF-8 file with a hash guard. Use job and check file_result.status.",
+                queued(
+                    json!({
+                        "mode":mode,
+                        "ctx":ctx,
+                        "path":path,
+                        "text":{"type":"string", "description":"Complete UTF-8 file content, at most 32,768 bytes"},
+                        "expected_sha256":{"type":"string", "pattern":"^([0-9a-f]{64}|missing)$", "description":"Current full-file SHA-256, or missing to create a file only if absent"}
+                    }),
+                    &["path", "text", "expected_sha256"],
+                ),
+            ),
+            Tool::new(
+                "patch",
+                "Replace one exact match in a UTF-8 file up to 8 MiB with a hash guard. Use job and check file_result.status.",
+                queued(
+                    json!({
+                        "mode":mode,
+                        "ctx":ctx,
+                        "path":path,
+                        "old_text":{"type":"string", "minLength":1, "description":"Nonempty exact text occurring once. The old and new text can total up to 32,768 UTF-8 bytes."},
+                        "new_text":{"type":"string", "description":"Replacement text"},
+                        "expected_sha256":{"type":"string", "pattern":"^[0-9a-f]{64}$", "description":"Current full-file SHA-256"}
+                    }),
+                    &["path", "old_text", "new_text", "expected_sha256"],
                 ),
             ),
             Tool::new(
@@ -440,7 +465,9 @@ impl ServerHandler for Phone {
         let result = match req.name.as_ref() {
             "mode" if args.is_empty() => Ok(Self::mode(&hub)),
             "mode" => Err("Mode takes no arguments"),
-            name @ ("cd" | "exec" | "interact" | "fs" | "ui") => self.submit(&mut hub, name, args),
+            name @ ("cd" | "exec" | "interact" | "read" | "write" | "patch" | "ui") => {
+                self.submit(&mut hub, name, args)
+            }
             "job" => self.job(&mut hub, args),
             _ => Err("Unknown tool"),
         };

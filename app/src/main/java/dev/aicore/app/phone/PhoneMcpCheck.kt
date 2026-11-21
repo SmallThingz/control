@@ -27,7 +27,7 @@ internal object PhoneMcpCheck {
             client.call(null, "notifications/initialized")
             val tools = client.call(2, "tools/list").getJSONArray("tools")
             val names = (0 until tools.length()).map { tools.getJSONObject(it).getString("name") }
-            val required = setOf("mode", "cd", "exec", "interact", "fs", "ui", "job")
+            val required = setOf("mode", "cd", "exec", "interact", "read", "write", "patch", "ui", "job")
             check(names.toSet().size == names.size && names.containsAll(required)) {
                 "Local MCP tool catalog is incomplete."
             }
