@@ -12,6 +12,38 @@ import org.junit.Assert.assertThrows
 import org.junit.Test
 
 class ControlSettingsImportTest {
+    @Test fun settingsJournalRestoresThemeCredentialAndIntegrationOnWriteFailure() {
+        val temp = java.nio.file.Files.createTempDirectory("control-synthetic-settings").toFile()
+        try {
+            val pending = java.io.File(temp, "pending").apply { mkdir() }
+            val cache = java.io.File(temp, "cache").apply { mkdir() }
+            var theme = "system"
+            var tunnel = "synthetic-old-key"
+            var enabled = "synthetic-old-provider"
+            org.junit.Assert.assertThrows(java.io.IOException::class.java) {
+                transactControlSettings(pending, cache, {
+                    listOf(theme, tunnel, enabled).joinToString("\n").toByteArray(Charsets.UTF_8)
+                }, {
+                    theme = "dark"
+                    tunnel = "synthetic-new-key"
+                    enabled = "synthetic-new-provider"
+                    throw java.io.IOException("synthetic write failure")
+                }, { original ->
+                    val fields = original.toString(Charsets.UTF_8).split('\n')
+                    theme = fields[0]
+                    tunnel = fields[1]
+                    enabled = fields[2]
+                })
+            }
+            assertEquals("system", theme)
+            assertEquals("synthetic-old-key", tunnel)
+            assertEquals("synthetic-old-provider", enabled)
+            assertFalse(pending.exists())
+        } finally {
+            temp.deleteRecursively()
+        }
+    }
+
     @Test fun acceptsSettingsWithOrWithoutCredentials() {
         validateControlSettings(settings())
         validateControlSettings(settings().put("preparedControllerBearer", "0".repeat(64))

@@ -89,6 +89,17 @@ internal class AndroidMcpState(
         return persist(providerId, null)
     }
 
+    @Synchronized
+    fun <T> withSettingsOptInTransaction(action: () -> T): T = action()
+
+    @Synchronized
+    fun settingsOptInsChanged(ids: Set<String>) {
+        ids.forEach { id ->
+            advance(id)
+            forcedOff.remove(id)
+        }
+    }
+
     private fun enabledIdentity(providerId: String): String? =
         if (providerId in forcedOff) null else load(providerId)
 

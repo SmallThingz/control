@@ -506,6 +506,7 @@ internal class ControlExports(
             launchChecked = true
             browserQueued = pendingBrowserImport(context).exists()
             val settingsPending = pendingSettingsImport(context).exists()
+            val settingsEdit = isPendingPhoneSettingsEdit(context)
             settingsQueued = settingsPending
             if (browserQueued || settingsPending) {
                 active = if (browserQueued) Kind.BROWSER else Kind.SETTINGS
@@ -523,6 +524,9 @@ internal class ControlExports(
                     if (settings.isSuccess && settingsPending) importedPrepared = settings.getOrNull()
                     browserQueued = !browserOk
                     launchStatus = when {
+                        settingsEdit && !browserPending && retrySettings -> context.getString(R.string.rc_tunnel_apply_failed)
+                        settingsEdit && !browserPending && settings.isFailure -> context.getString(R.string.rc_settings_interrupted)
+                        settingsEdit && !browserPending -> context.getString(R.string.rc_tunnel_applied)
                         !browserOk || retrySettings -> "Restore could not finish. Check storage and restart Control."
                         settings.isFailure -> "App import interrupted. Previous app data was kept."
                         else -> "Backup restored."

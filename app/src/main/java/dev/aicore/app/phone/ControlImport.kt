@@ -1,6 +1,7 @@
 package dev.aicore.app.phone
 
 import android.content.Context
+import dev.aicore.app.phone.mcp.AndroidMcpClient
 import android.util.JsonReader
 import android.util.JsonToken
 import dev.aicore.app.phone.browser.BrowserAddress
@@ -223,7 +224,9 @@ internal fun removeControlTree(file: File) {
 
 internal fun pendingSettingsImport(context: Context) = File(context.noBackupFilesDir, "control-settings-restore")
 
-internal fun stageSettingsImport(context: Context, settings: JSONObject) {
+private const val settingsEditMarker = "settings-edit"
+
+internal fun stageSettingsImport(context: Context, settings: JSONObject, settingsEdit: Boolean = false) {
     val pending = pendingSettingsImport(context)
     check(!pending.exists())
     val cache = File(context.cacheDir, "control-import")
@@ -232,6 +235,7 @@ internal fun stageSettingsImport(context: Context, settings: JSONObject) {
     val bytes = settings.toString().toByteArray(Charsets.UTF_8)
     try {
         writeTransferRecord(File(stage, "settings.json"), bytes)
+        if (settingsEdit) writeTransferRecord(File(stage, settingsEditMarker), byteArrayOf(1))
         Files.move(stage.toPath(), pending.toPath(), java.nio.file.StandardCopyOption.ATOMIC_MOVE)
     } finally {
         bytes.fill(0)
@@ -239,7 +243,9 @@ internal fun stageSettingsImport(context: Context, settings: JSONObject) {
     }
 }
 
-private fun captureControlSettings(context: Context, records: Map<String, Int>): ByteArray {
+private fun captureControlSettings(
+    context: Context, records: Map<String, Int>, integrations: Map<String, String?> = emptyMap(),
+): ByteArray {
     val files = ControlStorage(context)
     val credentials = JSONObject()
     for ((name, limit) in records) {
@@ -252,6 +258,7 @@ private fun captureControlSettings(context: Context, records: Map<String, Int>):
     val theme = context.getSharedPreferences("rc.appearance", Context.MODE_PRIVATE)
     val tunnel = deviceStorage(context).getSharedPreferences("control.tunnel", Context.MODE_PRIVATE)
     val settings = JSONObject().put("originalCredentials", credentials)
+        .putIntegrations(integrations)
         .put("theme", theme.getString("theme", null))
         .put("tunnelProvider", tunnel.getString("provider", null))
         .put("selectedTargets", selection.getStringSet("rc.setup.selectedTargets", null)?.let { JSONArray(it) })
@@ -288,6 +295,25 @@ private fun restoreOriginalSettings(context: Context, records: Set<String>, byte
         }
     }
     writeTransferPreferences(context, original)
+    val integrations = original.integrationOptIns()
+    if (integrations.isNotEmpty()) AndroidMcpClient.get(context).writeSettingsOptIns(integrations, restoring = true)
+}
+
+private fun JSONObject.putIntegrations(integrations: Map<String, String?>): JSONObject {
+    if (integrations.isNotEmpty()) {
+        put("integrationOptIns", JSONArray(integrations.map { (id, identity) ->
+            JSONObject().put("id", id).put("identity", identity)
+        }))
+    }
+    return this
+}
+
+private fun JSONObject.integrationOptIns(): Map<String, String?> {
+    val changes = optJSONArray("integrationOptIns") ?: return emptyMap()
+    return (0 until changes.length()).associate { index ->
+        val entry = changes.getJSONObject(index)
+        entry.string("id") to entry.optionalString("identity")
+    }.also { require(it.size == changes.length()) }
 }
 
 private fun hasRestoreBlockingBackgroundGrant(context: Context) =
@@ -306,9 +332,48 @@ internal fun stageAppDataImport(context: Context, directory: File) {
     syncTransferDirectory(requireNotNull(pending.parentFile))
 }
 
+internal fun persistPhoneSettings(
+    context: Context,
+    theme: smallthingz.ui.components.NativeThemeMode?,
+    provider: TunnelProvider?,
+    chatGpt: ChatGptTunnelConfig?,
+    cloudflare: String?,
+    integrations: Map<String, String?>,
+) {
+    val settings = JSONObject()
+        .putIntegrations(integrations)
+        .put("theme", theme?.name)
+        .put("tunnelProvider", provider?.name)
+        .put("cloudflareToken", cloudflare)
+    chatGpt?.let {
+        settings.put("chatgpt", JSONObject()
+            .put("tunnelId", it.tunnelId).put("apiKey", it.apiKey).put("organizationId", it.organizationId))
+    }
+    stageSettingsImport(context, settings, settingsEdit = true)
+    activateSettingsImport(context)
+}
+
+internal fun isPendingPhoneSettingsEdit(context: Context) =
+    File(pendingSettingsImport(context), settingsEditMarker).isFile
+
 internal fun activateSettingsImport(context: Context): String? {
     val pending = pendingSettingsImport(context)
     val settings = File(pending, "settings.json").inputStream().use { readControlJson(it, 64 * 1024) }
+    if (isPendingPhoneSettingsEdit(context)) {
+        val integrations = settings.integrationOptIns()
+        if (integrations.isNotEmpty() && !File(pending, "rollback").exists()) {
+            // External Binder access is bounded and never holds the local settings/route transaction lock.
+            try {
+                AndroidMcpClient.get(context).verifySettingsOptIns(integrations)
+            } catch (failure: Exception) {
+                retireControlImport(pending, File(context.cacheDir, "control-import"))
+                throw failure
+            }
+        }
+        applySettingsImport(context, pending, settings, hasTools = false, settingsEdit = true)
+        if (settings.has("tunnelProvider") || settings.has("chatgpt") || settings.has("cloudflareToken")) PhoneTunnel.refresh()
+        return null
+    }
     validateControlSettings(settings)
     val prepared = settings.optionalString("preparedControllerBearer")
     val hasTools = File(pending, toolDataPayload).isDirectory
@@ -323,28 +388,48 @@ internal fun activateSettingsImport(context: Context): String? {
     return prepared
 }
 
-private fun applySettingsImport(context: Context, pending: File, settings: JSONObject, hasTools: Boolean) {
+private fun applySettingsImport(
+    context: Context, pending: File, settings: JSONObject, hasTools: Boolean, settingsEdit: Boolean = false,
+) {
     val files = context.filesDir.canonicalFile
     val store = RememberedControllerStore(context)
     val tunnel = TunnelConfigStore(context)
+    val integrations = if (settingsEdit) settings.integrationOptIns() else emptyMap()
+    val mcp = integrations.takeIf { it.isNotEmpty() }?.let { AndroidMcpClient.get(context) }
     // Cold-start metadata reads and private tunnel seeding use these same store locks.
     store.withTransferRecords { controllerRecords ->
         tunnel.withTransferRecords { tunnelRecords ->
             val records = controllerRecords + tunnelRecords
-            transactControlSettings(pending, File(context.cacheDir, "control-import"), {
-                if (hasTools) captureOriginalToolData(pending, files)
-                captureControlSettings(context, records)
-            }, {
-                if (hasTools) applyControlToolData(pending, files)
-                settings.optJSONObjectOrMissing("chatgpt")?.let { check(tunnel.saveChatGpt(chatGpt(it))) }
-                settings.optionalString("cloudflareToken")?.let { check(tunnel.saveCloudflare(it)) }
-                settings.optJSONObjectOrMissing("nativeController")?.let { store.restoreForImport(controller(it), native = true) }
-                settings.optJSONObjectOrMissing("controller")?.let { store.restoreForImport(controller(it), native = false) }
-                writeTransferPreferences(context, settings)
-            }, {
-                if (hasTools) rollbackControlToolData(pending, files)
-                restoreOriginalSettings(context, records.keys, it)
-            })
+            val transaction = {
+                transactControlSettings(pending, File(context.cacheDir, "control-import"), {
+                    if (hasTools) captureOriginalToolData(pending, files)
+                    captureControlSettings(context, records, mcp?.currentOptIns(integrations.keys).orEmpty())
+                }, {
+                    if (hasTools) applyControlToolData(pending, files)
+                    settings.optJSONObjectOrMissing("chatgpt")?.let {
+                        val config = chatGpt(it)
+                        check(tunnel.saveChatGpt(if (settingsEdit) config.keepOrganizationFrom(tunnel.chatGptForExport()) else config))
+                    }
+                    settings.optionalString("cloudflareToken")?.let { check(tunnel.saveCloudflare(it)) }
+                    settings.optJSONObjectOrMissing("nativeController")?.let { store.restoreForImport(controller(it), native = true) }
+                    settings.optJSONObjectOrMissing("controller")?.let { store.restoreForImport(controller(it), native = false) }
+                    if (settingsEdit) {
+                        settings.optionalString("theme")?.let {
+                            check(context.getSharedPreferences("rc.appearance", Context.MODE_PRIVATE).edit()
+                                .putString("theme", it).commit())
+                        }
+                        settings.optionalString("tunnelProvider")?.let {
+                            check(deviceStorage(context).getSharedPreferences("control.tunnel", Context.MODE_PRIVATE).edit()
+                                .putString("provider", it).commit())
+                        }
+                    } else writeTransferPreferences(context, settings)
+                    mcp?.writeSettingsOptIns(integrations)
+                }, {
+                    if (hasTools) rollbackControlToolData(pending, files)
+                    restoreOriginalSettings(context, records.keys, it)
+                })
+            }
+            if (mcp == null) transaction() else mcp.withSettingsOptInTransaction(transaction)
         }
     }
 }

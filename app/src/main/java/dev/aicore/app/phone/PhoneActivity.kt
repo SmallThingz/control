@@ -1,6 +1,7 @@
 package dev.aicore.app.phone
 
 import android.Manifest
+import android.animation.ValueAnimator
 import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -16,6 +17,7 @@ import android.os.Looper
 import android.os.PersistableBundle
 import android.provider.Settings
 import android.graphics.Rect
+import android.graphics.drawable.GradientDrawable
 import android.text.InputFilter
 import android.text.InputType
 import android.text.TextUtils
@@ -118,6 +120,14 @@ class PhoneActivity : Activity() {
     private lateinit var cloudflareToken: NativeTextField
     private lateinit var tunnelSettingsNote: TextView
     private var savingTunnelConfig = false
+    private val settingsBackConfirmation = PhoneSettingsBackConfirmation()
+    private val themeDraft = SettingsThemeDraft<NativeThemeMode>()
+    private var renderedTheme: NativeThemeMode? = null
+    private lateinit var activityTheme: NativeThemeMode
+    private var retainedSettings: RetainedPhoneSettingsDraft? = null
+    private val settingsHintOverlays = mutableMapOf<View, GradientDrawable>()
+    private var settingsHintAnimator: ValueAnimator? = null
+    private val clearSettingsHint = Runnable { removeSettingsHint() }
     private var savedTunnelInputs: Map<TunnelProvider, List<String>>? = null
     private var tunnelReadRevision = 0
     private var bindingTunnelInputs = false
@@ -177,6 +187,7 @@ class PhoneActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        activityTheme = PhoneTheme.mode(this)
         exports = ControlExports(this, savedInstanceState, ::closeBrowser, { preparedToken?.value }, ::render)
         ControlExports.takeImportedPreparedBearer()?.let { preparedToken = McpBearer.supplied(it) }
         PhoneTunnel.initialize(this)
@@ -204,7 +215,7 @@ class PhoneActivity : Activity() {
             view.setPadding(edges.left, edges.top, edges.right, edges.bottom)
             insets
         }
-        headerBack = style.icon(R.drawable.rc_material_arrow_back, getString(R.string.rc_back_to_control)) { showScreen(Screen.HOME) }
+        headerBack = style.icon(R.drawable.rc_material_arrow_back, getString(R.string.rc_back_to_control)) { backWithinRc() }
         browserButton = style.icon(R.drawable.rc_material_language, getString(R.string.rc_open_browser)) {
             if (!ControlExports.browserBusy) openBrowser()
         }
@@ -327,7 +338,7 @@ class PhoneActivity : Activity() {
         settings.addView(style.sectionLabel(R.string.rc_settings_access))
         settings.addView(permissionRows.view, LinearLayout.LayoutParams(-1, -2))
         buildTunnelSettings(settings)
-        providerSettings = PhoneMcpProviderSettings(this, style, worker, ::canEditProviderSettings, ::render)
+        providerSettings = PhoneMcpProviderSettings(this, style, worker, ::canEditProviderSettings, ::render, ::onSettingsEdited)
         settings.addView(style.sectionLabel(R.string.rc_settings_integrations))
         settings.addView(providerSettings.view, LinearLayout.LayoutParams(-1, -2))
         controllerSection = column().also { settings.addView(it, LinearLayout.LayoutParams(-1, -2)) }
@@ -416,6 +427,11 @@ class PhoneActivity : Activity() {
             }
         }
         readController()
+        if (screen == Screen.SETTINGS) {
+            retainedSettings = lastNonConfigurationInstance as? RetainedPhoneSettingsDraft
+            themeDraft.restore(retainedSettings?.theme, PhoneTheme.mode(this))
+            retainedSettings?.integrations?.let(providerSettings::restoreDraft)
+        }
         (lastNonConfigurationInstance as? PhoneBrowserView.RecreationState)?.let {
             if (!ControlExports.browserBusy) openBrowser().restoreAfterRecreation(it) else render()
         } ?: render()
@@ -432,18 +448,43 @@ class PhoneActivity : Activity() {
         if (showReconnectNotice || pairing != null) outState.putBoolean(RECONNECT_AFTER_FOREGROUND_SESSION, true)
     }
 
-    override fun onRetainNonConfigurationInstance(): Any? =
-        browser?.takeIf { screen == Screen.BROWSER && !protectWhilePaused && pairing == null }?.captureForRecreation()
+    override fun onRetainNonConfigurationInstance(): Any? {
+        if (screen != Screen.SETTINGS) {
+            return browser?.takeIf { screen == Screen.BROWSER && !protectWhilePaused && pairing == null }
+                ?.captureForRecreation()
+        }
+        val edits = TunnelProvider.entries.filter(::hasTunnelEdits).associateWith { provider ->
+            tunnelInputs(provider).map { it.text.toString() }
+        }
+        return RetainedPhoneSettingsDraft(
+            themeDraft.selected,
+            selectedTunnelProvider().takeIf { tunnelDraft.hasProviderChange },
+            edits,
+            providerSettings.retainDraft(),
+        )
+    }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
+        onSettingsEdited()
         render()
     }
 
     private fun backWithinRc(): Boolean {
         if (screen == Screen.ONBOARDING) return false
         if (screen == Screen.HOME) return pairing?.backgroundProfile != null && moveTaskToBack(true)
-        if (screen != Screen.BROWSER || browser?.goBack() != true) showScreen(Screen.HOME)
+        if (screen == Screen.SETTINGS) {
+            if (savingTunnelConfig) return true
+            if (hasSettingsDraft() && !settingsBackConfirmation.confirm(SystemClock.uptimeMillis())) {
+                flashSettingsActions()
+                header.announceForAccessibility(getString(R.string.rc_settings_back_hint))
+                status.setText(R.string.rc_settings_back_hint)
+                render()
+            } else {
+                showScreen(Screen.HOME)
+                applyCommittedAppearance()
+            }
+        } else if (browser?.goBack() != true) showScreen(Screen.HOME)
         return true
     }
 
@@ -468,10 +509,13 @@ class PhoneActivity : Activity() {
 
     private fun showScreen(next: Screen) {
         if (next != screen) {
+            if (screen == Screen.SETTINGS && savingTunnelConfig) return
             closeAbout()
             cancelControllerStart()
             if (screen == Screen.SETTINGS) {
                 providerSettings.leaveSettings()
+                themeDraft.discard()
+                onSettingsEdited()
                 clearTunnelInputs()
                 tokenOptionsExpanded = false
                 hideAgentToken()
@@ -538,7 +582,7 @@ class PhoneActivity : Activity() {
     }
 
     private fun canRevealAgentToken() = foreground && hasWindowFocus() && screen == Screen.SETTINGS &&
-        tokenOptionsExpanded && controllerMetadataReady && !controllerChanging && !exports.busy
+        selectedTunnelProvider() == TunnelProvider.CLOUDFLARE && tokenOptionsExpanded && !savingTunnelConfig && controllerMetadataReady && !controllerChanging && !exports.busy
 
     private fun readAgentToken() {
         if (!canRevealAgentToken() || agentTokenReadPending) return
@@ -810,10 +854,11 @@ class PhoneActivity : Activity() {
     private fun canExport() = foreground && screen == Screen.SETTINGS && !isFinishing && !isDestroyed &&
         PhoneSession.current == null && !CrossAppSessionService.ownsSession &&
         controllerMetadataReady && controllerStart == null && !controllerChanging && !savingTunnelConfig &&
-        !BridgeAvailabilityService.restoringSession() && !targetVerificationPending && !providerSettings.busy
+        !BridgeAvailabilityService.restoringSession() && !targetVerificationPending && !providerSettings.busy && !hasSettingsDraft()
 
     private fun canEditProviderSettings() = foreground && hasWindowFocus() && screen == Screen.SETTINGS &&
-        !isFinishing && !isDestroyed && !exports.busy && !requestingNotifications
+        !isFinishing && !isDestroyed && !exports.busy && !requestingNotifications &&
+        (!savingTunnelConfig || providerSettings.busy)
 
     private fun buildExportSettings(parent: LinearLayout) {
         exports.buildSettings(settingsSection(parent, R.string.rc_settings_exports), style, ::canExport, ::refreshImportedSettings)
@@ -822,6 +867,8 @@ class PhoneActivity : Activity() {
     private fun refreshImportedSettings() {
         clearPreparation()
         clearTunnelInputs()
+        themeDraft.discard()
+        providerSettings.discardDraft()
         allowed.clear()
         val selectedTargets = selectionPreferences.getStringSet(SELECTED_TARGETS, null)
         allowed.addAll(selectedTargets?.filter(targets::containsKey) ?: availability().initialSelection())
@@ -836,7 +883,7 @@ class PhoneActivity : Activity() {
     private fun canChangeTheme() = foreground && hasWindowFocus() && screen == Screen.SETTINGS &&
         pairing == null && !CrossAppSessionService.ownsSession && controllerStart == null && !controllerChanging &&
         preparedToken == null && !savingTunnelConfig &&
-        !hasTunnelDraft() && !exports.busy && !providerSettings.busy && secret.text.isEmpty()
+        !exports.busy && !providerSettings.busy && secret.text.isEmpty()
 
     private fun buildThemeSettings(): View {
         themeSelector = style.appearance.settingsSelectors.createThemeSelector(
@@ -848,15 +895,20 @@ class PhoneActivity : Activity() {
 
     private fun requestTheme(mode: NativeThemeMode): Boolean {
         if (!canChangeTheme()) return false
-        if (mode != PhoneTheme.mode(this)) {
-            PhoneTheme.select(this, mode)
-            recreate()
+        if (themeDraft.select(mode, PhoneTheme.mode(this))) {
+            onSettingsEdited()
+            render()
         }
         return true
     }
 
     private fun renderThemeSettings() {
         val enabled = canChangeTheme()
+        val selected = themeDraft.displayed(PhoneTheme.mode(this))
+        if (renderedTheme != selected) {
+            renderedTheme = selected
+            themeSelector.bind(selected, style.colors.settingsControls, style.textDensity, style.fontResolver)
+        }
         if (themeSelector.isEnabled == enabled) return
         themeSelector.isEnabled = enabled
         // The theme wrapper gates input independently of its child choice semantics.
@@ -877,8 +929,10 @@ class PhoneActivity : Activity() {
                 val provider = TunnelProvider.entries.firstOrNull { it.name == key }
                 if (provider == null || !canSelectTunnelProvider()) false else {
                     if (tunnelDraft.select(provider, PhoneTunnel.provider(this@PhoneActivity))) {
+                        onSettingsEdited()
                         dismissTunnelKeyboard()
                         setTunnelKeysVisible(false)
+                        if (provider != TunnelProvider.CLOUDFLARE) hideAgentToken()
                         tunnelSettingsNote.text = ""
                         render()
                     }
@@ -886,8 +940,7 @@ class PhoneActivity : Activity() {
                 }
             }
         }
-        parent.addView(style.sectionLabel(R.string.rc_settings_tunnel))
-        parent.addView(style.selectorRow(getString(R.string.rc_tunnel_provider), tunnelProviderChoice))
+        parent.addView(style.selectorRow(getString(R.string.rc_settings_tunnel), tunnelProviderChoice))
         tunnelSettingsGroup = column().also { group ->
             parent.addView(group, LinearLayout.LayoutParams(-1, -2).apply {
                 topMargin = dp(style.appearance.settingsSelectors.retentionSection.bodyGapDp)
@@ -920,6 +973,7 @@ class PhoneActivity : Activity() {
         tunnelInputs().forEach { field ->
             field.doAfterTextChanged {
                 if (!bindingTunnelInputs) {
+                    onSettingsEdited()
                     updateWindowProtection()
                     renderThemeSettings()
                     renderTunnelSettings()
@@ -965,6 +1019,7 @@ class PhoneActivity : Activity() {
         tunnelReadRevision++
         setTunnelKeysVisible(false)
         savedTunnelInputs = null
+        retainedSettings = null
         tunnelDraft.discard()
         tunnelSettingsNote.text = ""
     }
@@ -985,7 +1040,18 @@ class PhoneActivity : Activity() {
                 if (isDestroyed || !foreground || screen != Screen.SETTINGS || revision != tunnelReadRevision) return@post
                 savedTunnelInputs = values
                 if (values == null) tunnelSettingsNote.setText(R.string.rc_tunnel_read_failed)
-                else TunnelProvider.entries.forEach(::restoreTunnelInputs)
+                else {
+                    TunnelProvider.entries.forEach(::restoreTunnelInputs)
+                    val retained = retainedSettings
+                    retainedSettings = null
+                    retained?.provider?.let { tunnelDraft.select(it, PhoneTunnel.provider(this)) }
+                    bindingTunnelInputs = true
+                    try {
+                        retained?.credentials?.forEach { (provider, fields) ->
+                            tunnelInputs(provider).zip(fields).forEach { (field, text) -> field.setText(text) }
+                        }
+                    } finally { bindingTunnelInputs = false }
+                }
                 render()
             }
         }
@@ -1006,9 +1072,53 @@ class PhoneActivity : Activity() {
 
     private fun hasTunnelInput() = tunnelDraft.containsCredentials()
 
-    private fun hasTunnelDraft() = tunnelDraft.isDirty()
+    private fun hasSettingsDraft() = tunnelDraft.isDirty() || themeDraft.isDirty || providerSettings.hasDraft
 
-    private fun canApplyTunnelDraft() = tunnelDraft.canApply(PhoneTunnel.provider(this))
+    private fun canApplyTunnelDraft() = hasSettingsDraft() && foreground && hasWindowFocus() &&
+        screen == Screen.SETTINGS && !savingTunnelConfig && !exports.busy && !providerSettings.busy &&
+        (!tunnelDraft.isDirty() || canSelectTunnelProvider()) &&
+        (!themeDraft.isDirty || canChangeTheme()) &&
+        (!providerSettings.hasDraft || canEditProviderSettings())
+
+    private fun onSettingsEdited() {
+        settingsBackConfirmation.reset()
+        removeSettingsHint()
+        if (getString(R.string.rc_settings_back_hint).contentEquals(status.text)) status.text = ""
+    }
+
+    private fun removeSettingsHint() {
+        handler.removeCallbacks(clearSettingsHint)
+        settingsHintAnimator?.cancel()
+        settingsHintAnimator = null
+        settingsHintOverlays.forEach { (view, tint) -> view.overlay.remove(tint) }
+        settingsHintOverlays.clear()
+    }
+
+    private fun flashSettingsActions() {
+        removeSettingsHint()
+        listOf<View>(undoSettings, applySettings).forEach { action ->
+            val visual = if (action is NativeTopBarAction) action.visual else action
+            val tint = GradientDrawable().apply {
+                setColor(style.colors.ink)
+                cornerRadius = NativeToolbarActionStyle.Default.radiusDp * resources.displayMetrics.density
+                alpha = 46
+                setBounds(0, 0, visual.width, visual.height)
+            }
+            settingsHintOverlays[visual] = tint
+            visual.overlay.add(tint)
+        }
+        if (!ValueAnimator.areAnimatorsEnabled()) {
+            handler.postDelayed(clearSettingsHint, 600L)
+        } else {
+            settingsHintAnimator = ValueAnimator.ofInt(46, 0).apply {
+                duration = 600L
+                addUpdateListener { progress ->
+                    settingsHintOverlays.values.forEach { it.alpha = progress.animatedValue as Int }
+                }
+                start()
+            }
+        }
+    }
 
     private fun dismissTunnelKeyboard() {
         getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(tunnelSettingsGroup.windowToken, 0)
@@ -1016,78 +1126,86 @@ class PhoneActivity : Activity() {
     }
 
     private fun resetTunnelDraft() {
-        if (!canSelectTunnelProvider() || !hasTunnelDraft()) return
+        if (!foreground || !hasWindowFocus() || savingTunnelConfig || !hasSettingsDraft()) return
+        onSettingsEdited()
         dismissTunnelKeyboard()
         setTunnelKeysVisible(false)
+        retainedSettings = null
         tunnelDraft.discard()
+        themeDraft.discard()
+        providerSettings.discardDraft()
+        if (selectedTunnelProvider() != TunnelProvider.CLOUDFLARE) hideAgentToken()
         tunnelSettingsNote.text = ""
-        render()
+        if (activityTheme != PhoneTheme.mode(this)) recreate() else render()
     }
 
     private fun applyTunnelSettings() {
-        if (!canSelectTunnelProvider() || !canApplyTunnelDraft()) return
-        val provider = selectedTunnelProvider()
-        val edited = tunnelInputs(provider).map { it.text.toString().trim() }
-        val write: ((TunnelConfigStore) -> Boolean)? = if (!hasTunnelEdits(provider)) null else when (provider) {
-            TunnelProvider.CHATGPT -> {
-                val (id, key) = edited
-                run {
-                    val config = ChatGptTunnelConfig.fromFields(id, key, null)
-                    if (config == null) {
-                        tunnelSettingsNote.setText(R.string.rc_tunnel_chatgpt_invalid)
-                        render()
-                        return
-                    }
-                    { store: TunnelConfigStore -> store.saveChatGpt(config.keepOrganizationFrom(store.chatGptForExport())) }
-                }
-            }
-            TunnelProvider.CLOUDFLARE -> {
-                val token = edited.single()
-                run {
-                    if (token.isBlank()) {
-                        tunnelSettingsNote.setText(R.string.rc_tunnel_cloudflare_empty)
-                        cloudflareToken.requestFocus()
-                        render()
-                        return
-                    }
-                    { store: TunnelConfigStore -> store.saveCloudflare(token) }
-                }
-            }
+        if (!canApplyTunnelDraft()) return
+        val provider = selectedTunnelProvider().takeIf { tunnelDraft.hasProviderChange }
+        val theme = themeDraft.selected
+        val edited = TunnelProvider.entries.filter(::hasTunnelEdits).associateWith { kind ->
+            tunnelInputs(kind).map { it.text.toString().trim() }
         }
-        dismissTunnelKeyboard()
-        setTunnelKeysVisible(false)
-        val revision = tunnelReadRevision
-        savingTunnelConfig = true
-        tunnelSettingsNote.setText(R.string.rc_tunnel_applying)
-        render()
-        val app = applicationContext
-        worker.execute {
-            val success = runCatching {
-                applyTunnelSettingsChange(provider, PhoneTunnel.provider(app),
-                    persistCredentials = { write?.invoke(TunnelConfigStore(app)) != false },
-                    persistProvider = { PhoneTunnel.setProvider(app, it) },
-                    refresh = PhoneTunnel::refresh,
-                )
-            }.getOrDefault(false)
-            handler.post {
-                if (isDestroyed) return@post
-                savingTunnelConfig = false
-                if (success && revision == tunnelReadRevision && savedTunnelInputs != null) {
-                    if (write != null) savedTunnelInputs = requireNotNull(savedTunnelInputs) + (provider to edited)
-                    tunnelDraft.applied(provider)
-                } else if (foreground && screen == Screen.SETTINGS && savedTunnelInputs == null) {
-                    readTunnelInputs()
-                }
-                tunnelSettingsNote.setText(if (success) R.string.rc_tunnel_applied else R.string.rc_tunnel_apply_failed)
+        val chatGpt = edited[TunnelProvider.CHATGPT]?.let { (id, key) ->
+            ChatGptTunnelConfig.fromFields(id, key, null) ?: run {
+                tunnelSettingsNote.setText(R.string.rc_tunnel_chatgpt_invalid)
                 render()
+                return
             }
         }
+        val cloudflare = edited[TunnelProvider.CLOUDFLARE]?.single()
+        if (cloudflare != null && !TunnelConfigStore.validCloudflareToken(cloudflare)) {
+            tunnelSettingsNote.setText(R.string.rc_tunnel_cloudflare_empty)
+            render()
+            return
+        }
+        onSettingsEdited()
+        dismissTunnelKeyboard()
+        tunnelSettingsNote.text = ""
+        setTunnelKeysVisible(false)
+        hideAgentToken()
+        savingTunnelConfig = true
+        status.setText(R.string.rc_tunnel_applying)
+        providerSettings.verifyDraft { integrations ->
+            if (integrations == null) {
+                savingTunnelConfig = false
+                status.setText(R.string.rc_settings_integration_apply_failed)
+                render()
+                return@verifyDraft
+            }
+            val app = applicationContext
+            worker.execute {
+                val saved = runCatching {
+                    if (provider != null || edited.isNotEmpty()) {
+                        check(PhoneSession.current == null && !CrossAppSessionService.ownsSession &&
+                            BridgeAvailabilityService.profileId(app) == null && PhoneTunnel.state == PhoneTunnel.State.STOPPED)
+                    }
+                    if (provider != null || theme != null || edited.isNotEmpty() || integrations.isNotEmpty()) {
+                        persistPhoneSettings(app, theme, provider, chatGpt, cloudflare, integrations)
+                    }
+                }.isSuccess
+                handler.post {
+                    if (isDestroyed) return@post
+                    savingTunnelConfig = false
+                    status.setText(if (saved) R.string.rc_tunnel_applied else R.string.rc_tunnel_apply_failed)
+                    if (saved) {
+                        showScreen(Screen.HOME)
+                        applyCommittedAppearance()
+                    } else render()
+                }
+            }
+        }
+        render()
+    }
+
+    private fun applyCommittedAppearance() {
+        if (activityTheme != PhoneTheme.mode(this)) recreate()
     }
 
     private fun renderSettingsActions() {
         val inSettings = screen == Screen.SETTINGS
-        val pending = hasTunnelDraft() || savingTunnelConfig
-        val enabled = inSettings && pending && canSelectTunnelProvider()
+        val pending = hasSettingsDraft() || savingTunnelConfig
+        val enabled = inSettings && pending && foreground && hasWindowFocus() && !savingTunnelConfig
         headerBack.visibility = if (inSettings && !pending) View.VISIBLE else View.GONE
         undoSettings.visibility = if (inSettings && pending) View.VISIBLE else View.GONE
         applySettings.visibility = if (inSettings) View.VISIBLE else View.GONE
@@ -1190,7 +1308,7 @@ class PhoneActivity : Activity() {
     }
 
     private fun canOpenPermissions() = foreground && hasWindowFocus() && !isFinishing && !isDestroyed &&
-        (screen == Screen.ONBOARDING || (screen == Screen.SETTINGS && !exports.busy)) && !requestingNotifications
+        (screen == Screen.ONBOARDING || (screen == Screen.SETTINGS && !exports.busy && !savingTunnelConfig)) && !requestingNotifications
 
     private fun renderPermissions() {
         val canOpen = canOpenPermissions()
@@ -1374,8 +1492,9 @@ class PhoneActivity : Activity() {
         if (!debugAvailable) debugConfirmation = false
         browser?.onBrowserDebugging = if (inBrowser && (cdp.isEnabled || debugAvailable)) ::toggleDebugging else null
         debuggingPanel.visibility = visible(inBrowser && debugConfirmation)
-        tokenDisclosure.visibility = visible(!externalBridge)
-        tokenOptions.visibility = visible(!externalBridge && tokenOptionsExpanded)
+        val cloudflareAccess = !externalBridge && selectedTunnelProvider() == TunnelProvider.CLOUDFLARE
+        tokenDisclosure.visibility = visible(cloudflareAccess)
+        tokenOptions.visibility = visible(cloudflareAccess && tokenOptionsExpanded)
         ViewCompat.setStateDescription(tokenDisclosure, getString(if (tokenOptionsExpanded)
             R.string.rc_controls_expanded else R.string.rc_controls_collapsed))
         reveal.label.setText(getString(if (credential.text.isEmpty()) R.string.rc_agent_token_show else R.string.rc_agent_token_hide))
@@ -1433,7 +1552,8 @@ class PhoneActivity : Activity() {
         forgetControllerButton.visibility = if (canForget) View.VISIBLE else View.GONE
         style.bindButton(forgetControllerButton, controllerMessage != R.string.rc_controller_forgetting && !exports.busy)
         val hasContent = controllerContent.children.any { it.visibility == View.VISIBLE }
-        controllerSection.visibility = if (hasContent) View.VISIBLE else View.GONE
+        val relevant = externalBridge || selectedTunnelProvider() == TunnelProvider.CLOUDFLARE
+        controllerSection.visibility = if (relevant && hasContent) View.VISIBLE else View.GONE
     }
 
     private fun chooseRoot(enabled: Boolean) {
@@ -1832,7 +1952,7 @@ class PhoneActivity : Activity() {
         super.onResume(); foreground = true; protectWhilePaused = false
         visitingPermissionSettings = false
         exports.onResume()
-        if (screen == Screen.SETTINGS && savedTunnelInputs == null) readTunnelInputs()
+        if (screen == Screen.SETTINGS && savedTunnelInputs == null && !savingTunnelConfig && !exports.busy) readTunnelInputs()
         providerSettings.refresh()
         refreshBackgroundPresentation()
         if (pairing?.let { !it.staysConnectedWithoutActivity() } == true) {
@@ -1854,8 +1974,9 @@ class PhoneActivity : Activity() {
     override fun onPause() {
         foreground = false
         pendingAboutFocus = null
-        val visitingProviderPermission = providerSettings.onPause()
-        val visitingDocumentPicker = exports.documentPickerInFlight
+        settingsBackConfirmation.reset()
+        removeSettingsHint()
+        providerSettings.onPause()
         exports.dismissConfirmation()
         browser?.setBrowserForeground(false)
         cancelControllerStart()
@@ -1863,8 +1984,6 @@ class PhoneActivity : Activity() {
         hideAgentToken()
         secret.text.clear()
         setTunnelKeysVisible(false)
-        if (!requestingNotifications && !visitingPermissionSettings &&
-            !visitingProviderPermission && !visitingDocumentPicker && !isChangingConfigurations) clearTunnelInputs()
         cdp.disable()
         if (pairing?.let { !it.staysConnectedWithoutActivity() } == true) {
             showReconnectNotice = true
@@ -1875,6 +1994,7 @@ class PhoneActivity : Activity() {
 
     override fun onDestroy() {
         closeAbout()
+        removeSettingsHint()
         providerSettings.close()
         screen = Screen.HOME
         updateRouteBack()

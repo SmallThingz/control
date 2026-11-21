@@ -76,17 +76,19 @@ internal class TunnelConfigStore(context: Context) {
 
     fun saveCloudflare(rawToken: String): Boolean = synchronized(lock) {
         val value = rawToken.trim()
-        if (!token.matches(value)) return@synchronized false
+        if (!validCloudflareToken(value)) return@synchronized false
         runCatching { storage.write(cloudflareRecord, value.toByteArray(Charsets.US_ASCII)) }.isSuccess
     }
 
-    private companion object {
-        val lock = Any()
-        const val cloudflareRecord = "control-cloudflare"
-        const val chatGptRecord = "control-chatgpt"
-        const val privateSeedRecord = "control-chatgpt-seeded"
-        const val maxLength = 8192
-        val token = Regex("[A-Za-z0-9+/_-]{16,8190}={0,2}")
+    companion object {
+        fun validCloudflareToken(value: String): Boolean = token.matches(value)
+
+        private val lock = Any()
+        private const val cloudflareRecord = "control-cloudflare"
+        private const val chatGptRecord = "control-chatgpt"
+        private const val privateSeedRecord = "control-chatgpt-seeded"
+        private const val maxLength = 8192
+        private val token = Regex("[A-Za-z0-9+/_-]{16,8190}={0,2}")
     }
 }
 

@@ -23,6 +23,7 @@ internal class PhoneMcpProviderSettings(
     private val worker: Executor,
     private val canEdit: () -> Boolean,
     private val onChanged: () -> Unit,
+    private val onDraftEdited: () -> Unit,
 ) : AutoCloseable {
     private enum class Discovery { INITIAL, READY, UNAVAILABLE }
     private enum class EnableStep { PREPARING, WAITING_FOR_CONSENT, CONSENT_RETURNED, COMPLETING }
@@ -53,7 +54,60 @@ internal class PhoneMcpProviderSettings(
     private var attempt: EnableAttempt? = null
     private var notice = 0
     private var closed = false
-    val busy get() = attempt != null
+    private val draft = SettingsIntegrationDraft()
+    private var applyFinished: ((Map<String, String?>?) -> Unit)? = null
+    private val verified = SettingsIntegrationVerification()
+    val busy get() = applyFinished != null
+    val hasDraft get() = draft.isDirty
+
+    fun retainDraft() = draft.retain()
+
+    fun restoreDraft(retained: Map<String, Boolean>) = draft.restore(retained)
+
+    fun discardDraft() {
+        draft.clear()
+        notice = 0
+    }
+
+    fun verifyDraft(finished: (Map<String, String?>?) -> Unit) {
+        check(applyFinished == null)
+        applyFinished = finished
+        verified.clear()
+        verifyNext()
+    }
+
+    private fun finishVerification(success: Boolean) {
+        val finished = applyFinished ?: return
+        applyFinished = null
+        finished(verified.finish(success))
+    }
+
+    private fun verifyNext() {
+        if (!hasDraft) {
+            finishVerification(true)
+            return
+        }
+        if (!canEdit() || discovery != Discovery.READY) {
+            notice = R.string.rc_mcp_provider_unavailable
+            finishVerification(false)
+            return
+        }
+        for ((id, enabled) in draft.retain()) {
+            if (verified.contains(id)) continue
+            val provider = rows[id]?.provider ?: run {
+                notice = R.string.rc_mcp_provider_unavailable
+                finishVerification(false)
+                return
+            }
+            if (provider.enabled == enabled) continue
+            if (enabled) {
+                startEnable(id)
+                return
+            }
+            verified.record(id, null)
+        }
+        finishVerification(true)
+    }
 
     fun refresh(force: Boolean = false) {
         if (closed || !canEdit() || (discovering && !force)) return
@@ -83,11 +137,11 @@ internal class PhoneMcpProviderSettings(
         for (entry in rows.values) {
             val provider = entry.provider
             val pending = current?.providerId == provider.id
-            val checked = provider.enabled || pending
-            val canTurnOn = current == null && discovery == Discovery.READY
-            style.bindToggle(entry.view, checked, editable && (checked || canTurnOn))
+            val checked = draft.displayed(provider.id, provider.enabled)
+            style.bindToggle(entry.view, checked, editable && !busy && discovery == Discovery.READY)
             val state = when {
                 pending -> R.string.rc_mcp_provider_waiting
+                draft.displayed(provider.id, provider.enabled) != provider.enabled -> R.string.rc_settings_pending
                 provider.enabled -> R.string.rc_mcp_provider_enabled_locally
                 else -> 0
             }
@@ -110,6 +164,7 @@ internal class PhoneMcpProviderSettings(
         if (current != null && providers.none { it.id == current.providerId }) {
             abandonAttempt()
             notice = R.string.rc_mcp_provider_unavailable
+            finishVerification(false)
         }
         val layoutChanged = rows.keys.toList() != providers.map { it.id }
         val duplicates = providers.groupingBy { it.label to it.packageName }.eachCount()
@@ -134,7 +189,11 @@ internal class PhoneMcpProviderSettings(
         val title = style.text()
         val detail = style.text(secondary = true)
         val view = style.toggle(title, detail) { enabled ->
-            if (enabled) startEnable(provider.id) else disable(provider.id)
+            if (canEdit() && !busy && discovery == Discovery.READY) {
+                if (draft.edit(provider.id, provider.enabled, enabled)) onDraftEdited()
+                notice = 0
+            }
+            onChanged()
         }
     }
 
@@ -142,7 +201,8 @@ internal class PhoneMcpProviderSettings(
         if (closed || !canEdit() || attempt != null || discovery != Discovery.READY ||
             rows[providerId]?.provider?.enabled != false
         ) {
-            render()
+            notice = R.string.rc_mcp_provider_unavailable
+            finishVerification(false)
             return
         }
         val next = EnableAttempt(providerId)
@@ -156,7 +216,10 @@ internal class PhoneMcpProviderSettings(
                 val request = result.getOrNull()
                 if (attempt !== next || closed || !canEdit()) {
                     request?.let(client::cancelEnable)
-                    if (attempt === next) abandonAttempt()
+                    if (attempt === next) {
+                        abandonAttempt()
+                        finishVerification(false)
+                    }
                     if (!closed) onChanged()
                     return@post
                 }
@@ -195,36 +258,20 @@ internal class PhoneMcpProviderSettings(
         current.step = EnableStep.COMPLETING
         worker.execute {
             if (!current.admitted.get()) return@execute
-            val result = runCatching { client.completeEnable(request, current.admitted::get) }
+            val result = runCatching { client.verifyEnable(request, current.admitted::get) }
             main.post {
                 if (closed || attempt !== current || !current.admitted.get()) return@post
-                if (result.isFailure) {
-                    fail(current, result.exceptionOrNull())
+                val identity = result.getOrElse {
+                    fail(current, it)
                     return@post
                 }
                 attempt = null
-                rows[current.providerId]?.let { row -> row.provider = row.provider.copy(enabled = true) }
-                refresh(force = true)
+                client.cancelEnable(request)
+                verified.record(current.providerId, identity)
+                verifyNext()
                 onChanged()
             }
         }
-    }
-
-    private fun disable(providerId: String) {
-        if (closed || !canEdit()) {
-            render()
-            return
-        }
-        if (attempt?.providerId == providerId) abandonAttempt()
-        val result = runCatching { client.disable(providerId) }
-        notice = if (result.isSuccess) {
-            rows[providerId]?.let { row -> row.provider = row.provider.copy(enabled = false) }
-            0
-        } else {
-            R.string.rc_mcp_provider_disable_failed
-        }
-        refresh(force = true)
-        onChanged()
     }
 
     private fun fail(current: EnableAttempt, error: Throwable?) {
@@ -236,13 +283,17 @@ internal class PhoneMcpProviderSettings(
             "provider_changed" -> R.string.rc_mcp_provider_changed
             else -> R.string.rc_mcp_provider_unavailable
         }
+        finishVerification(false)
         refresh(force = true)
         onChanged()
     }
 
     fun onWindowFocusLost() {
         when (attempt?.step) {
-            EnableStep.PREPARING, EnableStep.COMPLETING -> abandonAttempt()
+            EnableStep.PREPARING, EnableStep.COMPLETING -> {
+                abandonAttempt()
+                finishVerification(false)
+            }
             else -> Unit
         }
     }
@@ -250,15 +301,20 @@ internal class PhoneMcpProviderSettings(
     fun onPause(): Boolean {
         val step = attempt?.step
         val consentHandoff = step == EnableStep.WAITING_FOR_CONSENT || step == EnableStep.CONSENT_RETURNED
-        if (!consentHandoff) abandonAttempt()
+        if (!consentHandoff && attempt != null) {
+            abandonAttempt()
+            finishVerification(false)
+        }
         return consentHandoff
     }
 
     fun leaveSettings() {
         ++discoveryGeneration
         discovering = false
-        notice = 0
+        discardDraft()
         abandonAttempt()
+        applyFinished = null
+        verified.clear()
     }
 
     private fun abandonAttempt() {

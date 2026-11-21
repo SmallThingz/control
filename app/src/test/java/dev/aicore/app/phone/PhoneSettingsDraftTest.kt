@@ -2,10 +2,75 @@ package dev.aicore.app.phone
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PhoneSettingsDraftTest {
+    @Test fun themeIsPendingUntilApplyAndEditingBackToSavedIsClean() {
+        var saved = "system"
+        val theme = SettingsThemeDraft<String>()
+
+        assertTrue(theme.select("dark", saved))
+        assertEquals("system", saved)
+        assertEquals("dark", theme.displayed(saved))
+        assertTrue(theme.isDirty)
+        assertTrue(theme.select("system", saved))
+        assertFalse(theme.isDirty)
+
+        theme.select("light", saved)
+        theme.discard()
+        assertEquals("system", theme.displayed(saved))
+        theme.select("dark", saved)
+        saved = requireNotNull(theme.selected)
+        theme.discard()
+        assertEquals("dark", theme.displayed(saved))
+    }
+
+    @Test fun firstSystemBackWarnsAndAChangedDraftRequiresASecondWarning() {
+        val back = PhoneSettingsBackConfirmation()
+        assertFalse(back.confirm(400L))
+        back.reset() // An edit invalidates the previous warning, even after undoing the edit.
+        assertFalse(back.confirm(900L))
+        assertTrue(back.confirm(2_900L))
+        assertFalse(back.confirm(3_000L))
+        assertFalse(back.confirm(5_001L))
+        assertTrue(back.confirm(5_002L))
+    }
+
+    @Test fun canceledSecondConsentMakesNoLocalSubmissionAndKeepsEveryEdit() {
+        val draft = SettingsIntegrationDraft()
+        val fresh = SettingsIntegrationVerification()
+        draft.edit("synthetic.one", saved = false, enabled = true)
+        draft.edit("synthetic.two", saved = false, enabled = true)
+        fresh.record("synthetic.one", "verified-first")
+        assertNull(fresh.finish(success = false))
+        assertFalse(fresh.contains("synthetic.one"))
+        assertEquals(mapOf("synthetic.one" to true, "synthetic.two" to true), draft.retain())
+
+        fresh.record("synthetic.one", "verified-first")
+        fresh.record("synthetic.two", "verified-second")
+        assertEquals(mapOf("synthetic.one" to "verified-first", "synthetic.two" to "verified-second"), fresh.finish(true))
+    }
+
+    @Test fun recreationRestoresDraftWithoutTreatingRecreatedValuesAsSaved() {
+        val theme = SettingsThemeDraft<String>()
+        theme.select("dark", "system")
+        val integration = SettingsIntegrationDraft()
+        integration.edit("synthetic.local", saved = true, enabled = false)
+
+        val recreatedTheme = SettingsThemeDraft<String>()
+        recreatedTheme.restore(theme.selected, "system")
+        val recreatedIntegration = SettingsIntegrationDraft()
+        recreatedIntegration.restore(integration.retain())
+        assertTrue(recreatedTheme.isDirty)
+        assertEquals("dark", recreatedTheme.displayed("system"))
+        assertTrue(recreatedIntegration.isDirty)
+        assertFalse(recreatedIntegration.displayed("synthetic.local", true))
+        recreatedIntegration.edit("synthetic.local", saved = true, enabled = true)
+        assertFalse(recreatedIntegration.isDirty)
+    }
+
     @Test fun populatedCredentialsStayCleanAndUndoRestoresSavedValues() {
         val saved = mapOf(
             TunnelProvider.CHATGPT to listOf("tunnel_synthetic", "syntheticRuntime"),

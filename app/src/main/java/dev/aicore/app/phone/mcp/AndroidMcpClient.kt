@@ -95,7 +95,7 @@ internal class AndroidMcpClient private constructor(private val context: Context
     }
 
     /** Call on a worker with a fast, thread-safe check that the Settings owner is still active. */
-    fun completeEnable(request: AndroidMcpEnableRequest, admitted: () -> Boolean) {
+    fun verifyEnable(request: AndroidMcpEnableRequest, admitted: () -> Boolean): String {
         requireUnlocked()
         val selection = request.selection
         requireEnableAdmission(selection, admitted)
@@ -107,7 +107,8 @@ internal class AndroidMcpClient private constructor(private val context: Context
             if (!binding.access(forSelection(provider, selection, admitted))) denied()
         }
         checkSelection(provider, selection)
-        if (!state.completeEnable(selection, admitted)) unavailable()
+        requireEnableAdmission(selection, admitted)
+        return selection.identity
     }
 
     /** Cancels only this pending enable request, including when its Settings owner closes. */
@@ -115,11 +116,37 @@ internal class AndroidMcpClient private constructor(private val context: Context
         state.cancelEnable(request.selection)
     }
 
-    /** Invalidates current route references and outstanding enable requests without binding a provider. */
-    fun disable(providerId: String) {
+    fun <T> withSettingsOptInTransaction(action: () -> T): T = state.withSettingsOptInTransaction(action)
+
+    fun currentOptIns(ids: Set<String>): Map<String, String?> =
+        ids.associateWith { preferences.getString(it, null) }
+
+    fun verifySettingsOptIns(changes: Map<String, String?>) {
         requireUnlocked()
-        val id = component(providerId).flattenToString()
-        if (!state.disable(id)) unavailable()
+        for ((id, identity) in changes) {
+            if (identity == null) continue
+            val provider = resolve(component(id)) ?: unavailable()
+            if (provider.identity != identity) changed()
+            withProvider(provider) { binding ->
+                if (!binding.access { send -> verify(provider); send() }) denied()
+            }
+            verify(provider)
+        }
+    }
+
+    fun writeSettingsOptIns(changes: Map<String, String?>, restoring: Boolean = false) {
+        requireUnlocked()
+        if (!restoring) {
+            for ((id, identity) in changes) {
+                if (identity == null) continue
+                val provider = resolve(component(id)) ?: unavailable()
+                if (provider.identity != identity) changed()
+            }
+        }
+        val edit = preferences.edit()
+        changes.forEach { (id, identity) -> edit.putString(id, identity) }
+        if (!edit.commit()) unavailable()
+        state.settingsOptInsChanged(changes.keys)
     }
 
     /** Remote discovery discloses only integrations that currently grant access. Runs on a worker. */
