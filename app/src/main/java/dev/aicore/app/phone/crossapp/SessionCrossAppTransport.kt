@@ -27,7 +27,9 @@ internal class SessionCrossAppTransport(
         }
     }
 
-    fun offer(raw: JSONObject): Boolean {
+    fun offer(raw: JSONObject, pollGeneration: Long, currentGeneration: Long): Boolean {
+        // A poll started before suspension cannot inspect through the replacement transport.
+        if (pollGeneration != currentGeneration) return false
         val request = runCatching { parseCrossAppRequest(raw) }.getOrNull() ?: return false
         return offer(request)
     }

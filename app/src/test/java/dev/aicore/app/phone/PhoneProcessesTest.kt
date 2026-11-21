@@ -65,7 +65,16 @@ class PhoneProcessesTest {
             assertEquals(11316, first.report?.getInt("uid"))
             val write = io(JSONObject().put("op", "write").put("seq", 0).put("text", "input 雪\u0000"))
             assertEquals("unavailable", manager.run(id, "android", 11317, write, now() + 1000, manager.admission()).outcome)
-            assertEquals("ack", manager.run(id, "android", 11316, write, now() + 1000, manager.admission()).report?.getString("type"))
+            val blocked = manager.run(id, "android", 11316, write, now() + 1000, manager.admission(), operationAllowed = {
+                phoneActionUnlocked(userUnlocked = true, deviceLocked = false, keyguardShowing = true,
+                    keyguardSecure = true, allowNonsecureKeyguard = true)
+            })
+            assertEquals("cancelled", blocked.outcome)
+            val accepted = manager.run(id, "android", 11316, write, now() + 1000, manager.admission(), operationAllowed = {
+                phoneActionUnlocked(userUnlocked = true, deviceLocked = false, keyguardShowing = true,
+                    keyguardSecure = false, allowNonsecureKeyguard = true)
+            })
+            assertEquals("ack", accepted.report?.getString("type"))
             val admission = manager.admission()
             manager.revokeRuns()
             assertEquals("cancelled", manager.run(id, "android", 11316, start(), now() + 1000, admission).outcome)

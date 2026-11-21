@@ -2,6 +2,16 @@ package dev.aicore.app.phone
 
 import java.util.concurrent.atomic.AtomicBoolean
 
+/** A swipe-only keyguard can be showing while the user and their app storage are unlocked. */
+internal fun phoneActionUnlocked(
+    userUnlocked: Boolean,
+    deviceLocked: Boolean,
+    keyguardShowing: Boolean,
+    keyguardSecure: Boolean,
+    allowNonsecureKeyguard: Boolean,
+): Boolean = userUnlocked && !deviceLocked &&
+    (!keyguardShowing || allowNonsecureKeyguard && !keyguardSecure)
+
 /** Main-thread ownership. Workers only read the atomic revocation flag. */
 internal class PhoneSessionOwnership<Presentation : Any> {
     private val active = AtomicBoolean(true)
@@ -29,9 +39,13 @@ internal class PhoneSessionOwnership<Presentation : Any> {
         return true
     }
 
-    fun canDispatch(unlocked: Boolean, targetAvailable: Boolean, foregroundFocused: Boolean,
-        backgroundPromoted: Boolean, requiresVisible: Boolean): Boolean = isActive && unlocked && targetAvailable &&
-        (presentation != null && foregroundFocused || service != null && backgroundPromoted && !requiresVisible)
+    fun dispatchRejection(unlocked: Boolean, targetAvailable: Boolean, foregroundFocused: Boolean,
+        backgroundPromoted: Boolean, requiresVisible: Boolean): String? = when {
+        !targetAvailable -> "unavailable"
+        isActive && unlocked && (presentation != null && foregroundFocused ||
+            service != null && backgroundPromoted && !requiresVisible) -> null
+        else -> "cancelled"
+    }
 
     fun revoke(): Boolean {
         if (!active.compareAndSet(true, false)) return false

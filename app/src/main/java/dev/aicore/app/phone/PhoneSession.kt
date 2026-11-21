@@ -391,7 +391,8 @@ internal class PhoneSession(
     }
 
     fun canUsePresentation(presentation: Presentation, action: PhoneAction, focus: Long): Boolean =
-        ownership.presentation === presentation && presentation.focusGeneration == focus && presentation.focused && mayDispatch(action)
+        ownership.presentation === presentation && presentation.focusGeneration == focus && presentation.focused &&
+            dispatchRejection(action) == null
 
     fun stop(message: String, beforeDisconnect: () -> Unit = {}) = closePairing(message, beforeDisconnect)
 
@@ -446,29 +447,28 @@ internal class PhoneSession(
                 main.postDelayed({
                     if (sessionActive()) poll() else if (active) stop(app.getString(R.string.rc_session_left_foreground))
                 }, 500)
-            } else if (appControl?.offer(raw) != true) {
+            } else if (appControl?.offer(raw, previousUiGeneration, appControlGeneration) != true) {
                 val action = runCatching { PhoneAction.parse(raw, targets) }.getOrNull()
                 if (action == null) {
                     val id = raw.optString("id")
                     if (id.isBlank() || id.length > 128) stop("Invalid request") else result(id, "denied", processGeneration = PhoneAction.generation(raw))
                 } else if (requiresVisibleApp(action) && previousUiGeneration != appControlGeneration) {
                     result(action.id, "cancelled")
-                } else if (!mayDispatch(action)) {
-                    result(action.id, "unavailable", "Selected target is unavailable", processGeneration = action.processGeneration)
-                } else dispatch(action)
+                } else {
+                    val rejection = dispatchRejection(action)
+                    if (rejection == null) dispatch(action)
+                    else result(action.id, rejection, "Selected target is unavailable".takeIf { rejection == "unavailable" },
+                        processGeneration = action.processGeneration)
+                }
             }
         }
     }
 
     private fun sessionActive() = active && (ownership.presentation?.foreground == true || staysConnectedWithoutActivity())
 
-    private fun deviceUnlocked(): Boolean {
-        val keyguard = app.getSystemService(KeyguardManager::class.java)
-        return app.getSystemService(UserManager::class.java)?.isUserUnlocked == true &&
-            keyguard != null && !keyguard.isDeviceLocked && !keyguard.isKeyguardLocked
-    }
+    private fun deviceUnlocked() = app.phoneActionUnlocked()
 
-    private fun mayDispatch(action: PhoneAction): Boolean {
+    private fun dispatchRejection(action: PhoneAction): String? {
         val available = when (action.target) {
             "termux" -> TermuxWorkspace.accessState(app) == "probe_required"
             "shizuku" -> execution.reviewShellUid("shizuku", shizukuCommandUid) != null
@@ -478,8 +478,11 @@ internal class PhoneSession(
         }
         val processAvailable = action.process == null || mcp != null && action.target in execution.processModes(targets) &&
             action.processGeneration?.let(processes::isCurrent) == true
-        return ownership.canDispatch(deviceUnlocked(), action.target in targets && available && processAvailable,
-            ownership.presentation?.focused == true, backgroundActive(), requiresVisibleApp(action))
+        val background = backgroundActive()
+        val visible = requiresVisibleApp(action)
+        return ownership.dispatchRejection(app.phoneActionUnlocked(allowNonsecureKeyguard = background && !visible),
+            action.target in targets && available && processAvailable, ownership.presentation?.focused == true,
+            background, visible)
     }
 
     private fun requiresVisibleApp(action: PhoneAction): Boolean =
@@ -493,9 +496,10 @@ internal class PhoneSession(
         request({ api.post("claim", session, action.id) }, ::withdrawn) { claimed ->
             val visible = presentation != null && focus != null && canUsePresentation(presentation, action, focus)
             val staleVisibleClaim = requiresVisibleApp(action) && previousUiGeneration != appControlGeneration
-            if (!mayDispatch(action) || staleVisibleClaim ||
+            val rejection = dispatchRejection(action)
+            if (rejection != null || staleVisibleClaim ||
                 !visible && (requiresVisibleApp(action) || !backgroundActive())) {
-                result(action.id, "cancelled", processGeneration = action.processGeneration)
+                result(action.id, rejection ?: "cancelled", processGeneration = action.processGeneration)
                 return@request
             }
             val deadline = claimStart + claimed.optLong("remaining_ms", 0L).coerceIn(0L, 120_000L) - 1000L
@@ -535,7 +539,11 @@ internal class PhoneSession(
         }
         val admitted = requireNotNull(action.processGeneration)
         val runnerId = if (process is PhoneProcessRequest.Io) process.runnerId else action.id
-        val operationAllowed = { processes.isCurrent(admitted) && deviceUnlocked() }
+        val background = backgroundActive()
+        val operationAllowed = {
+            active && processes.isCurrent(admitted) && app.phoneActionUnlocked(
+                allowNonsecureKeyguard = background && BridgeAvailabilityService.canNotify(app))
+        }
         processWorker.execute {
             val report = processes.run(action.id, action.target, uid, process, deadline, admitted, authorized, operationAllowed)
             val reportAllowed = {
@@ -661,4 +669,15 @@ internal class PhoneSession(
         private val worker = Executors.newSingleThreadExecutor()
         private val connectionChecks = Executors.newSingleThreadExecutor()
     }
+}
+
+internal fun Context.phoneActionUnlocked(allowNonsecureKeyguard: Boolean = false): Boolean {
+    val keyguard = getSystemService(KeyguardManager::class.java) ?: return false
+    return phoneActionUnlocked(
+        userUnlocked = getSystemService(UserManager::class.java)?.isUserUnlocked == true,
+        deviceLocked = keyguard.isDeviceLocked,
+        keyguardShowing = keyguard.isKeyguardLocked,
+        keyguardSecure = allowNonsecureKeyguard && keyguard.isKeyguardSecure,
+        allowNonsecureKeyguard = allowNonsecureKeyguard,
+    )
 }

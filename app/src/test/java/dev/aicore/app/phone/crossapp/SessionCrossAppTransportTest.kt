@@ -1,11 +1,38 @@
 package dev.aicore.app.phone.crossapp
 
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SessionCrossAppTransportTest {
+    @Test fun replacementTransportRejectsAnOldPollBeforeSharingControls() {
+        val events = mutableListOf<CrossAppTransportEvent>()
+        val claims = mutableListOf<String>()
+        val transport = SessionCrossAppTransport({ id, _ -> claims += id }, { _, _ -> }, {}, { _, _ -> })
+        val oldId = "a".repeat(32)
+        val freshId = "b".repeat(32)
+        fun snapshot(id: String) = JSONObject().put("id", id).put("target", "android").put("action", "snapshot")
+
+        // Both a late response queued before binding and one delivered after binding are stale.
+        assertFalse(transport.offer(snapshot(oldId), pollGeneration = 1, currentGeneration = 2))
+        transport.start(events::add)
+        assertFalse(transport.offer(snapshot(oldId), pollGeneration = 1, currentGeneration = 2))
+        assertEquals(listOf(CrossAppTransportEvent.Connected), events)
+        var oldClaim: CrossAppClaim? = null
+        transport.claim(oldId) { oldClaim = it }
+        assertEquals(CrossAppClaim.Withdrawn, oldClaim)
+        assertTrue(claims.isEmpty())
+
+        assertTrue(transport.offer(snapshot(freshId), pollGeneration = 2, currentGeneration = 2))
+        assertEquals(listOf(CrossAppTransportEvent.Connected,
+            CrossAppTransportEvent.Requested(CrossAppRequest(freshId, CrossAppOperation.SNAPSHOT))), events)
+        transport.claim(freshId) { }
+        assertEquals(listOf(freshId), claims)
+    }
+
     @Test fun serviceStopClosesTheOwningPairingExactlyOnce() {
         var closed = 0
         var claims = 0

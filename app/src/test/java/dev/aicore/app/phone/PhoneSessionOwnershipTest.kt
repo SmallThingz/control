@@ -1,5 +1,6 @@
 package dev.aicore.app.phone
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
@@ -16,23 +17,36 @@ class PhoneSessionOwnershipTest {
         assertTrue(ownership.transferTo(service))
         assertTrue(ownership.detach(activity))
         assertSame(service, ownership.service)
-        assertTrue(ownership.canDispatch(true, true, false, true, false))
-        assertFalse(ownership.canDispatch(true, true, false, true, true))
-        assertFalse(ownership.canDispatch(false, true, false, true, false))
-        assertFalse(ownership.canDispatch(true, false, false, true, false))
+        assertNull(ownership.dispatchRejection(true, true, false, true, false))
+        assertEquals("cancelled", ownership.dispatchRejection(true, true, false, true, true))
+        assertEquals("cancelled", ownership.dispatchRejection(false, true, false, true, false))
+        assertEquals("unavailable", ownership.dispatchRejection(true, false, false, true, false))
     }
 
     @Test fun noDispatchedActionCanOutliveRevocationOrFailedPromotion() {
         assertTrue(ownership.attach(activity))
         assertTrue(ownership.transferTo(service))
-        assertFalse(ownership.canDispatch(true, true, false, false, false))
-        assertTrue(ownership.canDispatch(true, true, true, false, true))
+        assertEquals("cancelled", ownership.dispatchRejection(true, true, false, false, false))
+        assertNull(ownership.dispatchRejection(true, true, true, false, true))
         assertTrue(ownership.revoke())
         assertNull(ownership.service)
-        assertFalse(ownership.canDispatch(true, true, true, true, false))
+        assertEquals("cancelled", ownership.dispatchRejection(true, true, true, true, false))
         assertFalse(ownership.transferTo(service))
         assertFalse(ownership.attach(activity))
         assertFalse(ownership.revoke())
+    }
+
+    @Test fun onlyPromotedBackgroundCommandsCanPassAShowingNonsecureKeyguard() {
+        fun unlocked(userUnlocked: Boolean = true, deviceLocked: Boolean = false, keyguardShowing: Boolean = true,
+            keyguardSecure: Boolean = false, backgroundCommand: Boolean = true) =
+            phoneActionUnlocked(userUnlocked, deviceLocked, keyguardShowing, keyguardSecure, backgroundCommand)
+
+        assertTrue(unlocked())
+        assertFalse(unlocked(backgroundCommand = false))
+        assertFalse(unlocked(userUnlocked = false))
+        assertFalse(unlocked(deviceLocked = true, keyguardShowing = false))
+        assertFalse(unlocked(keyguardSecure = true))
+        assertTrue(unlocked(keyguardShowing = false, keyguardSecure = true, backgroundCommand = false))
     }
 
     @Test fun staleCallbacksCannotDetachAReplacementActivityOrStealTheService() {

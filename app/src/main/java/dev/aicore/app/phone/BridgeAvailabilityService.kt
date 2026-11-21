@@ -1,7 +1,6 @@
 package dev.aicore.app.phone
 
 import android.Manifest
-import android.app.KeyguardManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -21,7 +20,6 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.SystemClock
-import android.os.UserManager
 import android.provider.Settings
 import android.widget.Toast
 import androidx.core.content.ContextCompat
@@ -54,11 +52,13 @@ class BridgeAvailabilityService : Service() {
         override fun onReceive(context: Context, intent: Intent) {
             when (intent.action) {
                 Intent.ACTION_SCREEN_OFF -> {
-                    cancelRestore()
+                    val commandsAvailable = commandsUnlocked()
+                    if (!commandsAvailable) cancelRestore()
                     ownedSession?.suspendAppControl()
-                    if (readyCredential != null) updateNotification(R.string.rc_background_locked)
+                    if (readyCredential != null && !commandsAvailable) updateNotification(R.string.rc_background_locked)
                 }
-                Intent.ACTION_USER_UNLOCKED, Intent.ACTION_USER_PRESENT -> {
+                // A device without a keyguard can wake without USER_PRESENT; recovery still rechecks admission and lock state.
+                Intent.ACTION_SCREEN_ON, Intent.ACTION_USER_UNLOCKED, Intent.ACTION_USER_PRESENT -> {
                     if (readyCredential != null) {
                         updateNotification(if (commandsUnlocked()) R.string.rc_background_ready else R.string.rc_background_locked)
                         restoreWhenUnlocked()
@@ -227,6 +227,7 @@ class BridgeAvailabilityService : Service() {
         if (observingSystem) return
         val filter = IntentFilter(Intent.ACTION_USER_UNLOCKED).apply {
             addAction(Intent.ACTION_USER_PRESENT)
+            addAction(Intent.ACTION_SCREEN_ON)
             addAction(Intent.ACTION_SCREEN_OFF)
             addAction(NotificationManager.ACTION_APP_BLOCK_STATE_CHANGED)
             addAction(NotificationManager.ACTION_NOTIFICATION_CHANNEL_BLOCK_STATE_CHANGED)
@@ -241,9 +242,11 @@ class BridgeAvailabilityService : Service() {
     }
 
     private fun commandsUnlocked(): Boolean {
-        val keyguard = getSystemService(KeyguardManager::class.java) ?: return false
-        return getSystemService(UserManager::class.java)?.isUserUnlocked == true &&
-            !keyguard.isDeviceLocked && !keyguard.isKeyguardLocked
+        val promoted = activeGrant?.let {
+            admission != null && runningService === this && PhoneTunnel.provider(this) == it.provider &&
+                isRunning(this, it.controller.toString())
+        } == true
+        return phoneActionUnlocked(allowNonsecureKeyguard = promoted)
     }
 
     private fun restoreWhenUnlocked() {
@@ -317,7 +320,7 @@ class BridgeAvailabilityService : Service() {
         val grant = activeGrant ?: return
         if (admission == null || runningService !== this || promotedProfile != grant.controller.toString() ||
             PhoneTunnel.provider(this) != grant.provider || !canNotify(this)) return
-        if (commandsUnlocked() && crossAppPermissionGranted() == false && appControlAdmitted) {
+        if (phoneActionUnlocked() && crossAppPermissionGranted() == false && appControlAdmitted) {
             if (!persistAppControlAdmission(grant, false)) return
         }
         val session = ownedSession?.takeIf { it.active && PhoneSession.current === it } ?: return
