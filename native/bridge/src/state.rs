@@ -103,6 +103,13 @@ pub(crate) fn cross_app_action(action: &str) -> bool {
     )
 }
 
+fn visible_ui_action(action: &str) -> bool {
+    cross_app_action(action)
+        || action.starts_with("browser_")
+        || action.starts_with("cdp_")
+        || matches!(action, "show_controls" | "open_termux")
+}
+
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ShellCommand {
@@ -292,10 +299,15 @@ impl Snapshot {
             })
     }
 }
+struct AppControl {
+    epoch: u64,
+    enabled: bool,
+}
+
 struct Session {
     id: String,
     targets: Vec<String>,
-    app_control: bool,
+    app_control: Option<AppControl>,
     seen: Duration,
     directories: VecDeque<Directory>,
     process_modes: Vec<String>,
@@ -447,7 +459,8 @@ impl Hub {
     pub fn app_control(&self) -> bool {
         self.session
             .as_ref()
-            .is_some_and(|session| session.app_control)
+            .and_then(|session| session.app_control.as_ref())
+            .is_some_and(|control| control.enabled)
     }
     pub fn process_modes(&self) -> &[String] {
         self.session
@@ -455,30 +468,49 @@ impl Hub {
             .map_or(&[], |s| s.process_modes.as_slice())
     }
 
-    /// Screen-off withdraws accessibility authority and outstanding visible actions once.
+    /// Permanently withdraw App control from this pairing.
     pub fn revoke_app_control(&mut self) -> Reply {
         let session = self.session.as_mut().ok_or(StatusCode::UNAUTHORIZED)?;
-        if std::mem::take(&mut session.app_control) {
-            self.last_snapshot = None;
-            for job in &mut self.jobs {
-                job.reference_proof = None;
-                let action = job.action.action.as_str();
-                let visible = cross_app_action(action)
-                    || action.starts_with("browser_")
-                    || action.starts_with("cdp_")
-                    || matches!(action, "show_controls" | "open_termux");
-                if visible && job.active() {
-                    job.ui_revoked = true;
-                    job.stage = if job.stage == "claimed" {
-                        "unknown"
-                    } else {
-                        "cancelled"
-                    }
-                    .into();
-                }
-            }
+        if session.app_control.take().is_some() {
+            self.retire_visible_jobs();
         }
         Ok(json!({"app_control":false}))
+    }
+
+    pub fn set_app_control_enabled(&mut self, expected_epoch: u64, enabled: bool) -> Reply {
+        let session = self.session.as_mut().ok_or(StatusCode::UNAUTHORIZED)?;
+        let control = session.app_control.as_mut().ok_or(StatusCode::CONFLICT)?;
+        let changed = control.enabled != enabled;
+        if changed {
+            if control.epoch != expected_epoch || control.epoch == i64::MAX as u64 {
+                return Err(StatusCode::CONFLICT);
+            }
+            control.epoch += 1;
+            control.enabled = enabled;
+        } else if expected_epoch == 0 || control.epoch - 1 != expected_epoch {
+            return Err(StatusCode::CONFLICT);
+        }
+        let epoch = control.epoch;
+        if changed && !enabled {
+            self.retire_visible_jobs();
+        }
+        Ok(json!({"app_control":enabled,"app_control_epoch":epoch}))
+    }
+
+    fn retire_visible_jobs(&mut self) {
+        self.last_snapshot = None;
+        for job in &mut self.jobs {
+            job.reference_proof = None;
+            if visible_ui_action(&job.action.action) && job.active() {
+                job.ui_revoked = true;
+                job.stage = if job.stage == "claimed" {
+                    "unknown"
+                } else {
+                    "cancelled"
+                }
+                .into();
+            }
+        }
     }
 
     pub fn request_scope(&self) -> Option<(&str, u64)> {
@@ -513,6 +545,13 @@ impl Hub {
         let id = random_id();
         let mut response = json!({"session":id,"workspace_unknown":true,"root_shell":true});
         response["app_control"] = json!(app_control);
+        let app_control = app_control.then_some(AppControl {
+            epoch: 1,
+            enabled: true,
+        });
+        if let Some(control) = &app_control {
+            response["app_control_epoch"] = json!(control.epoch);
+        }
         if !process_modes.is_empty() {
             response["process_modes"] = json!(process_modes);
         }
@@ -771,7 +810,14 @@ impl Hub {
         if action.process.is_some() && !self.process_modes().iter().any(|mode| mode == target) {
             return Err("Processes are unavailable for this mode");
         }
-        if cross_app_action(&action.action) && !self.app_control() {
+        let app_control_suspended = self
+            .session
+            .as_ref()
+            .and_then(|session| session.app_control.as_ref())
+            .is_some_and(|control| !control.enabled);
+        if (cross_app_action(&action.action) && !self.app_control())
+            || (app_control_suspended && visible_ui_action(&action.action))
+        {
             return Err("Action is unavailable in the current control mode");
         }
         if self.jobs.iter().any(Job::active) {

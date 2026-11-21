@@ -810,7 +810,7 @@ for navigation in ["back", "home", "recents"]:
     call(two, "ui", {"action": navigation, "ref": nav_ref, **authority}, error=True)
 phone("disconnect", session=session)
 
-# Screen-off withdraws old visible work without changing non-UI authority.
+# Permanent withdrawal retires old visible work without changing non-UI authority.
 for ui_action, claimed in [("snapshot", False), ("snapshot", True), ("browser_links", True)]:
     session = phone("session", targets=["android"], process_modes=["android"], app_control=True)["session"]
     before = call(one, "mode")
@@ -852,6 +852,110 @@ for ui_action, claimed in [("snapshot", False), ("snapshot", True), ("browser_li
         assert phone("poll", session=session)["request"]["id"] == fresh["id"]
         cancel(two, {"id": fresh["id"]})
     phone("disconnect", session=session)
+
+# Screen-off temporarily disables only a pairing that already admitted App control.
+pairing = phone("session", targets=["android", "termux"], process_modes=["android"], app_control=True)
+session = pairing["session"]
+epoch = pairing["app_control_epoch"]
+assert pairing["app_control"] is True and epoch == 1
+before = call(one, "mode")
+assert "app_control_epoch" not in before
+selected = call(one, "cd", {"mode": "android", "path": "/"})
+phone("poll", session=session)
+phone("claim", session=session, id=selected["id"])
+phone("result", session=session, id=selected["id"], outcome="completed",
+      file_result={"uid": 10238, "op": "cd", "status": "ok", "cwd": "/"})
+run = call(one, "exec", {"mode": "android", **command})
+phone("poll", session=session)
+phone("claim", session=session, id=run["id"])
+phone("result", session=session, id=run["id"], outcome="completed",
+      process_result=output_frame(run["id"], 10238, running=True, output_closed=False, exit_code=None))
+phone("resume_app_control", session=session, app_control_epoch=epoch, expected=409)
+for route in ("suspend_app_control", "resume_app_control"):
+    post(device, "/phone/" + route, {"session": session, "app_control_epoch": epoch}, "a", expected=401)
+    phone(route, session="0" * 32, app_control_epoch=epoch, expected=401)
+    phone(route, session=session, expected=400)
+    for malformed_epoch in (0, -1, 1 << 63, True, 1.0, "1"):
+        phone(route, session=session, app_control_epoch=malformed_epoch, expected=400)
+    phone(route, session=session, app_control_epoch=epoch, app_control=True, expected=400)
+
+for ui_action, stage in [("snapshot", "queued"), ("browser_links", "polled"), ("snapshot", "claimed")]:
+    old_refs = share_controls("browser_snapshot", "browser_controls", browser_report)
+    ui_args = {"action": ui_action,
+               "request_key": f"{before['request_scope']}.{before['request_time']}.{token_hex(32)}"}
+    issued = call(one, "ui", ui_args)
+    if stage != "queued":
+        phone("poll", session=session)
+    if stage == "claimed":
+        phone("claim", session=session, id=issued["id"])
+    if epoch > 1:
+        # A previous suspend cannot withdraw a newly resumed epoch or its current job.
+        phone("suspend_app_control", session=session, app_control_epoch=epoch - 2, expected=409)
+    suspended = {"app_control": False, "app_control_epoch": epoch + 1}
+    post(device, "/phone/suspend_app_control", {"session": session, "app_control_epoch": epoch}, "b", discard_reply=True)
+    assert phone("suspend_app_control", session=session, app_control_epoch=epoch) == suspended
+    phone("resume_app_control", session=session, app_control_epoch=epoch, expected=409)
+    if epoch > 1:
+        phone("resume_app_control", session=session, app_control_epoch=epoch - 1, expected=409)
+    phone("suspend_app_control", session=session, app_control_epoch=epoch + 1, expected=409)
+    assert phone("poll", session=session)["request"] is None
+    assert call(two, "ui", ui_args) == issued
+    terminal = "unknown" if stage == "claimed" else "cancelled"
+    proof = {key: issued[key] for key in ("id", "receipt_proof")}
+    assert call(two, "job", proof)["outcome"] == terminal
+    phone("claim", session=session, id=issued["id"], expected=409)
+    phone("result", session=session, id=issued["id"], outcome=terminal, expected=409)
+    for action in ("snapshot", "browser_links", "cdp_status", "open_termux", "show_controls"):
+        call(one, "ui", {"action": action}, error=True)
+    after = call(one, "mode")
+    assert "app_control" not in after and after["request_scope"] == before["request_scope"]
+    assert after["allowed_modes"] == before["allowed_modes"] and after["process_modes"] == before["process_modes"]
+    for tool, args in [("fs", {"op": "list", "path": ".", "ctx": selected["ctx"]}),
+                       ("interact", {"op": "read", "cursor": 0, "run": run["run"]})]:
+        shell_job = call(two, tool, args)
+        assert phone("poll", session=session)["request"]["id"] == shell_job["id"]
+        cancel(two, {"id": shell_job["id"]})
+
+    resumed = {"app_control": True, "app_control_epoch": epoch + 2}
+    post(device, "/phone/resume_app_control", {"session": session, "app_control_epoch": epoch + 1}, "b", discard_reply=True)
+    assert phone("resume_app_control", session=session, app_control_epoch=epoch + 1) == resumed
+    assert call(one, "mode")["app_control"] is True
+    phone("suspend_app_control", session=session, app_control_epoch=epoch, expected=409)
+    phone("claim", session=session, id=issued["id"], expected=409)
+    phone("result", session=session, id=issued["id"], outcome="completed", expected=409)
+    assert call(two, "ui", ui_args) == issued and call(two, "job", proof)["outcome"] == terminal
+    call(two, "ui", {"action": "browser_click", "ref": button_ref, **old_refs}, error=True)
+    fresh_refs = share_controls("snapshot", "cross_app_snapshot", app_report)
+    fresh = call(two, "ui", {**text_action, **fresh_refs})
+    assert phone("poll", session=session)["request"]["id"] == fresh["id"]
+    phone("claim", session=session, id=fresh["id"])
+    phone("result", session=session, id=fresh["id"], outcome="completed")
+    epoch += 2
+
+# Permanent revoke and Stop also win if a resume request arrives afterward.
+assert phone("suspend_app_control", session=session, app_control_epoch=epoch)["app_control"] is False
+assert phone("revoke_app_control", session=session) == {"app_control": False}
+phone("resume_app_control", session=session, app_control_epoch=epoch + 1, expected=409)
+phone("suspend_app_control", session=session, app_control_epoch=epoch, expected=409)
+assert "app_control" not in call(one, "mode")
+phone("disconnect", session=session)
+for resume_first in (False, True):
+    stopped_pairing = phone("session", targets=["android"], app_control=True)
+    stopped_session = stopped_pairing["session"]
+    sleeping = phone("suspend_app_control", session=stopped_session, app_control_epoch=stopped_pairing["app_control_epoch"])
+    if resume_first:
+        assert phone("resume_app_control", session=stopped_session, app_control_epoch=sleeping["app_control_epoch"])["app_control"] is True
+    phone("disconnect", session=stopped_session)
+    phone("resume_app_control", session=stopped_session, app_control_epoch=sleeping["app_control_epoch"], expected=401)
+    assert call(one, "mode") == {"connected": False, "allowed_modes": []}
+unadmitted = phone("session", targets=["android"], app_control=False)
+session = unadmitted["session"]
+assert unadmitted["app_control"] is False and "app_control_epoch" not in unadmitted
+phone("resume_app_control", session=stopped_session, app_control_epoch=sleeping["app_control_epoch"], expected=401)
+phone("resume_app_control", session=session, app_control_epoch=sleeping["app_control_epoch"], expected=409)
+phone("suspend_app_control", session=session, app_control_epoch=1, expected=409)
+assert "app_control" not in call(one, "mode")
+phone("disconnect", session=session)
 
 # A lost submission reply is recovered through a fresh MCP session without starting another process.
 session = phone("session", targets=["android"], process_modes=["android"])["session"]

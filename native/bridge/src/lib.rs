@@ -105,8 +105,17 @@ async fn phone(
             .ok_or(StatusCode::BAD_REQUEST)
     };
     h.authenticate(string("session")?)?;
+    let app_control_epoch = || {
+        obj.get("app_control_epoch")
+            .and_then(Value::as_i64)
+            .filter(|&epoch| epoch > 0)
+            .map(|epoch| epoch as u64)
+            .ok_or(StatusCode::BAD_REQUEST)
+    };
     match (uri.path(), obj.len()) {
         ("/phone/revoke_app_control", 1) => h.revoke_app_control(),
+        ("/phone/suspend_app_control", 2) => h.set_app_control_enabled(app_control_epoch()?, false),
+        ("/phone/resume_app_control", 2) => h.set_app_control_enabled(app_control_epoch()?, true),
         ("/phone/targets", 2) | ("/phone/targets", 3)
             if obj
                 .keys()
@@ -200,6 +209,8 @@ pub async fn serve(
         "session",
         "targets",
         "revoke_app_control",
+        "suspend_app_control",
+        "resume_app_control",
         "poll",
         "claim",
         "result",
