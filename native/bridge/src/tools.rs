@@ -458,18 +458,27 @@ impl Phone {
         }
     }
     fn snapshot_admitted(&self, session: &str, kind: TransferKind, id: &str, sha: &str) -> bool {
-        let authority = self
+        let Some((target, uid)) = self
             .hub
             .lock()
             .unwrap()
-            .snapshot_authority(session, kind, id, sha);
-        match (authority, &self.app_tools) {
-            (Some((target, uid)), Some(app)) => app
-                .snapshot_authority
-                .as_ref()
-                .is_some_and(|allowed| allowed(id, &target, uid)),
-            _ => false,
-        }
+            .snapshot_authority(session, kind, id, sha)
+        else {
+            return false;
+        };
+        let approved = self
+            .app_tools
+            .as_ref()
+            .and_then(|app| app.snapshot_authority.as_ref())
+            .is_some_and(|allowed| allowed(id, &target, uid));
+        // A binder callback can wait while another request stops or replaces the pairing.
+        approved
+            && self
+                .hub
+                .lock()
+                .unwrap()
+                .snapshot_authority(session, kind, id, sha)
+                == Some((target, uid))
     }
 
     fn retire_snapshot(&self, id: &str) {

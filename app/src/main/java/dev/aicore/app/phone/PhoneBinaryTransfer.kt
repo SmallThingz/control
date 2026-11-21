@@ -64,21 +64,23 @@ internal class PhoneBinaryTransfer private constructor(
     )
 
 
-    private fun timeout(): Int {
+    private fun timeout(maximum: Long = dataIdleMillis): Int {
         val remaining = deadline - SystemClock.elapsedRealtime()
         if (closed || remaining <= 0 || !allowed()) throw IOException("File transfer ended")
-        return minOf(remaining, 5_000L).toInt()
+        return minOf(remaining, maximum).toInt()
     }
 
-    private fun work() = try {
-        val evidence = serve()
-        if (closed) discard(evidence)
-        completion.complete(evidence)
-        if (evidence.snapshot != null) timer.schedule({ discard(evidence) }, ttlMillis, TimeUnit.MILLISECONDS)
-    } catch (failure: Exception) {
-        completion.completeExceptionally(failure)
-    } finally {
-        runCatching { listener.close() }
+    private fun work() {
+        try {
+            val evidence = serve()
+            if (closed) discard(evidence)
+            completion.complete(evidence)
+            if (evidence.snapshot != null) timer.schedule({ discard(evidence) }, ttlMillis, TimeUnit.MILLISECONDS)
+        } catch (failure: Exception) {
+            completion.completeExceptionally(failure)
+        } finally {
+            runCatching { listener.close() }
+        }
     }
 
     private fun serve(): Evidence {
@@ -88,13 +90,13 @@ internal class PhoneBinaryTransfer private constructor(
             listener.accept().use { socket ->
                 active.set(socket)
                 try {
-                    socket.soTimeout = timeout()
+                    socket.soTimeout = timeout(handshakeMillis)
                     val input = DataInputStream(BufferedInputStream(socket.getInputStream()))
                     val supplied = ByteArray(64)
                     val authenticated = runCatching { input.readFully(supplied) }.isSuccess &&
                         MessageDigest.isEqual(supplied, key.toByteArray(Charsets.US_ASCII))
                     if (!authenticated) return@use
-                    timeout()
+                    socket.soTimeout = timeout()
                     val output = DataOutputStream(BufferedOutputStream(socket.getOutputStream()))
                     output.writeByte(1)
                     output.flush()
@@ -240,6 +242,8 @@ internal class PhoneBinaryTransfer private constructor(
 
     companion object {
         private const val chunkSize = 32 * 1024
+        private const val handshakeMillis = 5_000L
+        private const val dataIdleMillis = 30_000L
         private const val ttlMillis = 5 * 60 * 1000L
         private const val cacheLimit = 256L * 1024 * 1024
         private const val snapshotMetadataBytes = 4 * 1024L

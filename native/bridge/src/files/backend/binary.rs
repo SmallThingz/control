@@ -4,7 +4,8 @@ use std::time::Duration;
 use subtle::ConstantTimeEq;
 
 const CHUNK: usize = 32 * 1024;
-const IO_TIMEOUT: Duration = Duration::from_secs(5);
+const HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(5);
+const DATA_IDLE_TIMEOUT: Duration = Duration::from_secs(30);
 
 pub(super) fn transfer(
     path: &Path,
@@ -15,15 +16,17 @@ pub(super) fn transfer(
     deadline: u64,
 ) -> Result<(u64, String), FileError> {
     let address = SocketAddr::from((Ipv4Addr::LOCALHOST, channel.port));
-    let mut stream = TcpStream::connect_timeout(&address, IO_TIMEOUT)?;
-    stream.set_read_timeout(Some(IO_TIMEOUT))?;
-    stream.set_write_timeout(Some(IO_TIMEOUT))?;
+    let mut stream = TcpStream::connect_timeout(&address, HANDSHAKE_TIMEOUT)?;
+    stream.set_read_timeout(Some(HANDSHAKE_TIMEOUT))?;
+    stream.set_write_timeout(Some(HANDSHAKE_TIMEOUT))?;
     stream.write_all(channel.key.as_bytes())?;
     let mut ack = [0];
     stream.read_exact(&mut ack)?;
     if ack != [1] {
         return Err(FileError::Io);
     }
+    stream.set_read_timeout(Some(DATA_IDLE_TIMEOUT))?;
+    stream.set_write_timeout(Some(DATA_IDLE_TIMEOUT))?;
     match kind {
         TransferKind::Upload => {
             let (parent, name) = open_parent(path, raw_path, libc::O_RDONLY)?;
