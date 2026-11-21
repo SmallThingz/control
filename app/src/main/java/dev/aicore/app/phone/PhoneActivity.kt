@@ -35,6 +35,7 @@ import dev.aicore.app.phone.crossapp.CrossAppSessionService
 import dev.aicore.app.phone.crossapp.CrossAppStatus
 import smallthingz.ui.components.*
 import androidx.core.view.children
+import androidx.core.view.descendants
 import androidx.core.view.doOnLayout
 import androidx.core.view.doOnNextLayout
 import androidx.core.widget.doAfterTextChanged
@@ -101,6 +102,7 @@ class PhoneActivity : Activity() {
     private lateinit var settingsPanel: View
     private lateinit var exports: ControlExports
     private lateinit var themeSelector: NativeThemeSelector
+    private val themeChoices by lazy { themeSelector.descendants.filterIsInstance<NativeSegmentedChoice>().firstOrNull() }
     private lateinit var tunnelProviderChoice: NativeSegmentedControl
     private lateinit var tunnelSettingsGroup: NativeGroupLayout
     private lateinit var chatGptForm: View
@@ -301,6 +303,7 @@ class PhoneActivity : Activity() {
         fields = column(); state.addView(fields)
         origin = field("Bridge origin", false)
         secret = field("Pairing token", true)
+        secret.doAfterTextChanged { renderThemeSettings() }
         origin.nextFocusForwardId = secret.id
         rememberControllerChoice = style.checkbox(getString(R.string.rc_controller_remember)).apply {
             onCheckedChange = { checked -> rememberController = checked }
@@ -855,17 +858,27 @@ class PhoneActivity : Activity() {
         preparedToken == null && !editingMcpToken && adbOffer == null && !savingTunnelConfig &&
         !hasTunnelDraft() && secret.text.isEmpty()
 
+    private fun renderThemeSettings() {
+        val enabled = canChangeTheme()
+        if (themeSelector.isEnabled == enabled) return
+        themeSelector.isEnabled = enabled
+        // The theme wrapper gates input independently of its child choice semantics.
+        themeChoices?.isEnabled = enabled
+    }
+
     private fun canEditTunnelSettings() = foreground && screen == Screen.SETTINGS &&
         PhoneSession.current == null && !CrossAppSessionService.ownsSession &&
         BridgeAvailabilityService.profileId(this) == null && PhoneTunnel.state == PhoneTunnel.State.STOPPED &&
         controllerMetadataReady && controllerStart == null && !controllerChanging && !savingTunnelConfig && !editingMcpToken && adbOffer == null
 
+    private fun canSelectTunnelProvider() = hasWindowFocus() && canEditTunnelSettings()
+
     private fun buildTunnelSettings(parent: LinearLayout) {
-        tunnelProviderChoice = NativeSegmentedControl(this, style.settingsSelectionPalette, inputAllowed = ::canEditTunnelSettings).apply {
+        tunnelProviderChoice = NativeSegmentedControl(this, style.settingsSelectionPalette, inputAllowed = ::canSelectTunnelProvider).apply {
             filterTouchesWhenObscured = true
             onSelectionRequest = { key ->
                 val provider = TunnelProvider.entries.firstOrNull { it.name == key }
-                if (provider == null || !hasWindowFocus() || !canEditTunnelSettings()) false else {
+                if (provider == null || !canSelectTunnelProvider()) false else {
                     if (provider != PhoneTunnel.provider(this@PhoneActivity)) {
                         getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(windowToken, 0)
                         tunnelInputs().forEach(View::clearFocus)
@@ -905,7 +918,12 @@ class PhoneActivity : Activity() {
             addView(cloudflareSave)
         }
         content.addView(cloudflareForm)
-        tunnelInputs().forEach { field -> field.doAfterTextChanged { updateWindowProtection() } }
+        tunnelInputs().forEach { field ->
+            field.doAfterTextChanged {
+                updateWindowProtection()
+                renderThemeSettings()
+            }
+        }
         tunnelSettingsNote = style.text(secondary = true).apply {
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
             setPaddingRelative(0, dp(8), 0, 0)
@@ -982,8 +1000,10 @@ class PhoneActivity : Activity() {
     private fun renderTunnelSettings() {
         val provider = PhoneTunnel.provider(this)
         val canEdit = canEditTunnelSettings()
-        tunnelProviderChoice.isEnabled = canEdit
-        tunnelProviderChoice.bind(tunnelChoices, provider.name, style.settingsSelectionPalette)
+        val canSelectProvider = canSelectTunnelProvider()
+        tunnelProviderChoice.isEnabled = canSelectProvider
+        val choices = if (canSelectProvider) tunnelChoices else tunnelChoices.map { it.copy(enabled = false) }
+        tunnelProviderChoice.bind(choices, provider.name, style.settingsSelectionPalette)
         chatGptForm.visibility = if (provider == TunnelProvider.CHATGPT) View.VISIBLE else View.GONE
         cloudflareForm.visibility = if (provider == TunnelProvider.CLOUDFLARE) View.VISIBLE else View.GONE
         tunnelInputs().forEach { it.isEnabled = canEdit }
@@ -1079,6 +1099,7 @@ class PhoneActivity : Activity() {
         }
         setup.visibility = visible(!inBrowser && !inSettings)
         settingsPanel.visibility = visible(inSettings)
+        renderThemeSettings()
         renderTunnelSettings()
         exports.renderSettings()
         status.visibility = visible(!inBrowser && status.text.isNotEmpty())
