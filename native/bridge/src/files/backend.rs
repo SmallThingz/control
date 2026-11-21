@@ -88,7 +88,8 @@ fn process(request: &FileRequest, deadline: u64, result: &mut FileResult) -> Res
             result.cwd = Some(physical);
         }
         FileRequest::Read { offset, limit, .. } => {
-            let (parent, name) = open_parent(path, request.path())?;
+            // Lookup of a known name uses the directory's search permission.
+            let (parent, name) = open_parent(path, request.path(), libc::O_PATH)?;
             let (text, _) = read_file(open_at(parent.as_raw_fd(), &name, libc::O_RDONLY, 0)?)?;
             let start = offset.unwrap_or(0);
             if !text.is_char_boundary(start) {
@@ -115,7 +116,7 @@ fn process(request: &FileRequest, deadline: u64, result: &mut FileResult) -> Res
             let trimmed = request.path().trim_end_matches('/');
             let directory = open_directory(
                 Path::new(if trimmed.is_empty() { "/" } else { trimmed }),
-                true,
+                libc::O_NOFOLLOW,
             )?;
             let mut entries = directory_entries(directory, deadline)?;
             let start = offset.unwrap_or(0);
@@ -183,14 +184,14 @@ fn process(request: &FileRequest, deadline: u64, result: &mut FileResult) -> Res
     Ok(())
 }
 
-fn open_directory(path: &Path, no_follow: bool) -> io::Result<File> {
+fn open_directory(path: &Path, flags: i32) -> io::Result<File> {
     OpenOptions::new()
         .read(true)
-        .custom_flags(libc::O_DIRECTORY | if no_follow { libc::O_NOFOLLOW } else { 0 })
+        .custom_flags(libc::O_DIRECTORY | flags)
         .open(path)
 }
 
-fn open_parent(path: &Path, raw_path: &str) -> Result<(File, CString), FileError> {
+fn open_parent(path: &Path, raw_path: &str, flags: i32) -> Result<(File, CString), FileError> {
     let name = raw_path
         .rsplit('/')
         .next()
@@ -198,7 +199,7 @@ fn open_parent(path: &Path, raw_path: &str) -> Result<(File, CString), FileError
     if name.is_empty() || matches!(name, "." | "..") {
         return Err(FileError::WrongFileType);
     }
-    let parent = open_directory(path.parent().ok_or(FileError::WrongFileType)?, false)?;
+    let parent = open_directory(path.parent().ok_or(FileError::WrongFileType)?, flags)?;
     Ok((
         parent,
         CString::new(name).map_err(|_| FileError::WrongFileType)?,
@@ -355,7 +356,7 @@ fn mutate(
     deadline: u64,
     edit: impl FnOnce(&str) -> Result<String, FileError>,
 ) -> Result<String, FileError> {
-    let (parent, name) = open_parent(path, raw_path)?;
+    let (parent, name) = open_parent(path, raw_path, libc::O_RDONLY)?;
     let dir = parent.as_raw_fd();
     // Serialize cooperating RC writers, including requests arriving in different processes.
     if unsafe { libc::flock(dir, libc::LOCK_EX | libc::LOCK_NB) } != 0 {

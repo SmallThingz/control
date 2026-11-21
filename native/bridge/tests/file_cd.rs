@@ -27,12 +27,8 @@ impl Drop for Sandbox {
     }
 }
 
-fn probe(cwd: &Path, path: &Path) -> Value {
-    let uid = unsafe { libc::geteuid() };
-    let message =
-        json!({"uid": uid, "deadline": u64::MAX, "file": {"op": "cd", "path": path, "cwd": cwd}});
-    let mut command = Command::new(env!("CARGO_BIN_EXE_phone-files"));
-    command.stdin(Stdio::piped()).stdout(Stdio::piped());
+fn ordinary_command(program: &str) -> Command {
+    let mut command = Command::new(program);
     // Some non-root build hosts inherit DAC override capabilities. Use the test UID's
     // ordinary permissions inside the helper without changing the parent process.
     unsafe {
@@ -55,6 +51,14 @@ fn probe(cwd: &Path, path: &Path) -> Value {
             }
         });
     }
+    command
+}
+
+fn run_helper(file: Value) -> Value {
+    let uid = unsafe { libc::geteuid() };
+    let message = json!({"uid": uid, "deadline": u64::MAX, "file": file});
+    let mut command = ordinary_command(env!("CARGO_BIN_EXE_phone-files"));
+    command.stdin(Stdio::piped()).stdout(Stdio::piped());
     let mut child = command.spawn().unwrap();
     child
         .stdin
@@ -66,8 +70,12 @@ fn probe(cwd: &Path, path: &Path) -> Value {
     assert!(output.status.success());
     let report: Value = serde_json::from_slice(&output.stdout).unwrap();
     assert_eq!(report["uid"], uid);
-    assert_eq!(report["op"], "cd");
+    assert_eq!(report["op"], file["op"]);
     report
+}
+
+fn probe(cwd: &Path, path: &Path) -> Value {
+    run_helper(json!({"op": "cd", "path": path, "cwd": cwd}))
 }
 
 #[test]
@@ -135,4 +143,31 @@ fn accepts_only_physical_success_paths_and_mode_uids() {
     assert!(!result("base/child").valid(&request, "shizuku"));
     assert!(!result("/base/../child").valid(&request, "shizuku"));
     assert!(!result("/base/child").valid(&request, "root"));
+}
+
+#[test]
+fn reads_named_file_without_directory_listing_permission() {
+    if unsafe { libc::geteuid() } == 0 {
+        return;
+    }
+    let sandbox = Sandbox::new();
+    let directory = sandbox.0.join("search-only");
+    let path = directory.join("known.txt");
+    fs::create_dir(&directory).unwrap();
+    fs::write(&path, "known file\n").unwrap();
+    fs::set_permissions(&directory, fs::Permissions::from_mode(0o100)).unwrap();
+    let direct_listing = ordinary_command("ls").arg(&directory).output().unwrap();
+    let direct_read = ordinary_command("cat").arg(&path).output().unwrap();
+    let helper_listing = run_helper(json!({"op": "list", "path": directory}));
+    let helper_read = run_helper(json!({"op": "read", "path": path}));
+    fs::set_permissions(&directory, fs::Permissions::from_mode(0o400)).unwrap();
+    let without_search = run_helper(json!({"op": "read", "path": path}));
+    fs::set_permissions(&directory, fs::Permissions::from_mode(0o700)).unwrap();
+    assert!(!direct_listing.status.success());
+    assert!(direct_read.status.success());
+    assert_eq!(direct_read.stdout, b"known file\n");
+    assert_eq!(helper_listing["error"], "permission_denied");
+    assert_eq!(helper_read["status"], "ok", "helper receipt: {helper_read}");
+    assert_eq!(helper_read["text"], "known file\n");
+    assert_eq!(without_search["error"], "permission_denied");
 }
