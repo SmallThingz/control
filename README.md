@@ -36,4 +36,45 @@ The connector bundles are optional for a source build. The APK runs only the sel
 cargo test --locked --release --manifest-path native/bridge/Cargo.toml
 ```
 
+## Develop in Termux
+
+Enable Termux in control and start its tunnel. Run development commands through the
+`termux` backend; Android, Shizuku and Root can use different users and files.
+
+```sh
+pkg install git gh rust python ripgrep openjdk-25
+gh auth login --hostname github.com --git-protocol https --web --skip-ssh-key
+mkdir -p "$HOME/projects"
+gh repo clone ItsMeSamey/control "$HOME/projects/control"
+cd "$HOME/projects/control"
+export JAVA_HOME="$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")"
+sh ./gradlew --version
+cargo test --locked --manifest-path native/bridge/Cargo.toml -j 2
+```
+
+Approve the CLI's device code through GitHub's normal browser flow. Keep GitHub
+credentials in Termux's private app storage, never in source or an APK. Configure
+the checkout for authenticated HTTPS pushes and the project author:
+
+```sh
+git config --local --replace-all credential.https://github.com.helper ''
+git config --local --add credential.https://github.com.helper '!gh auth git-credential'
+git config --local user.name ItsMeSamey
+git config --local user.email 92444995+ItsMeSamey@users.noreply.github.com
+```
+
+Include `Co-authored-by: Codex <codex@openai.com>` in agent-created commits.
+The CLI may store its token as plaintext inside Termux's private configuration.
+
+Set `JAVA_HOME` explicitly: the wrapper uses `which`, which may be absent even
+when Termux has Java. Invoke the wrapper with Termux's `sh` rather than Android's
+`/bin/sh`. The `file_cd` integration tests currently have a Linux-only compile
+guard, so a passing Android test run does not include those four cases.
+
+Source editing and native tests do not establish APK-build support. The current
+Android packaging scripts select the NDK's `linux-x86_64` host tools on Linux.
+An ARM64 phone needs a compatible SDK/NDK, AAPT2 and connector toolchain before
+it can assemble and sign a complete APK; `gradlew --version` alone does not
+validate that path.
+
 [Protocol](native/bridge/PROTOCOL.md) · [Connector build instructions](tunnel/README.md)
