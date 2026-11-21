@@ -18,6 +18,7 @@ import android.provider.Settings
 import android.graphics.Rect
 import android.text.InputFilter
 import android.text.InputType
+import android.text.Layout
 import android.view.KeyEvent
 import android.view.View
 import android.view.WindowManager
@@ -103,6 +104,7 @@ class PhoneActivity : Activity() {
     private lateinit var exports: ControlExports
     private lateinit var themeSelector: NativeThemeSelector
     private val themeChoices by lazy { themeSelector.descendants.filterIsInstance<NativeSegmentedChoice>().firstOrNull() }
+    private lateinit var wrappedThemeChoices: NativeSegmentedChoice
     private lateinit var tunnelProviderChoice: NativeSegmentedControl
     private lateinit var tunnelSettingsGroup: NativeGroupLayout
     private lateinit var chatGptForm: View
@@ -274,16 +276,7 @@ class PhoneActivity : Activity() {
         rootShellChoice = style.toggle(rootTitle, ::chooseRoot)
         targetRows.addRow(rootShellChoice, NativeGroupLayout.LayoutParams(-1, -2).apply { dividerTop = true })
         val settings = column(); settingsPanel = settings; panel.addView(settings)
-        themeSelector = NativeThemeSelector(this, style.settingsSelectionPalette, PhoneTheme.mode(this), inputAllowed = ::canChangeTheme) { mode ->
-            if (!canChangeTheme()) false else {
-                if (mode != PhoneTheme.mode(this)) {
-                    PhoneTheme.select(this, mode)
-                    recreate()
-                }
-                true
-            }
-        }.apply { filterTouchesWhenObscured = true }
-        settings.addView(themeSelector, LinearLayout.LayoutParams(-1, -2))
+        settings.addView(buildThemeSettings(), LinearLayout.LayoutParams(-1, -2))
         val appControlGroup = settingsSection(settings, R.string.rc_settings_access)
         buildAppControl(appControlGroup)
         buildTunnelSettings(settings)
@@ -858,12 +851,70 @@ class PhoneActivity : Activity() {
         preparedToken == null && !editingMcpToken && adbOffer == null && !savingTunnelConfig &&
         !hasTunnelDraft() && secret.text.isEmpty()
 
+    private fun buildThemeSettings(): View {
+        val palette = style.settingsSelectionPalette
+        val selected = PhoneTheme.mode(this)
+        themeSelector = NativeThemeSelector(this, palette, selected, inputAllowed = ::canChangeTheme,
+            onSelectionRequest = ::requestTheme).apply { filterTouchesWhenObscured = true }
+        wrappedThemeChoices = NativeSegmentedChoice(this, palette, NativeChoiceStyle(
+            radiusDp = 22f, horizontalPaddingDp = 8f, outlined = false, iconSizeDp = 16f, iconGapDp = 6f,
+            normalTextRole = NativeTextRole.CONTENT, selectedTextRole = NativeTextRole.ON_ACCENT,
+            normalIconRole = NativeTextRole.CONTENT, selectedIconRole = NativeTextRole.ON_ACCENT,
+            textStyle = NativeTextStyle(sizeSp = 14f, lineHeightSp = 20f, weight = 400),
+            retainContentColorsWhenDisabled = true,
+        ), arrangement = ChoiceArrangement.Wrap, activateOnFocusNavigation = false).apply {
+            filterTouchesWhenObscured = true
+            onSelectionRequest = { id -> NativeThemeMode.entries.firstOrNull { it.name == id }?.let(::requestTheme) == true }
+            val density = resources.displayMetrics.density
+            bind(NativeThemeMode.entries.map { mode ->
+                NativeChoice(mode.name, getString(mode.labelRes), NativeThemeIconDrawable(mode, density, palette.muted))
+            }, selected.name)
+        }
+        val surface = NativeSurface(this, NativeSurfaceStyle(palette.surface, cornerRadiusDp = 30f,
+            outlineColor = palette.outline)).apply {
+            addView(wrappedThemeChoices, FrameLayout.LayoutParams(-1, -2).apply {
+                setMargins(dp(4), dp(4), dp(4), dp(4))
+            })
+        }
+        val stacked = column().apply {
+            addView(style.sectionLabel(smallthingz.ui.R.string.native_theme_title))
+            addView(surface, LinearLayout.LayoutParams(-1, -2))
+            visibility = View.GONE
+        }
+        return object : FrameLayout(this) {
+            override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+                themeSelector.measure(widthMeasureSpec, heightMeasureSpec)
+                val needsWrapping = themeChoices?.children?.filterIsInstance<NativeChip>()?.any { chip ->
+                    val textWidth = chip.measuredWidth - chip.compoundPaddingLeft - chip.compoundPaddingRight
+                    val textHeight = chip.measuredHeight - chip.compoundPaddingTop - chip.compoundPaddingBottom
+                    Layout.getDesiredWidth(chip.text, chip.paint) > textWidth || (chip.layout?.height ?: 0) > textHeight
+                } == true
+                themeSelector.visibility = if (needsWrapping) View.GONE else View.VISIBLE
+                stacked.visibility = if (needsWrapping) View.VISIBLE else View.GONE
+                super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+            }
+        }.apply {
+            addView(themeSelector, FrameLayout.LayoutParams(-1, -2))
+            addView(stacked, FrameLayout.LayoutParams(-1, -2))
+        }
+    }
+
+    private fun requestTheme(mode: NativeThemeMode): Boolean {
+        if (!canChangeTheme()) return false
+        if (mode != PhoneTheme.mode(this)) {
+            PhoneTheme.select(this, mode)
+            recreate()
+        }
+        return true
+    }
+
     private fun renderThemeSettings() {
         val enabled = canChangeTheme()
         if (themeSelector.isEnabled == enabled) return
         themeSelector.isEnabled = enabled
         // The theme wrapper gates input independently of its child choice semantics.
         themeChoices?.isEnabled = enabled
+        wrappedThemeChoices.isEnabled = enabled
     }
 
     private fun canEditTunnelSettings() = foreground && screen == Screen.SETTINGS &&
@@ -1697,6 +1748,7 @@ class PhoneActivity : Activity() {
         backgroundObserver?.close()
         exports.close()
         themeSelector.close()
+        wrappedThemeChoices.close()
         tunnelProviderChoice.close()
         clearPreparation()
         closeBrowser()
