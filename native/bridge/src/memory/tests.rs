@@ -1,0 +1,357 @@
+//! Synthetic fixtures ported from codex-free's memory_suite.rs; see LICENSE.
+
+use super::*;
+use std::fs;
+
+const NOW: &str = "2026-01-01T00:00:00.000Z";
+
+/// Each test owns a newly-created directory and never opens Android's live memory.
+struct TempDir(PathBuf);
+
+impl TempDir {
+    fn new() -> Self {
+        static NEXT: AtomicU64 = AtomicU64::new(0);
+        loop {
+            let path = std::env::temp_dir().join(format!(
+                "control-memory-test-{}-{}",
+                std::process::id(),
+                NEXT.fetch_add(1, Ordering::Relaxed)
+            ));
+            match fs::create_dir(&path) {
+                Ok(()) => return Self(path),
+                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+                Err(e) => panic!("create memory fixture: {e}"),
+            }
+        }
+    }
+
+    fn path(&self) -> &Path {
+        &self.0
+    }
+}
+
+impl Drop for TempDir {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
+#[test]
+fn load_returns_empty_when_nothing_written() {
+    let root = TempDir::new();
+    let directory = root.path().join("state");
+    let memory = load_memory(&directory);
+    assert!(memory.plan.is_none());
+    assert!(memory.notes.is_empty());
+}
+
+#[test]
+fn load_degrades_to_empty_on_unparseable_json() {
+    // A corrupt state file must not take the session down with it.
+    let root = TempDir::new();
+    let directory = root.path().join("state");
+    remember(&directory, "k", "v", NOW);
+    std::fs::write(memory_path(&directory), "{ not json").unwrap();
+    assert!(load_memory(&directory).notes.is_empty());
+}
+
+#[test]
+fn load_drops_malformed_note_entries_but_keeps_good_ones() {
+    // Matches the TS "drops malformed note entries but keeps the good ones":
+    // load_memory parses leniently per field, so a note whose `value` is not a
+    // string is skipped while the valid notes survive.
+    let root = TempDir::new();
+    let directory = root.path().join("state");
+    remember(&directory, "good", "kept", NOW);
+    let raw = std::fs::read_to_string(memory_path(&directory)).unwrap();
+    let mut value: serde_json::Value = serde_json::from_str(&raw).unwrap();
+    value["notes"]["bad"] = json!({ "value": 42 });
+    std::fs::write(memory_path(&directory), value.to_string()).unwrap();
+    let loaded = load_memory(&directory);
+    assert_eq!(
+        loaded.notes.get("good").map(|n| n.value.as_str()),
+        Some("kept")
+    );
+    assert!(!loaded.notes.contains_key("bad"));
+}
+
+#[test]
+fn remember_stores_note_and_reports_budget() {
+    let root = TempDir::new();
+    let directory = root.path().join("state");
+    let result = remember(
+        &directory,
+        "why-bun",
+        "Because the runtime ships a test runner.",
+        NOW,
+    );
+    assert!(result.ok);
+    assert!(result.message.contains("why-bun"));
+    let note = load_memory(&directory)
+        .notes
+        .get("why-bun")
+        .cloned()
+        .unwrap();
+    assert_eq!(note.value, "Because the runtime ships a test runner.");
+    assert_eq!(note.updated_at, NOW);
+}
+
+#[test]
+fn remember_survives_reload() {
+    let root = TempDir::new();
+    let directory = root.path().join("state");
+    remember(&directory, "k", "first", NOW);
+    assert!(memory_path(&directory).exists());
+    let reloaded = root.path().join("state");
+    assert_eq!(
+        load_memory(&reloaded).notes.get("k").unwrap().value,
+        "first"
+    );
+}
+
+#[test]
+fn remember_replaces_existing_key() {
+    let root = TempDir::new();
+    let directory = root.path().join("state");
+    remember(&directory, "k", "first", NOW);
+    remember(&directory, "k", "second", "2026-02-02T00:00:00.000Z");
+    let notes = load_memory(&directory).notes;
+    let keys: Vec<&String> = notes.keys().collect();
+    assert_eq!(keys, vec!["k"]);
+    let note = notes.get("k").unwrap();
+    assert_eq!(note.value, "second");
+    assert_eq!(note.updated_at, "2026-02-02T00:00:00.000Z");
+}
+
+#[test]
+fn remember_empty_value_removes_key() {
+    let root = TempDir::new();
+    let directory = root.path().join("state");
+    remember(&directory, "k", "v", NOW);
+    let result = remember(&directory, "k", "   ", NOW);
+    assert!(result.ok);
+    assert!(result.message.contains("Removed"));
+    assert!(load_memory(&directory).notes.is_empty());
+}
+
+#[test]
+fn remember_removing_absent_key_is_error() {
+    let root = TempDir::new();
+    let directory = root.path().join("state");
+    let result = remember(&directory, "ghost", "", NOW);
+    assert!(!result.ok);
+    assert!(result.message.contains("ghost"));
+}
+
+#[test]
+fn remember_trims_keys() {
+    let root = TempDir::new();
+    let directory = root.path().join("state");
+    remember(&directory, "  spaced  ", "v", NOW);
+    let notes = load_memory(&directory).notes;
+    let keys: Vec<&String> = notes.keys().collect();
+    assert_eq!(keys, vec!["spaced"]);
+}
+
+#[test]
+fn notes_bytes_counts_keys_and_values() {
+    let mut notes: BTreeMap<String, MemoryNote> = BTreeMap::new();
+    notes.insert(
+        "ab".to_string(),
+        MemoryNote {
+            value: "cde".to_string(),
+            updated_at: NOW.to_string(),
+        },
+    );
+    assert_eq!(notes_bytes(&notes), 5);
+}
+
+#[test]
+fn still_writes_when_live_lock_held_last_writer_wins() {
+    // Losing the lock race must degrade to a valid write, not a dropped note.
+    // A fresh foreign lock is waited on (~LOCK_TIMEOUT_MS), then the write
+    // proceeds anyway.
+    let root = TempDir::new();
+    let directory = root.path().join("state");
+    remember(&directory, "seed", "1", NOW);
+    let lock = lock_path(&directory);
+    // Simulate another writer holding a fresh lock.
+    std::fs::write(&lock, "held").unwrap();
+    let result = remember(&directory, "raced", "2", NOW);
+    assert!(result.ok);
+    assert_eq!(
+        load_memory(&directory).notes.get("raced").unwrap().value,
+        "2"
+    );
+    let _ = std::fs::remove_file(&lock);
+}
+
+#[test]
+fn render_returns_none_when_nothing_to_hand_over() {
+    let root = TempDir::new();
+    let directory = root.path().join("state");
+    assert!(render_memory(&load_memory(&directory)).is_none());
+}
+
+#[test]
+fn render_notes_sorted_by_key() {
+    let root = TempDir::new();
+    let directory = root.path().join("state");
+    remember(&directory, "zeta", "last", NOW);
+    remember(&directory, "alpha", "first", NOW);
+    let rendered = render_memory(&load_memory(&directory)).unwrap();
+    let alpha = rendered.find("alpha").unwrap();
+    let zeta = rendered.find("zeta").unwrap();
+    assert!(alpha < zeta);
+    assert!(rendered.contains("- alpha: first"));
+}
+
+#[test]
+fn combined_schema_and_fresh_recall_match_reference() {
+    let root = TempDir::new();
+    let directory = root.path().join("state");
+    assert_eq!(
+        call(&directory, &json!({})),
+        Ok(NOTHING_REMEMBERED.to_owned())
+    );
+    assert!(!directory.exists());
+    assert_eq!(schema()["required"], json!([]));
+    assert_eq!(schema()["additionalProperties"], false);
+    assert_eq!(schema()["properties"]["key"]["type"], "string");
+    assert_eq!(schema()["properties"]["value"]["type"], "string");
+}
+
+#[test]
+fn combined_requires_a_pair_of_strings_and_a_nonblank_key() {
+    let root = TempDir::new();
+    for args in [
+        json!({"key":"item"}),
+        json!({"value":"text"}),
+        json!({"key":null,"value":"text"}),
+        json!({"key":"item","value":42}),
+    ] {
+        assert_eq!(
+            call(root.path(), &args).unwrap_err(),
+            "Both key and value must be strings when saving a note"
+        );
+    }
+    assert_eq!(
+        call(root.path(), &json!({"key":"  ","value":"x"})).unwrap_err(),
+        "key must be a non-empty string"
+    );
+    assert_eq!(
+        call(root.path(), &json!({"key":"missing","value":"  "})).unwrap_err(),
+        "No note named \"missing\" to remove."
+    );
+    assert!(!memory_path(root.path()).exists());
+}
+
+#[test]
+fn exact_utf8_budget_and_overflow_never_evict_stored_notes() {
+    let root = TempDir::new();
+    let exactly = "é".repeat((DEFAULT_MEMORY_MAX_BYTES - 2) / 2);
+    let result = call(root.path(), &json!({"key":"μ","value":exactly})).unwrap();
+    assert_eq!(result, "Remembered \"μ\" (16384/16384 bytes used).");
+    let before = fs::read(memory_path(root.path())).unwrap();
+    assert_eq!(
+        call(
+            root.path(),
+            &json!({"key":"μ","value":format!("{exactly}x")})
+        )
+        .unwrap_err(),
+        "Note rejected: notes would total 16385 bytes, over the 16384-byte budget. Remove or shorten one first by calling remember with an empty value. Current keys: μ."
+    );
+    assert_eq!(fs::read(memory_path(root.path())).unwrap(), before);
+}
+
+#[test]
+fn recall_preserves_existing_plan_sorted_notes_whitespace_and_rfc3339_timestamp() {
+    let root = TempDir::new();
+    let directory = root.path();
+    let plan = json!({"explanation":"Migration","plan":[
+        {"step":"one","status":"completed"},{"step":"two","status":"in_progress"},{"step":"three","status":"pending"}
+    ]});
+    fs::write(
+        memory_path(directory),
+        json!({"workDir":"/fixture/project","plan":plan,
+        "notes":{"zeta":{"value":"last","updated_at":"fixed"}}})
+        .to_string(),
+    )
+    .unwrap();
+    call(directory, &json!({"key":" alpha ","value":"  note  "})).unwrap();
+    assert_eq!(
+        call(directory, &json!({})).unwrap(),
+        "Plan in progress:\nMigration\n[x] one\n[~] two\n[ ] three\n1/3 steps completed\n\nNotes:\n- alpha:   note  \n- zeta: last"
+    );
+    let disk = fs::read_to_string(memory_path(directory)).unwrap();
+    assert!(disk.ends_with('\n') && disk.starts_with("{\n"));
+    let saved: Value = serde_json::from_str(&disk).unwrap();
+    assert_eq!(saved["workDir"], "/fixture/project");
+    assert_eq!(saved["plan"], plan);
+    assert!(
+        chrono::DateTime::parse_from_rfc3339(
+            saved["notes"]["alpha"]["updated_at"].as_str().unwrap()
+        )
+        .is_ok()
+    );
+    call(directory, &json!({"key":"alpha","value":"\n "})).unwrap();
+    assert!(!load_memory(directory).notes.contains_key("alpha"));
+    assert_eq!(fs::read_dir(directory).unwrap().count(), 1);
+}
+
+#[test]
+fn concurrent_writers_keep_distinct_notes_and_remove_temporary_files() {
+    let root = TempDir::new();
+    let directory = root.path();
+    std::thread::scope(|scope| {
+        for i in 0..8 {
+            scope.spawn(move || {
+                let key = format!("k{i}");
+                assert!(remember(directory, &key, "v", NOW).ok);
+            });
+        }
+    });
+    let memory = load_memory(directory);
+    assert_eq!(memory.notes.len(), 8);
+    assert_eq!(fs::read_dir(directory).unwrap().count(), 1);
+}
+
+#[test]
+fn write_failure_returns_the_references_explicit_unsaved_message() {
+    let root = TempDir::new();
+    let path = root.path().join("regular-file");
+    fs::write(&path, "fixture").unwrap();
+    assert_eq!(
+        call(&path, &json!({"key":"k","value":"v"})).unwrap(),
+        format!(
+            "Could not write memory to {}; the note is not saved.",
+            memory_path(&path).display()
+        )
+    );
+    assert_eq!(fs::read_to_string(&path).unwrap(), "fixture");
+}
+
+#[test]
+fn stale_lock_is_recovered_and_separate_private_scopes_remain_independent() {
+    use std::os::unix::fs::PermissionsExt;
+    let root = TempDir::new();
+    let first = root.path().join("first");
+    let second = root.path().join("second");
+    fs::create_dir(&first).unwrap();
+    let lock = fs::File::create(lock_path(&first)).unwrap();
+    lock.set_modified(SystemTime::now() - Duration::from_secs(30))
+        .unwrap();
+    drop(lock);
+    assert!(remember(&first, "here", "only", NOW).ok);
+    assert!(!lock_path(&first).exists());
+    assert_eq!(
+        fs::metadata(memory_path(&first))
+            .unwrap()
+            .permissions()
+            .mode()
+            & 0o077,
+        0
+    );
+    assert_eq!(call(&second, &json!({})).unwrap(), NOTHING_REMEMBERED);
+    assert!(!second.exists());
+}

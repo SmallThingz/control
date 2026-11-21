@@ -1,6 +1,8 @@
 use crate::{
+    app_tools::{AppTools, tool_error},
     files::FileRequest,
     mcp_provider::ProviderRequest,
+    memory, messaging,
     process::{DEFAULT_READ_LIMIT, DEFAULT_YIELD_MS, ProcessAction, ProcessInput, ProcessStart},
     state::{Continuations, Hub, ReferenceAccess, random_id},
     submissions::Admission,
@@ -50,6 +52,7 @@ type ToolReply = Result<Value, &'static str>;
 pub(super) struct Phone {
     hub: Arc<Mutex<Hub>>,
     owner: String,
+    app_tools: Option<Arc<AppTools>>,
 }
 
 fn object(properties: Value, required: &[&str]) -> JsonObject {
@@ -66,13 +69,13 @@ fn proof_schema(description: &str) -> Value {
 fn queued(mut properties: Value, required: &[&str]) -> JsonObject {
     properties["request_key"] = json!({
         "type":"string", "pattern":"^[0-9a-f]{32}\\.[0-9]{1,20}\\.[0-9a-f]{64}$",
-        "description":"Optional private submission key: mode's request_scope, request_time, and 64 fresh random lowercase hex characters, joined with dots. Save it before submitting. To recover the reply, repeat the exact tool and arguments with the same key within five minutes."
+        "description":"Private same-request recovery key."
     });
     properties["receipt_continuation"] = json!({
-        "type":"boolean", "default":true, "description":"Return a private receipt proof for job after reconnecting. Set false to omit it."
+        "type":"boolean", "default":true, "description":"Return a private receipt proof."
     });
     properties["cancel_continuation"] = json!({
-        "type":"boolean", "description":"Return a separate private proof to cancel before the phone claims the request"
+        "type":"boolean", "description":"Return a private pre-claim cancellation proof."
     });
     object(properties, required)
 }
@@ -128,11 +131,74 @@ fn continuations(args: &mut JsonObject) -> Result<Continuations, &'static str> {
 }
 
 impl Phone {
-    pub(super) fn new(hub: Arc<Mutex<Hub>>) -> Self {
+    pub(super) fn new(hub: Arc<Mutex<Hub>>, app_tools: Option<Arc<AppTools>>) -> Self {
         Self {
             hub,
             owner: random_id(),
+            app_tools,
         }
+    }
+
+    async fn call_app_tool(
+        &self,
+        name: &str,
+        args: JsonObject,
+        actor: Option<&str>,
+        session: Option<&str>,
+        context: &RequestContext<RoleServer>,
+    ) -> CallToolResult {
+        let is_messaging = name == "messaging";
+        if is_messaging && actor.is_none() {
+            return tool_error(messaging::IDENTITY_REQUIRED);
+        }
+        let deadline = is_messaging.then(|| std::time::Instant::now() + messaging::TIMEOUT);
+        let cancellation = context.ct.clone();
+        let session = session.map(str::to_owned);
+        let actor = actor.map(str::to_owned);
+        let hub = self.hub.clone();
+        let resources = self.app_tools.clone();
+        let name = name.to_owned();
+        let work = tokio::task::spawn_blocking(move || {
+            let active = {
+                let mut hub = hub.lock().unwrap();
+                hub.sweep();
+                session
+                    .as_deref()
+                    .is_some_and(|id| hub.app_tool_session() == Some(id))
+            };
+            if cancellation.is_cancelled() {
+                return tool_error("App tool was cancelled.");
+            }
+            if deadline.is_some_and(|deadline| std::time::Instant::now() >= deadline) {
+                return tool_error(messaging::TIMEOUT_ERROR);
+            }
+            let app = resources.as_deref().filter(|_| active);
+            let args = Value::Object(args);
+            match name.as_str() {
+                "skills" => AppTools::call_skills(app, &args),
+                "memory" => app.map_or_else(
+                    || tool_error("App memory requires a connected phone."),
+                    |app| app.call_memory(&args),
+                ),
+                "messaging" => match (app, actor) {
+                    (Some(app), Some(actor)) => match app.topics.as_deref() {
+                        Some(engine) => messaging::call(engine, &actor, args),
+                        None => tool_error("Messaging is unavailable."),
+                    },
+                    _ => tool_error("Messaging requires a connected phone."),
+                },
+                _ => tool_error("Unknown tool"),
+            }
+        });
+        let result = if is_messaging {
+            match tokio::time::timeout(messaging::TIMEOUT, work).await {
+                Ok(result) => result,
+                Err(_) => return tool_error(messaging::TIMEOUT_ERROR),
+            }
+        } else {
+            work.await
+        };
+        result.unwrap_or_else(|_| tool_error("App tool is unavailable."))
     }
 
     fn mode(hub: &Hub) -> Value {
@@ -322,7 +388,7 @@ impl ServerHandler for Phone {
     fn get_info(&self) -> ServerConfig {
         InitializeResult::new(ServerCapabilities::builder().enable_tools().build())
             .with_server_info(Implementation::new("rc", env!("CARGO_PKG_VERSION")).with_title("rc"))
-            .with_instructions("Use mode to check the connection and enabled backends. For queued submissions, save id and receipt_proof and use job for the result, including across reconnects. Check file_result.status, process_result.type, or mcp_result.status for operation errors even when the job completed. Use the ctx from cd after its file_result.status is ok. Save the exec run key for interact. Set request_key before submission to recover a lost reply with the same arguments. Keep request keys, ctx, run keys and proofs private. Shizuku uses its locally approved broker UID. Root requires a separate app-authorized su grant.")
+            .with_instructions("Check mode first. Use job with id and receipt_proof for queued work. Check file_result.status, process_result.type, or mcp_result.status. Use ctx after successful cd. Keep ctx, run, request keys and proofs private. Recover a lost submission with identical arguments and request_key within five minutes. Format request_key as request_scope.request_time.64 secure random lowercase hex. Shizuku uses its approved broker UID.")
     }
 
     async fn list_tools(
@@ -330,21 +396,19 @@ impl ServerHandler for Phone {
         _: Option<PaginatedRequestParams>,
         _: RequestContext<RoleServer>,
     ) -> Result<ListToolsResult, ErrorData> {
-        let mode = json!({"type":"string", "enum":MODES, "description":"Explicit phone backend from allowed_modes, or process_modes for exec. Omit when using ctx. For exec with mode, also supply cwd."});
-        let ctx = proof_schema(
-            "Private context from the cd submission. Use after job reports file_result.status ok. Omit mode and cwd with ctx.",
-        );
-        let path = json!({"type":"string", "description":"Absolute path with mode, or relative or absolute path with ctx"});
+        let mode = json!({"type":"string", "enum":MODES, "description":"Backend from allowed_modes or process_modes for exec. Omit with ctx."});
+        let ctx = proof_schema("Private context from successful cd. Omit mode and cwd.");
+        let path = json!({"type":"string", "description":"Absolute with mode. Relative or absolute with ctx."});
         Ok(ListToolsResult::with_all_items(vec![
             Tool::new(
                 "mode",
-                "Inspect the phone connection, allowed backends, process support, and App control availability.",
+                "Connection and backends. Android/Termux su -c needs usable su and that app's root grant. Root mode is separate.",
                 object(json!({}), &[]),
             )
             .with_annotations(ToolAnnotations::new().read_only(true).idempotent(true)),
             Tool::new(
                 "cd",
-                "Queue a physical working-directory check and return a job ID and private ctx.",
+                "Verify a working directory and return a context.",
                 queued(
                     json!({
                         "mode":mode,
@@ -356,48 +420,48 @@ impl ServerHandler for Phone {
             ),
             Tool::new(
                 "exec",
-                "Queue a phone process and return its job ID and private run key. Use job for initial output and interact to continue. Check exit_code or signal when running is false.",
+                "Start a process and return its job and run key.",
                 queued(
                     json!({
                         "mode":mode,
                         "ctx":ctx,
-                        "executable":{"type":"string", "description":"Absolute executable path"},
+                        "executable":{"type":"string", "description":"Absolute executable path."},
                         "argv":{"type":"array", "items":{"type":"string"}, "maxItems":64},
-                        "cwd":{"type":"string", "description":"Absolute working directory when using mode"},
+                        "cwd":{"type":"string", "description":"Absolute directory required with mode."},
                         "agent":{"type":"string", "minLength":1, "maxLength":64,
                             "pattern":r"^[A-Za-z0-9._/@-](?:[A-Za-z0-9 ._/@-]{0,62}[A-Za-z0-9._/@-])?$",
-                            "description":"Optional caller-reported agent label for display. It does not authenticate the caller."},
-                        "yield_ms":{"type":"integer", "minimum":0, "maximum":5000, "default":1000, "description":"Maximum initial observation time. First output or observed exit can end the wait early."},
-                        "limit":{"type":"integer", "minimum":4, "maximum":16384, "default":8192, "description":"Initial output page size in child bytes"}
+                            "description":"Caller-reported display label. Does not authenticate."},
+                        "yield_ms":{"type":"integer", "minimum":0, "maximum":5000, "default":1000, "description":"Maximum wait for initial output or exit."},
+                        "limit":{"type":"integer", "minimum":4, "maximum":16384, "default":8192, "description":"Initial page size in child bytes."}
                     }),
                     &["executable", "argv"],
                 ),
             ),
             Tool::new(
                 "interact",
-                "Read output, write stdin, send EOF, or stop the owned phone process. Use job for queued results. An ack accepts input. Check delivered_seq and input_error for delivery. After exit, read until output_closed is true and a page adds no bytes.",
+                "Read output, write stdin, close stdin, or stop. Drain to a closed empty page. Check delivered_seq and input_error after input acknowledgment.",
                 queued(
                     json!({
-                        "run":proof_schema("Private run key from exec"),
+                        "run":proof_schema("Private run key from exec."),
                         "op":{"type":"string", "enum":["read","write","eof","stop"]},
-                        "cursor":{"type":"integer", "minimum":0, "description":"Output byte cursor for read. Use 0 or the previous next_cursor."},
-                        "limit":{"type":"integer", "minimum":4, "maximum":16384, "default":8192, "description":"Maximum child bytes for read"},
-                        "seq":{"type":"integer", "minimum":0, "description":"For write or eof, start at 0 and increment after acceptance. To recover an uncertain reply, repeat the latest sequence with the identical operation and payload."},
-                        "text":{"type":"string", "description":"Nonempty UTF-8 text for write, at most 16,384 bytes"}
+                        "cursor":{"type":"integer", "minimum":0, "description":"Byte cursor. Use 0 or next_cursor."},
+                        "limit":{"type":"integer", "minimum":4, "maximum":16384, "default":8192, "description":"Read limit in child bytes."},
+                        "seq":{"type":"integer", "minimum":0, "description":"Write/EOF sequence starts at 0. Increment after acceptance. Exact retry reuses the sequence."},
+                        "text":{"type":"string", "description":"Stdin text. 1–16,384 UTF-8 bytes."}
                     }),
                     &["run", "op"],
                 ),
             ),
             Tool::new(
                 "read",
-                "Queue a page read of a UTF-8 file up to 8 MiB. Use job for file_result with text, the full-file SHA-256 and next_offset when more bytes remain.",
+                "Read UTF-8 text, SHA-256, and next offset. Files up to 8 MiB.",
                 queued(
                     json!({
                         "mode":mode,
                         "ctx":ctx,
                         "path":path,
-                        "offset":{"type":"integer", "minimum":0, "default":0, "description":"Byte offset at a UTF-8 character boundary. Use next_offset to continue."},
-                        "limit":{"type":"integer", "minimum":4, "maximum":16384, "default":8192, "description":"Maximum bytes in the page"}
+                        "offset":{"type":"integer", "minimum":0, "default":0, "description":"UTF-8 byte boundary. Continue at next_offset."},
+                        "limit":{"type":"integer", "minimum":4, "maximum":16384, "default":8192, "description":"Page limit in bytes."}
                     }),
                     &["path"],
                 ),
@@ -405,102 +469,160 @@ impl ServerHandler for Phone {
             .with_annotations(ToolAnnotations::new().read_only(true)),
             Tool::new(
                 "write",
-                "Create or replace a UTF-8 file with a hash guard. Use job and check file_result.status.",
+                "Create or replace UTF-8 text with a hash guard.",
                 queued(
                     json!({
                         "mode":mode,
                         "ctx":ctx,
                         "path":path,
-                        "text":{"type":"string", "description":"Complete UTF-8 file content, at most 32,768 bytes"},
-                        "expected_sha256":{"type":"string", "pattern":"^([0-9a-f]{64}|missing)$", "description":"Current full-file SHA-256, or missing to create a file only if absent"}
+                        "text":{"type":"string", "description":"Full UTF-8 content. At most 32,768 bytes."},
+                        "expected_sha256":{"type":"string", "pattern":"^([0-9a-f]{64}|missing)$", "description":"Full-file SHA-256 or missing for create-only."}
                     }),
                     &["path", "text", "expected_sha256"],
                 ),
             ),
             Tool::new(
                 "patch",
-                "Replace one exact match in a UTF-8 file up to 8 MiB with a hash guard. Use job and check file_result.status.",
+                "Replace one exact match in a UTF-8 file up to 8 MiB with a hash guard.",
                 queued(
                     json!({
                         "mode":mode,
                         "ctx":ctx,
                         "path":path,
-                        "old_text":{"type":"string", "minLength":1, "description":"Nonempty exact text occurring once. The old and new text can total up to 32,768 UTF-8 bytes."},
-                        "new_text":{"type":"string", "description":"Replacement text"},
-                        "expected_sha256":{"type":"string", "pattern":"^[0-9a-f]{64}$", "description":"Current full-file SHA-256"}
+                        "old_text":{"type":"string", "minLength":1, "description":"One exact match. Both texts total up to 32,768 UTF-8 bytes."},
+                        "new_text":{"type":"string", "description":"Replacement text."},
+                        "expected_sha256":{"type":"string", "pattern":"^[0-9a-f]{64}$", "description":"Full-file SHA-256."}
                     }),
                     &["path", "old_text", "new_text", "expected_sha256"],
                 ),
             ),
             Tool::new(
                 "ui",
-                "Queue an approved Android browser or focused app action, or open Termux. Use job for the result.",
+                "Request a phone, browser, or Termux UI action.",
                 queued(
                     json!({
-                        "action":{"type":"string", "enum":UI_ACTIONS, "description":"For browser_enter, a completed receipt confirms the form-submission attempt was dispatched. Validation and page handlers determine whether submission proceeds."},
-                        "url":{"type":"string", "maxLength":2048, "description":"HTTPS URL for browser_open or cdp_open"},
+                        "action":{"type":"string", "enum":UI_ACTIONS, "description":"browser_enter confirms dispatch. The page controls submission."},
+                        "url":{"type":"string", "maxLength":2048, "description":"HTTPS URL for browser_open or cdp_open."},
                         "direction":{"type":"string", "enum":["up","down"]},
-                        "ref":{"type":"string", "description":"Opaque control or link reference from the latest applicable snapshot"},
-                        "text":{"type":"string", "maxLength":4096, "description":"Replacement ordinary text for set_text or browser_fill. Page handlers may react to browser edits, including submitting a form."},
-                        "ref_continuation":{"type":"boolean", "description":"Request a private proof to use this browser_links, browser_snapshot or snapshot reference set after reconnecting"},
-                        "snapshot_id":{"type":"string", "description":"Original snapshot job ID when using a ref_proof"},
-                        "ref_proof":proof_schema("Private reference proof issued when the snapshot was submitted")
+                        "ref":{"type":"string", "description":"Reference from the latest applicable snapshot."},
+                        "text":{"type":"string", "maxLength":4096, "description":"Replacement text. Browser handlers may submit it."},
+                        "ref_continuation":{"type":"boolean", "description":"Return a private snapshot reference proof."},
+                        "snapshot_id":{"type":"string", "description":"Snapshot job ID required with ref_proof."},
+                        "ref_proof":proof_schema("Private reference proof from the snapshot.")
                     }),
                     &["action"],
                 ),
             ),
             Tool::new(
                 "mcp",
-                "Queue Android MCP provider discovery, tool listing, or a call. This requires the Android target and local provider access. Use job for mcp_result.",
+                "Discover or call authorized Android MCP tools.",
                 queued(
                     json!({
                         "op":{"type":"string", "enum":["providers","tools","call"]},
-                        "provider":{"type":"string", "maxLength":512, "description":"Provider ID returned by providers. Required for tools and call."},
-                        "route_ref":{"type":"string", "pattern":"^[0-9a-f]{32}$", "description":"Opaque route reference returned with the same provider ID. Required for tools and call."},
-                        "tool":{"type":"string", "pattern":"^[A-Za-z0-9_.-]{1,128}$", "description":"Tool name from tools. Required for call."},
-                        "arguments":{"type":"object", "description":"Tool arguments for call. An omitted object defaults to empty."},
-                        "cursor":{"type":"string", "minLength":1, "maxLength":4096, "description":"Optional nextCursor from tools for the same provider."}
+                        "provider":{"type":"string", "maxLength":512, "description":"Provider ID for tools or call."},
+                        "route_ref":{"type":"string", "pattern":"^[0-9a-f]{32}$", "description":"Same provider's current route_ref."},
+                        "tool":{"type":"string", "pattern":"^[A-Za-z0-9_.-]{1,128}$", "description":"Tool name for call."},
+                        "arguments":{"type":"object", "description":"Call arguments. Defaults to empty."},
+                        "cursor":{"type":"string", "minLength":1, "maxLength":4096, "description":"Same provider's nextCursor."}
                     }),
                     &["op"],
                 ),
             ),
             Tool::new(
                 "job",
-                "Get a request's current outcome and any available result, or cancel it before the phone claims it.",
+                "Get a receipt or cancel unclaimed work.",
                 object(
                     json!({
                         "id":{"type":"string"},
                         "op":{"type":"string", "enum":["get","cancel"], "default":"get"},
-                        "receipt_proof":proof_schema("Private proof for get"),
-                        "cancel_proof":proof_schema("Private proof for cancel")
+                        "receipt_proof":proof_schema("Private receipt proof."),
+                        "cancel_proof":proof_schema("Private cancellation proof.")
                     }),
                     &["id"],
                 ),
             ),
+            Tool::new(
+                "skills",
+                "List skills or read a resource.",
+                object(json!({
+                    "name":{"type":"string", "description":"Skill name."},
+                    "resource":{"type":"string", "description":"Relative resource. Defaults to SKILL.md."},
+                    "offset":{"type":"integer", "minimum":0, "description":"Zero-based line offset."},
+                    "limit":{"type":"integer", "minimum":1, "maximum":1000, "description":"Maximum lines."}
+                }), &[]),
+            )
+            .with_annotations(ToolAnnotations::new().read_only(true).idempotent(true)),
+            Tool::new("memory", memory::DESCRIPTION,
+                memory::schema().as_object().expect("memory schema").clone()),
+            Tool::new("messaging", messaging::DESCRIPTION, messaging::schema()),
         ]))
     }
 
     async fn call_tool(
         &self,
         req: CallToolRequestParams,
-        _: RequestContext<RoleServer>,
+        context: RequestContext<RoleServer>,
     ) -> Result<CallToolResponse, ErrorData> {
-        let args = req.arguments.unwrap_or_default();
-        let mut hub = self.hub.lock().unwrap();
-        hub.sweep();
-        let result = match req.name.as_ref() {
-            "mode" if args.is_empty() => Ok(Self::mode(&hub)),
-            "mode" => Err("Mode takes no arguments"),
-            name @ ("cd" | "exec" | "interact" | "read" | "write" | "patch" | "ui" | "mcp") => {
-                self.submit(&mut hub, name, args)
-            }
-            "job" => self.job(&mut hub, args),
-            _ => Err("Unknown tool"),
+        let name = req.name.as_ref();
+        let mut args = Some(req.arguments.unwrap_or_default());
+        let actor = messaging::actor(&context.meta);
+        let (session, existing) = {
+            let mut hub = self.hub.lock().unwrap();
+            hub.sweep();
+            let session = hub.app_tool_session().map(str::to_owned);
+            let existing = match name {
+                "skills" | "memory" | "messaging" => None,
+                "mode" if args.as_ref().is_some_and(JsonObject::is_empty) => {
+                    let mut mode = Self::mode(&hub);
+                    if self.app_tools.is_some() {
+                        mode["openai_session_present"] = json!(actor.is_some());
+                    }
+                    Some(Ok(mode))
+                }
+                "mode" => Some(Err("Mode takes no arguments")),
+                "cd" | "exec" | "interact" | "read" | "write" | "patch" | "ui" | "mcp" => {
+                    Some(self.submit(&mut hub, name, args.take().unwrap_or_default()))
+                }
+                "job" => Some(self.job(&mut hub, args.take().unwrap_or_default())),
+                _ => Some(Err("Unknown tool")),
+            };
+            (session, existing)
         };
-        Ok(match result {
-            Ok(value) => CallToolResult::success(vec![ContentBlock::text(value.to_string())]),
-            Err(error) => CallToolResult::error(vec![ContentBlock::text(error)]),
+        let mut result = match existing {
+            Some(Ok(value)) => CallToolResult::success(vec![ContentBlock::text(value.to_string())]),
+            Some(Err(error)) => tool_error(error),
+            None => {
+                self.call_app_tool(
+                    name,
+                    args.take().unwrap_or_default(),
+                    actor.as_deref(),
+                    session.as_deref(),
+                    &context,
+                )
+                .await
+            }
+        };
+        if name != "messaging"
+            && actor.is_some()
+            && session.is_some()
+            && self.app_tools.as_ref().is_some_and(|app| {
+                app.topics.is_some() && app.files_dir.join("topics.sqlite3").is_file()
+            })
+        {
+            let inbox_args = JsonObject::from_iter([("action".into(), json!("inbox"))]);
+            let inbox = self
+                .call_app_tool(
+                    "messaging",
+                    inbox_args,
+                    actor.as_deref(),
+                    session.as_deref(),
+                    &context,
+                )
+                .await;
+            if let Some(inbox) = inbox.structured_content.as_ref() {
+                messaging::append_inbox(&mut result, inbox);
+            }
         }
-        .into())
+        Ok(result.into())
     }
 }

@@ -18,7 +18,17 @@ import org.gradle.api.tasks.TaskAction
 import org.gradle.work.DisableCachingByDefault
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
-plugins { id("com.android.application") }
+plugins {
+    id("com.android.application")
+    id("com.chaquo.python")
+}
+
+chaquopy {
+    defaultConfig {
+        version = "3.13"
+        pyc { src = false }
+    }
+}
 
 abstract class PackageAndroidClients : Exec() {
     @get:OutputDirectory abstract val jniDirectory: DirectoryProperty
@@ -179,7 +189,7 @@ val buildPhoneBridge = tasks.register<BuildPhoneBridgeTask>("buildPhoneBridge") 
     val destination = layout.buildDirectory.dir("generated/phone-bridge/jniLibs")
     jniDirectory.set(destination)
     inputs.files(crate.asFileTree.matching {
-        include("Cargo.toml", "Cargo.lock", "src/**/*.rs", "build-android.sh")
+        include("Cargo.toml", "Cargo.lock", "src/**/*.rs", "src/**/*.md", "src/memory/LICENSE", "build-android.sh")
     }).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.property("ndkVersion", android.ndkVersion.orEmpty())
     val ndk = androidComponents.sdkComponents.ndkDirectory

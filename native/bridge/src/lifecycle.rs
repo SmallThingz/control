@@ -2,7 +2,8 @@
 mod android {
     use jni_sys::{JNIEnv, jboolean, jclass, jstring};
     use std::{
-        sync::{Mutex, mpsc},
+        path::PathBuf,
+        sync::{Arc, Mutex, mpsc},
         thread,
     };
     use tokio::{net::TcpListener, sync::oneshot};
@@ -11,21 +12,26 @@ mod android {
         thread: thread::JoinHandle<()>,
     }
     static RUNNING: Mutex<Option<Running>> = Mutex::new(None);
-    unsafe fn key(env: *mut JNIEnv, value: jstring) -> Option<String> {
+    pub(crate) unsafe fn java_string(
+        env: *mut JNIEnv,
+        value: jstring,
+        limit: i32,
+    ) -> Option<String> {
         if env.is_null() || value.is_null() {
             return None;
         }
         let table = unsafe { &**env };
-        if unsafe { (table.GetStringLength?)(env, value) } != 64 {
+        let count = unsafe { (table.GetStringLength?)(env, value) };
+        if !(0..=limit).contains(&count) {
             return None;
         }
-        let mut units = [0u16; 64];
-        unsafe {
-            (table.GetStringRegion?)(env, value, 0, 64, units.as_mut_ptr());
-        }
-        String::from_utf16(&units)
-            .ok()
-            .filter(|s| crate::valid_token(s))
+        let mut units = vec![0u16; count as usize];
+        unsafe { (table.GetStringRegion?)(env, value, 0, count, units.as_mut_ptr()) };
+        String::from_utf16(&units).ok()
+    }
+
+    unsafe fn key(env: *mut JNIEnv, value: jstring) -> Option<String> {
+        unsafe { java_string(env, value, 64) }.filter(|s| crate::valid_token(s))
     }
     #[unsafe(no_mangle)]
     pub unsafe extern "system" fn Java_dev_aicore_app_phone_PhoneBridgeNative_start(
@@ -33,6 +39,8 @@ mod android {
         _: jclass,
         mcp: jstring,
         pair: jstring,
+        files_dir: jstring,
+        topics_bridge: jclass,
     ) -> jboolean {
         let (Some(mcp), Some(pair)) = (unsafe { key(env, mcp) }, unsafe { key(env, pair) }) else {
             return 0;
@@ -46,6 +54,14 @@ mod android {
         if guard.is_some() {
             return 0;
         }
+        let files_dir = unsafe { java_string(env, files_dir, 4096) }.map(PathBuf::from);
+        let topics: Option<Arc<crate::app_tools::TopicDispatcher>> = files_dir
+            .as_ref()
+            .and_then(|_| unsafe { crate::android_topics::AndroidTopics::open(env, topics_bridge) })
+            .map(|bridge| {
+                Arc::new(move |actor: &str, args: &serde_json::Value| bridge.call(actor, args))
+                    as Arc<_>
+            });
         let (stop, done) = oneshot::channel();
         let (ready, ack) = mpsc::sync_channel(1);
         let thread = thread::Builder::new()
@@ -57,6 +73,9 @@ mod android {
                 else {
                     return;
                 };
+                let app_tools = files_dir
+                    .and_then(|files| crate::app_tools::AppTools::open(files, topics))
+                    .map(Arc::new);
                 rt.block_on(async move {
                     let (Ok(m), Ok(p)) = (
                         TcpListener::bind("127.0.0.1:8766").await,
@@ -67,7 +86,7 @@ mod android {
                     if ready.send(()).is_err() {
                         return;
                     }
-                    tokio::select! {_=crate::serve(m,p,mcp,pair)=>{},_=done=>{}}
+                    tokio::select! {_=crate::serve_with_app_tools(m,p,mcp,pair,app_tools)=>{},_=done=>{}}
                 });
             });
         let Ok(thread) = thread else {
@@ -104,3 +123,6 @@ mod android {
         }
     }
 }
+
+#[cfg(target_os = "android")]
+pub(crate) use android::java_string;

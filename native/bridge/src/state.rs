@@ -510,6 +510,9 @@ impl Hub {
     pub fn connected(&self) -> bool {
         self.session.is_some()
     }
+    pub(crate) fn app_tool_session(&self) -> Option<&str> {
+        self.session.as_ref().map(|session| session.id.as_str())
+    }
     pub fn targets(&self) -> &[String] {
         self.session.as_ref().map_or(&[], |s| s.targets.as_slice())
     }

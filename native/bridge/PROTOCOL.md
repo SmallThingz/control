@@ -131,3 +131,15 @@ Use `ui` with `action: "snapshot"` to get the supported visible controls. Its te
 Android acknowledgement is reported as `completed`. An interrupted or unobserved action can return `unknown`. Recheck the app state before claiming a visible change.
 
 Build with `cargo build --locked`. Run `cargo test --locked` with Python 3 available to exercise real Streamable HTTP and device routes on ephemeral loopback listeners. The bridge uses the official `rmcp` SDK and adapts the Streamable HTTP listener, service factory and bearer middleware pattern from `codex-free/src/bridge.rs` (see included MIT license).
+
+## App tools
+
+`skills({})` lists app skills and the immutable `create-skills` guide. Set `name` to read a skill and use `resource` for a relative path within it. `offset` is a zero-based line number and `limit` caps the number of lines. Android supplies its actual app files directory. The editable `ui-testing` skill is provisioned once. Deleting it after provisioning leaves it deleted.
+
+`memory({})` recalls the saved plan and sorted notes. Update a key with `key` and `value`. A whitespace-only value deletes that key. Notes share a 16,384-byte UTF-8 limit and are stored in app-private `memory.json`.
+
+`messaging` runs the bundled topics engine in embedded CPython with an app-private SQLite database. An omitted action defaults to `ack` with a batch ID, `send` with text, `read` with a topic, or `list`. The authenticated controller supplies `_meta["openai/session"]` for conversation correlation. Messaging hashes it under a dedicated domain and requires it for requests. The Android bridge's `mode.openai_session_present` reports whether the metadata was present and usable. Sender labels only appear in message display.
+
+Pending inbox messages can appear as an extra content block after the original tool result. Acknowledge the batch after reading. Messaging replies have a three-second observation timeout. An operation already underway can still finish after timeout. Reconcile its outcome before retrying. Reuse the original `request_id` and arguments when retrying a send or claim.
+
+The app's settings archive currently omits the skills directory, memory file, and messaging database.

@@ -100,7 +100,36 @@ post(device, "/phone/session", {}, "a", expected=401)
 post(mcp, "/mcp", {}, "b", expected=401)
 one, two = connect(), connect()
 tools = {tool["name"]: tool for tool in rpc("tools/list", {}, one)[0]["result"]["tools"]}
-assert set(tools) == {"mode", "cd", "exec", "interact", "read", "write", "patch", "ui", "mcp", "job"}
+assert set(tools) == {
+    "mode", "cd", "exec", "interact", "read", "write", "patch", "ui", "mcp", "job",
+    "skills", "memory", "messaging",
+}
+assert set(tools["skills"]["inputSchema"]["properties"]) == {"name", "resource", "offset", "limit"}
+assert set(tools["memory"]["inputSchema"]["properties"]) == {"key", "value"}
+assert tools["messaging"]["inputSchema"]["properties"]["action"]["enum"] == [
+    "create", "list", "subscribe", "unsubscribe", "send", "read", "inbox", "ack", "configure",
+    "gc", "claim", "release", "renew",
+]
+
+# The CLI exposes the immutable skill and handles request metadata without an Android app store.
+skills_result = rpc("tools/call", {"name": "skills", "arguments": {}}, one)[0]["result"]
+assert skills_result["isError"] is False
+assert skills_result["structuredContent"]["content"] == skills_result["content"][0]["text"]
+assert [entry["name"] for entry in skills_result["structuredContent"]["skills"]] == ["create-skills"]
+guide = rpc("tools/call", {"name": "skills", "arguments": {"name": "create-skills"}}, one)[0]["result"]
+assert guide["isError"] is False and "create-skills" in guide["content"][0]["text"]
+assert "structuredContent" not in guide
+assert call(one, "memory", error=True) == "App memory requires a connected phone."
+assert call(one, "messaging", {"sender": "reported"}, error=True) == (
+    "Messaging requires a stable conversation identity from request metadata."
+)
+messaging_result = rpc("tools/call", {
+    "name": "messaging", "arguments": {},
+    "_meta": {"openai/session": "synthetic-conversation"},
+}, one)[0]["result"]
+assert messaging_result["isError"] is True
+assert messaging_result["content"][0]["text"] == "Messaging requires a connected phone."
+assert "synthetic-conversation" not in json.dumps(messaging_result)
 assert tools["mode"]["inputSchema"] == {
     "type": "object", "properties": {}, "required": [], "additionalProperties": False,
 }

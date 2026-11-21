@@ -1,12 +1,18 @@
+#[cfg(target_os = "android")]
+mod android_topics;
+mod app_tools;
 pub mod files;
 mod lifecycle;
 #[cfg(any(target_os = "linux", target_os = "android"))]
 pub mod local_child;
 mod mcp_provider;
+mod memory;
+mod messaging;
 #[cfg(target_os = "android")]
 mod policy_jni;
 mod process;
 mod report;
+mod skills;
 mod state;
 mod submissions;
 mod tools;
@@ -192,6 +198,16 @@ pub async fn serve(
     mcp_token: String,
     pair_token: String,
 ) -> io::Result<()> {
+    serve_with_app_tools(mcp, device, mcp_token, pair_token, None).await
+}
+
+pub(crate) async fn serve_with_app_tools(
+    mcp: TcpListener,
+    device: TcpListener,
+    mcp_token: String,
+    pair_token: String,
+    app_tools: Option<Arc<app_tools::AppTools>>,
+) -> io::Result<()> {
     if !valid_token(&mcp_token)
         || !valid_token(&pair_token)
         || mcp_token == pair_token
@@ -209,7 +225,7 @@ pub async fn serve(
     let mut config = StreamableHttpServerConfig::default();
     config.json_response = true;
     let service = StreamableHttpService::new(
-        move || Ok(Phone::new(shared.clone())),
+        move || Ok(Phone::new(shared.clone(), app_tools.clone())),
         Arc::new(LocalSessionManager::default()),
         config,
     );

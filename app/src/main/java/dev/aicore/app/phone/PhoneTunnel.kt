@@ -42,6 +42,7 @@ internal object PhoneTunnel {
     fun initialize(context: Context) {
         if (BuildConfig.PRIVATE_CHATGPT_BOOTSTRAP) TunnelConfigStore(context).seedPrivateChatGpt()
         app = context.applicationContext
+        PhoneAppTools.initialize(context)
     }
 
     fun provider(context: Context): TunnelProvider {

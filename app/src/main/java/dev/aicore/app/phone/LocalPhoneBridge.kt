@@ -10,8 +10,9 @@ internal class LocalPhoneBridge(
     private val listenerChanged: (String?) -> Unit = {},
 ) {
     companion object {
-        val shared = LocalPhoneBridge({ bearer, pairingToken -> PhoneBridgeNative.start(bearer, pairingToken) },
-            { PhoneBridgeNative.stop() }, { PhoneBridgeNative.isRunning() }, PhoneTunnel::listenerChanged)
+        val shared = LocalPhoneBridge({ bearer, pairingToken ->
+            PhoneBridgeNative.start(bearer, pairingToken, PhoneAppTools.filesDir(), PhoneAppTools::class.java)
+        }, { PhoneBridgeNative.stop() }, { PhoneBridgeNative.isRunning() }, PhoneTunnel::listenerChanged)
     }
 
     private class Standby(val owner: Any, val bearer: String, val pairingToken: String)
