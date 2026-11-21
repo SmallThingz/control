@@ -2,7 +2,7 @@ use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
 use std::{
     collections::HashMap,
-    time::{Instant, SystemTime, UNIX_EPOCH},
+    time::{Duration, SystemTime, UNIX_EPOCH},
 };
 
 const WINDOW_SECONDS: u64 = 300;
@@ -11,9 +11,53 @@ type Hash = [u8; 32];
 
 pub struct Submissions {
     scope: String,
-    opened: Instant,
-    opened_at: u64,
+    clock: RequestClock,
     replies: HashMap<Hash, Cached>,
+}
+
+struct RequestClock {
+    boot_at_pairing: Option<Duration>,
+    unix_at_pairing: Duration,
+    boot_now: fn() -> Option<Duration>,
+}
+
+impl RequestClock {
+    fn new(boot_now: fn() -> Option<Duration>, unix_at_pairing: Duration) -> Self {
+        Self {
+            boot_at_pairing: boot_now(),
+            unix_at_pairing,
+            boot_now,
+        }
+    }
+
+    fn time(&self) -> Option<u64> {
+        // Anchor Unix time once so later wall-clock adjustments cannot revive a key.
+        let elapsed = (self.boot_now)()?.checked_sub(self.boot_at_pairing?)?;
+        Some(self.unix_at_pairing.saturating_add(elapsed).as_secs())
+    }
+}
+
+#[cfg(any(target_os = "android", target_os = "linux"))]
+fn boot_time() -> Option<Duration> {
+    let mut time = libc::timespec {
+        tv_sec: 0,
+        tv_nsec: 0,
+    };
+    // BOOTTIME advances during suspend, unlike the usual monotonic clock.
+    if unsafe { libc::clock_gettime(libc::CLOCK_BOOTTIME, &mut time) } != 0 {
+        return None;
+    }
+    Some(Duration::new(
+        time.tv_sec.try_into().ok()?,
+        time.tv_nsec.try_into().ok()?,
+    ))
+}
+
+#[cfg(not(any(target_os = "android", target_os = "linux")))]
+fn boot_time() -> Option<Duration> {
+    use std::{sync::OnceLock, time::Instant};
+    static STARTED: OnceLock<Instant> = OnceLock::new();
+    Some(STARTED.get_or_init(Instant::now).elapsed())
 }
 
 pub enum Admission {
@@ -37,11 +81,12 @@ impl Submissions {
     pub fn new(scope: String) -> Self {
         Self {
             scope,
-            opened: Instant::now(),
-            opened_at: SystemTime::now()
-                .duration_since(UNIX_EPOCH)
-                .unwrap_or_default()
-                .as_secs(),
+            clock: RequestClock::new(
+                boot_time,
+                SystemTime::now()
+                    .duration_since(UNIX_EPOCH)
+                    .unwrap_or_default(),
+            ),
             replies: HashMap::new(),
         }
     }
@@ -50,9 +95,8 @@ impl Submissions {
         &self.scope
     }
 
-    pub fn time(&self) -> u64 {
-        self.opened_at
-            .saturating_add(self.opened.elapsed().as_secs())
+    pub fn time(&self) -> Option<u64> {
+        self.clock.time()
     }
 
     pub fn check(
@@ -61,7 +105,8 @@ impl Submissions {
         tool: &str,
         args: &Map<String, Value>,
     ) -> Result<Admission, &'static str> {
-        self.check_at(self.time(), key, tool, args)
+        let now = self.time().ok_or("Request key clock is unavailable")?;
+        self.check_at(now, key, tool, args)
     }
 
     fn check_at(
@@ -147,6 +192,34 @@ fn order_fields(value: Value) -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::sync::atomic::{AtomicU64, Ordering};
+
+    #[test]
+    fn elapsed_suspend_time_expires_a_retained_key() {
+        static BOOT_SECONDS: AtomicU64 = AtomicU64::new(42);
+        let clock = RequestClock::new(
+            || Some(Duration::from_secs(BOOT_SECONDS.load(Ordering::Relaxed))),
+            Duration::from_secs(1_700_000_000),
+        );
+        let mut cache = Submissions {
+            scope: "scope".into(),
+            clock,
+            replies: HashMap::new(),
+        };
+        let issued = cache.time().unwrap();
+        let key = format!("scope.{issued}.{:064x}", 1);
+        let args = Map::new();
+        let Admission::New(ticket) = cache.check(&key, "exec", &args).unwrap() else {
+            panic!("expected new submission");
+        };
+        cache.remember(ticket, &json!({"id": "original"}));
+        BOOT_SECONDS.fetch_add(301, Ordering::Relaxed);
+        assert_eq!(cache.time(), Some(issued + 301));
+        assert!(matches!(
+            cache.check(&key, "exec", &args),
+            Err("Request key has expired or is from the future")
+        ));
+    }
 
     #[test]
     fn a_full_cache_keeps_unexpired_replies_and_expired_keys_cannot_be_reused() {

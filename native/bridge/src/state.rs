@@ -445,7 +445,7 @@ impl Hub {
     pub fn request_scope(&self) -> Option<(&str, u64)> {
         self.session
             .as_ref()
-            .map(|session| (session.submissions.scope(), session.submissions.time()))
+            .and_then(|session| Some((session.submissions.scope(), session.submissions.time()?)))
     }
 
     pub fn submissions(&mut self) -> Result<&mut Submissions, &'static str> {
