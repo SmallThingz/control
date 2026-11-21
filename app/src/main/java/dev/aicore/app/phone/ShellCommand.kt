@@ -72,7 +72,10 @@ internal data class ShellCommand(val executable: String, val argv: List<String>,
     }
 }
 
-internal class ShellResult(val outcome: String, val report: JSONObject? = null) {
+internal enum class ShellObservationFailure { LAUNCH, CANCELLED, TIMED_OUT, OBSERVATION }
+
+internal class ShellResult(val outcome: String, val report: JSONObject? = null,
+    val observationFailure: ShellObservationFailure? = null) {
     companion object {
         fun completed(uid: Int, exit: Int, observed: String, truncated: Boolean,
             outputBytes: Int = 2048): ShellResult {
@@ -87,13 +90,14 @@ internal class ShellResult(val outcome: String, val report: JSONObject? = null) 
         }
 
         fun observe(command: ShellCommand, uid: Int, deadline: Long, active: () -> Boolean): ShellResult {
-            if (!active() || SystemClock.elapsedRealtime() >= deadline) return ShellResult("cancelled")
+            if (!active()) return ShellResult("cancelled", observationFailure = ShellObservationFailure.CANCELLED)
+            if (SystemClock.elapsedRealtime() >= deadline) return ShellResult("cancelled", observationFailure = ShellObservationFailure.TIMED_OUT)
             val child = try {
                 ProcessBuilder(command.arguments()).directory(File(command.cwd)).redirectErrorStream(true).start()
             } catch (_: IOException) {
-                return ShellResult("failed")
+                return ShellResult("failed", observationFailure = ShellObservationFailure.LAUNCH)
             } catch (_: SecurityException) {
-                return ShellResult("unavailable")
+                return ShellResult("unavailable", observationFailure = ShellObservationFailure.LAUNCH)
             }
             try {
                 supplyStdin(child, command.stdin)
@@ -116,16 +120,17 @@ internal class ShellResult(val outcome: String, val report: JSONObject? = null) 
                         }
                     }
                     if (child.waitFor(minOf(timeLeft, 20), TimeUnit.MILLISECONDS) && stdout.available() == 0) {
-                        if (!active() || SystemClock.elapsedRealtime() >= deadline) return ShellResult("unknown")
+                        if (!active()) return ShellResult("unknown", observationFailure = ShellObservationFailure.CANCELLED)
+                        if (SystemClock.elapsedRealtime() >= deadline) return ShellResult("unknown", observationFailure = ShellObservationFailure.TIMED_OUT)
                         return completed(uid, child.exitValue(), captured.toString("UTF-8"), truncated, outputBytes)
                     }
                 }
-                return ShellResult("unknown")
+                return ShellResult("unknown", observationFailure = if (active()) ShellObservationFailure.TIMED_OUT else ShellObservationFailure.CANCELLED)
             } catch (_: IOException) {
-                return ShellResult("unknown")
+                return ShellResult("unknown", observationFailure = ShellObservationFailure.OBSERVATION)
             } catch (_: InterruptedException) {
                 Thread.currentThread().interrupt()
-                return ShellResult("unknown")
+                return ShellResult("unknown", observationFailure = ShellObservationFailure.CANCELLED)
             } finally {
                 if (child.isAlive) runCatching { child.destroyForcibly() }
                 runCatching { child.inputStream.close() }

@@ -10,6 +10,21 @@ import java.util.concurrent.TimeUnit
 internal object RootShell {
     enum class Identity { VERIFIED, UNAVAILABLE, UNVERIFIED }
 
+    enum class Failure(val message: String) {
+        MISSING_EXECUTABLE("Root command is unavailable. Check your existing root setup."),
+        LAUNCH_FAILED("Root check could not start. Check your root setup and try again."),
+        TIMED_OUT("Root check timed out. Check for a pending root request, then try again."),
+        CANCELLED("Root check was interrupted. Return to control and try again."),
+        NONZERO_EXIT("Root command did not complete successfully. Check your root setup."),
+        UNEXPECTED_IDENTITY("Root command did not confirm UID 0. Check your root setup."),
+        OBSERVATION_FAILED("Root check result could not be read. Try again.")
+    }
+
+    data class Verification(val identity: Identity, val failure: Failure? = null) {
+        init { require((identity == Identity.VERIFIED) == (failure == null)) }
+        val message: String get() = failure?.message ?: "Root access verified"
+    }
+
     fun executable(): String? {
         val directories = listOf("/system/bin", "/system/xbin", "/sbin", "/su/bin") +
             System.getenv("PATH").orEmpty().split(':').filter { it.startsWith('/') }
@@ -25,14 +40,29 @@ internal object RootShell {
             "cd ${quote(command.cwd)} || exit 125\n" +
             "exec " + command.arguments().joinToString(" ", transform = ::quote)
 
-    fun identify(deadline: Long, active: () -> Boolean): Identity {
-        val su = executable() ?: return Identity.UNAVAILABLE
+    fun identify(deadline: Long, active: () -> Boolean): Verification {
+        val su = executable() ?: return Verification(Identity.UNAVAILABLE, Failure.MISSING_EXECUTABLE)
         val result = ShellResult.observe(ShellCommand(su, listOf("-c", "cd / && /system/bin/id -u && /system/bin/pwd -P"), "/"),
             ROOT_UID, deadline, active)
+        return verification(result)
+    }
+
+    internal fun verification(result: ShellResult): Verification {
         val report = result.report
-        if (result.outcome in setOf("failed", "unavailable", "cancelled")) return Identity.UNAVAILABLE
-        return if (result.outcome == "completed" && report != null && report.optInt("exit_code", -1) == 0 &&
-            report.optString("output").trimEnd('\r', '\n') == "0\n/") Identity.VERIFIED else Identity.UNVERIFIED
+        val identity = if (result.outcome in setOf("failed", "unavailable", "cancelled")) Identity.UNAVAILABLE else Identity.UNVERIFIED
+        val failure = when (result.observationFailure) {
+            ShellObservationFailure.LAUNCH -> Failure.LAUNCH_FAILED
+            ShellObservationFailure.CANCELLED -> Failure.CANCELLED
+            ShellObservationFailure.TIMED_OUT -> Failure.TIMED_OUT
+            ShellObservationFailure.OBSERVATION -> Failure.OBSERVATION_FAILED
+            null -> when {
+                result.outcome != "completed" || report == null -> Failure.OBSERVATION_FAILED
+                report.optInt("exit_code", -1) != 0 -> Failure.NONZERO_EXIT
+                report.optString("output").trimEnd('\r', '\n') != "0\n/" -> Failure.UNEXPECTED_IDENTITY
+                else -> return Verification(Identity.VERIFIED)
+            }
+        }
+        return Verification(identity, failure)
     }
 
     fun run(command: ShellCommand, deadline: Long, active: () -> Boolean): ShellResult {

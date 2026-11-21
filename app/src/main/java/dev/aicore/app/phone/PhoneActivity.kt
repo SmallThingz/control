@@ -1282,12 +1282,12 @@ class PhoneActivity : Activity() {
         verifyingRoot = true
         status.text = "Checking root access…"
         render()
-        execution.identify("root") { identity ->
+        execution.verifyRoot rootCheck@ { verification ->
             verifyingRoot = false
-            if (isDestroyed || isFinishing) return@identify
-            val verified = identity?.optInt("uid", -1) == ROOT_UID
+            if (isDestroyed || isFinishing) return@rootCheck
+            val verified = verification.identity == RootShell.Identity.VERIFIED
             if (verified) onSuccess()
-            status.text = if (verified) "Root access verified" else "Root access could not be verified. Check your root manager."
+            status.text = verification.message
             render()
         }
     }

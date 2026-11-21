@@ -295,7 +295,13 @@ internal class PhoneExecution(private val context: Context, private val changed:
     }
 
     fun identifyRoot(done: (RootShell.Identity) -> Unit) {
-        if (closed || rootIdentity != null || shellRun != null || active != null) { done(RootShell.Identity.UNAVAILABLE); return }
+        verifyRoot { done(it.identity) }
+    }
+
+    fun verifyRoot(done: (RootShell.Verification) -> Unit) {
+        if (closed || rootIdentity != null || shellRun != null || active != null) {
+            done(RootShell.Verification(RootShell.Identity.UNAVAILABLE, RootShell.Failure.CANCELLED)); return
+        }
         val admission = AtomicBoolean(true)
         rootIdentity = admission
         rootVerified = false
@@ -306,7 +312,7 @@ internal class PhoneExecution(private val context: Context, private val changed:
                 if (rootIdentity !== admission || !admission.get() || closed) return@post
                 rootIdentity = null
                 admission.set(false)
-                rootVerified = observed == RootShell.Identity.VERIFIED
+                rootVerified = observed.identity == RootShell.Identity.VERIFIED
                 done(observed)
             }
         }
