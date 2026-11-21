@@ -348,7 +348,7 @@ impl ServerHandler for Phone {
             ),
             Tool::new(
                 "exec",
-                "Queue a phone process and return its job ID and private run key. Use job for initial output and interact to continue.",
+                "Queue a phone process and return its job ID and private run key. Use job for initial output and interact to continue. Check exit_code or signal when running is false.",
                 queued(
                     json!({
                         "mode":mode,
@@ -364,7 +364,7 @@ impl ServerHandler for Phone {
             ),
             Tool::new(
                 "interact",
-                "Read output, write stdin, send EOF, or stop the owned phone process. Use job for queued results. An ack accepts input; check delivered_seq and input_error in read results for delivery.",
+                "Read output, write stdin, send EOF, or stop the owned phone process. Use job for queued results. An ack accepts input. Check delivered_seq and input_error for delivery. After exit, read until output_closed is true and a page adds no bytes.",
                 queued(
                     json!({
                         "run":proof_schema("Private run key from exec"),
@@ -387,7 +387,7 @@ impl ServerHandler for Phone {
                         "op":{"type":"string", "enum":["list","read","write","patch"]},
                         "path":{"type":"string", "description":"Absolute path with mode, or relative or absolute path with ctx"},
                         "offset":{"type":"integer", "minimum":0, "description":"Byte offset at a UTF-8 character boundary for read, or entry index for list. Use next_offset to continue."},
-                        "limit":{"type":"integer", "minimum":1, "maximum":16384, "description":"Read 4 to 16384 bytes (default 8192) or list 1 to 64 entries (default 16)"},
+                        "limit":{"type":"integer", "minimum":1, "maximum":16384, "description":"Read 4 to 16384 bytes (default 8192) or list 1 to 64 entries per page (default 16). Directories over 16,384 entries return too_large before paging."},
                         "text":{"type":"string", "description":"Complete UTF-8 file content for write, at most 32,768 bytes"},
                         "old_text":{"type":"string", "description":"Nonempty exact text occurring once. For patch, old_text and new_text can total up to 32,768 UTF-8 bytes."},
                         "new_text":{"type":"string", "description":"Replacement text for patch"},
@@ -415,7 +415,7 @@ impl ServerHandler for Phone {
             ),
             Tool::new(
                 "job",
-                "Read a request receipt or withdraw the request before the phone claims it.",
+                "Get a request's current outcome and any available result, or cancel it before the phone claims it.",
                 object(
                     json!({
                         "id":{"type":"string"},
