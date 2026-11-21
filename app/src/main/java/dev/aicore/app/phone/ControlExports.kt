@@ -23,6 +23,7 @@ import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import dev.aicore.app.R
 import dev.aicore.app.phone.browser.BrowserAddress
 import dev.aicore.app.phone.browser.BrowserHistory
 import dev.aicore.app.phone.browser.BrowserProtectedMedia
@@ -71,6 +72,10 @@ internal class ControlExports(
     private var importReading = false
     @Volatile private var importGeneration = 0
     private var importDraft: ControlImport? = null
+    private val importIcon by lazy { activity.getDrawable(R.drawable.rc_material_file_download)?.mutate() }
+    private val exportIcons by lazy {
+        Kind.entries.associateWith { activity.getDrawable(R.drawable.rc_material_file_upload)?.mutate() }
+    }
     private lateinit var importRow: NativeSettingsRow
     private lateinit var exportRows: Map<Kind, NativeSettingsRow>
     private lateinit var transferStatus: TextView
@@ -156,12 +161,12 @@ internal class ControlExports(
             (!stillAllowed() || !isUnlocked(activity))
         ) dismissConfirmation()
         val enabled = stillAllowed() && !busy
-        importRow.bind("Import backup", "Choose an app or browser backup", onClick = if (enabled && !browserQueued) ({
+        importRow.bind("Import backup", "Choose an app or browser backup", icon = importIcon, onClick = if (enabled && !browserQueued) ({
             if (activity.hasWindowFocus()) chooseImport()
         }) else null)
         exportRows.forEach { (kind, row) ->
             val available = kind != Kind.BROWSER || !browserQueued
-            row.bind(kind.title, kind.detail, onClick = if (enabled && available) ({
+            row.bind(kind.title, kind.detail, icon = exportIcons.getValue(kind), onClick = if (enabled && available) ({
                 if (activity.hasWindowFocus()) confirm(row, kind, stillAllowed)
             }) else null)
         }

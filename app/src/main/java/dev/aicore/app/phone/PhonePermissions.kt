@@ -34,7 +34,7 @@ internal class PhonePermissionRows(
     )
     private val accessibility = PermissionRow(
         R.string.rc_accessibility_permission, R.string.rc_accessibility_permission_detail,
-        R.drawable.rc_app_control, openAccessibility,
+        R.drawable.rc_material_accessibility_new, openAccessibility,
     )
     private val battery = PermissionRow(
         R.string.rc_battery_optimization_exemption, R.string.rc_battery_optimization_exemption_detail,

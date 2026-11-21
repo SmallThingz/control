@@ -122,6 +122,24 @@ internal class PhoneStyle(private val context: Context) {
             filterTouchesWhenObscured = true
         }
 
+    fun toolbarIcon(resource: Int, label: String, action: () -> Unit) = NativeTopBarAction(
+        context, textDensity.density, inputRoot = { null }, description = label, selectionWrapper = true,
+        rolePresent = true, initialTint = colors.muted, actionStyle = appearance.toolbars.action,
+    ).apply {
+        val toolbar = appearance.toolbars
+        setSurfacePaletteImmediately(toolbar.actionFill(colors), toolbar.actionOutline(colors, NativeToolbarActionTone.NEUTRAL))
+        setGlyph(requireNotNull(context.getDrawable(resource)).mutate().apply { setTint(colors.muted) }, colors.muted)
+        accessibilityAction.apply {
+            tooltipText = label
+            filterTouchesWhenObscured = true
+        }
+        bindToolbarIcon(this, enabled = true, action = action)
+    }
+
+    fun bindToolbarIcon(button: NativeTopBarAction, enabled: Boolean, action: () -> Unit) {
+        button.bindAction(textDensity.density, enabled, colors.muted, appearance.toolbars.contentColor(colors), action)
+    }
+
     fun brandIcon(label: String, action: () -> Unit): View {
         val toolbar = appearance.toolbars
         val target = toolbar.action.minimumTargetDp

@@ -101,10 +101,10 @@ class PhoneActivity : Activity() {
     private lateinit var appIcon: View
     private var aboutDialog: PhoneAboutDialog? = null
     private var pendingAboutFocus: AboutFocus? = null
-    private lateinit var undoSettings: NativeMaterialButtonView
-    private lateinit var applySettings: NativeMaterialButtonView
+    private lateinit var undoSettings: NativeTopBarAction
+    private lateinit var applySettings: NativeTopBarAction
     private lateinit var headerBack: View
-    private lateinit var settingsButton: View
+    private lateinit var settingsButton: NativeTopBarAction
     private lateinit var browserButton: View
     private lateinit var settingsPanel: View
     private lateinit var exports: ControlExports
@@ -215,17 +215,17 @@ class PhoneActivity : Activity() {
             view.setPadding(edges.left, edges.top, edges.right, edges.bottom)
             insets
         }
-        headerBack = style.icon(R.drawable.rc_material_arrow_back, getString(R.string.rc_back_to_control)) { backWithinRc() }
-        browserButton = style.icon(R.drawable.rc_material_language, getString(R.string.rc_open_browser)) {
+        headerBack = style.toolbarIcon(R.drawable.rc_material_arrow_back, getString(R.string.rc_back_to_control)) { backWithinRc() }
+        browserButton = style.toolbarIcon(R.drawable.rc_material_language, getString(R.string.rc_open_browser)) {
             if (!ControlExports.browserBusy) openBrowser()
         }
-        settingsButton = style.icon(R.drawable.rc_settings, getString(R.string.rc_settings_title)) { showScreen(Screen.SETTINGS) }
+        settingsButton = style.toolbarIcon(R.drawable.rc_material_settings, getString(R.string.rc_settings_title)) { showScreen(Screen.SETTINGS) }
         appIcon = style.brandIcon(getString(R.string.rc_about_control), ::showAbout)
         headerTitle = style.text(getString(R.string.rc_settings_title), heading = true).apply {
             gravity = android.view.Gravity.CENTER
         }
-        undoSettings = style.icon(R.drawable.rc_undo, getString(R.string.rc_settings_undo), ::resetTunnelDraft)
-        applySettings = style.icon(R.drawable.rc_check, getString(R.string.rc_settings_apply), ::applyTunnelSettings)
+        undoSettings = style.toolbarIcon(R.drawable.rc_material_undo, getString(R.string.rc_settings_undo), ::resetTunnelDraft)
+        applySettings = style.toolbarIcon(R.drawable.rc_material_check, getString(R.string.rc_settings_apply), ::applyTunnelSettings)
         header = NativeCenteredTopBarLayout(this, resources.displayMetrics.density,
             navigationView = FrameLayout(this).apply {
                 addView(browserButton, -2, -2)
@@ -763,7 +763,7 @@ class PhoneActivity : Activity() {
                     render()
                     if (forgotten && returnFocus && foreground && hasWindowFocus()) {
                         if (startButton.isShown && startButton.isEnabled) startButton.requestFocus()
-                        else if (settingsButton.isShown) settingsButton.requestFocus()
+                        else if (settingsButton.isShown) settingsButton.accessibilityAction.requestFocus()
                     }
                 }
             }
@@ -1209,8 +1209,8 @@ class PhoneActivity : Activity() {
         headerBack.visibility = if (inSettings && !pending) View.VISIBLE else View.GONE
         undoSettings.visibility = if (inSettings && pending) View.VISIBLE else View.GONE
         applySettings.visibility = if (inSettings) View.VISIBLE else View.GONE
-        style.bindButton(undoSettings, enabled)
-        style.bindButton(applySettings, enabled && canApplyTunnelDraft())
+        style.bindToolbarIcon(undoSettings, enabled, ::resetTunnelDraft)
+        style.bindToolbarIcon(applySettings, enabled && canApplyTunnelDraft(), ::applyTunnelSettings)
     }
 
     private fun renderTunnelSettings() {
