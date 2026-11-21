@@ -1136,8 +1136,14 @@ class PhoneActivity : Activity() {
         if (termuxPermitted) termuxPermissionNotice = null
         val canRequestTermux = termuxPermissionNotice != TermuxPermissionNotice.DENIED ||
             shouldShowRequestPermissionRationale(TermuxWorkspace.permission)
-        termuxNote.setText(R.string.rc_termux_permission_settings)
-        termuxNote.visibility = visible(canEdit && !termuxPermitted && termuxPermissionNotice == TermuxPermissionNotice.DENIED && !canRequestTermux)
+        val termuxHelp = if (canEdit) when (capabilities.termuxInstallation) {
+            TermuxInstallation.NOT_FOUND -> R.string.rc_termux_install
+            TermuxInstallation.DISABLED -> R.string.rc_termux_enable
+            TermuxInstallation.NO_LAUNCH_ACTIVITY -> null
+            TermuxInstallation.READY -> R.string.rc_termux_permission_settings.takeIf { !termuxPermitted && !canRequestTermux }
+        } else null
+        termuxNote.text = termuxHelp?.let(::getString).orEmpty()
+        termuxNote.visibility = visible(termuxHelp != null)
 
         val debugAvailable = browser?.canEnableCdp == true && "android" in allowed && capabilities.canOfferBrowserDebugging
         if (!debugAvailable) debugConfirmation = false
