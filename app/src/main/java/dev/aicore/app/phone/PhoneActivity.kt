@@ -27,6 +27,7 @@ import android.widget.*
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
 import dev.aicore.app.phone.browser.PhoneBrowserView
+import dev.aicore.app.phone.browser.browserActionAdmission
 import dev.aicore.app.R
 import dev.aicore.app.phone.browser.cdp.OwnedCdpSession
 import dev.aicore.app.phone.crossapp.CrossAppConsent
@@ -39,6 +40,7 @@ import androidx.core.widget.doAfterTextChanged
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import org.json.JSONObject
 import java.lang.ref.WeakReference
 import java.security.SecureRandom
 import java.util.concurrent.Executors
@@ -1369,8 +1371,8 @@ class PhoneActivity : Activity() {
             clearSessionPresentation(message)
         }
 
-        override fun dispatch(session: PhoneSession, action: PhoneAction, focus: Long, remaining: Long) {
-            dispatchVisibleAction(session, action, focus, remaining)
+        override fun dispatch(session: PhoneSession, action: PhoneAction, focus: Long, deadline: Long) {
+            dispatchVisibleAction(session, action, focus, deadline)
         }
     }
 
@@ -1396,8 +1398,9 @@ class PhoneActivity : Activity() {
         }
     }
 
-    private fun dispatchVisibleAction(session: PhoneSession, action: PhoneAction, focus: Long, remaining: Long) {
-        if (pairing !== session || !session.canUsePresentation(sessionPresentation, action, focus)) {
+    private fun dispatchVisibleAction(session: PhoneSession, action: PhoneAction, focus: Long, deadline: Long) {
+        if (pairing !== session || !session.canUsePresentation(sessionPresentation, action, focus) ||
+            SystemClock.elapsedRealtime() >= deadline) {
             session.result(action.id, "cancelled")
             return
         }
@@ -1422,18 +1425,31 @@ class PhoneActivity : Activity() {
             return
         }
         if (action.name in setOf("browser_links", "browser_follow", "browser_snapshot", "browser_fill", "browser_click", "browser_enter")) {
-            reviewBrowserAction(session, action, focus, remaining)
+            dispatchBrowserAction(session, action, focus, deadline)
             return
         }
         session.result(action.id, runCatching { perform(action) }.getOrDefault("failed"))
     }
 
-    private fun reviewBrowserAction(session: PhoneSession, action: PhoneAction, focus: Long, remaining: Long) {
+    private fun dispatchBrowserAction(session: PhoneSession, action: PhoneAction, focus: Long, deadline: Long) {
         val view = visibleBrowser()
         if (view == null) { session.result(action.id, "unavailable"); return }
         reviewing = action
-        val admitted = { pairing === session && reviewing === action &&
-            session.canUsePresentation(sessionPresentation, action, focus) && visibleBrowser() === view }
+        val admitted = browserActionAdmission(deadline, SystemClock::elapsedRealtime) {
+            pairing === session && reviewing === action &&
+                session.canUsePresentation(sessionPresentation, action, focus) && visibleBrowser() === view
+        }
+        fun complete(outcome: String, snapshot: JSONObject? = null, contentKey: String = "snapshot") {
+            if (pairing !== session || reviewing !== action) return
+            reviewing = null
+            val expired = (outcome == "unavailable" || outcome == "cancelled") && SystemClock.elapsedRealtime() >= deadline
+            val message = when {
+                expired -> "Browser request expired"
+                action.name == "browser_enter" && outcome == "completed" -> "Browser form submission attempted"
+                else -> "Request $outcome"
+            }
+            session.result(action.id, if (expired) "cancelled" else outcome, message, snapshot, contentKey)
+        }
         keepReviewAlive(session, action)
         handler.postDelayed({
             if (pairing === session && reviewing === action) {
@@ -1441,39 +1457,24 @@ class PhoneActivity : Activity() {
                 val unobservedInput = view.invalidateSharedPage()
                 session.result(action.id, if (unobservedInput) "unknown" else "cancelled", "Browser request expired")
             }
-        }, remaining)
+        }, (deadline - SystemClock.elapsedRealtime()).coerceAtLeast(0L))
         view.doOnLayout {
             if (pairing !== session || reviewing !== action) return@doOnLayout
-            if (!session.canUsePresentation(sessionPresentation, action, focus) || visibleBrowser() !== view) {
-                reviewing = null
-                session.result(action.id, "cancelled")
+            if (!admitted()) {
+                complete("cancelled")
             } else if (action.name == "browser_links") {
                 view.requestVisibleSnapshot(admitted) { outcome, snapshot ->
-                    if (pairing === session && reviewing === action) {
-                        reviewing = null
-                        session.result(action.id, outcome, content = snapshot)
-                    }
+                    complete(outcome, snapshot)
                 }
             } else if (action.name == "browser_snapshot") {
                 view.requestBrowserControls(admitted) { outcome, snapshot ->
-                    if (pairing === session && reviewing === action) {
-                        reviewing = null
-                        session.result(action.id, outcome, content = snapshot, contentKey = "browser_controls")
-                    }
+                    complete(outcome, snapshot, "browser_controls")
                 }
             } else if (action.name in setOf("browser_fill", "browser_click", "browser_enter")) {
                 view.requestBrowserControl(action.name, action.argument, action.text, admitted) { outcome ->
-                    if (pairing === session && reviewing === action) {
-                        reviewing = null
-                        session.result(action.id, outcome)
-                    }
+                    complete(outcome)
                 }
-            } else view.requestFollowLink(action.argument, admitted) { outcome ->
-                if (pairing === session && reviewing === action) {
-                    reviewing = null
-                    session.result(action.id, outcome)
-                }
-            }
+            } else view.requestFollowLink(action.argument, admitted) { complete(it) }
         }
     }
 

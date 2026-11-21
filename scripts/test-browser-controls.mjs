@@ -14,11 +14,20 @@ function fixture({ password = false, button = false } = {}) {
   const observers = [];
   let submits = 0, clicks = 0;
   const events = [];
+  class Form {
+    submitters = [];
+    valid = true;
+    requestSubmit(submitter = null) {
+      this.submitters.push(submitter);
+      if (this.valid) submits++;
+    }
+  }
+  const form = new Form();
   class Input {
     constructor(type, label, value, index) {
       Object.assign(this, { tagName: 'INPUT', type, label, _value: value, index, isConnected: true, disabled: false,
         readOnly: false, isContentEditable: false, autocomplete: '', labels: [], hidden: false });
-      this.form = { requestSubmit() { submits++; } };
+      this.form = null;
     }
     get value() { return this._value; }
     set value(value) { this._value = value; }
@@ -29,13 +38,17 @@ function fixture({ password = false, button = false } = {}) {
     querySelector() { return null; }
     matches() { return this.disabled || this.ariaDisabled || this.ariaReadonly; }
     dispatchEvent(event) { events.push(event.type); for (const fn of listeners.get(event.type) || []) fn(); }
-    click() { clicks++; }
+    click() {
+      clicks++;
+      if (['submit', 'image'].includes(this.type)) this.form?.requestSubmit(this);
+    }
   }
   class TextArea extends Input {}
   Object.defineProperty(TextArea.prototype, 'value', Object.getOwnPropertyDescriptor(Input.prototype, 'value'));
   const field = new Input('text', 'Owned search', 'private existing value', 0);
   const buttonNode = new Input('submit', 'Owned button', 'Go', 1);
   const nodes = [field, ...(button ? [buttonNode] : []), ...(password ? [new Input('password', 'Password', 'never disclose', 2)] : [])];
+  field.form = form;
   const location = { protocol: 'https:', origin: 'https://fixture.example', href: 'https://fixture.example/form' };
   const document = {
     documentElement: {},
@@ -47,14 +60,21 @@ function fixture({ password = false, button = false } = {}) {
   const context = vm.createContext({ document, location, innerWidth: 400, innerHeight: 800,
     performance: { now: () => now }, window: {},
     getComputedStyle: () => ({ visibility: 'visible', opacity: '1', pointerEvents: 'auto' }),
-    HTMLInputElement: Input, HTMLTextAreaElement: TextArea,
+    HTMLInputElement: Input, HTMLTextAreaElement: TextArea, HTMLFormElement: Form,
     MutationObserver: class { constructor(fn) { this.fn = fn; observers.push(this); } observe() {} disconnect() { this.off = true; } },
     InputEvent: class { constructor(type) { this.type = type; } },
     Event: class { constructor(type) { this.type = type; } },
   });
   const control = vm.runInContext(`(${script})`, context);
   const run = (token, op, text) => control("fixture-private-channel", token, op, text);
-  return { run, field, buttonNode, location, events, counts: () => ({ submits, clicks }),
+  return { run, field, buttonNode, form, location, events, counts: () => ({ submits, clicks }),
+    on: (type, listener) => document.addEventListener(type, listener),
+    addField(type, label) {
+      const node = new Input(type, label, '', nodes.length);
+      node.form = form;
+      nodes.push(node);
+      return node;
+    },
     advance() { now += 120001; }, mutate() { for (const o of observers) if (!o.off) o.fn(); } };
 }
 
@@ -98,5 +118,42 @@ assert.equal(fixture({ password: true }).run('password-window', null, null), nul
 {
   const f = fixture(); f.field.autocomplete = 'one-time-code';
   assert.equal(f.run('sensitive', null, null), null);
+}
+for (const type of ['input', 'change']) {
+  const f = fixture();
+  f.on(type, () => { f.field.value = f.field.value.toUpperCase(); });
+  f.run('normalized', null, null);
+  assert.equal(f.run('normalized', 'browser_fill:0', 'ordinary text'), 'unknown');
+  assert.equal(f.field.value, 'ORDINARY TEXT');
+  assert.deepEqual(f.events, ['input', 'change']);
+}
+{
+  const f = fixture();
+  f.on('change', () => { f.form.requestSubmit(); });
+  f.run('auto-submit', null, null);
+  assert.equal(f.run('auto-submit', 'browser_fill:0', 'ordinary text'), 'completed');
+  assert.equal(f.counts().submits, 1);
+}
+{
+  const f = fixture({ button: true });
+  f.buttonNode.form = f.form;
+  f.addField('submit', 'Secondary submit button');
+  f.form.valid = false;
+  f.run('default-submit', null, null);
+  assert.equal(f.run('default-submit', 'browser_enter:0', null), 'completed');
+  assert.deepEqual(f.form.submitters, [f.buttonNode]);
+  assert.deepEqual(f.counts(), { submits: 0, clicks: 1 });
+}
+{
+  const f = fixture({ button: true });
+  f.buttonNode.form = f.form;
+  f.buttonNode.disabled = true;
+  f.addField('submit', 'Secondary submit button');
+  assert.equal(f.run('disabled-submit', null, null).items[0].actions.includes('browser_enter'), false);
+}
+{
+  const f = fixture();
+  f.addField('search', 'Second search');
+  assert.equal(f.run('no-default', null, null).items.some(item => item.actions.includes('browser_enter')), false);
 }
 console.log('Browser controls: text, Enter, click, sensitive-window and stale-reference checks passed.');

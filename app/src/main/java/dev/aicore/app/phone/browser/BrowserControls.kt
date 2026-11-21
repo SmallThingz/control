@@ -139,6 +139,10 @@ function(channel, token, op, text) {
             let state = null;
             return function(token, op, text) {
 
+    const fillInputTypes = ['text','search','email','url','tel','number'];
+    const implicitBlockingTypes = [...fillInputTypes,'password','date','month','week','time','datetime-local'];
+    let implicitForms = null;
+
     function visible(el) {
         if (!el || !el.isConnected || el.closest('[hidden],[inert],[aria-hidden=true]')) return false;
         const r = el.getBoundingClientRect();
@@ -159,10 +163,31 @@ function(channel, token, op, text) {
         const fields = document.querySelectorAll('input,textarea');
         return fields.length <= 1024 && !Array.from(fields).some(el => visible(el) && sensitive(el));
     }
+    function implicitSubmission(form) {
+        if (!form) return null;
+        if (!implicitForms) {
+            implicitForms = new Map();
+            // The default button is the first in document order, including controls with a form attribute.
+            for (const el of document.querySelectorAll('input,button')) {
+                const owner = el.form;
+                if (!owner) continue;
+                const options = implicitForms.get(owner) || {submitter:null, blockers:0};
+                if (!options.submitter && (el.type === 'submit' || el.type === 'image')) options.submitter = el;
+                if (el.tagName === 'INPUT' && implicitBlockingTypes.includes(el.type)) options.blockers++;
+                implicitForms.set(owner, options);
+            }
+        }
+        const options = implicitForms.get(form);
+        if (!options) return null;
+        const submitter = options.submitter;
+        if (submitter) return submitter.matches(':disabled') ? null : () => submitter.click();
+        const requestSubmit = HTMLFormElement.prototype.requestSubmit;
+        return options.blockers <= 1 && typeof requestSubmit === 'function' ? () => requestSubmit.call(form) : null;
+    }
     function describe(el) {
         if (!visible(el) || el.disabled || el.readOnly || el.matches(':disabled,[aria-disabled=true],[aria-readonly=true]') || el.isContentEditable || sensitive(el)) return null;
         const tag = el.tagName.toLowerCase(), type = (el.type || '').toLowerCase();
-        const fill = tag === 'textarea' || tag === 'input' && ['text','search','email','url','tel','number'].includes(type);
+        const fill = tag === 'textarea' || tag === 'input' && fillInputTypes.includes(type);
         const button = tag === 'button' || tag === 'input' && ['button','submit'].includes(type) || el.getAttribute('role') === 'button';
         if (!fill && !button) return null;
         if (button && (type === 'reset' || el.querySelector('input,textarea,[contenteditable]'))) return null;
@@ -171,7 +196,7 @@ function(channel, token, op, text) {
         const actions = [];
         if (button) actions.push('browser_click');
         if (fill) actions.push('browser_fill');
-        if (fill && tag === 'input' && el.form && typeof el.form.requestSubmit === 'function') actions.push('browser_enter');
+        if (fill && tag === 'input' && implicitSubmission(el.form)) actions.push('browser_enter');
         return {label, actions};
     }
     if (location.protocol !== 'https:' || !safeWindow()) return op === null ? null : 'unavailable';
@@ -214,9 +239,13 @@ function(channel, token, op, text) {
             if (el.value !== text) return 'unknown';
             el.dispatchEvent(new InputEvent('input', {bubbles:true, inputType:'insertReplacementText', data:text}));
             el.dispatchEvent(new Event('change', {bubbles:true}));
+            return el.isConnected && !sensitive(el) && el.value === text ? 'completed' : 'unknown';
         } else if (action === 'browser_click') el.click();
-        else if (action === 'browser_enter') el.form.requestSubmit();
-        else return 'unavailable';
+        else if (action === 'browser_enter') {
+            const submit = implicitSubmission(el.form);
+            if (!submit) return 'unavailable';
+            submit();
+        } else return 'unavailable';
         return 'completed';
     } catch (_) { return 'unknown'; }
 

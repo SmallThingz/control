@@ -32,7 +32,7 @@ internal class PhoneSession(
         val focusGeneration: Long
         fun onStatus(session: PhoneSession, message: String)
         fun onDetached(session: PhoneSession, message: String)
-        fun dispatch(session: PhoneSession, action: PhoneAction, focus: Long, remaining: Long)
+        fun dispatch(session: PhoneSession, action: PhoneAction, focus: Long, deadline: Long)
     }
 
     private val app = context.applicationContext
@@ -314,8 +314,7 @@ internal class PhoneSession(
                 return@request
             }
             val deadline = claimStart + claimed.optLong("remaining_ms", 0L).coerceIn(0L, 120_000L) - 1000L
-            val remaining = deadline - SystemClock.elapsedRealtime()
-            if (remaining <= 0L) {
+            if (SystemClock.elapsedRealtime() >= deadline) {
                 result(action.id, "cancelled", app.getString(R.string.rc_claim_expired), processGeneration = action.processGeneration)
                 return@request
             }
@@ -329,7 +328,7 @@ internal class PhoneSession(
                 action.name == "execution_status" -> result(action.id, "completed", content = execution.status(), contentKey = "execution")
                 action.name == "shell_identity" -> identifyShell(action)
                 action.name == "workspace_status" -> checkWorkspace(action, deadline)
-                else -> requireNotNull(presentation).dispatch(this, action, requireNotNull(focus), remaining)
+                else -> requireNotNull(presentation).dispatch(this, action, requireNotNull(focus), deadline)
             }
         }
     }

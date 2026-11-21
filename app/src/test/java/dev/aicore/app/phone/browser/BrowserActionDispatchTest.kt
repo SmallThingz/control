@@ -39,6 +39,22 @@ class BrowserActionDispatchTest {
         assertEquals(1, effects)
     }
 
+    @Test fun preflightCallbackAfterDeadlineCannotDispatchBeforeTimeoutHandler() {
+        var now = 19L
+        val admitted = browserActionAdmission(deadline = 20L, elapsedRealtime = { now }) { true }
+        lateinit var reply: (String?) -> Unit
+        var rejected = 0
+        dispatchAdmittedBrowserAction<String>(
+            admitted = admitted,
+            read = { reply = it },
+            valid = { it == "same document" },
+            unavailable = { rejected++ },
+        ) { error("An expired request must not dispatch") }
+        now = 20L
+        reply("same document")
+        assertEquals(1, rejected)
+    }
+
     @Test fun staleOrUnavailablePageCannotUseTheExistingSessionGrant() {
         for (page in listOf(null, "replacement document")) {
             var rejected = 0

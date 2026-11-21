@@ -393,11 +393,11 @@ impl ServerHandler for Phone {
                 "Operate the approved Android browser or focused app controls, or open Termux.",
                 queued(
                     json!({
-                        "action":{"type":"string", "enum":UI_ACTIONS},
+                        "action":{"type":"string", "enum":UI_ACTIONS, "description":"For browser_enter, a completed receipt confirms the form-submission attempt was dispatched. Validation and page handlers determine whether submission proceeds."},
                         "url":{"type":"string", "maxLength":2048, "description":"HTTPS URL for browser_open or cdp_open"},
                         "direction":{"type":"string", "enum":["up","down"]},
                         "ref":{"type":"string", "description":"Opaque control or link reference from the latest applicable snapshot"},
-                        "text":{"type":"string", "maxLength":4096, "description":"Replacement ordinary text for set_text or browser_fill; never submits"},
+                        "text":{"type":"string", "maxLength":4096, "description":"Replacement ordinary text for set_text or browser_fill. Page handlers may react to browser edits, including submitting a form."},
                         "ref_continuation":{"type":"boolean", "description":"Request a private proof to use this browser_links, browser_snapshot or snapshot reference set after reconnecting"},
                         "snapshot_id":{"type":"string", "description":"Original snapshot job ID when using a ref_proof"},
                         "ref_proof":proof_schema("Private reference proof issued when the snapshot was submitted")

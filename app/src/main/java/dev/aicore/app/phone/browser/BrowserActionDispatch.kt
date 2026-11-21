@@ -1,5 +1,11 @@
 package dev.aicore.app.phone.browser
 
+internal fun browserActionAdmission(
+    deadline: Long,
+    elapsedRealtime: () -> Long,
+    available: () -> Boolean,
+): () -> Boolean = { available() && elapsedRealtime() < deadline }
+
 /** A delayed page read never carries authorization past Stop, focus loss, or replacement. */
 internal fun <Page : Any> dispatchAdmittedBrowserAction(
     admitted: () -> Boolean,
@@ -13,7 +19,7 @@ internal fun <Page : Any> dispatchAdmittedBrowserAction(
     read { page ->
         if (!delivered) {
             delivered = true
-            if (page == null || !admitted() || !valid(page)) unavailable() else dispatch()
+            if (page == null || !valid(page) || !admitted()) unavailable() else dispatch()
         }
     }
 }
