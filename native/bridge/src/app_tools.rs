@@ -3,8 +3,8 @@ use rmcp::model::{CallToolResult, ContentBlock};
 use serde_json::Value;
 use std::{
     fs,
-    path::PathBuf,
-    sync::{Arc, PoisonError, RwLock, RwLockReadGuard},
+    path::{Path, PathBuf},
+    sync::{Arc, Mutex, PoisonError, RwLock, RwLockReadGuard},
 };
 
 // Transfers need a stable view of the private stores. Tool calls can still run concurrently.
@@ -24,7 +24,7 @@ pub(crate) type TopicDispatcher = dyn Fn(&str, &Value) -> Result<Value, String> 
 
 pub(crate) struct AppTools {
     pub(crate) files_dir: PathBuf,
-    skills_ready: bool,
+    skills_ready: Mutex<bool>,
     pub(crate) topics: Option<Arc<TopicDispatcher>>,
 }
 
@@ -33,25 +33,43 @@ impl AppTools {
         if !files_dir.is_absolute() {
             return None;
         }
-        let files_dir = fs::canonicalize(files_dir).ok()?;
-        if !files_dir.is_dir() {
-            return None;
-        }
-        let skills_ready = {
-            let _data = lock_tool_data();
-            skills::provision(&files_dir).is_ok()
-        };
-        Some(Self {
+        let app = Self {
             files_dir,
-            skills_ready,
+            skills_ready: Mutex::new(false),
             topics,
-        })
+        };
+        // A Direct Boot listener can precede access to credential-protected files.
+        if let Some(files) = app.available_files() {
+            let _data = lock_tool_data();
+            app.prepare_skills(&files);
+        }
+        Some(app)
+    }
+
+    fn available_files(&self) -> Option<PathBuf> {
+        fs::canonicalize(&self.files_dir)
+            .ok()
+            .filter(|files| files.is_dir())
+    }
+
+    fn prepare_skills(&self, files: &Path) -> bool {
+        let mut ready = self
+            .skills_ready
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        if !*ready {
+            *ready = skills::provision(files).is_ok();
+        }
+        *ready
     }
 
     pub(crate) fn call_skills(app: Option<&Self>, args: &Value) -> CallToolResult {
         let result = match app {
-            Some(app) if app.skills_ready => skills::call(Some(&app.files_dir), args),
-            Some(app) => skills::call_uninitialized(&app.files_dir, args),
+            Some(app) => match app.available_files() {
+                Some(files) if app.prepare_skills(&files) => skills::call(Some(&files), args),
+                Some(files) => skills::call_uninitialized(&files, args),
+                None => skills::call_uninitialized(&app.files_dir, args),
+            },
             None => skills::call(None, args),
         };
         match result {
@@ -65,7 +83,10 @@ impl AppTools {
     }
 
     pub(crate) fn call_memory(&self, args: &Value) -> CallToolResult {
-        match memory::call(&self.files_dir, args) {
+        let Some(files) = self.available_files() else {
+            return tool_error("App memory storage is unavailable.");
+        };
+        match memory::call(&files, args) {
             Ok(text) => CallToolResult::success(vec![ContentBlock::text(text)]),
             Err(error) => tool_error(error),
         }
@@ -80,6 +101,31 @@ pub(crate) fn tool_error(text: impl Into<String>) -> CallToolResult {
 mod tests {
     use super::*;
     use std::sync::TryLockError;
+
+    #[test]
+    fn optional_app_storage_can_become_available_without_restarting_the_bridge() {
+        let dir = std::env::temp_dir().join(format!("control-store-{}", crate::state::random_id()));
+        let app = AppTools::open(dir.clone(), None).unwrap();
+        assert!(!dir.exists());
+        let empty = serde_json::json!({});
+        assert_eq!(app.call_memory(&empty).is_error, Some(true));
+        let guide =
+            AppTools::call_skills(Some(&app), &serde_json::json!({"name": "create-skills"}));
+        assert_eq!(guide.is_error, Some(false));
+        assert!(
+            serde_json::to_string(&guide)
+                .unwrap()
+                .contains(dir.to_str().unwrap())
+        );
+
+        fs::create_dir(&dir).unwrap();
+        let skills = AppTools::call_skills(Some(&app), &empty);
+        assert_eq!(skills.is_error, Some(false));
+        assert!(dir.join("skills/ui-testing/SKILL.md").is_file());
+        assert!(dir.join(".control-skills-initialized").is_file());
+        assert_eq!(app.call_memory(&empty).is_error, Some(false));
+        fs::remove_dir_all(dir).unwrap();
+    }
 
     #[test]
     fn transfer_gate_excludes_tool_calls_until_the_transfer_finishes() {

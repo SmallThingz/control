@@ -16,7 +16,11 @@ internal object PhoneAppTools {
         app = context.applicationContext
     }
 
-    fun filesDir(): String? = runCatching { app?.filesDir?.canonicalPath }.getOrNull()
+    fun filesDir(): String? {
+        val context = app ?: return null
+        return runCatching { context.filesDir.canonicalPath }.getOrNull()
+            ?: runCatching { context.dataDir.resolve("files").absolutePath }.getOrNull()
+    }
 
     // This callback must finish synchronously and must not start or stop the bridge.
     fun <T> withExclusiveData(action: () -> T): T {
