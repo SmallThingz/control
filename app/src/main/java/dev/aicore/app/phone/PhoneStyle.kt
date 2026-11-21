@@ -182,9 +182,16 @@ internal class PhoneStyle(private val context: Context) {
         checked, enabled, textDensity.density, colors.ink, colors.switchPalette,
     )
 
-    fun settingsSegments(inputAllowed: () -> Boolean) = appearance.settingsSelectors.createSegmentedControl(
-        context, colors.settingsControls, textDensity.density, inputAllowed,
-    )
+    fun settingsSegments(inputAllowed: () -> Boolean): NativeSegmentedControl {
+        val recipe = appearance.settingsSelectors
+        val segmented = recipe.segmented
+        val providerStyle = segmented.copy(
+            choiceStyle = segmented.choiceStyle.copy(horizontalPaddingDp = 6f),
+        )
+        return recipe.copy(segmented = providerStyle).createSegmentedControl(
+            context, colors.settingsControls, textDensity.density, inputAllowed,
+        )
+    }
 
     fun selectorRow(label: String, selector: NativeSegmentedControl): View {
         val recipe = appearance.settingsSelectors
