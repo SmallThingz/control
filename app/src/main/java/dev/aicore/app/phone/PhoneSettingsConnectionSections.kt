@@ -95,7 +95,8 @@ internal class CloudflareSettingsFields(
         val glyph = if (display) R.drawable.rc_material_visibility_off else R.drawable.rc_material_visibility
         if (glyph != revealGlyph) {
             revealGlyph = glyph
-            reveal.setGlyph(requireNotNull(context.getDrawable(glyph)).mutate(), style.colors.muted)
+            val drawable = requireNotNull(context.getDrawable(glyph)).mutate().apply { setTint(style.colors.muted) }
+            reveal.setGlyph(drawable, style.colors.muted)
         }
         val regenerateLabel = context.getString(
             if (value == null) R.string.rc_client_token_generate else R.string.rc_client_token_regenerate,
