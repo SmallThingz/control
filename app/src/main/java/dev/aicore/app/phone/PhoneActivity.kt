@@ -483,7 +483,6 @@ class PhoneActivity : Activity() {
             if (savingTunnelConfig) return true
             if (hasSettingsDraft() && !settingsBackConfirmation.confirm(SystemClock.uptimeMillis())) {
                 flashSettingsActions()
-                header.announceForAccessibility(getString(R.string.rc_settings_back_hint))
                 status.setText(R.string.rc_settings_back_hint)
                 render()
             } else {
