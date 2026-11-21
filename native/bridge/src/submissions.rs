@@ -32,8 +32,15 @@ impl RequestClock {
 
     fn time(&self) -> Option<u64> {
         // Anchor Unix time once so later wall-clock adjustments cannot revive a key.
-        let elapsed = (self.boot_now)()?.checked_sub(self.boot_at_pairing?)?;
-        Some(self.unix_at_pairing.saturating_add(elapsed).as_secs())
+        Some(
+            self.unix_at_pairing
+                .saturating_add(self.elapsed()?)
+                .as_secs(),
+        )
+    }
+
+    fn elapsed(&self) -> Option<Duration> {
+        (self.boot_now)()?.checked_sub(self.boot_at_pairing?)
     }
 }
 
@@ -79,10 +86,14 @@ struct Cached {
 
 impl Submissions {
     pub fn new(scope: String) -> Self {
+        Self::with_clock(scope, boot_time)
+    }
+
+    pub(super) fn with_clock(scope: String, boot_now: fn() -> Option<Duration>) -> Self {
         Self {
             scope,
             clock: RequestClock::new(
-                boot_time,
+                boot_now,
                 SystemTime::now()
                     .duration_since(UNIX_EPOCH)
                     .unwrap_or_default(),
@@ -97,6 +108,10 @@ impl Submissions {
 
     pub fn time(&self) -> Option<u64> {
         self.clock.time()
+    }
+
+    pub(super) fn pairing_elapsed(&self) -> Option<Duration> {
+        self.clock.elapsed()
     }
 
     pub fn check(

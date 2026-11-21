@@ -330,6 +330,7 @@ struct Job {
     stage: String,
     born: Instant,
     report: Option<Report>,
+    proof_expires_at: Option<Duration>,
     receipt_proof: Option<String>,
     cancel_proof: Option<String>,
     reference_proof: Option<String>,
@@ -360,8 +361,9 @@ impl Job {
         }
         result
     }
-    fn accepts_proof(&self, expected: Option<&str>, proof: &str) -> bool {
-        self.born.elapsed() < CONTINUATION_LIFE
+    fn accepts_proof(&self, now: Option<Duration>, expected: Option<&str>, proof: &str) -> bool {
+        now.zip(self.proof_expires_at)
+            .is_some_and(|(now, expiry)| now < expiry)
             && crate::valid_token(proof)
             && expected
                 .is_some_and(|expected| bool::from(expected.as_bytes().ct_eq(proof.as_bytes())))
@@ -388,6 +390,10 @@ fn valid_process_modes(modes: &[String], targets: &[String]) -> bool {
 }
 
 impl Hub {
+    fn pairing_elapsed(&self) -> Option<Duration> {
+        self.session.as_ref()?.submissions.pairing_elapsed()
+    }
+
     pub fn sweep(&mut self) {
         if self
             .session
@@ -396,12 +402,13 @@ impl Hub {
         {
             self.disconnect();
         }
+        let now = self.pairing_elapsed();
         for job in &mut self.jobs {
-            if (job.receipt_proof.is_some()
-                || job.cancel_proof.is_some()
-                || job.reference_proof.is_some())
-                && job.born.elapsed() >= CONTINUATION_LIFE
+            if now
+                .zip(job.proof_expires_at)
+                .is_some_and(|(now, expiry)| now >= expiry)
             {
+                job.proof_expires_at = None;
                 job.receipt_proof = None;
                 job.cancel_proof = None;
                 job.reference_proof = None;
@@ -552,6 +559,7 @@ impl Hub {
         self.session = None;
         self.last_snapshot = None;
         for j in &mut self.jobs {
+            j.proof_expires_at = None;
             j.receipt_proof = None;
             j.cancel_proof = None;
             j.reference_proof = None;
@@ -727,6 +735,7 @@ impl Hub {
         if self.jobs.iter().any(Job::active) {
             return Err("Phone has an active request");
         }
+        let now = self.pairing_elapsed();
         if let Some(reference) = action.reference.as_deref() {
             let issued = self
                 .jobs
@@ -735,7 +744,7 @@ impl Hub {
                 .filter(|j| match continuations.reference.as_ref() {
                     Some(access) => {
                         j.id == access.snapshot_id
-                            && j.accepts_proof(j.reference_proof.as_deref(), &access.proof)
+                            && j.accepts_proof(now, j.reference_proof.as_deref(), &access.proof)
                     }
                     None => j.owner == owner,
                 })
@@ -748,6 +757,15 @@ impl Hub {
                 });
             }
         }
+        let proof_expires_at =
+            if continuations.receipt || continuations.cancel || continuations.issue_reference {
+                Some(
+                    now.and_then(|now| now.checked_add(CONTINUATION_LIFE))
+                        .ok_or("Continuation proof clock is unavailable")?,
+                )
+            } else {
+                None
+            };
         let run_token = if matches!(&action.process, Some(ProcessAction::Start(_))) {
             let runs = &mut self.session.as_mut().unwrap().runs;
             if runs.len() >= RUN_LIMIT {
@@ -778,6 +796,7 @@ impl Hub {
             stage: "queued".into(),
             born: Instant::now(),
             report: None,
+            proof_expires_at,
             receipt_proof: continuations.receipt.then(random_hex::<32>),
             cancel_proof: continuations.cancel.then(random_hex::<32>),
             reference_proof: continuations.issue_reference.then(random_hex::<32>),
@@ -813,12 +832,10 @@ impl Hub {
     }
 
     pub fn receipt_with_proof(&self, id: &str, proof: &str) -> Result<Value, &'static str> {
-        if !self.connected() {
-            return Err("Unknown request");
-        }
+        let now = self.pairing_elapsed();
         self.jobs
             .iter()
-            .find(|job| job.id == id && job.accepts_proof(job.receipt_proof.as_deref(), proof))
+            .find(|job| job.id == id && job.accepts_proof(now, job.receipt_proof.as_deref(), proof))
             .map(Job::receipt)
             .ok_or("Unknown request")
     }
@@ -837,16 +854,14 @@ impl Hub {
         id: &str,
         proof: Option<&str>,
     ) -> Result<Value, &'static str> {
-        if proof.is_some() && !self.connected() {
-            return Err("Unknown request");
-        }
+        let now = self.pairing_elapsed();
         let j = self
             .jobs
             .iter_mut()
             .find(|j| {
                 j.id == id
                     && match proof {
-                        Some(proof) => j.accepts_proof(j.cancel_proof.as_deref(), proof),
+                        Some(proof) => j.accepts_proof(now, j.cancel_proof.as_deref(), proof),
                         None => j.owner == owner,
                     }
             })
@@ -1072,6 +1087,21 @@ impl Hub {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::cell::Cell;
+
+    thread_local! {
+        static BOOT_SECONDS: Cell<Option<u64>> = const { Cell::new(None) };
+    }
+
+    fn paired_with_test_clock() -> Hub {
+        BOOT_SECONDS.set(Some(100));
+        let mut hub = Hub::default();
+        hub.connect(vec!["android".into()], false, vec![], 0)
+            .unwrap();
+        hub.session.as_mut().unwrap().submissions =
+            Submissions::with_clock(random_id(), || BOOT_SECONDS.get().map(Duration::from_secs));
+        hub
+    }
 
     #[test]
     fn app_control_is_an_additive_capability_with_session_revocation() {
@@ -1120,8 +1150,7 @@ mod tests {
 
     #[test]
     fn expired_reference_proof_cannot_continue_the_current_snapshot() {
-        let mut hub = Hub::default();
-        hub.connect(vec!["android".into()], false, vec![], 0).unwrap();
+        let mut hub = paired_with_test_clock();
         let action = serde_json::from_value(json!({"action":"browser_links"})).unwrap();
         let issued = hub
             .submit(
@@ -1148,7 +1177,7 @@ mod tests {
 
         let follow: Action =
             serde_json::from_value(json!({"action":"browser_follow", "ref":reference})).unwrap();
-        hub.jobs.back_mut().unwrap().born -= CONTINUATION_LIFE;
+        BOOT_SECONDS.set(Some(401));
         assert_eq!(
             hub.submit(
                 "other",
@@ -1173,9 +1202,38 @@ mod tests {
     }
 
     #[test]
+    fn unavailable_clock_rejects_proof_issuance_before_queueing() {
+        let mut hub = paired_with_test_clock();
+        let action: Action = serde_json::from_value(json!({"action":"browser_links"})).unwrap();
+        BOOT_SECONDS.set(None);
+        for (receipt, cancel, issue_reference) in [
+            (true, false, false),
+            (false, true, false),
+            (false, false, true),
+        ] {
+            let flags = Continuations {
+                receipt,
+                cancel,
+                issue_reference,
+                reference: None,
+            };
+            assert_eq!(
+                hub.submit("owner", "android", action.clone(), flags),
+                Err("Continuation proof clock is unavailable")
+            );
+            assert_eq!(hub.poll(), json!({"request": null}));
+        }
+        assert!(
+            hub.submit("owner", "android", action, Continuations::default())
+                .is_ok()
+        );
+    }
+
+    #[test]
     fn continuation_proofs_expire_without_erasing_legacy_receipt() {
-        let mut hub = Hub::default();
-        hub.connect(vec!["android".into()], false, vec![], 0).unwrap();
+        let mut hub = paired_with_test_clock();
+        let issued_at = 250;
+        BOOT_SECONDS.set(Some(issued_at));
         let action = serde_json::from_value(json!({"action":"show_controls"})).unwrap();
         let issued = hub
             .submit(
@@ -1192,8 +1250,18 @@ mod tests {
         let id = issued["id"].as_str().unwrap();
         let receipt = issued["receipt_proof"].as_str().unwrap();
         let cancel = issued["cancel_proof"].as_str().unwrap();
+        BOOT_SECONDS.set(None);
+        hub.sweep();
+        assert_eq!(hub.receipt_with_proof(id, receipt), Err("Unknown request"));
+        assert_eq!(
+            hub.cancel("other", id, Some(cancel)),
+            Err("Unknown request")
+        );
+        BOOT_SECONDS.set(Some(issued_at + 299));
         assert!(hub.receipt_with_proof(id, receipt).is_ok());
-        hub.jobs.back_mut().unwrap().born -= CONTINUATION_LIFE;
+        BOOT_SECONDS.set(Some(issued_at + 300));
+        assert_eq!(hub.receipt_with_proof(id, receipt), Err("Unknown request"));
+        BOOT_SECONDS.set(Some(issued_at + 301));
         assert_eq!(hub.receipt_with_proof(id, receipt), Err("Unknown request"));
         assert_eq!(
             hub.cancel("other", id, Some(cancel)),
@@ -1202,6 +1270,8 @@ mod tests {
         hub.sweep();
         assert!(hub.jobs.back().unwrap().receipt_proof.is_none());
         assert!(hub.jobs.back().unwrap().cancel_proof.is_none());
-        assert_eq!(hub.receipt("owner", id).unwrap()["outcome"], "expired");
+        assert!(hub.connected());
+        assert_eq!(hub.receipt("owner", id).unwrap()["outcome"], "queued");
+        assert_eq!(hub.receipt("other", id), Err("Unknown request"));
     }
 }
