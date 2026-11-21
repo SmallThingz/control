@@ -12,7 +12,11 @@
     <string name="rc_settings_access">Permissions</string>
     <string name="rc_settings_tunnel">Tunnel provider</string>
     <string name="rc_settings_exports">Import and export</string>
-    <string name="rc_settings_controller">Controller</string>
+    <string name="rc_agent_access">Agent access</string>
+    <string name="rc_agent_access_detail">control creates an access token on Start. Cloudflare and direct MCP clients use this token to connect.</string>
+    <string name="rc_agent_token_show">Show access token</string>
+    <string name="rc_agent_token_hide">Hide access token</string>
+    <string name="rc_agent_token_unavailable">No access token available. Start control to set up access.</string>
     <string name="rc_tunnel_chatgpt">ChatGPT</string>
     <string name="rc_tunnel_chatgpt_id">Tunnel ID</string>
     <string name="rc_tunnel_chatgpt_key">Runtime key</string>
@@ -38,7 +42,7 @@
     <string name="rc_claim_expired">The request no longer has enough time to run.</string>
     <string name="rc_shizuku_request_failed">Shizuku permission could not be requested.</string>
     <string name="rc_shizuku_denied">Shizuku permission denied.</string>
-    <string name="rc_token_copy">Copy MCP token</string>
+    <string name="rc_token_copy">Copy access token</string>
     <string name="rc_token_clipboard_label">control MCP token</string>
     <string name="rc_token_copied">MCP token copied</string>
     <string name="rc_token_copy_failed">Android could not copy the MCP token.</string>
@@ -131,6 +135,9 @@
     <string name="rc_manage_permission">Manage %1$s</string>
     <string name="rc_onboarding_continue">Continue</string>
     <string name="rc_tunnel_provider">Provider</string>
+    <string name="rc_tunnel_read_failed">Could not read saved tunnel credentials. Reopen Settings to try again.</string>
+    <string name="rc_tunnel_show_values">Show credentials</string>
+    <string name="rc_tunnel_hide_values">Hide credentials</string>
     <string name="rc_tunnel_applying">Applying tunnel settings…</string>
     <string name="rc_tunnel_applied">Tunnel settings applied.</string>
     <string name="rc_tunnel_apply_failed">Could not apply tunnel settings.</string>

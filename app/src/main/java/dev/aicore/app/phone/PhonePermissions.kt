@@ -132,7 +132,15 @@ internal class PhonePermissionScreen(
             orientation = VERTICAL
             setPaddingRelative(style.dp(16), style.dp(16), style.dp(16), style.dp(16))
             addView(style.text(context.getString(R.string.rc_settings_access), heading = true))
-            addView(permissions.view, LayoutParams(-1, -2).apply { topMargin = style.dp(12) })
+            addView(style.brandMark(), LayoutParams(style.dp(72), style.dp(72)).apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+                topMargin = style.dp(24)
+            })
+            addView(style.text(context.getString(R.string.app_name)), LayoutParams(-2, -2).apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+                topMargin = style.dp(4)
+            })
+            addView(permissions.view, LayoutParams(-1, -2).apply { topMargin = style.dp(24) })
             addView(unavailable, LayoutParams(-1, -2).apply { topMargin = style.dp(8) })
         }
         addView(ScrollView(context).apply { addView(content, FrameLayout.LayoutParams(-1, -2)) }, LayoutParams(-1, 0, 1f))

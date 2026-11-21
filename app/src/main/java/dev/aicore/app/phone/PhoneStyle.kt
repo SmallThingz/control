@@ -181,7 +181,7 @@ internal class PhoneStyle(private val context: Context) {
                 val width = MeasureSpec.getSize(widthMeasureSpec)
                 val inset = dp(layout.sideInsetDp)
                 row.measure((width - 2 * inset).coerceAtLeast(0), dp(layout.inlineGapDp),
-                    dp(layout.stackedGapDp), dp(layout.preferredInlineWidthDp))
+                    dp(layout.stackedGapDp), preferredInlineWidth = 0)
                 setMeasuredDimension(width, resolveSize(row.measuredHeight, heightMeasureSpec))
             }
 

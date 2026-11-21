@@ -47,6 +47,15 @@ internal class RememberedControllerStore(context: Context) {
         } catch (_: Exception) { RememberedControllerRead.Unavailable }
     }
 
+    fun readNativeBearerForDisclosure(): String? = synchronized(lock) {
+        runCatching {
+            val record = read()?.takeIf { it.profile.kind == RememberedControllerKind.ON_DEVICE_MCP }
+                ?: read(nativeStorageName)
+            val loaded = record?.loadForStart(record.profile) { true }
+            (loaded as? RememberedControllerRead.Ready)?.value?.bearer
+        }.getOrNull()
+    }
+
     fun loadForBackground(request: BackgroundControllerAdmission, admitted: () -> Boolean): RememberedControllerRead<RememberedControllerCredentials> = synchronized(lock) {
         if (!admitted()) return@synchronized RememberedControllerRead.Cancelled
         try {

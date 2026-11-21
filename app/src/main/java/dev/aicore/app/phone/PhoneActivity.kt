@@ -19,7 +19,7 @@ import android.graphics.Rect
 import android.text.InputFilter
 import android.text.InputType
 import android.text.TextUtils
-import android.view.KeyEvent
+import android.text.method.PasswordTransformationMethod
 import android.view.View
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityNodeInfo
@@ -62,9 +62,6 @@ class PhoneActivity : Activity() {
     private var foreground = false
     private var focusGeneration = 0L
     private var preparedToken: McpBearer? = null
-    private var editingMcpToken = false
-    private var adbOffer: AdbSetupOffers.Offer? = null
-    private val adbExpiry = Runnable { cancelAdbSetup(R.string.rc_adb_expired); render() }
     private var protectWhilePaused = false
     private var showReconnectNotice = false
     private var browser: PhoneBrowserView? = null
@@ -121,9 +118,14 @@ class PhoneActivity : Activity() {
     private lateinit var cloudflareToken: NativeTextField
     private lateinit var tunnelSettingsNote: TextView
     private var savingTunnelConfig = false
+    private var savedTunnelInputs: Map<TunnelProvider, List<String>>? = null
+    private var tunnelReadRevision = 0
+    private var bindingTunnelInputs = false
+    private var tunnelKeysVisible = false
+    private lateinit var tunnelReveal: NativeMaterialButtonView
     private val tunnelDraft = TunnelSettingsDraft(
-        credentialsPresent = { provider -> tunnelInputs(provider).any { it.text.isNotEmpty() } },
-        clearCredentials = { provider -> tunnelInputs(provider).forEach { it.text.clear() } },
+        credentialsPresent = ::hasTunnelEdits,
+        clearCredentials = ::restoreTunnelInputs,
     )
     private fun selectedTunnelProvider() = tunnelDraft.provider(PhoneTunnel.provider(this))
     private val tunnelChoices by lazy {
@@ -155,11 +157,8 @@ class PhoneActivity : Activity() {
     private var tokenOptionsExpanded = false
     private lateinit var tokenDisclosure: NativeMaterialButtonView
     private lateinit var tokenOptions: LinearLayout
-    private lateinit var prepare: NativeMaterialButtonView
-    private lateinit var supply: View
-    private lateinit var suppliedTokenForm: View
-    private lateinit var suppliedTokenField: NativeLabeledTextField
-    private lateinit var discard: View
+    private var agentTokenReadPending = false
+    private var agentTokenReadRevision = 0
     private lateinit var reveal: NativeMaterialButtonView
     private lateinit var credential: TextView
     private lateinit var copyCredential: View
@@ -334,7 +333,10 @@ class PhoneActivity : Activity() {
         controllerSection = column().also { settings.addView(it, LinearLayout.LayoutParams(-1, -2)) }
         val state = column().apply { setPaddingRelative(dp(12), 0, dp(12), dp(8)) }
         controllerContent = state
-        settingsSection(controllerSection, R.string.rc_settings_controller).addRow(state, NativeGroupLayout.LayoutParams(-1, -2))
+        style.settingsGroup().also { group ->
+            controllerSection.addView(group, LinearLayout.LayoutParams(-1, -2))
+            group.addRow(state, NativeGroupLayout.LayoutParams(-1, -2))
+        }
         shizukuNote = style.text(secondary = true); setup.addView(shizukuNote)
         val debug = block()
         debuggingPanel = group(debug, index = 1)
@@ -354,51 +356,23 @@ class PhoneActivity : Activity() {
             style.bindToggle(rememberControllerChoice, checked)
         }.also(state::addView)
         fields.addView(button("Connect to bridge", true) { start(local = false) })
-        tokenDisclosure = button(getString(R.string.rc_token_options)) {
+        tokenDisclosure = button(getString(R.string.rc_agent_access)) {
             tokenOptionsExpanded = !tokenOptionsExpanded
+            if (!tokenOptionsExpanded) hideAgentToken()
             render()
         }; state.addView(tokenDisclosure)
         tokenOptions = column(); state.addView(tokenOptions)
-        prepare = button("Prepare MCP token") {
-            if (pairing == null && !externalBridge && foreground && !editingMcpToken && adbOffer == null &&
-                !CrossAppSessionService.ownsSession && !exports.busy) {
-                val token = McpBearer.generated(randomToken())
-                stagePreparedMcpToken(token)
-                showToken(token.value)
-                render()
-            }
-        }; tokenOptions.addView(prepare)
-        supply = button("Use supplied MCP token") { beginMcpTokenInput() }; tokenOptions.addView(supply)
-        suppliedTokenForm = column().apply {
-            suppliedTokenField = style.labeledInput("MCP token", setupEditor(password = true).apply {
-                filterTouchesWhenObscured = true
-                setFreezesText(false)
-                imeOptions = imeOptions or EditorInfo.IME_FLAG_NO_EXTRACT_UI
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) importantForContentCapture = View.IMPORTANT_FOR_CONTENT_CAPTURE_NO
-                setOnEditorActionListener { _, actionId, event ->
-                    if (event != null) {
-                        if (event.keyCode != KeyEvent.KEYCODE_ENTER && event.keyCode != KeyEvent.KEYCODE_NUMPAD_ENTER)
-                            return@setOnEditorActionListener false
-                        if (event.action == KeyEvent.ACTION_UP && !event.isCanceled) acceptSuppliedMcpToken()
-                        return@setOnEditorActionListener true
-                    }
-                    if (actionId != EditorInfo.IME_ACTION_DONE) return@setOnEditorActionListener false
-                    acceptSuppliedMcpToken()
-                    true
-                }
-            }).apply { setSupportingText("Enter a 64-character lowercase hexadecimal MCP token.") }
-            addView(suppliedTokenField)
-            addView(button("Use token", primary = true) { acceptSuppliedMcpToken() })
-            addView(button("Cancel token entry") { closeMcpTokenInput(dismissKeyboard = true); render(); supply.requestFocus() })
-        }; tokenOptions.addView(suppliedTokenForm)
-        discard = button("Discard MCP token") { clearPreparation(); status.text = "Token discarded"; render() }
-        tokenOptions.addView(discard)
-        reveal = button("Show MCP token") {
-            if (credential.text.isEmpty()) (pairing?.mcp ?: preparedToken)?.disclosure?.let(::showToken) else credential.text = ""
+        tokenOptions.addView(style.text(getString(R.string.rc_agent_access_detail), secondary = true))
+        reveal = button(getString(R.string.rc_agent_token_show)) {
+            if (credential.text.isEmpty()) readAgentToken() else hideAgentToken()
             render()
-        }; state.addView(reveal)
-        credential = style.text().apply { isSaveEnabled = false }; state.addView(credential)
-        copyCredential = button(getString(R.string.rc_token_copy)) { copyGeneratedMcpToken() }; state.addView(copyCredential)
+        }; tokenOptions.addView(reveal)
+        credential = style.text().apply {
+            isSaveEnabled = false
+            importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) importantForContentCapture = View.IMPORTANT_FOR_CONTENT_CAPTURE_NO
+        }; tokenOptions.addView(credential)
+        copyCredential = button(getString(R.string.rc_token_copy)) { copyAgentToken() }; tokenOptions.addView(copyCredential)
         controllerNote = style.text(secondary = true).apply { accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }
         state.addView(controllerNote)
         forgetControllerButton = button(getString(R.string.rc_controller_forget)) { forgetController() }; state.addView(forgetControllerButton)
@@ -498,10 +472,9 @@ class PhoneActivity : Activity() {
             cancelControllerStart()
             if (screen == Screen.SETTINGS) {
                 providerSettings.leaveSettings()
-                discardTunnelDraft()
-                closeMcpTokenInput(dismissKeyboard = true)
-                cancelAdbSetup(R.string.rc_adb_canceled)
-                credential.text = ""
+                clearTunnelInputs()
+                tokenOptionsExpanded = false
+                hideAgentToken()
                 secret.text.clear()
             }
             if (screen == Screen.BROWSER) {
@@ -510,7 +483,10 @@ class PhoneActivity : Activity() {
                 browser?.invalidateSharedPage()
             }
             screen = next
-            if (next == Screen.SETTINGS) providerSettings.refresh()
+            if (next == Screen.SETTINGS) {
+                providerSettings.refresh()
+                readTunnelInputs()
+            }
             controlsScroll.scrollTo(0, 0)
         }
         render()
@@ -561,10 +537,37 @@ class PhoneActivity : Activity() {
         credential.requestLayout()
     }
 
-    private fun copyGeneratedMcpToken() {
-        if (!foreground || !hasWindowFocus() || !credential.isShown) return
-        val token = (pairing?.mcp ?: preparedToken)?.disclosure ?: return
-        if (!token.contentEquals(credential.text)) return
+    private fun canRevealAgentToken() = foreground && hasWindowFocus() && screen == Screen.SETTINGS &&
+        tokenOptionsExpanded && controllerMetadataReady && !controllerChanging && !exports.busy
+
+    private fun readAgentToken() {
+        if (!canRevealAgentToken() || agentTokenReadPending) return
+        val revision = ++agentTokenReadRevision
+        val savedRevision = controllerStoreRevision
+        agentTokenReadPending = true
+        worker.execute {
+            val bearer = controllerStore.readNativeBearerForDisclosure()
+            handler.post {
+                if (isDestroyed || revision != agentTokenReadRevision) return@post
+                agentTokenReadPending = false
+                if (canRevealAgentToken() && savedRevision == controllerStoreRevision) {
+                    if (bearer != null) showToken(bearer)
+                    else status.setText(R.string.rc_agent_token_unavailable)
+                }
+                render()
+            }
+        }
+    }
+
+    private fun hideAgentToken() {
+        agentTokenReadRevision++
+        agentTokenReadPending = false
+        credential.text = ""
+    }
+
+    private fun copyAgentToken() {
+        if (!canRevealAgentToken() || !credential.isShown) return
+        val token = credential.text.toString().takeIf(String::isNotEmpty) ?: return
         val clipboard = getSystemService(ClipboardManager::class.java) ?: return
         val clip = ClipData.newPlainText(getString(R.string.rc_token_clipboard_label), token).apply {
             // The sensitive preview hint can be supplied on older Android versions too.
@@ -582,10 +585,8 @@ class PhoneActivity : Activity() {
     }
 
     private fun clearPreparation() {
-        closeMcpTokenInput()
-        cancelAdbSetup(R.string.rc_adb_canceled)
         preparedToken = null
-        credential.text = ""
+        hideAgentToken()
     }
 
     private fun readController() {
@@ -621,7 +622,7 @@ class PhoneActivity : Activity() {
     } else savedController(RememberedControllerKind.ON_DEVICE_MCP)?.takeIf { preparedToken == null }
 
     private fun canStartController() = foreground && hasWindowFocus() && !isFinishing && !isDestroyed && pairing == null &&
-        !editingMcpToken && adbOffer == null && !CrossAppSessionService.ownsSession && !controllerChanging &&
+        !CrossAppSessionService.ownsSession && !controllerChanging &&
         PhoneSession.current == null && controllerMetadataReady && controllerStart == null && !savingTunnelConfig &&
         !exports.busy && !targetVerificationPending && !requestingNotifications && !BridgeAvailabilityService.restoringSession()
 
@@ -725,78 +726,6 @@ class PhoneActivity : Activity() {
         }
     }
 
-    private fun canSupplyMcpToken() = foreground && hasWindowFocus() && !isFinishing && !isDestroyed &&
-        pairing == null && !externalBridge && screen == Screen.SETTINGS && !editingMcpToken && !CrossAppSessionService.ownsSession &&
-            controllerStart == null && !controllerChanging && !exports.busy
-
-    private fun beginMcpTokenInput() {
-        if (!canSupplyMcpToken() || adbOffer != null) return
-        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        credential.text = ""
-        editingMcpToken = true
-        render()
-        suppliedTokenField.editor.requestFocus()
-    }
-
-    private fun acceptSuppliedMcpToken() {
-        if (!editingMcpToken || !foreground || !hasWindowFocus() || pairing != null || externalBridge) return
-        val token = McpBearer.supplied(suppliedTokenField.editor.text)
-        if (token == null) {
-            suppliedTokenField.setError("Enter exactly 64 lowercase hexadecimal characters.")
-            return
-        }
-        closeMcpTokenInput(dismissKeyboard = true)
-        stagePreparedMcpToken(token)
-        render()
-        startButton.requestFocus()
-    }
-
-    private fun closeMcpTokenInput(dismissKeyboard: Boolean = false) {
-        if (!editingMcpToken) return
-        val editor = suppliedTokenField.editor
-        if (dismissKeyboard) getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(editor.windowToken, 0)
-        editor.text.clear()
-        editor.clearFocus()
-        suppliedTokenField.setError(null)
-        editingMcpToken = false
-    }
-
-    private fun stagePreparedMcpToken(token: McpBearer) {
-        preparedToken = token
-        status.text = "Token ready for the next local session"
-    }
-
-    private fun beginAdbSetup() {
-        if (!canSupplyMcpToken() || adbOffer != null) return
-        val owner = WeakReference(this)
-        val offer = AdbSetupOffers.Offer(
-            randomToken(8), SystemClock.elapsedRealtime() + AdbMcpSetupProvider.OFFER_MILLIS,
-        ) { completed, bearer -> owner.get()?.finishAdbSetup(completed, bearer) }
-        credential.text = ""
-        adbOffer = offer
-        status.setText(R.string.rc_adb_waiting)
-        render()
-        AdbMcpSetupProvider.offers.arm(offer)
-        handler.postDelayed(adbExpiry, AdbMcpSetupProvider.OFFER_MILLIS)
-    }
-
-    private fun finishAdbSetup(offer: AdbSetupOffers.Offer, bearer: McpBearer?) {
-        if (adbOffer !== offer || !canSupplyMcpToken()) return
-        val active = AdbMcpSetupProvider.offers.isActive(offer, SystemClock.elapsedRealtime())
-        cancelAdbSetup(if (active) 0 else R.string.rc_adb_expired)
-        if (active && bearer != null) stagePreparedMcpToken(bearer)
-        else if (active) status.setText(R.string.rc_adb_failed)
-        render()
-    }
-
-    private fun cancelAdbSetup(message: Int) {
-        val offer = adbOffer ?: return
-        AdbMcpSetupProvider.offers.stop(offer)
-        adbOffer = null
-        handler.removeCallbacks(adbExpiry)
-        if (message != 0) status.setText(message)
-    }
-
     private fun column() = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
     private fun dp(value: Int) = style.dp(value)
     private fun button(value: String, primary: Boolean = false, action: () -> Unit) = style.button(value, primary, action).apply {
@@ -880,7 +809,7 @@ class PhoneActivity : Activity() {
 
     private fun canExport() = foreground && screen == Screen.SETTINGS && !isFinishing && !isDestroyed &&
         PhoneSession.current == null && !CrossAppSessionService.ownsSession &&
-        controllerMetadataReady && controllerStart == null && !controllerChanging && !savingTunnelConfig && !editingMcpToken && adbOffer == null &&
+        controllerMetadataReady && controllerStart == null && !controllerChanging && !savingTunnelConfig &&
         !BridgeAvailabilityService.restoringSession() && !targetVerificationPending && !providerSettings.busy
 
     private fun canEditProviderSettings() = foreground && hasWindowFocus() && screen == Screen.SETTINGS &&
@@ -892,7 +821,7 @@ class PhoneActivity : Activity() {
 
     private fun refreshImportedSettings() {
         clearPreparation()
-        discardTunnelDraft()
+        clearTunnelInputs()
         allowed.clear()
         val selectedTargets = selectionPreferences.getStringSet(SELECTED_TARGETS, null)
         allowed.addAll(selectedTargets?.filter(targets::containsKey) ?: availability().initialSelection())
@@ -906,7 +835,7 @@ class PhoneActivity : Activity() {
 
     private fun canChangeTheme() = foreground && hasWindowFocus() && screen == Screen.SETTINGS &&
         pairing == null && !CrossAppSessionService.ownsSession && controllerStart == null && !controllerChanging &&
-        preparedToken == null && !editingMcpToken && adbOffer == null && !savingTunnelConfig &&
+        preparedToken == null && !savingTunnelConfig &&
         !hasTunnelDraft() && !exports.busy && !providerSettings.busy && secret.text.isEmpty()
 
     private fun buildThemeSettings(): View {
@@ -937,8 +866,7 @@ class PhoneActivity : Activity() {
     private fun canEditTunnelSettings() = foreground && screen == Screen.SETTINGS &&
         PhoneSession.current == null && !CrossAppSessionService.ownsSession &&
         BridgeAvailabilityService.profileId(this) == null && PhoneTunnel.state == PhoneTunnel.State.STOPPED &&
-        controllerMetadataReady && controllerStart == null && !controllerChanging && !savingTunnelConfig && !editingMcpToken &&
-        adbOffer == null && !exports.busy
+        controllerMetadataReady && controllerStart == null && !controllerChanging && !savingTunnelConfig && !exports.busy && savedTunnelInputs != null
 
     private fun canSelectTunnelProvider() = hasWindowFocus() && canEditTunnelSettings()
 
@@ -950,6 +878,7 @@ class PhoneActivity : Activity() {
                 if (provider == null || !canSelectTunnelProvider()) false else {
                     if (tunnelDraft.select(provider, PhoneTunnel.provider(this@PhoneActivity))) {
                         dismissTunnelKeyboard()
+                        setTunnelKeysVisible(false)
                         tunnelSettingsNote.text = ""
                         render()
                     }
@@ -965,7 +894,7 @@ class PhoneActivity : Activity() {
             })
         }
 
-        chatGptId = tunnelEditor(password = false, maxLength = 247, imeAction = EditorInfo.IME_ACTION_NEXT)
+        chatGptId = tunnelEditor(password = true, maxLength = 247, imeAction = EditorInfo.IME_ACTION_NEXT)
         chatGptKey = tunnelEditor(password = true, maxLength = 4096, imeAction = EditorInfo.IME_ACTION_DONE)
         chatGptId.nextFocusForwardId = chatGptKey.id
         chatGptForm = style.joinedInputs(
@@ -976,6 +905,13 @@ class PhoneActivity : Activity() {
         cloudflareForm = style.joinedInputs(getString(R.string.rc_tunnel_cloudflare_token) to cloudflareToken)
         tunnelSettingsGroup.addView(chatGptForm, LinearLayout.LayoutParams(-1, -2))
         tunnelSettingsGroup.addView(cloudflareForm, LinearLayout.LayoutParams(-1, -2))
+        tunnelReveal = button(getString(R.string.rc_tunnel_show_values)) {
+            if (foreground && hasWindowFocus() && screen == Screen.SETTINGS) {
+                setTunnelKeysVisible(!tunnelKeysVisible)
+                renderTunnelSettings()
+            }
+        }
+        tunnelSettingsGroup.addView(tunnelReveal)
         tunnelSettingsNote = style.text(secondary = true).apply {
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
             setPaddingRelative(dp(16), dp(8), dp(16), dp(12))
@@ -983,9 +919,11 @@ class PhoneActivity : Activity() {
         tunnelSettingsGroup.addView(tunnelSettingsNote, LinearLayout.LayoutParams(-1, -2))
         tunnelInputs().forEach { field ->
             field.doAfterTextChanged {
-                updateWindowProtection()
-                renderThemeSettings()
-                renderSettingsActions()
+                if (!bindingTunnelInputs) {
+                    updateWindowProtection()
+                    renderThemeSettings()
+                    renderTunnelSettings()
+                }
             }
         }
     }
@@ -1004,6 +942,68 @@ class PhoneActivity : Activity() {
         null -> listOf(chatGptId, chatGptKey, cloudflareToken)
     }
 
+    private fun hasTunnelEdits(provider: TunnelProvider): Boolean =
+        savedTunnelInputs?.getValue(provider)?.let { saved ->
+            tunnelInputsChanged(saved, tunnelInputs(provider).map { it.text })
+        } ?: false
+
+    private fun restoreTunnelInputs(provider: TunnelProvider) {
+        val values = savedTunnelInputs?.getValue(provider)
+        bindingTunnelInputs = true
+        try {
+            tunnelInputs(provider).forEachIndexed { index, editor ->
+                val value = values?.get(index).orEmpty()
+                if (!value.contentEquals(editor.text)) editor.setText(value)
+                editor.setSelection(0)
+            }
+        } finally {
+            bindingTunnelInputs = false
+        }
+    }
+
+    private fun clearTunnelInputs() {
+        tunnelReadRevision++
+        setTunnelKeysVisible(false)
+        savedTunnelInputs = null
+        tunnelDraft.discard()
+        tunnelSettingsNote.text = ""
+    }
+
+    private fun readTunnelInputs() {
+        val revision = ++tunnelReadRevision
+        val app = applicationContext
+        worker.execute {
+            val values = runCatching {
+                val store = TunnelConfigStore(app)
+                val chatGpt = store.chatGptForExport()
+                mapOf(
+                    TunnelProvider.CHATGPT to listOf(chatGpt?.tunnelId.orEmpty(), chatGpt?.apiKey.orEmpty()),
+                    TunnelProvider.CLOUDFLARE to listOf(store.cloudflareTokenForExport().orEmpty()),
+                )
+            }.getOrNull()
+            handler.post {
+                if (isDestroyed || !foreground || screen != Screen.SETTINGS || revision != tunnelReadRevision) return@post
+                savedTunnelInputs = values
+                if (values == null) tunnelSettingsNote.setText(R.string.rc_tunnel_read_failed)
+                else TunnelProvider.entries.forEach(::restoreTunnelInputs)
+                render()
+            }
+        }
+    }
+
+    private fun setTunnelKeysVisible(visible: Boolean) {
+        if (visible == tunnelKeysVisible) return
+        if (visible) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        tunnelKeysVisible = visible
+        tunnelInputs().forEach { editor ->
+            val start = editor.selectionStart.coerceAtLeast(0)
+            val end = editor.selectionEnd.coerceAtLeast(0)
+            editor.transformationMethod = if (visible) null else PasswordTransformationMethod.getInstance()
+            editor.setSelection(start, end)
+        }
+        updateWindowProtection()
+    }
+
     private fun hasTunnelInput() = tunnelDraft.containsCredentials()
 
     private fun hasTunnelDraft() = tunnelDraft.isDirty()
@@ -1015,12 +1015,11 @@ class PhoneActivity : Activity() {
         tunnelInputs().forEach(View::clearFocus)
     }
 
-    private fun discardTunnelDraft() = tunnelDraft.discard()
-
     private fun resetTunnelDraft() {
         if (!canSelectTunnelProvider() || !hasTunnelDraft()) return
         dismissTunnelKeyboard()
-        discardTunnelDraft()
+        setTunnelKeysVisible(false)
+        tunnelDraft.discard()
         tunnelSettingsNote.text = ""
         render()
     }
@@ -1028,25 +1027,23 @@ class PhoneActivity : Activity() {
     private fun applyTunnelSettings() {
         if (!canSelectTunnelProvider() || !canApplyTunnelDraft()) return
         val provider = selectedTunnelProvider()
-        val write: ((TunnelConfigStore) -> Boolean)? = when (provider) {
+        val edited = tunnelInputs(provider).map { it.text.toString().trim() }
+        val write: ((TunnelConfigStore) -> Boolean)? = if (!hasTunnelEdits(provider)) null else when (provider) {
             TunnelProvider.CHATGPT -> {
-                val id = chatGptId.text.toString().trim()
-                val key = chatGptKey.text.toString().trim()
-                if (chatGptId.text.isEmpty() && chatGptKey.text.isEmpty()) null
-                else {
+                val (id, key) = edited
+                run {
                     val config = ChatGptTunnelConfig.fromFields(id, key, null)
                     if (config == null) {
                         tunnelSettingsNote.setText(R.string.rc_tunnel_chatgpt_invalid)
                         render()
                         return
                     }
-                    { store: TunnelConfigStore -> store.saveChatGpt(config.keepOrganizationFrom(store.chatGpt())) }
+                    { store: TunnelConfigStore -> store.saveChatGpt(config.keepOrganizationFrom(store.chatGptForExport())) }
                 }
             }
             TunnelProvider.CLOUDFLARE -> {
-                val token = cloudflareToken.text.toString()
-                if (token.isEmpty()) null
-                else {
+                val token = edited.single()
+                run {
                     if (token.isBlank()) {
                         tunnelSettingsNote.setText(R.string.rc_tunnel_cloudflare_empty)
                         cloudflareToken.requestFocus()
@@ -1058,6 +1055,8 @@ class PhoneActivity : Activity() {
             }
         }
         dismissTunnelKeyboard()
+        setTunnelKeysVisible(false)
+        val revision = tunnelReadRevision
         savingTunnelConfig = true
         tunnelSettingsNote.setText(R.string.rc_tunnel_applying)
         render()
@@ -1073,7 +1072,12 @@ class PhoneActivity : Activity() {
             handler.post {
                 if (isDestroyed) return@post
                 savingTunnelConfig = false
-                if (success) tunnelDraft.applied(provider)
+                if (success && revision == tunnelReadRevision && savedTunnelInputs != null) {
+                    if (write != null) savedTunnelInputs = requireNotNull(savedTunnelInputs) + (provider to edited)
+                    tunnelDraft.applied(provider)
+                } else if (foreground && screen == Screen.SETTINGS && savedTunnelInputs == null) {
+                    readTunnelInputs()
+                }
                 tunnelSettingsNote.setText(if (success) R.string.rc_tunnel_applied else R.string.rc_tunnel_apply_failed)
                 render()
             }
@@ -1101,6 +1105,9 @@ class PhoneActivity : Activity() {
         chatGptForm.visibility = if (provider == TunnelProvider.CHATGPT) View.VISIBLE else View.GONE
         cloudflareForm.visibility = if (provider == TunnelProvider.CLOUDFLARE) View.VISIBLE else View.GONE
         tunnelInputs().forEach { it.isEnabled = canEdit }
+        tunnelReveal.visibility = if (tunnelInputs(provider).any { it.text.isNotEmpty() }) View.VISIBLE else View.GONE
+        tunnelReveal.label.setText(if (tunnelKeysVisible) R.string.rc_tunnel_hide_values else R.string.rc_tunnel_show_values)
+        style.bindButton(tunnelReveal, foreground && hasWindowFocus() && !savingTunnelConfig)
         tunnelSettingsNote.visibility = if (tunnelSettingsNote.text.isEmpty()) View.GONE else View.VISIBLE
         renderSettingsActions()
     }
@@ -1183,8 +1190,7 @@ class PhoneActivity : Activity() {
     }
 
     private fun canOpenPermissions() = foreground && hasWindowFocus() && !isFinishing && !isDestroyed &&
-        (screen == Screen.ONBOARDING || (screen == Screen.SETTINGS && !exports.busy)) && !requestingNotifications &&
-        !editingMcpToken && adbOffer == null
+        (screen == Screen.ONBOARDING || (screen == Screen.SETTINGS && !exports.busy)) && !requestingNotifications
 
     private fun renderPermissions() {
         val canOpen = canOpenPermissions()
@@ -1325,7 +1331,7 @@ class PhoneActivity : Activity() {
             val title = if (key == "shizuku") shizukuTitle else targets.getValue(key)
             bindTargetChoice(key, choice, title, display, canEdit && offered)
         }
-        val canStart = activeTargets.isNotEmpty() && !editingMcpToken && adbOffer == null &&
+        val canStart = activeTargets.isNotEmpty() &&
             PhoneSession.current == null && !openingController && !targetVerificationPending
         val sessionLabel = when {
             running -> R.string.rc_home_stop
@@ -1368,20 +1374,12 @@ class PhoneActivity : Activity() {
         if (!debugAvailable) debugConfirmation = false
         browser?.onBrowserDebugging = if (inBrowser && (cdp.isEnabled || debugAvailable)) ::toggleDebugging else null
         debuggingPanel.visibility = visible(inBrowser && debugConfirmation)
-        val canSetUpBearer = canEdit && !externalBridge && !editingMcpToken
-        val canPrepare = canSetUpBearer && adbOffer == null
-        tokenDisclosure.visibility = visible(canPrepare)
-        tokenOptions.visibility = visible(editingMcpToken || adbOffer != null || (canSetUpBearer && tokenOptionsExpanded))
-        tokenDisclosure.label.setText(if (tokenOptionsExpanded) "Hide connection options" else "Connection options")
+        tokenDisclosure.visibility = visible(!externalBridge)
+        tokenOptions.visibility = visible(!externalBridge && tokenOptionsExpanded)
         ViewCompat.setStateDescription(tokenDisclosure, getString(if (tokenOptionsExpanded)
             R.string.rc_controls_expanded else R.string.rc_controls_collapsed))
-        prepare.visibility = visible(canPrepare)
-        prepare.label.setText(if (preparedToken == null) "Generate controller credential" else "Replace controller credential")
-        supply.visibility = visible(canPrepare)
-        suppliedTokenForm.visibility = visible(editingMcpToken)
-        discard.visibility = visible(canPrepare && preparedToken != null)
-        reveal.visibility = visible(!editingMcpToken && adbOffer == null && (pairing?.mcp ?: preparedToken)?.disclosure != null)
-        reveal.label.setText(if (credential.text.isEmpty()) "Show controller credential" else "Hide controller credential")
+        reveal.label.setText(if (credential.text.isEmpty()) R.string.rc_agent_token_show else R.string.rc_agent_token_hide)
+        style.bindButton(reveal, canRevealAgentToken() && !agentTokenReadPending)
         credential.visibility = visible(credential.text.isNotEmpty())
         copyCredential.visibility = credential.visibility
         updateWindowProtection()
@@ -1399,7 +1397,7 @@ class PhoneActivity : Activity() {
 
     private fun updateWindowProtection() {
         if (!::credential.isInitialized) return
-        if (protectWhilePaused || editingMcpToken || credential.text.isNotEmpty() ||
+        if (protectWhilePaused || credential.text.isNotEmpty() || tunnelKeysVisible ||
             (screen == Screen.SETTINGS && (hasTunnelInput() || (pairing == null && externalBridge)))) {
             window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         } else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
@@ -1788,12 +1786,13 @@ class PhoneActivity : Activity() {
             requestFirstRunNotifications()
         }
         if (!hasFocus) {
+            if (::tunnelReveal.isInitialized) setTunnelKeysVisible(false)
             focusGeneration++
             cancelControllerStart()
             if (::providerSettings.isInitialized) providerSettings.onWindowFocusLost()
         }
         if (!hasFocus && ::cdp.isInitialized) {
-            cancelAdbSetup(R.string.rc_adb_canceled)
+            hideAgentToken()
             if (::execution.isInitialized) {
                 val session = pairing ?: PhoneSession.current?.takeIf { it.usesExecution(execution) }
                 session?.cancelShellWhileForegroundOnly() ?: execution.cancelShell()
@@ -1833,6 +1832,7 @@ class PhoneActivity : Activity() {
         super.onResume(); foreground = true; protectWhilePaused = false
         visitingPermissionSettings = false
         exports.onResume()
+        if (screen == Screen.SETTINGS && savedTunnelInputs == null) readTunnelInputs()
         providerSettings.refresh()
         refreshBackgroundPresentation()
         if (pairing?.let { !it.staysConnectedWithoutActivity() } == true) {
@@ -1859,13 +1859,12 @@ class PhoneActivity : Activity() {
         exports.dismissConfirmation()
         browser?.setBrowserForeground(false)
         cancelControllerStart()
-        protectWhilePaused = editingMcpToken || credential.text.isNotEmpty() || secret.text.isNotEmpty() || hasTunnelInput()
-        closeMcpTokenInput()
-        cancelAdbSetup(R.string.rc_adb_canceled)
-        credential.text = ""
+        protectWhilePaused = credential.text.isNotEmpty() || secret.text.isNotEmpty() || hasTunnelInput() || tunnelKeysVisible
+        hideAgentToken()
         secret.text.clear()
-        tunnelDraft.onPause(retainDraft = requestingNotifications || visitingPermissionSettings ||
-            visitingProviderPermission || visitingDocumentPicker || isChangingConfigurations)
+        setTunnelKeysVisible(false)
+        if (!requestingNotifications && !visitingPermissionSettings &&
+            !visitingProviderPermission && !visitingDocumentPicker && !isChangingConfigurations) clearTunnelInputs()
         cdp.disable()
         if (pairing?.let { !it.staysConnectedWithoutActivity() } == true) {
             showReconnectNotice = true

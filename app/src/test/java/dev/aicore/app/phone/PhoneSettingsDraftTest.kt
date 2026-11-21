@@ -6,6 +6,31 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PhoneSettingsDraftTest {
+    @Test fun populatedCredentialsStayCleanAndUndoRestoresSavedValues() {
+        val saved = mapOf(
+            TunnelProvider.CHATGPT to listOf("tunnel_synthetic", "syntheticRuntime"),
+            TunnelProvider.CLOUDFLARE to listOf("syntheticConnector"),
+        )
+        val fields = saved.toMutableMap()
+        val draft = TunnelSettingsDraft(
+            { tunnelInputsChanged(saved.getValue(it), fields.getValue(it)) },
+            { fields[it] = saved.getValue(it) },
+        )
+
+        assertFalse(draft.isDirty())
+        assertFalse(draft.canApply(TunnelProvider.CHATGPT))
+        assertTrue(draft.select(TunnelProvider.CLOUDFLARE, TunnelProvider.CHATGPT))
+        draft.applied(TunnelProvider.CLOUDFLARE)
+        assertEquals(saved, fields)
+        assertFalse(draft.isDirty())
+
+        fields[TunnelProvider.CHATGPT] = listOf("tunnel_synthetic", "")
+        assertTrue(draft.isDirty())
+        draft.discard()
+        assertEquals(saved, fields)
+        assertFalse(draft.isDirty())
+    }
+
     @Test fun providerChangeStaysPendingUntilAppliedOrDiscarded() {
         val saved = TunnelProvider.CHATGPT
         val draft = TunnelSettingsDraft({ false }) {}

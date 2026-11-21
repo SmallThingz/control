@@ -36,6 +36,9 @@ internal class TunnelSettingsDraft(
     }
 }
 
+internal fun tunnelInputsChanged(saved: List<String>, edited: List<CharSequence>): Boolean =
+    saved.size != edited.size || saved.indices.any { !saved[it].contentEquals(edited[it]) }
+
 internal fun applyTunnelSettingsChange(
     provider: TunnelProvider,
     saved: TunnelProvider,
