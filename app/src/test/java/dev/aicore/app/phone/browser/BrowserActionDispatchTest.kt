@@ -42,17 +42,45 @@ class BrowserActionDispatchTest {
     @Test fun preflightCallbackAfterDeadlineCannotDispatchBeforeTimeoutHandler() {
         var now = 19L
         val admitted = browserActionAdmission(deadline = 20L, elapsedRealtime = { now }) { true }
+        val observation = BrowserActionObservation(deadline = 20L) { now }
         lateinit var reply: (String?) -> Unit
-        var rejected = 0
+        val receipts = mutableListOf<BrowserActionObservation.Result>()
         dispatchAdmittedBrowserAction<String>(
             admitted = admitted,
             read = { reply = it },
             valid = { it == "same document" },
-            unavailable = { rejected++ },
+            unavailable = { observation.finish("unavailable")?.let(receipts::add) },
         ) { error("An expired request must not dispatch") }
         now = 20L
         reply("same document")
-        assertEquals(1, rejected)
+        observation.finish("cancelled", timedOut = true)?.let(receipts::add)
+        assertEquals(listOf(BrowserActionObservation.Result("cancelled", expired = true)), receipts)
+    }
+
+    @Test fun lateRendererCompletionAndTimeoutProduceOneUnknownInEitherOrder() {
+        for (rendererReplyFirst in listOf(true, false)) {
+            var now = 19L
+            val observation = BrowserActionObservation(deadline = 20L) { now }
+            val receipts = mutableListOf<BrowserActionObservation.Result>()
+            observation.markInputDispatched()
+            now = 20L
+            val rendererReply = { observation.finish("completed")?.let(receipts::add) }
+            val timeout = { observation.finish("cancelled", timedOut = true)?.let(receipts::add) }
+            if (rendererReplyFirst) {
+                rendererReply()
+                timeout()
+            } else {
+                timeout()
+                rendererReply()
+            }
+            assertEquals(listOf(BrowserActionObservation.Result("unknown", expired = true)), receipts)
+        }
+    }
+
+    @Test fun rendererCompletionBeforeDeadlineIsPreserved() {
+        val observation = BrowserActionObservation(deadline = 20L) { 19L }
+        observation.markInputDispatched()
+        assertEquals(BrowserActionObservation.Result("completed", expired = false), observation.finish("completed"))
     }
 
     @Test fun staleOrUnavailablePageCannotUseTheExistingSessionGrant() {

@@ -26,6 +26,7 @@ import android.view.inputmethod.InputMethodManager
 import android.widget.*
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
+import dev.aicore.app.phone.browser.BrowserActionObservation
 import dev.aicore.app.phone.browser.PhoneBrowserView
 import dev.aicore.app.phone.browser.browserActionAdmission
 import dev.aicore.app.R
@@ -1473,25 +1474,22 @@ class PhoneActivity : Activity() {
             pairing === session && reviewing === action &&
                 session.canUsePresentation(sessionPresentation, action, focus) && visibleBrowser() === view
         }
-        fun complete(outcome: String, snapshot: JSONObject? = null, contentKey: String = "snapshot") {
+        val observation = BrowserActionObservation(deadline, SystemClock::elapsedRealtime)
+        fun complete(outcome: String, snapshot: JSONObject? = null, contentKey: String = "snapshot", timedOut: Boolean = false) {
             if (pairing !== session || reviewing !== action) return
+            val receipt = observation.finish(outcome, timedOut) ?: return
             reviewing = null
-            val expired = (outcome == "unavailable" || outcome == "cancelled") && SystemClock.elapsedRealtime() >= deadline
+            if (timedOut) view.invalidateSharedPage()
             val message = when {
-                expired -> "Browser request expired"
-                action.name == "browser_enter" && outcome == "completed" -> "Browser form submission attempted"
+                receipt.expired -> "Browser request expired"
+                action.name == "browser_enter" && receipt.outcome == "completed" -> "Browser form submission attempted"
                 else -> null
             }
-            session.result(action.id, if (expired) "cancelled" else outcome, message, snapshot, contentKey)
+            session.result(action.id, receipt.outcome, message, snapshot, contentKey)
         }
         keepReviewAlive(session, action)
-        handler.postDelayed({
-            if (pairing === session && reviewing === action) {
-                reviewing = null
-                val unobservedInput = view.invalidateSharedPage()
-                session.result(action.id, if (unobservedInput) "unknown" else "cancelled", "Browser request expired")
-            }
-        }, (deadline - SystemClock.elapsedRealtime()).coerceAtLeast(0L))
+        handler.postDelayed({ complete("cancelled", timedOut = true) },
+            (deadline - SystemClock.elapsedRealtime()).coerceAtLeast(0L))
         view.doOnLayout {
             if (pairing !== session || reviewing !== action) return@doOnLayout
             if (!admitted()) {
@@ -1505,7 +1503,7 @@ class PhoneActivity : Activity() {
                     complete(outcome, snapshot, "browser_controls")
                 }
             } else if (action.name in setOf("browser_fill", "browser_click", "browser_enter")) {
-                view.requestBrowserControl(action.name, action.argument, action.text, admitted) { outcome ->
+                view.requestBrowserControl(action.name, action.argument, action.text, admitted, observation::markInputDispatched) { outcome ->
                     complete(outcome)
                 }
             } else view.requestFollowLink(action.argument, admitted) { complete(it) }
