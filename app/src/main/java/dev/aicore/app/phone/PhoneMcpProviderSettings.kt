@@ -242,13 +242,19 @@ internal class PhoneMcpProviderSettings(
         }
     }
 
-    fun onActivityResult(requestCode: Int): Boolean {
+    fun onActivityResult(requestCode: Int, resultCode: Int): Boolean {
         if ((requestCode and CONSENT_REQUEST_MASK.inv()) != CONSENT_REQUEST_PREFIX) return false
-        val current = attempt
-        if (!closed && current != null && current.requestCode == requestCode && current.step == EnableStep.WAITING_FOR_CONSENT) {
-            current.step = EnableStep.CONSENT_RETURNED
-            // The result code and Intent are not evidence of the provider's grant.
-            onChanged()
+        val current = attempt ?: return true
+        if (closed) return true
+        when (settingsConsentResult(current.requestCode, requestCode,
+            current.step == EnableStep.WAITING_FOR_CONSENT, resultCode == Activity.RESULT_CANCELED)) {
+            SettingsConsentResult.IGNORE -> Unit
+            SettingsConsentResult.CANCEL -> fail(current, AndroidMcpException("provider_denied"))
+            SettingsConsentResult.VERIFY -> {
+                current.step = EnableStep.CONSENT_RETURNED
+                // A positive result is still no evidence of the provider's grant.
+                onChanged()
+            }
         }
         return true
     }

@@ -125,6 +125,7 @@ class PhoneActivity : Activity() {
     private var renderedTheme: NativeThemeMode? = null
     private lateinit var activityTheme: NativeThemeMode
     private var retainedSettings: RetainedPhoneSettingsDraft? = null
+    private var settingsApplyOperation: SettingsApplyOperation? = null
     private val settingsHintOverlays = mutableMapOf<View, GradientDrawable>()
     private var settingsHintAnimator: ValueAnimator? = null
     private val clearSettingsHint = Runnable { removeSettingsHint() }
@@ -429,6 +430,8 @@ class PhoneActivity : Activity() {
         readController()
         if (screen == Screen.SETTINGS) {
             retainedSettings = lastNonConfigurationInstance as? RetainedPhoneSettingsDraft
+            settingsApplyOperation = retainedSettings?.applyOperation ?: inFlightSettingsApply
+            savingTunnelConfig = settingsApplyOperation != null
             themeDraft.restore(retainedSettings?.theme, PhoneTheme.mode(this))
             retainedSettings?.integrations?.let(providerSettings::restoreDraft)
         }
@@ -453,14 +456,17 @@ class PhoneActivity : Activity() {
             return browser?.takeIf { screen == Screen.BROWSER && !protectWhilePaused && pairing == null }
                 ?.captureForRecreation()
         }
-        val edits = TunnelProvider.entries.filter(::hasTunnelEdits).associateWith { provider ->
-            tunnelInputs(provider).map { it.text.toString() }
+        val edits = if (savedTunnelInputs == null) retainedSettings?.credentials.orEmpty() else {
+            TunnelProvider.entries.filter(::hasTunnelEdits).associateWith { provider ->
+                tunnelInputs(provider).map { it.text.toString() }
+            }
         }
         return RetainedPhoneSettingsDraft(
             themeDraft.selected,
-            selectedTunnelProvider().takeIf { tunnelDraft.hasProviderChange },
+            selectedTunnelProvider().takeIf { tunnelDraft.hasProviderChange } ?: retainedSettings?.provider,
             edits,
             providerSettings.retainDraft(),
+            settingsApplyOperation,
         )
     }
 
@@ -529,7 +535,8 @@ class PhoneActivity : Activity() {
             screen = next
             if (next == Screen.SETTINGS) {
                 providerSettings.refresh()
-                readTunnelInputs()
+                val inFlight = inFlightSettingsApply
+                if (inFlight == null) readTunnelInputs() else observeSettingsApply(inFlight)
             }
             controlsScroll.scrollTo(0, 0)
         }
@@ -1173,7 +1180,16 @@ class PhoneActivity : Activity() {
                 render()
                 return@verifyDraft
             }
+            val inFlight = inFlightSettingsApply
+            if (inFlight != null) {
+                observeSettingsApply(inFlight)
+                return@verifyDraft
+            }
+            val operation = SettingsApplyOperation()
+            inFlightSettingsApply = operation
+            observeSettingsApply(operation)
             val app = applicationContext
+            val resultHandler = handler
             worker.execute {
                 val saved = runCatching {
                     if (provider != null || edited.isNotEmpty()) {
@@ -1184,18 +1200,32 @@ class PhoneActivity : Activity() {
                         persistPhoneSettings(app, theme, provider, chatGpt, cloudflare, integrations)
                     }
                 }.isSuccess
-                handler.post {
-                    if (isDestroyed) return@post
-                    savingTunnelConfig = false
-                    status.setText(if (saved) R.string.rc_tunnel_applied else R.string.rc_tunnel_apply_failed)
-                    if (saved) {
-                        showScreen(Screen.HOME)
-                        applyCommittedAppearance()
-                    } else render()
+                resultHandler.post {
+                    if (inFlightSettingsApply === operation) inFlightSettingsApply = null
+                    operation.finish(saved)
                 }
             }
         }
         render()
+    }
+
+    private fun observeSettingsApply(operation: SettingsApplyOperation) {
+        settingsApplyOperation = operation
+        savingTunnelConfig = true
+        if (!foreground) return
+        operation.attach(this) { saved ->
+            if (isDestroyed || settingsApplyOperation !== operation) return@attach
+            settingsApplyOperation = null
+            savingTunnelConfig = false
+            status.setText(if (saved) R.string.rc_tunnel_applied else R.string.rc_tunnel_apply_failed)
+            if (saved) {
+                showScreen(Screen.HOME)
+                applyCommittedAppearance()
+            } else {
+                if (savedTunnelInputs == null) readTunnelInputs()
+                render()
+            }
+        }
     }
 
     private fun applyCommittedAppearance() {
@@ -1944,7 +1974,7 @@ class PhoneActivity : Activity() {
     @Deprecated("Uses the platform Activity document picker result")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (providerSettings.onActivityResult(requestCode)) return
+        if (providerSettings.onActivityResult(requestCode, resultCode)) return
         exports.onActivityResult(requestCode, resultCode, data)
     }
 
@@ -1970,9 +2000,11 @@ class PhoneActivity : Activity() {
         }
         render()
         requestFirstRunNotifications()
+        settingsApplyOperation?.let(::observeSettingsApply)
     }
     override fun onPause() {
         foreground = false
+        settingsApplyOperation?.detach(this)
         pendingAboutFocus = null
         settingsBackConfirmation.reset()
         removeSettingsHint()
@@ -1994,6 +2026,7 @@ class PhoneActivity : Activity() {
 
     override fun onDestroy() {
         closeAbout()
+        settingsApplyOperation?.detach(this)
         removeSettingsHint()
         providerSettings.close()
         screen = Screen.HOME
@@ -2028,6 +2061,7 @@ class PhoneActivity : Activity() {
         const val ROOT_SELECTED = "rc.rootSelected"
         const val RECONNECT_AFTER_FOREGROUND_SESSION = "rc.foregroundSession.showReconnectNotice"
         @Volatile var controllerStoreRevision = 0L
+        private var inFlightSettingsApply: SettingsApplyOperation? = null
         val worker = Executors.newSingleThreadExecutor()
         val random = SecureRandom()
         fun randomToken(bytes: Int = 32) = ByteArray(bytes).also(random::nextBytes).joinToString("") { "%02x".format(it) }

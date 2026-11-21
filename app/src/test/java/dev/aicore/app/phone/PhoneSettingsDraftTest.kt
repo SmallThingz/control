@@ -7,6 +7,39 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PhoneSettingsDraftTest {
+    @Test fun explicitConsentCancelCannotAuthorizeAndOldResultsAreIgnored() {
+        val active = 101
+        assertEquals(SettingsConsentResult.IGNORE, settingsConsentResult(active, 100, true, false))
+        assertEquals(SettingsConsentResult.IGNORE, settingsConsentResult(active, active, false, true))
+        assertEquals(SettingsConsentResult.CANCEL, settingsConsentResult(active, active, true, true))
+        assertEquals(SettingsConsentResult.VERIFY, settingsConsentResult(active, active, true, false))
+    }
+
+    @Test fun acceptedSaveTransfersToRecreatedOwnerWithoutResubmitting() {
+        val operation = SettingsApplyOperation()
+        val first = Any()
+        val replacement = Any()
+        val outcomes = mutableListOf<Boolean>()
+        operation.attach(first) { error("Replaced owner must not receive completion") }
+        operation.detach(first)
+        operation.attach(replacement, outcomes::add)
+        operation.detach(first)
+        assertTrue(outcomes.isEmpty())
+        operation.finish(true)
+        assertEquals(listOf(true), outcomes)
+    }
+
+    @Test fun acceptedSaveFailureRemainsAvailableWhenItFinishesBetweenOwners() {
+        val operation = SettingsApplyOperation()
+        val retired = Any()
+        operation.attach(retired) { error("Background owner must not receive completion") }
+        operation.detach(retired)
+        operation.finish(false)
+        val outcomes = mutableListOf<Boolean>()
+        operation.attach(Any(), outcomes::add)
+        assertEquals(listOf(false), outcomes)
+    }
+
     @Test fun themeIsPendingUntilApplyAndEditingBackToSavedIsClean() {
         var saved = "system"
         val theme = SettingsThemeDraft<String>()

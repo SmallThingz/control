@@ -41,6 +41,16 @@ internal class SettingsIntegrationDraft {
     fun clear() = pending.clear()
 }
 
+internal enum class SettingsConsentResult { IGNORE, CANCEL, VERIFY }
+
+internal fun settingsConsentResult(
+    expectedRequest: Int?, receivedRequest: Int, waitingForConsent: Boolean, explicitlyCanceled: Boolean,
+): SettingsConsentResult = when {
+    expectedRequest != receivedRequest || !waitingForConsent -> SettingsConsentResult.IGNORE
+    explicitlyCanceled -> SettingsConsentResult.CANCEL
+    else -> SettingsConsentResult.VERIFY
+}
+
 /** Grants verified for one Apply attempt. Closing a canceled attempt exposes no local writes. */
 internal class SettingsIntegrationVerification {
     private val verified = linkedMapOf<String, String?>()
@@ -74,10 +84,43 @@ internal class SettingsThemeDraft<T : Any> {
 }
 
 
+/** Main-thread completion retained across an Activity change, after user consent has settled. */
+internal class SettingsApplyOperation {
+    private var outcome: Boolean? = null
+    private var owner: Any? = null
+    private var listener: ((Boolean) -> Unit)? = null
+
+    fun attach(owner: Any, onFinished: (Boolean) -> Unit) {
+        val complete = outcome
+        if (complete != null) {
+            onFinished(complete)
+        } else {
+            this.owner = owner
+            listener = onFinished
+        }
+    }
+
+    fun detach(owner: Any) {
+        if (this.owner !== owner) return
+        this.owner = null
+        listener = null
+    }
+
+    fun finish(success: Boolean) {
+        check(outcome == null)
+        outcome = success
+        val finished = listener
+        owner = null
+        listener = null
+        finished?.invoke(success)
+    }
+}
+
 // This object is Android non-configuration state only. It is never serialized to a Bundle.
 internal class RetainedPhoneSettingsDraft(
     val theme: NativeThemeMode?,
     val provider: TunnelProvider?,
     val credentials: Map<TunnelProvider, List<String>>,
     val integrations: Map<String, Boolean>,
+    val applyOperation: SettingsApplyOperation?,
 )
