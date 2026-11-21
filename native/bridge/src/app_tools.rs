@@ -3,7 +3,7 @@ use rmcp::model::{CallToolResult, ContentBlock};
 use serde_json::Value;
 use std::{
     fs,
-    path::{Path, PathBuf},
+    path::PathBuf,
     sync::{Arc, Mutex, PoisonError, RwLock, RwLockReadGuard},
 };
 
@@ -33,17 +33,11 @@ impl AppTools {
         if !files_dir.is_absolute() {
             return None;
         }
-        let app = Self {
+        Some(Self {
             files_dir,
             skills_ready: Mutex::new(false),
             topics,
-        };
-        // A Direct Boot listener can precede access to credential-protected files.
-        if let Some(files) = app.available_files() {
-            let _data = lock_tool_data();
-            app.prepare_skills(&files);
-        }
-        Some(app)
+        })
     }
 
     fn available_files(&self) -> Option<PathBuf> {
@@ -52,21 +46,31 @@ impl AppTools {
             .filter(|files| files.is_dir())
     }
 
-    fn prepare_skills(&self, files: &Path) -> bool {
+    // Only listener startup and the Android unlock event provision files.
+    pub(crate) fn prepare_storage(&self) {
+        let _data = lock_tool_data();
         let mut ready = self
             .skills_ready
             .lock()
             .unwrap_or_else(PoisonError::into_inner);
         if !*ready {
-            *ready = skills::provision(files).is_ok();
+            *ready = self
+                .available_files()
+                .is_some_and(|files| skills::provision(&files).is_ok());
         }
-        *ready
+    }
+
+    fn skills_ready(&self) -> bool {
+        *self
+            .skills_ready
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
     }
 
     pub(crate) fn call_skills(app: Option<&Self>, args: &Value) -> CallToolResult {
         let result = match app {
             Some(app) => match app.available_files() {
-                Some(files) if app.prepare_skills(&files) => skills::call(Some(&files), args),
+                Some(files) if app.skills_ready() => skills::call(Some(&files), args),
                 Some(files) => skills::call_uninitialized(&files, args),
                 None => skills::call_uninitialized(&app.files_dir, args),
             },
@@ -106,6 +110,7 @@ mod tests {
     fn optional_app_storage_can_become_available_without_restarting_the_bridge() {
         let dir = std::env::temp_dir().join(format!("control-store-{}", crate::state::random_id()));
         let app = AppTools::open(dir.clone(), None).unwrap();
+        app.prepare_storage();
         assert!(!dir.exists());
         let empty = serde_json::json!({});
         assert_eq!(app.call_memory(&empty).is_error, Some(true));
@@ -119,11 +124,19 @@ mod tests {
         );
 
         fs::create_dir(&dir).unwrap();
+        let _ = AppTools::call_skills(Some(&app), &empty);
+        assert!(!dir.join("skills").exists());
+        // Simulate credential-protected storage becoming accessible after Direct Boot.
+        app.prepare_storage();
         let skills = AppTools::call_skills(Some(&app), &empty);
         assert_eq!(skills.is_error, Some(false));
         assert!(dir.join("skills/ui-testing/SKILL.md").is_file());
         assert!(dir.join(".control-skills-initialized").is_file());
         assert_eq!(app.call_memory(&empty).is_error, Some(false));
+        fs::remove_file(dir.join("skills/ui-testing/SKILL.md")).unwrap();
+        app.prepare_storage();
+        let _ = AppTools::call_skills(Some(&app), &empty);
+        assert!(!dir.join("skills/ui-testing/SKILL.md").exists());
         fs::remove_dir_all(dir).unwrap();
     }
 

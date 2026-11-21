@@ -65,6 +65,9 @@ class BridgeAvailabilityService : Service() {
                 }
                 // A device without a keyguard can wake without USER_PRESENT; recovery still rechecks admission and lock state.
                 Intent.ACTION_SCREEN_ON, Intent.ACTION_USER_UNLOCKED, Intent.ACTION_USER_PRESENT -> {
+                    if (intent.action == Intent.ACTION_USER_UNLOCKED) {
+                        worker.execute { runCatching { PhoneBridgeNative.prepareAppStorage() } }
+                    }
                     ownedSession?.appControlWake()
                     if (readyCredential != null) {
                         updateNotification(if (commandsUnlocked()) R.string.rc_background_ready else R.string.rc_background_locked)

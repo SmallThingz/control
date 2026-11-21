@@ -1,5 +1,6 @@
 #[cfg(target_os = "android")]
 mod android {
+    use crate::app_tools::{AppTools, TopicDispatcher};
     use jni_sys::{JNIEnv, jboolean, jclass, jstring};
     use std::{
         path::PathBuf,
@@ -10,6 +11,7 @@ mod android {
     struct Running {
         stop: oneshot::Sender<()>,
         thread: thread::JoinHandle<()>,
+        app_tools: Option<Arc<AppTools>>,
     }
     static RUNNING: Mutex<Option<Running>> = Mutex::new(None);
 
@@ -87,13 +89,17 @@ mod android {
             return 0;
         }
         let files_dir = unsafe { java_string(env, files_dir, 4096) }.map(PathBuf::from);
-        let topics: Option<Arc<crate::app_tools::TopicDispatcher>> = files_dir
+        let topics: Option<Arc<TopicDispatcher>> = files_dir
             .as_ref()
             .and_then(|_| unsafe { crate::android_topics::AndroidTopics::open(env, topics_bridge) })
             .map(|bridge| {
                 Arc::new(move |actor: &str, args: &serde_json::Value| bridge.call(actor, args))
                     as Arc<_>
             });
+        let app_tools = files_dir
+            .and_then(|files| AppTools::open(files, topics))
+            .map(Arc::new);
+        let listener_tools = app_tools.clone();
         let (stop, done) = oneshot::channel();
         let (ready, ack) = mpsc::sync_channel(1);
         let thread = thread::Builder::new()
@@ -105,9 +111,9 @@ mod android {
                 else {
                     return;
                 };
-                let app_tools = files_dir
-                    .and_then(|files| crate::app_tools::AppTools::open(files, topics))
-                    .map(Arc::new);
+                if let Some(app) = &listener_tools {
+                    app.prepare_storage();
+                }
                 rt.block_on(async move {
                     let (Ok(m), Ok(p)) = (
                         TcpListener::bind("127.0.0.1:8766").await,
@@ -118,7 +124,7 @@ mod android {
                     if ready.send(()).is_err() {
                         return;
                     }
-                    tokio::select! {_=crate::serve_with_app_tools(m,p,mcp,pair,app_tools)=>{},_=done=>{}}
+                    tokio::select! {_=crate::serve_with_app_tools(m,p,mcp,pair,listener_tools)=>{},_=done=>{}}
                 });
             });
         let Ok(thread) = thread else {
@@ -128,9 +134,30 @@ mod android {
             let _ = thread.join();
             return 0;
         }
-        *guard = Some(Running { stop, thread });
+        *guard = Some(Running {
+            stop,
+            thread,
+            app_tools,
+        });
         1
     }
+    #[unsafe(no_mangle)]
+    pub extern "system" fn Java_dev_aicore_app_phone_PhoneBridgeNative_prepareAppStorage(
+        _: *mut JNIEnv,
+        _: jclass,
+    ) {
+        let app = RUNNING.lock().ok().and_then(|guard| {
+            guard
+                .as_ref()
+                .filter(|r| !r.thread.is_finished())?
+                .app_tools
+                .clone()
+        });
+        if let Some(app) = app {
+            app.prepare_storage();
+        }
+    }
+
     #[unsafe(no_mangle)]
     pub extern "system" fn Java_dev_aicore_app_phone_PhoneBridgeNative_isRunning(
         _: *mut JNIEnv,
