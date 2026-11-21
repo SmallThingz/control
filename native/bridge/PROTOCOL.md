@@ -142,4 +142,4 @@ Build with `cargo build --locked`. Run `cargo test --locked` with Python 3 avail
 
 Pending inbox messages can appear as an extra content block after the original tool result. Acknowledge the batch after reading. Messaging replies have a three-second observation timeout. An operation already underway can still finish after timeout. Reconcile its outcome before retrying. Reuse the original `request_id` and arguments when retrying a send or claim.
 
-The app's settings archive currently omits the skills directory, memory file, and messaging database.
+**Export app data** includes settings, credentials, editable skills, memory, and a standalone messaging database snapshot. Keep the ZIP private. Stop the existing connection and background grant before restoring app data.
