@@ -186,7 +186,7 @@ internal class PhoneStyle(private val context: Context) {
         val recipe = appearance.settingsSelectors
         val segmented = recipe.segmented
         val providerStyle = segmented.copy(
-            choiceStyle = segmented.choiceStyle.copy(horizontalPaddingDp = 6f),
+            choiceStyle = segmented.choiceStyle.copy(horizontalPaddingDp = 16f),
         )
         return recipe.copy(segmented = providerStyle).createSegmentedControl(
             context, colors.settingsControls, textDensity.density, inputAllowed,
