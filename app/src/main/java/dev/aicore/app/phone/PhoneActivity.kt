@@ -1380,13 +1380,16 @@ class PhoneActivity : Activity() {
             val kind = if (local) RememberedControllerKind.ON_DEVICE_MCP else RememberedControllerKind.EXISTING_BRIDGE_PAIRING
             rememberController(kind, address, mcp?.value ?: token)
         }
-        backgroundController?.let { BridgeAvailabilityService.beginSession(this, it, session) }
+        val backgroundAccepted = backgroundController?.let { BridgeAvailabilityService.beginSession(this, it, session) } == true
         showScreen(Screen.HOME)
         if (local && "android" in session.targets && CrossAppSessionService.setupStatus(this) == null) {
             val transport = session.appControlTransport()
             if (CrossAppSessionService.startFromVisibleRc(this, CrossAppConsent.SESSION, transport, session.stopId)) session.appControl = transport
         }
-        session.open(endpoint, token)
+        val waitForBinding = local && "android" in session.targets && backgroundAccepted &&
+            foreground && hasWindowFocus() && !isFinishing && !isDestroyed &&
+            CrossAppSessionService.permittedBindingPending(this)
+        session.open(endpoint, token, initialDormantAppControl = waitForBinding)
     }
 
     private val sessionPresentation = object : PhoneSession.Presentation {

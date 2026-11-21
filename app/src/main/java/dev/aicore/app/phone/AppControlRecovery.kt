@@ -16,8 +16,8 @@ internal class AppControlRecovery {
     private var suspendRequired = false
     private var revoked = false
 
-    fun acknowledgeInitial(enabled: Boolean, epoch: Long, previouslyAdmitted: Boolean = false) {
-        require(enabled || previouslyAdmitted)
+    fun acknowledgeInitial(enabled: Boolean, epoch: Long, authorizedDormant: Boolean = false) {
+        require(enabled || authorizedDormant)
         check(this.epoch == 0L && epoch > 0)
         this.epoch = epoch
         this.enabled = enabled

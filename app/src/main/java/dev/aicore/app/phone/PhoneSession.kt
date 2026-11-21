@@ -67,6 +67,7 @@ internal class PhoneSession(
     private var uiTransportReady = false
     private var uiRetryScheduled = false
     private var uiRetryDelay = 1000L
+    private var initialDormantAppControl = false
     val stopId: UUID = UUID.randomUUID()
     private var targetUpdatePending = false
     private var targetUpdatesUnavailable = false
@@ -122,11 +123,15 @@ internal class PhoneSession(
         }
     }
 
-    fun open(endpoint: String, pairingToken: String, restoreAppControl: Boolean = false) {
+    fun open(endpoint: String, pairingToken: String, restoreAppControl: Boolean = false,
+        initialDormantAppControl: Boolean = false) {
+        require(!restoreAppControl || !initialDormantAppControl)
         check(current == null && active)
+        this.initialDormantAppControl = initialDormantAppControl
         current = this
         val local = mcp != null
-        val appControlAllowed = appControl != null || restoreAppControl
+        val dormantAppControl = restoreAppControl || initialDormantAppControl
+        val appControlAllowed = appControl != null || dormantAppControl
         request({
             if (mcp != null) {
                 val token = checkNotNull(LocalPhoneBridge.shared.open(this, mcp.value, pairingToken)) {
@@ -137,13 +142,13 @@ internal class PhoneSession(
             }
             check(active)
             val connected = api.post("session", targets = targets, appControl = appControlAllowed,
-                appControlSuspended = restoreAppControl,
+                appControlSuspended = dormantAppControl,
                 processModes = if (local) execution.processModes(targets) else emptySet(),
                 processGeneration = processes.admission().takeIf { local })
             val id = connected.getString("session")
             require(id.matches(Regex("[0-9a-f]{32}"))) { "Invalid bridge session." }
             session = id
-            require(!appControlAllowed || connected.opt("app_control") == !restoreAppControl) { "App control was not accepted." }
+            require(!appControlAllowed || connected.opt("app_control") == !dormantAppControl) { "App control was not accepted." }
             if (appControlAllowed) {
                 val epoch = connected.opt("app_control_epoch")
                 require(epoch == 1 || epoch == 1L) { "Invalid App control generation." }
@@ -155,7 +160,7 @@ internal class PhoneSession(
             if (appControlAllowed) {
                 if (deviceUnlocked() && app.crossAppPermissionGranted() == false) revokeAppControlAdmission()
                 // Only an explicit admitted session ACK can seed future recovery.
-                uiRecovery.acknowledgeInitial(!restoreAppControl, it.getLong("app_control_epoch"), restoreAppControl)
+                uiRecovery.acknowledgeInitial(!dormantAppControl, it.getLong("app_control_epoch"), dormantAppControl)
                 if (!restoreAppControl && !uiPermanentRevoke) BridgeAvailabilityService.appControlAdmissionChanged(this, true)
                 if (uiPermanentRevoke) suspendAppControl()
                 else if (!app.crossAppScreenOpen() || appControl == null) uiRecovery.suspend()
@@ -168,6 +173,10 @@ internal class PhoneSession(
             } else updateStatus(idleStatus())
             poll()
         }
+    }
+
+    fun backgroundPromotionFailed() {
+        if (initialDormantAppControl && active) stop("App control could not start its background service. Try Start again.")
     }
 
     fun canRefreshTargets() = active && connected && mcp != null && backgroundActive() &&

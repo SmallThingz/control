@@ -395,6 +395,10 @@ class CrossAppSessionService : Service() {
             else -> null
         }
 
+        fun permittedBindingPending(context: Context): Boolean =
+            CrossAppAccessibilityService.connected == null && context.crossAppPermissionGranted() == true &&
+                notificationsAvailable(context)
+
         fun startFromVisibleRc(
             activity: Activity, consent: CrossAppConsent, transport: CrossAppTransport, stopId: UUID,
         ): Boolean {

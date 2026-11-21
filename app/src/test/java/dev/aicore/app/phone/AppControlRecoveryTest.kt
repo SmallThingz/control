@@ -38,14 +38,14 @@ class AppControlRecoveryTest {
         assertNull(state.next())
     }
 
-    @Test fun disabledInitialReplyNeedsExplicitPreviouslyAdmittedScope() {
+    @Test fun disabledInitialReplyNeedsExplicitDormantAdmission() {
         val state = AppControlRecovery()
         assertThrows(IllegalArgumentException::class.java) { state.acknowledgeInitial(false, 7) }
         assertFalse(state.admitted)
         assertEquals(0L, state.epoch)
         state.want(true)
         assertNull(state.next())
-        state.acknowledgeInitial(false, 7, previouslyAdmitted = true)
+        state.acknowledgeInitial(false, 7, authorizedDormant = true)
         assertTrue(state.admitted)
         assertFalse(state.enabled)
         assertNull(state.next())
@@ -163,6 +163,30 @@ class AppControlRecoveryTest {
         state.want(true)
         assertFalse(state.admitted)
         assertEquals(AppControlRecovery.Transition(false, 7), state.next())
+    }
+
+    @Test fun revocationBeforeDormantStartReplyCannotBeUndoneByLaterBinding() {
+        val state = AppControlRecovery()
+        state.revoke()
+        state.acknowledgeInitial(false, 1, authorizedDormant = true)
+        state.want(true)
+        assertFalse(state.admitted)
+        assertFalse(state.enabled)
+        assertNull(state.next())
+    }
+
+    @Test fun admittedDormantStartWaitsForBindingWithoutReopeningThePairing() {
+        val state = AppControlRecovery()
+        state.suspend()
+        state.acknowledgeInitial(false, 1, authorizedDormant = true)
+        assertTrue(state.admitted)
+        assertNull(state.next())
+        state.want(true)
+        val resume = requireNotNull(state.next())
+        assertEquals(AppControlRecovery.Transition(true, 1), resume)
+        state.acknowledge(resume, true, 2)
+        assertTrue(state.enabled)
+        assertTrue(state.admitted)
     }
 
     private fun admitted() = AppControlRecovery().apply { acknowledgeInitial(true, 7) }

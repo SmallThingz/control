@@ -396,6 +396,7 @@ class BridgeAvailabilityService : Service() {
         stagedSession = null
         if (sessionProfileId == profile) sessionProfileId = null
         session.backgroundProfile = null
+        session.backgroundPromotionFailed()
     }
 
     override fun onDestroy() {
