@@ -94,6 +94,10 @@ class BridgeAvailabilityService : Service() {
             stopSelf(startId)
             return START_NOT_STICKY
         }
+        if (admission == null && settingsRouteRecoveryRequired(this)) {
+            stopSelf(startId)
+            return START_NOT_STICKY
+        }
         val origin = if (intent == null) BackgroundRecoveryOrigin.STICKY else recoveryOrigin(intent.action)
         val restored = origin?.takeIf { activeGrant == null && stagedSession == null }?.let(runStore::recover)
         val id = restored?.controller?.toString() ?: profileId(this)
@@ -600,12 +604,12 @@ class BridgeAvailabilityService : Service() {
         }
 
         fun resume(context: Context): Boolean {
-            if (profileId(context) == null || !canNotify(context)) return false
+            if (settingsRouteRecoveryRequired(context) || profileId(context) == null || !canNotify(context)) return false
             return startService(context, null)
         }
 
         fun systemResume(context: Context, action: String) {
-            if (!canNotify(context)) return
+            if (!canNotify(context) || settingsRouteRecoveryRequired(context)) return
             val origin = recoveryOrigin(action) ?: return
             if (runningService?.activeGrant == null && BackgroundRunStore(context).recover(origin) == null) return
             startService(context, action)

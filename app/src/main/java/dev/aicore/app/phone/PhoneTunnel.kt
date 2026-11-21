@@ -45,8 +45,12 @@ internal object PhoneTunnel {
         PhoneAppTools.initialize(context)
     }
 
-    fun provider(context: Context): TunnelProvider {
-        val name = preferences(context).getString("provider", null)
+    fun provider(context: Context): TunnelProvider = provider(context, pendingSettingsImportWhenUnlocked(context))
+
+    private fun provider(context: Context, pending: File?): TunnelProvider {
+        val name = tunnelProviderBeforeSettingsRecovery(context, pending) {
+            preferences(context).getString("provider", null)
+        }
         return TunnelProvider.entries.firstOrNull { it.name == name } ?: TunnelProvider.CHATGPT
     }
 
@@ -56,10 +60,14 @@ internal object PhoneTunnel {
     }
 
     fun hasConfiguration(context: Context, provider: TunnelProvider): Boolean {
-        val store = TunnelConfigStore(context)
-        return when (provider) {
-            TunnelProvider.CHATGPT -> store.chatGpt() != null
-            TunnelProvider.CLOUDFLARE -> store.cloudflareToken() != null
+        val pending = pendingSettingsImportWhenUnlocked(context)
+        return CommittedPhoneSettings.access {
+            if (settingsRouteRecoveryRequired(context, pending)) return@access false
+            val store = TunnelConfigStore(context)
+            when (provider) {
+                TunnelProvider.CHATGPT -> store.chatGpt() != null
+                TunnelProvider.CLOUDFLARE -> store.cloudflareToken() != null
+            }
         }
     }
 
@@ -93,7 +101,14 @@ internal object PhoneTunnel {
         if (ticket != generation) return
         val credential = bearer ?: return
         val context = app ?: return
-        val choice = provider(context)
+        val pending = pendingSettingsImportWhenUnlocked(context)
+        val (choice, chatGpt, cloudflare) = CommittedPhoneSettings.access {
+            val recovering = settingsRouteRecoveryRequired(context, pending)
+            val provider = if (recovering) running?.provider ?: provider(context, pending) else provider(context, pending)
+            val store = if (running == null && !recovering) TunnelConfigStore(context) else null
+            Triple(provider, store?.takeIf { provider == TunnelProvider.CHATGPT }?.chatGpt(),
+                store?.takeIf { provider == TunnelProvider.CLOUDFLARE }?.cloudflareToken())
+        }
         var child = running
         if (child != null && !child.process.isAlive) {
             Log.w("PhoneTunnel", "stage=child-exit provider=${child.provider.name} exit=${child.process.exitValue()}")
@@ -108,9 +123,6 @@ internal object PhoneTunnel {
             val launcher = library.resolve("librc_tunnel_launcher.so")
             val binary = library.resolve(if (choice == TunnelProvider.CHATGPT) "librc_openai_tunnel.so" else "librc_cloudflared.so")
             if (!launcher.canExecute() || !binary.canExecute()) { state = State.MISSING; return }
-            val store = TunnelConfigStore(context)
-            val chatGpt = if (choice == TunnelProvider.CHATGPT) store.chatGpt() else null
-            val cloudflare = if (choice == TunnelProvider.CLOUDFLARE) store.cloudflareToken() else null
             if (chatGpt == null && cloudflare == null) { state = State.NOT_CONFIGURED; return }
             child = try {
                 launch(context, launcher, binary, choice, credential, chatGpt, cloudflare)

@@ -3,6 +3,10 @@ package dev.aicore.app.phone
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -146,6 +150,120 @@ class ControlSettingsImportTest {
         assertEquals("new", value)
         assertFalse(pending.exists())
     }
+
+    @Test fun committedReadersSeeOriginalOnlyAfterRollback() = readersWaitForTransaction(fail = true)
+
+    @Test fun committedReadersSeeNewSettingsOnlyAfterCommit() = readersWaitForTransaction(fail = false)
+
+    @Test fun failedRecoveryReadsOriginalScalarsInsteadOfStagedPreferences() = withTransaction { pending, cache ->
+        var theme = "SYSTEM"
+        var provider = "CHATGPT"
+        assertThrows(IOException::class.java) {
+            CommittedPhoneSettings.access {
+                transactControlSettings(pending, cache, {
+                    JSONObject().put("theme", theme).put("tunnelProvider", provider).toString().toByteArray()
+                }, {
+                    theme = "DARK"
+                    provider = "CLOUDFLARE"
+                    throw IOException("synthetic commit failure")
+                }, { throw IOException("synthetic restore failure") })
+            }
+        }
+        assertTrue(File(pending, "rollback").isFile)
+        assertEquals("SYSTEM", readScalar(pending, "theme") { theme })
+        assertEquals("CHATGPT", readScalar(pending, "tunnelProvider") { provider })
+    }
+
+    @Test fun directBootWaitsForInterruptedSettingsRollback() = withTransaction { pending, cache ->
+        val marker = File(pending.parentFile, "device-settings-marker")
+        var provider = "CHATGPT"
+        class ProcessDeath : Error()
+        assertFalse(settingsDeviceRecoveryRequired(marker, null))
+        assertThrows(ProcessDeath::class.java) {
+            withSettingsDeviceMarker(marker, pending, provider) {
+                transactControlSettings(pending, cache, { provider.toByteArray() }, {
+                    assertTrue(settingsDeviceRecoveryRequired(marker, null))
+                    assertEquals("CHATGPT", marker.readText())
+                    provider = "CLOUDFLARE"
+                    throw ProcessDeath()
+                }, { throw AssertionError("Process died") })
+            }
+        }
+        assertTrue(settingsDeviceRecoveryRequired(marker, null))
+        assertTrue(settingsDeviceRecoveryRequired(marker, pending))
+        assertThrows(IOException::class.java) {
+            withSettingsDeviceMarker(marker, pending, provider) {
+                assertEquals("CHATGPT", marker.readText())
+                transactControlSettings(pending, cache, { throw AssertionError("Baseline already written") },
+                    { throw AssertionError("New settings cannot replay") }, { provider = it.decodeToString() })
+            }
+        }
+        assertEquals("CHATGPT", provider)
+        assertFalse(settingsDeviceRecoveryRequired(marker, null))
+    }
+
+    @Test fun unlockedStartupRetiresOrphanedDeviceMarkerAfterCommit() = withTransaction { pending, cache ->
+        val marker = File(pending.parentFile, "device-settings-marker")
+        var provider = "CHATGPT"
+        writeTransferRecord(marker, "malformed marker".toByteArray())
+        transactControlSettings(pending, cache, { provider.toByteArray() }, { provider = "CLOUDFLARE" },
+            { throw AssertionError("Commit succeeded") })
+        // Simulate power loss after retiring the CE journal and before deleting the DP marker.
+        assertEquals("CLOUDFLARE", provider)
+        assertTrue(settingsDeviceRecoveryRequired(marker, null))
+        assertFalse(settingsDeviceRecoveryRequired(marker, pending))
+        assertFalse(settingsDeviceRecoveryRequired(marker, null))
+    }
+
+    private fun readersWaitForTransaction(fail: Boolean) = withTransaction { pending, cache ->
+        val workers = Executors.newFixedThreadPool(2)
+        val written = CountDownLatch(1)
+        val allowCompletion = CountDownLatch(1)
+        val reading = CountDownLatch(1)
+        var theme = "SYSTEM"
+        var provider = "CHATGPT"
+        try {
+            val writer = workers.submit<Unit> {
+                val write = {
+                    CommittedPhoneSettings.access {
+                        transactControlSettings(pending, cache, {
+                            JSONObject().put("theme", theme).put("tunnelProvider", provider).toString().toByteArray()
+                        }, {
+                            theme = "DARK"
+                            provider = "CLOUDFLARE"
+                            written.countDown()
+                            assertTrue(allowCompletion.await(5, TimeUnit.SECONDS))
+                            if (fail) throw IOException("synthetic write failure")
+                        }, { bytes ->
+                            val original = JSONObject(bytes.decodeToString())
+                            theme = original.getString("theme")
+                            provider = original.getString("tunnelProvider")
+                        })
+                    }
+                }
+                if (fail) assertThrows(IOException::class.java) { write() } else write()
+            }
+            assertTrue(written.await(5, TimeUnit.SECONDS))
+            val reader = workers.submit<List<String?>> {
+                reading.countDown()
+                listOf(readScalar(pending, "theme") { theme }, readScalar(pending, "tunnelProvider") { provider })
+            }
+            assertTrue(reading.await(5, TimeUnit.SECONDS))
+            assertThrows(TimeoutException::class.java) { reader.get(100, TimeUnit.MILLISECONDS) }
+            allowCompletion.countDown()
+            writer.get(5, TimeUnit.SECONDS)
+            assertEquals(if (fail) listOf("SYSTEM", "CHATGPT") else listOf("DARK", "CLOUDFLARE"),
+                reader.get(5, TimeUnit.SECONDS))
+            assertFalse(pending.exists())
+        } finally {
+            allowCompletion.countDown()
+            workers.shutdownNow()
+            assertTrue(workers.awaitTermination(5, TimeUnit.SECONDS))
+        }
+    }
+
+    private fun readScalar(pending: File, key: String, current: () -> String): String =
+        CommittedPhoneSettings.read(pending, original = { JSONObject(it.readText()).getString(key) }, current = current)
 
     private fun withTransaction(test: (File, File) -> Unit) {
         val root = Files.createTempDirectory("control-settings-test").toFile()

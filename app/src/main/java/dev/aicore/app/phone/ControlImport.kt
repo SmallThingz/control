@@ -1,6 +1,7 @@
 package dev.aicore.app.phone
 
 import android.content.Context
+import android.os.UserManager
 import dev.aicore.app.phone.mcp.AndroidMcpClient
 import android.util.JsonReader
 import android.util.JsonToken
@@ -224,6 +225,38 @@ internal fun removeControlTree(file: File) {
 
 internal fun pendingSettingsImport(context: Context) = File(context.noBackupFilesDir, "control-settings-restore")
 
+internal fun pendingSettingsImportWhenUnlocked(context: Context): File? =
+    if (context.getSystemService(UserManager::class.java)?.isUserUnlocked == false) null
+    else pendingSettingsImport(context)
+
+internal fun readCommittedSettingsString(pending: File?, key: String, read: () -> String?): String? =
+    CommittedPhoneSettings.read(pending, original = { original ->
+        // A failed recovery can leave live preferences partially updated.
+        runCatching {
+            original.inputStream().use { readControlJson(it, 64 * 1024).optionalString(key) }
+        }.getOrNull()
+    }, current = read)
+
+private fun settingsDeviceMarker(context: Context) =
+    File(deviceStorage(context).noBackupFilesDir, "control-settings-recovery")
+
+internal fun tunnelProviderBeforeSettingsRecovery(context: Context, pending: File?, read: () -> String?): String? =
+    CommittedPhoneSettings.access {
+        val marker = settingsDeviceMarker(context)
+        if (pending != null || !CommittedPhoneSettings.markerPresent(marker)) {
+            readCommittedSettingsString(pending, "tunnelProvider", read)
+        } else {
+            runCatching { marker.inputStream().use { readControlBytes(it, 16).toString(Charsets.US_ASCII) } }.getOrNull()
+        }
+    }
+
+internal fun settingsRouteRecoveryRequired(context: Context): Boolean =
+    settingsRouteRecoveryRequired(context, pendingSettingsImportWhenUnlocked(context))
+
+internal fun settingsRouteRecoveryRequired(context: Context, pending: File?): Boolean = CommittedPhoneSettings.access {
+    settingsDeviceRecoveryRequired(settingsDeviceMarker(context), pending)
+}
+
 private const val settingsEditMarker = "settings-edit"
 
 internal fun stageSettingsImport(context: Context, settings: JSONObject, settingsEdit: Boolean = false) {
@@ -390,7 +423,7 @@ internal fun activateSettingsImport(context: Context): String? {
 
 private fun applySettingsImport(
     context: Context, pending: File, settings: JSONObject, hasTools: Boolean, settingsEdit: Boolean = false,
-) {
+) = CommittedPhoneSettings.access {
     val files = context.filesDir.canonicalFile
     val store = RememberedControllerStore(context)
     val tunnel = TunnelConfigStore(context)
@@ -429,12 +462,17 @@ private fun applySettingsImport(
                     restoreOriginalSettings(context, records.keys, it)
                 })
             }
-            if (mcp == null) transaction() else mcp.withSettingsOptInTransaction(transaction)
+            withSettingsDeviceMarker(settingsDeviceMarker(context), pending, PhoneTunnel.provider(context).name) {
+                if (mcp == null) transaction() else mcp.withSettingsOptInTransaction(transaction)
+            }
         }
     }
 }
 
-internal fun controlSettingsBackup(context: Context, transientBearer: String?): JSONObject {
+internal fun controlSettingsBackup(context: Context, transientBearer: String?): JSONObject = CommittedPhoneSettings.access {
+    check(!settingsRouteRecoveryRequired(context, pendingSettingsImport(context))) {
+        "Control settings must finish recovery before export"
+    }
     val selection = context.getSharedPreferences("rc.target-selection", Context.MODE_PRIVATE)
     val settings = JSONObject().put("format", "control-settings").put("schemaVersion", 1)
         .put("theme", PhoneTheme.mode(context).name)
@@ -458,5 +496,5 @@ internal fun controlSettingsBackup(context: Context, transientBearer: String?): 
             .put("organizationId", config.organizationId))
     }
     tunnel.cloudflareTokenForExport()?.let { settings.put("cloudflareToken", it) }
-    return settings
+    settings
 }

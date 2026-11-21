@@ -231,7 +231,9 @@ internal object PhoneTheme {
     private const val MODE = "theme"
 
     fun mode(context: Context): NativeThemeMode {
-        val saved = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).getString(MODE, null)
+        val saved = readCommittedSettingsString(pendingSettingsImport(context), MODE) {
+            context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).getString(MODE, null)
+        }
         return NativeThemeMode.entries.firstOrNull { it.name == saved } ?: NativeThemeMode.SYSTEM
     }
 
