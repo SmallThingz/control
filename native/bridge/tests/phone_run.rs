@@ -15,11 +15,15 @@ fn send(mut stream: impl Write, value: Value) {
     stream.write_all(&bytes).unwrap();
 }
 
-fn receive(mut stream: impl Read) -> (Value, usize) {
+fn receive(stream: impl Read) -> (Value, usize) {
+    receive_frame(stream, 28 * 1024)
+}
+
+fn receive_frame(mut stream: impl Read, max_bytes: usize) -> (Value, usize) {
     let mut size = [0; 4];
     stream.read_exact(&mut size).unwrap();
     let size = u32::from_be_bytes(size) as usize;
-    assert!(size <= 28 * 1024);
+    assert!((1..=max_bytes).contains(&size));
     let mut bytes = vec![0; size];
     stream.read_exact(&mut bytes).unwrap();
     (serde_json::from_slice(&bytes).unwrap(), size)
@@ -100,7 +104,7 @@ fn launch_worker(
         side.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
         assert_eq!(
             receive(&side).0,
-            json!({"type":"terminal_hello","nonce":NONCE,"uid":uid})
+            json!({"type":"terminal_hello","nonce":NONCE,"uid":uid,"output_handoff":true})
         );
         side
     });
@@ -176,6 +180,10 @@ fn terminal_signal_waits_for_own_control_disconnect_cleanup() {
     let (mut worker, mut control, mut terminal) =
         terminal_worker("exec 1>&- 2>&-; read -r ignored");
     start(&mut control);
+    assert_eq!(
+        call(&mut control, json!({"op":"take_output"})).0,
+        json!({"type":"error","error":"output_open"})
+    );
     terminal
         .set_read_timeout(Some(Duration::from_millis(350)))
         .unwrap();
@@ -442,4 +450,60 @@ fn captured_stdout_and_stderr_are_write_only() {
     assert_eq!(output, "1 1\n");
     drop(socket);
     assert!(child.finish());
+}
+
+#[test]
+fn finished_worker_releases_itself_after_one_snapshot_without_controller_reads() {
+    let (mut worker, mut control, mut terminal) = terminal_worker(
+        "printf retained; printf '\\360\\237\\230\\200\\377\\342\\202\\357\\277\\275\\342\\202\\254'; exit 17",
+    );
+    start(&mut control);
+    assert_eq!(expect_terminal(&mut terminal), (1, 17));
+    let (snapshot, _) = call(&mut control, json!({"op":"take_output"}));
+    assert_eq!(snapshot["type"], "snapshot");
+    assert_eq!(snapshot["text"], "retained😀���€");
+    assert_eq!(snapshot["replacement_widths"], "123");
+    assert_eq!(snapshot["lost_before"], 0);
+    assert_eq!(snapshot["exit_code"], 17);
+    assert!(worker.finish());
+    assert_eq!(control.read(&mut [0; 1]).unwrap(), 0);
+}
+
+#[test]
+fn snapshot_transfers_the_full_maximum_ring_with_json_expansion() {
+    let (mut worker, mut control, mut terminal) =
+        terminal_worker("head -c 70000 /dev/zero; printf '\\377\\342\\202\\357\\277\\275'; exit 4");
+    start(&mut control);
+    assert_eq!(expect_terminal(&mut terminal), (1, 4));
+    send(&control, json!({"op":"take_output"}));
+    let (snapshot, encoded) = receive_frame(&control, 400 * 1024);
+    assert!(encoded > 6 * (65536 - 6));
+    let output = snapshot["text"].as_str().unwrap();
+    assert!(output.starts_with(&"\0".repeat(65536 - 6)));
+    assert_eq!(&output[65536 - 6..], "���");
+    assert_eq!(snapshot["replacement_widths"], "123");
+    assert_eq!(snapshot["lost_before"], 4470);
+    assert!(worker.finish());
+}
+
+#[test]
+fn snapshot_settles_accepted_input_before_transferring_the_result() {
+    let (mut worker, mut control, mut terminal) =
+        terminal_worker("read -r line; printf '%s' \"$line\"; exit 9");
+    start(&mut control);
+    assert_eq!(
+        call(
+            &mut control,
+            json!({"op":"write","seq":0,"text":"written\n"})
+        )
+        .0["type"],
+        "ack"
+    );
+    assert_eq!(expect_terminal(&mut terminal), (1, 9));
+    let (snapshot, _) = call(&mut control, json!({"op":"take_output"}));
+    assert_eq!(snapshot["accepted_seq"], 0);
+    assert_eq!(snapshot["delivered_seq"], 0);
+    assert_eq!(snapshot["input_error"], Value::Null);
+    assert_eq!(snapshot["text"], "written");
+    assert!(worker.finish());
 }

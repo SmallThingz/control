@@ -4,6 +4,7 @@ import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.net.InetSocketAddress
 import java.net.Socket
+import java.net.SocketTimeoutException
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
@@ -19,6 +20,7 @@ import org.junit.Test
 
 class PhoneProcessesTest {
     @Test fun routesOnlyToTheAuthenticatedSessionWorker() {
+        val remainedLive = CountDownLatch(1)
         val disconnected = CountDownLatch(1)
         val caught = AtomicReference<Throwable?>()
         PhoneProcesses(::now) { target, uid, config, _ ->
@@ -45,11 +47,16 @@ class PhoneProcessesTest {
                             rejected.send(JSONObject().put("type", "terminal_hello").put("uid", uid).put("nonce", "wrong"))
                             assertEquals(-1, rejected.getInputStream().read())
                         }
-                        completeTerminalBootstrap(boot, uid)
+                        completeTerminalBootstrap(boot, uid, outputHandoff = true)
                         assertEquals("start", worker.receive().getString("op"))
                         worker.send(JSONObject().put("type", "started").put("uid", uid))
                         assertEquals("read", worker.receive().getString("op"))
                         worker.send(JSONObject().put("type", "read").put("text", "ready").put("running", true))
+                        // This capable worker lost its beacon while the command was still active.
+                        worker.soTimeout = 2250
+                        assertThrows(SocketTimeoutException::class.java) { worker.getInputStream().read() }
+                        worker.soTimeout = 3000
+                        remainedLive.countDown()
                         val write = worker.receive()
                         assertEquals("write", write.getString("op"))
                         assertEquals("input 雪\u0000", write.getString("text"))
@@ -69,6 +76,7 @@ class PhoneProcessesTest {
             assertEquals("started", first.report?.getString("type"))
             assertEquals(id, first.report?.getString("runner_id"))
             assertEquals(11316, first.report?.getInt("uid"))
+            assertTrue(remainedLive.await(3, TimeUnit.SECONDS))
             val write = io(JSONObject().put("op", "write").put("seq", 0).put("text", "input 雪\u0000"))
             assertEquals("unavailable", manager.run(id, "android", 11317, write, now() + 1000, manager.admission()).outcome)
             val blocked = manager.run(id, "android", 11316, write, now() + 1000, manager.admission(), operationAllowed = {
@@ -410,15 +418,154 @@ class PhoneProcessesTest {
         assertThrows(IllegalArgumentException::class.java) { io(JSONObject().put("op", "read").put("cursor", -1)) }
     }
 
+    @Test fun releasesFinishedWorkerWithoutControllerReadsAndKeepsItsFinalOutput() = withFinishedWorker { manager ->
+        fun interact(frame: JSONObject) =
+            manager.run(id, "android", 11316, io(frame), now() + 1000, manager.admission())
+
+        fun read(cursor: Long) =
+            checkNotNull(interact(JSONObject().put("op", "read").put("cursor", cursor).put("limit", 4)).report)
+
+        fun write(seq: Int, text: String) =
+            checkNotNull(interact(JSONObject().put("op", "write").put("seq", seq).put("text", text)).report)
+
+        val first = read(0)
+        assertEquals("\ufffd\ufffd", first.getString("text"))
+        assertEquals(12L, first.getLong("lost_before"))
+        assertEquals(15L, first.getLong("next_cursor"))
+        assertEquals(9, first.getInt("exit_code"))
+        assertFalse(first.getBoolean("running"))
+        assertTrue(first.getBoolean("output_closed"))
+        assertEquals(1L, first.getLong("accepted_seq"))
+        assertEquals(0L, first.getLong("delivered_seq"))
+        assertEquals(1L, first.getJSONObject("input_error").getLong("seq"))
+        manager.acceptTerminal(id, first, 0)
+
+        assertEquals("invalid_cursor", read(14).getString("error"))
+        val literal = read(15)
+        assertEquals("\ufffd", literal.getString("text"))
+        assertEquals(18L, literal.getLong("next_cursor"))
+        manager.acceptTerminal(id, literal, 15)
+        assertEquals("invalid_cursor", read(16).getString("error"))
+        val astral = read(18)
+        assertEquals("😀", astral.getString("text"))
+        assertEquals(22L, astral.getLong("next_cursor"))
+        manager.acceptTerminal(id, astral, 18)
+        assertEquals("invalid_cursor", read(21).getString("error"))
+        val tail = read(22)
+        assertEquals("\u0000z", tail.getString("text"))
+        assertEquals(24L, tail.getLong("next_cursor"))
+        manager.acceptTerminal(id, tail, 22)
+        assertEquals("ack", write(1, "seed").getString("type"))
+        assertEquals("invalid_sequence", write(1, "other").getString("error"))
+        assertEquals("input_closed", write(2, "later").getString("error"))
+
+        val empty = read(24)
+        assertEquals("", empty.getString("text"))
+        assertEquals(24L, empty.getLong("next_cursor"))
+        manager.acceptTerminal(id, empty, 24)
+        assertEquals("unavailable", interact(JSONObject().put("op", "read").put("cursor", 24)).outcome)
+    }
+
+    @Test fun revokingThePairingReleasesUndrainedFinishedOutput() = withFinishedWorker { manager ->
+        val read = io(JSONObject().put("op", "read").put("cursor", 0))
+        val old = manager.admission()
+        val available = manager.run(id, "android", 11316, read, now() + 1000, old)
+        assertEquals("completed", available.outcome)
+        assertTrue(available.reportAuthorized())
+        manager.revokeRuns()
+        assertFalse(available.reportAuthorized())
+        assertEquals("cancelled", manager.run(id, "android", 11316, read, now() + 1000, old).outcome)
+        assertEquals("unavailable", manager.run(id, "android", 11316, read, now() + 1000, manager.admission()).outcome)
+    }
+
+    @Test fun retainsMaximumEscapedOutputAfterWorkerExit() =
+        withFinishedWorker(text = "\u0000".repeat(65536), widths = "", lostBefore = 0) { manager ->
+            assertEquals(9, manager.observations().finished[id]?.exitCode)
+            var cursor = 0L
+            while (cursor < 65536) {
+                val read = io(JSONObject().put("op", "read").put("cursor", cursor).put("limit", 16384))
+                val result = manager.run(id, "android", 11316, read, now() + 1000, manager.admission())
+                assertEquals("completed", result.outcome)
+                val page = checkNotNull(result.report)
+                val next = page.getLong("next_cursor")
+                assertTrue(next in (cursor + 1)..65536L)
+                assertEquals("\u0000".repeat((next - cursor).toInt()), page.getString("text"))
+                manager.acceptTerminal(id, page, cursor)
+                cursor = next
+            }
+            assertEquals(65536L, cursor)
+        }
+
+    private fun withFinishedWorker(
+        text: String = "\ufffd\ufffd\ufffd😀\u0000z",
+        widths: String = "123",
+        lostBefore: Int = 12,
+        test: (PhoneProcesses) -> Unit,
+    ) {
+        val finish = CountDownLatch(1)
+        val disconnected = CountDownLatch(1)
+        val caught = AtomicReference<Throwable?>()
+        PhoneProcesses(::now) { _, uid, config, _ ->
+            val boot = JSONObject(config.toString(Charsets.UTF_8))
+            val port = boot.getInt("port")
+            val nonce = boot.getString("nonce")
+            thread(isDaemon = true) {
+                try {
+                    Socket("127.0.0.1", port).use { worker ->
+                        worker.soTimeout = 3000
+                        worker.send(JSONObject().put("type", "hello").put("uid", uid).put("nonce", nonce))
+                        Socket("127.0.0.1", port).use { terminal ->
+                            terminal.send(JSONObject().put("type", "terminal_hello").put("uid", uid).put("nonce", nonce)
+                                .put("output_handoff", true))
+                            assertEquals("start", worker.receive().getString("op"))
+                            worker.send(JSONObject().put("type", "started").put("uid", uid))
+                            assertEquals("read", worker.receive().getString("op"))
+                            worker.send(JSONObject().put("type", "read").put("text", "").put("running", true)
+                                .put("output_closed", false).put("cursor", 0).put("next_cursor", 0).put("lost_before", 0))
+                            assertTrue(finish.await(2, TimeUnit.SECONDS))
+                            DataOutputStream(terminal.getOutputStream()).apply {
+                                writeByte(1)
+                                writeInt(9)
+                                flush()
+                            }
+                        }
+                        assertEquals("take_output", worker.receive().getString("op"))
+                        val digest = java.security.MessageDigest.getInstance("SHA-256").digest("seed".toByteArray())
+                        worker.send(JSONObject().put("type", "snapshot").put("text", text)
+                            .put("replacement_widths", widths).put("lost_before", lostBefore)
+                            .put("accepted_seq", 1).put("delivered_seq", 0)
+                            .put("input_error", JSONObject().put("seq", 1).put("error", "write_failed"))
+                            .put("last_input_sha256", JSONArray(digest.map { it.toInt() and 255 }))
+                            .put("exit_code", 9).put("signal", JSONObject.NULL))
+                        assertEquals(-1, worker.getInputStream().read())
+                        disconnected.countDown()
+                    }
+                } catch (failure: Throwable) {
+                    caught.set(failure)
+                }
+            }
+            true
+        }.use { manager ->
+            val started = manager.run(id, "android", 11316, start(), now() + 3000, manager.admission())
+            assertEquals("completed", started.outcome)
+            manager.acceptTerminal(id, started.report)
+            finish.countDown()
+            assertTrue("Finished worker kept its command socket open", disconnected.await(2, TimeUnit.SECONDS))
+            caught.get()?.let { throw it }
+            test(manager)
+        }
+    }
+
     private fun start() = PhoneProcessRequest.parse("process_start", JSONObject().put("executable", "/system/bin/cat")
         .put("argv", JSONArray()).put("cwd", "/data/local/tmp").put("yield_ms", 0).put("limit", 16384))
 
     private fun io(body: JSONObject) = PhoneProcessRequest.parse("process_io", body.put("runner_id", id))
 
-    private fun completeTerminalBootstrap(boot: JSONObject, uid: Int) {
+    private fun completeTerminalBootstrap(boot: JSONObject, uid: Int, outputHandoff: Boolean = false) {
         assertTrue(boot.getBoolean("report_terminal"))
         Socket("127.0.0.1", boot.getInt("port")).use { terminal ->
-            terminal.send(JSONObject().put("type", "terminal_hello").put("uid", uid).put("nonce", boot.getString("nonce")))
+            terminal.send(JSONObject().put("type", "terminal_hello").put("uid", uid).put("nonce", boot.getString("nonce"))
+                .put("output_handoff", outputHandoff))
         }
     }
 

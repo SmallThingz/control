@@ -6,15 +6,19 @@ use sha2::{Digest, Sha256};
 use std::collections::VecDeque;
 use std::io::{self, Read, Write};
 use std::net::{Ipv4Addr, SocketAddrV4, TcpStream};
+use std::os::fd::AsRawFd;
 use std::os::unix::process::ExitStatusExt;
 use std::path::Path;
-use std::process::{Command, ExitStatus, Stdio};
+use std::process::{ChildStdin, Command, ExitStatus, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, mpsc};
 use std::thread;
 use std::time::Duration;
 
 const MAX_FRAME: usize = 256 * 1024;
 const MAX_PAGE: usize = 28 * 1024;
+// Each source byte can expand to six JSON bytes, plus snapshot metadata.
+const MAX_SNAPSHOT: usize = 400 * 1024;
 const MAX_INPUT: usize = 16 * 1024;
 const RETAINED_OUTPUT: usize = 64 * 1024;
 const HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(5);
@@ -38,6 +42,7 @@ struct Config {
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
 enum Request {
     Start,
+    TakeOutput,
     Read { cursor: u64, limit: Option<usize> },
     Write { seq: u64, text: String },
     Eof { seq: u64 },
@@ -54,6 +59,7 @@ enum Response<'a> {
     TerminalHello {
         nonce: &'a str,
         uid: u32,
+        output_handoff: bool,
     },
     Started {
         uid: u32,
@@ -125,12 +131,31 @@ fn decode<T: serde::de::DeserializeOwned>(bytes: &[u8]) -> io::Result<T> {
 }
 
 fn send(mut stream: impl Write, response: Response<'_>) -> io::Result<()> {
-    let body = serde_json::to_vec(&response).map_err(|_| invalid())?;
-    if body.len() > MAX_PAGE {
+    send_frame(&mut stream, &response, MAX_PAGE)
+}
+
+fn send_frame(mut stream: impl Write, frame: &impl Serialize, limit: usize) -> io::Result<()> {
+    let body = serde_json::to_vec(frame).map_err(|_| invalid())?;
+    if body.len() > limit {
         return Err(invalid());
     }
     stream.write_all(&(body.len() as u32).to_be_bytes())?;
     stream.write_all(&body)
+}
+
+#[derive(Serialize)]
+struct Snapshot {
+    #[serde(rename = "type")]
+    kind: &'static str,
+    text: String,
+    replacement_widths: String,
+    lost_before: u64,
+    accepted_seq: Option<u64>,
+    last_input_sha256: Option<[u8; 32]>,
+    delivered_seq: Option<u64>,
+    input_error: Option<InputError>,
+    exit_code: Option<i32>,
+    signal: Option<i32>,
 }
 
 #[derive(Default)]
@@ -149,6 +174,29 @@ impl Output {
             let (_, removed) = self.chars.pop_front().unwrap();
             self.retained_bytes -= removed as usize;
             self.start += removed as u64;
+        }
+    }
+
+    fn snapshot(&self, status: ExitStatus, input: &Input, delivery: Delivery) -> Snapshot {
+        let mut text = String::with_capacity(self.retained_bytes);
+        let mut replacement_widths = String::new();
+        for &(ch, width) in &self.chars {
+            text.push(ch);
+            if ch == '\u{fffd}' {
+                replacement_widths.push(char::from(b'0' + width));
+            }
+        }
+        Snapshot {
+            kind: "snapshot",
+            text,
+            replacement_widths,
+            lost_before: self.start,
+            accepted_seq: input.previous.map(|(seq, _)| seq),
+            last_input_sha256: input.previous.and_then(|(_, digest)| digest),
+            delivered_seq: delivery.delivered_seq,
+            input_error: delivery.error,
+            exit_code: status.code(),
+            signal: status.signal(),
         }
     }
 
@@ -324,6 +372,36 @@ impl Input {
     }
 }
 
+// A descendant outside the owned group may still hold the input pipe. Keep a
+// blocked writer interruptible so the terminal snapshot has final input state.
+fn write_input(pipe: &mut ChildStdin, mut bytes: &[u8], cancelled: &AtomicBool) -> io::Result<()> {
+    let mut poll = libc::pollfd {
+        fd: pipe.as_raw_fd(),
+        events: libc::POLLOUT,
+        revents: 0,
+    };
+    while !bytes.is_empty() {
+        if cancelled.load(Ordering::Acquire) {
+            return Err(io::ErrorKind::BrokenPipe.into());
+        }
+        match pipe.write(bytes) {
+            Ok(0) => return Err(io::ErrorKind::WriteZero.into()),
+            Ok(count) => bytes = &bytes[count..],
+            Err(error) if error.kind() == io::ErrorKind::Interrupted => {}
+            Err(error) if error.kind() == io::ErrorKind::WouldBlock => {
+                if unsafe { libc::poll(&mut poll, 1, MONITOR_INTERVAL.as_millis() as i32) } < 0 {
+                    let error = io::Error::last_os_error();
+                    if error.kind() != io::ErrorKind::Interrupted {
+                        return Err(error);
+                    }
+                }
+            }
+            Err(error) => return Err(error),
+        }
+    }
+    Ok(())
+}
+
 fn signal_terminal(
     channel: &mut Option<TcpStream>,
     output: &Mutex<Output>,
@@ -389,6 +467,7 @@ fn run() -> io::Result<()> {
             Response::TerminalHello {
                 nonce: &config.nonce,
                 uid: config.uid,
+                output_handoff: true,
             },
         )?;
         Some(channel)
@@ -428,16 +507,23 @@ fn run() -> io::Result<()> {
         }
     };
     let stdin = child.take_stdin().ok_or_else(invalid)?;
+    let fd = stdin.as_raw_fd();
+    let flags = unsafe { libc::fcntl(fd, libc::F_GETFL) };
+    if flags < 0 || unsafe { libc::fcntl(fd, libc::F_SETFL, flags | libc::O_NONBLOCK) } < 0 {
+        return Err(io::Error::last_os_error());
+    }
     let (tx, rx) = mpsc::sync_channel::<(u64, Option<String>)>(1);
     let delivery = Arc::new(Mutex::new(Delivery::default()));
     let input_delivery = delivery.clone();
-    thread::Builder::new().spawn(move || {
+    let cancelled = Arc::new(AtomicBool::new(false));
+    let writer_cancelled = cancelled.clone();
+    let writer = thread::Builder::new().spawn(move || {
         let mut stdin = Some(stdin);
         while let Ok((seq, text)) = rx.recv() {
             let eof = text.is_none();
             let mut result = Ok(());
             if let Some(text) = text {
-                result = stdin.as_mut().unwrap().write_all(text.as_bytes());
+                result = write_input(stdin.as_mut().unwrap(), text.as_bytes(), &writer_cancelled);
             } else {
                 drop(stdin.take());
             }
@@ -461,13 +547,21 @@ fn run() -> io::Result<()> {
     send(&mut socket, Response::Started { uid: config.uid })?;
     let mut input = Input::default();
     let mut tx = Some(tx);
+    let mut writer = Some(writer);
+    let finish_input = |tx: &mut Option<_>, writer: &mut Option<thread::JoinHandle<()>>| {
+        cancelled.store(true, Ordering::Release);
+        drop(tx.take());
+        if let Some(writer) = writer.take() {
+            let _ = writer.join();
+        }
+    };
     let mut status = None;
     loop {
         let mut refresh_status = || {
             if status.is_none() {
                 status = child.try_finish()?;
                 if status.is_some() {
-                    drop(tx.take());
+                    finish_input(&mut tx, &mut writer);
                 }
             }
             if let Some(exit) = status {
@@ -484,7 +578,7 @@ fn run() -> io::Result<()> {
                     None
                 };
                 if let Some(exit) = exit {
-                    drop(tx.take());
+                    finish_input(&mut tx, &mut writer);
                     // Wait briefly for the same owned output collector to see EOF after cleanup.
                     let deadline = std::time::Instant::now() + TERMINAL_SIGNAL_TIMEOUT;
                     while !output.lock().unwrap().closed && std::time::Instant::now() < deadline {
@@ -513,6 +607,7 @@ fn run() -> io::Result<()> {
             Ok(Request::Eof { seq }) => input.submit(tx.as_ref(), seq, None),
             Ok(Request::Stop) => {
                 let status = child.stop()?;
+                finish_input(&mut tx, &mut writer);
                 return send(
                     socket,
                     Response::Stopped {
@@ -521,7 +616,17 @@ fn run() -> io::Result<()> {
                     },
                 );
             }
-            Ok(Request::Start) | Err(_) => Response::Error {
+            Ok(Request::TakeOutput) if config.report_terminal => {
+                let output = output.lock().unwrap();
+                if let Some(exit) = status.filter(|_| output.closed) {
+                    let snapshot = output.snapshot(exit, &input, *delivery.lock().unwrap());
+                    return send_frame(socket, &snapshot, MAX_SNAPSHOT);
+                }
+                Response::Error {
+                    error: "output_open",
+                }
+            }
+            Ok(Request::Start | Request::TakeOutput) | Err(_) => Response::Error {
                 error: "invalid_request",
             },
         };
