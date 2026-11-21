@@ -86,7 +86,7 @@ internal data class CrossAppNode(
 internal data class CrossAppInspection(val window: CrossAppWindow, val nodes: List<CrossAppNode>)
 
 internal fun List<CrossAppNode>.unambiguous(limit: Int): List<CrossAppNode> {
-    fun labelKey(node: CrossAppNode) = node.label.trim().replace(whitespace, " ").lowercase(Locale.ROOT)
+    fun labelKey(node: CrossAppNode) = node.navigation to node.label.trim().replace(whitespace, " ").lowercase(Locale.ROOT)
     val labels = groupingBy(::labelKey).eachCount()
     val identities = groupingBy { it.identity }.eachCount()
     return filter { labels[labelKey(it)] == 1 && identities[it.identity] == 1 }.take(limit)
@@ -143,3 +143,6 @@ internal fun ordinaryEditable(editable: Boolean, password: Boolean, sensitive: B
 
 internal fun ordinaryUiText(text: String): Boolean = text.codePointCount(0, text.length) <= 4096 &&
     text.none { it.isISOControl() && it != '\n' && it != '\t' }
+
+internal fun textReplacementOutcome(requested: String, readText: () -> String?): CrossAppOutcome =
+    if (runCatching(readText).getOrNull() == requested) CrossAppOutcome.COMPLETED else CrossAppOutcome.UNKNOWN

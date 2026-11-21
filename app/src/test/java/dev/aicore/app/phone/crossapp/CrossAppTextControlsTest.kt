@@ -47,4 +47,14 @@ class CrossAppTextControlsTest {
         assertTrue(ordinaryUiText("owned\nfixture\ttext"))
         assertTrue(ordinaryUiText("😀".repeat(4096)))
     }
+
+    @Test fun acceptedReplacementCompletesOnlyWhenTheFieldContainsTheRequestedText() {
+        val requested = "abcdef"
+        assertEquals(CrossAppOutcome.COMPLETED, textReplacementOutcome(requested) { requested })
+        assertEquals(CrossAppOutcome.UNKNOWN, textReplacementOutcome(requested) { requested.take(4) })
+        assertEquals(CrossAppOutcome.UNKNOWN, textReplacementOutcome(requested) { null })
+        assertEquals(CrossAppOutcome.UNKNOWN, textReplacementOutcome(requested) { error("Node detached") })
+        assertEquals(CrossAppOutcome.COMPLETED, textReplacementOutcome("") { "" })
+        assertEquals(CrossAppOutcome.UNKNOWN, textReplacementOutcome("") { null })
+    }
 }

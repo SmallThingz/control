@@ -71,6 +71,16 @@ class CrossAppReferencesTest {
         assertEquals(listOf(item), listOf(item, replacement.copy(label = "Next")).unambiguous(1))
     }
 
+    @Test fun anAppControlLabelDoesNotHideSystemNavigation() {
+        val navigation = item.copy(label = "System navigation", identity = ObservedIdentity(2), navigation = true,
+            actions = setOf(CrossAppOperation.BACK, CrossAppOperation.HOME, CrossAppOperation.RECENTS))
+        val button = item.copy(label = "System navigation")
+        val duplicate = button.copy(identity = ObservedIdentity(3))
+
+        assertEquals(listOf(navigation, button), listOf(navigation, button).unambiguous(12))
+        assertEquals(listOf(navigation), listOf(navigation, button, duplicate).unambiguous(12))
+    }
+
     @Test fun snapshotsAndNodeActionsHaveDifferentRequestShapes() {
         assertNull(CrossAppRequest("one", CrossAppOperation.SNAPSHOT).ref)
         assertThrows(IllegalArgumentException::class.java) { CrossAppRequest("one", CrossAppOperation.CLICK) }

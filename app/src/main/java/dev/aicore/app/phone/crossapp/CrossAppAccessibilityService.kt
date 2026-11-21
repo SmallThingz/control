@@ -176,13 +176,28 @@ class CrossAppAccessibilityService : AccessibilityService() {
                         val arguments = if (operation == CrossAppOperation.SET_TEXT) Bundle().apply {
                             putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text)
                         } else null
-                        if (runCatching { node.performAction(action.id, arguments) }.getOrNull() == true) CrossAppOutcome.COMPLETED
-                        else CrossAppOutcome.UNKNOWN
+                        val accepted = runCatching { node.performAction(action.id, arguments) }.getOrNull() == true
+                        when {
+                            !accepted -> CrossAppOutcome.UNKNOWN
+                            operation == CrossAppOperation.SET_TEXT -> textReplacementOutcome(requireNotNull(text)) {
+                                readUpdatedText(current, node)
+                            }
+                            else -> CrossAppOutcome.COMPLETED
+                        }
                     }
                 }
             }
         }, done)
     }
+
+    private fun readUpdatedText(window: CrossAppWindow, node: AccessibilityNodeInfo): String? =
+        withWindow(window.packageName) { observation, _ ->
+            if (observation.window != window || !node.refresh() || node.windowId != window.id ||
+                node.packageName?.toString() != window.packageName || !node.isVisibleToUser || !node.ordinaryEditable()) {
+                return@withWindow null
+            }
+            if (node.isShowingHintText) "" else node.text?.toString()
+        }
 
     private fun <T> query(read: () -> T?, done: (T?) -> Unit) {
         if (connected !== this) { done(null); return }
