@@ -67,6 +67,9 @@ internal class PhoneStyle(private val context: Context) {
         materialRole("outline", tonal("neutral2", 500, 400, "#79747E", "#938F99")),
         materialRole("surface_container_highest", if (dark) surfaceTone(90f, 22f, ink("#E6E0E9", "#36343B"))
             else tonal("neutral2", 100, 800, "#E6E0E9", "#36343B")))
+    // The disabled checked thumb uses the surface RGB at full opacity. A transparent outline tone
+    // keeps that thumb visible while letting the low-opacity track blend over the actual row.
+    private val disabledCheckedSwitchColors = switchColors.copy(surface = ColorUtils.setAlphaComponent(switchColors.outline, 0))
     private val buttonDensity = Density(context)
     private val buttonTypography = TextStyle(fontSize = 15.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium)
     private val fontResolver by lazy { createFontFamilyResolver(context) }
@@ -140,7 +143,8 @@ internal class PhoneStyle(private val context: Context) {
         filterTouchesWhenObscured = true
     }
     fun bindToggle(row: NativeToggleRow, checked: Boolean, enabled: Boolean = true) = row.bindToggle(
-        checked, enabled, context.resources.displayMetrics.density, componentPalette.content, switchColors,
+        checked, enabled, context.resources.displayMetrics.density, componentPalette.content,
+        if (checked && !enabled) disabledCheckedSwitchColors else switchColors,
     )
     fun checkbox(label: String) = NativeChip(context, componentPalette,
         NativeChoiceStyle(textSizeSp = 14f, outlined = false, selectedFill = false), NativeChoiceSemantics.CHECKBOX).apply {
