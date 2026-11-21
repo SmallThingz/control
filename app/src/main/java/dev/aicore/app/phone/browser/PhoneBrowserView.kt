@@ -157,7 +157,7 @@ internal class PhoneBrowserView(
     private var cdpInvalidation: (() -> Unit)? = null
     private lateinit var formControls: BrowserControls
     private val sharing = BrowserSharing(
-        this, { page?.takeIf {
+        { page?.takeIf {
             activeTab.pageReady && canPresentPage() && popup == null && !address.hasFocus() &&
                 !activeTab.addressBinding.isDraft(address.text, activeTab.restoredDraft)
         } },
@@ -168,7 +168,7 @@ internal class PhoneBrowserView(
         formControls = BrowserControls({ page?.takeIf {
             activeTab.pageReady && canPresentPage() && popup == null && !address.hasFocus() &&
                 !activeTab.addressBinding.isDraft(address.text, activeTab.restoredDraft)
-        } }, sharing::reviewControls)
+        } })
     }
 
     val canEnableCdp: Boolean get() = tabs.size == 1
@@ -476,9 +476,9 @@ internal class PhoneBrowserView(
         callback()
     }
 
-    fun invalidateSharedPage() {
+    fun invalidateSharedPage(): Boolean {
         sharing.invalidate()
-        if (::formControls.isInitialized) formControls.invalidate()
+        return if (::formControls.isInitialized) formControls.invalidate() else false
     }
 
     fun showDebugFeedback(message: String?, previous: String? = null) {
@@ -487,17 +487,19 @@ internal class PhoneBrowserView(
         renderStatus()
     }
 
-    fun requestVisibleSnapshot(onResult: (String, JSONObject?) -> Unit) = sharing.requestSnapshot(onResult)
+    fun requestVisibleSnapshot(admitted: () -> Boolean, onResult: (String, JSONObject?) -> Unit) =
+        sharing.requestSnapshot(admitted, onResult)
 
-    fun requestFollowLink(ref: String, onResult: (String) -> Unit) = sharing.requestFollowLink(ref, onResult)
+    fun requestFollowLink(ref: String, admitted: () -> Boolean, onResult: (String) -> Unit) =
+        sharing.requestFollowLink(ref, admitted, onResult)
 
-    fun requestBrowserControls(onResult: (String, JSONObject?) -> Unit) {
+    fun requestBrowserControls(admitted: () -> Boolean, onResult: (String, JSONObject?) -> Unit) {
         invalidateSharedPage()
-        formControls.snapshot(onResult)
+        formControls.snapshot(admitted, onResult)
     }
 
-    fun requestBrowserControl(action: String, ref: String, text: String?, onResult: (String) -> Unit) =
-        formControls.act(action, ref, text, onResult)
+    fun requestBrowserControl(action: String, ref: String, text: String?, admitted: () -> Boolean, onResult: (String) -> Unit) =
+        formControls.act(action, ref, text, admitted, onResult)
 
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {

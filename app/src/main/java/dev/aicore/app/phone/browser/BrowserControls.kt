@@ -11,21 +11,25 @@ import java.util.UUID
 /** Fixed, main-document form operations. Existing field values never leave the WebView. */
 internal class BrowserControls(
     private val readyPage: () -> WebView?,
-    private val review: (String, String, String, (Boolean?) -> Unit) -> Unit,
 ) {
     private val handler = Handler(Looper.getMainLooper())
     private val channel = UUID.randomUUID().toString()
     private var generation = 0L
     private var current: BrowserControlPage? = null
     private var cancel: (() -> Unit)? = null
+    private var inputDispatched = false
 
-    fun invalidate() {
+    fun invalidate(): Boolean {
+        val unobservedInput = inputDispatched
         generation++
         current = null
         cancel?.invoke()
+        inputDispatched = false
+        return unobservedInput
     }
 
-    fun snapshot(done: (String, JSONObject?) -> Unit) {
+    fun snapshot(admitted: () -> Boolean, done: (String, JSONObject?) -> Unit) {
+        if (!admitted()) { done("unavailable", null); return }
         invalidate()
         val web = readyPage()
         val url = web?.url
@@ -33,43 +37,43 @@ internal class BrowserControls(
         if (web == null || url == null || origin == null) { done("unavailable", null); return }
         val at = generation
         val token = UUID.randomUUID().toString()
+        fun current() = admitted() && generation == at && readyPage() === web && web.url == url
         evaluate(web, token, null, null) { raw ->
             val page = parseBrowserControls(raw, url, origin, token)
-            if (page == null || generation != at || readyPage() !== web || web.url != url) {
+            if (page == null || !current()) {
                 done("unavailable", null)
                 return@evaluate
             }
-            val labels = page.items.joinToString("\n") { "• ${it.label}: ${it.actions.joinToString()}" }
-            review("Share browser controls?", "$origin\n\n$labels\n\nField values are omitted.", "Share") { approved ->
-                if (approved != true) { done(if (approved == false) "cancelled" else "unavailable", null); return@review }
-                if (generation != at || readyPage() !== web || web.url != url) { done("unavailable", null); return@review }
-                evaluate(web, token, "check", null) { checked ->
-                    if (generation == at && readyPage() === web && web.url == url && checked == "\"ready\"") {
-                        current = page
-                        done("completed", page.json())
-                    } else done("unavailable", null)
-                }
+            dispatchAdmittedBrowserAction<String>(
+                admitted = ::current,
+                read = { complete -> evaluate(web, token, "check", null, complete) },
+                valid = { it == "\"ready\"" },
+                unavailable = { done("unavailable", null) },
+            ) {
+                this.current = page
+                done("completed", page.json())
             }
         }
     }
 
-    fun act(action: String, ref: String, text: String?, done: (String) -> Unit) {
+    fun act(action: String, ref: String, text: String?, admitted: () -> Boolean, done: (String) -> Unit) {
         val page = current
         val item = page?.items?.singleOrNull { it.ref == ref && action in it.actions }
         val web = readyPage()
-        if (page == null || item == null || web == null || web.url != page.url || cancel != null ||
+        if (page == null || item == null || web == null || web.url != page.url || !admitted() || cancel != null ||
             (action == "browser_fill") != (text != null)) { done("unavailable"); return }
         current = null
         val at = generation
-        val detail = when (action) {
-            "browser_fill" -> "Replace ordinary text in ${item.label}:\n${text.orEmpty()}\n\nThis does not submit."
-            "browser_enter" -> "Submit the form containing ${item.label}."
-            else -> "Click ${item.label}."
-        }
-        review("Use browser control?", "${page.origin}\n\n$detail", "Continue") { approved ->
-            if (approved != true) { done(if (approved == false) "cancelled" else "unavailable"); return@review }
-            if (generation != at || readyPage() !== web || web.url != page.url) { done("unavailable"); return@review }
+        dispatchAdmittedBrowserAction<String>(
+            admitted = { admitted() && generation == at && readyPage() === web && web.url == page.url },
+            read = { complete -> evaluate(web, page.token, "check", null, complete) },
+            valid = { it == "\"ready\"" },
+            unavailable = { done("unavailable") },
+        ) {
+            // Enqueuing the renderer operation is dispatch; losing its reply leaves the effect unknown.
+            inputDispatched = true
             evaluate(web, page.token, "$action:${item.index}", text) { raw ->
+                inputDispatched = false
                 val outcome = runCatching { JSONTokener(raw.orEmpty()).nextValue() as? String }.getOrNull()
                 done(outcome?.takeIf { it in setOf("completed", "unavailable", "unknown") } ?: "unknown")
             }

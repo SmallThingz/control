@@ -2,30 +2,13 @@ package dev.aicore.app.phone.browser
 
 import android.os.Handler
 import android.os.Looper
-import android.view.KeyEvent
-import android.view.View
-import android.view.ViewGroup.LayoutParams.MATCH_PARENT
-import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
-import android.view.WindowManager
 import android.webkit.WebView
-import android.widget.FrameLayout
-import android.widget.LinearLayout
-import android.widget.ScrollView
-import androidx.activity.OnBackPressedCallback
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
-import dev.aicore.app.phone.PhoneStyle
 import org.json.JSONArray
 import org.json.JSONObject
-import smallthingz.ui.components.NativeFloatingDialog
-import smallthingz.ui.components.NativeFloatingDialogContent
-import smallthingz.ui.components.NativeSurface
-import smallthingz.ui.components.NativeSurfaceStyle
 import java.net.URI
 import java.util.UUID
 
 internal class BrowserSharing(
-    private val anchor: View,
     private val readyPage: () -> WebView?,
     private val adBlocking: () -> Boolean,
     private val navigate: (String) -> Boolean,
@@ -33,157 +16,52 @@ internal class BrowserSharing(
     private val handler = Handler(Looper.getMainLooper())
     private var revision = 0L
     private var current: SharedPage? = null
-    private var invalidateReview: (() -> Unit)? = null
     private var cancelRead: (() -> Unit)? = null
 
     fun invalidate() {
         revision++
         current = null
-        invalidateReview?.invoke()
         cancelRead?.invoke()
     }
 
-    fun requestSnapshot(onResult: (String, JSONObject?) -> Unit) {
+    fun requestSnapshot(admitted: () -> Boolean, onResult: (String, JSONObject?) -> Unit) {
+        if (!admitted()) { onResult("unavailable", null); return }
         invalidate()
         val revisionAtStart = revision
         readVisiblePage { page ->
-            if (page == null) {
+            if (page == null || !admitted() || revisionAtStart != revision || readyPage()?.url != page.url) {
                 onResult("unavailable", null)
                 return@readVisiblePage
             }
             val candidate = SharedPage(page, page.links.associateBy { UUID.randomUUID().toString() })
-            val disclosure = buildString {
-                append(page.origin)
-                append("\n\nBack available: ${if (page.canGoBack) "Yes" else "No"}")
-                append("\nForward available: ${if (page.canGoForward) "Yes" else "No"}")
-                append("\nAd blocking: ${if (page.adBlocking) "On" else "Off"}")
-                if (page.links.isEmpty()) append("\n\nNo visible links available to share.")
-                else {
-                    append("\n\nVisible link labels")
-                    page.links.forEach { append("\n\u2022 ${it.label}") }
+            readVisiblePage { live ->
+                if (!admitted() || revisionAtStart != revision || live != page) {
+                    onResult("unavailable", null)
+                } else {
+                    current = candidate
+                    onResult("completed", candidate.json())
                 }
             }
-            confirm("Share browser view?", disclosure, "Share", valid@{ decision ->
-                if (decision == ReviewDecision.CANCEL) {
-                    onResult("cancelled", null)
-                    return@valid
-                }
-                if (decision == ReviewDecision.INVALIDATE || revisionAtStart != revision || readyPage()?.url != page.url) {
-                    onResult("unavailable", null)
-                    return@valid
-                }
-                // Verify that the disclosure still matches the visible page after confirmation.
-                readVisiblePage { live ->
-                    if (live != page) {
-                        onResult("unavailable", null)
-                    } else {
-                        current = candidate
-                        onResult("completed", candidate.json())
-                    }
-                }
-            })
         }
     }
 
-    fun requestFollowLink(ref: String, onResult: (String) -> Unit) {
+    fun requestFollowLink(ref: String, admitted: () -> Boolean, onResult: (String) -> Unit) {
         val shared = current
         val link = shared?.links?.get(ref)
-        if (shared == null || link == null || invalidateReview != null || cancelRead != null) {
+        if (shared == null || link == null || !admitted() || cancelRead != null) {
             onResult("unavailable")
             return
         }
         current = null
-        readVisiblePage { before ->
-            if (before != shared.page) {
-                onResult("unavailable")
-                return@readVisiblePage
-            }
-            val revisionAtStart = revision
-            confirm("Open this link?", "${link.label}\n\n${link.url}", "Open") { decision ->
-                when {
-                    decision == ReviewDecision.CANCEL -> onResult("cancelled")
-                    decision == ReviewDecision.INVALIDATE || revisionAtStart != revision -> onResult("unavailable")
-                    else -> readVisiblePage { after ->
-                        val opened = after == shared.page && navigate(link.url)
-                        onResult(if (opened) "completed" else "unavailable")
-                    }
-                }
-            }
+        val revisionAtStart = revision
+        dispatchAdmittedBrowserAction<VisibleBrowserPage>(
+            admitted = { admitted() && revisionAtStart == revision && readyPage()?.url == shared.page.url },
+            read = ::readVisiblePage,
+            valid = { it == shared.page },
+            unavailable = { onResult("unavailable") },
+        ) {
+            onResult(if (navigate(link.url)) "completed" else "unavailable")
         }
-    }
-
-    fun reviewControls(title: String, message: String, action: String, done: (Boolean?) -> Unit) {
-        confirm(title, message, action) { decision ->
-            done(when (decision) {
-                ReviewDecision.APPROVE -> true
-                ReviewDecision.CANCEL -> false
-                ReviewDecision.INVALIDATE -> null
-            })
-        }
-    }
-
-    private enum class ReviewDecision { APPROVE, CANCEL, INVALIDATE }
-
-    private fun confirm(title: String, message: String, action: String, onResult: (ReviewDecision) -> Unit) {
-        lateinit var dialog: NativeFloatingDialog
-        var finished = false
-        fun finish(decision: ReviewDecision) {
-            if (finished) return
-            finished = true
-            invalidateReview = null
-            dialog.dismiss()
-            onResult(decision)
-        }
-        dialog = NativeFloatingDialog(anchor, anchor.resources.displayMetrics.density, { finish(ReviewDecision.CANCEL) }) { context, _, _ ->
-            val style = PhoneStyle(context)
-            val palette = style.componentPalette
-            val padding = style.dp(16)
-            val cancel = style.button("Cancel") { finish(ReviewDecision.CANCEL) }
-            val approve = style.button(action, primary = true) { finish(ReviewDecision.APPROVE) }.apply {
-                filterTouchesWhenObscured = true
-            }
-            val disclosure = LinearLayout(context).apply {
-                orientation = LinearLayout.VERTICAL
-                setPadding(padding, padding, padding, padding)
-                addView(style.text(title, heading = true))
-                addView(style.text(message).apply { setPadding(0, style.dp(8), 0, style.dp(12)) })
-                addView(style.actionPair(cancel, approve), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-            }
-            val surface = NativeSurface(context, NativeSurfaceStyle(palette.raised, outlineColor = palette.outline)).apply {
-                addView(ScrollView(context).apply { addView(disclosure) }, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-            }
-            val content = FrameLayout(context).apply {
-                setPadding(padding, padding, padding, padding)
-                ViewCompat.setOnApplyWindowInsetsListener(this) { view, insets ->
-                    val edges = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-                    view.setPadding(edges.left + padding, edges.top + padding, edges.right + padding, edges.bottom + padding)
-                    insets
-                }
-                addView(surface, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-            }
-            NativeFloatingDialogContent(content, surface, bindWindowAccessibility = { root ->
-                ViewCompat.setAccessibilityPaneTitle(surface, title)
-                // The full-size root owns taps around the confirmation panel.
-                root.setOnClickListener { finish(ReviewDecision.CANCEL) }
-            }, dispose = { cancel.close(); approve.close() })
-        }
-        invalidateReview = { finish(ReviewDecision.INVALIDATE) }
-        dialog.setTitle(title)
-        requireNotNull(dialog.window).apply {
-            addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-            setLayout(MATCH_PARENT, MATCH_PARENT)
-        }
-        dialog.setCanceledOnTouchOutside(false)
-        // A committed dismiss must settle before a later tap can approve the request.
-        dialog.onBackPressedDispatcher.addCallback(dialog, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() = finish(ReviewDecision.CANCEL)
-        })
-        dialog.setOnKeyListener { _, key, event ->
-            if (key != KeyEvent.KEYCODE_ESCAPE) return@setOnKeyListener false
-            if (event.action == KeyEvent.ACTION_UP && !event.isCanceled) finish(ReviewDecision.CANCEL)
-            true
-        }
-        dialog.show()
     }
 
     private fun readVisiblePage(onResult: (VisibleBrowserPage?) -> Unit) {

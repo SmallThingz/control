@@ -1432,12 +1432,14 @@ class PhoneActivity : Activity() {
         val view = visibleBrowser()
         if (view == null) { session.result(action.id, "unavailable"); return }
         reviewing = action
+        val admitted = { pairing === session && reviewing === action &&
+            session.canUsePresentation(sessionPresentation, action, focus) && visibleBrowser() === view }
         keepReviewAlive(session, action)
         handler.postDelayed({
             if (pairing === session && reviewing === action) {
                 reviewing = null
-                view.invalidateSharedPage()
-                session.result(action.id, "cancelled", "Browser review expired")
+                val unobservedInput = view.invalidateSharedPage()
+                session.result(action.id, if (unobservedInput) "unknown" else "cancelled", "Browser request expired")
             }
         }, remaining)
         view.doOnLayout {
@@ -1446,27 +1448,27 @@ class PhoneActivity : Activity() {
                 reviewing = null
                 session.result(action.id, "cancelled")
             } else if (action.name == "browser_links") {
-                view.requestVisibleSnapshot { outcome, snapshot ->
+                view.requestVisibleSnapshot(admitted) { outcome, snapshot ->
                     if (pairing === session && reviewing === action) {
                         reviewing = null
                         session.result(action.id, outcome, content = snapshot)
                     }
                 }
             } else if (action.name == "browser_snapshot") {
-                view.requestBrowserControls { outcome, snapshot ->
+                view.requestBrowserControls(admitted) { outcome, snapshot ->
                     if (pairing === session && reviewing === action) {
                         reviewing = null
                         session.result(action.id, outcome, content = snapshot, contentKey = "browser_controls")
                     }
                 }
             } else if (action.name in setOf("browser_fill", "browser_click", "browser_enter")) {
-                view.requestBrowserControl(action.name, action.argument, action.text) { outcome ->
+                view.requestBrowserControl(action.name, action.argument, action.text, admitted) { outcome ->
                     if (pairing === session && reviewing === action) {
                         reviewing = null
                         session.result(action.id, outcome)
                     }
                 }
-            } else view.requestFollowLink(action.argument) { outcome ->
+            } else view.requestFollowLink(action.argument, admitted) { outcome ->
                 if (pairing === session && reviewing === action) {
                     reviewing = null
                     session.result(action.id, outcome)
@@ -1533,14 +1535,16 @@ class PhoneActivity : Activity() {
         reviewing = null
         cdp.disable()
         TermuxWorkspace.cancel(this)
-        browser?.invalidateSharedPage()
+        val unobservedBrowserInput = browser?.invalidateSharedPage() == true
         credential.text = ""
         secret.text.clear()
         val recoveryMessage = BridgeAvailabilityService.recoveryMessage()?.takeIf { message.isEmpty() }
         showingBackgroundRecovery = recoveryMessage != null
         if (recoveryMessage != null) status.setText(recoveryMessage) else status.text = message
         render()
-        if (session?.active == true && pendingReview != null) session.result(pendingReview.id, "cancelled")
+        if (session?.active == true && pendingReview != null) {
+            session.result(pendingReview.id, if (unobservedBrowserInput) "unknown" else "cancelled")
+        }
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
