@@ -602,15 +602,20 @@ class PhoneActivity : Activity() {
     private fun copyClientToken() {
         if (!canRevealClientToken() || !clientTokenVisible) return
         val token = visibleClientToken() ?: return
-        val clipboard = getSystemService(ClipboardManager::class.java) ?: return
         val clip = ClipData.newPlainText(getString(R.string.rc_token_clipboard_label), token).apply {
             // The sensitive preview hint can be supplied on older Android versions too.
             description.extras = PersistableBundle().apply { putBoolean("android.content.extra.IS_SENSITIVE", true) }
         }
-        try {
-            clipboard.setPrimaryClip(clip)
+        val copied = try {
+            val clipboard = getSystemService(ClipboardManager::class.java)
+            clipboard?.setPrimaryClip(clip)
+            clipboard != null
         } catch (_: SecurityException) {
+            false
+        }
+        if (!copied) {
             status.setText(R.string.rc_token_copy_failed)
+            renderStatus(visibleScreen = true)
             return
         }
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
