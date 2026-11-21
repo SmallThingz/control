@@ -7,6 +7,25 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PhoneSettingsDraftTest {
+    @Test fun anOlderPreparedBearerCannotOverrideACommittedTokenRotation() {
+        val store = PreparedClientToken()
+        val old = requireNotNull(McpBearer.supplied("ab".repeat(32)))
+        val newerImport = requireNotNull(McpBearer.supplied("cd".repeat(32)))
+        store.replace(old, currentGeneration = 4L)
+        assertEquals(old, store.current(4L))
+        assertNull(store.current(5L))
+        store.replace(newerImport, currentGeneration = 5L)
+        assertEquals(newerImport, store.current(5L))
+    }
+
+    @Test fun readOnlyClientTokenTextDoesNotContainTheBearerUntilRevealed() {
+        val synthetic = "12".repeat(32)
+        assertEquals("", maskedClientTokenText(null, false))
+        assertFalse(maskedClientTokenText(synthetic, false).contains(synthetic))
+        assertEquals(synthetic, maskedClientTokenText(synthetic, true))
+        assertEquals("••••••••••••••••", maskedClientTokenText(synthetic, false))
+    }
+
     @Test fun clientTokenOnlyGeneratesOnAnExplicitEditAndUndoDiscardsIt() {
         var generated = 0
         val draft = ClientTokenDraft()

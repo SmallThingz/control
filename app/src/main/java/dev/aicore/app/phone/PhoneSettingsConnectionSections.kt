@@ -85,16 +85,23 @@ internal class CloudflareSettingsFields(
         val display = visible && value != null
         val transformation = if (display) null else PasswordTransformationMethod.getInstance()
         if (clientEditor.transformationMethod !== transformation) clientEditor.transformationMethod = transformation
-        if (!value.orEmpty().contentEquals(clientEditor.text)) clientEditor.setText(value.orEmpty())
+        val maskedValue = maskedClientTokenText(value, display)
+        if (!maskedValue.contentEquals(clientEditor.text)) clientEditor.setText(maskedValue)
         if (clientEditor.hint?.toString() != placeholder) clientEditor.hint = placeholder
 
-        reveal.setDescription(context.getString(if (display) R.string.rc_client_token_hide else R.string.rc_client_token_show))
+        val revealLabel = context.getString(if (display) R.string.rc_client_token_hide else R.string.rc_client_token_show)
+        reveal.setDescription(revealLabel)
+        reveal.accessibilityAction.tooltipText = revealLabel
         val glyph = if (display) R.drawable.rc_material_visibility_off else R.drawable.rc_material_visibility
         if (glyph != revealGlyph) {
             revealGlyph = glyph
             reveal.setGlyph(requireNotNull(context.getDrawable(glyph)).mutate(), style.colors.muted)
         }
-        regenerate.setDescription(context.getString(if (value == null) R.string.rc_client_token_generate else R.string.rc_client_token_regenerate))
+        val regenerateLabel = context.getString(
+            if (value == null) R.string.rc_client_token_generate else R.string.rc_client_token_regenerate,
+        )
+        regenerate.setDescription(regenerateLabel)
+        regenerate.accessibilityAction.tooltipText = regenerateLabel
         style.bindToolbarIcon(reveal, canReveal && value != null, onReveal)
         copy.visibility = if (display) View.VISIBLE else View.GONE
         style.bindToolbarIcon(copy, display && canReveal, onCopy)
@@ -102,4 +109,11 @@ internal class CloudflareSettingsFields(
     }
 
     private var revealGlyph = R.drawable.rc_material_visibility
+}
+
+
+internal fun maskedClientTokenText(value: String?, revealed: Boolean): String = when {
+    value == null -> ""
+    revealed -> value
+    else -> "••••••••••••••••"
 }

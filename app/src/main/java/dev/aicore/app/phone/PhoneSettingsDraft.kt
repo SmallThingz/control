@@ -116,6 +116,22 @@ internal class SettingsApplyOperation {
     }
 }
 
+/** A successful local credential rotation invalidates older in-memory import preparations. */
+internal class PreparedClientToken {
+    private var pending: McpBearer? = null
+    private var generation = 0L
+
+    fun replace(value: McpBearer?, currentGeneration: Long) {
+        pending = value
+        generation = currentGeneration
+    }
+
+    fun current(currentGeneration: Long): McpBearer? {
+        if (generation != currentGeneration) replace(null, currentGeneration)
+        return pending
+    }
+}
+
 internal class ClientTokenRotation(val bearer: String, val previousProfileId: String?) {
     init { require(McpBearer.supplied(bearer) != null) }
 

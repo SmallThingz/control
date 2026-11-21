@@ -62,7 +62,10 @@ class PhoneActivity : Activity() {
     private var reviewing: PhoneAction? = null
     private var foreground = false
     private var focusGeneration = 0L
-    private var preparedToken: McpBearer? = null
+    private val preparedClientToken = PreparedClientToken()
+    private var preparedToken: McpBearer?
+        get() = preparedClientToken.current(clientTokenGeneration)
+        set(value) { preparedClientToken.replace(value, clientTokenGeneration) }
     private var protectWhilePaused = false
     private var showReconnectNotice = false
     private var browser: PhoneBrowserView? = null
@@ -1072,7 +1075,7 @@ class PhoneActivity : Activity() {
         (!tunnelDraft.isDirty() || canSelectTunnelProvider()) &&
         (!themeDraft.isDirty || canChangeTheme()) &&
         (!providerSettings.hasDraft || canEditProviderSettings()) &&
-        (clientTokenDraft.rotation == null || canRotateLocalClientToken(this))
+        (clientTokenDraft.rotation == null || (preparedToken == null && canRotateLocalClientToken(this)))
 
     private fun onSettingsEdited() {
         settingsBackConfirmation.reset()
@@ -1169,6 +1172,12 @@ class PhoneActivity : Activity() {
                 render()
                 return@verifyDraft
             }
+            if (rotation != null && (preparedToken != null || exports.busy)) {
+                savingTunnelConfig = false
+                status.setText(R.string.rc_tunnel_apply_failed)
+                render()
+                return@verifyDraft
+            }
             val inFlight = inFlightSettingsApply
             if (inFlight != null) {
                 observeSettingsApply(inFlight)
@@ -1192,7 +1201,11 @@ class PhoneActivity : Activity() {
                 }.isSuccess
                 resultHandler.post {
                     if (inFlightSettingsApply === operation) inFlightSettingsApply = null
-                    if (saved && rotation != null) controllerStoreRevision++
+                    if (saved && rotation != null) {
+                        clientTokenGeneration++
+                        ControlExports.takeImportedPreparedBearer()
+                        controllerStoreRevision++
+                    }
                     operation.finish(saved)
                 }
             }
@@ -2051,6 +2064,7 @@ class PhoneActivity : Activity() {
         const val RECONNECT_AFTER_FOREGROUND_SESSION = "rc.foregroundSession.showReconnectNotice"
         @Volatile var controllerStoreRevision = 0L
         private var inFlightSettingsApply: SettingsApplyOperation? = null
+        private var clientTokenGeneration = 0L
         val worker = Executors.newSingleThreadExecutor()
         val random = SecureRandom()
         fun randomToken(bytes: Int = 32) = ByteArray(bytes).also(random::nextBytes).joinToString("") { "%02x".format(it) }
