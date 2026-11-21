@@ -1106,7 +1106,7 @@ class PhoneActivity : Activity() {
         cloudflareForm.visibility = if (provider == TunnelProvider.CLOUDFLARE) View.VISIBLE else View.GONE
         tunnelInputs().forEach { it.isEnabled = canEdit }
         tunnelReveal.visibility = if (tunnelInputs(provider).any { it.text.isNotEmpty() }) View.VISIBLE else View.GONE
-        tunnelReveal.label.setText(if (tunnelKeysVisible) R.string.rc_tunnel_hide_values else R.string.rc_tunnel_show_values)
+        tunnelReveal.label.setText(getString(if (tunnelKeysVisible) R.string.rc_tunnel_hide_values else R.string.rc_tunnel_show_values))
         style.bindButton(tunnelReveal, foreground && hasWindowFocus() && !savingTunnelConfig)
         tunnelSettingsNote.visibility = if (tunnelSettingsNote.text.isEmpty()) View.GONE else View.VISIBLE
         renderSettingsActions()
@@ -1378,7 +1378,7 @@ class PhoneActivity : Activity() {
         tokenOptions.visibility = visible(!externalBridge && tokenOptionsExpanded)
         ViewCompat.setStateDescription(tokenDisclosure, getString(if (tokenOptionsExpanded)
             R.string.rc_controls_expanded else R.string.rc_controls_collapsed))
-        reveal.label.setText(if (credential.text.isEmpty()) R.string.rc_agent_token_show else R.string.rc_agent_token_hide)
+        reveal.label.setText(getString(if (credential.text.isEmpty()) R.string.rc_agent_token_show else R.string.rc_agent_token_hide))
         style.bindButton(reveal, canRevealAgentToken() && !agentTokenReadPending)
         credential.visibility = visible(credential.text.isNotEmpty())
         copyCredential.visibility = credential.visibility
