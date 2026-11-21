@@ -13,7 +13,7 @@ internal object RootShell {
     enum class Failure(val message: String) {
         MISSING_EXECUTABLE("Root command is unavailable. Check your existing root setup."),
         LAUNCH_FAILED("Root check could not start. Check your root setup and try again."),
-        TIMED_OUT("Root check timed out. Check for a pending root request, then try again."),
+        TIMED_OUT("Root check timed out. Check this app's access in your root manager, then retry."),
         CANCELLED("Root check was interrupted. Return to control and try again."),
         NONZERO_EXIT("Root command did not complete successfully. Check your root setup."),
         UNEXPECTED_IDENTITY("Root command did not confirm UID 0. Check your root setup."),
