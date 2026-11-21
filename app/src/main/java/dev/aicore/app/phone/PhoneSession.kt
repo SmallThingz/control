@@ -21,6 +21,7 @@ import dev.aicore.app.phone.mcp.AndroidMcpException
 import dev.aicore.app.phone.mcp.AndroidMcpRoute
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.IOException
 import java.net.HttpURLConnection
 import java.util.UUID
 import java.util.concurrent.Executors
@@ -263,6 +264,10 @@ internal class PhoneSession(
             val started = SystemClock.elapsedRealtime()
             request({ api.post("claim", session, id).also { check(it.opt("ok") == true) } }, {
                 complete(CrossAppClaim.Withdrawn)
+            }, onUncertainTransport = {
+                // No claim acknowledgement reached dispatch, so no app action ran.
+                result(id, "cancelled")
+                complete(CrossAppClaim.Withdrawn)
             }) { claimed ->
                 val remaining = claimed.optLong("remaining_ms", 0L).coerceIn(0L, 120_000L)
                 complete(CrossAppClaim.Granted(started + remaining - 1000L))
@@ -497,16 +502,33 @@ internal class PhoneSession(
     fun result(id: String, outcome: String, message: String? = null, content: JSONObject? = null,
         contentKey: String = "snapshot", legacyWorkspaceResult: Boolean = false, onWithdrawn: () -> Unit = {},
         onAccepted: () -> Unit = {}, reportAllowed: () -> Boolean = { true }, processGeneration: Long? = null) {
+        // Native receipt acknowledgement is idempotent only for the same report and generation.
+        val deliveryApi = api
+        val deliverySession = session
+        val frozenContent = content?.let { JSONObject(it.toString()) }
+        val reported = if (legacyWorkspaceResult && outcome == "unknown" && !workspaceUnknownSupported) "failed" else outcome
+        var attempted = false
+        var deliveryAllowed = false
         request({
-            // Older bridges record an unobserved workspace verification as failed.
-            val reported = if (legacyWorkspaceResult && outcome == "unknown" && !workspaceUnknownSupported) "failed" else outcome
-            val stillAllowed = reportAllowed()
-            api.post("result", session, id, if (stillAllowed) reported else "unknown",
-                content.takeIf { stillAllowed }, contentKey, processGeneration = processGeneration)
-            stillAllowed
-        }, { onWithdrawn(); commandTranscript?.withdraw(id); withdrawn() }) { stillAllowed ->
+            if (!attempted) {
+                deliveryAllowed = reportAllowed()
+                attempted = true
+            } else if (deliveryAllowed && !reportAllowed()) {
+                throw PhoneResultAuthorizationLost()
+            }
+            deliveryApi.post("result", deliverySession, id, if (deliveryAllowed) reported else "unknown",
+                frozenContent.takeIf { deliveryAllowed }, contentKey, processGeneration = processGeneration)
+            deliveryAllowed
+        }, { onWithdrawn(); commandTranscript?.withdraw(id); withdrawn() }, retryTransport = true,
+            onUncertainTransport = {
+                // A prior send may already have committed. Never replace its receipt or repeat work.
+                onWithdrawn()
+                commandTranscript?.finish(id, "unknown", null, contentKey)
+                updateStatus("Request delivery unknown")
+                poll()
+            }) { stillAllowed ->
             if (stillAllowed) onAccepted()
-            commandTranscript?.finish(id, if (stillAllowed) outcome else "unknown", content.takeIf { stillAllowed }, contentKey)
+            commandTranscript?.finish(id, if (stillAllowed) outcome else "unknown", frozenContent.takeIf { stillAllowed }, contentKey)
             updateStatus(when {
                 !stillAllowed -> "Request unknown"
                 message != null -> message
@@ -518,7 +540,7 @@ internal class PhoneSession(
     }
 
     fun keepReviewAlive(complete: () -> Unit) {
-        request(::pollTransport) { reply ->
+        request(::pollTransport, retryTransport = true) { reply ->
             commandTranscript?.observe(reply.observations)
             complete()
         }
@@ -559,16 +581,41 @@ internal class PhoneSession(
         }
     }
 
+    private fun canRecoverTransport(): Boolean = connected && ownsBridge && backgroundActive()
+
     private fun <T> request(work: () -> T, onConflict: (() -> Unit)? = null,
-        failureMessage: String = "Bridge disconnected. Start a new session to reconnect.", complete: (T) -> Unit) {
-        requests.submit(work) { result ->
+        failureMessage: String = "Bridge disconnected. Start a new session to reconnect.",
+        retryTransport: Boolean = false, onUncertainTransport: (() -> Unit)? = null, complete: (T) -> Unit) {
+        val attempt = {
+            try {
+                work()
+            } catch (failure: IOException) {
+                // A timeout does not establish listener death. Only a finished local thread does.
+                if (connected && ownsBridge &&
+                    runCatching { PhoneBridgeNative.isRunning() }.getOrDefault(true) == false) {
+                    throw PhoneLocalBridgeLost(failure)
+                }
+                throw failure
+            }
+        }
+        val finished: (Result<T>) -> Unit = { result ->
             result.fold(complete) { failure ->
+                if (failure is PhoneLocalBridgeLost && canRecoverTransport() &&
+                    BridgeAvailabilityService.recoverExpiredPairing(this)) return@fold
                 if (failure is PhoneHttpFailure && failure.code == HttpURLConnection.HTTP_GONE && ownsBridge &&
                     BridgeAvailabilityService.recoverExpiredPairing(this)) return@fold
-                if (failure is PhoneHttpFailure && failure.code == 409 && onConflict != null) onConflict()
+                if (failure is PhoneResultAuthorizationLost && onUncertainTransport != null) {
+                    onUncertainTransport()
+                } else if (failure is IOException && canRecoverTransport() && onUncertainTransport != null) {
+                    onUncertainTransport()
+                } else if (failure is PhoneHttpFailure && failure.code == 409 && onConflict != null) onConflict()
                 else stop(if (failure is PhoneHttpFailure) "$failureMessage HTTP ${failure.code}." else failureMessage)
             }
         }
+        if (retryTransport) {
+            requests.submitWithRetry(attempt, ::canRecoverTransport,
+                { delay, task -> main.postDelayed({ task() }, delay) }, finished)
+        } else requests.submit(attempt, finished)
     }
 
     private data class PollReply(val request: JSONObject?, val observations: PhoneProcesses.Observations?)
@@ -587,7 +634,7 @@ internal class PhoneSession(
         polling = true
         main.removeCallbacks(nextPoll)
         val previousUiGeneration = appControlGeneration
-        request(::pollTransport) { reply ->
+        request(::pollTransport, retryTransport = true) { reply ->
             polling = false
             commandTranscript?.observe(reply.observations)
             val raw = reply.request
@@ -656,6 +703,9 @@ internal class PhoneSession(
         request({ api.post("claim", session, action.id) }, {
             commandTranscript?.withdraw(action.id)
             withdrawn()
+        }, onUncertainTransport = {
+            // The claim may have committed, but dispatch did not run without its acknowledgement.
+            result(action.id, "cancelled", processGeneration = action.processGeneration)
         }) { claimed ->
             val visible = presentation != null && focus != null && canUsePresentation(presentation, action, focus)
             val staleVisibleClaim = requiresVisibleApp(action) && previousUiGeneration != appControlGeneration

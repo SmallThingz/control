@@ -1227,3 +1227,37 @@ assert call(new_client, "mode")["request_scope"] != scope
 assert call(new_client, "exec", args, error=True) == "Request key belongs to another phone pairing"
 assert phone("poll", session=session)["request"] is None
 phone("disconnect", session=session)
+
+# Device-side recovery may retry polls and exact results, never an ambiguous claim.
+session = phone("session", targets=["android"], process_modes=["android"])["session"]
+recovery_command = {"executable": "/system/bin/sh", "argv": ["-c", "echo synthetic"], "cwd": "/"}
+lost_claim = call(one, "exec", {**recovery_command, "mode": "android"})
+post(device, "/phone/poll", {"session": session}, "b", discard_reply=True)
+offer = phone("poll", session=session)["request"]
+assert offer["id"] == lost_claim["id"]
+assert phone("poll", session=session)["request"] == offer
+post(device, "/phone/claim", {"session": session, "id": lost_claim["id"]}, "b", discard_reply=True)
+phone("claim", session=session, id=lost_claim["id"], expected=409)
+# No dispatch acknowledgement reached the app; authenticated cancellation settles the claim.
+cancel_receipt = {"session": session, "id": lost_claim["id"], "outcome": "cancelled",
+                  "process_generation": offer["process_generation"]}
+post(device, "/phone/result", cancel_receipt, "b", discard_reply=True)
+phone("result", **cancel_receipt)
+assert call(one, "job", {"id": lost_claim["id"]})["outcome"] == "cancelled"
+assert phone("poll", session=session)["request"] is None
+
+lost_result = call(one, "exec", {**recovery_command, "mode": "android"})
+offer = phone("poll", session=session)["request"]
+assert offer["id"] == lost_result["id"]
+phone("claim", session=session, id=lost_result["id"])
+frame = output_frame(lost_result["id"], 10238, text="one execution")
+receipt = {"session": session, "id": lost_result["id"], "outcome": "completed",
+           "process_generation": offer["process_generation"], "process_result": frame}
+post(device, "/phone/result", receipt, "b", discard_reply=True)
+phone("result", **receipt)
+changed = {**receipt, "process_result": output_frame(lost_result["id"], 10238, text="different result")}
+phone("result", **changed, expected=409)
+post(device, "/phone/result", receipt, "a", expected=401)
+assert call(one, "job", {"id": lost_result["id"]})["process_result"] == frame
+assert phone("poll", session=session)["request"] is None
+phone("disconnect", session=session)
