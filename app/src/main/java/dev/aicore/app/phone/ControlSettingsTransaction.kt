@@ -9,7 +9,7 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.util.UUID
 
-private fun syncTransferDirectory(directory: File) {
+internal fun syncTransferDirectory(directory: File) {
     FileChannel.open(directory.toPath(), StandardOpenOption.READ).use { it.force(true) }
 }
 
@@ -78,7 +78,12 @@ internal fun transactControlSettings(
         apply()
         retireControlImport(pending, cache)
     } catch (failure: Exception) {
-        restore()
+        val interrupted = Thread.interrupted()
+        try {
+            restore()
+        } finally {
+            if (interrupted) Thread.currentThread().interrupt()
+        }
         throw failure
     }
 }

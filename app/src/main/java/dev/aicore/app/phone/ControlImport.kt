@@ -16,10 +16,18 @@ import java.nio.file.SimpleFileVisitor
 import java.nio.file.FileVisitResult
 import java.nio.file.Path
 import java.nio.file.attribute.BasicFileAttributes
+import java.util.zip.ZipFile
 
 internal sealed class ControlImport {
     class Settings(val data: JSONObject) : ControlImport()
+    class AppData(val directory: File) : ControlImport()
     class Browser(val directory: File) : ControlImport()
+
+    fun directoryOrNull(): File? = when (this) {
+        is Settings -> null
+        is AppData -> directory
+        is Browser -> directory
+    }
 }
 
 internal fun readControlImport(context: Context, source: InputStream, checkCancelled: () -> Unit): ControlImport {
@@ -34,10 +42,36 @@ internal fun readControlImport(context: Context, source: InputStream, checkCance
     }
     val cache = File(context.cacheDir.canonicalFile, "control-import")
     check(cache.isDirectory || cache.mkdir())
-    val directory = Files.createTempDirectory(cache.toPath(), "browser-").toFile()
+    val directory = Files.createTempDirectory(cache.toPath(), "backup-").toFile()
     try {
         val archive = File(directory, "input.zip")
         archive.outputStream().buffered().use { copyControlBytes(input, it, maxProfileBytes + 80L * 1024 * 1024, checkCancelled) }
+        checkControlZipDirectory(archive)
+        val appData = ZipFile(archive).use { it.getEntry(toolDataSettingsEntry) != null }
+        if (appData) {
+            val payload = File(directory, toolDataPayload)
+            check(payload.mkdir())
+            unpackControlToolDataArchive(archive, payload, checkCancelled)
+            val settings = File(payload, toolDataSettingsEntry)
+            settings.inputStream().use { validateControlSettings(readControlJson(it, 64 * 1024)) }
+            File(payload, "memory.json").takeIf(File::exists)?.let { memory ->
+                val decoder = Charsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT)
+                JsonReader(InputStreamReader(memory.inputStream(), decoder)).use { reader ->
+                    require(reader.peek() == JsonToken.BEGIN_OBJECT)
+                    reader.skipValue()
+                    require(reader.peek() == JsonToken.END_DOCUMENT)
+                }
+            }
+            checkCancelled()
+            File(payload, topicsDatabase).takeIf(File::exists)?.let(PhoneAppTools::validateTopics)
+            File(payload, ".control-skills-initialized").takeIf(File::exists)?.let { require(it.length() == 0L) }
+            checkCancelled()
+            Files.move(settings.toPath(), File(directory, "settings.json").toPath())
+            syncTransferDirectory(payload)
+            syncTransferDirectory(directory)
+            check(archive.delete())
+            return ControlImport.AppData(directory)
+        }
         unpackControlBrowserArchive(archive, directory, checkCancelled)
         check(archive.delete())
         val profile = File(directory, "app_webview")
@@ -256,29 +290,60 @@ private fun restoreOriginalSettings(context: Context, records: Set<String>, byte
     writeTransferPreferences(context, original)
 }
 
+internal fun controlToolDataRestoreAllowed(context: Context) = canRestoreControlToolData(
+    backgroundGrant = BridgeAvailabilityService.profileId(context) != null,
+    listenerRunning = PhoneBridgeNative.isRunning(),
+)
+
+internal fun stageAppDataImport(context: Context, directory: File) {
+    check(controlToolDataRestoreAllowed(context))
+    val pending = pendingSettingsImport(context)
+    check(!pending.exists())
+    Files.move(directory.toPath(), pending.toPath(), java.nio.file.StandardCopyOption.ATOMIC_MOVE)
+    syncTransferDirectory(requireNotNull(pending.parentFile))
+}
+
 internal fun activateSettingsImport(context: Context): String? {
     val pending = pendingSettingsImport(context)
     val settings = File(pending, "settings.json").inputStream().use { readControlJson(it, 64 * 1024) }
     validateControlSettings(settings)
     val prepared = settings.optionalString("preparedControllerBearer")
-    if (BridgeAvailabilityService.profileId(context) != null) BridgeAvailabilityService.disable(context)
+    val hasTools = File(pending, toolDataPayload).isDirectory
+    if (hasTools) check(controlToolDataRestoreAllowed(context))
+    else if (BridgeAvailabilityService.profileId(context) != null) BridgeAvailabilityService.disable(context)
+    if (hasTools) PhoneAppTools.withExclusiveData {
+        // Do not take the native lifecycle lock while holding the tool-data gate.
+        check(BridgeAvailabilityService.profileId(context) == null)
+        applySettingsImport(context, pending, settings, hasTools)
+    } else applySettingsImport(context, pending, settings, hasTools)
+    runCatching { PhoneTunnel.refresh() }
+    return prepared
+}
+
+private fun applySettingsImport(context: Context, pending: File, settings: JSONObject, hasTools: Boolean) {
+    val files = context.filesDir.canonicalFile
     val store = RememberedControllerStore(context)
     val tunnel = TunnelConfigStore(context)
     // Cold-start metadata reads and private tunnel seeding use these same store locks.
     store.withTransferRecords { controllerRecords ->
         tunnel.withTransferRecords { tunnelRecords ->
             val records = controllerRecords + tunnelRecords
-            transactControlSettings(pending, File(context.cacheDir, "control-import"), { captureControlSettings(context, records) }, {
+            transactControlSettings(pending, File(context.cacheDir, "control-import"), {
+                if (hasTools) captureOriginalToolData(pending, files)
+                captureControlSettings(context, records)
+            }, {
+                if (hasTools) applyControlToolData(pending, files)
                 settings.optJSONObjectOrMissing("chatgpt")?.let { check(tunnel.saveChatGpt(chatGpt(it))) }
                 settings.optionalString("cloudflareToken")?.let { check(tunnel.saveCloudflare(it)) }
                 settings.optJSONObjectOrMissing("nativeController")?.let { store.restoreForImport(controller(it), native = true) }
                 settings.optJSONObjectOrMissing("controller")?.let { store.restoreForImport(controller(it), native = false) }
                 writeTransferPreferences(context, settings)
-            }, { restoreOriginalSettings(context, records.keys, it) })
+            }, {
+                if (hasTools) rollbackControlToolData(pending, files)
+                restoreOriginalSettings(context, records.keys, it)
+            })
         }
     }
-    runCatching { PhoneTunnel.refresh() }
-    return prepared
 }
 
 internal fun controlSettingsBackup(context: Context, transientBearer: String?): JSONObject {

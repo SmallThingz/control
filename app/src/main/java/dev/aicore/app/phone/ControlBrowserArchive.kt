@@ -74,7 +74,7 @@ internal fun copyControlBytes(input: InputStream, output: OutputStream, limit: L
 
 // Bound the central directory before ZipFile allocates its per-entry index.
 // Control creates classic ZIPs without an archive comment.
-private fun checkControlZipDirectory(archive: File) {
+internal fun checkControlZipDirectory(archive: File) {
     RandomAccessFile(archive, "r").use { file ->
         fun u16() = java.lang.Short.reverseBytes(file.readShort()).toInt() and 0xffff
         fun u32() = Integer.reverseBytes(file.readInt()).toLong() and 0xffffffffL

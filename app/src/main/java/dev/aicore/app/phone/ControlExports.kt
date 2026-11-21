@@ -51,9 +51,9 @@ internal class ControlExports(
     private val announce: () -> Unit,
 ) {
     enum class Kind(val title: String, val detail: String, val filename: String, val mimeType: String, val disclosure: String) {
-        SETTINGS("Export settings and credentials", "Save a JSON backup", "control-settings.json", "application/json",
-            "This saves your settings, controller credentials and tunnel tokens in an unencrypted JSON file. " +
-                "Anyone with the file may be able to use those credentials. Keep it somewhere private."),
+        SETTINGS("Export app data", "Save settings, credentials, skills, memory and messages", "control-data.zip", "application/zip",
+            "This saves your settings, controller credentials, tunnel tokens, skills, memory and local messages in an unencrypted ZIP. " +
+                "Anyone with the ZIP may be able to use those credentials. Keep it somewhere private."),
         BROWSER("Export browser data", "Save browser data, including cookies", "control-browser.zip", "application/zip",
             "This closes open tabs and saves an unencrypted WebView profile, including recent visits, site settings, " +
                 "cookies, storage and active sign-ins. Anyone with the ZIP may be able to use those sign-ins. " +
@@ -156,7 +156,7 @@ internal class ControlExports(
             (!stillAllowed() || !isUnlocked(activity))
         ) dismissConfirmation()
         val enabled = stillAllowed() && !busy
-        importRow.bind("Import backup", "Choose settings JSON or a browser ZIP", onClick = if (enabled && !browserQueued) ({
+        importRow.bind("Import backup", "Choose an app or browser backup", onClick = if (enabled && !browserQueued) ({
             if (activity.hasWindowFocus()) chooseImport()
         }) else null)
         exportRows.forEach { (kind, row) ->
@@ -299,7 +299,7 @@ internal class ControlExports(
                 }
                 current.importReading = false
                 current.importDraft = draft
-                if (draft == null) current.localStatus = "Choose a complete Control settings JSON or browser ZIP within the backup limits."
+                if (draft == null) current.localStatus = "Choose a complete Control app or browser backup within the backup limits."
                 current.announce()
             }
         }
@@ -308,10 +308,24 @@ internal class ControlExports(
     private fun reviewImport() {
         val draft = importDraft ?: return
         val browser = draft is ControlImport.Browser
-        val title = if (browser) "Import browser data?" else "Import settings and credentials?"
+        val appData = draft is ControlImport.AppData
+        if (appData && !controlToolDataRestoreAllowed(activity)) {
+            discard(draft)
+            importDraft = null
+            localStatus = "Stop the Control connection before importing app data."
+            announce()
+            return
+        }
+        val title = when {
+            browser -> "Import browser data?"
+            appData -> "Import app data?"
+            else -> "Import settings and credentials?"
+        }
         val detail = if (browser) {
             "This closes open tabs and replaces browser history, site settings, cookies and saved sign-ins. " +
                 "If the browser has run since Control started, fully stop and reopen Control to finish. Only import a backup you trust."
+        } else if (appData) {
+            "This restores settings and credentials, and replaces your local skills, memory and messages. Only import a backup you trust."
         } else {
             "This restores appearance, command target selections and tunnel provider, and replaces credentials included in the file. " +
                 "It stops background connection for the previous controller. Press Start to connect again."
@@ -323,9 +337,14 @@ internal class ControlExports(
             announce()
         }) {
             importDraft = null
-            if (active != null || settingsQueued || browserQueued || !stillAllowed() || !isUnlocked(activity)) {
+            val appDataBlocked = appData && !controlToolDataRestoreAllowed(activity)
+            if (active != null || settingsQueued || browserQueued || !stillAllowed() || !isUnlocked(activity) || appDataBlocked) {
                 discard(draft)
-                localStatus = if (browser && browserQueued) "Restart Control to finish the pending browser import." else "Import cancelled."
+                localStatus = when {
+                    appDataBlocked -> "Stop the Control connection before importing app data."
+                    browser && browserQueued -> "Restart Control to finish the pending browser import."
+                    else -> "Import cancelled."
+                }
                 announce()
             } else {
                 val context = activity.applicationContext
@@ -345,6 +364,10 @@ internal class ControlExports(
                                 stageSettingsImport(context, draft.data)
                                 prepared = activateSettingsImport(context)
                             }
+                            is ControlImport.AppData -> {
+                                stageAppDataImport(context, draft.directory)
+                                prepared = activateSettingsImport(context)
+                            }
                             is ControlImport.Browser -> {
                                 val pending = pendingBrowserImport(context)
                                 check(!pending.exists())
@@ -354,15 +377,17 @@ internal class ControlExports(
                         }
                         true
                     } catch (_: Exception) { false }
-                    if (draft is ControlImport.Browser) runCatching { removeControlTree(draft.directory) }
+                    draft.directoryOrNull()?.let { runCatching { removeControlTree(it) } }
                     val retrySettings = pendingSettingsImport(context).exists()
                     val retryBrowser = pendingBrowserImport(context).exists()
                     val message = when {
                         !success && (retrySettings || retryBrowser) -> "Import could not finish. Free storage if needed, then fully stop and reopen Control to recover."
+                        !success && appData -> "App data import failed. Previous app data was kept."
                         !success && !browser -> "Import failed. Previous settings and credentials were kept."
                         !success -> "Browser import failed. Check available storage and retry."
                         restoreNow -> "Browser data imported."
                         browser -> "Browser backup ready. Fully stop and reopen Control to finish the import."
+                        appData -> "App data imported."
                         else -> "Settings and credentials imported."
                     }
                     main.post {
@@ -499,7 +524,7 @@ internal class ControlExports(
                     browserQueued = !browserOk
                     launchStatus = when {
                         !browserOk || retrySettings -> "Restore could not finish. Check storage and restart Control."
-                        settings.isFailure -> "Settings import interrupted. Previous settings and credentials were kept."
+                        settings.isFailure -> "App import interrupted. Previous app data was kept."
                         else -> "Backup restored."
                     }
                     finish(null, launchStatus, refresh = settingsPending)
@@ -508,7 +533,9 @@ internal class ControlExports(
         }
 
         private fun discard(draft: ControlImport?) {
-            if (draft is ControlImport.Browser) worker.execute { runCatching { removeControlTree(draft.directory) } }
+            draft?.directoryOrNull()?.let { directory ->
+                worker.execute { runCatching { removeControlTree(directory) } }
+            }
         }
 
         private fun finish(id: String?, message: String, refresh: Boolean) {
@@ -547,14 +574,37 @@ internal class ControlExports(
             val remove = { removeDocument(context, uri) }
             val result = when (kind) {
                 Kind.BROWSER -> writeControlExportArchive(open, remove) { writeBrowser(context, it) }
-                Kind.SETTINGS -> writeControlExportFile(open, remove) {
-                    writeJsonBytes(it, controlSettingsBackup(context, transientBearer))
+                Kind.SETTINGS -> writeControlExportFile(open, remove) { output ->
+                    val cache = File(context.cacheDir.canonicalFile, "control-import")
+                    check(cache.isDirectory || cache.mkdir())
+                    val stage = Files.createTempDirectory(cache.toPath(), "app-export-").toFile()
+                    try {
+                        val archive = File(stage, "app-data.zip")
+                        val settings = controlSettingsBackup(context, transientBearer).toString(2).toByteArray(Charsets.UTF_8)
+                        try {
+                            PhoneAppTools.withExclusiveData {
+                                ZipOutputStream(archive.outputStream().buffered()).use { zip ->
+                                    writeControlToolDataArchive(
+                                        context.filesDir.canonicalFile, File(stage, topicsDatabase), zip,
+                                        settings, PhoneAppTools::snapshotTopics,
+                                    )
+                                }
+                            }
+                        } finally {
+                            settings.fill(0)
+                        }
+                        archive.inputStream().use {
+                            copyControlBytes(it, output, maxProfileBytes + 80L * 1024 * 1024, ::checkControlExportInterrupted)
+                        }
+                    } finally {
+                        runCatching { removeControlTree(stage) }
+                    }
                     true
                 }
             }
             return when (result) {
                 is ControlExportArchiveResult.Saved -> when {
-                    kind == Kind.SETTINGS -> "Settings and credentials saved. Keep the JSON private."
+                    kind == Kind.SETTINGS -> "App data saved. Keep the ZIP private."
                     result.value -> "Browser export saved. Some private or live data may be missing."
                     else -> "Browser export saved. Some browser data could not be included."
                 }
