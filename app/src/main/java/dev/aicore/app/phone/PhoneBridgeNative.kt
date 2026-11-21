@@ -5,6 +5,7 @@ internal object PhoneBridgeNative {
 
     @JvmStatic external fun start(mcpToken: String, pairToken: String, appFilesDir: String?,
         topicsBridge: Class<*>): Boolean
+    @JvmStatic external fun withToolDataLock(action: Runnable): Boolean
     @JvmStatic external fun stop()
     @JvmStatic external fun isRunning(): Boolean
 }

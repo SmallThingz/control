@@ -159,6 +159,9 @@ impl Phone {
         let resources = self.app_tools.clone();
         let name = name.to_owned();
         let work = tokio::task::spawn_blocking(move || {
+            let _data = resources
+                .as_ref()
+                .map(|_| crate::app_tools::lock_tool_data());
             let active = {
                 let mut hub = hub.lock().unwrap();
                 hub.sweep();

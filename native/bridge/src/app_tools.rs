@@ -1,7 +1,24 @@
 use crate::{memory, skills};
 use rmcp::model::{CallToolResult, ContentBlock};
 use serde_json::Value;
-use std::{fs, path::PathBuf, sync::Arc};
+use std::{
+    fs,
+    path::PathBuf,
+    sync::{Arc, PoisonError, RwLock, RwLockReadGuard},
+};
+
+// Transfers need a stable view of the private stores. Tool calls can still run concurrently.
+static TOOL_DATA: RwLock<()> = RwLock::new(());
+
+pub(crate) fn lock_tool_data() -> RwLockReadGuard<'static, ()> {
+    TOOL_DATA.read().unwrap_or_else(PoisonError::into_inner)
+}
+
+#[cfg(target_os = "android")]
+pub(crate) fn with_exclusive_tool_data(action: impl FnOnce()) {
+    let _guard = TOOL_DATA.write().unwrap_or_else(PoisonError::into_inner);
+    action();
+}
 
 pub(crate) type TopicDispatcher = dyn Fn(&str, &Value) -> Result<Value, String> + Send + Sync;
 
@@ -20,7 +37,10 @@ impl AppTools {
         if !files_dir.is_dir() {
             return None;
         }
-        let skills_ready = skills::provision(&files_dir).is_ok();
+        let skills_ready = {
+            let _data = lock_tool_data();
+            skills::provision(&files_dir).is_ok()
+        };
         Some(Self {
             files_dir,
             skills_ready,

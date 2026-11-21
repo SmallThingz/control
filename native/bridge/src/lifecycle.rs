@@ -12,6 +12,38 @@ mod android {
         thread: thread::JoinHandle<()>,
     }
     static RUNNING: Mutex<Option<Running>> = Mutex::new(None);
+
+    #[unsafe(no_mangle)]
+    pub unsafe extern "system" fn Java_dev_aicore_app_phone_PhoneBridgeNative_withToolDataLock(
+        env: *mut JNIEnv,
+        _: jclass,
+        action: jni_sys::jobject,
+    ) -> jboolean {
+        if env.is_null() || action.is_null() {
+            return 0;
+        }
+        let table = unsafe { &**env };
+        let (Some(get_class), Some(get_method), Some(call)) = (
+            table.GetObjectClass,
+            table.GetMethodID,
+            table.CallVoidMethodA,
+        ) else {
+            return 0;
+        };
+        let class = unsafe { get_class(env, action) };
+        if class.is_null() {
+            return 0;
+        }
+        let run = unsafe { get_method(env, class, c"run".as_ptr(), c"()V".as_ptr()) };
+        if run.is_null() {
+            return 0;
+        }
+        crate::app_tools::with_exclusive_tool_data(|| unsafe {
+            call(env, action, run, std::ptr::null());
+        });
+        1
+    }
+
     pub(crate) unsafe fn java_string(
         env: *mut JNIEnv,
         value: jstring,

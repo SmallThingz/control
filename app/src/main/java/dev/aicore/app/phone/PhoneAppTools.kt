@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.annotation.Keep
 import com.chaquo.python.Python
 import com.chaquo.python.android.AndroidPlatform
+import java.io.File
 
 internal object PhoneAppTools {
     @Volatile private var app: Context? = null
@@ -17,6 +18,29 @@ internal object PhoneAppTools {
 
     fun filesDir(): String? = runCatching { app?.filesDir?.canonicalPath }.getOrNull()
 
+    // This callback must finish synchronously and must not start or stop the bridge.
+    fun <T> withExclusiveData(action: () -> T): T {
+        var result: Result<T>? = null
+        val ran = PhoneBridgeNative.withToolDataLock { result = runCatching(action) }
+        check(ran) { "Tool data is unavailable." }
+        return checkNotNull(result).getOrThrow()
+    }
+
+    fun snapshotTopics(source: File, destination: File) {
+        python(requireNotNull(app)).getModule("control_topics_archive")
+            .callAttr("snapshot", source.path, destination.path)
+    }
+
+    fun validateTopics(snapshot: File) {
+        python(requireNotNull(app)).getModule("control_topics_archive")
+            .callAttr("validate", snapshot.path)
+    }
+
+    private fun python(context: Context): Python = synchronized(pythonLock) {
+        if (!Python.isStarted()) Python.start(AndroidPlatform(context))
+        Python.getInstance()
+    }
+
     @Keep
     @JvmStatic
     fun dispatchTopics(actor: String, arguments: String): String {
@@ -24,11 +48,7 @@ internal object PhoneAppTools {
         if (!actorKey.matches(actor)) return unavailable
         return try {
             val database = context.filesDir.canonicalFile.resolve("topics.sqlite3")
-            val python = synchronized(pythonLock) {
-                if (!Python.isStarted()) Python.start(AndroidPlatform(context))
-                Python.getInstance()
-            }
-            python.getModule("control_topics_adapter")
+            python(context).getModule("control_topics_adapter")
                 .callAttr("dispatch", database.path, actor, arguments).toString()
         } catch (_: Exception) {
             unavailable
