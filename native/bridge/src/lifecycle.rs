@@ -1,6 +1,6 @@
 #[cfg(target_os = "android")]
 mod android {
-    use crate::app_tools::{AppTools, TopicDispatcher};
+    use crate::app_tools::{AppTools, FileSnapshotAuthority, TopicDispatcher};
     use jni_sys::{JNIEnv, jboolean, jclass, jstring};
     use std::{
         path::PathBuf,
@@ -89,16 +89,24 @@ mod android {
             return 0;
         }
         let files_dir = unsafe { java_string(env, files_dir, 4096) }.map(PathBuf::from);
-        let topics: Option<Arc<TopicDispatcher>> = files_dir
+        let app_bridge = files_dir
             .as_ref()
             .and_then(|_| unsafe { crate::android_topics::AndroidTopics::open(env, topics_bridge) })
-            .map(|bridge| {
-                Arc::new(move |actor: &str, args: &serde_json::Value| bridge.call(actor, args))
-                    as Arc<_>
-            });
+            .map(Arc::new);
+        let topics: Option<Arc<TopicDispatcher>> = app_bridge.clone().map(|bridge| {
+            Arc::new(move |actor: &str, args: &serde_json::Value| bridge.call(actor, args))
+                as Arc<_>
+        });
+        let snapshot_authority: Option<Arc<FileSnapshotAuthority>> = app_bridge.map(|bridge| {
+            Arc::new(move |id: &str, target: &str, uid| bridge.authorize_file(id, target, uid))
+                as Arc<_>
+        });
         let app_tools = files_dir
             .and_then(|files| AppTools::open(files, topics))
-            .map(Arc::new);
+            .map(|mut app| {
+                app.snapshot_authority = snapshot_authority;
+                Arc::new(app)
+            });
         let listener_tools = app_tools.clone();
         let (stop, done) = oneshot::channel();
         let (ready, ack) = mpsc::sync_channel(1);

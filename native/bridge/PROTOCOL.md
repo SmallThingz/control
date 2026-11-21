@@ -11,13 +11,16 @@
 | `read` | Supply `path` and either `mode` or `ctx`. Optionally supply `offset` and `limit`. |
 | `write` | Supply `path`, complete `text`, `expected_sha256`, and either `mode` or `ctx`. |
 | `patch` | Supply `path`, `old_text`, `new_text`, `expected_sha256`, and either `mode` or `ctx`. |
+| `upload` | Supply a native attachment, destination `path` and either `mode` or `ctx`. Supply `expected_sha256` to replace existing data. |
+| `download` | Supply the file `path` and either `mode` or `ctx`. Get the downloadable resource with `job`. |
+| `cat_image` | Supply the image `path` and either `mode` or `ctx`. Get the native image block with `job`. |
 | `ui` | Supply an `action` and its parameters. `open_termux` uses Termux. The browser and focused app actions use Android. |
 | `mcp` | Supply `op` of `providers`, `tools`, or `call`. `tools` and `call` take the provider ID and its current `route_ref`. |
 | `job` | Supply the returned `id`. `op` defaults to `get`. Use `op: "cancel"` to withdraw a request before claim. |
 
-`mode` reports the currently authorized phone session on every call. `allowed_modes` is empty while disconnected. Select a backend from `allowed_modes` for `cd`, `read`, `write`, and `patch`, or from `process_modes` for `exec`.
+`mode` reports the currently authorized phone session on every call. `allowed_modes` is empty while disconnected. Select a backend from `allowed_modes` for `cd`, `read`, `write`, `patch`, `upload`, `download`, and `cat_image`, or from `process_modes` for `exec`.
 
-`cd`, `exec`, `interact`, `read`, `write`, `patch`, `ui`, and `mcp` use the phone request queue. Use `job` with `op: "get"` to read the current outcome and the full result once available. A receipt with `outcome: "completed"` can still report an operation error in `file_result.status`, `process_result.type`, or `mcp_result.status`. Queued submissions return a private `receipt_proof` by default. Supply both the returned `id` and `receipt_proof` to `job` across authenticated MCP sessions. The original MCP session can use `job` with the `id` alone. Set `receipt_continuation: false` to omit the proof from the submission reply. Set `cancel_continuation: true` on submission to get a separate `cancel_proof` for `job` with `op: "cancel"`. Cancellation refuses while the phone has claimed the request. Use `interact` with `op: "stop"` to stop an owned process. A proof-based cancellation returns only `id` and `outcome` when the request is withdrawn or already terminal.
+`cd`, `exec`, `interact`, `read`, `write`, `patch`, `upload`, `download`, `cat_image`, `ui`, and `mcp` use the phone request queue. Use `job` with `op: "get"` to read the current outcome and the full result once available. A receipt with `outcome: "completed"` can still report an operation error in `file_result.status`, `process_result.type`, or `mcp_result.status`. Queued submissions return a private `receipt_proof` by default. Supply both the returned `id` and `receipt_proof` to `job` across authenticated MCP sessions. The original MCP session can use `job` with the `id` alone. Set `receipt_continuation: false` to omit the proof from the submission reply. Set `cancel_continuation: true` on submission to get a separate `cancel_proof` for `job` with `op: "cancel"`. Cancellation refuses while the phone has claimed the request. Use `interact` with `op: "stop"` to stop an owned process. A proof-based cancellation returns only `id` and `outcome` when the request is withdrawn or already terminal.
 
 Keep each proof private. RC returns proofs in the successful submission reply. Proofs last up to five minutes from submission while the original phone pairing and request are retained. Phone disconnect, bridge restart, or receipt eviction ends proof access. If a receipt read fails temporarily, repeat the read using the original ID and proof.
 
@@ -53,6 +56,14 @@ The on-device app can include `process_observations` on an authenticated poll wi
 `remaining_ms` counts down from the original 120-second queue deadline. Account for time spent awaiting the claim response before starting a local review. Continue polling to maintain the separate session lease.
 
 Poll returns the same pending ID until claim or cancellation. Claim once, after session-scope admission, immediately before executing. HTTP 409 or an uncertain claim response must stop execution. Report `completed`, `needs_user`, `denied`, `cancelled`, `unavailable` or `failed`. A repeated identical result is idempotent. A manual Termux handoff uses `needs_user`. Poll inside 45 seconds to keep the session live. Authenticated device calls with the most recently lease-expired pairing ID return HTTP 410 until a new pairing opens. An authorized on-device background service can establish a fresh pairing after unlock. Requests expire after 120 seconds. Lease loss cancels younger queued requests and makes claimed outcomes `unknown`. IDs and receipts are ephemeral. Stopping the bridge discards them.
+
+## Binary files and images
+
+`upload` imports a workspace attachment through the host's native `file` parameter. Use a client that supports `openai/fileParams`. The tool accepts up to 100 MiB in one attachment. The default guard, `missing`, creates a new file. For an existing file, supply its current SHA-256 as `expected_sha256`. The helper writes into a temporary file in the destination directory, verifies the received bytes and publishes with an atomic rename. The completed `file_result` reports the byte count and SHA-256.
+
+`download` and `cat_image` require the phone-hosted MCP server. `download` snapshots up to 100 MiB from a selected backend. A successful `job` returns the snapshot's name, size and SHA-256 plus an MCP resource link. The client fetches its binary content with `resources/read`. The link requires the active pairing, originating backend authorization and the retained receipt. It is available for up to five minutes. The 256 MiB snapshot cache rejects new snapshots when full and keeps previously approved links available until expiry. Clients that cannot open MCP resource links need host integration for workspace downloads. Phone file operations retain the existing backend observation deadline and queue window.
+
+`cat_image` supports PNG, JPEG, GIF, BMP and WebP up to 5 MiB. A successful `job` sends a native MCP image block with the photograph's original bytes and metadata. The optional `detail` parameter accepts `auto`, `low` or `high` for client compatibility.
 
 ## Android MCP providers
 

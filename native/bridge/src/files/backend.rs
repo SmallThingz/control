@@ -1,4 +1,6 @@
 use super::*;
+
+mod binary;
 use std::ffi::{CStr, CString};
 use std::fs::{File, Metadata, OpenOptions};
 use std::io::{self, Read, Write};
@@ -48,6 +50,9 @@ pub fn execute(request: HelperRequest) -> Option<FileResult> {
         entries: None,
         next_offset: None,
         error: None,
+        transfer_id: None,
+        bytes: None,
+        name: None,
     };
     if let Err(error) = process(&request.file, request.deadline, &mut result) {
         result.status = "error".into();
@@ -72,6 +77,28 @@ fn process(request: &FileRequest, deadline: u64, result: &mut FileResult) -> Res
     check_deadline(deadline)?;
     let path = Path::new(request.path());
     match request {
+        FileRequest::Transfer {
+            kind,
+            id,
+            attachment: None,
+            expected_sha256,
+            channel: Some(channel),
+            ..
+        } => {
+            let (bytes, sha) = binary::transfer(
+                path,
+                request.path(),
+                channel,
+                *kind,
+                expected_sha256.as_deref(),
+                deadline,
+            )?;
+            result.bytes = Some(bytes);
+            result.sha256 = Some(sha);
+            result.transfer_id = Some(id.clone());
+            result.name = request.path().rsplit('/').next().map(str::to_owned);
+        }
+        FileRequest::Transfer { .. } => return Err(FileError::Io),
         FileRequest::Cd { cwd, .. } => {
             if path.is_relative() {
                 std::env::set_current_dir(cwd)?;
@@ -419,41 +446,62 @@ fn mutate(
     }
     stage.sync_all()?;
     if let Some(before) = before {
-        let current = open_at(dir, &name, libc::O_RDONLY, 0)
-            .map_err(|_| FileError::Changed)?
-            .metadata()?;
-        if !same_metadata(&before, &current) {
-            return Err(FileError::Changed);
-        }
-        check_deadline(deadline)?;
-        if unsafe { libc::renameat(dir, staged.name.as_ptr(), dir, name.as_ptr()) } != 0 {
-            return Err(io::Error::last_os_error().into());
-        }
-        // The staging name is gone. Avoid unlinking a future, unrelated entry at that name.
-        std::mem::forget(staged);
+        commit_replacement(dir, staged, &name, &before, deadline)?;
     } else {
-        check_deadline(deadline)?;
-        // NOREPLACE is atomic and prevents overwriting an independently created file.
-        if unsafe {
-            libc::syscall(
-                libc::SYS_renameat2,
-                dir,
-                staged.name.as_ptr(),
-                dir,
-                name.as_ptr(),
-                1u32,
-            )
-        } != 0
-        {
-            let error = io::Error::last_os_error();
-            if error.kind() == io::ErrorKind::AlreadyExists {
-                return Err(FileError::Changed);
-            }
-            return Err(error.into());
-        }
-        std::mem::forget(staged);
+        commit_missing(dir, staged, &name, deadline)?;
     }
     Ok(digest)
+}
+
+fn commit_replacement(
+    dir: RawFd,
+    staged: StagedFile<'_>,
+    name: &CStr,
+    before: &Metadata,
+    deadline: u64,
+) -> Result<(), FileError> {
+    let current = open_at(dir, name, libc::O_RDONLY, 0)
+        .map_err(|_| FileError::Changed)?
+        .metadata()?;
+    if !same_metadata(before, &current) {
+        return Err(FileError::Changed);
+    }
+    check_deadline(deadline)?;
+    if unsafe { libc::renameat(dir, staged.name.as_ptr(), dir, name.as_ptr()) } != 0 {
+        return Err(io::Error::last_os_error().into());
+    }
+    // The staging name is gone. Avoid unlinking a future, unrelated entry at that name.
+    std::mem::forget(staged);
+    Ok(())
+}
+
+fn commit_missing(
+    dir: RawFd,
+    staged: StagedFile<'_>,
+    name: &CStr,
+    deadline: u64,
+) -> Result<(), FileError> {
+    check_deadline(deadline)?;
+    // NOREPLACE is atomic and prevents overwriting an independently created file.
+    if unsafe {
+        libc::syscall(
+            libc::SYS_renameat2,
+            dir,
+            staged.name.as_ptr(),
+            dir,
+            name.as_ptr(),
+            1u32,
+        )
+    } != 0
+    {
+        let error = io::Error::last_os_error();
+        if error.kind() == io::ErrorKind::AlreadyExists {
+            return Err(FileError::Changed);
+        }
+        return Err(error.into());
+    }
+    std::mem::forget(staged);
+    Ok(())
 }
 
 fn preserve_metadata(source: &File, metadata: &Metadata, stage: &File) -> Result<(), FileError> {

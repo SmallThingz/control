@@ -15,6 +15,7 @@ import android.os.SystemClock
 import androidx.annotation.Keep
 import dev.aicore.app.BuildConfig
 import java.io.File
+import java.lang.ref.WeakReference
 import java.util.UUID
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
@@ -385,14 +386,17 @@ internal class PhoneExecution private constructor(
 
     /** Captures the approved identity, including the current Shizuku broker instance. */
     fun processAuthorization(target: String, uid: Int): (() -> Boolean)? {
+        val execution = WeakReference(this)
         val approved: () -> Boolean = when (target) {
-            "android" -> { { !closed && uid == Process.myUid() } }
-            "root" -> { { !closed && uid == ROOT_UID && rootState() == "verified" } }
-            "termux" -> { { !closed && TermuxWorkspace.accessState(context) == "probe_required" &&
-                TermuxWorkspace.shellIdentity(context) == uid } }
+            "android" -> { { execution.get()?.closed == false && uid == Process.myUid() } }
+            "root" -> { { execution.get()?.let { !it.closed && uid == ROOT_UID && it.rootState() == "verified" } == true } }
+            "termux" -> { { execution.get()?.let {
+                !it.closed && TermuxWorkspace.accessState(it.context) == "probe_required" &&
+                    TermuxWorkspace.shellIdentity(it.context) == uid
+            } == true } }
             "shizuku" -> {
                 val broker = Shizuku.getBinder() ?: return null
-                ({ !closed && shizukuCommandStillGranted(broker, uid) })
+                ({ execution.get()?.let { !it.closed && it.shizukuCommandStillGranted(broker, uid) } == true })
             }
             else -> return null
         }

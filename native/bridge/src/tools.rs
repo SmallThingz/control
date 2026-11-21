@@ -1,6 +1,7 @@
 use crate::{
     app_tools::{AppTools, tool_error},
-    files::FileRequest,
+    binary_transfer, cat_image,
+    files::{Attachment, FileRequest, TransferKind},
     mcp_provider::ProviderRequest,
     memory, messaging,
     process::{DEFAULT_READ_LIMIT, DEFAULT_YIELD_MS, ProcessAction, ProcessInput, ProcessStart},
@@ -14,6 +15,9 @@ use rmcp::{
 };
 use serde_json::{Value, json};
 use std::sync::{Arc, Mutex};
+
+// Base64 belongs to the MCP blob wire format. Keep only one large resource read in flight.
+static RESOURCE_READER: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(1);
 
 const MODES: &[&str] = &["termux", "android", "shizuku", "root"];
 const UI_ACTIONS: &[&str] = &[
@@ -330,6 +334,74 @@ impl Phone {
                     uid,
                 )
             }
+            "upload" | "download" | "cat_image" => {
+                let kind = match name {
+                    "upload" => TransferKind::Upload,
+                    "download" => TransferKind::Download,
+                    _ => TransferKind::CatImage,
+                };
+                let path = string(&mut args, "path", "Invalid file path")?
+                    .filter(|path| !path.is_empty())
+                    .ok_or("Missing path")?;
+                let path = if path.starts_with('/') {
+                    path
+                } else {
+                    let cwd = cwd.ok_or("Use an absolute path with mode, or a path with ctx")?;
+                    format!("{}/{path}", cwd.trim_end_matches('/'))
+                };
+                let (attachment, expected_sha256) = if kind == TransferKind::Upload {
+                    let source = args
+                        .remove("file")
+                        .ok_or("A native file attachment is required")?;
+                    let attachment: Attachment = serde_json::from_value(source)
+                        .map_err(|_| "Invalid native file attachment")?;
+                    let expected = string(&mut args, "expected_sha256", "Invalid file hash")?
+                        .unwrap_or_else(|| "missing".into());
+                    (Some(attachment), Some(expected))
+                } else {
+                    if kind == TransferKind::CatImage
+                        && string(&mut args, "detail", "Invalid image detail")?
+                            .as_deref()
+                            .is_some_and(|detail| !matches!(detail, "auto" | "low" | "high"))
+                    {
+                        return Err("Invalid image detail");
+                    }
+                    (None, None)
+                };
+                if !args.is_empty() {
+                    return Err("Invalid file transfer arguments");
+                }
+                let session = hub
+                    .app_tool_session()
+                    .ok_or("Phone session is disconnected")?;
+                if !hub.permits(&mode) {
+                    return Err("Target is not enabled for this phone session");
+                }
+                if kind != TransferKind::Upload
+                    && !self
+                        .app_tools
+                        .as_ref()
+                        .is_some_and(|app| app.snapshot_authority.is_some())
+                {
+                    return Err("File downloads and images require on-device MCP.");
+                }
+
+                let id = binary_transfer::new_id(session);
+                hub.submit_file(
+                    &self.owner,
+                    &mode,
+                    FileRequest::Transfer {
+                        path,
+                        kind,
+                        id,
+                        attachment,
+                        expected_sha256,
+                        channel: None,
+                    },
+                    continuations,
+                    uid,
+                )
+            }
             "read" | "write" | "patch" => {
                 if args.insert("op".into(), json!(name)).is_some() {
                     return Err("The tool name selects the file operation");
@@ -385,13 +457,169 @@ impl Phone {
             _ => Err("Invalid job operation"),
         }
     }
+    fn snapshot_admitted(&self, session: &str, kind: TransferKind, id: &str, sha: &str) -> bool {
+        let authority = self
+            .hub
+            .lock()
+            .unwrap()
+            .snapshot_authority(session, kind, id, sha);
+        match (authority, &self.app_tools) {
+            (Some((target, uid)), Some(app)) => app
+                .snapshot_authority
+                .as_ref()
+                .is_some_and(|allowed| allowed(id, &target, uid)),
+            _ => false,
+        }
+    }
+
+    fn retire_snapshot(&self, id: &str) {
+        if let Some(app) = &self.app_tools {
+            binary_transfer::retire_snapshot(&app.files_dir, id);
+        }
+    }
+
+    fn transfer_job(&self, mut value: Value, session: Option<&str>) -> CallToolResult {
+        let mut extra = None;
+        if let Some(file) = value.get_mut("file_result").and_then(Value::as_object_mut) {
+            if let Some(id) = file.remove("transfer_id") {
+                let op = file.get("op").and_then(Value::as_str);
+                if matches!(op, Some("download" | "cat_image")) {
+                    let trusted = id
+                        .as_str()
+                        .zip(session)
+                        .filter(|(id, session)| binary_transfer::belongs_to(id, session));
+                    let Some((id, session)) = trusted else {
+                        return tool_error("File snapshot expired.");
+                    };
+                    let Some(sha) = file.get("sha256").and_then(Value::as_str) else {
+                        return tool_error("File snapshot identity unavailable.");
+                    };
+                    let kind = if op == Some("download") {
+                        TransferKind::Download
+                    } else {
+                        TransferKind::CatImage
+                    };
+                    if !self.snapshot_admitted(session, kind, id, sha) {
+                        return tool_error("File snapshot expired.");
+                    }
+                    extra = if op == Some("download") {
+                        let Some(name) = file.get("name").and_then(Value::as_str) else {
+                            return tool_error("File snapshot name unavailable.");
+                        };
+                        let Some(bytes) = file.get("bytes").and_then(Value::as_u64) else {
+                            return tool_error("File snapshot size unavailable.");
+                        };
+                        Some(ContentBlock::resource_link(binary_transfer::resource(
+                            id, sha, name, bytes,
+                        )))
+                    } else {
+                        let data = self.app_tools.as_ref().and_then(|app| {
+                            binary_transfer::read_snapshot(
+                                &app.files_dir,
+                                id,
+                                sha,
+                                cat_image::MAX_IMAGE_BYTES as u64,
+                            )
+                        });
+                        if !self.snapshot_admitted(session, kind, id, sha) {
+                            self.retire_snapshot(id);
+                            return tool_error("Image snapshot expired.");
+                        }
+                        match data
+                            .as_deref()
+                            .ok_or("Image snapshot expired.")
+                            .and_then(cat_image::content)
+                        {
+                            Ok(content) => Some(content),
+                            Err(error) => return tool_error(error),
+                        }
+                    };
+                }
+            }
+        }
+        let mut blocks = vec![ContentBlock::text(value.to_string())];
+        blocks.extend(extra);
+        CallToolResult::success(blocks)
+    }
 }
 
 impl ServerHandler for Phone {
     fn get_info(&self) -> ServerConfig {
-        InitializeResult::new(ServerCapabilities::builder().enable_tools().build())
+        InitializeResult::new(ServerCapabilities::builder().enable_tools().enable_resources().build())
             .with_server_info(Implementation::new("rc", env!("CARGO_PKG_VERSION")).with_title("rc"))
             .with_instructions("Check mode first. Use job with id and receipt_proof for queued work. Check file_result.status, process_result.type, or mcp_result.status. Use ctx after successful cd. Keep ctx, run, request keys and proofs private. Recover a lost submission with identical arguments and request_key within five minutes. Format request_key as request_scope.request_time.64 secure random lowercase hex. Shizuku uses its approved broker UID.")
+    }
+
+    async fn list_resources(
+        &self,
+        _: Option<PaginatedRequestParams>,
+        _: RequestContext<RoleServer>,
+    ) -> Result<ListResourcesResult, ErrorData> {
+        // File snapshots are retrieved only by owning their job receipt and resource link.
+        Ok(ListResourcesResult::with_all_items(vec![]))
+    }
+
+    async fn read_resource(
+        &self,
+        request: ReadResourceRequestParams,
+        context: RequestContext<RoleServer>,
+    ) -> Result<ReadResourceResponse, ErrorData> {
+        let unavailable =
+            || ErrorData::resource_not_found("File snapshot is no longer available.", None);
+        let (id, sha256) =
+            binary_transfer::resource_identity(&request.uri).ok_or_else(unavailable)?;
+        let identity = (id.to_owned(), sha256.to_owned());
+        let session = self
+            .hub
+            .lock()
+            .unwrap()
+            .app_tool_session()
+            .ok_or_else(unavailable)?
+            .to_owned();
+        if !self.snapshot_admitted(&session, TransferKind::Download, id, sha256) {
+            return Err(unavailable());
+        }
+        let holder = tokio::select! {
+            _ = context.ct.cancelled() => return Err(unavailable()),
+            permit = RESOURCE_READER.acquire() => permit.map_err(|_| unavailable())?,
+        };
+        if !self.snapshot_admitted(&session, TransferKind::Download, id, sha256) {
+            self.retire_snapshot(id);
+            return Err(unavailable());
+        }
+        let files = self
+            .app_tools
+            .as_ref()
+            .ok_or_else(unavailable)?
+            .files_dir
+            .clone();
+        let active = session.clone();
+        let cancellation = context.ct.clone();
+        let mut read = tokio::task::spawn_blocking(move || {
+            let _holder = holder;
+            binary_transfer::read_resource(&files, &active, &request.uri, || {
+                cancellation.is_cancelled()
+            })
+        });
+        let contents = tokio::select! {
+            _ = context.ct.cancelled() => return Err(unavailable()),
+            result = &mut read => result.ok().flatten(),
+        };
+        let Some(contents) = contents else {
+            if context.ct.is_cancelled() {
+                return Err(unavailable());
+            }
+            self.retire_snapshot(&identity.0);
+            return Err(unavailable());
+        };
+        if !self.snapshot_admitted(&session, TransferKind::Download, &identity.0, &identity.1) {
+            self.retire_snapshot(&identity.0);
+            return Err(unavailable());
+        }
+        Ok(ReadResourceResult::new(vec![contents])
+            .with_ttl_ms(0)
+            .with_cache_scope(CacheScope::Private)
+            .into())
     }
 
     async fn list_tools(
@@ -500,6 +728,31 @@ impl ServerHandler for Phone {
                 ),
             ),
             Tool::new(
+                "upload",
+                "Queue an attached file to the phone. Use job for its SHA-256 receipt.",
+                queued(json!({
+                    "mode":mode, "ctx":ctx, "path":path,
+                    "file":{"type":"object","description":"Native file attachment.","properties":{
+                        "download_url":{"type":"string"},"file_id":{"type":"string"},
+                        "mime_type":{"type":"string"},"file_name":{"type":"string"}
+                    },"required":["download_url","file_id"],"additionalProperties":false},
+                    "expected_sha256":{"type":"string","default":"missing","pattern":"^([0-9a-f]{64}|missing)$",
+                        "description":"Full current SHA-256 to replace a file. Defaults to missing for a new file."}
+                }), &["file","path"]),
+            ).with_meta(serde_json::from_value(json!({"openai/fileParams":["file"]})).expect("upload metadata")),
+            Tool::new(
+                "download",
+                "Queue a phone file snapshot. Use job for the temporary downloadable resource.",
+                queued(json!({"mode":mode,"ctx":ctx,"path":path}), &["path"]),
+            ).with_annotations(ToolAnnotations::new().read_only(true)),
+            Tool::new(
+                "cat_image",
+                "Queue a phone image. Use job for the image attachment.",
+                queued(json!({"mode":mode,"ctx":ctx,"path":path,
+                    "detail":{"type":"string","enum":["auto","low","high"],"description":"Optional compatibility setting."}
+                }), &["path"]),
+            ).with_annotations(ToolAnnotations::new().read_only(true)),
+            Tool::new(
                 "ui",
                 "Request a phone, browser, or Termux UI action.",
                 queued(
@@ -583,7 +836,8 @@ impl ServerHandler for Phone {
                     Some(Ok(mode))
                 }
                 "mode" => Some(Err("Mode takes no arguments")),
-                "cd" | "exec" | "interact" | "read" | "write" | "patch" | "ui" | "mcp" => {
+                "cd" | "exec" | "interact" | "read" | "write" | "patch" | "upload" | "download"
+                | "cat_image" | "ui" | "mcp" => {
                     Some(self.submit(&mut hub, name, args.take().unwrap_or_default()))
                 }
                 "job" => Some(self.job(&mut hub, args.take().unwrap_or_default())),
@@ -592,6 +846,7 @@ impl ServerHandler for Phone {
             (session, existing)
         };
         let mut result = match existing {
+            Some(Ok(value)) if name == "job" => self.transfer_job(value, session.as_deref()),
             Some(Ok(value)) => CallToolResult::success(vec![ContentBlock::text(value.to_string())]),
             Some(Err(error)) => tool_error(error),
             None => {

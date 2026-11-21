@@ -1,5 +1,6 @@
 package dev.aicore.app.phone
 
+import java.lang.ref.WeakReference
 import android.app.KeyguardManager
 import android.content.Context
 import android.os.Handler
@@ -551,6 +552,7 @@ internal class PhoneSession(
 
     private fun closePairing(message: String, beforeDisconnect: () -> Unit = {}, afterExpiry: (() -> Unit)? = null) {
         if (!ownership.revoke()) return
+        PhoneBinaryTransfer.retireUnauthorized()
         commandTranscript?.close()
         commandTranscript = null
         if (current === this) current = null
@@ -620,6 +622,7 @@ internal class PhoneSession(
 
     private fun pollTransport(): PollReply {
         processes.revokeUnauthorized()
+        PhoneBinaryTransfer.retireUnauthorized()
         val observations = if (mcp != null) processes.observations() else null
         val reply = api.post("poll", session, processGeneration = observations?.generation,
             processObservations = observations?.payload())
@@ -855,22 +858,48 @@ internal class PhoneSession(
     }
 
     private fun executeFile(action: PhoneAction, file: JSONObject, deadline: Long) {
-        val stopAt = minOf(deadline, SystemClock.elapsedRealtime() + shellObservationMillis)
         val uid = execution.reviewShellUid(action.target, shizukuCommandUid)
             ?.takeIf { action.expectedUid == null || action.expectedUid == it }
-        val command = uid?.let { PhoneFiles.command(app, action.target, it, file, stopAt) }
-        if (uid == null || command == null) {
+        if (uid == null) {
             result(action.id, "unavailable")
             return
         }
         val retryReport = shellRetryReport(action.target, uid)
-        updateStatus("Running file operation…")
-        val finish = requests.finishOnce<ShellResult> { finished ->
-            val parsed = PhoneFiles.receipt(finished, uid)
-            result(action.id, parsed.outcome, content = parsed.report, contentKey = "file_result",
-                retryReportAllowed = retryReport)
+        fun launch(request: JSONObject, stopAt: Long, transfer: PhoneBinaryTransfer? = null) {
+            val command = PhoneFiles.command(app, action.target, uid, request, stopAt)
+            if (command == null) {
+                transfer?.cancel()
+                result(action.id, "unavailable")
+                return
+            }
+            updateStatus("Running file operation…")
+            fun deliver(parsed: ShellResult) {
+                result(action.id, parsed.outcome, content = parsed.report, contentKey = "file_result",
+                    retryReportAllowed = retryReport)
+            }
+            val finish = requests.finishOnce<ShellResult> { finished ->
+                val parsed = PhoneFiles.receipt(finished, uid)
+                if (transfer == null) deliver(parsed)
+                else transfer.finish(parsed) { verified -> main.post { if (active) deliver(verified) } }
+            }
+            execution.runShell(action.target, command, uid, stopAt, finish)
         }
-        execution.runShell(action.target, command, uid, stopAt, finish)
+        if (file.optString("op") != "transfer") {
+            launch(file, minOf(deadline, SystemClock.elapsedRealtime() + shellObservationMillis))
+        } else if (retryReport == null) {
+            result(action.id, "unavailable")
+        } else {
+            PhoneBinaryTransfer.enqueue(app, file, deadline, action.target, uid, retryReport) { transfer ->
+                main.post {
+                    if (transfer != null && retryReport()) {
+                        launch(transfer.helperRequest, transfer.deadline, transfer)
+                    } else {
+                        transfer?.cancel()
+                        if (active) result(action.id, "unavailable")
+                    }
+                }
+            }
+        }
     }
 
     private fun executeShell(action: PhoneAction, command: ShellCommand, deadline: Long) {
@@ -897,8 +926,11 @@ internal class PhoneSession(
     private fun shellRetryReport(target: String, uid: Int): (() -> Boolean)? {
         val authorized = execution.processAuthorization(target, uid) ?: return null
         val background = backgroundActive()
+        val session = WeakReference(this)
+        val application = app
         return {
-            active && app.phoneActionUnlocked(allowNonsecureKeyguard = background && BridgeAvailabilityService.canNotify(app)) &&
+            session.get()?.active == true &&
+                application.phoneActionUnlocked(allowNonsecureKeyguard = background && BridgeAvailabilityService.canNotify(application)) &&
                 authorized()
         }
     }

@@ -1,6 +1,8 @@
 #[cfg(target_os = "android")]
 mod android_topics;
 mod app_tools;
+mod binary_transfer;
+mod cat_image;
 pub mod files;
 mod lifecycle;
 #[cfg(any(target_os = "linux", target_os = "android"))]

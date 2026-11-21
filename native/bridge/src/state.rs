@@ -1,5 +1,5 @@
 use crate::{
-    files::FileRequest,
+    files::{FileRequest, TransferKind},
     mcp_provider::ProviderRequest,
     process::{
         ProcessAction, ProcessError, ProcessFrame, ProcessInput, ProcessIo, ProcessOutput,
@@ -513,6 +513,32 @@ impl Hub {
     pub(crate) fn app_tool_session(&self) -> Option<&str> {
         self.session.as_ref().map(|session| session.id.as_str())
     }
+    pub(crate) fn snapshot_authority(
+        &mut self,
+        session: &str,
+        kind: TransferKind,
+        id: &str,
+        sha256: &str,
+    ) -> Option<(String, u32)> {
+        self.sweep();
+        if self.app_tool_session() != Some(session)
+            || !crate::binary_transfer::belongs_to(id, session)
+        {
+            return None;
+        }
+        self.jobs.iter().find_map(|job| {
+            if job.stage != "completed" || !self.permits(&job.target) {
+                return None;
+            }
+            match &job.report {
+                Some(Report::FileResult(file)) if file.matches_snapshot(kind, id, sha256) => {
+                    Some((job.target.clone(), file.uid))
+                }
+                _ => None,
+            }
+        })
+    }
+
     pub fn targets(&self) -> &[String] {
         self.session.as_ref().map_or(&[], |s| s.targets.as_slice())
     }

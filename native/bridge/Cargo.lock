@@ -689,6 +689,7 @@ name = "phone-bridge"
 version = "0.1.0"
 dependencies = [
  "axum",
+ "base64",
  "chrono",
  "getrandom",
  "jni-sys 0.3.1",

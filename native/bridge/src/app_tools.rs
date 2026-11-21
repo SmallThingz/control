@@ -20,12 +20,14 @@ pub(crate) fn with_exclusive_tool_data(action: impl FnOnce()) {
     action();
 }
 
+pub(crate) type FileSnapshotAuthority = dyn Fn(&str, &str, u32) -> bool + Send + Sync;
 pub(crate) type TopicDispatcher = dyn Fn(&str, &Value) -> Result<Value, String> + Send + Sync;
 
 pub(crate) struct AppTools {
     pub(crate) files_dir: PathBuf,
     skills_ready: Mutex<bool>,
     pub(crate) topics: Option<Arc<TopicDispatcher>>,
+    pub(crate) snapshot_authority: Option<Arc<FileSnapshotAuthority>>,
 }
 
 impl AppTools {
@@ -37,6 +39,7 @@ impl AppTools {
             files_dir,
             skills_ready: Mutex::new(false),
             topics,
+            snapshot_authority: None,
         })
     }
 

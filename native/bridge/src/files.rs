@@ -11,6 +11,82 @@ const TEXT_LIMIT: usize = 32_768;
 const FILE_LIMIT: usize = 8 * 1024 * 1024;
 const DIRECTORY_LIMIT: usize = 16_384;
 
+pub(crate) const MAX_TRANSFER_BYTES: u64 = 100 * 1024 * 1024;
+pub(crate) const MAX_IMAGE_BYTES: u64 = 5 * 1024 * 1024;
+
+#[derive(Clone, Deserialize, PartialEq, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Attachment {
+    pub file_id: String,
+    pub download_url: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub mime_type: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub file_name: Option<String>,
+}
+
+impl std::fmt::Debug for Attachment {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str("Attachment { .. }")
+    }
+}
+
+impl Attachment {
+    fn valid(&self) -> bool {
+        fn text(value: &str, max: usize) -> bool {
+            !value.is_empty() && value.len() <= max && !value.chars().any(char::is_control)
+        }
+        let Ok(url) = url::Url::parse(&self.download_url) else {
+            return false;
+        };
+        text(&self.download_url, 8192)
+            && text(&self.file_id, 512)
+            && self.mime_type.as_deref().is_none_or(|v| text(v, 255))
+            && self.file_name.as_deref().is_none_or(|v| text(v, 1024))
+            && url.scheme() == "https"
+            && url.port().is_none()
+            && url.username().is_empty()
+            && url.password().is_none()
+            && url.fragment().is_none()
+            && url.host_str().is_some_and(|host| {
+                host == "oaiusercontent.com" || host.ends_with(".oaiusercontent.com")
+            })
+    }
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TransferKind {
+    Upload,
+    Download,
+    CatImage,
+}
+
+impl TransferKind {
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Upload => "upload",
+            Self::Download => "download",
+            Self::CatImage => "cat_image",
+        }
+    }
+
+    pub fn limit(self) -> u64 {
+        if self == Self::CatImage {
+            MAX_IMAGE_BYTES
+        } else {
+            MAX_TRANSFER_BYTES
+        }
+    }
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct TransferChannel {
+    pub port: u16,
+    pub key: String,
+}
+
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
 pub enum FileRequest {
@@ -43,11 +119,32 @@ pub enum FileRequest {
         new_text: String,
         expected_sha256: String,
     },
+    Transfer {
+        path: String,
+        kind: TransferKind,
+        id: String,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        attachment: Option<Attachment>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        expected_sha256: Option<String>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        channel: Option<TransferChannel>,
+    },
 }
 
 impl FileRequest {
     pub fn valid(&self, target: &str) -> bool {
-        valid_target(target) && self.valid_request()
+        valid_target(target)
+            && self.valid_request()
+            && match self {
+                Self::Transfer {
+                    kind,
+                    attachment,
+                    channel,
+                    ..
+                } => channel.is_none() && ((*kind == TransferKind::Upload) == attachment.is_some()),
+                _ => true,
+            }
     }
 
     fn valid_request(&self) -> bool {
@@ -57,6 +154,32 @@ impl FileRequest {
         }
         match self {
             Self::Cd { cwd, .. } => valid_absolute_path(cwd),
+            Self::Transfer {
+                id,
+                kind,
+                attachment,
+                expected_sha256,
+                channel,
+                ..
+            } => {
+                let guard = if *kind == TransferKind::Upload {
+                    expected_sha256
+                        .as_deref()
+                        .is_some_and(|hash| hash == "missing" || valid_hash(hash))
+                } else {
+                    expected_sha256.is_none()
+                };
+                valid_hash(id)
+                    && guard
+                    && path
+                        .rsplit('/')
+                        .next()
+                        .is_some_and(|name| !matches!(name, "" | "." | ".."))
+                    && attachment.as_ref().is_none_or(Attachment::valid)
+                    && channel
+                        .as_ref()
+                        .is_none_or(|channel| channel.port != 0 && valid_hash(&channel.key))
+            }
             Self::Read { offset, limit, .. } => {
                 offset.unwrap_or(0) <= FILE_LIMIT
                     && (4..=READ_LIMIT).contains(&limit.unwrap_or(READ_DEFAULT))
@@ -92,7 +215,8 @@ impl FileRequest {
             | Self::Read { path, .. }
             | Self::List { path, .. }
             | Self::Write { path, .. }
-            | Self::Patch { path, .. } => path,
+            | Self::Patch { path, .. }
+            | Self::Transfer { path, .. } => path,
         }
     }
 
@@ -103,6 +227,7 @@ impl FileRequest {
             Self::List { .. } => "list",
             Self::Write { .. } => "write",
             Self::Patch { .. } => "patch",
+            Self::Transfer { kind, .. } => kind.name(),
         }
     }
 }
@@ -188,9 +313,22 @@ pub struct FileResult {
     next_offset: Option<usize>,
     #[serde(skip_serializing_if = "Option::is_none")]
     error: Option<FileError>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    transfer_id: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    bytes: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    name: Option<String>,
 }
 
 impl FileResult {
+    pub(crate) fn matches_snapshot(&self, kind: TransferKind, id: &str, sha256: &str) -> bool {
+        self.op == kind.name()
+            && self.status == "ok"
+            && self.transfer_id.as_deref() == Some(id)
+            && self.sha256.as_deref() == Some(sha256)
+    }
+
     pub fn physical_cwd(&self) -> Option<&str> {
         if self.op == "cd" && self.status == "ok" {
             self.cwd.as_deref()
@@ -213,6 +351,11 @@ impl FileResult {
         if self.cwd.is_some() && !matches!(request, FileRequest::Cd { .. }) {
             return false;
         }
+        if (self.status != "ok" || !matches!(request, FileRequest::Transfer { .. }))
+            && (self.transfer_id.is_some() || self.bytes.is_some() || self.name.is_some())
+        {
+            return false;
+        }
         if self.status == "error" {
             return self.error.is_some()
                 && self.cwd.is_none()
@@ -226,6 +369,15 @@ impl FileResult {
         }
         let has_hash = self.sha256.as_deref().is_some_and(valid_hash);
         match request {
+            FileRequest::Transfer { path, kind, id, .. } => {
+                has_hash
+                    && self.text.is_none()
+                    && self.entries.is_none()
+                    && self.next_offset.is_none()
+                    && self.transfer_id.as_ref() == Some(id)
+                    && self.bytes.is_some_and(|bytes| bytes <= kind.limit())
+                    && self.name.as_deref() == path.rsplit('/').next()
+            }
             FileRequest::Cd { .. } => {
                 self.cwd.as_deref().is_some_and(valid_physical_path)
                     && self.text.is_none()

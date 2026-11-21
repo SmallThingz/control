@@ -7,6 +7,7 @@ pub(crate) struct AndroidTopics {
     vm: *mut JavaVM,
     class: jclass,
     dispatch: jmethodID,
+    authorize_file: jmethodID,
 }
 
 // The VM handle, global class reference and method ID are shared JNI handles.
@@ -75,6 +76,17 @@ impl AndroidTopics {
             unsafe { clear_exception(env) };
             return None;
         }
+        let authorize_file = unsafe {
+            (table.GetStaticMethodID?)(
+                env,
+                class,
+                c"authorizeFileSnapshot".as_ptr(),
+                c"(Ljava/lang/String;Ljava/lang/String;I)Z".as_ptr(),
+            )
+        };
+        if authorize_file.is_null() {
+            unsafe { clear_exception(env) };
+        }
         let class = unsafe { (table.NewGlobalRef?)(env, class) };
         if class.is_null() {
             unsafe { clear_exception(env) };
@@ -84,7 +96,58 @@ impl AndroidTopics {
             vm,
             class,
             dispatch,
+            authorize_file,
         })
+    }
+
+    pub(crate) fn authorize_file(&self, id: &str, target: &str, uid: u32) -> bool {
+        if self.authorize_file.is_null() {
+            return false;
+        }
+        let check = || -> Option<bool> {
+            let thread = Attached::get(self.vm)?;
+            let env = thread.env;
+            let table = unsafe { &**env };
+            let push = table.PushLocalFrame?;
+            let pop = table.PopLocalFrame?;
+            if unsafe { push(env, 3) } != JNI_OK {
+                unsafe { clear_exception(env) };
+                return None;
+            }
+            let result = (|| {
+                let new_string = table.NewStringUTF?;
+                let id = std::ffi::CString::new(id).ok()?;
+                let target = std::ffi::CString::new(target).ok()?;
+                let id = unsafe { new_string(env, id.as_ptr()) };
+                if id.is_null() {
+                    return None;
+                }
+                let target = unsafe { new_string(env, target.as_ptr()) };
+                if target.is_null() {
+                    return None;
+                }
+                let argv = [
+                    jvalue { l: id },
+                    jvalue { l: target },
+                    jvalue {
+                        i: uid.try_into().ok()?,
+                    },
+                ];
+                let granted = unsafe {
+                    (table.CallStaticBooleanMethodA?)(
+                        env,
+                        self.class,
+                        self.authorize_file,
+                        argv.as_ptr(),
+                    )
+                };
+                Some(granted != 0)
+            })();
+            let failed = unsafe { clear_exception(env) };
+            unsafe { pop(env, null_mut()) };
+            if failed { None } else { result }
+        };
+        check().unwrap_or(false)
     }
 
     pub(crate) fn call(&self, actor: &str, args: &Value) -> Result<Value, String> {

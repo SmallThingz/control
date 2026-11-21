@@ -1,0 +1,340 @@
+package dev.aicore.app.phone
+
+import android.content.Context
+import android.os.SystemClock
+import org.json.JSONObject
+import java.io.BufferedInputStream
+import java.io.BufferedOutputStream
+import java.io.DataInputStream
+import java.io.DataOutputStream
+import java.io.File
+import java.io.FileOutputStream
+import java.io.IOException
+import java.net.InetAddress
+import java.net.InetSocketAddress
+import java.net.ServerSocket
+import java.net.Socket
+import java.net.URL
+import java.nio.file.Files
+import java.nio.file.LinkOption.NOFOLLOW_LINKS
+import java.security.MessageDigest
+import java.security.SecureRandom
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executors
+import java.util.concurrent.ScheduledThreadPoolExecutor
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
+import javax.net.ssl.HttpsURLConnection
+
+/** Binary payload stays outside shell stdout and the queued result envelope. */
+internal class PhoneBinaryTransfer private constructor(
+    private val files: File,
+    request: JSONObject,
+    val deadline: Long,
+    private val target: String,
+    private val uid: Int,
+    private val allowed: () -> Boolean,
+) {
+    private val kind = request.getString("kind")
+    private val id = request.getString("id").also { require(hex.matches(it)) }
+    private val limit = when (kind) {
+        "cat_image" -> 5L * 1024 * 1024
+        "upload", "download" -> 100L * 1024 * 1024
+        else -> error("Invalid file transfer")
+    }
+    private val source = if (kind == "upload") checkedUrl(request.getJSONObject("attachment").getString("download_url")) else null
+    private val key = ByteArray(32).also(random::nextBytes).hex()
+    private val listener = ServerSocket().apply {
+        try { bind(InetSocketAddress(InetAddress.getByAddress(byteArrayOf(127, 0, 0, 1)), 0), 1) }
+        catch (failure: Exception) { close(); throw failure }
+    }
+    private val active = AtomicReference<Socket?>()
+    private val completion = CompletableFuture<Evidence>()
+    @Volatile private var closed = false
+    val helperRequest = JSONObject(request.toString()).apply {
+        remove("attachment")
+        put("channel", JSONObject().put("port", listener.localPort).put("key", key))
+    }
+
+    private data class Evidence(val bytes: Long, val sha256: String, val snapshot: File? = null)
+    private data class Snapshot(
+        val file: File, val target: String, val uid: Int, val reservedBytes: Long, val allowed: () -> Boolean,
+    )
+
+
+    private fun timeout(): Int {
+        val remaining = deadline - SystemClock.elapsedRealtime()
+        if (closed || remaining <= 0 || !allowed()) throw IOException("File transfer ended")
+        return minOf(remaining, 5_000L).toInt()
+    }
+
+    private fun work() = try {
+        val evidence = serve()
+        if (closed) discard(evidence)
+        completion.complete(evidence)
+        if (evidence.snapshot != null) timer.schedule({ discard(evidence) }, ttlMillis, TimeUnit.MILLISECONDS)
+    } catch (failure: Exception) {
+        completion.completeExceptionally(failure)
+    } finally {
+        runCatching { listener.close() }
+    }
+
+    private fun serve(): Evidence {
+        while (true) {
+            timeout()
+            listener.soTimeout = (deadline - SystemClock.elapsedRealtime()).coerceAtLeast(1L).toInt()
+            listener.accept().use { socket ->
+                active.set(socket)
+                try {
+                    socket.soTimeout = timeout()
+                    val input = DataInputStream(BufferedInputStream(socket.getInputStream()))
+                    val supplied = ByteArray(64)
+                    val authenticated = runCatching { input.readFully(supplied) }.isSuccess &&
+                        MessageDigest.isEqual(supplied, key.toByteArray(Charsets.US_ASCII))
+                    if (!authenticated) return@use
+                    timeout()
+                    val output = DataOutputStream(BufferedOutputStream(socket.getOutputStream()))
+                    output.writeByte(1)
+                    output.flush()
+                    return if (source == null) receive(input) else send(source, input, output)
+                } finally {
+                    active.compareAndSet(socket, null)
+                }
+            }
+        }
+    }
+
+    private fun send(original: URL, peer: DataInputStream, output: DataOutputStream): Evidence {
+        var url = original
+        repeat(4) { attempt ->
+            val connection = (url.openConnection() as HttpsURLConnection).apply {
+                connectTimeout = timeout()
+                readTimeout = connectTimeout
+                instanceFollowRedirects = false
+                setRequestProperty("Accept-Encoding", "identity")
+            }
+            try {
+                when (connection.responseCode) {
+                    301, 302, 303, 307, 308 -> {
+                        require(attempt < 3)
+                        url = checkedUrl(URL(url, requireNotNull(connection.getHeaderField("Location"))).toString())
+                    }
+                    200 -> {
+                        require(connection.contentEncoding?.equals("identity", ignoreCase = true) != false)
+                        val expected = connection.contentLengthLong
+                        require(expected <= limit)
+                        val sha = MessageDigest.getInstance("SHA-256")
+                        val buffer = ByteArray(chunkSize)
+                        var total = 0L
+                        connection.inputStream.use { input ->
+                            while (true) {
+                                timeout()
+                                val count = input.read(buffer)
+                                if (count == -1) break
+                                require(count in 1..minOf(chunkSize.toLong(), limit - total).toInt())
+                                output.writeInt(count)
+                                output.write(buffer, 0, count)
+                                sha.update(buffer, 0, count)
+                                total += count
+                            }
+                        }
+                        require(expected < 0 || expected == total)
+                        timeout()
+                        val hash = sha.digest()
+                        output.writeInt(0)
+                        output.write(hash)
+                        output.flush()
+                        require(peer.readUnsignedByte() == 2)
+                        timeout()
+                        output.writeByte(1)
+                        output.flush()
+                        return Evidence(total, hash.hex())
+                    }
+                    else -> throw IOException("Attachment unavailable")
+                }
+            } finally {
+                connection.disconnect()
+            }
+        }
+        throw IOException("Attachment unavailable")
+    }
+
+    private fun receive(input: DataInputStream): Evidence {
+        val directory = snapshotDirectory(files)
+        val staged = Files.createTempFile(directory.toPath(), ".incoming-", ".tmp").toFile()
+        var reserved = 0L
+        var published = false
+        try {
+            reserveCacheBytes(snapshotMetadataBytes)
+            reserved = snapshotMetadataBytes
+            val sha = MessageDigest.getInstance("SHA-256")
+            val buffer = ByteArray(chunkSize)
+            var total = 0L
+            FileOutputStream(staged).use { output ->
+                while (true) {
+                    timeout()
+                    val count = input.readInt()
+                    if (count == 0) break
+                    require(count in 1..minOf(chunkSize.toLong(), limit - total).toInt())
+                    reserveCacheBytes(count.toLong())
+                    reserved += count
+                    input.readFully(buffer, 0, count)
+                    output.write(buffer, 0, count)
+                    sha.update(buffer, 0, count)
+                    total += count
+                }
+                val claimed = ByteArray(32).also { input.readFully(it) }
+                val hash = sha.digest()
+                require(MessageDigest.isEqual(claimed, hash))
+                output.fd.sync()
+                timeout()
+                val snapshot = File(directory, id)
+                synchronized(publishLock) {
+                    val admission = Snapshot(snapshot, target, uid, reserved, allowed)
+                    Files.createLink(snapshot.toPath(), staged.toPath())
+                    snapshots[id] = admission
+                    published = true
+                }
+                return Evidence(total, hash.hex(), snapshot)
+            }
+        } finally {
+            try {
+                Files.deleteIfExists(staged.toPath())
+            } finally {
+                if (!published) releaseCacheBytes(reserved)
+            }
+        }
+    }
+
+    fun finish(receipt: ShellResult, deliver: (ShellResult) -> Unit) {
+        val report = receipt.report
+        if (receipt.outcome != "completed" || report?.optString("status") != "ok") {
+            cancel()
+            deliver(receipt)
+            return
+        }
+        val verifiedReport = requireNotNull(report)
+        completion.whenComplete { evidence, _ ->
+            val matches = evidence != null && verifiedReport.optString("transfer_id") == id &&
+                verifiedReport.optString("sha256") == evidence.sha256 && verifiedReport.optLong("bytes", -1L) == evidence.bytes
+            val verified = matches && !closed && allowed()
+            if (!verified && evidence != null) discard(evidence)
+            deliver(if (verified) receipt else ShellResult("unknown"))
+        }
+    }
+
+    fun cancel() {
+        closed = true
+        runCatching { listener.close() }
+        runCatching { active.get()?.close() }
+        completion.thenAccept(::discard)
+    }
+
+    private fun discard(evidence: Evidence) {
+        evidence.snapshot?.let {
+            snapshots[id]?.takeIf { entry -> entry.file == it }?.let { entry -> retire(id, entry) }
+        }
+    }
+
+    companion object {
+        private const val chunkSize = 32 * 1024
+        private const val ttlMillis = 5 * 60 * 1000L
+        private const val cacheLimit = 256L * 1024 * 1024
+        private const val snapshotMetadataBytes = 4 * 1024L
+        private val hex = Regex("[0-9a-f]{64}")
+        private val random = SecureRandom()
+        private val workers = Executors.newFixedThreadPool(2)
+        private val timer = ScheduledThreadPoolExecutor(1).apply { removeOnCancelPolicy = true }
+        private val publishLock = Any()
+        private val snapshots = ConcurrentHashMap<String, Snapshot>()
+        private val retirementScheduled = AtomicBoolean(false)
+        private var cacheInitialized = false
+        private var cacheBytes = 0L
+
+        fun enqueue(context: Context, request: JSONObject, deadline: Long, target: String, uid: Int,
+                    allowed: () -> Boolean, ready: (PhoneBinaryTransfer?) -> Unit) {
+            workers.execute {
+                val now = SystemClock.elapsedRealtime()
+                val transfer = if (now < deadline && runCatching(allowed).getOrDefault(false)) runCatching {
+                    val stopAt = minOf(deadline, now + shellObservationMillis)
+                    PhoneBinaryTransfer(context.filesDir.canonicalFile, request, stopAt, target, uid, allowed)
+                }.getOrNull() else null
+                if (transfer == null) {
+                    ready(null)
+                    return@execute
+                }
+                val expiry = timer.schedule({ if (!transfer.completion.isDone) transfer.cancel() },
+                    (transfer.deadline - SystemClock.elapsedRealtime()).coerceAtLeast(0L), TimeUnit.MILLISECONDS)
+                transfer.completion.whenComplete { _, _ -> expiry.cancel(false) }
+                ready(transfer)
+                transfer.work()
+            }
+        }
+
+        fun isSnapshotAuthorized(id: String, target: String, uid: Int): Boolean {
+            val snapshot = snapshots[id] ?: return false
+            if (snapshot.target != target || snapshot.uid != uid) return false
+            return runCatching(snapshot.allowed).getOrDefault(false).also { allowed ->
+                if (!allowed) retire(id, snapshot)
+            }
+        }
+
+        fun retireUnauthorized() {
+            if (snapshots.isEmpty() || !retirementScheduled.compareAndSet(false, true)) return
+            timer.execute {
+                try {
+                    for ((id, snapshot) in snapshots) {
+                        if (!runCatching(snapshot.allowed).getOrDefault(false)) retire(id, snapshot)
+                    }
+                } finally {
+                    retirementScheduled.set(false)
+                }
+            }
+        }
+
+        private fun retire(id: String, snapshot: Snapshot) {
+            if (snapshots.remove(id, snapshot)) {
+                runCatching { Files.deleteIfExists(snapshot.file.toPath()) }
+                releaseCacheBytes(snapshot.reservedBytes)
+            }
+        }
+
+        private fun checkedUrl(raw: String): URL {
+            require(raw.length in 1..8192 && raw.none(Char::isISOControl))
+            return URL(raw).also { url ->
+                val host = url.host.lowercase(java.util.Locale.ROOT)
+                require(url.protocol == "https" && url.userInfo == null && url.ref == null &&
+                    url.port in setOf(-1, 443) && (host == "oaiusercontent.com" || host.endsWith(".oaiusercontent.com")))
+            }
+        }
+
+        private fun snapshotDirectory(files: File): File = synchronized(publishLock) {
+            File(files, ".control-file-transfers").also { directory ->
+                if (!Files.exists(directory.toPath(), NOFOLLOW_LINKS)) Files.createDirectory(directory.toPath())
+                check(Files.isDirectory(directory.toPath(), NOFOLLOW_LINKS) && directory.canonicalFile == directory)
+                if (!cacheInitialized) {
+                    // A previous app process cannot authorize these staging files or snapshots.
+                    for (file in requireNotNull(directory.listFiles())) {
+                        if (hex.matches(file.name) || file.name.startsWith(".incoming-") && file.name.endsWith(".tmp")) {
+                            Files.deleteIfExists(file.toPath())
+                        }
+                    }
+                    cacheInitialized = true
+                }
+            }
+        }
+
+        private fun reserveCacheBytes(bytes: Long) = synchronized(publishLock) {
+            if (bytes > cacheLimit - cacheBytes) throw IOException("File snapshot storage is full")
+            cacheBytes += bytes
+        }
+
+        private fun releaseCacheBytes(bytes: Long) = synchronized(publishLock) {
+            cacheBytes -= bytes
+        }
+
+        private fun ByteArray.hex(): String = joinToString("") { "%02x".format(it) }
+    }
+}

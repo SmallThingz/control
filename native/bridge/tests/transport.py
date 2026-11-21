@@ -102,8 +102,10 @@ one, two = connect(), connect()
 tools = {tool["name"]: tool for tool in rpc("tools/list", {}, one)[0]["result"]["tools"]}
 assert set(tools) == {
     "mode", "cd", "exec", "interact", "read", "write", "patch", "ui", "mcp", "job",
-    "skills", "memory", "messaging",
+    "skills", "memory", "messaging", "upload", "download", "cat_image",
 }
+assert tools["upload"]["_meta"]["openai/fileParams"] == ["file"]
+assert tools["upload"]["inputSchema"]["required"] == ["file", "path"]
 assert set(tools["skills"]["inputSchema"]["properties"]) == {"name", "resource", "offset", "limit"}
 assert set(tools["memory"]["inputSchema"]["properties"]) == {"key", "value"}
 assert tools["messaging"]["inputSchema"]["properties"]["action"]["enum"] == [
@@ -165,7 +167,7 @@ assert set(mcp_schema["properties"]) == {
     "request_key", "receipt_continuation", "cancel_continuation",
 }
 assert set(tools["job"]["inputSchema"]["properties"]) == {"id", "op", "receipt_proof", "cancel_proof"}
-for name in ("cd", "exec", "interact", "read", "write", "patch", "ui", "mcp"):
+for name in ("cd", "exec", "interact", "read", "write", "patch", "upload", "download", "cat_image", "ui", "mcp"):
     assert tools[name]["inputSchema"]["properties"]["request_key"]["type"] == "string"
     for option in ("receipt_continuation", "cancel_continuation"):
         assert tools[name]["inputSchema"]["properties"][option]["type"] == "boolean"
@@ -175,6 +177,19 @@ assert call(one, "mode") == {"connected": False, "allowed_modes": []}
 call(one, "ui", {"action": "open_termux"}, error=True)
 call(one, "mcp", {"op": "providers"}, error=True)
 termux_only = phone("session", targets=["termux"])["session"]
+for name in ("download", "cat_image"):
+    call(one, name, {"mode": "android", "path": "/synthetic/file.bin"}, error=True)
+upload = {"mode": "termux", "path": "/synthetic/binary.bin",
+          "file": {"file_id": "synthetic", "download_url": "https://oaiusercontent.com.invalid/signed"}}
+call(one, "upload", upload, error=True)
+upload["file"]["download_url"] = "https://files.oaiusercontent.com/synthetic"
+receipt = call(one, "upload", upload)["id"]
+queued = phone("poll", session=termux_only)["request"]
+assert queued["id"] == receipt and queued["target"] == "termux"
+assert queued["file"]["kind"] == "upload" and queued["file"]["expected_sha256"] == "missing"
+assert queued["file"]["attachment"] == upload["file"]
+cancelled = call(one, "job", {"id": receipt, "op": "cancel"})
+assert cancelled["outcome"] == "cancelled" and "file_result" not in cancelled
 assert call(one, "mcp", {"op": "providers"}, error=True) == "Target is not enabled for this phone session"
 assert phone("poll", session=termux_only)["request"] is None
 phone("admit_app_control", session=termux_only, expected=409)
