@@ -26,7 +26,7 @@ internal class BackgroundRunStore(context: Context) {
     fun recover(origin: BackgroundRecoveryOrigin): BackgroundRunGrant? = synchronized(lock) {
         runCatching {
             val saved = read() ?: return@runCatching null
-            if (saved.id == revokedInProcess || revocation.getString(revokedRunKey, null) == saved.id.toString()) return@runCatching null
+            if (!isUnrevoked(saved.id)) return@runCatching null
             val packageInfo = packageInfo()
             val boot = bootCount()
             val packageFlags = requireNotNull(packageInfo.applicationInfo).flags
@@ -41,6 +41,16 @@ internal class BackgroundRunStore(context: Context) {
         }.getOrNull()
     }
 
+    // A process-local Stop cannot authorize a restore if a restart could still recover the grant.
+    fun hasUnrevokedGrant(): Boolean = synchronized(lock) {
+        runCatching { read()?.let { isPersistentlyUnrevoked(it.id) } ?: false }.getOrDefault(true)
+    }
+
+    private fun isUnrevoked(id: UUID) = id != revokedInProcess && isPersistentlyUnrevoked(id)
+
+    private fun isPersistentlyUnrevoked(id: UUID) =
+        backgroundGrantIsUnrevoked(id, revocation.getString(revokedRunKey, null))
+
     fun save(grant: BackgroundRunGrant): Boolean = synchronized(lock) {
         runCatching { storage.write(recordName, grant.encode()) }.isSuccess
     }
@@ -52,7 +62,7 @@ internal class BackgroundRunStore(context: Context) {
     fun updateAppControl(expected: BackgroundRunGrant, admitted: Boolean): Boolean = synchronized(lock) {
         runCatching {
             val saved = read() ?: return@runCatching false
-            if (saved.id == revokedInProcess || revocation.getString(revokedRunKey, null) == saved.id.toString()) return@runCatching false
+            if (!isUnrevoked(saved.id)) return@runCatching false
             // The captured grant identity remains stable across App Control-only transitions.
             val snapshot = saved.copy(appControlAdmitted = expected.appControlAdmitted, appControlRevoked = expected.appControlRevoked)
             if (snapshot != expected) return@runCatching false

@@ -312,7 +312,7 @@ internal class ControlExports(
         if (appData && !controlToolDataRestoreAllowed(activity)) {
             discard(draft)
             importDraft = null
-            localStatus = "Stop the Control connection before importing app data."
+            localStatus = "Fully stop the connection before importing app data."
             announce()
             return
         }
@@ -341,7 +341,7 @@ internal class ControlExports(
             if (active != null || settingsQueued || browserQueued || !stillAllowed() || !isUnlocked(activity) || appDataBlocked) {
                 discard(draft)
                 localStatus = when {
-                    appDataBlocked -> "Stop the Control connection before importing app data."
+                    appDataBlocked -> "Fully stop the connection before importing app data."
                     browser && browserQueued -> "Restart Control to finish the pending browser import."
                     else -> "Import cancelled."
                 }

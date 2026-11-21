@@ -290,8 +290,11 @@ private fun restoreOriginalSettings(context: Context, records: Set<String>, byte
     writeTransferPreferences(context, original)
 }
 
+private fun hasRestoreBlockingBackgroundGrant(context: Context) =
+    BridgeAvailabilityService.profileId(context) != null || BackgroundRunStore(context).hasUnrevokedGrant()
+
 internal fun controlToolDataRestoreAllowed(context: Context) = canRestoreControlToolData(
-    backgroundGrant = BridgeAvailabilityService.profileId(context) != null,
+    backgroundGrant = hasRestoreBlockingBackgroundGrant(context),
     listenerRunning = PhoneBridgeNative.isRunning(),
 )
 
@@ -313,7 +316,7 @@ internal fun activateSettingsImport(context: Context): String? {
     else if (BridgeAvailabilityService.profileId(context) != null) BridgeAvailabilityService.disable(context)
     if (hasTools) PhoneAppTools.withExclusiveData {
         // Do not take the native lifecycle lock while holding the tool-data gate.
-        check(BridgeAvailabilityService.profileId(context) == null)
+        check(!hasRestoreBlockingBackgroundGrant(context))
         applySettingsImport(context, pending, settings, hasTools)
     } else applySettingsImport(context, pending, settings, hasTools)
     runCatching { PhoneTunnel.refresh() }

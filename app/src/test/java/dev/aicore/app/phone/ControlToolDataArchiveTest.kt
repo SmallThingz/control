@@ -138,6 +138,16 @@ class ControlToolDataArchiveTest {
         assertTrue(canRestoreControlToolData(backgroundGrant = false, listenerRunning = false))
     }
 
+    @Test fun failedStopPersistenceBlocksRestoreWithARecoverableGrant() {
+        val grant = java.util.UUID.randomUUID()
+        val saved = persistBackgroundRevocation({ error("write") }, { error("remove") }, { false })
+        assertFalse(saved)
+        // The local process may have stopped, while the saved grant would recover on restart.
+        val stillRecoverable = backgroundGrantIsUnrevoked(grant, persisted = null)
+        assertFalse(canRestoreControlToolData(backgroundGrant = stillRecoverable, listenerRunning = false))
+        assertFalse(backgroundGrantIsUnrevoked(grant, persisted = grant.toString()))
+    }
+
     private fun directory(parent: File, name: String): File =
         File(parent, name).apply { check(mkdir()) }
 

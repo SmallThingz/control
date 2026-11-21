@@ -136,6 +136,8 @@ internal fun matchesBackgroundStop(expected: UUID, staged: UUID?, active: Backgr
     else -> stored(expected)
 }
 
+internal fun backgroundGrantIsUnrevoked(id: UUID, persisted: String?) = id.toString() != persisted
+
 internal fun persistBackgroundRevocation(writeTombstone: () -> Unit, removeGrant: () -> Unit,
     persistVeto: () -> Boolean): Boolean = runCatching(writeTombstone).isSuccess || runCatching(removeGrant).isSuccess ||
     runCatching(persistVeto).getOrDefault(false)
