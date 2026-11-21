@@ -47,13 +47,22 @@ internal class RememberedControllerStore(context: Context) {
         } catch (_: Exception) { RememberedControllerRead.Unavailable }
     }
 
-    fun readNativeBearerForDisclosure(): String? = synchronized(lock) {
-        runCatching {
+    fun readLocalClientCredential(): RememberedControllerRead<RememberedControllerCredentials> = synchronized(lock) {
+        try {
             val record = read()?.takeIf { it.profile.kind == RememberedControllerKind.ON_DEVICE_MCP }
                 ?: read(nativeStorageName)
-            val loaded = record?.loadForStart(record.profile) { true }
-            (loaded as? RememberedControllerRead.Ready)?.value?.bearer
-        }.getOrNull()
+            if (record == null) RememberedControllerRead.Missing else record.loadForStart(record.profile) { true }
+        } catch (_: Exception) { RememberedControllerRead.Unavailable }
+    }
+
+    /** Caller owns the recoverable settings transaction and has quiesced listener admission. */
+    fun rotateLocalClientCredential(label: String, rotation: ClientTokenRotation) = synchronized(lock) {
+        val legacy = read()?.takeIf { it.profile.kind == RememberedControllerKind.ON_DEVICE_MCP }
+        val current = legacy ?: read(nativeStorageName)
+        check(current?.profile?.id == rotation.previousProfileId)
+        val profile = RememberedControllerProfile(UUID.randomUUID().toString(), label, RememberedControllerKind.ON_DEVICE_MCP, null)
+        write(nativeStorageName, profile, rotation.bearer)
+        if (legacy != null) files.remove(storageName)
     }
 
     fun loadForBackground(request: BackgroundControllerAdmission, admitted: () -> Boolean): RememberedControllerRead<RememberedControllerCredentials> = synchronized(lock) {

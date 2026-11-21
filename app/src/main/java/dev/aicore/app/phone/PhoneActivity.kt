@@ -41,7 +41,6 @@ import smallthingz.ui.components.*
 import androidx.core.view.children
 import androidx.core.view.descendants
 import androidx.core.view.doOnLayout
-import androidx.core.view.doOnNextLayout
 import androidx.core.widget.doAfterTextChanged
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
@@ -165,14 +164,10 @@ class PhoneActivity : Activity() {
     private lateinit var secret: EditText
     private lateinit var status: TextView
     private var displayedTunnelError: PhoneTunnel.State? = null
-    private var tokenOptionsExpanded = false
-    private lateinit var tokenDisclosure: NativeMaterialButtonView
-    private lateinit var tokenOptions: LinearLayout
-    private var agentTokenReadPending = false
-    private var agentTokenReadRevision = 0
-    private lateinit var reveal: NativeMaterialButtonView
-    private lateinit var credential: TextView
-    private lateinit var copyCredential: View
+    private lateinit var cloudflareFields: CloudflareSettingsFields
+    private var savedClientToken: RememberedControllerRead<RememberedControllerCredentials>? = null
+    private val clientTokenDraft = ClientTokenDraft()
+    private var clientTokenVisible = false
     private lateinit var browserHost: FrameLayout
     private val onboardingPreferences by lazy { getSharedPreferences("rc.onboarding", MODE_PRIVATE) }
     private val batteryOptimization by lazy { BatteryOptimizationAccess.forApp(this, ::launchPermissionSettings) }
@@ -193,7 +188,6 @@ class PhoneActivity : Activity() {
         ControlExports.takeImportedPreparedBearer()?.let { preparedToken = McpBearer.supplied(it) }
         PhoneTunnel.initialize(this)
         showReconnectNotice = savedInstanceState?.getBoolean(RECONNECT_AFTER_FOREGROUND_SESSION) == true
-        tokenOptionsExpanded = savedInstanceState?.getBoolean(TOKEN_OPTIONS_EXPANDED) == true
         screen = when {
             savedInstanceState?.getBoolean(SETTINGS_OPEN) == true -> Screen.SETTINGS
             !onboardingPreferences.getBoolean(ONBOARDING_COMPLETE, false) -> Screen.ONBOARDING
@@ -333,12 +327,12 @@ class PhoneActivity : Activity() {
         rootShellChoice = style.toggle(rootTitle, ::chooseRoot)
         targetRows.addRow(rootShellChoice, NativeGroupLayout.LayoutParams(-1, -2).apply { dividerTop = true })
         val settings = column(); settingsPanel = settings; panel.addView(settings)
-        settings.addView(buildThemeSettings(), LinearLayout.LayoutParams(-1, -2))
+        val theme = buildThemeSettings()
         permissionRows = PhonePermissionRows(this, style, ::openNotificationPermission, ::openAccessibilityPermission,
             ::openBatteryOptimizationPermission, manageGranted = true)
-        settings.addView(style.sectionLabel(R.string.rc_settings_access))
-        settings.addView(permissionRows.view, LinearLayout.LayoutParams(-1, -2))
-        buildTunnelSettings(settings)
+        val provider = column().also(::buildTunnelSettings)
+        settings.addView(phoneSettingsConnectionSections(this, style, theme, permissionRows.view, provider),
+            LinearLayout.LayoutParams(-1, -2))
         providerSettings = PhoneMcpProviderSettings(this, style, worker, ::canEditProviderSettings, ::render, ::onSettingsEdited)
         settings.addView(style.sectionLabel(R.string.rc_settings_integrations))
         settings.addView(providerSettings.view, LinearLayout.LayoutParams(-1, -2))
@@ -368,23 +362,6 @@ class PhoneActivity : Activity() {
             style.bindToggle(rememberControllerChoice, checked)
         }.also(state::addView)
         fields.addView(button("Connect to bridge", true) { start(local = false) })
-        tokenDisclosure = button(getString(R.string.rc_agent_access)) {
-            tokenOptionsExpanded = !tokenOptionsExpanded
-            if (!tokenOptionsExpanded) hideAgentToken()
-            render()
-        }; state.addView(tokenDisclosure)
-        tokenOptions = column(); state.addView(tokenOptions)
-        tokenOptions.addView(style.text(getString(R.string.rc_agent_access_detail), secondary = true))
-        reveal = button(getString(R.string.rc_agent_token_show)) {
-            if (credential.text.isEmpty()) readAgentToken() else hideAgentToken()
-            render()
-        }; tokenOptions.addView(reveal)
-        credential = style.text().apply {
-            isSaveEnabled = false
-            importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) importantForContentCapture = View.IMPORTANT_FOR_CONTENT_CAPTURE_NO
-        }; tokenOptions.addView(credential)
-        copyCredential = button(getString(R.string.rc_token_copy)) { copyAgentToken() }; tokenOptions.addView(copyCredential)
         controllerNote = style.text(secondary = true).apply { accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }
         state.addView(controllerNote)
         forgetControllerButton = button(getString(R.string.rc_controller_forget)) { forgetController() }; state.addView(forgetControllerButton)
@@ -434,6 +411,7 @@ class PhoneActivity : Activity() {
             savingTunnelConfig = settingsApplyOperation != null
             themeDraft.restore(retainedSettings?.theme, PhoneTheme.mode(this))
             retainedSettings?.integrations?.let(providerSettings::restoreDraft)
+            clientTokenDraft.restore(retainedSettings?.clientTokenRotation)
         }
         (lastNonConfigurationInstance as? PhoneBrowserView.RecreationState)?.let {
             if (!ControlExports.browserBusy) openBrowser().restoreAfterRecreation(it) else render()
@@ -446,7 +424,6 @@ class PhoneActivity : Activity() {
         outState.putStringArrayList(SELECTED_TARGETS, ArrayList(allowed))
         outState.putInt(SELECTED_SHIZUKU_UID, selectedShizukuUid ?: -1)
         outState.putBoolean(SETTINGS_OPEN, screen == Screen.SETTINGS)
-        outState.putBoolean(TOKEN_OPTIONS_EXPANDED, tokenOptionsExpanded)
         termuxPermissionNotice?.let { outState.putString(TERMUX_PERMISSION_NOTICE, it.name) }
         if (showReconnectNotice || pairing != null) outState.putBoolean(RECONNECT_AFTER_FOREGROUND_SESSION, true)
     }
@@ -467,6 +444,7 @@ class PhoneActivity : Activity() {
             edits,
             providerSettings.retainDraft(),
             settingsApplyOperation,
+            clientTokenDraft.rotation,
         )
     }
 
@@ -522,8 +500,6 @@ class PhoneActivity : Activity() {
                 themeDraft.discard()
                 onSettingsEdited()
                 clearTunnelInputs()
-                tokenOptionsExpanded = false
-                hideAgentToken()
                 secret.text.clear()
             }
             if (screen == Screen.BROWSER) {
@@ -576,48 +552,53 @@ class PhoneActivity : Activity() {
         }
     }
 
-    private fun showToken(token: String) {
-        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        credential.doOnNextLayout { view ->
-            if (view.isShown && credential.text.isNotEmpty()) {
-                view.requestRectangleOnScreen(android.graphics.Rect(0, 0, view.width, view.height), true)
-            }
+    private fun visibleClientToken() =
+        clientTokenDraft.rotation?.bearer ?: (savedClientToken as? RememberedControllerRead.Ready)?.value?.bearer
+
+    private fun canRevealClientToken() = foreground && hasWindowFocus() && screen == Screen.SETTINGS &&
+        selectedTunnelProvider() == TunnelProvider.CLOUDFLARE && !savingTunnelConfig && !exports.busy
+
+    private fun toggleClientTokenReveal() {
+        if (!canRevealClientToken() || visibleClientToken() == null) return
+        if (!clientTokenVisible) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        clientTokenVisible = !clientTokenVisible
+        render()
+    }
+
+    private fun canStageClientToken() = canRevealClientToken() && controllerMetadataReady &&
+        !controllerChanging && controllerStart == null && preparedToken == null &&
+        (savedClientToken is RememberedControllerRead.Ready || savedClientToken == RememberedControllerRead.Missing) &&
+        canRotateLocalClientToken(this)
+
+    private fun stageClientToken() {
+        if (!canStageClientToken()) return
+        val previous = (savedClientToken as? RememberedControllerRead.Ready)?.value?.profile?.id
+        clientTokenDraft.stage(previous) { randomToken() }
+        hideClientToken()
+        onSettingsEdited()
+        render()
+    }
+
+    private fun hideClientToken() {
+        if (!clientTokenVisible) return
+        clientTokenVisible = false
+        renderClientToken()
+        updateWindowProtection()
+    }
+
+    private fun renderClientToken() {
+        val placeholder = when (savedClientToken) {
+            null -> R.string.rc_client_token_loading
+            RememberedControllerRead.Missing -> R.string.rc_client_token_missing
+            else -> R.string.rc_client_token_unavailable
         }
-        credential.text = token
-        credential.requestLayout()
+        cloudflareFields.bindClientToken(visibleClientToken(), clientTokenVisible, getString(placeholder),
+            canReveal = canRevealClientToken(), canRegenerate = canStageClientToken())
     }
 
-    private fun canRevealAgentToken() = foreground && hasWindowFocus() && screen == Screen.SETTINGS &&
-        selectedTunnelProvider() == TunnelProvider.CLOUDFLARE && tokenOptionsExpanded && !savingTunnelConfig && controllerMetadataReady && !controllerChanging && !exports.busy
-
-    private fun readAgentToken() {
-        if (!canRevealAgentToken() || agentTokenReadPending) return
-        val revision = ++agentTokenReadRevision
-        val savedRevision = controllerStoreRevision
-        agentTokenReadPending = true
-        worker.execute {
-            val bearer = controllerStore.readNativeBearerForDisclosure()
-            handler.post {
-                if (isDestroyed || revision != agentTokenReadRevision) return@post
-                agentTokenReadPending = false
-                if (canRevealAgentToken() && savedRevision == controllerStoreRevision) {
-                    if (bearer != null) showToken(bearer)
-                    else status.setText(R.string.rc_agent_token_unavailable)
-                }
-                render()
-            }
-        }
-    }
-
-    private fun hideAgentToken() {
-        agentTokenReadRevision++
-        agentTokenReadPending = false
-        credential.text = ""
-    }
-
-    private fun copyAgentToken() {
-        if (!canRevealAgentToken() || !credential.isShown) return
-        val token = credential.text.toString().takeIf(String::isNotEmpty) ?: return
+    private fun copyClientToken() {
+        if (!canRevealClientToken() || !clientTokenVisible) return
+        val token = visibleClientToken() ?: return
         val clipboard = getSystemService(ClipboardManager::class.java) ?: return
         val clip = ClipData.newPlainText(getString(R.string.rc_token_clipboard_label), token).apply {
             // The sensitive preview hint can be supplied on older Android versions too.
@@ -636,7 +617,7 @@ class PhoneActivity : Activity() {
 
     private fun clearPreparation() {
         preparedToken = null
-        hideAgentToken()
+        hideClientToken()
     }
 
     private fun readController() {
@@ -674,6 +655,7 @@ class PhoneActivity : Activity() {
     private fun canStartController() = foreground && hasWindowFocus() && !isFinishing && !isDestroyed && pairing == null &&
         !CrossAppSessionService.ownsSession && !controllerChanging &&
         PhoneSession.current == null && controllerMetadataReady && controllerStart == null && !savingTunnelConfig &&
+        inFlightSettingsApply == null &&
         !exports.busy && !targetVerificationPending && !requestingNotifications && !BridgeAvailabilityService.restoringSession()
 
     private fun loadController(
@@ -938,7 +920,7 @@ class PhoneActivity : Activity() {
                         onSettingsEdited()
                         dismissTunnelKeyboard()
                         setTunnelKeysVisible(false)
-                        if (provider != TunnelProvider.CLOUDFLARE) hideAgentToken()
+                        if (provider != TunnelProvider.CLOUDFLARE) hideClientToken()
                         tunnelSettingsNote.text = ""
                         render()
                     }
@@ -946,12 +928,9 @@ class PhoneActivity : Activity() {
                 }
             }
         }
-        parent.addView(style.selectorRow(getString(R.string.rc_settings_tunnel), tunnelProviderChoice))
-        tunnelSettingsGroup = column().also { group ->
-            parent.addView(group, LinearLayout.LayoutParams(-1, -2).apply {
-                topMargin = dp(style.appearance.settingsSelectors.retentionSection.bodyGapDp)
-            })
-        }
+        tunnelSettingsGroup = column()
+        parent.addView(phoneSettingsProviderSection(this, style, tunnelProviderChoice, tunnelSettingsGroup),
+            LinearLayout.LayoutParams(-1, -2))
 
         chatGptId = tunnelEditor(password = true, maxLength = 247, imeAction = EditorInfo.IME_ACTION_NEXT)
         chatGptKey = tunnelEditor(password = true, maxLength = 4096, imeAction = EditorInfo.IME_ACTION_DONE)
@@ -961,7 +940,9 @@ class PhoneActivity : Activity() {
             getString(R.string.rc_tunnel_chatgpt_key) to chatGptKey,
         )
         cloudflareToken = tunnelEditor(password = true, maxLength = 8192, imeAction = EditorInfo.IME_ACTION_DONE)
-        cloudflareForm = style.joinedInputs(getString(R.string.rc_tunnel_cloudflare_token) to cloudflareToken)
+        cloudflareFields = CloudflareSettingsFields(this, style, cloudflareToken,
+            ::toggleClientTokenReveal, ::copyClientToken, ::stageClientToken)
+        cloudflareForm = cloudflareFields.view
         tunnelSettingsGroup.addView(chatGptForm, LinearLayout.LayoutParams(-1, -2))
         tunnelSettingsGroup.addView(cloudflareForm, LinearLayout.LayoutParams(-1, -2))
         tunnelReveal = button(getString(R.string.rc_tunnel_show_values)) {
@@ -1025,7 +1006,10 @@ class PhoneActivity : Activity() {
         tunnelReadRevision++
         setTunnelKeysVisible(false)
         savedTunnelInputs = null
+        savedClientToken = null
         retainedSettings = null
+        clientTokenDraft.discard()
+        hideClientToken()
         tunnelDraft.discard()
         tunnelSettingsNote.text = ""
     }
@@ -1042,8 +1026,10 @@ class PhoneActivity : Activity() {
                     TunnelProvider.CLOUDFLARE to listOf(store.cloudflareTokenForExport().orEmpty()),
                 )
             }.getOrNull()
+            val client = controllerStore.readLocalClientCredential()
             handler.post {
                 if (isDestroyed || !foreground || screen != Screen.SETTINGS || revision != tunnelReadRevision) return@post
+                savedClientToken = client
                 savedTunnelInputs = values
                 if (values == null) tunnelSettingsNote.setText(R.string.rc_tunnel_read_failed)
                 else {
@@ -1078,13 +1064,15 @@ class PhoneActivity : Activity() {
 
     private fun hasTunnelInput() = tunnelDraft.containsCredentials()
 
-    private fun hasSettingsDraft() = tunnelDraft.isDirty() || themeDraft.isDirty || providerSettings.hasDraft
+    private fun hasSettingsDraft() = tunnelDraft.isDirty() || themeDraft.isDirty || providerSettings.hasDraft ||
+        clientTokenDraft.rotation != null
 
     private fun canApplyTunnelDraft() = hasSettingsDraft() && foreground && hasWindowFocus() &&
         screen == Screen.SETTINGS && !savingTunnelConfig && !exports.busy && !providerSettings.busy &&
         (!tunnelDraft.isDirty() || canSelectTunnelProvider()) &&
         (!themeDraft.isDirty || canChangeTheme()) &&
-        (!providerSettings.hasDraft || canEditProviderSettings())
+        (!providerSettings.hasDraft || canEditProviderSettings()) &&
+        (clientTokenDraft.rotation == null || canRotateLocalClientToken(this))
 
     private fun onSettingsEdited() {
         settingsBackConfirmation.reset()
@@ -1140,7 +1128,8 @@ class PhoneActivity : Activity() {
         tunnelDraft.discard()
         themeDraft.discard()
         providerSettings.discardDraft()
-        if (selectedTunnelProvider() != TunnelProvider.CLOUDFLARE) hideAgentToken()
+        clientTokenDraft.discard()
+        hideClientToken()
         tunnelSettingsNote.text = ""
         if (activityTheme != PhoneTheme.mode(this)) recreate() else render()
     }
@@ -1149,6 +1138,7 @@ class PhoneActivity : Activity() {
         if (!canApplyTunnelDraft()) return
         val provider = selectedTunnelProvider().takeIf { tunnelDraft.hasProviderChange }
         val theme = themeDraft.selected
+        val rotation = clientTokenDraft.rotation
         val edited = TunnelProvider.entries.filter(::hasTunnelEdits).associateWith { kind ->
             tunnelInputs(kind).map { it.text.toString().trim() }
         }
@@ -1169,7 +1159,7 @@ class PhoneActivity : Activity() {
         dismissTunnelKeyboard()
         tunnelSettingsNote.text = ""
         setTunnelKeysVisible(false)
-        hideAgentToken()
+        hideClientToken()
         savingTunnelConfig = true
         status.setText(R.string.rc_tunnel_applying)
         providerSettings.verifyDraft { integrations ->
@@ -1195,12 +1185,14 @@ class PhoneActivity : Activity() {
                         check(PhoneSession.current == null && !CrossAppSessionService.ownsSession &&
                             BridgeAvailabilityService.profileId(app) == null && PhoneTunnel.state == PhoneTunnel.State.STOPPED)
                     }
-                    if (provider != null || theme != null || edited.isNotEmpty() || integrations.isNotEmpty()) {
-                        persistPhoneSettings(app, theme, provider, chatGpt, cloudflare, integrations)
+                    if (rotation != null) check(canRotateLocalClientToken(app))
+                    if (provider != null || theme != null || edited.isNotEmpty() || integrations.isNotEmpty() || rotation != null) {
+                        persistPhoneSettings(app, theme, provider, chatGpt, cloudflare, integrations, rotation)
                     }
                 }.isSuccess
                 resultHandler.post {
                     if (inFlightSettingsApply === operation) inFlightSettingsApply = null
+                    if (saved && rotation != null) controllerStoreRevision++
                     operation.finish(saved)
                 }
             }
@@ -1219,6 +1211,7 @@ class PhoneActivity : Activity() {
             status.setText(if (saved) R.string.rc_tunnel_applied else R.string.rc_tunnel_apply_failed)
             if (saved) {
                 showScreen(Screen.HOME)
+                if (!controllerMetadataReady) readController()
                 applyCommittedAppearance()
             } else {
                 if (savedTunnelInputs == null) readTunnelInputs()
@@ -1253,8 +1246,17 @@ class PhoneActivity : Activity() {
         cloudflareForm.visibility = if (provider == TunnelProvider.CLOUDFLARE) View.VISIBLE else View.GONE
         tunnelInputs().forEach { it.isEnabled = canEdit }
         tunnelReveal.visibility = if (tunnelInputs(provider).any { it.text.isNotEmpty() }) View.VISIBLE else View.GONE
-        tunnelReveal.label.setText(getString(if (tunnelKeysVisible) R.string.rc_tunnel_hide_values else R.string.rc_tunnel_show_values))
+        tunnelReveal.label.setText(getString(when (provider) {
+            TunnelProvider.CHATGPT -> if (tunnelKeysVisible) R.string.rc_tunnel_hide_values else R.string.rc_tunnel_show_values
+            TunnelProvider.CLOUDFLARE -> if (tunnelKeysVisible) R.string.rc_cloudflare_connector_hide else R.string.rc_cloudflare_connector_show
+        }))
         style.bindButton(tunnelReveal, foreground && hasWindowFocus() && !savingTunnelConfig)
+        renderClientToken()
+        val showingRotation = clientTokenDraft.rotation != null
+        if (showingRotation && tunnelSettingsNote.text.isEmpty()) tunnelSettingsNote.setText(R.string.rc_client_token_pending)
+        if (!showingRotation && getString(R.string.rc_client_token_pending).contentEquals(tunnelSettingsNote.text)) {
+            tunnelSettingsNote.text = ""
+        }
         tunnelSettingsNote.visibility = if (tunnelSettingsNote.text.isEmpty()) View.GONE else View.VISIBLE
         renderSettingsActions()
     }
@@ -1521,15 +1523,6 @@ class PhoneActivity : Activity() {
         if (!debugAvailable) debugConfirmation = false
         browser?.onBrowserDebugging = if (inBrowser && (cdp.isEnabled || debugAvailable)) ::toggleDebugging else null
         debuggingPanel.visibility = visible(inBrowser && debugConfirmation)
-        val cloudflareAccess = !externalBridge && selectedTunnelProvider() == TunnelProvider.CLOUDFLARE
-        tokenDisclosure.visibility = visible(cloudflareAccess)
-        tokenOptions.visibility = visible(cloudflareAccess && tokenOptionsExpanded)
-        ViewCompat.setStateDescription(tokenDisclosure, getString(if (tokenOptionsExpanded)
-            R.string.rc_controls_expanded else R.string.rc_controls_collapsed))
-        reveal.label.setText(getString(if (credential.text.isEmpty()) R.string.rc_agent_token_show else R.string.rc_agent_token_hide))
-        style.bindButton(reveal, canRevealAgentToken() && !agentTokenReadPending)
-        credential.visibility = visible(credential.text.isNotEmpty())
-        copyCredential.visibility = credential.visibility
         updateWindowProtection()
         renderController()
     }
@@ -1544,8 +1537,7 @@ class PhoneActivity : Activity() {
     }
 
     private fun updateWindowProtection() {
-        if (!::credential.isInitialized) return
-        if (protectWhilePaused || credential.text.isNotEmpty() || tunnelKeysVisible ||
+        if (protectWhilePaused || clientTokenVisible || tunnelKeysVisible ||
             (screen == Screen.SETTINGS && (hasTunnelInput() || (pairing == null && externalBridge)))) {
             window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         } else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
@@ -1581,8 +1573,7 @@ class PhoneActivity : Activity() {
         forgetControllerButton.visibility = if (canForget) View.VISIBLE else View.GONE
         style.bindButton(forgetControllerButton, controllerMessage != R.string.rc_controller_forgetting && !exports.busy)
         val hasContent = controllerContent.children.any { it.visibility == View.VISIBLE }
-        val relevant = externalBridge || selectedTunnelProvider() == TunnelProvider.CLOUDFLARE
-        controllerSection.visibility = if (relevant && hasContent) View.VISIBLE else View.GONE
+        controllerSection.visibility = if (externalBridge && hasContent) View.VISIBLE else View.GONE
     }
 
     private fun chooseRoot(enabled: Boolean) {
@@ -1912,7 +1903,7 @@ class PhoneActivity : Activity() {
         cdp.disable()
         TermuxWorkspace.cancel(this)
         val unobservedBrowserInput = browser?.invalidateSharedPage() == true
-        credential.text = ""
+        hideClientToken()
         secret.text.clear()
         val recoveryMessage = BridgeAvailabilityService.recoveryMessage()?.takeIf { message.isEmpty() }
         showingBackgroundRecovery = recoveryMessage != null
@@ -1941,7 +1932,7 @@ class PhoneActivity : Activity() {
             if (::providerSettings.isInitialized) providerSettings.onWindowFocusLost()
         }
         if (!hasFocus && ::cdp.isInitialized) {
-            hideAgentToken()
+            hideClientToken()
             if (::execution.isInitialized) {
                 val session = pairing ?: PhoneSession.current?.takeIf { it.usesExecution(execution) }
                 session?.cancelShellWhileForegroundOnly() ?: execution.cancelShell()
@@ -2011,8 +2002,8 @@ class PhoneActivity : Activity() {
         exports.dismissConfirmation()
         browser?.setBrowserForeground(false)
         cancelControllerStart()
-        protectWhilePaused = credential.text.isNotEmpty() || secret.text.isNotEmpty() || hasTunnelInput() || tunnelKeysVisible
-        hideAgentToken()
+        protectWhilePaused = clientTokenVisible || secret.text.isNotEmpty() || hasTunnelInput() || tunnelKeysVisible
+        hideClientToken()
         secret.text.clear()
         setTunnelKeysVisible(false)
         cdp.disable()
@@ -2049,7 +2040,6 @@ class PhoneActivity : Activity() {
     }
 
     internal companion object {
-        const val TOKEN_OPTIONS_EXPANDED = "tokenOptionsExpanded"
         const val TERMUX_PERMISSION_REQUEST = 11
         private const val BACKGROUND_NOTIFICATION_REQUEST = 12
         private const val ONBOARDING_COMPLETE = "complete"

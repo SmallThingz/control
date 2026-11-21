@@ -116,6 +116,25 @@ internal class SettingsApplyOperation {
     }
 }
 
+internal class ClientTokenRotation(val bearer: String, val previousProfileId: String?) {
+    init { require(McpBearer.supplied(bearer) != null) }
+
+    override fun toString() = "ClientTokenRotation"
+}
+
+internal class ClientTokenDraft {
+    var rotation: ClientTokenRotation? = null
+        private set
+
+    fun stage(previousProfileId: String?, generate: () -> String) {
+        rotation = ClientTokenRotation(generate(), previousProfileId)
+    }
+
+    fun restore(retained: ClientTokenRotation?) { rotation = retained }
+
+    fun discard() { rotation = null }
+}
+
 // This object is Android non-configuration state only. It is never serialized to a Bundle.
 internal class RetainedPhoneSettingsDraft(
     val theme: NativeThemeMode?,
@@ -123,4 +142,5 @@ internal class RetainedPhoneSettingsDraft(
     val credentials: Map<TunnelProvider, List<String>>,
     val integrations: Map<String, Boolean>,
     val applyOperation: SettingsApplyOperation?,
+    val clientTokenRotation: ClientTokenRotation?,
 )

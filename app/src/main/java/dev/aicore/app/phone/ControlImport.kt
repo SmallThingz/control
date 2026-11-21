@@ -352,6 +352,10 @@ private fun JSONObject.integrationOptIns(): Map<String, String?> {
 private fun hasRestoreBlockingBackgroundGrant(context: Context) =
     BridgeAvailabilityService.profileId(context) != null || BackgroundRunStore(context).hasUnrevokedGrant()
 
+internal fun canRotateLocalClientToken(context: Context): Boolean =
+    PhoneSession.current == null && !dev.aicore.app.phone.crossapp.CrossAppSessionService.ownsSession &&
+        PhoneTunnel.state == PhoneTunnel.State.STOPPED && controlToolDataRestoreAllowed(context)
+
 internal fun controlToolDataRestoreAllowed(context: Context) = canRestoreControlToolData(
     backgroundGrant = hasRestoreBlockingBackgroundGrant(context),
     listenerRunning = PhoneBridgeNative.isRunning(),
@@ -372,12 +376,15 @@ internal fun persistPhoneSettings(
     chatGpt: ChatGptTunnelConfig?,
     cloudflare: String?,
     integrations: Map<String, String?>,
+    clientTokenRotation: ClientTokenRotation?,
 ) {
     val settings = JSONObject()
         .putIntegrations(integrations)
         .put("theme", theme?.name)
         .put("tunnelProvider", provider?.name)
         .put("cloudflareToken", cloudflare)
+        .put("clientTokenRotation", clientTokenRotation?.bearer)
+        .put("clientTokenPreviousProfile", clientTokenRotation?.previousProfileId)
     chatGpt?.let {
         settings.put("chatgpt", JSONObject()
             .put("tunnelId", it.tunnelId).put("apiKey", it.apiKey).put("organizationId", it.organizationId))
@@ -438,6 +445,11 @@ private fun applySettingsImport(
                     if (hasTools) captureOriginalToolData(pending, files)
                     captureControlSettings(context, records, mcp?.currentOptIns(integrations.keys).orEmpty())
                 }, {
+                    if (settingsEdit) settings.optionalString("clientTokenRotation")?.let { token ->
+                        check(canRotateLocalClientToken(context))
+                        store.rotateLocalClientCredential(context.getString(dev.aicore.app.R.string.rc_controller_local),
+                            ClientTokenRotation(token, settings.optionalString("clientTokenPreviousProfile")))
+                    }
                     if (hasTools) applyControlToolData(pending, files)
                     settings.optJSONObjectOrMissing("chatgpt")?.let {
                         val config = chatGpt(it)

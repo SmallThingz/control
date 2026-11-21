@@ -38,12 +38,12 @@ internal class PhoneStyle(private val context: Context) {
         NoiseDrawable(appearance.toolbars.backgroundColor(colors), appearance.toolbars.grainSeed)
     else appearance.backdrops.pageBackground(colors)
 
-    fun sectionLabel(label: Int) = NativeText(context, componentPalette,
+    fun sectionLabel(label: Int, topInset: Boolean = true) = NativeText(context, componentPalette,
         nativeTextStyle(appearance.settingsSelectors.sectionTitle, NativeTypographyRole.TITLE_MEDIUM)).apply {
         setText(label)
         isAccessibilityHeading = true
         val layout = appearance.settingsSelectors.recordingSection
-        setPaddingRelative(dp(layout.sideInsetDp), dp(layout.titleTopInsetDp), dp(layout.sideInsetDp),
+        setPaddingRelative(dp(layout.sideInsetDp), if (topInset) dp(layout.titleTopInsetDp) else 0, dp(layout.sideInsetDp),
             dp(appearance.settingsSelectors.retentionSection.stackedGapDp))
     }
 
@@ -196,7 +196,10 @@ internal class PhoneStyle(private val context: Context) {
     fun selectorRow(label: String, selector: NativeSegmentedControl): View {
         val recipe = appearance.settingsSelectors
         val title = NativeText(context, componentPalette,
-            nativeTextStyle(recipe.sectionTitle, NativeTypographyRole.TITLE_MEDIUM)).apply { text = label }
+            nativeTextStyle(recipe.sectionTitle, NativeTypographyRole.TITLE_MEDIUM)).apply {
+            text = label
+            isAccessibilityHeading = true
+        }
         val row = NativeLabeledSegmentedLayout(title, selector)
         val layout = recipe.retentionSection
         return object : ViewGroup(context) {

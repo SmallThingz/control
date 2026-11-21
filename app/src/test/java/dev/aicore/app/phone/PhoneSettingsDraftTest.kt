@@ -7,6 +7,28 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PhoneSettingsDraftTest {
+    @Test fun clientTokenOnlyGeneratesOnAnExplicitEditAndUndoDiscardsIt() {
+        var generated = 0
+        val draft = ClientTokenDraft()
+        val synthetic = "ab".repeat(32)
+        assertNull(draft.rotation)
+        draft.stage("synthetic-prior-profile") {
+            generated++
+            synthetic
+        }
+        val staged = requireNotNull(draft.rotation)
+        assertEquals(synthetic, staged.bearer)
+        assertEquals("synthetic-prior-profile", staged.previousProfileId)
+        assertFalse(staged.toString().contains(synthetic))
+        val replacement = ClientTokenDraft()
+        replacement.restore(staged)
+        assertEquals(staged, replacement.rotation)
+        assertEquals(1, generated)
+        replacement.discard()
+        assertNull(replacement.rotation)
+        assertEquals(1, generated)
+    }
+
     @Test fun explicitConsentCancelCannotAuthorizeAndOldResultsAreIgnored() {
         val active = 101
         assertEquals(SettingsConsentResult.IGNORE, settingsConsentResult(active, 100, true, false))
