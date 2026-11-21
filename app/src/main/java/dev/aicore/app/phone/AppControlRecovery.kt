@@ -15,6 +15,16 @@ internal class AppControlRecovery {
     private var desired = false
     private var suspendRequired = false
     private var revoked = false
+    private var retryDelay = 1000L
+
+    fun canRetryReadiness(interactive: Boolean): Boolean = admitted && !revoked && interactive
+
+    fun shouldRetryAfterWake(pendingRetry: Boolean, background: Boolean): Boolean =
+        pendingRetry || background && admitted && !revoked
+
+    fun nextRetryDelay(): Long = retryDelay.also { retryDelay = (it * 2L).coerceAtMost(30_000L) }
+
+    fun resetRetryDelay() { retryDelay = 1000L }
 
     fun acknowledgeInitial(enabled: Boolean, epoch: Long, authorizedDormant: Boolean = false) {
         require(enabled || authorizedDormant)

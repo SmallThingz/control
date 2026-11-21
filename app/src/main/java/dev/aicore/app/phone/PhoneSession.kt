@@ -4,6 +4,7 @@ import android.app.KeyguardManager
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import android.os.SystemClock
 import android.os.UserManager
 import android.util.Log
@@ -66,7 +67,7 @@ internal class PhoneSession(
     private var uiPollHeld = false
     private var uiTransportReady = false
     private var uiRetryScheduled = false
-    private var uiRetryDelay = 1000L
+    private val uiRetryToken = Any()
     private var initialDormantAppControl = false
     val stopId: UUID = UUID.randomUUID()
     private var targetUpdatePending = false
@@ -258,7 +259,7 @@ internal class PhoneSession(
         onReady = {
             if (active && appControl === transport) {
                 uiTransportReady = true
-                uiRetryDelay = 1000L
+                resetAppControlRetry()
                 BridgeAvailabilityService.appControlReadinessChanged()
             }
         },
@@ -287,6 +288,9 @@ internal class PhoneSession(
             CrossAppSessionService.setupStatus(app) == null && !uiPermanentRevoke
         if (!ready) {
             suspendAppControl()
+            if (uiRecovery.canRetryReadiness(app.getSystemService(PowerManager::class.java)?.isInteractive == true)) {
+                scheduleAppControlCheck()
+            }
             return
         }
         if (recoveryAllowed && uiRecovery.admitted && appControl == null && !CrossAppSessionService.ownsSession) {
@@ -301,6 +305,10 @@ internal class PhoneSession(
                 scheduleAppControlCheck()
             }
         }
+        // A cancelled staged service start can still own the slot until Android delivers it.
+        if (recoveryAllowed && uiRecovery.admitted && appControl == null && CrossAppSessionService.ownsSession) {
+            scheduleAppControlCheck()
+        }
         uiRecovery.want(appControl != null && uiTransportReady)
         driveAppControlTransition()
     }
@@ -311,18 +319,32 @@ internal class PhoneSession(
         BridgeAvailabilityService.appControlAdmissionChanged(this, false)
     }
 
+    fun appControlWake() {
+        val pendingRetry = uiRetryScheduled
+        resetAppControlRetry()
+        // The wake broadcast can precede the interactive/keyguard state becoming observable.
+        if (active && current === this && uiRecovery.shouldRetryAfterWake(pendingRetry, backgroundActive())) {
+            scheduleAppControlCheck()
+        }
+    }
+
+    private fun resetAppControlRetry() {
+        main.removeCallbacksAndMessages(uiRetryToken)
+        uiRetryScheduled = false
+        uiRecovery.resetRetryDelay()
+    }
+
     private fun scheduleAppControlCheck() {
         if (!active || uiRetryScheduled) return
         uiRetryScheduled = true
-        val delay = uiRetryDelay
-        uiRetryDelay = (uiRetryDelay * 2L).coerceAtMost(30_000L)
+        val delay = uiRecovery.nextRetryDelay()
         main.postDelayed({
             uiRetryScheduled = false
-            if (active) {
-                BridgeAvailabilityService.appControlReadinessChanged()
+            if (active && current === this) {
+                if (backgroundActive()) BridgeAvailabilityService.appControlReadinessChanged()
                 driveAppControlTransition()
             }
-        }, delay)
+        }, uiRetryToken, delay)
     }
 
     private fun driveAppControlTransition() {

@@ -9,6 +9,49 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AppControlRecoveryTest {
+    @Test fun anInteractiveWakeCanKeepCheckingUntilUnlockWithoutAdmittingInput() {
+        val state = AppControlRecovery()
+        assertFalse(state.canRetryReadiness(interactive = true))
+        state.acknowledgeInitial(true, 1)
+        state.suspend()
+        val suspend = requireNotNull(state.next())
+        state.acknowledge(suspend, false, 2)
+        assertFalse(state.canRetryReadiness(interactive = false))
+        assertTrue(state.canRetryReadiness(interactive = true))
+        assertNull(state.next())
+        state.want(true)
+        assertEquals(AppControlRecovery.Transition(true, 2), state.next())
+        state.revoke()
+        state.resetRetryDelay()
+        assertFalse(state.canRetryReadiness(interactive = true))
+        assertFalse(state.admitted)
+    }
+
+    @Test fun freshWakeResetsTheBoundedReadinessBackoff() {
+        val state = admitted()
+        assertEquals(listOf(1000L, 2000L, 4000L, 8000L, 16000L, 30000L, 30000L),
+            List(7) { state.nextRetryDelay() })
+        state.resetRetryDelay()
+        assertEquals(1000L, state.nextRetryDelay())
+        assertEquals(2000L, state.nextRetryDelay())
+        assertEquals(7L, state.epoch)
+        assertTrue(state.admitted)
+    }
+
+    @Test fun wakePreservesNativeRetriesAfterRevocationAndWithoutBackgroundAdmission() {
+        val state = admitted()
+        assertTrue(state.shouldRetryAfterWake(pendingRetry = false, background = true))
+        assertFalse(state.shouldRetryAfterWake(pendingRetry = false, background = false))
+        assertTrue(state.shouldRetryAfterWake(pendingRetry = true, background = false))
+        state.revoke()
+        state.resetRetryDelay()
+        assertFalse(state.shouldRetryAfterWake(pendingRetry = false, background = true))
+        assertTrue(state.shouldRetryAfterWake(pendingRetry = true, background = true))
+        assertTrue(state.shouldRetryAfterWake(pendingRetry = true, background = false))
+        assertFalse(state.admitted)
+        assertEquals(1000L, state.nextRetryDelay())
+    }
+
     @Test fun aSessionWithoutInitialAdmissionCannotCreateResumeRequests() {
         val state = AppControlRecovery()
         state.want(true)
