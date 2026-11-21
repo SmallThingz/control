@@ -2,7 +2,10 @@ package dev.aicore.app.phone
 
 import android.content.Context
 import android.content.res.Configuration
+import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.Drawable
+import android.graphics.drawable.InsetDrawable
+import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
@@ -121,14 +124,16 @@ internal class PhoneStyle(private val context: Context) {
     fun brandIcon(label: String, action: () -> Unit): View {
         val toolbar = appearance.toolbars
         val target = toolbar.action.minimumTargetDp
-        val ink = toolbar.contentColor(colors)
-        val mark = ImageView(context).apply {
-            setImageDrawable(context.getDrawable(R.drawable.ic_rc_toolbar_mark)?.mutate()?.apply { setTint(ink) })
-            minimumWidth = dp(target)
-            minimumHeight = dp(target)
-            setBackgroundColor(toolbar.actionFill(colors))
-            scaleType = ImageView.ScaleType.FIT_CENTER
-            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        val targetSize = dp(target)
+        val ink = colors.onPrimaryContainer
+        val mark = FrameLayout(context).apply {
+            setBackgroundColor(colors.primaryContainer)
+            val image = ImageView(context).apply {
+                // Match the launcher mask: Android extends the adaptive layer past each edge.
+                setImageDrawable(InsetDrawable(brandDrawable(ink), -AdaptiveIconDrawable.getExtraInsetFraction()))
+                scaleType = ImageView.ScaleType.FIT_CENTER
+            }
+            addView(image, FrameLayout.LayoutParams(targetSize, targetSize, Gravity.CENTER))
         }
         return NativeToolbarContentAction(context, mark, label, inputRoot = null, density = textDensity.density,
             minimumTargetDp = target, initialIndicationColor = ink, standaloneAccessibility = true).apply {
@@ -139,14 +144,14 @@ internal class PhoneStyle(private val context: Context) {
     }
 
     fun brandMark() = ImageView(context).apply {
-        setImageDrawable(brandDrawable().apply { setTint(colors.ink) })
+        setImageDrawable(brandDrawable(colors.primary))
         adjustViewBounds = true
         scaleType = ImageView.ScaleType.FIT_CENTER
         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
     }
 
-    private fun brandDrawable(): Drawable =
-        requireNotNull(context.getDrawable(R.drawable.ic_rc_monochrome)).mutate()
+    private fun brandDrawable(tint: Int): Drawable =
+        requireNotNull(context.getDrawable(R.drawable.ic_rc_monochrome)).mutate().apply { setTint(tint) }
 
     fun toggle(label: String, changed: (Boolean) -> Unit) = toggle(text(label), changed)
 
