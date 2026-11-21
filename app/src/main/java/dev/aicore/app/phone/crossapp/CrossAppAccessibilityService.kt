@@ -5,6 +5,7 @@ import android.accessibilityservice.AccessibilityServiceInfo
 import android.app.KeyguardManager
 import android.app.admin.DevicePolicyManager
 import android.content.Context
+import android.content.ComponentName
 import android.content.Intent
 import android.graphics.Rect
 import android.net.Uri
@@ -22,6 +23,7 @@ import android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction
 import android.view.accessibility.AccessibilityWindowInfo
 import java.util.concurrent.Executors
 import java.security.MessageDigest
+import dev.aicore.app.phone.BridgeAvailabilityService
 
 /** The system binding supplies access. Only the explicitly running session can request a read or action. */
 class CrossAppAccessibilityService : AccessibilityService() {
@@ -41,6 +43,7 @@ class CrossAppAccessibilityService : AccessibilityService() {
         serviceInfo = config
         connected?.detach()
         connected = this
+        BridgeAvailabilityService.appControlReadinessChanged()
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
@@ -76,6 +79,7 @@ class CrossAppAccessibilityService : AccessibilityService() {
         windowChanged = null
         contentChanged = null
         notify?.invoke()
+        BridgeAvailabilityService.appControlReadinessChanged()
     }
 
     internal fun watchSession(enabled: Boolean): Boolean {
@@ -352,3 +356,11 @@ class CrossAppAccessibilityService : AccessibilityService() {
 internal fun Context.crossAppScreenOpen(): Boolean =
     getSystemService(PowerManager::class.java)?.isInteractive == true &&
         getSystemService(KeyguardManager::class.java)?.let { !it.isKeyguardLocked && !it.isDeviceLocked } == true
+
+/** A missing binding is temporary; only an observed disabled OS grant is a revocation. */
+internal fun Context.crossAppPermissionGranted(): Boolean? = runCatching {
+    val expected = ComponentName(this, CrossAppAccessibilityService::class.java)
+    Settings.Secure.getInt(contentResolver, Settings.Secure.ACCESSIBILITY_ENABLED, 0) == 1 &&
+        Settings.Secure.getString(contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
+            .orEmpty().split(':').any { ComponentName.unflattenFromString(it) == expected }
+}.getOrNull()

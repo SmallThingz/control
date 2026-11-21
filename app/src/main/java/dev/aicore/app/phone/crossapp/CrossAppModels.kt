@@ -48,7 +48,7 @@ internal sealed interface CrossAppTransportEvent {
     data object Disconnected : CrossAppTransportEvent
 }
 
-internal enum class CrossAppClose { END_SESSION, SCREEN_OFF }
+internal enum class CrossAppClose { END_SESSION, SCREEN_OFF, BINDING_LOST, SERVICE_LOST }
 
 /** The transport and its callbacks are entered on the main thread. Network work belongs to the adapter. */
 internal interface CrossAppTransport {

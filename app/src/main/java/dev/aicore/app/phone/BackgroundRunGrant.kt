@@ -16,11 +16,13 @@ internal data class BackgroundRunGrant(
     val recordedAt: Long,
     val packageUpdatedAt: Long,
     val boot: Int,
+    val appControlAdmitted: Boolean = false,
 ) {
     init {
         require(targets.isNotEmpty() && targets.all(targetNames::contains))
         require(if ("shizuku" in targets) shizukuUid == ROOT_UID || shizukuUid == ANDROID_SHELL_UID else shizukuUid == null)
         require(process > 0 && recordedAt > 0 && packageUpdatedAt > 0 && boot >= 0)
+        require(!appControlAdmitted || "android" in targets)
     }
 
     fun encode(): ByteArray {
@@ -41,20 +43,22 @@ internal data class BackgroundRunGrant(
             output.writeLong(recordedAt)
             output.writeLong(packageUpdatedAt)
             output.writeInt(boot)
+            output.writeBoolean(appControlAdmitted)
         }
         return bytes.toByteArray()
     }
 
     companion object {
         const val maxLength = 128
-        private const val format = 2
+        private const val format = 3
         private val targetNames = listOf("android", "termux", "shizuku", "root")
         fun stopped(): ByteArray = byteArrayOf(format.toByte(), 0)
 
         fun decode(bytes: ByteArray): BackgroundRunGrant? {
             require(bytes.size <= maxLength)
             val input = DataInputStream(ByteArrayInputStream(bytes))
-            require(input.readUnsignedByte() == format)
+            val version = input.readUnsignedByte()
+            require(version == 2 || version == format)
             val state = input.readUnsignedByte()
             if (state == 0) {
                 require(input.read() == -1)
@@ -69,7 +73,8 @@ internal data class BackgroundRunGrant(
             val targets = targetNames.filterIndexed { index, _ -> (mask and (1 shl index)) != 0 }.toSet()
             val shizukuUid = input.readInt().takeUnless { it == -1 }
             val result = BackgroundRunGrant(id, controller, provider, targets, shizukuUid, input.readInt(),
-                input.readLong(), input.readLong(), input.readInt())
+                input.readLong(), input.readLong(), input.readInt(),
+                if (version == format) input.readUnsignedByte().also { require(it in 0..1) } == 1 else false)
             require(input.read() == -1)
             return result
         }

@@ -13,6 +13,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
+import android.database.ContentObserver
 import android.graphics.drawable.Icon
 import android.net.Uri
 import android.os.Build
@@ -21,9 +22,11 @@ import android.os.IBinder
 import android.os.Looper
 import android.os.SystemClock
 import android.os.UserManager
+import android.provider.Settings
 import android.widget.Toast
 import androidx.core.content.ContextCompat
 import dev.aicore.app.R
+import dev.aicore.app.phone.crossapp.crossAppPermissionGranted
 import java.io.File
 import java.util.UUID
 import java.util.concurrent.Executors
@@ -37,6 +40,11 @@ class BridgeAvailabilityService : Service() {
     private var ownedSession: PhoneSession? = null
     private val runStore by lazy { BackgroundRunStore(this) }
     private var activeGrant: BackgroundRunGrant? = null
+    private var appControlAdmitted = false
+    private var observingAccessibility = false
+    private val accessibilityChanges = object : ContentObserver(main) {
+        override fun onChange(selfChange: Boolean) { refreshAppControl() }
+    }
     private var readyCredential: RememberedControllerCredentials? = null
     private var restoringExecution: PhoneExecution? = null
     private var unverifiedRootExecutable: Pair<String, Long>? = null
@@ -47,6 +55,7 @@ class BridgeAvailabilityService : Service() {
             when (intent.action) {
                 Intent.ACTION_SCREEN_OFF -> {
                     cancelRestore()
+                    ownedSession?.suspendAppControl()
                     if (readyCredential != null) updateNotification(R.string.rc_background_locked)
                 }
                 Intent.ACTION_USER_UNLOCKED, Intent.ACTION_USER_PRESENT -> {
@@ -203,11 +212,12 @@ class BridgeAvailabilityService : Service() {
 
     private fun newStagedGrant(profile: String): BackgroundRunGrant? = stagedSession
         ?.takeIf { it.active && it.backgroundProfile == profile }
-        ?.let { runStore.newGrant(it.stopId, profile, it.targets, it.admittedShizukuUid) }
+        ?.let { runStore.newGrant(it.stopId, profile, it.targets, it.admittedShizukuUid, it.appControlAdmitted) }
 
     private fun activateGrant(grant: BackgroundRunGrant): Boolean {
         if (!runStore.save(grant)) return false
         activeGrant = grant
+        appControlAdmitted = grant.appControlAdmitted
         sessionProfileId = grant.controller.toString()
         preferences(this).edit().remove(PROFILE).apply()
         return true
@@ -224,6 +234,10 @@ class BridgeAvailabilityService : Service() {
         observingSystem = runCatching {
             ContextCompat.registerReceiver(this, systemChanges, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
         }.isSuccess
+        observingAccessibility = runCatching {
+            contentResolver.registerContentObserver(Settings.Secure.getUriFor(Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES), false, accessibilityChanges)
+            contentResolver.registerContentObserver(Settings.Secure.getUriFor(Settings.Secure.ACCESSIBILITY_ENABLED), false, accessibilityChanges)
+        }.isSuccess
     }
 
     private fun commandsUnlocked(): Boolean {
@@ -233,6 +247,7 @@ class BridgeAvailabilityService : Service() {
     }
 
     private fun restoreWhenUnlocked() {
+        refreshAppControl()
         val grant = activeGrant ?: return
         val credential = readyCredential?.takeIf { it.profile.id == grant.controller.toString() } ?: return
         val live = ownedSession
@@ -293,9 +308,39 @@ class BridgeAvailabilityService : Service() {
             session.backgroundProfile = credential.profile.id
             check(session.transferTo(this))
             ownedSession = session
-            session.open(endpoint, pairing)
+            session.open(endpoint, pairing, restoreAppControl = appControlAdmitted && "android" in targets)
             notifyObservers()
         }
+    }
+
+    private fun refreshAppControl() {
+        val grant = activeGrant ?: return
+        if (admission == null || runningService !== this || promotedProfile != grant.controller.toString() ||
+            PhoneTunnel.provider(this) != grant.provider || !canNotify(this)) return
+        if (commandsUnlocked() && crossAppPermissionGranted() == false && appControlAdmitted) {
+            if (!persistAppControlAdmission(grant, false)) return
+        }
+        val session = ownedSession?.takeIf { it.active && PhoneSession.current === it } ?: return
+        session.refreshAppControl(this, grant.id, appControlAdmitted)
+    }
+
+    private fun saveAppControlAdmission(session: PhoneSession, admitted: Boolean): Boolean {
+        val grant = activeGrant ?: return false
+        if (ownedSession !== session || !session.active || PhoneSession.current !== session ||
+            session.backgroundProfile != grant.controller.toString() || PhoneTunnel.provider(this) != grant.provider) return false
+        return persistAppControlAdmission(grant, admitted)
+    }
+
+    private fun persistAppControlAdmission(grant: BackgroundRunGrant, admitted: Boolean): Boolean {
+        if (activeGrant !== grant) return false
+        if (appControlAdmitted == admitted) return true
+        if (!runStore.updateAppControl(grant, admitted)) {
+            if (!admitted) disable(this)
+            return false
+        }
+        // Keep the identity captured by shell recovery callbacks stable.
+        appControlAdmitted = admitted
+        return true
     }
 
     private fun recoverExpiredPairing(session: PhoneSession): Boolean {
@@ -327,6 +372,7 @@ class BridgeAvailabilityService : Service() {
         readyCredential = null
         val grant = activeGrant
         activeGrant = null
+        appControlAdmitted = false
         promotedProfile = null
         if (runningService === this) runningService = null
         val session = ownedSession
@@ -355,6 +401,7 @@ class BridgeAvailabilityService : Service() {
     override fun onDestroy() {
         detachSession()
         if (observingSystem) unregisterReceiver(systemChanges)
+        if (observingAccessibility) contentResolver.unregisterContentObserver(accessibilityChanges)
         admission = null
         main.removeCallbacksAndMessages(null)
         worker.execute { runCatching { LocalPhoneBridge.shared.suspendAvailability(this) } }
@@ -376,6 +423,14 @@ class BridgeAvailabilityService : Service() {
         private var stopPersistenceFailed = false
 
         fun currentSession(): PhoneSession? = runningService?.ownedSession?.takeIf { it.active }
+
+        fun appControlAdmissionChanged(session: PhoneSession, admitted: Boolean) {
+            runningService?.saveAppControlAdmission(session, admitted)
+        }
+
+        fun appControlReadinessChanged() {
+            Handler(Looper.getMainLooper()).post { runningService?.refreshAppControl() }
+        }
         fun restoringSession(): Boolean = runningService?.activeGrant != null && currentSession() == null
         fun approvedTargetSelection(): PhoneTargetSelection? = runningService?.activeGrant?.let {
             PhoneTargetSelection(it.targets, it.shizukuUid)

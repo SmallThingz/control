@@ -45,7 +45,8 @@ class SessionCrossAppTransportTest {
         assertEquals(0, claims)
     }
 
-    @Test fun screenOffWithdrawsPendingClaimsAndReturnsOnlyTheirPollContinuation() {
+    @Test fun temporaryLossWithdrawsPendingClaimsAndReturnsOnlyTheirPollContinuation() {
+        for (reason in listOf(CrossAppClose.SCREEN_OFF, CrossAppClose.BINDING_LOST, CrossAppClose.SERVICE_LOST)) {
         for (stage in listOf("idle", "claim", "finished")) {
             lateinit var reply: (CrossAppClaim) -> Unit
             val closures = mutableListOf<Pair<CrossAppClose, Boolean>>()
@@ -59,13 +60,25 @@ class SessionCrossAppTransportTest {
                 transport.claim(request.id) { error("A stale grant reached the accessibility dispatcher") }
                 if (stage == "finished") transport.finish(request.id, CrossAppReceipt(CrossAppOutcome.UNAVAILABLE))
             }
-            transport.close(CrossAppClose.SCREEN_OFF)
+            transport.close(reason)
             transport.close()
             if (stage != "idle") reply(CrossAppClaim.Granted(1000))
             transport.finish(request.id, CrossAppReceipt(CrossAppOutcome.COMPLETED))
-            assertEquals(listOf(CrossAppClose.SCREEN_OFF to (stage == "claim")), closures)
+            assertEquals(listOf(reason to (stage == "claim")), closures)
             assertEquals(if (stage == "finished") 1 else 0, reports)
         }
+        }
+    }
+
+    @Test fun readinessRevocationCannotDeliverAQueuedAction() {
+        lateinit var transport: SessionCrossAppTransport
+        val events = mutableListOf<CrossAppTransportEvent>()
+        transport = SessionCrossAppTransport({ _, _ -> error("No claim") }, { _, _ -> error("No result") }, {},
+            { reason, held -> assertEquals(CrossAppClose.SCREEN_OFF, reason); assertTrue(held) },
+            onReady = { transport.close(CrossAppClose.SCREEN_OFF) })
+        assertTrue(transport.offer(CrossAppRequest("queued", CrossAppOperation.SNAPSHOT)))
+        transport.start(events::add)
+        assertEquals(listOf(CrossAppTransportEvent.Connected), events)
     }
 
     @Test fun lateClaimConflictLeavesPollingToTheResult() {

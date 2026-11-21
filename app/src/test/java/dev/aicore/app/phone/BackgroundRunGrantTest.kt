@@ -1,6 +1,8 @@
 package dev.aicore.app.phone
 
 import java.util.UUID
+import java.util.Base64
+import java.io.EOFException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -22,6 +24,42 @@ class BackgroundRunGrantTest {
         assertThrows(IllegalArgumentException::class.java) { BackgroundRunGrant.decode(encoded + byteArrayOf(1)) }
         val unknownVersion = encoded.copyOf().also { it[0] = 99 }
         assertThrows(IllegalArgumentException::class.java) { BackgroundRunGrant.decode(unknownVersion) }
+    }
+
+    @Test fun legacyFormatTwoNeverInventsAppControlAdmission() {
+        // Retained format-2 record, independent of the current encoder.
+        val encoded = Base64.getDecoder().decode(
+            "AgESNFZ4EjQSNBI0EjRWeJq8mHZUMkMhQyFDIZh2VDIavAAHQ0hBVEdQVAUAAAfQAAAAewAAAAAAAAfQAAAAAAAAA+gAAAAI")
+        val restored = requireNotNull(BackgroundRunGrant.decode(encoded))
+        assertEquals(run, restored)
+        assertFalse(restored.appControlAdmitted)
+        assertNull(BackgroundRunGrant.decode(byteArrayOf(2, 0)))
+        assertThrows(IllegalArgumentException::class.java) { BackgroundRunGrant.decode(encoded + byteArrayOf(1)) }
+    }
+
+    @Test fun currentFormatPreservesTheExactAdmissionBitAndRejectsMalformedBits() {
+        for (admitted in listOf(false, true)) {
+            val grant = run.copy(appControlAdmitted = admitted)
+            val encoded = grant.encode()
+            assertEquals(3, encoded.first().toInt())
+            assertEquals(if (admitted) 1 else 0, encoded.last().toInt())
+            assertEquals(grant, BackgroundRunGrant.decode(encoded))
+            assertThrows(EOFException::class.java) { BackgroundRunGrant.decode(encoded.copyOf(encoded.size - 1)) }
+            for (invalid in listOf(2, 127, 255)) {
+                val malformed = encoded.copyOf().also { it[it.lastIndex] = invalid.toByte() }
+                assertThrows(IllegalArgumentException::class.java) { BackgroundRunGrant.decode(malformed) }
+            }
+        }
+    }
+
+    @Test fun appControlAdmissionCannotBeAttachedToANonAndroidTargetGrant() {
+        for (targets in listOf(setOf("termux"), setOf("root"), setOf("termux", "root"))) {
+            val grant = run.copy(targets = targets, shizukuUid = null)
+            assertEquals(grant, BackgroundRunGrant.decode(grant.encode()))
+            assertThrows(IllegalArgumentException::class.java) { grant.copy(appControlAdmitted = true) }
+            val forged = grant.encode().also { it[it.lastIndex] = 1 }
+            assertThrows(IllegalArgumentException::class.java) { BackgroundRunGrant.decode(forged) }
+        }
     }
 
     @Test fun shizukuGrantRecordsExactBrokerUidAndRejectsAnUnpinnedRecord() {

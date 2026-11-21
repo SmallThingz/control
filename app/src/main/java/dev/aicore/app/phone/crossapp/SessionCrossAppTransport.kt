@@ -9,6 +9,7 @@ internal class SessionCrossAppTransport(
     private val finishRequest: (String, CrossAppReceipt) -> Unit,
     private val onClaimWithdrawn: () -> Unit,
     private val onClosed: (reason: CrossAppClose, heldPoll: Boolean) -> Unit,
+    private val onReady: () -> Unit = {},
 ) : CrossAppTransport {
     private var events: ((CrossAppTransportEvent) -> Unit)? = null
     private var pending: String? = null
@@ -19,6 +20,7 @@ internal class SessionCrossAppTransport(
         check(!closed && events == null)
         events = onEvent
         onEvent(CrossAppTransportEvent.Connected)
+        onReady()
         queued?.let { request ->
             queued = null
             if (!closed) events?.invoke(CrossAppTransportEvent.Requested(request))

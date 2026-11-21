@@ -17,9 +17,9 @@ internal class BackgroundRunStore(context: Context) {
     private val storage = ControlStorage(app)
     private val revocation get() = deviceStorage(app).getSharedPreferences("control.background.revocation", Context.MODE_PRIVATE)
 
-    fun newGrant(id: UUID, profile: String, targets: Set<String>, shizukuUid: Int?): BackgroundRunGrant? = runCatching {
+    fun newGrant(id: UUID, profile: String, targets: Set<String>, shizukuUid: Int?, appControlAdmitted: Boolean = false): BackgroundRunGrant? = runCatching {
         BackgroundRunGrant(id, UUID.fromString(profile), PhoneTunnel.provider(app), targets.toSet(), shizukuUid,
-            Process.myPid(), System.currentTimeMillis(), packageInfo().lastUpdateTime, bootCount())
+            Process.myPid(), System.currentTimeMillis(), packageInfo().lastUpdateTime, bootCount(), appControlAdmitted)
     }.getOrNull()
 
     fun recover(origin: BackgroundRecoveryOrigin): BackgroundRunGrant? = synchronized(lock) {
@@ -46,6 +46,16 @@ internal class BackgroundRunStore(context: Context) {
 
     fun contains(expected: UUID): Boolean = synchronized(lock) {
         runCatching { read()?.matchesStop(expected) == true }.getOrDefault(false)
+    }
+
+    fun updateAppControl(expected: BackgroundRunGrant, admitted: Boolean): Boolean = synchronized(lock) {
+        runCatching {
+            val saved = read() ?: return@runCatching false
+            if (saved.id == revokedInProcess || revocation.getString(revokedRunKey, null) == saved.id.toString() ||
+                saved.copy(appControlAdmitted = expected.appControlAdmitted) != expected) return@runCatching false
+            storage.write(recordName, saved.copy(appControlAdmitted = admitted).encode())
+            true
+        }.getOrDefault(false)
     }
 
     fun stop(): Boolean = synchronized(lock) {

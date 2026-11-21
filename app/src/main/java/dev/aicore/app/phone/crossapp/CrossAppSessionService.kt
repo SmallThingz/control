@@ -29,7 +29,8 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 /** Owns only a locally started cross-app session. The existing Activity keeps its ordinary mode. */
 class CrossAppSessionService : Service() {
-    private class Start(val consent: CrossAppConsent, val transport: CrossAppTransport, val nonce: String) {
+    private class Start(val consent: CrossAppConsent, val transport: CrossAppTransport, val nonce: String,
+        val recoveryAdmitted: (() -> Boolean)? = null) {
         var cancelled = false
         fun uri(): Uri = Uri.parse("rc://cross-app/$nonce")
     }
@@ -98,15 +99,23 @@ class CrossAppSessionService : Service() {
         }.isSuccess
         val failure = when {
             start.cancelled -> CrossAppStatus.INACTIVE
+            start.recoveryAdmitted?.invoke() == false -> CrossAppStatus.INACTIVE
             !promoted -> CrossAppStatus.START_FAILED
             !notificationsAvailable(this) -> CrossAppStatus.NOTIFICATIONS_REQUIRED
             accessibility == null -> CrossAppStatus.ACCESSIBILITY_REQUIRED
+            crossAppPermissionGranted() != true -> CrossAppStatus.ACCESSIBILITY_REQUIRED
             !crossAppScreenOpen() -> CrossAppStatus.INACTIVE
             else -> null
         }
         if (failure != null) {
             if (!start.cancelled) {
-                val reason = if (failure == CrossAppStatus.INACTIVE) screenCloseReason() else CrossAppClose.END_SESSION
+                val reason = when (failure) {
+                    CrossAppStatus.INACTIVE -> screenCloseReason()
+                    CrossAppStatus.ACCESSIBILITY_REQUIRED -> CrossAppClose.BINDING_LOST
+                    CrossAppStatus.START_FAILED -> if (start.recoveryAdmitted != null)
+                        CrossAppClose.SERVICE_LOST else CrossAppClose.END_SESSION
+                    else -> CrossAppClose.END_SESSION
+                }
                 runCatching { start.transport.close(reason) }
             }
             stopForeground(STOP_FOREGROUND_REMOVE)
@@ -124,7 +133,7 @@ class CrossAppSessionService : Service() {
         try {
             ContextCompat.registerReceiver(this, systemChanges, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
             listening = true
-            running.accessibility.disconnected = { end(CrossAppStatus.ACCESSIBILITY_REQUIRED) }
+            running.accessibility.disconnected = { end(CrossAppStatus.ACCESSIBILITY_REQUIRED, CrossAppClose.BINDING_LOST) }
             running.accessibility.windowChanged = { focusChanged, windowPackage, _ ->
                 val foreignWindow = windowPackage != null && windowPackage != running.window?.packageName
                 if (foreignWindow || focusChanged != null) invalidateScope(running)
@@ -134,12 +143,13 @@ class CrossAppSessionService : Service() {
                 if (running.window?.let { it.id == windowId && it.packageName == eventPackage } == true) invalidateScope(running)
             }
             if (!running.accessibility.watchSession(true)) {
-                end(CrossAppStatus.ACCESSIBILITY_REQUIRED)
+                end(CrossAppStatus.ACCESSIBILITY_REQUIRED, CrossAppClose.BINDING_LOST)
                 return START_NOT_STICKY
             }
             start.transport.start { event -> if (session === running) onTransportEvent(running, event) }
         } catch (_: RuntimeException) {
-            end(CrossAppStatus.START_FAILED)
+            end(CrossAppStatus.START_FAILED, if (start.recoveryAdmitted != null)
+                CrossAppClose.SERVICE_LOST else CrossAppClose.END_SESSION)
         }
         return START_NOT_STICKY
     }
@@ -317,7 +327,7 @@ class CrossAppSessionService : Service() {
         main.removeCallbacksAndMessages(pending)
     }
 
-    private fun screenCloseReason() = if (getSystemService(PowerManager::class.java)?.isInteractive == false)
+    private fun screenCloseReason() = if (!crossAppScreenOpen())
         CrossAppClose.SCREEN_OFF else CrossAppClose.END_SESSION
 
     private fun end(status: CrossAppStatus, reason: CrossAppClose = CrossAppClose.END_SESSION) {
@@ -330,14 +340,17 @@ class CrossAppSessionService : Service() {
         running.accessibility.disconnected = null
         running.accessibility.watchSession(false)
         if (listening) { listening = false; runCatching { unregisterReceiver(systemChanges) } }
-        runCatching { running.start.transport.close(reason) }
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
         if (owner === this) { owner = null; publish(status) }
+        runCatching { running.start.transport.close(reason) }
     }
 
-    override fun onTaskRemoved(rootIntent: Intent?) { end(CrossAppStatus.INACTIVE); super.onTaskRemoved(rootIntent) }
-    override fun onDestroy() { end(CrossAppStatus.INACTIVE); super.onDestroy() }
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        if (BridgeAvailabilityService.currentSession()?.backgroundActive() != true) end(CrossAppStatus.INACTIVE)
+        super.onTaskRemoved(rootIntent)
+    }
+    override fun onDestroy() { end(CrossAppStatus.INACTIVE, CrossAppClose.SERVICE_LOST); super.onDestroy() }
 
     private fun makeNotification(start: Start): Notification {
         val manager = getSystemService(NotificationManager::class.java)!!
@@ -396,7 +409,22 @@ class CrossAppSessionService : Service() {
                 if (!ownsSession) publish(failure)
                 return false
             }
-            val start = Start(consent, transport, stopId.toString())
+            return stage(activity, consent, transport, stopId)
+        }
+
+        /** Only an existing promoted owner may restore its previously admitted UI scope. */
+        fun restoreFromBackground(
+            service: BridgeAvailabilityService, transport: CrossAppTransport, stopId: UUID,
+            admitted: () -> Boolean,
+        ): Boolean {
+            if (!admitted() || ownsSession || !service.crossAppScreenOpen() ||
+                service.crossAppPermissionGranted() != true || setupStatus(service) != null) return false
+            return stage(service, CrossAppConsent.SESSION, transport, stopId, admitted)
+        }
+
+        private fun stage(context: Context, consent: CrossAppConsent, transport: CrossAppTransport, stopId: UUID,
+            recoveryAdmitted: (() -> Boolean)? = null): Boolean {
+            val start = Start(consent, transport, stopId.toString(), recoveryAdmitted)
             staged = start
             publish(CrossAppStatus.STARTING)
             if (start.cancelled) {
@@ -405,14 +433,16 @@ class CrossAppSessionService : Service() {
                 return false
             }
             return runCatching {
-                checkNotNull(activity.startForegroundService(Intent(activity, CrossAppSessionService::class.java).apply {
+                checkNotNull(context.startForegroundService(Intent(context, CrossAppSessionService::class.java).apply {
                     action = startAction
                     data = start.uri()
                 }))
             }.isSuccess.also { accepted ->
                 if (!accepted && staged === start) {
                     staged = null
-                    if (!start.cancelled) runCatching { transport.close() }
+                    if (!start.cancelled) runCatching {
+                        transport.close(if (recoveryAdmitted != null) CrossAppClose.SERVICE_LOST else CrossAppClose.END_SESSION)
+                    }
                     publish(if (start.cancelled) CrossAppStatus.INACTIVE else CrossAppStatus.START_FAILED)
                 }
             }
@@ -426,6 +456,16 @@ class CrossAppSessionService : Service() {
                 publish(CrossAppStatus.STOPPING)
             }
             owner?.end(CrossAppStatus.INACTIVE)
+        }
+
+        fun suspend() {
+            val start = staged
+            if (start != null && !start.cancelled) {
+                start.cancelled = true
+                runCatching { start.transport.close(CrossAppClose.SCREEN_OFF) }
+                publish(CrossAppStatus.STOPPING)
+            }
+            owner?.end(CrossAppStatus.INACTIVE, CrossAppClose.SCREEN_OFF)
         }
 
         fun observe(change: (CrossAppStatus) -> Unit): AutoCloseable {

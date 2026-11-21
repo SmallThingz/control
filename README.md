@@ -16,6 +16,8 @@ Use `mode` to check the connection, `cd` to select a phone working directory, `e
 
 Android can restore an authorized background connection after a restart or app update. The tunnel can report status before the first unlock. After unlock, control rechecks the previously enabled targets and adds them as they become available. Shizuku must use the broker UID approved at Start. Current requests keep running when a target rejoins.
 
+Previously admitted App control pauses while the screen is locked or Accessibility is reconnecting. With background recovery enabled, it resumes after unlock and permission checks, without replaying input. Old UI references must be replaced with a new snapshot. Stop or revoking the Accessibility permission ends that admission; granting permission alone does not start a new session.
+
 ## Build
 
 Linux, Android SDK Platform 37, Build Tools 37.0.0, NDK 29.0.14206865, Rust with `aarch64-linux-android`, and Go 1.27.4 build the Android client binaries. Gradle fetches and verifies the pinned Kotlin UI source dependency automatically. [Kotlin UI pin](third_party/native-ui/source.json)

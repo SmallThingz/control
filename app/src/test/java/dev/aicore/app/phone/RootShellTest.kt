@@ -45,7 +45,7 @@ class RootShellTest {
         }
         val messages = RootShell.Failure.entries.map { it.message }
         assertEquals(messages.size, messages.toSet().size)
-        assertTrue(messages.none { it.contains("denied", ignoreCase = true) || it.contains("manager", ignoreCase = true) })
+        assertTrue(messages.none { it.contains("denied", ignoreCase = true) || it.contains("permission prompt", ignoreCase = true) })
         assertEquals(RootShell.Failure.MISSING_EXECUTABLE.message,
             RootShell.Verification(RootShell.Identity.UNAVAILABLE, RootShell.Failure.MISSING_EXECUTABLE).message)
     }

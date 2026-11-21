@@ -1,0 +1,62 @@
+package dev.aicore.app.phone
+
+/** Owner-thread state. A lost reply retains the exact transition for idempotent retry. */
+internal class AppControlRecovery {
+    data class Transition(val enabled: Boolean, val epoch: Long)
+
+    var admitted = false
+        private set
+    var epoch = 0L
+        private set
+    var enabled = false
+        private set
+    var pending: Transition? = null
+        private set
+    private var desired = false
+    private var suspendRequired = false
+    private var revoked = false
+
+    fun acknowledgeInitial(enabled: Boolean, epoch: Long, previouslyAdmitted: Boolean = false) {
+        require(enabled || previouslyAdmitted)
+        check(this.epoch == 0L && epoch > 0)
+        this.epoch = epoch
+        this.enabled = enabled
+        admitted = !revoked
+        desired = enabled && !revoked
+    }
+
+    fun want(enabled: Boolean) { desired = enabled && admitted }
+
+    fun suspend() {
+        desired = false
+        suspendRequired = true
+    }
+
+    fun revoke() {
+        admitted = false
+        revoked = true
+        suspend()
+    }
+
+    fun next(): Transition? {
+        pending?.let { return it }
+        if (epoch == 0L) return null
+        val target = desired && admitted && !suspendRequired
+        if (enabled == target) {
+            if (!enabled && suspendRequired) {
+                suspendRequired = false
+                return next()
+            }
+            return null
+        }
+        return Transition(target, epoch).also { pending = it }
+    }
+
+    fun acknowledge(sent: Transition, enabled: Boolean, epoch: Long) {
+        check(pending == sent && enabled == sent.enabled && epoch == Math.addExact(sent.epoch, 1L))
+        this.epoch = epoch
+        this.enabled = enabled
+        pending = null
+        if (!enabled) suspendRequired = false
+    }
+}

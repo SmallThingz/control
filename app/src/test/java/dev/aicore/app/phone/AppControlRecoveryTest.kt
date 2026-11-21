@@ -1,0 +1,169 @@
+package dev.aicore.app.phone
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class AppControlRecoveryTest {
+    @Test fun aSessionWithoutInitialAdmissionCannotCreateResumeRequests() {
+        val state = AppControlRecovery()
+        state.want(true)
+        assertFalse(state.admitted)
+        assertFalse(state.enabled)
+        assertNull(state.next())
+        state.suspend()
+        state.want(true)
+        assertNull(state.next())
+    }
+
+    @Test fun suspendAndResumeEachRetireThePreviousEpoch() {
+        val state = admitted()
+        state.suspend()
+        val suspend = requireNotNull(state.next())
+        assertEquals(AppControlRecovery.Transition(false, 7), suspend)
+        state.acknowledge(suspend, false, 8)
+        assertTrue(state.admitted)
+        assertFalse(state.enabled)
+        assertNull(state.next())
+        state.want(true)
+        val resume = requireNotNull(state.next())
+        assertEquals(AppControlRecovery.Transition(true, 8), resume)
+        state.acknowledge(resume, true, 9)
+        assertTrue(state.enabled)
+        assertEquals(9L, state.epoch)
+        assertNull(state.next())
+    }
+
+    @Test fun disabledInitialReplyNeedsExplicitPreviouslyAdmittedScope() {
+        val state = AppControlRecovery()
+        assertThrows(IllegalArgumentException::class.java) { state.acknowledgeInitial(false, 7) }
+        assertFalse(state.admitted)
+        assertEquals(0L, state.epoch)
+        state.want(true)
+        assertNull(state.next())
+        state.acknowledgeInitial(false, 7, previouslyAdmitted = true)
+        assertTrue(state.admitted)
+        assertFalse(state.enabled)
+        assertNull(state.next())
+        state.want(true)
+        assertEquals(AppControlRecovery.Transition(true, 7), state.next())
+    }
+
+    @Test fun screenOnBeforeSuspendReplyCannotSkipRetiringOldReferences() {
+        val state = admitted()
+        state.suspend()
+        state.want(true)
+        val suspend = requireNotNull(state.next())
+        assertEquals(AppControlRecovery.Transition(false, 7), suspend)
+        state.want(true)
+        assertSame(suspend, state.next())
+        state.acknowledge(suspend, false, 8)
+        assertEquals(AppControlRecovery.Transition(true, 8), state.next())
+    }
+
+    @Test fun lostRepliesRetryTheSamePendingTransitionForBothDirections() {
+        val state = admitted()
+        state.suspend()
+        val suspend = requireNotNull(state.next())
+        repeat(3) { assertSame(suspend, state.next()) }
+        assertEquals(7L, state.epoch)
+        state.acknowledge(suspend, false, 8)
+        state.want(true)
+        val resume = requireNotNull(state.next())
+        repeat(3) { assertSame(resume, state.next()) }
+        assertEquals(8L, state.epoch)
+        state.acknowledge(resume, true, 9)
+        assertNull(state.next())
+    }
+
+    @Test fun revocationWhileResumeIsPendingCannotRestoreLocalAdmission() {
+        val state = admitted()
+        state.suspend()
+        val suspend = requireNotNull(state.next())
+        state.acknowledge(suspend, false, 8)
+        state.want(true)
+        val resume = requireNotNull(state.next())
+        state.revoke()
+        state.want(true)
+        assertFalse(state.admitted)
+        assertSame(resume, state.next())
+        // The bridge may already have accepted the in-flight resume; reconcile it, then retire it.
+        state.acknowledge(resume, true, 9)
+        assertFalse(state.admitted)
+        val retire = requireNotNull(state.next())
+        assertEquals(AppControlRecovery.Transition(false, 9), retire)
+        state.acknowledge(retire, false, 10)
+        state.want(true)
+        assertFalse(state.admitted)
+        assertFalse(state.enabled)
+        assertNull(state.next())
+    }
+
+    @Test fun aSecondScreenOffDuringPendingResumeRequiresAnotherRetirement() {
+        val state = admitted()
+        state.suspend()
+        val first = requireNotNull(state.next())
+        state.acknowledge(first, false, 8)
+        state.want(true)
+        val resume = requireNotNull(state.next())
+        state.suspend()
+        state.want(true)
+        state.acknowledge(resume, true, 9)
+        val second = requireNotNull(state.next())
+        assertEquals(AppControlRecovery.Transition(false, 9), second)
+        state.acknowledge(second, false, 10)
+        assertEquals(AppControlRecovery.Transition(true, 10), state.next())
+    }
+
+    @Test fun malformedOrStaleAcknowledgementsDoNotConsumeThePendingTransition() {
+        val state = admitted()
+        state.suspend()
+        val sent = requireNotNull(state.next())
+        for (epoch in listOf(-1L, 0L, 7L, 9L, Long.MAX_VALUE)) {
+            assertThrows(IllegalStateException::class.java) { state.acknowledge(sent, false, epoch) }
+            assertSame(sent, state.pending)
+            assertEquals(7L, state.epoch)
+            assertTrue(state.enabled)
+        }
+        assertThrows(IllegalStateException::class.java) { state.acknowledge(sent, true, 8) }
+        assertThrows(IllegalStateException::class.java) {
+            state.acknowledge(AppControlRecovery.Transition(false, 6), false, 7)
+        }
+        assertSame(sent, state.pending)
+        state.acknowledge(sent, false, 8)
+        assertThrows(IllegalStateException::class.java) { state.acknowledge(sent, false, 8) }
+        assertEquals(8L, state.epoch)
+        assertFalse(state.enabled)
+    }
+
+    @Test fun malformedInitialEpochAndEpochOverflowFailWithoutAdvancingState() {
+        val state = AppControlRecovery()
+        for (epoch in listOf(-1L, 0L)) {
+            assertThrows(IllegalStateException::class.java) { state.acknowledgeInitial(true, epoch) }
+            assertFalse(state.admitted)
+            assertEquals(0L, state.epoch)
+        }
+        state.acknowledgeInitial(true, Long.MAX_VALUE)
+        state.suspend()
+        val sent = requireNotNull(state.next())
+        assertThrows(ArithmeticException::class.java) { state.acknowledge(sent, false, Long.MIN_VALUE) }
+        assertSame(sent, state.pending)
+        assertEquals(Long.MAX_VALUE, state.epoch)
+        assertThrows(IllegalStateException::class.java) { state.acknowledgeInitial(true, 1) }
+    }
+
+    @Test fun revocationBeforeInitialReplyCannotCreateAdmission() {
+        val state = AppControlRecovery()
+        state.revoke()
+        state.acknowledgeInitial(true, 7)
+        state.want(true)
+        assertFalse(state.admitted)
+        assertEquals(AppControlRecovery.Transition(false, 7), state.next())
+    }
+
+    private fun admitted() = AppControlRecovery().apply { acknowledgeInitial(true, 7) }
+}
