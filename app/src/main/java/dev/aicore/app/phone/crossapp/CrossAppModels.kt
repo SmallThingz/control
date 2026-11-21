@@ -48,12 +48,14 @@ internal sealed interface CrossAppTransportEvent {
     data object Disconnected : CrossAppTransportEvent
 }
 
+internal enum class CrossAppClose { END_SESSION, SCREEN_OFF }
+
 /** The transport and its callbacks are entered on the main thread. Network work belongs to the adapter. */
-internal interface CrossAppTransport : AutoCloseable {
+internal interface CrossAppTransport {
     fun start(onEvent: (CrossAppTransportEvent) -> Unit)
     fun claim(id: String, complete: (CrossAppClaim) -> Unit)
     fun finish(id: String, receipt: CrossAppReceipt)
-    override fun close()
+    fun close(reason: CrossAppClose = CrossAppClose.END_SESSION)
 }
 
 internal enum class CrossAppStatus {

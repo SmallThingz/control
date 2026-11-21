@@ -98,6 +98,16 @@ class BackgroundRunGrantTest {
         assertTrue(replacement.matchesStop(replacement.id))
     }
 
+    @Test fun delayedAppControlStopUsesItsOriginalBackgroundGrantAfterScreenOff() {
+        val replacement = run.copy(id = UUID.randomUUID())
+        val stored = { id: UUID -> id == run.id }
+        assertTrue(matchesBackgroundStop(run.id, null, run, stored))
+        assertTrue(matchesBackgroundStop(run.id, null, null, stored))
+        assertFalse(matchesBackgroundStop(run.id, replacement.id, run, stored))
+        assertFalse(matchesBackgroundStop(run.id, null, replacement, stored))
+        assertFalse(matchesBackgroundStop(run.id, null, null) { false })
+    }
+
     @Test fun revocationUsesIndependentFallbackAndReportsWhenNothingWasSaved() {
         val calls = mutableListOf<String>()
         assertTrue(persistBackgroundRevocation(

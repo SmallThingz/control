@@ -8,7 +8,7 @@ internal class SessionCrossAppTransport(
     private val claimRequest: (String, (CrossAppClaim) -> Unit) -> Unit,
     private val finishRequest: (String, CrossAppReceipt) -> Unit,
     private val onClaimWithdrawn: () -> Unit,
-    private val onClosed: () -> Unit,
+    private val onClosed: (reason: CrossAppClose, heldPoll: Boolean) -> Unit,
 ) : CrossAppTransport {
     private var events: ((CrossAppTransportEvent) -> Unit)? = null
     private var pending: String? = null
@@ -62,13 +62,14 @@ internal class SessionCrossAppTransport(
         finishRequest(id, receipt)
     }
 
-    override fun close() {
+    override fun close(reason: CrossAppClose) {
         if (closed) return
         closed = true
+        val heldPoll = pending != null
         pending = null
         queued = null
         events = null
-        onClosed()
+        onClosed(reason, heldPoll)
     }
 }
 

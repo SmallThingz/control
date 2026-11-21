@@ -9,11 +9,13 @@ import android.os.UserManager
 import android.util.Log
 import dev.aicore.app.R
 import dev.aicore.app.phone.crossapp.CrossAppClaim
+import dev.aicore.app.phone.crossapp.CrossAppClose
 import dev.aicore.app.phone.crossapp.CrossAppSessionService
 import dev.aicore.app.phone.crossapp.SessionCrossAppTransport
 import dev.aicore.app.phone.crossapp.toJson
 import org.json.JSONObject
 import java.net.HttpURLConnection
+import java.util.UUID
 import java.util.concurrent.Executors
 
 /** Owns one bridge session and its shell executor, with an optional visible Activity. */
@@ -33,6 +35,7 @@ internal class PhoneSession(
         val focusGeneration: Long
         fun onStatus(session: PhoneSession, message: String)
         fun onDetached(session: PhoneSession, message: String)
+        fun screenOff(session: PhoneSession): Boolean
         fun dispatch(session: PhoneSession, action: PhoneAction, focus: Long, deadline: Long)
     }
 
@@ -53,6 +56,8 @@ internal class PhoneSession(
     private var workspaceUnknownSupported = false
     private var tunnelState: PhoneTunnel.State? = null
     private var connected = false
+    private var appControlRevoked = false
+    val stopId: UUID = UUID.randomUUID()
     private var targetUpdatePending = false
     private var targetUpdatesUnavailable = false
     private var submittedTargets = targets.toSet()
@@ -197,7 +202,18 @@ internal class PhoneSession(
             result(id, receipt.outcome.wire, content = receipt.snapshot?.toJson(), contentKey = "cross_app_snapshot")
         },
         onClaimWithdrawn = ::poll,
-        onClosed = { if (appControl != null) stop(app.getString(R.string.rc_cross_app_disconnected)) },
+        onClosed = { reason, heldPoll ->
+            if (active && appControl != null) {
+                appControl = null
+                if (reason == CrossAppClose.SCREEN_OFF && backgroundActive()) {
+                    appControlRevoked = true
+                    val heldReview = ownership.presentation?.screenOff(this) == true
+                    request({ check(api.post("revoke_app_control", requireNotNull(session)).opt("app_control") == false) }) {
+                        if (heldPoll || heldReview) poll()
+                    }
+                } else stop(app.getString(R.string.rc_cross_app_disconnected))
+            }
+        },
     )
 
     fun result(id: String, outcome: String, message: String? = null, content: JSONObject? = null,
@@ -275,6 +291,7 @@ internal class PhoneSession(
     }
 
     private fun poll() {
+        val previouslyRevoked = appControlRevoked
         request({ pollTransport().optJSONObject("request") }) { raw ->
             if (raw == null) {
                 updateTunnelStatus()
@@ -286,6 +303,8 @@ internal class PhoneSession(
                 if (action == null) {
                     val id = raw.optString("id")
                     if (id.isBlank() || id.length > 128) stop("Invalid request") else result(id, "denied", processGeneration = PhoneAction.generation(raw))
+                } else if (requiresVisibleApp(action) && previouslyRevoked != appControlRevoked) {
+                    result(action.id, "cancelled")
                 } else if (!mayDispatch(action)) {
                     result(action.id, "unavailable", "Selected target is unavailable", processGeneration = action.processGeneration)
                 } else dispatch(action)
@@ -319,12 +338,15 @@ internal class PhoneSession(
         action.command == null && action.file == null && action.process == null && action.name !in setOf("execution_status", "shell_identity", "workspace_status")
 
     private fun dispatch(action: PhoneAction) {
+        val previouslyRevoked = appControlRevoked
         val presentation = ownership.presentation
         val focus = presentation?.focusGeneration
         val claimStart = SystemClock.elapsedRealtime()
         request({ api.post("claim", session, action.id) }, ::withdrawn) { claimed ->
             val visible = presentation != null && focus != null && canUsePresentation(presentation, action, focus)
-            if (!mayDispatch(action) || !visible && (requiresVisibleApp(action) || !backgroundActive())) {
+            val staleVisibleClaim = requiresVisibleApp(action) && previouslyRevoked != appControlRevoked
+            if (!mayDispatch(action) || staleVisibleClaim ||
+                !visible && (requiresVisibleApp(action) || !backgroundActive())) {
                 result(action.id, "cancelled", processGeneration = action.processGeneration)
                 return@request
             }

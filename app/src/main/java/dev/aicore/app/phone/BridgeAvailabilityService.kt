@@ -66,11 +66,8 @@ class BridgeAvailabilityService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == STOP) {
             val expected = intent.data?.lastPathSegment?.let { runCatching { UUID.fromString(it) }.getOrNull() }
-            val grant = activeGrant
-            val durableStop = expected != null && (grant?.matchesStop(expected) == true ||
-                (grant == null && stagedSession == null && runStore.contains(expected)))
-            val legacyStop = intent.data == null && grant == null && stagedSession == null && promotedProfile != null
-            if (durableStop || legacyStop) {
+            if (expected != null && stopMatchingGrant(this, expected)) return START_NOT_STICKY
+            if (intent.data == null && activeGrant == null && stagedSession == null && promotedProfile != null) {
                 disable(this)
                 return START_NOT_STICKY
             }
@@ -206,7 +203,7 @@ class BridgeAvailabilityService : Service() {
 
     private fun newStagedGrant(profile: String): BackgroundRunGrant? = stagedSession
         ?.takeIf { it.active && it.backgroundProfile == profile }
-        ?.let { runStore.newGrant(profile, it.targets, it.admittedShizukuUid) }
+        ?.let { runStore.newGrant(it.stopId, profile, it.targets, it.admittedShizukuUid) }
 
     private fun activateGrant(grant: BackgroundRunGrant): Boolean {
         if (!runStore.save(grant)) return false
@@ -439,6 +436,15 @@ class BridgeAvailabilityService : Service() {
             if (profileId(context) == profile && (stagedSession === session || runningService?.ownedSession === session)) {
                 disable(context)
             }
+        }
+
+        /** Both notifications belong to the same Start, including a Stop delivered after screen-off. */
+        fun stopMatchingGrant(context: Context, expected: UUID): Boolean {
+            val matches = matchesBackgroundStop(expected, stagedSession?.stopId, runningService?.activeGrant) {
+                BackgroundRunStore(context).contains(it)
+            }
+            if (matches) disable(context)
+            return matches
         }
 
         fun resume(context: Context): Boolean {

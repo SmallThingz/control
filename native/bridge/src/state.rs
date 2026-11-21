@@ -325,6 +325,7 @@ struct Job {
     target: String,
     action: Action,
     stage: String,
+    ui_revoked: bool,
     deadline: Duration,
     report: Option<Report>,
     proof_expires_at: Option<Duration>,
@@ -452,6 +453,32 @@ impl Hub {
         self.session
             .as_ref()
             .map_or(&[], |s| s.process_modes.as_slice())
+    }
+
+    /// Screen-off withdraws accessibility authority and outstanding visible actions once.
+    pub fn revoke_app_control(&mut self) -> Reply {
+        let session = self.session.as_mut().ok_or(StatusCode::UNAUTHORIZED)?;
+        if std::mem::take(&mut session.app_control) {
+            self.last_snapshot = None;
+            for job in &mut self.jobs {
+                job.reference_proof = None;
+                let action = job.action.action.as_str();
+                let visible = cross_app_action(action)
+                    || action.starts_with("browser_")
+                    || action.starts_with("cdp_")
+                    || matches!(action, "show_controls" | "open_termux");
+                if visible && job.active() {
+                    job.ui_revoked = true;
+                    job.stage = if job.stage == "claimed" {
+                        "unknown"
+                    } else {
+                        "cancelled"
+                    }
+                    .into();
+                }
+            }
+        }
+        Ok(json!({"app_control":false}))
     }
 
     pub fn request_scope(&self) -> Option<(&str, u64)> {
@@ -818,6 +845,7 @@ impl Hub {
             target: target.into(),
             action,
             stage: "queued".into(),
+            ui_revoked: false,
             deadline,
             report: None,
             proof_expires_at,
@@ -962,6 +990,9 @@ impl Hub {
             .iter_mut()
             .find(|j| j.id == id)
             .ok_or(StatusCode::CONFLICT)?;
+        if j.ui_revoked {
+            return Err(StatusCode::CONFLICT);
+        }
         match (j.process_generation, process_generation) {
             (None, None) => {}
             (Some(expected), Some(observed)) => {

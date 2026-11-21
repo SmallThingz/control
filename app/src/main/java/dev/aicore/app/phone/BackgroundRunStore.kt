@@ -17,8 +17,8 @@ internal class BackgroundRunStore(context: Context) {
     private val storage = ControlStorage(app)
     private val revocation get() = deviceStorage(app).getSharedPreferences("control.background.revocation", Context.MODE_PRIVATE)
 
-    fun newGrant(profile: String, targets: Set<String>, shizukuUid: Int?): BackgroundRunGrant? = runCatching {
-        BackgroundRunGrant(UUID.randomUUID(), UUID.fromString(profile), PhoneTunnel.provider(app), targets.toSet(), shizukuUid,
+    fun newGrant(id: UUID, profile: String, targets: Set<String>, shizukuUid: Int?): BackgroundRunGrant? = runCatching {
+        BackgroundRunGrant(id, UUID.fromString(profile), PhoneTunnel.provider(app), targets.toSet(), shizukuUid,
             Process.myPid(), System.currentTimeMillis(), packageInfo().lastUpdateTime, bootCount())
     }.getOrNull()
 

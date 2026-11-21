@@ -94,6 +94,13 @@ internal fun BackgroundRunGrant.admitsRecovery(origin: BackgroundRecoveryOrigin,
 
 internal fun BackgroundRunGrant.matchesStop(expected: UUID): Boolean = id == expected
 
+internal fun matchesBackgroundStop(expected: UUID, staged: UUID?, active: BackgroundRunGrant?,
+    stored: (UUID) -> Boolean): Boolean = when {
+    staged != null -> staged == expected
+    active != null -> active.matchesStop(expected)
+    else -> stored(expected)
+}
+
 internal fun persistBackgroundRevocation(writeTombstone: () -> Unit, removeGrant: () -> Unit,
     persistVeto: () -> Boolean): Boolean = runCatching(writeTombstone).isSuccess || runCatching(removeGrant).isSuccess ||
     runCatching(persistVeto).getOrDefault(false)

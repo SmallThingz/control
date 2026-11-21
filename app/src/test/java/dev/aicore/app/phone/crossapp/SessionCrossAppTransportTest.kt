@@ -14,7 +14,11 @@ class SessionCrossAppTransportTest {
             claimRequest = { _, _ -> claims++ },
             finishRequest = { _, _ -> results++ },
             onClaimWithdrawn = { error("Stopped transport must not resume polling.") },
-            onClosed = { closed++ },
+            onClosed = { reason, held ->
+                assertEquals(CrossAppClose.END_SESSION, reason)
+                assertEquals(false, held)
+                closed++
+            },
         )
         val events = mutableListOf<CrossAppTransportEvent>()
         transport.start(events::add)
@@ -33,12 +37,35 @@ class SessionCrossAppTransportTest {
 
     @Test fun aNewSessionDoesNotAcceptAnOldClaim() {
         var claims = 0
-        val transport = SessionCrossAppTransport({ _, _ -> claims++ }, { _, _ -> }, {}, {})
+        val transport = SessionCrossAppTransport({ _, _ -> claims++ }, { _, _ -> }, {}, { _, _ -> })
         transport.start { }
         var claim: CrossAppClaim? = null
         transport.claim("old-session-request") { claim = it }
         assertEquals(CrossAppClaim.Withdrawn, claim)
         assertEquals(0, claims)
+    }
+
+    @Test fun screenOffWithdrawsPendingClaimsAndReturnsOnlyTheirPollContinuation() {
+        for (stage in listOf("idle", "claim", "finished")) {
+            lateinit var reply: (CrossAppClaim) -> Unit
+            val closures = mutableListOf<Pair<CrossAppClose, Boolean>>()
+            var reports = 0
+            val transport = SessionCrossAppTransport({ _, complete -> reply = complete }, { _, _ -> reports++ },
+                { error("Late claims cannot start another poll") }, { reason, held -> closures += reason to held })
+            transport.start { }
+            val request = CrossAppRequest("old", CrossAppOperation.SNAPSHOT)
+            if (stage != "idle") {
+                assertTrue(transport.offer(request))
+                transport.claim(request.id) { error("A stale grant reached the accessibility dispatcher") }
+                if (stage == "finished") transport.finish(request.id, CrossAppReceipt(CrossAppOutcome.UNAVAILABLE))
+            }
+            transport.close(CrossAppClose.SCREEN_OFF)
+            transport.close()
+            if (stage != "idle") reply(CrossAppClaim.Granted(1000))
+            transport.finish(request.id, CrossAppReceipt(CrossAppOutcome.COMPLETED))
+            assertEquals(listOf(CrossAppClose.SCREEN_OFF to (stage == "claim")), closures)
+            assertEquals(if (stage == "finished") 1 else 0, reports)
+        }
     }
 
     @Test fun lateClaimConflictLeavesPollingToTheResult() {
@@ -49,7 +76,7 @@ class SessionCrossAppTransportTest {
             claimRequest = { _, complete -> reply = complete },
             finishRequest = { _, _ -> results++ },
             onClaimWithdrawn = { resumes++ },
-            onClosed = {},
+            onClosed = { _, _ -> },
         )
         transport.start { }
         val request = CrossAppRequest("request", CrossAppOperation.SNAPSHOT)
@@ -69,7 +96,7 @@ class SessionCrossAppTransportTest {
             claimRequest = { _, complete -> reply = complete },
             finishRequest = { _, _ -> error("Withdrawn requests must not report a result.") },
             onClaimWithdrawn = { resumes++ },
-            onClosed = {},
+            onClosed = { _, _ -> },
         )
         transport.start { }
         val request = CrossAppRequest("request", CrossAppOperation.SNAPSHOT)

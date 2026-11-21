@@ -1384,7 +1384,7 @@ class PhoneActivity : Activity() {
         showScreen(Screen.HOME)
         if (local && "android" in session.targets && CrossAppSessionService.setupStatus(this) == null) {
             val transport = session.appControlTransport()
-            if (CrossAppSessionService.startFromVisibleRc(this, CrossAppConsent.SESSION, transport)) session.appControl = transport
+            if (CrossAppSessionService.startFromVisibleRc(this, CrossAppConsent.SESSION, transport, session.stopId)) session.appControl = transport
         }
         session.open(endpoint, token)
     }
@@ -1393,6 +1393,16 @@ class PhoneActivity : Activity() {
         override val foreground get() = this@PhoneActivity.foreground
         override val focused get() = foreground && hasWindowFocus() && !isFinishing && !isDestroyed
         override val focusGeneration get() = this@PhoneActivity.focusGeneration
+
+        override fun screenOff(session: PhoneSession): Boolean {
+            if (pairing !== session) return false
+            val heldReview = reviewing != null
+            reviewing = null
+            this@PhoneActivity.focusGeneration++
+            browser?.invalidateSharedPage()
+            cdp.disable()
+            return heldReview
+        }
 
         override fun onStatus(session: PhoneSession, message: String) {
             if (pairing !== session) return

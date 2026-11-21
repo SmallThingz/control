@@ -106,6 +106,7 @@ async fn phone(
     };
     h.authenticate(string("session")?)?;
     match (uri.path(), obj.len()) {
+        ("/phone/revoke_app_control", 1) => h.revoke_app_control(),
         ("/phone/targets", 2) | ("/phone/targets", 3)
             if obj
                 .keys()
@@ -198,6 +199,7 @@ pub async fn serve(
     for path in [
         "session",
         "targets",
+        "revoke_app_control",
         "poll",
         "claim",
         "result",

@@ -810,6 +810,49 @@ for navigation in ["back", "home", "recents"]:
     call(two, "ui", {"action": navigation, "ref": nav_ref, **authority}, error=True)
 phone("disconnect", session=session)
 
+# Screen-off withdraws old visible work without changing non-UI authority.
+for ui_action, claimed in [("snapshot", False), ("snapshot", True), ("browser_links", True)]:
+    session = phone("session", targets=["android"], process_modes=["android"], app_control=True)["session"]
+    before = call(one, "mode")
+    selected = call(one, "cd", {"mode": "android", "path": "/"})
+    phone("poll", session=session)
+    phone("claim", session=session, id=selected["id"])
+    phone("result", session=session, id=selected["id"], outcome="completed",
+          file_result={"uid": 10238, "op": "cd", "status": "ok", "cwd": "/"})
+    run = call(one, "exec", {"mode": "android", **command})
+    phone("poll", session=session)
+    phone("claim", session=session, id=run["id"])
+    phone("result", session=session, id=run["id"], outcome="completed",
+          process_result=output_frame(run["id"], 10238, running=True, output_closed=False, exit_code=None))
+    old_refs = share_controls("browser_snapshot", "browser_controls", browser_report)
+    ui_args = {"action": ui_action, "request_key": f"{before['request_scope']}.{before['request_time']}.{'a'*64}"}
+    issued = call(one, "ui", ui_args)
+    phone("poll", session=session)
+    if claimed:
+        phone("claim", session=session, id=issued["id"])
+    post(device, "/phone/revoke_app_control", {"session": session}, "a", expected=401)
+    phone("revoke_app_control", session="0" * 32, expected=401)
+    phone("revoke_app_control", session=session, app_control=True, expected=400)
+    assert phone("revoke_app_control", session=session) == {"app_control": False}
+    assert call(two, "ui", ui_args) == issued
+    assert call(two, "job", {key: issued[key] for key in ("id", "receipt_proof")})["outcome"] == ("unknown" if claimed else "cancelled")
+    phone("claim", session=session, id=issued["id"], expected=409)
+    phone("result", session=session, id=issued["id"], outcome="unavailable", expected=409)
+    phone("result", session=session, id=issued["id"], outcome="unknown" if claimed else "cancelled", expected=409)
+    after = call(one, "mode")
+    assert "app_control" not in after and after["request_scope"] == before["request_scope"]
+    assert after["allowed_modes"] == before["allowed_modes"] and after["process_modes"] == before["process_modes"]
+    call(one, "ui", {"action": "snapshot"}, error=True)
+    call(two, "ui", {"action": "browser_click", "ref": button_ref, **old_refs}, error=True)
+    for tool, args in [("fs", {"op": "list", "path": ".", "ctx": selected["ctx"]}),
+                       ("interact", {"op": "read", "cursor": 0, "run": run["run"]}),
+                       ("ui", {"action": "browser_links"})]:
+        fresh = call(two, tool, args)
+        phone("revoke_app_control", session=session)
+        assert phone("poll", session=session)["request"]["id"] == fresh["id"]
+        cancel(two, {"id": fresh["id"]})
+    phone("disconnect", session=session)
+
 # A lost submission reply is recovered through a fresh MCP session without starting another process.
 session = phone("session", targets=["android"], process_modes=["android"])["session"]
 metadata = call(one, "mode")
