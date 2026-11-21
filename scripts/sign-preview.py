@@ -16,7 +16,7 @@ import sys
 import tempfile
 import zipfile
 
-from release_payload import require_credential_free_apk
+from release_payload import inspect_control_native_payload, require_credential_free_apk
 
 ROOT = Path(__file__).resolve().parent.parent
 CORE_CERT = '451d06e1441fd8288e80d82b28598c36668478744db78f192c9e17ec459977fd'
@@ -129,16 +129,7 @@ def standalone_payload(apk, dexdump, stage):
     core = []
     with zipfile.ZipFile(apk) as archive:
         names = archive.namelist()
-        libraries = {name for name in names if name.startswith('lib/') and name.endswith('.so')}
-        native = 'lib/arm64-v8a/'
-        bridge = native + 'libphone_bridge.so'
-        files = native + 'librc_files.so'
-        runner = native + 'librc_run.so'
-        launcher = native + 'librc_tunnel_launcher.so'
-        runtimes = {native + 'librc_openai_tunnel.so', native + 'librc_cloudflared.so'}
-        expected = {bridge, files, runner, launcher} | runtimes
-        if libraries != expected:
-            raise ValueError('Expected the ARM64 bridge, helpers, launcher and both Android tunnel clients.')
+        libraries, python_runtime = inspect_control_native_payload(archive)
         notices = {
             'assets/openai-tunnel-LICENSE.txt', 'assets/openai-tunnel-NOTICE.txt',
             'assets/cloudflared-LICENSE.txt', 'assets/cloudflared-THIRD-PARTY-NOTICES.txt',
@@ -158,8 +149,11 @@ def standalone_payload(apk, dexdump, stage):
                     core.extend(declared_core_classes(run([str(dexdump), str(dex)]).decode('utf-8')))
                 finally:
                     dex.unlink()
-    return {'nativeLibraries': sorted(libraries), 'retainedCoreNamespaceDeclarations': core,
+    payload = {'nativeLibraries': sorted(libraries), 'retainedCoreNamespaceDeclarations': core,
             'scope': 'Actual class declarations permit the owned phone namespace and generated R/BuildConfig. This does not establish source/dependency closure of R8-obfuscated classes; the Gradle dependency/source manifest provides that evidence.'}
+    if python_runtime is not None:
+        payload['embeddedPython'] = python_runtime
+    return payload
 
 
 def main():
