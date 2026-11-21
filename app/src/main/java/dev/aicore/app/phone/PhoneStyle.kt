@@ -122,8 +122,8 @@ internal class PhoneStyle(private val context: Context) {
             filterTouchesWhenObscured = true
         }
 
-    fun toolbarIcon(resource: Int, label: String, action: () -> Unit) = NativeTopBarAction(
-        context, textDensity.density, inputRoot = { null }, description = label, selectionWrapper = true,
+    fun toolbarIcon(resource: Int, label: String, selectionWrapper: Boolean = true, action: () -> Unit) = NativeTopBarAction(
+        context, textDensity.density, inputRoot = { null }, description = label, selectionWrapper = selectionWrapper,
         rolePresent = true, initialTint = colors.muted, actionStyle = appearance.toolbars.action,
     ).apply {
         val toolbar = appearance.toolbars
