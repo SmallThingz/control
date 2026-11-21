@@ -315,7 +315,7 @@ impl ServerHandler for Phone {
     fn get_info(&self) -> ServerConfig {
         InitializeResult::new(ServerCapabilities::builder().enable_tools().build())
             .with_server_info(Implementation::new("rc", env!("CARGO_PKG_VERSION")).with_title("rc"))
-            .with_instructions("Use mode to check the connection and locally enabled modes. Use cd to create a private working-directory context for exec and fs. Check the cd result with job before using ctx. Exec queues a phone process and job provides its initial output. Use the run key with interact for further output, input, EOF or stop. Set request_key before submission to recover a lost reply with the same arguments. Save the returned id and receipt_proof for job across reconnects. Keep request keys, ctx, run keys and proofs private. Shizuku uses its locally approved broker UID. Root requires a separate app-authorized su grant.")
+            .with_instructions("Use mode to check the connection and enabled backends. For queued submissions, save id and receipt_proof and use job for the result, including across reconnects. Check file_result.status or process_result.type for operation errors even when the job completed. Use the ctx from cd after its file_result.status is ok. Save the exec run key for interact. Set request_key before submission to recover a lost reply with the same arguments. Keep request keys, ctx, run keys and proofs private. Shizuku uses its locally approved broker UID. Root requires a separate app-authorized su grant.")
     }
 
     async fn list_tools(
@@ -323,20 +323,20 @@ impl ServerHandler for Phone {
         _: Option<PaginatedRequestParams>,
         _: RequestContext<RoleServer>,
     ) -> Result<ListToolsResult, ErrorData> {
-        let mode = json!({"type":"string", "enum":MODES, "description":"Explicit phone backend when ctx is omitted. For exec also supply cwd."});
+        let mode = json!({"type":"string", "enum":MODES, "description":"Explicit phone backend from allowed_modes, or process_modes for exec. Omit when using ctx. For exec with mode, also supply cwd."});
         let ctx = proof_schema(
-            "Private working-directory context from a completed cd. Omit mode and cwd when supplying ctx.",
+            "Private context from the cd submission. Use after job reports file_result.status ok. Omit mode and cwd with ctx.",
         );
         Ok(ListToolsResult::with_all_items(vec![
             Tool::new(
                 "mode",
-                "Check the phone connection and allowed execution modes.",
+                "Inspect the phone connection, allowed backends, process support, and App control availability.",
                 object(json!({}), &[]),
             )
             .with_annotations(ToolAnnotations::new().read_only(true).idempotent(true)),
             Tool::new(
                 "cd",
-                "Verify a working directory on the phone and create a private ctx for subsequent commands and file operations.",
+                "Queue a physical working-directory check and return a job ID and private ctx.",
                 queued(
                     json!({
                         "mode":mode,
@@ -356,7 +356,7 @@ impl ServerHandler for Phone {
                         "executable":{"type":"string", "description":"Absolute executable path"},
                         "argv":{"type":"array", "items":{"type":"string"}, "maxItems":64},
                         "cwd":{"type":"string", "description":"Absolute working directory when using mode"},
-                        "yield_ms":{"type":"integer", "minimum":0, "maximum":5000, "default":1000, "description":"Initial observation time, independent of process lifetime"},
+                        "yield_ms":{"type":"integer", "minimum":0, "maximum":5000, "default":1000, "description":"Maximum initial observation time. First output or observed exit can end the wait early."},
                         "limit":{"type":"integer", "minimum":4, "maximum":16384, "default":8192, "description":"Initial output page size in child bytes"}
                     }),
                     &["executable", "argv"],
@@ -364,41 +364,41 @@ impl ServerHandler for Phone {
             ),
             Tool::new(
                 "interact",
-                "Read output, write stdin, close stdin with EOF, or stop the owned phone process.",
+                "Read output, write stdin, send EOF, or stop the owned phone process. Use job for queued results. An ack accepts input; check delivered_seq and input_error in read results for delivery.",
                 queued(
                     json!({
                         "run":proof_schema("Private run key from exec"),
                         "op":{"type":"string", "enum":["read","write","eof","stop"]},
                         "cursor":{"type":"integer", "minimum":0, "description":"Output byte cursor for read. Use 0 or the previous next_cursor."},
                         "limit":{"type":"integer", "minimum":4, "maximum":16384, "default":8192, "description":"Maximum child bytes for read"},
-                        "seq":{"type":"integer", "minimum":0, "description":"Input sequence for write or eof, starting at 0. Reuse the sequence when reconciling an uncertain request."},
-                        "text":{"type":"string", "description":"UTF-8 text for write, at most 16384 bytes"}
+                        "seq":{"type":"integer", "minimum":0, "description":"For write or eof, start at 0 and increment after acceptance. To recover an uncertain reply, repeat the latest sequence with the identical operation and payload."},
+                        "text":{"type":"string", "description":"Nonempty UTF-8 text for write, at most 16,384 bytes"}
                     }),
                     &["run", "op"],
                 ),
             ),
             Tool::new(
                 "fs",
-                "List a directory, read UTF-8 text, write a file, or patch one exact match in the specified phone mode.",
+                "Queue a directory list or a UTF-8 file read, write, or exact patch. Use job and check file_result.status. Files are limited to 8 MiB.",
                 queued(
                     json!({
                         "mode":mode,
                         "ctx":ctx,
                         "op":{"type":"string", "enum":["list","read","write","patch"]},
                         "path":{"type":"string", "description":"Absolute path with mode, or relative or absolute path with ctx"},
-                        "offset":{"type":"integer", "minimum":0, "description":"Byte offset for read or entry index for list"},
-                    "limit":{"type":"integer", "minimum":1, "maximum":16384, "description":"Read 4 to 16384 bytes (default 8192) or list 1 to 64 entries (default 16)"},
-                        "text":{"type":"string", "description":"Complete UTF-8 text for write"},
-                        "old_text":{"type":"string", "description":"Exact text occurring once for patch"},
+                        "offset":{"type":"integer", "minimum":0, "description":"Byte offset at a UTF-8 character boundary for read, or entry index for list. Use next_offset to continue."},
+                        "limit":{"type":"integer", "minimum":1, "maximum":16384, "description":"Read 4 to 16384 bytes (default 8192) or list 1 to 64 entries (default 16)"},
+                        "text":{"type":"string", "description":"Complete UTF-8 file content for write, at most 32,768 bytes"},
+                        "old_text":{"type":"string", "description":"Nonempty exact text occurring once. For patch, old_text and new_text can total up to 32,768 UTF-8 bytes."},
                         "new_text":{"type":"string", "description":"Replacement text for patch"},
-                        "expected_sha256":{"type":"string", "pattern":"^([0-9a-f]{64}|missing)$", "description":"Required full-file SHA-256 for write or patch. Use missing only to create a new file."}
+                        "expected_sha256":{"type":"string", "pattern":"^([0-9a-f]{64}|missing)$", "description":"Required current full-file SHA-256 for write or patch. Use missing only with write to create a file."}
                     }),
                     &["op", "path"],
                 ),
             ),
             Tool::new(
                 "ui",
-                "Operate the approved Android browser or focused app controls, or open Termux.",
+                "Queue an approved Android browser or focused app action, or open Termux. Use job for the result.",
                 queued(
                     json!({
                         "action":{"type":"string", "enum":UI_ACTIONS, "description":"For browser_enter, a completed receipt confirms the form-submission attempt was dispatched. Validation and page handlers determine whether submission proceeds."},

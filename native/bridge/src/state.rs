@@ -800,7 +800,7 @@ impl Hub {
         expected_uid: Option<u32>,
     ) -> Result<Value, &'static str> {
         if !action.valid(target) {
-            return Err("Invalid action or parameters for selected PC");
+            return Err("Invalid action or parameters for the selected phone backend");
         }
         if continuations.issue_reference
             && !matches!(
