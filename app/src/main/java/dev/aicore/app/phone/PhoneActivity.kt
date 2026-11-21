@@ -34,6 +34,7 @@ import dev.aicore.app.phone.crossapp.CrossAppConsent
 import dev.aicore.app.phone.crossapp.CrossAppSessionService
 import dev.aicore.app.phone.crossapp.CrossAppStatus
 import smallthingz.ui.components.*
+import androidx.core.view.children
 import androidx.core.view.doOnLayout
 import androidx.core.view.doOnNextLayout
 import androidx.core.widget.doAfterTextChanged
@@ -152,6 +153,8 @@ class PhoneActivity : Activity() {
     private lateinit var appControlEntry: NativeSettingsRow
     private val appControlEntryIcon by lazy { getDrawable(R.drawable.rc_app_control)?.mutate() }
     private lateinit var rememberControllerChoice: NativeChip
+    private lateinit var controllerSection: LinearLayout
+    private lateinit var controllerContent: LinearLayout
     private lateinit var controllerNote: TextView
     private lateinit var forgetControllerButton: NativeMaterialButtonView
 
@@ -282,8 +285,10 @@ class PhoneActivity : Activity() {
         val appControlGroup = settingsSection(settings, R.string.rc_settings_access)
         buildAppControl(appControlGroup)
         buildTunnelSettings(settings)
+        controllerSection = column().also { settings.addView(it, LinearLayout.LayoutParams(-1, -2)) }
         val state = column().apply { setPaddingRelative(dp(12), 0, dp(12), dp(8)) }
-        settingsSection(settings, R.string.rc_settings_controller).addRow(state, NativeGroupLayout.LayoutParams(-1, -2))
+        controllerContent = state
+        settingsSection(controllerSection, R.string.rc_settings_controller).addRow(state, NativeGroupLayout.LayoutParams(-1, -2))
         shizukuNote = style.text(secondary = true); setup.addView(shizukuNote)
         val debug = block()
         debuggingPanel = group(debug, index = 1)
@@ -1222,6 +1227,8 @@ class PhoneActivity : Activity() {
             controllerMessage == R.string.rc_controller_forget_failed)
         forgetControllerButton.visibility = if (canForget) View.VISIBLE else View.GONE
         style.bindButton(forgetControllerButton, controllerMessage != R.string.rc_controller_forgetting)
+        val hasContent = controllerContent.children.any { it.visibility == View.VISIBLE }
+        controllerSection.visibility = if (hasContent) View.VISIBLE else View.GONE
     }
 
     private fun setBackgroundAvailability(enabled: Boolean) {
@@ -1452,7 +1459,7 @@ class PhoneActivity : Activity() {
             val message = when {
                 expired -> "Browser request expired"
                 action.name == "browser_enter" && outcome == "completed" -> "Browser form submission attempted"
-                else -> "Request $outcome"
+                else -> null
             }
             session.result(action.id, if (expired) "cancelled" else outcome, message, snapshot, contentKey)
         }

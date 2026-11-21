@@ -132,7 +132,7 @@ internal class PhoneSession(
             if (mcp != null) {
                 updateTunnelStatus()
                 checkLocalMcp(mcp)
-            } else updateStatus("Bridge connected")
+            } else updateStatus(idleStatus())
             poll()
         }
     }
@@ -199,7 +199,7 @@ internal class PhoneSession(
         onClosed = { if (appControl != null) stop(app.getString(R.string.rc_cross_app_disconnected)) },
     )
 
-    fun result(id: String, outcome: String, message: String = "Request $outcome", content: JSONObject? = null,
+    fun result(id: String, outcome: String, message: String? = null, content: JSONObject? = null,
         contentKey: String = "snapshot", legacyWorkspaceResult: Boolean = false, onWithdrawn: () -> Unit = {},
         onAccepted: () -> Unit = {}, reportAllowed: () -> Boolean = { true }, processGeneration: Long? = null) {
         request({
@@ -208,9 +208,15 @@ internal class PhoneSession(
             val stillAllowed = reportAllowed()
             api.post("result", session, id, if (stillAllowed) reported else "unknown",
                 content.takeIf { stillAllowed }, contentKey, processGeneration = processGeneration)
-        }, { onWithdrawn(); withdrawn() }) {
+            stillAllowed
+        }, { onWithdrawn(); withdrawn() }) { stillAllowed ->
             onAccepted()
-            updateStatus(message)
+            updateStatus(when {
+                !stillAllowed -> "Request unknown"
+                message != null -> message
+                outcome == "completed" -> idleStatus()
+                else -> "Request $outcome"
+            })
             poll()
         }
     }
@@ -406,7 +412,7 @@ internal class PhoneSession(
             val message = when (finished.outcome) {
                 "unknown" -> app.getString(R.string.rc_shell_unknown)
                 "needs_user" -> app.getString(R.string.rc_shell_needs_access)
-                else -> "Request ${finished.outcome}"
+                else -> null
             }
             result(action.id, finished.outcome, message, finished.report, "shell_result")
         }
@@ -436,8 +442,16 @@ internal class PhoneSession(
         val state = PhoneTunnel.state
         if (tunnelState == state) return
         tunnelState = state
-        val label = if (state == PhoneTunnel.State.STOPPED) PhoneTunnel.State.STARTING.label else state.label
-        updateStatus(if (backgroundNotificationsMissing) app.getString(R.string.rc_background_foreground_only, label) else label)
+        updateStatus(idleStatus())
+    }
+
+    private fun idleStatus(): String {
+        val label = when (val state = tunnelState) {
+            null, PhoneTunnel.State.CONNECTED -> ""
+            PhoneTunnel.State.STOPPED -> PhoneTunnel.State.STARTING.label
+            else -> state.label
+        }
+        return if (backgroundNotificationsMissing) app.getString(R.string.rc_background_foreground_only, label).trimStart() else label
     }
 
     private fun withdrawn() {
