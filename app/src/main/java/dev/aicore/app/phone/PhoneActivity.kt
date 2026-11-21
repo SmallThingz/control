@@ -8,7 +8,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
-import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -20,9 +19,11 @@ import android.graphics.Rect
 import android.text.InputFilter
 import android.text.InputType
 import android.text.Layout
+import android.text.TextUtils
 import android.view.KeyEvent
 import android.view.View
 import android.view.WindowManager
+import android.view.accessibility.AccessibilityNodeInfo
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.*
@@ -53,6 +54,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 /** All action execution and all changes to the visible pairing are confined to the main thread. */
 class PhoneActivity : Activity() {
     private enum class Screen { ONBOARDING, HOME, SETTINGS, BROWSER }
+    private enum class AboutFocus { INPUT, ACCESSIBILITY }
     private enum class TermuxPermissionNotice { DENIED, CANCELLED }
 
     private val handler = Handler(Looper.getMainLooper())
@@ -69,6 +71,7 @@ class PhoneActivity : Activity() {
     private var browser: PhoneBrowserView? = null
     private var appControlObserver: AutoCloseable? = null
     private var backgroundObserver: AutoCloseable? = null
+    private var commandObserver: AutoCloseable? = null
     private var showingBackgroundRecovery = false
     private val controllerStore by lazy { RememberedControllerStore(applicationContext) }
     private var controllerRead: RememberedControllerRead<RememberedControllerProfile>? = null
@@ -94,9 +97,12 @@ class PhoneActivity : Activity() {
     private val targetVerificationPending get() = verifyingRoot || verifyingTermux || requestingShizuku
     private lateinit var rootShellChoice: NativeToggleRow
     private lateinit var controlsScroll: ControlsScroll
+    private lateinit var commandTranscript: PhoneCommandTranscriptView
     private lateinit var header: View
     private lateinit var headerTitle: View
     private lateinit var appIcon: View
+    private var aboutDialog: PhoneAboutDialog? = null
+    private var pendingAboutFocus: AboutFocus? = null
     private lateinit var undoSettings: NativeMaterialButtonView
     private lateinit var applySettings: NativeMaterialButtonView
     private lateinit var headerBack: View
@@ -147,6 +153,7 @@ class PhoneActivity : Activity() {
     private lateinit var origin: EditText
     private lateinit var secret: EditText
     private lateinit var status: TextView
+    private var displayedTunnelError: PhoneTunnel.State? = null
     private var tokenOptionsExpanded = false
     private lateinit var tokenDisclosure: NativeMaterialButtonView
     private lateinit var tokenOptions: LinearLayout
@@ -204,7 +211,7 @@ class PhoneActivity : Activity() {
             if (!ControlExports.browserBusy) openBrowser()
         }
         settingsButton = style.icon(R.drawable.rc_settings, getString(R.string.rc_settings_title)) { showScreen(Screen.SETTINGS) }
-        appIcon = style.brandIcon(getString(R.string.rc_control_source), ::openProject)
+        appIcon = style.brandIcon(getString(R.string.rc_about_control), ::showAbout)
         headerTitle = style.text(getString(R.string.rc_settings_title), heading = true).apply {
             gravity = android.view.Gravity.CENTER
         }
@@ -228,14 +235,23 @@ class PhoneActivity : Activity() {
         body.addView(header)
         val panel = column().apply { setPaddingRelative(dp(16), dp(8), dp(16), dp(16)) }
         controlsScroll = ControlsScroll(this).apply { addView(panel) }
+        commandTranscript = PhoneCommandTranscriptView(this, style)
+        commandTranscript.view.apply {
+            visibility = View.GONE
+            setPaddingRelative(panel.paddingStart, panel.paddingTop, panel.paddingEnd, panel.paddingBottom)
+        }
         browserHost = FrameLayout(this)
         onboarding = PhonePermissionScreen(this, style, ::openNotificationPermission, ::openAccessibilityPermission, ::finishOnboarding)
         val screenContent = FrameLayout(this).apply {
             addView(browserHost, FrameLayout.LayoutParams(-1, -1))
             addView(controlsScroll, FrameLayout.LayoutParams(-1, -1))
+            addView(commandTranscript.view, FrameLayout.LayoutParams(-1, -1))
             addView(onboarding, FrameLayout.LayoutParams(-1, -1))
         }
-        body.addView(screenContent, LinearLayout.LayoutParams(-1, 0, 1f))
+        val viewport = column().apply {
+            addView(screenContent, LinearLayout.LayoutParams(-1, 0, 1f))
+        }
+        body.addView(viewport, LinearLayout.LayoutParams(-1, 0, 1f))
         setContentView(body)
         fun group(content: View, index: Int = panel.childCount): View = NativeSurface(this, NativeSurfaceStyle(
             style.componentPalette.raised, cornerRadiusDp = 14f,
@@ -248,11 +264,19 @@ class PhoneActivity : Activity() {
         val initialStatus = if (showReconnectNotice) getString(R.string.rc_session_reconnect) else ""
         status = style.text(initialStatus, secondary = true).apply {
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
-            setPaddingRelative(dp(4), dp(4), dp(4), 0)
-        }; panel.addView(status)
+            maxLines = 2
+            ellipsize = TextUtils.TruncateAt.END
+            visibility = View.GONE
+            setPaddingRelative(panel.paddingStart, 0, panel.paddingEnd, 0)
+        }
+        viewport.addView(status, LinearLayout.LayoutParams(-1, -2))
+        startButton = button(getString(R.string.rc_home_start), true, ::toggleSession)
+        body.addView(startButton, LinearLayout.LayoutParams(-1, -2).apply {
+            marginStart = panel.paddingStart
+            marginEnd = panel.paddingEnd
+            bottomMargin = panel.paddingBottom
+        })
         setup = column(); panel.addView(setup)
-        startButton = button("Start", true, ::toggleSession)
-        setup.addView(startButton)
         val targetRows = style.settingsGroup()
         setup.addView(targetRows, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
         for ((key, label) in targets) {
@@ -409,6 +433,7 @@ class PhoneActivity : Activity() {
             ?: selectionPreferences.getInt(SELECTED_SHIZUKU_UID, -1)).takeIf(::isShizukuBrokerUid)
         rootShellOptIn = selectionPreferences.getBoolean(ROOT_SELECTED, false)
         appControlObserver = CrossAppSessionService.observe { if (foreground && !isDestroyed) render() }
+        commandObserver = PhoneCommandTranscript.observe { entries -> commandTranscript.bind(entries) }
         backgroundObserver = BridgeAvailabilityService.observe {
             if (foreground && !isDestroyed) {
                 refreshBackgroundPresentation()
@@ -468,6 +493,7 @@ class PhoneActivity : Activity() {
 
     private fun showScreen(next: Screen) {
         if (next != screen) {
+            closeAbout()
             cancelControllerStart()
             if (screen == Screen.SETTINGS) {
                 providerSettings.leaveSettings()
@@ -1144,9 +1170,54 @@ class PhoneActivity : Activity() {
         }
     }
 
-    private fun openProject() {
-        runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PROJECT_URL))) }
-            .onFailure { status.setText(R.string.rc_control_source_unavailable); render() }
+    private fun showAbout() {
+        if (!foreground || !hasWindowFocus() || isFinishing || isDestroyed || screen != Screen.HOME ||
+            !appIcon.isAttachedToWindow || aboutDialog != null
+        ) return
+        val returnFocus = if (appIcon.createAccessibilityNodeInfo()?.isAccessibilityFocused == true) {
+            AboutFocus.ACCESSIBILITY
+        } else AboutFocus.INPUT
+        lateinit var opened: PhoneAboutDialog
+        runCatching {
+            opened = PhoneAboutDialog(
+                header,
+                onUserDismiss = {
+                    if (aboutDialog === opened) {
+                        closeAbout(pendingAboutFocus.takeIf { foreground && !isFinishing && !isDestroyed })
+                    }
+                },
+                onWindowDismissed = { if (aboutDialog === opened) closeAbout() },
+            )
+            aboutDialog = opened
+            pendingAboutFocus = returnFocus
+            opened.show()
+        }.onFailure {
+            closeAbout()
+            status.setText(R.string.rc_about_unavailable)
+            render()
+        }
+    }
+
+    private fun closeAbout(returnFocus: AboutFocus? = null) {
+        val current = aboutDialog
+        aboutDialog = null
+        pendingAboutFocus = returnFocus
+        current?.close()
+        restoreAboutLogoFocus()
+    }
+
+    private fun restoreAboutLogoFocus() {
+        val focus = pendingAboutFocus ?: return
+        if (!foreground || !hasWindowFocus() || screen != Screen.HOME || aboutDialog != null ||
+            !appIcon.isAttachedToWindow || !appIcon.isShown || !appIcon.isEnabled
+        ) return
+        pendingAboutFocus = null
+        when (focus) {
+            AboutFocus.INPUT -> appIcon.requestFocus()
+            AboutFocus.ACCESSIBILITY -> appIcon.performAccessibilityAction(
+                AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null,
+            )
+        }
     }
 
     private fun canOpenPermissions() = foreground && hasWindowFocus() && !isFinishing && !isDestroyed &&
@@ -1157,7 +1228,7 @@ class PhoneActivity : Activity() {
         val canOpen = canOpenPermissions()
         val notifications = BridgeAvailabilityService.canNotify(this)
         val accessibility = crossAppPermissionGranted() == true
-        permissionRows.bind(notifications, accessibility, canOpen)
+        permissionRows.bind(notifications, accessibility, canOpen, manageGranted = true)
         onboarding.bind(notifications, accessibility, canOpen, !requestingNotifications)
     }
 
@@ -1177,6 +1248,7 @@ class PhoneActivity : Activity() {
     }
 
     private fun requestNotifications() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
         requestingNotifications = true
         render()
         runCatching { requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), BACKGROUND_NOTIFICATION_REQUEST) }
@@ -1220,6 +1292,8 @@ class PhoneActivity : Activity() {
         val inBrowser = screen == Screen.BROWSER && browser != null
         val inSettings = screen == Screen.SETTINGS
         val inOnboarding = screen == Screen.ONBOARDING
+        val inHome = screen == Screen.HOME
+        val showTranscript = inHome && running
         val canEdit = !running && !openingController
         header.visibility = visible(!inBrowser && !inOnboarding)
         headerTitle.visibility = visible(inSettings)
@@ -1229,20 +1303,22 @@ class PhoneActivity : Activity() {
         onboarding.visibility = visible(inOnboarding)
         browserHost.visibility = visible(inBrowser)
         val browserPrompt = inBrowser && debugConfirmation
-        controlsScroll.visibility = visible((!inBrowser && !inOnboarding) || browserPrompt)
+        controlsScroll.visibility = visible((!inBrowser && !inOnboarding && !showTranscript) || browserPrompt)
+        commandTranscript.setShown(showTranscript)
         if (controlsScroll.limited != browserPrompt) {
             controlsScroll.limited = browserPrompt
             controlsScroll.layoutParams = FrameLayout.LayoutParams(-1, if (browserPrompt) -2 else -1)
             controlsScroll.setBackgroundColor(if (browserPrompt) style.componentPalette.surface else android.graphics.Color.TRANSPARENT)
             controlsScroll.isClickable = browserPrompt
         }
-        setup.visibility = visible(!inBrowser && !inSettings)
+        setup.visibility = visible(inHome && !showTranscript)
+        startButton.visibility = visible(inHome)
         settingsPanel.visibility = visible(inSettings)
         renderThemeSettings()
         renderTunnelSettings()
         providerSettings.render()
         exports.renderSettings()
-        status.visibility = visible(!inBrowser && status.text.isNotEmpty())
+        renderStatus(inHome || inSettings)
         fields.visibility = visible(externalBridge && !running)
         renderPermissions()
 
@@ -1275,11 +1351,11 @@ class PhoneActivity : Activity() {
         val canStart = activeTargets.isNotEmpty() && !editingMcpToken && adbOffer == null &&
             PhoneSession.current == null && !openingController && !targetVerificationPending
         val sessionLabel = when {
-            running -> "Stop"
-            openingController || targetVerificationPending -> "Getting ready…"
-            else -> "Start"
+            running -> R.string.rc_home_stop
+            openingController || targetVerificationPending -> R.string.rc_home_preparing
+            else -> R.string.rc_home_start
         }
-        style.bindButton(startButton, running || canStart, primary = true, label = sessionLabel)
+        style.bindButton(startButton, running || canStart, primary = true, label = getString(sessionLabel))
         rememberControllerChoice.visibility = visible(!running && externalBridge)
         rememberControllerChoice.bindChecked(rememberController, canEdit)
         val shizukuHelp = when {
@@ -1489,7 +1565,7 @@ class PhoneActivity : Activity() {
         showReconnectNotice = false
         pairing = session
         secret.text.clear()
-        status.text = session.status
+        status.text = ""
         if (save) {
             val kind = if (local) RememberedControllerKind.ON_DEVICE_MCP else RememberedControllerKind.EXISTING_BRIDGE_PAIRING
             rememberController(kind, address, mcp?.value ?: token)
@@ -1525,9 +1601,7 @@ class PhoneActivity : Activity() {
         }
 
         override fun onStatus(session: PhoneSession, message: String) {
-            if (pairing !== session) return
-            status.text = message
-            render()
+            if (pairing === session) render()
         }
 
         override fun onDetached(session: PhoneSession, message: String) {
@@ -1546,7 +1620,21 @@ class PhoneActivity : Activity() {
         if (!session.backgroundActive() || !session.attach(sessionPresentation)) return
         showReconnectNotice = false
         pairing = session
-        status.text = session.status
+        status.text = ""
+    }
+
+    private fun renderStatus(visibleScreen: Boolean) {
+        val previous = displayedTunnelError
+        val current = if (pairing?.mcp == null) null else when (val state = PhoneTunnel.state) {
+            PhoneTunnel.State.RETRYING, PhoneTunnel.State.MISSING, PhoneTunnel.State.NOT_CONFIGURED -> state
+            else -> null
+        }
+        if (previous != current) {
+            displayedTunnelError = current
+            if (current != null) status.text = current.label
+            else if (previous?.label?.contentEquals(status.text) == true) status.text = ""
+        }
+        status.visibility = if (visibleScreen && status.text.isNotEmpty()) View.VISIBLE else View.GONE
     }
 
     private fun refreshBackgroundPresentation() {
@@ -1719,6 +1807,7 @@ class PhoneActivity : Activity() {
             attachServiceSession()
             providerSettings.refresh()
             render()
+            restoreAboutLogoFocus()
             requestFirstRunNotifications()
         }
         if (!hasFocus) {
@@ -1787,6 +1876,7 @@ class PhoneActivity : Activity() {
     }
     override fun onPause() {
         foreground = false
+        pendingAboutFocus = null
         val visitingProviderPermission = providerSettings.onPause()
         val visitingDocumentPicker = exports.documentPickerInFlight
         exports.dismissConfirmation()
@@ -1808,6 +1898,7 @@ class PhoneActivity : Activity() {
     }
 
     override fun onDestroy() {
+        closeAbout()
         providerSettings.close()
         screen = Screen.HOME
         updateRouteBack()
@@ -1818,6 +1909,7 @@ class PhoneActivity : Activity() {
         }
         TermuxWorkspace.cancel(this)
         appControlObserver?.close()
+        commandObserver?.close()
         backgroundObserver?.close()
         exports.close()
         themeSelector.close()
@@ -1834,7 +1926,6 @@ class PhoneActivity : Activity() {
         const val TERMUX_PERMISSION_REQUEST = 11
         private const val BACKGROUND_NOTIFICATION_REQUEST = 12
         private const val ONBOARDING_COMPLETE = "complete"
-        private const val PROJECT_URL = "https://github.com/ItsMeSamey/control"
         const val TERMUX_PERMISSION_NOTICE = "rc.setup.termuxPermissionNotice"
         const val SELECTED_TARGETS = "rc.setup.selectedTargets"
         private const val SELECTED_SHIZUKU_UID = "rc.setup.selectedShizukuUid"

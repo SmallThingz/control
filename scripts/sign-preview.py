@@ -136,10 +136,15 @@ def standalone_payload(apk, dexdump, stage):
         runner = native + 'librc_run.so'
         launcher = native + 'librc_tunnel_launcher.so'
         runtimes = {native + 'librc_openai_tunnel.so', native + 'librc_cloudflared.so'}
-        if not {bridge, files, runner} <= libraries or libraries - {bridge, files, runner, launcher} - runtimes:
-            raise ValueError('Unexpected native payload in control.')
-        if bool(libraries & runtimes) != (launcher in libraries):
-            raise ValueError('Tunnel clients and their Android launcher must be packaged together.')
+        expected = {bridge, files, runner, launcher} | runtimes
+        if libraries != expected:
+            raise ValueError('Expected the ARM64 bridge, helpers, launcher and both Android tunnel clients.')
+        notices = {
+            'assets/openai-tunnel-LICENSE.txt', 'assets/openai-tunnel-NOTICE.txt',
+            'assets/cloudflared-LICENSE.txt', 'assets/cloudflared-THIRD-PARTY-NOTICES.txt',
+        }
+        if not notices <= set(names) or any(archive.getinfo(name).file_size == 0 for name in notices):
+            raise ValueError('Expected public notices for both Android tunnel clients.')
         for name in names:
             if name.startswith('assets/') and (name.startswith(('assets/models/', 'assets/model/')) or
                     Path(name).suffix.lower() in {'.gguf', '.tflite', '.onnx', '.ort', '.safetensors', '.pte'} or

@@ -19,6 +19,7 @@ const MAX_INPUT: usize = 16 * 1024;
 const RETAINED_OUTPUT: usize = 64 * 1024;
 const HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(5);
 const MONITOR_INTERVAL: Duration = Duration::from_millis(200);
+const TERMINAL_SIGNAL_TIMEOUT: Duration = Duration::from_millis(250);
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -26,6 +27,8 @@ struct Config {
     uid: u32,
     port: u16,
     nonce: String,
+    #[serde(default)]
+    report_terminal: bool,
     executable: String,
     argv: Vec<String>,
     cwd: String,
@@ -45,6 +48,10 @@ enum Request {
 #[serde(tag = "type", rename_all = "snake_case")]
 enum Response<'a> {
     Hello {
+        nonce: &'a str,
+        uid: u32,
+    },
+    TerminalHello {
         nonce: &'a str,
         uid: u32,
     },
@@ -317,6 +324,28 @@ impl Input {
     }
 }
 
+fn signal_terminal(
+    channel: &mut Option<TcpStream>,
+    output: &Mutex<Output>,
+    status: std::process::ExitStatus,
+) {
+    if channel.is_none() || !output.lock().unwrap().closed {
+        return;
+    }
+    let Some((kind, value)) = status
+        .code()
+        .map(|code| (1, code))
+        .or_else(|| status.signal().map(|signal| (2, signal)))
+    else {
+        return;
+    };
+    let mut event = [0; 5];
+    event[0] = kind;
+    event[1..].copy_from_slice(&value.to_be_bytes());
+    // This fixed frame stays on the separate terminal socket.
+    let _ = channel.take().unwrap().write_all(&event);
+}
+
 fn run() -> io::Result<()> {
     let mut config_bytes = Vec::new();
     io::stdin()
@@ -352,6 +381,20 @@ fn run() -> io::Result<()> {
             uid: config.uid,
         },
     )?;
+    let mut terminal = if config.report_terminal {
+        let channel = TcpStream::connect_timeout(&address.into(), TERMINAL_SIGNAL_TIMEOUT)?;
+        channel.set_write_timeout(Some(TERMINAL_SIGNAL_TIMEOUT))?;
+        send(
+            &channel,
+            Response::TerminalHello {
+                nonce: &config.nonce,
+                uid: config.uid,
+            },
+        )?;
+        Some(channel)
+    } else {
+        None
+    };
     let deadline = std::time::Instant::now() + HANDSHAKE_TIMEOUT;
     let start = decode(&read_frame(&mut socket, || {
         if std::time::Instant::now() >= deadline {
@@ -427,12 +470,34 @@ fn run() -> io::Result<()> {
                     drop(tx.take());
                 }
             }
+            if let Some(exit) = status {
+                signal_terminal(&mut terminal, &output, exit);
+            }
             Ok(())
         };
         let bytes = match read_frame(&mut socket, &mut refresh_status) {
             Ok(bytes) => bytes,
-            Err(error) if error.kind() == io::ErrorKind::UnexpectedEof => return Ok(()),
-            Err(error) => return Err(error),
+            Err(error) => {
+                let exit = if terminal.is_some() {
+                    child.stop().ok()
+                } else {
+                    None
+                };
+                if let Some(exit) = exit {
+                    drop(tx.take());
+                    // Wait briefly for the same owned output collector to see EOF after cleanup.
+                    let deadline = std::time::Instant::now() + TERMINAL_SIGNAL_TIMEOUT;
+                    while !output.lock().unwrap().closed && std::time::Instant::now() < deadline {
+                        thread::sleep(Duration::from_millis(5));
+                    }
+                    signal_terminal(&mut terminal, &output, exit);
+                }
+                return if error.kind() == io::ErrorKind::UnexpectedEof {
+                    Ok(())
+                } else {
+                    Err(error)
+                };
+            }
         };
         // The last socket read could have blocked after the previous status check.
         refresh_status()?;

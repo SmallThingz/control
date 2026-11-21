@@ -141,4 +141,29 @@
     <string name="rc_mcp_provider_changed">The provider changed. Turn it on again to verify access.</string>
     <string name="rc_mcp_provider_unavailable">The provider is unavailable.</string>
     <string name="rc_mcp_provider_disable_failed">Could not turn off this provider.</string>
+    <string name="rc_home_start">Start</string>
+    <string name="rc_home_stop">Stop</string>
+    <string name="rc_home_preparing">Getting ready…</string>
+    <string name="rc_command_transcript_title">Command transcript</string>
+    <string name="rc_command_transcript_empty">Waiting for commands</string>
+    <string name="rc_command_queued">Queued</string>
+    <string name="rc_command_running">Running</string>
+    <string name="rc_command_succeeded">Done</string>
+    <string name="rc_command_failed">Failed</string>
+    <string name="rc_command_cancelled">Cancelled</string>
+    <string name="rc_command_denied">Denied</string>
+    <string name="rc_command_unavailable">Unavailable</string>
+    <string name="rc_command_needs_user">User action needed</string>
+    <string name="rc_command_unknown">Outcome unknown</string>
+    <string name="rc_command_exit_code">Exit %1$d</string>
+    <string name="rc_command_signal">Signal %1$d</string>
+    <plurals name="rc_command_earlier_omitted">
+        <item quantity="one">%1$d earlier command omitted</item>
+        <item quantity="other">%1$d earlier commands omitted</item>
+    </plurals>
+    <string name="rc_about_control">About Control</string>
+    <string name="rc_about_close">Close</string>
+    <string name="rc_about_version">Version %1$s</string>
+    <string name="rc_about_repository">GitHub repository</string>
+    <string name="rc_about_unavailable">Could not open About Control.</string>
 </resources>

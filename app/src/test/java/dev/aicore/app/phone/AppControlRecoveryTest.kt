@@ -232,5 +232,32 @@ class AppControlRecoveryTest {
         assertTrue(state.admitted)
     }
 
+
+    @Test fun dormantAdmissionWaitsForDurableApprovalBeforeResuming() {
+        val state = AppControlRecovery()
+        state.acknowledgeInitial(false, 1, authorizedDormant = true, requiresPersistence = true)
+        assertTrue(state.admitted)
+        assertTrue(state.needsPersistence)
+        state.want(true)
+        assertNull(state.next())
+
+        state.confirmPersistence()
+        assertFalse(state.needsPersistence)
+        assertNull(state.next())
+        state.want(true)
+        assertEquals(AppControlRecovery.Transition(true, 1), state.next())
+    }
+
+    @Test fun revocationWinsOverConfirmationOfDormantPersistence() {
+        val state = AppControlRecovery()
+        state.acknowledgeInitial(false, 1, authorizedDormant = true, requiresPersistence = true)
+        state.revoke()
+        state.confirmPersistence()
+        state.want(true)
+        assertFalse(state.admitted)
+        assertFalse(state.enabled)
+        assertNull(state.next())
+    }
+
     private fun admitted() = AppControlRecovery().apply { acknowledgeInitial(true, 7) }
 }

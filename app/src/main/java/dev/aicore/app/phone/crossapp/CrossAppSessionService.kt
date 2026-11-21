@@ -370,7 +370,6 @@ class CrossAppSessionService : Service() {
             .setCategory(Notification.CATEGORY_SERVICE)
             .setOngoing(true)
             .setContentIntent(open)
-            .setDeleteIntent(stop)
             .addAction(Notification.Action.Builder(Icon.createWithResource(this, R.drawable.rc_session_controls), "Stop", stop).build())
             .apply { if (Build.VERSION.SDK_INT >= 31) setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE) }
             .build()

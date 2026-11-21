@@ -142,6 +142,7 @@ enum InputFailure {
 #[derive(Clone, Deserialize, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ProcessError {
+    SpawnFailed,
     InvalidCursor,
     InvalidLimit,
     InputTooLarge,
@@ -181,6 +182,38 @@ impl ProcessOutput {
     pub fn exited(&self) -> bool {
         !self.running && self.output_closed
     }
+
+    pub fn released_frame(&self, input: &ProcessInput) -> Option<ProcessFrame> {
+        match input {
+            ProcessInput::Read { cursor, .. } if *cursor <= self.next_cursor => {
+                let mut page = self.clone();
+                page.lost_before = self.next_cursor;
+                Some(ProcessFrame::Read(page))
+            }
+            ProcessInput::Read { .. } => Some(ProcessFrame::Error {
+                error: ProcessError::InvalidCursor,
+            }),
+            ProcessInput::Stop => Some(ProcessFrame::Stopped {
+                exit_code: self.exit_code,
+                signal: self.signal,
+            }),
+            _ => None,
+        }
+    }
+
+    pub fn drain_progress(&self, covered: u64, requested: u64) -> (u64, bool) {
+        let drained = self.exited()
+            && requested == covered
+            && self.cursor == requested
+            && self.next_cursor == self.cursor;
+        // A clamped page reports which earlier bytes have already left the ring.
+        let through = if self.cursor <= covered.max(self.lost_before) {
+            covered.max(self.next_cursor)
+        } else {
+            covered
+        };
+        (through, drained)
+    }
 }
 
 fn valid_exit(exit_code: Option<i32>, signal: Option<i32>) -> bool {
@@ -215,6 +248,12 @@ impl ProcessResult {
             return false;
         }
         match (&self.frame, input) {
+            (
+                ProcessFrame::Error {
+                    error: ProcessError::SpawnFailed,
+                },
+                None,
+            ) => true,
             (ProcessFrame::Started(output), None) => {
                 output.valid(0, initial_limit) && output.accepted_seq.is_none()
             }

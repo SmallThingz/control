@@ -32,7 +32,7 @@ sh tunnel/build-android-cloudflared.sh build/control-cloudflare-client
   -PrcCloudflareRuntimeBundle="$PWD/build/control-cloudflare-client"
 ```
 
-The connector bundles are optional for a source build. The APK runs only the selected connector. Configure tunnel credentials in the installed app. Use `scripts/sign-preview.py --output-dir` with a fresh output directory and `--expected-certificate` for the current update signer. Signing and release audit reject APKs that contain bundled controller or ChatGPT credentials.
+Release builds require both Android connector bundles. The packaging task verifies their pinned hashes and includes the Android launcher and public notices. The app runs the selected connector. Configure credentials in the installed app. Use `scripts/sign-preview.py --output-dir` with a fresh output directory and `--expected-certificate` for the current update signer. Signing and release audit reject bundled controller and ChatGPT credentials.
 
 ```sh
 cargo test --locked --release --manifest-path native/bridge/Cargo.toml
@@ -80,10 +80,21 @@ pkg install openjdk-25 clang rust aapt2 aidl python git curl unzip
 bash scripts/build-on-termux.sh
 ```
 
-The helper verifies the official SDK/NDK archives and uses Termux's native
-compiler and AAPT2. Its cache defaults to `.tmp/phone-build`; pass Gradle task
-names to override the default APK and unit-test tasks. The debug APK is written
-to `app/build/outputs/apk/debug/app-debug.apk`. Optional tunnel-client bundles
-and release signing remain separate build steps.
+The helper verifies the official SDK and NDK archives and uses Termux's native
+compiler, AAPT2 and AIDL. Its cache defaults to `.tmp/phone-build`. Debug builds
+write `app/build/outputs/apk/debug/app-debug.apk` for UI testing. Both tunnel
+clients and the launcher ship in release builds.
+
+For a full on-phone release, supply the two verified bundle directories:
+
+```sh
+bash scripts/build-on-termux.sh :app:testDebugUnitTest :app:lintRelease :app:assembleRelease \
+  -PrcOpenAiRuntimeBundle="$openai_bundle" \
+  -PrcCloudflareRuntimeBundle="$cloudflare_bundle"
+```
+
+The release build verifies its packaged client, launcher and notice entries
+and writes `app/build/outputs/apk/release/app-release-unsigned.apk`. Signing
+an update requires the installed app's certificate.
 
 [Protocol](native/bridge/PROTOCOL.md) · [Connector build instructions](tunnel/README.md)

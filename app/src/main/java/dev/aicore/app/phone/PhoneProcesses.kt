@@ -4,15 +4,18 @@ import java.io.Closeable
 import java.io.DataOutputStream
 import java.io.IOException
 import java.net.InetAddress
+import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
 import java.net.SocketTimeoutException
 import java.nio.ByteBuffer
+import java.nio.channels.ServerSocketChannel
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.concurrent.ScheduledThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+import org.json.JSONArray
 import org.json.JSONObject
 
 /** Owns the phone-local workers for a single admitted bridge session. */
@@ -23,15 +26,28 @@ internal class PhoneProcesses(private val now: () -> Long, private val launcher:
 
     class Result(val outcome: String, val report: JSONObject? = null, val reportAuthorized: () -> Boolean = { true })
 
+    data class Termination(val exitCode: Int?, val signal: Int?)
+
+    class Observations(val generation: Long, val finished: Map<String, Termination>, val retired: Map<String, Termination?>) {
+        fun payload(): JSONArray? {
+            if (finished.isEmpty() && retired.isEmpty()) return null
+            return JSONArray().apply {
+                finished.keys.forEach { put(JSONObject().put("id", it).put("state", "finished")) }
+                retired.keys.forEach { put(JSONObject().put("id", it).put("state", "retired")) }
+            }
+        }
+    }
+
     private val lock = Any()
     private val runs = mutableMapOf<String, Runner>()
+    private val retiring = mutableMapOf<String, Runner>()
     private var closed = false
     private var generation = 0L
 
     fun admission(): Long = synchronized(lock) { generation }
     fun isCurrent(admitted: Long): Boolean = synchronized(lock) { !closed && generation == admitted }
 
-    // Requests are serialized by the owning session. Revocation can close sockets concurrently.
+    // The bridge orders requests for one runner. Independent runners and revocation may overlap.
     fun run(id: String, target: String, uid: Int, request: PhoneProcessRequest, deadline: Long, admitted: Long,
         authorized: () -> Boolean = { true }, operationAllowed: () -> Boolean = { true }): Result {
         if (now() >= deadline || !isCurrent(admitted)) return Result("cancelled")
@@ -46,12 +62,7 @@ internal class PhoneProcesses(private val now: () -> Long, private val launcher:
         admitted: Long, authorized: () -> Boolean, operationAllowed: () -> Boolean): Result {
         val runner = synchronized(lock) {
             if (closed || generation != admitted) return Result("cancelled")
-            if (id in runs) return Result("unavailable")
-            if (runs.size >= maxRunners) {
-                // Match the bridge's oldest observed terminal entry, retaining live and unread sessions until pressure.
-                val oldest = runs.entries.firstOrNull { it.value.finished }?.key ?: return Result("unavailable")
-                runs.remove(oldest)?.close()
-            }
+            if (id in runs || id in retiring) return Result("unavailable")
             Runner(target, uid, authorized).also { runs[id] = it }
         }
         var started = false
@@ -64,22 +75,38 @@ internal class PhoneProcesses(private val now: () -> Long, private val launcher:
         try {
             val startupDeadline = minOf(deadline, now() + startupTimeout)
             val nonce = ByteArray(32).also(random::nextBytes).joinToString("") { "%02x".format(it) }
-            val server = ServerSocket(0, 4, loopback)
+            val channel = ServerSocketChannel.open()
+            val server = try {
+                channel.bind(InetSocketAddress(loopback, 0), 4).socket()
+            } catch (failure: Exception) {
+                channel.closeQuietly()
+                throw failure
+            }
             if (!runner.attachServer(server)) return Result("cancelled")
             val config = request.command.json().put("uid", uid).put("port", server.localPort).put("nonce", nonce)
-                .toString().toByteArray(Charsets.UTF_8)
+                .put("report_terminal", true).toString().toByteArray(Charsets.UTF_8)
             val active = { now() < startupDeadline && runner.isOpen() && runner.isAuthorized() && operationAllowed() }
             val dispatched = try {
                 active() && launcher.launch(target, uid, config, active)
             } finally { config.fill(0) }
             if (!dispatched) return incomplete()
-            val socket = authenticate(runner, server, nonce, startupDeadline)
+            val socket = authenticate(server, nonce, uid, "hello", startupDeadline,
+                runner::attachSocket, runner::closeSocket)
+            val terminal = authenticate(server, nonce, uid, "terminal_hello", startupDeadline,
+                runner::attachTerminal, runner::closeTerminal)
+            checkNotNull(terminal.channel).configureBlocking(false)
             runner.closeServer()
             val response = query(socket, JSONObject().put("op", "start"), startupDeadline) {
                 check(active())
                 startAttempted = true
             }
-            if (response.opt("type") == "error") return Result("failed")
+            if (response.opt("type") == "error") {
+                // The authenticated worker confirmed that the OS did not start the child.
+                if (response.opt("error") != "spawn_failed") return Result("failed")
+                val failure = JSONObject().put("runner_id", id).put("uid", uid)
+                    .put("type", "error").put("error", "spawn_failed")
+                return Result("failed", failure) { isCurrent(admitted) && authorized() }
+            }
             check(response.opt("type") == "started" && response.opt("uid") == uid)
             val yieldUntil = minOf(deadline, now() + request.yieldMillis)
             val frame = JSONObject().put("op", "read").put("cursor", 0).put("limit", request.limit)
@@ -141,25 +168,27 @@ internal class PhoneProcesses(private val now: () -> Long, private val launcher:
     }
 
     private fun ownsGrant(id: String, runner: Runner): Boolean {
-        if (runner.isAuthorized() && synchronized(lock) { runs[id] === runner }) return true
-        discard(id, runner)
+        val allowed = runner.isAuthorized()
+        if (allowed && synchronized(lock) { runs[id] === runner }) return true
+        if (!allowed) retire(id, runner)
         return false
     }
 
-    private fun authenticate(runner: Runner, server: ServerSocket, nonce: String, deadline: Long): Socket {
+    private fun authenticate(server: ServerSocket, nonce: String, uid: Int, type: String, deadline: Long,
+        attach: (Socket) -> Boolean, closeCandidate: () -> Unit): Socket {
         while (true) {
             server.soTimeout = remaining(deadline)
             val candidate = server.accept()
-            if (!runner.attachSocket(candidate)) throw IOException("Session closed")
+            if (!attach(candidate)) throw IOException("Session closed")
             val accepted = try {
                 candidate.sendBufferSize = 8192
                 val hello = read(candidate, minOf(deadline, now() + 250))
                 val actual = (hello.opt("nonce") as? String)?.toByteArray(Charsets.US_ASCII)
-                hello.opt("type") == "hello" && hello.opt("uid") == runner.uid && actual != null &&
+                hello.opt("type") == type && hello.opt("uid") == uid && actual != null &&
                     MessageDigest.isEqual(nonce.toByteArray(Charsets.US_ASCII), actual)
             } catch (_: Exception) { false }
             if (accepted) return candidate
-            runner.closeSocket()
+            closeCandidate()
         }
     }
 
@@ -227,25 +256,101 @@ internal class PhoneProcesses(private val now: () -> Long, private val launcher:
         removed?.close()
     }
 
-    fun acceptTerminal(id: String, report: JSONObject?) {
-        when {
-            report?.opt("type") == "stopped" -> discard(id)
-            report?.opt("running") == false && report.opt("output_closed") == true ->
-                synchronized(lock) { runs[id]?.finished = true }
+    fun acceptTerminal(id: String, report: JSONObject?, requestedCursor: Long? = null) {
+        val page = report ?: return
+        val kind = page.opt("type")
+        if (kind == "stopped") {
+            discard(id)
+            return
+        }
+        if (kind != "started" && kind != "read") return
+        val drained = synchronized(lock) {
+            val runner = runs[id] ?: return
+            if (kind == "started") runner.accepted = true
+            val terminal = page.opt("running") == false && page.opt("output_closed") == true
+            if (terminal) {
+                runner.finished = true
+                runner.confirmTerminal(Termination(page.opt("exit_code") as? Int, page.opt("signal") as? Int))
+            }
+            val cursor = page.processOffset("cursor") ?: return
+            val next = page.processOffset("next_cursor") ?: return
+            val lostBefore = page.processOffset("lost_before") ?: return
+            val requested = if (kind == "started") 0L else requestedCursor
+            if (terminal && requested == runner.coveredOutput && cursor == requested && next == cursor) {
+                runs.remove(id)
+            } else {
+                if (cursor <= maxOf(runner.coveredOutput, lostBefore)) {
+                    runner.coveredOutput = maxOf(runner.coveredOutput, next)
+                }
+                null
+            }
+        }
+        drained?.close()
+    }
+
+    private fun JSONObject.processOffset(name: String): Long? = when (val value = opt(name)) {
+        is Int -> value.toLong()
+        is Long -> value
+        else -> null
+    }?.takeIf { it >= 0L }
+
+    fun observations(): Observations = synchronized(lock) {
+        val finished = mutableMapOf<String, Termination>()
+        val retired = mutableMapOf<String, Termination?>()
+        var bytes = 2 // Array brackets. Runner IDs and event names are ASCII.
+        for ((id, runner) in runs) {
+            if (!runner.accepted || runner.finished) continue
+            val terminal = runner.observeTerminal() ?: continue
+            bytes += id.length + 64
+            if (bytes > maxObservationBytes) break
+            finished[id] = terminal
+        }
+        for ((id, runner) in retiring) {
+            val termination = runner.observeTerminal()
+            if (!runner.terminalObservationClosed()) continue
+            bytes += id.length + 64
+            if (bytes > maxObservationBytes) break
+            retired[id] = termination
+        }
+        Observations(generation, finished, retired)
+    }
+
+    fun acceptObservations(observations: Observations) {
+        synchronized(lock) {
+            if (observations.generation != generation) return
+            observations.finished.keys.forEach { runs[it]?.finished = true }
+            observations.retired.keys.forEach { retiring.remove(it)?.close() }
         }
     }
 
     fun revokeUnauthorized() {
         val observed = synchronized(lock) { runs.toMap() }
         observed.forEach { (id, runner) ->
-            if (!runner.isAuthorized()) discard(id, runner)
+            if (!runner.isAuthorized()) retire(id, runner)
+        }
+    }
+
+    private fun retire(id: String, runner: Runner) {
+        synchronized(lock) {
+            if (runs[id] !== runner) return
+            runs.remove(id)
+            if (runner.accepted) {
+                runner.revokeControl()
+                // Keep the status channel until the owned helper confirms termination.
+                retiring[id] = runner
+            } else {
+                runner.close()
+            }
         }
     }
 
     fun revokeRuns() {
         val previous = synchronized(lock) {
             generation++
-            runs.values.toList().also { runs.clear() }
+            (runs.values + retiring.values).also {
+                runs.clear()
+                retiring.clear()
+            }
         }
         previous.forEach(Runner::close)
     }
@@ -256,11 +361,17 @@ internal class PhoneProcesses(private val now: () -> Long, private val launcher:
     }
 
     private class Runner(val target: String, val uid: Int, private val authorized: () -> Boolean) : Closeable {
-        var finished = false // Guarded by the owner's lock.
+        // These flags and output coverage are guarded by the registry lock.
+        var accepted = false
+        var finished = false
+        var coveredOutput = 0L
         fun isAuthorized() = runCatching(authorized).getOrDefault(false)
         private var closed = false
         private var server: ServerSocket? = null
         private var socket: Socket? = null
+        private var terminal: Socket? = null
+        private var terminalConfirmed: Termination? = null
+        private val terminalFrame = ByteBuffer.allocate(5)
 
         @Synchronized fun isOpen() = !closed
         @Synchronized fun control() = socket
@@ -274,17 +385,53 @@ internal class PhoneProcesses(private val now: () -> Long, private val launcher:
             this.socket = socket
             return true
         }
+        @Synchronized fun attachTerminal(socket: Socket): Boolean {
+            if (closed) { socket.closeQuietly(); return false }
+            terminal = socket
+            return true
+        }
+        @Synchronized fun confirmTerminal(value: Termination) {
+            terminalConfirmed = value
+            closeTerminal()
+        }
+        @Synchronized fun observeTerminal(): Termination? {
+            terminalConfirmed?.let { return it }
+            val channel = terminal?.channel ?: return null
+            val count = try {
+                channel.read(terminalFrame)
+            } catch (_: IOException) {
+                -1
+            }
+            if (count < 0) {
+                closeTerminal()
+                return null
+            }
+            if (terminalFrame.hasRemaining()) return null
+            terminalFrame.flip()
+            val kind = terminalFrame.get().toInt()
+            val value = terminalFrame.int
+            when {
+                kind == 1 && value >= 0 -> confirmTerminal(Termination(value, null))
+                kind == 2 && value > 0 -> confirmTerminal(Termination(null, value))
+                else -> closeTerminal()
+            }
+            return terminalConfirmed
+        }
+        // Only revoked workers can retire without a confirmed termination.
+        @Synchronized fun terminalObservationClosed() = terminal == null
+        @Synchronized fun revokeControl() { closed = true; closeServer(); closeSocket() }
         @Synchronized fun closeServer() { server?.closeQuietly(); server = null }
         @Synchronized fun closeSocket() { socket?.closeQuietly(); socket = null }
-        @Synchronized override fun close() { closed = true; closeServer(); closeSocket() }
+        @Synchronized fun closeTerminal() { terminal?.closeQuietly(); terminal = null }
+        @Synchronized override fun close() { revokeControl(); closeTerminal() }
     }
 
     private companion object {
         const val startupTimeout = 6_000L
         const val requestTimeout = 2_000
-        const val maxRunners = 16
         const val maxRequestBytes = 256 * 1024
         const val maxResponseBytes = 28 * 1024
+        const val maxObservationBytes = 24 * 1024
         val loopback: InetAddress = InetAddress.getByAddress(byteArrayOf(127, 0, 0, 1))
         val random = SecureRandom()
         val timeouts = ScheduledThreadPoolExecutor(1) { task ->

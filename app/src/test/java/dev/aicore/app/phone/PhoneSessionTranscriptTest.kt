@@ -1,0 +1,81 @@
+package dev.aicore.app.phone
+
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class PhoneSessionTranscriptTest {
+    @Test fun overlappingStartsKeepTheirRowsWhenTheyCompleteInReverseOrder() {
+        val history = PhoneCommandHistory(enqueueMain = {})
+        val transcript = PhoneSessionTranscript(history.startSession())
+        transcript.queue(start("first"))
+        transcript.dispatched("first")
+        transcript.queue(start("second"))
+        transcript.dispatched("second")
+        assertEquals(listOf(PhoneCommandPhase.RUNNING, PhoneCommandPhase.RUNNING), phases(history))
+
+        transcript.finish("second", "completed", started(), "process_result")
+        transcript.finish("first", "completed", started(), "process_result")
+        transcript.observe(PhoneProcesses.Observations(0,
+            mapOf("second" to PhoneProcesses.Termination(0, null)), emptyMap()))
+        assertEquals(listOf(PhoneCommandPhase.RUNNING, PhoneCommandPhase.SUCCEEDED), phases(history))
+
+        val read = PhoneProcessRequest.Io("first", "read", JSONObject().put("op", "read").put("cursor", 0))
+        transcript.queue(PhoneAction("read-first", "android", "process_io", process = read))
+        transcript.dispatched("read-first")
+        transcript.finish("read-first", "completed",
+            JSONObject().put("type", "read").put("running", false).put("exit_code", 7), "process_result")
+        assertEquals(listOf(PhoneCommandPhase.FAILED, PhoneCommandPhase.SUCCEEDED), phases(history))
+        assertEquals(listOf(7, 0), history.snapshot().map { it.exitCode })
+    }
+
+    @Test fun withdrawalAndRevokedStatusAffectOnlyTheMatchingWork() {
+        val history = PhoneCommandHistory(enqueueMain = {})
+        val transcript = PhoneSessionTranscript(history.startSession())
+        transcript.queue(start("queued"))
+        transcript.queue(start("revoked"))
+        transcript.dispatched("revoked")
+        transcript.queue(start("other"))
+        transcript.dispatched("other")
+
+        transcript.withdraw("queued")
+        transcript.finish("revoked", "completed", started(), "process_result")
+        transcript.observe(PhoneProcesses.Observations(0, emptyMap(), mapOf("revoked" to null)))
+        assertEquals(listOf(PhoneCommandPhase.CANCELLED, PhoneCommandPhase.UNKNOWN, PhoneCommandPhase.RUNNING),
+            phases(history))
+        transcript.finish("other", "completed", started().put("running", false).put("exit_code", 0), "process_result")
+        assertEquals(listOf(PhoneCommandPhase.CANCELLED, PhoneCommandPhase.UNKNOWN, PhoneCommandPhase.SUCCEEDED),
+            phases(history))
+    }
+
+    @Test fun stopPreservesConfirmedResultsAndRejectsLateUpdates() {
+        val history = PhoneCommandHistory(enqueueMain = {})
+        val transcript = PhoneSessionTranscript(history.startSession())
+        transcript.queue(start("finished"))
+        transcript.dispatched("finished")
+        transcript.finish("finished", "completed",
+            started().put("running", false).put("exit_code", 0), "process_result")
+        transcript.queue(start("pending"))
+        transcript.dispatched("pending")
+        transcript.close()
+        transcript.finish("pending", "completed",
+            started().put("running", false).put("exit_code", 0), "process_result")
+        assertEquals(listOf(PhoneCommandPhase.SUCCEEDED, PhoneCommandPhase.UNKNOWN), phases(history))
+
+        val replacement = PhoneSessionTranscript(history.startSession())
+        replacement.queue(start("pending"))
+        transcript.withdraw("pending")
+        assertEquals(listOf(PhoneCommandPhase.QUEUED), phases(history))
+    }
+
+    private fun phases(history: PhoneCommandHistory) = history.snapshot().map { it.phase }
+
+    private fun started() = JSONObject().put("type", "started").put("running", true)
+
+    private fun start(id: String): PhoneAction {
+        val request = PhoneProcessRequest.parse("process_start", JSONObject().put("executable", "/system/bin/true")
+            .put("argv", JSONArray()).put("cwd", "/").put("yield_ms", 0).put("limit", 64))
+        return PhoneAction(id, "android", "process_start", process = request)
+    }
+}

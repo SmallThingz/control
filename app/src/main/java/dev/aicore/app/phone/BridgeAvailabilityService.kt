@@ -44,6 +44,7 @@ class BridgeAvailabilityService : Service() {
     private var shizukuProtection: BackgroundShizukuProtection? = null
     private var rootProtection: BackgroundDirectRootProtection? = null
     private var appControlAdmitted = false
+    private var appControlRevoked = false
     private var observingAccessibility = false
     private val accessibilityChanges = object : ContentObserver(main) {
         override fun onChange(selfChange: Boolean) { refreshAppControl() }
@@ -221,12 +222,13 @@ class BridgeAvailabilityService : Service() {
 
     private fun newStagedGrant(profile: String): BackgroundRunGrant? = stagedSession
         ?.takeIf { it.active && it.backgroundProfile == profile }
-        ?.let { runStore.newGrant(it.stopId, profile, it.targets, it.admittedShizukuUid, it.appControlAdmitted) }
+        ?.let { runStore.newGrant(it.stopId, profile, it.targets, it.admittedShizukuUid, it.appControlAdmitted, it.appControlRevoked) }
 
     private fun activateGrant(grant: BackgroundRunGrant): Boolean {
         if (!runStore.save(grant)) return false
         activeGrant = grant
         appControlAdmitted = grant.appControlAdmitted
+        appControlRevoked = grant.appControlRevoked
         sessionProfileId = grant.controller.toString()
         preferences(this).edit().remove(PROFILE).apply()
         return true
@@ -255,8 +257,15 @@ class BridgeAvailabilityService : Service() {
     private fun acquireSessionWakeLock(): AutoCloseable? = runCatching {
         val power = getSystemService(PowerManager::class.java) ?: return@runCatching null
         val lock = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "$packageName:ControlSession")
-        lock.acquire()
-        AutoCloseable { runCatching { if (lock.isHeld) lock.release() } }
+        val release = AutoCloseable { runCatching { if (lock.isHeld) lock.release() } }
+        var handedOff = false
+        try {
+            lock.acquire()
+            handedOff = true
+            release
+        } finally {
+            if (!handedOff && lock.isHeld) runCatching { lock.release() }
+        }
     }.getOrNull()
 
     private fun refreshProtection() {
@@ -373,7 +382,7 @@ class BridgeAvailabilityService : Service() {
             if (!persistAppControlAdmission(grant, false)) return
         }
         val session = ownedSession?.takeIf { it.active && PhoneSession.current === it } ?: return
-        session.refreshAppControl(this, grant.id, appControlAdmitted)
+        session.refreshAppControl(this, grant.id, appControlAdmitted, appControlRevoked)
     }
 
     private fun saveAppControlAdmission(session: PhoneSession, admitted: Boolean): Boolean {
@@ -384,14 +393,15 @@ class BridgeAvailabilityService : Service() {
     }
 
     private fun persistAppControlAdmission(grant: BackgroundRunGrant, admitted: Boolean): Boolean {
-        if (activeGrant !== grant) return false
-        if (appControlAdmitted == admitted) return true
+        if (activeGrant !== grant || (admitted && appControlRevoked)) return false
+        if (appControlAdmitted == admitted && appControlRevoked == !admitted) return true
         if (!runStore.updateAppControl(grant, admitted)) {
             if (!admitted) disable(this)
             return false
         }
         // Keep the identity captured by shell recovery callbacks stable.
         appControlAdmitted = admitted
+        appControlRevoked = !admitted
         return true
     }
 
@@ -427,6 +437,7 @@ class BridgeAvailabilityService : Service() {
         val grant = activeGrant
         activeGrant = null
         appControlAdmitted = false
+        appControlRevoked = false
         promotedProfile = null
         if (runningService === this) runningService = null
         val session = ownedSession
@@ -489,9 +500,8 @@ class BridgeAvailabilityService : Service() {
             if (service.ownedSession === session) service.refreshProtection()
         }
 
-        fun appControlAdmissionChanged(session: PhoneSession, admitted: Boolean) {
-            runningService?.saveAppControlAdmission(session, admitted)
-        }
+        fun appControlAdmissionChanged(session: PhoneSession, admitted: Boolean): Boolean =
+            runningService?.saveAppControlAdmission(session, admitted) == true
 
         fun appControlReadinessChanged() {
             Handler(Looper.getMainLooper()).post { runningService?.refreshAppControl() }

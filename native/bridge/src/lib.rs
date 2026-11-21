@@ -23,7 +23,7 @@ use rmcp::transport::streamable_http_server::{
 };
 use serde_json::{Value, json};
 pub use state::allowed_action;
-use state::{AppControlAdmission, Hub};
+use state::{AppControlAdmission, Hub, ProcessObservation};
 use std::{
     io,
     sync::{Arc, Mutex},
@@ -99,14 +99,9 @@ async fn phone(
             (false, false) => AppControlAdmission::Unadmitted,
             (false, true) => return Err(StatusCode::BAD_REQUEST),
         };
-        return h
-            .connect(
-                targets,
-                app_control,
-                process_modes()?,
-                process_generation()?.unwrap_or(0),
-            )
-            .map(Json);
+        let modes = process_modes()?;
+        let generation = process_generation()?.unwrap_or(0);
+        return h.connect(targets, app_control, modes, generation).map(Json);
     }
     let string = |k: &str| {
         obj.get(k)
@@ -122,6 +117,7 @@ async fn phone(
             .ok_or(StatusCode::BAD_REQUEST)
     };
     match (uri.path(), obj.len()) {
+        ("/phone/admit_app_control", 1) => h.admit_app_control(),
         ("/phone/revoke_app_control", 1) => h.revoke_app_control(),
         ("/phone/suspend_app_control", 2) => h.set_app_control_enabled(app_control_epoch()?, false),
         ("/phone/resume_app_control", 2) => h.set_app_control_enabled(app_control_epoch()?, true),
@@ -132,13 +128,24 @@ async fn phone(
         {
             h.add_targets(targets("targets")?, process_modes()?)
         }
-        ("/phone/poll", 1) | ("/phone/poll", 2)
-            if obj
-                .keys()
-                .all(|key| matches!(key.as_str(), "session" | "process_generation")) =>
+        ("/phone/poll", 1..=3)
+            if obj.keys().all(|key| {
+                matches!(
+                    key.as_str(),
+                    "session" | "process_generation" | "process_observations"
+                )
+            }) =>
         {
-            if let Some(generation) = process_generation()? {
-                h.observe_process_generation(generation)?;
+            match (process_generation()?, obj.get("process_observations")) {
+                (Some(generation), Some(value)) => {
+                    let observations: Vec<ProcessObservation> =
+                        serde_json::from_value(value.clone())
+                            .map_err(|_| StatusCode::BAD_REQUEST)?;
+                    h.observe_processes(generation, &observations)?;
+                }
+                (Some(generation), None) => h.observe_process_generation(generation)?,
+                (None, Some(_)) => return Err(StatusCode::BAD_REQUEST),
+                (None, None) => {}
             }
             Ok(h.poll())
         }
@@ -217,6 +224,7 @@ pub async fn serve(
     for path in [
         "session",
         "targets",
+        "admit_app_control",
         "revoke_app_control",
         "suspend_app_control",
         "resume_app_control",

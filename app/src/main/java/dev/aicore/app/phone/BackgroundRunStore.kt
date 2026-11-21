@@ -17,9 +17,10 @@ internal class BackgroundRunStore(context: Context) {
     private val storage = ControlStorage(app)
     private val revocation get() = deviceStorage(app).getSharedPreferences("control.background.revocation", Context.MODE_PRIVATE)
 
-    fun newGrant(id: UUID, profile: String, targets: Set<String>, shizukuUid: Int?, appControlAdmitted: Boolean = false): BackgroundRunGrant? = runCatching {
+    fun newGrant(id: UUID, profile: String, targets: Set<String>, shizukuUid: Int?, appControlAdmitted: Boolean = false,
+        appControlRevoked: Boolean = false): BackgroundRunGrant? = runCatching {
         BackgroundRunGrant(id, UUID.fromString(profile), PhoneTunnel.provider(app), targets.toSet(), shizukuUid,
-            Process.myPid(), System.currentTimeMillis(), packageInfo().lastUpdateTime, bootCount(), appControlAdmitted)
+            Process.myPid(), System.currentTimeMillis(), packageInfo().lastUpdateTime, bootCount(), appControlAdmitted, appControlRevoked)
     }.getOrNull()
 
     fun recover(origin: BackgroundRecoveryOrigin): BackgroundRunGrant? = synchronized(lock) {
@@ -51,9 +52,12 @@ internal class BackgroundRunStore(context: Context) {
     fun updateAppControl(expected: BackgroundRunGrant, admitted: Boolean): Boolean = synchronized(lock) {
         runCatching {
             val saved = read() ?: return@runCatching false
-            if (saved.id == revokedInProcess || revocation.getString(revokedRunKey, null) == saved.id.toString() ||
-                saved.copy(appControlAdmitted = expected.appControlAdmitted) != expected) return@runCatching false
-            storage.write(recordName, saved.copy(appControlAdmitted = admitted).encode())
+            if (saved.id == revokedInProcess || revocation.getString(revokedRunKey, null) == saved.id.toString()) return@runCatching false
+            // The captured grant identity remains stable across App Control-only transitions.
+            val snapshot = saved.copy(appControlAdmitted = expected.appControlAdmitted, appControlRevoked = expected.appControlRevoked)
+            if (snapshot != expected) return@runCatching false
+            val changed = saved.withAppControlAdmission(admitted) ?: return@runCatching false
+            storage.write(recordName, changed.encode())
             true
         }.getOrDefault(false)
     }
@@ -83,7 +87,9 @@ internal class BackgroundRunStore(context: Context) {
             return BackgroundPreviousExit.PACKAGE_UPDATED
         }
         return when (exit.reason) {
-            ApplicationExitInfo.REASON_USER_REQUESTED, ApplicationExitInfo.REASON_USER_STOPPED -> BackgroundPreviousExit.USER_STOP
+            ApplicationExitInfo.REASON_USER_REQUESTED ->
+                backgroundUserRequestedExit(Build.VERSION.SDK_INT, app.packageName, exit.description)
+            ApplicationExitInfo.REASON_USER_STOPPED -> BackgroundPreviousExit.USER_STOP
             ApplicationExitInfo.REASON_PERMISSION_CHANGE -> BackgroundPreviousExit.PERMISSION_CHANGE
             ApplicationExitInfo.REASON_CRASH, ApplicationExitInfo.REASON_CRASH_NATIVE, ApplicationExitInfo.REASON_ANR,
             ApplicationExitInfo.REASON_LOW_MEMORY, ApplicationExitInfo.REASON_SIGNALED -> BackgroundPreviousExit.SYSTEM_INTERRUPTION

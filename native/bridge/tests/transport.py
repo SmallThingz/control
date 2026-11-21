@@ -143,7 +143,32 @@ call(one, "mcp", {"op": "providers"}, error=True)
 termux_only = phone("session", targets=["termux"])["session"]
 assert call(one, "mcp", {"op": "providers"}, error=True) == "Target is not enabled for this phone session"
 assert phone("poll", session=termux_only)["request"] is None
+phone("admit_app_control", session=termux_only, expected=409)
 phone("disconnect", session=termux_only)
+
+late_pairing = phone("session", targets=["android", "termux"])["session"]
+post(device, "/phone/admit_app_control", {"session": late_pairing}, "a", expected=401)
+phone("resume_app_control", session=late_pairing, app_control_epoch=1, expected=409)
+dormant = {"app_control": False, "app_control_epoch": 1}
+assert phone("admit_app_control", session=late_pairing) == dormant
+assert phone("admit_app_control", session=late_pairing) == dormant
+call(one, "ui", {"action": "snapshot"}, error=True)
+browser = call(one, "ui", {"action": "browser_reload"})
+cancel(one, {"id": browser["id"]})
+assert phone("resume_app_control", session=late_pairing, app_control_epoch=1) == {
+    "app_control": True, "app_control_epoch": 2,
+}
+late_snapshot = call(one, "ui", {"action": "snapshot"})
+phone("revoke_app_control", session=late_pairing)
+assert call(one, "job", {"id": late_snapshot["id"]})["outcome"] == "cancelled"
+phone("admit_app_control", session=late_pairing, expected=409)
+phone("poll", session=late_pairing, process_observations=[], expected=400)
+phone("poll", session=late_pairing, process_generation=0,
+      process_observations=[{"id": "0" * 32, "state": "forged"}], expected=400)
+assert phone("poll", session=late_pairing, process_generation=0,
+             process_observations=[{"id": "0" * 32, "state": "retired"}])["request"] is None
+phone("disconnect", session=late_pairing)
+
 pairing = phone("session", targets=["termux", "android"], process_modes=["android"])
 assert pairing["workspace_unknown"] is True
 assert pairing["root_shell"] is True
@@ -592,9 +617,16 @@ post(mcp, "/mcp", {"jsonrpc": "2.0", "id": 10000, "method": "tools/call", "param
 job = phone("poll", session=session)["request"]["id"]
 assert phone("poll", session=session)["request"] == {"action": "show_controls", "id": job, "target": "android"}
 assert call(two, "job", {"id": job}, error=True) == "Unknown request"
-call(one, "ui", {"action": "show_controls", "receipt_continuation": True}, error=True)
+queued = call(one, "ui", {"action": "show_controls", "receipt_continuation": True})
+assert queued["outcome"] == "queued"
 assert call(one, "job", {"id": job}) == {"id": job, "outcome": "awaiting_approval"}
+assert phone("poll", session=session)["request"]["id"] == job
 assert cancel(one, {"id": job}) == {"id": job, "outcome": "cancelled"}
+assert phone("poll", session=session)["request"] == {
+    "action": "show_controls", "id": queued["id"], "target": "android",
+}
+assert cancel(one, {"id": queued["id"]}) == {"id": queued["id"], "outcome": "cancelled"}
+assert phone("poll", session=session)["request"] is None
 phone("disconnect", session=session)
 
 # An authorized receipt reader learns the physical path, but only submission returns ctx.
@@ -768,14 +800,13 @@ phone("disconnect", session=session)
 phone("session", targets=["android"], process_modes=["android"], process_generation=False, expected=400)
 session = phone("session", targets=["android"], process_modes=["android"], process_generation=4)["session"]
 runs = []
-for _ in range(16):
+for _ in range(40):
     started = begin()
     assert phone("poll", session=session, process_generation=4)["request"] == process_start(command, "android", started["id"], generation=4)
     phone("claim", session=session, id=started["id"])
     frame = output_frame(started["id"], 10238, running=True, output_closed=False, exit_code=None)
     phone("result", session=session, id=started["id"], outcome="completed", process_result=frame)
     runs.append(started)
-assert call(one, "exec", {**command, "mode": "android"}, error=True) == "Phone process limit reached"
 older = interact(two, runs[0], "read", cursor=0)
 for invalid_generation in (None, False, -1, "5", 2**63):
     phone("poll", session=session, process_generation=invalid_generation, expected=400)

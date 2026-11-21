@@ -131,12 +131,17 @@ internal class PhoneStyle(private val context: Context) {
         setLeadingIcon(glyph?.mutate())
     }
 
-    fun brandIcon(label: String, action: () -> Unit) = iconButton(label, action).apply {
-        setLeadingView(ImageView(context).apply {
-            setImageResource(R.mipmap.ic_launcher)
-            scaleType = ImageView.ScaleType.FIT_CENTER
-        })
+    fun brandIcon(label: String, action: () -> Unit) = icon(brandDrawable(), label, action)
+
+    fun brandMark() = ImageView(context).apply {
+        setImageDrawable(brandDrawable().apply { setTint(componentPalette.content) })
+        adjustViewBounds = true
+        scaleType = ImageView.ScaleType.FIT_CENTER
+        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
     }
+
+    private fun brandDrawable(): Drawable =
+        requireNotNull(context.getDrawable(R.drawable.ic_rc_monochrome)).mutate()
 
     private fun iconButton(label: String, action: () -> Unit) = NativeMaterialButtonView(
         context, false, buttonTypography, buttonDensity, fontResolver,

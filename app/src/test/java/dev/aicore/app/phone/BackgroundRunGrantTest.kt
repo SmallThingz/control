@@ -37,19 +37,38 @@ class BackgroundRunGrantTest {
         assertThrows(IllegalArgumentException::class.java) { BackgroundRunGrant.decode(encoded + byteArrayOf(1)) }
     }
 
-    @Test fun currentFormatPreservesTheExactAdmissionBitAndRejectsMalformedBits() {
-        for (admitted in listOf(false, true)) {
-            val grant = run.copy(appControlAdmitted = admitted)
+    @Test fun legacyFormatThreeKeepsItsExistingAdmission() {
+        val versionThree = Base64.getDecoder().decode(
+            "AwESNFZ4EjQSNBI0EjRWeJq8mHZUMkMhQyFDIZh2VDIavAAHQ0hBVEdQVAUAAAfQAAAAewAAAAAAAAfQAAAAAAAAA+gAAAAI")
+        assertEquals(run, BackgroundRunGrant.decode(versionThree + byteArrayOf(0)))
+        assertEquals(run.copy(appControlAdmitted = true), BackgroundRunGrant.decode(versionThree + byteArrayOf(1)))
+        assertThrows(IllegalArgumentException::class.java) { BackgroundRunGrant.decode(versionThree + byteArrayOf(2)) }
+    }
+
+    @Test fun currentFormatPreservesNeverAdmittedAdmittedAndRevokedStates() {
+        val states = listOf(run, run.copy(appControlAdmitted = true), run.copy(appControlRevoked = true))
+        for ((state, grant) in states.withIndex()) {
             val encoded = grant.encode()
-            assertEquals(3, encoded.first().toInt())
-            assertEquals(if (admitted) 1 else 0, encoded.last().toInt())
+            assertEquals(4, encoded.first().toInt())
+            assertEquals(state, encoded.last().toInt())
             assertEquals(grant, BackgroundRunGrant.decode(encoded))
             assertThrows(EOFException::class.java) { BackgroundRunGrant.decode(encoded.copyOf(encoded.size - 1)) }
-            for (invalid in listOf(2, 127, 255)) {
+            for (invalid in listOf(3, 127, 255)) {
                 val malformed = encoded.copyOf().also { it[it.lastIndex] = invalid.toByte() }
                 assertThrows(IllegalArgumentException::class.java) { BackgroundRunGrant.decode(malformed) }
             }
         }
+    }
+
+    @Test fun knownRevocationStaysRevokedAcrossRecoveryAndCannotBeReadmitted() {
+        val admitted = requireNotNull(run.withAppControlAdmission(true))
+        assertTrue(admitted.appControlAdmitted)
+        val revoked = requireNotNull(admitted.withAppControlAdmission(false))
+        val restored = requireNotNull(BackgroundRunGrant.decode(revoked.encode()))
+        assertFalse(restored.appControlAdmitted)
+        assertTrue(restored.appControlRevoked)
+        assertNull(restored.withAppControlAdmission(true))
+        assertEquals(restored, restored.withAppControlAdmission(false))
     }
 
     @Test fun appControlAdmissionCannotBeAttachedToANonAndroidTargetGrant() {
@@ -57,8 +76,11 @@ class BackgroundRunGrantTest {
             val grant = run.copy(targets = targets, shizukuUid = null)
             assertEquals(grant, BackgroundRunGrant.decode(grant.encode()))
             assertThrows(IllegalArgumentException::class.java) { grant.copy(appControlAdmitted = true) }
-            val forged = grant.encode().also { it[it.lastIndex] = 1 }
-            assertThrows(IllegalArgumentException::class.java) { BackgroundRunGrant.decode(forged) }
+            assertThrows(IllegalArgumentException::class.java) { grant.copy(appControlRevoked = true) }
+            for (state in listOf(1, 2)) {
+                val forged = grant.encode().also { it[it.lastIndex] = state.toByte() }
+                assertThrows(IllegalArgumentException::class.java) { BackgroundRunGrant.decode(forged) }
+            }
         }
     }
 
@@ -88,6 +110,39 @@ class BackgroundRunGrantTest {
         assertTrue(admitsRecovery(BackgroundRecoveryOrigin.PACKAGE_REPLACED, run.boot, 1001, false, BackgroundPreviousExit.PACKAGE_UPDATED))
         assertTrue(admitsRecovery(BackgroundRecoveryOrigin.PACKAGE_REPLACED, run.boot, 1001, false, BackgroundPreviousExit.UNKNOWN))
         assertFalse(admitsRecovery(BackgroundRecoveryOrigin.PACKAGE_REPLACED, run.boot, 1000, false, BackgroundPreviousExit.UNKNOWN))
+    }
+
+    @Test fun legacyInstallExitRequiresMatchingDescriptionAndKnownAndroidVersion() {
+        val packageName = "app.smallthingz.control"
+        val exact = "stop $packageName due to installPackageLI"
+        for (sdk in 30..33) {
+            assertEquals(BackgroundPreviousExit.LEGACY_PACKAGE_UPDATED, backgroundUserRequestedExit(sdk, packageName, exact))
+        }
+        for (sdk in listOf(29, 34, 35)) {
+            assertEquals(BackgroundPreviousExit.USER_STOP, backgroundUserRequestedExit(sdk, packageName, exact))
+        }
+        for (uncertain in listOf(null, "stop $packageName due to from pid 123", "stop another.package due to installPackageLI",
+            "unrecognized OEM description", "$exact extra")) {
+            assertEquals(BackgroundPreviousExit.USER_STOP, backgroundUserRequestedExit(33, packageName, uncertain))
+        }
+    }
+
+    @Test fun legacyInstallExitWaitsForProtectedReplacementAndNewPackageTime() {
+        val legacy = BackgroundPreviousExit.LEGACY_PACKAGE_UPDATED
+        val origin = BackgroundRecoveryOrigin.PACKAGE_REPLACED
+        val revocations = mutableListOf<UUID>()
+        val revoke: (UUID) -> Unit = { revocations.add(it) }
+        assertFalse(run.admitsRecovery(BackgroundRecoveryOrigin.STICKY, run.boot, 1000, false, legacy, revoke))
+        assertFalse(run.admitsRecovery(BackgroundRecoveryOrigin.BOOT, run.boot + 1, 1001, false, legacy, revoke))
+        assertFalse(run.admitsRecovery(origin, run.boot, 1000, false, legacy, revoke))
+        assertFalse(run.admitsRecovery(origin, run.boot + 1, 1001, false, legacy, revoke))
+        assertTrue(run.admitsRecovery(origin, run.boot, 1001, false, legacy, revoke))
+        assertTrue(revocations.isEmpty())
+
+        assertFalse(run.admitsRecovery(origin, run.boot, 1001, true, legacy, revoke))
+        assertEquals(listOf(run.id), revocations)
+        assertFalse(admitsRecovery(origin, run.boot, 1001, false, BackgroundPreviousExit.USER_STOP))
+        assertFalse(admitsRecovery(origin, run.boot, 1001, false, BackgroundPreviousExit.PERMISSION_CHANGE))
     }
 
     @Test fun forceStopTaskManagerAndAmbiguousLegacyExitVetoEveryRecoveryOrigin() {

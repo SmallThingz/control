@@ -15,6 +15,7 @@ import android.os.SystemClock
 import androidx.annotation.Keep
 import dev.aicore.app.BuildConfig
 import java.io.File
+import java.util.UUID
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
@@ -202,9 +203,6 @@ internal class PhoneExecution private constructor(
     }
     private val args = Shizuku.UserServiceArgs(ComponentName(context, PhoneIdentityService::class.java))
         .tag("${context.packageName}.$identityTag-${Process.myUid()}").processNameSuffix("phone_$identityTag")
-        .version(BuildConfig.VERSION_CODE).daemon(false)
-    private val processArgs = Shizuku.UserServiceArgs(ComponentName(context, PhoneIdentityService::class.java))
-        .tag("${context.packageName}.process-${Process.myUid()}").processNameSuffix("phone_process_launcher")
         .version(BuildConfig.VERSION_CODE).daemon(false)
     private var active: ServiceConnection? = null
     private var shellRun: ShellRun? = null
@@ -418,6 +416,12 @@ internal class PhoneExecution private constructor(
 
     private fun launchShizukuProcess(uid: Int, configuration: ByteArray, active: () -> Boolean): Boolean {
         val broker = Shizuku.getBinder() ?: return false
+        // An unbind with remove=true destroys the service for this tag.
+        val launchTag = UUID.randomUUID().toString().replace("-", "")
+        val processArgs = Shizuku.UserServiceArgs(ComponentName(context, PhoneIdentityService::class.java))
+            .tag("${context.packageName}.process-${Process.myUid()}-$launchTag")
+            .processNameSuffix("phone_process_$launchTag")
+            .version(BuildConfig.VERSION_CODE).daemon(false)
         val admitted = AtomicBoolean(true)
         val completed = CompletableFuture<Boolean>()
         val payload = configuration.copyOf()

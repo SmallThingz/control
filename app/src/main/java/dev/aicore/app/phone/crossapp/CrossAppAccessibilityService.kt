@@ -100,7 +100,7 @@ class CrossAppAccessibilityService : AccessibilityService() {
     internal fun inspect(packageName: String, active: () -> Boolean, done: (CrossAppInspection?) -> Unit) {
         query({
             if (!active()) null else withWindow(packageName) { observation, root -> inspectWindow(observation.window, root, active) }
-        }, done)
+        }) { result -> done(result?.takeIf { canAccessWindow() }) }
     }
 
     @Suppress("DEPRECATION")
@@ -162,7 +162,7 @@ class CrossAppAccessibilityService : AccessibilityService() {
                         else -> return@withWindow CrossAppOutcome.UNAVAILABLE
                     }
                     if (observation.window != window || operation !in expected.actions) CrossAppOutcome.UNAVAILABLE
-                    else if (!crossAppScreenOpen() || !tryDispatchInput()) CrossAppOutcome.CANCELLED
+                    else if (!canAccessWindow() || !tryDispatchInput()) CrossAppOutcome.CANCELLED
                     else if (runCatching { performGlobalAction(global) }.getOrNull() == true) CrossAppOutcome.COMPLETED
                     else CrossAppOutcome.UNKNOWN
                 }
@@ -174,14 +174,14 @@ class CrossAppAccessibilityService : AccessibilityService() {
                     val fresh = if (node.refresh()) describe(node, expected.path, current) else null
                     if (fresh != expected || operation !in expected.actions) {
                         CrossAppOutcome.UNAVAILABLE
-                    } else if (!active() || !crossAppScreenOpen()) {
+                    } else if (!active()) {
                         CrossAppOutcome.CANCELLED
                     } else {
                         // A false from the framework can also mean a timed-out result after dispatch.
                         val arguments = if (operation == CrossAppOperation.SET_TEXT) Bundle().apply {
                             putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text)
                         } else null
-                        if (!tryDispatchInput()) return@withNode CrossAppOutcome.CANCELLED
+                        if (!canAccessWindow() || !tryDispatchInput()) return@withNode CrossAppOutcome.CANCELLED
                         val accepted = runCatching { node.performAction(action.id, arguments) }.getOrNull() == true
                         when {
                             !accepted -> CrossAppOutcome.UNKNOWN
@@ -213,11 +213,14 @@ class CrossAppAccessibilityService : AccessibilityService() {
         }
     }
 
+    private fun canAccessWindow(): Boolean =
+        connected === this && crossAppScreenOpen() && crossAppPermissionGranted() == true && connected === this
+
     @Suppress("DEPRECATION")
     private fun <T> withWindow(
         packageName: String?, use: (CrossAppWindowObservation, AccessibilityNodeInfo) -> T?,
     ): T? {
-        if (!crossAppScreenOpen()) return null
+        if (!canAccessWindow()) return null
         val reported = windows
         val observedAt = SystemClock.uptimeMillis()
         try {
@@ -337,7 +340,7 @@ class CrossAppAccessibilityService : AccessibilityService() {
     }
 
     internal companion object {
-        var connected: CrossAppAccessibilityService? = null
+        @Volatile var connected: CrossAppAccessibilityService? = null
             private set
         private const val inspectionMillis = 750L
         private const val depthLimit = 12

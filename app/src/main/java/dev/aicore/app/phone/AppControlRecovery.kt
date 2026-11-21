@@ -6,6 +6,8 @@ internal class AppControlRecovery {
 
     var admitted = false
         private set
+    var needsPersistence = false
+        private set
     var epoch = 0L
         private set
     var enabled = false
@@ -26,16 +28,21 @@ internal class AppControlRecovery {
 
     fun resetRetryDelay() { retryDelay = 1000L }
 
-    fun acknowledgeInitial(enabled: Boolean, epoch: Long, authorizedDormant: Boolean = false) {
+    fun acknowledgeInitial(enabled: Boolean, epoch: Long, authorizedDormant: Boolean = false,
+        requiresPersistence: Boolean = false) {
         require(enabled || authorizedDormant)
+        require(!enabled || !requiresPersistence)
         check(this.epoch == 0L && epoch > 0)
         this.epoch = epoch
         this.enabled = enabled
         admitted = !revoked
+        needsPersistence = requiresPersistence && !revoked
         desired = enabled && !revoked
     }
 
-    fun want(enabled: Boolean) { desired = enabled && admitted }
+    fun confirmPersistence() { needsPersistence = false }
+
+    fun want(enabled: Boolean) { desired = enabled && admitted && !needsPersistence }
 
     fun suspend() {
         desired = false
@@ -44,6 +51,7 @@ internal class AppControlRecovery {
 
     fun revoke() {
         admitted = false
+        needsPersistence = false
         revoked = true
         suspend()
     }

@@ -60,10 +60,12 @@ internal class AndroidMcpBinder private constructor(
     fun consent(admit: (() -> Unit) -> Unit): PendingIntent =
         request(admit, provider::requestConsent).consentIntent()
 
-    fun rpc(message: String, admit: (() -> Unit) -> Unit): String =
-        request(admit) { provider.rpc(message, it) }.rpcMessage()
+    fun rpc(message: String, admit: (() -> Unit) -> Unit, unknownOnTimeout: Boolean = false): String =
+        request(admit, { provider.rpc(message, it) },
+            if (unknownOnTimeout) "provider_outcome_unknown" else "provider_unavailable").rpcMessage()
 
-    private fun request(admit: (() -> Unit) -> Unit, send: (IAndroidMcpCallback) -> Unit): Reply {
+    private fun request(admit: (() -> Unit) -> Unit, send: (IAndroidMcpCallback) -> Unit,
+        timeoutCode: String = "provider_unavailable"): Reply {
         val result = CompletableFuture<Reply>()
         val callback = object : IAndroidMcpCallback.Stub() {
             override fun complete(status: Int, message: String?, consent: PendingIntent?) {
@@ -72,7 +74,7 @@ internal class AndroidMcpBinder private constructor(
         }
         try {
             admit { send(callback) }
-            return await(result)
+            return await(result, timeoutCode)
         } catch (_: RemoteException) {
             throw AndroidMcpException("provider_unavailable")
         } catch (_: SecurityException) {
@@ -131,11 +133,11 @@ internal class AndroidMcpBinder private constructor(
             }
         }
 
-        private fun <T> await(result: CompletableFuture<T>): T {
+        private fun <T> await(result: CompletableFuture<T>, timeoutCode: String = "provider_unavailable"): T {
             try {
                 return result.get(TIMEOUT_SECONDS, TimeUnit.SECONDS)
             } catch (_: TimeoutException) {
-                throw AndroidMcpException("provider_unavailable")
+                throw AndroidMcpException(timeoutCode)
             } catch (_: ExecutionException) {
                 throw AndroidMcpException("provider_unavailable")
             } catch (_: InterruptedException) {

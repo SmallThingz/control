@@ -1,3 +1,4 @@
+import com.android.build.api.artifact.SingleArtifact
 import java.nio.file.FileSystems
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
@@ -5,10 +6,14 @@ import java.nio.file.StandardCopyOption.ATOMIC_MOVE
 import java.nio.file.StandardCopyOption.REPLACE_EXISTING
 import java.nio.file.attribute.PosixFileAttributes
 import java.nio.file.attribute.PosixFilePermissions
+import java.util.zip.ZipFile
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.RegularFileProperty
+import org.gradle.api.tasks.InputDirectory
 import org.gradle.api.tasks.Internal
 import org.gradle.api.tasks.OutputDirectory
+import org.gradle.api.tasks.PathSensitive
+import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
 import org.gradle.work.DisableCachingByDefault
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
@@ -18,6 +23,38 @@ plugins { id("com.android.application") }
 abstract class PackageAndroidClients : Exec() {
     @get:OutputDirectory abstract val jniDirectory: DirectoryProperty
     @get:OutputDirectory abstract val licenseDirectory: DirectoryProperty
+}
+
+@DisableCachingByDefault(because = "Checks the assembled release APK without creating an artifact")
+abstract class VerifyReleaseTunnelApk : DefaultTask() {
+    @get:InputDirectory
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val apkDirectory: DirectoryProperty
+
+    @TaskAction fun verify() {
+        val apks = apkDirectory.get().asFile.walkTopDown()
+            .filter { it.isFile && it.extension == "apk" }.toList()
+        check(apks.isNotEmpty()) { "No release APK was produced for tunnel payload verification." }
+        val required = listOf(
+            "lib/arm64-v8a/librc_openai_tunnel.so",
+            "lib/arm64-v8a/librc_cloudflared.so",
+            "lib/arm64-v8a/librc_tunnel_launcher.so",
+            "assets/openai-tunnel-LICENSE.txt",
+            "assets/openai-tunnel-NOTICE.txt",
+            "assets/cloudflared-LICENSE.txt",
+            "assets/cloudflared-THIRD-PARTY-NOTICES.txt",
+        )
+        for (apk in apks) {
+            ZipFile(apk).use { archive ->
+                val missing = required.filter { (archive.getEntry(it)?.size ?: 0) <= 0 }
+                check(missing.isEmpty()) { "${apk.name} is missing Android tunnel files: ${missing.joinToString()}." }
+                check(archive.getEntry("assets/control-mcp") == null &&
+                    archive.getEntry("assets/control-chatgpt-tunnel") == null) {
+                    "${apk.name} contains a private credential asset."
+                }
+            }
+        }
+    }
 }
 
 abstract class BuildPhoneBridgeTask : Exec() {
@@ -153,25 +190,44 @@ androidComponents.onVariants(androidComponents.selector().all()) { variant ->
     variant.sources.jniLibs?.addGeneratedSourceDirectory(buildPhoneBridge) { it.jniDirectory }
 }
 
-if (openAiBundle != null || cloudflareBundle != null) {
-    val packageClients = tasks.register<PackageAndroidClients>("packageAndroidTunnelClients") {
+fun registerAndroidClientPackaging(taskName: String, outputName: String, requireBoth: Boolean) =
+    tasks.register<PackageAndroidClients>(taskName) {
         val tunnel = rootProject.layout.projectDirectory.dir("tunnel")
-        jniDirectory.set(layout.buildDirectory.dir("generated/tunnel-clients/jni"))
-        licenseDirectory.set(layout.buildDirectory.dir("generated/tunnel-clients/licenses"))
+        jniDirectory.set(layout.buildDirectory.dir("generated/tunnel-clients/$outputName/jni"))
+        licenseDirectory.set(layout.buildDirectory.dir("generated/tunnel-clients/$outputName/licenses"))
         inputs.files(tunnel.file("package-android-clients.sh"), tunnel.file("launch-on-android.c"))
         inputs.property("ndkVersion", android.ndkVersion.orEmpty())
         openAiBundle?.let { inputs.dir(it) }
         cloudflareBundle?.let { inputs.dir(it) }
+        if (requireBoth) doFirst {
+            check(openAiBundle != null && cloudflareBundle != null) {
+                "Release requires both Android tunnel bundles. Pass -PrcOpenAiRuntimeBundle=<directory> " +
+                    "and -PrcCloudflareRuntimeBundle=<directory>. See tunnel/README.md."
+            }
+        }
         val ndk = androidComponents.sdkComponents.ndkDirectory
         commandLine("sh", tunnel.file("package-android-clients.sh").asFile.absolutePath,
             jniDirectory.get().asFile.absolutePath, licenseDirectory.get().asFile.absolutePath,
             ndk.get().asFile.absolutePath, openAiBundle?.absolutePath.orEmpty(), cloudflareBundle?.absolutePath.orEmpty())
     }
-    androidComponents.onVariants(androidComponents.selector().all()) { variant ->
-        if (variant.buildType == "release" || variant.buildType == "privateQa") {
-            variant.sources.jniLibs?.addGeneratedSourceDirectory(packageClients) { it.jniDirectory }
-            variant.sources.assets?.addGeneratedSourceDirectory(packageClients) { it.licenseDirectory }
-        }
+
+val releaseClients = registerAndroidClientPackaging("packageAndroidTunnelClients", "release", requireBoth = true)
+androidComponents.onVariants(androidComponents.selector().withBuildType("release")) { variant ->
+    variant.sources.jniLibs?.addGeneratedSourceDirectory(releaseClients) { it.jniDirectory }
+    variant.sources.assets?.addGeneratedSourceDirectory(releaseClients) { it.licenseDirectory }
+    val verifyReleaseTunnelApk = tasks.register<VerifyReleaseTunnelApk>("verifyReleaseTunnelApk") {
+        apkDirectory.set(variant.artifacts.get(SingleArtifact.APK))
+    }
+    tasks.matching { it.name == "assembleRelease" }.configureEach { dependsOn(verifyReleaseTunnelApk) }
+}
+
+if (privateChatGptFile != null) {
+    val privateClients = registerAndroidClientPackaging(
+        "packagePrivateQaAndroidTunnelClients", "private-qa", requireBoth = false,
+    )
+    androidComponents.onVariants(androidComponents.selector().withBuildType("privateQa")) { variant ->
+        variant.sources.jniLibs?.addGeneratedSourceDirectory(privateClients) { it.jniDirectory }
+        variant.sources.assets?.addGeneratedSourceDirectory(privateClients) { it.licenseDirectory }
     }
 }
 

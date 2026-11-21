@@ -32,9 +32,9 @@ internal class PhonePermissionRows(
         addRow(accessibility.view, NativeGroupLayout.LayoutParams(-1, -2).apply { dividerTop = true })
     }
 
-    fun bind(notificationsAllowed: Boolean, accessibilityAllowed: Boolean, canRequest: Boolean) {
-        notifications.bind(notificationsAllowed, canRequest)
-        accessibility.bind(accessibilityAllowed, canRequest)
+    fun bind(notificationsAllowed: Boolean, accessibilityAllowed: Boolean, canOpen: Boolean, manageGranted: Boolean = false) {
+        notifications.bind(notificationsAllowed, canOpen && (!notificationsAllowed || manageGranted))
+        accessibility.bind(accessibilityAllowed, canOpen && (!accessibilityAllowed || manageGranted))
     }
 
     private inner class PermissionRow(
@@ -56,15 +56,15 @@ internal class PhonePermissionRows(
             setAccessory(indicator, FrameLayout.LayoutParams(size, size, Gravity.CENTER))
         }
         private var lastAllowed: Boolean? = null
-        private var lastCanRequest: Boolean? = null
+        private var lastCanOpen: Boolean? = null
 
-        fun bind(allowed: Boolean, canRequest: Boolean) {
-            if (lastAllowed == allowed && lastCanRequest == canRequest) return
+        fun bind(allowed: Boolean, canOpen: Boolean) {
+            if (lastAllowed == allowed && lastCanOpen == canOpen) return
             lastAllowed = allowed
-            lastCanRequest = canRequest
+            lastCanOpen = canOpen
             indicator.setImageResource(if (allowed) R.drawable.rc_permission_checked else R.drawable.rc_permission_unchecked)
             indicator.imageTintList = ColorStateList.valueOf(if (allowed) style.componentPalette.accent else style.componentPalette.muted)
-            val action = request.takeIf { canRequest && !allowed }
+            val action = request.takeIf { canOpen }
             view.bind(titleText, detailText, icon = leading, onClick = action)
             val status = context.getString(if (allowed) R.string.rc_permission_allowed else R.string.rc_permission_required)
             ViewCompat.setStateDescription(view, status.takeIf { action != null })

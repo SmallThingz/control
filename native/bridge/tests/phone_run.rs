@@ -48,6 +48,16 @@ impl Worker {
 }
 
 fn worker(cwd: &str, code: &str) -> (Worker, TcpStream) {
+    let (child, socket, _) = launch_worker(cwd, "/bin/sh", code, false);
+    (child, socket)
+}
+
+fn launch_worker(
+    cwd: &str,
+    executable: &str,
+    code: &str,
+    report_terminal: bool,
+) -> (Worker, TcpStream, Option<TcpStream>) {
     let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
     listener.set_nonblocking(true).unwrap();
     let mut child = Worker(
@@ -62,11 +72,12 @@ fn worker(cwd: &str, code: &str) -> (Worker, TcpStream) {
     serde_json::to_writer(
         child.0.stdin.take().unwrap(),
         &json!({ "uid": uid, "port": listener.local_addr().unwrap().port(),
-        "nonce": NONCE, "executable": "/bin/sh", "argv": ["-c", code], "cwd": cwd }),
+        "nonce": NONCE, "executable": executable, "argv": ["-c", code], "cwd": cwd,
+        "report_terminal": report_terminal }),
     )
     .unwrap();
     let deadline = Instant::now() + Duration::from_secs(5);
-    let mut socket = loop {
+    let accept = || loop {
         match listener.accept() {
             Ok((socket, _)) => break socket,
             Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
@@ -76,14 +87,24 @@ fn worker(cwd: &str, code: &str) -> (Worker, TcpStream) {
             Err(error) => panic!("accept: {error}"),
         }
     };
+    let socket = accept();
     socket
         .set_read_timeout(Some(Duration::from_secs(5)))
         .unwrap();
     assert_eq!(
-        receive(&mut socket).0,
+        receive(&socket).0,
         json!({"type":"hello","nonce":NONCE,"uid":uid})
     );
-    (child, socket)
+    let terminal = report_terminal.then(|| {
+        let side = accept();
+        side.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
+        assert_eq!(
+            receive(&side).0,
+            json!({"type":"terminal_hello","nonce":NONCE,"uid":uid})
+        );
+        side
+    });
+    (child, socket, terminal)
 }
 
 fn start(socket: &mut TcpStream) {
@@ -114,6 +135,74 @@ fn drain(socket: &mut TcpStream) -> (String, Value) {
         assert!(Instant::now() < deadline);
         sleep(Duration::from_millis(10));
     }
+}
+
+fn terminal_worker(code: &str) -> (Worker, TcpStream, TcpStream) {
+    let shell = if cfg!(target_os = "android") {
+        "/system/bin/sh"
+    } else {
+        "/bin/sh"
+    };
+    let cwd = std::env::current_dir().unwrap();
+    let (child, control, terminal) = launch_worker(cwd.to_str().unwrap(), shell, code, true);
+    (child, control, terminal.unwrap())
+}
+
+fn expect_terminal(terminal: &mut TcpStream) -> (u8, i32) {
+    let mut marker = [0; 5];
+    terminal.read_exact(&mut marker).unwrap();
+    assert_eq!(terminal.read(&mut [0]).unwrap(), 0);
+    (
+        marker[0],
+        i32::from_be_bytes(marker[1..].try_into().unwrap()),
+    )
+}
+
+#[test]
+fn terminal_signal_preserves_output_without_a_control_read() {
+    let (mut worker, mut control, mut terminal) = terminal_worker("printf 'retained'; exit 17");
+    start(&mut control);
+    assert_eq!(expect_terminal(&mut terminal), (1, 17));
+    let (output, result) = drain(&mut control);
+    assert_eq!(output, "retained");
+    assert_eq!(result["exit_code"], 17);
+    assert_eq!(result["output_closed"], true);
+    drop(control);
+    assert!(worker.finish());
+}
+
+#[test]
+fn terminal_signal_waits_for_own_control_disconnect_cleanup() {
+    let (mut worker, mut control, mut terminal) =
+        terminal_worker("exec 1>&- 2>&-; read -r ignored");
+    start(&mut control);
+    terminal
+        .set_read_timeout(Some(Duration::from_millis(350)))
+        .unwrap();
+    let mut marker = [0];
+    assert!(matches!(
+        terminal.read(&mut marker).unwrap_err().kind(),
+        std::io::ErrorKind::TimedOut | std::io::ErrorKind::WouldBlock
+    ));
+    terminal
+        .set_read_timeout(Some(Duration::from_secs(5)))
+        .unwrap();
+    drop(control);
+    let (kind, value) = expect_terminal(&mut terminal);
+    assert!(kind == 1 && value >= 0 || kind == 2 && value > 0);
+    assert!(worker.finish());
+}
+
+#[test]
+fn missing_terminal_listener_leaves_control_output_available() {
+    let (mut worker, mut control, terminal) = terminal_worker("printf 'independent'");
+    drop(terminal);
+    start(&mut control);
+    let (output, result) = drain(&mut control);
+    assert_eq!(output, "independent");
+    assert_eq!(result["exit_code"], 0);
+    drop(control);
+    assert!(worker.finish());
 }
 
 #[test]

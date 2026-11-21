@@ -6,7 +6,6 @@ use std::{
 };
 
 const WINDOW_SECONDS: u64 = 300;
-const CAPACITY: usize = 2048;
 type Hash = [u8; 32];
 
 pub struct Submissions {
@@ -159,9 +158,6 @@ impl Submissions {
             }
             return Ok(Admission::Replay(cached.reply.clone()));
         }
-        if self.replies.len() >= CAPACITY {
-            return Err("Phone pairing has reached its request key capacity");
-        }
         Ok(Admission::New(Ticket {
             key,
             fingerprint,
@@ -237,13 +233,14 @@ mod tests {
     }
 
     #[test]
-    fn a_full_cache_keeps_unexpired_replies_and_expired_keys_cannot_be_reused() {
+    fn unexpired_keys_replay_after_more_than_two_thousand_submissions() {
+        let sample_count = 2049;
         let mut cache = Submissions::new("scope".into());
         let args = Map::new();
         let issued_at = 1_700_000_000;
         let expires_at = issued_at + WINDOW_SECONDS;
         let key = |index| format!("scope.{issued_at}.{index:064x}");
-        for index in 0..CAPACITY {
+        for index in 0..sample_count {
             let Admission::New(ticket) = cache
                 .check_at(issued_at, &key(index), "exec", &args)
                 .unwrap()
@@ -252,15 +249,14 @@ mod tests {
             };
             cache.remember(ticket, &json!({"index": index}));
         }
-        assert!(
-            cache
-                .check_at(expires_at - 1, &key(CAPACITY), "exec", &args)
-                .is_err()
-        );
+        assert!(matches!(
+            cache.check_at(expires_at - 1, &key(sample_count), "exec", &args),
+            Ok(Admission::New(_))
+        ));
         assert!(
             matches!(cache.check_at(expires_at - 1, &key(0), "exec", &args), Ok(Admission::Replay(reply)) if reply == json!({"index": 0}))
         );
-        let fresh_key = format!("scope.{expires_at}.{:064x}", CAPACITY);
+        let fresh_key = format!("scope.{expires_at}.{:064x}", sample_count);
         assert!(matches!(
             cache.check_at(expires_at, &fresh_key, "exec", &args),
             Ok(Admission::New(_))

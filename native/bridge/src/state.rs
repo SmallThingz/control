@@ -1,14 +1,20 @@
 use crate::{
     files::FileRequest,
     mcp_provider::ProviderRequest,
-    process::{ProcessAction, ProcessFrame, ProcessInput, ProcessIo},
+    process::{
+        ProcessAction, ProcessError, ProcessFrame, ProcessInput, ProcessIo, ProcessOutput,
+        ProcessResult,
+    },
     report::Report,
     submissions::Submissions,
 };
 use axum::http::StatusCode;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use std::{collections::VecDeque, time::Duration};
+use std::{
+    collections::{HashSet, VecDeque},
+    time::Duration,
+};
 use subtle::ConstantTimeEq;
 
 pub type Reply = Result<Value, StatusCode>;
@@ -16,8 +22,6 @@ const LEASE: Duration = Duration::from_secs(45);
 const REQUEST_LIFE: Duration = Duration::from_secs(120);
 const CONTINUATION_LIFE: Duration = Duration::from_secs(300);
 const DIRECTORY_LIMIT: usize = 128;
-const RUN_LIMIT: usize = 16;
-
 #[derive(Default)]
 pub struct Continuations {
     pub receipt: bool,
@@ -328,12 +332,14 @@ pub(crate) enum AppControlAdmission {
 struct AppControl {
     epoch: u64,
     enabled: bool,
+    suspend_visible_ui: bool,
 }
 
 struct Session {
     id: String,
     targets: Vec<String>,
     app_control: Option<AppControl>,
+    app_control_revoked: bool,
     seen: Duration,
     directories: VecDeque<Directory>,
     process_modes: Vec<String>,
@@ -349,12 +355,39 @@ pub struct Directory {
     pub uid: u32,
 }
 
+#[derive(Clone, Copy, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+enum ProcessObservationState {
+    Finished,
+    Retired,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ProcessObservation {
+    id: String,
+    state: ProcessObservationState,
+}
+
 struct Run {
     token: String,
     id: String,
     target: String,
     uid: Option<u32>,
     exited: bool,
+    covered_output: u64,
+    drained: Option<ProcessOutput>,
+}
+
+impl Run {
+    fn observe_output(&mut self, output: &ProcessOutput, requested: u64) {
+        self.exited |= output.exited();
+        let (covered, drained) = output.drain_progress(self.covered_output, requested);
+        self.covered_output = covered;
+        if drained {
+            self.drained = Some(output.clone());
+        }
+    }
 }
 
 struct Job {
@@ -364,6 +397,7 @@ struct Job {
     action: Action,
     stage: String,
     ui_revoked: bool,
+    snapshot_at_submission: Option<String>,
     deadline: Duration,
     report: Option<Report>,
     proof_expires_at: Option<Duration>,
@@ -494,10 +528,30 @@ impl Hub {
             .map_or(&[], |s| s.process_modes.as_slice())
     }
 
+    /// Stage dormant App control for this Android-enabled pairing.
+    pub fn admit_app_control(&mut self) -> Reply {
+        let session = self.session.as_mut().ok_or(StatusCode::UNAUTHORIZED)?;
+        if session.app_control_revoked || !session.targets.iter().any(|target| target == "android")
+        {
+            return Err(StatusCode::CONFLICT);
+        }
+        let control = session.app_control.get_or_insert(AppControl {
+            epoch: 1,
+            enabled: false,
+            suspend_visible_ui: false,
+        });
+        Ok(json!({"app_control":control.enabled,"app_control_epoch":control.epoch}))
+    }
+
     /// Permanently withdraw App control from this pairing.
     pub fn revoke_app_control(&mut self) -> Reply {
         let session = self.session.as_mut().ok_or(StatusCode::UNAUTHORIZED)?;
-        if session.app_control.take().is_some() {
+        session.app_control_revoked = true;
+        if session
+            .app_control
+            .take()
+            .is_some_and(|control| control.suspend_visible_ui)
+        {
             self.retire_visible_jobs();
         }
         Ok(json!({"app_control":false}))
@@ -513,6 +567,7 @@ impl Hub {
             }
             control.epoch += 1;
             control.enabled = enabled;
+            control.suspend_visible_ui = true;
         } else if expected_epoch == 0 || control.epoch - 1 != expected_epoch {
             return Err(StatusCode::CONFLICT);
         }
@@ -570,7 +625,11 @@ impl Hub {
             AppControlAdmission::Enabled => Some(true),
             AppControlAdmission::Suspended => Some(false),
         }
-        .map(|enabled| AppControl { epoch: 1, enabled });
+        .map(|enabled| AppControl {
+            epoch: 1,
+            enabled,
+            suspend_visible_ui: true,
+        });
         if app_control.is_some() && !targets.iter().any(|target| target == "android") {
             return Err(StatusCode::BAD_REQUEST);
         }
@@ -596,6 +655,7 @@ impl Hub {
             id: id.clone(),
             targets,
             app_control,
+            app_control_revoked: false,
             seen,
             directories: VecDeque::new(),
             process_modes,
@@ -667,6 +727,45 @@ impl Hub {
         }
         Ok(())
     }
+    pub fn observe_processes(
+        &mut self,
+        generation: u64,
+        observations: &[ProcessObservation],
+    ) -> Result<(), StatusCode> {
+        let mut seen = HashSet::new();
+        if observations.iter().any(|observation| {
+            observation.id.len() != 32
+                || !observation
+                    .id
+                    .bytes()
+                    .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+                || !seen.insert(observation.id.as_str())
+        }) {
+            return Err(StatusCode::BAD_REQUEST);
+        }
+        self.observe_process_generation(generation)?;
+        let session = self.session.as_mut().ok_or(StatusCode::UNAUTHORIZED)?;
+        for observation in observations {
+            match observation.state {
+                ProcessObservationState::Finished => {
+                    if let Some(run) = session
+                        .runs
+                        .iter_mut()
+                        .find(|run| run.id == observation.id && run.uid.is_some())
+                    {
+                        run.exited = true;
+                    }
+                }
+                ProcessObservationState::Retired => {
+                    session
+                        .runs
+                        .retain(|run| run.id != observation.id || run.uid.is_none());
+                }
+            }
+        }
+        Ok(())
+    }
+
     pub fn disconnect(&mut self) {
         self.session = None;
         self.lease_expired_session = None;
@@ -872,15 +971,13 @@ impl Hub {
             .session
             .as_ref()
             .and_then(|session| session.app_control.as_ref())
-            .is_some_and(|control| !control.enabled);
+            .is_some_and(|control| !control.enabled && control.suspend_visible_ui);
         if (cross_app_action(&action.action) && !self.app_control())
             || (app_control_suspended && visible_ui_action(&action.action))
         {
             return Err("Action is unavailable in the current control mode");
         }
-        if self.jobs.iter().any(Job::active) {
-            return Err("Phone has an active request");
-        }
+
         let now = self
             .pairing_elapsed()
             .ok_or("Phone session clock is unavailable")?;
@@ -921,21 +1018,24 @@ impl Hub {
             } else {
                 None
             };
-        let run_token = if matches!(&action.process, Some(ProcessAction::Start(_))) {
-            let runs = &mut self.session.as_mut().unwrap().runs;
-            if runs.len() >= RUN_LIMIT {
-                let expired = runs
-                    .iter()
-                    .position(|run| run.exited)
-                    .ok_or("Phone process limit reached")?;
-                runs.remove(expired);
-            }
-            Some(random_hex::<32>())
-        } else {
-            None
+        let run_token =
+            matches!(&action.process, Some(ProcessAction::Start(_))).then(random_hex::<32>);
+        // Keep optional receipt history bounded while active jobs and live proofs remain valid.
+        let last_snapshot = self.last_snapshot.as_ref();
+        let can_prune = |job: &Job| {
+            let has_receipt = job.receipt_proof.is_some()
+                && job.proof_expires_at.is_some_and(|expires| now < expires);
+            !job.active() && !has_receipt && last_snapshot != Some(&job.id)
         };
-        if self.jobs.len() >= 128 {
-            self.jobs.pop_front();
+        let mut settled = self.jobs.iter().filter(|job| can_prune(job)).count();
+        if settled >= 128 {
+            self.jobs.retain(|job| {
+                if settled < 128 || !can_prune(job) {
+                    return true;
+                }
+                settled -= 1;
+                false
+            });
         }
         let directory_token =
             matches!(&action.file, Some(FileRequest::Cd { .. })).then(random_hex::<32>);
@@ -943,6 +1043,7 @@ impl Hub {
             .process
             .is_some()
             .then(|| self.session.as_ref().unwrap().process_generation);
+        let snapshot_at_submission = action.reference.as_ref().and(self.last_snapshot.clone());
         let job = Job {
             id: random_id(),
             owner: owner.into(),
@@ -950,6 +1051,7 @@ impl Hub {
             action,
             stage: "queued".into(),
             ui_revoked: false,
+            snapshot_at_submission,
             deadline,
             report: None,
             proof_expires_at,
@@ -981,6 +1083,8 @@ impl Hub {
                 target: target.into(),
                 uid: None,
                 exited: false,
+                covered_output: 0,
+                drained: None,
             });
         }
         self.jobs.push_back(job);
@@ -1035,14 +1139,79 @@ impl Hub {
             j.receipt()
         })
     }
-    pub fn poll(&mut self) -> Value {
-        let Some(j) = self
-            .jobs
-            .iter_mut()
-            .find(|j| j.stage == "queued" || j.stage == "awaiting_approval")
-        else {
-            return json!({"request":null});
+    fn finish_released_process(&mut self, index: usize) -> bool {
+        let job = &mut self.jobs[index];
+        let Some(ProcessAction::Io(io)) = &job.action.process else {
+            return false;
         };
+        let Some(session) = &mut self.session else {
+            return false;
+        };
+        let Some((uid, frame)) = session
+            .runs
+            .iter()
+            .find(|run| run.id == io.runner_id && run.uid == job.expected_uid)
+            .and_then(|run| Some((run.uid?, run.drained.as_ref()?.released_frame(&io.input)?)))
+        else {
+            return false;
+        };
+        if matches!(frame, ProcessFrame::Stopped { .. }) {
+            session.runs.retain(|run| run.id != io.runner_id);
+        }
+        job.stage = "completed".into();
+        job.report = Some(Report::ProcessResult(ProcessResult {
+            runner_id: io.runner_id.clone(),
+            uid,
+            frame,
+        }));
+        true
+    }
+
+    pub fn poll(&mut self) -> Value {
+        let index = loop {
+            if let Some(index) = self
+                .jobs
+                .iter()
+                .position(|job| job.stage == "awaiting_approval")
+            {
+                break index;
+            }
+            let mut shared_claimed = false;
+            let mut busy_runners = HashSet::new();
+            for job in self.jobs.iter().filter(|job| job.stage == "claimed") {
+                match &job.action.process {
+                    None => shared_claimed = true,
+                    Some(ProcessAction::Io(io)) => {
+                        busy_runners.insert(io.runner_id.as_str());
+                    }
+                    Some(ProcessAction::Start(_)) => {}
+                }
+            }
+            let Some(index) = self.jobs.iter().position(|job| {
+                job.stage == "queued"
+                    && match &job.action.process {
+                        None => !shared_claimed,
+                        Some(ProcessAction::Io(io)) => {
+                            !busy_runners.contains(io.runner_id.as_str())
+                        }
+                        Some(ProcessAction::Start(_)) => true,
+                    }
+            }) else {
+                return json!({"request":null});
+            };
+            if self.jobs[index]
+                .snapshot_at_submission
+                .as_ref()
+                .is_some_and(|snapshot| self.last_snapshot.as_ref() != Some(snapshot))
+            {
+                self.jobs[index].stage = "cancelled".into();
+                continue;
+            }
+            if !self.finish_released_process(index) {
+                break index;
+            }
+        };
+        let j = &mut self.jobs[index];
         j.stage = "awaiting_approval".into();
         let mut request = serde_json::to_value(&j.action).unwrap();
         request["id"] = json!(j.id);
@@ -1135,7 +1304,16 @@ impl Hub {
         } else if let Some(process) = &j.action.process {
             match (outcome, &report, process) {
                 ("completed", Some(Report::ProcessResult(result)), ProcessAction::Start(start)) => {
-                    result.valid(&j.target, &j.id, start.limit, None)
+                    matches!(&result.frame, ProcessFrame::Started(_))
+                        && result.valid(&j.target, &j.id, start.limit, None)
+                }
+                ("failed", Some(Report::ProcessResult(result)), ProcessAction::Start(start)) => {
+                    matches!(
+                        &result.frame,
+                        ProcessFrame::Error {
+                            error: ProcessError::SpawnFailed
+                        }
+                    ) && result.valid(&j.target, &j.id, start.limit, None)
                 }
                 ("completed", Some(Report::ProcessResult(result)), ProcessAction::Io(io)) => {
                     result.valid(&j.target, &io.runner_id, 0, Some(&io.input))
@@ -1216,8 +1394,10 @@ impl Hub {
                     if let ProcessFrame::Started(output) = &result.frame {
                         if let Some(run) = session.runs.iter_mut().find(|run| run.id == j.id) {
                             run.uid = Some(result.uid);
-                            run.exited = output.exited();
+                            run.observe_output(output, 0);
                         }
+                    } else {
+                        session.runs.retain(|run| run.id != j.id);
                     }
                 }
                 (Some(ProcessAction::Start(_)), _) => session.runs.retain(|run| run.id != j.id),
@@ -1226,11 +1406,13 @@ impl Hub {
                         ProcessFrame::Stopped { .. } => {
                             session.runs.retain(|run| run.id != io.runner_id)
                         }
-                        ProcessFrame::Read(output) if output.exited() => {
-                            if let Some(run) =
-                                session.runs.iter_mut().find(|run| run.id == io.runner_id)
-                            {
-                                run.exited = true;
+                        ProcessFrame::Read(output) => {
+                            if let ProcessInput::Read { cursor, .. } = &io.input {
+                                if let Some(run) =
+                                    session.runs.iter_mut().find(|run| run.id == io.runner_id)
+                                {
+                                    run.observe_output(output, *cursor);
+                                }
                             }
                         }
                         _ => {}
@@ -1414,6 +1596,300 @@ mod tests {
         assert!(
             hub.submit("owner", "android", snapshot, Continuations::default())
                 .is_err()
+        );
+    }
+
+    #[test]
+    fn late_app_control_admission_is_dormant_and_cannot_restore_revocation() {
+        let mut hub = Hub::default();
+        hub.connect(vec!["termux".into()], Unadmitted, vec![], 0)
+            .unwrap();
+        assert_eq!(hub.admit_app_control(), Err(StatusCode::CONFLICT));
+        hub.disconnect();
+        hub.connect(
+            vec!["android".into(), "termux".into()],
+            Unadmitted,
+            vec![],
+            0,
+        )
+        .unwrap();
+        assert_eq!(
+            hub.set_app_control_enabled(1, true),
+            Err(StatusCode::CONFLICT)
+        );
+        let dormant = json!({"app_control":false,"app_control_epoch":1});
+        assert_eq!(hub.admit_app_control().unwrap(), dormant);
+        assert_eq!(hub.admit_app_control().unwrap(), dormant);
+        assert!(!hub.app_control());
+        let snapshot = serde_json::from_value(json!({"action":"snapshot"})).unwrap();
+        assert!(
+            hub.submit("owner", "android", snapshot, Continuations::default())
+                .is_err()
+        );
+
+        assert_eq!(
+            hub.set_app_control_enabled(1, true).unwrap()["app_control_epoch"],
+            2
+        );
+        assert!(hub.app_control());
+        hub.revoke_app_control().unwrap();
+        assert!(!hub.app_control());
+        assert_eq!(hub.admit_app_control(), Err(StatusCode::CONFLICT));
+        assert!(hub.permits("termux"));
+    }
+
+    #[test]
+    fn independent_processes_overlap_and_only_acknowledged_empty_reads_release_output() {
+        let mut hub = Hub::default();
+        hub.connect(
+            vec!["android".into()],
+            AppControlAdmission::Unadmitted,
+            vec!["android".into()],
+            0,
+        )
+        .unwrap();
+        let launch = || {
+            ProcessAction::Start(crate::process::ProcessStart {
+                command: ShellCommand {
+                    executable: "/system/bin/true".into(),
+                    argv: Vec::new(),
+                    cwd: "/".into(),
+                },
+                yield_ms: 0,
+                limit: 64,
+            })
+        };
+        let launches: Vec<_> = (0..40)
+            .map(|_| {
+                hub.submit_process("owner", "android", launch(), Continuations::default(), None)
+                    .unwrap()
+            })
+            .collect();
+        for answer in &launches {
+            let id = answer["id"].as_str().unwrap();
+            assert_eq!(hub.poll()["request"]["id"], id);
+            hub.claim(id).unwrap();
+        }
+        assert_eq!(
+            hub.jobs.iter().filter(|job| job.stage == "claimed").count(),
+            40
+        );
+        for (index, answer) in launches.iter().enumerate() {
+            let id = answer["id"].as_str().unwrap();
+            let (outcome, result) = if index == 39 {
+                (
+                    "failed",
+                    json!({"runner_id":id,"uid":10001,"type":"error","error":"spawn_failed"}),
+                )
+            } else {
+                let text = if index == 0 { "kept" } else { "" };
+                (
+                    "completed",
+                    json!({"runner_id":id,"uid":10001,"type":"started",
+                    "text":text,"cursor":0,"next_cursor":text.len(),"lost_before":0,
+                    "running":index!=0,"output_closed":index==0,"exit_code":(index==0).then_some(7)}),
+                )
+            };
+            let report = Report::ProcessResult(serde_json::from_value(result).unwrap());
+            hub.finish(id, outcome, Some(report), Some(0)).unwrap();
+        }
+        let failed_id = launches[39]["id"].as_str().unwrap();
+        assert_eq!(
+            hub.receipt("owner", failed_id).unwrap()["process_result"]["error"],
+            "spawn_failed"
+        );
+        let session = hub.session.as_ref().unwrap();
+        assert_eq!(session.runs.len(), 39);
+        assert!(session.runs[0].exited && session.runs[0].drained.is_none());
+        assert!(session.runs[1].drained.is_none());
+
+        let read = |hub: &mut Hub, launch: usize, cursor| {
+            let run = launches[launch]["run"].as_str().unwrap();
+            hub.interact(
+                "other",
+                run,
+                ProcessInput::Read {
+                    cursor,
+                    limit: None,
+                },
+                Continuations {
+                    receipt: true,
+                    ..Continuations::default()
+                },
+            )
+            .unwrap()
+        };
+        let drained = read(&mut hub, 0, 4);
+        let replay = read(&mut hub, 0, 0);
+        let independent = read(&mut hub, 1, 0);
+        let drained_id = drained["id"].as_str().unwrap();
+        assert_eq!(hub.poll()["request"]["id"], drained_id);
+        hub.claim(drained_id).unwrap();
+        assert_eq!(hub.poll()["request"]["id"], independent["id"]);
+        hub.claim(independent["id"].as_str().unwrap()).unwrap();
+        assert!(hub.poll()["request"].is_null());
+        let runner_id = launches[0]["id"].as_str().unwrap();
+        let result = serde_json::from_value(json!({"runner_id":runner_id,"uid":10001,"type":"read",
+            "text":"","cursor":4,"next_cursor":4,"lost_before":0,"running":false,"output_closed":true,
+            "exit_code":7})).unwrap();
+        hub.finish(
+            drained_id,
+            "completed",
+            Some(Report::ProcessResult(result)),
+            Some(0),
+        )
+        .unwrap();
+        assert!(hub.session.as_ref().unwrap().runs[0].drained.is_some());
+        assert!(hub.poll()["request"].is_null());
+        let receipt = hub
+            .receipt_with_proof(
+                replay["id"].as_str().unwrap(),
+                replay["receipt_proof"].as_str().unwrap(),
+            )
+            .unwrap();
+        assert_eq!(receipt["outcome"], "completed");
+        assert_eq!(receipt["process_result"]["exit_code"], 7);
+        assert_eq!(receipt["process_result"]["lost_before"], 4);
+        assert_eq!(receipt["process_result"]["text"], "");
+        assert_eq!(
+            hub.receipt("owner", runner_id).unwrap()["process_result"]["text"],
+            "kept"
+        );
+    }
+
+    #[test]
+    fn shared_actions_are_queued_without_blocking_independent_process_claims() {
+        let mut hub = Hub::default();
+        hub.connect(
+            vec!["android".into()],
+            AppControlAdmission::Unadmitted,
+            vec!["android".into()],
+            0,
+        )
+        .unwrap();
+        let submit_shared = |hub: &mut Hub| {
+            let action = serde_json::from_value(json!({"action":"shell_identity"})).unwrap();
+            hub.submit_with_uid("owner", "android", action, Continuations::default(), None)
+                .unwrap()
+        };
+        let first = submit_shared(&mut hub);
+        let second = submit_shared(&mut hub)["id"].as_str().unwrap().to_owned();
+        let process = hub
+            .submit_process(
+                "owner",
+                "android",
+                ProcessAction::Start(crate::process::ProcessStart {
+                    command: ShellCommand {
+                        executable: "/system/bin/true".into(),
+                        argv: Vec::new(),
+                        cwd: "/".into(),
+                    },
+                    yield_ms: 0,
+                    limit: 64,
+                }),
+                Continuations::default(),
+                None,
+            )
+            .unwrap();
+        assert_eq!(hub.poll()["request"]["id"], first["id"]);
+        hub.claim(first["id"].as_str().unwrap()).unwrap();
+        assert_eq!(hub.poll()["request"]["id"], process["id"]);
+        hub.claim(process["id"].as_str().unwrap()).unwrap();
+        assert!(hub.poll()["request"].is_null());
+        hub.finish(first["id"].as_str().unwrap(), "failed", None, None)
+            .unwrap();
+        assert_eq!(hub.poll()["request"]["id"], second);
+    }
+
+    #[test]
+    fn keeps_claimed_receipts_above_history_size_and_retires_cancelled_startup() {
+        let mut hub = Hub::default();
+        hub.connect(
+            vec!["android".into()],
+            AppControlAdmission::Unadmitted,
+            vec!["android".into()],
+            0,
+        )
+        .unwrap();
+        let submit = |hub: &mut Hub| {
+            hub.submit_process(
+                "owner",
+                "android",
+                ProcessAction::Start(crate::process::ProcessStart {
+                    command: ShellCommand {
+                        executable: "/system/bin/true".into(),
+                        argv: Vec::new(),
+                        cwd: "/".into(),
+                    },
+                    yield_ms: 0,
+                    limit: 64,
+                }),
+                Continuations {
+                    receipt: true,
+                    ..Continuations::default()
+                },
+                None,
+            )
+            .unwrap()
+        };
+        let queued: Vec<_> = (0..140).map(|_| submit(&mut hub)).collect();
+        let spare = submit(&mut hub);
+        let id = |index: usize| queued[index]["id"].as_str().unwrap();
+        let proof = |index: usize| queued[index]["receipt_proof"].as_str().unwrap();
+        for index in 0..140 {
+            assert_eq!(hub.poll()["request"]["id"], id(index));
+            hub.claim(id(index)).unwrap();
+        }
+        hub.cancel("owner", spare["id"].as_str().unwrap(), None)
+            .unwrap();
+        hub.sweep();
+        assert_eq!(hub.session.as_ref().unwrap().runs.len(), 140);
+        assert_eq!(
+            hub.receipt_with_proof(id(0), proof(0)).unwrap()["outcome"],
+            "claimed"
+        );
+        hub.finish(id(139), "failed", None, Some(0)).unwrap();
+        hub.finish(id(0), "unknown", None, Some(0)).unwrap();
+        assert_eq!(
+            hub.receipt_with_proof(id(139), proof(139)).unwrap()["outcome"],
+            "failed"
+        );
+        assert_eq!(
+            hub.receipt_with_proof(id(0), proof(0)).unwrap()["outcome"],
+            "unknown"
+        );
+        assert_eq!(
+            hub.receipt_with_proof(id(1), proof(1)).unwrap()["outcome"],
+            "claimed"
+        );
+        assert_eq!(hub.session.as_ref().unwrap().runs.len(), 138);
+        let result = serde_json::from_value(json!({
+            "runner_id":id(1),"uid":10001,"type":"started","text":"",
+            "cursor":0,"next_cursor":0,"lost_before":0,"running":false,"output_closed":true,
+            "exit_code":0
+        }))
+        .unwrap();
+        hub.finish(
+            id(1),
+            "completed",
+            Some(Report::ProcessResult(result)),
+            Some(0),
+        )
+        .unwrap();
+        for index in 2..139 {
+            hub.finish(id(index), "failed", None, Some(0)).unwrap();
+        }
+        assert_eq!(submit(&mut hub)["outcome"], "queued");
+        let completed = hub.receipt_with_proof(id(1), proof(1)).unwrap();
+        assert_eq!(completed["outcome"], "completed");
+        assert_eq!(completed["process_result"]["exit_code"], 0);
+        assert_eq!(
+            hub.receipt_with_proof(id(2), proof(2)).unwrap()["outcome"],
+            "failed"
+        );
+        assert_eq!(
+            hub.receipt_with_proof(id(0), proof(0)).unwrap()["outcome"],
+            "unknown"
         );
     }
 
