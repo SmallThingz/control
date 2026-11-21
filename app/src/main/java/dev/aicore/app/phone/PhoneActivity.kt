@@ -26,7 +26,6 @@ import android.view.inputmethod.InputMethodManager
 import android.widget.*
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
-import dev.aicore.app.phone.browser.BrowserActionObservation
 import dev.aicore.app.phone.browser.PhoneBrowserView
 import dev.aicore.app.phone.browser.browserActionAdmission
 import dev.aicore.app.R
@@ -1474,10 +1473,11 @@ class PhoneActivity : Activity() {
             pairing === session && reviewing === action &&
                 session.canUsePresentation(sessionPresentation, action, focus) && visibleBrowser() === view
         }
-        val observation = BrowserActionObservation(deadline, SystemClock::elapsedRealtime)
+        val observation = UiActionObservation(deadline, SystemClock::elapsedRealtime, cancelled = "cancelled", unknown = "unknown")
         fun complete(outcome: String, snapshot: JSONObject? = null, contentKey: String = "snapshot", timedOut: Boolean = false) {
             if (pairing !== session || reviewing !== action) return
-            val receipt = observation.finish(outcome, timedOut) ?: return
+            val receipt = observation.finish(outcome, timedOut,
+                acceptLateResultWithoutInput = outcome != "unavailable" && outcome != "cancelled") ?: return
             reviewing = null
             if (timedOut) view.invalidateSharedPage()
             val message = when {
@@ -1503,7 +1503,7 @@ class PhoneActivity : Activity() {
                     complete(outcome, snapshot, "browser_controls")
                 }
             } else if (action.name in setOf("browser_fill", "browser_click", "browser_enter")) {
-                view.requestBrowserControl(action.name, action.argument, action.text, admitted, observation::markInputDispatched) { outcome ->
+                view.requestBrowserControl(action.name, action.argument, action.text, admitted, observation::tryDispatch) { outcome ->
                     complete(outcome)
                 }
             } else view.requestFollowLink(action.argument, admitted) { complete(it) }

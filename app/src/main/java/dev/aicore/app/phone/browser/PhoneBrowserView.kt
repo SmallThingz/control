@@ -499,8 +499,8 @@ internal class PhoneBrowserView(
     }
 
     fun requestBrowserControl(action: String, ref: String, text: String?, admitted: () -> Boolean,
-        onInputDispatched: () -> Unit, onResult: (String) -> Unit) =
-        formControls.act(action, ref, text, admitted, onInputDispatched, onResult)
+        tryDispatchInput: () -> Boolean, onResult: (String) -> Unit) =
+        formControls.act(action, ref, text, admitted, tryDispatchInput, onResult)
 
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {

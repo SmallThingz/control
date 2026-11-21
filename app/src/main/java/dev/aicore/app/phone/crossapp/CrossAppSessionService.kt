@@ -21,6 +21,7 @@ import android.os.SystemClock
 import androidx.core.content.ContextCompat
 import dev.aicore.app.R
 import dev.aicore.app.phone.PhoneActivity
+import dev.aicore.app.phone.UiActionObservation
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -53,6 +54,7 @@ class CrossAppSessionService : Service() {
     ) {
         val live = AtomicBoolean(true)
         var inspection: CrossAppInspection? = null
+        var observation: UiActionObservation<CrossAppOutcome>? = null
         var stage = Stage.PREPARING
     }
 
@@ -240,23 +242,29 @@ class CrossAppSessionService : Service() {
         val target = pending.reference?.node
         clearReferences(running)
         pending.stage = Stage.DISPATCHING
+        val observation = UiActionObservation(deadline, SystemClock::elapsedRealtime,
+            cancelled = CrossAppOutcome.CANCELLED, unknown = CrossAppOutcome.UNKNOWN)
+        pending.observation = observation
+        fun finish(outcome: CrossAppOutcome, fresh: CrossAppInspection? = null, timedOut: Boolean = false) {
+            if (!owns(running, pending)) return
+            val receipt = observation.finish(outcome, timedOut) ?: return
+            val snapshot = fresh?.takeIf { receipt.outcome == CrossAppOutcome.COMPLETED }?.let { share(running, it) }
+            complete(running, pending, CrossAppReceipt(receipt.outcome, snapshot))
+        }
         main.removeCallbacksAndMessages(pending)
-        main.postDelayed({
-            if (owns(running, pending)) complete(running, pending,
-                CrossAppReceipt(if (target == null) CrossAppOutcome.CANCELLED else CrossAppOutcome.UNKNOWN))
-        }, pending, remaining)
+        main.postDelayed({ finish(CrossAppOutcome.CANCELLED, timedOut = true) }, pending, remaining)
         val active = { pending.live.get() && SystemClock.elapsedRealtime() < deadline }
         if (target == null) {
             running.accessibility.inspect(inspection.window.packageName, active) { fresh ->
                 if (!owns(running, pending)) return@inspect
-                val receipt = if (active() && fresh == inspection && running.window == inspection.window) {
-                    CrossAppReceipt(CrossAppOutcome.COMPLETED, share(running, inspection))
-                } else CrossAppReceipt(CrossAppOutcome.UNAVAILABLE)
-                complete(running, pending, receipt)
+                if (active() && fresh == inspection && running.window == inspection.window) {
+                    finish(CrossAppOutcome.COMPLETED, inspection)
+                } else finish(CrossAppOutcome.UNAVAILABLE)
             }
         } else {
-            running.accessibility.act(inspection.window, target, pending.request.operation, pending.request.text, active) { outcome ->
-                if (owns(running, pending)) complete(running, pending, CrossAppReceipt(outcome ?: CrossAppOutcome.UNAVAILABLE))
+            val tryDispatchInput = { pending.live.get() && observation.tryDispatch() }
+            running.accessibility.act(inspection.window, target, pending.request.operation, pending.request.text, active, tryDispatchInput) { outcome ->
+                finish(outcome ?: CrossAppOutcome.UNAVAILABLE)
             }
         }
     }
@@ -295,6 +303,7 @@ class CrossAppSessionService : Service() {
 
     private fun clearRequest(running: Session, pending: Pending) {
         pending.live.set(false)
+        pending.observation?.close()
         running.request = null
         main.removeCallbacksAndMessages(pending)
     }

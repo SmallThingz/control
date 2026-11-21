@@ -57,7 +57,7 @@ internal class BrowserControls(
     }
 
     fun act(action: String, ref: String, text: String?, admitted: () -> Boolean,
-        onInputDispatched: () -> Unit, done: (String) -> Unit) {
+        tryDispatchInput: () -> Boolean, done: (String) -> Unit) {
         val page = current
         val item = page?.items?.singleOrNull { it.ref == ref && action in it.actions }
         val web = readyPage()
@@ -72,8 +72,8 @@ internal class BrowserControls(
             unavailable = { done("unavailable") },
         ) {
             // Enqueuing the renderer operation is dispatch; losing its reply leaves the effect unknown.
+            if (!tryDispatchInput()) { done("unavailable"); return@dispatchAdmittedBrowserAction }
             inputDispatched = true
-            onInputDispatched()
             evaluate(web, page.token, "$action:${item.index}", text) { raw ->
                 inputDispatched = false
                 val outcome = runCatching { JSONTokener(raw.orEmpty()).nextValue() as? String }.getOrNull()

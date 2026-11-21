@@ -140,6 +140,7 @@ class CrossAppAccessibilityService : AccessibilityService() {
         operation: CrossAppOperation,
         text: String?,
         active: () -> Boolean,
+        tryDispatchInput: () -> Boolean,
         done: (CrossAppOutcome?) -> Unit,
     ) {
         query({
@@ -157,7 +158,7 @@ class CrossAppAccessibilityService : AccessibilityService() {
                         else -> return@withWindow CrossAppOutcome.UNAVAILABLE
                     }
                     if (observation.window != window || operation !in expected.actions) CrossAppOutcome.UNAVAILABLE
-                    else if (!active() || !crossAppScreenOpen()) CrossAppOutcome.CANCELLED
+                    else if (!crossAppScreenOpen() || !tryDispatchInput()) CrossAppOutcome.CANCELLED
                     else if (runCatching { performGlobalAction(global) }.getOrNull() == true) CrossAppOutcome.COMPLETED
                     else CrossAppOutcome.UNKNOWN
                 }
@@ -176,6 +177,7 @@ class CrossAppAccessibilityService : AccessibilityService() {
                         val arguments = if (operation == CrossAppOperation.SET_TEXT) Bundle().apply {
                             putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text)
                         } else null
+                        if (!tryDispatchInput()) return@withNode CrossAppOutcome.CANCELLED
                         val accepted = runCatching { node.performAction(action.id, arguments) }.getOrNull() == true
                         when {
                             !accepted -> CrossAppOutcome.UNKNOWN
