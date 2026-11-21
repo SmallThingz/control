@@ -21,8 +21,8 @@ use rmcp::transport::streamable_http_server::{
     StreamableHttpServerConfig, StreamableHttpService, session::local::LocalSessionManager,
 };
 use serde_json::{Value, json};
-use state::Hub;
 pub use state::allowed_action;
+use state::{AppControlAdmission, Hub};
 use std::{
     io,
     sync::{Arc, Mutex},
@@ -74,21 +74,29 @@ async fn phone(
         if obj.keys().any(|key| {
             !matches!(
                 key.as_str(),
-                "targets" | "app_control" | "process_modes" | "process_generation"
+                "targets"
+                    | "app_control"
+                    | "app_control_suspended"
+                    | "process_modes"
+                    | "process_generation"
             )
         }) {
             return Err(StatusCode::BAD_REQUEST);
         }
-        let (targets, app_control) = if obj.is_empty() {
-            (vec!["termux".into(), "android".into()], false)
+        let targets = if obj.is_empty() {
+            vec!["termux".into(), "android".into()]
         } else {
-            (
-                targets("targets")?,
-                match obj.get("app_control") {
-                    Some(value) => value.as_bool().ok_or(StatusCode::BAD_REQUEST)?,
-                    None => false,
-                },
-            )
+            targets("targets")?
+        };
+        let flag = |name| match obj.get(name) {
+            Some(value) => value.as_bool().ok_or(StatusCode::BAD_REQUEST),
+            None => Ok(false),
+        };
+        let app_control = match (flag("app_control")?, flag("app_control_suspended")?) {
+            (true, false) => AppControlAdmission::Enabled,
+            (true, true) => AppControlAdmission::Suspended,
+            (false, false) => AppControlAdmission::Unadmitted,
+            (false, true) => return Err(StatusCode::BAD_REQUEST),
         };
         return h
             .connect(

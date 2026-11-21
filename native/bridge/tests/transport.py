@@ -905,6 +905,8 @@ for ui_action, stage in [("snapshot", "queued"), ("browser_links", "polled"), ("
     assert call(two, "job", proof)["outcome"] == terminal
     phone("claim", session=session, id=issued["id"], expected=409)
     phone("result", session=session, id=issued["id"], outcome=terminal, expected=409)
+    phone("result", session=session, id=old_refs["snapshot_id"], outcome="completed", browser_controls=browser_report, expected=409)
+    assert call(one, "job", {"id": old_refs["snapshot_id"]})["outcome"] == "completed"
     for action in ("snapshot", "browser_links", "cdp_status", "open_termux", "show_controls"):
         call(one, "ui", {"action": action}, error=True)
     after = call(one, "mode")
@@ -923,6 +925,7 @@ for ui_action, stage in [("snapshot", "queued"), ("browser_links", "polled"), ("
     phone("suspend_app_control", session=session, app_control_epoch=epoch, expected=409)
     phone("claim", session=session, id=issued["id"], expected=409)
     phone("result", session=session, id=issued["id"], outcome="completed", expected=409)
+    phone("result", session=session, id=old_refs["snapshot_id"], outcome="completed", browser_controls=browser_report, expected=409)
     assert call(two, "ui", ui_args) == issued and call(two, "job", proof)["outcome"] == terminal
     call(two, "ui", {"action": "browser_click", "ref": button_ref, **old_refs}, error=True)
     fresh_refs = share_controls("snapshot", "cross_app_snapshot", app_report)
@@ -955,6 +958,38 @@ phone("resume_app_control", session=stopped_session, app_control_epoch=sleeping[
 phone("resume_app_control", session=session, app_control_epoch=sleeping["app_control_epoch"], expected=409)
 phone("suspend_app_control", session=session, app_control_epoch=1, expected=409)
 assert "app_control" not in call(one, "mode")
+phone("disconnect", session=session)
+
+# Recovered prior authorization can open dormant while the OS service rebinds.
+phone("session", targets=["android"], app_control_suspended=True, expected=400)
+phone("session", targets=["android"], app_control=False, app_control_suspended=True, expected=400)
+phone("session", targets=["termux"], app_control=True, app_control_suspended=True, expected=400)
+for invalid in (None, 1, "true"):
+    phone("session", targets=["android"], app_control=True, app_control_suspended=invalid, expected=400)
+post(device, "/phone/session", {"targets": ["android"], "app_control": True, "app_control_suspended": True}, "a", expected=401)
+assert call(one, "mode") == {"connected": False, "allowed_modes": []}
+pairing = phone("session", targets=["android"], app_control=True, app_control_suspended=True)
+session = pairing["session"]
+assert pairing["app_control"] is False and pairing["app_control_epoch"] == 1
+before = call(one, "mode")
+assert "app_control" not in before
+call(one, "ui", {"action": "snapshot"}, error=True)
+call(one, "ui", {"action": "browser_open", "url": "https://fixture.example"}, error=True)
+phone("suspend_app_control", session=session, app_control_epoch=1, expected=409)
+selected = call(one, "cd", {"mode": "android", "path": "/"})
+assert phone("poll", session=session)["request"]["id"] == selected["id"]
+phone("claim", session=session, id=selected["id"])
+phone("result", session=session, id=selected["id"], outcome="completed",
+      file_result={"uid": 10238, "op": "cd", "status": "ok", "cwd": "/"})
+resumed = {"app_control": True, "app_control_epoch": 2}
+assert phone("resume_app_control", session=session, app_control_epoch=1) == resumed
+assert phone("resume_app_control", session=session, app_control_epoch=1) == resumed
+after = call(one, "mode")
+assert after["app_control"] is True and after["request_scope"] == before["request_scope"]
+relative = call(two, "fs", {"op": "list", "path": ".", "ctx": selected["ctx"]})
+assert phone("poll", session=session)["request"]["id"] == relative["id"]
+cancel(two, {"id": relative["id"]})
+share_controls("snapshot", "cross_app_snapshot", app_report)
 phone("disconnect", session=session)
 
 # A lost submission reply is recovered through a fresh MCP session without starting another process.

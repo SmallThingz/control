@@ -299,6 +299,12 @@ impl Snapshot {
             })
     }
 }
+pub(crate) enum AppControlAdmission {
+    Unadmitted,
+    Enabled,
+    Suspended,
+}
+
 struct AppControl {
     epoch: u64,
     enabled: bool,
@@ -501,8 +507,11 @@ impl Hub {
         self.last_snapshot = None;
         for job in &mut self.jobs {
             job.reference_proof = None;
-            if visible_ui_action(&job.action.action) && job.active() {
-                job.ui_revoked = true;
+            if !visible_ui_action(&job.action.action) {
+                continue;
+            }
+            job.ui_revoked = true;
+            if job.active() {
                 job.stage = if job.stage == "claimed" {
                     "unknown"
                 } else {
@@ -529,14 +538,20 @@ impl Hub {
     pub fn connect(
         &mut self,
         targets: Vec<String>,
-        app_control: bool,
+        app_control: AppControlAdmission,
         process_modes: Vec<String>,
         process_generation: u64,
     ) -> Reply {
         if !valid_targets(&targets) || !valid_process_modes(&process_modes, &targets) {
             return Err(StatusCode::BAD_REQUEST);
         }
-        if app_control && !targets.iter().any(|target| target == "android") {
+        let app_control = match app_control {
+            AppControlAdmission::Unadmitted => None,
+            AppControlAdmission::Enabled => Some(true),
+            AppControlAdmission::Suspended => Some(false),
+        }
+        .map(|enabled| AppControl { epoch: 1, enabled });
+        if app_control.is_some() && !targets.iter().any(|target| target == "android") {
             return Err(StatusCode::BAD_REQUEST);
         }
         if self.connected() {
@@ -544,11 +559,8 @@ impl Hub {
         }
         let id = random_id();
         let mut response = json!({"session":id,"workspace_unknown":true,"root_shell":true});
-        response["app_control"] = json!(app_control);
-        let app_control = app_control.then_some(AppControl {
-            epoch: 1,
-            enabled: true,
-        });
+        response["app_control"] =
+            json!(app_control.as_ref().is_some_and(|control| control.enabled));
         if let Some(control) = &app_control {
             response["app_control_epoch"] = json!(control.epoch);
         }
@@ -1191,6 +1203,7 @@ impl Hub {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use AppControlAdmission::{Enabled, Unadmitted};
     use std::cell::Cell;
 
     thread_local! {
@@ -1200,7 +1213,7 @@ mod tests {
     fn paired_with_test_clock() -> Hub {
         BOOT_SECONDS.set(Some(100));
         let mut hub = Hub::default();
-        hub.connect(vec!["android".into()], false, vec![], 0)
+        hub.connect(vec!["android".into()], Unadmitted, vec![], 0)
             .unwrap();
         let session = hub.session.as_mut().unwrap();
         session.submissions =
@@ -1280,7 +1293,7 @@ mod tests {
         assert_eq!(hub.receipt_with_proof(id, proof), Err("Unknown request"));
         assert_eq!(hub.poll(), json!({"request": null}));
         let replacement = hub
-            .connect(vec!["android".into()], false, vec![], 0)
+            .connect(vec!["android".into()], Unadmitted, vec![], 0)
             .unwrap();
         assert_ne!(replacement["session"], session);
         assert_eq!(hub.authenticate(&session), Err(StatusCode::UNAUTHORIZED));
@@ -1326,7 +1339,10 @@ mod tests {
     #[test]
     fn app_control_is_an_additive_capability_with_session_revocation() {
         let mut hub = Hub::default();
-        assert!(hub.connect(vec!["android".into(), "termux".into()], true, vec![], 0).is_ok());
+        assert!(
+            hub.connect(vec!["android".into(), "termux".into()], Enabled, vec![], 0)
+                .is_ok()
+        );
         assert!(hub.app_control());
         assert!(hub.permits("termux"));
         let ordinary = serde_json::from_value(json!({"action":"browser_reload"})).unwrap();
@@ -1336,7 +1352,10 @@ mod tests {
         );
         hub.disconnect();
         assert!(!hub.app_control());
-        assert!(hub.connect(vec!["android".into()], false, vec![], 0).is_ok());
+        assert!(
+            hub.connect(vec!["android".into()], Unadmitted, vec![], 0)
+                .is_ok()
+        );
         let snapshot = serde_json::from_value(json!({"action":"snapshot"})).unwrap();
         assert!(
             hub.submit("owner", "android", snapshot, Continuations::default())
@@ -1347,7 +1366,10 @@ mod tests {
     #[test]
     fn distinct_root_target_is_limited_to_shell_and_file_actions() {
         let mut hub = Hub::default();
-        assert!(hub.connect(vec!["root".into()], false, vec![], 0).is_ok());
+        assert!(
+            hub.connect(vec!["root".into()], Unadmitted, vec![], 0)
+                .is_ok()
+        );
         assert!(hub.permits("root"));
         assert!(!hub.permits("shizuku"));
         for action in ["shell_identity", "shell_exec", "file_op"] {
@@ -1362,10 +1384,17 @@ mod tests {
         ] {
             assert!(!allowed_action("root", action));
         }
-        assert!(hub.connect(vec!["root".into(), "root".into()], false, vec![], 0).is_err());
-        assert!(hub.connect(vec!["root".into()], true, vec![], 0).is_err());
+        assert!(
+            hub.connect(vec!["root".into(), "root".into()], Unadmitted, vec![], 0)
+                .is_err()
+        );
+        assert!(
+            hub.connect(vec!["root".into()], Enabled, vec![], 0)
+                .is_err()
+        );
         let mut hub = Hub::default();
-        assert!(hub.connect(vec!["android".into(), "termux".into(), "shizuku".into(), "root".into()], false, vec![], 0).is_ok());
+        let targets = ["android", "termux", "shizuku", "root"].map(str::to_owned);
+        assert!(hub.connect(targets.into(), Unadmitted, vec![], 0).is_ok());
     }
 
     #[test]
