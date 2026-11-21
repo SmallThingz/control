@@ -1,0 +1,9 @@
+package app.smallthingz.mcp.android.v1;
+
+import app.smallthingz.mcp.android.v1.IAndroidMcpCallback;
+
+oneway interface IAndroidMcpProvider {
+    void getAccess(IAndroidMcpCallback callback);
+    void requestConsent(IAndroidMcpCallback callback);
+    void rpc(String message, IAndroidMcpCallback callback);
+}

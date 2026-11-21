@@ -5,8 +5,10 @@ import org.json.JSONObject
 
 internal data class PhoneAction(val id: String, val target: String, val name: String, val argument: String = "",
     val command: ShellCommand? = null, val file: JSONObject? = null, val expectedUid: Int? = null,
-    val process: PhoneProcessRequest? = null, val processGeneration: Long? = null, val text: String? = null) {
+    val process: PhoneProcessRequest? = null, val processGeneration: Long? = null, val text: String? = null,
+    val providerRequest: PhoneMcpProviderRequest? = null) {
     val description: String get() = when (name) {
+        "mcp_provider" -> "Use an authorized Android MCP provider."
         "execution_status" -> "Share control’s app UID, visible su availability, Shizuku state and Termux access status."
         "shell_identity" -> "Check the $target process identity and verify its fixed working directory."
         "cdp_status" -> "Share whether debugging is enabled and ready in the control browser."
@@ -50,6 +52,12 @@ internal data class PhoneAction(val id: String, val target: String, val name: St
             val target = request.getString("target")
             val name = request.getString("action")
             require(target in allowed && PhoneNative.allowedAction(target, name))
+            if (name == "mcp_provider") {
+                require(target == "android" && request.keys().asSequence().toSet() ==
+                    setOf("id", "target", "action", "provider_request"))
+                return PhoneAction(id, target, name,
+                    providerRequest = PhoneMcpProviderRequest.parse(request.getJSONObject("provider_request")))
+            }
             if (name in setOf("file_op", "shell_exec", "process_start", "process_io")) {
                 val payload = when (name) {
                     "file_op" -> "file"
@@ -104,6 +112,72 @@ internal data class PhoneAction(val id: String, val target: String, val name: St
                 require(dev.aicore.app.phone.crossapp.ordinaryUiText(it))
             } else null
             return PhoneAction(id, target, name, argument, text = text)
+        }
+    }
+}
+
+internal sealed interface PhoneMcpProviderRequest {
+    val op: String
+
+    data object Providers : PhoneMcpProviderRequest {
+        override val op = "providers"
+    }
+
+    sealed interface Routed : PhoneMcpProviderRequest {
+        val provider: String
+        val routeRef: String
+    }
+
+    data class Tools(override val provider: String, override val routeRef: String, val cursor: String?) : Routed {
+        override val op = "tools"
+    }
+
+    data class Call(override val provider: String, override val routeRef: String, val tool: String,
+        val arguments: JSONObject) : Routed {
+        override val op = "call"
+    }
+
+    companion object {
+        const val maxJsonBytes = 16 * 1024
+        private val routeRefPattern = Regex("[0-9a-f]{32}")
+        private val toolNamePattern = Regex("[A-Za-z0-9_.-]{1,128}")
+
+        fun parse(body: JSONObject): PhoneMcpProviderRequest {
+            require(body.toString().toByteArray(Charsets.UTF_8).size <= maxJsonBytes)
+            val keys = body.keys().asSequence().toSet()
+            val op = body.opt("op") as? String ?: throw IllegalArgumentException("Invalid provider operation")
+            if (op == "providers") {
+                require(keys == setOf("op"))
+                return Providers
+            }
+            val provider = body.opt("provider") as? String
+                ?: throw IllegalArgumentException("Invalid provider ID")
+            val routeRef = body.opt("route_ref") as? String
+                ?: throw IllegalArgumentException("Invalid provider route")
+            val components = provider.split('/')
+            require(provider.toByteArray(Charsets.UTF_8).size <= 512 && components.size == 2 &&
+                components.all(String::isNotEmpty) && provider.none { it.isISOControl() || it.isWhitespace() })
+            require(routeRefPattern.matches(routeRef))
+            val common = setOf("op", "provider", "route_ref")
+            return when (op) {
+                "tools" -> {
+                    val cursor = if (body.has("cursor")) {
+                        (body.opt("cursor") as? String)?.also {
+                            require(it.toByteArray(Charsets.UTF_8).size in 1..4096)
+                        } ?: throw IllegalArgumentException("Invalid provider cursor")
+                    } else null
+                    require(keys == if (cursor == null) common else common + "cursor")
+                    Tools(provider, routeRef, cursor)
+                }
+                "call" -> {
+                    require(keys == common + setOf("tool", "arguments"))
+                    val tool = body.opt("tool") as? String
+                        ?: throw IllegalArgumentException("Invalid provider tool")
+                    require(toolNamePattern.matches(tool))
+                    Call(provider, routeRef, tool, body.getJSONObject("arguments"))
+                }
+                else -> throw IllegalArgumentException("Invalid provider operation")
+            }
         }
     }
 }

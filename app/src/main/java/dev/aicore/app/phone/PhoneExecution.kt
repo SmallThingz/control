@@ -165,7 +165,13 @@ private fun checkShellApproval(approval: IBinder): Boolean = runCatching {
     } finally { input.recycle(); reply.recycle() }
 }.getOrDefault(false)
 
-internal class PhoneExecution(private val context: Context, private val changed: () -> Unit) : AutoCloseable {
+internal class PhoneExecution private constructor(
+    private val context: Context,
+    private val changed: () -> Unit,
+    identityTag: String,
+) : AutoCloseable {
+    constructor(context: Context, changed: () -> Unit) : this(context, changed, "identity")
+
     data class ShizukuAccess(val state: String, val uid: Int? = null, val needsPermissionSettings: Boolean = false) {
         val commandUid: Int? get() = shizukuCommandUid(state, uid)
 
@@ -195,7 +201,7 @@ internal class PhoneExecution(private val context: Context, private val changed:
         }
     }
     private val args = Shizuku.UserServiceArgs(ComponentName(context, PhoneIdentityService::class.java))
-        .tag("${context.packageName}.identity-${Process.myUid()}").processNameSuffix("phone_identity")
+        .tag("${context.packageName}.$identityTag-${Process.myUid()}").processNameSuffix("phone_$identityTag")
         .version(BuildConfig.VERSION_CODE).daemon(false)
     private val processArgs = Shizuku.UserServiceArgs(ComponentName(context, PhoneIdentityService::class.java))
         .tag("${context.packageName}.process-${Process.myUid()}").processNameSuffix("phone_process_launcher")
@@ -477,14 +483,22 @@ internal class PhoneExecution(private val context: Context, private val changed:
         else -> null
     }
 
-    fun runShell(target: String, command: ShellCommand, uid: Int, deadline: Long, done: (ShellResult) -> Unit) {
-        if (closed || shellRun != null || active != null || rootIdentity != null || reviewShellUid(target, uid) != uid) {
+    fun runShell(target: String, command: ShellCommand, uid: Int, deadline: Long, done: (ShellResult) -> Unit) =
+        runShell(target, command, uid, deadline, { true }, done)
+
+    fun runBackgroundShizuku(command: ShellCommand, uid: Int, deadline: Long, approved: () -> Boolean,
+        done: (ShellResult) -> Unit) = runShell("shizuku", command, uid, deadline, approved, done)
+
+    private fun runShell(target: String, command: ShellCommand, uid: Int, deadline: Long, approved: () -> Boolean,
+        done: (ShellResult) -> Unit) {
+        if (closed || shellRun != null || active != null || rootIdentity != null || !approved() ||
+            reviewShellUid(target, uid) != uid) {
             done(ShellResult("unavailable")); return
         }
         val now = SystemClock.elapsedRealtime()
         if (now >= deadline) { done(ShellResult("cancelled")); return }
         val stopAt = minOf(deadline, now + shellObservationMillis)
-        val run = ShellRun(target, uid, done)
+        val run = ShellRun(target, uid, approved, done)
         shellRun = run
         when (target) {
             "root" -> worker.execute {
@@ -596,11 +610,11 @@ internal class PhoneExecution(private val context: Context, private val changed:
         run.done(result)
     }
 
-    private class ShellRun(val target: String, val uid: Int, val done: (ShellResult) -> Unit) {
+    private class ShellRun(val target: String, val uid: Int, val approved: () -> Boolean, val done: (ShellResult) -> Unit) {
         private val state = AtomicInteger(waiting)
         var connection: ServiceConnection? = null
-        fun claim() = state.compareAndSet(waiting, dispatched)
-        fun isActive() = state.get() == dispatched
+        fun claim() = approved() && state.compareAndSet(waiting, dispatched)
+        fun isActive() = state.get() == dispatched && approved()
         fun stop() = state.getAndSet(stopped) == dispatched
 
         private companion object {
@@ -628,5 +642,10 @@ internal class PhoneExecution(private val context: Context, private val changed:
         Shizuku.removeBinderReceivedListener(received)
         Shizuku.removeBinderDeadListener(dead)
         Shizuku.removeRequestPermissionResultListener(permission)
+    }
+
+    companion object {
+        /** The background lease and interactive shell must not share a Shizuku user-service tag. */
+        fun backgroundProtection(context: Context) = PhoneExecution(context, {}, "background_idle")
     }
 }

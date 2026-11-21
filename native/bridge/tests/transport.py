@@ -100,7 +100,7 @@ post(device, "/phone/session", {}, "a", expected=401)
 post(mcp, "/mcp", {}, "b", expected=401)
 one, two = connect(), connect()
 tools = {tool["name"]: tool for tool in rpc("tools/list", {}, one)[0]["result"]["tools"]}
-assert set(tools) == {"mode", "cd", "exec", "interact", "read", "write", "patch", "ui", "job"}
+assert set(tools) == {"mode", "cd", "exec", "interact", "read", "write", "patch", "ui", "mcp", "job"}
 assert tools["mode"]["inputSchema"] == {
     "type": "object", "properties": {}, "required": [], "additionalProperties": False,
 }
@@ -122,8 +122,16 @@ for name, required, optional in (
 assert tools["read"]["annotations"]["readOnlyHint"] is True
 for name in ("write", "patch"):
     assert not tools[name].get("annotations", {}).get("readOnlyHint")
+mcp_schema = tools["mcp"]["inputSchema"]
+assert mcp_schema["required"] == ["op"]
+assert mcp_schema["additionalProperties"] is False
+assert mcp_schema["properties"]["op"]["enum"] == ["providers", "tools", "call"]
+assert set(mcp_schema["properties"]) == {
+    "op", "provider", "route_ref", "tool", "arguments", "cursor",
+    "request_key", "receipt_continuation", "cancel_continuation",
+}
 assert set(tools["job"]["inputSchema"]["properties"]) == {"id", "op", "receipt_proof", "cancel_proof"}
-for name in ("cd", "exec", "interact", "read", "write", "patch", "ui"):
+for name in ("cd", "exec", "interact", "read", "write", "patch", "ui", "mcp"):
     assert tools[name]["inputSchema"]["properties"]["request_key"]["type"] == "string"
     for option in ("receipt_continuation", "cancel_continuation"):
         assert tools[name]["inputSchema"]["properties"][option]["type"] == "boolean"
@@ -131,6 +139,11 @@ for old_name in ("status", "select", "invoke", "android_cua", "cancel", "request
     assert call(one, old_name, error=True) == "Unknown tool"
 assert call(one, "mode") == {"connected": False, "allowed_modes": []}
 call(one, "ui", {"action": "open_termux"}, error=True)
+call(one, "mcp", {"op": "providers"}, error=True)
+termux_only = phone("session", targets=["termux"])["session"]
+assert call(one, "mcp", {"op": "providers"}, error=True) == "Target is not enabled for this phone session"
+assert phone("poll", session=termux_only)["request"] is None
+phone("disconnect", session=termux_only)
 pairing = phone("session", targets=["termux", "android"], process_modes=["android"])
 assert pairing["workspace_unknown"] is True
 assert pairing["root_shell"] is True
@@ -140,6 +153,54 @@ initial_status = {"connected": True, "allowed_modes": ["termux", "android"], "pr
 assert mode_status(one) == initial_status
 assert call(one, "mode", {"mode": "android"}, error=True) == "Mode takes no arguments"
 assert mode_status(two) == initial_status
+
+# The authenticated phone fixture stands in for the on-device provider client.
+provider = "example.provider/example.provider.Service"
+route_ref = token_hex(16)
+provider_route = {"provider": provider, "route_ref": route_ref}
+call(one, "mcp", {"op": "call", "provider": provider, "tool": "get_status"}, error=True)
+call(one, "mcp", {"op": "providers", "target": "android"}, error=True)
+call(one, "ui", {"action": "mcp_provider"}, error=True)
+assert phone("poll", session=session)["request"] is None
+
+provider_job = call(one, "mcp", {"op": "providers"})
+provider_job_id = provider_job["id"]
+assert phone("poll", session=session)["request"] == {
+    "id": provider_job_id, "target": "android", "action": "mcp_provider",
+    "provider_request": {"op": "providers"},
+}
+phone("claim", session=session, id=provider_job_id)
+catalog = {"op": "providers", "status": "ok", "value": {
+    "providers": [{"id": provider, "label": "Example Provider", "route_ref": route_ref}],
+}}
+phone("result", session=session, id=provider_job_id, outcome="completed", mcp_result=catalog)
+call(two, "job", {"id": provider_job_id}, error=True)
+assert call(two, "job", {"id": provider_job_id, "receipt_proof": provider_job["receipt_proof"]})["mcp_result"] == catalog
+
+page_request = {"op": "tools", **provider_route, "cursor": "next-page"}
+tools_job = call(one, "mcp", {**page_request, "cancel_continuation": True})
+tools_job_id = tools_job["id"]
+assert phone("poll", session=session)["request"]["provider_request"] == page_request
+cancel(two, {"id": tools_job_id}, error=True)
+assert cancel(two, {"id": tools_job_id, "cancel_proof": tools_job["cancel_proof"]}) == {
+    "id": tools_job_id, "outcome": "cancelled",
+}
+phone("claim", session=session, id=tools_job_id, expected=409)
+
+invoke = {"op": "call", **provider_route, "tool": "get_status", "arguments": {"label": "é"}}
+call_job = call(one, "mcp", invoke)
+call_job_id = call_job["id"]
+assert phone("poll", session=session)["request"]["provider_request"] == invoke
+phone("claim", session=session, id=call_job_id)
+cancel(one, {"id": call_job_id}, error=True)
+phone("result", session=session, id=call_job_id, outcome="completed",
+      mcp_result={"op": "tools", "status": "error", "error": "provider_denied"}, expected=400)
+tool_result = {"op": "call", "status": "ok", "value": {
+    "resultType": "complete", "content": [{"type": "text", "text": "synthetic result"}],
+    "structuredContent": {"label": "é"},
+}}
+phone("result", session=session, id=call_job_id, outcome="completed", mcp_result=tool_result)
+assert call(one, "job", {"id": call_job_id})["mcp_result"] == tool_result
 command = {"executable":"/system/bin/id", "argv":["-u"], "cwd":"/"}
 call(one,"exec",command,error=True)
 call(one,"exec",dict(command,mode="root"),error=True)

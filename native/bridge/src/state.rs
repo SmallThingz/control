@@ -1,5 +1,6 @@
 use crate::{
     files::FileRequest,
+    mcp_provider::ProviderRequest,
     process::{ProcessAction, ProcessFrame, ProcessInput, ProcessIo},
     report::Report,
     submissions::Submissions,
@@ -82,6 +83,7 @@ pub fn allowed_action(target: &str, action: &str) -> bool {
                         | "cdp_back"
                         | "cdp_forward"
                         | "cdp_reload"
+                        | "mcp_provider"
                 )
         }
         _ => false,
@@ -147,10 +149,28 @@ pub struct Action {
     file: Option<FileRequest>,
     #[serde(skip_deserializing, skip_serializing_if = "Option::is_none")]
     process: Option<ProcessAction>,
+    #[serde(skip_deserializing, skip_serializing_if = "Option::is_none")]
+    provider_request: Option<ProviderRequest>,
 }
 impl Action {
     fn valid(&self, target: &str) -> bool {
         if !allowed_action(target, &self.action) {
+            return false;
+        }
+        if self.action == "mcp_provider" {
+            return self.url.is_none()
+                && self.direction.is_none()
+                && self.text.is_none()
+                && self.reference.is_none()
+                && self.command.is_none()
+                && self.file.is_none()
+                && self.process.is_none()
+                && self
+                    .provider_request
+                    .as_ref()
+                    .is_some_and(ProviderRequest::valid);
+        }
+        if self.provider_request.is_some() {
             return false;
         }
         if matches!(self.action.as_str(), "process_start" | "process_io") {
@@ -689,6 +709,30 @@ impl Hub {
             .ok_or("Unknown or inactive directory context")
     }
 
+    pub fn submit_provider(
+        &mut self,
+        owner: &str,
+        request: ProviderRequest,
+        continuations: Continuations,
+    ) -> Result<Value, &'static str> {
+        self.submit(
+            owner,
+            "android",
+            Action {
+                action: "mcp_provider".into(),
+                url: None,
+                direction: None,
+                text: None,
+                reference: None,
+                command: None,
+                file: None,
+                process: None,
+                provider_request: Some(request),
+            },
+            continuations,
+        )
+    }
+
     pub fn submit_file(
         &mut self,
         owner: &str,
@@ -706,6 +750,7 @@ impl Hub {
             command: None,
             file: Some(file),
             process: None,
+            provider_request: None,
         };
         self.submit_with_uid(owner, target, action, continuations, expected_uid)
     }
@@ -731,6 +776,7 @@ impl Hub {
             command: None,
             file: None,
             process: Some(process),
+            provider_request: None,
         };
         self.submit_with_uid(owner, target, action, continuations, expected_uid)
     }
@@ -1079,6 +1125,7 @@ impl Hub {
                     | "browser_fill"
                     | "browser_click"
                     | "browser_enter"
+                    | "mcp_provider"
             ) || cross_app_action(&j.action.action)))
         {
             return Err(StatusCode::BAD_REQUEST);
@@ -1095,6 +1142,13 @@ impl Hub {
                 }
                 ("completed", _, _) => false,
                 (_, None, _) => true,
+                _ => false,
+            }
+        } else if let Some(request) = &j.action.provider_request {
+            match (outcome, &report) {
+                ("completed", Some(Report::McpResult(result))) => result.valid(request),
+                ("completed", _) => false,
+                (_, None) => true,
                 _ => false,
             }
         } else {

@@ -1,0 +1,110 @@
+package dev.aicore.app.phone.mcp
+
+internal data class AndroidMcpRoute internal constructor(
+    internal val providerId: String,
+    internal val identity: String,
+    internal val revision: Long,
+    internal val reference: String,
+)
+
+internal data class AndroidMcpSelection(
+    val providerId: String,
+    val identity: String,
+    val revision: Long,
+)
+
+/** The registry keeps local opt-in and the lifetime of work admitted under each opt-in. */
+internal class AndroidMcpState(
+    private val load: (String) -> String?,
+    private val save: (String, String?) -> Boolean,
+    private val newReference: () -> String,
+) {
+    private val revisions = mutableMapOf<String, Long>()
+    private val forcedOff = mutableSetOf<String>()
+    private val routes = mutableMapOf<String, AndroidMcpRoute>()
+
+    @Synchronized
+    fun isEnabled(providerId: String, identity: String): Boolean = enabledIdentity(providerId) == identity
+
+    @Synchronized
+    fun capture(providerId: String): AndroidMcpRoute? {
+        val identity = enabledIdentity(providerId) ?: return null
+        val current = routes[providerId]
+        if (current?.identity == identity) return current
+        return AndroidMcpRoute(providerId, identity, revision(providerId), newReference()).also {
+            routes[providerId] = it
+        }
+    }
+
+    @Synchronized
+    fun lookup(providerId: String, reference: String): AndroidMcpRoute? {
+        val route = routes[providerId] ?: return null
+        return route.takeIf { it.reference == reference && isCurrent(it) }
+    }
+
+    @Synchronized
+    fun isCurrent(route: AndroidMcpRoute): Boolean =
+        revision(route.providerId) == route.revision &&
+            routes[route.providerId] == route &&
+            isEnabled(route.providerId, route.identity)
+
+    @Synchronized
+    fun <T> dispatch(route: AndroidMcpRoute, action: () -> T): T {
+        if (!isCurrent(route)) {
+            throw AndroidMcpException("provider_disabled")
+        }
+        return action()
+    }
+
+    @Synchronized
+    fun beginEnable(providerId: String, identity: String): AndroidMcpSelection =
+        AndroidMcpSelection(providerId, identity, advance(providerId))
+
+    @Synchronized
+    fun isCurrent(selection: AndroidMcpSelection): Boolean =
+        revision(selection.providerId) == selection.revision
+
+    @Synchronized
+    fun dispatch(selection: AndroidMcpSelection, action: () -> Unit) {
+        if (!isCurrent(selection)) throw AndroidMcpException("provider_disabled")
+        action()
+    }
+
+    @Synchronized
+    fun completeEnable(selection: AndroidMcpSelection, admitted: () -> Boolean = { true }): Boolean {
+        if (!isCurrent(selection)) throw AndroidMcpException("provider_disabled")
+        advance(selection.providerId)
+        if (!admitted()) throw AndroidMcpException("provider_disabled")
+        return persist(selection.providerId, selection.identity)
+    }
+
+    @Synchronized
+    fun cancelEnable(selection: AndroidMcpSelection) {
+        if (isCurrent(selection)) advance(selection.providerId)
+    }
+
+    @Synchronized
+    fun disable(providerId: String): Boolean {
+        advance(providerId)
+        return persist(providerId, null)
+    }
+
+    private fun enabledIdentity(providerId: String): String? =
+        if (providerId in forcedOff) null else load(providerId)
+
+    private fun revision(providerId: String): Long = revisions[providerId] ?: 0L
+
+    private fun advance(providerId: String): Long {
+        routes.remove(providerId)
+        return (revision(providerId) + 1).also { revisions[providerId] = it }
+    }
+
+    private fun persist(providerId: String, identity: String?): Boolean {
+        if (!save(providerId, identity)) {
+            forcedOff.add(providerId)
+            return false
+        }
+        forcedOff.remove(providerId)
+        return true
+    }
+}

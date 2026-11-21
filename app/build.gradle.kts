@@ -105,7 +105,10 @@ android {
         buildConfigField("boolean", "PRIVATE_CHATGPT_BOOTSTRAP", "false")
         ndk { abiFilters += "arm64-v8a" }
     }
-    buildFeatures { buildConfig = true }
+    buildFeatures {
+        buildConfig = true
+        aidl = true
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

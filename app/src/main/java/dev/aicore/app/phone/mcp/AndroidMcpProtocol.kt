@@ -1,0 +1,160 @@
+package dev.aicore.app.phone.mcp
+
+import org.json.JSONException
+import org.json.JSONObject
+import org.json.JSONTokener
+
+internal object AndroidMcpProtocol {
+    const val DISCOVERY_ACTION = "app.smallthingz.mcp.android.BIND_PROVIDER_V1"
+    const val MCP_VERSION = "2026-07-28"
+    const val MESSAGE_BYTES = 65_536
+    const val CURSOR_BYTES = 4_096
+    const val OK = 0
+    const val CONSENT_REQUIRED = 1
+    const val DENIED = 2
+    const val UNAVAILABLE = 3
+
+    private val toolName = Regex("[A-Za-z0-9_.-]{1,128}")
+
+    fun request(method: String, id: String, clientVersion: String, params: JSONObject): String {
+        params.put(
+            "_meta",
+            JSONObject()
+                .put("io.modelcontextprotocol/protocolVersion", MCP_VERSION)
+                .put("io.modelcontextprotocol/clientCapabilities", JSONObject())
+                .put(
+                    "io.modelcontextprotocol/clientInfo",
+                    JSONObject().put("name", "control").put("version", clientVersion),
+                ),
+        )
+        val message = JSONObject()
+            .put("jsonrpc", "2.0")
+            .put("id", id)
+            .put("method", method)
+            .put("params", params)
+            .toString()
+        if (!fits(message, MESSAGE_BYTES)) throw AndroidMcpException("invalid_request")
+        return message
+    }
+
+    fun response(message: String, id: String): JSONObject {
+        if (!fits(message, MESSAGE_BYTES) || !hasSafeNesting(message)) malformed()
+        val json = try {
+            val tokens = JSONTokener(message)
+            val parsed = tokens.nextValue() as? JSONObject ?: malformed()
+            if (tokens.nextClean() != '\u0000') malformed()
+            parsed
+        } catch (_: JSONException) {
+            malformed()
+        }
+        if (json.opt("jsonrpc") != "2.0" || json.opt("id") != id ||
+            json.has("result") == json.has("error")
+        ) {
+            malformed()
+        }
+        if (json.has("error")) {
+            val error = json.optJSONObject("error") ?: malformed()
+            if (!isFiniteInteger(error.opt("code")) || error.opt("message") !is String) malformed()
+            throw AndroidMcpException("provider_rejected")
+        }
+        val result = json.optJSONObject("result") ?: malformed()
+        if (result.opt("resultType") != "complete") malformed()
+        return result
+    }
+
+    fun requireToolsCapability(result: JSONObject) {
+        requireCacheHints(result)
+        val versions = result.optJSONArray("supportedVersions") ?: malformed()
+        val capabilities = result.optJSONObject("capabilities") ?: malformed()
+        if ((0 until versions.length()).none { versions.opt(it) == MCP_VERSION } ||
+            capabilities.optJSONObject("tools") == null
+        ) {
+            malformed()
+        }
+    }
+
+    fun toolsParams(cursor: String?): JSONObject = JSONObject().apply {
+        if (cursor != null) {
+            if (!fits(cursor, CURSOR_BYTES)) throw AndroidMcpException("invalid_request")
+            put("cursor", cursor)
+        }
+    }
+
+    fun callParams(tool: String, arguments: JSONObject): JSONObject {
+        if (!toolName.matches(tool)) throw AndroidMcpException("invalid_request")
+        return JSONObject().put("name", tool).put("arguments", arguments)
+    }
+
+    fun toolsResult(result: JSONObject): JSONObject {
+        requireCacheHints(result)
+        val tools = result.optJSONArray("tools") ?: malformed()
+        for (index in 0 until tools.length()) {
+            val tool = tools.optJSONObject(index) ?: malformed()
+            val name = tool.opt("name") as? String ?: malformed()
+            if (!toolName.matches(name) || tool.optJSONObject("inputSchema") == null) malformed()
+        }
+        return JSONObject().put("resultType", "complete").put("tools", tools).apply {
+            if (result.has("nextCursor")) {
+                val cursor = result.opt("nextCursor") as? String ?: malformed()
+                if (!fits(cursor, CURSOR_BYTES)) malformed()
+                put("nextCursor", cursor)
+            }
+        }
+    }
+
+    fun callResult(result: JSONObject): JSONObject {
+        val content = result.optJSONArray("content") ?: malformed()
+        return JSONObject().put("resultType", "complete").put("content", content).apply {
+            if (result.has("isError")) {
+                val isError = result.opt("isError") as? Boolean ?: malformed()
+                put("isError", isError)
+            }
+            if (result.has("structuredContent")) {
+                put("structuredContent", result.get("structuredContent"))
+            }
+        }
+    }
+
+    private fun requireCacheHints(result: JSONObject) {
+        if (!isFiniteInteger(result.opt("ttlMs"))) malformed()
+        when (result.opt("cacheScope")) {
+            "public", "private" -> Unit
+            else -> malformed()
+        }
+        // Results are always fetched live. A negative hint is immediately stale.
+    }
+
+    private fun isFiniteInteger(value: Any?): Boolean {
+        val decimal = (value as? Number)?.toString()?.toBigDecimalOrNull() ?: return false
+        return decimal.scale() <= 0 || decimal.stripTrailingZeros().scale() <= 0
+    }
+
+    private fun hasSafeNesting(message: String): Boolean {
+        var depth = 0
+        var quoted = false
+        var escaped = false
+        for (character in message) {
+            if (character < ' ' && (quoted || character !in "\t\n\r")) return false
+            if (quoted) {
+                when {
+                    escaped -> escaped = false
+                    character == '\\' -> escaped = true
+                    character == '"' -> quoted = false
+                }
+            } else {
+                when (character) {
+                    '"' -> quoted = true
+                    '[', '{' -> if (++depth > 64) return false
+                    ']', '}' -> if (--depth < 0) return false
+                    '\'', '/', '#' -> return false
+                }
+            }
+        }
+        return depth == 0 && !quoted
+    }
+
+    private fun fits(message: String, limit: Int): Boolean =
+        message.length <= limit && message.toByteArray(Charsets.UTF_8).size <= limit
+
+    private fun malformed(): Nothing = throw AndroidMcpException("provider_protocol_error")
+}

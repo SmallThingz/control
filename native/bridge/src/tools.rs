@@ -1,5 +1,6 @@
 use crate::{
     files::FileRequest,
+    mcp_provider::ProviderRequest,
     process::{DEFAULT_READ_LIMIT, DEFAULT_YIELD_MS, ProcessAction, ProcessInput, ProcessStart},
     state::{Continuations, Hub, ReferenceAccess, random_id},
     submissions::Admission,
@@ -169,6 +170,11 @@ impl Phone {
             return self.interact(hub, args);
         }
         let mut continuations = continuations(&mut args)?;
+        if name == "mcp" {
+            let request: ProviderRequest = serde_json::from_value(Value::Object(args))
+                .map_err(|_| "Invalid Android MCP parameters")?;
+            return hub.submit_provider(&self.owner, request, continuations);
+        }
         if name == "ui" {
             continuations.issue_reference = flag(
                 &mut args,
@@ -314,7 +320,7 @@ impl ServerHandler for Phone {
     fn get_info(&self) -> ServerConfig {
         InitializeResult::new(ServerCapabilities::builder().enable_tools().build())
             .with_server_info(Implementation::new("rc", env!("CARGO_PKG_VERSION")).with_title("rc"))
-            .with_instructions("Use mode to check the connection and enabled backends. For queued submissions, save id and receipt_proof and use job for the result, including across reconnects. Check file_result.status or process_result.type for operation errors even when the job completed. Use the ctx from cd after its file_result.status is ok. Save the exec run key for interact. Set request_key before submission to recover a lost reply with the same arguments. Keep request keys, ctx, run keys and proofs private. Shizuku uses its locally approved broker UID. Root requires a separate app-authorized su grant.")
+            .with_instructions("Use mode to check the connection and enabled backends. For queued submissions, save id and receipt_proof and use job for the result, including across reconnects. Check file_result.status, process_result.type, or mcp_result.status for operation errors even when the job completed. Use the ctx from cd after its file_result.status is ok. Save the exec run key for interact. Set request_key before submission to recover a lost reply with the same arguments. Keep request keys, ctx, run keys and proofs private. Shizuku uses its locally approved broker UID. Root requires a separate app-authorized su grant.")
     }
 
     async fn list_tools(
@@ -439,6 +445,21 @@ impl ServerHandler for Phone {
                 ),
             ),
             Tool::new(
+                "mcp",
+                "Queue Android MCP provider discovery, tool listing, or a call. This requires the Android target and local provider access. Use job for mcp_result.",
+                queued(
+                    json!({
+                        "op":{"type":"string", "enum":["providers","tools","call"]},
+                        "provider":{"type":"string", "maxLength":512, "description":"Provider ID returned by providers. Required for tools and call."},
+                        "route_ref":{"type":"string", "pattern":"^[0-9a-f]{32}$", "description":"Opaque route reference returned with the same provider ID. Required for tools and call."},
+                        "tool":{"type":"string", "pattern":"^[A-Za-z0-9_.-]{1,128}$", "description":"Tool name from tools. Required for call."},
+                        "arguments":{"type":"object", "description":"Tool arguments for call. An omitted object defaults to empty."},
+                        "cursor":{"type":"string", "minLength":1, "maxLength":4096, "description":"Optional nextCursor from tools for the same provider."}
+                    }),
+                    &["op"],
+                ),
+            ),
+            Tool::new(
                 "job",
                 "Get a request's current outcome and any available result, or cancel it before the phone claims it.",
                 object(
@@ -465,7 +486,7 @@ impl ServerHandler for Phone {
         let result = match req.name.as_ref() {
             "mode" if args.is_empty() => Ok(Self::mode(&hub)),
             "mode" => Err("Mode takes no arguments"),
-            name @ ("cd" | "exec" | "interact" | "read" | "write" | "patch" | "ui") => {
+            name @ ("cd" | "exec" | "interact" | "read" | "write" | "patch" | "ui" | "mcp") => {
                 self.submit(&mut hub, name, args)
             }
             "job" => self.job(&mut hub, args),

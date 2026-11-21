@@ -1,6 +1,9 @@
 package dev.aicore.app.phone
 
-internal class TunnelSettingsDraft {
+internal class TunnelSettingsDraft(
+    private val credentialsPresent: (TunnelProvider) -> Boolean,
+    private val clearCredentials: (TunnelProvider) -> Unit,
+) {
     private var pendingProvider: TunnelProvider? = null
     val hasProviderChange get() = pendingProvider != null
 
@@ -12,8 +15,24 @@ internal class TunnelSettingsDraft {
         return true
     }
 
+    fun containsCredentials() = TunnelProvider.entries.any(credentialsPresent)
+
+    fun isDirty() = hasProviderChange || containsCredentials()
+
+    fun canApply(saved: TunnelProvider) = hasProviderChange || credentialsPresent(provider(saved))
+
+    fun applied(provider: TunnelProvider) {
+        pendingProvider = null
+        clearCredentials(provider)
+    }
+
+    fun onPause(retainDraft: Boolean) {
+        if (!retainDraft) discard()
+    }
+
     fun discard() {
         pendingProvider = null
+        TunnelProvider.entries.forEach(clearCredentials)
     }
 }
 

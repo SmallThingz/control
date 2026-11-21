@@ -1,7 +1,8 @@
 pub mod files;
+mod lifecycle;
 #[cfg(any(target_os = "linux", target_os = "android"))]
 pub mod local_child;
-mod lifecycle;
+mod mcp_provider;
 #[cfg(target_os = "android")]
 mod policy_jni;
 mod process;

@@ -6,7 +6,7 @@ if [[ $(uname -m) != aarch64 || $(uname -o) != Android ]]; then
     exit 1
 fi
 
-for tool in aapt2 bash cargo clang curl git java ld.lld llvm-ar llvm-strip python3 rustc sha256sum unzip; do
+for tool in aapt2 aidl bash cargo clang curl git java ld.lld llvm-ar llvm-strip python3 rustc sha256sum unzip; do
     if ! command -v "$tool" >/dev/null; then
         printf 'Missing Termux build tool: %s\n' "$tool" >&2
         exit 1
@@ -133,8 +133,11 @@ PYTHON
 # AGP may use the major-only hash when compileSdk is written as an integer.
 ln -sfnT android-37.0 "$sdk/platforms/android-37"
 aapt2_path=$(command -v aapt2)
-ln -sfnT "$aapt2_path" "$sdk/build-tools/36.0.0/aapt2"
-ln -sfnT "$aapt2_path" "$sdk/build-tools/37.0.0/aapt2"
+aidl_path=$(command -v aidl)
+for version in 36.0.0 37.0.0; do
+    ln -sfnT "$aapt2_path" "$sdk/build-tools/$version/aapt2"
+    ln -sfnT "$aidl_path" "$sdk/build-tools/$version/aidl"
+done
 
 # The app's bridge script looks in this NDK directory. The sysroot is Google's
 # API-28 target data, while the host compiler and tools come from Termux.

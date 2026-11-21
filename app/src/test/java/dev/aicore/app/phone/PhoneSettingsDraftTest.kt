@@ -8,7 +8,7 @@ import org.junit.Test
 class PhoneSettingsDraftTest {
     @Test fun providerChangeStaysPendingUntilAppliedOrDiscarded() {
         val saved = TunnelProvider.CHATGPT
-        val draft = TunnelSettingsDraft()
+        val draft = TunnelSettingsDraft({ false }) {}
 
         assertTrue(draft.select(TunnelProvider.CLOUDFLARE, saved))
         assertEquals(TunnelProvider.CLOUDFLARE, draft.provider(saved))
@@ -21,6 +21,66 @@ class PhoneSettingsDraftTest {
         assertTrue(draft.select(TunnelProvider.CLOUDFLARE, saved))
         assertTrue(draft.select(saved, saved))
         assertFalse(draft.hasProviderChange)
+    }
+
+    @Test fun applyingOneProviderKeepsTheOtherProvidersDraftUntilUndo() {
+        var saved = TunnelProvider.CLOUDFLARE
+        val credentials = mutableMapOf(TunnelProvider.CLOUDFLARE to "connectorDraft")
+        val draft = TunnelSettingsDraft(credentials::containsKey) { credentials.remove(it) }
+
+        assertTrue(draft.select(TunnelProvider.CHATGPT, saved))
+        credentials[TunnelProvider.CHATGPT] = "runtimeDraft"
+        assertTrue(draft.select(TunnelProvider.CLOUDFLARE, saved))
+        assertEquals("connectorDraft", credentials[draft.provider(saved)])
+        assertTrue(draft.select(TunnelProvider.CHATGPT, saved))
+        assertEquals("runtimeDraft", credentials[draft.provider(saved)])
+
+        val provider = draft.provider(saved)
+        val writes = mutableMapOf<TunnelProvider, String>()
+        assertTrue(applyTunnelSettingsChange(
+            provider, saved,
+            persistCredentials = {
+                writes[provider] = credentials.getValue(provider)
+                true
+            },
+            persistProvider = { saved = it },
+            refresh = { error("Provider selection did not change") },
+        ))
+        draft.applied(provider)
+
+        assertEquals(TunnelProvider.CHATGPT, saved)
+        assertEquals(mapOf(TunnelProvider.CHATGPT to "runtimeDraft"), writes)
+        assertFalse(draft.hasProviderChange)
+        assertTrue(draft.isDirty())
+        assertFalse(draft.canApply(saved))
+        assertTrue(draft.select(TunnelProvider.CLOUDFLARE, saved))
+        assertTrue(draft.canApply(saved))
+        assertEquals("connectorDraft", credentials[draft.provider(saved)])
+
+        draft.discard()
+        assertEquals(TunnelProvider.CHATGPT, draft.provider(saved))
+        assertTrue(credentials.isEmpty())
+        assertFalse(draft.isDirty())
+    }
+
+    @Test fun pickerHandoffKeepsPrivateDraftUntilAnOrdinaryPause() {
+        val saved = TunnelProvider.CHATGPT
+        val credentials = mutableMapOf(
+            TunnelProvider.CHATGPT to "runtimeDraft",
+            TunnelProvider.CLOUDFLARE to "connectorDraft",
+        )
+        val draft = TunnelSettingsDraft(credentials::containsKey) { credentials.remove(it) }
+        assertTrue(draft.select(TunnelProvider.CLOUDFLARE, saved))
+
+        draft.onPause(retainDraft = true)
+        assertEquals(TunnelProvider.CLOUDFLARE, draft.provider(saved))
+        assertEquals("connectorDraft", credentials[TunnelProvider.CLOUDFLARE])
+        assertEquals("runtimeDraft", credentials[TunnelProvider.CHATGPT])
+
+        draft.onPause(retainDraft = false)
+        assertEquals(saved, draft.provider(saved))
+        assertTrue(credentials.isEmpty())
+        assertFalse(draft.isDirty())
     }
 
     @Test fun switchingProviderWaitsForItsCredentialWrite() {

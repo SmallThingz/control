@@ -7,12 +7,14 @@ control runs its own outbound tunnel on Android. Enable the targets you want and
 - **Root** uses `su` after the device’s root manager grants control access. control checks UID 0 before dispatch. **Shizuku** uses its own permission and the selected broker mode, root (UID 0) or shell (UID 2000).
 - **Termux** requires its Run Command permission and external commands enabled in Termux. The toggle turns on after Termux returns a successful probe.
 - **App control** uses Android’s accessibility grant and notifications. Start a session with Android enabled to use supported controls in the focused app. System permission screens and sensitive windows remain protected. Use the session notification to stop.
-- **Background sessions** keep enabled shell targets connected after you leave control. This is automatic when notifications are allowed. New commands require an unlocked device, and browser actions require control to be in focus. Stop in control or its notification to end the session.
+- **Background sessions** keep enabled shell targets connected after you leave control. Notifications are required. An acknowledged session holds a CPU wake lock; selected, granted Shizuku or Root access can renew a temporary Doze exemption for control. Stop releases the wake lock and closes its owned helper. A temporary exemption expires on its own. New commands require an unlocked device, and browser actions require control to be in focus. Android can still terminate the app.
 - **Import and export** uses Android’s file picker. Export settings and credentials as JSON, or browser data as a ZIP archive. One Import action detects either format. Browser data is restored before WebView opens; importing while the browser has been used requires a new app process. Cookies can expose signed-in sessions, and settings exports can expose access tokens. Share neither with untrusted recipients.
 
 To pair a new client, go to **Settings → Controller → Connection options**, choose **Generate controller credential**, then **Copy MCP token**. Set that token as the bearer in your calling client. On-device controller credentials are stored for background recovery. You can supply an existing MCP token or import settings and credentials instead.
 
-Use `mode` to check the connection, `cd` to select a phone working directory, `exec` to run commands or list directories, and `interact` to read command output, send input, or stop a command. Use `read`, `write`, and `patch` for UTF-8 files, `ui` for browser and focused app actions, and `job` for request outcomes and cancellation. Use the private `ctx` from `cd` with later commands and file operations, or supply the intended mode and absolute paths directly. [MCP protocol](native/bridge/PROTOCOL.md)
+Use `mode` to check the connection, `cd` to select a phone working directory, `exec` to run commands or list directories, and `interact` to read command output, send input, or stop a command. Use `read`, `write`, and `patch` for UTF-8 files, `ui` for browser and focused app actions, and `job` for request outcomes and cancellation. Use `mcp` for enabled Android provider integrations: list providers, list their tools, or call a tool using its current route reference. Enable each integration in Settings and approve it in the provider app. Turning it off invalidates its old routes. [Android MCP profile](docs/ANDROID_MCP.md)
+
+Use the private `ctx` from `cd` with later commands and file operations, or supply the intended mode and absolute paths directly. [MCP protocol](native/bridge/PROTOCOL.md)
 
 Android can restore an authorized background connection after a restart or app update. The tunnel can report status before the first unlock. After unlock, control rechecks the previously enabled targets and adds them as they become available. Shizuku must use the broker UID approved at Start. Current requests keep running when a target rejoins.
 
@@ -74,7 +76,7 @@ guard, so a passing Android test run does not include those four cases.
 For an ARM64 Termux debug build and JVM tests:
 
 ```sh
-pkg install openjdk-25 clang rust aapt2 python git curl unzip
+pkg install openjdk-25 clang rust aapt2 aidl python git curl unzip
 bash scripts/build-on-termux.sh
 ```
 

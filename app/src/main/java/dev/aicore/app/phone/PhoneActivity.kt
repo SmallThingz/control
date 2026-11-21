@@ -104,6 +104,7 @@ class PhoneActivity : Activity() {
     private lateinit var browserButton: View
     private lateinit var settingsPanel: View
     private lateinit var exports: ControlExports
+    private lateinit var providerSettings: PhoneMcpProviderSettings
     private lateinit var themeSelector: NativeThemeSelector
     private val themeChoices by lazy { themeSelector.descendants.filterIsInstance<NativeSegmentedChoice>().firstOrNull() }
     private lateinit var wrappedThemeChoices: NativeSegmentedChoice
@@ -116,7 +117,10 @@ class PhoneActivity : Activity() {
     private lateinit var cloudflareToken: NativeTextField
     private lateinit var tunnelSettingsNote: TextView
     private var savingTunnelConfig = false
-    private val tunnelDraft = TunnelSettingsDraft()
+    private val tunnelDraft = TunnelSettingsDraft(
+        credentialsPresent = { provider -> tunnelInputs(provider).any { it.text.isNotEmpty() } },
+        clearCredentials = { provider -> tunnelInputs(provider).forEach { it.text.clear() } },
+    )
     private fun selectedTunnelProvider() = tunnelDraft.provider(PhoneTunnel.provider(this))
     private val tunnelChoices by lazy {
         listOf(NativeChoice(TunnelProvider.CHATGPT.name, getString(R.string.rc_tunnel_chatgpt)),
@@ -300,6 +304,9 @@ class PhoneActivity : Activity() {
         settings.addView(style.sectionLabel(R.string.rc_settings_access))
         settings.addView(permissionRows.view, LinearLayout.LayoutParams(-1, -2))
         buildTunnelSettings(settings)
+        providerSettings = PhoneMcpProviderSettings(this, style, worker, ::canEditProviderSettings, ::render)
+        settings.addView(style.sectionLabel(R.string.rc_settings_integrations))
+        settings.addView(providerSettings.view, LinearLayout.LayoutParams(-1, -2))
         controllerSection = column().also { settings.addView(it, LinearLayout.LayoutParams(-1, -2)) }
         val state = column().apply { setPaddingRelative(dp(12), 0, dp(12), dp(8)) }
         controllerContent = state
@@ -463,6 +470,7 @@ class PhoneActivity : Activity() {
         if (next != screen) {
             cancelControllerStart()
             if (screen == Screen.SETTINGS) {
+                providerSettings.leaveSettings()
                 discardTunnelDraft()
                 closeMcpTokenInput(dismissKeyboard = true)
                 cancelAdbSetup(R.string.rc_adb_canceled)
@@ -475,6 +483,7 @@ class PhoneActivity : Activity() {
                 browser?.invalidateSharedPage()
             }
             screen = next
+            if (next == Screen.SETTINGS) providerSettings.refresh()
             controlsScroll.scrollTo(0, 0)
         }
         render()
@@ -845,7 +854,10 @@ class PhoneActivity : Activity() {
     private fun canExport() = foreground && screen == Screen.SETTINGS && !isFinishing && !isDestroyed &&
         PhoneSession.current == null && !CrossAppSessionService.ownsSession &&
         controllerMetadataReady && controllerStart == null && !controllerChanging && !savingTunnelConfig && !editingMcpToken && adbOffer == null &&
-        !BridgeAvailabilityService.restoringSession() && !targetVerificationPending
+        !BridgeAvailabilityService.restoringSession() && !targetVerificationPending && !providerSettings.busy
+
+    private fun canEditProviderSettings() = foreground && hasWindowFocus() && screen == Screen.SETTINGS &&
+        !isFinishing && !isDestroyed && !exports.busy && !requestingNotifications
 
     private fun buildExportSettings(parent: LinearLayout) {
         exports.buildSettings(settingsSection(parent, R.string.rc_settings_exports), style, ::canExport, ::refreshImportedSettings)
@@ -868,7 +880,7 @@ class PhoneActivity : Activity() {
     private fun canChangeTheme() = foreground && hasWindowFocus() && screen == Screen.SETTINGS &&
         pairing == null && !CrossAppSessionService.ownsSession && controllerStart == null && !controllerChanging &&
         preparedToken == null && !editingMcpToken && adbOffer == null && !savingTunnelConfig &&
-        !hasTunnelDraft() && !exports.busy && secret.text.isEmpty()
+        !hasTunnelDraft() && !exports.busy && !providerSettings.busy && secret.text.isEmpty()
 
     private fun buildThemeSettings(): View {
         val palette = style.settingsSelectionPalette
@@ -952,7 +964,6 @@ class PhoneActivity : Activity() {
                 if (provider == null || !canSelectTunnelProvider()) false else {
                     if (tunnelDraft.select(provider, PhoneTunnel.provider(this@PhoneActivity))) {
                         dismissTunnelKeyboard()
-                        clearTunnelInputs()
                         tunnelSettingsNote.text = ""
                         render()
                     }
@@ -999,23 +1010,24 @@ class PhoneActivity : Activity() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) importantForContentCapture = View.IMPORTANT_FOR_CONTENT_CAPTURE_NO
     }
 
-    private fun tunnelInputs() = listOf(chatGptId, chatGptKey, cloudflareToken)
+    private fun tunnelInputs(provider: TunnelProvider? = null) = when (provider) {
+        TunnelProvider.CHATGPT -> listOf(chatGptId, chatGptKey)
+        TunnelProvider.CLOUDFLARE -> listOf(cloudflareToken)
+        null -> listOf(chatGptId, chatGptKey, cloudflareToken)
+    }
 
-    private fun clearTunnelInputs() = tunnelInputs().forEach { it.text.clear() }
+    private fun hasTunnelInput() = tunnelDraft.containsCredentials()
 
-    private fun hasTunnelInput() = tunnelInputs().any { it.text.isNotEmpty() }
+    private fun hasTunnelDraft() = tunnelDraft.isDirty()
 
-    private fun hasTunnelDraft() = tunnelDraft.hasProviderChange || hasTunnelInput()
+    private fun canApplyTunnelDraft() = tunnelDraft.canApply(PhoneTunnel.provider(this))
 
     private fun dismissTunnelKeyboard() {
         getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(tunnelSettingsGroup.windowToken, 0)
         tunnelInputs().forEach(View::clearFocus)
     }
 
-    private fun discardTunnelDraft() {
-        tunnelDraft.discard()
-        clearTunnelInputs()
-    }
+    private fun discardTunnelDraft() = tunnelDraft.discard()
 
     private fun resetTunnelDraft() {
         if (!canSelectTunnelProvider() || !hasTunnelDraft()) return
@@ -1026,7 +1038,7 @@ class PhoneActivity : Activity() {
     }
 
     private fun applyTunnelSettings() {
-        if (!canSelectTunnelProvider() || !hasTunnelDraft()) return
+        if (!canSelectTunnelProvider() || !canApplyTunnelDraft()) return
         val provider = selectedTunnelProvider()
         val write: ((TunnelConfigStore) -> Boolean)? = when (provider) {
             TunnelProvider.CHATGPT -> {
@@ -1073,7 +1085,7 @@ class PhoneActivity : Activity() {
             handler.post {
                 if (isDestroyed) return@post
                 savingTunnelConfig = false
-                if (success) discardTunnelDraft()
+                if (success) tunnelDraft.applied(provider)
                 tunnelSettingsNote.setText(if (success) R.string.rc_tunnel_applied else R.string.rc_tunnel_apply_failed)
                 render()
             }
@@ -1088,7 +1100,7 @@ class PhoneActivity : Activity() {
         undoSettings.visibility = if (inSettings && pending) View.VISIBLE else View.GONE
         applySettings.visibility = if (inSettings) View.VISIBLE else View.GONE
         style.bindButton(undoSettings, enabled)
-        style.bindButton(applySettings, enabled)
+        style.bindButton(applySettings, enabled && canApplyTunnelDraft())
     }
 
     private fun renderTunnelSettings() {
@@ -1228,6 +1240,7 @@ class PhoneActivity : Activity() {
         settingsPanel.visibility = visible(inSettings)
         renderThemeSettings()
         renderTunnelSettings()
+        providerSettings.render()
         exports.renderSettings()
         status.visibility = visible(!inBrowser && status.text.isNotEmpty())
         fields.visibility = visible(externalBridge && !running)
@@ -1482,6 +1495,9 @@ class PhoneActivity : Activity() {
             rememberController(kind, address, mcp?.value ?: token)
         }
         val backgroundAccepted = backgroundController?.let { BridgeAvailabilityService.beginSession(this, it, session) } == true
+        if (backgroundAccepted && "root" in session.targets && foreground && hasWindowFocus()) {
+            BridgeAvailabilityService.prepareDirectRootForStart(this, session, execution)
+        }
         showScreen(Screen.HOME)
         if (local && "android" in session.targets && CrossAppSessionService.setupStatus(this) == null) {
             val transport = session.appControlTransport()
@@ -1701,10 +1717,15 @@ class PhoneActivity : Activity() {
             visitingPermissionSettings = false
             if (!controllerMetadataReady && !controllerChanging) readController()
             attachServiceSession()
+            providerSettings.refresh()
             render()
             requestFirstRunNotifications()
         }
-        if (!hasFocus) { focusGeneration++; cancelControllerStart() }
+        if (!hasFocus) {
+            focusGeneration++
+            cancelControllerStart()
+            if (::providerSettings.isInitialized) providerSettings.onWindowFocusLost()
+        }
         if (!hasFocus && ::cdp.isInitialized) {
             cancelAdbSetup(R.string.rc_adb_canceled)
             if (::execution.isInitialized) {
@@ -1738,6 +1759,7 @@ class PhoneActivity : Activity() {
     @Deprecated("Uses the platform Activity document picker result")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (providerSettings.onActivityResult(requestCode)) return
         exports.onActivityResult(requestCode, resultCode, data)
     }
 
@@ -1745,6 +1767,7 @@ class PhoneActivity : Activity() {
         super.onResume(); foreground = true; protectWhilePaused = false
         visitingPermissionSettings = false
         exports.onResume()
+        providerSettings.refresh()
         refreshBackgroundPresentation()
         if (pairing?.let { !it.staysConnectedWithoutActivity() } == true) {
             showReconnectNotice = true
@@ -1764,6 +1787,8 @@ class PhoneActivity : Activity() {
     }
     override fun onPause() {
         foreground = false
+        val visitingProviderPermission = providerSettings.onPause()
+        val visitingDocumentPicker = exports.documentPickerInFlight
         exports.dismissConfirmation()
         browser?.setBrowserForeground(false)
         cancelControllerStart()
@@ -1772,7 +1797,8 @@ class PhoneActivity : Activity() {
         cancelAdbSetup(R.string.rc_adb_canceled)
         credential.text = ""
         secret.text.clear()
-        if (!requestingNotifications && !visitingPermissionSettings && !isChangingConfigurations) discardTunnelDraft()
+        tunnelDraft.onPause(retainDraft = requestingNotifications || visitingPermissionSettings ||
+            visitingProviderPermission || visitingDocumentPicker || isChangingConfigurations)
         cdp.disable()
         if (pairing?.let { !it.staysConnectedWithoutActivity() } == true) {
             showReconnectNotice = true
@@ -1782,6 +1808,7 @@ class PhoneActivity : Activity() {
     }
 
     override fun onDestroy() {
+        providerSettings.close()
         screen = Screen.HOME
         updateRouteBack()
         cancelControllerStart()

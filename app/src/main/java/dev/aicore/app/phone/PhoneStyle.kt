@@ -150,8 +150,10 @@ internal class PhoneStyle(private val context: Context) {
     }
     fun toggle(label: String, changed: (Boolean) -> Unit) = toggle(text(label), changed)
 
-    fun toggle(label: TextView, changed: (Boolean) -> Unit) = NativeToggleRow(context,
-        label, null, NativeMaterialSwitchView(context, switchColors), onChanged = changed).apply {
+    fun toggle(label: TextView, changed: (Boolean) -> Unit) = toggle(label, null, changed)
+
+    fun toggle(label: TextView, detail: TextView?, changed: (Boolean) -> Unit) = NativeToggleRow(context,
+        label, detail, NativeMaterialSwitchView(context, switchColors), onChanged = changed).apply {
         filterTouchesWhenObscured = true
     }
     fun bindToggle(row: NativeToggleRow, checked: Boolean, enabled: Boolean = true) = row.bindToggle(

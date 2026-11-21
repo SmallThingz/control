@@ -1,6 +1,7 @@
 package dev.aicore.app.phone
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -19,6 +20,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.PowerManager
 import android.os.SystemClock
 import android.provider.Settings
 import android.widget.Toast
@@ -38,6 +40,9 @@ class BridgeAvailabilityService : Service() {
     private var ownedSession: PhoneSession? = null
     private val runStore by lazy { BackgroundRunStore(this) }
     private var activeGrant: BackgroundRunGrant? = null
+    private val protection = BackgroundSessionProtection<PhoneSession>(::acquireSessionWakeLock)
+    private var shizukuProtection: BackgroundShizukuProtection? = null
+    private var rootProtection: BackgroundDirectRootProtection? = null
     private var appControlAdmitted = false
     private var observingAccessibility = false
     private val accessibilityChanges = object : ContentObserver(main) {
@@ -94,6 +99,7 @@ class BridgeAvailabilityService : Service() {
             if (stagedSession != null) {
                 if (stagedGrant != null && activateGrant(stagedGrant)) {
                     adoptSession(id)
+                    refreshProtection()
                     updateNotification(notificationMessage)
                 } else abandonStagedSession(id)
             }
@@ -143,6 +149,7 @@ class BridgeAvailabilityService : Service() {
         PhoneTunnel.initialize(this)
         val request = BackgroundControllerAdmission(id)
         admission = request
+        refreshProtection()
         fun current() = request.current(admission, profileId(this))
         worker.execute {
             val store = RememberedControllerStore(applicationContext)
@@ -174,6 +181,7 @@ class BridgeAvailabilityService : Service() {
             main.post {
                 if (!current()) return@post
                 readyCredential = credential.takeIf { ready }
+                refreshProtection()
                 if (ready != lastReady) updateNotification(when {
                     !ready -> R.string.rc_background_retrying
                     !commandsUnlocked() -> R.string.rc_background_locked
@@ -240,6 +248,46 @@ class BridgeAvailabilityService : Service() {
             contentResolver.registerContentObserver(Settings.Secure.getUriFor(Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES), false, accessibilityChanges)
             contentResolver.registerContentObserver(Settings.Secure.getUriFor(Settings.Secure.ACCESSIBILITY_ENABLED), false, accessibilityChanges)
         }.isSuccess
+    }
+
+    // The listener uses the CPU for the lifetime of the acknowledged, user-stoppable session.
+    @SuppressLint("WakelockTimeout")
+    private fun acquireSessionWakeLock(): AutoCloseable? = runCatching {
+        val power = getSystemService(PowerManager::class.java) ?: return@runCatching null
+        val lock = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "$packageName:ControlSession")
+        lock.acquire()
+        AutoCloseable { runCatching { if (lock.isHeld) lock.release() } }
+    }.getOrNull()
+
+    private fun refreshProtection() {
+        val grant = activeGrant
+        val admitted = grant != null && admission != null && runningService === this &&
+            PhoneTunnel.provider(this) == grant.provider && isRunning(this, grant.controller.toString())
+        val session = ownedSession?.takeIf { admitted && it.active }
+        val lease = protection.update(session, session?.isConnectedForBackground() == true)
+        val root = rootProtection
+        if (root != null) {
+            if (root.session !== session || !root.isOpen()) {
+                root.close()
+                rootProtection = null
+            } else if (lease != null) {
+                root.attach(lease)
+            }
+        }
+        val uid = lease?.session?.admittedShizukuUid?.takeIf { it == grant?.shizukuUid }
+        if (shizukuProtection?.matches(lease, uid) == true) return
+        shizukuProtection?.close()
+        shizukuProtection = if (lease != null && uid != null && rootProtection == null) {
+            BackgroundShizukuProtection(applicationContext, lease, uid).also { it.start() }
+        } else null
+    }
+
+    private fun clearProtection() {
+        protection.clear()
+        shizukuProtection?.close()
+        shizukuProtection = null
+        rootProtection?.close()
+        rootProtection = null
     }
 
     private fun commandsUnlocked(): Boolean {
@@ -354,6 +402,7 @@ class BridgeAvailabilityService : Service() {
                 isRunning(this, it.controller.toString()) }
         }, release = { ready ->
             cancelRestore()
+            clearProtection()
             session.releaseExpiredPairing(ready)
             notifyObservers()
         }, restore = {
@@ -371,6 +420,7 @@ class BridgeAvailabilityService : Service() {
     }
 
     private fun detachSession() {
+        clearProtection()
         cancelRestore()
         unverifiedRootExecutable = null
         readyCredential = null
@@ -393,11 +443,16 @@ class BridgeAvailabilityService : Service() {
         if (ownedSession?.active == true || !session.transferTo(this)) return
         stagedSession = null
         ownedSession = session
+        rootProtection = stagedRootProtection?.takeIf { it.session === session }
+        if (rootProtection == null) stagedRootProtection?.close()
+        stagedRootProtection = null
     }
 
     private fun abandonStagedSession(profile: String?) {
         val session = stagedSession?.takeIf { it.backgroundProfile == profile } ?: return
         stagedSession = null
+        stagedRootProtection?.close()
+        stagedRootProtection = null
         if (sessionProfileId == profile) sessionProfileId = null
         session.backgroundProfile = null
         session.backgroundPromotionFailed()
@@ -423,10 +478,16 @@ class BridgeAvailabilityService : Service() {
         private var runningService: BridgeAvailabilityService? = null
         @Volatile private var sessionProfileId: String? = null
         private var stagedSession: PhoneSession? = null
+        private var stagedRootProtection: BackgroundDirectRootProtection? = null
         private val observers = mutableSetOf<() -> Unit>()
         private var stopPersistenceFailed = false
 
         fun currentSession(): PhoneSession? = runningService?.ownedSession?.takeIf { it.active }
+
+        fun sessionConnected(session: PhoneSession) {
+            val service = runningService ?: return
+            if (service.ownedSession === session) service.refreshProtection()
+        }
 
         fun appControlAdmissionChanged(session: PhoneSession, admitted: Boolean) {
             runningService?.saveAppControlAdmission(session, admitted)
@@ -484,6 +545,15 @@ class BridgeAvailabilityService : Service() {
             return false
         }
 
+        /** The only caller is the explicit, focused Start path. Recovery never obtains a new su child. */
+        fun prepareDirectRootForStart(context: Context, session: PhoneSession, execution: PhoneExecution) {
+            if (stagedSession !== session || !session.active || "root" !in session.targets || !canNotify(context) ||
+                !session.usesExecution(execution) || execution.rootState() != "verified" || stagedRootProtection != null) return
+            if (session.admittedShizukuUid?.let { execution.reviewShellUid("shizuku", it) } != null) return
+            val su = RootShell.executable() ?: return
+            stagedRootProtection = BackgroundDirectRootProtection(context, session).also { it.prepare(su) }
+        }
+
         fun recoverExpiredPairing(session: PhoneSession): Boolean = runningService?.recoverExpiredPairing(session) == true
 
         fun endSession(context: Context, profile: String, session: PhoneSession) {
@@ -533,8 +603,11 @@ class BridgeAvailabilityService : Service() {
             val service = runningService
             val owned = service?.ownedSession
             stagedSession = null
+            stagedRootProtection?.close()
+            stagedRootProtection = null
             sessionProfileId = null
             service?.admission = null
+            service?.clearProtection()
             service?.ownedSession = null
             service?.activeGrant = null
             service?.cancelRestore()

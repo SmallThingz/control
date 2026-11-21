@@ -1,0 +1,324 @@
+package dev.aicore.app.phone.mcp
+
+import android.app.PendingIntent
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.content.pm.ServiceInfo
+import android.os.Build
+import android.os.Process
+import android.os.UserManager
+import dev.aicore.app.BuildConfig
+import java.security.MessageDigest
+import java.security.SecureRandom
+import java.util.UUID
+import org.json.JSONObject
+
+internal fun hasDedicatedProviderUid(
+    packageName: String,
+    declaredSharedUserId: String?,
+    packagesForUid: Array<out String>?,
+): Boolean = declaredSharedUserId == null && packagesForUid?.singleOrNull() == packageName
+
+internal data class AndroidMcpProvider(
+    val id: String,
+    val packageName: String,
+    val label: String,
+    val enabled: Boolean,
+)
+
+internal data class AndroidMcpAuthorizedProvider(
+    val id: String,
+    val label: String,
+    val route: AndroidMcpRoute,
+) {
+    val routeRef: String get() = route.reference
+}
+
+internal class AndroidMcpEnableRequest internal constructor(
+    internal val selection: AndroidMcpSelection,
+    val consent: PendingIntent?,
+)
+
+internal class AndroidMcpClient private constructor(private val context: Context) {
+    private class InstalledProvider(
+        val component: ComponentName,
+        val uid: Int,
+        val identity: String,
+        val label: String,
+    ) {
+        val id: String get() = component.flattenToString()
+    }
+
+    private val packageManager = context.packageManager
+    private val userManager = context.getSystemService(UserManager::class.java)
+    private val preferences by lazy { context.getSharedPreferences("android_mcp_integrations", Context.MODE_PRIVATE) }
+    private val random = SecureRandom()
+    private val state = AndroidMcpState(
+        load = { id -> preferences.getString(id, null) },
+        save = { id, identity -> preferences.edit().putString(id, identity).commit() },
+        newReference = { ByteArray(16).also(random::nextBytes).toHex() },
+    )
+
+    /** Local Settings discovery. The switch reflects Control's opt-in. */
+    fun providers(): List<AndroidMcpProvider> {
+        if (!unlocked()) return emptyList()
+        return discover().map { provider ->
+            AndroidMcpProvider(
+                provider.id,
+                provider.component.packageName,
+                provider.label,
+                state.isEnabled(provider.id, provider.identity),
+            )
+        }
+    }
+
+    /** Call from a worker following a local user action, then launch consent from the foreground Activity. */
+    fun prepareEnable(providerId: String): AndroidMcpEnableRequest {
+        requireUnlocked()
+        val provider = resolve(component(providerId)) ?: unavailable()
+        val selection = state.beginEnable(provider.id, provider.identity)
+        return withProvider(provider) { binding ->
+            val admit = forSelection(provider, selection)
+            val consent = if (binding.access(admit)) {
+                null
+            } else {
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+                    throw AndroidMcpException("provider_consent_in_app")
+                }
+                binding.consent(admit).also { verifyConsent(provider, it) }
+            }
+            checkSelection(provider, selection)
+            AndroidMcpEnableRequest(selection, consent)
+        }
+    }
+
+    /** Call on a worker with a fast, thread-safe check that the Settings owner is still active. */
+    fun completeEnable(request: AndroidMcpEnableRequest, admitted: () -> Boolean) {
+        requireUnlocked()
+        val selection = request.selection
+        requireEnableAdmission(selection, admitted)
+        val provider = resolve(component(selection.providerId)) ?: unavailable()
+        if (provider.identity != selection.identity) changed()
+        checkSelection(provider, selection)
+        requireEnableAdmission(selection, admitted)
+        withProvider(provider) { binding ->
+            if (!binding.access(forSelection(provider, selection, admitted))) denied()
+        }
+        checkSelection(provider, selection)
+        if (!state.completeEnable(selection, admitted)) unavailable()
+    }
+
+    /** Cancels only this pending enable request, including when its Settings owner closes. */
+    fun cancelEnable(request: AndroidMcpEnableRequest) {
+        state.cancelEnable(request.selection)
+    }
+
+    /** Invalidates current route references and outstanding enable requests without binding a provider. */
+    fun disable(providerId: String) {
+        requireUnlocked()
+        val id = component(providerId).flattenToString()
+        if (!state.disable(id)) unavailable()
+    }
+
+    /** Remote discovery discloses only integrations that currently grant access. Runs on a worker. */
+    fun authorizedProviders(isAllowed: () -> Boolean): List<AndroidMcpAuthorizedProvider> {
+        requireAllowed(isAllowed)
+        if (!unlocked()) return emptyList()
+        val authorized = discover().mapNotNull { provider ->
+            if (!state.isEnabled(provider.id, provider.identity)) return@mapNotNull null
+            val route = state.capture(provider.id) ?: return@mapNotNull null
+            val granted = try {
+                withRoute(route, isAllowed) { binding, admit -> binding.access(admit) }
+            } catch (failure: AndroidMcpException) {
+                if (failure.code == "provider_forbidden") throw failure
+                false
+            }
+            if (granted) AndroidMcpAuthorizedProvider(provider.id, provider.label, route) else null
+        }
+        requireAllowed(isAllowed)
+        return authorized.filter { isCurrent(it.route) }
+    }
+
+    fun route(providerId: String, routeRef: String): AndroidMcpRoute {
+        requireUnlocked()
+        val id = component(providerId).flattenToString()
+        if (!routeReference.matches(routeRef)) throw AndroidMcpException("invalid_request")
+        return state.lookup(id, routeRef) ?: throw AndroidMcpException("provider_disabled")
+    }
+
+    fun isCurrent(route: AndroidMcpRoute): Boolean = unlocked() && state.isCurrent(route)
+
+    fun tools(route: AndroidMcpRoute, cursor: String? = null, isAllowed: () -> Boolean): JSONObject {
+        val params = AndroidMcpProtocol.toolsParams(cursor)
+        return AndroidMcpProtocol.toolsResult(toolRequest(route, isAllowed, "tools/list", params))
+    }
+
+    fun call(route: AndroidMcpRoute, tool: String, arguments: JSONObject, isAllowed: () -> Boolean): JSONObject {
+        val params = AndroidMcpProtocol.callParams(tool, arguments)
+        return AndroidMcpProtocol.callResult(toolRequest(route, isAllowed, "tools/call", params))
+    }
+
+    private fun toolRequest(
+        route: AndroidMcpRoute,
+        isAllowed: () -> Boolean,
+        method: String,
+        params: JSONObject,
+    ): JSONObject {
+        val id = UUID.randomUUID().toString()
+        val message = AndroidMcpProtocol.request(method, id, BuildConfig.VERSION_NAME, params)
+        return withRoute(route, isAllowed) { binding, admit ->
+            if (!binding.access(admit)) denied()
+            val discoverId = UUID.randomUUID().toString()
+            val discovery = AndroidMcpProtocol.request("server/discover", discoverId, BuildConfig.VERSION_NAME, JSONObject())
+            val capabilities = AndroidMcpProtocol.response(binding.rpc(discovery, admit), discoverId)
+            AndroidMcpProtocol.requireToolsCapability(capabilities)
+            AndroidMcpProtocol.response(binding.rpc(message, admit), id)
+        }
+    }
+
+    private fun <T> withRoute(
+        route: AndroidMcpRoute,
+        isAllowed: () -> Boolean,
+        operation: (AndroidMcpBinder, (() -> Unit) -> Unit) -> T,
+    ): T {
+        requireUnlocked()
+        requireAllowed(isAllowed)
+        state.dispatch(route) {}
+        val provider = resolve(component(route.providerId)) ?: unavailable()
+        if (provider.identity != route.identity) changed()
+        return withProvider(provider) { binding ->
+            val admit: (() -> Unit) -> Unit = { send ->
+                verify(provider)
+                state.dispatch(route) {
+                    requireAllowed(isAllowed)
+                    send()
+                }
+            }
+            val result = operation(binding, admit)
+            admit {}
+            result
+        }
+    }
+
+    private fun forSelection(
+        provider: InstalledProvider,
+        selection: AndroidMcpSelection,
+        admitted: () -> Boolean = { true },
+    ): (() -> Unit) -> Unit = { send ->
+        verify(provider)
+        state.dispatch(selection) {
+            requireEnableAdmission(selection, admitted)
+            send()
+        }
+    }
+
+    private fun requireEnableAdmission(selection: AndroidMcpSelection, admitted: () -> Boolean) {
+        if (!admitted()) {
+            state.cancelEnable(selection)
+            throw AndroidMcpException("provider_disabled")
+        }
+    }
+
+    private fun checkSelection(provider: InstalledProvider, selection: AndroidMcpSelection) {
+        requireUnlocked()
+        verify(provider)
+        if (!state.isCurrent(selection)) throw AndroidMcpException("provider_disabled")
+    }
+
+    private fun <T> withProvider(provider: InstalledProvider, operation: (AndroidMcpBinder) -> T): T =
+        AndroidMcpBinder.withProvider(context, provider.component, provider.uid, operation)
+
+    private fun verify(provider: InstalledProvider) {
+        val current = resolve(provider.component) ?: unavailable()
+        if (current.identity != provider.identity) changed()
+    }
+
+    @Suppress("DEPRECATION")
+    private fun discover(packageName: String? = null): List<InstalledProvider> =
+        packageManager.queryIntentServices(Intent(AndroidMcpProtocol.DISCOVERY_ACTION).setPackage(packageName), 0)
+            .mapNotNull { it.serviceInfo?.let(::installed) }
+            .distinctBy { it.id }
+            .sortedBy { it.id }
+
+    private fun resolve(component: ComponentName): InstalledProvider? =
+        discover(component.packageName).firstOrNull { it.component == component }
+
+    @Suppress("DEPRECATION")
+    private fun installed(service: ServiceInfo): InstalledProvider? {
+        if (!service.exported || !service.enabled || !service.applicationInfo.enabled ||
+            service.applicationInfo.uid == Process.myUid()
+        ) {
+            return null
+        }
+        val application = service.applicationInfo
+        val pkg = try {
+            packageManager.getPackageInfo(service.packageName, PackageManager.GET_SIGNING_CERTIFICATES)
+        } catch (_: PackageManager.NameNotFoundException) {
+            return null
+        }
+        if (pkg.applicationInfo?.uid != application.uid ||
+            !hasDedicatedProviderUid(
+                service.packageName,
+                pkg.sharedUserId,
+                packageManager.getPackagesForUid(application.uid),
+            )
+        ) {
+            return null
+        }
+        val signers = pkg.signingInfo?.apkContentsSigners?.takeIf { it.isNotEmpty() } ?: return null
+        val sha256 = MessageDigest.getInstance("SHA-256")
+        val fingerprints = signers.map { sha256.digest(it.toByteArray()).toHex() }.sorted().joinToString("+")
+        return InstalledProvider(
+            ComponentName(service.packageName, service.name),
+            application.uid,
+            "${application.uid}:${pkg.firstInstallTime}:$fingerprints",
+            packageManager.getApplicationLabel(application).toString(),
+        )
+    }
+
+    private fun verifyConsent(provider: InstalledProvider, intent: PendingIntent) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+            intent.creatorPackage != provider.component.packageName || intent.creatorUid != provider.uid ||
+            !intent.isActivity || !intent.isImmutable
+        ) {
+            throw AndroidMcpException("provider_protocol_error")
+        }
+    }
+
+    private fun component(id: String): ComponentName {
+        val parsed = ComponentName.unflattenFromString(id)
+        if (id.length > 512 || parsed == null || parsed.flattenToString() != id) {
+            throw AndroidMcpException("invalid_request")
+        }
+        return parsed
+    }
+
+    private fun unlocked(): Boolean = !context.isDeviceProtectedStorage && userManager?.isUserUnlocked == true
+
+    private fun requireUnlocked() {
+        if (!unlocked()) unavailable()
+    }
+
+    private fun requireAllowed(isAllowed: () -> Boolean) {
+        if (!isAllowed()) throw AndroidMcpException("provider_forbidden")
+    }
+
+    private fun unavailable(): Nothing = throw AndroidMcpException("provider_unavailable")
+    private fun denied(): Nothing = throw AndroidMcpException("provider_denied")
+    private fun changed(): Nothing = throw AndroidMcpException("provider_changed")
+
+    companion object {
+        private val routeReference = Regex("[a-f0-9]{32}")
+
+        @Volatile private var instance: AndroidMcpClient? = null
+
+        fun get(context: Context): AndroidMcpClient = instance ?: synchronized(this) {
+            instance ?: AndroidMcpClient(context.applicationContext)
+                .also { instance = it }
+        }
+
+        private fun ByteArray.toHex(): String = joinToString("") { "%02x".format(it) }
+    }
+}

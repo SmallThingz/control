@@ -16,6 +16,10 @@ import dev.aicore.app.phone.crossapp.SessionCrossAppTransport
 import dev.aicore.app.phone.crossapp.crossAppPermissionGranted
 import dev.aicore.app.phone.crossapp.crossAppScreenOpen
 import dev.aicore.app.phone.crossapp.toJson
+import dev.aicore.app.phone.mcp.AndroidMcpClient
+import dev.aicore.app.phone.mcp.AndroidMcpException
+import dev.aicore.app.phone.mcp.AndroidMcpRoute
+import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.util.UUID
@@ -158,6 +162,7 @@ internal class PhoneSession(
             connected
         }, failureMessage = if (local) "Could not start control. Try Start again." else "Could not connect to the selected bridge.") {
             connected = true
+            BridgeAvailabilityService.sessionConnected(this)
             if (appControlAllowed) {
                 if (deviceUnlocked() && app.crossAppPermissionGranted() == false) revokeAppControlAdmission()
                 // Only an explicit admitted session ACK can seed future recovery.
@@ -179,6 +184,8 @@ internal class PhoneSession(
     fun backgroundPromotionFailed() {
         if (initialDormantAppControl && active) stop("App control could not start its background service. Try Start again.")
     }
+
+    fun isConnectedForBackground(): Boolean = active && connected && current === this
 
     fun canRefreshTargets() = active && connected && mcp != null && backgroundActive() &&
         !targetUpdatePending && !targetUpdatesUnavailable
@@ -500,20 +507,27 @@ internal class PhoneSession(
         }
         val processAvailable = action.process == null || mcp != null && action.target in execution.processModes(targets) &&
             action.processGeneration?.let(processes::isCurrent) == true
+        val providerAvailable = action.providerRequest == null || mcp != null && action.target == "android"
         val background = backgroundActive()
         val visible = requiresVisibleApp(action)
         return ownership.dispatchRejection(app.phoneActionUnlocked(allowNonsecureKeyguard = background && !visible),
-            action.target in targets && available && processAvailable, ownership.presentation?.focused == true,
+            action.target in targets && available && processAvailable && providerAvailable, ownership.presentation?.focused == true,
             background, visible)
     }
 
     private fun requiresVisibleApp(action: PhoneAction): Boolean =
-        action.command == null && action.file == null && action.process == null && action.name !in setOf("execution_status", "shell_identity", "workspace_status")
+        action.command == null && action.file == null && action.process == null && action.providerRequest == null &&
+            action.name !in setOf("execution_status", "shell_identity", "workspace_status")
 
     private fun dispatch(action: PhoneAction) {
         val previousUiGeneration = appControlGeneration
         val presentation = ownership.presentation
         val focus = presentation?.focusGeneration
+        val providerRequest = action.providerRequest
+        // The route reference came from the provider list and remains bound to its local enablement generation.
+        val capturedRoute = (providerRequest as? PhoneMcpProviderRequest.Routed)?.let { route ->
+            runCatching { AndroidMcpClient.get(app).route(route.provider, route.routeRef) }
+        }
         val claimStart = SystemClock.elapsedRealtime()
         request({ api.post("claim", session, action.id) }, ::withdrawn) { claimed ->
             val visible = presentation != null && focus != null && canUsePresentation(presentation, action, focus)
@@ -533,6 +547,7 @@ internal class PhoneSession(
             val file = action.file
             val process = action.process
             when {
+                providerRequest != null -> executeMcpProvider(action, providerRequest, capturedRoute, deadline)
                 process != null -> executeProcess(action, process, deadline)
                 file != null -> executeFile(action, file, deadline)
                 command != null -> executeShell(action, command, deadline)
@@ -540,6 +555,72 @@ internal class PhoneSession(
                 action.name == "shell_identity" -> identifyShell(action)
                 action.name == "workspace_status" -> checkWorkspace(action, deadline)
                 else -> requireNotNull(presentation).dispatch(this, action, requireNotNull(focus), deadline)
+            }
+        }
+    }
+
+    private fun executeMcpProvider(action: PhoneAction, request: PhoneMcpProviderRequest,
+        capturedRoute: Result<AndroidMcpRoute>?, deadline: Long) {
+        val client = AndroidMcpClient.get(app)
+        val background = backgroundActive()
+        val operationAllowed = {
+            active && SystemClock.elapsedRealtime() < deadline &&
+                app.phoneActionUnlocked(allowNonsecureKeyguard = background && BridgeAvailabilityService.canNotify(app))
+        }
+        var running = true
+        fun renewLease() {
+            main.postDelayed({
+                if (running && active) keepReviewAlive(::renewLease)
+            }, 20_000L)
+        }
+        renewLease()
+        processWorker.execute {
+            var reportRoutes = emptyList<AndroidMcpRoute>()
+            fun errorResult(code: String) = JSONObject()
+                .put("op", request.op).put("status", "error").put("error", code)
+            val report = try {
+                val value = when (request) {
+                    PhoneMcpProviderRequest.Providers -> {
+                        val providers = client.authorizedProviders(operationAllowed)
+                        reportRoutes = providers.map { it.route }
+                        JSONObject().put("providers", JSONArray().apply {
+                            providers.forEach { provider ->
+                                put(JSONObject().put("id", provider.id).put("label", provider.label)
+                                    .put("route_ref", provider.routeRef))
+                            }
+                        })
+                    }
+                    is PhoneMcpProviderRequest.Routed -> {
+                        val route = checkNotNull(capturedRoute).getOrThrow()
+                        reportRoutes = listOf(route)
+                        when (request) {
+                            is PhoneMcpProviderRequest.Tools -> client.tools(route, request.cursor, operationAllowed)
+                            is PhoneMcpProviderRequest.Call -> client.call(route, request.tool, request.arguments, operationAllowed)
+                        }
+                    }
+                }
+                JSONObject().put("op", request.op).put("status", "ok").put("value", value).let {
+                    if (it.toString().toByteArray(Charsets.UTF_8).size <= PhoneMcpProviderRequest.maxJsonBytes) it
+                    else errorResult("provider_result_too_large")
+                }
+            } catch (failure: AndroidMcpException) {
+                errorResult(failure.code)
+            } catch (_: Exception) {
+                errorResult("provider_unavailable")
+            }
+            val reportAllowed = { operationAllowed() && reportRoutes.all(client::isCurrent) }
+            main.post {
+                running = false
+                if (!active) return@post
+                if (!sessionActive()) {
+                    stop(app.getString(R.string.rc_session_left_foreground))
+                    return@post
+                }
+                if (dispatchRejection(action) != null || !reportAllowed()) {
+                    result(action.id, "unknown")
+                    return@post
+                }
+                result(action.id, "completed", content = report, contentKey = "mcp_result", reportAllowed = reportAllowed)
             }
         }
     }

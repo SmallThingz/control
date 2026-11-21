@@ -76,7 +76,8 @@ internal class ControlExports(
     private lateinit var transferStatus: TextView
     private lateinit var stillAllowed: () -> Boolean
     private lateinit var refreshSettings: () -> Unit
-    val busy get() = !launchChecked || settingsQueued || pending != null || active != null || importInPicker || importReading || importDraft != null
+    val documentPickerInFlight get() = pending != null || importInPicker
+    val busy get() = !launchChecked || settingsQueued || documentPickerInFlight || active != null || importReading || importDraft != null
     val status: String
         get() = when {
             pending != null -> "Waiting for a save location."

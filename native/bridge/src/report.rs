@@ -1,5 +1,6 @@
 use crate::{
     files::{FileRequest, FileResult},
+    mcp_provider::ProviderResult,
     process::ProcessResult,
     state::{Snapshot, valid_ref},
 };
@@ -17,6 +18,7 @@ pub enum Report {
     ShellResult(ShellResult),
     FileResult(FileResult),
     ProcessResult(ProcessResult),
+    McpResult(ProviderResult),
 }
 #[derive(Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
