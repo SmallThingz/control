@@ -203,6 +203,26 @@ fn escaped_output_is_paged_and_old_cursor_reports_loss() {
 }
 
 #[test]
+fn replacement_characters_keep_their_source_width_across_read_pages() {
+    // One invalid byte, a two-byte invalid prefix, a literal U+FFFD, and a three-byte prefix at EOF.
+    let (mut child, mut socket) = worker(
+        "/",
+        "printf '\\377A\\342\\202B\\357\\277\\275C\\360\\237\\222'",
+    );
+    start(&mut socket);
+    let (text, status) = drain(&mut socket);
+    assert_eq!(text, "�A�B�C�");
+    assert_eq!(status["next_cursor"], 12);
+    for (cursor, expected) in [(0, "�A�"), (4, "B�"), (8, "C�")] {
+        let (page, _) = call(&mut socket, json!({"op":"read","cursor":cursor,"limit":4}));
+        assert_eq!(page["text"], expected);
+        assert_eq!(page["next_cursor"], cursor + 4);
+    }
+    drop(socket);
+    assert!(child.finish());
+}
+
+#[test]
 fn disconnect_stops_active_child_even_with_backpressured_stdin() {
     let (mut child, mut socket) = worker("/tmp", "printf '%s' \"$$\"; exec sleep 60");
     start(&mut socket);

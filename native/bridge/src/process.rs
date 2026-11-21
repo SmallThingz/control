@@ -155,11 +155,14 @@ impl ProcessOutput {
         let Some(raw_len) = self.next_cursor.checked_sub(self.cursor) else {
             return false;
         };
+        let rendered_bytes = self.text.len() as u64;
+        // A replacement character represents one to three source bytes. Every other scalar keeps its UTF-8 width.
+        let replacements = self.text.matches(char::REPLACEMENT_CHARACTER).count() as u64;
+        let min_source_bytes = rendered_bytes - 2 * replacements;
         self.cursor == cursor.max(self.lost_before)
             && self.next_cursor <= MAX_JSON_INTEGER
             && raw_len <= limit
-            && (raw_len == 0) == self.text.is_empty()
-            && self.text.len() as u64 <= raw_len * 3
+            && (min_source_bytes..=rendered_bytes).contains(&raw_len)
             && self.accepted_seq.is_none_or(|seq| seq <= MAX_JSON_INTEGER)
             && self
                 .delivered_seq
@@ -242,6 +245,41 @@ impl ProcessResult {
                 Some(ProcessInput::Write { .. } | ProcessInput::Eof { .. }),
             ) => true,
             _ => false,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn receipt_cursors_count_source_bytes_for_the_rendered_text() {
+        let input = ProcessInput::Read {
+            cursor: 8,
+            limit: Some(32),
+        };
+        for (text, allowed) in [
+            ("", 0..=0),
+            ("a", 1..=1),
+            ("雪😀", 7..=7),
+            ("�", 1..=3),
+            ("雪�x�", 6..=10),
+        ] {
+            for raw_len in 0..=12 {
+                let report: ProcessResult = serde_json::from_value(json!({
+                    "type":"read", "runner_id":"runner", "uid":10001,
+                    "text":text, "cursor":8, "next_cursor":8 + raw_len,
+                    "lost_before":0, "running":true, "output_closed":false
+                }))
+                .unwrap();
+                assert_eq!(
+                    report.valid("android", "runner", 32, Some(&input)),
+                    allowed.contains(&raw_len),
+                    "{text:?} with {raw_len} source bytes"
+                );
+            }
         }
     }
 }
