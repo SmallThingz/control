@@ -68,7 +68,7 @@ fn queued(mut properties: Value, required: &[&str]) -> JsonObject {
         "description":"Optional private submission key: mode's request_scope, request_time, and 64 fresh random lowercase hex characters, joined with dots. Save it before submitting. To recover the reply, repeat the exact tool and arguments with the same key within five minutes."
     });
     properties["receipt_continuation"] = json!({
-        "type":"boolean", "description":"Return a private receipt proof for job after reconnecting"
+        "type":"boolean", "default":true, "description":"Return a private receipt proof for job after reconnecting. Set false to omit it."
     });
     properties["cancel_continuation"] = json!({
         "type":"boolean", "description":"Return a separate private proof to cancel before the phone claims the request"
@@ -76,10 +76,15 @@ fn queued(mut properties: Value, required: &[&str]) -> JsonObject {
     object(properties, required)
 }
 
-fn flag(args: &mut JsonObject, name: &str, invalid: &'static str) -> Result<bool, &'static str> {
+fn flag(
+    args: &mut JsonObject,
+    name: &str,
+    default: bool,
+    invalid: &'static str,
+) -> Result<bool, &'static str> {
     match args.remove(name) {
         Some(Value::Bool(value)) => Ok(value),
-        None => Ok(false),
+        None => Ok(default),
         _ => Err(invalid),
     }
 }
@@ -108,11 +113,13 @@ fn continuations(args: &mut JsonObject) -> Result<Continuations, &'static str> {
         receipt: flag(
             args,
             "receipt_continuation",
+            true,
             "Invalid receipt continuation option",
         )?,
         cancel: flag(
             args,
             "cancel_continuation",
+            false,
             "Invalid cancel continuation option",
         )?,
         ..Continuations::default()
@@ -166,6 +173,7 @@ impl Phone {
             continuations.issue_reference = flag(
                 &mut args,
                 "ref_continuation",
+                false,
                 "Invalid reference continuation option",
             )?;
             let snapshot_id = string(&mut args, "snapshot_id", "Invalid snapshot ID")?;
@@ -307,7 +315,7 @@ impl ServerHandler for Phone {
     fn get_info(&self) -> ServerConfig {
         InitializeResult::new(ServerCapabilities::builder().enable_tools().build())
             .with_server_info(Implementation::new("rc", env!("CARGO_PKG_VERSION")).with_title("rc"))
-            .with_instructions("Use mode to check the connection and locally enabled modes. Use cd to create a private working-directory context for exec and fs. Check the cd result with job before using ctx. Exec queues a phone process and job provides its initial output. Use the run key with interact for further output, input, EOF or stop. Set request_key before submission to recover a lost reply with the same arguments. Ask for receipt_continuation to read job across reconnects. Keep request keys, ctx, run keys and proofs private. Shizuku uses its locally approved broker UID. Root requires a separate app-authorized su grant.")
+            .with_instructions("Use mode to check the connection and locally enabled modes. Use cd to create a private working-directory context for exec and fs. Check the cd result with job before using ctx. Exec queues a phone process and job provides its initial output. Use the run key with interact for further output, input, EOF or stop. Set request_key before submission to recover a lost reply with the same arguments. Save the returned id and receipt_proof for job across reconnects. Keep request keys, ctx, run keys and proofs private. Shizuku uses its locally approved broker UID. Root requires a separate app-authorized su grant.")
     }
 
     async fn list_tools(

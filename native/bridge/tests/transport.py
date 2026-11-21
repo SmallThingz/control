@@ -177,9 +177,10 @@ for args in [{"action": "status"}, {"action": "workspace_status"},
              {"action": "browser_open", "url": "file:///etc/passwd"},
              {"action": "show_controls", "script": "invalid"}, {"action": "snapshot"}]:
     call(one, "ui", args, error=True)
-owner_only_job = call(one, "ui", {"action": "show_controls"})
+owner_only_job = call(one, "ui", {"action": "show_controls", "receipt_continuation": False})
 assert set(owner_only_job) == {"id", "outcome"}
 job = owner_only_job["id"]
+assert call(two, "job", {"id": job}, error=True) == "Unknown request"
 cancel(two, {"id": job}, error=True)
 assert phone("poll", session=session)["request"]["id"] == job
 assert cancel(one, {"id": job})["outcome"] == "cancelled"
@@ -516,7 +517,7 @@ phone("disconnect", session=session)
 session = phone("session", targets=["android", "termux"], process_modes=["android"])["session"]
 call(one, "cd", {"mode": "android", "path": "relative"}, error=True)
 call(one, "fs", {"mode": "android", "op": "cd", "path": "/", "cwd": "/"}, error=True)
-selected = call(one, "cd", {"mode": "android", "path": "/alias", "receipt_continuation": True})
+selected = call(one, "cd", {"mode": "android", "path": "/alias"})
 ctx = selected["ctx"]
 receipt_access = {k: selected[k] for k in ("id", "receipt_proof")}
 relative_file = {"op": "read", "path": "notes.txt"}
@@ -821,8 +822,7 @@ def request_key(timestamp=issued_at):
 
 
 key = request_key()
-args = {**command, "mode": "android", "request_key": key,
-        "receipt_continuation": True, "cancel_continuation": True}
+args = {**command, "mode": "android", "request_key": key, "cancel_continuation": True}
 post(mcp, "/mcp", {"jsonrpc": "2.0", "id": 11000, "method": "tools/call", "params": {
     "name": "exec", "arguments": args,
 }}, "a", one, discard_reply=True)
