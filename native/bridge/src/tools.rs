@@ -243,6 +243,7 @@ impl Phone {
                         return Err("Use either ctx or cwd");
                     }
                 }
+                let agent = string(&mut args, "agent", "Invalid reported agent label")?;
                 let yield_ms = number(&mut args, "yield_ms", DEFAULT_YIELD_MS)?;
                 let limit = number(&mut args, "limit", DEFAULT_READ_LIMIT)?;
                 let command = serde_json::from_value(Value::Object(args))
@@ -254,6 +255,7 @@ impl Phone {
                         command,
                         yield_ms,
                         limit,
+                        agent,
                     }),
                     continuations,
                     uid,
@@ -362,6 +364,9 @@ impl ServerHandler for Phone {
                         "executable":{"type":"string", "description":"Absolute executable path"},
                         "argv":{"type":"array", "items":{"type":"string"}, "maxItems":64},
                         "cwd":{"type":"string", "description":"Absolute working directory when using mode"},
+                        "agent":{"type":"string", "minLength":1, "maxLength":64,
+                            "pattern":r"^[A-Za-z0-9._/@-](?:[A-Za-z0-9 ._/@-]{0,62}[A-Za-z0-9._/@-])?$",
+                            "description":"Optional caller-reported agent label for display. It does not authenticate the caller."},
                         "yield_ms":{"type":"integer", "minimum":0, "maximum":5000, "default":1000, "description":"Maximum initial observation time. First output or observed exit can end the wait early."},
                         "limit":{"type":"integer", "minimum":4, "maximum":16384, "default":8192, "description":"Initial output page size in child bytes"}
                     }),

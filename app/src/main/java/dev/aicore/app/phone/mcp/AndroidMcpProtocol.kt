@@ -15,6 +15,7 @@ internal object AndroidMcpProtocol {
     const val UNAVAILABLE = 3
 
     private val toolName = Regex("[A-Za-z0-9_.-]{1,128}")
+    private val jsonNumber = Regex("""-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?""")
 
     fun request(method: String, id: String, clientVersion: String, params: JSONObject): String {
         params.put(
@@ -54,7 +55,9 @@ internal object AndroidMcpProtocol {
         }
         if (json.has("error")) {
             val error = json.optJSONObject("error") ?: malformed()
-            if (!isFiniteInteger(error.opt("code")) || error.opt("message") !is String) malformed()
+            if (error.opt("code") !is Number || error.opt("message") !is String) malformed()
+            val literal = errorCodeLiteral(message)
+            if (!jsonNumber.matches(literal) || !isIntegralLiteral(literal)) malformed()
             throw AndroidMcpException("provider_rejected")
         }
         val result = json.optJSONObject("result") ?: malformed()
@@ -124,9 +127,47 @@ internal object AndroidMcpProtocol {
         // Results are always fetched live. A negative hint is immediately stale.
     }
 
-    private fun isFiniteInteger(value: Any?): Boolean {
-        val decimal = (value as? Number)?.toString()?.toBigDecimalOrNull() ?: return false
+    private fun isFiniteInteger(value: Any?): Boolean =
+        (value as? Number)?.let { isIntegralLiteral(it.toString()) } == true
+
+    private fun isIntegralLiteral(literal: String): Boolean {
+        val decimal = literal.toBigDecimalOrNull() ?: return false
         return decimal.scale() <= 0 || decimal.stripTrailingZeros().scale() <= 0
+    }
+
+    // Android's JSONTokener rounds decimal numbers through Double in nextValue().
+    private fun errorCodeLiteral(message: String): String = try {
+        JSONTokener(message).readObjectMember("error") {
+            readObjectMember("code") {
+                val first = nextClean()
+                if (first != '-' && first !in '0'..'9') malformed()
+                back()
+                nextTo(",} \t\r\n")
+            }
+        }
+    } catch (_: JSONException) {
+        malformed()
+    }
+
+    private fun JSONTokener.readObjectMember(name: String, read: JSONTokener.() -> String): String {
+        if (nextClean() != '{') malformed()
+        var value: String? = null
+        while (nextClean() == '"') {
+            val key = nextString('"')
+            if (nextClean() != ':') malformed()
+            if (key == name) {
+                if (value != null) malformed()
+                value = read()
+            } else {
+                nextValue()
+            }
+            when (nextClean()) {
+                '}' -> return value ?: malformed()
+                ',' -> Unit
+                else -> malformed()
+            }
+        }
+        malformed()
     }
 
     private fun hasSafeNesting(message: String): Boolean {

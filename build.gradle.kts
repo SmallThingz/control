@@ -7,5 +7,5 @@ plugins {
     id("com.android.library") version "9.5.0" apply false
 }
 project(":native-ui") {
-    layout.buildDirectory.set(rootProject.layout.buildDirectory.dir("native-ui"))
+    layout.buildDirectory.set(rootProject.layout.buildDirectory.dir("native-ui/${projectDir.name}"))
 }

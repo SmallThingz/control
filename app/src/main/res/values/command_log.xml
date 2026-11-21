@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_log_reported_agent">Reported agent %1$s</string>
+    <string name="rc_log_agent_unknown">Agent unknown</string>
+    <string name="rc_log_execution_uid">%1$s (UID %2$d)</string>
+    <string name="rc_log_folder">Folder %1$s</string>
+    <string name="rc_log_folder_unknown">Folder unknown</string>
+</resources>

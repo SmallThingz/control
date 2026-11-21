@@ -1,0 +1,12 @@
+Google Material Icons by Google, licensed under the Apache License, Version 2.0.
+
+Source repository
+https://github.com/google/material-design-icons
+
+Source revision
+10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7
+
+The add, arrow_back, arrow_forward, close, history, language, lock, more_vert,
+refresh, search, and tab 24px Material Icons SVGs were converted to Android VectorDrawables. The visible
+paths are unchanged. The drawables use one tintable fill, and the directional
+arrows mirror in right-to-left layouts.

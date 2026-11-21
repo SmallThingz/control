@@ -16,10 +16,15 @@ internal data class PhoneCommandEntry(
     val phase: PhoneCommandPhase,
     val exitCode: Int? = null,
     val signal: Int? = null,
+    val workingDirectory: String? = null,
+    val agentLabel: String? = null,
+    val executionUid: Int? = null,
+    val hasWorkingDirectory: Boolean = false,
+    val retainedBytes: Int = 0,
 )
 
 /** Ordered rows and their omission count from the same point in the session. */
-internal class PhoneCommandSnapshot(source: Collection<PhoneCommandEntry>, val omittedCount: Long) :
+internal class PhoneCommandSnapshot(source: Collection<PhoneCommandEntry>, val omittedCount: Long, val retainedBytes: Int = 0) :
     AbstractList<PhoneCommandEntry>() {
     private val entries = ArrayList(source)
     override val size: Int get() = entries.size
@@ -31,7 +36,7 @@ internal object PhoneCommandTranscript {
     private val main = Handler(Looper.getMainLooper())
     private val history = PhoneCommandHistory { deliver -> main.post { deliver() } }
 
-    fun startSession(): PhoneCommandRecorder = history.startSession()
+    fun startSession(knownSecrets: Collection<String>? = null): PhoneCommandRecorder = history.startSession(knownSecrets)
     fun snapshot(): PhoneCommandSnapshot = history.snapshot()
 
     fun observe(listener: (PhoneCommandSnapshot) -> Unit): AutoCloseable {
@@ -40,9 +45,17 @@ internal object PhoneCommandTranscript {
     }
 }
 
-internal class PhoneCommandRecorder(private val history: PhoneCommandHistory) : AutoCloseable {
-    fun begin(mode: String?, operation: String, executable: String? = null, argv: List<String> = emptyList()): Long? =
-        history.begin(this, mode, operation, executable, argv)
+internal class PhoneCommandRecorder(
+    private val history: PhoneCommandHistory,
+    internal val text: CommandLogText,
+) : AutoCloseable {
+    fun begin(
+        mode: String?, operation: String, executable: String? = null, argv: List<String> = emptyList(),
+        workingDirectory: String? = null, agentLabel: String? = null, executionUid: Int? = null,
+        operationTarget: String? = null,
+    ): Long? = history.begin(this, mode, operation, executable, argv, workingDirectory, agentLabel, executionUid, operationTarget)
+
+    fun executionContext(id: Long?, uid: Int) = history.executionContext(this, id, uid)
 
     fun update(id: Long?, phase: PhoneCommandPhase, exitCode: Int? = null, signal: Int? = null) =
         history.update(this, id, phase, exitCode, signal)
@@ -53,6 +66,7 @@ internal class PhoneCommandRecorder(private val history: PhoneCommandHistory) : 
 /** Producers may run on any thread. enqueueMain must enqueue work on the observer's thread. */
 internal class PhoneCommandHistory(
     private val capacity: Int = 100,
+    private val byteCapacity: Int = 1024 * 1024,
     private val enqueueMain: (() -> Unit) -> Unit,
 ) {
     private class Observer(listener: (PhoneCommandSnapshot) -> Unit) {
@@ -64,14 +78,16 @@ internal class PhoneCommandHistory(
     private val observers = mutableSetOf<Observer>()
     private var owner: PhoneCommandRecorder? = null
     private var nextId = 0L
+    private var retainedBytes = 0
     private var omittedCount = 0L
     private var revision = 0L
     private var deliveryPosted = false
 
-    init { require(capacity > 0) }
+    init { require(capacity > 0 && byteCapacity >= 256) }
 
-    @Synchronized fun startSession(): PhoneCommandRecorder {
-        val recorder = PhoneCommandRecorder(this)
+    @Synchronized fun startSession(knownSecrets: Collection<String>? = null): PhoneCommandRecorder {
+        owner?.text?.close()
+        val recorder = PhoneCommandRecorder(this, CommandLogText(knownSecrets))
         owner = recorder
         clearRows()
         return recorder
@@ -80,6 +96,7 @@ internal class PhoneCommandHistory(
     @Synchronized fun endSession(recorder: PhoneCommandRecorder) {
         if (owner !== recorder) return
         owner = null
+        recorder.text.close()
         var unfinished = false
         for (entry in rows.entries) {
             if (!entry.value.phase.terminal) {
@@ -93,6 +110,7 @@ internal class PhoneCommandHistory(
     private fun clearRows() {
         if (rows.isEmpty() && omittedCount == 0L) return
         rows.clear()
+        retainedBytes = 0
         omittedCount = 0L
         changed()
     }
@@ -103,9 +121,10 @@ internal class PhoneCommandHistory(
         operation: String,
         executable: String?,
         argv: List<String>,
+        workingDirectory: String?, agentLabel: String?, executionUid: Int?, operationTarget: String?,
     ): Long? {
         if (owner !== recorder) return null
-        val summary = commandSummary(operation, executable, argv) ?: return null
+        val command = recorder.text.command(operation, executable, argv, operationTarget) ?: return null
         val id = ++nextId
         val label = when (mode) {
             "android" -> "android"
@@ -114,13 +133,32 @@ internal class PhoneCommandHistory(
             "root" -> "root"
             else -> "control"
         }
-        if (rows.size == capacity) {
-            rows.remove(rows.keys.first())
+        val agent = recorder.text.agent(agentLabel)
+        val hasFolder = operation == "shell_exec" || operation == "process_start"
+        val remaining = minOf(byteCapacity, maxCommandTextBytes) - label.length - (agent?.length ?: 0)
+        val folder = if (hasFolder) recorder.text.field(workingDirectory)?.fitUtf8(minOf(16 * 1024, remaining / 2)) else null
+        val folderSize = folder?.utf8Size() ?: 0
+        val summary = command.fitUtf8(remaining - folderSize)
+        val size = label.length + (agent?.length ?: 0) + folderSize + summary.utf8Size()
+        while (rows.size >= capacity || size > byteCapacity - retainedBytes) {
+            retainedBytes -= rows.remove(rows.keys.first())!!.retainedBytes
             omittedCount++
         }
-        rows[id] = PhoneCommandEntry(id, label, summary, PhoneCommandPhase.QUEUED)
+        rows[id] = PhoneCommandEntry(id, label, summary, PhoneCommandPhase.QUEUED,
+            workingDirectory = folder, agentLabel = agent, executionUid = executionUid?.takeIf { it >= 0 },
+            hasWorkingDirectory = hasFolder, retainedBytes = size)
+        retainedBytes += size
         changed()
         return id
+    }
+
+    @Synchronized fun executionContext(recorder: PhoneCommandRecorder, id: Long?, uid: Int) {
+        if (owner !== recorder || id == null || uid < 0) return
+        val row = rows[id] ?: return
+        if (row.executionUid != uid) {
+            rows[id] = row.copy(executionUid = uid)
+            changed()
+        }
     }
 
     @Synchronized fun update(recorder: PhoneCommandRecorder, id: Long?, phase: PhoneCommandPhase, exitCode: Int?, signal: Int?) {
@@ -140,7 +178,7 @@ internal class PhoneCommandHistory(
         changed()
     }
 
-    @Synchronized fun snapshot(): PhoneCommandSnapshot = PhoneCommandSnapshot(rows.values, omittedCount)
+    @Synchronized fun snapshot(): PhoneCommandSnapshot = PhoneCommandSnapshot(rows.values, omittedCount, retainedBytes)
 
     /** Register on the UI thread. The first snapshot is synchronous, later changes coalesce. */
     fun observe(listener: (PhoneCommandSnapshot) -> Unit): AutoCloseable {
@@ -185,70 +223,260 @@ internal class PhoneCommandHistory(
     }
 }
 
-private fun commandSummary(operation: String, executable: String?, argv: List<String>): String? = when (operation) {
-    "shell_exec", "process_start" -> executableSummary(executable, argv)
-    "file_cd", "cd" -> "Change directory"
-    "file_read", "read" -> "Read file"
-    "file_write", "write" -> "Write file"
-    "file_patch", "patch" -> "Patch file"
-    "mcp_call" -> "Call MCP tool"
-    else -> null
+private const val maxCommandTextBytes = 80 * 1024
+private const val maxSourceChars = 64 * 1024
+private const val redactedValue = "[redacted]"
+private const val oversizedValue = "[truncated: input exceeds transcript limit]"
+private const val truncation = "… [truncated]"
+
+private fun utf8Width(cp: Int) = when {
+    cp <= 0x7f -> 1
+    cp <= 0x7ff -> 2
+    cp <= 0xffff -> 3
+    else -> 4
 }
 
-// Display only words from a fixed vocabulary. Paths, unknown binaries, positional data,
-// shell source and the remainder after an unrecognized argument never enter a row.
-private val subcommands = mapOf(
-    "git" to setOf("status", "diff", "log", "show", "add", "commit", "checkout", "switch", "branch", "fetch", "pull", "push"),
-    "cargo" to setOf("test", "check", "build", "clippy", "fmt"),
-    "adb" to setOf("devices", "get-state", "shell"),
-    "pm" to setOf("list", "path"),
-)
-private val safeProgramArguments = mapOf(
-    "git" to setOf("--short", "--branch", "--stat", "--name-only", "--oneline"),
-    "cargo" to setOf("--release", "--workspace", "--locked", "--offline", "--all-targets"),
-    "ls" to setOf("-a", "-l", "-h", "-la", "-al", "-lh", "-lah", "-alh"),
-    "sh" to setOf("-c", "-lc", "-l"),
-    "bash" to setOf("-c", "-lc", "-l"),
-    "dash" to setOf("-c", "-lc", "-l"),
-    "zsh" to setOf("-c", "-lc", "-l"),
-    "python" to setOf("-c", "-m", "-V"),
-    "python3" to setOf("-c", "-m", "-V"),
-    "node" to setOf("-e", "--eval", "-v"),
-    "uname" to setOf("-a", "-m", "-r"),
-    "id" to setOf("-u", "-g"),
-    "date" to setOf("-u"),
-    "df" to setOf("-h"),
-    "du" to setOf("-h", "-s", "-sh"),
-)
-private val basicPrograms = setOf("pwd", "whoami", "cat", "cp", "mv", "rm", "mkdir", "touch", "stat",
-    "find", "rg", "grep", "head", "tail", "echo", "printf", "env", "sed", "awk", "curl", "chmod",
-    "ps", "am", "cmd", "dumpsys", "settings", "getprop", "termux-info", "java", "gradle", "true", "false", "sleep")
-private val interpreters = setOf("sh", "bash", "dash", "zsh", "python", "python3", "node")
-private val payloadOptions = setOf("-c", "-lc", "-m", "-e", "--eval")
+private fun String.utf8Size(): Int {
+    var size = 0
+    var at = 0
+    while (at < length) {
+        val cp = codePointAt(at)
+        size += utf8Width(cp)
+        at += Character.charCount(cp)
+    }
+    return size
+}
 
-private fun executableSummary(executable: String?, argv: List<String>): String {
-    val name = executable?.takeIf { it.length in 1..4096 }?.substringAfterLast('/') ?: return "Run command"
-    val arguments = safeProgramArguments[name]
-    val verbs = subcommands[name]
-    if (arguments == null && verbs == null && name !in basicPrograms) return "Run command"
-    val label = StringBuilder(name)
-    var shown = 0
-    val first = argv.firstOrNull()
-    if (first != null && first.length <= 16 && verbs?.contains(first) == true) {
-        label.append(' ').append(first)
-        shown++
-        if (name == "pm" && first == "list" && argv.getOrNull(1) == "packages") {
-            label.append(" packages")
-            shown++
+private fun String.fitUtf8(limit: Int): String {
+    val prefixLimit = limit - truncation.utf8Size()
+    var at = 0
+    var size = 0
+    var prefix = 0
+    while (at < length) {
+        val cp = codePointAt(at)
+        size += utf8Width(cp)
+        if (size > limit) return substring(0, prefix) + truncation
+        at += Character.charCount(cp)
+        if (size <= prefixLimit) prefix = at
+    }
+    return this
+}
+
+private val safeWord = Regex("[A-Za-z0-9_@%+=:,./-]+")
+private fun quoteArgument(raw: String): String = when {
+    raw.isEmpty() -> "''"
+    safeWord.matches(raw) -> raw
+    else -> "'" + raw.replace("'", "'\\''") + "'"
+}
+
+private fun displayText(raw: String): String = buildString(raw.length) {
+    var at = 0
+    while (at < raw.length) {
+        val cp = raw.codePointAt(at)
+        if (cp != '\n'.code && (Character.isISOControl(cp) || Character.getType(cp) == Character.FORMAT.toInt() ||
+                cp in 0xd800..0xdfff || cp == 0x2028 || cp == 0x2029)) {
+            append("\\u").append(cp.toString(16).padStart(4, '0'))
+        } else appendCodePoint(cp)
+        at += Character.charCount(cp)
+    }
+}
+
+private val agentName = Regex("[A-Za-z0-9._/@ -]{1,64}")
+private val privateId = Regex("(?i)(?:[0-9a-f]{32,64}|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})")
+private val privateKey = Regex("-----BEGIN ([A-Z0-9 -]{0,48}PRIVATE KEY(?: BLOCK)?)-----")
+private val urlUserInfo = Regex("""(?i)\b([a-z][a-z0-9+.-]{0,31}://)[^\s/?#@]+@""")
+private val credentialMarker = Regex(
+    """(?<![\w.-])(["']?)((?:--?)?[A-Za-z_][A-Za-z0-9_.-]{0,95})(["']?)([ \t]*[=:][ \t]*|[ \t]+)""",
+)
+private val credentialNames = setOf("password", "passwd", "passphrase", "secret", "token", "apikey", "api_key",
+    "accesskey", "access_key", "privatekey", "private_key", "credential", "credentials", "clientsecret",
+    "accesstoken", "refreshtoken", "authorization", "proxy_authorization", "cookie", "set_cookie",
+    "receipt_proof", "cancel_proof", "ref_proof", "request_key", "run_key", "receipt_id", "run_id",
+    "session_id", "owner_id", "bearer", "auth", "authorization_key", "oauth2_bearer", "x_api_key", "auth_token", "proxy_user")
+private val sensitiveSuffixes = listOf("_password", "_passwd", "_passphrase", "_secret", "_token", "_api_key",
+    "_private_key", "_access_key", "_credentials", "_authorization", "_cookie")
+private val headerNames = setOf("authorization", "proxy_authorization", "cookie", "set_cookie")
+private fun keyName(raw: String) = raw.trimStart('-').lowercase(java.util.Locale.ROOT).replace('-', '_').replace('.', '_')
+private fun credentialName(name: String) = name in credentialNames || sensitiveSuffixes.any(name::endsWith)
+
+private fun redactPrivateKeys(text: String): String {
+    var match = privateKey.find(text) ?: return text
+    return buildString {
+        var from = 0
+        while (true) {
+            append(text, from, match.range.first).append(redactedValue)
+            val endMarker = "-----END " + match.groupValues[1] + "-----"
+            val end = text.indexOf(endMarker, match.range.last + 1)
+            if (end < 0) return@buildString
+            from = end + endMarker.length
+            match = privateKey.find(text, from) ?: break
+        }
+        append(text, from, text.length)
+    }
+}
+
+private fun headerEnd(text: String, start: Int, quote: Char?): Int {
+    var at = start
+    while (at < text.length) {
+        if (text[at] == quote || quote == null && text[at] == '\n') break
+        if (text[at] == '\\' && quote == '"') at++
+        at++
+    }
+    return minOf(at, text.length)
+}
+
+/** Quoted and escaped fragments of an explicit credential belong to the same argument. */
+private fun credentialEnd(text: String, start: Int): Int {
+    var quote = '\u0000'
+    var at = start
+    while (at < text.length) {
+        val ch = text[at]
+        if (ch == '\\' && quote != '\'') {
+            at = minOf(text.length, at + 2)
+            continue
+        }
+        if (quote != '\u0000') {
+            if (ch == quote) quote = '\u0000'
+        } else when {
+            ch == '\'' || ch == '"' -> quote = ch
+            ch == '\u0060' || ch == '$' && text.getOrNull(at + 1) == '(' -> return text.length
+            ch.isWhitespace() || ch in ";&|" -> break
+        }
+        at++
+    }
+    return at
+}
+
+// These short options identify a credential only for the named program.
+private val passwordSwitch = Regex(
+    """(?<![\w./-])(?:[\w./-]*/)?(curl|sshpass|mysql|mysqldump)[ \t]+(-[uUp])""",
+)
+private fun redactPasswordSwitches(text: String): String {
+    var copied = 0
+    val result = StringBuilder()
+    var scan = 0
+    while (true) {
+        val match = passwordSwitch.find(text, scan) ?: break
+        scan = match.range.last + 1
+        val program = match.groupValues[1]
+        val flag = match.groupValues[2]
+        if (program == "curl" && flag !in listOf("-u", "-U") || program != "curl" && flag != "-p") continue
+        // mysql -p alone prompts. Only its attached form supplies a password.
+        if (program.startsWith("mysql") && text.getOrNull(scan)?.isWhitespace() == true) continue
+        while (text.getOrNull(scan) == ' ' || text.getOrNull(scan) == '\t') scan++
+        val end = credentialEnd(text, scan)
+        if (end <= scan) continue
+        result.append(text, copied, scan).append(redactedValue)
+        copied = end
+        scan = end
+    }
+    if (copied == 0) return text
+    return result.append(text, copied, text.length).toString()
+}
+
+private fun redactMarkers(text: String): String {
+    var scan = 0
+    var copied = 0
+    val result = StringBuilder()
+    while (true) {
+        val match = credentialMarker.find(text, scan) ?: break
+        scan = match.range.last + 1
+        val token = match.groupValues[2]
+        val name = keyName(token)
+        val separator = match.groupValues[4].trim()
+        val header = separator == ":" && name in headerNames
+        val userOption = token == "-u" || token == "-U" || token == "--user"
+        val authScheme = (name == "bearer" || name == "basic") && separator.isEmpty()
+        if (!header && !authScheme && !userOption && (!credentialName(name) || separator.isEmpty() && !token.startsWith("--"))) continue
+        val end = if (header && match.groupValues[3].isEmpty()) {
+            headerEnd(text, scan, match.groupValues[1].firstOrNull())
+        } else credentialEnd(text, scan)
+        if (end <= scan) continue
+        result.append(text, copied, scan).append(redactedValue)
+        copied = end
+        scan = end
+    }
+    if (copied == 0) return text
+    return result.append(text, copied, text.length).toString()
+}
+
+/** Scoped to a single session. Only redacted text reaches the history or its observers. */
+internal class CommandLogText(knownSecrets: Collection<String>?) {
+    private var secrets = knownSecrets?.filter(String::isNotEmpty)?.distinct()
+
+    fun close() { secrets = null }
+
+    private fun hideKnown(raw: String): String {
+        val literals = secrets ?: return redactedValue
+        var mask: IntArray? = null
+        for (secret in literals) {
+            var from = raw.indexOf(secret)
+            if (from < 0) continue
+            val ranges = mask ?: IntArray(raw.length + 1).also { mask = it }
+            while (from >= 0) {
+                ranges[from]++
+                ranges[from + secret.length]--
+                from = raw.indexOf(secret, from + secret.length)
+            }
+        }
+        val ranges = mask ?: return raw
+        return buildString {
+            var depth = 0
+            for (index in raw.indices) {
+                val before = depth
+                depth += ranges[index]
+                if (depth == 0) append(raw[index])
+                else if (before == 0) append(redactedValue)
+            }
         }
     }
-    while (shown < minOf(3, argv.size)) {
-        val word = argv[shown]
-        if (word.length > 16 || arguments?.contains(word) != true) break
-        label.append(' ').append(word)
-        shown++
-        if (name in interpreters && word in payloadOptions) break
+
+    fun field(raw: String?): String? {
+        if (raw == null || secrets == null) return null
+        if (raw.length > maxSourceChars) return oversizedValue
+        val urlSafe = urlUserInfo.replace(hideKnown(redactPrivateKeys(raw))) { it.groupValues[1] + redactedValue + "@" }
+        return displayText(redactMarkers(redactPasswordSwitches(urlSafe)))
     }
-    if (shown < argv.size) label.append(" …")
-    return label.toString()
+
+    fun agent(raw: String?): String? = raw?.takeIf {
+        it.isNotBlank() && it == it.trim() && agentName.matches(it) && !privateId.matches(it) && field(it) == it
+    }
+
+    fun command(operation: String, executable: String?, argv: List<String>, target: String?): String? {
+        val action = when (operation) {
+            "shell_exec", "process_start" -> null
+            "file_cd", "cd" -> "Change directory"
+            "file_read", "read" -> "Read file"
+            "file_write", "write" -> "Write file"
+            "file_patch", "patch" -> "Patch file"
+            "mcp_call" -> "Call MCP tool"
+            else -> return null
+        }
+        if (action != null) return field(target)?.let { action + " " + quoteArgument(it) } ?: action
+        if (secrets == null) return "[command hidden: credential storage unavailable]"
+        if (executable == null) return "[command unavailable]"
+        if (argv.size > 256 || executable.length.toLong() + argv.sumOf { it.length.toLong() } > maxSourceChars) return oversizedValue
+        return buildString {
+            append(quoteArgument(requireNotNull(field(executable))))
+            var maskNext = false
+            val program = executable.substringAfterLast('/')
+            for (arg in argv) {
+                val sensitive = maskNext
+                maskNext = !sensitive && (
+                    arg.equals("Bearer", ignoreCase = true) || arg.equals("Basic", ignoreCase = true) ||
+                    arg.startsWith("--") && '=' !in arg && credentialName(keyName(arg)) ||
+                    program == "curl" && arg in setOf("-u", "-U", "--user", "--proxy-user") ||
+                    program == "sshpass" && arg == "-p"
+                )
+                val value = when {
+                    sensitive -> redactedValue
+                    arg.length > 2 && (program == "curl" && (arg.startsWith("-u") || arg.startsWith("-U")) ||
+                        program in setOf("sshpass", "mysql", "mysqldump") && arg.startsWith("-p")) ->
+                        arg.take(2) + redactedValue
+                    else -> requireNotNull(field(arg))
+                }
+                append(' ').append(quoteArgument(value))
+            }
+        }
+    }
 }

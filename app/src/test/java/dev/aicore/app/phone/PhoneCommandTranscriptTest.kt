@@ -13,7 +13,7 @@ class PhoneCommandTranscriptTest {
 
     @Test fun updatesSameRowAndIgnoresLateRunningOrConflictingTerminalResults() {
         val history = history()
-        val session = history.startSession()
+        val session = history.startSession(emptyList())
         val id = session.begin("termux", "process_start", "/test/git", listOf("status", "--short"))
         session.update(id, PhoneCommandPhase.RUNNING, exitCode = 0)
         assertNull(history.snapshot().single().exitCode)
@@ -26,14 +26,14 @@ class PhoneCommandTranscriptTest {
         session.update(id, PhoneCommandPhase.SUCCEEDED, exitCode = 0)
         val final = history.snapshot().single()
         assertEquals(id, final.id)
-        assertEquals("git status --short", final.summary)
+        assertEquals("/test/git status --short", final.summary)
         assertEquals(PhoneCommandPhase.FAILED, final.phase)
         assertEquals(7, final.exitCode)
     }
 
     @Test fun unknownCanBeRefinedWithAnObservedTerminalResult() {
         val history = history()
-        val session = history.startSession()
+        val session = history.startSession(emptyList())
         val id = session.begin("android", "process_start", "/test/sh")
         session.update(id, PhoneCommandPhase.UNKNOWN, exitCode = -1, signal = 65)
         assertEquals(PhoneCommandPhase.UNKNOWN, history.snapshot().single().phase)
@@ -48,11 +48,11 @@ class PhoneCommandTranscriptTest {
 
     @Test fun boundsHistoryAndRejectsStaleSessionWorkWithoutReusingIds() {
         val history = history(3)
-        val old = history.startSession()
+        val old = history.startSession(emptyList())
         val ids = (1..4).map { requireNotNull(old.begin("root", "read")) }
         old.update(ids.first(), PhoneCommandPhase.SUCCEEDED)
         assertEquals(ids.drop(1), history.snapshot().map { it.id })
-        val next = history.startSession()
+        val next = history.startSession(emptyList())
         assertTrue(history.snapshot().isEmpty())
         assertNull(old.begin("root", "write"))
         val id = requireNotNull(next.begin("android", "mcp_call"))
@@ -69,7 +69,7 @@ class PhoneCommandTranscriptTest {
         val history = history(2)
         val delivered = mutableListOf<PhoneCommandSnapshot>()
         val observer = history.observe { delivered.add(it) }
-        val first = history.startSession()
+        val first = history.startSession(emptyList())
         val oldest = first.begin("termux", "file_read")
         val second = first.begin("termux", "file_write")
         val full = history.snapshot()
@@ -85,7 +85,7 @@ class PhoneCommandTranscriptTest {
 
         first.close()
         assertEquals(1L, history.snapshot().omittedCount)
-        val next = history.startSession()
+        val next = history.startSession(emptyList())
         next.begin("android", "mcp_call")
         main.removeFirst().invoke()
         assertEquals(0L, delivered.last().omittedCount)
@@ -96,7 +96,7 @@ class PhoneCommandTranscriptTest {
 
     @Test fun stopPreservesConfirmedResultsAndMarksOnlyUnfinishedRowsUnknown() {
         val history = history()
-        val session = history.startSession()
+        val session = history.startSession(emptyList())
         val done = session.begin("termux", "shell_exec", "/bin/true")
         val running = session.begin("android", "process_start", "/bin/sleep")
         session.begin("android", "mcp_call")
@@ -108,13 +108,13 @@ class PhoneCommandTranscriptTest {
         assertEquals(listOf(PhoneCommandPhase.SUCCEEDED, PhoneCommandPhase.UNKNOWN, PhoneCommandPhase.UNKNOWN), rows.map { it.phase })
         assertEquals(0, rows.first().exitCode)
         assertNull(rows[1].signal)
-        history.startSession()
+        history.startSession(emptyList())
         assertTrue(history.snapshot().isEmpty())
     }
 
     @Test fun observersReceiveBoundedSnapshotsOnTheirQueueAndCanUnsubscribe() {
         val history = history()
-        val session = history.startSession()
+        val session = history.startSession(emptyList())
         val delivered = mutableListOf<List<PhoneCommandEntry>>()
         val subscription = history.observe { delivered.add(it) }
         assertEquals(listOf(emptyList<PhoneCommandEntry>()), delivered)
@@ -143,7 +143,7 @@ class PhoneCommandTranscriptTest {
         session.close()
         assertEquals(100, history.snapshot().size)
         assertTrue(main.isEmpty())
-        val next = history.startSession()
+        val next = history.startSession(emptyList())
         subscription.close()
         main.removeFirst().invoke()
         assertEquals(2, delivered.size)
@@ -155,7 +155,7 @@ class PhoneCommandTranscriptTest {
 
     @Test fun pollingDiscoveryAndInteractiveIoNeverCreateCommandRows() {
         val history = history()
-        val session = history.startSession()
+        val session = history.startSession(emptyList())
         val id = session.begin("termux", "process_start", "/bin/sleep", listOf("1"))
         for (operation in listOf("job", "process_io", "process_read", "process_write", "process_eof", "process_stop",
                 "mcp_providers", "mcp_tools", "execution_status", "browser_open")) {
@@ -166,34 +166,100 @@ class PhoneCommandTranscriptTest {
         assertEquals(0, history.snapshot().single().exitCode)
     }
 
-    @Test fun summariesOnlyUseFixedVocabularyAndHidePayloadsAndPaths() {
+    @Test fun completeCommandsIncludeExecutableAllArgumentsShellBodyAndFolder() {
         val history = history()
-        val session = history.startSession()
-        val privateValue = "private-fixture-1234"
-        session.begin("termux", "process_start", "/$privateValue/bash", listOf("-lc", "git status; echo $privateValue"))
-        session.begin("android", "shell_exec", "/bin/python3", listOf("-c", "-V"))
-        session.begin("termux", "process_start", "/bin/git", listOf("show", "status", privateValue))
-        session.begin("root", "process_start", "/$privateValue/program", listOf(privateValue))
-        session.begin(privateValue, "file_read", "/$privateValue", listOf(privateValue))
-        session.begin("android", "file_write", privateValue, listOf(privateValue))
-        session.begin("android", "mcp_call", privateValue, listOf(privateValue))
-        assertNull(session.begin("android", privateValue, privateValue, listOf(privateValue)))
-        val rows = history.snapshot()
-        assertEquals(listOf("bash -lc …", "python3 -c …", "git show …", "Run command", "Read file",
-            "Write file", "Call MCP tool"), rows.map { it.summary })
-        assertEquals("control", rows[4].mode)
-        assertFalse(rows.toString().contains(privateValue))
+        val session = history.startSession(emptyList())
+        val script = "cd '/a b'\nprintf '%s' complete"
+        val id = session.begin("termux", "process_start", "/bin/bash", listOf("-lc", script, "", "tail"),
+            workingDirectory = "/test path", agentLabel = "review/build", executionUid = 123)
+        val row = history.snapshot().single()
+        assertEquals("/bin/bash -lc '" + script.replace("'", "'\\''") + "' '' tail", row.summary)
+        assertEquals("/test path", row.workingDirectory)
+        assertEquals("review/build", row.agentLabel)
+        assertEquals(123, row.executionUid)
+        session.executionContext(id, 124)
+        session.executionContext(id, -1)
+        assertEquals(124, history.snapshot().single().executionUid)
+        assertEquals(id, history.snapshot().single().id)
     }
 
-    @Test fun displaysKnownCargoSubcommandsAndSuppressesArbitraryTasksAndOperands() {
-        val history = history()
-        val session = history.startSession()
-        for (verb in listOf("test", "check", "build", "clippy", "fmt")) {
-            session.begin("termux", "process_start", "/usr/bin/cargo", listOf(verb))
+    @Test fun redactsConfiguredMaterialAndExplicitCredentialsOnlyInDisplay() {
+        val h = history()
+        val secrets = listOf("fixture-bearer", "fixture-tunnel")
+        val s = h.startSession(secrets)
+        val body = "echo ok; DB_PASSWORD='fixture env'; curl -H 'Authorization: Bearer fixture-header' " +
+            "sshpass -p fixture-ssh true; curl -ufixture-attached www.example.test; " +
+            "https://fixture-user:fixture-pass@example.test/a; echo fixture-tunnel"
+        val pem = "-----BEGIN OPENSSH PRIVATE KEY-----\nfixture-private\n-----END OPENSSH PRIVATE KEY-----"
+        s.begin("termux", "process_start", "/fixture-bearer/bash", listOf("-lc", body, pem),
+            workingDirectory = "/tmp/fixture-tunnel", agentLabel = "fixture-bearer")
+        s.begin("termux", "process_start", "/bin/curl", listOf("-u", "fixture-cred", "--token=fixture-arg", "--password", "fixture-pw"))
+        s.begin("termux", "process_start", "/bin/helper",
+            listOf("--receipt-proof", "fixture-receipt", "cancel_proof=fixture-cancel",
+                "--ref-proof=fixture-ref", "run_key=fixture-run", "request_key=fixture-key"))
+        val rows = h.snapshot()
+        assertFalse(rows.toString().contains("fixture"))
+        assertTrue(rows.first().summary.contains("echo ok"))
+        assertTrue(rows.first().summary.contains("example.test/a"))
+        assertTrue(rows[1].summary.contains("--password"))
+        assertNull(rows.first().agentLabel)
+        assertEquals("/tmp/[redacted]", rows.first().workingDirectory)
+    }
+
+    @Test fun missingSecretsSuppressPrivateFieldsAndFileAndMcpBodiesAreNeverLogged() {
+        val h = history()
+        var s = h.startSession(null)
+        s.begin("root", "process_start", "/private/cmd", listOf("hidden"), "/private/dir", "unknown-agent")
+        assertFalse(h.snapshot().single().summary.contains("private"))
+        assertNull(h.snapshot().single().workingDirectory)
+        assertNull(h.snapshot().single().agentLabel)
+        s = h.startSession(emptyList())
+        s.begin("termux", "file_write", "/body", listOf("payload"), operationTarget = "/tmp/public")
+        s.begin("android", "mcp_call", argv = listOf("payload"), operationTarget = "public/tool")
+        assertEquals(listOf("Write file /tmp/public", "Call MCP tool public/tool"), h.snapshot().map { it.summary })
+        assertTrue(h.snapshot().none { it.hasWorkingDirectory || it.agentLabel != null })
+    }
+
+    @Test fun respectsUtf8BudgetAndExplicitlyMarksOversizeWithoutRetainingRawSource() {
+        val h = PhoneCommandHistory(capacity = 100, byteCapacity = 320) { main.addLast(it) }
+        val s = h.startSession(emptyList())
+        val large = "😀".repeat(200)
+        repeat(4) {
+            s.begin("termux", "process_start", "/bin/echo", listOf(large), workingDirectory = "/tmp")
         }
-        session.begin("termux", "process_start", "/usr/bin/cargo", listOf("test", "--release", "-p", "private-fixture"))
-        session.begin("termux", "process_start", "/usr/bin/cargo", listOf("private-fixture"))
-        assertEquals(listOf("cargo test", "cargo check", "cargo build", "cargo clippy", "cargo fmt",
-            "cargo test --release …", "cargo …"), history.snapshot().map { it.summary })
+        val snapshot = h.snapshot()
+        assertEquals(1, snapshot.size)
+        assertEquals(3L, snapshot.omittedCount)
+        val row = snapshot.single()
+        assertTrue(row.summary.endsWith("[truncated]"))
+        assertFalse(row.summary.contains('\ufffd'))
+        assertEquals(listOf(row.summary, row.workingDirectory!!, row.mode).sumOf { it.toByteArray().size }, snapshot.retainedBytes)
+        assertTrue(snapshot.retainedBytes <= 320)
+        s.begin("termux", "process_start", "/bin/echo", listOf("a".repeat(70_000)))
+        assertTrue(h.snapshot().last().summary.contains("truncated"))
+    }
+
+    @Test fun preservesFullNormalCommandAndDropsOldestByTotalBytesBeforeRowCap() {
+        val h = history()
+        val s = h.startSession(emptyList())
+        val executable = "/bin/cmd"
+        val folder = "/src"
+        val argument = "x".repeat(12_288 - executable.toByteArray().size - folder.toByteArray().size)
+        val command = ShellCommand(executable, listOf(argument), folder)
+        repeat(99) { s.begin("termux", "process_start", command.executable, command.argv, workingDirectory = command.cwd) }
+        val snapshot = h.snapshot()
+        assertTrue(snapshot.size in 1..98)
+        assertEquals(99L - snapshot.size, snapshot.omittedCount)
+        assertTrue(snapshot.retainedBytes <= 1024 * 1024)
+        assertTrue(snapshot.all { it.summary == "/bin/cmd " + argument })
+    }
+
+    @Test fun ignoresInvalidActorAndEscapesControlAndBidirectionalCharacters() {
+        val h = history()
+        val s = h.startSession(emptyList())
+        for (agent in listOf("", "agent\ninjected", "a".repeat(32), "x".repeat(65), " leading")) {
+            s.begin("root", "process_start", "/bin/cmd", listOf("a\u202eb\tc"), agentLabel = agent)
+        }
+        assertTrue(h.snapshot().all { it.agentLabel == null && it.summary.contains("a\\u202eb\\u0009c") })
     }
 }

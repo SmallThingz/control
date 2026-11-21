@@ -148,12 +148,14 @@ internal class PhoneSession(
         val dormantAppControl = restoreAppControl || initialDormantAppControl
         val appControlAllowed = appControl != null || dormantAppControl
         request({
+            var activePairingToken = pairingToken
             if (mcp != null) {
                 val token = checkNotNull(LocalPhoneBridge.shared.open(this, mcp.value, pairingToken)) {
                     "On-device bridge could not start."
                 }
                 ownsBridge = true
                 api = PhoneTransport(endpoint, token)
+                activePairingToken = token
             }
             check(active)
             val connected = api.post("session", targets = targets, appControl = appControlAllowed,
@@ -169,15 +171,24 @@ internal class PhoneSession(
                 require(epoch == 1 || epoch == 1L) { "Invalid App control generation." }
             }
             workspaceUnknownSupported = connected.optBoolean("workspace_unknown", false)
-            connected
+            val knownSecrets = runCatching {
+                val controllers = RememberedControllerStore(app)
+                val tunnels = TunnelConfigStore(app)
+                listOfNotNull(pairingToken, activePairingToken, mcp?.value, id,
+                    controllers.credentialsForExport(native = false)?.bearer,
+                    controllers.credentialsForExport(native = true)?.bearer,
+                    tunnels.chatGptForExport()?.apiKey, tunnels.cloudflareTokenForExport()).distinct()
+            }.getOrNull()
+            connected to knownSecrets
         }, failureMessage = if (local) "Could not start control. Try Start again." else "Could not connect to the selected bridge.") {
+            (pairing, knownSecrets) ->
             connected = true
             BridgeAvailabilityService.sessionConnected(this)
-            commandTranscript = PhoneSessionTranscript(PhoneCommandTranscript.startSession())
+            commandTranscript = PhoneSessionTranscript(PhoneCommandTranscript.startSession(knownSecrets))
             if (appControlAllowed) {
                 if (deviceUnlocked() && app.crossAppPermissionGranted() == false) revokeAppControlAdmission()
                 // Only an explicit admitted session ACK can seed future recovery.
-                uiRecovery.acknowledgeInitial(!dormantAppControl, it.getLong("app_control_epoch"), dormantAppControl,
+                uiRecovery.acknowledgeInitial(!dormantAppControl, pairing.getLong("app_control_epoch"), dormantAppControl,
                     requiresPersistence = initialDormantAppControl)
                 if (!restoreAppControl && !uiPermanentRevoke &&
                     BridgeAvailabilityService.appControlAdmissionChanged(this, true)) uiRecovery.confirmPersistence()

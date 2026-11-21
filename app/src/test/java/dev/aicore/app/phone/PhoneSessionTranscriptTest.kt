@@ -3,6 +3,9 @@ package dev.aicore.app.phone
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PhoneSessionTranscriptTest {
@@ -68,6 +71,48 @@ class PhoneSessionTranscriptTest {
         transcript.withdraw("pending")
         assertEquals(listOf(PhoneCommandPhase.QUEUED), phases(history))
     }
+
+    @Test fun processStartRecordsSelectedFolderReportedAgentAndObservedUidWithoutSecrets() {
+        val secret = "synthetic-session-credential"
+        val history = PhoneCommandHistory(enqueueMain = {})
+        val transcript = PhoneSessionTranscript(history.startSession(listOf(secret)))
+        val command = processStartBody().put("argv", JSONArray().put("ordinary words").put(secret))
+            .put("agent", "/root/council_state-4")
+        val request = PhoneProcessRequest.parse("process_start", command)
+        transcript.queue(PhoneAction("labeled", "android", "process_start", expectedUid = 10238, process = request))
+        transcript.dispatched("labeled")
+        val queued = history.snapshot().single()
+        assertEquals("/work/example", queued.workingDirectory)
+        assertEquals("/root/council_state-4", queued.agentLabel)
+        assertEquals("android", queued.mode)
+        assertTrue(queued.summary.contains("ordinary words"))
+        assertFalse(queued.summary.contains(secret))
+        assertEquals(null, queued.executionUid)
+
+        transcript.finish("labeled", "completed",
+            started().put("running", false).put("exit_code", 0).put("uid", 10238), "process_result")
+        val finished = history.snapshot().single()
+        assertEquals(queued.id, finished.id)
+        assertEquals(10238, finished.executionUid)
+        assertEquals(PhoneCommandPhase.SUCCEEDED, finished.phase)
+    }
+
+    @Test fun agentLabelAcceptsOptionalTextOnlyOnProcessStart() {
+        val absent = PhoneProcessRequest.parse("process_start", processStartBody()) as PhoneProcessRequest.Start
+        assertEquals(null, absent.agent)
+        for (invalid in listOf(JSONObject.NULL, true, "", " padded", "bad\nlabel", "bad\u202elabel", "x".repeat(65))) {
+            assertThrows(IllegalArgumentException::class.java) {
+                PhoneProcessRequest.parse("process_start", processStartBody().put("agent", invalid))
+            }
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            PhoneProcessRequest.parse("process_io", JSONObject().put("runner_id", "0".repeat(32))
+                .put("op", "read").put("cursor", 0).put("agent", "reported"))
+        }
+    }
+
+    private fun processStartBody() = JSONObject().put("executable", "/system/bin/echo")
+        .put("argv", JSONArray()).put("cwd", "/work/example").put("yield_ms", 0).put("limit", 64)
 
     private fun phases(history: PhoneCommandHistory) = history.snapshot().map { it.phase }
 

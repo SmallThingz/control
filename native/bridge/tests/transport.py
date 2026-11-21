@@ -107,7 +107,12 @@ assert tools["mode"]["inputSchema"] == {
 assert tools["mode"]["annotations"]["readOnlyHint"] is True
 assert tools["mode"]["annotations"]["idempotentHint"] is True
 assert set(tools["cd"]["inputSchema"]["required"]) == {"path"}
-assert set(tools["exec"]["inputSchema"]["required"]) == {"executable", "argv"}
+exec_schema = tools["exec"]["inputSchema"]
+assert set(exec_schema["required"]) == {"executable", "argv"}
+assert exec_schema["properties"]["agent"]["minLength"] == 1
+assert exec_schema["properties"]["agent"]["maxLength"] == 64
+assert all("agent" not in tool["inputSchema"]["properties"]
+           for name, tool in tools.items() if name != "exec")
 for name, required, optional in (
     ("read", {"path"}, {"offset", "limit"}),
     ("write", {"path", "text", "expected_sha256"}, set()),
@@ -1119,19 +1124,29 @@ def request_key(timestamp=issued_at):
     return ".".join((scope, str(timestamp), token_hex(32)))
 
 
+agent = "/root/council_state-4"
+for invalid_agent in (None, False, "", " padded", "padded ", "bad\nlabel", "bad\u202elabel", "x" * 65):
+    call(one, "exec", {**command, "mode": "android", "agent": invalid_agent}, error=True)
+assert call(one, "exec", {**command, "mode": "root", "agent": "root"}, error=True) == "Target is not enabled for this phone session"
+assert phone("poll", session=session)["request"] is None
+
 key = request_key()
-args = {**command, "mode": "android", "request_key": key, "cancel_continuation": True}
+args = {**command, "mode": "android", "agent": agent, "request_key": key, "cancel_continuation": True}
 post(mcp, "/mcp", {"jsonrpc": "2.0", "id": 11000, "method": "tools/call", "params": {
     "name": "exec", "arguments": args,
 }}, "a", one, discard_reply=True)
 queued = phone("poll", session=session)["request"]
-assert queued == process_start(command, "android", queued["id"])
+expected = process_start(command, "android", queued["id"])
+expected["process"]["agent"] = agent
+assert queued == expected
 new_client = connect()
+assert call(new_client, "job", {"id": queued["id"]}, error=True) == "Unknown request"
 recovered = call(new_client, "exec", dict(reversed(list(args.items()))))
 assert recovered["id"] == queued["id"] and recovered["outcome"] == "queued"
 assert set(recovered) == {"id", "outcome", "run", "receipt_proof", "cancel_proof"}
 assert call(new_client, "exec", args) == recovered
 assert call(new_client, "exec", {**args, "argv": ["different"]}, error=True) == "Request key was used with different arguments or tool"
+assert call(new_client, "exec", {**args, "agent": "Other Agent"}, error=True) == "Request key was used with different arguments or tool"
 assert call(new_client, "exec", {**args, "cancel_continuation": False}, error=True) == "Request key was used with different arguments or tool"
 call(new_client, "cd", {"mode": "android", "path": "/", "request_key": key}, error=True)
 phone("claim", session=session, id=queued["id"])
@@ -1143,6 +1158,14 @@ assert call(new_client, "job", {"id": recovered["id"], "receipt_proof": recovere
 }
 assert phone("poll", session=session)["request"] is None
 assert "request_key" not in call(new_client, "mode")
+
+other = call(new_client, "exec", {**command, "mode": "android", "agent": "Other Agent"})
+assert call(one, "job", {"id": other["id"]}, error=True) == "Unknown request"
+expected_other = process_start(command, "android", other["id"])
+expected_other["process"]["agent"] = "Other Agent"
+assert phone("poll", session=session)["request"] == expected_other
+assert cancel(new_client, {"id": other["id"]})["outcome"] == "cancelled"
+assert phone("poll", session=session)["request"] is None
 
 for tool, parameters in (
     ("cd", {"mode": "android", "path": "/"}),

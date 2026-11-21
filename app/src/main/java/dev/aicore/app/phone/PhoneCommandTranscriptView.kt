@@ -1,30 +1,33 @@
 package dev.aicore.app.phone
 
 import android.content.Context
+import android.graphics.text.LineBreaker
+import android.text.Layout
 import android.text.TextUtils
-import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewGroup
 import android.view.accessibility.AccessibilityEvent
+import android.widget.BaseAdapter
 import android.widget.FrameLayout
 import android.widget.LinearLayout
-import android.widget.ScrollView
+import android.widget.ListView
 import androidx.core.view.ViewCompat
 import dev.aicore.app.R
-import smallthingz.ui.components.NativeGroupLayout
 import smallthingz.ui.components.NativeSettingsRow
+import smallthingz.ui.components.NativeSettingsRowStyle
+import smallthingz.ui.text.NativeTypographyRole
 
-/** Presents the bounded session snapshot without reattaching rows that are still on screen. */
+/** Recycles the shared settings row. Only visible commands allocate or measure Android views. */
 internal class PhoneCommandTranscriptView(
     private val context: Context,
     private val style: PhoneStyle,
 ) {
-    private class Row(val view: NativeSettingsRow, var entry: PhoneCommandEntry)
-
-    private val group = style.settingsGroup()
-    private val rows = linkedMapOf<Long, Row>()
-    private var snapshot: PhoneCommandSnapshot? = null
-    private var pendingScroll: TranscriptScrollAnchor? = null
+    private val rowStyle = NativeSettingsRowStyle(
+        titleTextStyle = style.nativeTextStyle(NativeTypographyRole.BODY_SMALL),
+        detailTextStyle = style.nativeTextStyle(NativeTypographyRole.BODY_MEDIUM),
+    )
+    private var snapshot = PhoneCommandSnapshot(emptyList(), 0L)
     private var touching = false
     private var accessibilityFocusedRow: Long? = null
 
@@ -34,58 +37,40 @@ internal class PhoneCommandTranscriptView(
         isAccessibilityHeading = true
     }
     private val empty = style.text(context.getString(R.string.rc_command_transcript_empty), secondary = true)
-    private val scroll = object : ScrollView(context) {
-        private var layingOut = false
 
-        override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
-            layingOut = true
-            try {
-                super.onLayout(changed, left, top, right, bottom)
-                val anchor = pendingScroll ?: return
-                pendingScroll = null
-                val maximum = (group.height - (height - paddingTop - paddingBottom)).coerceAtLeast(0)
-                scrollTo(0, transcriptScrollY(anchor, rowBounds(), maximum))
-            } finally {
-                layingOut = false
-            }
+    private val adapter = object : BaseAdapter() {
+        override fun getCount() = snapshot.size
+        override fun getItem(position: Int) = snapshot[position]
+        override fun getItemId(position: Int) = getItem(position).id
+        override fun hasStableIds() = true
+
+        override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
+            val row = convertView as? TranscriptRow ?: TranscriptRow()
+            row.show(getItem(position))
+            return row
         }
-
-        override fun onScrollChanged(left: Int, top: Int, oldLeft: Int, oldTop: Int) {
-            super.onScrollChanged(left, top, oldLeft, oldTop)
-            if (!layingOut) pendingScroll = null
-        }
-
+    }
+    private val list = object : ListView(context) {
         override fun dispatchTouchEvent(event: MotionEvent): Boolean {
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> touching = true
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> touching = false
             }
-            pendingScroll = null
             return super.dispatchTouchEvent(event)
         }
-
-        override fun onGenericMotionEvent(event: MotionEvent): Boolean {
-            pendingScroll = null
-            return super.onGenericMotionEvent(event)
-        }
-
-        override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-            pendingScroll = null
-            return super.dispatchKeyEvent(event)
-        }
-
-        override fun requestChildFocus(child: View, focused: View) {
-            pendingScroll = null
-            super.requestChildFocus(child, focused)
-        }
-    }.apply { addView(group, FrameLayout.LayoutParams(-1, -2)) }
+    }.apply {
+        divider = null
+        cacheColorHint = android.graphics.Color.TRANSPARENT
+        isSaveEnabled = false
+        adapter = this@PhoneCommandTranscriptView.adapter
+    }
 
     val view: View = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
         ViewCompat.setAccessibilityPaneTitle(this, context.getString(R.string.rc_command_transcript_title))
         addView(heading, LinearLayout.LayoutParams(-1, -2))
         addView(FrameLayout(context).apply {
-            addView(scroll, FrameLayout.LayoutParams(-1, -1))
+            addView(list, FrameLayout.LayoutParams(-1, -1))
             addView(empty, FrameLayout.LayoutParams(-1, -2))
         }, LinearLayout.LayoutParams(-1, 0, 1f))
     }
@@ -96,71 +81,71 @@ internal class PhoneCommandTranscriptView(
     }
 
     fun bind(entries: PhoneCommandSnapshot) {
-        if (snapshot == entries && snapshot?.omittedCount == entries.omittedCount) return
-        // Keep the first anchor if several command updates arrive before the next layout.
-        if (entries.isEmpty()) pendingScroll = TranscriptScrollAnchor.End
-        else if (pendingScroll == null) {
-            val focusedRow = accessibilityFocusedRow ?: rows.entries.firstOrNull { it.value.view.hasFocus() }?.key
-            pendingScroll = captureTranscriptScrollAnchor(
-                scroll.scrollY, followsEnd = !touching && !scroll.canScrollVertically(1),
-                rows = rowBounds(), focusedRowId = focusedRow,
+        val prior = snapshot
+        if (prior == entries && prior.omittedCount == entries.omittedCount) return
+        val sameIds = prior.size == entries.size &&
+            (prior.isEmpty() || prior.first().id == entries.first().id && prior.last().id == entries.last().id)
+        snapshot = entries
+        if (sameIds) {
+            for (index in 0 until list.childCount) {
+                val row = list.getChildAt(index) as? TranscriptRow ?: continue
+                // A preceding structural update may still be waiting for its ListView layout.
+                val entry = entries.getOrNull(list.firstVisiblePosition + index)
+                if (entry != null && entry.id == row.entry?.id) row.show(entry)
+            }
+        } else {
+            val visibleRows = (0 until list.childCount).mapNotNull { list.getChildAt(it) as? TranscriptRow }
+            val focused = visibleRows.firstOrNull { it.entry?.id == accessibilityFocusedRow || it.hasFocus() }
+            val anchor = transcriptAnchor(
+                focused?.entry?.id, focused?.top ?: 0, visibleRows.firstOrNull()?.entry?.id,
+                visibleRows.firstOrNull()?.top ?: 0, !touching && !list.canScrollVertically(1),
             )
-        }
-
-        val present = entries.mapTo(hashSetOf()) { it.id }
-        val old = rows.entries.iterator()
-        while (old.hasNext()) {
-            val (id, row) = old.next()
-            if (id !in present) {
-                if (accessibilityFocusedRow == id) accessibilityFocusedRow = null
-                group.removeRow(row.view)
-                old.remove()
+            adapter.notifyDataSetChanged()
+            if (entries.isNotEmpty()) {
+                if (anchor == null) list.setSelection(entries.lastIndex)
+                else {
+                    val position = entries.binarySearchBy(anchor.id) { it.id }
+                    list.setSelectionFromTop(position.coerceAtLeast(0), if (position < 0) 0 else anchor.top)
+                }
             }
-        }
-        for (entry in entries) {
-            val row = rows[entry.id]
-            if (row == null) {
-                val child = TranscriptRowView(entry.id)
-                child.bindEntry(entry)
-                group.addRow(child, NativeGroupLayout.LayoutParams(-1, -2).apply {
-                    dividerTop = rows.isNotEmpty()
-                })
-                rows[entry.id] = Row(child, entry)
-            } else if (row.entry != entry) {
-                row.entry = entry
-                row.view.bindEntry(entry)
-            }
-        }
-        rows.values.firstOrNull()?.view?.let { first ->
-            val params = first.layoutParams as NativeGroupLayout.LayoutParams
-            if (params.dividerTop) first.layoutParams = params.apply { dividerTop = false }
         }
         empty.visibility = if (entries.isEmpty()) View.VISIBLE else View.GONE
-        val omittedCount = entries.omittedCount
-        val headingLabel = if (omittedCount > 0) {
-            context.resources.getQuantityString(
-                R.plurals.rc_command_earlier_omitted,
-                omittedCount.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
-                omittedCount,
-            )
-        } else context.getString(R.string.rc_command_transcript_title)
-        if (!headingLabel.contentEquals(heading.text)) heading.text = headingLabel
-        snapshot = entries
-        scroll.requestLayout()
+        val omitted = entries.omittedCount
+        val label = if (omitted > 0) context.resources.getQuantityString(
+            R.plurals.rc_command_earlier_omitted, omitted.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), omitted,
+        ) else context.getString(R.string.rc_command_transcript_title)
+        if (!label.contentEquals(heading.text)) heading.text = label
     }
 
-    private inner class TranscriptRowView(private val entryId: Long) : NativeSettingsRow(
+    private inner class TranscriptRow : NativeSettingsRow(
         this@PhoneCommandTranscriptView.context, this@PhoneCommandTranscriptView.style.componentPalette,
+        this@PhoneCommandTranscriptView.rowStyle,
     ) {
+        var entry: PhoneCommandEntry? = null
+            private set
+
+        init {
+            for (label in listOf(titleView, detailView)) {
+                label.maxLines = Int.MAX_VALUE
+                label.ellipsize = null
+                label.breakStrategy = LineBreaker.BREAK_STRATEGY_SIMPLE
+                label.hyphenationFrequency = Layout.HYPHENATION_FREQUENCY_NONE
+            }
+        }
+
+        fun show(next: PhoneCommandEntry) {
+            if (entry == next) return
+            if (entry?.id != next.id && entry?.id == accessibilityFocusedRow) accessibilityFocusedRow = null
+            entry = next
+            bindEntry(next)
+        }
+
         override fun requestSendAccessibilityEvent(child: View, event: AccessibilityEvent): Boolean {
             val sent = super.requestSendAccessibilityEvent(child, event)
             if (sent) when (event.eventType) {
-                AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED -> {
-                    accessibilityFocusedRow = entryId
-                    pendingScroll = null
-                }
+                AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED -> accessibilityFocusedRow = entry?.id
                 AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUS_CLEARED ->
-                    if (accessibilityFocusedRow == entryId) accessibilityFocusedRow = null
+                    if (accessibilityFocusedRow == entry?.id) accessibilityFocusedRow = null
                 else -> Unit
             }
             return sent
@@ -173,12 +158,12 @@ internal class PhoneCommandTranscriptView(
             "android" -> "Android"
             "shizuku" -> "Shizuku"
             "root" -> "Root"
-            else -> null
+            else -> "Control"
         }
         val phase = when (entry.phase) {
             PhoneCommandPhase.QUEUED -> context.getString(R.string.rc_command_queued)
             PhoneCommandPhase.RUNNING -> context.getString(R.string.rc_command_running)
-            PhoneCommandPhase.SUCCEEDED -> context.getString(R.string.rc_command_succeeded)
+            PhoneCommandPhase.SUCCEEDED -> null
             PhoneCommandPhase.FAILED -> failedStatus(entry)
             PhoneCommandPhase.CANCELLED -> context.getString(R.string.rc_command_cancelled)
             PhoneCommandPhase.DENIED -> context.getString(R.string.rc_command_denied)
@@ -186,7 +171,13 @@ internal class PhoneCommandTranscriptView(
             PhoneCommandPhase.NEEDS_USER -> context.getString(R.string.rc_command_needs_user)
             PhoneCommandPhase.UNKNOWN -> context.getString(R.string.rc_command_unknown)
         }
-        bind(title = entry.summary, detail = mode, value = phase)
+        val agent = entry.agentLabel?.let { context.getString(R.string.rc_log_reported_agent, it) }
+            ?: context.getString(R.string.rc_log_agent_unknown)
+        val backend = entry.executionUid?.let { context.getString(R.string.rc_log_execution_uid, mode, it) } ?: mode
+        val folder = entry.workingDirectory?.let { context.getString(R.string.rc_log_folder, it) }
+            ?: if (entry.hasWorkingDirectory) context.getString(R.string.rc_log_folder_unknown) else null
+        val metadata = listOfNotNull(backend, agent, phase).joinToString(" · ")
+        bind(title = if (folder == null) metadata else folder + "\n" + metadata, detail = entry.summary)
     }
 
     private fun failedStatus(entry: PhoneCommandEntry): String {
@@ -195,37 +186,15 @@ internal class PhoneCommandTranscriptView(
         return context.getString(R.string.rc_command_failed)
     }
 
-    private fun rowBounds() = rows.map { (id, row) -> TranscriptRowBounds(id, row.view.top, row.view.bottom) }
 }
 
-internal data class TranscriptRowBounds(val id: Long, val top: Int, val bottom: Int)
+internal data class TranscriptAnchor(val id: Long, val top: Int)
 
-internal sealed interface TranscriptScrollAnchor {
-    data object End : TranscriptScrollAnchor
-    data class Row(val id: Long, val offset: Int) : TranscriptScrollAnchor
-    data class Position(val y: Int) : TranscriptScrollAnchor
-}
-
-internal fun captureTranscriptScrollAnchor(
-    scrollY: Int,
-    followsEnd: Boolean,
-    rows: List<TranscriptRowBounds>,
-    focusedRowId: Long? = null,
-): TranscriptScrollAnchor {
-    rows.firstOrNull { it.id == focusedRowId }?.let { focused ->
-        return TranscriptScrollAnchor.Row(focused.id, scrollY - focused.top)
-    }
-    if (followsEnd) return TranscriptScrollAnchor.End
-    val firstVisible = rows.firstOrNull { it.bottom > scrollY }
-    return if (firstVisible == null) TranscriptScrollAnchor.Position(scrollY)
-    else TranscriptScrollAnchor.Row(firstVisible.id, scrollY - firstVisible.top)
-}
-
-internal fun transcriptScrollY(anchor: TranscriptScrollAnchor, rows: List<TranscriptRowBounds>, maximum: Int): Int {
-    val y = when (anchor) {
-        TranscriptScrollAnchor.End -> maximum
-        is TranscriptScrollAnchor.Row -> rows.firstOrNull { it.id == anchor.id }?.let { it.top + anchor.offset } ?: 0
-        is TranscriptScrollAnchor.Position -> anchor.y
-    }
-    return y.coerceIn(0, maximum)
+/** A null anchor follows the tail. An accessibility/keyboard reader takes priority. */
+internal fun transcriptAnchor(
+    focused: Long?, focusedTop: Int, first: Long?, firstTop: Int, followsEnd: Boolean,
+): TranscriptAnchor? = when {
+    focused != null -> TranscriptAnchor(focused, focusedTop)
+    followsEnd || first == null -> null
+    else -> TranscriptAnchor(first, firstTop)
 }

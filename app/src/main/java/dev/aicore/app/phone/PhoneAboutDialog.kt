@@ -12,14 +12,8 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import dev.aicore.app.BuildConfig
 import dev.aicore.app.R
-import smallthingz.ui.components.NativeCenteredTopBarLayout
-import smallthingz.ui.components.NativeFloatingDialog
-import smallthingz.ui.components.NativeFloatingDialogContent
-import smallthingz.ui.components.NativeGroupLayout
-import smallthingz.ui.components.NativeSettingsRow
-import smallthingz.ui.components.NativeStatusBarProtection
-import smallthingz.ui.components.NativeSurface
-import smallthingz.ui.components.NativeSurfaceStyle
+
+import smallthingz.ui.components.*
 
 internal class PhoneAboutDialog(
     anchor: View,
@@ -29,12 +23,10 @@ internal class PhoneAboutDialog(
     private val style = PhoneStyle(anchor.context)
     private val dialog = NativeFloatingDialog(
         anchor,
-        anchor.resources.displayMetrics.density,
+        style.textDensity.density,
         onUserDismiss,
-        statusBarProtection = NativeStatusBarProtection(
-            style.background(topBar = true),
-            darkIcons = anchor.resources.getBoolean(R.bool.rc_light_bars),
-        ),
+        statusBarProtection = style.appearance.modals.statusBar.copy(darkIcons = !style.dark).create(style.colors),
+        shadowDp = style.appearance.modals.floating.shadowDp,
     ) { context, _, requestDismiss -> content(context, requestDismiss) }.apply {
         setTitle(anchor.resources.getString(R.string.rc_about_control))
         setOnDismissListener { onWindowDismissed() }
@@ -46,54 +38,76 @@ internal class PhoneAboutDialog(
 
     private fun content(context: Context, requestDismiss: () -> Unit): NativeFloatingDialogContent {
         val style = PhoneStyle(context)
-        val padding = style.dp(16)
-        val palette = style.componentPalette
-        val close = style.icon(R.drawable.rc_close, context.getString(R.string.rc_about_close), requestDismiss)
-        val mark = style.brandMark()
-        val header = NativeCenteredTopBarLayout(context, context.resources.displayMetrics.density,
-            navigationView = View(context).apply { visibility = View.GONE },
-            titleView = mark,
-            actionView = close,
-        )
-        val title = style.text(context.getString(R.string.app_name), heading = true).apply {
+        val colors = style.colors
+        val panel = style.appearance.modals.floating
+        val close = style.icon(R.drawable.rc_material_close, context.getString(R.string.rc_about_close), requestDismiss)
+        val header = FrameLayout(context).apply {
+            val brandSize = style.dp(panel.brandSizeDp)
+            val actionSize = style.dp(panel.actionSizeDp)
+            addView(style.brandMark(), FrameLayout.LayoutParams(brandSize, brandSize, Gravity.TOP or Gravity.CENTER_HORIZONTAL))
+            addView(close, FrameLayout.LayoutParams(actionSize, actionSize, Gravity.TOP or Gravity.END))
+        }
+        val title = style.text(context.getString(R.string.app_name), heading = true, role = panel.headlineRole).apply {
             gravity = Gravity.CENTER
         }
-        val version = style.text(context.getString(R.string.rc_about_version, BuildConfig.VERSION_NAME), secondary = true).apply {
+        val version = style.text(context.getString(R.string.rc_about_version, BuildConfig.VERSION_NAME),
+            secondary = true, role = panel.summaryRole).apply {
             gravity = Gravity.CENTER
         }
-        val error = style.text(context.getString(R.string.rc_control_source_unavailable), secondary = true).apply {
+        val errorText = style.text(context.getString(R.string.rc_control_source_unavailable), role = panel.summaryRole).apply {
+            setTextColor(colors.onErrorContainer)
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+            val recipe = panel.error
+            setPaddingRelative(style.dp(recipe.startPaddingDp), style.dp(recipe.verticalPaddingDp),
+                style.dp(recipe.endPaddingDp), style.dp(recipe.verticalPaddingDp))
+        }
+        val error = NativeGroupLayout(context, panel.error.radiusDp).apply {
+            setPaletteImmediately(panel.error.fill(colors), android.graphics.Color.TRANSPARENT)
+            addRow(errorText, NativeGroupLayout.LayoutParams(-1, -2))
             visibility = View.GONE
         }
-        val repository = NativeSettingsRow(context, palette).apply {
+        val linkStyle = panel.link
+        val linkFill = linkStyle.fill(colors)
+        val linkInk = linkStyle.titleColor(colors, style.appearance.typography[panel.titleRole])
+        val repository = NativeSettingsRow(context, colors.pageControls.copy(surface = linkFill, content = linkInk),
+            NativeSettingsRowStyle(minHeightDp = linkStyle.minimumHeightDp,
+                horizontalPaddingDp = linkStyle.horizontalPaddingDp, verticalPaddingDp = linkStyle.verticalPaddingDp,
+                iconSizeDp = linkStyle.glyphSizeDp, gapDp = linkStyle.textGapDp, iconRole = NativeTextRole.CONTENT,
+                titleTextStyle = style.nativeTextStyle(panel.titleRole), detailTextStyle = style.nativeTextStyle(panel.detailRole),
+            )).apply {
             filterTouchesWhenObscured = true
             bind(context.getString(R.string.rc_about_repository), PROJECT_REPOSITORY,
-                icon = context.getDrawable(R.drawable.rc_browser)) {
+                icon = context.getDrawable(R.drawable.rc_github)) {
                 val opened = runCatching {
                     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/$PROJECT_REPOSITORY")))
                 }.isSuccess
                 error.visibility = if (opened) View.GONE else View.VISIBLE
             }
         }
-        val link = style.settingsGroup().apply {
+        val link = NativeGroupLayout(context, linkStyle.radiusDp).apply {
+            setPaletteImmediately(linkFill, android.graphics.Color.TRANSPARENT)
             addRow(repository, NativeGroupLayout.LayoutParams(-1, -2))
         }
         val body = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            setPaddingRelative(padding, padding, padding, padding)
-            addView(header, LinearLayout.LayoutParams(-1, -2))
-            addView(title, LinearLayout.LayoutParams(-1, -2))
-            addView(version, LinearLayout.LayoutParams(-1, -2))
-            addView(link, LinearLayout.LayoutParams(-1, -2).apply { topMargin = padding })
-            addView(error, LinearLayout.LayoutParams(-1, -2))
-        }
-        val surface = NativeSurface(context, NativeSurfaceStyle(palette.raised)).apply {
-            addView(ScrollView(context).apply { addView(body) }, FrameLayout.LayoutParams(-1, -2))
-            ViewCompat.setOnApplyWindowInsetsListener(this) { view, insets ->
-                val edges = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-                view.setPadding(edges.left, edges.top, edges.right, edges.bottom)
-                insets
+            val horizontalPadding = style.dp(panel.horizontalPaddingDp)
+            setPaddingRelative(horizontalPadding, style.dp(panel.topPaddingDp), horizontalPadding, style.dp(panel.bottomPaddingDp))
+            fun append(child: View, gapDp: Float = 0f) {
+                addView(child, LinearLayout.LayoutParams(-1, -2).apply { topMargin = style.dp(gapDp) })
             }
+            append(header)
+            append(title, panel.headingGapDp)
+            append(version, panel.summaryGapDp)
+            append(link, panel.linkGapDp)
+            append(error, panel.errorGapDp)
+        }
+        val surface = object : NativeFloatingPanelSurface(context, style.textDensity.density, panel, colors) {
+            init { setPanelViewport(ScrollView(context).apply { addView(body) }) }
+        }
+        ViewCompat.setOnApplyWindowInsetsListener(surface) { _, insets ->
+            val edges = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            surface.setContentInsets(edges.left, edges.top, edges.right, edges.bottom)
+            insets
         }
         return NativeFloatingDialogContent(surface, surface, {
             ViewCompat.setAccessibilityPaneTitle(surface, context.getString(R.string.rc_about_control))

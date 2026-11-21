@@ -96,10 +96,12 @@ class AndroidMcpProtocolTest {
     }
 
     @Test fun jsonRpcErrorsRequireIntegerCodes() {
-        val signedInteger = assertThrows(AndroidMcpException::class.java) {
-            AndroidMcpProtocol.response(errorReply("-32602"), "fixture-1")
+        for (code in listOf("-32602", "-32602.000", "-3.2602e4")) {
+            val signedInteger = assertThrows(AndroidMcpException::class.java) {
+                AndroidMcpProtocol.response(errorReply(code), "fixture-1")
+            }
+            assertEquals("provider_rejected", signedInteger.code)
         }
-        assertEquals("provider_rejected", signedInteger.code)
 
         for (code in listOf("-32602.25", "-32602.00000000000000001", "\"-32602\"")) {
             val malformed = assertThrows(AndroidMcpException::class.java) {
@@ -107,6 +109,26 @@ class AndroidMcpProtocolTest {
             }
             assertEquals("provider_protocol_error", malformed.code)
         }
+    }
+
+    @Test fun exactErrorCodeSurvivesAndroidDoubleRoundingAndDecoys() {
+        val fraction = "-32602.00000000000000001"
+        assertEquals(-32602.0, fraction.toDouble(), 0.0)
+
+        fun replyWithCode(code: String, nestedCode: String): String = """
+            {"jsonrpc":"2.0","id":"fixture-1","other":{"error":{"code":$nestedCode}},
+             "error":{"data":{"code":$nestedCode},"message":"quoted \"code\": -32602","co\u0064e":$code}}
+        """.trimIndent()
+
+        val malformed = assertThrows(AndroidMcpException::class.java) {
+            AndroidMcpProtocol.response(replyWithCode(fraction, "-32602"), "fixture-1")
+        }
+        assertEquals("provider_protocol_error", malformed.code)
+
+        val rejected = assertThrows(AndroidMcpException::class.java) {
+            AndroidMcpProtocol.response(replyWithCode("-32602", fraction), "fixture-1")
+        }
+        assertEquals("provider_rejected", rejected.code)
     }
 
     @Test fun deeplyNestedReplyIsRejectedBeforeDecoding() {

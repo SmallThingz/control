@@ -1657,6 +1657,7 @@ mod tests {
                 },
                 yield_ms: 0,
                 limit: 64,
+                agent: None,
             })
         };
         let launches: Vec<_> = (0..40)
@@ -1786,6 +1787,7 @@ mod tests {
                     },
                     yield_ms: 0,
                     limit: 64,
+                    agent: None,
                 }),
                 Continuations::default(),
                 None,
@@ -1823,6 +1825,7 @@ mod tests {
                     },
                     yield_ms: 0,
                     limit: 64,
+                    agent: None,
                 }),
                 Continuations {
                     receipt: true,

@@ -125,6 +125,10 @@
     <string name="rc_accessibility_permission_detail">Grant permission, then start with Android enabled.</string>
     <string name="rc_permission_allowed">Allowed</string>
     <string name="rc_permission_required">Off</string>
+    <string name="rc_permission_unavailable">Unavailable</string>
+    <string name="rc_battery_optimization_exemption">Battery optimization exemption</string>
+    <string name="rc_battery_optimization_exemption_detail">Helps Control stay connected when the screen is off.</string>
+    <string name="rc_manage_permission">Manage %1$s</string>
     <string name="rc_onboarding_continue">Continue</string>
     <string name="rc_tunnel_provider">Provider</string>
     <string name="rc_tunnel_applying">Applying tunnel settings…</string>

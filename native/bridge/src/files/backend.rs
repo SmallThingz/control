@@ -349,6 +349,23 @@ impl Drop for StagedFile<'_> {
     }
 }
 
+struct DirectoryWriteLock<'a>(&'a File);
+impl<'a> DirectoryWriteLock<'a> {
+    fn acquire(directory: &'a File) -> Result<Self, FileError> {
+        if unsafe { libc::flock(directory.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } != 0 {
+            return Err(io::Error::last_os_error().into());
+        }
+        Ok(Self(directory))
+    }
+}
+
+impl Drop for DirectoryWriteLock<'_> {
+    fn drop(&mut self) {
+        // A forked child can still hold this open file description until exec.
+        unsafe { libc::flock(self.0.as_raw_fd(), libc::LOCK_UN) };
+    }
+}
+
 fn mutate(
     path: &Path,
     raw_path: &str,
@@ -357,11 +374,9 @@ fn mutate(
     edit: impl FnOnce(&str) -> Result<String, FileError>,
 ) -> Result<String, FileError> {
     let (parent, name) = open_parent(path, raw_path, libc::O_RDONLY)?;
-    let dir = parent.as_raw_fd();
     // Serialize cooperating RC writers, including requests arriving in different processes.
-    if unsafe { libc::flock(dir, libc::LOCK_EX | libc::LOCK_NB) } != 0 {
-        return Err(io::Error::last_os_error().into());
-    }
+    let _parent_lock = DirectoryWriteLock::acquire(&parent)?;
+    let dir = parent.as_raw_fd();
     let (original, before, source) = match open_at(dir, &name, libc::O_RDONLY, 0) {
         Err(error) if error.kind() == io::ErrorKind::NotFound && expected == "missing" => {
             (String::new(), None, None)
@@ -586,6 +601,24 @@ mod tests {
             limit: None,
         });
         assert_eq!(page.error, Some(FileError::WrongFileType));
+    }
+
+    #[test]
+    fn write_lock_releases_while_an_inherited_descriptor_stays_open() {
+        let sandbox = Sandbox::new();
+        let directory = open_directory(&sandbox.0, 0).unwrap();
+        let competing = open_directory(&sandbox.0, 0).unwrap();
+        let lock = DirectoryWriteLock::acquire(&directory).unwrap();
+        let inherited = directory.try_clone().unwrap();
+        assert!(matches!(
+            DirectoryWriteLock::acquire(&competing),
+            Err(FileError::Busy)
+        ));
+
+        drop(lock);
+        drop(directory);
+        let _competing_lock = DirectoryWriteLock::acquire(&competing).unwrap();
+        drop(inherited);
     }
 
     #[test]

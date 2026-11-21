@@ -28,23 +28,26 @@ internal class PhoneSessionTranscript(private val recorder: PhoneCommandRecorder
         if (action.id in requests) return
 
         val process = action.process
-        val command = action.command ?: (process as? PhoneProcessRequest.Start)?.command
-        val startsProcess = process is PhoneProcessRequest.Start
+        val start = process as? PhoneProcessRequest.Start
+        val command = action.command ?: start?.command
         val runner = when (process) {
             is PhoneProcessRequest.Start -> action.id
             is PhoneProcessRequest.Io -> process.runnerId
             null -> null
         }
         val fileOperation = action.file?.opt("op")
+        val provider = action.providerRequest as? PhoneMcpProviderRequest.Call
         val row = when {
-            command != null -> recorder.begin(action.target, action.name, command.executable, command.argv)
+            command != null -> recorder.begin(action.target, action.name, command.executable, command.argv,
+                workingDirectory = command.cwd, agentLabel = start?.agent)
             fileOperation is String && fileOperation in setOf("cd", "read", "write", "patch") ->
-                recorder.begin(action.target, "file_$fileOperation")
-            action.providerRequest is PhoneMcpProviderRequest.Call -> recorder.begin(action.target, "mcp_call")
+                recorder.begin(action.target, "file_$fileOperation", operationTarget = action.file?.opt("path") as? String)
+            provider != null -> recorder.begin(action.target, "mcp_call",
+                operationTarget = "${provider.provider} · ${provider.tool}")
             else -> null
         }
         if (row != null || runner != null && runner in transcriptRuns) {
-            requests[action.id] = Work(row, runner, startsProcess)
+            requests[action.id] = Work(row, runner, start != null)
         }
     }
 
@@ -59,6 +62,11 @@ internal class PhoneSessionTranscript(private val recorder: PhoneCommandRecorder
         val exitCode = content?.opt("exit_code") as? Int
         val signal = content?.opt("signal") as? Int
         val runner = work.runner
+        if (key == "shell_result" || key == "file_result" || key == "process_result") {
+            (content?.opt("uid") as? Int)?.let { uid ->
+                recorder.executionContext(work.row ?: runner?.let(transcriptRuns::get), uid)
+            }
+        }
         if (runner != null) {
             val row = if (work.startsProcess) work.row else transcriptRuns[runner]
             if (row == null) return

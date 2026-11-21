@@ -18,7 +18,6 @@ import android.provider.Settings
 import android.graphics.Rect
 import android.text.InputFilter
 import android.text.InputType
-import android.text.Layout
 import android.text.TextUtils
 import android.view.KeyEvent
 import android.view.View
@@ -113,9 +112,8 @@ class PhoneActivity : Activity() {
     private lateinit var providerSettings: PhoneMcpProviderSettings
     private lateinit var themeSelector: NativeThemeSelector
     private val themeChoices by lazy { themeSelector.descendants.filterIsInstance<NativeSegmentedChoice>().firstOrNull() }
-    private lateinit var wrappedThemeChoices: NativeSegmentedChoice
     private lateinit var tunnelProviderChoice: NativeSegmentedControl
-    private lateinit var tunnelSettingsGroup: NativeGroupLayout
+    private lateinit var tunnelSettingsGroup: LinearLayout
     private lateinit var chatGptForm: View
     private lateinit var chatGptId: NativeTextField
     private lateinit var chatGptKey: NativeTextField
@@ -167,9 +165,10 @@ class PhoneActivity : Activity() {
     private lateinit var copyCredential: View
     private lateinit var browserHost: FrameLayout
     private val onboardingPreferences by lazy { getSharedPreferences("rc.onboarding", MODE_PRIVATE) }
+    private val batteryOptimization by lazy { BatteryOptimizationAccess.forApp(this, ::launchPermissionSettings) }
     private lateinit var onboarding: PhonePermissionScreen
     private lateinit var permissionRows: PhonePermissionRows
-    private lateinit var rememberControllerChoice: NativeChip
+    private lateinit var rememberControllerChoice: NativeToggleRow
     private lateinit var controllerSection: LinearLayout
     private lateinit var controllerContent: LinearLayout
     private lateinit var controllerNote: TextView
@@ -206,8 +205,8 @@ class PhoneActivity : Activity() {
             view.setPadding(edges.left, edges.top, edges.right, edges.bottom)
             insets
         }
-        headerBack = style.icon(R.drawable.rc_back, getString(R.string.rc_back_to_control)) { showScreen(Screen.HOME) }
-        browserButton = style.icon(R.drawable.rc_browser, getString(R.string.rc_open_browser)) {
+        headerBack = style.icon(R.drawable.rc_material_arrow_back, getString(R.string.rc_back_to_control)) { showScreen(Screen.HOME) }
+        browserButton = style.icon(R.drawable.rc_material_language, getString(R.string.rc_open_browser)) {
             if (!ControlExports.browserBusy) openBrowser()
         }
         settingsButton = style.icon(R.drawable.rc_settings, getString(R.string.rc_settings_title)) { showScreen(Screen.SETTINGS) }
@@ -231,6 +230,7 @@ class PhoneActivity : Activity() {
                 addView(settingsButton, -2, -2)
                 addView(applySettings, -2, -2)
             },
+            toolbarStyle = style.appearance.toolbars,
         ).apply { background = style.background(topBar = true) }
         body.addView(header)
         val panel = column().apply { setPaddingRelative(dp(16), dp(8), dp(16), dp(16)) }
@@ -241,7 +241,8 @@ class PhoneActivity : Activity() {
             setPaddingRelative(panel.paddingStart, panel.paddingTop, panel.paddingEnd, panel.paddingBottom)
         }
         browserHost = FrameLayout(this)
-        onboarding = PhonePermissionScreen(this, style, ::openNotificationPermission, ::openAccessibilityPermission, ::finishOnboarding)
+        onboarding = PhonePermissionScreen(this, style, ::openNotificationPermission, ::openAccessibilityPermission,
+            ::openBatteryOptimizationPermission, ::finishOnboarding)
         val screenContent = FrameLayout(this).apply {
             addView(browserHost, FrameLayout.LayoutParams(-1, -1))
             addView(controlsScroll, FrameLayout.LayoutParams(-1, -1))
@@ -253,13 +254,11 @@ class PhoneActivity : Activity() {
         }
         body.addView(viewport, LinearLayout.LayoutParams(-1, 0, 1f))
         setContentView(body)
-        fun group(content: View, index: Int = panel.childCount): View = NativeSurface(this, NativeSurfaceStyle(
-            style.componentPalette.raised, cornerRadiusDp = 14f,
-            outlineColor = style.componentPalette.outline, outlineWidthDp = 1f,
-        )).apply {
-            addView(content, FrameLayout.LayoutParams(-1, -2))
-            panel.addView(this, index, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
-        }
+        fun group(content: View, index: Int = panel.childCount): View =
+            style.settingsGroup(style.appearance.groupSurfaces.settingsWarning).apply {
+                addRow(content, NativeGroupLayout.LayoutParams(-1, -2))
+                panel.addView(this, index, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
+            }
         fun block() = column().apply { setPaddingRelative(dp(12), dp(10), dp(12), dp(10)) }
         val initialStatus = if (showReconnectNotice) getString(R.string.rc_session_reconnect) else ""
         status = style.text(initialStatus, secondary = true).apply {
@@ -324,7 +323,8 @@ class PhoneActivity : Activity() {
         targetRows.addRow(rootShellChoice, NativeGroupLayout.LayoutParams(-1, -2).apply { dividerTop = true })
         val settings = column(); settingsPanel = settings; panel.addView(settings)
         settings.addView(buildThemeSettings(), LinearLayout.LayoutParams(-1, -2))
-        permissionRows = PhonePermissionRows(this, style, ::openNotificationPermission, ::openAccessibilityPermission)
+        permissionRows = PhonePermissionRows(this, style, ::openNotificationPermission, ::openAccessibilityPermission,
+            ::openBatteryOptimizationPermission, manageGranted = true)
         settings.addView(style.sectionLabel(R.string.rc_settings_access))
         settings.addView(permissionRows.view, LinearLayout.LayoutParams(-1, -2))
         buildTunnelSettings(settings)
@@ -349,9 +349,10 @@ class PhoneActivity : Activity() {
         secret = field("Pairing token", true)
         secret.doAfterTextChanged { renderThemeSettings() }
         origin.nextFocusForwardId = secret.id
-        rememberControllerChoice = style.checkbox(getString(R.string.rc_controller_remember)).apply {
-            onCheckedChange = { checked -> rememberController = checked }
-        }; state.addView(rememberControllerChoice)
+        rememberControllerChoice = style.toggle(getString(R.string.rc_controller_remember)) { checked ->
+            rememberController = checked
+            style.bindToggle(rememberControllerChoice, checked)
+        }.also(state::addView)
         fields.addView(button("Connect to bridge", true) { start(local = false) })
         tokenDisclosure = button(getString(R.string.rc_token_options)) {
             tokenOptionsExpanded = !tokenOptionsExpanded
@@ -909,51 +910,11 @@ class PhoneActivity : Activity() {
         !hasTunnelDraft() && !exports.busy && !providerSettings.busy && secret.text.isEmpty()
 
     private fun buildThemeSettings(): View {
-        val palette = style.settingsSelectionPalette
-        val selected = PhoneTheme.mode(this)
-        themeSelector = NativeThemeSelector(this, palette, selected, inputAllowed = ::canChangeTheme,
-            onSelectionRequest = ::requestTheme).apply { filterTouchesWhenObscured = true }
-        wrappedThemeChoices = NativeSegmentedChoice(this, palette, NativeChoiceStyle(
-            radiusDp = 22f, horizontalPaddingDp = 8f, outlined = false, iconSizeDp = 16f, iconGapDp = 6f,
-            normalTextRole = NativeTextRole.CONTENT, selectedTextRole = NativeTextRole.ON_ACCENT,
-            normalIconRole = NativeTextRole.CONTENT, selectedIconRole = NativeTextRole.ON_ACCENT,
-            textStyle = NativeTextStyle(sizeSp = 14f, lineHeightSp = 20f, weight = 400),
-            retainContentColorsWhenDisabled = true,
-        ), arrangement = ChoiceArrangement.Wrap, activateOnFocusNavigation = false).apply {
-            filterTouchesWhenObscured = true
-            onSelectionRequest = { id -> NativeThemeMode.entries.firstOrNull { it.name == id }?.let(::requestTheme) == true }
-            val density = resources.displayMetrics.density
-            bind(NativeThemeMode.entries.map { mode ->
-                NativeChoice(mode.name, getString(mode.labelRes), NativeThemeIconDrawable(mode, density, palette.muted))
-            }, selected.name)
-        }
-        val surface = NativeSurface(this, NativeSurfaceStyle(palette.surface, cornerRadiusDp = 30f,
-            outlineColor = palette.outline)).apply {
-            addView(wrappedThemeChoices, FrameLayout.LayoutParams(-1, -2).apply {
-                setMargins(dp(4), dp(4), dp(4), dp(4))
-            })
-        }
-        val stacked = column().apply {
-            addView(style.sectionLabel(smallthingz.ui.R.string.native_theme_title))
-            addView(surface, LinearLayout.LayoutParams(-1, -2))
-            visibility = View.GONE
-        }
-        return object : FrameLayout(this) {
-            override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-                themeSelector.measure(widthMeasureSpec, heightMeasureSpec)
-                val needsWrapping = themeChoices?.children?.filterIsInstance<NativeChip>()?.any { chip ->
-                    val textWidth = chip.measuredWidth - chip.compoundPaddingLeft - chip.compoundPaddingRight
-                    val textHeight = chip.measuredHeight - chip.compoundPaddingTop - chip.compoundPaddingBottom
-                    Layout.getDesiredWidth(chip.text, chip.paint) > textWidth || (chip.layout?.height ?: 0) > textHeight
-                } == true
-                themeSelector.visibility = if (needsWrapping) View.GONE else View.VISIBLE
-                stacked.visibility = if (needsWrapping) View.VISIBLE else View.GONE
-                super.onMeasure(widthMeasureSpec, heightMeasureSpec)
-            }
-        }.apply {
-            addView(themeSelector, FrameLayout.LayoutParams(-1, -2))
-            addView(stacked, FrameLayout.LayoutParams(-1, -2))
-        }
+        themeSelector = style.appearance.settingsSelectors.createThemeSelector(
+            this, style.colors.settingsControls, PhoneTheme.mode(this), style.textDensity, style.fontResolver,
+            inputAllowed = ::canChangeTheme, onSelectionRequest = ::requestTheme,
+        ).apply { filterTouchesWhenObscured = true }
+        return themeSelector
     }
 
     private fun requestTheme(mode: NativeThemeMode): Boolean {
@@ -971,7 +932,6 @@ class PhoneActivity : Activity() {
         themeSelector.isEnabled = enabled
         // The theme wrapper gates input independently of its child choice semantics.
         themeChoices?.isEnabled = enabled
-        wrappedThemeChoices.isEnabled = enabled
     }
 
     private fun canEditTunnelSettings() = foreground && screen == Screen.SETTINGS &&
@@ -997,11 +957,13 @@ class PhoneActivity : Activity() {
                 }
             }
         }
-        val section = settingsSection(parent, R.string.rc_settings_tunnel)
-        section.addRow(style.settingWithControl(getString(R.string.rc_tunnel_provider), tunnelProviderChoice),
-            NativeGroupLayout.LayoutParams(-1, -2))
-        tunnelSettingsGroup = style.settingsGroup()
-        parent.addView(tunnelSettingsGroup, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
+        parent.addView(style.sectionLabel(R.string.rc_settings_tunnel))
+        parent.addView(style.selectorRow(getString(R.string.rc_tunnel_provider), tunnelProviderChoice))
+        tunnelSettingsGroup = column().also { group ->
+            parent.addView(group, LinearLayout.LayoutParams(-1, -2).apply {
+                topMargin = dp(style.appearance.settingsSelectors.retentionSection.bodyGapDp)
+            })
+        }
 
         chatGptId = tunnelEditor(password = false, maxLength = 247, imeAction = EditorInfo.IME_ACTION_NEXT)
         chatGptKey = tunnelEditor(password = true, maxLength = 4096, imeAction = EditorInfo.IME_ACTION_DONE)
@@ -1012,13 +974,13 @@ class PhoneActivity : Activity() {
         )
         cloudflareToken = tunnelEditor(password = true, maxLength = 8192, imeAction = EditorInfo.IME_ACTION_DONE)
         cloudflareForm = style.joinedInputs(getString(R.string.rc_tunnel_cloudflare_token) to cloudflareToken)
-        tunnelSettingsGroup.addRow(chatGptForm, NativeGroupLayout.LayoutParams(-1, -2))
-        tunnelSettingsGroup.addRow(cloudflareForm, NativeGroupLayout.LayoutParams(-1, -2))
+        tunnelSettingsGroup.addView(chatGptForm, LinearLayout.LayoutParams(-1, -2))
+        tunnelSettingsGroup.addView(cloudflareForm, LinearLayout.LayoutParams(-1, -2))
         tunnelSettingsNote = style.text(secondary = true).apply {
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
             setPaddingRelative(dp(16), dp(8), dp(16), dp(12))
         }
-        tunnelSettingsGroup.addRow(tunnelSettingsNote, NativeGroupLayout.LayoutParams(-1, -2))
+        tunnelSettingsGroup.addView(tunnelSettingsNote, LinearLayout.LayoutParams(-1, -2))
         tunnelInputs().forEach { field ->
             field.doAfterTextChanged {
                 updateWindowProtection()
@@ -1228,8 +1190,9 @@ class PhoneActivity : Activity() {
         val canOpen = canOpenPermissions()
         val notifications = BridgeAvailabilityService.canNotify(this)
         val accessibility = crossAppPermissionGranted() == true
-        permissionRows.bind(notifications, accessibility, canOpen, manageGranted = true)
-        onboarding.bind(notifications, accessibility, canOpen, !requestingNotifications)
+        val batteryExempt = batteryOptimization.exempt()
+        permissionRows.bind(notifications, accessibility, batteryExempt, canOpen)
+        onboarding.bind(notifications, accessibility, batteryExempt, canOpen, !requestingNotifications)
     }
 
     private fun finishOnboarding() {
@@ -1273,12 +1236,26 @@ class PhoneActivity : Activity() {
         if (canOpenPermissions()) openPermissionSettings(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
     }
 
+    private fun openBatteryOptimizationPermission() {
+        if (canOpenPermissions() && !batteryOptimization.open()) showPermissionSettingsUnavailable()
+    }
+
     private fun openPermissionSettings(intent: Intent) {
+        if (!launchPermissionSettings(intent)) showPermissionSettingsUnavailable()
+    }
+
+    private fun launchPermissionSettings(intent: Intent): Boolean {
         visitingPermissionSettings = true
-        runCatching { startActivity(intent) }.onFailure {
-            visitingPermissionSettings = false
-            if (screen == Screen.ONBOARDING) onboarding.showUnavailable()
-            else { status.setText(R.string.rc_cross_app_prerequisite_unavailable); render() }
+        return runCatching { startActivity(intent) }.isSuccess.also {
+            if (!it) visitingPermissionSettings = false
+        }
+    }
+
+    private fun showPermissionSettingsUnavailable() {
+        if (screen == Screen.ONBOARDING) onboarding.showUnavailable()
+        else {
+            status.setText(R.string.rc_cross_app_prerequisite_unavailable)
+            render()
         }
     }
 
@@ -1357,7 +1334,7 @@ class PhoneActivity : Activity() {
         }
         style.bindButton(startButton, running || canStart, primary = true, label = getString(sessionLabel))
         rememberControllerChoice.visibility = visible(!running && externalBridge)
-        rememberControllerChoice.bindChecked(rememberController, canEdit)
+        style.bindToggle(rememberControllerChoice, rememberController, canEdit)
         val shizukuHelp = when {
             shizuku.state in setOf("granted", "permission_required", "denied") && !isShizukuBrokerUid(shizuku.uid) -> R.string.rc_shizuku_uid_unverified
             shizuku.state == "stopped" -> R.string.rc_shizuku_start_service
@@ -1913,7 +1890,6 @@ class PhoneActivity : Activity() {
         backgroundObserver?.close()
         exports.close()
         themeSelector.close()
-        wrappedThemeChoices.close()
         tunnelProviderChoice.close()
         clearPreparation()
         closeBrowser()

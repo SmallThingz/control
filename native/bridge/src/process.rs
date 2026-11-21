@@ -20,11 +20,24 @@ pub struct ProcessStart {
     pub command: crate::state::ShellCommand,
     pub yield_ms: u64,
     pub limit: u64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub agent: Option<String>,
 }
 
 impl ProcessStart {
     pub fn valid(&self) -> bool {
-        self.yield_ms <= MAX_YIELD_MS && valid_limit(self.limit) && self.command.valid()
+        self.yield_ms <= MAX_YIELD_MS
+            && valid_limit(self.limit)
+            && self.command.valid()
+            && self.agent.as_deref().is_none_or(|agent| {
+                !agent.is_empty()
+                    && agent.len() <= 64
+                    && agent.trim() == agent
+                    && agent.bytes().all(|byte| {
+                        byte.is_ascii_alphanumeric()
+                            || matches!(byte, b' ' | b'.' | b'_' | b'/' | b'@' | b'-')
+                    })
+            })
     }
 }
 

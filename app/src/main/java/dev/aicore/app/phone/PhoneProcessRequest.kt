@@ -3,19 +3,26 @@ package dev.aicore.app.phone
 import org.json.JSONObject
 
 internal sealed interface PhoneProcessRequest {
-    data class Start(val command: ShellCommand, val yieldMillis: Int, val limit: Int) : PhoneProcessRequest
+    data class Start(val command: ShellCommand, val yieldMillis: Int, val limit: Int,
+        val agent: String? = null) : PhoneProcessRequest
     data class Io(val runnerId: String, val op: String, val frame: JSONObject) : PhoneProcessRequest
 
     companion object {
         private val id = Regex("[0-9a-f]{32}")
+        private val agentLabel = Regex("[A-Za-z0-9._/@-](?:[A-Za-z0-9 ._/@-]{0,62}[A-Za-z0-9._/@-])?")
 
         fun parse(action: String, body: JSONObject): PhoneProcessRequest = when (action) {
             "process_start" -> {
-                require(body.fields() == setOf("executable", "argv", "cwd", "yield_ms", "limit"))
+                val required = setOf("executable", "argv", "cwd", "yield_ms", "limit")
+                val agent = if (body.has("agent")) {
+                    (body.opt("agent") as? String)?.takeIf(agentLabel::matches)
+                        ?: throw IllegalArgumentException("Invalid reported agent label")
+                } else null
+                require(body.fields() == if (agent == null) required else required + "agent")
                 val command = JSONObject().put("executable", body.get("executable"))
                     .put("argv", body.get("argv")).put("cwd", body.get("cwd"))
                 Start(ShellCommand.parse(command), body.number("yield_ms", 0L..5000L).toInt(),
-                    body.number("limit", 4L..16384L).toInt())
+                    body.number("limit", 4L..16384L).toInt(), agent)
             }
             "process_io" -> {
                 val runnerId = (body.get("runner_id") as? String)?.takeIf(id::matches)
