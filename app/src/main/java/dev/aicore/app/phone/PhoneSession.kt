@@ -53,6 +53,7 @@ internal class PhoneSession(
     private val app = context.applicationContext
     private val main = Handler(Looper.getMainLooper())
     private val ownership = PhoneSessionOwnership<Presentation>()
+    private val pendingBinaryTransfers = mutableMapOf<String, () -> Unit>()
     private val processWorker = Executors.newCachedThreadPool()
     private var polling = false
     private var lastOfferedId: String? = null
@@ -136,6 +137,7 @@ internal class PhoneSession(
 
     fun cancelShellWhileForegroundOnly() {
         if (!backgroundActive()) {
+            cancelPendingBinaryTransfers()
             execution.cancelShell()
             processes.revokeRuns()
         }
@@ -555,6 +557,7 @@ internal class PhoneSession(
 
     private fun closePairing(message: String, beforeDisconnect: () -> Unit = {}, afterExpiry: (() -> Unit)? = null) {
         if (!ownership.revoke()) return
+        cancelPendingBinaryTransfers()
         PhoneBinaryTransfer.retireUnauthorized()
         commandTranscript?.close()
         commandTranscript = null
@@ -923,9 +926,12 @@ internal class PhoneSession(
         } else if (!operationAllowed()) {
             result(action.id, "unavailable")
         } else {
-            PhoneBinaryTransfer.enqueue(app, file, deadline, action.target, uid, operationAllowed) { transfer ->
+            pendingBinaryTransfers[action.id] = PhoneBinaryTransfer.enqueue(
+                app, file, deadline, action.target, uid, operationAllowed,
+            ) { transfer ->
                 main.post {
-                    if (transfer != null && operationAllowed()) {
+                    val pending = pendingBinaryTransfers.remove(action.id) != null
+                    if (transfer != null && pending && operationAllowed()) {
                         launch(transfer.helperRequest, transfer.deadline, transfer)
                     } else {
                         transfer?.cancel()
@@ -934,6 +940,11 @@ internal class PhoneSession(
                 }
             }
         }
+    }
+
+    private fun cancelPendingBinaryTransfers() {
+        pendingBinaryTransfers.values.forEach { cancel -> cancel() }
+        pendingBinaryTransfers.clear()
     }
 
     private fun executeShell(action: PhoneAction, command: ShellCommand, deadline: Long, admission: PhoneCommandAdmission) {

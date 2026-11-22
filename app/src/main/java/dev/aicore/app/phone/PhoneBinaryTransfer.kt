@@ -19,7 +19,6 @@ import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.security.MessageDigest
 import java.security.SecureRandom
-import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.RejectedExecutionException
@@ -270,9 +269,10 @@ internal class PhoneBinaryTransfer private constructor(
         private const val snapshotMetadataBytes = 4 * 1024L
         private val hex = Regex("[0-9a-f]{64}")
         private val random = SecureRandom()
-        private val workers = ThreadPoolExecutor(2, 2, 0L, TimeUnit.MILLISECONDS, ArrayBlockingQueue(2))
         private val httpClosers = ThreadPoolExecutor(0, 4, 30L, TimeUnit.SECONDS, SynchronousQueue())
         private val timer = ScheduledThreadPoolExecutor(1).apply { removeOnCancelPolicy = true }
+        private val workers = ScheduledThreadPoolExecutor(2).apply { removeOnCancelPolicy = true }
+        private val pending = PhoneTransferQueue(workers, timer)
         private val publishLock = Any()
         private val snapshots = ConcurrentHashMap<String, Snapshot>()
         private val retirementScheduled = AtomicBoolean(false)
@@ -280,27 +280,22 @@ internal class PhoneBinaryTransfer private constructor(
         private var cacheBytes = 0L
 
         fun enqueue(context: Context, request: JSONObject, deadline: Long, target: String, uid: Int,
-                    allowed: () -> Boolean, ready: (PhoneBinaryTransfer?) -> Unit) {
-            try {
-                workers.execute {
-                    val now = SystemClock.elapsedRealtime()
-                    val transfer = if (now < deadline && runCatching(allowed).getOrDefault(false)) runCatching {
-                        PhoneBinaryTransfer(context.filesDir.canonicalFile, request, deadline, target, uid, allowed)
-                    }.getOrNull() else null
-                    if (transfer == null) {
-                        ready(null)
-                        return@execute
-                    }
-                    val expiry = timer.schedule({ if (!transfer.completion.isDone) transfer.cancel() },
-                        (transfer.deadline - SystemClock.elapsedRealtime()).coerceAtLeast(0L), TimeUnit.MILLISECONDS)
-                    transfer.completion.whenComplete { _, _ -> expiry.cancel(false) }
-                    ready(transfer)
-                    transfer.work()
+                    allowed: () -> Boolean, ready: (PhoneBinaryTransfer?) -> Unit): () -> Unit =
+            pending.enqueue((deadline - SystemClock.elapsedRealtime()).coerceAtLeast(0L), { ready(null) }) launch@{
+                val now = SystemClock.elapsedRealtime()
+                val transfer = if (now < deadline && runCatching(allowed).getOrDefault(false)) runCatching {
+                    PhoneBinaryTransfer(context.filesDir.canonicalFile, request, deadline, target, uid, allowed)
+                }.getOrNull() else null
+                if (transfer == null) {
+                    ready(null)
+                    return@launch
                 }
-            } catch (_: RejectedExecutionException) {
-                ready(null)
+                val expiry = timer.schedule({ if (!transfer.completion.isDone) transfer.cancel() },
+                    (transfer.deadline - SystemClock.elapsedRealtime()).coerceAtLeast(0L), TimeUnit.MILLISECONDS)
+                transfer.completion.whenComplete { _, _ -> expiry.cancel(false) }
+                ready(transfer)
+                transfer.work()
             }
-        }
 
         private fun closeHttp(close: () -> Unit) {
             // Closing a URLConnection may wait for its provider. Keep that off the deadline and UI threads.
