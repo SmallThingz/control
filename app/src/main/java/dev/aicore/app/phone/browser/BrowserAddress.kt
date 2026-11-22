@@ -5,6 +5,11 @@ import java.net.URISyntaxException
 import java.net.URLEncoder
 import java.util.Locale
 
+internal enum class BrowserSearchEngine(val queryPrefix: String) {
+    DUCKDUCKGO("https://duckduckgo.com/?q="),
+    GOOGLE("https://www.google.com/search?q="),
+}
+
 internal object BrowserAddress {
     const val MAX_RETAINED_ADDRESS_CHARS = 64 * 1024
     private const val MAX_SEARCH_CHARS = 4096
@@ -20,7 +25,7 @@ internal object BrowserAddress {
     }
 
     /** Only the local editor can turn arbitrary text into a search. */
-    fun fromOmnibox(input: String): String? {
+    fun fromOmnibox(input: String, searchEngine: BrowserSearchEngine = BrowserSearchEngine.DUCKDUCKGO): String? {
         val text = input.trim()
         if (text.isEmpty() || text.any { it.isISOControl() }) return null
         val first = text.substringBefore('/')
@@ -31,7 +36,7 @@ internal object BrowserAddress {
             ('.' in first || '/' in text || ':' in first || '@' in first || host.equals("localhost", ignoreCase = true))
         if (resemblesAddress) return authority?.toASCIIString()
         if (text.length > MAX_SEARCH_CHARS || text.substringBefore(' ').matches(UNSAFE_SCHEME)) return null
-        return "https://duckduckgo.com/?q=" + URLEncoder.encode(text, Charsets.UTF_8.name())
+        return searchEngine.queryPrefix + URLEncoder.encode(text, Charsets.UTF_8.name())
     }
 
     fun historyUrl(address: String): String? {

@@ -52,7 +52,7 @@ internal class BrowserSettings(
         addView(undo.apply { visibility = View.GONE })
         addView(apply.apply { visibility = View.GONE })
     }
-    private val toggleBindings = mutableListOf<() -> Unit>()
+    private val draftBindings = mutableListOf<() -> Unit>()
     private val groups = LinearLayout(context).apply {
         orientation = VERTICAL
         setPaddingRelative(style.dp(16), style.dp(12), style.dp(16), style.dp(16))
@@ -94,7 +94,7 @@ internal class BrowserSettings(
         if (!dirty && draftActions.hasFocus()) focusBackAction()
         undo.visibility = if (dirty) View.VISIBLE else View.GONE
         apply.visibility = undo.visibility
-        toggleBindings.forEach { it() }
+        draftBindings.forEach { it() }
     }
 
     fun focusBackAction() {
@@ -137,9 +137,26 @@ internal class BrowserSettings(
             bind()
         }
         toggles.add(row)
-        toggleBindings.add(::bind)
+        draftBindings.add(::bind)
         bind()
         return row
+    }
+
+    fun searchEngine(current: () -> BrowserSearchEngine, select: (BrowserSearchEngine) -> Unit): View {
+        val selector = style.settingsSegments { true }.apply { filterTouchesWhenObscured = true }
+        val choices = listOf(
+            NativeChoice(BrowserSearchEngine.DUCKDUCKGO.name, context.getString(R.string.browser_search_duckduckgo)),
+            NativeChoice(BrowserSearchEngine.GOOGLE.name, context.getString(R.string.browser_search_google)),
+        )
+        fun bind() = selector.bind(choices, current().name, style.settingsSelectionPalette)
+        selector.onSelectionRequest = { id ->
+            select(BrowserSearchEngine.valueOf(id))
+            current().name == id
+        }
+        selectors.add(selector)
+        draftBindings.add(::bind)
+        bind()
+        return selector
     }
 
     fun permission(
@@ -208,7 +225,7 @@ internal class BrowserSettings(
         back.close()
         undoDraft = {}
         applyDraft = {}
-        toggleBindings.clear()
+        draftBindings.clear()
         toggles.forEach { it.close() }
         selectors.forEach { it.close() }
         permissionBindings.clear()

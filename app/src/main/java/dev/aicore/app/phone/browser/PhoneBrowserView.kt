@@ -81,7 +81,7 @@ internal class PhoneBrowserView(
     private val preferences = context.getSharedPreferences("phone_browser", Context.MODE_PRIVATE)
     private val rules = BrowserAdRules()
     private val localHistory = BrowserHistory(preferences)
-    @Volatile private var contentSettings = BrowserContentSettings.read(preferences::getBoolean)
+    @Volatile private var contentSettings = BrowserContentSettings.read(preferences::getBoolean) { preferences.getString(it, null) }
     private val sitePermissions = BrowserSitePermissionStore(preferences)
     @Volatile private var unblockedOrigins = preferences.getStringSet("unblocked_origins", emptySet()).orEmpty().toSet()
     private val blocking get() = contentSettings.blockAds
@@ -130,6 +130,7 @@ internal class PhoneBrowserView(
 
     private class SettingsPresentation(val screen: BrowserSettings, val opener: View?) {
         var reloadOnReturn = false
+        var contentDraft: BrowserContentDraft? = null
     }
 
     private var popup: BrowserPopup? = null
@@ -485,7 +486,7 @@ internal class PhoneBrowserView(
     }
 
     private fun submitOmnibox(input: String) {
-        val url = BrowserAddress.fromOmnibox(input)
+        val url = BrowserAddress.fromOmnibox(input, contentSettings.searchEngine)
         if (url == null) showStatus(INVALID_ADDRESS_NOTICE) else openUrl(url)
     }
 
@@ -924,34 +925,49 @@ internal class PhoneBrowserView(
     private fun showBrowserSettings() {
         val settings = openBrowserSettings(R.string.browser_settings, menu) ?: return
         val screen = settings.screen
-        var draft = contentSettings
+        val draft = BrowserContentDraft(contentSettings)
+        settings.contentDraft = draft
         fun applyDraft() {
-            if (browserSettings !== settings || draft == contentSettings ||
+            if (browserSettings !== settings || !draft.isDirty ||
                 !canPresentBrowserUi() || !hasWindowFocus()) return
-            val previous = contentSettings
-            if (draft.allowCookies != previous.allowCookies &&
-                runCatching { CookieManager.getInstance().setAcceptCookie(draft.allowCookies) }.isFailure) {
+            val previous = draft.saved
+            val next = draft.pending
+            if (next.allowCookies != previous.allowCookies &&
+                runCatching { CookieManager.getInstance().setAcceptCookie(next.allowCookies) }.isFailure) {
                 screen.showFeedback(context.getString(R.string.browser_cookies_unavailable))
                 return
             }
             val adsWereBlocked = blocksAds(activeTab.origin)
             val editor = preferences.edit()
-            draft.write { key, enabled -> editor.putBoolean(key, enabled) }
+            next.write(
+                putBoolean = { key, enabled -> editor.putBoolean(key, enabled) },
+                putString = { key, value -> editor.putString(key, value) },
+            )
             editor.apply()
-            contentSettings = draft
-            tabs.forEach { tab -> tab.page?.let(::applyContentSettings) }
+            contentSettings = next
+            draft.applied()
+            if (next.javaScript != previous.javaScript || next.blockPopups != previous.blockPopups ||
+                next.disableThirdPartyCookies != previous.disableThirdPartyCookies) {
+                tabs.forEach { tab -> tab.page?.let(::applyContentSettings) }
+            }
             settings.reloadOnReturn = settings.reloadOnReturn || adsWereBlocked != blocksAds(activeTab.origin) ||
-                draft.javaScript != previous.javaScript || draft.allowCookies != previous.allowCookies ||
-                draft.disableThirdPartyCookies != previous.disableThirdPartyCookies
+                next.javaScript != previous.javaScript || next.allowCookies != previous.allowCookies ||
+                next.disableThirdPartyCookies != previous.disableThirdPartyCookies
             screen.bindDraft(false, onUndo = {}, onApply = {})
         }
-        fun updateDraft(next: BrowserContentSettings) {
-            draft = next
+        fun refreshDraftActions() {
             screen.bindDraft(
-                dirty = draft != contentSettings,
-                onUndo = { updateDraft(contentSettings) },
-                onApply = { applyDraft() },
+                dirty = draft.isDirty,
+                onUndo = {
+                    draft.discard()
+                    refreshDraftActions()
+                },
+                onApply = ::applyDraft,
             )
+        }
+        fun updateDraft(next: BrowserContentSettings) {
+            draft.pending = next
+            refreshDraftActions()
         }
         lateinit var clearCookies: NativeSettingsRow
         clearCookies = screen.setting(R.string.browser_clear_session_cookies) {
@@ -962,23 +978,28 @@ internal class PhoneBrowserView(
             }
         }
         screen.group(R.string.browser_privacy,
-            screen.toggle(R.string.browser_block_ads, checked = { draft.blockAds }) {
-                updateDraft(draft.copy(blockAds = it))
+            screen.toggle(R.string.browser_block_ads, checked = { draft.pending.blockAds }) {
+                updateDraft(draft.pending.copy(blockAds = it))
             },
-            screen.toggle(R.string.browser_allow_cookies, checked = { draft.allowCookies }) {
-                updateDraft(draft.copy(allowCookies = it))
+            screen.toggle(R.string.browser_allow_cookies, checked = { draft.pending.allowCookies }) {
+                updateDraft(draft.pending.copy(allowCookies = it))
             },
-            screen.toggle(R.string.browser_third_party_cookies, checked = { draft.disableThirdPartyCookies }) {
-                updateDraft(draft.copy(disableThirdPartyCookies = it))
+            screen.toggle(R.string.browser_third_party_cookies, checked = { draft.pending.disableThirdPartyCookies }) {
+                updateDraft(draft.pending.copy(disableThirdPartyCookies = it))
             },
             clearCookies,
         )
         screen.group(R.string.browser_content,
-            screen.toggle(R.string.browser_javascript, checked = { draft.javaScript }) {
-                updateDraft(draft.copy(javaScript = it))
+            screen.toggle(R.string.browser_javascript, checked = { draft.pending.javaScript }) {
+                updateDraft(draft.pending.copy(javaScript = it))
             },
-            screen.toggle(R.string.browser_automatic_popups, checked = { draft.blockPopups }) {
-                updateDraft(draft.copy(blockPopups = it))
+            screen.toggle(R.string.browser_automatic_popups, checked = { draft.pending.blockPopups }) {
+                updateDraft(draft.pending.copy(blockPopups = it))
+            },
+        )
+        screen.group(R.string.browser_search_engine,
+            screen.searchEngine(current = { draft.pending.searchEngine }) {
+                updateDraft(draft.pending.copy(searchEngine = it))
             },
         )
     }
@@ -1083,6 +1104,7 @@ internal class PhoneBrowserView(
         val settings = browserSettings ?: return null
         dismissPopup()
         browserSettings = null
+        settings.contentDraft?.discard()
         removeView(settings.screen)
         settings.screen.close()
         browserToolbar.visibility = View.VISIBLE

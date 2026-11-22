@@ -37,6 +37,15 @@ class BrowserAddressTest {
         assertEquals("https://[::1]:8443/", BrowserAddress.fromOmnibox("[::1]:8443/"))
     }
 
+    @Test fun selectedSearchEngineChangesOnlyEncodedOmniboxQueries() {
+        val google = BrowserSearchEngine.GOOGLE
+        assertEquals("https://www.google.com/search?q=caf%C3%A9+%26+tea",
+            BrowserAddress.fromOmnibox(" café & tea ", google))
+        assertEquals("https://example.org/guide", BrowserAddress.fromOmnibox("example.org/guide", google))
+        assertNull(BrowserAddress.fromOmnibox("javascript:alert(1)", google))
+        assertNull(BrowserAddress.fromInput("café & tea"))
+    }
+
     @Test fun omniboxDoesNotSendMalformedOrUnsupportedAddressesToSearch() {
         for (address in listOf("http://example.org", "file: /etc/hosts", "javascript:alert(1)",
             "https://example.org:65536/", "https://user@example.org", "https://example.org/example path", "")) {
