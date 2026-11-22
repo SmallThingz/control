@@ -942,15 +942,29 @@ internal class PhoneBrowserView(
             screen.setting(R.string.browser_javascript, R.string.browser_allowed),
             screen.setting(R.string.browser_automatic_popups, R.string.browser_blocked),
         )
-        val webAuthenticationStatus = when (browserCredentials.webAuthenticationAvailable) {
+        val webAuthenticationStatus = when (browserCredentials.webAuthenticationAvailable(page)) {
             true -> R.string.browser_web_authentication_provider_required
             false -> R.string.browser_web_authentication_unavailable
             null -> R.string.browser_web_authentication_unknown
         }
+        val autofill = when (browserCredentials.autofillStatus(context)) {
+            BrowserAutofillStatus.ACTIVE ->
+                screen.setting(R.string.browser_autofill, R.string.browser_autofill_android)
+            BrowserAutofillStatus.SERVICE_NEEDED ->
+                screen.setting(R.string.browser_autofill, detail = R.string.browser_autofill_service_needed) {
+                    if (browserCredentials.autofillStatus(context) != BrowserAutofillStatus.SERVICE_NEEDED ||
+                        browserCredentials.openAutofillSettings(context)) {
+                        returnFromBrowserSettings()
+                    } else {
+                        screen.showFeedback(context.getString(R.string.browser_autofill_settings_unavailable))
+                    }
+                }
+            BrowserAutofillStatus.UNAVAILABLE ->
+                screen.setting(R.string.browser_autofill, R.string.browser_autofill_unavailable)
+        }
         screen.group(R.string.browser_sign_in,
-            screen.setting(R.string.browser_autofill, if (browserCredentials.hasAutofillService(context))
-                R.string.browser_autofill_android else R.string.browser_autofill_service_needed),
-            screen.setting(R.string.browser_passkeys_and_security_keys, webAuthenticationStatus),
+            autofill,
+            screen.setting(R.string.browser_passkeys, detail = webAuthenticationStatus),
         )
     }
 

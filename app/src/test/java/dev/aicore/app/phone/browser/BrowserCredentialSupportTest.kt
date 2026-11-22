@@ -13,7 +13,7 @@ class BrowserCredentialSupportTest {
             throw IllegalStateException("WebView provider is unavailable")
         }
 
-        assertNull(credentials.webAuthenticationAvailable)
+        assertNull(credentials.webAuthenticationAvailable(null))
         assertEquals(0, providerCalls)
     }
 }

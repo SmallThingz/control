@@ -159,7 +159,7 @@ function(channel, token, op, text) {
     }
     function sensitive(el) {
         const type = (el.type || '').toLowerCase(), ac = (el.autocomplete || '').toLowerCase();
-        return type === 'password' || /(^|\s)(one-time-code|cc-[^\s]+|current-password|new-password)(\s|$)/.test(ac);
+        return type === 'password' || /(^|\s)(username|webauthn|one-time-code|cc-[^\s]+|current-password|new-password)(\s|$)/.test(ac);
     }
     function safeWindow() {
         const fields = document.querySelectorAll('input,textarea');
@@ -236,10 +236,20 @@ function(channel, token, op, text) {
         const el = entry.el;
         if (action === 'browser_fill') {
             if (typeof text !== 'string' || Array.from(text).length > 4096 || /[\u0000-\u0008\u000b-\u001f\u007f]/.test(text) || el.tagName !== 'TEXTAREA' && /[\r\n]/.test(text)) return 'unavailable';
-            const prototype = el.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
-            Object.getOwnPropertyDescriptor(prototype, 'value').set.call(el, text);
+            const isTextarea = el.tagName === 'TEXTAREA';
+            const prototype = isTextarea ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+            const {get, set} = Object.getOwnPropertyDescriptor(prototype, 'value');
+            // Check the browser's value sanitizer without clearing or rewriting the live control.
+            const probe = document.createElement(isTextarea ? 'textarea' : 'input');
+            if (!isTextarea) {
+                probe.type = el.type;
+                probe.multiple = el.multiple;
+            }
+            set.call(probe, text);
+            if (get.call(probe) !== text) return 'unavailable';
+            set.call(el, text);
             if (el.value !== text) return 'unknown';
-            el.dispatchEvent(new InputEvent('input', {bubbles:true, inputType:'insertReplacementText', data:text}));
+            el.dispatchEvent(new InputEvent('input', {bubbles:true, composed:true, inputType:'insertReplacementText', data:text}));
             el.dispatchEvent(new Event('change', {bubbles:true}));
             return el.isConnected && !sensitive(el) && el.value === text ? 'completed' : 'unknown';
         } else if (action === 'browser_click') el.click();

@@ -13,7 +13,7 @@ function fixture({ password = false, button = false } = {}) {
   const listeners = new Map();
   const observers = [];
   let submits = 0, clicks = 0;
-  const events = [];
+  const events = [], dispatched = [];
   class Form {
     submitters = [];
     valid = true;
@@ -30,14 +30,20 @@ function fixture({ password = false, button = false } = {}) {
       this.form = null;
     }
     get value() { return this._value; }
-    set value(value) { this._value = value; }
+    set value(value) {
+      this._value = this.type === 'number' && value && !/^-?\d+(\.\d+)?$/.test(value) ? '' : value;
+    }
     getBoundingClientRect() { return { left: 10, top: 10 + this.index * 60, right: 210, bottom: 50 + this.index * 60, width: 200, height: 40 }; }
     contains(other) { return this === other; }
     closest() { return this.hidden ? {} : null; }
     getAttribute(name) { return name === 'aria-label' ? this.label : null; }
     querySelector() { return null; }
     matches() { return this.disabled || this.ariaDisabled || this.ariaReadonly; }
-    dispatchEvent(event) { events.push(event.type); for (const fn of listeners.get(event.type) || []) fn(); }
+    dispatchEvent(event) {
+      events.push(event.type);
+      dispatched.push(event);
+      for (const fn of listeners.get(event.type) || []) fn();
+    }
     click() {
       clicks++;
       if (['submit', 'image'].includes(this.type)) this.form?.requestSubmit(this);
@@ -52,6 +58,7 @@ function fixture({ password = false, button = false } = {}) {
   const location = { protocol: 'https:', origin: 'https://fixture.example', href: 'https://fixture.example/form' };
   const document = {
     documentElement: {},
+    createElement(tag) { return tag === 'textarea' ? new TextArea('', '', '', -1) : new Input('text', '', '', -1); },
     querySelectorAll() { return nodes; },
     elementFromPoint(x, y) { return nodes.find(node => { const r = node.getBoundingClientRect(); return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; }); },
     addEventListener(type, fn) { const all = listeners.get(type) || new Set(); all.add(fn); listeners.set(type, all); },
@@ -62,12 +69,12 @@ function fixture({ password = false, button = false } = {}) {
     getComputedStyle: () => ({ visibility: 'visible', opacity: '1', pointerEvents: 'auto' }),
     HTMLInputElement: Input, HTMLTextAreaElement: TextArea, HTMLFormElement: Form,
     MutationObserver: class { constructor(fn) { this.fn = fn; observers.push(this); } observe() {} disconnect() { this.off = true; } },
-    InputEvent: class { constructor(type) { this.type = type; } },
-    Event: class { constructor(type) { this.type = type; } },
+    InputEvent: class { constructor(type, options) { Object.assign(this, { type }, options); } },
+    Event: class { constructor(type, options) { Object.assign(this, { type }, options); } },
   });
   const control = vm.runInContext(`(${script})`, context);
   const run = (token, op, text) => control("fixture-private-channel", token, op, text);
-  return { run, field, buttonNode, form, location, events, counts: () => ({ submits, clicks }),
+  return { run, field, buttonNode, form, location, events, dispatched, counts: () => ({ submits, clicks }),
     on: (type, listener) => document.addEventListener(type, listener),
     addField(type, label) {
       const node = new Input(type, label, '', nodes.length);
@@ -89,6 +96,10 @@ function fixture({ password = false, button = false } = {}) {
   assert.equal(f.run('one', 'browser_fill:0', `owned "value"'); throw Error('injection')`), 'completed');
   assert.equal(f.field.value, `owned "value"'); throw Error('injection')`);
   assert.deepEqual(f.events, ['input', 'change']);
+  assert.equal(f.dispatched[0].bubbles, true);
+  assert.equal(f.dispatched[0].composed, true);
+  assert.equal(f.dispatched[0].inputType, 'insertReplacementText');
+  assert.equal(f.dispatched[1].bubbles, true);
   assert.deepEqual(f.counts(), { submits: 0, clicks: 0 });
   assert.equal(f.run('one', 'browser_enter:0', null), 'unavailable');
   f.run('two', null, null);
@@ -115,9 +126,26 @@ assert.equal(fixture({ password: true }).run('password-window', null, null), nul
   const f = fixture({ button: true }); f.buttonNode.label = f.field.label;
   assert.equal(f.run('ambiguous', null, null).items.length, 0);
 }
-{
-  const f = fixture(); f.field.autocomplete = 'one-time-code';
+for (const autocomplete of ['one-time-code', 'username', 'section-login email webauthn']) {
+  const f = fixture();
+  f.field.autocomplete = autocomplete;
   assert.equal(f.run('sensitive', null, null), null);
+}
+{
+  const f = fixture({ button: true });
+  f.field.type = 'number';
+  f.field.value = '42';
+  f.run('invalid-number', null, null);
+  const invalid = f.run('invalid-number', 'browser_fill:0', 'not a number');
+  assert.equal(f.field.value, '42');
+  assert.equal(invalid, 'unavailable');
+  assert.deepEqual(f.events, []);
+  assert.deepEqual(f.counts(), { submits: 0, clicks: 0 });
+  f.run('valid-number', null, null);
+  assert.equal(f.run('valid-number', 'browser_fill:0', '43'), 'completed');
+  assert.equal(f.field.value, '43');
+  assert.deepEqual(f.events, ['input', 'change']);
+  assert.deepEqual(f.counts(), { submits: 0, clicks: 0 });
 }
 for (const type of ['input', 'change']) {
   const f = fixture();
