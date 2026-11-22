@@ -97,6 +97,7 @@ internal class InstalledCdpSession(
             return
         }
         val isStatus = action == "cdp_status"
+        val mutates = !isStatus && action != "cdp_tabs"
         enable { connected ->
             if (!admitted() || !isActive() || currentBackend() != packageName) {
                 onResult("cancelled", null)
@@ -110,18 +111,22 @@ internal class InstalledCdpSession(
                 return@enable
             }
             worker.execute {
+                var dispatched = false
                 val permitted = admitted()
-                val response = if (permitted) session.call(binder, action, argument, admitted) else null
+                val response = if (permitted) {
+                    session.call(binder, action, argument, admitted) { dispatched = true }
+                } else null
                 main.post {
+                    val unknown = mutates && dispatched
                     if (attachment !== session || !isUsable(session)) {
                         if (attachment === session) disable()
-                        onResult("cancelled", null)
+                        onResult(if (unknown) "unknown" else "cancelled", null)
                     } else if (!permitted || !admitted()) {
-                        onResult("cancelled", null)
+                        onResult(if (unknown) "unknown" else "cancelled", null)
                     } else if (response == null) {
                         disable()
                         if (isStatus) onResult("completed", status(packageName))
-                        else onResult("unavailable", null)
+                        else onResult(if (unknown) "unknown" else "unavailable", null)
                     } else if (isStatus) {
                         onResult("completed", status(packageName, response))
                     } else if (response.optBoolean("unavailable")) {
@@ -193,8 +198,10 @@ internal class InstalledCdpSession(
             action: String,
             argument: String,
             admitted: () -> Boolean = { true },
+            onDispatch: () -> Unit = {},
         ): JSONObject? =
             if (authorized() && admitted()) runCatching {
+                onDispatch()
                 OwnedCdpUserService.call(service, OwnedCdpUserService.ACTION, packageName, action, argument)
             }.getOrNull() else null
 

@@ -59,8 +59,8 @@ internal class OwnedCdpTransport(
     fun createBrowserTab(path: String, url: String): String? {
         require(validCdpUrl(url))
         return withChannel(path) {
-            it.call("Target.createTarget", JSONObject().put("url", url))
-                ?.optString("targetId")?.takeIf(::validCdpTargetId)
+            val created = it.call("Target.createTarget", JSONObject().put("url", url)) ?: return@withChannel null
+            created.getString("targetId").also { targetId -> check(validCdpTargetId(targetId)) }
         }
     }
 
@@ -140,9 +140,12 @@ internal class OwnedCdpTransport(
             socket.frame(1, request.toString().encodeToByteArray())
             repeat(24) {
                 val reply = JSONObject(input.message(socket).decodeToString())
-                if (reply.optInt("id", -1) == id) return reply.optJSONObject("result")
+                if (reply.optInt("id", -1) == id) {
+                    if (reply.has("error")) return null
+                    return reply.getJSONObject("result")
+                }
             }
-            return null
+            error("Missing CDP response")
         }
     }
 
