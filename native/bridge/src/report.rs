@@ -343,6 +343,21 @@ mod tests {
     use serde_json::json;
 
     #[test]
+    fn installed_cdp_receipts_validate_shape_and_bounds() {
+        let status = serde_json::from_value(json!({"detail": {
+            "adapter": "android_installed_browser", "enabled": true, "ready": true,
+            "package_name": "com.example.browser", "selected_target": "42"
+        }})).unwrap();
+        assert!(Report::valid(Some(&status), "cdp_status", "android", "completed"));
+        let tabs = |url: &str| serde_json::from_value(json!({"cdp_tabs": {
+            "tabs": [{"id": "42", "title": "Fixture", "url": url}], "truncated": false
+        }})).unwrap();
+        assert!(Report::valid(Some(&tabs("about:blank")), "cdp_tabs", "android", "completed"));
+        assert!(!Report::valid(Some(&tabs("http://example.org/")), "cdp_tabs", "android", "completed"));
+        assert!(!Report::valid(None, "cdp_select", "android", "completed"));
+    }
+
+    #[test]
     fn browser_and_android_control_authorities_have_distinct_action_families() {
         let reference = "01234567-89ab-4def-8123-456789abcdef";
         let item = json!({"ref":reference, "label":"Owned field", "actions":["browser_fill", "browser_enter"]});

@@ -54,11 +54,20 @@ class ControlSettingsImportTest {
             .put("chatgpt", JSONObject().put("tunnelId", "tunnel_fixture").put("apiKey", "fixture")))
     }
 
+    @Test fun acceptsBrowserSelectionAndAgentPreferencesAsOptionalFields() {
+        validateControlSettings(settings().put("browserBackend", ""))
+        validateControlSettings(settings().put("browserBackend", "com.example.browser")
+            .put("agentRequestsEnabled", true).put("agentRequestOverlaysEnabled", false))
+    }
+
     @Test fun rejectsUnknownSchemaWrongTypesAndMalformedCredentials() {
         for (invalid in listOf(
             settings().put("format", "other"),
             settings().put("schemaVersion", 2),
             settings().put("rootSelected", "true"),
+            settings().put("browserBackend", "https://example.com"),
+            settings().put("agentRequestsEnabled", "true"),
+            settings().put("agentRequestOverlaysEnabled", 1),
             settings().put("selectedTargets", JSONArray().put("invalid target")),
             settings().put("preparedControllerBearer", "invalid"),
             settings().put("cloudflareToken", "short"),
