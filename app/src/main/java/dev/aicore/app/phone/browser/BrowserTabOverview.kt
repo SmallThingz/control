@@ -14,12 +14,14 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Space
 import androidx.core.view.ViewCompat
+import androidx.core.view.doOnLayout
 import dev.aicore.app.phone.PhoneStyle
 import smallthingz.ui.components.NativeButtonTouchTarget
 import smallthingz.ui.components.NativeCenteredTopBarLayout
 import smallthingz.ui.components.NativeGroupLayout
 import smallthingz.ui.components.NativeSettingsRow
 import smallthingz.ui.components.NativeSettingsRowStyle
+import smallthingz.ui.text.NativeTypographyRole
 
 /** Owns the views for a full browser overview. The browser owns tabs and their previews. */
 internal class BrowserTabOverview(
@@ -77,7 +79,7 @@ internal class BrowserTabOverview(
         if (columns != nextColumns || cardWidth != nextCardWidth) {
             columns = nextColumns
             cardWidth = nextCardWidth
-            cards.values.forEachIndexed { index, card -> card.surface.layoutParams = cardParams(index) }
+            cards.values.forEach { card -> card.gestureTarget.layoutParams = cardParams(card.position) }
         }
         super.onMeasure(widthMeasureSpec, heightMeasureSpec)
     }
@@ -91,6 +93,12 @@ internal class BrowserTabOverview(
         if (!back.requestFocus()) requestFocus()
     }
 
+    val scrollPosition: Int get() = scroll.scrollY
+
+    fun restoreScrollPosition(position: Int) {
+        if (position != 0) scroll.doOnLayout { scroll.scrollTo(0, position) }
+    }
+
     fun bind(entries: List<Entry>) {
         val keys = entries.mapTo(mutableSetOf()) { it.key }
         var removedFocusIndex: Int? = null
@@ -98,8 +106,8 @@ internal class BrowserTabOverview(
         while (iterator.hasNext()) {
             val card = iterator.next()
             if (card.key !in keys) {
-                if (card.surface.hasFocus()) removedFocusIndex = grid.indexOfChild(card.surface)
-                grid.removeView(card.surface)
+                if (card.gestureTarget.hasFocus()) removedFocusIndex = grid.indexOfChild(card.gestureTarget)
+                grid.removeView(card.gestureTarget)
                 card.close.close()
                 iterator.remove()
             }
@@ -107,11 +115,14 @@ internal class BrowserTabOverview(
         title.text = "Tabs (${entries.size})"
         entries.forEachIndexed { index, entry ->
             val card = cards.getOrPut(entry.key) {
-                Card(entry).also { grid.addView(it.surface, cardParams(index)) }
+                Card(entry).also {
+                    it.position = index
+                    grid.addView(it.gestureTarget, cardParams(index))
+                }
             }
             card.bind(index, entry)
             if (card.position != index) {
-                card.surface.layoutParams = cardParams(index)
+                card.gestureTarget.layoutParams = cardParams(index)
                 card.position = index
             }
         }
@@ -137,11 +148,27 @@ internal class BrowserTabOverview(
     private inner class Card(entry: Entry) {
         val key = entry.key
         var position = -1
-        val surface = style.settingsGroup(style.appearance.groupSurfaces.settingsChoices)
-        val row = NativeSettingsRow(context, style.settingsSelectionPalette, NativeSettingsRowStyle(containerFill = true)).apply {
-            titleView.maxLines = 2
+        private val surface = style.settingsGroup(style.appearance.groupSurfaces.settingsChoices)
+        val gestureTarget = BrowserTabSwipeLayout(
+            context,
+            swipeDistance = { width -> width * 0.35f },
+            onDrag = { surface.translationX = it },
+            onSwipe = { entry.close() },
+        )
+        val row = NativeSettingsRow(context, style.settingsSelectionPalette, NativeSettingsRowStyle(
+            minHeightDp = 48f,
+            horizontalPaddingDp = 8f,
+            endPaddingDp = 4f,
+            verticalPaddingDp = 0f,
+            minTextWidthDp = 0f,
+            trailingGapDp = 4f,
+            titleTextStyle = style.nativeTextStyle(NativeTypographyRole.LABEL_LARGE),
+            detailTextStyle = style.nativeTextStyle(NativeTypographyRole.LABEL_MEDIUM),
+            containerFill = true,
+        )).apply {
+            titleView.setLines(1)
             titleView.ellipsize = TextUtils.TruncateAt.END
-            detailView.maxLines = 1
+            detailView.setLines(1)
             detailView.ellipsize = TextUtils.TruncateAt.END
         }
         val close = style.icon(null, "Close tab", entry.close).apply {
@@ -172,12 +199,15 @@ internal class BrowserTabOverview(
             surface.addRow(preview, NativeGroupLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
             row.setAccessory(close) { ink -> close.setLeadingImageTint(ink) }
             surface.addRow(row, NativeGroupLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+            gestureTarget.addView(surface, FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
         }
 
         fun bind(index: Int, entry: Entry) {
             val before = previous
             if (before?.title != entry.title || before?.origin != entry.origin) {
                 row.bind(entry.title, entry.origin, onClick = entry.select)
+                // Keep two text lines measured when a new tab or title has no separate origin.
+                if (entry.origin == null) row.detailView.visibility = INVISIBLE
             }
             if (before?.current != entry.current) {
                 row.isSelected = entry.current

@@ -52,7 +52,7 @@ import kotlin.math.roundToInt
 internal class PhoneBrowserView(
     context: Context,
     private val style: PhoneStyle,
-    private val onBackToRc: () -> Unit,
+    private val onLastTabClosed: () -> Unit,
     private val onTabCountChanged: () -> Unit = {},
 ) : LinearLayout(context) {
     private val colors = style.colors
@@ -97,6 +97,7 @@ internal class PhoneBrowserView(
     private var popup: BrowserPopup? = null
     private var tabOverview: BrowserTabOverview? = null
     private var tabSelectorHadFocus = false
+    private var tabOverviewScrollY = 0
     private var nextLoadingOperation = 0L
     private val tabPreviews = object : LruCache<Tab, Bitmap>(4 * 1024 * 1024) {
         override fun sizeOf(key: Tab, value: Bitmap) = value.allocationByteCount
@@ -111,7 +112,12 @@ internal class PhoneBrowserView(
     private val tabSelector = icon(BrowserSymbol.TABS, "Tabs") { showTabs() }
     private val menu = icon(BrowserSymbol.MENU, "Browser menu") { showNavigationMenu() }
     private val siteButton = icon(BrowserSymbol.WEB, "Site settings") { showSiteSettings() }
-    private val browserToolbar = toolbar()
+    private val browserToolbar = BrowserTabSwipeLayout(
+        context,
+        swipeDistance = { dp(56).toFloat() },
+        canStart = ::canSwipeTabs,
+        onSwipe = ::switchTabFromToolbar,
+    )
     private val compactFieldStyle = style.appearance.compactField.style
     private val address = NativeTextField(context, controls, compactFieldStyle.copy(
         filled = false, startPaddingDp = 0f,
@@ -188,7 +194,7 @@ internal class PhoneBrowserView(
         orientation = VERTICAL
         setBackgroundColor(controls.surface)
         isFocusableInTouchMode = true
-        addView(browserToolbar.apply {
+        browserToolbar.addView(toolbar().apply {
             background = style.background(topBar = true)
             val sidePadding = (style.appearance.toolbars.centeredPaddingDp * density).roundToInt()
             setPaddingRelative(sidePadding, sidePadding, sidePadding, sidePadding)
@@ -201,7 +207,8 @@ internal class PhoneBrowserView(
             addView(omnibox, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = sidePadding })
             addView(tabSelector)
             addView(menu)
-        })
+        }, FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+        addView(browserToolbar, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
         addView(progress, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
         addView(status, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
         addView(pageContainer, LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f))
@@ -276,6 +283,18 @@ internal class PhoneBrowserView(
         updateTabSelector()
     }
 
+    private fun canSwipeTabs() =
+        tabs.size > 1 && !address.hasFocus() && hasWindowFocus() && canPresentPage()
+
+    private fun switchTabFromToolbar(direction: Int) {
+        if (!hasWindowFocus() || !canPresentPage()) return
+        val step = if (layoutDirection == LAYOUT_DIRECTION_RTL) direction else -direction
+        val tab = tabs.getOrNull(tabs.indexOf(activeTab) + step) ?: return
+        saveAddress()
+        captureActiveTabPreview()
+        showTab(tab)
+    }
+
     private fun newTab() {
         if (tabOverview == null) return
         invalidateCdpPage()
@@ -289,10 +308,21 @@ internal class PhoneBrowserView(
         val index = tabs.indexOf(tab)
         if (index < 0) return
         invalidateCdpPage()
+        val selectedIndex = tabs.indexOf(activeTab)
         tabs.removeAt(index)
-        if (tabs.isEmpty()) tabs.add(Tab())
-        if (tab === activeTab) showTab(tabs[minOf(index, tabs.lastIndex)])
+        val nextIndex = browserTabIndexAfterClose(selectedIndex, index, tabs.size)
+        if (nextIndex == null) {
+            invalidateSharedPage()
+            if (address.hasFocus()) requestFocus()
+            hideAddressKeyboard()
+            destroyPage(tab)
+            onLastTabClosed()
+            return
+        }
+        val nextTab = tabs[nextIndex]
+        if (nextTab !== activeTab) showTab(nextTab)
         destroyPage(tab)
+        bindTabOverview()
         updateTabSelector()
         onTabCountChanged()
     }
@@ -565,11 +595,7 @@ internal class PhoneBrowserView(
             menuIcon(BrowserSymbol.BACK, "Back", page?.canGoBack() == true) { goBack() },
             menuIcon(BrowserSymbol.FORWARD, "Forward", page?.canGoForward() == true) { goForward() },
             menuIcon(BrowserSymbol.REFRESH, "Reload", activeTab.pageAddress != null) { reload() },
-            menuIcon(BrowserSymbol.CLOSE, "Close browser", true) {
-                if (address.hasFocus()) requestFocus()
-                hideAddressKeyboard()
-                onBackToRc()
-            },
+            menuIcon(BrowserSymbol.CLOSE, "Close current tab", true) { closeTab(activeTab) },
         )
         lateinit var adBlocking: NativeToggleRow
         adBlocking = style.toggle("Block ads") { enabled ->
@@ -619,6 +645,7 @@ internal class PhoneBrowserView(
         syncPageLifecycle()
         addView(overview, LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f))
         bindTabOverview()
+        overview.restoreScrollPosition(tabOverviewScrollY)
         overview.focusBackAction()
     }
 
@@ -643,10 +670,7 @@ internal class PhoneBrowserView(
             preview = if (allowPreview) tabPreviews.get(tab) else null,
             current = tab === activeTab,
             select = { openTabFromOverview(tab) },
-            close = {
-                closeTab(tab)
-                bindTabOverview()
-            },
+            close = { closeTab(tab) },
         )
     }
 
@@ -664,6 +688,7 @@ internal class PhoneBrowserView(
 
     private fun removeTabOverview() {
         val overview = tabOverview ?: return
+        tabOverviewScrollY = overview.scrollPosition
         tabOverview = null
         tabSelectorHadFocus = false
         removeView(overview)
@@ -1271,6 +1296,12 @@ internal class PhoneBrowserView(
         const val MAX_RETAINED_HISTORY_BYTES = 256 * 1024
         val EMPTY_BODY = ByteArray(0)
     }
+}
+
+internal fun browserTabIndexAfterClose(selectedIndex: Int, closedIndex: Int, remainingCount: Int): Int? = when {
+    remainingCount == 0 -> null
+    closedIndex < selectedIndex -> selectedIndex - 1
+    else -> minOf(selectedIndex, remainingCount - 1)
 }
 
 internal fun verifiedBrowserSiteOrigin(

@@ -1905,8 +1905,14 @@ class PhoneActivity : Activity() {
 
     private fun openBrowser(): PhoneBrowserView {
         ControlExports.markBrowserStarted()
-        val view = browser ?: PhoneBrowserView(this, style,
-            onBackToRc = { showScreen(Screen.HOME) }, onTabCountChanged = ::render).also {
+        val view = browser ?: PhoneBrowserView(
+            this, style,
+            onLastTabClosed = {
+                showScreen(Screen.HOME)
+                closeBrowser()
+            },
+            onTabCountChanged = ::render,
+        ).also {
             browser = it
             it.setBrowserForeground(foreground)
             browserHost.addView(it, FrameLayout.LayoutParams(-1, -1))
