@@ -193,19 +193,24 @@ internal class PhoneStyle(private val context: Context) {
         )
     }
 
-    fun selectorRow(label: String, selector: NativeSegmentedControl): View {
+    fun selectorRow(label: String, selector: NativeSegmentedControl, titleAction: View? = null): View {
         val recipe = appearance.settingsSelectors
         val title = NativeText(context, componentPalette,
             nativeTextStyle(recipe.sectionTitle, NativeTypographyRole.TITLE_MEDIUM)).apply {
             text = label
             isAccessibilityHeading = true
         }
-        val row = NativeLabeledSegmentedLayout(title, selector)
+        val heading = if (titleAction == null) title else LinearLayout(context).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            addView(title, LinearLayout.LayoutParams(-2, -2))
+            addView(titleAction, LinearLayout.LayoutParams(-2, -2))
+        }
+        val row = NativeLabeledSegmentedLayout(heading, selector)
         val layout = recipe.retentionSection
         return object : ViewGroup(context) {
             init {
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-                addView(title)
+                addView(heading)
                 addView(selector)
             }
 

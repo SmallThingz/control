@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_tunnel_provider_help">Provider setup help</string>
+    <string name="rc_tunnel_guide_chatgpt_title">ChatGPT private tunnel setup</string>
+    <string name="rc_tunnel_guide_cloudflare_title">Cloudflare tunnel setup</string>
+    <string name="rc_tunnel_guide_chatgpt_steps">1. In OpenAI Platform tunnel settings, create or select a Secure MCP Tunnel and associate it with your ChatGPT workspace. Copy its tunnel ID.\n\n2. Create a restricted runtime API key with Tunnels Read and Use access in the tunnel’s Platform organization. Paste the tunnel ID and runtime key into Control.</string>
+    <string name="rc_tunnel_guide_cloudflare_steps">1. In Cloudflare, go to Networking → Tunnels and create or select a Cloudflared tunnel. Under Install and Run, copy the connector token from the install command.\n\n2. Add a published application route for your hostname to http://127.0.0.1:8766. Paste the connector token into Control.</string>
+    <string name="rc_tunnel_guide_open_documentation">Open provider documentation</string>
+    <string name="rc_tunnel_guide_link_unavailable">Could not open the provider documentation. Try again when a browser is available.</string>
+</resources>

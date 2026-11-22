@@ -30,10 +30,26 @@ internal fun phoneSettingsConnectionSections(
 }
 
 internal fun phoneSettingsProviderSection(
-    context: Context, style: PhoneStyle, selector: NativeSegmentedControl, body: View,
+    context: Context,
+    style: PhoneStyle,
+    selector: NativeSegmentedControl,
+    body: View,
+    provider: () -> TunnelProvider = { PhoneTunnel.provider(context) },
+    guide: PhoneTunnelProviderGuide? = null,
 ): View = LinearLayout(context).apply {
     orientation = LinearLayout.VERTICAL
-    addView(style.selectorRow(context.getString(R.string.rc_settings_tunnel), selector), LinearLayout.LayoutParams(-1, -2))
+    val providerRow = this
+    val help = style.toolbarIcon(R.drawable.rc_material_help_outline, context.getString(R.string.rc_tunnel_provider_help)) {
+        showPhoneTunnelProviderHelp(providerRow, provider())
+    }
+    addView(style.selectorRow(context.getString(R.string.rc_settings_tunnel), selector, help), LinearLayout.LayoutParams(-1, -2))
+    guide?.let {
+        val inset = style.dp(style.appearance.settingsSelectors.retentionSection.sideInsetDp)
+        addView(it.view, LinearLayout.LayoutParams(-1, -2).apply {
+            marginStart = inset
+            marginEnd = inset
+        })
+    }
     addView(body, LinearLayout.LayoutParams(-1, -2).apply {
         topMargin = style.dp(style.appearance.settingsSelectors.retentionSection.bodyGapDp)
     })
