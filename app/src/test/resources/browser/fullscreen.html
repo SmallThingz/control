@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Browser video fullscreen test</title>
+<style>
+    body { margin: 1rem; font: 1rem system-ui, sans-serif; }
+    #player { padding: 1rem; color: white; background: #14233b; }
+    #player:fullscreen { display: grid; place-content: center; gap: .75rem; }
+    video { display: block; width: min(100%, 28rem); }
+    button, a { font: inherit; }
+    a { color: white; }
+    canvas { display: none; }
+</style>
+<h1>Browser video fullscreen test</h1>
+<div id="player">
+    <video id="video" controls muted playsinline></video>
+    <canvas id="frames" width="320" height="180"></canvas>
+    <button id="enter">Play video fullscreen</button>
+    <button id="exit">Exit fullscreen</button>
+    <a href="?after-fullscreen">Navigate</a>
+    <output id="state">Inline</output>
+</div>
+<script>
+    const player = document.querySelector("#player");
+    const video = document.querySelector("#video");
+    const frames = document.querySelector("#frames");
+    const canvas = frames.getContext("2d");
+    const state = document.querySelector("#state");
+    let frame = 0;
+
+    function draw() {
+        canvas.fillStyle = "#14233b";
+        canvas.fillRect(0, 0, 320, 180);
+        canvas.fillStyle = "#70e5a3";
+        canvas.fillRect(frame % 280, 60, 40, 60);
+        frame += 5;
+        requestAnimationFrame(draw);
+    }
+
+    draw();
+    document.querySelector("#enter").onclick = () => {
+        if (!video.srcObject) video.srcObject = frames.captureStream(20);
+        video.play().catch(error => { state.textContent = error.name; });
+        player.requestFullscreen().catch(error => { state.textContent = error.name; });
+    };
+    document.querySelector("#exit").onclick = () => {
+        if (document.fullscreenElement) document.exitFullscreen();
+    };
+    document.addEventListener("fullscreenchange", () => {
+        state.textContent = document.fullscreenElement ? "Fullscreen" : "Inline";
+    });
+</script>
+</html>

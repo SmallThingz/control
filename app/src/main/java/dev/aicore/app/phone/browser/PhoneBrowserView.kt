@@ -168,6 +168,7 @@ internal class PhoneBrowserView(
     private var resumedPage: WebView? = null
     var onBrowserDebugging: (() -> Unit)? = null
     private val pageContainer = FrameLayout(context)
+    private val fullscreen = BrowserFullscreen(pageContainer, ::renderFullscreenChrome)
     private var startPage: View? = null
     private val tabSelector = icon(BrowserSymbol.TABS, "Tabs") { showTabs() }
     private val menu = icon(BrowserSymbol.MENU, "Browser menu") { showNavigationMenu() }
@@ -226,7 +227,8 @@ internal class PhoneBrowserView(
     private val downloads = (context as? Activity)?.let { host -> BrowserDownloads(host) { showStatus(it) } }
     private val sharing = BrowserSharing(
         { page?.takeIf {
-            activeTab.pageReady && canPresentPage() && popup == null && sitePermissionRequest == null && fileSelection == null && !address.hasFocus() &&
+            activeTab.pageReady && canPresentPage() && !fullscreen.isShowing && popup == null &&
+                sitePermissionRequest == null && fileSelection == null && !address.hasFocus() &&
                 !activeTab.addressBinding.isDraft(address.text, activeTab.restoredDraft)
         } },
         { blocksAds(activeTab.origin) }, ::navigate,
@@ -234,7 +236,8 @@ internal class PhoneBrowserView(
 
     init {
         formControls = BrowserControls({ page?.takeIf {
-            activeTab.pageReady && canPresentPage() && popup == null && sitePermissionRequest == null && fileSelection == null && !address.hasFocus() &&
+            activeTab.pageReady && canPresentPage() && !fullscreen.isShowing && popup == null &&
+                sitePermissionRequest == null && fileSelection == null && !address.hasFocus() &&
                 !activeTab.addressBinding.isDraft(address.text, activeTab.restoredDraft)
         } })
     }
@@ -317,6 +320,7 @@ internal class PhoneBrowserView(
     }
 
     private fun showTab(tab: Tab) {
+        fullscreen.dismiss()
         if (tab !== activeTab) {
             cancelSitePermissionRequest()
             cancelFileSelection()
@@ -350,7 +354,7 @@ internal class PhoneBrowserView(
     }
 
     private fun canSwipeTabs() =
-        tabs.size > 1 && !address.hasFocus() && hasWindowFocus() &&
+        tabs.size > 1 && !address.hasFocus() && hasWindowFocus() && !fullscreen.isShowing &&
             popup == null && sitePermissionRequest == null && fileSelection == null && canPresentPage()
 
     private fun switchTabFromToolbar(direction: Int) {
@@ -493,6 +497,7 @@ internal class PhoneBrowserView(
     }
 
     fun goBack(): Boolean {
+        if (fullscreen.dismiss()) return true
         if (browserSettings != null) {
             returnFromBrowserSettings()
             return true
@@ -514,6 +519,7 @@ internal class PhoneBrowserView(
     fun goForward(): Boolean {
         if (tabOverview != null || browserSettings != null) return false
         val web = page?.takeIf { it.canGoForward() } ?: return false
+        fullscreen.dismiss(web)
         cancelSitePermissionRequest()
         cancelFileSelection()
         clearDownloadActivation(activeTab)
@@ -534,7 +540,8 @@ internal class PhoneBrowserView(
     }
 
     fun scrollPage(direction: Int): Boolean {
-        if (tabOverview != null || browserSettings != null || sitePermissionRequest != null || fileSelection != null) return false
+        if (fullscreen.isShowing || tabOverview != null || browserSettings != null ||
+            sitePermissionRequest != null || fileSelection != null) return false
         val web = page ?: return false
         return when (direction) {
             -1 -> web.pageUp(false)
@@ -544,6 +551,7 @@ internal class PhoneBrowserView(
     }
 
     fun dispose() {
+        fullscreen.dismiss()
         dismissPopup()
         removeBrowserSettings()
         removeTabOverview()
@@ -567,6 +575,7 @@ internal class PhoneBrowserView(
         tab.loadingProgress.end()
         updateTabOverview(tab)
         val web = tab.page ?: return
+        fullscreen.dismiss(web)
         tab.page = null
         tab.documentReadiness.clear()
         tab.navigationListener?.let { listener ->
@@ -583,7 +592,7 @@ internal class PhoneBrowserView(
 
     fun prepareCdpPage(onInvalidated: () -> Unit): Boolean {
         // WebView debugging is process-wide, including detached background tabs.
-        if (!canEnableCdp || !canPresentPage() || cdpInvalidation != null ||
+        if (!canEnableCdp || !canPresentPage() || fullscreen.isShowing || cdpInvalidation != null ||
             sitePermissionRequest != null || fileSelection != null) return false
         if (page == null && createPage() == null) return false
         cdpInvalidation = onInvalidated
@@ -697,6 +706,7 @@ internal class PhoneBrowserView(
     }
 
     private fun suspendBrowser() {
+        fullscreen.dismiss()
         clearDownloadActivation(activeTab)
         if (sitePermissionRequest?.confirmed != true) cancelSitePermissionRequest()
         addressKeyboardHidePending = false
@@ -753,6 +763,7 @@ internal class PhoneBrowserView(
 
     private fun showTabs() {
         if (!canPresentPage() || !hasWindowFocus()) return
+        fullscreen.dismiss()
         cancelSitePermissionRequest()
         cancelFileSelection()
         dismissPopup()
@@ -831,7 +842,7 @@ internal class PhoneBrowserView(
 
     private fun captureActiveTabPreview() {
         val web = page ?: return
-        if (!canUseTabPreviews() || !activeTab.pageReady || web.url != activeTab.pageAddress ||
+        if (fullscreen.isShowing || !canUseTabPreviews() || !activeTab.pageReady || web.url != activeTab.pageAddress ||
             !web.isShown || web.width == 0 || web.height == 0) return
         val scale = 256f / web.width
         val height = (web.height * scale).roundToInt().coerceIn(1, 256)
@@ -985,6 +996,7 @@ internal class PhoneBrowserView(
 
     private fun openBrowserSettings(title: Int, opener: View): SettingsPresentation? {
         if (!canPresentPage()) return null
+        fullscreen.dismiss()
         dismissPopup()
         cancelSitePermissionRequest()
         cancelFileSelection()
@@ -1588,6 +1600,17 @@ internal class PhoneBrowserView(
                 if (tab.openedByPage && window === tab.page) closeTab(tab)
             }
 
+            override fun onShowCustomView(view: View, callback: CustomViewCallback) {
+                val document = web.url
+                val admitted = document != null && canActOnDocument(tab, web, document) && hasWindowFocus() &&
+                    !address.hasFocus() && sitePermissionRequest == null && fileSelection == null
+                fullscreen.show(web, view, callback, admitted)
+            }
+
+            override fun onHideCustomView() {
+                fullscreen.dismiss(web, requestExit = false)
+            }
+
             override fun onPermissionRequest(request: PermissionRequest) {
                 val permissions = BrowserSitePermission.fromWebResources(request.resources)
                 if (permissions == null) {
@@ -1647,6 +1670,7 @@ internal class PhoneBrowserView(
         if (!fromWebView) tab.documentReadiness.expectNavigation()
         if (sitePermissionRequest?.tab === tab) cancelSitePermissionRequest()
         if (fileSelection?.web === tab.page) cancelFileSelection()
+        tab.page?.let { fullscreen.dismiss(it) }
         if (tab === activeTab) invalidateSharedPage()
         tab.pageReady = false
         tab.committedPermissionUrl = null
@@ -1662,10 +1686,19 @@ internal class PhoneBrowserView(
         if (tab === activeTab) renderLoadingProgress()
     }
 
+    private fun renderFullscreenChrome() {
+        browserToolbar.visibility = if (fullscreen.isShowing || tabOverview != null || browserSettings != null)
+            View.GONE else View.VISIBLE
+        if (fullscreen.isShowing) hideAddressKeyboard()
+        invalidateSharedPage()
+        renderStatus()
+        renderLoadingProgress()
+    }
+
     private fun renderLoadingProgress() {
         val loadingProgress = activeTab.loadingProgress
         progress.visibility = when {
-            tabOverview != null || browserSettings != null -> View.GONE
+            fullscreen.isShowing || tabOverview != null || browserSettings != null -> View.GONE
             loadingProgress.isLoading -> View.VISIBLE
             else -> View.INVISIBLE
         }
@@ -1732,10 +1765,12 @@ internal class PhoneBrowserView(
     private fun renderStatus() {
         val message = listOfNotNull(activeTab.status, debugFeedback).joinToString("\n")
         status.text = message
-        status.visibility = if (message.isEmpty() || tabOverview != null || browserSettings != null) View.GONE else View.VISIBLE
+        status.visibility = if (message.isEmpty() || fullscreen.isShowing || tabOverview != null || browserSettings != null)
+            View.GONE else View.VISIBLE
     }
 
     private fun failLoading(tab: Tab, message: String) {
+        tab.page?.let { fullscreen.dismiss(it) }
         if (sitePermissionRequest?.tab === tab) cancelSitePermissionRequest()
         if (fileSelection?.web === tab.page) cancelFileSelection()
         clearDownloadActivation(tab)
@@ -1757,6 +1792,7 @@ internal class PhoneBrowserView(
     private fun updateAddress(tab: Tab, url: String) {
         if (BrowserAddress.navigationUri(url) == null) return
         if (tab.pageAddress != url) {
+            tab.page?.let { fullscreen.dismiss(it) }
             val originChanged = tab.origin != BrowserAddress.httpsOrigin(url)
             tabPreviews.remove(tab)
             tab.pageAddress = url
