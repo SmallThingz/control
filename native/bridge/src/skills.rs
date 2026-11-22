@@ -864,7 +864,7 @@ mod tests {
             fixture
                 .call(json!({"name":"floating-windows"}))
                 .text
-                .contains("Open Android app UI in a floating window")
+                .contains("Use Android app windows without interrupting the phone")
         );
         fs::remove_file(&floating).unwrap();
         provision(&fixture.0).unwrap();
