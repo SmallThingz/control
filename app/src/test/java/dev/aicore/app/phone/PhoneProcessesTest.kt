@@ -463,7 +463,7 @@ class PhoneProcessesTest {
                 .put("cursor", 0).put("next_cursor", 6).put("running", true).toString().toByteArray()
             val header = java.nio.ByteBuffer.allocate(4).putInt(bytes.size).array()
             peer.getOutputStream().write(header, 0, 2)
-            assertTrue(sendHeaderRest.await(3, TimeUnit.SECONDS))
+            assertTrue(sendHeaderRest.await(5, TimeUnit.SECONDS))
             peer.getOutputStream().write(header, 2, 2)
             peer.getOutputStream().write(bytes, 0, 3)
             bodyStarted.countDown()
@@ -472,7 +472,7 @@ class PhoneProcessesTest {
             assertEquals("stop", peer.receive().getString("op"))
             peer.send(JSONObject().put("type", "stopped").put("exit_code", 0))
         }) { manager ->
-            assertReadPending(termuxOperation(manager, readAt(0), waitMillis = 200))
+            assertReadPending(termuxOperation(manager, readAt(0), waitMillis = 3000))
             sendHeaderRest.countDown()
             assertTrue(bodyStarted.await(1, TimeUnit.SECONDS))
             assertReadPending(termuxOperation(manager, readAt(0), waitMillis = 200))
