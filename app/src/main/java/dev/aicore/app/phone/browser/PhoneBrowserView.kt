@@ -48,6 +48,7 @@ import androidx.core.view.ViewCompat
 import dev.aicore.app.R
 import dev.aicore.app.phone.PhoneActivity
 import dev.aicore.app.phone.PhoneStyle
+import dev.aicore.app.phone.browserAdExceptionsAfterChange
 import java.io.ByteArrayInputStream
 import org.json.JSONObject
 import smallthingz.ui.components.NativeAnchoredMenuPanel
@@ -941,13 +942,17 @@ internal class PhoneBrowserView(
             screen.group(null, summary,
                 screen.toggle(R.string.browser_block_ads, checked = { blocksAds(origin) }, enabled = blocking,
                     detail = if (blocking) null else { _ -> R.string.browser_global_ad_blocking_off }) { enabled ->
-                    if (currentSite()) {
-                        val previouslyBlocked = blocksAds(origin)
-                        unblockedOrigins = if (enabled) unblockedOrigins - origin else unblockedOrigins + origin
-                        preferences.edit().putStringSet("unblocked_origins", unblockedOrigins).apply()
-                        settings.reloadOnReturn = settings.reloadOnReturn || previouslyBlocked != blocksAds(origin)
-                    } else {
+                    if (!currentSite()) {
                         screen.showFeedback(context.getString(R.string.browser_site_changed))
+                    } else {
+                        val updated = browserAdExceptionsAfterChange(unblockedOrigins, origin, blockAds = enabled)
+                        if (updated == null) {
+                            screen.showFeedback(context.getString(R.string.browser_ad_exceptions_full))
+                        } else if (updated != unblockedOrigins) {
+                            unblockedOrigins = updated
+                            preferences.edit().putStringSet("unblocked_origins", updated).apply()
+                            if (blocking) settings.reloadOnReturn = true
+                        }
                     }
                 },
             )

@@ -176,7 +176,7 @@ private fun validateBrowserSettings(value: JSONObject): Map<String, String> {
     value.flag("blockAds")
     value.flag("cookiesAllowed")
     for (key in listOf("unblockedOrigins", "protectedMediaOrigins")) {
-        require(value.strings(key).all { it.length <= 512 && BrowserAddress.httpsOrigin(it) == it })
+        require(value.strings(key).all(::validBrowserArchiveOrigin))
     }
     val visits = value.getJSONArray("recentVisits")
     require(visits.length() <= 80)

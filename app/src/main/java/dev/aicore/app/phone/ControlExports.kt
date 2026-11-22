@@ -626,6 +626,8 @@ internal class ControlExports(
         }
 
         private fun writeBrowser(context: Context, zip: ZipOutputStream): Boolean {
+            val preferences = context.getSharedPreferences("phone_browser", Context.MODE_PRIVATE)
+            val origins = exportBrowserAdExceptions(preferences.getStringSet("unblocked_origins", null).orEmpty())
             val data = context.dataDir.canonicalFile
             val root = File(data, "app_webview")
             check(root.canonicalFile == root && !Files.isSymbolicLink(root.toPath()))
@@ -633,27 +635,24 @@ internal class ControlExports(
             check(!root.exists() || hasProfile)
             val flushed = !hasProfile || runCatching { CookieManager.getInstance().flush() }.isSuccess
             val copied = !hasProfile || copyProfile(data, root, zip, "app_webview", ProfileBudget())
-            val preferences = context.getSharedPreferences("phone_browser", Context.MODE_PRIVATE)
             val visitsReadable = (preferences.getString("recent_visits", null)?.length ?: 0) <= maxBrowserHistoryChars
             val visits = JSONArray()
             if (visitsReadable) BrowserHistory(preferences).recent().forEach { entry ->
                 visits.put(JSONObject().put("url", entry.url).put("title", entry.title))
             }
-            val origins = browserExportOrigins(preferences.getStringSet("unblocked_origins", null).orEmpty())
             val protectedMedia = browserExportOrigins(preferences.getStringSet(BrowserProtectedMedia.ALLOWED_ORIGINS, null).orEmpty())
             val browserSettings = JSONObject()
                 .put("schemaVersion", browserSettingsSchemaVersion)
                 .put("webViewProfilePresent", hasProfile)
                 .put("blockAds", preferences.getBoolean("block_ads", true))
                 .put("cookiesAllowed", preferences.getBoolean("cookies_allowed", true))
-                .put("unblockedOrigins", JSONArray(origins.take(maxBrowserExportOrigins)))
+                .put("unblockedOrigins", JSONArray(origins))
                 .put("protectedMediaOrigins", JSONArray(protectedMedia.take(maxBrowserExportOrigins)))
                 .put("recentVisits", visits)
                 .put(browserSitePermissionsField, exportBrowserSitePermissions(preferences.all))
                 .put("limitations", "Some WebView state may be changing, private, or bound to this device.")
             zip.writeJson("browser-settings.json", browserSettings, maxBrowserSettingsBytes)
-            return flushed && copied && visitsReadable && origins.size <= maxBrowserExportOrigins &&
-                protectedMedia.size <= maxBrowserExportOrigins
+            return flushed && copied && visitsReadable && protectedMedia.size <= maxBrowserExportOrigins
         }
 
         private class ProfileBudget(var count: Int = 1, var remaining: Long = maxProfileBytes - maxBrowserSettingsBytes)
@@ -699,8 +698,25 @@ internal class ControlExports(
 private const val maxBrowserHistoryChars = 2 * 1024 * 1024
 internal const val maxBrowserExportOrigins = 1024
 
+internal fun validBrowserArchiveOrigin(origin: String): Boolean =
+    origin.length <= 512 && BrowserAddress.httpsOrigin(origin) == origin
+
+internal fun browserAdExceptionsAfterChange(
+    origins: Set<String>, origin: String, blockAds: Boolean,
+): Set<String>? = when {
+    blockAds -> origins - origin
+    origin in origins -> origins
+    origins.size >= maxBrowserExportOrigins || !validBrowserArchiveOrigin(origin) -> null
+    else -> origins + origin
+}
+
+internal fun exportBrowserAdExceptions(origins: Set<String>): List<String> = browserExportOrigins(origins).also {
+    // A truncated archive would replace and drop saved exceptions when imported.
+    require(it.size <= maxBrowserExportOrigins)
+}
+
 internal fun browserExportOrigins(origins: Set<String>): List<String> = origins.asSequence()
-    .filter { it.length <= 512 && BrowserAddress.httpsOrigin(it) == it }
+    .filter(::validBrowserArchiveOrigin)
     .take(maxBrowserExportOrigins + 1)
     .sorted()
     .toList()
