@@ -330,6 +330,8 @@ internal class PhoneProcesses(private val now: () -> Long, private val launcher:
         deadline: Long, observation: ExchangeObservation? = null): JSONObject {
         val reply = pending.response.read(socket, deadline, observation)
         if (now() >= deadline) throw SocketTimeoutException()
+        observation?.phase = ProcessIoPhase.VALIDATE_RESPONSE
+        check(reply.opt("type") == "read" || reply.opt("type") == "error")
         runner.pendingTermuxRead = null
         return reply
     }
@@ -377,8 +379,14 @@ internal class PhoneProcesses(private val now: () -> Long, private val launcher:
                     continue
                 }
                 if (!ownsGrant(id, runner)) continue
-                runner.pendingTermuxRead?.let {
-                    finishPendingTermuxRead(runner, socket, it, now() + requestTimeout)
+                val pending = runner.pendingTermuxRead
+                if (pending != null) {
+                    try {
+                        finishPendingTermuxRead(runner, socket, pending, now() + requestTimeout)
+                    } catch (_: SocketTimeoutException) {
+                        // Do not lose verified terminal output while an earlier read reply is still pending.
+                        continue
+                    }
                 }
                 val snapshot = query(socket, JSONObject().put("op", "take_output"),
                     now() + requestTimeout, responseBytes = maxSnapshotBytes) {

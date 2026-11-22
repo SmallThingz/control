@@ -504,6 +504,23 @@ class PhoneProcessesTest {
         }
     }
 
+    @Test fun malformedResponseToPendingReadPreventsSendingTheNextWrite() {
+        val respond = CountDownLatch(1)
+        withTermuxWorker(peerScenario = { peer, _ ->
+            assertEquals("read", peer.receive().getString("op"))
+            assertTrue(respond.await(3, TimeUnit.SECONDS))
+            peer.send(JSONObject().put("type", "ack").put("seq", 0))
+            assertEquals(-1, peer.getInputStream().read())
+        }) { manager ->
+            assertReadPending(termuxOperation(manager, readAt(0), waitMillis = 200))
+            respond.countDown()
+            val write = io(JSONObject().put("op", "write").put("seq", 0).put("text", "never sent"))
+            val result = termuxOperation(manager, write)
+            assertEquals("unavailable", result.outcome)
+            assertEquals(null, result.report)
+        }
+    }
+
     @Test fun aPendingReadDoesNotWriteInputAndStopStillClosesTheWorker() {
         withTermuxWorker(peerScenario = { peer, _ ->
             assertEquals("read", peer.receive().getString("op"))
@@ -544,6 +561,7 @@ class PhoneProcessesTest {
             assertEquals("read", peer.receive().getString("op"))
             assertTrue(complete.await(3, TimeUnit.SECONDS))
             DataOutputStream(terminal.getOutputStream()).apply { writeByte(1); writeInt(9); flush() }
+            Thread.sleep(2450)
             peer.send(JSONObject().put("type", "read").put("text", "previous"))
             assertEquals("take_output", peer.receive().getString("op"))
             peer.send(JSONObject().put("type", "snapshot").put("text", "final")
@@ -554,7 +572,7 @@ class PhoneProcessesTest {
         }) { manager ->
             assertReadPending(termuxOperation(manager, readAt(0), waitMillis = 200))
             complete.countDown()
-            assertTrue(disconnected.await(3, TimeUnit.SECONDS))
+            assertTrue(disconnected.await(5, TimeUnit.SECONDS))
             val terminal = termuxOperation(manager, readAt(0))
             assertEquals("completed", terminal.outcome)
             assertEquals("final", terminal.report?.getString("text"))
