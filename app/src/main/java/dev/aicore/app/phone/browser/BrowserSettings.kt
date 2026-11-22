@@ -51,6 +51,7 @@ internal class BrowserSettings(
     }
     private val toggles = mutableListOf<NativeToggleRow>()
     private val selectors = mutableListOf<NativeSegmentedControl>()
+    private val permissionBindings = mutableListOf<() -> Unit>()
 
     init {
         orientation = VERTICAL
@@ -67,6 +68,11 @@ internal class BrowserSettings(
             isFillViewport = true
             addView(groups, FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
         }, LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f))
+    }
+
+    override fun onWindowFocusChanged(hasWindowFocus: Boolean) {
+        super.onWindowFocusChanged(hasWindowFocus)
+        if (hasWindowFocus) permissionBindings.forEach { it() }
     }
 
     fun focusBackAction() {
@@ -116,11 +122,12 @@ internal class BrowserSettings(
     fun permission(
         permission: BrowserSitePermission,
         current: () -> BrowserPermissionChoice,
+        openAndroidSettings: (BrowserPermissionRecovery) -> Unit,
         select: (BrowserPermissionChoice) -> Boolean,
     ): View {
         val title = context.getString(permission.label)
-        val available = style.text(context.getString(R.string.browser_android_permission_required), secondary = true).apply {
-            setPaddingRelative(style.dp(16), style.dp(4), style.dp(16), 0)
+        val recoveryRow = NativeSettingsRow(context, style.settingsSelectionPalette).apply {
+            filterTouchesWhenObscured = true
         }
         val selector = style.settingsSegments { true }.apply { filterTouchesWhenObscured = true }
         val choices = BrowserPermissionChoice.entries.map { choice ->
@@ -131,8 +138,19 @@ internal class BrowserSettings(
         fun bind() {
             val choice = current()
             selector.bind(choices, choice.name, style.settingsSelectionPalette)
-            available.visibility = if (choice == BrowserPermissionChoice.ALLOW && !permission.androidAllows(context))
-                View.VISIBLE else View.GONE
+            val recovery = permission.androidRecovery(context).takeUnless { choice == BrowserPermissionChoice.BLOCK }
+            recoveryRow.visibility = if (recovery == null) View.GONE else View.VISIBLE
+            if (recovery != null) {
+                recoveryRow.bind(
+                    context.getString(recovery.action),
+                    detail = context.getString(recovery.reason),
+                    icon = context.getDrawable(BrowserSymbol.SETTINGS.drawable),
+                    onClick = {
+                        permission.androidRecovery(context)?.let(openAndroidSettings)
+                        bind()
+                    },
+                )
+            }
         }
         selector.onSelectionRequest = { id ->
             val requested = BrowserPermissionChoice.valueOf(id)
@@ -143,12 +161,13 @@ internal class BrowserSettings(
             appliedAsRequested
         }
         selectors.add(selector)
+        permissionBindings.add(::bind)
         bind()
         return LinearLayout(context).apply {
             orientation = VERTICAL
             setPaddingRelative(0, style.dp(8), 0, style.dp(8))
             addView(style.selectorRow(title, selector), LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
-            addView(available, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+            addView(recoveryRow, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
         }
     }
 
@@ -166,5 +185,6 @@ internal class BrowserSettings(
         back.close()
         toggles.forEach { it.close() }
         selectors.forEach { it.close() }
+        permissionBindings.clear()
     }
 }

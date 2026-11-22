@@ -2,6 +2,7 @@ package dev.aicore.app.phone.browser
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -14,6 +15,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Message
 import android.os.Parcel
+import android.provider.Settings
 import android.text.InputType
 import android.text.TextUtils
 import android.util.LruCache
@@ -1004,7 +1006,14 @@ internal class PhoneBrowserView(
             if (origin == null || !supportsSitePermission(permission)) {
                 screen.setting(permission.label, R.string.browser_unavailable)
             } else {
-                screen.permission(permission, current = { sitePermissions.choice(origin, permission) }) { choice ->
+                screen.permission(
+                    permission,
+                    current = { sitePermissions.choice(origin, permission) },
+                    openAndroidSettings = { recovery ->
+                        if (currentSite()) openPermissionSettings(screen, recovery)
+                        else screen.showFeedback(context.getString(R.string.browser_site_changed))
+                    },
+                ) { choice ->
                     if (currentSite()) {
                         setSitePermission(origin, permission, choice)
                     } else {
@@ -1015,6 +1024,21 @@ internal class PhoneBrowserView(
             }
         }
         screen.group(R.string.browser_permissions, *permissions.toTypedArray())
+    }
+
+    private fun openPermissionSettings(screen: BrowserSettings, recovery: BrowserPermissionRecovery) {
+        val intent = when (recovery) {
+            BrowserPermissionRecovery.APP_PERMISSION ->
+                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+            BrowserPermissionRecovery.DEVICE_LOCATION -> Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)
+        }
+        try {
+            context.startActivity(intent)
+        } catch (_: ActivityNotFoundException) {
+            screen.showFeedback(context.getString(R.string.browser_android_settings_unavailable))
+        } catch (_: SecurityException) {
+            screen.showFeedback(context.getString(R.string.browser_android_settings_unavailable))
+        }
     }
 
     private fun openBrowserSettings(title: Int, opener: View): SettingsPresentation? {
@@ -1427,6 +1451,12 @@ internal class PhoneBrowserView(
         if (!request.tab.pageReady && request.document != request.tab.committedPermissionUrl) return
         if (!canAnswerSitePermission(request)) {
             finishSitePermissionRequest(allowed = false)
+            return
+        }
+        if (BrowserSitePermission.LOCATION in request.permissions &&
+            BrowserSitePermission.LOCATION.androidRecovery(context) == BrowserPermissionRecovery.DEVICE_LOCATION) {
+            finishSitePermissionRequest(allowed = false)
+            showStatus(context.getString(R.string.browser_device_location_off_recovery))
             return
         }
         if (!request.confirmed) {

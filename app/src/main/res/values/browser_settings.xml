@@ -48,7 +48,12 @@
     <string name="browser_block">Block</string>
     <string name="browser_unavailable">Unavailable</string>
     <string name="browser_android_permission_required">Android permission required</string>
-    <string name="browser_android_permission_denied">Android permission denied.</string>
+    <string name="browser_android_permission_denied">Android denied access. Open Site settings to review app permissions.</string>
+    <string name="browser_device_location_off">Device location is off</string>
+    <string name="browser_device_location_off_recovery">Device location is off. Open Site settings to review location access.</string>
+    <string name="browser_open_app_permissions">Open Android app settings</string>
+    <string name="browser_open_location_settings">Open Android Location settings</string>
+    <string name="browser_android_settings_unavailable">Could not open Android settings.</string>
     <string name="browser_permission_choice_description">%1$s, %2$s</string>
     <string name="browser_site_permission_prompt">Allow site access?</string>
     <string name="browser_site_use_camera">Use your camera?</string>

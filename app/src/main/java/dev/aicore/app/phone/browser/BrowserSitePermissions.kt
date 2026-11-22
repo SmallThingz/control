@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.Context
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
+import android.location.LocationManager
 import android.webkit.PermissionRequest
 import androidx.annotation.StringRes
 import dev.aicore.app.R
@@ -30,6 +31,13 @@ internal enum class BrowserSitePermission(
     fun androidAllows(context: Context): Boolean = androidPermissions.isEmpty() ||
         androidPermissions.any { context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
 
+    fun androidRecovery(context: Context): BrowserPermissionRecovery? =
+        browserPermissionRecovery(
+            appAllowed = androidAllows(context),
+            deviceLocationEnabled = if (this == LOCATION)
+                context.getSystemService(LocationManager::class.java)?.isLocationEnabled else null,
+        )
+
     fun acceptsAndroidResult(requested: Array<String>, granted: Set<String>): Boolean =
         androidPermissions.none { it in requested } || androidPermissions.any { it in requested && it in granted }
 
@@ -43,6 +51,17 @@ internal enum class BrowserSitePermission(
             return permissions.takeIf { it.size == 1 || it == setOf(CAMERA, MICROPHONE) }
         }
     }
+}
+
+internal enum class BrowserPermissionRecovery(@StringRes val reason: Int, @StringRes val action: Int) {
+    APP_PERMISSION(R.string.browser_android_permission_required, R.string.browser_open_app_permissions),
+    DEVICE_LOCATION(R.string.browser_device_location_off, R.string.browser_open_location_settings),
+}
+
+internal fun browserPermissionRecovery(appAllowed: Boolean, deviceLocationEnabled: Boolean?) = when {
+    deviceLocationEnabled == false -> BrowserPermissionRecovery.DEVICE_LOCATION
+    !appAllowed -> BrowserPermissionRecovery.APP_PERMISSION
+    else -> null
 }
 
 internal class BrowserDocumentPermissionDenials {

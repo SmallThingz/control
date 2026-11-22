@@ -27,6 +27,16 @@ class BrowserSitePermissionTest {
     }
 
     @Test
+    fun reportsDeviceLocationOffIndependentlyOfTheAndroidAppGrant() {
+        assertEquals(BrowserPermissionRecovery.DEVICE_LOCATION, browserPermissionRecovery(true, false))
+        assertEquals(BrowserPermissionRecovery.DEVICE_LOCATION, browserPermissionRecovery(false, false))
+        assertEquals(BrowserPermissionRecovery.APP_PERMISSION, browserPermissionRecovery(false, true))
+        assertEquals(BrowserPermissionRecovery.APP_PERMISSION, browserPermissionRecovery(false, null))
+        assertNull(browserPermissionRecovery(true, true))
+        assertNull(browserPermissionRecovery(true, null))
+    }
+
+    @Test
     fun mapsOnlyKnownWebViewResources() {
         val camera = PermissionRequest.RESOURCE_VIDEO_CAPTURE
         val microphone = PermissionRequest.RESOURCE_AUDIO_CAPTURE
