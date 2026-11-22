@@ -164,7 +164,10 @@ internal class PhoneBrowserView(
         var result: Array<Uri>? = null
     }
 
-    private var fileSelection: FileSelection? = null
+    private val pendingFilePicker = PendingBrowserFilePicker(FileSelection::web) { request ->
+        request.respond.onReceiveValue(null)
+    }
+    private val fileSelection get() = pendingFilePicker.current
     private var tabOverview: BrowserTabOverview? = null
     private var tabSelectorHadFocus = false
     private var tabOverviewScrollY = 0
@@ -1526,10 +1529,10 @@ internal class PhoneBrowserView(
         }
         val activity = context as? PhoneActivity ?: return false
         val request = FileSelection(web, document, params.mode == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE, respond)
-        fileSelection = request
+        pendingFilePicker.current = request
         invalidateSharedPage()
         val started = activity.launchBrowserFilePicker(intent) { resultCode, data ->
-            if (fileSelection === request) {
+            if (pendingFilePicker.isCurrent(request)) {
                 request.resultReceived = true
                 request.result = if (resultCode == Activity.RESULT_OK)
                     browserSelectedDocuments(context, data, request.multiple) else null
@@ -1538,7 +1541,7 @@ internal class PhoneBrowserView(
             }
         }
         if (!started) {
-            fileSelection = null
+            pendingFilePicker.current = null
             showStatus(context.getString(R.string.browser_upload_picker_unavailable))
         }
         return started
@@ -1551,16 +1554,12 @@ internal class PhoneBrowserView(
             cancelFileSelection()
             return
         }
-        fileSelection = null
+        pendingFilePicker.current = null
         request.respond.onReceiveValue(request.result)
         if (request.invalidResult) showStatus(context.getString(R.string.browser_upload_invalid_selection))
     }
 
-    private fun cancelFileSelection() {
-        val request = fileSelection ?: return
-        fileSelection = null
-        request.respond.onReceiveValue(null)
-    }
+    private fun cancelFileSelection() = pendingFilePicker.cancel()
 
     private fun openPageWindow(tab: Tab, source: WebView, result: Message): Boolean {
         val document = source.url ?: return false
@@ -1830,6 +1829,7 @@ internal class PhoneBrowserView(
                     if (web === tab.page) {
                         val sameDocument = navigation.isSameDocument
                         tab.documentReadiness.start(navigation, sameDocument)
+                        pendingFilePicker.onNavigationStarted(web, sameDocument)
                         if (!sameDocument && sitePermissionRequest?.tab === tab) cancelSitePermissionRequests()
                         // Invalidate pending confirmations before exiting fullscreen, without consuming the observed GET.
                         tab.downloadGeneration =

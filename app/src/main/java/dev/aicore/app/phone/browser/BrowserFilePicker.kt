@@ -75,3 +75,24 @@ private fun isBrowserUploadDocument(context: Context, uri: Uri): Boolean {
 private const val MAX_UPLOAD_MIME_TYPES = 64
 private const val MAX_UPLOAD_FILES = 100
 private val UPLOAD_MIME_TYPE = Regex("(?:[a-z0-9][a-z0-9!#$&^_.+-]*/(?:[a-z0-9][a-z0-9!#$&^_.+-]*|\\*)|\\*/\\*)")
+
+/** Owns the pending picker until a result or document change retires it. */
+internal class PendingBrowserFilePicker<W : Any, R : Any>(
+    private val ownerOf: (R) -> W,
+    private val reportCancellation: (R) -> Unit,
+) {
+    var current: R? = null
+
+    fun isCurrent(request: R): Boolean = current === request
+
+    fun cancel() {
+        val request = current ?: return
+        current = null
+        reportCancellation(request)
+    }
+
+    fun onNavigationStarted(web: W, sameDocument: Boolean) {
+        val request = current ?: return
+        if (!sameDocument && ownerOf(request) === web) cancel()
+    }
+}
