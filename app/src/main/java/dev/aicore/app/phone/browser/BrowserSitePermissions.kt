@@ -30,6 +30,9 @@ internal enum class BrowserSitePermission(
     fun androidAllows(context: Context): Boolean = androidPermissions.isEmpty() ||
         androidPermissions.any { context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
 
+    fun acceptsAndroidResult(requested: Array<String>, granted: Set<String>): Boolean =
+        androidPermissions.none { it in requested } || androidPermissions.any { it in requested && it in granted }
+
     companion object {
         fun fromWebResources(resources: Array<String>): Set<BrowserSitePermission>? {
             if (resources.isEmpty()) return null

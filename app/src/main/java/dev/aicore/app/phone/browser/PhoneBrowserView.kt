@@ -1370,10 +1370,7 @@ internal class PhoneBrowserView(
         val started = activity?.requestBrowserPermissions(androidPermissions) { granted ->
             if (sitePermissionRequest === request) {
                 request.awaitingAndroid = false
-                request.androidDenied = request.permissions.any { permission ->
-                    permission.androidPermissions.any { it in androidPermissions } &&
-                        permission.androidPermissions.none { it in granted }
-                }
+                request.androidDenied = request.permissions.any { !it.acceptsAndroidResult(androidPermissions, granted) }
                 resolveSitePermissionWhenVisible()
             }
         } == true

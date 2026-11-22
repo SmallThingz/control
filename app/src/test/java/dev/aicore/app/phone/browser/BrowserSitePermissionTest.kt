@@ -1,9 +1,12 @@
 package dev.aicore.app.phone.browser
 
+import android.Manifest
 import android.webkit.PermissionRequest
 import dev.aicore.app.R
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class BrowserSitePermissionTest {
@@ -39,6 +42,26 @@ class BrowserSitePermissionTest {
         assertNull(BrowserSitePermission.fromWebResources(arrayOf(camera, protectedMedia)))
         assertNull(BrowserSitePermission.fromWebResources(arrayOf(camera, camera)))
         assertNull(BrowserSitePermission.fromWebResources(emptyArray()))
+    }
+
+    @Test
+    fun keepsPartialAndCanceledAndroidGrantsScopedToTheRequestedResources() {
+        val camera = Manifest.permission.CAMERA
+        val microphone = Manifest.permission.RECORD_AUDIO
+        val combined = arrayOf(camera, microphone)
+
+        assertTrue(BrowserSitePermission.CAMERA.acceptsAndroidResult(combined, setOf(camera)))
+        assertFalse(BrowserSitePermission.MICROPHONE.acceptsAndroidResult(combined, setOf(camera)))
+        assertFalse(BrowserSitePermission.CAMERA.acceptsAndroidResult(combined, emptySet()))
+        assertTrue(BrowserSitePermission.CAMERA.acceptsAndroidResult(arrayOf(microphone), emptySet()))
+    }
+
+    @Test
+    fun acceptsAndroidApproximateLocation() {
+        val fine = Manifest.permission.ACCESS_FINE_LOCATION
+        val coarse = Manifest.permission.ACCESS_COARSE_LOCATION
+        assertTrue(BrowserSitePermission.LOCATION.acceptsAndroidResult(arrayOf(fine, coarse), setOf(coarse)))
+        assertFalse(BrowserSitePermission.LOCATION.acceptsAndroidResult(arrayOf(fine, coarse), emptySet()))
     }
 
     @Test
