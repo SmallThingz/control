@@ -20,9 +20,10 @@ import android.widget.ListView
 import android.widget.ScrollView
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.findViewTreeLifecycleOwner
 import dev.aicore.app.R
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import smallthingz.ui.components.NativeExpansionContent
 import smallthingz.ui.components.NativeExpansionView
 import smallthingz.ui.components.NativeFloatingDialog
@@ -30,6 +31,7 @@ import smallthingz.ui.components.NativeFloatingDialogContent
 import smallthingz.ui.components.NativeFloatingPanelSurface
 import smallthingz.ui.components.NativeGroupEdges
 import smallthingz.ui.components.NativeGroupLayout
+import smallthingz.ui.components.NativeModalWindowRuntime
 import smallthingz.ui.components.NativeSettingsRow
 import smallthingz.ui.components.NativeSettingsRowStyle
 import smallthingz.ui.components.NativeText
@@ -58,7 +60,9 @@ internal class PhoneCommandTranscriptView(
     private var restoredAnchor: TranscriptAnchor? = null
     private data class OpeningRow(val id: Long, val originalTop: Int)
     private var openingRow: OpeningRow? = null
-    private val expansionScope = CoroutineScope(Dispatchers.Main.immediate)
+    private var expansionRuntime: NativeModalWindowRuntime? = null
+    private var expansionLifecycle: Lifecycle? = null
+    private val expansionLifecycleObserver = LifecycleEventObserver { _, _ -> syncExpansionRuntime() }
     private var commandDialog: Pair<Long, NativeFloatingDialog>? = null
 
     private val heading = style.text(context.getString(R.string.rc_command_transcript_title), secondary = true).apply {
@@ -136,10 +140,30 @@ internal class PhoneCommandTranscriptView(
     }
 
     val view: View = object : LinearLayout(context) {
+        override fun onAttachedToWindow() {
+            super.onAttachedToWindow()
+            expansionLifecycle = findViewTreeLifecycleOwner()?.lifecycle
+            expansionLifecycle?.addObserver(expansionLifecycleObserver)
+            visibleRow(expandedId)?.restoreDisclosure()
+            syncExpansionRuntime()
+        }
+
+        override fun onVisibilityAggregated(isVisible: Boolean) {
+            super.onVisibilityAggregated(isVisible)
+            syncExpansionRuntime()
+        }
+
         override fun onDetachedFromWindow() {
             openingRow = null
             touching = false
             closeCommandDialog()
+            expansionLifecycle?.removeObserver(expansionLifecycleObserver)
+            expansionLifecycle = null
+            for (index in 0 until list.childCount) {
+                (list.getChildAt(index) as? TranscriptRow)?.discardExpansion()
+            }
+            expansionRuntime?.close()
+            expansionRuntime = null
             super.onDetachedFromWindow()
         }
     }.apply {
@@ -216,6 +240,17 @@ internal class PhoneCommandTranscriptView(
         ) else context.getString(R.string.rc_command_transcript_title)
         if (!label.contentEquals(heading.text)) heading.text = label
     }
+
+    private fun syncExpansionRuntime() {
+        val started = expansionLifecycle?.currentState?.isAtLeast(Lifecycle.State.STARTED) != false
+        expansionRuntime?.setStarted(started && view.isAttachedToWindow && view.isShown && view.windowVisibility == View.VISIBLE)
+    }
+
+    private fun windowExpansionRuntime(): NativeModalWindowRuntime =
+        expansionRuntime ?: NativeModalWindowRuntime(context).also {
+            expansionRuntime = it
+            syncExpansionRuntime()
+        }
 
     private fun visibleRow(id: Long?): TranscriptRow? {
         if (id == null) return null
@@ -398,7 +433,7 @@ internal class PhoneCommandTranscriptView(
                 return
             }
             updateExpansion()
-            val effect = expansion ?: NativeExpansionView(context, !animate, expansionScope) {
+            val effect = expansion ?: NativeExpansionView(context, !animate, windowExpansionRuntime().scope) {
                 object : NativeExpansionContent {
                     override val view: View get() = disclosure
                     override fun close() {
@@ -414,7 +449,11 @@ internal class PhoneCommandTranscriptView(
             effect.visible(true)
         }
 
-        private fun discardExpansion() {
+        fun restoreDisclosure() {
+            if (expanded && expansion == null) showDisclosure(animate = false)
+        }
+
+        fun discardExpansion() {
             val previous = expansion ?: return
             expansion = null
             previous.close()
