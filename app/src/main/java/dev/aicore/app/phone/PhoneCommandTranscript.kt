@@ -446,6 +446,7 @@ internal class CommandLogText(knownSecrets: Collection<String>?) {
         val action = when (operation) {
             "shell_exec", "process_start" -> null
             "file_cd", "cd" -> "Change directory"
+            "file_context", "context" -> "Read project instructions"
             "file_read", "read" -> "Read file"
             "file_write", "write" -> "Write file"
             "file_patch", "patch" -> "Patch file"

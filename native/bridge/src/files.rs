@@ -101,6 +101,15 @@ pub enum FileRequest {
         #[serde(skip_serializing_if = "Option::is_none")]
         limit: Option<usize>,
     },
+    Context {
+        path: String,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        offset: Option<usize>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        limit: Option<usize>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        expected_sha256: Option<String>,
+    },
     List {
         path: String,
         #[serde(skip_serializing_if = "Option::is_none")]
@@ -184,6 +193,19 @@ impl FileRequest {
                 offset.unwrap_or(0) <= FILE_LIMIT
                     && (4..=READ_LIMIT).contains(&limit.unwrap_or(READ_DEFAULT))
             }
+            Self::Context {
+                offset,
+                limit,
+                expected_sha256,
+                ..
+            } => {
+                valid_physical_path(path)
+                    && offset.unwrap_or(0) <= FILE_LIMIT
+                    && (4..=READ_LIMIT).contains(&limit.unwrap_or(READ_DEFAULT))
+                    && expected_sha256
+                        .as_deref()
+                        .map_or(offset.unwrap_or(0) == 0, valid_hash)
+            }
             Self::List { offset, limit, .. } => {
                 offset.unwrap_or(0) <= DIRECTORY_LIMIT
                     && (1..=LIST_LIMIT).contains(&limit.unwrap_or(LIST_DEFAULT))
@@ -213,6 +235,7 @@ impl FileRequest {
         match self {
             Self::Cd { path, .. }
             | Self::Read { path, .. }
+            | Self::Context { path, .. }
             | Self::List { path, .. }
             | Self::Write { path, .. }
             | Self::Patch { path, .. }
@@ -224,6 +247,7 @@ impl FileRequest {
         match self {
             Self::Cd { .. } => "cd",
             Self::Read { .. } => "read",
+            Self::Context { .. } => "context",
             Self::List { .. } => "list",
             Self::Write { .. } => "write",
             Self::Patch { .. } => "patch",
@@ -385,8 +409,17 @@ impl FileResult {
                     && self.entries.is_none()
                     && self.next_offset.is_none()
             }
-            FileRequest::Read { offset, limit, .. } => {
-                self.entries.is_none()
+            FileRequest::Read { offset, limit, .. }
+            | FileRequest::Context { offset, limit, .. } => {
+                let matches_version = match request {
+                    FileRequest::Context {
+                        expected_sha256: Some(expected),
+                        ..
+                    } => self.sha256.as_ref() == Some(expected),
+                    _ => true,
+                };
+                matches_version
+                    && self.entries.is_none()
                     && has_hash
                     && self.text.as_ref().is_some_and(|text| {
                         text.len() <= limit.unwrap_or(READ_DEFAULT)

@@ -101,7 +101,7 @@ post(mcp, "/mcp", {}, "b", expected=401)
 one, two = connect(), connect()
 tools = {tool["name"]: tool for tool in rpc("tools/list", {}, one)[0]["result"]["tools"]}
 assert set(tools) == {
-    "mode", "cd", "exec", "interact", "read", "write", "patch", "ui", "mcp", "job",
+    "mode", "cd", "context", "exec", "interact", "read", "write", "patch", "ui", "mcp", "job",
     "skills", "memory", "messaging", "upload", "download", "cat_image",
 }
 assert tools["upload"]["_meta"]["openai/fileParams"] == ["file"]
@@ -167,7 +167,7 @@ assert set(mcp_schema["properties"]) == {
     "request_key", "receipt_continuation", "cancel_continuation",
 }
 assert set(tools["job"]["inputSchema"]["properties"]) == {"id", "op", "receipt_proof", "cancel_proof"}
-for name in ("cd", "exec", "interact", "read", "write", "patch", "upload", "download", "cat_image", "ui", "mcp"):
+for name in ("cd", "context", "exec", "interact", "read", "write", "patch", "upload", "download", "cat_image", "ui", "mcp"):
     assert tools[name]["inputSchema"]["properties"]["request_key"]["type"] == "string"
     for option in ("receipt_continuation", "cancel_continuation"):
         assert tools[name]["inputSchema"]["properties"][option]["type"] == "boolean"
@@ -710,6 +710,24 @@ for tool, arguments in (("read", {}), ("write", write), ("patch", patch)):
         "file": {"op": tool, **arguments, "path": cwd + "/notes.txt"},
     }
     cancel(two, {"id": using_file["id"]})
+
+call(two, "context", {"mode": "android"}, error=True)
+call(two, "context", {"ctx": ctx, "mode": "termux"}, error=True)
+call(two, "context", {"ctx": selected["receipt_proof"]}, error=True)
+call(two, "context", {"ctx": ctx, "path": "/different"}, error=True)
+call(two, "context", {"ctx": ctx, "offset": 5}, error=True)
+context_hash = "a" * 64
+discovery = call(two, "context", {"ctx": ctx, "offset": 5, "limit": 4, "expected_sha256": context_hash})
+assert phone("poll", session=session)["request"] == {
+    "action": "file_op", "id": discovery["id"], "target": "android", "expected_uid": 10238,
+    "file": {"op": "context", "path": cwd, "offset": 5, "limit": 4, "expected_sha256": context_hash},
+}
+phone("claim", session=session, id=discovery["id"])
+page = {"uid": 10238, "op": "context", "status": "ok", "text": "test", "sha256": context_hash, "next_offset": 9}
+for invalid in ({**page, "uid": 10239}, {**page, "sha256": "b" * 64}, {**page, "next_offset": 10}):
+    phone("result", session=session, id=discovery["id"], outcome="completed", file_result=invalid, expected=400)
+phone("result", session=session, id=discovery["id"], outcome="completed", file_result=page)
+assert call(two, "job", {"id": discovery["id"]})["file_result"] == page
 
 relative_cd = call(two, "cd", {"ctx": ctx, "path": "missing"})
 assert phone("poll", session=session)["request"] == {

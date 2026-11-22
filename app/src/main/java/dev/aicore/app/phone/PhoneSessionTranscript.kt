@@ -40,7 +40,7 @@ internal class PhoneSessionTranscript(private val recorder: PhoneCommandRecorder
         val row = when {
             command != null -> recorder.begin(action.target, action.name, command.executable, command.argv,
                 workingDirectory = command.cwd, agentLabel = start?.agent)
-            fileOperation is String && fileOperation in setOf("cd", "read", "write", "patch") ->
+            fileOperation is String && fileOperation in setOf("cd", "context", "read", "write", "patch") ->
                 recorder.begin(action.target, "file_$fileOperation", operationTarget = action.file?.opt("path") as? String)
             provider != null -> recorder.begin(action.target, "mcp_call",
                 operationTarget = "${provider.provider} · ${provider.tool}")

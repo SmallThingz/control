@@ -310,6 +310,17 @@ impl Phone {
                     uid,
                 )
             }
+            "context" => {
+                let path = cwd.ok_or("Use ctx from a successful cd")?;
+                if args.insert("path".into(), json!(path)).is_some()
+                    || args.insert("op".into(), json!(name)).is_some()
+                {
+                    return Err("Context does not accept a path or operation");
+                }
+                let file = serde_json::from_value(Value::Object(args))
+                    .map_err(|_| "Invalid context parameters")?;
+                hub.submit_file(&self.owner, &mode, file, continuations, uid)
+            }
             "exec" => {
                 if let Some(cwd) = cwd {
                     if args.insert("cwd".into(), json!(cwd)).is_some() {
@@ -659,6 +670,20 @@ impl ServerHandler for Phone {
                 ),
             ),
             Tool::new(
+                "context",
+                "Read the verified directory's operating instructions from the Git root through cwd, or cwd alone outside a repository. Each directory prefers AGENTS.override.md over AGENTS.md. Read every page before working. Use mode for available backends, skills for skill resources, and memory for saved notes and plan.",
+                queued(
+                    json!({
+                        "ctx":ctx,
+                        "offset":{"type":"integer", "minimum":0, "default":0, "description":"Continue at next_offset and supply the previous page's sha256."},
+                        "limit":{"type":"integer", "minimum":4, "maximum":16384, "default":8192, "description":"UTF-8 page limit in bytes."},
+                        "expected_sha256":{"type":"string", "pattern":"^[0-9a-f]{64}$", "description":"Previous page's sha256. Required for a nonzero offset. Restart at zero if context changed."}
+                    }),
+                    &["ctx"],
+                ),
+            )
+            .with_annotations(ToolAnnotations::new().read_only(true)),
+            Tool::new(
                 "exec",
                 "Start a process and return its job and run key.",
                 queued(
@@ -845,8 +870,8 @@ impl ServerHandler for Phone {
                     Some(Ok(mode))
                 }
                 "mode" => Some(Err("Mode takes no arguments")),
-                "cd" | "exec" | "interact" | "read" | "write" | "patch" | "upload" | "download"
-                | "cat_image" | "ui" | "mcp" => {
+                "cd" | "context" | "exec" | "interact" | "read" | "write" | "patch" | "upload"
+                | "download" | "cat_image" | "ui" | "mcp" => {
                     Some(self.submit(&mut hub, name, args.take().unwrap_or_default()))
                 }
                 "job" => Some(self.job(&mut hub, args.take().unwrap_or_default())),

@@ -118,26 +118,16 @@ fn process(request: &FileRequest, deadline: u64, result: &mut FileResult) -> Res
             // Lookup of a known name uses the directory's search permission.
             let (parent, name) = open_parent(path, request.path(), libc::O_PATH)?;
             let (text, _) = read_file(open_at(parent.as_raw_fd(), &name, libc::O_RDONLY, 0)?)?;
-            let start = offset.unwrap_or(0);
-            if !text.is_char_boundary(start) {
-                return Err(FileError::InvalidOffset);
-            }
-            let mut bytes_left = limit.unwrap_or(READ_DEFAULT);
-            let mut wire_left = PAYLOAD_WIRE_BUDGET;
-            let mut end = start;
-            for character in text[start..].chars() {
-                let bytes = character.len_utf8();
-                let wire = escaped_char_size(character);
-                if bytes > bytes_left || wire > wire_left {
-                    break;
-                }
-                bytes_left -= bytes;
-                wire_left -= wire;
-                end += bytes;
-            }
-            result.sha256 = Some(hash(&text));
-            result.next_offset = (end < text.len()).then_some(end);
-            result.text = Some(text[start..end].to_owned());
+            text_page(&text, *offset, *limit, None, result)?;
+        }
+        FileRequest::Context {
+            offset,
+            limit,
+            expected_sha256,
+            ..
+        } => {
+            let text = project_context(path, deadline)?;
+            text_page(&text, *offset, *limit, expected_sha256.as_deref(), result)?;
         }
         FileRequest::List { offset, limit, .. } => {
             let trimmed = request.path().trim_end_matches('/');
@@ -209,6 +199,118 @@ fn process(request: &FileRequest, deadline: u64, result: &mut FileResult) -> Res
         }
     }
     Ok(())
+}
+
+fn text_page(
+    text: &str,
+    offset: Option<usize>,
+    limit: Option<usize>,
+    expected_sha256: Option<&str>,
+    result: &mut FileResult,
+) -> Result<(), FileError> {
+    let sha256 = hash(text);
+    if expected_sha256.is_some_and(|expected| expected != sha256) {
+        return Err(FileError::Changed);
+    }
+    let start = offset.unwrap_or(0);
+    if !text.is_char_boundary(start) {
+        return Err(FileError::InvalidOffset);
+    }
+    let mut bytes_left = limit.unwrap_or(READ_DEFAULT);
+    let mut wire_left = PAYLOAD_WIRE_BUDGET;
+    let mut end = start;
+    for character in text[start..].chars() {
+        let bytes = character.len_utf8();
+        let wire = escaped_char_size(character);
+        if bytes > bytes_left || wire > wire_left {
+            break;
+        }
+        bytes_left -= bytes;
+        wire_left -= wire;
+        end += bytes;
+    }
+    result.sha256 = Some(sha256);
+    result.next_offset = (end < text.len()).then_some(end);
+    result.text = Some(text[start..end].to_owned());
+    Ok(())
+}
+
+fn context_directories(cwd: &Path, deadline: u64) -> Result<Vec<File>, FileError> {
+    let mut directories = vec![open_directory(Path::new("/"), libc::O_PATH)?];
+    for component in cwd.iter().skip(1) {
+        check_deadline(deadline)?;
+        // Walk the physical path from cd without following any replacement symlink.
+        let component =
+            CString::new(component.as_encoded_bytes()).map_err(|_| FileError::WrongFileType)?;
+        let directory = open_at(
+            directories.last().unwrap().as_raw_fd(),
+            &component,
+            libc::O_PATH | libc::O_DIRECTORY,
+            0,
+        )?;
+        directories.push(directory);
+    }
+    Ok(directories)
+}
+
+fn project_context(cwd: &Path, deadline: u64) -> Result<String, FileError> {
+    let directories = context_directories(cwd, deadline)?;
+    let paths: Vec<_> = cwd.ancestors().collect();
+    let mut root_distance = 0;
+    for (distance, directory) in directories.iter().rev().enumerate() {
+        check_deadline(deadline)?;
+        match open_at(directory.as_raw_fd(), c".git", libc::O_PATH, 0) {
+            Ok(marker) => {
+                let kind = marker.metadata()?.file_type();
+                if !kind.is_dir() && !kind.is_file() {
+                    return Err(FileError::WrongFileType);
+                }
+                root_distance = distance;
+                break;
+            }
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+            Err(error) => return Err(error.into()),
+        }
+    }
+
+    let mut text = String::new();
+    for distance in (0..=root_distance).rev() {
+        check_deadline(deadline)?;
+        let directory = &directories[directories.len() - 1 - distance];
+        for (name, display_name) in [
+            (c"AGENTS.override.md", "AGENTS.override.md"),
+            (c"AGENTS.md", "AGENTS.md"),
+        ] {
+            let file = match open_at(directory.as_raw_fd(), name, libc::O_RDONLY, 0) {
+                Ok(file) => file,
+                Err(error) if error.kind() == io::ErrorKind::NotFound => continue,
+                Err(error) => return Err(error.into()),
+            };
+            let (contents, _) = read_file(file)?;
+            let path = paths[distance].join(display_name);
+            let source = path.to_str().ok_or(FileError::InvalidUtf8)?;
+            let heading = format!("## {source}\n\n");
+            if text.len() + heading.len() + contents.len() + 2 > FILE_LIMIT {
+                return Err(FileError::TooLarge);
+            }
+            text.push_str(&heading);
+            text.push_str(&contents);
+            text.push_str("\n\n");
+            break;
+        }
+    }
+
+    // A moved or replaced directory must not turn a verified cwd into a different tree.
+    let current = context_directories(cwd, deadline)?;
+    for (before, after) in directories.iter().zip(current.iter()) {
+        let before = before.metadata()?;
+        let after = after.metadata()?;
+        if before.dev() != after.dev() || before.ino() != after.ino() {
+            return Err(FileError::Changed);
+        }
+    }
+    check_deadline(deadline)?;
+    Ok(text)
 }
 
 fn open_directory(path: &Path, flags: i32) -> io::Result<File> {
@@ -562,7 +664,11 @@ mod tests {
         fn new() -> Self {
             let scratch = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../.tmp");
             fs::create_dir_all(&scratch).unwrap();
-            let path = scratch.join(format!(
+            Self::in_directory(&scratch)
+        }
+
+        fn in_directory(scratch: &Path) -> Self {
+            let path = scratch.canonicalize().unwrap().join(format!(
                 "file-helper-test-{:016x}",
                 getrandom::u64().unwrap()
             ));
@@ -586,6 +692,103 @@ mod tests {
             file,
         })
         .unwrap()
+    }
+
+    fn context(path: String, offset: Option<usize>, expected_sha256: Option<String>) -> FileResult {
+        run(FileRequest::Context {
+            path,
+            offset,
+            limit: Some(13),
+            expected_sha256,
+        })
+    }
+
+    #[test]
+    fn context_walks_nearest_git_root_and_pages_overrides_in_order() {
+        let sandbox = Sandbox::in_directory(&std::env::temp_dir());
+        let path = sandbox.path("repo/src/nested");
+        fs::create_dir_all(&path).unwrap();
+        fs::write(sandbox.path("AGENTS.md"), "outside").unwrap();
+        fs::write(sandbox.path("repo/.git"), "gitdir: elsewhere").unwrap();
+        fs::write(sandbox.path("repo/AGENTS.md"), "root").unwrap();
+        fs::write(sandbox.path("repo/src/AGENTS.md"), "shadowed").unwrap();
+        fs::write(sandbox.path("repo/src/AGENTS.override.md"), "override😀").unwrap();
+        fs::write(sandbox.path("repo/src/nested/AGENTS.md"), "leaf").unwrap();
+
+        let first = context(path.clone(), None, None);
+        let snapshot = first.sha256.clone();
+        let mut text = first.text.unwrap();
+        let mut next = first.next_offset;
+        while let Some(offset) = next {
+            let page = context(path.clone(), Some(offset), snapshot.clone());
+            assert_eq!(page.sha256, snapshot);
+            text.push_str(&page.text.unwrap());
+            next = page.next_offset;
+        }
+        assert_eq!(
+            text,
+            format!(
+                "## {}\n\nroot\n\n## {}\n\noverride😀\n\n## {}\n\nleaf\n\n",
+                sandbox.path("repo/AGENTS.md"),
+                sandbox.path("repo/src/AGENTS.override.md"),
+                sandbox.path("repo/src/nested/AGENTS.md"),
+            )
+        );
+
+        fs::create_dir(sandbox.path("repo/src/.git")).unwrap();
+        let error = context(path.clone(), first.next_offset, snapshot);
+        assert_eq!(error.error, Some(FileError::Changed));
+        fs::remove_file(sandbox.path("repo/src/nested/AGENTS.md")).unwrap();
+        assert!(
+            project_context(Path::new(&path), u64::MAX)
+                .unwrap()
+                .contains("override😀")
+        );
+        assert!(
+            !project_context(Path::new(&path), u64::MAX)
+                .unwrap()
+                .contains("root")
+        );
+    }
+
+    #[test]
+    fn context_without_git_reads_only_cwd_and_rejects_unreadable_sources() {
+        let sandbox = Sandbox::in_directory(&std::env::temp_dir());
+        let path = sandbox.path("cwd");
+        fs::create_dir(&path).unwrap();
+        fs::write(sandbox.path("AGENTS.md"), "parent").unwrap();
+        fs::write(sandbox.path("cwd/AGENTS.md"), "local").unwrap();
+        assert_eq!(
+            project_context(Path::new(&path), u64::MAX).unwrap(),
+            format!("## {}\n\nlocal\n\n", sandbox.path("cwd/AGENTS.md"))
+        );
+
+        let override_path = sandbox.path("cwd/AGENTS.override.md");
+        fs::write(&override_path, "secret").unwrap();
+        fs::set_permissions(&override_path, std::fs::Permissions::from_mode(0)).unwrap();
+        if unsafe { libc::geteuid() } != 0 {
+            assert_eq!(
+                context(path.clone(), None, None).error,
+                Some(FileError::PermissionDenied)
+            );
+        }
+        fs::remove_file(&override_path).unwrap();
+        symlink(sandbox.path("AGENTS.md"), &override_path).unwrap();
+        assert_eq!(
+            context(path.clone(), None, None).error,
+            Some(FileError::WrongFileType)
+        );
+        fs::remove_file(override_path).unwrap();
+        fs::remove_file(sandbox.path("cwd/AGENTS.md")).unwrap();
+        assert_eq!(context(path.clone(), None, None).text.as_deref(), Some(""));
+
+        fs::create_dir(sandbox.path("alternate")).unwrap();
+        fs::rename(&path, sandbox.path("old")).unwrap();
+        symlink(sandbox.path("alternate"), &path).unwrap();
+        assert_eq!(
+            context(path, None, None).error,
+            Some(FileError::WrongFileType)
+        );
     }
 
     #[test]
