@@ -100,14 +100,14 @@ const SOURCES: [Source; 4] = [
             ("click", "Click a referenced app control."),
             (
                 "scroll_forward",
-                "Scroll a focused Android app control forward.",
+                "Scroll a referenced Android app control forward.",
             ),
             (
                 "scroll_backward",
-                "Scroll a focused Android app control backward.",
+                "Scroll a referenced Android app control backward.",
             ),
-            ("set_text", "Replace text in a focused Android app field."),
-            ("press_enter", "Press Enter in a focused Android app field."),
+            ("set_text", "Replace text in a referenced Android app field."),
+            ("press_enter", "Press Enter in a referenced Android app field that already has input focus."),
             (
                 "back",
                 "Use the system Back action from a current snapshot.",
