@@ -64,8 +64,10 @@ internal class PhoneSession(
 
     private val app = context.applicationContext
     private val main = Handler(Looper.getMainLooper())
-    private val installedCdp = InstalledCdpSession(app, { phoneBrowserSelection(app).packageName }, isActive = { active })
-    private var installedCdpRevision: String? = null
+    @Volatile private var installedCdpRevision: String? = null
+    private val installedCdp = InstalledCdpSession(app, { phoneBrowserSelection(app).packageName }, isActive = {
+        active && installedCdpRevision == phoneBrowserSelection(app).revision
+    })
     private val ownership = PhoneSessionOwnership<Presentation>()
     private val pendingBinaryTransfers = mutableMapOf<String, () -> Unit>()
     private val processWorker = Executors.newCachedThreadPool()
