@@ -537,7 +537,10 @@ class BridgeAvailabilityService : Service() {
             runningService?.saveAppControlAdmission(session, admitted) == true
 
         fun appControlReadinessChanged() {
-            Handler(Looper.getMainLooper()).post { runningService?.refreshAppControl() }
+            Handler(Looper.getMainLooper()).post {
+                PhoneSession.current?.appControlReadinessChanged()
+                runningService?.refreshAppControl()
+            }
         }
         fun restoringSession(): Boolean = runningService?.activeGrant != null && currentSession() == null
         fun approvedTargetSelection(): PhoneTargetSelection? = runningService?.activeGrant?.let {

@@ -1,6 +1,7 @@
 package dev.aicore.app.phone
 
 import java.lang.ref.WeakReference
+import android.app.Activity
 import android.app.KeyguardManager
 import android.content.Context
 import dev.aicore.app.phone.browser.BrowserBackend
@@ -14,6 +15,7 @@ import android.util.Log
 import dev.aicore.app.R
 import dev.aicore.app.phone.crossapp.CrossAppClaim
 import dev.aicore.app.phone.crossapp.CrossAppClose
+import dev.aicore.app.phone.crossapp.CrossAppConsent
 import dev.aicore.app.phone.crossapp.CrossAppSessionService
 import dev.aicore.app.phone.crossapp.SessionCrossAppTransport
 import dev.aicore.app.phone.crossapp.crossAppPermissionGranted
@@ -49,6 +51,7 @@ internal class PhoneSession(
         fun onStatus(session: PhoneSession, message: String)
         fun onDetached(session: PhoneSession, message: String)
         fun onIntegrationApprovalChanged(session: PhoneSession)
+        fun onAppControlReadinessChanged(session: PhoneSession) {}
         fun canRespondToIntegrationAsAgent(offer: PhoneIntegrationOffer): Boolean
         fun respondToIntegrationAsAgent(offer: PhoneIntegrationOffer, accept: Boolean): Boolean
         fun screenOff(session: PhoneSession): Boolean
@@ -94,7 +97,11 @@ internal class PhoneSession(
     private var tunnelState: PhoneTunnel.State? = null
     private var connected = false
     private var appControlGeneration = 0L
-    private val uiRecovery = AppControlRecovery()
+    private var uiRecovery = AppControlRecovery()
+    private var uiSettingsVisit: AppControlSettingsVisit<Presentation>? = null
+    private val uiPermissionEdge = AppControlPermissionEdge(app.crossAppPermissionGranted())
+    private var uiExplicitAppControl = false
+    private var uiRevokedEpoch = 0L
     private var uiTransitionRunning = false
     private var uiPermanentRevoke = false
     private var uiRevokeAcknowledged = false
@@ -114,7 +121,7 @@ internal class PhoneSession(
     val admittedShizukuUid get() = shizukuCommandUid.takeIf { "shizuku" in targets }
     var backgroundProfile: String? = null
     var appControl: SessionCrossAppTransport? = null
-    val appControlAdmitted get() = uiRecovery.admitted && !uiRecovery.needsPersistence
+    val appControlAdmitted get() = uiRecovery.admitted && !uiRecovery.needsPersistence && !uiExplicitAppControl
     val appControlRevoked get() = uiPermanentRevoke
     val active get() = ownership.isActive
     var status: String = "Connecting…"
@@ -153,7 +160,80 @@ internal class PhoneSession(
 
     fun staysConnectedWithoutActivity(): Boolean =
         backgroundActive() || (appControl != null && CrossAppSessionService.ownsSession) ||
-            integrationConsent?.let { ownership.presentation === it.host } == true
+            integrationConsent?.let { ownership.presentation === it.host } == true || keepsAppControlSettingsVisit()
+
+    private fun keepsAppControlSettingsVisit() =
+        uiSettingsVisit?.covers(ownership.presentation, SystemClock.elapsedRealtime()) == true
+
+    private fun endAppControlSettingsVisit() {
+        val visit = uiSettingsVisit ?: return
+        uiSettingsVisit = null
+        main.removeCallbacksAndMessages(visit)
+    }
+
+    fun launchAppControlSettings(presentation: Presentation, launch: () -> Boolean): Boolean {
+        if (mcp == null || !active || current !== this || ownership.presentation !== presentation ||
+            !presentation.focused || !deviceUnlocked()) return launch()
+        val visit = AppControlSettingsVisit(presentation, SystemClock.elapsedRealtime() + 120_000L)
+        endAppControlSettingsVisit()
+        uiSettingsVisit = visit
+        if (!launch()) {
+            endAppControlSettingsVisit()
+            return false
+        }
+        main.postDelayed({
+            if (uiSettingsVisit === visit) {
+                uiSettingsVisit = null
+                if (!sessionActive()) stop(app.getString(R.string.rc_session_left_foreground))
+            }
+        }, visit, 120_000L)
+        return true
+    }
+
+    fun markAppControlSettingsVisitAway(presentation: Presentation) {
+        uiSettingsVisit?.takeIf { it.covers(presentation, SystemClock.elapsedRealtime()) }?.markLeft()
+    }
+
+    fun appControlReadinessChanged() {
+        if (mcp == null || !active || current !== this) return
+        val presentation = ownership.presentation
+        val permission = if (deviceUnlocked()) app.crossAppPermissionGranted() else null
+        if (uiPermissionEdge.observe(permission)) {
+            uiExplicitAppControl = true
+            uiLateAdmissionUnavailable = false
+        }
+        if (permission == false) {
+            uiExplicitAppControl = false
+            if (!uiPermanentRevoke && knownAppControlAdmission()) {
+                revokeAppControlAdmission()
+                suspendAppControl()
+            } else if (appControl != null) suspendAppControl()
+        }
+        if (presentation?.focused == true) {
+            if (uiSettingsVisit?.leftControl == true) endAppControlSettingsVisit()
+            presentation.onAppControlReadinessChanged(this)
+        }
+    }
+
+    fun refreshVisibleAppControl(activity: Activity, presentation: Presentation) {
+        if (!active || current !== this || ownership.presentation !== presentation || !presentation.focused ||
+            !connected || !uiExplicitAppControl || uiPermanentRevoke && !uiRevokeAcknowledged ||
+            !app.crossAppScreenOpen() || app.crossAppPermissionGranted() != true ||
+            CrossAppSessionService.setupStatus(app) != null) return
+        if (appControl == null && !CrossAppSessionService.ownsSession) {
+            val transport = appControlTransport()
+            // The visible start may synchronously reject and close its transport.
+            if (CrossAppSessionService.startFromVisibleRc(activity, CrossAppConsent.SESSION, transport, stopId)) {
+                appControl = transport
+            } else return
+        }
+        if (appControl == null || !uiTransportReady) return
+        if (canAdmitAppControl()) requestAppControlAdmission()
+        else if (!uiPermanentRevoke) {
+            uiRecovery.want(true)
+            driveAppControlTransition()
+        }
+    }
 
     fun integrationHostResumed(presentation: Presentation) {
         val consent = integrationConsent ?: return
@@ -228,8 +308,8 @@ internal class PhoneSession(
                 if (uiPermanentRevoke) suspendAppControl()
                 else if (!app.crossAppScreenOpen() || appControl == null) uiRecovery.suspend()
                 driveAppControlTransition()
-                BridgeAvailabilityService.appControlReadinessChanged()
             }
+            BridgeAvailabilityService.appControlReadinessChanged()
             if (mcp != null) {
                 updateTunnelStatus()
                 checkLocalMcp(mcp)
@@ -316,7 +396,8 @@ internal class PhoneSession(
             if (active && appControl === transport) {
                 appControl = null
                 uiTransportReady = false
-                if (reason != CrossAppClose.END_SESSION && backgroundActive()) {
+                if (reason != CrossAppClose.END_SESSION &&
+                    (backgroundActive() || keepsAppControlSettingsVisit() || ownership.presentation?.foreground == true)) {
                     if (knownAppControlAdmission() && deviceUnlocked() && app.crossAppPermissionGranted() == false) {
                         revokeAppControlAdmission()
                     }
@@ -351,11 +432,11 @@ internal class PhoneSession(
     fun refreshAppControl(service: BridgeAvailabilityService, grantId: UUID, recoveryAllowed: Boolean,
         permanentlyRevoked: Boolean) {
         if (!active || !backgroundActive()) return
-        if (permanentlyRevoked && !uiPermanentRevoke) {
+        if (permanentlyRevoked && !uiPermanentRevoke && !uiExplicitAppControl) {
             revokeAppControlAdmission(persist = false)
             suspendAppControl()
         }
-        if (uiPermanentRevoke || !connected) return
+        if ((uiPermanentRevoke && !(uiExplicitAppControl && uiRevokeAcknowledged)) || !connected) return
         val permission = if (deviceUnlocked()) app.crossAppPermissionGranted() else null
         if (permission == false) {
             if (knownAppControlAdmission()) revokeAppControlAdmission()
@@ -371,7 +452,7 @@ internal class PhoneSession(
             return
         }
         val canBind = { canAdmitAppControl() || uiRecovery.admitted &&
-            (recoveryAllowed || uiLateAdmissionAttempted || initialDormantAppControl) }
+            (recoveryAllowed || uiExplicitAppControl || uiLateAdmissionAttempted || initialDormantAppControl) }
         if (canBind() && appControl == null) {
             if (CrossAppSessionService.ownsSession) {
                 // A cancelled staged start can still hold the service slot until Android delivers it.
@@ -381,7 +462,7 @@ internal class PhoneSession(
                 appControl = transport
                 val accepted = CrossAppSessionService.restoreFromBackground(service, transport, grantId) {
                     active && current === this && appControl === transport && backgroundActive() &&
-                        !uiPermanentRevoke && canBind()
+                        (!uiPermanentRevoke || uiExplicitAppControl && uiRevokeAcknowledged) && canBind()
                 }
                 if (!accepted && appControl === transport) {
                     appControl = null
@@ -409,16 +490,22 @@ internal class PhoneSession(
 
     private fun knownAppControlAdmission() = uiRecovery.epoch > 0L || uiLateAdmissionAttempted
 
-    private fun canAdmitAppControl() = uiRecovery.epoch == 0L && !uiPermanentRevoke &&
-        !uiLateAdmissionUnavailable && "android" in targets
+    private fun canAdmitAppControl() = !uiLateAdmissionUnavailable &&
+        if (uiExplicitAppControl) {
+            if (uiPermanentRevoke) uiRevokeAcknowledged && uiRevokedEpoch < Long.MAX_VALUE
+            else uiRecovery.epoch == 0L
+        } else uiRecovery.epoch == 0L && !uiPermanentRevoke && "android" in targets
 
     private fun requestAppControlAdmission() {
         if (uiTransitionRunning || !canAdmitAppControl() || appControl == null || !uiTransportReady) return
+        val explicit = uiExplicitAppControl
+        val permissionGeneration = uiPermissionEdge.generation
+        val expectedEpoch = if (explicit) uiRevokedEpoch + 1L else 1L
         uiTransitionRunning = true
         uiLateAdmissionAttempted = true
         requests.submit({
             if (!active || !app.phoneActionUnlocked() || app.crossAppPermissionGranted() != true) null
-            else api.post("admit_app_control", requireNotNull(session))
+            else api.post("admit_app_control", requireNotNull(session), appControlEpoch = expectedEpoch.takeIf { explicit })
         }) { result ->
             uiTransitionRunning = false
             result.onSuccess { reply ->
@@ -427,8 +514,18 @@ internal class PhoneSession(
                     return@onSuccess
                 }
                 val accepted = runCatching {
-                    check(reply.opt("app_control") == false && reply.getLong("app_control_epoch") == 1L)
-                    uiRecovery.acknowledgeInitial(false, 1L, authorizedDormant = true, requiresPersistence = true)
+                    check(reply.opt("app_control") == false && reply.getLong("app_control_epoch") == expectedEpoch)
+                    if (explicit) {
+                        uiRecovery = AppControlRecovery()
+                        uiPermanentRevoke = false
+                        uiRevokeAcknowledged = false
+                    }
+                    uiRecovery.acknowledgeInitial(false, expectedEpoch, authorizedDormant = true,
+                        requiresPersistence = !explicit)
+                    if (explicit && (permissionGeneration != uiPermissionEdge.generation ||
+                            !uiExplicitAppControl || app.crossAppPermissionGranted() != true)) {
+                        revokeAppControlAdmission()
+                    }
                 }.isSuccess
                 if (accepted && !uiPermanentRevoke) {
                     BridgeAvailabilityService.appControlReadinessChanged()
@@ -480,7 +577,7 @@ internal class PhoneSession(
         main.postDelayed({
             uiRetryScheduled = false
             if (active && current === this) {
-                if (backgroundActive()) BridgeAvailabilityService.appControlReadinessChanged()
+                BridgeAvailabilityService.appControlReadinessChanged()
                 driveAppControlTransition()
             }
         }, uiRetryToken, delay)
@@ -505,6 +602,7 @@ internal class PhoneSession(
                 val accepted = runCatching {
                     if (revoke) {
                         check(reply.opt("app_control") == false)
+                        uiRevokedEpoch = reply.getLong("app_control_epoch").also { check(it >= uiRecovery.epoch) }
                         uiRevokeAcknowledged = true
                     } else uiRecovery.acknowledge(requireNotNull(transition), reply.getBoolean("app_control"),
                         reply.getLong("app_control_epoch"))
@@ -595,6 +693,7 @@ internal class PhoneSession(
 
     private fun closePairing(message: String, beforeDisconnect: () -> Unit = {}, afterExpiry: (() -> Unit)? = null) {
         if (!ownership.revoke()) return
+        endAppControlSettingsVisit()
         installedCdp.disable()
         setIntegrationOffer(null)
         integrationConsent = null

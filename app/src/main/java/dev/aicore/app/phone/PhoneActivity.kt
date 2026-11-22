@@ -1365,6 +1365,7 @@ class PhoneActivity : Activity() {
                 }.isSuccess
                 resultHandler.post {
                     if (inFlightSettingsApply === operation) inFlightSettingsApply = null
+                    if (saved && browserBackend != null) PhoneSession.current?.refreshBrowserBackend()
                     if (saved && rotation != null) {
                         clientTokenGeneration++
                         ControlExports.takeImportedPreparedBearer()
@@ -1388,7 +1389,6 @@ class PhoneActivity : Activity() {
             status.setText(if (saved) R.string.rc_tunnel_applied else R.string.rc_tunnel_apply_failed)
             if (saved) {
                 cdp.refreshBackend()
-                pairing?.refreshBrowserBackend()
                 showScreen(Screen.HOME)
                 if (!controllerMetadataReady) readController()
                 applyCommittedAppearance()
@@ -1569,7 +1569,11 @@ class PhoneActivity : Activity() {
     }
 
     private fun openAccessibilityPermission() {
-        if (canOpenPermissions()) openPermissionSettings(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+        if (!canOpenPermissions()) return
+        val launch = { launchPermissionSettings(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+        val running = pairing
+        val opened = if (running == null) launch() else running.launchAppControlSettings(sessionPresentation, launch)
+        if (!opened) showPermissionSettingsUnavailable()
     }
 
     private fun openBatteryOptimizationPermission() {
@@ -1897,6 +1901,13 @@ class PhoneActivity : Activity() {
         override val focused get() = foreground && hasWindowFocus() && !isFinishing && !isDestroyed
         override val focusGeneration get() = this@PhoneActivity.focusGeneration
 
+        override fun onAppControlReadinessChanged(session: PhoneSession) {
+            if (pairing === session) {
+                session.refreshVisibleAppControl(this@PhoneActivity, this)
+                render()
+            }
+        }
+
         override fun screenOff(session: PhoneSession): Boolean {
             if (pairing !== session) return false
             val heldReview = reviewing != null
@@ -2130,6 +2141,7 @@ class PhoneActivity : Activity() {
             visitingPermissionSettings = false
             if (!controllerMetadataReady && !controllerChanging) readController()
             attachServiceSession()
+            pairing?.appControlReadinessChanged()
             integrationApproval.refresh(pairing)
             providerSettings.refresh()
             render()
@@ -2137,6 +2149,7 @@ class PhoneActivity : Activity() {
             requestFirstRunNotifications()
         }
         if (!hasFocus) {
+            pairing?.markAppControlSettingsVisitAway(sessionPresentation)
             if (::tunnelReveal.isInitialized) setTunnelKeysVisible(false)
             focusGeneration++
             cancelControllerStart()
@@ -2231,6 +2244,7 @@ class PhoneActivity : Activity() {
             revoke(getString(R.string.rc_session_left_foreground))
         }
         pairing?.integrationHostResumed(sessionPresentation)
+        pairing?.appControlReadinessChanged()
         browser?.setBrowserForeground(true)
         BridgeAvailabilityService.resume(this)
         refreshShizukuRequest()
@@ -2245,6 +2259,7 @@ class PhoneActivity : Activity() {
         settingsApplyOperation?.let(::observeSettingsApply)
     }
     override fun onPause() {
+        pairing?.markAppControlSettingsVisitAway(sessionPresentation)
         foreground = false
         integrationApproval.pause()
         settingsApplyOperation?.detach(this)

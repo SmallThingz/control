@@ -80,3 +80,29 @@ internal class AppControlRecovery {
         if (!enabled) suspendRequired = false
     }
 }
+
+
+/** Tracks changes to actual Android permission, independent of the settings entry point. */
+internal class AppControlPermissionEdge(initial: Boolean?) {
+    private var previous = initial
+    var generation = 0L
+        private set
+
+    fun observe(granted: Boolean?): Boolean {
+        if (granted == null) return false
+        val newlyGranted = granted && previous == false
+        if (granted != previous) generation++
+        previous = granted
+        return newlyGranted
+    }
+}
+
+/** Keeps this Activity's existing pairing alive for its own Android Settings launch. */
+internal class AppControlSettingsVisit<P : Any>(private val owner: P, private val until: Long) {
+    var leftControl = false
+        private set
+
+    fun markLeft() { leftControl = true }
+
+    fun covers(presentation: P?, now: Long) = presentation === owner && now < until
+}

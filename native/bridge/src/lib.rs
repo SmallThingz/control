@@ -127,6 +127,7 @@ async fn phone(
     };
     match (uri.path(), obj.len()) {
         ("/phone/admit_app_control", 1) => h.admit_app_control(),
+        ("/phone/admit_app_control", 2) => h.admit_app_control_at(Some(app_control_epoch()?)),
         ("/phone/revoke_app_control", 1) => h.revoke_app_control(),
         ("/phone/suspend_app_control", 2) => h.set_app_control_enabled(app_control_epoch()?, false),
         ("/phone/resume_app_control", 2) => h.set_app_control_enabled(app_control_epoch()?, true),
@@ -189,7 +190,12 @@ async fn phone(
                 if backend.len() != 2 {
                     return Err(StatusCode::BAD_REQUEST);
                 }
-                let field = |name| backend.get(name).and_then(Value::as_str).ok_or(StatusCode::BAD_REQUEST);
+                let field = |name| {
+                    backend
+                        .get(name)
+                        .and_then(Value::as_str)
+                        .ok_or(StatusCode::BAD_REQUEST)
+                };
                 h.observe_cdp_backend(field("package_name")?, field("revision")?)?;
             } else if obj.contains_key("cdp_backend") {
                 return Err(StatusCode::BAD_REQUEST);

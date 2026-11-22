@@ -436,6 +436,7 @@ struct Session {
     targets: Vec<String>,
     app_control: Option<AppControl>,
     app_control_revoked: bool,
+    app_control_admitted_at: u64,
     user_requests_supported: bool,
     command_admission: Option<(CommandAdmission, Duration)>,
     visible_approval: Option<(String, Duration)>,
@@ -695,29 +696,57 @@ impl Hub {
             .map_or(&[], |s| s.process_modes.as_slice())
     }
 
-    /// Stage dormant App control for this Android-enabled pairing.
+    /// Stage dormant App control. The phone supplies a fresh epoch after an explicit OS grant.
     pub fn admit_app_control(&mut self) -> Reply {
+        self.admit_app_control_at(None)
+    }
+
+    pub fn admit_app_control_at(&mut self, explicit_epoch: Option<u64>) -> Reply {
         let session = self.session.as_mut().ok_or(StatusCode::UNAUTHORIZED)?;
-        if session.app_control_revoked || !session.targets.iter().any(|target| target == "android")
+        if let Some(epoch) = explicit_epoch {
+            if let Some(control) = &session.app_control {
+                if session.app_control_admitted_at != epoch {
+                    return Err(StatusCode::CONFLICT);
+                }
+                return Ok(
+                    json!({"app_control": control.enabled, "app_control_epoch": control.epoch}),
+                );
+            }
+            if session.app_control_admitted_at.checked_add(1) != Some(epoch) {
+                return Err(StatusCode::CONFLICT);
+            }
+            session.app_control_revoked = false;
+            session.app_control_admitted_at = epoch;
+        } else if session.app_control_revoked
+            || !session.targets.iter().any(|target| target == "android")
         {
             return Err(StatusCode::CONFLICT);
+        } else if session.app_control_admitted_at == 0 {
+            session.app_control_admitted_at = 1;
         }
         let control = session.app_control.get_or_insert(AppControl {
-            epoch: 1,
+            epoch: session.app_control_admitted_at,
             enabled: false,
             suspend_visible_ui: false,
         });
-        Ok(json!({"app_control":control.enabled,"app_control_epoch":control.epoch}))
+        Ok(json!({"app_control": control.enabled, "app_control_epoch": control.epoch}))
     }
 
-    /// Permanently withdraw App control from this pairing.
+    /// Withdraw App control and reject all operations tied to its old epoch.
     pub fn revoke_app_control(&mut self) -> Reply {
         let session = self.session.as_mut().ok_or(StatusCode::UNAUTHORIZED)?;
+        if !session.app_control_revoked {
+            session.app_control_admitted_at = session.app_control.as_ref().map_or(
+                session.app_control_admitted_at.saturating_add(1),
+                |control| control.epoch,
+            );
+        }
         session.app_control_revoked = true;
         session.visible_approval = None;
         for job in &mut self.jobs {
             job.integration_response = None;
         }
+        let epoch = session.app_control_admitted_at;
         if session
             .app_control
             .take()
@@ -725,7 +754,7 @@ impl Hub {
         {
             self.retire_visible_jobs();
         }
-        Ok(json!({"app_control":false}))
+        Ok(json!({"app_control": false, "app_control_epoch": epoch}))
     }
 
     pub fn set_app_control_enabled(&mut self, expected_epoch: u64, enabled: bool) -> Reply {
@@ -835,6 +864,7 @@ impl Hub {
         self.session = Some(Session {
             id: id.clone(),
             targets,
+            app_control_admitted_at: if app_control.is_some() { 1 } else { 0 },
             app_control,
             app_control_revoked: false,
             user_requests_supported: false,
@@ -1321,7 +1351,10 @@ impl Hub {
             if !self.user_requests_supported() {
                 return Err("User requests are unavailable for this phone session");
             }
-        } else if !self.permits(target) && !installed_browser_action {
+        } else if !self.permits(target)
+            && !installed_browser_action
+            && !(target == "android" && cross_app_action(&action.action) && self.app_control())
+        {
             return Err("Target is not enabled for this phone session");
         }
         if action.process.is_some() && !self.process_modes().iter().any(|mode| mode == target) {
@@ -2818,6 +2851,88 @@ mod tests {
         assert!(!hub.app_control());
         assert_eq!(hub.admit_app_control(), Err(StatusCode::CONFLICT));
         assert!(hub.permits("termux"));
+    }
+
+    #[test]
+    fn explicit_app_control_regrant_retires_old_operations_without_admitting_shell() {
+        let mut hub = Hub::default();
+        let session = hub
+            .connect(vec!["termux".into()], Unadmitted, vec![], 0)
+            .unwrap()["session"]
+            .as_str()
+            .unwrap()
+            .to_owned();
+        assert!(hub.admit_app_control_at(Some(2)).is_err());
+        let dormant = json!({"app_control":false,"app_control_epoch":1});
+        assert_eq!(hub.admit_app_control_at(Some(1)).unwrap(), dormant);
+        assert_eq!(hub.admit_app_control_at(Some(1)).unwrap(), dormant);
+        assert!(
+            hub.submit(
+                "owner",
+                "android",
+                action("windows"),
+                Continuations::default()
+            )
+            .is_err()
+        );
+        hub.set_app_control_enabled(1, true).unwrap();
+        window_inventory(&mut hub);
+        let stale_window: Action = serde_json::from_value(json!({
+            "action":"snapshot","window_ref":"41234567-89ab-4def-8123-456789abcdef"
+        }))
+        .unwrap();
+        let old = hub
+            .submit(
+                "owner",
+                "android",
+                action("windows"),
+                Continuations::default(),
+            )
+            .unwrap();
+        hub.poll();
+        let id = old["id"].as_str().unwrap();
+        assert_eq!(hub.revoke_app_control().unwrap()["app_control_epoch"], 2);
+        assert_eq!(hub.claim(id), Err(StatusCode::CONFLICT));
+        assert!(hub.admit_app_control_at(Some(1)).is_err());
+        assert!(hub.set_app_control_enabled(2, true).is_err());
+        assert_eq!(
+            hub.admit_app_control_at(Some(3)).unwrap()["app_control_epoch"],
+            3
+        );
+        assert!(hub.set_app_control_enabled(2, true).is_err());
+        hub.set_app_control_enabled(3, true).unwrap();
+        assert_eq!(hub.claim(id), Err(StatusCode::CONFLICT));
+        assert!(
+            hub.submit("origin", "android", stale_window, Continuations::default())
+                .is_err()
+        );
+        assert!(hub.app_control());
+        assert!(hub.permits("termux"));
+        assert!(!hub.permits("android"));
+        assert!(
+            hub.submit(
+                "owner",
+                "android",
+                action("execution_status"),
+                Continuations::default()
+            )
+            .is_err()
+        );
+        assert!(
+            hub.submit(
+                "owner",
+                "android",
+                action("windows"),
+                Continuations::default()
+            )
+            .is_ok()
+        );
+        hub.disconnect();
+        assert_eq!(hub.authenticate(&session), Err(StatusCode::UNAUTHORIZED));
+        assert_eq!(
+            hub.admit_app_control_at(Some(5)),
+            Err(StatusCode::UNAUTHORIZED)
+        );
     }
 
     #[test]
