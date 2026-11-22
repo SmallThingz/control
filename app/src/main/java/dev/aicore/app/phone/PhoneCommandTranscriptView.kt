@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.text.Layout
 import android.text.TextUtils
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
@@ -98,9 +99,23 @@ internal class PhoneCommandTranscriptView(
             return super.dispatchGenericMotionEvent(event)
         }
 
+        override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+            if (event.action == KeyEvent.ACTION_DOWN) when (event.keyCode) {
+                KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_PAGE_UP,
+                KeyEvent.KEYCODE_PAGE_DOWN, KeyEvent.KEYCODE_MOVE_HOME, KeyEvent.KEYCODE_MOVE_END,
+                KeyEvent.KEYCODE_TAB -> openingRow = null
+            }
+            return super.dispatchKeyEvent(event)
+        }
+
         override fun performAccessibilityAction(action: Int, arguments: Bundle?): Boolean {
-            if (action == AccessibilityNodeInfo.ACTION_SCROLL_FORWARD || action == AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD) {
-                openingRow = null
+            when (action) {
+                AccessibilityNodeInfo.ACTION_SCROLL_FORWARD, AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD,
+                AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_UP.id,
+                AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_DOWN.id,
+                AccessibilityNodeInfo.AccessibilityAction.ACTION_PAGE_UP.id,
+                AccessibilityNodeInfo.AccessibilityAction.ACTION_PAGE_DOWN.id,
+                AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_TO_POSITION.id -> openingRow = null
             }
             return super.performAccessibilityAction(action, arguments)
         }
