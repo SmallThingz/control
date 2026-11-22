@@ -24,7 +24,7 @@ import java.util.concurrent.Executors
 import javax.net.ssl.SSLException
 
 internal class BrowserDownloadService : Service() {
-    private class Download(val id: Int, val request: BrowserDownloadRequest, val document: Uri?) {
+    private class Download(val id: Int, val request: BrowserDownloadRequest, val directory: Uri?) {
         val cancellation = BrowserDownloadCancellation()
     }
 
@@ -73,12 +73,9 @@ internal class BrowserDownloadService : Service() {
                 foreground = true
             }
         } catch (_: Exception) {
-            // Every queued request started while the browser was visible. Release them if Android denies this service.
-            val abandoned = listOf(next) + waiting.toList()
             waiting.clear()
             running = null
             active = null
-            abandoned.forEach { it.document?.let { uri -> discardDocument(this, uri) } }
             report(this, R.string.browser_download_start_error)
             stopSelfResult(latestStartId)
             return
@@ -88,8 +85,7 @@ internal class BrowserDownloadService : Service() {
 
     private fun transfer(download: Download) {
         val context = applicationContext
-        val prepared = download.document?.let { BrowserAndroidDownloadDestination.document(context, it) }
-        var destination = prepared
+        var destination: BrowserAndroidDownloadDestination? = null
         var updatedAt = Long.MIN_VALUE
         val failure = runCatching {
             val transfer = BrowserDownloadTransfer(
@@ -99,8 +95,14 @@ internal class BrowserDownloadService : Service() {
             transfer.copy(
                 download.request, download.cancellation,
                 { mime ->
-                    prepared ?: BrowserAndroidDownloadDestination.downloads(context, download.request.name, mime)
-                        .also { destination = it }
+                    val name = download.request.name
+                    val directory = download.directory
+                    val target = if (directory == null) {
+                        BrowserAndroidDownloadDestination.downloads(context, name, mime)
+                    } else {
+                        BrowserAndroidDownloadDestination.inDirectory(context, directory, name, mime)
+                    }
+                    target.also { destination = it }
                 },
             ) { copied, total ->
                 val now = SystemClock.elapsedRealtime()
@@ -115,7 +117,6 @@ internal class BrowserDownloadService : Service() {
         }.exceptionOrNull()
         val result = when {
             failure == null -> R.string.browser_download_saved
-            prepared != null && !prepared.discard() -> R.string.browser_download_cleanup_error
             failure is BrowserDownloadFailure && failure.reason == BrowserDownloadFailure.Reason.CLEANUP ->
                 R.string.browser_download_cleanup_error
             download.cancellation.cancelled -> R.string.browser_download_cancelled
@@ -166,7 +167,7 @@ internal class BrowserDownloadService : Service() {
             .setContentText(download.request.name.takeUnless { saved })
             .setVisibility(Notification.VISIBILITY_PRIVATE)
             .setAutoCancel(true)
-        if (saved && download.document == null) {
+        if (saved && download.directory == null) {
             val openDownloads = PendingIntent.getActivity(this, 0, Intent(DownloadManager.ACTION_VIEW_DOWNLOADS),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             notification.setContentIntent(openDownloads)
@@ -197,7 +198,6 @@ internal class BrowserDownloadService : Service() {
         running = null
         interrupted?.cancellation?.cancel()
         if (active === interrupted) active = null
-        waiting.forEach { it.document?.let { uri -> discardDocument(this, uri) } }
         waiting.clear()
     }
 
@@ -221,22 +221,22 @@ internal class BrowserDownloadService : Service() {
         fun observe(observer: (String) -> Unit) { observers.add(observer) }
         fun removeObserver(observer: (String) -> Unit) { observers.remove(observer) }
 
-        fun enqueue(context: Context, request: BrowserDownloadRequest, document: Uri? = null) {
+        fun enqueue(context: Context, request: BrowserDownloadRequest, directory: Uri? = null) {
             val alreadyStarted = hasDownloads
-            val download = Download(nextId++, request, document)
+            val download = Download(nextId++, request, directory)
             waiting.addLast(download)
-            if (!alreadyStarted || document != null) {
+            if (!alreadyStarted || directory != null) {
                 try {
                     context.startForegroundService(Intent(context, BrowserDownloadService::class.java).apply {
-                        // Keep the user's transient document grant available for the legacy save.
-                        if (document != null) {
-                            clipData = ClipData.newRawUri("download destination", document)
-                            addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+                        // Pass the transient folder grant to the running service for this save.
+                        if (directory != null) {
+                            clipData = ClipData.newRawUri("download destination", directory)
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                                Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_PREFIX_URI_PERMISSION)
                         }
                     })
                 } catch (_: Exception) {
                     waiting.remove(download)
-                    document?.let { discardDocument(context, it) }
                     report(context, R.string.browser_download_start_error)
                     return
                 }
@@ -248,20 +248,10 @@ internal class BrowserDownloadService : Service() {
             val queued = waiting.lastOrNull { !it.cancellation.cancelled }
             if (queued != null && (active != null || waiting.size > 1)) {
                 waiting.remove(queued)
-                queued.document?.let { discardDocument(context, it) }
                 report(context, R.string.browser_download_cancelled)
             } else {
                 val download = queued ?: active ?: return
                 cancel(context, download)
-            }
-        }
-
-        fun discardDocument(context: Context, uri: Uri) {
-            val app = context.applicationContext
-            worker.execute {
-                if (!BrowserAndroidDownloadDestination.document(app, uri).discard()) {
-                    main.post { report(app, R.string.browser_download_cleanup_error) }
-                }
             }
         }
 

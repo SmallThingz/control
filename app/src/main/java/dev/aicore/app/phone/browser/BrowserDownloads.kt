@@ -5,9 +5,11 @@ import android.content.ContentResolver
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
+import android.os.Process
 import android.provider.DocumentsContract
 import android.provider.MediaStore
 import android.provider.OpenableColumns
@@ -36,11 +38,8 @@ internal class BrowserDownloads(
         if (choosing != null) return
         choosing = request
         try {
-            activity.startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
-                addCategory(Intent.CATEGORY_OPENABLE)
-                type = request.mimeType
-                putExtra(Intent.EXTRA_TITLE, request.name)
-            }, DOWNLOAD_PICKER)
+            // Choose a directory so only a document created by the download can be removed on failure.
+            activity.startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), DOWNLOAD_PICKER)
         } catch (_: Exception) {
             choosing = null
             status(activity.getString(R.string.browser_download_picker_unavailable))
@@ -59,14 +58,12 @@ internal class BrowserDownloads(
         if (requestCode != DOWNLOAD_PICKER) return false
         val request = choosing
         choosing = null
-        if (request == null || disposed || activity.isFinishing || activity.isDestroyed) {
-            return discardPickerResult(activity, requestCode, resultCode, data)
-        }
+        if (request == null || disposed || activity.isFinishing || activity.isDestroyed) return true
         if (resultCode != Activity.RESULT_OK) {
             status(activity.getString(R.string.browser_download_cancelled))
             return true
         }
-        val uri = documentUri(activity, data)
+        val uri = selectedDirectory(activity, data)
         if (uri == null) {
             status(activity.getString(R.string.browser_download_storage_error))
         } else {
@@ -78,17 +75,22 @@ internal class BrowserDownloads(
     companion object {
         private const val DOWNLOAD_PICKER = 5826
 
-        fun discardPickerResult(context: Context, requestCode: Int, resultCode: Int, data: Intent?): Boolean {
-            if (requestCode != DOWNLOAD_PICKER) return false
-            if (resultCode == Activity.RESULT_OK) {
-                documentUri(context, data)?.let { BrowserDownloadService.discardDocument(context, it) }
-            }
-            return true
+        private fun selectedDirectory(context: Context, data: Intent?): Uri? {
+            val uri = data?.data ?: return null
+            val mode = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+            val required = mode or Intent.FLAG_GRANT_PREFIX_URI_PERMISSION
+            if (data.flags and required != required || uri.scheme != ContentResolver.SCHEME_CONTENT) return null
+            val authority = uri.authority ?: return null
+            val provider = context.packageManager.resolveContentProvider(authority, 0) ?: return null
+            if (provider.applicationInfo.uid == Process.myUid()) return null
+            return runCatching {
+                if (!DocumentsContract.isTreeUri(uri)) return null
+                val root = DocumentsContract.buildDocumentUriUsingTree(uri, DocumentsContract.getTreeDocumentId(uri))
+                uri.takeIf {
+                    context.checkUriPermission(root, Process.myPid(), Process.myUid(), mode) == PackageManager.PERMISSION_GRANTED
+                }
+            }.getOrNull()
         }
-
-        private fun documentUri(context: Context, data: Intent?): Uri? =
-            data?.data?.takeIf { it.scheme == ContentResolver.SCHEME_CONTENT &&
-                runCatching { DocumentsContract.isDocumentUri(context, it) }.getOrDefault(false) }
     }
 }
 
@@ -130,8 +132,14 @@ internal class BrowserAndroidDownloadDestination private constructor(
     }
 
     companion object {
-        fun document(context: Context, uri: Uri) =
-            BrowserAndroidDownloadDestination(context.contentResolver, uri, mediaStore = false)
+        fun inDirectory(context: Context, tree: Uri, name: String, mime: String): BrowserAndroidDownloadDestination {
+            val resolver = context.contentResolver
+            val uri = runCatching {
+                val directory = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
+                DocumentsContract.createDocument(resolver, directory, mime, name)
+            }.getOrNull() ?: throw storageDownloadFailure()
+            return BrowserAndroidDownloadDestination(resolver, uri, mediaStore = false)
+        }
 
         fun downloads(context: Context, name: String, mime: String): BrowserAndroidDownloadDestination {
             check(Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
