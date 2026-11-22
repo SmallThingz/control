@@ -15,6 +15,7 @@
   <button id="microphone">Microphone</button>
   <button id="both">Camera and microphone</button>
   <button id="location">Location</button>
+  <button id="parallel">Camera, microphone, and location as separate requests</button>
 </div>
 <output id="result" aria-live="polite"></output>
 <script>
@@ -83,6 +84,41 @@
     }
   }
 
+  async function verifyLocation() {
+    const position = await new Promise((resolve, reject) =>
+      navigator.geolocation.getCurrentPosition(resolve, reject, {
+        maximumAge: 0,
+        timeout: 30000,
+      })
+    );
+    if (!Number.isFinite(position.coords.latitude) || !Number.isFinite(position.coords.longitude)) {
+      throw new Error("Invalid location");
+    }
+  }
+
+  async function verifyMedia(mode) {
+    const constraints = modes[mode];
+    let stream;
+    let audio;
+    try {
+      if (constraints.audio) {
+        audio = new AudioContext();
+        audio.resume().catch(() => {});
+      }
+      stream = await navigator.mediaDevices.getUserMedia(constraints);
+      if (constraints.video) await verifyVideo(stream);
+      if (constraints.audio) await verifyAudio(stream, audio);
+    } finally {
+      stream?.getTracks().forEach(track => track.stop());
+      if (audio) await audio.close();
+    }
+  }
+
+  function errorName(error) {
+    const names = {1: "PermissionDenied", 2: "PositionUnavailable", 3: "Timeout"};
+    return names[error.code] || error.name || "Unknown";
+  }
+
   let active = false;
   async function run(mode) {
     if (active) return;
@@ -91,44 +127,36 @@
       return;
     }
     active = true;
-    status(mode, "waiting for permission");
-    let stream;
-    let audio;
+    status(mode, "waiting for permission and live data");
     try {
-      if (mode === "location") {
-        const position = await new Promise((resolve, reject) =>
-          navigator.geolocation.getCurrentPosition(resolve, reject, {
-            maximumAge: 0,
-            timeout: 30000,
-          })
-        );
-        if (!Number.isFinite(position.coords.latitude) || !Number.isFinite(position.coords.longitude)) {
-          throw new Error("Invalid location");
+      if (mode === "parallel") {
+        const requests = ["camera", "microphone", "location"];
+        const results = await Promise.allSettled([
+          verifyMedia("camera"),
+          verifyMedia("microphone"),
+          verifyLocation(),
+        ]);
+        const failed = results.flatMap((result, index) => result.status === "rejected"
+          ? [requests[index] + "=" + errorName(result.reason)]
+          : []);
+        if (failed.length) {
+          status(mode, "ERROR " + failed.join(" "));
+          return;
         }
+      } else if (mode === "location") {
+        await verifyLocation();
       } else {
-        const constraints = modes[mode];
-        if (constraints.audio) {
-          audio = new AudioContext();
-          // Initiate resume in the test button's user activation.
-          audio.resume().catch(() => {});
-        }
-        stream = await navigator.mediaDevices.getUserMedia(constraints);
-        status(mode, "granted, checking live data");
-        if (constraints.video) await verifyVideo(stream);
-        if (constraints.audio) await verifyAudio(stream, audio);
+        await verifyMedia(mode);
       }
       status(mode, "PASS (live data received)");
     } catch (error) {
-      const names = {1: "PermissionDenied", 2: "PositionUnavailable", 3: "Timeout"};
-      status(mode, "ERROR " + (names[error.code] || error.name || "Unknown") + " " + error.message);
+      status(mode, "ERROR " + errorName(error) + " " + error.message);
     } finally {
-      stream?.getTracks().forEach(track => track.stop());
-      if (audio) await audio.close();
       active = false;
     }
   }
 
-  for (const mode of [...Object.keys(modes), "location"]) {
+  for (const mode of [...Object.keys(modes), "location", "parallel"]) {
     document.getElementById(mode).addEventListener("click", () => run(mode));
   }
   const startup = new URLSearchParams(location.search).get("startup");
