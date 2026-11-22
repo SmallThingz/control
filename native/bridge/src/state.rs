@@ -664,6 +664,13 @@ impl Hub {
             if job.active() && now >= job.deadline {
                 job.directory_token = None;
                 job.stage = if job.stage == "claimed" {
+                    if let (Some(session), Some(ProcessAction::Io(io))) =
+                        (&mut self.session, &job.action.process)
+                    {
+                        // Retire the handle with the unknown outcome; a later
+                        // phone report cannot change the terminal receipt.
+                        session.runs.retain(|run| run.id != io.runner_id);
+                    }
                     "unknown"
                 } else {
                     "expired"
@@ -3328,7 +3335,7 @@ mod tests {
         );
     }
 
-    fn claimed_termux_read(hub: &mut Hub) -> Value {
+    fn started_termux_run(hub: &mut Hub) -> Value {
         let launch = hub
             .submit_process(
                 "owner",
@@ -3362,24 +3369,78 @@ mod tests {
             Some(0),
         )
         .unwrap();
-        let read = hub
-            .interact(
-                "owner",
-                launch["run"].as_str().unwrap(),
-                ProcessInput::Read {
-                    cursor: 0,
-                    limit: None,
-                },
-                Continuations {
-                    receipt: true,
-                    ..Continuations::default()
-                },
-            )
-            .unwrap();
+        launch
+    }
+
+    fn submit_termux_read(hub: &mut Hub, launch: &Value) -> Result<Value, &'static str> {
+        hub.interact(
+            "owner",
+            launch["run"].as_str().unwrap(),
+            ProcessInput::Read {
+                cursor: 0,
+                limit: None,
+            },
+            Continuations {
+                receipt: true,
+                ..Continuations::default()
+            },
+        )
+    }
+
+    fn claimed_termux_read(hub: &mut Hub) -> Value {
+        let launch = started_termux_run(hub);
+        let read = submit_termux_read(hub, &launch).unwrap();
         let id = read["id"].as_str().unwrap();
         assert_eq!(hub.poll()["request"]["id"], id);
         hub.claim(id).unwrap();
         read
+    }
+
+    #[test]
+    fn expired_claimed_process_io_retires_only_its_run_before_late_attribution() {
+        let mut hub = paired_with_test_clock();
+        hub.add_targets(vec!["termux".into()], vec!["termux".into()])
+            .unwrap();
+        let expired_run = started_termux_run(&mut hub);
+        let retained_run = started_termux_run(&mut hub);
+
+        let claimed = submit_termux_read(&mut hub, &expired_run).unwrap();
+        let claimed_id = claimed["id"].as_str().unwrap();
+        let proof = claimed["receipt_proof"].as_str().unwrap();
+        assert_eq!(hub.poll()["request"]["id"], claimed_id);
+        hub.claim(claimed_id).unwrap();
+        let unclaimed = submit_termux_read(&mut hub, &retained_run).unwrap();
+
+        renew_test_pairing_until(&mut hub, 219);
+        let fresh = submit_termux_read(&mut hub, &retained_run).unwrap();
+        assert_eq!(
+            hub.receipt_with_proof(claimed_id, proof).unwrap()["outcome"],
+            "claimed"
+        );
+
+        renew_test_pairing_until(&mut hub, 220);
+        let original = hub.receipt_with_proof(claimed_id, proof).unwrap();
+        assert_eq!(original, json!({"id":claimed_id,"outcome":"unknown"}));
+        assert_eq!(
+            hub.receipt("owner", unclaimed["id"].as_str().unwrap()).unwrap()["outcome"],
+            "expired"
+        );
+        assert_eq!(
+            hub.receipt("owner", fresh["id"].as_str().unwrap()).unwrap()["outcome"],
+            "queued"
+        );
+        let late = ProcessIoFailure::Phone {
+            phase: ProcessIoPhase::ReadHeader,
+            cause: ProcessIoCause::Deadline,
+            elapsed_ms: 2000,
+        };
+        assert_eq!(
+            hub.finish_report(claimed_id, "unknown", None, Some(0), None, Some(late)),
+            Err(StatusCode::CONFLICT)
+        );
+        assert_eq!(hub.receipt_with_proof(claimed_id, proof).unwrap(), original);
+        assert!(submit_termux_read(&mut hub, &retained_run).is_ok());
+        assert_eq!(submit_termux_read(&mut hub, &expired_run), Err("Unknown run"));
     }
 
     #[test]
