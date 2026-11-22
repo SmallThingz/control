@@ -1111,10 +1111,8 @@ internal class PhoneBrowserView(
             return false
         }
         if (applied != choice) showSitePermissionSaveFailure(R.string.browser_legacy_permission_blocked)
-        if (applied == BrowserPermissionChoice.ALLOW) {
-            tabs.filter { it.origin == origin }.forEach { it.permissionDenials.allow(permissions) }
-            return true
-        }
+        tabs.filter { it.origin == origin }.forEach { it.permissionDenials.applySiteChoice(permissions, applied) }
+        if (applied == BrowserPermissionChoice.ALLOW) return true
         val changed = permissions.filter { previous[it] != applied }
         if (changed.isEmpty()) return true
         invalidateSharedPage()

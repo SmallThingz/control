@@ -68,7 +68,9 @@ internal class BrowserDocumentPermissionDenials {
     private val permissions = mutableSetOf<BrowserSitePermission>()
 
     fun block(requested: Set<BrowserSitePermission>) { permissions.addAll(requested) }
-    fun allow(requested: Set<BrowserSitePermission>) { permissions.removeAll(requested) }
+    fun applySiteChoice(requested: Set<BrowserSitePermission>, choice: BrowserPermissionChoice) {
+        if (choice != BrowserPermissionChoice.BLOCK) permissions.removeAll(requested)
+    }
     fun clear() { permissions.clear() }
 
     fun blocks(requested: Set<BrowserSitePermission>) = requested.any { it in permissions }

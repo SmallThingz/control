@@ -118,11 +118,25 @@ class BrowserSitePermissionTest {
         assertTrue(queued.all(document::blocks))
         assertFalse(document.blocks(setOf(BrowserSitePermission.LOCATION)))
 
-        document.allow(setOf(camera))
+        document.applySiteChoice(setOf(camera), BrowserPermissionChoice.ALLOW)
         assertFalse(document.blocks(queued[1]))
         assertTrue(document.blocks(queued[0]))
         document.clear()
         assertFalse(document.blocks(queued[0]))
+    }
+
+    @Test
+    fun savedAskClearsEarlierPromptBlockOnlyForTheSelectedPermission() {
+        val camera = setOf(BrowserSitePermission.CAMERA)
+        val microphone = setOf(BrowserSitePermission.MICROPHONE)
+        val document = BrowserDocumentPermissionDenials()
+        document.block(camera + microphone)
+
+        document.applySiteChoice(camera, BrowserPermissionChoice.BLOCK)
+        assertTrue(document.blocks(camera))
+        document.applySiteChoice(camera, BrowserPermissionChoice.ASK)
+        assertFalse(document.blocks(camera))
+        assertTrue(document.blocks(microphone))
     }
 
     @Test
