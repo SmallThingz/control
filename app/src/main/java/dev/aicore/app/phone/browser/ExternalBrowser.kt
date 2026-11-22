@@ -34,3 +34,36 @@ internal fun openInExternalBrowser(context: Context, address: String): Boolean {
         false
     }
 }
+
+internal data class BrowserExternalLink(val target: BrowserExternalTarget?, val fallback: String?)
+
+internal fun browserExternalLink(address: String): BrowserExternalLink? {
+    if (address.length > 16384 || address.any(Char::isISOControl)) return null
+    val parsed = if (address.startsWith("intent://")) {
+        try {
+            Intent.parseUri(address, Intent.URI_INTENT_SCHEME)
+        } catch (_: java.net.URISyntaxException) {
+            return null
+        } catch (_: IllegalArgumentException) {
+            return null
+        }
+    } else return browserExternalTarget(Intent.ACTION_VIEW, address, null)?.let { BrowserExternalLink(it, null) }
+
+    val target = browserExternalTarget(parsed.action ?: Intent.ACTION_VIEW, parsed.dataString, parsed.getPackage())
+    val fallback = browserExternalFallback(parsed.getStringExtra("browser_fallback_url"))
+    return BrowserExternalLink(target, fallback).takeIf { target != null || fallback != null }
+}
+
+internal fun openExternalLink(context: Context, target: BrowserExternalTarget): Boolean {
+    // Rebuild rather than forwarding parsed flags, extras, components, categories, or selectors.
+    val intent = Intent(target.action, Uri.parse(target.address)).addCategory(Intent.CATEGORY_BROWSABLE)
+        .setPackage(target.packageName)
+    return try {
+        context.startActivity(intent)
+        true
+    } catch (_: ActivityNotFoundException) {
+        false
+    } catch (_: SecurityException) {
+        false
+    }
+}

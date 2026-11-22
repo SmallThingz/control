@@ -14,6 +14,11 @@
     <string name="browser_search_duckduckgo">DuckDuckGo</string>
     <string name="browser_search_google">Google</string>
     <string name="browser_open_in_another_browser">Open in another browser</string>
+    <string name="browser_external_link_title">Open link outside this page?</string>
+    <string name="browser_external_link_open_app">Open app · %1$s</string>
+    <string name="browser_external_link_open_site">Open website · %1$s</string>
+    <string name="browser_external_link_no_app">No app can open this link.</string>
+    <string name="browser_external_link_blocked">This link can’t open from this page.</string>
     <string name="browser_external_browser_unavailable">No other browser could open this page.</string>
     <string name="browser_permissions">Permissions</string>
     <string name="browser_block_ads">Block ads</string>

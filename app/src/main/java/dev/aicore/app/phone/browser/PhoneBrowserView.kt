@@ -15,6 +15,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Message
 import android.os.Parcel
+import android.os.SystemClock
 import android.provider.Settings
 import android.text.InputType
 import android.text.TextUtils
@@ -104,6 +105,7 @@ internal class PhoneBrowserView(
     private class Tab(val openedByPage: Boolean = false, val automaticPopupOpenerOperation: Long? = null) {
         var page: WebView? = null
         val downloadProvenance = BrowserDownloadProvenance()
+        val externalNavigation = BrowserExternalNavigation()
         var attachmentNavigation: PendingAttachmentNavigation? = null
         var downloadGeneration = 0L
         val permissionGrants = mutableSetOf<Pair<String, BrowserSitePermission>>()
@@ -348,6 +350,7 @@ internal class PhoneBrowserView(
     private fun showTab(tab: Tab) {
         fullscreen.dismiss()
         if (tab !== activeTab) {
+            activeTab.externalNavigation.clear()
             cancelSitePermissionRequests()
             cancelFileSelection()
             clearDownloadActivation(activeTab)
@@ -561,6 +564,7 @@ internal class PhoneBrowserView(
             return true
         }
         val web = page?.takeIf { it.canGoBack() } ?: return false
+        activeTab.externalNavigation.clear()
         cancelSitePermissionRequests()
         cancelFileSelection()
         clearDownloadActivation(activeTab)
@@ -573,6 +577,7 @@ internal class PhoneBrowserView(
     fun goForward(): Boolean {
         if (tabOverview != null || browserSettings != null) return false
         val web = page?.takeIf { it.canGoForward() } ?: return false
+        activeTab.externalNavigation.clear()
         fullscreen.dismiss(web)
         cancelSitePermissionRequests()
         cancelFileSelection()
@@ -621,6 +626,7 @@ internal class PhoneBrowserView(
     }
 
     private fun destroyPage(tab: Tab) {
+        tab.externalNavigation.clear()
         if (sitePermissionRequest?.tab === tab) cancelSitePermissionRequests()
         if (fileSelection?.web === tab.page) cancelFileSelection()
         clearDownloadActivation(tab)
@@ -764,6 +770,7 @@ internal class PhoneBrowserView(
     }
 
     private fun suspendBrowser() {
+        activeTab.externalNavigation.clear()
         fullscreen.dismiss()
         clearDownloadActivation(activeTab)
         if (sitePermissionRequest?.confirmed != true) cancelSitePermissionRequests()
@@ -826,6 +833,7 @@ internal class PhoneBrowserView(
     private fun showTabs() {
         if (!canPresentPage() || !hasWindowFocus()) return
         dismissTabUndo()
+        activeTab.externalNavigation.clear()
         fullscreen.dismiss()
         cancelSitePermissionRequests()
         cancelFileSelection()
@@ -1116,6 +1124,7 @@ internal class PhoneBrowserView(
     private fun openBrowserSettings(title: Int, opener: View): SettingsPresentation? {
         if (!canPresentPage()) return null
         dismissTabUndo()
+        activeTab.externalNavigation.clear()
         fullscreen.dismiss()
         dismissPopup()
         cancelSitePermissionRequests()
@@ -1868,7 +1877,10 @@ internal class PhoneBrowserView(
         tab: Tab, url: String, explicitNavigation: Boolean = false, fromWebView: Boolean = false,
     ) {
         val previous = tab.attachmentNavigation?.previousDocument ?: documentBeforeNavigation(tab)
-        if (!fromWebView) tab.documentReadiness.expectNavigation()
+        if (!fromWebView) {
+            tab.externalNavigation.clear()
+            tab.documentReadiness.expectNavigation()
+        }
         if (sitePermissionRequest?.tab === tab) cancelSitePermissionRequests()
         if (fileSelection?.web === tab.page) cancelFileSelection()
         tab.page?.let { fullscreen.dismiss(it) }
@@ -1916,6 +1928,8 @@ internal class PhoneBrowserView(
                 override fun onNavigationStarted(navigation: Navigation) {
                     if (web === tab.page) {
                         val sameDocument = navigation.isSameDocument
+                        tab.externalNavigation.start(navigation, navigation.url,
+                            !sameDocument && navigation.wasInitiatedByPage(), SystemClock.uptimeMillis())
                         tab.documentReadiness.start(navigation, sameDocument)
                         pendingFilePicker.onNavigationStarted(web, sameDocument)
                         if (!sameDocument && sitePermissionRequest?.tab === tab) cancelSitePermissionRequests()
@@ -1928,6 +1942,7 @@ internal class PhoneBrowserView(
 
                 override fun onNavigationCompleted(navigation: Navigation) {
                     if (web !== tab.page) return
+                    tab.externalNavigation.complete(navigation, navigation.didCommit())
                     val newDocument = navigation.didCommit() && !navigation.isSameDocument
                     val page = if (newDocument && !navigation.didCommitErrorPage()) navigation.page else null
                     if (tab.documentReadiness.complete(navigation, newDocument, page, navigation.url)) {
@@ -1988,6 +2003,7 @@ internal class PhoneBrowserView(
     }
 
     private fun failLoading(tab: Tab, message: String) {
+        tab.externalNavigation.clear()
         tab.page?.let { fullscreen.dismiss(it) }
         if (sitePermissionRequest?.tab === tab) cancelSitePermissionRequests()
         if (fileSelection?.web === tab.page) cancelFileSelection()
@@ -2053,30 +2069,96 @@ internal class PhoneBrowserView(
         }
     }
 
+    private fun canOfferExternalLink(tab: Tab, view: WebView) =
+        tab === activeTab && view === tab.page && canPresentPage() && !fullscreen.isShowing &&
+            sitePermissionRequest == null && fileSelection == null && cdpInvalidation == null && !tab.loadingFailed
+
+    private fun offerExternalLink(tab: Tab, view: WebView, source: String, link: BrowserExternalLink) {
+        val origin = BrowserAddress.httpsOrigin(source) ?: return
+        val generation = tab.externalNavigation.generation
+        fun current() = generation == tab.externalNavigation.generation && canOfferExternalLink(tab, view) &&
+            runCatching { view.copyBackForwardList().currentItem?.url }.getOrNull() == source
+        post {
+            if (!current() || !hasWindowFocus() || popup != null) return@post
+            val title = context.getString(R.string.browser_external_link_title)
+            showPanel(menu, title) {
+                addPanelRow(panelHeading(title))
+                addPanelRow(panelDetail(origin))
+                link.target?.let { target ->
+                    addPanelRow(panelAction(context.getString(R.string.browser_external_link_open_app, target.label)) {
+                        post {
+                            if (current() && hasWindowFocus()) {
+                                tab.externalNavigation.clear()
+                                if (!openExternalLink(context, target)) {
+                                    showStatus(context.getString(R.string.browser_external_link_no_app), tab)
+                                    link.fallback?.let { offerExternalLink(tab, view, source, BrowserExternalLink(null, it)) }
+                                }
+                            }
+                        }
+                    }.apply { filterTouchesWhenObscured = true }, divider = true)
+                }
+                link.fallback?.let { fallback ->
+                    addPanelRow(panelAction(context.getString(R.string.browser_external_link_open_site,
+                        BrowserAddress.httpsOrigin(fallback))) {
+                        post {
+                            if (current() && hasWindowFocus()) {
+                                tab.externalNavigation.clear()
+                                openUrl(fallback)
+                            }
+                        }
+                    }.apply { filterTouchesWhenObscured = true }, divider = true)
+                }
+                addPanelRow(panelAction(context.getString(android.R.string.cancel)) {}, divider = true)
+            }
+        }
+    }
+
     private inner class BrowserClient(private val tab: Tab) : WebViewClient() {
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
-            val unsupported = BrowserAddress.navigationUri(request.url.toString()) == null
+            val address = request.url.toString()
+            val unsupported = BrowserAddress.navigationUri(address) == null
             if (view !== tab.page || !request.isForMainFrame) return unsupported
-            if (unsupported) showStatus("This link requires a valid HTTPS address.", tab)
-            if (!unsupported && sitePermissionRequest?.tab === tab) cancelSitePermissionRequests()
-            if (!unsupported && fileSelection?.web === view) cancelFileSelection()
-            if (!unsupported) {
-                clearDownloadActivation(tab)
-                if (request.isRedirect) {
-                    val pending = tab.attachmentNavigation?.takeIf {
-                        it.operation == tab.loadingOperation && sameBrowserDownloadUrl(it.url, tab.pageAddress)
-                    }
-                    if (pending != null) tab.attachmentNavigation = pending.copy(redirectedUrl = request.url.toString())
-                }
+            val now = SystemClock.uptimeMillis()
+            val source = view.url?.takeIf {
+                request.hasGesture() && !request.isRedirect && request.method == "GET" &&
+                    canActOnDocument(tab, view, it) && hasWindowFocus()
             }
-            if (!unsupported && tab === activeTab && request.hasGesture()) {
+            if (unsupported) {
+                val document = tab.externalNavigation.intercept(address, source, request.isRedirect, now)
+                val link = document?.takeIf { canOfferExternalLink(tab, view) && hasWindowFocus() && popup == null }
+                    ?.let { browserExternalLink(address) }
+                if (link == null || document == null) {
+                    showStatus(context.getString(R.string.browser_external_link_blocked), tab)
+                } else {
+                    val pending = tab.attachmentNavigation?.takeIf {
+                        it.previousDocument?.url == document
+                    }
+                    if (pending != null) settleAttachmentNavigation(tab, view, pending.redirectedUrl ?: pending.url)
+                    offerExternalLink(tab, view, document, link)
+                }
+                return true
+            }
+            if (!request.isRedirect) {
+                if (source == null) tab.externalNavigation.clear()
+                else tab.externalNavigation.userLink(source, address, now)
+            }
+            if (sitePermissionRequest?.tab === tab) cancelSitePermissionRequests()
+            if (fileSelection?.web === view) cancelFileSelection()
+            clearDownloadActivation(tab)
+            if (request.isRedirect) {
+                val pending = tab.attachmentNavigation?.takeIf {
+                    it.operation == tab.loadingOperation && sameBrowserDownloadUrl(it.url, tab.pageAddress)
+                }
+                if (pending != null) tab.attachmentNavigation = pending.copy(redirectedUrl = address)
+            }
+            if (tab === activeTab && request.hasGesture()) {
                 if (!request.isRedirect && request.method == "GET") {
                     val initiator = view.url?.takeIf { canActOnDocument(tab, view, it) }?.let(BrowserAddress::httpsOrigin)
-                    tab.downloadProvenance.authorize(view, request.url.toString(), initiator)
+                    tab.downloadProvenance.authorize(view, address, initiator)
                 }
                 tab.pageAddress?.let(::acceptNavigationAddress)
             }
-            return unsupported
+            return false
         }
 
         override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
@@ -2099,11 +2181,17 @@ internal class PhoneBrowserView(
         }
 
         override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
-            if (view === tab.page) startLoading(tab, url, fromWebView = true)
+            if (view !== tab.page) return
+            if (tab.navigationListener == null) {
+                // On older providers this can bind an already observed user link, but cannot create one.
+                tab.externalNavigation.start(Any(), url, pageInitiated = true, SystemClock.uptimeMillis())
+            }
+            startLoading(tab, url, fromWebView = true)
         }
 
         override fun onPageCommitVisible(view: WebView, url: String) {
             if (view === tab.page && view.url == url && tab.pageAddress == url && !tab.loadingFailed) {
+                tab.externalNavigation.clear()
                 tab.committedPermissionUrl = url
                 tab.attachmentNavigation = null
                 clearDownloadActivation(tab)
@@ -2129,6 +2217,7 @@ internal class PhoneBrowserView(
         override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) {
             if (view !== tab.page) return
             if (tab === activeTab && url != tab.pageAddress) {
+                tab.externalNavigation.clear()
                 cancelSitePermissionRequests()
                 cancelFileSelection()
                 invalidateSharedPage()
