@@ -164,10 +164,34 @@ private const val INITIAL_BROWSER_REVISION = "00000000000000000000000000000000"
 
 internal data class PhoneBrowserSelection(val packageName: String, val revision: String)
 
-internal fun phoneBrowserSelection(context: Context): PhoneBrowserSelection = CommittedPhoneSettings.access {
-    val preferences = context.getSharedPreferences("rc.target-selection", Context.MODE_PRIVATE)
-    PhoneBrowserSelection(BrowserBackend.read(preferences),
-        preferences.getString(BROWSER_BACKEND_REVISION, null) ?: INITIAL_BROWSER_REVISION)
+internal fun phoneBrowserSelection(context: Context): PhoneBrowserSelection =
+    readCommittedPhonePreferences(context, PhoneBrowserSelection(BrowserBackend.BUILT_IN, INITIAL_BROWSER_REVISION),
+        original = {
+            PhoneBrowserSelection(it.optionalString("browserBackend") ?: BrowserBackend.BUILT_IN,
+                it.optionalString("browserBackendRevision") ?: INITIAL_BROWSER_REVISION)
+        },
+        current = {
+            val preferences = context.getSharedPreferences("rc.target-selection", Context.MODE_PRIVATE)
+            PhoneBrowserSelection(BrowserBackend.read(preferences),
+                preferences.getString(BROWSER_BACKEND_REVISION, null) ?: INITIAL_BROWSER_REVISION)
+        })
+
+internal fun readCommittedAgentRequestPreferences(
+    context: Context, readCurrent: () -> AgentRequestPreferences,
+): AgentRequestPreferences = readCommittedPhonePreferences(context, AgentRequestPreferences(), original = {
+    AgentRequestPreferences(
+        enabled = it.has("agentRequestsEnabled") && it.flag("agentRequestsEnabled"),
+        overlayEnabled = it.has("agentRequestOverlaysEnabled") && it.flag("agentRequestOverlaysEnabled"),
+    )
+}, current = readCurrent)
+
+private fun <T> readCommittedPhonePreferences(
+    context: Context, fallback: T, original: (JSONObject) -> T, current: () -> T,
+): T {
+    val pending = pendingSettingsImportWhenUnlocked(context) ?: return fallback
+    return CommittedPhoneSettings.read(pending, original = { file ->
+        runCatching { file.inputStream().use { original(readControlJson(it, 64 * 1024)) } }.getOrDefault(fallback)
+    }, current = current)
 }
 
 private fun JSONObject.putAgentRequestPreferences(value: AgentRequestPreferences?): JSONObject =
