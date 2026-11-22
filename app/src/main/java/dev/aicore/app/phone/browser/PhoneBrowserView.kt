@@ -294,8 +294,9 @@ internal class PhoneBrowserView(
                 addRow(address, NativeGroupLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
             }
             addView(omnibox, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(2) })
-            addView(NativeButtonTouchTarget(tabSelector))
-            addView(NativeButtonTouchTarget(menu))
+            addView(NativeButtonTouchTarget(tabSelector, NativeButtonTouchTarget.HorizontalAlignment.END))
+            addView(NativeButtonTouchTarget(menu, NativeButtonTouchTarget.HorizontalAlignment.START),
+                LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { marginStart = dp(2) })
         }, FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
         addView(browserToolbar, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
         addView(progress, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))

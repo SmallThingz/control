@@ -1,5 +1,5 @@
 {
-  "base_commit": "7c7356177575c6dbfd909973e7f5047d525dbf2b",
+  "base_commit": "03463f8a91976006226b506187b5d937a6954525",
   "files": {
     "build.gradle": "019acd411c21389c13a1080bdf35ae9955833778f9125d1895862d0d49599dc0",
     "gradle.properties": "b6675914bd7206b986e5d1a2418ac8500d3a806757afe64e9c57ce3f1dee4b7b",
@@ -20,7 +20,7 @@
     "src/androidTest/java/smallthingz/ui/components/NativeSegmentedIntegrationTest.kt": "0dab298023f06d8588033c099493adaa3f72603156ee62989614d30d8dbb5ffd",
     "src/androidTest/java/smallthingz/ui/components/NativeSettingsRowIntegrationTest.kt": "fe04dd09b843cedc954a818c21f2fc0c9f78a95a7058ceb304a9d0eb4cbda809",
     "src/androidTest/java/smallthingz/ui/components/NativeSliderReadmissionTest.kt": "02861ee5a6d27e38f549a76b9af2515948552e13f02930116567546db6b44f86",
-    "src/androidTest/java/smallthingz/ui/components/NativeStandaloneSharedControlsIntegrationTest.kt": "c9af9a3ef98d456e9fe44218cab17800d10c9d720aa7501d05d06734b6b102c1",
+    "src/androidTest/java/smallthingz/ui/components/NativeStandaloneSharedControlsIntegrationTest.kt": "2b7e31052f12def1a402886136dbef615b8e96d19cb74bce26b81e6086a9bbea",
     "src/androidTest/java/smallthingz/ui/components/NativeStatusBarProtectionIntegrationTest.kt": "4d644a49c4062450678f588343bdfdbb357f321c96ec5a9ba0fca17e03cc624b",
     "src/androidTest/java/smallthingz/ui/components/NativeThemeSelectorIntegrationTest.kt": "6004b8ff89d52354c0fa69cff6f0ad01f8eed35402117dd644eddd176149970b",
     "src/androidTest/java/smallthingz/ui/components/NativeTopBarAccessibilityIntegrationTest.kt": "ca25f649418cce2da154eff0b2b38bd5faeed0bb87c622153b67f670a5bb0cf5",
@@ -90,7 +90,7 @@
     "src/main/kotlin/smallthingz/ui/components/NativeBufferSegmentInk.kt": "1524a95756dc6b732c20f30a787e2dc42e3ed131ae6a79275663250a1333243b",
     "src/main/kotlin/smallthingz/ui/components/NativeBufferSegmentStyle.kt": "578011e4eac8310b33bdbf0a8d6723c48057ab016a675004b2570fad702f20af",
     "src/main/kotlin/smallthingz/ui/components/NativeButtonRecipes.kt": "e0ee78c412d2694e0205c427b677cda04fcb0f6969457dc115f7a808dc76c044",
-    "src/main/kotlin/smallthingz/ui/components/NativeButtonTouchTarget.kt": "68d99ae6508a31d926a150a94fe4cb3a4ce8575270869771f05794ddeb4e37f4",
+    "src/main/kotlin/smallthingz/ui/components/NativeButtonTouchTarget.kt": "ef7de5a829113a664646543f0503457ca0b4553023c031e733c442748bbe1ec2",
     "src/main/kotlin/smallthingz/ui/components/NativeCalibrationBodyLayout.kt": "73657dd7063485a84ae2ef753a46a9a19f78c9063e06572bf152bf144c9a43d7",
     "src/main/kotlin/smallthingz/ui/components/NativeCaptureControlSurface.kt": "b1f33f6e8091a69e0d5cf889b4408afd69110021f75687749ced3089a0de8ea8",
     "src/main/kotlin/smallthingz/ui/components/NativeCaptureControlsStyle.kt": "b4aaae3abadb4880378774ffcfeaf48e18aaa7a3f7997db45e8fd20d87334e6f",
