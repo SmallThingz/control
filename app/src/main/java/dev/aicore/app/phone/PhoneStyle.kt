@@ -202,7 +202,7 @@ internal class PhoneStyle(private val context: Context) {
         }
         val heading = if (titleAction == null) title else LinearLayout(context).apply {
             gravity = Gravity.CENTER_VERTICAL
-            addView(title, LinearLayout.LayoutParams(-2, -2))
+            addView(title, LinearLayout.LayoutParams(0, -2, 1f))
             addView(titleAction, LinearLayout.LayoutParams(-2, -2))
         }
         val row = NativeLabeledSegmentedLayout(heading, selector)
