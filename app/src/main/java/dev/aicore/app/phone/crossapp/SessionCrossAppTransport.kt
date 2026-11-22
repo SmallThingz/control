@@ -81,16 +81,25 @@ internal fun parseCrossAppRequest(raw: JSONObject): CrossAppRequest {
     val id = raw.getString("id")
     require(Regex("[0-9a-f]{32}").matches(id) && raw.getString("target") == "android")
     val operation = CrossAppOperation.entries.first { it.wire == raw.getString("action") }
+    val inspection = operation == CrossAppOperation.SNAPSHOT || operation == CrossAppOperation.WINDOWS
     val fields = setOf("id", "target", "action") +
-        (if (operation == CrossAppOperation.SNAPSHOT) emptySet() else setOf("ref")) +
-        (if (operation == CrossAppOperation.SET_TEXT) setOf("text") else emptySet())
+        (if (inspection) emptySet() else setOf("ref")) +
+        (if (operation == CrossAppOperation.SET_TEXT) setOf("text") else emptySet()) +
+        (if (operation == CrossAppOperation.SNAPSHOT && raw.has("window_ref")) setOf("window_ref") else emptySet())
     require(raw.keys().asSequence().toSet() == fields && fields.all { raw.opt(it) is String })
-    val ref = if (operation == CrossAppOperation.SNAPSHOT) null else raw.getString("ref").also {
-        require(Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}").matches(it))
-    }
-    return CrossAppRequest(id, operation, ref, if (operation == CrossAppOperation.SET_TEXT) raw.getString("text") else null)
+    val reference = Regex("[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}")
+    val ref = if (inspection) null else raw.getString("ref").also { require(reference.matches(it)) }
+    val windowRef = if ("window_ref" in fields) raw.getString("window_ref").also { require(reference.matches(it)) } else null
+    return CrossAppRequest(id, operation, ref, if (operation == CrossAppOperation.SET_TEXT) raw.getString("text") else null,
+        windowRef = windowRef)
 }
 
 internal fun CrossAppSnapshot.toJson() = JSONObject().put("items", JSONArray(items.map { item ->
     JSONObject().put("ref", item.ref).put("label", item.label).put("actions", JSONArray(item.actions.map { it.wire }))
 }))
+
+internal fun List<CrossAppWindowItem>.toWindowInventoryJson() =
+    JSONObject().put("windows", JSONArray(map { window ->
+        JSONObject().put("window_ref", window.ref).put("package_name", window.packageName)
+            .put("display_id", window.displayId).put("focused", window.focused)
+    }))

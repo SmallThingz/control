@@ -8,6 +8,9 @@ import android.content.Context
 import android.content.ComponentName
 import android.content.Intent
 import android.graphics.Rect
+import android.graphics.Region
+import android.graphics.RegionIterator
+import android.hardware.display.DisplayManager
 import android.net.Uri
 import android.os.Bundle
 import android.os.Build
@@ -16,6 +19,7 @@ import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
 import android.provider.Settings
+import android.view.Display
 import android.view.inputmethod.InputMethodManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
@@ -29,6 +33,8 @@ import dev.aicore.app.phone.BridgeAvailabilityService
 class CrossAppAccessibilityService : AccessibilityService() {
     private val main = Handler(Looper.getMainLooper())
     private val worker = Executors.newSingleThreadExecutor()
+    private var nextWindowGeneration = 0L
+    private val windowGenerations = linkedMapOf<Int, Long>()
     internal var windowChanged: ((focusChangedWindowId: Int?, windowStatePackage: String?, eventUptime: Long) -> Unit)? = null
     internal var contentChanged: ((windowId: Int, packageName: String?) -> Unit)? = null
     internal var disconnected: (() -> Unit)? = null
@@ -48,6 +54,12 @@ class CrossAppAccessibilityService : AccessibilityService() {
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
         if (connected !== this) return
+        if (event.eventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED &&
+            (event.windowChanges and (AccessibilityEvent.WINDOWS_CHANGE_ADDED or
+                AccessibilityEvent.WINDOWS_CHANGE_REMOVED)) != 0
+        ) {
+            if (event.windowId >= 0) rememberWindowGeneration(event.windowId, changed = true)
+        }
         if (event.eventType == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED ||
             event.eventType == AccessibilityEvent.TYPE_VIEW_SCROLLED || event.eventType == AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED) {
             contentChanged?.invoke(event.windowId, event.packageName?.toString())
@@ -88,6 +100,7 @@ class CrossAppAccessibilityService : AccessibilityService() {
             val config = checkNotNull(serviceInfo)
             config.eventTypes = if (enabled) sessionEvents else 0
             serviceInfo = config
+            if (!enabled) synchronized(windowGenerations) { windowGenerations.clear() }
         }.isSuccess
     }
 
@@ -97,9 +110,27 @@ class CrossAppAccessibilityService : AccessibilityService() {
         query({ withWindow(packageName) { observation, _ -> observation } }, done)
     }
 
-    internal fun inspect(packageName: String, active: () -> Boolean, done: (CrossAppInspection?) -> Unit) {
+    internal fun inspect(window: CrossAppWindow, active: () -> Boolean, done: (CrossAppInspection?) -> Unit) {
         query({
-            if (!active()) null else withWindow(packageName) { observation, root -> inspectWindow(observation.window, root, active) }
+            if (!active()) null else withMatchedWindow(window) { observation, root ->
+                inspectWindow(observation.window, root, active)
+            }
+        }) { result -> done(result?.takeIf { canAccessWindow() }) }
+    }
+
+    internal fun windowInventory(active: () -> Boolean, done: (List<CrossAppWindowObservation>?) -> Unit) {
+        query({
+            if (!active()) null else withReportedWindows { reported ->
+                val result = mutableListOf<CrossAppWindowObservation>()
+                val deadline = SystemClock.elapsedRealtime() + inspectionMillis
+                for ((displayId, candidate) in reported.take(windowScanLimit)) {
+                    if (!active()) return@withReportedWindows null
+                    if (SystemClock.elapsedRealtime() >= deadline) break
+                    withTargetWindow(candidate, displayId, reported) { observation, _ -> result.add(observation) }
+                    if (result.size == CrossAppWindowReferences.limit) break
+                }
+                result.takeIf { active() }
+            }
         }) { result -> done(result?.takeIf { canAccessWindow() }) }
     }
 
@@ -130,6 +161,7 @@ class CrossAppAccessibilityService : AccessibilityService() {
 
         visit(root, emptyList())
         return if (incomplete || sensitiveWindow || !active() || SystemClock.elapsedRealtime() >= deadline) null
+        else if (window.target != null) CrossAppInspection(window, nodes.unambiguous(itemLimit))
         else {
             val navigation = CrossAppNode(emptyList(), null, null, "Window navigation", window.bounds,
                 "System navigation", setOf(CrossAppOperation.BACK, CrossAppOperation.HOME, CrossAppOperation.RECENTS),
@@ -149,11 +181,12 @@ class CrossAppAccessibilityService : AccessibilityService() {
     ) {
         query({
             if (!active()) return@query CrossAppOutcome.CANCELLED
-            val inspection = withWindow(window.packageName) { observation, root ->
-                if (observation.window == window) inspectWindow(window, root, active) else null
+            val inspection = withMatchedWindow(window) { observation, root ->
+                inspectWindow(observation.window, root, active)
             }
-            if (inspection?.nodes?.contains(expected) != true) return@query CrossAppOutcome.UNAVAILABLE
+            if (inspection?.contains(expected) != true) return@query CrossAppOutcome.UNAVAILABLE
             if (expected.navigation) {
+                if (window.target != null) return@query CrossAppOutcome.UNAVAILABLE
                 return@query withWindow(window.packageName) { observation, _ ->
                     val global = when (operation) {
                         CrossAppOperation.BACK -> GLOBAL_ACTION_BACK
@@ -167,12 +200,16 @@ class CrossAppAccessibilityService : AccessibilityService() {
                     else CrossAppOutcome.UNKNOWN
                 }
             }
-            withWindow(window.packageName) { observation, root ->
+            withMatchedWindow(window) { observation, root ->
                 val current = observation.window
-                if (current != window) CrossAppOutcome.UNAVAILABLE else withNode(root, current, expected.path) { node ->
+                withNode(root, current, expected.path) { node ->
                     val action = operation.platformAction()
                     val fresh = if (node.refresh()) describe(node, expected.path, current) else null
-                    if (fresh != expected || operation !in expected.actions) {
+                    if (fresh == null || !expected.matches(fresh, allowMove = current.target != null) ||
+                        operation !in expected.actions ||
+                        current.target != null && operation == CrossAppOperation.PRESS_ENTER &&
+                        (!observation.inputFocused || !node.isFocused)
+                    ) {
                         CrossAppOutcome.UNAVAILABLE
                     } else if (!active()) {
                         CrossAppOutcome.CANCELLED
@@ -181,7 +218,9 @@ class CrossAppAccessibilityService : AccessibilityService() {
                         val arguments = if (operation == CrossAppOperation.SET_TEXT) Bundle().apply {
                             putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text)
                         } else null
-                        if (!canAccessWindow() || !tryDispatchInput()) return@withNode CrossAppOutcome.CANCELLED
+                        if (!canAccessWindow() || !windowGenerationCurrent(current) || !tryDispatchInput()) {
+                            return@withNode CrossAppOutcome.CANCELLED
+                        }
                         val accepted = runCatching { node.performAction(action.id, arguments) }.getOrNull() == true
                         when {
                             !accepted -> CrossAppOutcome.UNKNOWN
@@ -197,10 +236,10 @@ class CrossAppAccessibilityService : AccessibilityService() {
     }
 
     private fun readUpdatedText(window: CrossAppWindow, node: AccessibilityNodeInfo): String? =
-        withWindow(window.packageName) { observation, _ ->
-            if (observation.window != window || !node.refresh() || node.windowId != window.id ||
+        withMatchedWindow(window) { _, _ ->
+            if (!node.refresh() || node.windowId != window.id ||
                 node.packageName?.toString() != window.packageName || !node.isVisibleToUser || !node.ordinaryEditable()) {
-                return@withWindow null
+                return@withMatchedWindow null
             }
             if (node.isShowingHintText) "" else node.text?.toString()
         }
@@ -215,6 +254,108 @@ class CrossAppAccessibilityService : AccessibilityService() {
 
     private fun canAccessWindow(): Boolean =
         connected === this && crossAppScreenOpen() && crossAppPermissionGranted() == true && connected === this
+
+    private fun rememberWindowGeneration(id: Int, changed: Boolean = false): Long = synchronized(windowGenerations) {
+        val previous = windowGenerations.remove(id)
+        val generation = if (!changed && previous != null) previous else ++nextWindowGeneration
+        windowGenerations[id] = generation
+        if (windowGenerations.size > rememberedWindowLimit) {
+            windowGenerations.remove(windowGenerations.keys.first())
+        }
+        generation
+    }
+
+    private fun windowGenerationCurrent(window: CrossAppWindow): Boolean {
+        val target = window.target ?: return true
+        return synchronized(windowGenerations) { windowGenerations[window.id] == target.windowGeneration } &&
+            getSystemService(DisplayManager::class.java)?.getDisplay(target.displayId)?.isValid == true
+    }
+
+    @Suppress("DEPRECATION")
+    private fun <T> withReportedWindows(use: (List<Pair<Int, AccessibilityWindowInfo>>) -> T?): T? {
+        if (!canAccessWindow()) return null
+        val reported = if (Build.VERSION.SDK_INT >= 30) {
+            val all = windowsOnAllDisplays
+            buildList {
+                for (index in 0 until all.size()) {
+                    val display = all.keyAt(index)
+                    all.valueAt(index).forEach { add(display to it) }
+                }
+            }
+        } else windows.map { Display.DEFAULT_DISPLAY to it }
+        return try { use(reported) } finally { reported.forEach { it.second.recycle() } }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun <T> withTargetWindow(
+        app: AccessibilityWindowInfo, displayId: Int, reported: List<Pair<Int, AccessibilityWindowInfo>>,
+        use: (CrossAppWindowObservation, AccessibilityNodeInfo) -> T?,
+    ): T? {
+        if (displayId < 0 || (Build.VERSION.SDK_INT >= 30 && app.displayId != displayId) ||
+            app.type != AccessibilityWindowInfo.TYPE_APPLICATION || app.isInPictureInPictureMode
+        ) return null
+        val bounds = Rect().also(app::getBoundsInScreen)
+        if (bounds.isEmpty) return null
+        val visibleRegions = visibleRegions(app, displayId, reported)
+        if (visibleRegions.isEmpty()) return null
+        val generation = rememberWindowGeneration(app.id)
+        val root = app.root ?: return null
+        try {
+            if (!root.refresh()) return null
+            val actualPackage = root.packageName?.toString() ?: return null
+            if (!ordinaryPackage(actualPackage) || root.windowId != app.id ||
+                !root.isVisibleToUser || root.isProtected()
+            ) return null
+            val uid = runCatching { packageManager.getApplicationInfo(actualPackage, 0).uid }.getOrNull()
+                ?: return null
+            val identity = CrossAppWindowIdentity(displayId, uid, generation, ObservedIdentity(root),
+                if (Build.VERSION.SDK_INT >= 33) root.uniqueId else null)
+            val window = CrossAppWindow(actualPackage, app.id, bounds.value(), identity, visibleRegions)
+            if (!windowGenerationCurrent(window)) return null
+            return use(CrossAppWindowObservation(window, if (app.isFocused) app.id else -1,
+                SystemClock.uptimeMillis()), root)
+        } finally { root.recycle() }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun visibleRegions(
+        app: AccessibilityWindowInfo, displayId: Int, reported: List<Pair<Int, AccessibilityWindowInfo>>,
+    ): List<CrossAppBounds> {
+        fun AccessibilityWindowInfo.touchableRegion(): Region =
+            if (Build.VERSION.SDK_INT >= 33) Region().also(::getRegionInScreen)
+            else Region(Rect().also(::getBoundsInScreen))
+
+        val visible = app.touchableRegion()
+        for ((display, window) in reported) {
+            if (display == displayId && window.layer > app.layer) {
+                visible.op(window.touchableRegion(), Region.Op.DIFFERENCE)
+                if (visible.isEmpty) return emptyList()
+            }
+        }
+        val iterator = RegionIterator(visible)
+        val rect = Rect()
+        return buildList {
+            while (size < windowScanLimit && iterator.next(rect)) add(rect.value())
+        }
+    }
+
+    private fun <T> withMatchedWindow(
+        expected: CrossAppWindow, use: (CrossAppWindowObservation, AccessibilityNodeInfo) -> T?,
+    ): T? {
+        val target = expected.target
+        if (target == null) return withWindow(expected.packageName) { observation, root ->
+            if (expected.matches(observation.window)) use(observation, root) else null
+        }
+        if (!windowGenerationCurrent(expected)) return null
+        return withReportedWindows { reported ->
+            val app = reported.singleOrNull { (display, window) ->
+                display == target.displayId && window.id == expected.id
+            }?.second ?: return@withReportedWindows null
+            withTargetWindow(app, target.displayId, reported) { observation, root ->
+                if (expected.matches(observation.window)) use(observation, root) else null
+            }
+        }
+    }
 
     @Suppress("DEPRECATION")
     private fun <T> withWindow(
@@ -276,7 +417,9 @@ class CrossAppAccessibilityService : AccessibilityService() {
         if (sourceLabel == null) actions.remove(CrossAppOperation.CLICK)
         if (actions.isEmpty()) return null
         val bounds = Rect().also(node::getBoundsInScreen)
-        if (bounds.isEmpty || !Rect.intersects(bounds, window.bounds.rect())) return null
+        if (bounds.isEmpty || !Rect.intersects(bounds, window.bounds.rect()) ||
+            window.visibleRegions?.none { Rect.intersects(bounds, it.rect()) } == true
+        ) return null
         val label = sourceLabel ?: "Scroll area"
         return CrossAppNode(path, if (Build.VERSION.SDK_INT >= 33) node.uniqueId else null, node.viewIdResourceName,
             node.className?.toString().orEmpty(), bounds.value(), label, actions, ObservedIdentity(node),
@@ -307,6 +450,12 @@ class CrossAppAccessibilityService : AccessibilityService() {
         if (candidate == packageName || candidate in protectedPackages) return false
         val settingsPackage = packageManager.resolveActivity(Intent(Settings.ACTION_SETTINGS), 0)?.activityInfo?.packageName
         if (candidate == settingsPackage) return false
+        val providerActions = listOf("android.service.credentials.CredentialProviderService",
+            "android.service.credentials.system.CredentialProviderService", "android.service.autofill.AutofillService")
+        if (providerActions.any { action ->
+                packageManager.queryIntentServices(Intent(action).setPackage(candidate), 0).isNotEmpty()
+            }
+        ) return false
         val installerIntents = listOf(
             Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse("content://app.smallthingz.control/package.apk"), "application/vnd.android.package-archive"),
             Intent(Intent.ACTION_INSTALL_PACKAGE, Uri.parse("content://app.smallthingz.control/package.apk")),
@@ -336,7 +485,7 @@ class CrossAppAccessibilityService : AccessibilityService() {
         CrossAppOperation.SCROLL_FORWARD -> AccessibilityAction.ACTION_SCROLL_FORWARD
         CrossAppOperation.SCROLL_BACKWARD -> AccessibilityAction.ACTION_SCROLL_BACKWARD
         CrossAppOperation.BACK, CrossAppOperation.HOME, CrossAppOperation.RECENTS -> error("Navigation uses a guarded global action")
-        CrossAppOperation.SNAPSHOT -> error("A snapshot cannot perform an Android action.")
+        CrossAppOperation.SNAPSHOT, CrossAppOperation.WINDOWS -> error("An inspection cannot perform an Android action.")
     }
 
     internal companion object {
@@ -345,6 +494,8 @@ class CrossAppAccessibilityService : AccessibilityService() {
         private const val inspectionMillis = 750L
         private const val depthLimit = 12
         private const val nodeLimit = 128
+        private const val windowScanLimit = 48
+        private const val rememberedWindowLimit = 128
         private const val itemLimit = 12
         private const val labelLimit = 100
         private val protectedPackages = setOf("android", "com.android.systemui", "com.android.settings",

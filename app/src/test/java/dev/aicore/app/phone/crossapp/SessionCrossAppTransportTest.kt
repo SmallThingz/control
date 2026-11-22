@@ -8,6 +8,25 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SessionCrossAppTransportTest {
+    @Test fun appWindowReferenceIsAcceptedOnlyForTargetedSnapshots() {
+        val reference = "11111111-2222-3333-4444-555555555555"
+        fun request(action: String) = JSONObject()
+            .put("id", "a".repeat(32)).put("target", "android").put("action", action)
+
+        assertEquals(CrossAppOperation.WINDOWS, parseCrossAppRequest(request("windows")).operation)
+        assertEquals(reference, parseCrossAppRequest(request("snapshot").put("window_ref", reference)).windowRef)
+        assertEquals(null, parseCrossAppRequest(request("snapshot")).windowRef)
+        assertThrows(IllegalArgumentException::class.java) {
+            parseCrossAppRequest(request("windows").put("window_ref", reference))
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            parseCrossAppRequest(request("click").put("ref", reference).put("window_ref", reference))
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            parseCrossAppRequest(request("snapshot").put("window_ref", "1"))
+        }
+    }
+
     @Test fun replacementTransportRejectsAnOldPollBeforeSharingControls() {
         val events = mutableListOf<CrossAppTransportEvent>()
         val claims = mutableListOf<String>()

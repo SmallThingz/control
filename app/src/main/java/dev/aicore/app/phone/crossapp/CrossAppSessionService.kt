@@ -37,6 +37,7 @@ class CrossAppSessionService : Service() {
 
     private class Session(val start: Start, val accessibility: CrossAppAccessibilityService) {
         val references = CrossAppReferences()
+        val windowReferences = CrossAppWindowReferences()
         var connected = false
         var window: CrossAppWindow? = null
         var generation = 0L
@@ -49,12 +50,13 @@ class CrossAppSessionService : Service() {
 
     private class Pending(
         val request: CrossAppRequest,
-        val window: CrossAppWindow,
+        val window: CrossAppWindow?,
         val generation: Long,
         val reference: CrossAppReference?,
         val expiresAt: Long,
     ) {
         val live = AtomicBoolean(true)
+        val targeted = window == null || window.target != null
         var inspection: CrossAppInspection? = null
         var observation: UiActionObservation<CrossAppOutcome>? = null
         var stage = Stage.PREPARING
@@ -195,8 +197,9 @@ class CrossAppSessionService : Service() {
 
     private fun invalidateScope(running: Session) {
         running.generation++
-        clearReferences(running)
+        if (!running.references.targeted) clearReferences(running)
         val pending = running.request ?: return
+        if (pending.targeted) return
         pending.live.set(false)
         if (pending.stage != Stage.DISPATCHING) complete(running, pending, CrossAppReceipt(CrossAppOutcome.UNAVAILABLE))
     }
@@ -206,24 +209,44 @@ class CrossAppSessionService : Service() {
         if (!notificationsAvailable(this)) { end(CrossAppStatus.NOTIFICATIONS_REQUIRED); return }
         if (!crossAppScreenOpen()) { end(CrossAppStatus.INACTIVE, screenCloseReason()); return }
         val now = SystemClock.elapsedRealtime()
-        val window = running.window
         val selected = running.references.find(request, now)
-        if (window == null || request.operation != CrossAppOperation.SNAPSHOT && selected?.window != window) {
+        val selectedWindow = request.windowRef?.let { running.windowReferences.find(it, now) }
+        val inventory = request.operation == CrossAppOperation.WINDOWS
+        val snapshot = request.operation == CrossAppOperation.SNAPSHOT
+        val window = when {
+            inventory -> null
+            request.windowRef != null -> selectedWindow?.window
+            snapshot -> running.window
+            selected?.window?.target != null -> selected.window
+            selected?.window == running.window -> running.window
+            else -> null
+        }
+        if (!inventory && window == null) {
             sendReceipt(running, request, CrossAppReceipt(CrossAppOutcome.UNAVAILABLE))
             return
         }
-        val pending = Pending(request, window, running.generation, selected, minOf(now + requestMillis, selected?.expiresAt ?: Long.MAX_VALUE))
+        val pending = Pending(request, window, running.generation, selected,
+            minOf(now + requestMillis, selected?.expiresAt ?: Long.MAX_VALUE, selectedWindow?.expiresAt ?: Long.MAX_VALUE))
         running.request = pending
         main.postDelayed({
             if (owns(running, pending)) complete(running, pending, CrossAppReceipt(CrossAppOutcome.CANCELLED))
         }, pending, pending.expiresAt - now)
-        running.accessibility.inspect(window.packageName, {
+        if (window == null) {
+            claim(running, pending)
+            return
+        }
+        running.accessibility.inspect(window, {
             pending.live.get() && SystemClock.elapsedRealtime() < pending.expiresAt
         }) { inspection ->
             if (!owns(running, pending)) return@inspect
-            if (!fresh(running, pending) || inspection == null || inspection.window != pending.window ||
-                selected != null && selected.node !in inspection.nodes) {
+            if (!fresh(running, pending) || inspection == null || !window.matches(inspection.window) ||
+                selected != null && !inspection.contains(selected.node)) {
                 complete(running, pending, CrossAppReceipt(CrossAppOutcome.UNAVAILABLE))
+                return@inspect
+            }
+            if (pending.targeted) {
+                pending.inspection = inspection
+                claim(running, pending)
                 return@inspect
             }
             running.accessibility.currentWindow(inspection.window.packageName) { focused ->
@@ -257,27 +280,47 @@ class CrossAppSessionService : Service() {
             return
         }
         if (!notificationsAvailable(this)) { end(CrossAppStatus.NOTIFICATIONS_REQUIRED); return }
-        val inspection = checkNotNull(pending.inspection)
         val target = pending.reference?.node
         clearReferences(running)
         pending.stage = Stage.DISPATCHING
         val observation = UiActionObservation(deadline, SystemClock::elapsedRealtime,
             cancelled = CrossAppOutcome.CANCELLED, unknown = CrossAppOutcome.UNKNOWN)
         pending.observation = observation
-        fun finish(outcome: CrossAppOutcome, fresh: CrossAppInspection? = null, timedOut: Boolean = false) {
+        fun finish(
+            outcome: CrossAppOutcome, fresh: CrossAppInspection? = null,
+            windows: List<CrossAppWindowObservation>? = null, timedOut: Boolean = false,
+        ) {
             if (!owns(running, pending)) return
             val receipt = observation.finish(outcome, timedOut) ?: return
             val snapshot = fresh?.takeIf { receipt.outcome == CrossAppOutcome.COMPLETED }?.let { share(running, it) }
-            complete(running, pending, CrossAppReceipt(receipt.outcome, snapshot))
+            val inventory = windows?.takeIf { receipt.outcome == CrossAppOutcome.COMPLETED }?.let {
+                val refs = running.windowReferences
+                val items = refs.share(it, SystemClock.elapsedRealtime())
+                main.postDelayed({ refs.expire(SystemClock.elapsedRealtime()) }, refs, CrossAppReferences.lifetimeMillis)
+                items
+            }
+            complete(running, pending, CrossAppReceipt(receipt.outcome, snapshot, inventory))
         }
         main.removeCallbacksAndMessages(pending)
         main.postDelayed({ finish(CrossAppOutcome.CANCELLED, timedOut = true) }, pending, remaining)
         val active = { pending.live.get() && SystemClock.elapsedRealtime() < deadline }
+        val window = pending.window
+        if (window == null) {
+            clearWindowReferences(running)
+            running.accessibility.windowInventory(active) { windows ->
+                if (active() && windows != null) finish(CrossAppOutcome.COMPLETED, windows = windows)
+                else finish(CrossAppOutcome.UNAVAILABLE)
+            }
+            return
+        }
+        val inspection = checkNotNull(pending.inspection)
         if (target == null) {
-            running.accessibility.inspect(inspection.window.packageName, active) { fresh ->
+            running.accessibility.inspect(inspection.window, active) { current ->
                 if (!owns(running, pending)) return@inspect
-                if (active() && fresh == inspection && running.window == inspection.window) {
-                    finish(CrossAppOutcome.COMPLETED, inspection)
+                val matches = current != null && if (pending.targeted) window.matches(current.window)
+                    else current == inspection && running.window == inspection.window
+                if (active() && matches) {
+                    finish(CrossAppOutcome.COMPLETED, current)
                 } else finish(CrossAppOutcome.UNAVAILABLE)
             }
         } else {
@@ -292,8 +335,9 @@ class CrossAppSessionService : Service() {
 
     private fun fresh(running: Session, pending: Pending): Boolean {
         val now = SystemClock.elapsedRealtime()
-        return owns(running, pending) && pending.live.get() && running.generation == pending.generation &&
-            running.window == pending.window && now < pending.expiresAt &&
+        return owns(running, pending) && pending.live.get() && now < pending.expiresAt &&
+            (pending.targeted || running.generation == pending.generation && running.window == pending.window) &&
+            (pending.request.windowRef == null || running.windowReferences.find(pending.request.windowRef, now)?.window == pending.window) &&
             (pending.reference == null || running.references.retains(pending.reference, now))
     }
 
@@ -307,6 +351,11 @@ class CrossAppSessionService : Service() {
     private fun clearReferences(running: Session) {
         main.removeCallbacksAndMessages(running.references)
         running.references.clear()
+    }
+
+    private fun clearWindowReferences(running: Session) {
+        main.removeCallbacksAndMessages(running.windowReferences)
+        running.windowReferences.clear()
     }
 
     private fun complete(running: Session, pending: Pending, receipt: CrossAppReceipt) {
@@ -335,6 +384,7 @@ class CrossAppSessionService : Service() {
         session = null
         running.request?.let { clearRequest(running, it) }
         clearReferences(running)
+        clearWindowReferences(running)
         running.accessibility.windowChanged = null
         running.accessibility.contentChanged = null
         running.accessibility.disconnected = null

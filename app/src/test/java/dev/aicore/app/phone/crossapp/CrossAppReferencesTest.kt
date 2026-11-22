@@ -81,8 +81,63 @@ class CrossAppReferencesTest {
         assertEquals(listOf(navigation), listOf(navigation, button, duplicate).unambiguous(12))
     }
 
+    @Test fun targetedNodeMatchesAcrossMovementButRejectsSemanticReplacement() {
+        val moved = CrossAppBounds(100, 120, 140, 160)
+        assertTrue(item.matches(item.copy(bounds = moved), allowMove = true))
+        assertFalse(item.matches(item.copy(bounds = moved), allowMove = false))
+        assertFalse(item.matches(item.copy(bounds = moved, label = "Another control"), allowMove = true))
+        assertFalse(item.matches(item.copy(bounds = moved, path = listOf(1)), allowMove = true))
+        assertFalse(item.matches(item.copy(bounds = moved, identity = ObservedIdentity(9)), allowMove = true))
+        assertFalse(item.matches(item.copy(bounds = moved, inputFingerprint = "changed"), allowMove = true))
+        assertFalse(item.matches(item.copy(bounds = moved, actions = setOf(CrossAppOperation.SET_TEXT)), allowMove = true))
+        val navigation = item.copy(navigation = true)
+        assertFalse(navigation.matches(navigation, allowMove = true))
+    }
+
+    @Test fun targetIdentityKeepsDisplayUidAndWindowLifetimeSeparateFromBounds() {
+        val identity = CrossAppWindowIdentity(3, 10032, 2, ObservedIdentity(8), "root-node")
+        val target = window.copy(target = identity)
+        assertTrue(target.matches(target.copy(bounds = CrossAppBounds(100, 200, 300, 400))))
+        assertFalse(target.matches(target.copy(id = 2)))
+        assertFalse(target.matches(target.copy(packageName = "other.app")))
+        assertFalse(target.matches(target.copy(target = identity.copy(displayId = 4))))
+        assertFalse(target.matches(target.copy(target = identity.copy(packageUid = 10033))))
+        assertFalse(target.matches(target.copy(target = identity.copy(windowGeneration = 3))))
+        assertFalse(target.matches(target.copy(target = identity.copy(root = ObservedIdentity(9)))))
+    }
+
+    @Test fun windowInventoryDistinguishesUnfocusedWindowsAndDropsExpiredOrOldReferences() {
+        val first = window.copy(target = CrossAppWindowIdentity(3, 10032, 1, ObservedIdentity(8), null))
+        val second = first.copy(id = 2, target = first.target?.copy(root = ObservedIdentity(9)))
+        val inventory = CrossAppWindowReferences()
+        val items = inventory.share(listOf(
+            CrossAppWindowObservation(first, 2, 0),
+            CrossAppWindowObservation(second, 2, 0),
+        ), 1)
+        assertEquals(2, items.size)
+        assertFalse(items[0].focused)
+        assertTrue(items[1].focused)
+        assertNotEquals(items[0].ref, items[1].ref)
+        assertEquals(first, inventory.find(items[0].ref, 2)?.window)
+        assertNull(CrossAppWindowReferences().find(items[0].ref, 2))
+        val replacement = inventory.share(listOf(CrossAppWindowObservation(second, 2, 2)), 2).single()
+        assertNull(inventory.find(items[0].ref, 2))
+        assertEquals(second, inventory.find(replacement.ref, 3)?.window)
+        val expiresAt = 2 + CrossAppReferences.lifetimeMillis
+        assertEquals(expiresAt, inventory.find(replacement.ref, expiresAt - 1)?.expiresAt)
+        assertNull(inventory.find(replacement.ref, 2 + CrossAppReferences.lifetimeMillis))
+    }
+
     @Test fun snapshotsAndNodeActionsHaveDifferentRequestShapes() {
         assertNull(CrossAppRequest("one", CrossAppOperation.SNAPSHOT).ref)
+        assertNull(CrossAppRequest("one", CrossAppOperation.WINDOWS).ref)
+        assertEquals("window", CrossAppRequest("one", CrossAppOperation.SNAPSHOT, windowRef = "window").windowRef)
+        assertThrows(IllegalArgumentException::class.java) {
+            CrossAppRequest("one", CrossAppOperation.CLICK, "node", windowRef = "window")
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            CrossAppRequest("one", CrossAppOperation.WINDOWS, windowRef = "window")
+        }
         assertThrows(IllegalArgumentException::class.java) { CrossAppRequest("one", CrossAppOperation.CLICK) }
         assertThrows(IllegalArgumentException::class.java) { CrossAppRequest("one", CrossAppOperation.SNAPSHOT, "stale") }
     }

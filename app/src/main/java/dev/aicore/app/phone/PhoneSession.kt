@@ -19,6 +19,7 @@ import dev.aicore.app.phone.crossapp.SessionCrossAppTransport
 import dev.aicore.app.phone.crossapp.crossAppPermissionGranted
 import dev.aicore.app.phone.crossapp.crossAppScreenOpen
 import dev.aicore.app.phone.crossapp.toJson
+import dev.aicore.app.phone.crossapp.toWindowInventoryJson
 import dev.aicore.app.phone.mcp.AndroidMcpClient
 import dev.aicore.app.phone.mcp.AndroidMcpException
 import dev.aicore.app.phone.mcp.AndroidMcpRoute
@@ -306,7 +307,9 @@ internal class PhoneSession(
             }
         },
         finishRequest = { id, receipt ->
-            result(id, receipt.outcome.wire, content = receipt.snapshot?.toJson(), contentKey = "cross_app_snapshot")
+            val windows = receipt.windows
+            result(id, receipt.outcome.wire, content = windows?.toWindowInventoryJson() ?: receipt.snapshot?.toJson(),
+                contentKey = if (windows != null) "window_inventory" else "cross_app_snapshot")
         },
         onClaimWithdrawn = ::poll,
         onClosed = { reason, heldPoll ->
