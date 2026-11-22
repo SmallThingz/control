@@ -64,7 +64,7 @@ Discover `files` with `mcp_get`. Call `upload`, `download`, or `image` with `mcp
 
 `download` and `image` require the phone-hosted MCP server. `download` snapshots up to 100 MiB from a selected backend. A successful `job` returns the snapshot's name, size and SHA-256 plus an MCP resource link. The client fetches its binary content with `resources/read`. The link requires the active pairing, originating backend authorization and the retained receipt. It is available for up to five minutes. The 256 MiB snapshot cache rejects new snapshots when full and keeps previously approved links available until expiry. Clients that cannot open MCP resource links need host integration for workspace downloads. Binary transfers use the remainder of the 120-second request window after claim. An established binary connection permits up to 30 seconds of idle I/O within that window. Text file operations keep a 30-second backend observation limit.
 
-`image` supports PNG, JPEG, GIF, BMP and WebP up to 5 MiB. A successful `job` sends a native MCP image block with the photograph's original bytes and metadata. The optional `detail` parameter accepts `auto`, `low` or `high`. The internal job operation name is `cat_image`.
+`image` supports PNG, JPEG, GIF, BMP and WebP up to 5 MiB. A successful `job` sends a native MCP image block with the photograph's original bytes and metadata. The internal job operation name is `cat_image`.
 
 If a completed `download` or `image` receipt cannot deliver its snapshot, `job` keeps its original `id` and `outcome`. The MCP reply sets `isError: true` and its JSON receipt reports `file_result.status: "error"` with an error code and message. Reading an unavailable resource link with `resources/read` returns MCP `resource_not_found`.
 

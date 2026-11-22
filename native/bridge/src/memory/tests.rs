@@ -317,18 +317,45 @@ fn concurrent_writers_keep_distinct_notes_and_remove_temporary_files() {
 }
 
 #[test]
-fn write_failure_returns_the_references_explicit_unsaved_message() {
+fn write_failure_returns_an_error_and_preserves_the_destination() {
     let root = TempDir::new();
     let path = root.path().join("regular-file");
     fs::write(&path, "fixture").unwrap();
     assert_eq!(
-        call(&path, &json!({"key":"k","value":"v"})).unwrap(),
+        call(&path, &json!({"key":"k","value":"v"})).unwrap_err(),
         format!(
             "Could not write memory to {}; the note is not saved.",
             memory_path(&path).display()
         )
     );
     assert_eq!(fs::read_to_string(&path).unwrap(), "fixture");
+}
+
+#[test]
+fn failed_delete_leaves_the_note_saved_and_reports_an_error() {
+    let root = TempDir::new();
+    let directory = root.path();
+    call(directory, &json!({"key":"keep","value":"original"})).unwrap();
+    let path = memory_path(directory);
+    let original = fs::read(&path).unwrap();
+    let unavailable = directory.join("regular-file");
+    fs::write(&unavailable, b"fixture").unwrap();
+
+    let result = remember_locked(directory, "keep", "", NOW, |_, candidate| {
+        assert!(!candidate.notes.contains_key("keep"));
+        save_memory(&unavailable, candidate)
+    });
+    assert!(!result.ok);
+    assert!(result.message.contains("was not removed"));
+    assert_eq!(fs::read(&path).unwrap(), original);
+    assert!(
+        call(directory, &json!({}))
+            .unwrap()
+            .contains("keep: original")
+    );
+
+    call(directory, &json!({"key":"keep","value":""})).unwrap();
+    assert_eq!(call(directory, &json!({})).unwrap(), NOTHING_REMEMBERED);
 }
 
 #[test]

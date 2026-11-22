@@ -258,10 +258,18 @@ struct RememberResult {
 /// Set, replace or drop one note. An empty value removes the key. Over budget is
 /// a rejected write rather than a silent eviction.
 fn remember(directory: &Path, key: &str, value: &str, now: &str) -> RememberResult {
-    with_memory_lock(directory, || remember_locked(directory, key, value, now))
+    with_memory_lock(directory, || {
+        remember_locked(directory, key, value, now, save_memory)
+    })
 }
 
-fn remember_locked(directory: &Path, key: &str, value: &str, now: &str) -> RememberResult {
+fn remember_locked(
+    directory: &Path,
+    key: &str,
+    value: &str,
+    now: &str,
+    save: impl FnOnce(&Path, &Memory) -> bool,
+) -> RememberResult {
     let mut memory = load_memory(directory);
     let trimmed_key = key.trim().to_string();
 
@@ -273,13 +281,16 @@ fn remember_locked(directory: &Path, key: &str, value: &str, now: &str) -> Remem
             };
         }
         memory.notes.remove(&trimmed_key);
-        let stored = save_memory(directory, &memory);
+        let stored = save(directory, &memory);
         return RememberResult {
-            ok: true,
+            ok: stored,
             message: if stored {
                 format!("Removed note {trimmed_key:?}.")
             } else {
-                format!("Removed note {trimmed_key:?}, but memory could not be written to disk.")
+                format!(
+                    "Could not write memory to {}; the note {trimmed_key:?} was not removed.",
+                    memory_path(directory).display()
+                )
             },
         };
     }
@@ -315,9 +326,9 @@ fn remember_locked(directory: &Path, key: &str, value: &str, now: &str) -> Remem
     }
 
     memory.notes = candidate;
-    let stored = save_memory(directory, &memory);
+    let stored = save(directory, &memory);
     RememberResult {
-        ok: true,
+        ok: stored,
         message: if stored {
             format!("Remembered {trimmed_key:?} ({size}/{budget} bytes used).")
         } else {

@@ -128,9 +128,6 @@ fn file_schema(name: &str) -> JsonObject {
         fields["expected_sha256"] = json!({"type":"string","default":"missing","pattern":"^([0-9a-f]{64}|missing)$",
             "description":"Current SHA-256 to replace a file. Defaults to missing for a new file."});
     }
-    if name == "image" {
-        fields["detail"] = json!({"type":"string","enum":["auto","low","high"],"description":"Optional image detail hint."});
-    }
     let mut schema = queued(fields, &["path"]);
     schema.insert(
         "oneOf".into(),

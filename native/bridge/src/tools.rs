@@ -359,13 +359,6 @@ impl Phone {
                         .unwrap_or_else(|| "missing".into());
                     (Some(attachment), Some(expected))
                 } else {
-                    if kind == TransferKind::CatImage
-                        && string(&mut args, "detail", "Invalid image detail")?
-                            .as_deref()
-                            .is_some_and(|detail| !matches!(detail, "auto" | "low" | "high"))
-                    {
-                        return Err("Invalid image detail");
-                    }
                     (None, None)
                 };
                 if !args.is_empty() {

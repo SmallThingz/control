@@ -205,6 +205,7 @@ assert [item["name"] for item in file_tools] == ["upload", "download", "image"]
 for item in file_tools:
     schema = item["inputSchema"]
     assert "file" not in schema["properties"]
+    assert "detail" not in schema["properties"]
     assert schema["oneOf"] == [{"required": ["ctx"]}, {"required": ["mode"]}]
 ui_tools = call(one, "mcp_get", {"name": "ui", "show_tools": True})["tools"]
 assert len(ui_tools) == 27
@@ -229,6 +230,9 @@ for name in ("ui", "upload", "download", "cat_image", "image"):
     assert raw_call(one, {"name": name, "arguments": {}}, True) == "Unknown tool"
 assert raw_call(one, module_call("ui", "show_controls", {"action": "home"}), True) == "Invalid MCP tool arguments"
 assert raw_call(one, module_call("ui", "browser_open"), True) == "Missing required MCP tool argument"
+assert raw_call(one, module_call("files", "image", {"path": "/tmp/image", "detail": "low"}), True) == (
+    "Invalid MCP tool arguments"
+)
 assert raw_call(one, module_call("files", "image", {"path": "/tmp/image"}, file={}), True) == (
     "Only files/upload accepts a native file attachment"
 )
