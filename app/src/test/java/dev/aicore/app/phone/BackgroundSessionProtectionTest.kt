@@ -1,5 +1,6 @@
 package dev.aicore.app.phone
 
+import dev.aicore.app.R
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -58,6 +59,24 @@ class BackgroundSessionProtectionTest {
         assertNull(protection.update(session, admitted = false))
         assertFalse(held)
         assertFalse(lease.isActive())
+    }
+
+    @Test fun notificationShowsReadyForALiveLeaseBehindSecureKeyguard() {
+        val protection = BackgroundSessionProtection<Any> { null }
+        val lease = requireNotNull(protection.update(Any()))
+        val canRestore = phoneActionUnlocked(userUnlocked = true, deviceLocked = true,
+            keyguardShowing = true, keyguardSecure = true, allowNonsecureKeyguard = true)
+
+        assertFalse(canRestore)
+        assertEquals(R.string.rc_background_locked,
+            backgroundAvailabilityMessage(userUnlocked = false, liveLease = lease.isActive(), canRestore = canRestore))
+        assertEquals(R.string.rc_background_ready,
+            backgroundAvailabilityMessage(userUnlocked = true, liveLease = lease.isActive(), canRestore = canRestore))
+        protection.clear()
+        assertEquals(R.string.rc_background_locked,
+            backgroundAvailabilityMessage(userUnlocked = true, liveLease = lease.isActive(), canRestore = canRestore))
+        assertEquals(R.string.rc_background_ready,
+            backgroundAvailabilityMessage(userUnlocked = true, liveLease = lease.isActive(), canRestore = true))
     }
 
     @Test fun unavailableWakeLockStillProvidesRevocableSessionScope() {

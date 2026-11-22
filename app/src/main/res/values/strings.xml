@@ -63,7 +63,7 @@
     <string name="rc_background_title">Background connection</string>
     <string name="rc_background_starting">Starting connection…</string>
     <string name="rc_background_ready">Connection available.</string>
-    <string name="rc_background_locked">Phone locked. Commands need the phone to be unlocked.</string>
+    <string name="rc_background_locked">Unlock the phone to make the background connection available.</string>
     <string name="rc_background_restoring">Checking previously enabled targets…</string>
     <string name="rc_background_targets_unavailable">No previously enabled target is available.</string>
     <string name="rc_background_stop_not_saved">Connection stopped. Android could not save the stop for future restarts.</string>

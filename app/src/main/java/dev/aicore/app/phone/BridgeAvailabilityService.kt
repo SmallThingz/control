@@ -58,10 +58,10 @@ class BridgeAvailabilityService : Service() {
         override fun onReceive(context: Context, intent: Intent) {
             when (intent.action) {
                 Intent.ACTION_SCREEN_OFF -> {
-                    val commandsAvailable = commandsUnlocked()
-                    if (!commandsAvailable) cancelRestore()
+                    val canRestore = restoreUnlocked()
+                    if (!canRestore) cancelRestore()
                     ownedSession?.suspendAppControl()
-                    if (readyCredential != null && !commandsAvailable) updateNotification(R.string.rc_background_locked)
+                    if (readyCredential != null && !canRestore) updateNotification(availabilityMessage(canRestore))
                 }
                 // A device without a keyguard can wake without USER_PRESENT; recovery still rechecks admission and lock state.
                 Intent.ACTION_SCREEN_ON, Intent.ACTION_USER_UNLOCKED, Intent.ACTION_USER_PRESENT -> {
@@ -70,7 +70,7 @@ class BridgeAvailabilityService : Service() {
                     }
                     ownedSession?.appControlWake()
                     if (readyCredential != null) {
-                        updateNotification(if (commandsUnlocked()) R.string.rc_background_ready else R.string.rc_background_locked)
+                        updateNotification(availabilityMessage())
                         restoreWhenUnlocked()
                     }
                 }
@@ -190,11 +190,9 @@ class BridgeAvailabilityService : Service() {
                 if (!current()) return@post
                 readyCredential = credential.takeIf { ready }
                 refreshProtection()
-                if (ready != lastReady) updateNotification(when {
-                    !ready -> R.string.rc_background_retrying
-                    !commandsUnlocked() -> R.string.rc_background_locked
-                    else -> R.string.rc_background_ready
-                })
+                if (ready != lastReady) updateNotification(
+                    if (ready) availabilityMessage() else R.string.rc_background_retrying
+                )
                 if (ready) restoreWhenUnlocked()
                 val nextCheck = if (ready) 60_000L else retryDelay
                 val nextRetry = if (ready) 1_000L else (retryDelay * 2).coerceAtMost(30_000L)
@@ -306,7 +304,12 @@ class BridgeAvailabilityService : Service() {
         rootProtection = null
     }
 
-    private fun commandsUnlocked(): Boolean {
+    private fun availabilityMessage(canRestore: Boolean = restoreUnlocked()): Int {
+        val liveLease = ownedSession?.let(::transportRecoveryAdmission)
+        return backgroundAvailabilityMessage(phoneUserUnlocked(), liveLease?.invoke() == true, canRestore)
+    }
+
+    private fun restoreUnlocked(): Boolean {
         val promoted = activeGrant?.let {
             admission != null && runningService === this && PhoneTunnel.provider(this) == it.provider &&
                 isRunning(this, it.controller.toString())
@@ -319,7 +322,7 @@ class BridgeAvailabilityService : Service() {
         val grant = activeGrant ?: return
         val credential = readyCredential?.takeIf { it.profile.id == grant.controller.toString() } ?: return
         val live = ownedSession
-        if (restoringExecution != null || PhoneSession.current !== live || !commandsUnlocked() || !canNotify(this)) return
+        if (restoringExecution != null || PhoneSession.current !== live || !restoreUnlocked() || !canNotify(this)) return
         val liveTargets = live?.targetsForRecovery()
         if (live != null && (!live.canRefreshTargets() || liveTargets?.containsAll(grant.targets) == true)) return
         lateinit var execution: PhoneExecution
@@ -328,7 +331,7 @@ class BridgeAvailabilityService : Service() {
         }
         restoringExecution = execution
         fun runAdmitted() = activeGrant === grant && ownedSession === live && PhoneSession.current === live &&
-            admission != null && commandsUnlocked() && canNotify(this) && readyCredential === credential
+            admission != null && restoreUnlocked() && canNotify(this) && readyCredential === credential
         fun current(): Boolean {
             if (restoringExecution !== execution) return false
             if (runAdmitted()) return true
@@ -436,7 +439,7 @@ class BridgeAvailabilityService : Service() {
             notifyObservers()
         }, restore = {
             ownedSession = null
-            updateNotification(if (commandsUnlocked()) R.string.rc_background_restoring else R.string.rc_background_locked)
+            updateNotification(if (restoreUnlocked()) R.string.rc_background_restoring else R.string.rc_background_locked)
             restoreWhenUnlocked()
         })
     }
@@ -516,7 +519,10 @@ class BridgeAvailabilityService : Service() {
 
         fun sessionConnected(session: PhoneSession) {
             val service = runningService ?: return
-            if (service.ownedSession === session) service.refreshProtection()
+            if (service.ownedSession === session) {
+                service.refreshProtection()
+                if (service.readyCredential != null) service.updateNotification(service.availabilityMessage())
+            }
         }
 
         fun appControlAdmissionChanged(session: PhoneSession, admitted: Boolean): Boolean =
@@ -669,3 +675,6 @@ class BridgeRestartReceiver : BroadcastReceiver() {
         }
     }
 }
+
+internal fun backgroundAvailabilityMessage(userUnlocked: Boolean, liveLease: Boolean, canRestore: Boolean): Int =
+    if (canRestore || userUnlocked && liveLease) R.string.rc_background_ready else R.string.rc_background_locked
