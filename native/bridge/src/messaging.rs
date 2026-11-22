@@ -27,7 +27,7 @@ pub(crate) fn schema() -> JsonObject {
         "ttl_seconds":{"type":"integer","minimum":60,"maximum":31536000,"description":"Idle expiry for this topic or the default."},
         "after":{"oneOf":[{"type":"string"},{"type":"integer","minimum":0}],
             "description":"Topic name for list or message ID for read."},
-        "limit":{"type":"integer","minimum":1,"maximum":100},
+        "limit":{"type":"integer","minimum":1,"maximum":100,"description":"Page size for list (up to 100) or read (up to 50). Omit for inbox."},
         "lease_seconds":{"type":"integer","minimum":5,"maximum":120,"description":"Phone claim seconds. Default 60."},
         "token":{"type":"string","description":"Private claim token for release or renew."}
     },"additionalProperties":false})

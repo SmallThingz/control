@@ -501,62 +501,78 @@ impl Phone {
         }
     }
 
+    fn snapshot_block(
+        &self,
+        session: Option<&str>,
+        kind: TransferKind,
+        id: Option<&str>,
+        file: &JsonObject,
+    ) -> Result<ContentBlock, (&'static str, &'static str)> {
+        let id = id.ok_or(("io", "File snapshot identity unavailable."))?;
+        let sha = file
+            .get("sha256")
+            .and_then(Value::as_str)
+            .ok_or(("io", "File snapshot identity unavailable."))?;
+        let expired = ("expired", "File snapshot expired.");
+        let session = session
+            .filter(|session| binary_transfer::belongs_to(id, session))
+            .ok_or(expired)?;
+        if !self.snapshot_admitted(session, kind, id, sha) {
+            return Err(expired);
+        }
+
+        if kind == TransferKind::Download {
+            let name = file
+                .get("name")
+                .and_then(Value::as_str)
+                .ok_or(("io", "File snapshot name unavailable."))?;
+            let bytes = file
+                .get("bytes")
+                .and_then(Value::as_u64)
+                .ok_or(("io", "File snapshot size unavailable."))?;
+            return Ok(ContentBlock::resource_link(binary_transfer::resource(
+                id, sha, name, bytes,
+            )));
+        }
+
+        let data = self.app_tools.as_ref().and_then(|app| {
+            binary_transfer::read_snapshot(
+                &app.files_dir,
+                id,
+                sha,
+                cat_image::MAX_IMAGE_BYTES as u64,
+            )
+        });
+        if !self.snapshot_admitted(session, kind, id, sha) {
+            self.retire_snapshot(id);
+            return Err(expired);
+        }
+        cat_image::content(data.as_deref().ok_or(expired)?)
+            .map_err(|message| ("wrong_file_type", message))
+    }
+
     fn transfer_job(&self, mut value: Value, session: Option<&str>) -> CallToolResult {
         let mut extra = None;
         if let Some(file) = value.get_mut("file_result").and_then(Value::as_object_mut) {
-            if let Some(id) = file.remove("transfer_id") {
-                let op = file.get("op").and_then(Value::as_str);
-                if matches!(op, Some("download" | "cat_image")) {
-                    let trusted = id
-                        .as_str()
-                        .zip(session)
-                        .filter(|(id, session)| binary_transfer::belongs_to(id, session));
-                    let Some((id, session)) = trusted else {
-                        return tool_error("File snapshot expired.");
-                    };
-                    let Some(sha) = file.get("sha256").and_then(Value::as_str) else {
-                        return tool_error("File snapshot identity unavailable.");
-                    };
-                    let kind = if op == Some("download") {
-                        TransferKind::Download
-                    } else {
-                        TransferKind::CatImage
-                    };
-                    if !self.snapshot_admitted(session, kind, id, sha) {
-                        return tool_error("File snapshot expired.");
+            let id = file.remove("transfer_id");
+            let kind = match file.get("op").and_then(Value::as_str) {
+                Some("download") => Some(TransferKind::Download),
+                Some("cat_image") => Some(TransferKind::CatImage),
+                _ => None,
+            };
+            if let Some(kind) =
+                kind.filter(|_| file.get("status").and_then(Value::as_str) == Some("ok"))
+            {
+                match self.snapshot_block(session, kind, id.as_ref().and_then(Value::as_str), file)
+                {
+                    Ok(block) => extra = Some(block),
+                    Err((error, message)) => {
+                        file.retain(|key, _| matches!(key.as_str(), "op" | "uid"));
+                        file.insert("status".into(), json!("error"));
+                        file.insert("error".into(), json!(error));
+                        file.insert("message".into(), json!(message));
+                        return CallToolResult::error(vec![ContentBlock::text(value.to_string())]);
                     }
-                    extra = if op == Some("download") {
-                        let Some(name) = file.get("name").and_then(Value::as_str) else {
-                            return tool_error("File snapshot name unavailable.");
-                        };
-                        let Some(bytes) = file.get("bytes").and_then(Value::as_u64) else {
-                            return tool_error("File snapshot size unavailable.");
-                        };
-                        Some(ContentBlock::resource_link(binary_transfer::resource(
-                            id, sha, name, bytes,
-                        )))
-                    } else {
-                        let data = self.app_tools.as_ref().and_then(|app| {
-                            binary_transfer::read_snapshot(
-                                &app.files_dir,
-                                id,
-                                sha,
-                                cat_image::MAX_IMAGE_BYTES as u64,
-                            )
-                        });
-                        if !self.snapshot_admitted(session, kind, id, sha) {
-                            self.retire_snapshot(id);
-                            return tool_error("Image snapshot expired.");
-                        }
-                        match data
-                            .as_deref()
-                            .ok_or("Image snapshot expired.")
-                            .and_then(cat_image::content)
-                        {
-                            Ok(content) => Some(content),
-                            Err(error) => return tool_error(error),
-                        }
-                    };
                 }
             }
         }
@@ -919,5 +935,79 @@ impl ServerHandler for Phone {
             }
         }
         Ok(result.into())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn missing_snapshot_identity_is_a_file_error() {
+        let phone = Phone::new(Arc::new(Mutex::new(Hub::default())), None);
+        let result = phone.transfer_job(
+            json!({
+                "id": "test-job",
+                "outcome": "completed",
+                "file_result": {"op": "download", "status": "ok", "uid": 10500}
+            }),
+            None,
+        );
+        assert_eq!(result.is_error, Some(true));
+        assert_eq!(result.content.len(), 1);
+        let encoded = serde_json::to_value(&result.content[0]).unwrap();
+        let receipt: Value = serde_json::from_str(encoded["text"].as_str().unwrap()).unwrap();
+        assert_eq!(
+            receipt,
+            json!({
+                "id": "test-job",
+                "outcome": "completed",
+                "file_result": {
+                    "op": "download", "status": "error", "uid": 10500, "error": "io",
+                    "message": "File snapshot identity unavailable."
+                }
+            })
+        );
+    }
+
+    #[tokio::test]
+    async fn snapshot_receipts_over_http() {
+        use std::{fs, process::Command};
+        use tokio::net::TcpListener;
+
+        let files = std::env::temp_dir().join(format!("control-receipt-{}", random_id()));
+        let snapshots = files.join(".control-file-transfers");
+        fs::create_dir_all(&snapshots).unwrap();
+        let mut app = AppTools::open(files.clone(), None).unwrap();
+        app.snapshot_authority = Some(Arc::new(move |id, _, _| snapshots.join(id).is_file()));
+
+        let mcp = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let phone = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addresses = [
+            mcp.local_addr().unwrap().to_string(),
+            phone.local_addr().unwrap().to_string(),
+        ];
+        let server = tokio::spawn(crate::serve_with_app_tools(
+            mcp,
+            phone,
+            "a".repeat(64),
+            "b".repeat(64),
+            Some(Arc::new(app)),
+        ));
+        let status = tokio::task::spawn_blocking({
+            let files = files.clone();
+            move || {
+                Command::new("python3")
+                    .arg("tests/transport.py")
+                    .args(addresses)
+                    .arg(files)
+                    .status()
+            }
+        })
+        .await
+        .unwrap();
+        server.abort();
+        fs::remove_dir_all(files).unwrap();
+        assert!(status.unwrap().success());
     }
 }

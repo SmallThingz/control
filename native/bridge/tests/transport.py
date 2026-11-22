@@ -8,7 +8,7 @@ from http.client import HTTPConnection
 from secrets import token_hex
 from threading import Barrier
 
-mcp, device = sys.argv[1:]
+mcp, device = sys.argv[1:3]
 request_id = 0
 
 
@@ -94,6 +94,69 @@ def output_frame(runner_id, uid, text="", **options):
             "cursor": 0, "next_cursor": len(text.encode()), "lost_before": 0,
             "running": False, "output_closed": True, "exit_code": 0, "signal": None,
             "accepted_seq": None, "delivered_seq": None, "input_error": None, **options}
+
+
+def snapshot_receipts(store):
+    import os
+    from pathlib import Path
+
+    owner, other = connect(), connect()
+    pairing = phone("session", targets=["termux"])["session"]
+    snapshots = Path(store) / ".control-file-transfers"
+
+    def snapshot(tool, content):
+        submitted = call(owner, tool, {"mode": "termux", "path": "/synthetic/attachment.bin"})
+        job = submitted["id"]
+        request = phone("poll", session=pairing)["request"]
+        assert request["id"] == job and request["file"]["kind"] == tool, request
+        transfer_id = request["file"]["id"]
+        path = snapshots / transfer_id
+        path.write_bytes(content)
+        phone("claim", session=pairing, id=job)
+        phone(
+            "result", session=pairing, id=job, outcome="completed",
+            file_result={"uid": 10500, "op": tool, "status": "ok", "transfer_id": transfer_id,
+                         "sha256": sha256(content).hexdigest(), "bytes": len(content),
+                         "name": "attachment.bin"},
+        )
+        return submitted, path
+
+    def job_result(client, args):
+        return rpc("tools/call", {"name": "job", "arguments": args}, client)[0]["result"]
+
+    def check_error(client, submitted, tool, code, message):
+        args = {"id": submitted["id"], "receipt_proof": submitted["receipt_proof"]}
+        result = job_result(client, args)
+        assert result["isError"] is True and len(result["content"]) == 1, result
+        assert json.loads(result["content"][0]["text"]) == {
+            "id": submitted["id"], "outcome": "completed",
+            "file_result": {"uid": 10500, "op": tool, "status": "error",
+                            "error": code, "message": message},
+        }, result
+
+    image, path = snapshot("cat_image", b"unsupported bytes")
+    assert call(other, "job", {"id": image["id"]}, error=True) == "Unknown request"
+    check_error(other, image, "cat_image", "wrong_file_type",
+                "Unsupported image. Use PNG, JPEG, GIF, BMP or WebP.")
+    expired = time.time() - 301
+    os.utime(path, (expired, expired))
+    check_error(other, image, "cat_image", "expired", "File snapshot expired.")
+
+    download, path = snapshot("download", b"planned download")
+    result = job_result(owner, {"id": download["id"]})
+    assert result["isError"] is False and result["content"][1]["type"] == "resource_link", result
+    resource = {"uri": result["content"][1]["uri"]}
+    result = rpc("resources/read", resource, owner)[0]
+    assert result["result"]["contents"][0]["uri"] == resource["uri"], result
+    path.unlink()
+    check_error(owner, download, "download", "expired", "File snapshot expired.")
+    result = rpc("resources/read", resource, owner)[0]
+    assert result["error"]["code"] == -32002, result
+
+
+if len(sys.argv) == 4:
+    snapshot_receipts(sys.argv[3])
+    sys.exit(0)
 
 
 post(device, "/phone/session", {}, "a", expected=401)
