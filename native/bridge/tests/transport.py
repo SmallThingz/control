@@ -52,8 +52,28 @@ def connect():
     return sid
 
 
+def module_call(source, tool, arguments=None, **options):
+    return {"name": "mcp", "arguments": {
+        "source": source, "tool": tool, "arguments": arguments or {}, **options,
+    }}
+
+
 def call(session, tool, args=None, error=False):
-    result = rpc("tools/call", {"name": tool, "arguments": args or {}}, session)[0]["result"]
+    args = dict(args or {})
+    if tool == "ui":
+        params = module_call("ui", args.pop("action"), args)
+    elif tool == "mcp" and "op" in args:
+        params = module_call("apps", args.pop("op"), args)
+    elif tool in ("upload", "download", "cat_image"):
+        options = {"file": args.pop("file")} if "file" in args else {}
+        params = module_call("files", "image" if tool == "cat_image" else tool, args, **options)
+    else:
+        params = {"name": tool, "arguments": args}
+    return raw_call(session, params, error)
+
+
+def raw_call(session, params, error=False):
+    result = rpc("tools/call", params, session)[0]["result"]
     is_error = bool(result.get("isError"))
     assert error is None or is_error == error, result
     text = result["content"][0]["text"]
@@ -134,6 +154,15 @@ def snapshot_receipts(store):
                             "error": code, "message": message},
         }, result
 
+    from base64 import b64decode, b64encode
+
+    png = b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/xx0AAAAASUVORK5CYII=")
+    image, _ = snapshot("cat_image", png)
+    result = job_result(owner, {"id": image["id"]})
+    assert result["isError"] is False and result["content"][1]["type"] == "image", result
+    assert result["content"][1]["mimeType"] == "image/png"
+    assert result["content"][1]["data"] == b64encode(png).decode()
+
     image, path = snapshot("cat_image", b"unsupported bytes")
     assert call(other, "job", {"id": image["id"]}, error=True) == "Unknown request"
     check_error(other, image, "cat_image", "wrong_file_type",
@@ -164,11 +193,41 @@ post(mcp, "/mcp", {}, "b", expected=401)
 one, two = connect(), connect()
 tools = {tool["name"]: tool for tool in rpc("tools/list", {}, one)[0]["result"]["tools"]}
 assert set(tools) == {
-    "mode", "cd", "context", "exec", "interact", "read", "write", "patch", "ui", "mcp", "job",
-    "skills", "memory", "messaging", "upload", "download", "cat_image",
+    "mode", "cd", "context", "exec", "interact", "read", "write", "patch", "mcp_get", "mcp", "job",
+    "skills", "memory", "messaging",
 }
-assert tools["upload"]["_meta"]["openai/fileParams"] == ["file"]
-assert tools["upload"]["inputSchema"]["required"] == ["file", "path"]
+assert tools["mcp"]["_meta"]["openai/fileParams"] == ["file"]
+assert tools["mcp_get"]["annotations"]["readOnlyHint"] is True
+assert not tools["mcp"].get("annotations", {}).get("readOnlyHint")
+assert [item["name"] for item in call(one, "mcp_get")["sources"]] == ["files", "ui", "apps"]
+file_tools = call(one, "mcp_get", {"name": "files", "show_tools": True})["tools"]
+assert [item["name"] for item in file_tools] == ["upload", "download", "image"]
+assert "file" not in file_tools[0]["inputSchema"]["properties"]
+ui_tools = call(one, "mcp_get", {"name": "ui", "show_tools": True})["tools"]
+assert len(ui_tools) == 27
+assert all("action" not in item["inputSchema"]["properties"] for item in ui_tools)
+fill = call(one, "mcp_get", {"name": "ui/browser_fill"})["tool"]["inputSchema"]
+assert set(fill["required"]) == {"ref", "text"}
+assert set(fill["properties"]) == {
+    "ref", "text", "snapshot_id", "ref_proof", "request_key", "receipt_continuation", "cancel_continuation",
+}
+assert call(one, "mcp_get", {"name": "files/cat_image"}, error=True) == "Unknown MCP tool"
+assert {item["name"] for item in call(one, "mcp_get", {"name": "apps"})["tools"]} == {
+    "discover", "request_enable", "respond_enable", "providers", "tools", "call",
+}
+for name in ("ui", "upload", "download", "cat_image", "image"):
+    assert raw_call(one, {"name": name, "arguments": {}}, True) == "Unknown tool"
+assert raw_call(one, module_call("ui", "show_controls", {"action": "home"}), True) == "Invalid MCP tool arguments"
+assert raw_call(one, module_call("ui", "browser_open"), True) == "Missing required MCP tool argument"
+assert raw_call(one, module_call("files", "image", {"path": "/tmp/image"}, file={}), True) == (
+    "Only files/upload accepts a native file attachment"
+)
+assert raw_call(one, module_call("files", "upload", {"path": "/tmp/file"}), True) == (
+    "A native file attachment is required"
+)
+assert raw_call(one, module_call("files", "upload", {"path": "/tmp/file", "file": {}}), True) == (
+    "Invalid MCP tool arguments"
+)
 assert set(tools["skills"]["inputSchema"]["properties"]) == {"name", "resource", "offset", "limit"}
 assert set(tools["memory"]["inputSchema"]["properties"]) == {"key", "value"}
 assert tools["messaging"]["inputSchema"]["properties"]["action"]["enum"] == [
@@ -222,15 +281,11 @@ assert tools["read"]["annotations"]["readOnlyHint"] is True
 for name in ("write", "patch"):
     assert not tools[name].get("annotations", {}).get("readOnlyHint")
 mcp_schema = tools["mcp"]["inputSchema"]
-assert mcp_schema["required"] == ["op"]
+assert mcp_schema["required"] == ["source", "tool"]
 assert mcp_schema["additionalProperties"] is False
-assert mcp_schema["properties"]["op"]["enum"] == ["providers", "discover", "request_enable", "respond_enable", "tools", "call"]
-assert set(mcp_schema["properties"]) == {
-    "op", "provider", "route_ref", "tool", "arguments", "cursor", "id", "decision",
-    "request_key", "receipt_continuation", "cancel_continuation",
-}
+assert set(mcp_schema["properties"]) == {"source", "tool", "arguments", "file"}
 assert set(tools["job"]["inputSchema"]["properties"]) == {"id", "op", "receipt_proof", "cancel_proof"}
-for name in ("cd", "context", "exec", "interact", "read", "write", "patch", "upload", "download", "cat_image", "ui", "mcp"):
+for name in ("cd", "context", "exec", "interact", "read", "write", "patch"):
     assert tools[name]["inputSchema"]["properties"]["request_key"]["type"] == "string"
     for option in ("receipt_continuation", "cancel_continuation"):
         assert tools[name]["inputSchema"]["properties"][option]["type"] == "boolean"
@@ -782,7 +837,7 @@ call(two, "ui", continued_follow, error=True)
 
 # Simulate an interrupted caller after the server accepts the request. It never reads the response body.
 post(mcp, "/mcp", {"jsonrpc": "2.0", "id": 10000, "method": "tools/call", "params": {
-    "name": "ui", "arguments": {"action": "show_controls", "receipt_continuation": True},
+    **module_call("ui", "show_controls", {"receipt_continuation": True}),
 }}, "a", one, discard_reply=True)
 job = phone("poll", session=session)["request"]["id"]
 assert phone("poll", session=session)["request"] == {"action": "show_controls", "id": job, "target": "android"}

@@ -1,0 +1,328 @@
+use super::{
+    JsonObject, MODES, Tool, ToolAnnotations, ToolReply, Value, flag, json, object, proof_schema,
+    queued, string,
+};
+
+struct Source {
+    name: &'static str,
+    description: &'static str,
+    entries: &'static [(&'static str, &'static str)],
+    schema: fn(&str) -> JsonObject,
+}
+
+const SOURCES: [Source; 3] = [
+    Source {
+        name: "files",
+        description: "Upload attachments, download phone files, and view phone images.",
+        entries: &[
+            (
+                "upload",
+                "Queue a file upload. Supply the native attachment in the top-level mcp file field and use job for its SHA-256 receipt.",
+            ),
+            (
+                "download",
+                "Queue a file snapshot. Use job for the downloadable resource.",
+            ),
+            ("image", "Queue an image. Use job for the image attachment."),
+        ],
+        schema: file_schema,
+    },
+    Source {
+        name: "ui",
+        description: "Control the phone, browser, and Termux.",
+        entries: &[
+            ("show_controls", "Show the phone's Control screen."),
+            ("open_termux", "Open Termux."),
+            ("browser_open", "Open an HTTPS URL in the Control browser."),
+            ("browser_back", "Go back in Control browser history."),
+            ("browser_forward", "Go forward in Control browser history."),
+            ("browser_reload", "Reload the Control browser page."),
+            ("browser_scroll", "Scroll the Control browser page."),
+            ("browser_links", "Get visible Control browser links."),
+            (
+                "browser_follow",
+                "Follow a link from the current browser links snapshot.",
+            ),
+            (
+                "browser_snapshot",
+                "Get visible Control browser form controls.",
+            ),
+            ("browser_click", "Click a visible Control browser control."),
+            (
+                "browser_fill",
+                "Fill a visible Control browser field. Page handlers may submit it.",
+            ),
+            (
+                "browser_enter",
+                "Dispatch Enter in a visible Control browser field. The page controls submission.",
+            ),
+            ("cdp_status", "Check the external browser connection."),
+            ("cdp_open", "Open an HTTPS URL in the external browser."),
+            ("cdp_back", "Go back in external browser history."),
+            ("cdp_forward", "Go forward in external browser history."),
+            ("cdp_reload", "Reload the external browser page."),
+            (
+                "snapshot",
+                "Get supported controls in the focused Android app.",
+            ),
+            ("click", "Click a control in the focused Android app."),
+            (
+                "scroll_forward",
+                "Scroll a focused Android app control forward.",
+            ),
+            (
+                "scroll_backward",
+                "Scroll a focused Android app control backward.",
+            ),
+            ("set_text", "Replace text in a focused Android app field."),
+            ("press_enter", "Press Enter in a focused Android app field."),
+            (
+                "back",
+                "Use the system Back action from a current snapshot.",
+            ),
+            (
+                "home",
+                "Use the system Home action from a current snapshot.",
+            ),
+            (
+                "recents",
+                "Use the system Recents action from a current snapshot.",
+            ),
+        ],
+        schema: ui_schema,
+    },
+    Source {
+        name: "apps",
+        description: "Discover and enable Android integrations and call their authorized tools.",
+        entries: &[
+            (
+                "providers",
+                "List the Android integrations currently available to call.",
+            ),
+            (
+                "discover",
+                "Discover Android integrations available to enable.",
+            ),
+            (
+                "request_enable",
+                "Request approval to enable an Android integration.",
+            ),
+            (
+                "respond_enable",
+                "Press a button on the currently visible integration approval prompt.",
+            ),
+            ("tools", "List an enabled Android integration's tools."),
+            ("call", "Call an authorized Android integration tool."),
+        ],
+        schema: app_schema,
+    },
+];
+
+fn file_schema(name: &str) -> JsonObject {
+    let mut fields = json!({
+        "mode":{"type":"string","enum":MODES,"description":"Backend from allowed_modes. Omit with ctx."},
+        "ctx":proof_schema("Private context from successful cd. Omit mode."),
+        "path":{"type":"string","description":"Absolute with mode. Relative or absolute with ctx."}
+    });
+    if name == "upload" {
+        fields["expected_sha256"] = json!({"type":"string","default":"missing","pattern":"^([0-9a-f]{64}|missing)$",
+            "description":"Current SHA-256 to replace a file. Defaults to missing for a new file."});
+    }
+    if name == "image" {
+        fields["detail"] = json!({"type":"string","enum":["auto","low","high"],"description":"Optional image detail hint."});
+    }
+    queued(fields, &["path"])
+}
+
+fn ui_schema(name: &str) -> JsonObject {
+    let mut fields = json!({});
+    let required: &[&str] = match name {
+        "browser_open" | "cdp_open" => {
+            fields["url"] = json!({"type":"string","maxLength":2048,"description":"HTTPS URL."});
+            &["url"]
+        }
+        "browser_scroll" => {
+            fields["direction"] = json!({"type":"string","enum":["up","down"]});
+            &["direction"]
+        }
+        "browser_links" | "browser_snapshot" | "snapshot" => {
+            fields["ref_continuation"] = json!({"type":"boolean","description":"Return a private snapshot reference proof."});
+            &[]
+        }
+        "browser_follow" | "browser_click" | "browser_fill" | "browser_enter" | "click"
+        | "scroll_forward" | "scroll_backward" | "set_text" | "press_enter" | "back" | "home"
+        | "recents" => {
+            fields["ref"] = json!({"type":"string","description":"Reference from the latest applicable snapshot."});
+            fields["snapshot_id"] =
+                json!({"type":"string","description":"Snapshot job ID required with ref_proof."});
+            fields["ref_proof"] = proof_schema("Private reference proof from the snapshot.");
+            if matches!(name, "browser_fill" | "set_text") {
+                fields["text"] =
+                    json!({"type":"string","maxLength":4096,"description":"Replacement text."});
+                &["ref", "text"]
+            } else {
+                &["ref"]
+            }
+        }
+        _ => &[],
+    };
+    queued(fields, required)
+}
+
+fn app_schema(name: &str) -> JsonObject {
+    let provider = json!({"type":"string","maxLength":512,"description":"Provider ID from discover or providers, as applicable."});
+    let route = json!({"type":"string","pattern":"^[0-9a-f]{32}$","description":"Provider's current route_ref."});
+    match name {
+        "request_enable" => queued(json!({"provider":provider}), &["provider"]),
+        "respond_enable" => object(
+            json!({
+                "id":{"type":"string","pattern":"^[0-9a-f]{32}$","description":"Active integration approval job ID."},
+                "decision":{"type":"string","enum":["accept","reject"]},
+                "request_key":{"type":"string","description":"Private same-request recovery key."}
+            }),
+            &["id", "decision"],
+        ),
+        "tools" => queued(
+            json!({"provider":provider, "route_ref":route,
+                "cursor":{"type":"string","minLength":1,"maxLength":4096,"description":"Same provider's nextCursor."}
+            }),
+            &["provider", "route_ref"],
+        ),
+        "call" => queued(
+            json!({"provider":provider, "route_ref":route,
+                "tool":{"type":"string","pattern":"^[A-Za-z0-9_.-]{1,128}$","description":"Tool from this provider's current catalog."},
+                "arguments":{"type":"object","description":"Tool arguments. Defaults to empty."}
+            }),
+            &["provider", "route_ref", "tool"],
+        ),
+        _ => queued(json!({}), &[]),
+    }
+}
+
+pub(super) fn discover_tool() -> Tool {
+    Tool::new("mcp_get", "List MCP sources or discover their tools. Use name for a source or source/tool. Use show_tools for schemas.",
+        object(json!({
+            "name":{"type":"string","description":"Source or source/tool. Omit to list sources."},
+            "show_tools":{"type":"boolean","default":false,"description":"Include input schemas."}
+        }), &[]))
+        .with_annotations(ToolAnnotations::new().read_only(true).idempotent(true))
+}
+
+pub(super) fn call_tool() -> Tool {
+    Tool::new("mcp", "Call a tool from mcp_get. Put a native attachment in top-level file for files/upload.",
+        object(json!({
+            "source":{"type":"string","description":"MCP source from mcp_get."},
+            "tool":{"type":"string","description":"Tool name from mcp_get."},
+            "arguments":{"type":"object","description":"Tool arguments. Defaults to empty."},
+            "file":{"type":"object","description":"Native attachment for files/upload only.","properties":{
+                "download_url":{"type":"string"},"file_id":{"type":"string"},
+                "mime_type":{"type":"string"},"file_name":{"type":"string"}
+            },"required":["download_url","file_id"],"additionalProperties":false}
+        }), &["source","tool"]))
+        .with_meta(serde_json::from_value(json!({"openai/fileParams":["file"]})).expect("file attachment metadata"))
+}
+
+fn source(name: &str) -> Result<&'static Source, &'static str> {
+    SOURCES
+        .iter()
+        .find(|source| source.name == name)
+        .ok_or("Unknown MCP source")
+}
+
+fn entry(source: &Source, (name, description): (&str, &str), include_schema: bool) -> Value {
+    if include_schema {
+        json!({"name":name, "description":description, "inputSchema":(source.schema)(name)})
+    } else {
+        json!({"name":name, "description":description})
+    }
+}
+
+fn source_info(source: &Source, include_tools: bool, include_schema: bool) -> Value {
+    let mut value = json!({"name":source.name, "description":source.description});
+    if include_tools {
+        value["tools"] = json!(
+            source
+                .entries
+                .iter()
+                .map(|item| entry(source, *item, include_schema))
+                .collect::<Vec<_>>()
+        );
+    }
+    value
+}
+
+pub(super) fn discover(mut args: JsonObject) -> ToolReply {
+    let name = string(&mut args, "name", "Invalid MCP source or tool")?;
+    let schemas = flag(&mut args, "show_tools", false, "Invalid show_tools option")?;
+    if !args.is_empty() {
+        return Err("Invalid MCP discovery arguments");
+    }
+    match name.as_deref() {
+        None => Ok(
+            json!({"sources":SOURCES.iter().map(|source| source_info(source, schemas, schemas)).collect::<Vec<_>>()}),
+        ),
+        Some(name) => match name.split_once('/') {
+            None => Ok(source_info(source(name)?, true, schemas)),
+            Some((module, name)) => {
+                let source = source(module)?;
+                let item = source
+                    .entries
+                    .iter()
+                    .find(|(tool, _)| *tool == name)
+                    .ok_or("Unknown MCP tool")?;
+                Ok(json!({"source":source.name, "tool":entry(source, *item, true)}))
+            }
+        },
+    }
+}
+
+pub(super) fn route(mut args: JsonObject) -> Result<(&'static str, JsonObject), &'static str> {
+    let module = string(&mut args, "source", "Invalid MCP source")?.ok_or("Missing MCP source")?;
+    let source = source(&module)?;
+    let tool = string(&mut args, "tool", "Invalid MCP tool")?.ok_or("Missing MCP tool")?;
+    let (name, _) = *source
+        .entries
+        .iter()
+        .find(|(name, _)| *name == tool)
+        .ok_or("Unknown MCP tool")?;
+    let mut parameters = match args.remove("arguments") {
+        None => JsonObject::new(),
+        Some(Value::Object(parameters)) => parameters,
+        _ => return Err("Invalid MCP tool arguments"),
+    };
+    let file = args.remove("file");
+    if !args.is_empty() {
+        return Err("Invalid MCP call arguments");
+    }
+    let schema = (source.schema)(name);
+    let properties = schema["properties"].as_object().unwrap();
+    if parameters.keys().any(|key| !properties.contains_key(key)) {
+        return Err("Invalid MCP tool arguments");
+    }
+    let required = schema["required"].as_array().unwrap();
+    if required
+        .iter()
+        .any(|key| !parameters.contains_key(key.as_str().unwrap()))
+    {
+        return Err("Missing required MCP tool argument");
+    }
+    match (source.name, name, file) {
+        ("files", "upload", Some(file)) => {
+            parameters.insert("file".into(), file);
+            Ok(("upload", parameters))
+        }
+        ("files", "upload", None) => Err("A native file attachment is required"),
+        (_, _, Some(_)) => Err("Only files/upload accepts a native file attachment"),
+        ("files", "image", None) => Ok(("cat_image", parameters)),
+        ("files", _, None) => Ok((name, parameters)),
+        ("ui", _, None) => {
+            parameters.insert("action".into(), json!(name));
+            Ok(("ui", parameters))
+        }
+        ("apps", _, None) => {
+            parameters.insert("op".into(), json!(name));
+            Ok(("apps", parameters))
+        }
+        _ => Err("Unknown MCP source"),
+    }
+}

@@ -1,7 +1,7 @@
 {
   "name": "rc",
   "version": "0.1.0",
-  "description": "Run commands, edit files, and use approved Android controls in a user-started session.",
+  "description": "Run commands and edit files in a user-started session. Discover file transfer, phone controls, and Android integrations with mcp_get.",
   "mcpServers": "./.mcp.json",
   "interface": {
     "displayName": "rc",

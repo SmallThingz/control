@@ -12,7 +12,7 @@ control runs its own outbound tunnel on Android. Enable the targets you want and
 
 To connect a Cloudflare MCP client, open **Settings → Provider → Cloudflare**. Reveal the **Client token** and copy it as the bearer in your client. control creates a token on Start if one is missing. You can also generate a replacement in Settings while control is stopped, then apply the change. To retain credentials from a previous installation, import a settings and credentials backup.
 
-Use `mode` to check the connection, `cd` to select a phone working directory, `exec` to run commands or list directories, and `interact` to read command output, send input, or stop a command. Use `read`, `write`, and `patch` for UTF-8 files, `ui` for browser and focused app actions, and `job` for request outcomes and cancellation. Use `mcp` for enabled Android provider integrations: list providers, list their tools, or call a tool using its current route reference. Enable each integration in Settings and approve it in the provider app. Turning it off invalidates its old routes. [Android MCP profile](docs/ANDROID_MCP.md)
+Use `mode` to check the connection, `cd` to select a phone working directory, and `context` to read project instructions. Use `exec` to run commands, `interact` to manage command output and input, and `read`, `write`, and `patch` for UTF-8 files. Use `mcp_get` to discover the `files`, `ui`, and `apps` sources, then call their tools with `mcp`. Use `job` for request outcomes and cancellation. [Android MCP profile](docs/ANDROID_MCP.md)
 
 Use the private `ctx` from `cd` with later commands and file operations, or supply the intended mode and absolute paths directly. [MCP protocol](native/bridge/PROTOCOL.md)
 

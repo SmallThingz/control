@@ -24,9 +24,9 @@ The production Control application ID is `app.smallthingz.control`. Android's pa
 
 ## Agent-requested enablement
 
-An agent using a paired on-device Control session with the Android target can call `mcp` with `op: "discover"` to list installed integrations and their local enablement flags. Catalog IDs identify components and carry no tool access. `op: "request_enable"` takes one catalog `provider` ID and opens a Control approval prompt. In the background, the notification opens Control for review. Requests can be rejected, canceled before acceptance, or expire.
+An agent using a paired on-device Control session with the Android target can call `mcp` with `source: "apps"` and `tool: "discover"` to list installed integrations and their local enablement flags. Catalog IDs identify components and carry no tool access. `apps/request_enable` takes one catalog `provider` ID and opens a Control approval prompt. In the background, the notification opens Control for review. Requests can be rejected, canceled before acceptance, or expire.
 
-The active MCP session can use `op: "respond_enable"` with the approval job ID and an explicit Accept or Reject decision while App control is enabled and that exact prompt is visible. Control applies the same button action shown to the user. A provider that requires its own consent still presents that consent independently. Control reports the integration enabled only after it verifies the provider callback grants access and saves the local opt-in for the same installation. Use `op: "providers"` to obtain an active `route_ref` for that authorized provider.
+The active MCP session can use `apps/respond_enable` with the approval job ID and an explicit Accept or Reject decision while App control is enabled and that exact prompt is visible. Control applies the same button action shown to the user. A provider that requires its own consent still presents that consent independently. Control reports the integration enabled only after it verifies the provider callback grants access and saves the local opt-in for the same installation. Use `apps/providers` to obtain an active `route_ref` for that authorized provider.
 
 ## Binder interface
 

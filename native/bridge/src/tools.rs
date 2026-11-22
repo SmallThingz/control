@@ -20,35 +20,7 @@ use std::sync::{Arc, Mutex};
 static RESOURCE_READER: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(1);
 
 const MODES: &[&str] = &["termux", "android", "shizuku", "root"];
-const UI_ACTIONS: &[&str] = &[
-    "show_controls",
-    "open_termux",
-    "browser_open",
-    "browser_back",
-    "browser_forward",
-    "browser_reload",
-    "browser_scroll",
-    "browser_links",
-    "browser_follow",
-    "browser_snapshot",
-    "browser_click",
-    "browser_fill",
-    "browser_enter",
-    "cdp_status",
-    "cdp_open",
-    "cdp_back",
-    "cdp_forward",
-    "cdp_reload",
-    "snapshot",
-    "click",
-    "scroll_forward",
-    "scroll_backward",
-    "set_text",
-    "press_enter",
-    "back",
-    "home",
-    "recents",
-];
+mod modules;
 
 type ToolReply = Result<Value, &'static str>;
 
@@ -245,23 +217,23 @@ impl Phone {
         if name == "interact" {
             return self.interact(hub, args);
         }
-        let mut continuations = continuations(&mut args)?;
-        if name == "mcp" {
-            if args.get("op").and_then(Value::as_str) == Some("respond_enable") {
-                if args.len() != 3 || continuations.receipt || continuations.cancel {
-                    return Err("Invalid integration response parameters");
-                }
-                let id = args
-                    .get("id")
-                    .and_then(Value::as_str)
-                    .ok_or("Missing approval ID")?;
-                let accept = match args.get("decision").and_then(Value::as_str) {
-                    Some("accept") => true,
-                    Some("reject") => false,
-                    _ => return Err("Invalid integration decision"),
-                };
-                return hub.respond_to_integration(&self.owner, id, accept);
+        if name == "apps" && args.get("op").and_then(Value::as_str) == Some("respond_enable") {
+            if args.len() != 3 {
+                return Err("Invalid integration response parameters");
             }
+            let id = args
+                .get("id")
+                .and_then(Value::as_str)
+                .ok_or("Missing approval ID")?;
+            let accept = match args.get("decision").and_then(Value::as_str) {
+                Some("accept") => true,
+                Some("reject") => false,
+                _ => return Err("Invalid integration decision"),
+            };
+            return hub.respond_to_integration(&self.owner, id, accept);
+        }
+        let mut continuations = continuations(&mut args)?;
+        if name == "apps" {
             let request: ProviderRequest = serde_json::from_value(Value::Object(args))
                 .map_err(|_| "Invalid Android MCP parameters")?;
             return hub.submit_provider(&self.owner, request, continuations);
@@ -283,7 +255,6 @@ impl Phone {
             let action = args
                 .get("action")
                 .and_then(Value::as_str)
-                .filter(|action| UI_ACTIONS.contains(action))
                 .ok_or("Invalid UI action")?;
             let mode = if action == "open_termux" {
                 "termux"
@@ -795,65 +766,8 @@ impl ServerHandler for Phone {
                     &["path", "old_text", "new_text", "expected_sha256"],
                 ),
             ),
-            Tool::new(
-                "upload",
-                "Queue an attached file to the phone. Use job for its SHA-256 receipt.",
-                queued(json!({
-                    "mode":mode, "ctx":ctx, "path":path,
-                    "file":{"type":"object","description":"Native file attachment.","properties":{
-                        "download_url":{"type":"string"},"file_id":{"type":"string"},
-                        "mime_type":{"type":"string"},"file_name":{"type":"string"}
-                    },"required":["download_url","file_id"],"additionalProperties":false},
-                    "expected_sha256":{"type":"string","default":"missing","pattern":"^([0-9a-f]{64}|missing)$",
-                        "description":"Full current SHA-256 to replace a file. Defaults to missing for a new file."}
-                }), &["file","path"]),
-            ).with_meta(serde_json::from_value(json!({"openai/fileParams":["file"]})).expect("upload metadata")),
-            Tool::new(
-                "download",
-                "Queue a phone file snapshot. Use job for the temporary downloadable resource.",
-                queued(json!({"mode":mode,"ctx":ctx,"path":path}), &["path"]),
-            ).with_annotations(ToolAnnotations::new().read_only(true)),
-            Tool::new(
-                "cat_image",
-                "Queue a phone image. Use job for the image attachment.",
-                queued(json!({"mode":mode,"ctx":ctx,"path":path,
-                    "detail":{"type":"string","enum":["auto","low","high"],"description":"Optional compatibility setting."}
-                }), &["path"]),
-            ).with_annotations(ToolAnnotations::new().read_only(true)),
-            Tool::new(
-                "ui",
-                "Request a phone, browser, or Termux UI action.",
-                queued(
-                    json!({
-                        "action":{"type":"string", "enum":UI_ACTIONS, "description":"browser_enter confirms dispatch. The page controls submission."},
-                        "url":{"type":"string", "maxLength":2048, "description":"HTTPS URL for browser_open or cdp_open."},
-                        "direction":{"type":"string", "enum":["up","down"]},
-                        "ref":{"type":"string", "description":"Reference from the latest applicable snapshot."},
-                        "text":{"type":"string", "maxLength":4096, "description":"Replacement text. Browser handlers may submit it."},
-                        "ref_continuation":{"type":"boolean", "description":"Return a private snapshot reference proof."},
-                        "snapshot_id":{"type":"string", "description":"Snapshot job ID required with ref_proof."},
-                        "ref_proof":proof_schema("Private reference proof from the snapshot.")
-                    }),
-                    &["action"],
-                ),
-            ),
-            Tool::new(
-                "mcp",
-                "Discover Android integrations, request approval to enable one, or use authorized tools.",
-                queued(
-                    json!({
-                        "op":{"type":"string", "enum":["providers","discover","request_enable","respond_enable","tools","call"]},
-                        "provider":{"type":"string", "maxLength":512, "description":"Provider ID from discover for request_enable, or from providers for tools or call."},
-                        "id":{"type":"string", "pattern":"^[0-9a-f]{32}$", "description":"Active approval job ID for respond_enable."},
-                        "decision":{"type":"string", "enum":["accept","reject"], "description":"Press the matching button on the currently visible approval prompt."},
-                        "route_ref":{"type":"string", "pattern":"^[0-9a-f]{32}$", "description":"Same provider's current route_ref."},
-                        "tool":{"type":"string", "pattern":"^[A-Za-z0-9_.-]{1,128}$", "description":"Tool name for call."},
-                        "arguments":{"type":"object", "description":"Call arguments. Defaults to empty."},
-                        "cursor":{"type":"string", "minLength":1, "maxLength":4096, "description":"Same provider's nextCursor."}
-                    }),
-                    &["op"],
-                ),
-            ),
+            modules::discover_tool(),
+            modules::call_tool(),
             Tool::new(
                 "job",
                 "Get a receipt or cancel unclaimed work.",
@@ -906,10 +820,14 @@ impl ServerHandler for Phone {
                     Some(Ok(mode))
                 }
                 "mode" => Some(Err("Mode takes no arguments")),
-                "cd" | "context" | "exec" | "interact" | "read" | "write" | "patch" | "upload"
-                | "download" | "cat_image" | "ui" | "mcp" => {
+                "cd" | "context" | "exec" | "interact" | "read" | "write" | "patch" => {
                     Some(self.submit(&mut hub, name, args.take().unwrap_or_default()))
                 }
+                "mcp_get" => Some(modules::discover(args.take().unwrap_or_default())),
+                "mcp" => Some(
+                    modules::route(args.take().unwrap_or_default())
+                        .and_then(|(name, args)| self.submit(&mut hub, name, args)),
+                ),
                 "job" => Some(self.job(&mut hub, args.take().unwrap_or_default())),
                 _ => Some(Err("Unknown tool")),
             };
