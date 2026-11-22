@@ -51,4 +51,7 @@
     <string name="browser_blocked">Blocked</string>
     <string name="browser_site_permissions_full">Site permission choices are full. Reset a saved choice before adding another.</string>
     <string name="browser_legacy_permission_blocked">Protected media was blocked. Reset a saved site choice before selecting Ask.</string>
+    <string name="browser_upload_files_only">Select individual files to upload.</string>
+    <string name="browser_upload_picker_unavailable">The Android file picker could not open.</string>
+    <string name="browser_upload_invalid_selection">The selected files could not be opened.</string>
 </resources>

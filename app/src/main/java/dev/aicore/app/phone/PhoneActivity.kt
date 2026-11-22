@@ -50,6 +50,7 @@ import java.lang.ref.WeakReference
 import java.security.SecureRandom
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 
 /** All action execution and all changes to the visible pairing are confined to the main thread. */
 class PhoneActivity : Activity() {
@@ -70,6 +71,7 @@ class PhoneActivity : Activity() {
     private var showReconnectNotice = false
     private var browser: PhoneBrowserView? = null
     private var browserPermissionResult: (() -> Unit)? = null
+    private var browserFilePicker: Pair<Int, (Int, Intent?) -> Unit>? = null
     private var appControlObserver: AutoCloseable? = null
     private var backgroundObserver: AutoCloseable? = null
     private var commandObserver: AutoCloseable? = null
@@ -2021,9 +2023,25 @@ class PhoneActivity : Activity() {
         else render()
     }
 
+    @Suppress("DEPRECATION")
+    internal fun launchBrowserFilePicker(intent: Intent, onResult: (Int, Intent?) -> Unit): Boolean {
+        if (!foreground || screen != Screen.BROWSER || isFinishing || isDestroyed || browserFilePicker != null) return false
+        val requestCode = BROWSER_FILE_PICKER_PREFIX or (nextBrowserPickerCode.getAndIncrement() and BROWSER_FILE_PICKER_MASK)
+        browserFilePicker = requestCode to onResult
+        return runCatching { startActivityForResult(intent, requestCode) }.isSuccess.also { started ->
+            if (!started) browserFilePicker = null
+        }
+    }
+
     @Deprecated("Uses the platform Activity document picker result")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if ((requestCode and BROWSER_FILE_PICKER_MASK.inv()) == BROWSER_FILE_PICKER_PREFIX) {
+            val request = browserFilePicker?.takeIf { it.first == requestCode } ?: return
+            browserFilePicker = null
+            if (!isFinishing && !isDestroyed) request.second(resultCode, data)
+            return
+        }
         if (integrationApproval.onActivityResult(requestCode, resultCode)) return
         if (providerSettings.onActivityResult(requestCode, resultCode)) return
         exports.onActivityResult(requestCode, resultCode, data)
@@ -2080,6 +2098,7 @@ class PhoneActivity : Activity() {
 
     override fun onDestroy() {
         browserPermissionResult = null
+        browserFilePicker = null
         closeAbout()
         settingsApplyOperation?.detach(this)
         removeSettingsHint()
@@ -2109,6 +2128,9 @@ class PhoneActivity : Activity() {
         const val TERMUX_PERMISSION_REQUEST = 11
         private const val BACKGROUND_NOTIFICATION_REQUEST = 12
         private const val BROWSER_PERMISSION_REQUEST = 13
+        private const val BROWSER_FILE_PICKER_PREFIX = 0x2000
+        private const val BROWSER_FILE_PICKER_MASK = 0x1fff
+        private val nextBrowserPickerCode = AtomicInteger()
         private const val ONBOARDING_COMPLETE = "complete"
         const val TERMUX_PERMISSION_NOTICE = "rc.setup.termuxPermissionNotice"
         const val SELECTED_TARGETS = "rc.setup.selectedTargets"

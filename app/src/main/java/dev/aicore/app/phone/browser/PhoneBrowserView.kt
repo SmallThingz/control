@@ -7,9 +7,11 @@ import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.net.Uri
 import android.net.http.SslError
 import android.os.Build
 import android.os.Bundle
+import android.os.Message
 import android.os.Parcel
 import android.text.InputType
 import android.text.TextUtils
@@ -26,6 +28,7 @@ import android.webkit.GeolocationPermissions
 import android.webkit.PermissionRequest
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.SslErrorHandler
+import android.webkit.ValueCallback
 import android.webkit.WebBackForwardList
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
@@ -70,7 +73,7 @@ internal class PhoneBrowserView(
     private val sitePermissions = BrowserSitePermissionStore(preferences)
     @Volatile private var unblockedOrigins = preferences.getStringSet("unblocked_origins", emptySet()).orEmpty().toSet()
     @Volatile private var blocking = preferences.getBoolean("block_ads", true)
-    private class Tab {
+    private class Tab(val openedByPage: Boolean = false) {
         var page: WebView? = null
         val permissionGrants = mutableSetOf<Pair<String, BrowserSitePermission>>()
         @Volatile var origin: String? = null
@@ -120,6 +123,19 @@ internal class PhoneBrowserView(
     private var browserSettings: SettingsPresentation? = null
     private var sitePermissionRequest: SitePermissionRequest? = null
     private var permissionDialog: NativeFloatingDialog? = null
+
+    private class FileSelection(
+        val web: WebView,
+        val document: String,
+        val multiple: Boolean,
+        val respond: ValueCallback<Array<Uri>>,
+    ) {
+        var resultReceived = false
+        var invalidResult = false
+        var result: Array<Uri>? = null
+    }
+
+    private var fileSelection: FileSelection? = null
     private var tabOverview: BrowserTabOverview? = null
     private var tabSelectorHadFocus = false
     private var tabOverviewScrollY = 0
@@ -190,7 +206,7 @@ internal class PhoneBrowserView(
     private lateinit var formControls: BrowserControls
     private val sharing = BrowserSharing(
         { page?.takeIf {
-            activeTab.pageReady && canPresentPage() && popup == null && sitePermissionRequest == null && !address.hasFocus() &&
+            activeTab.pageReady && canPresentPage() && popup == null && sitePermissionRequest == null && fileSelection == null && !address.hasFocus() &&
                 !activeTab.addressBinding.isDraft(address.text, activeTab.restoredDraft)
         } },
         { blocksAds(activeTab.origin) }, ::navigate,
@@ -198,7 +214,7 @@ internal class PhoneBrowserView(
 
     init {
         formControls = BrowserControls({ page?.takeIf {
-            activeTab.pageReady && canPresentPage() && popup == null && sitePermissionRequest == null && !address.hasFocus() &&
+            activeTab.pageReady && canPresentPage() && popup == null && sitePermissionRequest == null && fileSelection == null && !address.hasFocus() &&
                 !activeTab.addressBinding.isDraft(address.text, activeTab.restoredDraft)
         } })
     }
@@ -281,7 +297,10 @@ internal class PhoneBrowserView(
     }
 
     private fun showTab(tab: Tab) {
-        if (tab !== activeTab) cancelSitePermissionRequest()
+        if (tab !== activeTab) {
+            cancelSitePermissionRequest()
+            cancelFileSelection()
+        }
         val saved = tab.savedAddress
         val wasEditingAddress = address.hasFocus()
         invalidateSharedPage()
@@ -311,7 +330,7 @@ internal class PhoneBrowserView(
 
     private fun canSwipeTabs() =
         tabs.size > 1 && !address.hasFocus() && hasWindowFocus() &&
-            popup == null && sitePermissionRequest == null && canPresentPage()
+            popup == null && sitePermissionRequest == null && fileSelection == null && canPresentPage()
 
     private fun switchTabFromToolbar(direction: Int) {
         if (!canSwipeTabs()) return
@@ -461,6 +480,7 @@ internal class PhoneBrowserView(
         }
         val web = page?.takeIf { it.canGoBack() } ?: return false
         cancelSitePermissionRequest()
+        cancelFileSelection()
         activeTab.pageAddress?.let(::acceptNavigationAddress)
         invalidateSharedPage()
         web.goBack()
@@ -471,6 +491,7 @@ internal class PhoneBrowserView(
         if (tabOverview != null || browserSettings != null) return false
         val web = page?.takeIf { it.canGoForward() } ?: return false
         cancelSitePermissionRequest()
+        cancelFileSelection()
         activeTab.pageAddress?.let(::acceptNavigationAddress)
         invalidateSharedPage()
         web.goForward()
@@ -487,7 +508,7 @@ internal class PhoneBrowserView(
     }
 
     fun scrollPage(direction: Int): Boolean {
-        if (tabOverview != null || browserSettings != null || sitePermissionRequest != null) return false
+        if (tabOverview != null || browserSettings != null || sitePermissionRequest != null || fileSelection != null) return false
         val web = page ?: return false
         return when (direction) {
             -1 -> web.pageUp(false)
@@ -501,6 +522,7 @@ internal class PhoneBrowserView(
         removeBrowserSettings()
         removeTabOverview()
         cancelSitePermissionRequest()
+        cancelFileSelection()
         tabPreviews.evictAll()
         invalidateSharedPage()
         invalidateCdpPage()
@@ -511,6 +533,7 @@ internal class PhoneBrowserView(
 
     private fun destroyPage(tab: Tab) {
         if (sitePermissionRequest?.tab === tab) cancelSitePermissionRequest()
+        if (fileSelection?.web === tab.page) cancelFileSelection()
         tabPreviews.remove(tab)
         tab.loadingProgress.end()
         updateTabOverview(tab)
@@ -526,7 +549,8 @@ internal class PhoneBrowserView(
 
     fun prepareCdpPage(onInvalidated: () -> Unit): Boolean {
         // WebView debugging is process-wide, including detached background tabs.
-        if (!canEnableCdp || !canPresentPage() || cdpInvalidation != null || sitePermissionRequest != null) return false
+        if (!canEnableCdp || !canPresentPage() || cdpInvalidation != null ||
+            sitePermissionRequest != null || fileSelection != null) return false
         if (page == null && createPage() == null) return false
         cdpInvalidation = onInvalidated
         return true
@@ -575,6 +599,7 @@ internal class PhoneBrowserView(
 
     override fun onDetachedFromWindow() {
         cancelSitePermissionRequest()
+        cancelFileSelection()
         suspendBrowser()
         super.onDetachedFromWindow()
     }
@@ -584,6 +609,7 @@ internal class PhoneBrowserView(
         if (hasWindowFocus) {
             applyAddressKeyboardHideWhenFocused()
             resolveSitePermissionWhenVisible()
+            resolveFileSelectionWhenVisible()
         }
         if (hasWindowFocus && openDebuggingOnFocus) {
             openDebuggingOnFocus = false
@@ -596,8 +622,12 @@ internal class PhoneBrowserView(
         if (isVisible) {
             syncPageLifecycle()
             resolveSitePermissionWhenVisible()
+            resolveFileSelectionWhenVisible()
         } else {
-            if (browserForeground) cancelSitePermissionRequest()
+            if (browserForeground) {
+                cancelSitePermissionRequest()
+                cancelFileSelection()
+            }
             suspendBrowser()
         }
     }
@@ -608,6 +638,7 @@ internal class PhoneBrowserView(
         if (foreground) {
             syncPageLifecycle()
             resolveSitePermissionWhenVisible()
+            resolveFileSelectionWhenVisible()
         } else {
             suspendBrowser()
         }
@@ -684,6 +715,7 @@ internal class PhoneBrowserView(
     private fun showTabs() {
         if (!canPresentPage() || !hasWindowFocus()) return
         cancelSitePermissionRequest()
+        cancelFileSelection()
         dismissPopup()
         tabSelectorHadFocus = tabSelector.hasFocus()
         saveAddress()
@@ -914,6 +946,7 @@ internal class PhoneBrowserView(
         if (!canPresentPage()) return null
         dismissPopup()
         cancelSitePermissionRequest()
+        cancelFileSelection()
         invalidateSharedPage()
         invalidateCdpPage()
         if (address.hasFocus()) requestFocus()
@@ -1140,7 +1173,7 @@ internal class PhoneBrowserView(
     ) {
         val settings = browserSettings
         fun ownerVisible() = if (inSettings) settings != null && settings === browserSettings && canPresentBrowserUi()
-            else canPresentPage() && sitePermissionRequest == null
+            else canPresentPage() && sitePermissionRequest == null && fileSelection == null
         dismissPopup()
         if (!ownerVisible() || !anchor.isAttachedToWindow || !anchor.isShown) {
             dispose()
@@ -1212,7 +1245,7 @@ internal class PhoneBrowserView(
     ) {
         val document = web.url
         val origin = browserPermissionOrigin(document, requestedOrigin)
-        if (document == null || origin == null || sitePermissionRequest != null || !hasWindowFocus() ||
+        if (document == null || origin == null || sitePermissionRequest != null || fileSelection != null || !hasWindowFocus() ||
             permissions.any { !supportsSitePermission(it) || sitePermissions.choice(origin, it) == BrowserPermissionChoice.BLOCK }) {
             respond(false)
             return
@@ -1240,12 +1273,14 @@ internal class PhoneBrowserView(
         }
     }
 
-    @Suppress("DEPRECATION")
     private fun canAnswerSitePermission(request: SitePermissionRequest) =
-        request.tab === activeTab && request.web === page && canPresentPage() && popup == null && cdpInvalidation == null &&
-            request.document == request.tab.pageAddress && request.document == request.web.url &&
-            request.origin == request.tab.origin && !request.tab.loadingFailed && request.web.certificate != null &&
-            (request.tab.pageReady || request.document == request.tab.committedPermissionUrl)
+        request.origin == request.tab.origin && canActOnDocument(request.tab, request.web, request.document)
+
+    @Suppress("DEPRECATION")
+    private fun canActOnDocument(tab: Tab, web: WebView, document: String) =
+        tab === activeTab && web === page && canPresentPage() && popup == null && cdpInvalidation == null &&
+            document == tab.pageAddress && document == web.url && BrowserAddress.httpsOrigin(document) != null &&
+            !tab.loadingFailed && web.certificate != null && (tab.pageReady || document == tab.committedPermissionUrl)
 
     private fun decideSitePermission(request: SitePermissionRequest, allow: Boolean) {
         if (sitePermissionRequest !== request || request.confirmed) return
@@ -1317,6 +1352,77 @@ internal class PhoneBrowserView(
         dialog.dismiss()
     }
 
+    private fun beginFileSelection(
+        tab: Tab,
+        web: WebView,
+        params: WebChromeClient.FileChooserParams,
+        respond: ValueCallback<Array<Uri>>,
+    ): Boolean {
+        val document = web.url ?: return false
+        if (!canActOnDocument(tab, web, document) || !hasWindowFocus() ||
+            fileSelection != null || sitePermissionRequest != null) return false
+        val intent = browserFilePickerIntent(params)
+        if (intent == null) {
+            showStatus(context.getString(R.string.browser_upload_files_only))
+            return false
+        }
+        val activity = context as? PhoneActivity ?: return false
+        val request = FileSelection(web, document, params.mode == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE, respond)
+        fileSelection = request
+        invalidateSharedPage()
+        val started = activity.launchBrowserFilePicker(intent) { resultCode, data ->
+            if (fileSelection === request) {
+                request.resultReceived = true
+                request.result = if (resultCode == Activity.RESULT_OK)
+                    browserSelectedDocuments(context, data, request.multiple) else null
+                request.invalidResult = resultCode == Activity.RESULT_OK && request.result == null
+                resolveFileSelectionWhenVisible()
+            }
+        }
+        if (!started) {
+            fileSelection = null
+            showStatus(context.getString(R.string.browser_upload_picker_unavailable))
+        }
+        return started
+    }
+
+    private fun resolveFileSelectionWhenVisible() {
+        val request = fileSelection ?: return
+        if (!request.resultReceived || !canPresentBrowserUi() || !hasWindowFocus()) return
+        if (!canActOnDocument(activeTab, request.web, request.document)) {
+            cancelFileSelection()
+            return
+        }
+        fileSelection = null
+        request.respond.onReceiveValue(request.result)
+        if (request.invalidResult) showStatus(context.getString(R.string.browser_upload_invalid_selection))
+    }
+
+    private fun cancelFileSelection() {
+        val request = fileSelection ?: return
+        fileSelection = null
+        request.respond.onReceiveValue(null)
+    }
+
+    private fun openPageWindow(tab: Tab, source: WebView, result: Message): Boolean {
+        val document = source.url ?: return false
+        if (!canActOnDocument(tab, source, document) || !hasWindowFocus() ||
+            sitePermissionRequest != null || fileSelection != null) return false
+        val transport = result.obj as? WebView.WebViewTransport ?: return false
+        if (result.target == null) return false
+
+        saveAddress()
+        captureActiveTabPreview()
+        val newTab = Tab(openedByPage = true)
+        val newPage = createPage(newTab) ?: return false
+        tabs.add(newTab)
+        showTab(newTab)
+        transport.webView = newPage
+        result.sendToTarget()
+        onTabCountChanged()
+        return true
+    }
+
     @SuppressLint("SetJavaScriptEnabled")
     private fun createPage(tab: Tab = activeTab): WebView? {
         val web = try {
@@ -1335,8 +1441,7 @@ internal class PhoneBrowserView(
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
             safeBrowsingEnabled = true
             javaScriptCanOpenWindowsAutomatically = false
-            // Let links targeting a new window navigate the current tab through its WebViewClient.
-            setSupportMultipleWindows(false)
+            setSupportMultipleWindows(true)
             setGeolocationEnabled(true)
             useWideViewPort = true
             loadWithOverviewMode = true
@@ -1351,6 +1456,17 @@ internal class PhoneBrowserView(
         web.setOnScrollChangeListener { _, _, _, _, _ -> if (tab === activeTab) invalidateSharedPage() }
         web.webViewClient = BrowserClient(tab)
         web.webChromeClient = object : WebChromeClient() {
+            override fun onShowFileChooser(
+                webView: WebView, filePathCallback: ValueCallback<Array<Uri>>, fileChooserParams: FileChooserParams,
+            ): Boolean = beginFileSelection(tab, webView, fileChooserParams, filePathCallback)
+
+            override fun onCreateWindow(view: WebView, isDialog: Boolean, isUserGesture: Boolean, resultMsg: Message): Boolean =
+                isUserGesture && openPageWindow(tab, view, resultMsg)
+
+            override fun onCloseWindow(window: WebView) {
+                if (tab.openedByPage && window === tab.page) closeTab(tab)
+            }
+
             override fun onPermissionRequest(request: PermissionRequest) {
                 val permissions = BrowserSitePermission.fromWebResources(request.resources)
                 if (permissions == null) {
@@ -1401,6 +1517,7 @@ internal class PhoneBrowserView(
 
     private fun startLoading(tab: Tab, url: String, explicitNavigation: Boolean = false) {
         if (sitePermissionRequest?.tab === tab) cancelSitePermissionRequest()
+        if (fileSelection?.web === tab.page) cancelFileSelection()
         if (tab === activeTab) invalidateSharedPage()
         tab.pageReady = false
         tab.committedPermissionUrl = null
@@ -1443,6 +1560,7 @@ internal class PhoneBrowserView(
 
     private fun failLoading(tab: Tab, message: String) {
         if (sitePermissionRequest?.tab === tab) cancelSitePermissionRequest()
+        if (fileSelection?.web === tab.page) cancelFileSelection()
         if (tab === activeTab) invalidateSharedPage()
         tab.pageReady = false
         tab.loadingFailed = true
@@ -1507,6 +1625,7 @@ internal class PhoneBrowserView(
             if (view !== tab.page || !request.isForMainFrame) return unsupported
             if (unsupported) showStatus("This link requires a valid HTTPS address.", tab)
             if (!unsupported && sitePermissionRequest?.tab === tab) cancelSitePermissionRequest()
+            if (!unsupported && fileSelection?.web === view) cancelFileSelection()
             if (!unsupported && tab === activeTab && request.hasGesture()) {
                 tab.pageAddress?.let(::acceptNavigationAddress)
             }
@@ -1562,6 +1681,7 @@ internal class PhoneBrowserView(
             if (view !== tab.page) return
             if (tab === activeTab && url != tab.pageAddress) {
                 cancelSitePermissionRequest()
+                cancelFileSelection()
                 invalidateSharedPage()
             }
             updateAddress(tab, url)
