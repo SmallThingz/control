@@ -43,6 +43,7 @@ import android.widget.LinearLayout
 import android.widget.PopupWindow
 import android.widget.ScrollView
 import androidx.core.view.ViewCompat
+import androidx.core.view.doOnLayout
 import androidx.webkit.Navigation
 import androidx.webkit.NavigationListener
 import androidx.webkit.Page
@@ -1497,17 +1498,26 @@ internal class PhoneBrowserView(
             showStatus(context.getString(R.string.browser_download_unavailable))
             return
         }
-        val visiblePage = tab.page
-        val visibleUrl = visiblePage?.url
-        val operation = tab.loadingOperation
-        val generation = tab.downloadGeneration
-        val acceptedAddress = tab.pageAddress
-        confirmBrowserAction(menu, context.getString(R.string.browser_confirm_download),
-            context.getString(R.string.browser_download_description, request.name, request.sourceOrigin),
-            context.getString(R.string.browser_confirm_download_action)) {
-            if (tab === activeTab && page === visiblePage && page?.url == visibleUrl && tab.pageAddress == acceptedAddress &&
-                tab.loadingOperation == operation && tab.downloadGeneration == generation &&
-                canPresentPage() && cdpInvalidation == null) manager.start(request)
+        fun visibleDocument(): BrowserDownloadConfirmationDocument {
+            val active = activeTab
+            val visiblePage = active.page
+            return BrowserDownloadConfirmationDocument(
+                active, visiblePage, visiblePage?.url, active.pageAddress, active.loadingOperation, active.downloadGeneration,
+            )
+        }
+        val originalDocument = visibleDocument()
+        fun canConfirm() = originalDocument.matches(visibleDocument()) && canPresentPage() &&
+            !fullscreen.isShowing && cdpInvalidation == null
+
+        fullscreen.dismiss(web)
+        browserToolbar.doOnLayout {
+            if (!canConfirm() || !hasWindowFocus() || popup != null || sitePermissionRequest != null ||
+                fileSelection != null || !menu.isAttachedToWindow || !menu.isShown) return@doOnLayout
+            confirmBrowserAction(menu, context.getString(R.string.browser_confirm_download),
+                context.getString(R.string.browser_download_description, request.name, request.sourceOrigin),
+                context.getString(R.string.browser_confirm_download_action)) {
+                if (canConfirm()) manager.start(request)
+            }
         }
     }
 
@@ -1712,7 +1722,9 @@ internal class PhoneBrowserView(
             val listener = object : NavigationListener {
                 override fun onNavigationStarted(navigation: Navigation) {
                     if (web === tab.page) {
-                        tab.documentReadiness.start(navigation, sameDocument = navigation.isSameDocument)
+                        val sameDocument = navigation.isSameDocument
+                        tab.documentReadiness.start(navigation, sameDocument)
+                        fullscreen.navigationStarted(web, sameDocument)
                     }
                 }
 
@@ -1792,8 +1804,8 @@ internal class PhoneBrowserView(
     private fun updateAddress(tab: Tab, url: String) {
         if (BrowserAddress.navigationUri(url) == null) return
         if (tab.pageAddress != url) {
-            tab.page?.let { fullscreen.dismiss(it) }
             val originChanged = tab.origin != BrowserAddress.httpsOrigin(url)
+            if (originChanged) tab.page?.let { fullscreen.dismiss(it) }
             tabPreviews.remove(tab)
             tab.pageAddress = url
             if (originChanged) tab.title = null

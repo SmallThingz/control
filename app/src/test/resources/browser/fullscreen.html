@@ -19,6 +19,12 @@
     <button id="enter">Play video fullscreen</button>
     <button id="exit">Exit fullscreen</button>
     <a href="?after-fullscreen">Navigate</a>
+    <button id="replace-address" hidden>Replace current address</button>
+    <a id="fragment" href="#fullscreen-fragment" hidden>Change fragment</a>
+    <!-- Serve the sibling file with Content-Disposition: attachment; filename="fullscreen-attachment.txt".
+         With ?fullscreen-flow=1, tap while fullscreen and cancel the single browser confirmation.
+         There should be no destination picker, destination file, or replay of the attachment request. -->
+    <a id="attachment" href="fullscreen-attachment.txt" hidden>Save test attachment</a>
     <output id="state">Inline</output>
 </div>
 <script>
@@ -28,6 +34,15 @@
     const canvas = frames.getContext("2d");
     const state = document.querySelector("#state");
     let frame = 0;
+
+    if (new URLSearchParams(location.search).has("fullscreen-flow")) {
+        for (const id of ["replace-address", "fragment", "attachment"]) {
+            document.getElementById(id).hidden = false;
+        }
+        document.getElementById("replace-address").onclick = () => {
+            history.replaceState(null, "", "?fullscreen-flow=1&address=replaced");
+        };
+    }
 
     function draw() {
         canvas.fillStyle = "#14233b";

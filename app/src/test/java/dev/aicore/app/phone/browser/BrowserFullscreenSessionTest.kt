@@ -39,6 +39,27 @@ class BrowserFullscreenSessionTest {
     }
 
     @Test
+    fun sameDocumentHistoryChangesKeepFullscreenUntilItsDocumentNavigates() {
+        var restored = 0
+        var closed = 0
+        val session = BrowserFullscreenSession<Any> { restored++ }
+        val page = Any()
+        assertTrue(session.show(page, admitted = true) { closed++ })
+
+        session.navigationStarted(page, sameDocument = true)
+        session.navigationStarted(page, sameDocument = true)
+        session.navigationStarted(Any(), sameDocument = false)
+        assertTrue(session.isShowing)
+        assertEquals(0, restored)
+        assertEquals(0, closed)
+
+        session.navigationStarted(page, sameDocument = false)
+        assertFalse(session.isShowing)
+        assertEquals(1, restored)
+        assertEquals(1, closed)
+    }
+
+    @Test
     fun backgroundAndOverlappingRequestsAreRejectedWithoutReleasingTheActiveView() {
         val events = mutableListOf<String>()
         val session = BrowserFullscreenSession<Any> { events += "restore" }

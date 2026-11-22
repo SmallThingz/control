@@ -48,6 +48,19 @@ internal fun sameBrowserDownloadUrl(expected: String, received: String?): Boolea
         expectedUri.rawQuery == receivedUri.rawQuery
 }
 
+internal data class BrowserDownloadConfirmationDocument(
+    val tab: Any,
+    val page: Any?,
+    val url: String?,
+    val address: String?,
+    val operation: Long,
+    val generation: Long,
+) {
+    fun matches(current: BrowserDownloadConfirmationDocument): Boolean =
+        tab === current.tab && page === current.page && url == current.url && address == current.address &&
+            operation == current.operation && generation == current.generation
+}
+
 internal data class BrowserDocumentBeforeDownload(val url: String?, val title: String?) {
     fun stillDisplayed(currentUrl: String?, historyUrl: String?, hasCertificate: Boolean): Boolean =
         if (url == null) historyUrl == null else url == currentUrl && url == historyUrl && hasCertificate

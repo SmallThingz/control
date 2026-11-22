@@ -68,6 +68,8 @@ internal class BrowserFullscreen(
         }
     }
 
+    fun navigationStarted(web: WebView, sameDocument: Boolean) = session.navigationStarted(web, sameDocument)
+
     fun dismiss(web: WebView? = null, requestExit: Boolean = true): Boolean = session.dismiss(web, requestExit)
 
     private fun hideBars(window: Window): () -> Unit {

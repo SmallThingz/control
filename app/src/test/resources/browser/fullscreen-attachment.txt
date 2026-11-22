@@ -1,0 +1,1 @@
+Control fullscreen attachment fixture.

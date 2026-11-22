@@ -16,6 +16,10 @@ internal class BrowserFullscreenSession<Owner : Any>(private val restore: () -> 
         return true
     }
 
+    fun navigationStarted(owner: Owner, sameDocument: Boolean) {
+        if (!sameDocument) dismiss(owner)
+    }
+
     fun dismiss(owner: Owner? = null, requestExit: Boolean = true): Boolean {
         val current = active ?: return false
         if (owner != null && owner !== current.owner) return false
