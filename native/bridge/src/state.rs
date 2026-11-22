@@ -522,6 +522,43 @@ impl ProcessStartFailure {
     }
 }
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "source", rename_all = "snake_case", deny_unknown_fields)]
+pub enum ProcessIoFailure {
+    Phone {
+        phase: ProcessIoPhase,
+        cause: ProcessIoCause,
+        elapsed_ms: u32,
+    },
+    GenerationAdvanced {},
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ProcessIoPhase {
+    RequestSetup,
+    WriteRequest,
+    ReadHeader,
+    ValidateHeader,
+    ReadBody,
+    DecodeResponse,
+    CheckAuthorization,
+    ValidateResponse,
+    BuildReceipt,
+    PublishReceipt,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ProcessIoCause {
+    Deadline,
+    RemoteEof,
+    IoError,
+    InvalidResponse,
+    AuthorizationWithdrawn,
+    Other,
+}
+
 struct Job {
     id: String,
     owner: String,
@@ -534,6 +571,7 @@ struct Job {
     deadline: Duration,
     report: Option<Report>,
     process_start_failure: Option<ProcessStartFailure>,
+    process_io_failure: Option<ProcessIoFailure>,
     proof_expires_at: Option<Duration>,
     receipt_proof: Option<String>,
     cancel_proof: Option<String>,
@@ -556,6 +594,9 @@ impl Job {
         let mut result = self.status();
         if let Some(failure) = self.process_start_failure {
             result["process_start_failure"] = json!(failure);
+        }
+        if let Some(failure) = self.process_io_failure {
+            result["process_io_failure"] = json!(failure);
         }
         if self.action.action == "workspace_status" && self.stage == "completed" {
             result["working_directory"] = json!("/data/data/com.termux/files/home");
@@ -967,6 +1008,11 @@ impl Hub {
             for job in &mut self.jobs {
                 if job.active() && job.process_generation.is_some_and(|old| old < generation) {
                     job.stage = if job.stage == "claimed" {
+                        if job.target == "termux"
+                            && matches!(job.action.process.as_ref(), Some(ProcessAction::Io(_)))
+                        {
+                            job.process_io_failure = Some(ProcessIoFailure::GenerationAdvanced {});
+                        }
                         "unknown"
                     } else {
                         "cancelled"
@@ -1498,6 +1544,7 @@ impl Hub {
             deadline,
             report: None,
             process_start_failure: None,
+            process_io_failure: None,
             proof_expires_at,
             receipt_proof: continuations.receipt.then(random_hex::<32>),
             cancel_proof: continuations.cancel.then(random_hex::<32>),
@@ -1751,16 +1798,17 @@ impl Hub {
         report: Option<Report>,
         process_generation: Option<u64>,
     ) -> Reply {
-        self.finish_with_process_start_failure(id, outcome, report, process_generation, None)
+        self.finish_report(id, outcome, report, process_generation, None, None)
     }
 
-    pub fn finish_with_process_start_failure(
+    pub fn finish_report(
         &mut self,
         id: &str,
         outcome: &str,
         report: Option<Report>,
         process_generation: Option<u64>,
         process_start_failure: Option<ProcessStartFailure>,
+        process_io_failure: Option<ProcessIoFailure>,
     ) -> Reply {
         let j = self
             .jobs
@@ -1871,11 +1919,28 @@ impl Hub {
                 return Err(StatusCode::CONFLICT);
             }
         }
+        if let Some(failure) = process_io_failure {
+            if !matches!(
+                failure,
+                ProcessIoFailure::Phone {
+                    elapsed_ms: 0..=120_000,
+                    ..
+                }
+            ) || j.target != "termux"
+                || !matches!(j.action.process.as_ref(), Some(ProcessAction::Io(_)))
+                || outcome != "unknown"
+                || report.is_some()
+            {
+                return Err(StatusCode::BAD_REQUEST);
+            }
+        }
         if j.stage == outcome && j.report == report {
             let accepted_failure = j
                 .process_start_failure
                 .filter(|failure| failure.supplied_by_phone(&j.target));
-            if accepted_failure != process_start_failure {
+            if accepted_failure != process_start_failure
+                || j.process_io_failure != process_io_failure
+            {
                 return Err(StatusCode::CONFLICT);
             }
             if outcome == "unknown" {
@@ -1976,6 +2041,7 @@ impl Hub {
                 ProcessStartFailure::BeforeClaim
             }));
         }
+        j.process_io_failure = process_io_failure;
         j.stage = outcome.into();
         if report.as_ref().is_some_and(Report::is_snapshot) {
             self.last_snapshot = Some(j.id.clone());
@@ -3260,6 +3326,159 @@ mod tests {
             hub.receipt_with_proof(id(0), proof(0)).unwrap()["outcome"],
             "unknown"
         );
+    }
+
+    fn claimed_termux_read(hub: &mut Hub) -> Value {
+        let launch = hub
+            .submit_process(
+                "owner",
+                "termux",
+                ProcessAction::Start(crate::process::ProcessStart {
+                    command: ShellCommand {
+                        executable: "/system/bin/true".into(),
+                        argv: vec![],
+                        cwd: "/".into(),
+                    },
+                    yield_ms: 0,
+                    limit: 64,
+                    agent: None,
+                }),
+                Continuations::default(),
+                None,
+            )
+            .unwrap();
+        let runner = launch["id"].as_str().unwrap();
+        assert_eq!(hub.poll()["request"]["id"], runner);
+        hub.claim(runner).unwrap();
+        let report = serde_json::from_value(json!({
+            "runner_id":runner,"uid":10533,"type":"started","text":"","cursor":0,
+            "next_cursor":0,"lost_before":0,"running":true,"output_closed":false
+        }))
+        .unwrap();
+        hub.finish(
+            runner,
+            "completed",
+            Some(Report::ProcessResult(report)),
+            Some(0),
+        )
+        .unwrap();
+        let read = hub
+            .interact(
+                "owner",
+                launch["run"].as_str().unwrap(),
+                ProcessInput::Read {
+                    cursor: 0,
+                    limit: None,
+                },
+                Continuations {
+                    receipt: true,
+                    ..Continuations::default()
+                },
+            )
+            .unwrap();
+        let id = read["id"].as_str().unwrap();
+        assert_eq!(hub.poll()["request"]["id"], id);
+        hub.claim(id).unwrap();
+        read
+    }
+
+    #[test]
+    fn native_generation_advance_and_phone_unknown_have_distinct_receipts() {
+        let mut hub = Hub::default();
+        hub.connect(vec!["termux".into()], Unadmitted, vec!["termux".into()], 0)
+            .unwrap();
+        let phone = claimed_termux_read(&mut hub);
+        let generation = claimed_termux_read(&mut hub);
+        let phone_id = phone["id"].as_str().unwrap();
+        let generation_id = generation["id"].as_str().unwrap();
+        let failure =
+            json!({"source":"phone", "phase":"read_header","cause":"deadline","elapsed_ms":2000});
+        let parsed = serde_json::from_value::<ProcessIoFailure>(failure.clone()).unwrap();
+        assert_eq!(
+            hub.finish_report(
+                phone_id,
+                "unknown",
+                None,
+                Some(0),
+                None,
+                Some(ProcessIoFailure::GenerationAdvanced {})
+            ),
+            Err(StatusCode::BAD_REQUEST)
+        );
+        assert_eq!(
+            hub.finish_report(phone_id, "completed", None, Some(0), None, Some(parsed)),
+            Err(StatusCode::BAD_REQUEST)
+        );
+        assert_eq!(
+            hub.finish_report(
+                phone_id,
+                "unknown",
+                None,
+                Some(0),
+                None,
+                Some(ProcessIoFailure::Phone {
+                    phase: ProcessIoPhase::ReadHeader,
+                    cause: ProcessIoCause::Deadline,
+                    elapsed_ms: 120_001
+                })
+            ),
+            Err(StatusCode::BAD_REQUEST)
+        );
+        hub.finish_report(phone_id, "unknown", None, Some(0), None, Some(parsed))
+            .unwrap();
+        hub.finish_report(phone_id, "unknown", None, Some(0), None, Some(parsed))
+            .unwrap();
+        assert_eq!(
+            hub.finish_report(phone_id, "unknown", None, Some(0), None, None),
+            Err(StatusCode::CONFLICT)
+        );
+        assert_eq!(
+            hub.finish_report(
+                phone_id,
+                "unknown",
+                None,
+                Some(0),
+                None,
+                Some(ProcessIoFailure::Phone {
+                    phase: ProcessIoPhase::ReadHeader,
+                    cause: ProcessIoCause::RemoteEof,
+                    elapsed_ms: 2000
+                })
+            ),
+            Err(StatusCode::CONFLICT)
+        );
+        hub.observe_processes(1, &[]).unwrap();
+        assert_eq!(
+            hub.finish_report(generation_id, "unknown", None, Some(0), None, Some(parsed)),
+            Err(StatusCode::CONFLICT)
+        );
+        for (job, expected) in [
+            (&phone, failure),
+            (&generation, json!({"source": "generation_advanced"})),
+        ] {
+            let receipt = hub
+                .receipt_with_proof(
+                    job["id"].as_str().unwrap(),
+                    job["receipt_proof"].as_str().unwrap(),
+                )
+                .unwrap();
+            assert_eq!(receipt["outcome"], "unknown");
+            assert_eq!(receipt["process_io_failure"], expected);
+            assert!(receipt.get("process_result").is_none());
+        }
+        assert!(hub.session.as_ref().unwrap().runs.is_empty());
+    }
+
+    #[test]
+    fn process_io_failure_wire_schema_accepts_only_fixed_fields() {
+        for bad in [
+            json!({"source":"phone", "phase":"command","cause":"deadline","elapsed_ms":2}),
+            json!({"source":"phone", "phase":"read_header","cause":"other","elapsed_ms":2,"runner_id":"secret"}),
+            json!({"source":"phone", "phase":"read_header","cause":"other","elapsed_ms":-1}),
+            json!({"source":"generation_advanced","cause":"other"}),
+        ] {
+            assert!(serde_json::from_value::<ProcessIoFailure>(bad).is_err());
+        }
     }
 
     #[test]

@@ -206,11 +206,16 @@ async fn phone(
             Ok(h.poll())
         }
         ("/phone/claim", 2) => h.claim(string("id")?),
-        ("/phone/result", 3..=5) => {
+        ("/phone/result", 3..=6) => {
             let mut fields = obj.iter().filter(|(key, _)| {
                 !matches!(
                     key.as_str(),
-                    "session" | "id" | "outcome" | "process_generation" | "process_start_failure"
+                    "session"
+                        | "id"
+                        | "outcome"
+                        | "process_generation"
+                        | "process_start_failure"
+                        | "process_io_failure"
                 )
             });
             let report = fields
@@ -228,12 +233,19 @@ async fn phone(
                     serde_json::from_value(value.clone()).map_err(|_| StatusCode::BAD_REQUEST)
                 })
                 .transpose()?;
-            h.finish_with_process_start_failure(
+            let io_failure = obj
+                .get("process_io_failure")
+                .map(|value| {
+                    serde_json::from_value(value.clone()).map_err(|_| StatusCode::BAD_REQUEST)
+                })
+                .transpose()?;
+            h.finish_report(
                 string("id")?,
                 string("outcome")?,
                 report,
                 process_generation()?,
                 failure,
+                io_failure,
             )
         }
         ("/phone/disconnect", 1) => {

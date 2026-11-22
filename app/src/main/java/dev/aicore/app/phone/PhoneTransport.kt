@@ -27,7 +27,7 @@ internal class PhoneTransport(address: String, private val bearer: String) {
         appControlSuspended: Boolean = false, appControlEpoch: Long? = null,
         processObservations: JSONArray? = null, commandAdmission: String? = null, visibleApproval: String? = null,
         cdpBackend: PhoneBrowserSelection? = null, userRequestsSupported: Boolean? = null,
-        processStartFailure: ProcessStartFailure? = null): JSONObject {
+        processStartFailure: ProcessStartFailure? = null, processIoFailure: ProcessIoFailure? = null): JSONObject {
         val payload = JSONObject().apply {
             put("session", session); put("id", id); put("outcome", outcome); put(contentKey, content)
             if (targets != null) put("targets", JSONArray(targets.toList()))
@@ -37,6 +37,7 @@ internal class PhoneTransport(address: String, private val bearer: String) {
             if (processModes.isNotEmpty()) put("process_modes", JSONArray(processModes.toList()))
             if (processGeneration != null) put("process_generation", processGeneration)
             if (processStartFailure != null) put("process_start_failure", processStartFailure.wire)
+            if (processIoFailure != null) put("process_io_failure", processIoFailure.json())
             if (processObservations != null) put("process_observations", processObservations)
             if (commandAdmission != null) put("command_admission", commandAdmission)
             if (visibleApproval != null) put("visible_approval", visibleApproval)

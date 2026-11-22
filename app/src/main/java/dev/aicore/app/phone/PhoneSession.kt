@@ -665,7 +665,7 @@ internal class PhoneSession(
         contentKey: String = "snapshot", legacyWorkspaceResult: Boolean = false, onWithdrawn: () -> Unit = {},
         onAccepted: () -> Unit = {}, reportAllowed: (() -> Boolean)? = null, processGeneration: Long? = null,
         retryReportAllowed: (() -> Boolean)? = reportAllowed, unauthorizedReportOutcome: String = "unknown",
-        processStartFailure: ProcessStartFailure? = null) {
+        processStartFailure: ProcessStartFailure? = null, processIoFailure: (Boolean) -> ProcessIoFailure? = { null }) {
         // Native receipt acknowledgement is idempotent only for the same report and generation.
         val deliveryApi = api
         val deliverySession = session
@@ -674,9 +674,11 @@ internal class PhoneSession(
             if (legacyWorkspaceResult && status == "unknown" && !workspaceUnknownSupported) "failed" else status
         request({
             delivery.send { allowed, report ->
-                deliveryApi.post("result", deliverySession, id, bridgeOutcome(if (allowed) outcome else unauthorizedReportOutcome),
+                val status = bridgeOutcome(if (allowed) outcome else unauthorizedReportOutcome)
+                deliveryApi.post("result", deliverySession, id, status,
                     report, contentKey, processGeneration = processGeneration,
-                    processStartFailure = processStartFailure.takeIf { allowed })
+                    processStartFailure = processStartFailure.takeIf { allowed },
+                    processIoFailure = if (status == "unknown") processIoFailure(allowed) else null)
             }
         }, { onWithdrawn(); commandTranscript?.withdraw(id); withdrawn() }, retryTransport = true,
             onUncertainTransport = {
@@ -1198,17 +1200,16 @@ internal class PhoneSession(
         val began = SystemClock.elapsedRealtime()
         processWorker.execute {
             val report = processes.run(action.id, action.target, uid, process, deadline, admitted, authorized, operationAllowed)
-            report.ioFailure?.let(::logTermuxIoFailure)
             report.handshakeFailure?.let { failure ->
                 Log.i("ControlTermuxHandshake",
                     "phase=${failure.phase.name} cause=${failure.cause.name} elapsed_ms=${failure.elapsedMillis}")
             }
-            val recordedPublicationFailure = java.util.concurrent.atomic.AtomicBoolean(false)
+            val publicationFailure = java.util.concurrent.atomic.AtomicReference<ProcessIoFailure?>()
             val reportAllowed = {
                 val allowed = report.report == null || operationAllowed() && report.reportAuthorized()
                 if (!allowed) {
-                    if (observeTermuxIo && recordedPublicationFailure.compareAndSet(false, true)) {
-                        logTermuxIoFailure(ProcessIoFailure(
+                    if (observeTermuxIo && publicationFailure.get() == null) {
+                        publicationFailure.compareAndSet(null, ProcessIoFailure(
                             ProcessIoPhase.PUBLISH_RECEIPT, ProcessIoFailureCause.AUTHORIZATION_WITHDRAWN,
                             processIoElapsedMillis(began, SystemClock.elapsedRealtime()),
                         ))
@@ -1224,7 +1225,8 @@ internal class PhoneSession(
                     return@post
                 }
                 if (!reportAllowed()) {
-                    result(action.id, if (report.outcome == "cancelled") "cancelled" else "unknown", processGeneration = admitted)
+                    result(action.id, if (report.outcome == "cancelled") "cancelled" else "unknown",
+                        processGeneration = admitted, processIoFailure = { publicationFailure.get() })
                     return@post
                 }
                 result(action.id, report.outcome, content = report.report, contentKey = "process_result",
@@ -1235,13 +1237,10 @@ internal class PhoneSession(
                                 ?.optLong("cursor", -1L)?.takeIf { it >= 0L }
                             processes.acceptTerminal(runnerId, report.report, cursor)
                         }
-                    }, reportAllowed = reportAllowed, processGeneration = admitted, processStartFailure = report.startFailure)
+                    }, reportAllowed = reportAllowed, processGeneration = admitted, processStartFailure = report.startFailure,
+                    processIoFailure = { allowed -> if (allowed) report.ioFailure else publicationFailure.get() })
             }
         }
-    }
-
-    private fun logTermuxIoFailure(failure: ProcessIoFailure) {
-        Log.i("ControlTermuxIo", "phase=${failure.phase.name} cause=${failure.cause.name} elapsed_ms=${failure.elapsedMillis}")
     }
 
     private fun executeFile(action: PhoneAction, file: JSONObject, deadline: Long, admission: PhoneCommandAdmission) {

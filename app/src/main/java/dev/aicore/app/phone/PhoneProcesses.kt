@@ -60,7 +60,13 @@ internal data class ProcessIoFailure(
     val phase: ProcessIoPhase,
     val cause: ProcessIoFailureCause,
     val elapsedMillis: Long,
-)
+) {
+    fun json(): JSONObject = JSONObject()
+        .put("source", "phone")
+        .put("phase", phase.name.lowercase())
+        .put("cause", cause.name.lowercase())
+        .put("elapsed_ms", elapsedMillis)
+}
 
 internal fun processIoElapsedMillis(start: Long, now: Long): Long = (now - start).coerceIn(0L, 120_000L)
 

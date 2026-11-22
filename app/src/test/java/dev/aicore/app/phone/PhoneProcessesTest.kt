@@ -445,6 +445,12 @@ class PhoneProcessesTest {
         }
         assertEquals(ProcessIoPhase.READ_BODY, eof.phase)
         assertEquals(ProcessIoFailureCause.REMOTE_EOF, eof.cause)
+        val diagnostic = eof.json()
+        assertEquals(setOf("source", "phase", "cause", "elapsed_ms"), diagnostic.keys().asSequence().toSet())
+        assertEquals("phone", diagnostic.getString("source"))
+        assertEquals("read_body", diagnostic.getString("phase"))
+        assertEquals("remote_eof", diagnostic.getString("cause"))
+        assertEquals(eof.elapsedMillis, diagnostic.getLong("elapsed_ms"))
 
         val deadline = observeFailedTermuxRead(timeoutMillis = 400) { peer ->
             assertEquals(-1, peer.getInputStream().read())
