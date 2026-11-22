@@ -2856,6 +2856,7 @@ mod tests {
     #[test]
     fn explicit_app_control_regrant_retires_old_operations_without_admitting_shell() {
         let mut hub = Hub::default();
+        let windows = || serde_json::from_value(json!({"action": "windows"})).unwrap();
         let session = hub
             .connect(vec!["termux".into()], Unadmitted, vec![], 0)
             .unwrap()["session"]
@@ -2867,31 +2868,28 @@ mod tests {
         assert_eq!(hub.admit_app_control_at(Some(1)).unwrap(), dormant);
         assert_eq!(hub.admit_app_control_at(Some(1)).unwrap(), dormant);
         assert!(
-            hub.submit(
-                "owner",
-                "android",
-                action("windows"),
-                Continuations::default()
-            )
-            .is_err()
+            hub.submit("owner", "android", windows(), Continuations::default())
+                .is_err()
         );
         hub.set_app_control_enabled(1, true).unwrap();
-        window_inventory(&mut hub);
+        let inventory = window_inventory(&mut hub);
         let stale_window: Action = serde_json::from_value(json!({
             "action":"snapshot","window_ref":"41234567-89ab-4def-8123-456789abcdef"
         }))
         .unwrap();
         let old = hub
-            .submit(
-                "owner",
-                "android",
-                action("windows"),
-                Continuations::default(),
-            )
+            .submit("owner", "android", windows(), Continuations::default())
             .unwrap();
         hub.poll();
         let id = old["id"].as_str().unwrap();
+        hub.claim(id).unwrap();
         assert_eq!(hub.revoke_app_control().unwrap()["app_control_epoch"], 2);
+        assert_eq!(hub.receipt("owner", id).unwrap()["outcome"], "unknown");
+        let completed_id = inventory["id"].as_str().unwrap();
+        assert_eq!(
+            hub.receipt("origin", completed_id).unwrap()["outcome"],
+            "completed"
+        );
         assert_eq!(hub.claim(id), Err(StatusCode::CONFLICT));
         assert!(hub.admit_app_control_at(Some(1)).is_err());
         assert!(hub.set_app_control_enabled(2, true).is_err());
@@ -2913,19 +2911,14 @@ mod tests {
             hub.submit(
                 "owner",
                 "android",
-                action("execution_status"),
+                serde_json::from_value(json!({"action": "execution_status"})).unwrap(),
                 Continuations::default()
             )
             .is_err()
         );
         assert!(
-            hub.submit(
-                "owner",
-                "android",
-                action("windows"),
-                Continuations::default()
-            )
-            .is_ok()
+            hub.submit("owner", "android", windows(), Continuations::default())
+                .is_ok()
         );
         hub.disconnect();
         assert_eq!(hub.authenticate(&session), Err(StatusCode::UNAUTHORIZED));
