@@ -76,12 +76,22 @@ internal class PhoneBrowserView(
     private val sitePermissions = BrowserSitePermissionStore(preferences)
     @Volatile private var unblockedOrigins = preferences.getStringSet("unblocked_origins", emptySet()).orEmpty().toSet()
     @Volatile private var blocking = preferences.getBoolean("block_ads", true)
-    private data class DownloadNavigation(val url: String, val cookieOrigin: String?)
+    private data class DownloadNavigation(val url: String, val cookieOrigin: String?) {
+        fun matches(candidate: String?): Boolean {
+            if (candidate == url) return true
+            if (candidate == null || BrowserAddress.httpsOrigin(candidate) != BrowserAddress.httpsOrigin(url)) return false
+            val expected = BrowserAddress.navigationUri(url) ?: return false
+            val received = BrowserAddress.navigationUri(candidate) ?: return false
+            return expected.rawPath.ifEmpty { "/" } == received.rawPath.ifEmpty { "/" } &&
+                expected.rawQuery == received.rawQuery
+        }
+    }
 
     private class Tab(val openedByPage: Boolean = false) {
         var page: WebView? = null
         var downloadNavigation: DownloadNavigation? = null
         var downloadInputAt: Long? = null
+        var downloadGeneration = 0L
         val permissionGrants = mutableSetOf<Pair<String, BrowserSitePermission>>()
         @Volatile var origin: String? = null
             private set
@@ -718,7 +728,7 @@ internal class PhoneBrowserView(
             addPanelRow(panelAction(context.getString(R.string.browser_settings), BrowserSymbol.SETTINGS,
                 action = ::showBrowserSettings))
             downloads?.takeIf { it.isActive }?.let { manager ->
-                addPanelRow(panelAction(context.getString(R.string.browser_cancel_download), action = manager::cancel))
+                addPanelRow(panelAction(context.getString(R.string.browser_download_cancel), action = manager::cancel))
             }
             if (onBrowserDebugging != null) {
                 addPanelRow(panelAction("Browser debugging", enabled = canEnableCdp) {
@@ -1449,13 +1459,14 @@ internal class PhoneBrowserView(
     private fun clearDownloadActivation(tab: Tab) {
         tab.downloadNavigation = null
         tab.downloadInputAt = null
+        tab.downloadGeneration++
     }
 
     private fun offerDownload(tab: Tab, web: WebView, url: String?, userAgent: String?, disposition: String?, mime: String?) {
         val manager = downloads ?: return
         if (tab !== activeTab || web !== page || !canPresentPage() || !hasWindowFocus() || popup != null ||
             cdpInvalidation != null || sitePermissionRequest != null || fileSelection != null) return
-        val navigation = tab.downloadNavigation?.takeIf { it.url == url }
+        val navigation = tab.downloadNavigation?.takeIf { it.matches(url) }
         val recentInput = tab.downloadInputAt?.let { SystemClock.uptimeMillis() - it in 0..DOWNLOAD_GESTURE_WINDOW_MS } == true
         if (navigation == null && !recentInput) return
         clearDownloadActivation(tab)
@@ -1468,12 +1479,14 @@ internal class PhoneBrowserView(
             return
         }
         val operation = tab.loadingOperation
+        val generation = tab.downloadGeneration
         val acceptedAddress = tab.pageAddress
         confirmBrowserAction(menu, context.getString(R.string.browser_confirm_download),
             context.getString(R.string.browser_download_description, request.name, request.sourceOrigin),
             context.getString(R.string.browser_confirm_download_action)) {
             if (tab === activeTab && web === page && web.url == visibleUrl && tab.pageAddress == acceptedAddress &&
-                tab.loadingOperation == operation && canPresentPage() && cdpInvalidation == null) manager.start(request)
+                tab.loadingOperation == operation && tab.downloadGeneration == generation &&
+                canPresentPage() && cdpInvalidation == null) manager.start(request)
         }
     }
 
@@ -1702,6 +1715,7 @@ internal class PhoneBrowserView(
             if (unsupported) showStatus("This link requires a valid HTTPS address.", tab)
             if (!unsupported && sitePermissionRequest?.tab === tab) cancelSitePermissionRequest()
             if (!unsupported && fileSelection?.web === view) cancelFileSelection()
+            if (!unsupported) tab.downloadGeneration++
             if (!unsupported && tab === activeTab && request.hasGesture()) {
                 val initiator = view.url?.takeIf { canActOnDocument(tab, view, it) }?.let(BrowserAddress::httpsOrigin)
                 tab.downloadNavigation = DownloadNavigation(request.url.toString(), initiator)

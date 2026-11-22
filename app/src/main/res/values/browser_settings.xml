@@ -54,7 +54,6 @@
     <string name="browser_upload_files_only">Select individual files to upload.</string>
     <string name="browser_upload_picker_unavailable">The Android file picker could not open.</string>
     <string name="browser_upload_invalid_selection">The selected files could not be opened.</string>
-    <string name="browser_cancel_download">Cancel download</string>
     <string name="browser_confirm_download">Download file?</string>
     <string name="browser_download_description">%1$s\n%2$s</string>
     <string name="browser_confirm_download_action">Download</string>
