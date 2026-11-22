@@ -97,7 +97,7 @@ internal class PhoneCommandTranscriptView(
             return row
         }
     }
-    private val list = object : ListView(context) {
+    private val list: ListView = object : ListView(context) {
         override fun dispatchTouchEvent(event: MotionEvent): Boolean {
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
@@ -174,7 +174,11 @@ internal class PhoneCommandTranscriptView(
         selector = android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT)
         setRecyclerListener { (it as? TranscriptRow)?.recycle() }
         adapter = this@PhoneCommandTranscriptView.adapter
-        setOnScrollListener(object : AbsListView.OnScrollListener {
+    }
+
+    init {
+        // Registration can synchronously invoke onScroll. Assign list before installing it.
+        list.setOnScrollListener(object : AbsListView.OnScrollListener {
             override fun onScrollStateChanged(view: AbsListView, state: Int) {
                 scrollState = state
                 if (state == AbsListView.OnScrollListener.SCROLL_STATE_TOUCH_SCROLL && view.childCount > 0) {
