@@ -179,8 +179,9 @@ internal class PhoneCommandTranscriptView(
     fun bind(entries: PhoneCommandSnapshot) {
         val prior = snapshot
         if (prior == entries && prior.omittedCount == entries.omittedCount) return
-        openingRow = null
         val sameIds = prior.size == entries.size && prior.indices.all { prior[it].id == entries[it].id }
+        // A live status or output update can change the height of the row the user just opened.
+        if (!sameIds) openingRow = null
         if (expandedId != null && entries.none { it.id == expandedId }) expandedId = null
         if (commandDialog?.first?.let { id -> entries.none { it.id == id } } == true) closeCommandDialog()
         snapshot = entries
