@@ -275,8 +275,9 @@ internal class PhoneCommandTranscriptView(
     fun restore(state: Bundle?) {
         tail.restore(state?.let { it.getBoolean("follow_tail", !it.containsKey("first")) } ?: true)
         expandedId = state?.getLong("expanded", -1)?.takeUnless { it == -1L }
-        state?.getLong("first", -1)?.takeUnless { it == -1L }?.let {
-            pendingAnchor = TranscriptAnchor(it, state.getInt("top"))
+        pendingOmissionTop = null
+        pendingAnchor = state?.getLong("first", -1)?.takeUnless { it == -1L }?.let {
+            TranscriptAnchor(it, state.getInt("top"))
         }
     }
 
