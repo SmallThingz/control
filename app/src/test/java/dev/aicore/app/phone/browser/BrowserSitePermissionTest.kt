@@ -90,6 +90,32 @@ class BrowserSitePermissionTest {
     }
 
     @Test
+    fun unsavedCombinedBlockTakesPrecedenceOverQueuedCameraAllowInTheDocument() {
+        val origin = "https://media.example"
+        val camera = BrowserSitePermission.CAMERA
+        val microphone = BrowserSitePermission.MICROPHONE
+        val combined = setOf(camera, microphone)
+        val savedCamera = browserSitePermissionKey(origin, camera)
+        val fullStore = (1 until maxBrowserSitePermissions).mapTo(mutableSetOf(savedCamera)) {
+            browserSitePermissionKey("https://site$it.example", camera)
+        }
+        val queued = listOf(combined, setOf(camera))
+        val document = BrowserDocumentPermissionDenials()
+
+        assertFalse(document.blocks(queued[1]))
+        document.block(queued[0])
+        assertNull(planBrowserSitePermissionChange(fullStore, origin, queued[0], BrowserPermissionChoice.BLOCK, false))
+        assertTrue(queued.all(document::blocks))
+        assertFalse(document.blocks(setOf(BrowserSitePermission.LOCATION)))
+
+        document.allow(setOf(camera))
+        assertFalse(document.blocks(queued[1]))
+        assertTrue(document.blocks(queued[0]))
+        document.clear()
+        assertFalse(document.blocks(queued[0]))
+    }
+
+    @Test
     fun retainsProtectedMediaDefaultsAndExistingAllows() {
         assertEquals(BrowserPermissionChoice.BLOCK,
             defaultBrowserPermissionChoice(BrowserSitePermission.PROTECTED_MEDIA, legacyProtectedMediaAllowed = false))

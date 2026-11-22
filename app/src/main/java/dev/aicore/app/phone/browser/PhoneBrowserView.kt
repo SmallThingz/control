@@ -96,6 +96,7 @@ internal class PhoneBrowserView(
         var attachmentNavigation: PendingAttachmentNavigation? = null
         var downloadGeneration = 0L
         val permissionGrants = mutableSetOf<Pair<String, BrowserSitePermission>>()
+        val permissionDenials = BrowserDocumentPermissionDenials()
         @Volatile var origin: String? = null
             private set
         var pageAddress: String? = null
@@ -589,6 +590,7 @@ internal class PhoneBrowserView(
         }
         tab.navigationListener = null
         tab.permissionGrants.clear()
+        tab.permissionDenials.clear()
         tab.pageReady = false
         tab.committedPermissionUrl = null
         if (resumedPage === web) resumedPage = null
@@ -1082,7 +1084,10 @@ internal class PhoneBrowserView(
             return false
         }
         if (applied != choice) showSitePermissionSaveFailure(R.string.browser_legacy_permission_blocked)
-        if (applied == BrowserPermissionChoice.ALLOW) return true
+        if (applied == BrowserPermissionChoice.ALLOW) {
+            tabs.filter { it.origin == origin }.forEach { it.permissionDenials.allow(permissions) }
+            return true
+        }
         val changed = permissions.filter { previous[it] != applied }
         if (changed.isEmpty()) return true
         invalidateSharedPage()
@@ -1384,6 +1389,7 @@ internal class PhoneBrowserView(
             return
         }
         if (!allow) {
+            request.tab.permissionDenials.block(request.permissions)
             finishSitePermissionRequest(allowed = false)
             setSitePermissions(request.origin, request.permissions, BrowserPermissionChoice.BLOCK)
             return
@@ -1412,6 +1418,7 @@ internal class PhoneBrowserView(
         val request = sitePermissionRequest ?: return
         if (request.awaitingAndroid || !canPresentBrowserUi() || !hasWindowFocus()) return
         if (!ownsSitePermissionDocument(request) || !canPresentPage() || popup != null || cdpInvalidation != null ||
+            request.tab.permissionDenials.blocks(request.permissions) ||
             request.permissions.any { sitePermissions.choice(request.origin, it) == BrowserPermissionChoice.BLOCK }) {
             finishSitePermissionRequest(allowed = false)
             return
@@ -1748,6 +1755,7 @@ internal class PhoneBrowserView(
         if (fileSelection?.web === tab.page) cancelFileSelection()
         tab.page?.let { fullscreen.dismiss(it) }
         if (tab === activeTab) invalidateSharedPage()
+        tab.permissionDenials.clear()
         tab.pageReady = false
         tab.committedPermissionUrl = null
         tab.loadingFailed = false
