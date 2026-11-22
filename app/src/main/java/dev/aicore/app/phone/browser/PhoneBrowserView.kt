@@ -102,7 +102,10 @@ internal class PhoneBrowserView(
         val redirectedUrl: String? = null,
     )
 
-    private class Tab(val openedByPage: Boolean = false, val automaticPopupOpenerOperation: Long? = null) {
+    private class Tab(
+        val popupProvenance: BrowserPopupProvenance = BrowserPopupProvenance(),
+        val restoredPopupLineage: Boolean = false,
+    ) {
         var page: WebView? = null
         val downloadProvenance = BrowserDownloadProvenance()
         val externalNavigation = BrowserExternalNavigation()
@@ -279,6 +282,7 @@ internal class PhoneBrowserView(
         val title: String?,
         val hadPage: Boolean,
         val history: Bundle?,
+        val popupProvenance: BrowserPopupProvenance,
     )
 
     init {
@@ -315,13 +319,14 @@ internal class PhoneBrowserView(
         return RecreationState(tabs.map { tab ->
             val saved = tab.page?.let(::saveHistory)
             val currentUrl = saved?.first ?: BrowserAddress.restorableUrl(tab.pageAddress)
-            TabState(tab.savedAddress, currentUrl, tab.title, tab.pageAddress != null || saved != null, saved?.second)
+            TabState(tab.savedAddress, currentUrl, tab.title, tab.pageAddress != null || saved != null,
+                saved?.second, tab.popupProvenance)
         }, tabs.indexOf(activeTab))
     }
 
     fun restoreAfterRecreation(state: RecreationState) {
         val restored = state.tabs.map { saved ->
-            Tab().apply {
+            Tab(saved.popupProvenance, restoredPopupLineage = true).apply {
                 pageAddress = saved.pageUrl
                 title = saved.title
                 savedAddress = saved.address
@@ -412,7 +417,7 @@ internal class PhoneBrowserView(
         invalidateCdpPage()
         if (offerUndo) {
             val history = tab.page?.let(::saveHistory)?.second
-            closedTab.remember(index, tabs.size == 1, tab.pageAddress != null, history)
+            closedTab.remember(index, tabs.size == 1, tab.pageAddress != null, history, tab.popupProvenance)
         }
         val selectedIndex = tabs.indexOf(activeTab)
         tabs.removeAt(index)
@@ -441,7 +446,7 @@ internal class PhoneBrowserView(
         val saved = closedTab.take() ?: return
         if (tabOverview == null) saveAddress()
         invalidateCdpPage()
-        val tab = Tab()
+        val tab = Tab(saved.popupProvenance, restoredPopupLineage = true)
         if (saved.history?.let { restoreHistory(tab, it) } != true && saved.hadPage) {
             tab.status = "Could not restore the closed page."
         }
@@ -1656,15 +1661,17 @@ internal class PhoneBrowserView(
             sitePermissionRequest != null || fileSelection != null) return false
         if (!contentSettings.allowsPageWindow(
                 userGesture = userGesture,
-                openerIsAutomaticPopup = tab.automaticPopupOpenerOperation != null,
-                hasLiveAutomaticChild = tabs.any { it.automaticPopupOpenerOperation == tab.loadingOperation },
+                openerIsAutomaticPopup = tab.popupProvenance.isAutomaticPopup,
+                hasLiveAutomaticChild = tabs.any {
+                    it.popupProvenance.isAutomaticChildOf(tab.popupProvenance, tab.loadingOperation, tab.restoredPopupLineage)
+                },
             )) return false
         val transport = result.obj as? WebView.WebViewTransport ?: return false
         if (result.target == null) return false
 
         saveAddress()
         captureActiveTabPreview()
-        val newTab = Tab(openedByPage = true, automaticPopupOpenerOperation = tab.loadingOperation.takeUnless { userGesture })
+        val newTab = Tab(tab.popupProvenance.child(userGesture, tab.loadingOperation))
         val newPage = createPage(newTab) ?: return false
         tabs.add(newTab)
         showTab(newTab)
@@ -1807,7 +1814,7 @@ internal class PhoneBrowserView(
                 openPageWindow(tab, view, isUserGesture, resultMsg)
 
             override fun onCloseWindow(window: WebView) {
-                if (tab.openedByPage && window === tab.page) closeTab(tab, offerUndo = false)
+                if (tab.popupProvenance.openedByPage && window === tab.page) closeTab(tab, offerUndo = false)
             }
 
             override fun onShowCustomView(view: View, callback: CustomViewCallback) {

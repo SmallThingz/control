@@ -11,8 +11,8 @@ class ClosedBrowserTabTest {
     fun retainsOnlyTheLatestUserCloseAndConsumesItOnce() {
         val closed = ClosedBrowserTab<String>()
         assertFalse(closed.available)
-        closed.remember(index = 1, wasLast = false, hadPage = true, history = "old")
-        closed.remember(index = 2, wasLast = false, hadPage = true, history = "latest")
+        closed.remember(index = 1, wasLast = false, hadPage = true, history = "old", popupProvenance = BrowserPopupProvenance())
+        closed.remember(index = 2, wasLast = false, hadPage = true, history = "latest", popupProvenance = BrowserPopupProvenance())
         assertTrue(closed.available)
         val entry = requireNotNull(closed.take())
         assertEquals("latest", entry.history)
@@ -25,13 +25,13 @@ class ClosedBrowserTabTest {
     @Test
     fun lastBlankTabCanReopenAndDiscardingHistoryErasesTheEntry() {
         val closed = ClosedBrowserTab<String>()
-        closed.remember(index = 0, wasLast = true, hadPage = false, history = null)
+        closed.remember(index = 0, wasLast = true, hadPage = false, history = null, popupProvenance = BrowserPopupProvenance())
         val entry = requireNotNull(closed.take())
         assertTrue(entry.wasLast)
         assertFalse(entry.hadPage)
         assertNull(entry.history)
         assertEquals(0, entry.insertionIndex(openTabCount = 0))
-        closed.remember(index = 0, wasLast = true, hadPage = true, history = "history")
+        closed.remember(index = 0, wasLast = true, hadPage = true, history = "history", popupProvenance = BrowserPopupProvenance())
         closed.clear()
         assertFalse(closed.available)
         assertNull(closed.take())
