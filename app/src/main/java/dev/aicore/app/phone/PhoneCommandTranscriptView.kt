@@ -297,7 +297,8 @@ internal class PhoneCommandTranscriptView(
             )
             restoredAnchor = null
             adapter.notifyDataSetChanged()
-            if (entries.isNotEmpty()) {
+            // A live append follows after layout, where a new scroll gesture can still take priority.
+            if (entries.isNotEmpty() && (!followUpdate || prior.isEmpty())) {
                 if (followUpdate || anchor == null) list.setSelection(entries.lastIndex)
                 else {
                     val index = entries.binarySearchBy(anchor.id) { it.id }
