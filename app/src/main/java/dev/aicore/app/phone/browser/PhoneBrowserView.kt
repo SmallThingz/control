@@ -45,6 +45,11 @@ import android.widget.LinearLayout
 import android.widget.PopupWindow
 import android.widget.ScrollView
 import androidx.core.view.ViewCompat
+import androidx.webkit.Navigation
+import androidx.webkit.NavigationListener
+import androidx.webkit.Page
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
 import dev.aicore.app.R
 import dev.aicore.app.phone.PhoneActivity
 import dev.aicore.app.phone.PhoneStyle
@@ -107,6 +112,8 @@ internal class PhoneBrowserView(
         var loadingOperation = 0L
         var loadingFailed = false
         var pageReady = false
+        val documentReadiness = BrowserDocumentReadiness<Navigation, Page>()
+        var navigationListener: NavigationListener? = null
         var committedPermissionUrl: String? = null
         val addressBinding = BrowserAddressBinding()
         var restoredDraft = false
@@ -565,6 +572,11 @@ internal class PhoneBrowserView(
         updateTabOverview(tab)
         val web = tab.page ?: return
         tab.page = null
+        tab.documentReadiness.clear()
+        tab.navigationListener?.let { listener ->
+            runCatching { WebViewCompat.removeNavigationListener(web, listener) }
+        }
+        tab.navigationListener = null
         tab.permissionGrants.clear()
         tab.pageReady = false
         tab.committedPermissionUrl = null
@@ -1598,6 +1610,7 @@ internal class PhoneBrowserView(
             offerDownload(tab, web, url, userAgent, disposition, mime)
         }
         tab.page = web
+        observeDocumentReadiness(tab, web)
         if (tab === activeTab) attachPage(web)
         if (tab === activeTab && canPresentPage()) syncPageLifecycle() else web.onPause()
         return web
@@ -1608,7 +1621,10 @@ internal class PhoneBrowserView(
         pageContainer.addView(web, FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
     }
 
-    private fun startLoading(tab: Tab, url: String, explicitNavigation: Boolean = false) {
+    private fun startLoading(
+        tab: Tab, url: String, explicitNavigation: Boolean = false, fromWebView: Boolean = false,
+    ) {
+        if (!fromWebView) tab.documentReadiness.expectNavigation()
         if (sitePermissionRequest?.tab === tab) cancelSitePermissionRequest()
         if (fileSelection?.web === tab.page) cancelFileSelection()
         if (tab === activeTab) invalidateSharedPage()
@@ -1636,6 +1652,52 @@ internal class PhoneBrowserView(
             operationId = activeTab.loadingOperation, terminal = !loadingProgress.isLoading)
     }
 
+    private fun observeDocumentReadiness(tab: Tab, web: WebView) {
+        tab.navigationListener = runCatching {
+            if (!WebViewFeature.isFeatureSupported(WebViewFeature.NAVIGATION_LISTENER)) return
+            val listener = object : NavigationListener {
+                override fun onNavigationStarted(navigation: Navigation) {
+                    if (web === tab.page) {
+                        tab.documentReadiness.start(navigation, sameDocument = navigation.isSameDocument)
+                    }
+                }
+
+                override fun onNavigationCompleted(navigation: Navigation) {
+                    if (web !== tab.page) return
+                    val newDocument = navigation.didCommit() && !navigation.isSameDocument
+                    val page = if (newDocument && !navigation.didCommitErrorPage()) navigation.page else null
+                    if (tab.documentReadiness.complete(navigation, newDocument, page, navigation.url)) {
+                        restoreDocumentReadiness(tab, web)
+                    }
+                }
+
+                override fun onPageLoadEvent(page: Page) {
+                    if (web !== tab.page) return
+                    tab.documentReadiness.load(page)
+                    restoreDocumentReadiness(tab, web)
+                }
+            }
+            WebViewCompat.addNavigationListener(web, listener)
+            listener
+        }.getOrNull()
+    }
+
+    private fun restoreDocumentReadiness(tab: Tab, web: WebView) {
+        if (tab.pageReady || tab.loadingFailed || web !== tab.page) return
+        val url = tab.documentReadiness.sameDocumentAddress(web.url, tab.pageAddress) { it.url } ?: return
+        finishDocument(tab, web, url)
+    }
+
+    private fun finishDocument(tab: Tab, web: WebView, url: String) {
+        clearDownloadActivation(tab)
+        tab.pageReady = !tab.loadingFailed && BrowserAddress.httpsOrigin(url) != null
+        if (tab.pageReady) web.title?.let { updateTabTitle(tab, it) }
+        if (tab === activeTab) {
+            updateAddressGlyph()
+            if (tab.pageReady && canPresentPage()) localHistory.record(url, tab.title)
+        }
+    }
+
     private fun reconcileLoadingProgress(tab: Tab, web: WebView) {
         if (tab.loadingProgress.reconcile(web.progress, web.url, tab.pageAddress) && tab === activeTab) renderLoadingProgress()
     }
@@ -1656,6 +1718,7 @@ internal class PhoneBrowserView(
         if (fileSelection?.web === tab.page) cancelFileSelection()
         clearDownloadActivation(tab)
         if (tab === activeTab) invalidateSharedPage()
+        tab.documentReadiness.clear()
         tab.pageReady = false
         tab.loadingFailed = true
         tab.loadingProgress.end()
@@ -1746,7 +1809,7 @@ internal class PhoneBrowserView(
         }
 
         override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
-            if (view === tab.page) startLoading(tab, url)
+            if (view === tab.page) startLoading(tab, url, fromWebView = true)
         }
 
         override fun onPageCommitVisible(view: WebView, url: String) {
@@ -1759,16 +1822,11 @@ internal class PhoneBrowserView(
         override fun onPageFinished(view: WebView, url: String) {
             if (view !== tab.page) return
             if (view.url != url || tab.pageAddress != url) {
+                restoreDocumentReadiness(tab, view)
                 reconcileLoadingProgress(tab, view)
                 return
             }
-            clearDownloadActivation(tab)
-            tab.pageReady = !tab.loadingFailed && BrowserAddress.httpsOrigin(url) != null
-            if (tab.pageReady) view.title?.let { updateTabTitle(tab, it) }
-            if (tab === activeTab) {
-                updateAddressGlyph()
-                if (tab.pageReady && canPresentPage()) localHistory.record(url, tab.title)
-            }
+            finishDocument(tab, view, url)
             if (tab.loadingProgress.finish(url, view.url, tab.pageAddress)) {
                 if (tab === activeTab) renderLoadingProgress()
             } else {
@@ -1784,6 +1842,7 @@ internal class PhoneBrowserView(
                 invalidateSharedPage()
             }
             updateAddress(tab, url)
+            restoreDocumentReadiness(tab, view)
             reconcileLoadingProgress(tab, view)
         }
 

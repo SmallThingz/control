@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Browser document readiness fixture</title>
+<script>
+  const original = new URL(location.href);
+  const timing = original.searchParams.get("timing") || "parser";
+  const fixtureEvents = [];
+  function trace(event) {
+    fixtureEvents.push({event, address: location.href, timeOrigin: performance.timeOrigin});
+    const output = document.getElementById("events");
+    if (output) output.textContent = JSON.stringify(fixtureEvents, null, 2);
+  }
+  function replaceAddress() {
+    const replacement = new URL(original);
+    replacement.searchParams.set("replaced", "yes");
+    history.replaceState({fixture: true}, "", replacement);
+    trace("replaceState");
+  }
+  trace("parser");
+  if (timing === "parser") replaceAddress();
+  addEventListener("DOMContentLoaded", () => {
+    trace("DOMContentLoaded");
+    if (timing === "interactive") replaceAddress();
+  });
+  addEventListener("load", () => {
+    trace("load");
+    if (timing === "load") replaceAddress();
+    if (timing === "next-task") setTimeout(replaceAddress, 0);
+  });
+</script>
+</head>
+<body>
+<label>Select a fixture file <input type="file"></label>
+<a href="?timing=load&amp;document=second" target="_blank" rel="noopener">Open a second document</a>
+<pre id="events"></pre>
+</body>
+</html>
