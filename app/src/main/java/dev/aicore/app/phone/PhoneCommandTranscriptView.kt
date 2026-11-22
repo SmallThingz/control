@@ -206,7 +206,7 @@ internal class PhoneCommandTranscriptView(
             importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
         }
         private val subtitleBand = LinearLayout(context).apply {
-            orientation = HORIZONTAL
+            orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.END or Gravity.CENTER_VERTICAL
             isBaselineAligned = false
             setPaddingRelative(header.paddingStart, 0, header.paddingEnd, style.dp(12))
