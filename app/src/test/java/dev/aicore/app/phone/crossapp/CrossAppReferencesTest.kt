@@ -89,6 +89,7 @@ class CrossAppReferencesTest {
         assertFalse(item.matches(item.copy(bounds = moved, path = listOf(1)), allowMove = true))
         assertFalse(item.matches(item.copy(bounds = moved, identity = ObservedIdentity(9)), allowMove = true))
         assertFalse(item.matches(item.copy(bounds = moved, inputFingerprint = "changed"), allowMove = true))
+        assertFalse(item.matches(item.copy(bounds = moved, stateFingerprint = "new state"), allowMove = true))
         assertFalse(item.matches(item.copy(bounds = moved, actions = setOf(CrossAppOperation.SET_TEXT)), allowMove = true))
         val navigation = item.copy(navigation = true)
         assertFalse(navigation.matches(navigation, allowMove = true))

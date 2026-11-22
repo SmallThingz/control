@@ -423,9 +423,17 @@ class CrossAppAccessibilityService : AccessibilityService() {
         val label = sourceLabel ?: "Scroll area"
         return CrossAppNode(path, if (Build.VERSION.SDK_INT >= 33) node.uniqueId else null, node.viewIdResourceName,
             node.className?.toString().orEmpty(), bounds.value(), label, actions, ObservedIdentity(node),
-            if (node.isEditable) MessageDigest.getInstance("SHA-256").digest(node.text?.toString().orEmpty().toByteArray())
-                .joinToString("") { "%02x".format(it) } else null)
+            inputFingerprint = if (node.isEditable) fingerprint(node.text?.toString().orEmpty()) else null,
+            stateFingerprint = if (window.target == null) null else fingerprint(buildString {
+                append(node.isCheckable).append(':').append(node.isChecked).append(':').append(node.isSelected)
+                if (Build.VERSION.SDK_INT >= 30) append('\n').append(node.stateDescription)
+                if (!node.isEditable) append('\n').append(node.text)
+            }),
+        )
     }
+
+    private fun fingerprint(value: String): String = MessageDigest.getInstance("SHA-256")
+        .digest(value.toByteArray()).joinToString("") { "%02x".format(it) }
 
     private data class NavigationIdentity(val window: CrossAppWindow) : CrossAppNodeIdentity
 

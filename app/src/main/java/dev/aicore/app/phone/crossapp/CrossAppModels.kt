@@ -154,6 +154,7 @@ internal data class CrossAppNode(
     val identity: CrossAppNodeIdentity,
     val inputFingerprint: String? = null,
     val navigation: Boolean = false,
+    val stateFingerprint: String? = null,
 )
 internal data class CrossAppInspection(val window: CrossAppWindow, val nodes: List<CrossAppNode>) {
     fun contains(expected: CrossAppNode): Boolean =
