@@ -15,8 +15,10 @@ import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
 import java.net.URL
+import java.nio.file.FileAlreadyExistsException
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
+import java.nio.file.Path
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.concurrent.CompletableFuture
@@ -63,7 +65,7 @@ internal class PhoneBinaryTransfer private constructor(
 
     private data class Evidence(val bytes: Long, val sha256: String, val snapshot: Snapshot? = null)
     private data class Snapshot(
-        val file: File, val staged: File, val target: String, val uid: Int,
+        val file: File, val target: String, val uid: Int,
         val reservation: PhoneSnapshotReservation, val allowed: () -> Boolean,
     )
 
@@ -211,8 +213,8 @@ internal class PhoneBinaryTransfer private constructor(
                 val snapshot = File(directory, id)
                 val admission = synchronized(publishLock) {
                     timeout()
-                    val entry = Snapshot(snapshot, staged, target, uid, reservation(reserved), allowed)
-                    Files.createLink(snapshot.toPath(), staged.toPath())
+                    val entry = Snapshot(snapshot, target, uid, reservation(reserved), allowed)
+                    publishSnapshot(staged.toPath(), snapshot.toPath())
                     snapshots[id] = entry
                     published = true
                     entry
@@ -220,12 +222,7 @@ internal class PhoneBinaryTransfer private constructor(
                 return Evidence(total, hash.hex(), admission)
             }
         } finally {
-            if (published) {
-                // The snapshot reservation also covers the staging link if this fails.
-                runCatching { Files.deleteIfExists(staged.toPath()) }
-            } else {
-                clean(reservation(reserved), listOf(staged)) {}
-            }
+            if (!published) clean(reservation(reserved), listOf(staged)) {}
         }
     }
 
@@ -337,7 +334,14 @@ internal class PhoneBinaryTransfer private constructor(
 
         private fun retire(id: String, snapshot: Snapshot) = synchronized(publishLock) {
             if (snapshots[id] !== snapshot || snapshot.reservation.retired) return@synchronized
-            clean(snapshot.reservation, listOf(snapshot.file, snapshot.staged)) { snapshots.remove(id, snapshot) }
+            clean(snapshot.reservation, listOf(snapshot.file)) { snapshots.remove(id, snapshot) }
+        }
+
+        // Publish by a same-directory move with no replacement of an existing snapshot.
+        internal fun publishSnapshot(staged: Path, snapshot: Path) = synchronized(publishLock) {
+            require(staged.parent == snapshot.parent)
+            if (Files.exists(snapshot, NOFOLLOW_LINKS)) throw FileAlreadyExistsException(snapshot.toString())
+            Files.move(staged, snapshot)
         }
 
         private fun reservation(bytes: Long) = PhoneSnapshotReservation(bytes, ::releaseCacheBytes)
