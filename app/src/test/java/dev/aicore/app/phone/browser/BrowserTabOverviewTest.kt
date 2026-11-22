@@ -7,10 +7,11 @@ import org.junit.Test
 class BrowserTabOverviewTest {
     @Test
     fun measuredWidthChoosesGridColumnsAtBothBreakpoints() {
-        assertEquals(1, browserTabColumns(359.9f, 1f))
-        assertEquals(2, browserTabColumns(360f, 1f))
-        assertEquals(2, browserTabColumns(719.9f, 1f))
-        assertEquals(3, browserTabColumns(720f, 1f))
+        assertEquals(1, browserTabColumns(279.9f))
+        assertEquals(2, browserTabColumns(280f))
+        assertEquals(2, browserTabColumns(320f))
+        assertEquals(2, browserTabColumns(719.9f))
+        assertEquals(3, browserTabColumns(720f))
     }
 
     @Test
@@ -28,11 +29,5 @@ class BrowserTabOverviewTest {
     fun closingAnotherTabRetainsTheSelectedTab() {
         assertEquals(1, browserTabIndexAfterClose(selectedIndex = 2, closedIndex = 0, remainingCount = 2))
         assertEquals(0, browserTabIndexAfterClose(selectedIndex = 0, closedIndex = 2, remainingCount = 2))
-    }
-
-    @Test
-    fun largeFontChoosesSingleColumnEvenWhenTheWindowIsWide() {
-        assertEquals(3, browserTabColumns(900f, 1.3f))
-        assertEquals(1, browserTabColumns(900f, 1.31f))
     }
 }

@@ -66,15 +66,18 @@ internal class BrowserTabOverview(
             style.appearance.toolbars).apply { background = style.background(topBar = true) },
             LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
         addView(scroll, LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f))
-        addView(NativeButtonTouchTarget(newTab), LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
-            gravity = Gravity.CENTER_HORIZONTAL
-            setMargins(spacing, spacing, spacing, spacing)
-        })
+        addView(FrameLayout(context).apply {
+            background = style.background(topBar = true)
+            setPadding(spacing, spacing / 2, spacing, spacing / 2)
+            addView(NativeButtonTouchTarget(newTab), FrameLayout.LayoutParams(
+                LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.CENTER,
+            ))
+        }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val width = MeasureSpec.getSize(widthMeasureSpec)
-        val nextColumns = browserTabColumns(width / resources.displayMetrics.density, resources.configuration.fontScale)
+        val nextColumns = browserTabColumns(width / resources.displayMetrics.density)
         val nextCardWidth = ((width - 2 * spacing) / nextColumns - 2 * (spacing / 2)).coerceAtLeast(0)
         if (columns != nextColumns || cardWidth != nextCardWidth) {
             columns = nextColumns
@@ -148,7 +151,8 @@ internal class BrowserTabOverview(
     private inner class Card(entry: Entry) {
         val key = entry.key
         var position = -1
-        private val surface = style.settingsGroup(style.appearance.groupSurfaces.settingsChoices)
+        private val surfaceRecipe = style.appearance.groupSurfaces.settingsChoices
+        private val surface = style.settingsGroup(surfaceRecipe)
         val gestureTarget = BrowserTabSwipeLayout(
             context,
             swipeDistance = { width -> width * 0.35f },
@@ -163,13 +167,9 @@ internal class BrowserTabOverview(
             minTextWidthDp = 0f,
             trailingGapDp = 4f,
             titleTextStyle = style.nativeTextStyle(NativeTypographyRole.LABEL_LARGE),
-            detailTextStyle = style.nativeTextStyle(NativeTypographyRole.LABEL_MEDIUM),
-            containerFill = true,
         )).apply {
             titleView.setLines(1)
             titleView.ellipsize = TextUtils.TruncateAt.END
-            detailView.setLines(1)
-            detailView.ellipsize = TextUtils.TruncateAt.END
         }
         val close = style.icon(null, "Close tab", entry.close).apply {
             val glyph = ImageView(context).apply {
@@ -186,7 +186,7 @@ internal class BrowserTabOverview(
             val preview = object : FrameLayout(context) {
                 override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
                     val width = MeasureSpec.getSize(widthMeasureSpec)
-                    val height = width * 5 / 8
+                    val height = minOf(width * 4 / 5, style.dp(200))
                     super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY))
                 }
             }.apply {
@@ -196,21 +196,21 @@ internal class BrowserTabOverview(
                 importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
                 addView(image, FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
             }
-            surface.addRow(preview, NativeGroupLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
             row.setAccessory(close) { ink -> close.setLeadingImageTint(ink) }
             surface.addRow(row, NativeGroupLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+            surface.addRow(preview, NativeGroupLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
             gestureTarget.addView(surface, FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
         }
 
         fun bind(index: Int, entry: Entry) {
             val before = previous
             if (before?.title != entry.title || before?.origin != entry.origin) {
-                row.bind(entry.title, entry.origin, onClick = entry.select)
-                // Keep two text lines measured when a new tab or title has no separate origin.
-                if (entry.origin == null) row.detailView.visibility = INVISIBLE
+                row.bind(entry.title, onClick = entry.select)
+                row.contentDescription = listOfNotNull(entry.title, entry.origin).joinToString(", ")
             }
             if (before?.current != entry.current) {
-                row.isSelected = entry.current
+                val outline = if (entry.current) style.colors.primary else surfaceRecipe.borderColor(style.colors)
+                surface.setPaletteImmediately(surfaceRecipe.fillColor(style.colors), outline)
                 ViewCompat.setStateDescription(row, if (entry.current) "Current tab" else null)
             }
             val closeLabel = "Close tab ${index + 1}, ${entry.title}"
@@ -246,9 +246,8 @@ internal class BrowserTabOverview(
     }
 }
 
-internal fun browserTabColumns(widthDp: Float, fontScale: Float): Int = when {
-    fontScale > 1.3f -> 1
+internal fun browserTabColumns(widthDp: Float): Int = when {
     widthDp >= 720f -> 3
-    widthDp >= 360f -> 2
+    widthDp >= 280f -> 2
     else -> 1
 }
