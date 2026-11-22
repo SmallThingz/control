@@ -115,7 +115,7 @@ internal class PhoneBrowserView(
     private val browserToolbar = BrowserTabSwipeLayout(
         context,
         swipeDistance = { dp(56).toFloat() },
-        canStart = ::canSwipeTabs,
+        canSwipe = ::canSwipeTabs,
         onSwipe = ::switchTabFromToolbar,
     )
     private val compactFieldStyle = style.appearance.compactField.style
@@ -287,7 +287,7 @@ internal class PhoneBrowserView(
         tabs.size > 1 && !address.hasFocus() && hasWindowFocus() && canPresentPage()
 
     private fun switchTabFromToolbar(direction: Int) {
-        if (!hasWindowFocus() || !canPresentPage()) return
+        if (!canSwipeTabs()) return
         val step = if (layoutDirection == LAYOUT_DIRECTION_RTL) direction else -direction
         val tab = tabs.getOrNull(tabs.indexOf(activeTab) + step) ?: return
         saveAddress()

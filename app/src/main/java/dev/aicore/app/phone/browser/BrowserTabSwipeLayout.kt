@@ -11,7 +11,7 @@ import kotlin.math.abs
 internal class BrowserTabSwipeLayout(
     context: Context,
     private val swipeDistance: (width: Int) -> Float,
-    private val canStart: () -> Boolean = { true },
+    private val canSwipe: () -> Boolean = { true },
     private val onDrag: (Float) -> Unit = {},
     private val onSwipe: (direction: Int) -> Unit,
 ) : FrameLayout(context) {
@@ -34,34 +34,32 @@ internal class BrowserTabSwipeLayout(
         val trusted = onFilterTouchEventForSecurity(event)
         if (action == MotionEvent.ACTION_DOWN) {
             finishGesture()
-            if (trusted && event.getToolType(0) == MotionEvent.TOOL_TYPE_FINGER && canStart()) {
+            if (trusted && event.getToolType(0) == MotionEvent.TOOL_TYPE_FINGER && canSwipe()) {
                 downX = event.x
                 downY = event.y
                 velocityTracker = VelocityTracker.obtain()
                 phase = BrowserTabSwipePhase.PENDING
             }
         }
-        if (action == MotionEvent.ACTION_CANCEL || event.pointerCount != 1 || !trusted) {
-            if (phase == BrowserTabSwipePhase.DRAGGING) onDrag(0f)
-            phase = phase.cancel()
-            stopTracking()
-        }
         val dx = event.x - downX
-        velocityTracker?.addMovement(event)
-        if (action == MotionEvent.ACTION_MOVE) {
-            if (phase == BrowserTabSwipePhase.PENDING) {
-                phase = phase.move(
-                    dx, event.y - downY, slop,
-                    beforeLongPress = event.eventTime - event.downTime < ViewConfiguration.getLongPressTimeout(),
-                )
-                when (phase) {
-                    BrowserTabSwipePhase.DRAGGING -> takeGesture(event)
-                    BrowserTabSwipePhase.IDLE -> stopTracking()
-                    else -> Unit
-                }
-            }
-            if (phase == BrowserTabSwipePhase.DRAGGING) onDrag(dx)
+        val previous = phase
+        phase = when {
+            action == MotionEvent.ACTION_CANCEL || event.pointerCount != 1 || !trusted -> phase.cancel()
+            action == MotionEvent.ACTION_MOVE && velocityTracker != null -> phase.move(
+                dx, event.y - downY, slop,
+                beforeLongPress = event.eventTime - event.downTime < ViewConfiguration.getLongPressTimeout(),
+                eligible = canSwipe(),
+            )
+            else -> phase
         }
+        when (phase) {
+            BrowserTabSwipePhase.IDLE, BrowserTabSwipePhase.CANCELED -> stopTracking()
+            BrowserTabSwipePhase.DRAGGING -> if (previous == BrowserTabSwipePhase.PENDING) takeGesture(event)
+            BrowserTabSwipePhase.PENDING -> Unit
+        }
+        if (previous == BrowserTabSwipePhase.DRAGGING && phase == BrowserTabSwipePhase.CANCELED) onDrag(0f)
+        velocityTracker?.addMovement(event)
+        if (action == MotionEvent.ACTION_MOVE && phase == BrowserTabSwipePhase.DRAGGING) onDrag(dx)
         if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
             val wasSwipe = phase.ownsTouch
             val direction = if (action == MotionEvent.ACTION_UP) swipeDirection(dx) else 0
@@ -90,6 +88,7 @@ internal class BrowserTabSwipeLayout(
         tracker.computeCurrentVelocity(1000, config.scaledMaximumFlingVelocity.toFloat())
         return phase.release(
             dx, tracker.xVelocity, tracker.yVelocity, swipeDistance(width), slop, minimumFlingSpeed,
+            eligible = canSwipe(),
         )
     }
 
@@ -100,11 +99,9 @@ internal class BrowserTabSwipeLayout(
 
     private fun finishGesture() {
         stopTracking()
-        val wasSwipe = phase.ownsTouch
+        if (phase == BrowserTabSwipePhase.DRAGGING) onDrag(0f)
+        if (phase.ownsTouch) parent?.requestDisallowInterceptTouchEvent(false)
         phase = BrowserTabSwipePhase.IDLE
-        if (!wasSwipe) return
-        parent?.requestDisallowInterceptTouchEvent(false)
-        onDrag(0f)
     }
 
     override fun onDetachedFromWindow() {
@@ -118,7 +115,9 @@ internal enum class BrowserTabSwipePhase {
 
     val ownsTouch: Boolean get() = this == DRAGGING || this == CANCELED
 
-    fun move(dx: Float, dy: Float, slop: Float, beforeLongPress: Boolean): BrowserTabSwipePhase {
+    fun move(dx: Float, dy: Float, slop: Float, beforeLongPress: Boolean, eligible: Boolean): BrowserTabSwipePhase {
+        // The address field can enter native editing after the gesture's DOWN event.
+        if (!eligible) return cancel()
         if (this != PENDING || maxOf(abs(dx), abs(dy)) <= slop) return this
         return if (beforeLongPress && horizontal(dx, dy)) DRAGGING else IDLE
     }
@@ -127,8 +126,9 @@ internal enum class BrowserTabSwipePhase {
 
     fun release(
         dx: Float, xVelocity: Float, yVelocity: Float, distance: Float, slop: Float, minimumFlingSpeed: Float,
+        eligible: Boolean,
     ): Int {
-        if (this != DRAGGING) return 0
+        if (this != DRAGGING || !eligible) return 0
         val direction = if (dx < 0f) -1 else 1
         val enoughDistance = abs(dx) >= distance
         val fling = abs(dx) >= 2f * slop && direction * xVelocity >= minimumFlingSpeed &&
