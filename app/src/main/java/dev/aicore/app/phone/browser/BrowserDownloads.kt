@@ -142,9 +142,12 @@ internal class BrowserAndroidDownloadDestination private constructor(
         }
 
         fun downloads(context: Context, name: String, mime: String): BrowserAndroidDownloadDestination {
-            check(Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
+            val collection = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+            } else {
+                throw storageDownloadFailure()
+            }
             val resolver = context.contentResolver
-            val collection = MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
             val uri = runCatching {
                 resolver.insert(collection, ContentValues().apply {
                     put(MediaStore.Downloads.DISPLAY_NAME, name)
