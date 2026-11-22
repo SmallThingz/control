@@ -923,10 +923,12 @@ class PhoneActivity : Activity() {
         recreate()
     }
 
-    private fun canChangeTheme() = foreground && hasWindowFocus() && screen == Screen.SETTINGS &&
+    private fun themeSettingsAvailable() = screen == Screen.SETTINGS &&
         pairing == null && !CrossAppSessionService.ownsSession && controllerStart == null && !controllerChanging &&
         preparedToken == null && !savingTunnelConfig &&
         !exports.busy && !providerSettings.busy && secret.text.isEmpty()
+
+    private fun canChangeTheme() = foreground && hasWindowFocus() && themeSettingsAvailable()
 
     private fun buildThemeSettings(): View {
         themeSelector = style.appearance.settingsSelectors.createThemeSelector(
@@ -946,7 +948,7 @@ class PhoneActivity : Activity() {
     }
 
     private fun renderThemeSettings() {
-        val enabled = canChangeTheme()
+        val enabled = themeSettingsAvailable()
         val selected = themeDraft.displayed(PhoneTheme.mode(this))
         if (renderedTheme != selected) {
             renderedTheme = selected
@@ -958,17 +960,20 @@ class PhoneActivity : Activity() {
         themeChoices?.isEnabled = enabled
     }
 
-    private fun canEditTunnelSettings() = foreground && screen == Screen.SETTINGS &&
+    private fun tunnelSettingsAvailable() = screen == Screen.SETTINGS &&
         PhoneSession.current == null && !CrossAppSessionService.ownsSession &&
         BridgeAvailabilityService.profileId(this) == null && PhoneTunnel.state == PhoneTunnel.State.STOPPED &&
         controllerMetadataReady && controllerStart == null && !controllerChanging && !savingTunnelConfig && !exports.busy && savedTunnelInputs != null
+
+    private fun canEditTunnelSettings() = foreground && tunnelSettingsAvailable()
 
     private fun canSelectTunnelProvider() = hasWindowFocus() && canEditTunnelSettings()
 
     private fun savedBrowserBackend() = phoneBrowserSelection(this).packageName
 
-    private fun canEditBrowserAndRequests() = foreground && hasWindowFocus() &&
-        screen == Screen.SETTINGS && !savingTunnelConfig && !exports.busy
+    private fun browserAndRequestSettingsAvailable() = screen == Screen.SETTINGS && !savingTunnelConfig && !exports.busy
+
+    private fun canEditBrowserAndRequests() = foreground && hasWindowFocus() && browserAndRequestSettingsAvailable()
 
     private fun buildBrowserAndRequestSettings(parent: LinearLayout) {
         browserChoices = style.settingsSegments(::canEditBrowserAndRequests).apply {
@@ -1037,11 +1042,12 @@ class PhoneActivity : Activity() {
 
     private fun renderBrowserAndRequestSettings() {
         if (screen != Screen.SETTINGS) return
+        val available = browserAndRequestSettingsAvailable()
         val editable = canEditBrowserAndRequests()
         val selected = browserDraft.displayed(savedBrowserBackend()).ifEmpty { BUILT_IN_BROWSER_CHOICE }
-        val choices = mutableListOf(NativeChoice(BUILT_IN_BROWSER_CHOICE, getString(R.string.rc_settings_browser_builtin), enabled = editable))
+        val choices = mutableListOf(NativeChoice(BUILT_IN_BROWSER_CHOICE, getString(R.string.rc_settings_browser_builtin), enabled = available))
         val installed = BrowserBackend.installed(this)
-        choices += installed.map { NativeChoice(it.packageName, it.label, enabled = editable) }
+        choices += installed.map { NativeChoice(it.packageName, it.label, enabled = available) }
         if (choices.none { it.id == selected }) {
             choices += NativeChoice(selected, getString(R.string.rc_settings_browser_unavailable), enabled = false)
         }
@@ -1052,8 +1058,8 @@ class PhoneActivity : Activity() {
         browserAuthorization.visibility = if (needsBrowserGrant) View.VISIBLE else View.GONE
         style.bindButton(browserAuthorization, editable && !requestingShizuku)
         val requests = requestDraft.displayed(requestSettings.snapshot())
-        style.bindToggle(requestChoice, requests.enabled, editable)
-        style.bindToggle(requestOverlayChoice, requests.overlayEnabled, editable && requests.enabled)
+        style.bindToggle(requestChoice, requests.enabled, available)
+        style.bindToggle(requestOverlayChoice, requests.overlayEnabled, available && requests.enabled)
         requestNotificationPermission.visibility = if (requests.enabled && !AgentRequestSettings.notificationsAvailable(this)) {
             View.VISIBLE
         } else View.GONE
@@ -1412,10 +1418,10 @@ class PhoneActivity : Activity() {
         val provider = selectedTunnelProvider()
         providerGuide.view.visibility = if (firstConnectionSetup) View.VISIBLE else View.GONE
         if (firstConnectionSetup) providerGuide.bind(provider)
+        val available = tunnelSettingsAvailable()
         val canEdit = canEditTunnelSettings()
-        val canSelectProvider = canSelectTunnelProvider()
-        tunnelProviderChoice.isEnabled = canSelectProvider
-        val choices = if (canSelectProvider) tunnelChoices else tunnelChoices.map { it.copy(enabled = false) }
+        tunnelProviderChoice.isEnabled = available
+        val choices = if (available) tunnelChoices else tunnelChoices.map { it.copy(enabled = false) }
         tunnelProviderChoice.bind(choices, provider.name, style.settingsSelectionPalette)
         chatGptForm.visibility = if (provider == TunnelProvider.CHATGPT) View.VISIBLE else View.GONE
         cloudflareForm.visibility = if (provider == TunnelProvider.CLOUDFLARE) View.VISIBLE else View.GONE
@@ -1513,16 +1519,17 @@ class PhoneActivity : Activity() {
         }
     }
 
-    private fun canOpenPermissions() = foreground && hasWindowFocus() && !isFinishing && !isDestroyed &&
-        (screen == Screen.ONBOARDING || (screen == Screen.SETTINGS && !exports.busy && !savingTunnelConfig)) && !requestingNotifications
+    private fun permissionSettingsAvailable() = !isFinishing && !isDestroyed && !requestingNotifications &&
+        (screen == Screen.ONBOARDING || (screen == Screen.SETTINGS && !exports.busy && !savingTunnelConfig))
+
+    private fun canOpenPermissions() = foreground && hasWindowFocus() && permissionSettingsAvailable()
 
     private fun renderPermissions() {
-        val canOpen = canOpenPermissions()
         val notifications = BridgeAvailabilityService.canNotify(this)
         val accessibility = crossAppPermissionGranted() == true
         val batteryExempt = batteryOptimization.exempt()
-        permissionRows.bind(notifications, accessibility, batteryExempt, canOpen)
-        onboarding.bind(notifications, accessibility, batteryExempt, canOpen, !requestingNotifications)
+        permissionRows.bind(notifications, accessibility, batteryExempt, permissionSettingsAvailable())
+        onboarding.bind(notifications, accessibility, batteryExempt, canOpenPermissions(), !requestingNotifications)
     }
 
     private fun finishOnboarding() {
