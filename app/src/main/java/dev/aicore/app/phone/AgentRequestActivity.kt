@@ -15,6 +15,7 @@ import android.widget.LinearLayout
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import dev.aicore.app.R
+import smallthingz.ui.components.NativeDialogEdge
 import smallthingz.ui.components.NativePermissionDialog
 import smallthingz.ui.components.NativeFloatingPanelSurface
 import smallthingz.ui.components.NativeRequestContent
@@ -137,7 +138,7 @@ class AgentRequestActivity : Activity() {
                 onDeny = { reply(if (item.spec.kind == "approval") "rejected" else "dismissed") },
                 onAllow = { reply(if (item.spec.kind == "approval") "accepted" else "acknowledged") },
                 onCancel = { reply("dismissed") },
-                appearance = style.appearance).also { it.show() }
+                appearance = style.appearance).also { it.showAtEdge(NativeDialogEdge.BOTTOM) }
         }
     }
 

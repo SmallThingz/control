@@ -1501,7 +1501,7 @@ class PhoneActivity : Activity() {
         lateinit var opened: PhoneAboutDialog
         runCatching {
             opened = PhoneAboutDialog(
-                header,
+                appIcon,
                 onUserDismiss = {
                     if (aboutDialog === opened) {
                         closeAbout(pendingAboutFocus.takeIf { foreground && !isFinishing && !isDestroyed })

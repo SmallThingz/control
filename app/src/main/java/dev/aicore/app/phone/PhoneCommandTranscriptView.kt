@@ -28,6 +28,7 @@ import androidx.lifecycle.findViewTreeLifecycleOwner
 import dev.aicore.app.R
 import smallthingz.ui.components.NativeExpansionContent
 import smallthingz.ui.components.NativeExpansionView
+import smallthingz.ui.components.NativeDialogEdge
 import smallthingz.ui.components.NativeFloatingDialog
 import smallthingz.ui.components.NativeFloatingDialogContent
 import smallthingz.ui.components.NativeFloatingPanelSurface
@@ -458,9 +459,12 @@ internal class PhoneCommandTranscriptView(
             isFocusable = false
             importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
         }
-        private val readFull = style.button(context.getString(R.string.rc_command_view_full)) {
-            entry?.let(::showCommandDialog)
-        }.apply { visibility = GONE }
+        private val readFull = style.button(context.getString(R.string.rc_command_view_full), action = ::openFullCommand)
+            .apply { visibility = GONE }
+
+        private fun openFullCommand() {
+            entry?.let { showCommandDialog(it, readFull) }
+        }
         private val details = cardText(NativeTextRole.CONTENT).apply {
             setPaddingRelative(header.paddingStart, 0, header.paddingEnd, style.dp(12))
             visibility = GONE
@@ -642,12 +646,15 @@ internal class PhoneCommandTranscriptView(
         open.second.dismiss()
     }
 
-    private fun showCommandDialog(entry: PhoneCommandEntry) {
-        if (!view.isShown || !view.isAttachedToWindow || expandedId != entry.id || snapshot.none { it.id == entry.id }) return
+    private fun showCommandDialog(entry: PhoneCommandEntry, trigger: View) {
+        if (!view.isShown || !view.isAttachedToWindow || !trigger.isShown || !trigger.hasWindowFocus() ||
+            expandedId != entry.id || snapshot.none { it.id == entry.id }
+        ) return
         closeCommandDialog()
         val fields = transcriptFields(entry)
         val title = context.getString(R.string.rc_command_title_full)
-        val dialog = NativeFloatingDialog(view, style.textDensity.density, ::closeCommandDialog) { dialogContext, _, dismiss ->
+        val dialog = NativeFloatingDialog(view, style.textDensity.density, ::closeCommandDialog,
+            NativeDialogEdge.fromTrigger(trigger)) { dialogContext, _, dismiss ->
             val dialogStyle = PhoneStyle(dialogContext)
             val panel = dialogStyle.appearance.modals.floating
             val body = LinearLayout(dialogContext).apply {

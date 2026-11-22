@@ -7,21 +7,17 @@ import android.os.SystemClock
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.WindowManager
-import android.widget.FrameLayout
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import dev.aicore.app.R
 import dev.aicore.app.phone.mcp.AndroidMcpClient
 import dev.aicore.app.phone.mcp.AndroidMcpEnableRequest
 import dev.aicore.app.phone.mcp.AndroidMcpException
 import dev.aicore.app.phone.mcp.AndroidMcpIntegration
+import smallthingz.ui.components.NativeDialogEdge
 import smallthingz.ui.components.NativeFloatingDialog
 import smallthingz.ui.components.NativeFloatingDialogContent
 import smallthingz.ui.components.NativeMaterialButtonView
-import smallthingz.ui.components.NativeSurface
-import smallthingz.ui.components.NativeSurfaceStyle
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -90,10 +86,11 @@ internal class PhoneIntegrationApproval(private val activity: Activity, private 
         var shown = false
         runCatching {
             displayed = offer
-            val prompt = NativeFloatingDialog(anchor, anchor.resources.displayMetrics.density, { respond(false) }) { context, _, _ ->
+            val prompt = NativeFloatingDialog(
+                anchor, anchor.resources.displayMetrics.density, { respond(false) }, NativeDialogEdge.BOTTOM,
+            ) { context, _, _ ->
                 val style = PhoneStyle(context)
-                val padding = style.dp(16)
-                val palette = style.componentPalette
+                val panel = style.appearance.modals.floating
                 val reject = style.button(context.getString(R.string.rc_mcp_approval_reject)) { respond(false) }
                 val accept = style.button(context.getString(R.string.rc_mcp_approval_accept), primary = true) {
                     respond(true)
@@ -102,24 +99,14 @@ internal class PhoneIntegrationApproval(private val activity: Activity, private 
                 acceptButton = accept
                 val content = LinearLayout(context).apply {
                     orientation = LinearLayout.VERTICAL
-                    setPadding(padding, padding, padding, padding)
-                    addView(style.text(title, heading = true))
+                    val horizontal = style.dp(panel.horizontalPaddingDp)
+                    setPaddingRelative(horizontal, style.dp(panel.topPaddingDp), horizontal, style.dp(panel.bottomPaddingDp))
+                    addView(style.text(title, heading = true, role = panel.titleRole))
                     addView(style.text(message).apply { setPadding(0, style.dp(8), 0, style.dp(12)) })
                     addView(style.actionPair(reject, accept), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
                 }
-                val surface = NativeSurface(context, NativeSurfaceStyle(palette.raised, outlineColor = palette.outline)).apply {
-                    addView(ScrollView(context).apply { addView(content) }, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-                }
-                val root = FrameLayout(context).apply {
-                    setPadding(padding, padding, padding, padding)
-                    ViewCompat.setOnApplyWindowInsetsListener(this) { view, insets ->
-                        val edges = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-                        view.setPadding(edges.left + padding, edges.top + padding, edges.right + padding, edges.bottom + padding)
-                        insets
-                    }
-                    addView(surface, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-                }
-                NativeFloatingDialogContent(root, surface, {
+                val surface = style.floatingPanel(content)
+                NativeFloatingDialogContent(surface, surface, {
                     ViewCompat.setAccessibilityPaneTitle(surface, title)
                 }, { reject.close(); accept.close() })
             }

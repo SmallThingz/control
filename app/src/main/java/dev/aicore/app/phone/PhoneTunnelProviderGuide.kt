@@ -4,17 +4,19 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.view.View
+import android.view.WindowManager
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import dev.aicore.app.R
 import smallthingz.ui.components.NativeButtonTouchTarget
+import smallthingz.ui.components.NativeDialogEdge
 import smallthingz.ui.components.NativeFloatingDialog
 import smallthingz.ui.components.NativeFloatingDialogContent
 import smallthingz.ui.components.NativeFloatingPanelSurface
 
-internal class PhoneTunnelProviderGuide(context: Context, style: PhoneStyle) {
+internal class PhoneTunnelProviderGuide(context: Context, style: PhoneStyle) : AutoCloseable {
     private val instructions = style.text(secondary = true)
     private val error = style.text(secondary = true).apply {
         visibility = View.GONE
@@ -44,24 +46,34 @@ internal class PhoneTunnelProviderGuide(context: Context, style: PhoneStyle) {
         val text = view.resources.getText(provider.guideInstructions)
         if (!text.contentEquals(instructions.text)) instructions.text = text
     }
+
+    override fun close() = link.close()
 }
 
 internal fun showPhoneTunnelProviderHelp(anchor: View, provider: TunnelProvider) {
-    if (!anchor.isAttachedToWindow || !anchor.isShown) return
+    if (!anchor.isAttachedToWindow || !anchor.isShown || !anchor.hasWindowFocus()) return
     val style = PhoneStyle(anchor.context)
     val title = anchor.resources.getString(provider.guideTitle)
     lateinit var dialog: NativeFloatingDialog
-    dialog = NativeFloatingDialog(anchor, style.textDensity.density, { dialog.dismiss() }) { context, _, dismiss ->
+    val edge = NativeDialogEdge.fromTrigger(anchor)
+    dialog = NativeFloatingDialog(
+        anchor,
+        style.textDensity.density,
+        { dialog.dismiss() },
+        statusBarProtection = style.appearance.modals.statusBar.copy(darkIcons = !style.dark).create(style.colors),
+        shadowDp = style.appearance.modals.floating.shadowDp,
+        entryEdge = edge,
+    ) { context, _, dismiss ->
         val dialogStyle = PhoneStyle(context)
         val panel = dialogStyle.appearance.modals.floating
+        val guide = PhoneTunnelProviderGuide(context, dialogStyle).apply { bind(provider) }
+        val close = dialogStyle.button(context.getString(R.string.rc_about_close), action = dismiss)
         val body = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             val horizontal = dialogStyle.dp(panel.horizontalPaddingDp)
             setPaddingRelative(horizontal, dialogStyle.dp(panel.topPaddingDp), horizontal, dialogStyle.dp(panel.bottomPaddingDp))
             addView(dialogStyle.text(title, heading = true, role = panel.titleRole))
-            val guide = PhoneTunnelProviderGuide(context, dialogStyle).apply { bind(provider) }
             addView(guide.view, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dialogStyle.dp(panel.summaryGapDp) })
-            val close = dialogStyle.button(context.getString(R.string.rc_about_close), action = dismiss)
             addView(NativeButtonTouchTarget(close), LinearLayout.LayoutParams(-2, -2))
         }
         val surface = object : NativeFloatingPanelSurface(context, dialogStyle.textDensity.density, panel, dialogStyle.colors) {
@@ -72,7 +84,9 @@ internal fun showPhoneTunnelProviderHelp(anchor: View, provider: TunnelProvider)
             surface.setContentInsets(edges.left, edges.top, edges.right, edges.bottom)
             insets
         }
-        NativeFloatingDialogContent(surface, surface, { ViewCompat.setAccessibilityPaneTitle(surface, title) }, {})
+        NativeFloatingDialogContent(surface, surface, { ViewCompat.setAccessibilityPaneTitle(surface, title) }, {
+            try { guide.close() } finally { close.close() }
+        })
     }
     val detach = object : View.OnAttachStateChangeListener {
         override fun onViewAttachedToWindow(view: View) = Unit
@@ -81,7 +95,12 @@ internal fun showPhoneTunnelProviderHelp(anchor: View, provider: TunnelProvider)
     dialog.setTitle(title)
     dialog.setOnDismissListener { anchor.removeOnAttachStateChangeListener(detach) }
     anchor.addOnAttachStateChangeListener(detach)
-    dialog.show()
+    try {
+        dialog.show()
+    } catch (_: WindowManager.BadTokenException) {
+        anchor.removeOnAttachStateChangeListener(detach)
+        dialog.dismiss()
+    }
 }
 
 private val TunnelProvider.guideTitle: Int

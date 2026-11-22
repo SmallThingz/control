@@ -60,6 +60,7 @@ import org.json.JSONObject
 import smallthingz.ui.components.NativeAnchoredMenuPanel
 import smallthingz.ui.components.NativeDeterminateLinearProgress
 import smallthingz.ui.components.NativeGroupLayout
+import smallthingz.ui.components.NativeDialogEdge
 import smallthingz.ui.components.NativePermissionDialog
 import smallthingz.ui.components.NativeSettingsRow
 import smallthingz.ui.components.NativeTextField
@@ -1390,7 +1391,7 @@ internal class PhoneBrowserView(
             allow = { decideSitePermission(request, allow = true) })
         permissionDialog = dialog
         try {
-            dialog.show()
+            dialog.showAtEdge(NativeDialogEdge.BOTTOM)
         } catch (_: WindowManager.BadTokenException) {
             finishSitePermissionRequest(allowed = false)
         }

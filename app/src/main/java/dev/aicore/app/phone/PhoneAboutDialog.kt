@@ -27,6 +27,7 @@ internal class PhoneAboutDialog(
         onUserDismiss,
         statusBarProtection = style.appearance.modals.statusBar.copy(darkIcons = !style.dark).create(style.colors),
         shadowDp = style.appearance.modals.floating.shadowDp,
+        entryEdge = NativeDialogEdge.fromTrigger(anchor),
     ) { context, _, requestDismiss -> content(context, requestDismiss) }.apply {
         setTitle(anchor.resources.getString(R.string.rc_about_control))
         setOnDismissListener { onWindowDismissed() }

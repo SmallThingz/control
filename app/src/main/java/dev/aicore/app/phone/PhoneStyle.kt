@@ -12,7 +12,10 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import dev.aicore.app.R
 import smallthingz.ui.components.*
 import smallthingz.ui.graphics.NoiseDrawable
@@ -37,6 +40,19 @@ internal class PhoneStyle(private val context: Context) {
     fun background(topBar: Boolean = false) = if (topBar)
         NoiseDrawable(appearance.toolbars.backgroundColor(colors), appearance.toolbars.grainSeed)
     else appearance.backdrops.pageBackground(colors)
+
+    fun floatingPanel(body: View): NativeFloatingPanelSurface {
+        val panel = appearance.modals.floating
+        return object : NativeFloatingPanelSurface(context, textDensity.density, panel, colors) {
+            init { setPanelViewport(ScrollView(context).apply { addView(body) }) }
+        }.apply {
+            ViewCompat.setOnApplyWindowInsetsListener(this) { _, insets ->
+                val edges = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+                setContentInsets(edges.left, edges.top, edges.right, edges.bottom)
+                insets
+            }
+        }
+    }
 
     fun sectionLabel(label: Int, topInset: Boolean = true) = NativeText(context, componentPalette,
         nativeTextStyle(appearance.settingsSelectors.sectionTitle, NativeTypographyRole.TITLE_MEDIUM)).apply {

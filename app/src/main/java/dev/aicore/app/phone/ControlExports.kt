@@ -16,25 +16,21 @@ import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.WindowManager
 import android.webkit.CookieManager
-import android.widget.FrameLayout
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
 import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import dev.aicore.app.R
 import dev.aicore.app.phone.browser.BrowserAddress
 import dev.aicore.app.phone.browser.BrowserHistory
 import dev.aicore.app.phone.browser.BrowserProtectedMedia
 import org.json.JSONArray
 import org.json.JSONObject
+import smallthingz.ui.components.NativeDialogEdge
 import smallthingz.ui.components.NativeFloatingDialog
 import smallthingz.ui.components.NativeFloatingDialogContent
 import smallthingz.ui.components.NativeGroupLayout
 import smallthingz.ui.components.NativeSettingsRow
-import smallthingz.ui.components.NativeSurface
-import smallthingz.ui.components.NativeSurfaceStyle
 import java.io.File
 import java.io.IOException
 import java.lang.ref.WeakReference
@@ -177,12 +173,14 @@ internal class ControlExports(
 
     fun confirm(anchor: View, kind: Kind, stillAllowed: () -> Boolean) {
         if (confirmation != null || busy || !stillAllowed() || !isUnlocked(activity)) return
-        showConfirmation(anchor, kind.title, kind.disclosure, "Choose location", onCancel = {}) {
+        showConfirmation(anchor, kind.title, kind.disclosure, "Choose location",
+            entryEdge = NativeDialogEdge.fromTrigger(anchor), onCancel = {}) {
             if (!busy && stillAllowed() && isUnlocked(activity)) chooseDocument(kind)
         }
     }
 
     private fun showConfirmation(anchor: View, title: String, message: String, action: String,
+                                 entryEdge: NativeDialogEdge = NativeDialogEdge.BOTTOM,
                                  onCancel: () -> Unit, onConfirm: () -> Unit) {
         lateinit var dialog: NativeFloatingDialog
         fun cancel() {
@@ -190,10 +188,9 @@ internal class ControlExports(
             dismissDialog()
             onCancel()
         }
-        dialog = NativeFloatingDialog(anchor, anchor.resources.displayMetrics.density, ::cancel) { context, _, _ ->
+        dialog = NativeFloatingDialog(anchor, anchor.resources.displayMetrics.density, ::cancel, entryEdge) { context, _, _ ->
             val style = PhoneStyle(context)
-            val padding = style.dp(16)
-            val palette = style.componentPalette
+            val panel = style.appearance.modals.floating
             val cancel = style.button("Cancel", action = ::cancel)
             val next = style.button(action, primary = true) {
                 if (confirmation === dialog) {
@@ -203,24 +200,14 @@ internal class ControlExports(
             }.apply { filterTouchesWhenObscured = true }
             val disclosure = LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
-                setPadding(padding, padding, padding, padding)
-                addView(style.text(title, heading = true))
+                val horizontal = style.dp(panel.horizontalPaddingDp)
+                setPaddingRelative(horizontal, style.dp(panel.topPaddingDp), horizontal, style.dp(panel.bottomPaddingDp))
+                addView(style.text(title, heading = true, role = panel.titleRole))
                 addView(style.text(message).apply { setPadding(0, style.dp(8), 0, style.dp(12)) })
                 addView(style.actionPair(cancel, next), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             }
-            val surface = NativeSurface(context, NativeSurfaceStyle(palette.raised, outlineColor = palette.outline)).apply {
-                addView(ScrollView(context).apply { addView(disclosure) }, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-            }
-            val root = FrameLayout(context).apply {
-                setPadding(padding, padding, padding, padding)
-                ViewCompat.setOnApplyWindowInsetsListener(this) { view, insets ->
-                    val edges = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-                    view.setPadding(edges.left + padding, edges.top + padding, edges.right + padding, edges.bottom + padding)
-                    insets
-                }
-                addView(surface, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-            }
-            NativeFloatingDialogContent(root, surface, {
+            val surface = style.floatingPanel(disclosure)
+            NativeFloatingDialogContent(surface, surface, {
                 ViewCompat.setAccessibilityPaneTitle(surface, title)
             }, { cancel.close(); next.close() })
         }
