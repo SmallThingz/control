@@ -339,4 +339,15 @@ class PhoneCommandTranscriptTest {
         assertEquals(output, history.snapshot().last().output)
     }
 
+    @Test fun retainsOperationKindAlongsideTheRedactedSummary() {
+        val history = history()
+        val session = history.startSession(listOf("fixture-secret"))
+        session.begin("root", "file_read", operationTarget = "/app/fixture-secret/state")
+        session.begin("termux", "process_start", "/bin/echo", listOf("fixture-secret"))
+        val entries = history.snapshot()
+        assertEquals(listOf(PhoneCommandKind.READ_FILE, PhoneCommandKind.COMMAND), entries.map { it.kind })
+        assertEquals(listOf("Read file '/app/[redacted]/state'", "/bin/echo '[redacted]'"), entries.map { it.summary })
+        assertEquals(entries.sumOf { it.retainedBytes }, entries.retainedBytes)
+    }
+
 }

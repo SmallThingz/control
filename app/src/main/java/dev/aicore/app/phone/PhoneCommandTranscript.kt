@@ -9,6 +9,29 @@ internal enum class PhoneCommandPhase {
     val terminal get() = this != QUEUED && this != RUNNING
 }
 
+internal enum class PhoneCommandKind(val action: String? = null) {
+    COMMAND,
+    CHANGE_DIRECTORY("Change directory"),
+    PROJECT_INSTRUCTIONS("Read project instructions"),
+    READ_FILE("Read file"),
+    WRITE_FILE("Write file"),
+    PATCH_FILE("Patch file"),
+    MCP_TOOL("Call MCP tool");
+
+    companion object {
+        fun forOperation(operation: String): PhoneCommandKind? = when (operation) {
+            "shell_exec", "process_start" -> COMMAND
+            "file_cd", "cd" -> CHANGE_DIRECTORY
+            "file_context", "context" -> PROJECT_INSTRUCTIONS
+            "file_read", "read" -> READ_FILE
+            "file_write", "write" -> WRITE_FILE
+            "file_patch", "patch" -> PATCH_FILE
+            "mcp_call" -> MCP_TOOL
+            else -> null
+        }
+    }
+}
+
 internal data class PhoneCommandEntry(
     val id: Long,
     val mode: String,
@@ -23,6 +46,7 @@ internal data class PhoneCommandEntry(
     val retainedBytes: Int = 0,
     val output: String? = null,
     val outputOmitted: Boolean = false,
+    val kind: PhoneCommandKind = PhoneCommandKind.COMMAND,
 )
 
 /** Ordered rows and their omission count from the same point in the session. */
@@ -131,7 +155,8 @@ internal class PhoneCommandHistory(
         workingDirectory: String?, agentLabel: String?, executionUid: Int?, operationTarget: String?,
     ): Long? {
         if (owner !== recorder) return null
-        val command = recorder.text.command(operation, executable, argv, operationTarget) ?: return null
+        val kind = PhoneCommandKind.forOperation(operation) ?: return null
+        val command = recorder.text.command(kind, executable, argv, operationTarget)
         val id = ++nextId
         val label = when (mode) {
             "android" -> "android"
@@ -141,7 +166,7 @@ internal class PhoneCommandHistory(
             else -> "control"
         }
         val agent = recorder.text.agent(agentLabel)
-        val hasFolder = operation == "shell_exec" || operation == "process_start"
+        val hasFolder = kind == PhoneCommandKind.COMMAND
         val remaining = minOf(byteCapacity, maxCommandTextBytes) - label.length - (agent?.length ?: 0)
         val folder = if (hasFolder) recorder.text.field(workingDirectory)?.fitUtf8(minOf(16 * 1024, remaining / 2)) else null
         val folderSize = folder?.utf8Size() ?: 0
@@ -154,7 +179,7 @@ internal class PhoneCommandHistory(
         }
         rows[id] = PhoneCommandEntry(id, label, summary, PhoneCommandPhase.QUEUED,
             workingDirectory = folder, agentLabel = agent, executionUid = executionUid?.takeIf { it >= 0 },
-            hasWorkingDirectory = hasFolder, retainedBytes = size)
+            hasWorkingDirectory = hasFolder, retainedBytes = size, kind = kind)
         retainedBytes += size
         changed()
         return id
@@ -504,17 +529,8 @@ internal class CommandLogText(knownSecrets: Collection<String>?) {
         it.isNotBlank() && it == it.trim() && agentName.matches(it) && !privateId.matches(it) && field(it) == it
     }
 
-    fun command(operation: String, executable: String?, argv: List<String>, target: String?): String? {
-        val action = when (operation) {
-            "shell_exec", "process_start" -> null
-            "file_cd", "cd" -> "Change directory"
-            "file_context", "context" -> "Read project instructions"
-            "file_read", "read" -> "Read file"
-            "file_write", "write" -> "Write file"
-            "file_patch", "patch" -> "Patch file"
-            "mcp_call" -> "Call MCP tool"
-            else -> return null
-        }
+    fun command(kind: PhoneCommandKind, executable: String?, argv: List<String>, target: String?): String {
+        val action = kind.action
         if (action != null) return field(target)?.let { action + " " + quoteArgument(it) } ?: action
         if (secrets == null) return "[command hidden: credential storage unavailable]"
         if (executable == null) return "[command unavailable]"

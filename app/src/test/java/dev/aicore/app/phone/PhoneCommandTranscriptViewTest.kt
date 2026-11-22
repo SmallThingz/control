@@ -17,16 +17,43 @@ class PhoneCommandTranscriptViewTest {
     @Test fun keyboardOrAccessibilityFocusTakesPriorityOverTailFollowing() {
         assertEquals(TranscriptAnchor(18L, 56), transcriptAnchor(18L, 56, 17L, -32, followsEnd = true))
     }
-    @Test fun collapsedTitleUsesExecutableAndFirstLineWithoutDumpingTheScript() {
-        assertEquals("git status --short", transcriptTitle("/data/data/com.termux/files/usr/bin/git status --short"))
-        val script = "/bin/sh -lc 'printf hello\n" + "private body\n".repeat(100)
-        assertEquals("sh -lc 'printf hello…", transcriptTitle(script))
-        assertEquals("Patch file /tmp/project", transcriptTitle("Patch file /tmp/project"))
+
+    @Test fun separatesExecutableFolderAndCommandForAProcess() {
+        val command = "'/some folder/shell' -lc 'printf hello\nnext line\nlast line'"
+        val entry = PhoneCommandEntry(1, "termux", command, PhoneCommandPhase.RUNNING,
+            workingDirectory = "/work/property with spaces", hasWorkingDirectory = true)
+        val fields = transcriptFields(entry)
+        assertEquals("shell", fields.action)
+        assertEquals("property with spaces", compactTranscriptFolder(fields.folder))
+        assertEquals("/work/property with spaces", fields.folder)
+        assertEquals(command, fields.command)
+        assertEquals("'/some folder/shell' -lc 'printf hello\nnext line…", compactTranscriptCommand(command))
     }
 
-    @Test fun collapsedTitleNeverSplitsASupplementaryCharacter() {
-        val title = transcriptTitle("😀".repeat(200))
-        assertEquals("😀".repeat(160) + "…", title)
+    @Test fun fileTitleUsesParentFolderAndAddsNoRepeatedActionToTheSubtitle() {
+        val entry = PhoneCommandEntry(2, "root", "Read file '/app/it'\\''s/config.json'",
+            PhoneCommandPhase.FAILED, kind = PhoneCommandKind.READ_FILE)
+        val fields = transcriptFields(entry)
+        assertEquals("Read file", fields.action)
+        assertEquals("it's", compactTranscriptFolder(fields.folder))
+        assertEquals("/app/it's", fields.folder)
+        assertEquals("'/app/it'\\''s/config.json'", fields.command)
+    }
+
+    @Test fun hidesUnavailableExecutableAndKeepsTheRootFolder() {
+        val entry = PhoneCommandEntry(3, "android", "[command unavailable]", PhoneCommandPhase.UNAVAILABLE,
+            workingDirectory = "/")
+        assertNull(transcriptFields(entry).action)
+        assertEquals("/", compactTranscriptFolder(transcriptFields(entry).folder))
+        assertEquals("[command unavailable]", transcriptFields(entry).command)
+        val bareTarget = entry.copy(summary = "Change directory", kind = PhoneCommandKind.CHANGE_DIRECTORY)
+        assertNull(transcriptFields(bareTarget).command)
+        assertNull(transcriptFields(bareTarget).folder)
+    }
+
+    @Test fun compactCommandNeverSplitsASupplementaryCharacter() {
+        assertEquals("😀".repeat(160) + "…", compactTranscriptCommand("😀".repeat(200)))
+        assertEquals("/bin/true", compactTranscriptCommand("/bin/true"))
     }
 
     @Test fun evictedAnchorKeepsTheNearestChronologicalRow() {

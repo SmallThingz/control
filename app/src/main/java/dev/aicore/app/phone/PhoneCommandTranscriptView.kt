@@ -10,15 +10,18 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
-import android.widget.ImageView
 import android.widget.BaseAdapter
+import android.widget.ImageView
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ListView
 import androidx.core.view.ViewCompat
 import dev.aicore.app.R
+import smallthingz.ui.components.NativeGroupLayout
 import smallthingz.ui.components.NativeSettingsRow
 import smallthingz.ui.components.NativeSettingsRowStyle
+import smallthingz.ui.components.NativeText
+import smallthingz.ui.components.NativeTextRole
 import smallthingz.ui.text.NativeTypographyRole
 
 /** Recycles the shared settings row. Only visible commands allocate or measure Android views. */
@@ -26,9 +29,14 @@ internal class PhoneCommandTranscriptView(
     private val context: Context,
     private val style: PhoneStyle,
 ) {
+    private val cardSurface = style.appearance.groupSurfaces.recordingRow.surface
+    private val cardPalette = style.componentPalette.copy(surface = cardSurface.fillColor(style.colors))
     private val rowStyle = NativeSettingsRowStyle(
-        titleTextStyle = style.nativeTextStyle(NativeTypographyRole.BODY_MEDIUM),
-        detailTextStyle = style.nativeTextStyle(NativeTypographyRole.BODY_SMALL),
+        minHeightDp = 48f,
+        verticalPaddingDp = 8f,
+        minTextWidthDp = 92f,
+        trailingGapDp = 8f,
+        titleTextStyle = style.nativeTextStyle(NativeTypographyRole.TITLE_MEDIUM),
     )
     private var snapshot = PhoneCommandSnapshot(emptyList(), 0L)
     private var touching = false
@@ -37,6 +45,7 @@ internal class PhoneCommandTranscriptView(
     private var restoredAnchor: TranscriptAnchor? = null
 
     private val heading = style.text(context.getString(R.string.rc_command_transcript_title), secondary = true).apply {
+        setPaddingRelative(0, 0, 0, style.dp(8))
         setSingleLine(true)
         ellipsize = TextUtils.TruncateAt.END
         isAccessibilityHeading = true
@@ -64,7 +73,8 @@ internal class PhoneCommandTranscriptView(
             return super.dispatchTouchEvent(event)
         }
     }.apply {
-        divider = null
+        divider = android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT)
+        dividerHeight = style.dp(8)
         cacheColorHint = android.graphics.Color.TRANSPARENT
         isSaveEnabled = false
         itemsCanFocus = true
@@ -142,12 +152,13 @@ internal class PhoneCommandTranscriptView(
         if (!label.contentEquals(heading.text)) heading.text = label
     }
 
-    private inner class TranscriptRow : LinearLayout(context) {
+    private inner class TranscriptRow : FrameLayout(context) {
+        private val card = style.settingsGroup(cardSurface)
         private val caret = ImageView(context).apply {
             importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
             setImageResource(R.drawable.rc_material_expand_more)
         }
-        private val header = object : NativeSettingsRow(context, this@PhoneCommandTranscriptView.style.componentPalette, rowStyle) {
+        private val header = object : NativeSettingsRow(context, cardPalette, rowStyle) {
             override fun onInitializeAccessibilityNodeInfo(info: AccessibilityNodeInfo) {
                 super.onInitializeAccessibilityNodeInfo(info)
                 info.addAction(if (expanded) AccessibilityNodeInfo.AccessibilityAction.ACTION_COLLAPSE
@@ -163,24 +174,37 @@ internal class PhoneCommandTranscriptView(
         }.apply {
             titleView.maxLines = 2
             titleView.ellipsize = TextUtils.TruncateAt.END
-            detailView.setSingleLine(true)
-            detailView.ellipsize = TextUtils.TruncateAt.END
+            valueView.setSingleLine(true)
+            valueView.ellipsize = TextUtils.TruncateAt.END
+            // Status updates must not change the space available for the title.
+            valueView.setWidth(this@PhoneCommandTranscriptView.style.dp(72))
             setAccessory(caret, null) { caret.setColorFilter(it) }
         }
-        private val details = style.text("").apply {
-            breakStrategy = LineBreaker.BREAK_STRATEGY_SIMPLE
-            hyphenationFrequency = Layout.HYPHENATION_FREQUENCY_NONE
-            setPaddingRelative(header.paddingStart, 0, header.paddingEnd, header.paddingBottom)
-            visibility = GONE
+        private val subtitle = cardText(NativeTextRole.MUTED).apply {
+            ellipsize = TextUtils.TruncateAt.END
+            maxLines = 2
+            setOnClickListener { header.performClick() }
+            isFocusable = false
+            importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
         }
+        private val details = cardText(NativeTextRole.CONTENT).apply { visibility = GONE }
+
+        private fun cardText(role: NativeTextRole) =
+            NativeText(context, cardPalette, style.nativeTextStyle(NativeTypographyRole.BODY_MEDIUM), role).apply {
+                breakStrategy = LineBreaker.BREAK_STRATEGY_SIMPLE
+                hyphenationFrequency = Layout.HYPHENATION_FREQUENCY_NONE
+                setPaddingRelative(header.paddingStart, 0, header.paddingEnd, style.dp(12))
+            }
         var entry: PhoneCommandEntry? = null
             private set
         private var expanded = false
 
         init {
-            orientation = VERTICAL
-            addView(header, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
-            addView(details, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+            fun rowParams() = NativeGroupLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT)
+            card.addRow(header, rowParams())
+            card.addRow(subtitle, rowParams())
+            card.addRow(details, rowParams())
+            addView(card, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
         }
 
         fun show(next: PhoneCommandEntry) {
@@ -190,26 +214,42 @@ internal class PhoneCommandTranscriptView(
             if (previous?.id != next.id && previous?.id == accessibilityFocusedRow) accessibilityFocusedRow = null
             entry = next
             expanded = isExpanded
-            val mode = mode(next)
+            val fields = transcriptFields(next)
+            val action = fields.action ?: context.getString(R.string.rc_command_run)
+            val folder = (if (expanded) fields.folder else compactTranscriptFolder(fields.folder))
+                ?: context.getString(R.string.rc_log_folder_unknown).takeIf { next.hasWorkingDirectory }
+            val title = listOfNotNull(mode(next), action, folder).joinToString(" · ")
             val status = phase(next)
-            val title = transcriptTitle(next.summary)
-            val subtitle = listOfNotNull(status, mode,
-                next.workingDirectory?.trimEnd('/')?.substringAfterLast('/')?.takeIf(String::isNotEmpty), next.agentLabel).joinToString(" · ")
-            if (header.titleView.text.toString() != title || header.detailView.text.toString() != subtitle || previous == null) {
-                header.bind(title = title, detail = subtitle, onClick = ::toggle)
+            if (header.titleView.text.toString() != title || header.valueView.text.toString() != status.orEmpty() || previous == null) {
+                header.bind(title = title, value = status, onClick = ::toggle)
+                header.valueView.visibility = VISIBLE
             }
+            val titleLines = if (expanded) Int.MAX_VALUE else 2
+            if (header.titleView.maxLines != titleLines) header.titleView.maxLines = titleLines
+            val preview = fields.command?.let(::compactTranscriptCommand)
+            val description = listOfNotNull(title, status, preview.takeUnless { expanded }).joinToString(", ")
+            if (!description.contentEquals(header.contentDescription.orEmpty())) header.contentDescription = description
+            val command = if (expanded) fields.command else preview
+            val subtitleLines = if (expanded) Int.MAX_VALUE else 2
+            if (subtitle.maxLines != subtitleLines) subtitle.maxLines = subtitleLines
+            if (!command.orEmpty().contentEquals(subtitle.text)) subtitle.text = command.orEmpty()
+            subtitle.visibility = if (command.isNullOrEmpty()) GONE else VISIBLE
+            subtitle.isClickable = !expanded
+            subtitle.importantForAccessibility = if (expanded) IMPORTANT_FOR_ACCESSIBILITY_YES else IMPORTANT_FOR_ACCESSIBILITY_NO
             caret.rotation = if (expanded) 180f else 0f
             val state = context.getString(if (expanded) R.string.rc_command_expanded else R.string.rc_command_collapsed)
             if (ViewCompat.getStateDescription(header) != state) ViewCompat.setStateDescription(header, state)
-            val body = if (expanded) expandedText(next, mode, status) else ""
+            val body = if (expanded) expandedText(next) else ""
             if (details.text.toString() != body) details.text = body
-            details.visibility = if (expanded) VISIBLE else GONE
+            details.visibility = if (body.isEmpty()) GONE else VISIBLE
         }
 
         fun recycle() {
             if (entry?.id == accessibilityFocusedRow) accessibilityFocusedRow = null
             entry = null
             header.bind(title = "")
+            subtitle.text = ""
+            subtitle.visibility = GONE
             details.text = ""
             details.visibility = GONE
         }
@@ -260,16 +300,14 @@ internal class PhoneCommandTranscriptView(
         PhoneCommandPhase.UNKNOWN -> context.getString(R.string.rc_command_unknown)
     }
 
-    private fun expandedText(entry: PhoneCommandEntry, mode: String, phase: String?): String {
+    private fun expandedText(entry: PhoneCommandEntry): String {
         val agent = entry.agentLabel?.let { context.getString(R.string.rc_log_reported_agent, it) }
-            ?: context.getString(R.string.rc_log_agent_unknown)
-        val backend = entry.executionUid?.let { context.getString(R.string.rc_log_execution_uid, mode, it) } ?: mode
-        val folder = entry.workingDirectory?.let { context.getString(R.string.rc_log_folder, it) }
-            ?: if (entry.hasWorkingDirectory) context.getString(R.string.rc_log_folder_unknown) else null
-        val metadata = listOfNotNull(backend, agent, phase).joinToString(" · ")
+        val uid = entry.executionUid?.let { context.getString(R.string.rc_command_uid, it) }
+        val signal = entry.signal?.takeIf { entry.phase == PhoneCommandPhase.FAILED && entry.exitCode != null }
+            ?.let { context.getString(R.string.rc_command_signal, it) }
         val output = entry.output?.let { context.getString(R.string.rc_command_output, it) }
         val omission = if (entry.outputOmitted) context.getString(R.string.rc_command_output_omitted) else null
-        return listOfNotNull(folder, metadata, entry.summary, output, omission).joinToString("\n")
+        return listOfNotNull(agent, uid, signal, output, omission).joinToString("\n")
     }
 
     private fun failedStatus(entry: PhoneCommandEntry): String {
@@ -295,12 +333,58 @@ internal fun transcriptAnchor(
 internal fun transcriptAnchorPosition(searchResult: Int, lastIndex: Int): Int =
     if (searchResult >= 0) searchResult else (-searchResult - 1).coerceAtMost(lastIndex)
 
-/** Use the first command line and trim long executable paths away from the high-signal arguments. */
-internal fun transcriptTitle(command: String): String {
-    val first = command.lineSequence().firstOrNull { it.isNotBlank() }?.trim().orEmpty()
-    val executable = first.substringBefore(' ')
-    val compact = if (executable.startsWith('/')) executable.substringAfterLast('/') + first.substring(executable.length)
-        else first
-    val end = compact.offsetByCodePoints(0, minOf(160, compact.codePointCount(0, compact.length)))
-    return if (end == compact.length && first.length == command.length) compact else compact.substring(0, end) + "…"
+internal data class TranscriptFields(val action: String?, val folder: String?, val command: String?)
+
+internal fun transcriptFields(entry: PhoneCommandEntry): TranscriptFields {
+    val label = entry.kind.action
+    if (label == null) {
+        val executable = entry.summary.takeUnless { it.startsWith('[') }?.let(::transcriptFirstWord)
+        return TranscriptFields(
+            executable?.substringAfterLast('/')?.takeUnless(String::isBlank),
+            entry.workingDirectory,
+            entry.summary,
+        )
+    }
+
+    val target = entry.summary.removePrefix(label).trimStart().takeUnless(String::isEmpty)
+    val path = target?.let(::transcriptFirstWord)
+    val folder = when (entry.kind) {
+        PhoneCommandKind.CHANGE_DIRECTORY, PhoneCommandKind.PROJECT_INSTRUCTIONS -> path
+        PhoneCommandKind.READ_FILE, PhoneCommandKind.WRITE_FILE, PhoneCommandKind.PATCH_FILE ->
+            path?.substringBeforeLast('/', "")?.ifEmpty { "/".takeIf { path.startsWith('/') } }
+        else -> null
+    }
+    return TranscriptFields(label, folder, target)
+}
+
+internal fun compactTranscriptFolder(folder: String?): String? {
+    val path = folder?.trimEnd('/') ?: return null
+    return if (path.isEmpty() && folder.startsWith('/')) "/" else
+        path.substringAfterLast('/').replace('\n', ' ').takeUnless(String::isBlank)
+}
+
+/** Decode the first word of the already-redacted display quoting used by CommandLogText. */
+private fun transcriptFirstWord(text: String): String = buildString {
+    var quoted = false
+    var index = 0
+    while (index < text.length) {
+        when (val character = text[index++]) {
+            '\'' -> quoted = !quoted
+            ' ' -> if (quoted) append(character) else break
+            '\\' -> if (!quoted && text.getOrNull(index) == '\'') append(text[index++]) else append(character)
+            else -> append(character)
+        }
+    }
+}
+
+internal fun compactTranscriptCommand(command: String): String {
+    var end = 0
+    var lines = 1
+    repeat(160) {
+        if (end == command.length) return command
+        val cp = command.codePointAt(end)
+        if (cp == '\n'.code && ++lines > 2) return command.substring(0, end) + "…"
+        end += Character.charCount(cp)
+    }
+    return if (end == command.length) command else command.substring(0, end) + "…"
 }
