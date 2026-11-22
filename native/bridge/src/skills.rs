@@ -15,6 +15,7 @@ const SKILL_FILE: &str = "SKILL.md";
 const BUILTIN_NAME: &str = "create-skills";
 const BUILTIN_PATH: &str = "builtin:create-skills/SKILL.md";
 const CREATE_SKILLS: &str = include_str!("create_skills.md");
+const FLOATING_WINDOWS: &str = include_str!("floating_windows_skill.md");
 const UI_TESTING: &str = include_str!("ui_testing_skill.md");
 const SEED_MARKER: &str = ".control-skills-initialized";
 const INITIALIZATION_NOTICE: &str = "Android skill storage has not finished initializing.";
@@ -108,7 +109,7 @@ fn ensure_dir(dir: &File, name: &CStr) -> io::Result<File> {
     open_dir(dir, name.to_str().map_err(|_| io::ErrorKind::InvalidInput)?)
 }
 
-fn publish_example(files: &File, example: &File) -> io::Result<()> {
+fn publish_example(files: &File, example: &File, content: &str) -> io::Result<()> {
     let mut random = [0u8; 8];
     getrandom::fill(&mut random).map_err(|_| io::Error::other("seed name unavailable"))?;
     let temp_name = format!(".control-skill-seed-{:016x}", u64::from_ne_bytes(random));
@@ -116,7 +117,7 @@ fn publish_example(files: &File, example: &File) -> io::Result<()> {
     let create = libc::O_WRONLY | libc::O_CREAT | libc::O_EXCL;
     let mut seed = open_at(files, &temp_name, create)?;
     let published = (|| {
-        seed.write_all(UI_TESTING.as_bytes())?;
+        seed.write_all(content.as_bytes())?;
         seed.sync_all()?;
 
         // As in files/backend.rs, publish in one step without replacing an existing file.
@@ -153,7 +154,7 @@ fn publish_example(files: &File, example: &File) -> io::Result<()> {
     Ok(())
 }
 
-/// Initialize the editable example before exposing the app bridge's tools.
+/// Initialize the editable examples before exposing the app bridge's tools.
 pub(crate) fn provision(files_dir: &Path) -> io::Result<()> {
     let files = app_dir(files_dir)?;
     match open_regular(&files, SEED_MARKER) {
@@ -165,12 +166,17 @@ pub(crate) fn provision(files_dir: &Path) -> io::Result<()> {
         Err(error) => return Err(error),
     }
     let skills = ensure_dir(&files, c"skills")?;
-    let example = ensure_dir(&skills, c"ui-testing")?;
-    publish_example(&files, &example)?;
+    for (name, content) in [
+        (c"ui-testing", UI_TESTING),
+        (c"floating-windows", FLOATING_WINDOWS),
+    ] {
+        let example = ensure_dir(&skills, name)?;
+        publish_example(&files, &example, content)?;
+        example.sync_all()?;
+    }
 
     // Files from an unfinished initialization are preserved on retry. Commit the
     // marker only after publication and directory metadata are durable.
-    example.sync_all()?;
     skills.sync_all()?;
     files.sync_all()?;
     let create = libc::O_WRONLY | libc::O_CREAT | libc::O_EXCL;
@@ -852,6 +858,17 @@ mod tests {
         provision(&fixture.0).unwrap();
         assert!(!example.exists());
         assert!(call(Some(&fixture.0), &json!({"name":"ui-testing"})).is_err());
+        let floating = fixture.0.join("skills/floating-windows/SKILL.md");
+        assert_eq!(fs::read_to_string(&floating).unwrap(), FLOATING_WINDOWS);
+        assert!(
+            fixture
+                .call(json!({"name":"floating-windows"}))
+                .text
+                .contains("Open Android app UI in a floating window")
+        );
+        fs::remove_file(&floating).unwrap();
+        provision(&fixture.0).unwrap();
+        assert!(!floating.exists());
         assert!(!fixture.0.join("skills/create-skills").exists());
     }
 
