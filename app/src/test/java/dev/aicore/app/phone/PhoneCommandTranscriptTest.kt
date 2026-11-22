@@ -308,12 +308,33 @@ class PhoneCommandTranscriptTest {
         val history = history()
         val recorder = history.startSession(listOf("abab"))
         val row = recorder.begin("termux", "shell_exec", "/bin/sh",
-            listOf("-c", "curl -s -u alice:example https://example.com; echo ababab"))
+            listOf("-c", "curl -s -ualice:example https://example.com; sshpass -v -p example ssh user@host; echo ababab"))
         recorder.output(row, "value ababab")
         val snapshot = history.snapshot().single()
-        assertTrue(snapshot.summary.contains("curl -s -u [redacted] https://example.com"))
+        assertTrue(snapshot.summary.contains("curl -s -u[redacted] https://example.com"))
+        assertTrue(snapshot.summary.contains("sshpass -v -p [redacted] ssh user@host"))
+        assertFalse(snapshot.summary.contains("alice:"))
+        assertFalse(snapshot.summary.contains("-p example"))
         assertTrue(snapshot.summary.endsWith("echo [redacted]'"))
         assertEquals("value [redacted]", snapshot.output)
+    }
+
+    @Test fun reclaimsOutputBytesWhenARowIsEvicted() {
+        val history = PhoneCommandHistory(capacity = 2, byteCapacity = 4096) { main.addLast(it) }
+        val recorder = history.startSession(emptyList())
+        val running = recorder.begin("termux", "process_start", "/bin/sleep")
+        recorder.update(running, PhoneCommandPhase.RUNNING)
+        val completed = recorder.begin("termux", "shell_exec", "/bin/echo")
+        recorder.output(completed, "x".repeat(4096))
+        recorder.update(completed, PhoneCommandPhase.SUCCEEDED)
+        assertEquals(4096, history.snapshot().retainedBytes)
+
+        val replacement = recorder.begin("termux", "shell_exec", "/bin/date")
+        assertEquals(listOf(running, replacement), history.snapshot().map { it.id })
+        assertTrue(history.snapshot().retainedBytes < 128)
+        val output = "y".repeat(1000)
+        recorder.output(replacement, output)
+        assertEquals(output, history.snapshot().last().output)
     }
 
 }
