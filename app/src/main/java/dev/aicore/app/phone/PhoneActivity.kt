@@ -30,7 +30,6 @@ import android.view.inputmethod.InputMethodManager
 import android.widget.*
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
-import dev.aicore.app.phone.browser.BrowserDownloads
 import dev.aicore.app.phone.browser.PhoneBrowserView
 import dev.aicore.app.phone.browser.browserActionAdmission
 import dev.aicore.app.R
@@ -2037,9 +2036,7 @@ class PhoneActivity : Activity() {
     @Deprecated("Uses the platform Activity document picker result")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        val handledDownload = browser?.handleDownloadPickerResult(requestCode, resultCode, data)
-        if (handledDownload == true || handledDownload == null &&
-            BrowserDownloads.discardPickerResult(this, requestCode, resultCode, data)) return
+        if (browser?.handleDownloadPickerResult(requestCode, resultCode, data) == true) return
         if ((requestCode and BROWSER_FILE_PICKER_MASK.inv()) == BROWSER_FILE_PICKER_PREFIX) {
             val request = browserFilePicker?.takeIf { it.first == requestCode } ?: return
             browserFilePicker = null
