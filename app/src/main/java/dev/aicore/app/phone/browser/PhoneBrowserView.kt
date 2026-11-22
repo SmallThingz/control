@@ -1455,9 +1455,8 @@ internal class PhoneBrowserView(
         }
         if (BrowserSitePermission.LOCATION in request.permissions &&
             BrowserSitePermission.LOCATION.androidRecovery(context) == BrowserPermissionRecovery.DEVICE_LOCATION) {
-            finishSitePermissionRequest(allowed = false)
+            // WebView still owns the provider error after receiving the site's Allow.
             showStatus(context.getString(R.string.browser_device_location_off_recovery))
-            return
         }
         if (!request.confirmed) {
             if (request.permissions.all {
