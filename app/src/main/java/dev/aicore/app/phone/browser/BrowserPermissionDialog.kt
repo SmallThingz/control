@@ -41,8 +41,8 @@ internal fun browserPermissionDialog(
             })
             addView(dialogStyle.actionPair(blockButton, allowButton))
         }
-        val surface = NativeFloatingPanelSurface(context, dialogStyle.textDensity.density, panel, dialogStyle.colors).apply {
-            setPanelViewport(ScrollView(context).apply { addView(body) })
+        val surface = object : NativeFloatingPanelSurface(context, dialogStyle.textDensity.density, panel, dialogStyle.colors) {
+            init { setPanelViewport(ScrollView(context).apply { addView(body) }) }
         }
         ViewCompat.setOnApplyWindowInsetsListener(surface) { _, insets ->
             val edges = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
