@@ -192,7 +192,6 @@ internal class PhoneCommandTranscriptView(
             valueView.setSingleLine(true)
             valueView.ellipsize = TextUtils.TruncateAt.END
             valueView.maxWidth = this@PhoneCommandTranscriptView.style.dp(96)
-            valueView.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> updateExpansion() }
             setAccessory(caret, null) { caret.setColorFilter(it) }
         }
         private val subtitle = cardText(NativeTextRole.MUTED).apply {
@@ -201,7 +200,6 @@ internal class PhoneCommandTranscriptView(
             setOnClickListener { header.performClick() }
             isFocusable = false
             importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
-            addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> updateExpansion() }
         }
         private val readFull = style.button(context.getString(R.string.rc_command_view_full)) {
             entry?.let(::showCommandDialog)
@@ -271,6 +269,11 @@ internal class PhoneCommandTranscriptView(
             fullCommandAvailable = false
             details.text = ""
             details.visibility = GONE
+        }
+
+        override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
+            super.onLayout(changed, left, top, right, bottom)
+            updateExpansion()
         }
 
         private fun updateExpansion() {
