@@ -57,12 +57,41 @@ const SOURCES: [Source; 4] = [
                 "Dispatch Enter in a visible Control browser field. The page controls submission.",
             ),
             ("cdp_status", "Check the selected CDP browser connection."),
-            ("cdp_open", "Open an HTTPS URL in the selected CDP browser. Installed browsers open a new tab."),
+            (
+                "cdp_open",
+                "Open an HTTPS URL in the selected CDP browser. Installed browsers open a new tab.",
+            ),
             ("cdp_back", "Go back in the selected CDP browser history."),
-            ("cdp_forward", "Go forward in the selected CDP browser history."),
+            (
+                "cdp_forward",
+                "Go forward in the selected CDP browser history.",
+            ),
             ("cdp_reload", "Reload the selected CDP browser page."),
-            ("cdp_tabs", "List HTTPS tabs in the selected installed CDP browser."),
-            ("cdp_select", "Select a tab by ID from cdp_tabs. Subsequent history and reload actions use it."),
+            (
+                "cdp_snapshot",
+                "Inspect visible controls in the selected installed browser tab.",
+            ),
+            (
+                "cdp_click",
+                "Click a visible control in the selected installed browser tab.",
+            ),
+            (
+                "cdp_fill",
+                "Fill an ordinary visible field in the selected installed browser tab.",
+            ),
+            (
+                "cdp_enter",
+                "Submit an eligible form in the selected installed browser tab.",
+            ),
+            ("cdp_scroll", "Scroll the selected installed browser tab."),
+            (
+                "cdp_tabs",
+                "List HTTPS tabs in the selected installed CDP browser.",
+            ),
+            (
+                "cdp_select",
+                "Select a tab by ID from cdp_tabs. Subsequent history and reload actions use it.",
+            ),
             (
                 "snapshot",
                 "Get supported controls in the focused Android app.",
@@ -165,22 +194,22 @@ fn ui_schema(name: &str) -> JsonObject {
             fields["target_id"] = json!({"type":"string","pattern":"^[A-Za-z0-9_-]{1,128}$"});
             &["target_id"]
         }
-        "browser_scroll" => {
+        "browser_scroll" | "cdp_scroll" => {
             fields["direction"] = json!({"type":"string","enum":["up","down"]});
             &["direction"]
         }
-        "browser_links" | "browser_snapshot" | "snapshot" => {
+        "browser_links" | "browser_snapshot" | "cdp_snapshot" | "snapshot" => {
             fields["ref_continuation"] = json!({"type":"boolean","description":"Return a private snapshot reference proof."});
             &[]
         }
         "browser_follow" | "browser_click" | "browser_fill" | "browser_enter" | "click"
-        | "scroll_forward" | "scroll_backward" | "set_text" | "press_enter" | "back" | "home"
-        | "recents" => {
+        | "cdp_click" | "cdp_fill" | "cdp_enter" | "scroll_forward" | "scroll_backward"
+        | "set_text" | "press_enter" | "back" | "home" | "recents" => {
             fields["ref"] = json!({"type":"string","description":"Reference from the latest applicable snapshot."});
             fields["snapshot_id"] =
                 json!({"type":"string","description":"Snapshot job ID required with ref_proof."});
             fields["ref_proof"] = proof_schema("Private reference proof from the snapshot.");
-            if matches!(name, "browser_fill" | "set_text") {
+            if matches!(name, "browser_fill" | "cdp_fill" | "set_text") {
                 fields["text"] =
                     json!({"type":"string","maxLength":4096,"description":"Replacement text."});
                 &["ref", "text"]
@@ -417,5 +446,70 @@ mod request_tests {
             )
             .is_err()
         );
+    }
+}
+
+#[cfg(test)]
+mod cdp_dom_tests {
+    use super::*;
+    #[test]
+    fn cdp_dom_tools_expose_only_typed_controls_and_reference_proofs() {
+        for (name, arguments) in [
+            ("cdp_snapshot", json!({"ref_continuation":true})),
+            (
+                "cdp_click",
+                json!({"ref":"01234567-89ab-4def-8123-456789abcdef"}),
+            ),
+            (
+                "cdp_fill",
+                json!({"ref":"01234567-89ab-4def-8123-456789abcdef","text":"query"}),
+            ),
+            (
+                "cdp_enter",
+                json!({"ref":"01234567-89ab-4def-8123-456789abcdef"}),
+            ),
+            ("cdp_scroll", json!({"direction":"down"})),
+        ] {
+            let catalog = discover(
+                json!({"name":format!("ui/{name}")})
+                    .as_object()
+                    .unwrap()
+                    .clone(),
+            )
+            .unwrap();
+            assert_eq!(catalog["tool"]["name"], name);
+            let (module, args) = route(
+                json!({"source":"ui","tool":name,"arguments":arguments})
+                    .as_object()
+                    .unwrap()
+                    .clone(),
+            )
+            .unwrap();
+            assert_eq!(module, "ui");
+            assert_eq!(args["action"], name);
+            assert!(
+                route(
+                    json!({"source":"ui","tool":name,"arguments":{"script":"alert(1)"}})
+                        .as_object()
+                        .unwrap()
+                        .clone()
+                )
+                .is_err()
+            );
+        }
+        assert!(
+            route(
+                json!({"source":"ui","tool":"cdp_fill","arguments":{"ref":"x"}})
+                    .as_object()
+                    .unwrap()
+                    .clone()
+            )
+            .is_err()
+        );
+        let fill = discover(json!({"name":"ui/cdp_fill"}).as_object().unwrap().clone()).unwrap();
+        let properties = &fill["tool"]["inputSchema"]["properties"];
+        assert_eq!(properties["text"]["maxLength"], 4096);
+        assert!(properties.get("snapshot_id").is_some());
+        assert!(properties.get("ref_proof").is_some());
     }
 }

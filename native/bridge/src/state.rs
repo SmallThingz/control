@@ -89,6 +89,11 @@ pub fn allowed_action(target: &str, action: &str) -> bool {
                         | "cdp_back"
                         | "cdp_forward"
                         | "cdp_reload"
+                        | "cdp_snapshot"
+                        | "cdp_click"
+                        | "cdp_fill"
+                        | "cdp_enter"
+                        | "cdp_scroll"
                         | "cdp_tabs"
                         | "cdp_select"
                         | "mcp_provider"
@@ -115,7 +120,18 @@ pub(crate) fn cross_app_action(action: &str) -> bool {
 }
 
 fn cdp_mutating_action(action: &str) -> bool {
-    matches!(action, "cdp_open" | "cdp_back" | "cdp_forward" | "cdp_reload" | "cdp_select")
+    matches!(
+        action,
+        "cdp_open"
+            | "cdp_back"
+            | "cdp_forward"
+            | "cdp_reload"
+            | "cdp_select"
+            | "cdp_click"
+            | "cdp_fill"
+            | "cdp_enter"
+            | "cdp_scroll"
+    )
 }
 
 fn visible_ui_action(action: &str, installed_cdp: bool) -> bool {
@@ -175,7 +191,10 @@ impl Action {
             return false;
         }
         if (self.action == "cdp_select") != self.target_id.is_some()
-            || self.target_id.as_deref().is_some_and(|id| !valid_cdp_target(id))
+            || self
+                .target_id
+                .as_deref()
+                .is_some_and(|id| !valid_cdp_target(id))
         {
             return false;
         }
@@ -224,7 +243,10 @@ impl Action {
         if self.process.is_some() {
             return false;
         }
-        let fills = matches!(self.action.as_str(), "set_text" | "browser_fill");
+        let fills = matches!(
+            self.action.as_str(),
+            "set_text" | "browser_fill" | "cdp_fill"
+        );
         if fills != self.text.is_some()
             || self
                 .text
@@ -258,6 +280,9 @@ impl Action {
                 | "browser_click"
                 | "browser_fill"
                 | "browser_enter"
+                | "cdp_click"
+                | "cdp_fill"
+                | "cdp_enter"
                 | "click"
                 | "scroll_forward"
                 | "scroll_backward"
@@ -287,7 +312,7 @@ impl Action {
                             })
                     })
             }
-            "browser_scroll" => {
+            "browser_scroll" | "cdp_scroll" => {
                 self.url.is_none() && matches!(self.direction.as_deref(), Some("up" | "down"))
             }
             _ => self.url.is_none() && self.direction.is_none(),
@@ -295,8 +320,11 @@ impl Action {
     }
 }
 pub(crate) fn valid_cdp_target(id: &str) -> bool {
-    !id.is_empty() && id.len() <= 128
-        && id.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-'))
+    !id.is_empty()
+        && id.len() <= 128
+        && id
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-'))
 }
 
 fn valid_ui_text(text: &str) -> bool {
@@ -707,7 +735,10 @@ impl Hub {
 
     fn retire_visible_jobs(&mut self) {
         self.last_snapshot = None;
-        let installed_cdp = self.session.as_ref().is_some_and(|session| session.cdp_backend.is_some());
+        let installed_cdp = self
+            .session
+            .as_ref()
+            .is_some_and(|session| session.cdp_backend.is_some());
         for job in &mut self.jobs {
             job.reference_proof = None;
             if !visible_ui_action(&job.action.action, installed_cdp) {
@@ -1032,21 +1063,38 @@ impl Hub {
     pub fn observe_cdp_backend(&mut self, backend: &str, revision: &str) -> Result<(), StatusCode> {
         if (!backend.is_empty() && !crate::report::valid_cdp_package(backend))
             || revision.len() != 32
-            || !revision.bytes().all(|byte| byte.is_ascii_digit() || matches!(byte, b'a'..=b'f'))
+            || !revision
+                .bytes()
+                .all(|byte| byte.is_ascii_digit() || matches!(byte, b'a'..=b'f'))
         {
             return Err(StatusCode::BAD_REQUEST);
         }
         let session = self.session.as_mut().ok_or(StatusCode::CONFLICT)?;
         let selection = (!backend.is_empty()).then_some(backend);
         let changed = session.cdp_backend.as_deref() != selection
-            || session.cdp_backend_revision.as_deref().is_some_and(|previous| previous != revision);
+            || session
+                .cdp_backend_revision
+                .as_deref()
+                .is_some_and(|previous| previous != revision);
         session.cdp_backend = selection.map(str::to_owned);
         session.cdp_backend_revision = Some(revision.to_owned());
         if changed {
+            if self.last_snapshot.as_ref().is_some_and(|id| {
+                self.jobs
+                    .iter()
+                    .any(|job| &job.id == id && job.action.action == "cdp_snapshot")
+            }) {
+                self.last_snapshot = None;
+            }
             for job in &mut self.jobs {
                 if job.active() && job.action.action.starts_with("cdp_") {
                     job.ui_revoked = true;
-                    job.stage = if job.stage == "claimed" { "unknown" } else { "cancelled" }.into();
+                    job.stage = if job.stage == "claimed" {
+                        "unknown"
+                    } else {
+                        "cancelled"
+                    }
+                    .into();
                 }
             }
         }
@@ -1225,7 +1273,7 @@ impl Hub {
         if continuations.issue_reference
             && !matches!(
                 action.action.as_str(),
-                "browser_links" | "browser_snapshot" | "snapshot"
+                "browser_links" | "browser_snapshot" | "cdp_snapshot" | "snapshot"
             )
         {
             return Err("Reference continuation is only available for a snapshot");
@@ -1236,8 +1284,12 @@ impl Hub {
         if !self.connected() {
             return Err("Phone session is disconnected");
         }
-        let installed_cdp = self.session.as_ref().is_some_and(|session| session.cdp_backend.is_some());
-        let installed_browser_action = installed_cdp && target == "android" && action.action.starts_with("cdp_");
+        let installed_cdp = self
+            .session
+            .as_ref()
+            .is_some_and(|session| session.cdp_backend.is_some());
+        let installed_browser_action =
+            installed_cdp && target == "android" && action.action.starts_with("cdp_");
         if action.action == "user_request" {
             if !self.user_requests_supported() {
                 return Err("User requests are unavailable for this phone session");
@@ -1255,7 +1307,17 @@ impl Hub {
             .is_some_and(|control| !control.enabled && control.suspend_visible_ui);
         if (cross_app_action(&action.action) && !self.app_control())
             || (app_control_suspended && visible_ui_action(&action.action, installed_cdp))
-            || (!installed_cdp && matches!(action.action.as_str(), "cdp_tabs" | "cdp_select"))
+            || (!installed_cdp
+                && matches!(
+                    action.action.as_str(),
+                    "cdp_tabs"
+                        | "cdp_select"
+                        | "cdp_snapshot"
+                        | "cdp_click"
+                        | "cdp_fill"
+                        | "cdp_enter"
+                        | "cdp_scroll"
+                ))
         {
             return Err("Action is unavailable in the current control mode");
         }
@@ -1627,7 +1689,8 @@ impl Hub {
                     | "browser_enter"
                     | "mcp_provider"
                     | "user_request"
-            ) || cross_app_action(&j.action.action) || cdp_mutating_action(&j.action.action)))
+            ) || cross_app_action(&j.action.action)
+                || cdp_mutating_action(&j.action.action)))
         {
             return Err(StatusCode::BAD_REQUEST);
         }
@@ -2135,15 +2198,233 @@ mod tests {
         );
     }
 
+    fn cdp_dom_snapshot(hub: &mut Hub) -> Value {
+        let issued = hub
+            .submit(
+                "origin",
+                "android",
+                serde_json::from_value(json!({"action":"cdp_snapshot"})).unwrap(),
+                Continuations {
+                    issue_reference: true,
+                    ..Continuations::default()
+                },
+            )
+            .unwrap();
+        let id = issued["id"].as_str().unwrap();
+        assert_eq!(hub.poll()["request"]["id"], id);
+        hub.claim(id).unwrap();
+        let report = serde_json::from_value(json!({"cdp_controls":{
+            "origin":"https://example.org",
+            "items":[{"ref":"01234567-89ab-4def-8123-456789abcdef","label":"Search",
+                "actions":["cdp_click","cdp_fill","cdp_enter"]}],
+            "visible_text":"Search", "truncated":false
+        }}))
+        .unwrap();
+        hub.finish(id, "completed", Some(report), None).unwrap();
+        issued
+    }
+
+    fn cdp_dom_action(name: &str) -> Action {
+        let mut value = json!({"action":name,"ref":"01234567-89ab-4def-8123-456789abcdef"});
+        if name == "cdp_fill" || name == "browser_fill" {
+            value["text"] = json!("query");
+        }
+        serde_json::from_value(value).unwrap()
+    }
+
+    fn cdp_dom_reference(issued: &Value) -> Continuations {
+        Continuations {
+            reference: Some(ReferenceAccess {
+                snapshot_id: issued["id"].as_str().unwrap().into(),
+                proof: issued["ref_proof"].as_str().unwrap().into(),
+            }),
+            ..Continuations::default()
+        }
+    }
+
+    #[test]
+    fn cdp_dom_admission_requires_installed_selection() {
+        for value in [
+            json!({"action":"cdp_snapshot"}),
+            json!({"action":"cdp_scroll","direction":"down"}),
+        ] {
+            let mut hub = paired_with_test_clock();
+            let action: Action = serde_json::from_value(value).unwrap();
+            assert!(action.valid("android"));
+            assert!(
+                hub.submit(
+                    "origin",
+                    "android",
+                    action.clone(),
+                    Continuations::default()
+                )
+                .is_err()
+            );
+            hub.session.as_mut().unwrap().targets = vec!["termux".into()];
+            hub.observe_cdp_backend("org.example.browser", "10000000000000000000000000000000")
+                .unwrap();
+            assert!(
+                hub.submit("origin", "android", action, Continuations::default())
+                    .is_ok()
+            );
+            assert!(!hub.permits("android"));
+        }
+    }
+
+    #[test]
+    fn cdp_dom_refs_bind_owner_proof_family_and_uncertain_mutation() {
+        for name in ["cdp_click", "cdp_fill", "cdp_enter"] {
+            let mut hub = paired_with_test_clock();
+            hub.observe_cdp_backend("org.example.browser", "10000000000000000000000000000000")
+                .unwrap();
+            let snapshot = cdp_dom_snapshot(&mut hub);
+            let action = cdp_dom_action(name);
+            assert!(action.valid("android"));
+            assert!(
+                hub.submit("other", "android", action.clone(), Continuations::default())
+                    .is_err()
+            );
+            let mut wrong = cdp_dom_reference(&snapshot);
+            wrong.reference.as_mut().unwrap().proof = "0".repeat(64);
+            assert!(
+                hub.submit("other", "android", action.clone(), wrong)
+                    .is_err()
+            );
+            assert!(
+                hub.submit(
+                    "origin",
+                    "android",
+                    cdp_dom_action("browser_fill"),
+                    Continuations::default()
+                )
+                .is_err()
+            );
+            let forwarded = hub
+                .submit(
+                    "other",
+                    "android",
+                    action.clone(),
+                    cdp_dom_reference(&snapshot),
+                )
+                .unwrap();
+            let queued = hub
+                .submit(
+                    "origin",
+                    "android",
+                    action.clone(),
+                    Continuations::default(),
+                )
+                .unwrap();
+            let id = forwarded["id"].as_str().unwrap();
+            assert_eq!(hub.poll()["request"]["id"], id);
+            hub.claim(id).unwrap();
+            assert!(hub.last_snapshot.is_none());
+            hub.finish(id, "unknown", None, None).unwrap();
+            assert!(hub.poll()["request"].is_null());
+            assert_eq!(
+                hub.receipt("origin", queued["id"].as_str().unwrap())
+                    .unwrap()["outcome"],
+                "cancelled"
+            );
+            assert!(
+                hub.submit("other", "android", action, cdp_dom_reference(&snapshot))
+                    .is_err()
+            );
+        }
+    }
+
+    #[test]
+    fn cdp_dom_epoch_change_retires_refs_and_late_snapshot_results() {
+        let mut hub = paired_with_test_clock();
+        hub.observe_cdp_backend("org.example.browser", "10000000000000000000000000000000")
+            .unwrap();
+        let snapshot = cdp_dom_snapshot(&mut hub);
+        let queued = hub
+            .submit(
+                "origin",
+                "android",
+                cdp_dom_action("cdp_click"),
+                Continuations::default(),
+            )
+            .unwrap();
+        hub.observe_cdp_backend("org.example.browser", "20000000000000000000000000000000")
+            .unwrap();
+        assert!(hub.last_snapshot.is_none());
+        assert_eq!(
+            hub.receipt("origin", snapshot["id"].as_str().unwrap())
+                .unwrap()["outcome"],
+            "completed"
+        );
+        assert_eq!(
+            hub.receipt("origin", queued["id"].as_str().unwrap())
+                .unwrap()["outcome"],
+            "cancelled"
+        );
+        assert!(
+            hub.submit(
+                "other",
+                "android",
+                cdp_dom_action("cdp_click"),
+                cdp_dom_reference(&snapshot)
+            )
+            .is_err()
+        );
+        let late = hub
+            .submit(
+                "origin",
+                "android",
+                serde_json::from_value(json!({"action":"cdp_snapshot"})).unwrap(),
+                Continuations::default(),
+            )
+            .unwrap();
+        let id = late["id"].as_str().unwrap();
+        hub.poll();
+        hub.claim(id).unwrap();
+        hub.observe_cdp_backend("org.example.browser", "30000000000000000000000000000000")
+            .unwrap();
+        assert_eq!(hub.receipt("origin", id).unwrap()["outcome"], "unknown");
+        let report = serde_json::from_value(json!({"cdp_controls":{
+            "origin":"https://example.org","items":[],"visible_text":"Late","truncated":false
+        }}))
+        .unwrap();
+        assert!(hub.finish(id, "completed", Some(report), None).is_err());
+        assert!(hub.last_snapshot.is_none());
+    }
+
     #[test]
     fn selected_installed_cdp_does_not_grant_or_require_android_execution() {
         let mut hub = Hub::default();
-        hub.connect(vec!["termux".into()], Unadmitted, vec![], 0).unwrap();
+        hub.connect(vec!["termux".into()], Unadmitted, vec![], 0)
+            .unwrap();
         let action = |name: &str| serde_json::from_value(json!({"action": name})).unwrap();
-        assert!(hub.submit("owner", "android", action("cdp_status"), Continuations::default()).is_err());
-        hub.observe_cdp_backend("org.example.browser", "10000000000000000000000000000000").unwrap();
-        assert!(hub.submit("owner", "android", action("execution_status"), Continuations::default()).is_err());
-        let receipt = hub.submit("owner", "android", action("cdp_reload"), Continuations::default()).unwrap();
+        assert!(
+            hub.submit(
+                "owner",
+                "android",
+                action("cdp_status"),
+                Continuations::default()
+            )
+            .is_err()
+        );
+        hub.observe_cdp_backend("org.example.browser", "10000000000000000000000000000000")
+            .unwrap();
+        assert!(
+            hub.submit(
+                "owner",
+                "android",
+                action("execution_status"),
+                Continuations::default()
+            )
+            .is_err()
+        );
+        let receipt = hub
+            .submit(
+                "owner",
+                "android",
+                action("cdp_reload"),
+                Continuations::default(),
+            )
+            .unwrap();
         let id = receipt["id"].as_str().unwrap();
         hub.poll();
         hub.claim(id).unwrap();

@@ -32,6 +32,7 @@ pub enum Report {
     Identity(Identity),
     Detail(CdpStatus),
     CdpTabs(CdpTabs),
+    CdpControls(BrowserControls),
     CdpSelection(CdpSelection),
     ShellResult(ShellResult),
     FileResult(FileResult),
@@ -116,7 +117,9 @@ pub(crate) fn valid_cdp_package(package: &str) -> bool {
         && package.contains('.')
         && package.split('.').all(|part| {
             part.as_bytes().first().is_some_and(u8::is_ascii_alphabetic)
-                && part.bytes().all(|byte| byte.is_ascii_alphanumeric() || byte == b'_')
+                && part
+                    .bytes()
+                    .all(|byte| byte.is_ascii_alphanumeric() || byte == b'_')
         })
 }
 
@@ -131,12 +134,13 @@ impl CdpTabs {
                     && ids.insert(&tab.id)
                     && tab.title.chars().count() <= 256
                     && tab.url.len() <= 2048
-                    && (tab.url == "about:blank" || url::Url::parse(&tab.url).is_ok_and(|url| {
-                        url.scheme() == "https"
-                            && url.host().is_some()
-                            && url.username().is_empty()
-                            && url.password().is_none()
-                    }))
+                    && (tab.url == "about:blank"
+                        || url::Url::parse(&tab.url).is_ok_and(|url| {
+                            url.scheme() == "https"
+                                && url.host().is_some()
+                                && url.username().is_empty()
+                                && url.password().is_none()
+                        }))
             })
     }
 }
@@ -161,6 +165,10 @@ pub struct CrossAppSnapshot {
 pub struct BrowserControls {
     origin: String,
     items: Vec<CrossAppItem>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    visible_text: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    truncated: Option<bool>,
 }
 
 #[derive(Clone, PartialEq, Deserialize, Serialize)]
@@ -186,6 +194,9 @@ enum Control {
     BrowserClick,
     BrowserFill,
     BrowserEnter,
+    CdpClick,
+    CdpFill,
+    CdpEnter,
 }
 
 impl Control {
@@ -203,15 +214,28 @@ impl Control {
                 | (Self::BrowserClick, "browser_click")
                 | (Self::BrowserFill, "browser_fill")
                 | (Self::BrowserEnter, "browser_enter")
+                | (Self::CdpClick, "cdp_click")
+                | (Self::CdpFill, "cdp_fill")
+                | (Self::CdpEnter, "cdp_enter")
         )
     }
 }
 
 impl CrossAppSnapshot {
     fn valid(&self) -> bool {
-        self.valid_family(false)
+        self.valid_items(|action| {
+            !matches!(
+                action,
+                Control::BrowserClick
+                    | Control::BrowserFill
+                    | Control::BrowserEnter
+                    | Control::CdpClick
+                    | Control::CdpFill
+                    | Control::CdpEnter
+            )
+        })
     }
-    fn valid_family(&self, browser: bool) -> bool {
+    fn valid_items(&self, allowed: impl Fn(&Control) -> bool) -> bool {
         self.items.len() <= 12
             && self.items.iter().enumerate().all(|(index, item)| {
                 valid_ref(&item.reference)
@@ -224,12 +248,7 @@ impl CrossAppSnapshot {
                         .iter()
                         .any(|other| other.reference == item.reference)
                     && !item.actions.is_empty()
-                    && item.actions.iter().all(|action| {
-                        matches!(
-                            action,
-                            Control::BrowserClick | Control::BrowserFill | Control::BrowserEnter
-                        ) == browser
-                    })
+                    && item.actions.iter().all(&allowed)
                     && item
                         .actions
                         .iter()
@@ -240,7 +259,18 @@ impl CrossAppSnapshot {
 }
 
 impl BrowserControls {
-    fn valid(&self) -> bool {
+    fn valid(&self, cdp: bool) -> bool {
+        if cdp != self.visible_text.is_some()
+            || cdp != self.truncated.is_some()
+            || self.visible_text.as_ref().is_some_and(|text| {
+                text.chars().count() > 2048
+                    || text.chars().any(|character| {
+                        character.is_control() || matches!(character, '\u{2028}' | '\u{2029}')
+                    })
+            })
+        {
+            return false;
+        }
         url::Url::parse(&self.origin).is_ok_and(|url| {
             url.scheme() == "https"
                 && url.host().is_some()
@@ -253,7 +283,19 @@ impl BrowserControls {
         }) && CrossAppSnapshot {
             items: self.items.clone(),
         }
-        .valid_family(true)
+        .valid_items(|action| {
+            if cdp {
+                matches!(
+                    action,
+                    Control::CdpClick | Control::CdpFill | Control::CdpEnter
+                )
+            } else {
+                matches!(
+                    action,
+                    Control::BrowserClick | Control::BrowserFill | Control::BrowserEnter
+                )
+            }
+        })
     }
 }
 
@@ -271,7 +313,10 @@ impl Report {
     pub fn is_snapshot(&self) -> bool {
         matches!(
             self,
-            Self::Snapshot(_) | Self::CrossAppSnapshot(_) | Self::BrowserControls(_)
+            Self::Snapshot(_)
+                | Self::CrossAppSnapshot(_)
+                | Self::BrowserControls(_)
+                | Self::CdpControls(_)
         )
     }
 
@@ -282,10 +327,12 @@ impl Report {
                 item.reference == reference
                     && item.actions.iter().any(|allowed| allowed.admits(action))
             }),
-            Self::BrowserControls(snapshot) => snapshot.items.iter().any(|item| {
-                item.reference == reference
-                    && item.actions.iter().any(|allowed| allowed.admits(action))
-            }),
+            Self::BrowserControls(snapshot) | Self::CdpControls(snapshot) => {
+                snapshot.items.iter().any(|item| {
+                    item.reference == reference
+                        && item.actions.iter().any(|allowed| allowed.admits(action))
+                })
+            }
             _ => false,
         }
     }
@@ -296,8 +343,9 @@ impl Report {
         match (action, report) {
             ("browser_links", Some(Self::Snapshot(s))) => s.valid(),
             ("browser_snapshot", Some(Self::BrowserControls(s))) => {
-                target == "android" && s.valid()
+                target == "android" && s.valid(false)
             }
+            ("cdp_snapshot", Some(Self::CdpControls(s))) => target == "android" && s.valid(true),
             ("snapshot", Some(Self::CrossAppSnapshot(s))) => target == "android" && s.valid(),
             ("execution_status", Some(Self::Execution(_))) => target == "android",
             ("shell_identity", Some(Self::Identity(i))) => matches!(
@@ -307,18 +355,22 @@ impl Report {
                     | ("root", Workspace::FilesystemRoot, 0)
             ),
             ("cdp_status", Some(Self::Detail(d))) => {
-                target == "android" && (!d.ready || d.enabled)
+                target == "android"
+                    && (!d.ready || d.enabled)
                     && d.selected_target.as_deref().is_none_or(valid_cdp_target)
                     && match (&d.adapter, &d.package_name) {
-                    (Adapter::RcWebview, None) => d.selected_target.is_none(),
-                    (Adapter::AndroidInstalledBrowser, Some(package)) => valid_cdp_package(package),
-                    _ => false,
-                }
+                        (Adapter::RcWebview, None) => d.selected_target.is_none(),
+                        (Adapter::AndroidInstalledBrowser, Some(package)) => {
+                            valid_cdp_package(package)
+                        }
+                        _ => false,
+                    }
             }
             ("cdp_tabs", Some(Self::CdpTabs(tabs))) => target == "android" && tabs.valid(),
-            ("cdp_select" | "cdp_open" | "cdp_back" | "cdp_forward" | "cdp_reload", Some(Self::CdpSelection(selection))) => {
-                target == "android" && valid_cdp_target(&selection.selected_target)
-            }
+            (
+                "cdp_select" | "cdp_open" | "cdp_back" | "cdp_forward" | "cdp_reload",
+                Some(Self::CdpSelection(selection)),
+            ) => target == "android" && valid_cdp_target(&selection.selected_target),
             ("shell_exec", Some(Self::ShellResult(result))) => {
                 result.exit_code >= 0
                     && result.output.len() <= 2048
@@ -331,7 +383,8 @@ impl Report {
             }
             (
                 "browser_links" | "execution_status" | "shell_identity" | "cdp_status"
-                | "shell_exec" | "snapshot" | "browser_snapshot" | "cdp_tabs" | "cdp_select",
+                | "shell_exec" | "snapshot" | "browser_snapshot" | "cdp_tabs" | "cdp_select"
+                | "cdp_snapshot",
                 _,
             ) => false,
             (_, None) => true,
@@ -359,17 +412,143 @@ mod tests {
     use serde_json::json;
 
     #[test]
+    fn cdp_snapshot_controls_require_external_refs_and_bounded_text() {
+        let reference = "12345678-1234-1234-1234-123456789abc";
+        let report = |action: &str, text: String| {
+            serde_json::from_value(json!({"cdp_controls": {
+                "origin": "https://example.org",
+                "items": [{"ref": reference, "label": "Search", "actions": [action]}],
+                "visible_text": text,
+                "truncated": false
+            }}))
+            .unwrap()
+        };
+        let accepted: Report = report("cdp_fill", "😀".repeat(2048));
+        assert!(Report::valid(
+            Some(&accepted),
+            "cdp_snapshot",
+            "android",
+            "completed"
+        ));
+        assert!(accepted.admits_ref("cdp_fill", reference));
+        assert!(!accepted.admits_ref("browser_fill", reference));
+        assert!(!Report::valid(
+            Some(&accepted),
+            "browser_snapshot",
+            "android",
+            "completed"
+        ));
+        assert!(!Report::valid(
+            Some(&report("cdp_fill", "😀".repeat(2049))),
+            "cdp_snapshot",
+            "android",
+            "completed"
+        ));
+        assert!(!Report::valid(
+            Some(&report("browser_fill", "Text".into())),
+            "cdp_snapshot",
+            "android",
+            "completed"
+        ));
+    }
+
+    #[test]
+    fn cdp_snapshot_requires_complete_bounded_metadata_and_own_report_family() {
+        let original = json!({"cdp_controls":{
+            "origin":"https://example.org","items":[],"visible_text":"","truncated":false
+        }});
+        for key in ["visible_text", "truncated"] {
+            let mut value = original.clone();
+            value["cdp_controls"].as_object_mut().unwrap().remove(key);
+            let report: Report = serde_json::from_value(value).unwrap();
+            assert!(!Report::valid(
+                Some(&report),
+                "cdp_snapshot",
+                "android",
+                "completed"
+            ));
+        }
+        for codepoint in [10, 9, 0x2028] {
+            let text = format!("a{}b", char::from_u32(codepoint).unwrap());
+            let mut value = original.clone();
+            value["cdp_controls"]["visible_text"] = json!(text);
+            let report: Report = serde_json::from_value(value).unwrap();
+            assert!(!Report::valid(
+                Some(&report),
+                "cdp_snapshot",
+                "android",
+                "completed"
+            ));
+        }
+        let report: Report = serde_json::from_value(original).unwrap();
+        assert!(Report::valid(
+            Some(&report),
+            "cdp_snapshot",
+            "android",
+            "completed"
+        ));
+        assert!(!Report::valid(
+            Some(&report),
+            "cdp_snapshot",
+            "termux",
+            "completed"
+        ));
+        assert!(!Report::valid(
+            Some(&report),
+            "snapshot",
+            "android",
+            "completed"
+        ));
+        assert!(!Report::valid(
+            Some(&report),
+            "browser_snapshot",
+            "android",
+            "completed"
+        ));
+        assert!(!Report::valid(None, "cdp_snapshot", "android", "completed"));
+        for mutation in ["cdp_click", "cdp_fill", "cdp_enter", "cdp_scroll"] {
+            assert!(Report::valid(None, mutation, "android", "completed"));
+            assert!(Report::valid(None, mutation, "android", "unknown"));
+            assert!(!Report::valid(
+                Some(&report),
+                mutation,
+                "android",
+                "completed"
+            ));
+        }
+    }
+
+    #[test]
     fn installed_cdp_receipts_validate_shape_and_bounds() {
         let status = serde_json::from_value(json!({"detail": {
             "adapter": "android_installed_browser", "enabled": true, "ready": true,
             "package_name": "com.example.browser", "selected_target": "42"
-        }})).unwrap();
-        assert!(Report::valid(Some(&status), "cdp_status", "android", "completed"));
-        let tabs = |url: &str| serde_json::from_value(json!({"cdp_tabs": {
-            "tabs": [{"id": "42", "title": "Fixture", "url": url}], "truncated": false
-        }})).unwrap();
-        assert!(Report::valid(Some(&tabs("about:blank")), "cdp_tabs", "android", "completed"));
-        assert!(!Report::valid(Some(&tabs("http://example.org/")), "cdp_tabs", "android", "completed"));
+        }}))
+        .unwrap();
+        assert!(Report::valid(
+            Some(&status),
+            "cdp_status",
+            "android",
+            "completed"
+        ));
+        let tabs = |url: &str| {
+            serde_json::from_value(json!({"cdp_tabs": {
+                "tabs": [{"id": "42", "title": "Fixture", "url": url}], "truncated": false
+            }}))
+            .unwrap()
+        };
+        assert!(Report::valid(
+            Some(&tabs("about:blank")),
+            "cdp_tabs",
+            "android",
+            "completed"
+        ));
+        assert!(!Report::valid(
+            Some(&tabs("http://example.org/")),
+            "cdp_tabs",
+            "android",
+            "completed"
+        ));
         assert!(!Report::valid(None, "cdp_select", "android", "completed"));
     }
 
