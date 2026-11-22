@@ -25,15 +25,42 @@ internal class PhoneCommandAdmission(
 
 /** Main-thread ownership. Workers only read the atomic revocation flag. */
 internal class PhoneSessionOwnership<Presentation : Any> {
+    class AppearanceRecreation<P : Any>(internal val previous: P, internal val expiresAt: Long)
+
     private val active = AtomicBoolean(true)
     val isActive: Boolean get() = active.get()
     var presentation: Presentation? = null
         private set
     var service: Any? = null
         private set
+    var appearanceRecreation: AppearanceRecreation<Presentation>? = null
+        private set
+
+    fun beginAppearanceRecreation(previous: Presentation, expiresAt: Long): AppearanceRecreation<Presentation>? {
+        if (!isActive || presentation !== previous || appearanceRecreation != null) return null
+        return AppearanceRecreation(previous, expiresAt).also { appearanceRecreation = it }
+    }
+
+    fun isRecreatingAppearance(now: Long) = isActive && appearanceRecreation?.let { now < it.expiresAt } == true
+
+    fun ownsAppearanceRecreation(token: AppearanceRecreation<Presentation>, previous: Presentation, now: Long) =
+        appearanceRecreation === token && token.previous === previous && isRecreatingAppearance(now)
+
+    fun finishAppearanceRecreation(token: AppearanceRecreation<Presentation>, next: Presentation, now: Long): Boolean {
+        if (appearanceRecreation !== token || !isRecreatingAppearance(now) || presentation != null) return false
+        appearanceRecreation = null
+        return attach(next)
+    }
+
+    fun clearAppearanceRecreation(token: AppearanceRecreation<Presentation>): Boolean {
+        if (appearanceRecreation !== token) return false
+        appearanceRecreation = null
+        return true
+    }
 
     fun attach(presentation: Presentation): Boolean {
-        if (!isActive || this.presentation?.let { it !== presentation } == true) return false
+        if (!isActive || appearanceRecreation != null ||
+            this.presentation?.let { it !== presentation } == true) return false
         this.presentation = presentation
         return true
     }
@@ -61,6 +88,7 @@ internal class PhoneSessionOwnership<Presentation : Any> {
     fun revoke(): Boolean {
         if (!active.compareAndSet(true, false)) return false
         service = null
+        appearanceRecreation = null
         return true
     }
 }

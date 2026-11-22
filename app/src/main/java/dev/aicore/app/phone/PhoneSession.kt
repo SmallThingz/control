@@ -128,6 +128,7 @@ internal class PhoneSession(
         private set
 
     fun attach(presentation: Presentation): Boolean {
+        if (ownership.isRecreatingAppearance(SystemClock.elapsedRealtime())) return ownership.presentation === presentation
         val previous = ownership.presentation
         if (previous != null && previous !== presentation) {
             if (previous.focused) return false
@@ -149,7 +150,9 @@ internal class PhoneSession(
     fun usesExecution(owner: PhoneExecution): Boolean = execution === owner
 
     fun retainExecutionAfterDestroy(owner: PhoneExecution): Boolean {
-        if (!usesExecution(owner) || !backgroundActive()) return false
+        if (!usesExecution(owner) || !backgroundActive() && !ownership.isRecreatingAppearance(SystemClock.elapsedRealtime())) {
+            return false
+        }
         closeExecutionOnStop = true
         return true
     }
@@ -160,7 +163,30 @@ internal class PhoneSession(
 
     fun staysConnectedWithoutActivity(): Boolean =
         backgroundActive() || (appControl != null && CrossAppSessionService.ownsSession) ||
-            integrationConsent?.let { ownership.presentation === it.host } == true || keepsAppControlSettingsVisit()
+            integrationConsent?.let { ownership.presentation === it.host } == true || keepsAppControlSettingsVisit() ||
+            ownership.isRecreatingAppearance(SystemClock.elapsedRealtime())
+
+    fun beginAppearanceRecreation(previous: Presentation): PhoneSessionOwnership.AppearanceRecreation<Presentation>? {
+        if (!active || current !== this || !previous.foreground) return null
+        val token = ownership.beginAppearanceRecreation(previous, SystemClock.elapsedRealtime() + 30_000L) ?: return null
+        main.postDelayed({
+            if (ownership.clearAppearanceRecreation(token) && !sessionActive()) {
+                stop(app.getString(R.string.rc_session_left_foreground))
+            }
+        }, token, 30_000L)
+        return token
+    }
+
+    fun ownsAppearanceRecreation(token: PhoneSessionOwnership.AppearanceRecreation<Presentation>, previous: Presentation) =
+        ownership.ownsAppearanceRecreation(token, previous, SystemClock.elapsedRealtime())
+
+    fun finishAppearanceRecreation(token: PhoneSessionOwnership.AppearanceRecreation<Presentation>, next: Presentation): Boolean {
+        if (current !== this || !next.foreground || !ownership.finishAppearanceRecreation(token, next, SystemClock.elapsedRealtime())) {
+            return false
+        }
+        main.removeCallbacksAndMessages(token)
+        return true
+    }
 
     private fun keepsAppControlSettingsVisit() =
         uiSettingsVisit?.covers(ownership.presentation, SystemClock.elapsedRealtime()) == true
@@ -695,7 +721,9 @@ internal class PhoneSession(
     fun releaseExpiredPairing(ready: () -> Unit) = closePairing("", afterExpiry = ready)
 
     private fun closePairing(message: String, beforeDisconnect: () -> Unit = {}, afterExpiry: (() -> Unit)? = null) {
+        val appearanceRecreation = ownership.appearanceRecreation
         if (!ownership.revoke()) return
+        appearanceRecreation?.let(main::removeCallbacksAndMessages)
         endAppControlSettingsVisit()
         installedCdp.disable()
         setIntegrationOffer(null)

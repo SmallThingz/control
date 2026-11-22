@@ -69,6 +69,12 @@ class PhoneActivity : Activity() {
         get() = preparedClientToken.current(clientTokenGeneration)
         set(value) { preparedClientToken.replace(value, clientTokenGeneration) }
     private var protectWhilePaused = false
+    private class RetainedAppearanceSession(
+        val session: PhoneSession,
+        val token: PhoneSessionOwnership.AppearanceRecreation<PhoneSession.Presentation>,
+    )
+
+    private var appearanceSession: RetainedAppearanceSession? = null
     private var showReconnectNotice = false
     private var browser: PhoneBrowserView? = null
     private var browserPermissionResult: ((Set<String>) -> Unit)? = null
@@ -465,6 +471,7 @@ class PhoneActivity : Activity() {
     }
 
     override fun onRetainNonConfigurationInstance(): Any? {
+        appearanceSession?.let { return it }
         if (screen != Screen.SETTINGS) {
             return browser?.takeIf { screen == Screen.BROWSER && !protectWhilePaused && pairing == null }
                 ?.captureForRecreation()
@@ -1400,7 +1407,22 @@ class PhoneActivity : Activity() {
     }
 
     private fun applyCommittedAppearance() {
-        if (activityTheme != PhoneTheme.mode(this)) recreate()
+        if (activityTheme == PhoneTheme.mode(this)) return
+        pairing?.let { session ->
+            session.beginAppearanceRecreation(sessionPresentation)?.let { token ->
+                appearanceSession = RetainedAppearanceSession(session, token)
+            }
+        }
+        recreate()
+    }
+
+    private fun restoreAppearanceSession(): Boolean {
+        if (pairing != null) return false
+        val retained = lastNonConfigurationInstance as? RetainedAppearanceSession ?: return false
+        if (!retained.session.finishAppearanceRecreation(retained.token, sessionPresentation)) return false
+        pairing = retained.session
+        showReconnectNotice = false
+        return true
     }
 
     private fun renderSettingsActions() {
@@ -2140,6 +2162,7 @@ class PhoneActivity : Activity() {
         if (hasFocus && ::execution.isInitialized && foreground && !isDestroyed) {
             visitingPermissionSettings = false
             if (!controllerMetadataReady && !controllerChanging) readController()
+            restoreAppearanceSession()
             attachServiceSession()
             pairing?.appControlReadinessChanged()
             integrationApproval.refresh(pairing)
@@ -2237,9 +2260,10 @@ class PhoneActivity : Activity() {
         exports.onResume()
         if (screen == Screen.SETTINGS && savedTunnelInputs == null && !savingTunnelConfig && !exports.busy) readTunnelInputs()
         providerSettings.refresh()
+        val retainedAppearanceSession = restoreAppearanceSession()
         refreshBackgroundPresentation()
         integrationApproval.refresh(pairing)
-        if (pairing?.let { !it.staysConnectedWithoutActivity() } == true) {
+        if (!retainedAppearanceSession && pairing?.let { !it.staysConnectedWithoutActivity() } == true) {
             showReconnectNotice = true
             revoke(getString(R.string.rc_session_left_foreground))
         }
@@ -2295,7 +2319,10 @@ class PhoneActivity : Activity() {
         cancelControllerStart()
         val retainExecution = PhoneSession.current?.retainExecutionAfterDestroy(execution) == true
         pairing?.let { session ->
-            if (session.backgroundActive()) session.detach(sessionPresentation) else session.stop("")
+            val transfersAppearance = isChangingConfigurations && appearanceSession?.let {
+                it.session === session && session.ownsAppearanceRecreation(it.token, sessionPresentation)
+            } == true
+            if (session.backgroundActive() || transfersAppearance) session.detach(sessionPresentation) else session.stop("")
         }
         TermuxWorkspace.cancel(this)
         appControlObserver?.close()
