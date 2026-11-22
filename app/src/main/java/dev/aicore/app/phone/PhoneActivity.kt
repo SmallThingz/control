@@ -121,6 +121,7 @@ class PhoneActivity : Activity() {
     private lateinit var browserChoices: NativeSegmentedControl
     private lateinit var requestChoice: NativeToggleRow
     private lateinit var requestOverlayChoice: NativeToggleRow
+    private lateinit var requestNotificationPermission: NativeMaterialButtonView
     private lateinit var requestOverlayPermission: NativeMaterialButtonView
     private lateinit var requestSettingsSection: View
     private lateinit var providerGuide: PhoneTunnelProviderGuide
@@ -352,11 +353,7 @@ class PhoneActivity : Activity() {
         permissionRows = PhonePermissionRows(this, style, ::openNotificationPermission, ::openAccessibilityPermission,
             ::openBatteryOptimizationPermission, manageGranted = true)
         val provider = column().also(::buildTunnelSettings)
-        accessSettingsSection = column().apply {
-            addView(theme)
-            addView(style.sectionLabel(R.string.rc_settings_access, topInset = false))
-            addView(permissionRows.view)
-        }
+        accessSettingsSection = phoneSettingsAccessSection(this, style, theme, permissionRows.view)
         settings.addView(accessSettingsSection)
         settings.addView(provider, LinearLayout.LayoutParams(-1, -2).apply {
             val selectors = style.appearance.settingsSelectors
@@ -908,6 +905,8 @@ class PhoneActivity : Activity() {
     private fun refreshImportedSettings() {
         clearPreparation()
         clearTunnelInputs()
+        cdp.refreshBackend()
+        pairing?.refreshBrowserBackend()
         themeDraft.discard()
         browserDraft.discard()
         requestDraft.discard()
@@ -965,14 +964,15 @@ class PhoneActivity : Activity() {
 
     private fun canSelectTunnelProvider() = hasWindowFocus() && canEditTunnelSettings()
 
-    private fun savedBrowserBackend() = CommittedPhoneSettings.access { BrowserBackend.read(selectionPreferences) }
+    private fun savedBrowserBackend() = phoneBrowserSelection(this).packageName
 
     private fun canEditBrowserAndRequests() = foreground && hasWindowFocus() &&
         screen == Screen.SETTINGS && !savingTunnelConfig && !exports.busy
 
     private fun buildBrowserAndRequestSettings(parent: LinearLayout) {
         browserChoices = style.settingsSegments(::canEditBrowserAndRequests).apply {
-            onSelectionRequest = { packageName ->
+            onSelectionRequest = { id ->
+                val packageName = if (id == BUILT_IN_BROWSER_CHOICE) BrowserBackend.BUILT_IN else id
                 if (!canEditBrowserAndRequests()) false else {
                     if (browserDraft.select(packageName, savedBrowserBackend())) {
                         onSettingsEdited()
@@ -990,11 +990,22 @@ class PhoneActivity : Activity() {
         requestOverlayChoice = style.toggle(getString(R.string.rc_settings_agent_overlays)) { enabled ->
             editRequestSettings { it.copy(overlayEnabled = enabled) }
         }
+        requestNotificationPermission = button(getString(R.string.rc_settings_agent_notification_permission)) {
+            if (canOpenPermissions()) {
+                val notifications = getSystemService(android.app.NotificationManager::class.java)
+                if (notifications?.areNotificationsEnabled() == true) {
+                    openPermissionSettings(Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                        .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+                        .putExtra(Settings.EXTRA_CHANNEL_ID, AgentRequests.CHANNEL))
+                } else openNotificationPermission()
+            }
+        }
         requestOverlayPermission = button(getString(R.string.rc_settings_agent_overlay_permission)) {
-            if (canEditBrowserAndRequests()) launchPermissionSettings(AgentRequestSettings.overlayPermissionIntent(this))
+            if (canOpenPermissions()) openPermissionSettings(AgentRequestSettings.overlayPermissionIntent(this))
         }
         requestSettingsSection = style.settingsGroup().apply {
             addRow(requestChoice, NativeGroupLayout.LayoutParams(-1, -2))
+            addRow(requestNotificationPermission, NativeGroupLayout.LayoutParams(-1, -2))
             addRow(requestOverlayChoice, NativeGroupLayout.LayoutParams(-1, -2).apply { dividerTop = true })
             addRow(requestOverlayPermission, NativeGroupLayout.LayoutParams(-1, -2))
         }
@@ -1013,19 +1024,23 @@ class PhoneActivity : Activity() {
     private fun renderBrowserAndRequestSettings() {
         if (screen != Screen.SETTINGS) return
         val editable = canEditBrowserAndRequests()
-        val selected = browserDraft.displayed(savedBrowserBackend())
-        val choices = mutableListOf(NativeChoice(BrowserBackend.BUILT_IN, getString(R.string.rc_settings_browser_builtin), enabled = editable))
+        val selected = browserDraft.displayed(savedBrowserBackend()).ifEmpty { BUILT_IN_BROWSER_CHOICE }
+        val choices = mutableListOf(NativeChoice(BUILT_IN_BROWSER_CHOICE, getString(R.string.rc_settings_browser_builtin), enabled = editable))
         choices += BrowserBackend.installed(this).map { NativeChoice(it.packageName, it.label, enabled = editable) }
-        if (choices.none { it.key == selected }) {
+        if (choices.none { it.id == selected }) {
             choices += NativeChoice(selected, getString(R.string.rc_settings_browser_unavailable), enabled = false)
         }
         browserChoices.bind(choices, selected, style.settingsSelectionPalette)
         val requests = requestDraft.displayed(requestSettings.snapshot())
         style.bindToggle(requestChoice, requests.enabled, editable)
         style.bindToggle(requestOverlayChoice, requests.overlayEnabled, editable && requests.enabled)
+        requestNotificationPermission.visibility = if (requests.enabled && !AgentRequestSettings.notificationsAvailable(this)) {
+            View.VISIBLE
+        } else View.GONE
+        style.bindButton(requestNotificationPermission, editable && !requestingNotifications)
         requestOverlayPermission.visibility = if (requests.enabled && requests.overlayEnabled &&
             !AgentRequestSettings.overlayAvailable(this)) View.VISIBLE else View.GONE
-        style.bindButton(requestOverlayPermission, editable)
+        style.bindButton(requestOverlayPermission, editable && !requestingNotifications)
         style.bindButton(skipConnectionSetup, editable)
     }
 
@@ -1248,6 +1263,8 @@ class PhoneActivity : Activity() {
         retainedSettings = null
         tunnelDraft.discard()
         themeDraft.discard()
+        browserDraft.discard()
+        requestDraft.discard()
         providerSettings.discardDraft()
         clientTokenDraft.discard()
         hideClientToken()
@@ -2252,6 +2269,7 @@ class PhoneActivity : Activity() {
     }
 
     internal companion object {
+        private const val BUILT_IN_BROWSER_CHOICE = "built-in"
         const val TERMUX_PERMISSION_REQUEST = 11
         private const val BACKGROUND_NOTIFICATION_REQUEST = 12
         private const val BROWSER_PERMISSION_REQUEST = 13

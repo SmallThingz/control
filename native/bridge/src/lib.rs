@@ -178,8 +178,14 @@ async fn phone(
                 (None, Some(_)) => return Err(StatusCode::BAD_REQUEST),
                 (None, None) => {}
             }
-            if obj.contains_key("cdp_backend") {
-                h.observe_cdp_backend(string("cdp_backend")?)?;
+            if let Some(Value::Object(backend)) = obj.get("cdp_backend") {
+                if backend.len() != 2 {
+                    return Err(StatusCode::BAD_REQUEST);
+                }
+                let field = |name| backend.get(name).and_then(Value::as_str).ok_or(StatusCode::BAD_REQUEST);
+                h.observe_cdp_backend(field("package_name")?, field("revision")?)?;
+            } else if obj.contains_key("cdp_backend") {
+                return Err(StatusCode::BAD_REQUEST);
             }
             h.observe_command_admission(admission);
             h.observe_visible_approval(visible_approval);

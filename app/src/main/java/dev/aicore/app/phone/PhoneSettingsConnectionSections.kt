@@ -11,22 +11,17 @@ import smallthingz.ui.components.NativeGroupLayout
 import smallthingz.ui.components.NativeSegmentedControl
 import smallthingz.ui.components.NativeTextField
 
-internal fun phoneSettingsConnectionSections(
+internal fun phoneSettingsAccessSection(
     context: Context,
     style: PhoneStyle,
     theme: View,
     permissions: View,
-    provider: View,
 ): View = LinearLayout(context).apply {
     orientation = LinearLayout.VERTICAL
-    val selectors = style.appearance.settingsSelectors
     addView(theme, LinearLayout.LayoutParams(-1, -2))
     // The shared theme already contributes its trailing section insets.
     addView(style.sectionLabel(R.string.rc_settings_access, topInset = false), LinearLayout.LayoutParams(-1, -2))
     addView(permissions, LinearLayout.LayoutParams(-1, -2))
-    addView(provider, LinearLayout.LayoutParams(-1, -2).apply {
-        topMargin = style.dp(selectors.recordingSection.titleTopInsetDp + selectors.retentionSection.trailingInsetDp)
-    })
 }
 
 internal fun phoneSettingsProviderSection(

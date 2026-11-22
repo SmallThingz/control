@@ -369,6 +369,7 @@ struct Session {
     command_admission: Option<(CommandAdmission, Duration)>,
     visible_approval: Option<(String, Duration)>,
     cdp_backend: Option<String>,
+    cdp_backend_revision: Option<String>,
     seen: Duration,
     directories: VecDeque<Directory>,
     process_modes: Vec<String>,
@@ -742,6 +743,7 @@ impl Hub {
             command_admission: None,
             visible_approval: None,
             cdp_backend: None,
+            cdp_backend_revision: None,
             seen,
             directories: VecDeque::new(),
             process_modes,
@@ -953,14 +955,20 @@ impl Hub {
         )
     }
 
-    pub fn observe_cdp_backend(&mut self, backend: &str) -> Result<(), StatusCode> {
-        if !backend.is_empty() && !crate::report::valid_cdp_package(backend) {
+    pub fn observe_cdp_backend(&mut self, backend: &str, revision: &str) -> Result<(), StatusCode> {
+        if (!backend.is_empty() && !crate::report::valid_cdp_package(backend))
+            || revision.len() != 32
+            || !revision.bytes().all(|byte| byte.is_ascii_digit() || matches!(byte, b'a'..=b'f'))
+        {
             return Err(StatusCode::BAD_REQUEST);
         }
         let session = self.session.as_mut().ok_or(StatusCode::CONFLICT)?;
         let selection = (!backend.is_empty()).then_some(backend);
-        if session.cdp_backend.as_deref() != selection {
-            session.cdp_backend = selection.map(str::to_owned);
+        let changed = session.cdp_backend.as_deref() != selection
+            || session.cdp_backend_revision.as_deref().is_some_and(|previous| previous != revision);
+        session.cdp_backend = selection.map(str::to_owned);
+        session.cdp_backend_revision = Some(revision.to_owned());
+        if changed {
             for job in &mut self.jobs {
                 if job.active() && job.action.action.starts_with("cdp_") {
                     job.ui_revoked = true;
@@ -1898,16 +1906,19 @@ mod tests {
         assert!(hub.submit("owner", "android", action("cdp_status"), Continuations::default()).is_err());
         assert!(hub.submit("owner", "android", action("cdp_tabs"), Continuations::default()).is_err());
 
-        assert_eq!(hub.observe_cdp_backend("not a package"), Err(StatusCode::BAD_REQUEST));
-        hub.observe_cdp_backend("org.example.browser").unwrap();
+        let revision = "10000000000000000000000000000000";
+        let later_revision = "30000000000000000000000000000000";
+        assert_eq!(hub.observe_cdp_backend("not a package", revision), Err(StatusCode::BAD_REQUEST));
+        hub.observe_cdp_backend("org.example.browser", revision).unwrap();
         let issued = hub.submit("owner", "android", action("cdp_tabs"), Continuations::default()).unwrap();
         let id = issued["id"].as_str().unwrap();
         assert_eq!(hub.poll()["request"]["id"], id);
         hub.claim(id).unwrap();
-        hub.observe_cdp_backend("org.other.browser").unwrap();
+        // A→B→A between polls must still retire work from the earlier selection.
+        hub.observe_cdp_backend("org.example.browser", later_revision).unwrap();
         assert_eq!(hub.receipt("owner", id).unwrap()["outcome"], "unknown");
 
-        hub.observe_cdp_backend("").unwrap();
+        hub.observe_cdp_backend("", revision).unwrap();
         assert!(hub.submit("owner", "android", action("cdp_status"), Continuations::default()).is_err());
     }
 

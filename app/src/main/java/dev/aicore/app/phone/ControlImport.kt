@@ -159,6 +159,17 @@ internal fun validateControlSettings(value: JSONObject) {
     value.optionalString("cloudflareToken")?.let { require(Regex("[A-Za-z0-9+/_-]{16,8190}={0,2}").matches(it)) }
 }
 
+private const val BROWSER_BACKEND_REVISION = "browser_backend_revision"
+private const val INITIAL_BROWSER_REVISION = "00000000000000000000000000000000"
+
+internal data class PhoneBrowserSelection(val packageName: String, val revision: String)
+
+internal fun phoneBrowserSelection(context: Context): PhoneBrowserSelection = CommittedPhoneSettings.access {
+    val preferences = context.getSharedPreferences("rc.target-selection", Context.MODE_PRIVATE)
+    PhoneBrowserSelection(BrowserBackend.read(preferences),
+        preferences.getString(BROWSER_BACKEND_REVISION, null) ?: INITIAL_BROWSER_REVISION)
+}
+
 private fun JSONObject.putAgentRequestPreferences(value: AgentRequestPreferences?): JSONObject =
     put("agentRequestsEnabled", value?.enabled).put("agentRequestOverlaysEnabled", value?.overlayEnabled)
 
@@ -304,6 +315,7 @@ private fun captureControlSettings(
     val settings = JSONObject().put("originalCredentials", credentials)
         .putIntegrations(integrations)
         .put("browserBackend", BrowserBackend.read(selection))
+        .put("browserBackendRevision", selection.getString(BROWSER_BACKEND_REVISION, null) ?: INITIAL_BROWSER_REVISION)
         .putAgentRequestPreferences(AgentRequestSettings(context).snapshot())
         .put("theme", theme.getString("theme", null))
         .put("tunnelProvider", tunnel.getString("provider", null))
@@ -314,11 +326,17 @@ private fun captureControlSettings(
 }
 
 // Each preference file must finish its disk write before the transaction can commit.
-private fun writeBrowserAndAgentPreferences(context: Context, settings: JSONObject) {
+private fun writeBrowserAndAgentPreferences(context: Context, settings: JSONObject, restoring: Boolean = false) {
     val browser = settings.optionalString("browserBackend")
     if (browser != null) {
         val selection = context.getSharedPreferences("rc.target-selection", Context.MODE_PRIVATE)
-        check(BrowserBackend.write(selection.edit(), browser).commit())
+        val editor = BrowserBackend.write(selection.edit(), browser)
+        if (restoring) {
+            editor.putString(BROWSER_BACKEND_REVISION, settings.optionalString("browserBackendRevision") ?: INITIAL_BROWSER_REVISION)
+        } else if (BrowserBackend.read(selection) != browser) {
+            editor.putString(BROWSER_BACKEND_REVISION, java.util.UUID.randomUUID().toString().replace("-", ""))
+        }
+        check(editor.commit())
     }
     if (settings.has("agentRequestsEnabled") || settings.has("agentRequestOverlaysEnabled")) {
         val preferences = context.getSharedPreferences(AgentRequestSettings.PREFERENCES, Context.MODE_PRIVATE).edit()
@@ -332,8 +350,8 @@ private fun writeBrowserAndAgentPreferences(context: Context, settings: JSONObje
     }
 }
 
-private fun writeTransferPreferences(context: Context, settings: JSONObject) {
-    writeBrowserAndAgentPreferences(context, settings)
+private fun writeTransferPreferences(context: Context, settings: JSONObject, restoring: Boolean = false) {
+    writeBrowserAndAgentPreferences(context, settings, restoring)
     val selection = context.getSharedPreferences("rc.target-selection", Context.MODE_PRIVATE).edit()
     selection.putStringSet("rc.setup.selectedTargets", if (settings.has("selectedTargets")) settings.strings("selectedTargets").toSet() else null)
     if (settings.has("selectedShizukuUid")) selection.putInt("rc.setup.selectedShizukuUid", settings.getInt("selectedShizukuUid"))
@@ -359,7 +377,7 @@ private fun restoreOriginalSettings(context: Context, records: Set<String>, byte
             try { files.write(name, raw) } finally { raw.fill(0) }
         }
     }
-    writeTransferPreferences(context, original)
+    writeTransferPreferences(context, original, restoring = true)
     val integrations = original.integrationOptIns()
     if (integrations.isNotEmpty()) AndroidMcpClient.get(context).writeSettingsOptIns(integrations, restoring = true)
 }
