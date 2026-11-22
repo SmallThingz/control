@@ -202,10 +202,20 @@ assert not tools["mcp"].get("annotations", {}).get("readOnlyHint")
 assert [item["name"] for item in call(one, "mcp_get")["sources"]] == ["files", "ui", "apps"]
 file_tools = call(one, "mcp_get", {"name": "files", "show_tools": True})["tools"]
 assert [item["name"] for item in file_tools] == ["upload", "download", "image"]
-assert "file" not in file_tools[0]["inputSchema"]["properties"]
+for item in file_tools:
+    schema = item["inputSchema"]
+    assert "file" not in schema["properties"]
+    assert schema["oneOf"] == [{"required": ["ctx"]}, {"required": ["mode"]}]
 ui_tools = call(one, "mcp_get", {"name": "ui", "show_tools": True})["tools"]
 assert len(ui_tools) == 27
 assert all("action" not in item["inputSchema"]["properties"] for item in ui_tools)
+for item in ui_tools:
+    schema = item["inputSchema"]
+    dependencies = schema.get("dependentRequired")
+    if "ref" in schema["required"]:
+        assert dependencies == {"snapshot_id": ["ref_proof"], "ref_proof": ["snapshot_id"]}
+    else:
+        assert dependencies is None
 fill = call(one, "mcp_get", {"name": "ui/browser_fill"})["tool"]["inputSchema"]
 assert set(fill["required"]) == {"ref", "text"}
 assert set(fill["properties"]) == {

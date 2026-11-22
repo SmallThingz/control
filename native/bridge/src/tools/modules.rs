@@ -131,7 +131,12 @@ fn file_schema(name: &str) -> JsonObject {
     if name == "image" {
         fields["detail"] = json!({"type":"string","enum":["auto","low","high"],"description":"Optional image detail hint."});
     }
-    queued(fields, &["path"])
+    let mut schema = queued(fields, &["path"]);
+    schema.insert(
+        "oneOf".into(),
+        json!([{"required":["ctx"]}, {"required":["mode"]}]),
+    );
+    schema
 }
 
 fn ui_schema(name: &str) -> JsonObject {
@@ -166,7 +171,15 @@ fn ui_schema(name: &str) -> JsonObject {
         }
         _ => &[],
     };
-    queued(fields, required)
+    let uses_snapshot_reference = required.contains(&"ref");
+    let mut schema = queued(fields, required);
+    if uses_snapshot_reference {
+        schema.insert(
+            "dependentRequired".into(),
+            json!({"snapshot_id":["ref_proof"], "ref_proof":["snapshot_id"]}),
+        );
+    }
+    schema
 }
 
 fn app_schema(name: &str) -> JsonObject {
