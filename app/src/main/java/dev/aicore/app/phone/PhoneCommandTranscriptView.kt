@@ -15,8 +15,13 @@ import android.widget.ImageView
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ListView
+import android.widget.ScrollView
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import dev.aicore.app.R
+import smallthingz.ui.components.NativeFloatingDialog
+import smallthingz.ui.components.NativeFloatingDialogContent
+import smallthingz.ui.components.NativeFloatingPanelSurface
 import smallthingz.ui.components.NativeGroupLayout
 import smallthingz.ui.components.NativeSettingsRow
 import smallthingz.ui.components.NativeSettingsRowStyle
@@ -43,6 +48,7 @@ internal class PhoneCommandTranscriptView(
     private var accessibilityFocusedRow: Long? = null
     private var expandedId: Long? = null
     private var restoredAnchor: TranscriptAnchor? = null
+    private var commandDialog: Pair<Long, NativeFloatingDialog>? = null
 
     private val heading = style.text(context.getString(R.string.rc_command_transcript_title), secondary = true).apply {
         setPaddingRelative(0, 0, 0, style.dp(8))
@@ -83,7 +89,12 @@ internal class PhoneCommandTranscriptView(
         adapter = this@PhoneCommandTranscriptView.adapter
     }
 
-    val view: View = LinearLayout(context).apply {
+    val view: View = object : LinearLayout(context) {
+        override fun onDetachedFromWindow() {
+            closeCommandDialog()
+            super.onDetachedFromWindow()
+        }
+    }.apply {
         orientation = LinearLayout.VERTICAL
         ViewCompat.setAccessibilityPaneTitle(this, context.getString(R.string.rc_command_transcript_title))
         addView(heading, LinearLayout.LayoutParams(-1, -2))
@@ -94,7 +105,10 @@ internal class PhoneCommandTranscriptView(
     }
 
     fun setShown(shown: Boolean) {
-        if (!shown) accessibilityFocusedRow = null
+        if (!shown) {
+            accessibilityFocusedRow = null
+            closeCommandDialog()
+        }
         view.visibility = if (shown) View.VISIBLE else View.GONE
     }
 
@@ -117,6 +131,7 @@ internal class PhoneCommandTranscriptView(
         if (prior == entries && prior.omittedCount == entries.omittedCount) return
         val sameIds = prior.size == entries.size && prior.indices.all { prior[it].id == entries[it].id }
         if (expandedId != null && entries.none { it.id == expandedId }) expandedId = null
+        if (commandDialog?.first?.let { id -> entries.none { it.id == id } } == true) closeCommandDialog()
         snapshot = entries
         if (sameIds) {
             for (index in 0 until list.childCount) {
@@ -176,8 +191,8 @@ internal class PhoneCommandTranscriptView(
             titleView.ellipsize = TextUtils.TruncateAt.END
             valueView.setSingleLine(true)
             valueView.ellipsize = TextUtils.TruncateAt.END
-            // Status updates must not change the space available for the title.
-            valueView.setWidth(this@PhoneCommandTranscriptView.style.dp(72))
+            valueView.maxWidth = this@PhoneCommandTranscriptView.style.dp(96)
+            valueView.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> updateExpansion() }
             setAccessory(caret, null) { caret.setColorFilter(it) }
         }
         private val subtitle = cardText(NativeTextRole.MUTED).apply {
@@ -186,8 +201,13 @@ internal class PhoneCommandTranscriptView(
             setOnClickListener { header.performClick() }
             isFocusable = false
             importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+            addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> updateExpansion() }
         }
+        private val readFull = style.button(context.getString(R.string.rc_command_view_full)) {
+            entry?.let(::showCommandDialog)
+        }.apply { visibility = GONE }
         private val details = cardText(NativeTextRole.CONTENT).apply { visibility = GONE }
+        private var fullCommandAvailable = false
 
         private fun cardText(role: NativeTextRole) =
             NativeText(context, cardPalette, style.nativeTextStyle(NativeTypographyRole.BODY_MEDIUM), role).apply {
@@ -203,6 +223,7 @@ internal class PhoneCommandTranscriptView(
             fun rowParams() = NativeGroupLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT)
             card.addRow(header, rowParams())
             card.addRow(subtitle, rowParams())
+            card.addRow(readFull, rowParams())
             card.addRow(details, rowParams())
             addView(card, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
         }
@@ -216,32 +237,28 @@ internal class PhoneCommandTranscriptView(
             expanded = isExpanded
             val fields = transcriptFields(next)
             val action = fields.action ?: context.getString(R.string.rc_command_run)
-            val folder = (if (expanded) fields.folder else compactTranscriptFolder(fields.folder))
+            val folder = compactTranscriptFolder(fields.folder)
                 ?: context.getString(R.string.rc_log_folder_unknown).takeIf { next.hasWorkingDirectory }
             val title = listOfNotNull(mode(next), action, folder).joinToString(" · ")
             val status = phase(next)
-            if (header.titleView.text.toString() != title || header.valueView.text.toString() != status.orEmpty() || previous == null) {
-                header.bind(title = title, value = status, onClick = ::toggle)
-                header.valueView.visibility = VISIBLE
+            val compactStatus = when (next.phase) {
+                PhoneCommandPhase.NEEDS_USER -> context.getString(R.string.rc_command_needs_user_short)
+                PhoneCommandPhase.UNKNOWN -> context.getString(R.string.rc_command_unknown_short)
+                else -> status
             }
-            val titleLines = if (expanded) Int.MAX_VALUE else 2
-            if (header.titleView.maxLines != titleLines) header.titleView.maxLines = titleLines
+            if (header.titleView.text.toString() != title || header.valueView.text.toString() != compactStatus.orEmpty() || previous == null) {
+                header.bind(title = title, value = compactStatus, onClick = ::toggle)
+            }
             val preview = fields.command?.let(::compactTranscriptCommand)
-            val description = listOfNotNull(title, status, preview.takeUnless { expanded }).joinToString(", ")
+            val description = listOfNotNull(title, status, preview).joinToString(", ")
             if (!description.contentEquals(header.contentDescription.orEmpty())) header.contentDescription = description
-            val command = if (expanded) fields.command else preview
-            val subtitleLines = if (expanded) Int.MAX_VALUE else 2
-            if (subtitle.maxLines != subtitleLines) subtitle.maxLines = subtitleLines
-            if (!command.orEmpty().contentEquals(subtitle.text)) subtitle.text = command.orEmpty()
-            subtitle.visibility = if (command.isNullOrEmpty()) GONE else VISIBLE
-            subtitle.isClickable = !expanded
-            subtitle.importantForAccessibility = if (expanded) IMPORTANT_FOR_ACCESSIBILITY_YES else IMPORTANT_FOR_ACCESSIBILITY_NO
+            if (!preview.orEmpty().contentEquals(subtitle.text)) subtitle.text = preview.orEmpty()
+            subtitle.visibility = if (preview.isNullOrEmpty()) GONE else VISIBLE
+            fullCommandAvailable = fields.command != preview || fields.folder != null && fields.folder != folder
+            updateExpansion()
             caret.rotation = if (expanded) 180f else 0f
             val state = context.getString(if (expanded) R.string.rc_command_expanded else R.string.rc_command_collapsed)
             if (ViewCompat.getStateDescription(header) != state) ViewCompat.setStateDescription(header, state)
-            val body = if (expanded) expandedText(next) else ""
-            if (details.text.toString() != body) details.text = body
-            details.visibility = if (body.isEmpty()) GONE else VISIBLE
         }
 
         fun recycle() {
@@ -250,8 +267,22 @@ internal class PhoneCommandTranscriptView(
             header.bind(title = "")
             subtitle.text = ""
             subtitle.visibility = GONE
+            readFull.visibility = GONE
+            fullCommandAvailable = false
             details.text = ""
             details.visibility = GONE
+        }
+
+        private fun updateExpansion() {
+            readFull.visibility = if (expanded && (fullCommandAvailable || subtitle.isClipped())) VISIBLE else GONE
+            val body = if (expanded) entry?.let { expandedText(it, phase(it).takeIf { header.valueView.isClipped() }) }.orEmpty() else ""
+            if (!body.contentEquals(details.text)) details.text = body
+            details.visibility = if (body.isEmpty()) GONE else VISIBLE
+        }
+
+        private fun NativeText.isClipped(): Boolean {
+            val layout = layout ?: return false
+            return visibility == VISIBLE && (0 until layout.lineCount).any { layout.getEllipsisCount(it) > 0 }
         }
 
         private fun toggle() {
@@ -280,6 +311,48 @@ internal class PhoneCommandTranscriptView(
         }
     }
 
+    private fun closeCommandDialog() {
+        val open = commandDialog ?: return
+        commandDialog = null
+        open.second.dismiss()
+    }
+
+    private fun showCommandDialog(entry: PhoneCommandEntry) {
+        if (!view.isShown || !view.isAttachedToWindow || expandedId != entry.id || snapshot.none { it.id == entry.id }) return
+        closeCommandDialog()
+        val fields = transcriptFields(entry)
+        val title = context.getString(R.string.rc_command_title_full)
+        val dialog = NativeFloatingDialog(view, style.textDensity.density, ::closeCommandDialog) { dialogContext, _, dismiss ->
+            val dialogStyle = PhoneStyle(dialogContext)
+            val panel = dialogStyle.appearance.modals.floating
+            val body = LinearLayout(dialogContext).apply {
+                orientation = LinearLayout.VERTICAL
+                val horizontal = dialogStyle.dp(panel.horizontalPaddingDp)
+                setPaddingRelative(horizontal, dialogStyle.dp(panel.topPaddingDp), horizontal, dialogStyle.dp(panel.bottomPaddingDp))
+                addView(dialogStyle.text(title, heading = true, role = panel.titleRole))
+                fields.folder?.let { addView(dialogStyle.text(dialogContext.getString(R.string.rc_log_folder, it), secondary = true)) }
+                fields.command?.let { addView(dialogStyle.text(it).apply {
+                    breakStrategy = LineBreaker.BREAK_STRATEGY_SIMPLE
+                    hyphenationFrequency = Layout.HYPHENATION_FREQUENCY_NONE
+                }) }
+                addView(dialogStyle.button(dialogContext.getString(R.string.rc_about_close), action = dismiss))
+            }
+            val surface = object : NativeFloatingPanelSurface(dialogContext, dialogStyle.textDensity.density, panel, dialogStyle.colors) {
+                init { setPanelViewport(ScrollView(dialogContext).apply { addView(body) }) }
+            }
+            ViewCompat.setOnApplyWindowInsetsListener(surface) { _, insets ->
+                val edges = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+                surface.setContentInsets(edges.left, edges.top, edges.right, edges.bottom)
+                insets
+            }
+            NativeFloatingDialogContent(surface, surface, { ViewCompat.setAccessibilityPaneTitle(surface, title) }, {})
+        }
+        commandDialog = entry.id to dialog
+        dialog.setTitle(title)
+        dialog.setOnDismissListener { if (commandDialog?.second === dialog) commandDialog = null }
+        dialog.show()
+    }
+
     private fun mode(entry: PhoneCommandEntry) = when (entry.mode) {
         "termux" -> "Termux"
         "android" -> "Android"
@@ -300,14 +373,14 @@ internal class PhoneCommandTranscriptView(
         PhoneCommandPhase.UNKNOWN -> context.getString(R.string.rc_command_unknown)
     }
 
-    private fun expandedText(entry: PhoneCommandEntry): String {
+    private fun expandedText(entry: PhoneCommandEntry, clippedStatus: String?): String {
         val agent = entry.agentLabel?.let { context.getString(R.string.rc_log_reported_agent, it) }
         val uid = entry.executionUid?.let { context.getString(R.string.rc_command_uid, it) }
         val signal = entry.signal?.takeIf { entry.phase == PhoneCommandPhase.FAILED && entry.exitCode != null }
             ?.let { context.getString(R.string.rc_command_signal, it) }
         val output = entry.output?.let { context.getString(R.string.rc_command_output, it) }
         val omission = if (entry.outputOmitted) context.getString(R.string.rc_command_output_omitted) else null
-        return listOfNotNull(agent, uid, signal, output, omission).joinToString("\n")
+        return listOfNotNull(clippedStatus, agent, uid, signal, output, omission).joinToString("\n")
     }
 
     private fun failedStatus(entry: PhoneCommandEntry): String {
