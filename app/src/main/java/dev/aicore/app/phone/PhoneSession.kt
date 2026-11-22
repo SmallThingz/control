@@ -217,7 +217,7 @@ internal class PhoneSession(
 
     fun refreshVisibleAppControl(activity: Activity, presentation: Presentation) {
         if (!active || current !== this || ownership.presentation !== presentation || !presentation.focused ||
-            !connected || !uiExplicitAppControl || uiPermanentRevoke && !uiRevokeAcknowledged ||
+            !connected || !uiExplicitAppControl || !canContinueAppControl() ||
             !app.crossAppScreenOpen() || app.crossAppPermissionGranted() != true ||
             CrossAppSessionService.setupStatus(app) != null) return
         if (appControl == null && !CrossAppSessionService.ownsSession) {
@@ -436,7 +436,7 @@ internal class PhoneSession(
             revokeAppControlAdmission(persist = false)
             suspendAppControl()
         }
-        if ((uiPermanentRevoke && !(uiExplicitAppControl && uiRevokeAcknowledged)) || !connected) return
+        if (!canContinueAppControl() || !connected) return
         val permission = if (deviceUnlocked()) app.crossAppPermissionGranted() else null
         if (permission == false) {
             if (knownAppControlAdmission()) revokeAppControlAdmission()
@@ -462,7 +462,7 @@ internal class PhoneSession(
                 appControl = transport
                 val accepted = CrossAppSessionService.restoreFromBackground(service, transport, grantId) {
                     active && current === this && appControl === transport && backgroundActive() &&
-                        (!uiPermanentRevoke || uiExplicitAppControl && uiRevokeAcknowledged) && canBind()
+                        canContinueAppControl() && canBind()
                 }
                 if (!accepted && appControl === transport) {
                     appControl = null
@@ -490,9 +490,12 @@ internal class PhoneSession(
 
     private fun knownAppControlAdmission() = uiRecovery.epoch > 0L || uiLateAdmissionAttempted
 
-    private fun canAdmitAppControl() = !uiLateAdmissionUnavailable &&
+    private fun canContinueAppControl() = !uiPermanentRevoke ||
+        uiExplicitAppControl && (uiRevokeAcknowledged || !knownAppControlAdmission())
+
+    private fun canAdmitAppControl() = !uiLateAdmissionUnavailable && canContinueAppControl() &&
         if (uiExplicitAppControl) {
-            if (uiPermanentRevoke) uiRevokeAcknowledged && uiRevokedEpoch < Long.MAX_VALUE
+            if (uiPermanentRevoke) uiRevokedEpoch < Long.MAX_VALUE
             else uiRecovery.epoch == 0L
         } else uiRecovery.epoch == 0L && !uiPermanentRevoke && "android" in targets
 
