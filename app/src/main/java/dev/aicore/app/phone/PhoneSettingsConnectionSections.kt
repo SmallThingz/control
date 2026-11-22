@@ -1,6 +1,7 @@
 package dev.aicore.app.phone
 
 import android.content.Context
+import android.graphics.Color
 import android.text.InputType
 import android.text.method.PasswordTransformationMethod
 import android.view.Gravity
@@ -10,6 +11,7 @@ import dev.aicore.app.R
 import smallthingz.ui.components.NativeGroupLayout
 import smallthingz.ui.components.NativeSegmentedControl
 import smallthingz.ui.components.NativeTextField
+import smallthingz.ui.components.NativeTopBarAction
 
 internal fun phoneSettingsAccessSection(
     context: Context,
@@ -33,10 +35,10 @@ internal fun phoneSettingsProviderSection(
     guide: PhoneTunnelProviderGuide? = null,
 ): View = LinearLayout(context).apply {
     orientation = LinearLayout.VERTICAL
-    val providerRow = this
-    val help = style.toolbarIcon(R.drawable.rc_material_help_outline, context.getString(R.string.rc_tunnel_provider_help)) {
-        showPhoneTunnelProviderHelp(providerRow, provider())
-    }
+    lateinit var help: NativeTopBarAction
+    help = style.toolbarIcon(R.drawable.rc_material_help_outline, context.getString(R.string.rc_tunnel_provider_help)) {
+        showPhoneTunnelProviderHelp(help, provider())
+    }.apply { setSurfacePaletteImmediately(Color.TRANSPARENT, Color.TRANSPARENT) }
     addView(style.selectorRow(context.getString(R.string.rc_settings_tunnel), selector, help), LinearLayout.LayoutParams(-1, -2))
     guide?.let {
         val inset = style.dp(style.appearance.settingsSelectors.retentionSection.sideInsetDp)
