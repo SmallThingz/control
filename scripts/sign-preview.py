@@ -115,10 +115,15 @@ def signing_material(keytool, expected_certificate=None):
 
 
 def declared_core_classes(dump):
-    descriptors = re.findall(r"^\s*Class descriptor\s+: '(L[^']+;)'", dump, re.M)
+    # dexdump can emit modified UTF-8 in string data. Parse the ASCII record labels
+    # as bytes, then decode only the matched Core names for the audit receipt.
+    descriptors = re.findall(rb"^\s*Class descriptor\s+: '(L[^']+;)'", dump, re.M)
     if not descriptors:
         raise ValueError('DEX inspection returned no class declarations.')
-    core = sorted(name for name in descriptors if name.startswith('Ldev/aicore/'))
+    core = sorted(
+        name.decode('utf-8', errors='surrogateescape')
+        for name in descriptors if name.startswith(b'Ldev/aicore/')
+    )
     owned = r'Ldev/aicore/app/(?:phone/[^;]+|R(?:\$[^;]+)?|BuildConfig);'
     if any(not re.fullmatch(owned, name) for name in core):
         raise ValueError('Unexpected declared Core or IPC class outside RC phone and generated R/BuildConfig.')
@@ -146,7 +151,7 @@ def standalone_payload(apk, dexdump, stage):
                 with dex.open('xb') as stream:
                     stream.write(archive.read(name))
                 try:
-                    core.extend(declared_core_classes(run([str(dexdump), str(dex)]).decode('utf-8')))
+                    core.extend(declared_core_classes(run([str(dexdump), str(dex)])))
                 finally:
                     dex.unlink()
     payload = {'nativeLibraries': sorted(libraries), 'retainedCoreNamespaceDeclarations': core,
