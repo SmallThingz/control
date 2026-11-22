@@ -1194,11 +1194,23 @@ internal class PhoneSession(
         val admitted = requireNotNull(action.processGeneration)
         val runnerId = if (process is PhoneProcessRequest.Io) process.runnerId else action.id
         val operationAllowed = { admission.isAllowed() && processes.isCurrent(admitted) }
+        val observeTermuxIo = action.target == "termux" && process is PhoneProcessRequest.Io
+        val began = SystemClock.elapsedRealtime()
         processWorker.execute {
             val report = processes.run(action.id, action.target, uid, process, deadline, admitted, authorized, operationAllowed)
+            report.ioFailure?.let(::logTermuxIoFailure)
+            val recordedPublicationFailure = java.util.concurrent.atomic.AtomicBoolean(false)
             val reportAllowed = {
                 val allowed = report.report == null || operationAllowed() && report.reportAuthorized()
-                if (!allowed) processes.discard(runnerId)
+                if (!allowed) {
+                    if (observeTermuxIo && recordedPublicationFailure.compareAndSet(false, true)) {
+                        logTermuxIoFailure(ProcessIoFailure(
+                            ProcessIoPhase.PUBLISH_RECEIPT, ProcessIoFailureCause.AUTHORIZATION_WITHDRAWN,
+                            processIoElapsedMillis(began, SystemClock.elapsedRealtime()),
+                        ))
+                    }
+                    processes.discard(runnerId)
+                }
                 allowed
             }
             main.post {
@@ -1222,6 +1234,10 @@ internal class PhoneSession(
                     }, reportAllowed = reportAllowed, processGeneration = admitted, processStartFailure = report.startFailure)
             }
         }
+    }
+
+    private fun logTermuxIoFailure(failure: ProcessIoFailure) {
+        Log.i("ControlTermuxIo", "phase=${failure.phase.name} cause=${failure.cause.name} elapsed_ms=${failure.elapsedMillis}")
     }
 
     private fun executeFile(action: PhoneAction, file: JSONObject, deadline: Long, admission: PhoneCommandAdmission) {

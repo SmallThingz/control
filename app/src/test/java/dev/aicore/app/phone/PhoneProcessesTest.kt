@@ -2,6 +2,7 @@ package dev.aicore.app.phone
 
 import java.io.DataInputStream
 import java.io.DataOutputStream
+import java.io.EOFException
 import java.net.InetSocketAddress
 import java.net.Socket
 import java.net.SocketTimeoutException
@@ -389,6 +390,77 @@ class PhoneProcessesTest {
         } finally { finish.countDown() }
     }
 
+    @Test fun watchdogWinnerTakesPrecedenceOverEof() {
+        val eof = EOFException()
+        assertEquals(ProcessIoFailureCause.DEADLINE,
+            processIoFailureCause(ProcessIoPhase.READ_BODY, eof, watchdogExpired = true, authorizationWithdrawn = false))
+        assertEquals(ProcessIoFailureCause.REMOTE_EOF,
+            processIoFailureCause(ProcessIoPhase.READ_BODY, eof, watchdogExpired = false, authorizationWithdrawn = false))
+    }
+
+    @Test fun termuxReadDistinguishesRemoteEofFromLocalDeadline() {
+        val eof = observeFailedTermuxRead(timeoutMillis = 1000) { peer ->
+            DataOutputStream(peer.getOutputStream()).apply { writeInt(8); writeByte(1); flush() }
+        }
+        assertEquals(ProcessIoPhase.READ_BODY, eof.phase)
+        assertEquals(ProcessIoFailureCause.REMOTE_EOF, eof.cause)
+
+        val deadline = observeFailedTermuxRead(timeoutMillis = 400) { peer ->
+            assertEquals(-1, peer.getInputStream().read())
+        }
+        assertEquals(ProcessIoPhase.READ_HEADER, deadline.phase)
+        assertEquals(ProcessIoFailureCause.DEADLINE, deadline.cause)
+        assertTrue(deadline.elapsedMillis in 1..120_000)
+    }
+
+    @Test fun termuxReadDiagnosesUnexpectedResponseWithoutPublishingIt() {
+        val invalid = observeFailedTermuxRead(timeoutMillis = 1000) { peer ->
+            peer.send(JSONObject().put("type", "ack").put("fixture", "redacted"))
+            assertEquals(-1, peer.getInputStream().read())
+        }
+        assertEquals(ProcessIoPhase.VALIDATE_RESPONSE, invalid.phase)
+        assertEquals(ProcessIoFailureCause.INVALID_RESPONSE, invalid.cause)
+    }
+
+    private fun observeFailedTermuxRead(timeoutMillis: Long, answer: (Socket) -> Unit): ProcessIoFailure {
+        val completed = CountDownLatch(1)
+        val workerFailure = AtomicReference<Throwable?>()
+        return PhoneProcesses(::now) { _, uid, config, _ ->
+            val boot = JSONObject(config.toString(Charsets.UTF_8))
+            thread(isDaemon = true) {
+                try {
+                    Socket("127.0.0.1", boot.getInt("port")).use { peer ->
+                        peer.soTimeout = 3000
+                        peer.send(JSONObject().put("type", "hello").put("uid", uid).put("nonce", boot.getString("nonce")))
+                        completeTerminalBootstrap(boot, uid)
+                        assertEquals("start", peer.receive().getString("op"))
+                        peer.send(JSONObject().put("type", "started").put("uid", uid))
+                        assertEquals("read", peer.receive().getString("op"))
+                        peer.send(JSONObject().put("type", "read").put("text", "").put("running", true))
+                        assertEquals("read", peer.receive().getString("op"))
+                        answer(peer)
+                    }
+                } catch (failure: Throwable) {
+                    workerFailure.set(failure)
+                } finally {
+                    completed.countDown()
+                }
+            }
+            null
+        }.use { manager ->
+            val generation = manager.admission()
+            assertEquals("completed", manager.run(id, "termux", 10533, start(), now() + 3000, generation).outcome)
+            val read = io(JSONObject().put("op", "read").put("cursor", 0))
+            val result = manager.run(id, "termux", 10533, read, now() + timeoutMillis, generation)
+            assertEquals("unknown", result.outcome)
+            assertEquals(null, result.report)
+            assertTrue(completed.await(2, TimeUnit.SECONDS))
+            workerFailure.get()?.let { throw it }
+            assertEquals("unavailable", manager.run(id, "termux", 10533, read, now() + 1000, generation).outcome)
+            requireNotNull(result.ioFailure)
+        }
+    }
+
     @Test fun grantRevokedWhileWaitingForInputAckSuppressesTheReceipt() {
         val allowed = AtomicBoolean(true)
         val closed = CountDownLatch(1)
@@ -411,17 +483,19 @@ class PhoneProcessesTest {
             }
             true
         }.use { manager ->
-            val started = manager.run(id, "android", 11316, start(), now() + 3000, manager.admission(), allowed::get)
+            val started = manager.run(id, "termux", 10533, start(), now() + 3000, manager.admission(), allowed::get)
             assertEquals("completed", started.outcome)
             val write = io(JSONObject().put("op", "write").put("seq", 0).put("text", "queued"))
-            val result = manager.run(id, "android", 11316, write, now() + 1000, manager.admission())
+            val result = manager.run(id, "termux", 10533, write, now() + 1000, manager.admission())
             assertEquals("unknown", result.outcome)
             assertEquals(null, result.report)
+            assertEquals(ProcessIoPhase.CHECK_AUTHORIZATION, result.ioFailure?.phase)
+            assertEquals(ProcessIoFailureCause.AUTHORIZATION_WITHDRAWN, result.ioFailure?.cause)
             assertTrue(closed.await(1, TimeUnit.SECONDS))
             // A true grant again cannot revive this discarded worker's old receipt.
             allowed.set(true)
             assertFalse(started.reportAuthorized())
-            assertEquals("unavailable", manager.run(id, "android", 11316, write, now() + 1000, manager.admission()).outcome)
+            assertEquals("unavailable", manager.run(id, "termux", 10533, write, now() + 1000, manager.admission()).outcome)
         }
     }
 

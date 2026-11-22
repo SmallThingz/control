@@ -2,6 +2,7 @@ package dev.aicore.app.phone
 
 import java.io.Closeable
 import java.io.DataOutputStream
+import java.io.EOFException
 import java.io.IOException
 import java.net.InetAddress
 import java.net.InetSocketAddress
@@ -15,10 +16,11 @@ import java.security.SecureRandom
 import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.ScheduledThreadPoolExecutor
 import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 import org.json.JSONArray
+import org.json.JSONException
 import org.json.JSONObject
 
 internal enum class ProcessStartFailure {
@@ -35,6 +37,37 @@ internal enum class ProcessStartFailure {
     val wire: String get() = name.lowercase()
 }
 
+internal enum class ProcessIoPhase {
+    REQUEST_SETUP, WRITE_REQUEST, READ_HEADER, VALIDATE_HEADER, READ_BODY, DECODE_RESPONSE,
+    CHECK_AUTHORIZATION, VALIDATE_RESPONSE, BUILD_RECEIPT, PUBLISH_RECEIPT,
+}
+
+internal enum class ProcessIoFailureCause { DEADLINE, REMOTE_EOF, IO_ERROR, INVALID_RESPONSE, AUTHORIZATION_WITHDRAWN, OTHER }
+
+internal data class ProcessIoFailure(
+    val phase: ProcessIoPhase,
+    val cause: ProcessIoFailureCause,
+    val elapsedMillis: Long,
+)
+
+internal fun processIoElapsedMillis(start: Long, now: Long): Long = (now - start).coerceIn(0L, 120_000L)
+
+internal fun processIoFailureCause(
+    phase: ProcessIoPhase,
+    error: Exception,
+    watchdogExpired: Boolean,
+    authorizationWithdrawn: Boolean,
+): ProcessIoFailureCause = when {
+    watchdogExpired || error is SocketTimeoutException -> ProcessIoFailureCause.DEADLINE
+    error is EOFException -> ProcessIoFailureCause.REMOTE_EOF
+    authorizationWithdrawn -> ProcessIoFailureCause.AUTHORIZATION_WITHDRAWN
+    error is JSONException || phase == ProcessIoPhase.VALIDATE_HEADER || phase == ProcessIoPhase.VALIDATE_RESPONSE ||
+        phase == ProcessIoPhase.BUILD_RECEIPT || phase == ProcessIoPhase.DECODE_RESPONSE ->
+        ProcessIoFailureCause.INVALID_RESPONSE
+    error is IOException -> ProcessIoFailureCause.IO_ERROR
+    else -> ProcessIoFailureCause.OTHER
+}
+
 /** Owns the phone-local workers for a single admitted bridge session. */
 internal class PhoneProcesses(private val now: () -> Long, private val launcher: Launcher) : Closeable {
     fun interface Launcher {
@@ -44,6 +77,7 @@ internal class PhoneProcesses(private val now: () -> Long, private val launcher:
 
     class Result(
         val outcome: String, val report: JSONObject? = null, val startFailure: ProcessStartFailure? = null,
+        val ioFailure: ProcessIoFailure? = null,
         val reportAuthorized: () -> Boolean = { true },
     )
 
@@ -180,13 +214,18 @@ internal class PhoneProcesses(private val now: () -> Long, private val launcher:
             if (finished == null && socket == null) return Result("unavailable")
             var attempted = false
             var denied = false
+            val observed = if (target == "termux") ExchangeObservation(now()) else null
             try {
-                val response = finished?.reply(request.frame) ?: query(checkNotNull(socket), request.frame, deadline) {
+                val response = finished?.reply(request.frame) ?: query(checkNotNull(socket), request.frame, deadline, observation = observed) {
                     denied = !ownsGrant(request.runnerId, runner)
                     check(!denied && operationAllowed())
                     attempted = true
                 }
-                check(ownsGrant(request.runnerId, runner) && operationAllowed())
+                observed?.phase = ProcessIoPhase.CHECK_AUTHORIZATION
+                val authorized = ownsGrant(request.runnerId, runner) && operationAllowed()
+                if (!authorized) observed?.authorizationWithdrawn = true
+                check(authorized)
+                observed?.phase = ProcessIoPhase.VALIDATE_RESPONSE
                 val expected = when (request.op) {
                     "read" -> "read"
                     "stop" -> "stopped"
@@ -194,17 +233,31 @@ internal class PhoneProcesses(private val now: () -> Long, private val launcher:
                 }
                 check(response.opt("type") in setOf(expected, "error"))
                 if (response.opt("type") == "stopped") runner.close()
+                observed?.phase = ProcessIoPhase.BUILD_RECEIPT
                 receipt(request.runnerId, uid, response, runner)
-            } catch (_: Exception) {
+            } catch (failure: Exception) {
                 val outcome = when {
                     attempted -> "unknown"
                     denied || socket?.isClosed == true -> "unavailable"
                     else -> "cancelled"
                 }
+                val diagnostic = if (attempted) observed?.failure(failure, now()) else null
                 if (outcome != "cancelled") discard(request.runnerId, runner)
-                Result(outcome)
+                Result(outcome, ioFailure = diagnostic)
             }
         }
+    }
+
+    private class ExchangeObservation(private val started: Long) {
+        var phase = ProcessIoPhase.REQUEST_SETUP
+        var expired = false
+        var authorizationWithdrawn = false
+
+        fun failure(error: Exception, now: Long) = ProcessIoFailure(
+            phase,
+            processIoFailureCause(phase, error, expired, authorizationWithdrawn),
+            processIoElapsedMillis(started, now),
+        )
     }
 
     // Uses the registry lock so watch changes cannot lose a newer completion.
@@ -286,32 +339,41 @@ internal class PhoneProcesses(private val now: () -> Long, private val launcher:
         }
     }
 
+    private enum class QueryState { WAITING, COMPLETED, EXPIRED }
+
     private fun query(socket: Socket, frame: JSONObject, deadline: Long, responseBytes: Int = maxResponseBytes,
-        beforeSend: () -> Unit = {}): JSONObject {
+        observation: ExchangeObservation? = null, beforeSend: () -> Unit = {}): JSONObject {
         val payload = frame.toString().toByteArray(Charsets.UTF_8)
         check(payload.size in 1..maxRequestBytes)
         val responseDeadline = minOf(deadline, now() + requestTimeout)
-        val waiting = AtomicBoolean(true)
+        val waiting = AtomicReference(QueryState.WAITING)
         val watchdog = timeouts.schedule({
-            if (waiting.compareAndSet(true, false)) socket.closeQuietly()
+            if (waiting.compareAndSet(QueryState.WAITING, QueryState.EXPIRED)) socket.closeQuietly()
         }, remaining(responseDeadline).toLong(), TimeUnit.MILLISECONDS)
         try {
             beforeSend()
+            observation?.phase = ProcessIoPhase.WRITE_REQUEST
             DataOutputStream(socket.getOutputStream()).apply {
                 writeInt(payload.size)
                 write(payload)
                 flush()
             }
-            val reply = read(socket, responseDeadline, responseBytes)
-            if (!waiting.compareAndSet(true, false)) throw SocketTimeoutException()
+            val reply = read(socket, responseDeadline, responseBytes, observation)
+            if (!waiting.compareAndSet(QueryState.WAITING, QueryState.COMPLETED)) throw SocketTimeoutException()
             return reply
+        } catch (failure: Exception) {
+            val state = waiting.getAndSet(QueryState.COMPLETED)
+            observation?.expired = state == QueryState.EXPIRED
+            throw failure
         } finally {
-            waiting.set(false)
+            waiting.set(QueryState.COMPLETED)
             watchdog.cancel(false)
         }
     }
 
-    private fun read(socket: Socket, deadline: Long, maxBytes: Int = maxResponseBytes): JSONObject {
+    private fun read(socket: Socket, deadline: Long, maxBytes: Int = maxResponseBytes,
+        observation: ExchangeObservation? = null): JSONObject {
+        observation?.phase = ProcessIoPhase.READ_HEADER
         val input = socket.getInputStream()
         fun readExactly(size: Int): ByteArray {
             val bytes = ByteArray(size)
@@ -319,14 +381,18 @@ internal class PhoneProcesses(private val now: () -> Long, private val launcher:
             while (offset < size) {
                 socket.soTimeout = remaining(deadline)
                 val count = input.read(bytes, offset, size - offset)
-                if (count < 0) throw IOException("Worker disconnected")
+                if (count < 0) throw EOFException()
                 offset += count
             }
             return bytes
         }
         val size = ByteBuffer.wrap(readExactly(Int.SIZE_BYTES)).int
+        observation?.phase = ProcessIoPhase.VALIDATE_HEADER
         check(size in 1..maxBytes)
-        return JSONObject(Charsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(readExactly(size))).toString())
+        observation?.phase = ProcessIoPhase.READ_BODY
+        val bytes = readExactly(size)
+        observation?.phase = ProcessIoPhase.DECODE_RESPONSE
+        return JSONObject(Charsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString())
     }
 
     private fun remaining(deadline: Long): Int {
