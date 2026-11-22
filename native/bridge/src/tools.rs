@@ -7,6 +7,7 @@ use crate::{
     process::{DEFAULT_READ_LIMIT, DEFAULT_YIELD_MS, ProcessAction, ProcessInput, ProcessStart},
     state::{Continuations, Hub, ReferenceAccess, random_id},
     submissions::Admission,
+    user_request::UserRequest,
 };
 use rmcp::{
     ErrorData, ServerHandler,
@@ -181,7 +182,7 @@ impl Phone {
     }
 
     fn mode(hub: &Hub) -> Value {
-        let mut status = json!({"connected":hub.connected(), "allowed_modes":hub.targets()});
+        let mut status = json!({"connected":hub.connected(), "allowed_modes":hub.targets(), "user_requests_supported":hub.user_requests_supported()});
         if let Some(admission) = hub.command_admission() {
             status["command_admission"] = json!(admission);
         }
@@ -233,6 +234,11 @@ impl Phone {
             return hub.respond_to_integration(&self.owner, id, accept);
         }
         let mut continuations = continuations(&mut args)?;
+        if name == "requests" {
+            let request: UserRequest = serde_json::from_value(Value::Object(args))
+                .map_err(|_| "Invalid user request parameters")?;
+            return hub.submit_user_request(&self.owner, request, continuations);
+        }
         if name == "apps" {
             let request: ProviderRequest = serde_json::from_value(Value::Object(args))
                 .map_err(|_| "Invalid Android MCP parameters")?;

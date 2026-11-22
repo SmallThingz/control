@@ -170,3 +170,41 @@ Build with `cargo build --locked`. Run `cargo test --locked` with Python 3 avail
 Pending inbox messages can appear as an extra content block after the original tool result. Acknowledge the batch after reading. Messaging replies have a three-second observation timeout. An operation already underway can still finish after timeout. Reconcile its outcome before retrying. Reuse the original `request_id` and arguments when retrying a send or claim.
 
 **Export app data** includes settings, credentials, editable skills, memory, and a standalone messaging database snapshot. Keep the ZIP private. Stop the existing connection and background grant before restoring app data.
+
+## User requests
+
+The `requests` MCP source provides `show`, `status`, and `cancel`. It has no
+approve or reject operation: a response comes from the user-facing Android UI.
+These tools queue an Android `user_request` action with a `user_request` payload.
+The bridge advertises `user_requests_supported: true` in its session response.
+Only after this negotiation does the phone send the same field on each
+authenticated poll. The session request stays unchanged for older bridges.
+Missing poll values mean unsupported. This implementation
+capability is separate from user consent: Android checks the user's opt-in when
+dispatching show; status/cancel remain available to the owner after disabling.
+Requests work in Termux-only sessions without granting Android shell, foreground
+browser, or cross-app input authority. Withdrawing support cancels unclaimed
+requests; claimed work keeps its uncertain receipt until reported or expired.
+
+`show` takes `title` (1–120 Unicode scalars), `message` (1–4000), `kind`
+(`message` or `approval`), `delivery` (`notification` by default or `overlay`),
+and `timeout_seconds` (30–3600, default 300). The whole encoded payload is limited
+to 8192 UTF-8 bytes. Unknown fields, explicit bidi overrides/isolates, and control
+characters are rejected; message text permits newline and tab. Delivery depends
+on the user's opt-in and Android permissions. The receipt reports the actual
+delivery, including notification fallback.
+
+`status` and `cancel` take the opaque `request_id` returned by `show`.
+A successful `mcp_result` contains `status: ok`, the matching `op`, and
+`value: {request_id, state, delivery}`. States are `pending`, `accepted`,
+`rejected`, `acknowledged`, `dismissed`, `cancelled`, and `expired`.
+A replay of show returns the original creation receipt, never a new prompt;
+status reads the current user response.
+The initial show receipt can only be pending; it is not approval. Cancel cannot
+return pending or change an already resolved user response. Android scopes
+request lookup and cancellation to the owning live session.
+
+Errors use `status: error`, the matching `op`, and `error`:
+`disabled`, `not_found`, `notification_denied`, `overlay_denied`, `busy`,
+or `invalid_request`. These requests are Control's bounded declarative format,
+not a complete A2UI implementation.

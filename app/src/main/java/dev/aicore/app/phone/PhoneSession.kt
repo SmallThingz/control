@@ -89,6 +89,7 @@ internal class PhoneSession(
     private var workspaceUnknownSupported = false
     private var commandAdmissionSupported = false
     private var cdpBackendSupported = false
+    private var userRequestsSupported = false
     private var tunnelState: PhoneTunnel.State? = null
     private var connected = false
     private var appControlGeneration = 0L
@@ -213,6 +214,7 @@ internal class PhoneSession(
             connected = true
             commandAdmissionSupported = pairing.optBoolean("command_admission", false)
             cdpBackendSupported = pairing.optBoolean("cdp_backend_supported", false)
+            userRequestsSupported = pairing.opt("user_requests_supported") == true
             BridgeAvailabilityService.sessionConnected(this)
             commandTranscript = PhoneSessionTranscript(PhoneCommandTranscript.startSession(knownSecrets))
             if (appControlAllowed) {
@@ -279,6 +281,7 @@ internal class PhoneSession(
                 if ("shizuku" in addition) shizukuCommandUid = shizukuUid
                 if ("root" in addition) execution.inheritRootVerification(probe)
                 targets = expected
+                AgentRequests.sessionChanged()
                 ownership.presentation?.onStatus(this, status)
             }.onFailure { failure ->
                 if (failure is PhoneHttpFailure && failure.code in setOf(400, 401, 404, 405)) targetUpdatesUnavailable = true
@@ -592,6 +595,7 @@ internal class PhoneSession(
         installedCdp.disable()
         setIntegrationOffer(null)
         integrationConsent = null
+        AgentRequests.revoke(stopId.toString())
         cancelPendingBinaryTransfers()
         PhoneBinaryTransfer.retireUnauthorized()
         commandTranscript?.close()
@@ -690,8 +694,9 @@ internal class PhoneSession(
         val observations = if (mcp != null) processes.observations() else null
         val browserSelection = if (cdpBackendSupported) phoneBrowserSelection(app) else null
         val reply = api.post("poll", session, processGeneration = observations?.generation,
-            processObservations = observations?.payload(), commandAdmission = commandAdmission, visibleApproval = visibleApproval,
-            cdpBackend = browserSelection)
+            processObservations = observations?.payload(), commandAdmission = commandAdmission,
+            visibleApproval = visibleApproval, cdpBackend = browserSelection,
+            userRequestsSupported = true.takeIf { userRequestsSupported })
         if (observations != null) processes.acceptObservations(observations)
         return PollReply(reply.optJSONObject("request"), observations, reply.optJSONObject("integration_offer"), browserSelection)
     }
@@ -849,13 +854,17 @@ internal class PhoneSession(
         val processAvailable = action.process == null || mcp != null && action.target in execution.processModes(targets) &&
             action.processGeneration?.let(processes::isCurrent) == true
         val providerAvailable = action.providerRequest == null || mcp != null && action.target == "android"
+        val independentRequest = userRequestsSupported && action.name == "user_request" && action.target == "android" &&
+            action.userRequest != null && action.command == null && action.file == null &&
+            action.process == null && action.providerRequest == null
         val visible = requiresVisibleApp(action)
         val background = backgroundLease != null
         val installedCdp = cdpSelection(action)?.packageName?.isNotEmpty() == true
         val presentationReady = if (installedCdp) ownership.presentation?.foreground == true
             else ownership.presentation?.focused == true
         return ownership.dispatchRejection(commandAdmission(backgroundLease).isAllowed(),
-            (action.target in targets || installedCdp) && available && processAvailable && providerAvailable,
+            (action.target in targets || installedCdp || independentRequest) && available && processAvailable &&
+                providerAvailable && (action.userRequest == null || userRequestsSupported),
             presentationReady, background, visible)
     }
 
@@ -865,6 +874,7 @@ internal class PhoneSession(
     private fun requiresVisibleApp(action: PhoneAction): Boolean =
         (cdpSelection(action)?.packageName ?: BrowserBackend.BUILT_IN) == BrowserBackend.BUILT_IN &&
         action.command == null && action.file == null && action.process == null && action.providerRequest == null &&
+            action.userRequest == null &&
             action.name !in setOf("execution_status", "shell_identity", "workspace_status")
 
     private fun dispatch(action: PhoneAction) {
@@ -917,6 +927,11 @@ internal class PhoneSession(
             val file = action.file
             val process = action.process
             when {
+                action.userRequest != null -> {
+                    val report = AgentRequests.get(app).execute(stopId.toString(), action.id, action.userRequest)
+                    result(action.id, "completed", content = report, contentKey = "mcp_result",
+                        reportAllowed = admission::isAllowed, unauthorizedReportOutcome = "cancelled")
+                }
                 providerRequest != null -> executeMcpProvider(action, providerRequest, capturedRoute, deadline, admission)
                 process != null -> executeProcess(action, process, deadline, admission)
                 file != null -> executeFile(action, file, deadline, admission)

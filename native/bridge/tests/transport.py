@@ -199,7 +199,10 @@ assert set(tools) == {
 assert tools["mcp"]["_meta"]["openai/fileParams"] == ["file"]
 assert tools["mcp_get"]["annotations"]["readOnlyHint"] is True
 assert not tools["mcp"].get("annotations", {}).get("readOnlyHint")
-assert [item["name"] for item in call(one, "mcp_get")["sources"]] == ["files", "ui", "apps"]
+assert [item["name"] for item in call(one, "mcp_get")["sources"]] == ["files", "ui", "requests", "apps"]
+request_tools = call(one, "mcp_get", {"name": "requests", "show_tools": True})["tools"]
+assert {tool["name"] for tool in request_tools} == {"show", "status", "cancel"}
+assert call(one, "mcp_get", {"name": "requests/approve"}, error=True) == "Unknown MCP tool"
 file_tools = call(one, "mcp_get", {"name": "files", "show_tools": True})["tools"]
 assert [item["name"] for item in file_tools] == ["upload", "download", "image"]
 for item in file_tools:

@@ -18,6 +18,7 @@ mod skills;
 mod state;
 mod submissions;
 mod tools;
+mod user_request;
 use axum::{
     Json, Router,
     extract::{DefaultBodyLimit, Request, State},
@@ -136,7 +137,7 @@ async fn phone(
         {
             h.add_targets(targets("targets")?, process_modes()?)
         }
-        ("/phone/poll", 1..=6)
+        ("/phone/poll", 1..=7)
             if obj.keys().all(|key| {
                 matches!(
                     key.as_str(),
@@ -146,9 +147,15 @@ async fn phone(
                         | "command_admission"
                         | "visible_approval"
                         | "cdp_backend"
+                        | "user_requests_supported"
                 )
             }) =>
         {
+            let user_requests_supported = obj
+                .get("user_requests_supported")
+                .map(|value| value.as_bool().ok_or(StatusCode::BAD_REQUEST))
+                .transpose()?
+                .unwrap_or(false);
             let admission = obj
                 .get("command_admission")
                 .map(|value| serde_json::from_value(value.clone()))
@@ -187,6 +194,7 @@ async fn phone(
             } else if obj.contains_key("cdp_backend") {
                 return Err(StatusCode::BAD_REQUEST);
             }
+            h.observe_user_requests_supported(user_requests_supported);
             h.observe_command_admission(admission);
             h.observe_visible_approval(visible_approval);
             Ok(h.poll())
@@ -296,4 +304,60 @@ pub(crate) async fn serve_with_app_tools(
             bearer,
         ));
     tokio::select! {r=axum::serve(mcp,mcp_app).into_future()=>r,r=axum::serve(device,app).into_future()=>r}
+}
+
+#[cfg(test)]
+mod user_request_phone_tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn user_request_support_requires_authenticated_phone_poll() {
+        let hub = Arc::new(Mutex::new(Hub::default()));
+        let session = phone(
+            State(hub.clone()),
+            "/phone/session".parse().unwrap(),
+            Json(json!({"targets":["termux"]})),
+        )
+        .await
+        .unwrap()
+        .0;
+        assert_eq!(session["user_requests_supported"], true);
+        assert!(!hub.lock().unwrap().user_requests_supported());
+        for value in [json!("true"), json!(1), Value::Null] {
+            let invalid = phone(
+                State(hub.clone()),
+                "/phone/poll".parse().unwrap(),
+                Json(json!({"session":session["session"],"user_requests_supported":value})),
+            )
+            .await;
+            assert!(matches!(invalid, Err(StatusCode::BAD_REQUEST)));
+            assert!(!hub.lock().unwrap().user_requests_supported());
+        }
+        let foreign=phone(
+            State(hub.clone()), "/phone/poll".parse().unwrap(),
+            Json(json!({"session":"00000000000000000000000000000000","user_requests_supported":true}))
+        ).await;
+        assert!(matches!(foreign, Err(StatusCode::UNAUTHORIZED)));
+        assert!(!hub.lock().unwrap().user_requests_supported());
+        let _ = phone(
+            State(hub.clone()),
+            "/phone/poll".parse().unwrap(),
+            Json(json!({"session":session["session"],"user_requests_supported":true})),
+        )
+        .await
+        .unwrap();
+        {
+            let h = hub.lock().unwrap();
+            assert!(h.user_requests_supported());
+            assert!(!h.permits("android"));
+        }
+        let _ = phone(
+            State(hub.clone()),
+            "/phone/poll".parse().unwrap(),
+            Json(json!({"session":session["session"]})),
+        )
+        .await
+        .unwrap();
+        assert!(!hub.lock().unwrap().user_requests_supported());
+    }
 }

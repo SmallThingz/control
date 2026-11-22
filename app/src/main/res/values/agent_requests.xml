@@ -1,0 +1,20 @@
+<resources>
+    <string name="agent_requests_title">Agent request</string>
+    <string name="agent_requests_channel">Agent requests</string>
+    <string name="agent_requests_approve">Approve</string>
+    <string name="agent_requests_reject">Reject</string>
+    <string name="agent_requests_dismiss">Dismiss request</string>
+    <string name="agent_requests_acknowledge">Got it</string>
+    <string name="agent_requests_reply_hint">Your answer is sent to the connected agent.</string>
+    <string name="agent_requests_settings">Agent requests</string>
+    <string name="agent_requests_settings_hint">Allow messages and approval requests.</string>
+    <string name="agent_requests_overlay">Show over other apps</string>
+    <string name="agent_requests_overlay_hint">Optional. Requires Android overlay permission.</string>
+    <style name="Theme.RC.AgentRequest" parent="Theme.RC">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:windowDisablePreview">true</item>
+        <item name="android:windowNoTitle">true</item>
+    </style>
+</resources>

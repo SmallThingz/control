@@ -1,10 +1,26 @@
 use crate::{
     files::{FileRequest, FileResult},
-    mcp_provider::ProviderResult,
+    mcp_provider::{ProviderRequest, ProviderResult},
     process::ProcessResult,
     state::{Snapshot, valid_cdp_target, valid_ref},
+    user_request::{UserRequest, UserRequestResult},
 };
 use serde::{Deserialize, Serialize};
+
+#[derive(Clone, PartialEq, Deserialize, Serialize)]
+#[serde(untagged)]
+pub enum McpResult {
+    Provider(ProviderResult),
+    UserRequest(UserRequestResult),
+}
+impl McpResult {
+    pub fn valid_provider(&self, request: &ProviderRequest) -> bool {
+        matches!(self, Self::Provider(result) if result.valid(request))
+    }
+    pub fn valid_user_request(&self, request: &UserRequest) -> bool {
+        matches!(self, Self::UserRequest(result) if result.valid(request))
+    }
+}
 
 #[derive(Clone, PartialEq, Deserialize, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -20,7 +36,7 @@ pub enum Report {
     ShellResult(ShellResult),
     FileResult(FileResult),
     ProcessResult(ProcessResult),
-    McpResult(ProviderResult),
+    McpResult(McpResult),
 }
 #[derive(Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]

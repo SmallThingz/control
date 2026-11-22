@@ -6,9 +6,10 @@ import org.json.JSONObject
 internal data class PhoneAction(val id: String, val target: String, val name: String, val argument: String = "",
     val command: ShellCommand? = null, val file: JSONObject? = null, val expectedUid: Int? = null,
     val process: PhoneProcessRequest? = null, val processGeneration: Long? = null, val text: String? = null,
-    val providerRequest: PhoneMcpProviderRequest? = null) {
+    val providerRequest: PhoneMcpProviderRequest? = null, val userRequest: AgentRequestCommand? = null) {
     val description: String get() = when (name) {
         "mcp_provider" -> "Use an authorized Android MCP provider."
+        "user_request" -> "Send or check a user request."
         "execution_status" -> "Share control’s app UID, visible su availability, Shizuku state and Termux access status."
         "shell_identity" -> "Check the $target process identity and verify its fixed working directory."
         "cdp_status" -> "Check the selected browser’s CDP connection."
@@ -53,8 +54,15 @@ internal data class PhoneAction(val id: String, val target: String, val name: St
             require(requestId.matches(id))
             val target = request.getString("target")
             val name = request.getString("action")
+            require(PhoneNative.allowedAction(target, name))
+            if (name == "user_request") {
+                require(target == "android" && request.keys().asSequence().toSet() ==
+                    setOf("id", "target", "action", "user_request"))
+                return PhoneAction(id, target, name,
+                    userRequest = AgentRequestCommand.parse(request.getJSONObject("user_request")))
+            }
             val installedCdp = allowInstalledCdp && target == "android" && name.startsWith("cdp_")
-            require((target in allowed || installedCdp) && PhoneNative.allowedAction(target, name))
+            require(target in allowed || installedCdp)
             if (name == "mcp_provider") {
                 require(target == "android" && request.keys().asSequence().toSet() ==
                     setOf("id", "target", "action", "provider_request"))

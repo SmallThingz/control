@@ -10,7 +10,7 @@ struct Source {
     schema: fn(&str) -> JsonObject,
 }
 
-const SOURCES: [Source; 3] = [
+const SOURCES: [Source; 4] = [
     Source {
         name: "files",
         description: "Upload attachments, download phone files, and view phone images.",
@@ -92,6 +92,22 @@ const SOURCES: [Source; 3] = [
             ),
         ],
         schema: ui_schema,
+    },
+    Source {
+        name: "requests",
+        description: "Send user messages or approval requests (8 KiB max) and read responses.",
+        entries: &[
+            (
+                "show",
+                "Queue a user message or approval request. Use job for its request ID; user opt-in required.",
+            ),
+            ("status", "Read a request's current user response."),
+            (
+                "cancel",
+                "Cancel a pending request. Never changes a completed response.",
+            ),
+        ],
+        schema: request_schema,
     },
     Source {
         name: "apps",
@@ -183,6 +199,26 @@ fn ui_schema(name: &str) -> JsonObject {
         );
     }
     schema
+}
+
+fn request_schema(name: &str) -> JsonObject {
+    if name == "show" {
+        queued(
+            json!({
+                "title":{"type":"string","minLength":1,"maxLength":120},
+                "message":{"type":"string","minLength":1,"maxLength":4000},
+                "kind":{"type":"string","enum":["message","approval"]},
+                "delivery":{"type":"string","enum":["notification","overlay"],"default":"notification","description":"Overlay needs user opt-in and Android permission; notification fallback is reported."},
+                "timeout_seconds":{"type":"integer","minimum":30,"maximum":3600,"default":300}
+            }),
+            &["title", "message", "kind"],
+        )
+    } else {
+        queued(
+            json!({"request_id":{"type":"string","pattern":"^[0-9a-f]{32}$","description":"Request ID returned by show."}}),
+            &["request_id"],
+        )
+    }
 }
 
 fn app_schema(name: &str) -> JsonObject {
@@ -335,10 +371,51 @@ pub(super) fn route(mut args: JsonObject) -> Result<(&'static str, JsonObject), 
             parameters.insert("action".into(), json!(name));
             Ok(("ui", parameters))
         }
+        ("requests", _, None) => {
+            parameters.insert("op".into(), json!(name));
+            Ok(("requests", parameters))
+        }
         ("apps", _, None) => {
             parameters.insert("op".into(), json!(name));
             Ok(("apps", parameters))
         }
         _ => Err("Unknown MCP source"),
+    }
+}
+
+#[cfg(test)]
+mod request_tests {
+    use super::*;
+
+    #[test]
+    fn requests_have_no_agent_response_operation() {
+        let schema = discover(
+            json!({"name":"requests","show_tools":true})
+                .as_object()
+                .unwrap()
+                .clone(),
+        )
+        .unwrap();
+        let names: Vec<_> = schema["tools"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|tool| tool["name"].as_str().unwrap())
+            .collect();
+        assert_eq!(names, vec!["show", "status", "cancel"]);
+        assert!(route(json!({"source":"requests","tool":"approve","arguments":{"request_id":"0".repeat(32)}}).as_object().unwrap().clone()).is_err());
+        let (name, args) = route(json!({"source":"requests","tool":"show","arguments":{"title":"Title","message":"Body","kind":"message"}}).as_object().unwrap().clone()).unwrap();
+        assert_eq!(name, "requests");
+        assert_eq!(args["op"], "show");
+        assert!(route(json!({"source":"requests","tool":"show","arguments":{"title":"Title","message":"Body","kind":"message","script":"bad"}}).as_object().unwrap().clone()).is_err());
+        assert!(
+            route(
+                json!({"source":"requests","tool":"status","arguments":{}})
+                    .as_object()
+                    .unwrap()
+                    .clone()
+            )
+            .is_err()
+        );
     }
 }

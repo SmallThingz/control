@@ -26,7 +26,7 @@ internal class PhoneTransport(address: String, private val bearer: String) {
         processModes: Set<String> = emptySet(), processGeneration: Long? = null,
         appControlSuspended: Boolean = false, appControlEpoch: Long? = null,
         processObservations: JSONArray? = null, commandAdmission: String? = null, visibleApproval: String? = null,
-        cdpBackend: PhoneBrowserSelection? = null): JSONObject {
+        cdpBackend: PhoneBrowserSelection? = null, userRequestsSupported: Boolean? = null): JSONObject {
         val payload = JSONObject().apply {
             put("session", session); put("id", id); put("outcome", outcome); put(contentKey, content)
             if (targets != null) put("targets", JSONArray(targets.toList()))
@@ -40,6 +40,7 @@ internal class PhoneTransport(address: String, private val bearer: String) {
             if (visibleApproval != null) put("visible_approval", visibleApproval)
             if (cdpBackend != null) put("cdp_backend", JSONObject()
                 .put("package_name", cdpBackend.packageName).put("revision", cdpBackend.revision))
+            if (userRequestsSupported != null) put("user_requests_supported", userRequestsSupported)
         }.toString().toByteArray(Charsets.UTF_8)
         val url = origin.resolve("/phone/$path").toURL()
         val connection = (if (origin.host in setOf("127.0.0.1", "[::1]")) url.openConnection(Proxy.NO_PROXY)

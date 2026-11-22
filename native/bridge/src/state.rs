@@ -7,6 +7,7 @@ use crate::{
     },
     report::Report,
     submissions::Submissions,
+    user_request::UserRequest,
 };
 use axum::http::StatusCode;
 use serde::{Deserialize, Serialize};
@@ -91,6 +92,7 @@ pub fn allowed_action(target: &str, action: &str) -> bool {
                         | "cdp_tabs"
                         | "cdp_select"
                         | "mcp_provider"
+                        | "user_request"
                 )
         }
         _ => false,
@@ -164,6 +166,8 @@ pub struct Action {
     process: Option<ProcessAction>,
     #[serde(skip_deserializing, skip_serializing_if = "Option::is_none")]
     provider_request: Option<ProviderRequest>,
+    #[serde(skip_deserializing, skip_serializing_if = "Option::is_none")]
+    user_request: Option<UserRequest>,
 }
 impl Action {
     fn valid(&self, target: &str) -> bool {
@@ -173,6 +177,20 @@ impl Action {
         if (self.action == "cdp_select") != self.target_id.is_some()
             || self.target_id.as_deref().is_some_and(|id| !valid_cdp_target(id))
         {
+            return false;
+        }
+        if self.action == "user_request" {
+            return self.url.is_none()
+                && self.direction.is_none()
+                && self.text.is_none()
+                && self.reference.is_none()
+                && self.command.is_none()
+                && self.file.is_none()
+                && self.process.is_none()
+                && self.provider_request.is_none()
+                && self.user_request.as_ref().is_some_and(UserRequest::valid);
+        }
+        if self.user_request.is_some() {
             return false;
         }
         if self.action == "mcp_provider" {
@@ -370,6 +388,7 @@ struct Session {
     targets: Vec<String>,
     app_control: Option<AppControl>,
     app_control_revoked: bool,
+    user_requests_supported: bool,
     command_admission: Option<(CommandAdmission, Duration)>,
     visible_approval: Option<(String, Duration)>,
     cdp_backend: Option<String>,
@@ -580,6 +599,27 @@ impl Hub {
     pub fn permits(&self, target: &str) -> bool {
         self.targets().iter().any(|t| t == target)
     }
+    pub fn user_requests_supported(&self) -> bool {
+        self.session
+            .as_ref()
+            .is_some_and(|session| session.user_requests_supported)
+    }
+    /// Phone implementation capability, not user consent. Only the authenticated
+    /// session/poll route may update it; Android checks opt-in on dispatch.
+    pub fn observe_user_requests_supported(&mut self, supported: bool) {
+        if let Some(session) = &mut self.session {
+            session.user_requests_supported = supported;
+        }
+        if !supported {
+            for job in &mut self.jobs {
+                if job.action.action == "user_request"
+                    && matches!(job.stage.as_str(), "queued" | "awaiting_approval")
+                {
+                    job.stage = "cancelled".into();
+                }
+            }
+        }
+    }
     pub fn app_control(&self) -> bool {
         self.session
             .as_ref()
@@ -727,6 +767,7 @@ impl Hub {
         let id = random_id();
         let mut response = json!({"session":id,"workspace_unknown":true,"root_shell":true,"command_admission":true});
         response["cdp_backend_supported"] = json!(true);
+        response["user_requests_supported"] = json!(true);
         response["app_control"] =
             json!(app_control.as_ref().is_some_and(|control| control.enabled));
         if let Some(control) = &app_control {
@@ -745,6 +786,7 @@ impl Hub {
             targets,
             app_control,
             app_control_revoked: false,
+            user_requests_supported: false,
             command_admission: None,
             visible_approval: None,
             cdp_backend: None,
@@ -901,6 +943,32 @@ impl Hub {
             .ok_or("Unknown or inactive directory context")
     }
 
+    pub fn submit_user_request(
+        &mut self,
+        owner: &str,
+        request: UserRequest,
+        continuations: Continuations,
+    ) -> Result<Value, &'static str> {
+        self.submit(
+            owner,
+            "android",
+            Action {
+                action: "user_request".into(),
+                url: None,
+                target_id: None,
+                direction: None,
+                text: None,
+                reference: None,
+                command: None,
+                file: None,
+                process: None,
+                provider_request: None,
+                user_request: Some(request),
+            },
+            continuations,
+        )
+    }
+
     pub fn submit_provider(
         &mut self,
         owner: &str,
@@ -955,6 +1023,7 @@ impl Hub {
                 file: None,
                 process: None,
                 provider_request: Some(request),
+                user_request: None,
             },
             continuations,
         )
@@ -1053,6 +1122,7 @@ impl Hub {
             file: Some(file),
             process: None,
             provider_request: None,
+            user_request: None,
         };
         self.submit_with_uid(owner, target, action, continuations, expected_uid)
     }
@@ -1080,6 +1150,7 @@ impl Hub {
             file: None,
             process: Some(process),
             provider_request: None,
+            user_request: None,
         };
         self.submit_with_uid(owner, target, action, continuations, expected_uid)
     }
@@ -1167,7 +1238,11 @@ impl Hub {
         }
         let installed_cdp = self.session.as_ref().is_some_and(|session| session.cdp_backend.is_some());
         let installed_browser_action = installed_cdp && target == "android" && action.action.starts_with("cdp_");
-        if !self.permits(target) && !installed_browser_action {
+        if action.action == "user_request" {
+            if !self.user_requests_supported() {
+                return Err("User requests are unavailable for this phone session");
+            }
+        } else if !self.permits(target) && !installed_browser_action {
             return Err("Target is not enabled for this phone session");
         }
         if action.process.is_some() && !self.process_modes().iter().any(|mode| mode == target) {
@@ -1551,6 +1626,7 @@ impl Hub {
                     | "browser_click"
                     | "browser_enter"
                     | "mcp_provider"
+                    | "user_request"
             ) || cross_app_action(&j.action.action) || cdp_mutating_action(&j.action.action)))
         {
             return Err(StatusCode::BAD_REQUEST);
@@ -1578,9 +1654,18 @@ impl Hub {
                 (_, None, _) => true,
                 _ => false,
             }
+        } else if let Some(request) = &j.action.user_request {
+            match (outcome, &report) {
+                ("completed", Some(Report::McpResult(result))) => {
+                    result.valid_user_request(request)
+                }
+                ("completed", _) => false,
+                (_, None) => true,
+                _ => false,
+            }
         } else if let Some(request) = &j.action.provider_request {
             match (outcome, &report) {
-                ("completed", Some(Report::McpResult(result))) => result.valid(request),
+                ("completed", Some(Report::McpResult(result))) => result.valid_provider(request),
                 ("completed", _) => false,
                 (_, None) => true,
                 _ => false,
@@ -1722,6 +1807,155 @@ mod tests {
             BOOT_SECONDS.set(Some(at));
             hub.authenticate(&session).unwrap();
         }
+    }
+
+    #[test]
+    fn user_request_uses_phone_support_without_foreground_ui_authority() {
+        let request: UserRequest = serde_json::from_value(json!({
+            "op":"show", "title":"Continue?", "message":"Review the action.", "kind":"approval"
+        }))
+        .unwrap();
+        let mut absent = Hub::default();
+        assert!(
+            absent
+                .submit_user_request("owner", request.clone(), Continuations::default())
+                .is_err()
+        );
+        let mut hub = paired_with_test_clock();
+        hub.observe_user_requests_supported(true);
+        let receipt = hub
+            .submit_user_request("owner", request, Continuations::default())
+            .unwrap();
+        let id = receipt["id"].as_str().unwrap();
+        let delivered = hub.poll();
+        assert_eq!(delivered["request"]["target"], "android");
+        assert_eq!(delivered["request"]["action"], "user_request");
+        assert_eq!(
+            delivered["request"]["user_request"]["delivery"],
+            "notification"
+        );
+        assert!(!visible_ui_action("user_request", false));
+        hub.claim(id).unwrap();
+        let valid: Report = serde_json::from_value(json!({"mcp_result":{
+            "status":"ok","op":"show","value":{
+                "request_id":"0123456789abcdef0123456789abcdef",
+                "state":"pending","delivery":"notification"
+            }
+        }}))
+        .unwrap();
+        assert!(hub.finish(id, "completed", Some(valid), None).is_ok());
+        assert_eq!(
+            hub.receipt("owner", id).unwrap()["mcp_result"]["value"]["state"],
+            "pending"
+        );
+        assert!(hub.receipt("other-owner", id).is_err());
+    }
+
+    #[test]
+    fn user_request_report_cannot_cross_operation_or_request_identity() {
+        let requested = "0123456789abcdef0123456789abcdef";
+        let request: UserRequest =
+            serde_json::from_value(json!({"op":"status","request_id":requested})).unwrap();
+        let mut hub = paired_with_test_clock();
+        hub.observe_user_requests_supported(true);
+        let receipt = hub
+            .submit_user_request("owner", request, Continuations::default())
+            .unwrap();
+        let id = receipt["id"].as_str().unwrap();
+        hub.poll();
+        hub.claim(id).unwrap();
+        for (op, request_id) in [
+            ("cancel", requested),
+            ("status", "ffffffffffffffffffffffffffffffff"),
+        ] {
+            let report: Report = serde_json::from_value(json!({"mcp_result":{
+                "status":"ok","op":op,"value":{"request_id":request_id,"state":"rejected","delivery":"overlay"}
+            }})).unwrap();
+            assert!(hub.finish(id, "completed", Some(report), None).is_err());
+        }
+        let report: Report = serde_json::from_value(json!({"mcp_result":{
+            "status":"ok","op":"status","value":{"request_id":requested,"state":"rejected","delivery":"overlay"}
+        }})).unwrap();
+        assert!(hub.finish(id, "completed", Some(report), None).is_ok());
+    }
+
+    #[test]
+    fn user_request_support_does_not_grant_android_shell_or_ui() {
+        let mut hub = paired_with_test_clock();
+        hub.session.as_mut().unwrap().targets = vec!["termux".into()];
+        let request: UserRequest = serde_json::from_value(json!({
+            "op":"show", "title":"Continue?", "message":"Review.", "kind":"approval"
+        }))
+        .unwrap();
+        assert!(
+            hub.submit_user_request("owner", request.clone(), Continuations::default())
+                .is_err()
+        );
+        hub.observe_user_requests_supported(true);
+        assert!(!hub.permits("android"));
+        assert!(!hub.app_control());
+        for action in [
+            json!({"action":"show_controls"}),
+            json!({"action":"browser_open","url":"https://example.com"}),
+            json!({"action":"shell_exec","command":{"executable":"/system/bin/id","argv":[],"cwd":"/"}}),
+        ] {
+            let action: Action = serde_json::from_value(action).unwrap();
+            assert!(action.valid("android"));
+            assert!(
+                hub.submit("owner", "android", action, Continuations::default())
+                    .is_err()
+            );
+        }
+        for request in [
+            request,
+            serde_json::from_value(
+                json!({"op":"status","request_id":"0123456789abcdef0123456789abcdef"}),
+            )
+            .unwrap(),
+            serde_json::from_value(
+                json!({"op":"cancel","request_id":"0123456789abcdef0123456789abcdef"}),
+            )
+            .unwrap(),
+        ] {
+            let receipt = hub
+                .submit_user_request("owner", request, Continuations::default())
+                .unwrap();
+            assert_eq!(hub.poll()["request"]["id"], receipt["id"]);
+            hub.observe_user_requests_supported(false);
+            assert_eq!(
+                hub.receipt("owner", receipt["id"].as_str().unwrap())
+                    .unwrap()["outcome"],
+                "cancelled"
+            );
+            assert!(hub.poll()["request"].is_null());
+            assert!(hub.claim(receipt["id"].as_str().unwrap()).is_err());
+            hub.observe_user_requests_supported(true);
+        }
+        hub.disconnect();
+        assert!(!hub.user_requests_supported());
+    }
+
+    #[test]
+    fn user_request_support_revocation_preserves_claimed_uncertainty() {
+        let mut hub = paired_with_test_clock();
+        hub.observe_user_requests_supported(true);
+        let request: UserRequest = serde_json::from_value(json!({
+            "op":"show","title":"Notice","message":"Review.","kind":"message"
+        }))
+        .unwrap();
+        let receipt = hub
+            .submit_user_request("owner", request.clone(), Continuations::default())
+            .unwrap();
+        let id = receipt["id"].as_str().unwrap();
+        hub.poll();
+        hub.claim(id).unwrap();
+        hub.observe_user_requests_supported(false);
+        assert_eq!(hub.receipt("owner", id).unwrap()["outcome"], "claimed");
+        assert!(
+            hub.submit_user_request("owner", request, Continuations::default())
+                .is_err()
+        );
+        assert!(hub.finish(id, "unknown", None, None).is_ok());
     }
 
     #[test]
