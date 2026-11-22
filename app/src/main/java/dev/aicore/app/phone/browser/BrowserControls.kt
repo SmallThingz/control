@@ -173,8 +173,18 @@ function(channel, token, op, text, includeVisibleText) {
         const fields = document.querySelectorAll('input,textarea');
         return fields.length <= 1024 && !Array.from(fields).some(el => visible(el) && sensitive(el));
     }
+    function formCanSubmit(form) {
+        if (!form) return true;
+        // Use the native collection, so controls associated through form= count even outside the form or viewport.
+        const elements = Object.getOwnPropertyDescriptor(HTMLFormElement.prototype, 'elements').get.call(form);
+        return elements.length <= 1024 && !Array.from(elements).some(sensitive);
+    }
+    function isSubmitButton(el) {
+        return el.type === 'submit' && (el.tagName === 'BUTTON' || el.tagName === 'INPUT')
+            || el.type === 'image' && el.tagName === 'INPUT';
+    }
     function implicitSubmission(form) {
-        if (!form) return null;
+        if (!form || !formCanSubmit(form)) return null;
         if (!implicitForms) {
             implicitForms = new Map();
             // The default button is the first in document order, including controls with a form attribute.
@@ -182,7 +192,7 @@ function(channel, token, op, text, includeVisibleText) {
                 const owner = el.form;
                 if (!owner) continue;
                 const options = implicitForms.get(owner) || {submitter:null, blockers:0};
-                if (!options.submitter && (el.type === 'submit' || el.type === 'image')) options.submitter = el;
+                if (!options.submitter && isSubmitButton(el)) options.submitter = el;
                 if (el.tagName === 'INPUT' && implicitBlockingTypes.includes(el.type)) options.blockers++;
                 implicitForms.set(owner, options);
             }
@@ -211,7 +221,8 @@ function(channel, token, op, text, includeVisibleText) {
         const fill = tag === 'textarea' || tag === 'input' && fillInputTypes.includes(type);
         const button = tag === 'button' || tag === 'input' && ['button','submit'].includes(type) || el.getAttribute('role') === 'button';
         if (!fill && !button) return null;
-        if (button && (type === 'reset' || el.querySelector('input,textarea,[contenteditable]'))) return null;
+        if (button && (type === 'reset' || el.querySelector('input,textarea,[contenteditable]')
+            || isSubmitButton(el) && !formCanSubmit(el.form))) return null;
         const label = (el.getAttribute('aria-label') || (fill ? Array.from(el.labels || []).map(x => x.innerText).join(' ') || el.getAttribute('placeholder') : el.innerText || el.getAttribute('value')) || '').replace(/[\s\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, ' ').trim();
         if (!label || Array.from(label).length > 100) return null;
         const actions = [];
@@ -341,8 +352,10 @@ function(channel, token, op, text, includeVisibleText) {
             el.dispatchEvent(new InputEvent('input', {bubbles:true, composed:true, inputType:'insertReplacementText', data:text}));
             el.dispatchEvent(new Event('change', {bubbles:true}));
             return el.isConnected && !sensitive(el) && el.value === text ? 'completed' : 'unknown';
-        } else if (action === 'browser_click') el.click();
-        else if (action === 'browser_enter') {
+        } else if (action === 'browser_click') {
+            if (isSubmitButton(el) && !formCanSubmit(el.form)) return 'unavailable';
+            el.click();
+        } else if (action === 'browser_enter') {
             const submit = implicitSubmission(el.form);
             if (!submit) return 'unavailable';
             submit();

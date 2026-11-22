@@ -18,12 +18,13 @@ function fixture({ password = false, button = false, pageText = [], link = false
   class Form {
     submitters = [];
     valid = true;
+    get elements() { return nodes.filter(node => node.form === this); }
     requestSubmit(submitter = null) {
       this.submitters.push(submitter);
       if (this.valid) submits++;
     }
   }
-  const form = new Form();
+  const form = new Form(), otherForm = new Form();
   class Input {
     constructor(type, label, value, index) {
       Object.assign(this, { tagName: 'INPUT', type, label, _value: value, index, isConnected: true, disabled: false,
@@ -120,7 +121,7 @@ function fixture({ password = false, button = false, pageText = [], link = false
   });
   const control = vm.runInContext(`(${script})`, context);
   const run = (token, op, text, external = false) => control("fixture-private-channel", token, op, text, external);
-  return { run, field, buttonNode, form, location, events, dispatched, counts: () => ({ submits, clicks }),
+  return { run, field, buttonNode, form, otherForm, location, events, dispatched, counts: () => ({ submits, clicks }),
     on: (type, listener) => document.addEventListener(type, listener),
     addField(type, label) {
       const node = new Input(type, label, '', nodes.length);
@@ -170,6 +171,67 @@ for (const invalidate of [
   assert.equal(f.counts().submits, 0);
 }
 assert.equal(fixture({ password: true }).run('password-window', null, null), null);
+for (const external of [false, true]) {
+  {
+    const f = fixture({button: true});
+    f.buttonNode.form = f.form;
+    const secret = f.addField('password', 'Offscreen password');
+    secret.index = 30;
+    // A form= association counts even where the control is not a DOM descendant.
+    assert.equal(secret.parentElement, undefined);
+    assert.deepEqual(JSON.parse(JSON.stringify(f.run('protected', null, null, external).items)),
+      [{index: 0, label: 'Owned search', actions: ['browser_fill']}]);
+    assert.equal(f.run('protected', 'browser_enter:0', null, external), 'unavailable');
+    assert.deepEqual(f.counts(), {submits: 0, clicks: 0});
+  }
+  for (const action of ['browser_click:1', 'browser_enter:0']) {
+    const f = fixture({button: true});
+    f.buttonNode.form = f.form;
+    const secret = f.addField('text', 'Offscreen associated control');
+    secret.index = 30;
+    const snapshot = f.run('ordinary', null, null, external);
+    assert.ok(snapshot.items[Number(action.split(':')[1])].actions.includes(action.split(':')[0]));
+    // Change the sensitive field without delivering the observer, to exercise mutation-time checks.
+    secret.autocomplete = 'section-login current-password';
+    assert.equal(f.run('ordinary', action, null, external), 'unavailable');
+    assert.deepEqual(f.counts(), {submits: 0, clicks: 0});
+  }
+  {
+    const f = fixture();
+    const secret = f.addField('text', 'Hidden associated code');
+    secret.tagName = 'TEXTAREA';
+    secret.hidden = true;
+    const snapshot = f.run('without-button', null, null, external);
+    assert.ok(snapshot.items[0].actions.includes('browser_enter'));
+    secret.autocomplete = 'one-time-code';
+    assert.equal(f.run('without-button', 'browser_enter:0', null, external), 'unavailable');
+    assert.deepEqual(f.counts(), {submits: 0, clicks: 0});
+  }
+  {
+    const f = fixture({button: true});
+    f.buttonNode.tagName = 'BUTTON';
+    f.buttonNode.form = f.form;
+    const secret = f.addField('password', 'Different form password');
+    secret.hidden = true;
+    secret.form = f.otherForm;
+    const snapshot = f.run('before-reassociation', null, null, external);
+    assert.ok(snapshot.items[1].actions.includes('browser_click'));
+    f.buttonNode.form = f.otherForm;
+    assert.equal(f.run('before-reassociation', 'browser_click:1', null, external), 'unavailable');
+    assert.deepEqual(f.counts(), {submits: 0, clicks: 0});
+  }
+  for (const action of ['browser_click:1', 'browser_enter:0']) {
+    const f = fixture({button: true});
+    f.buttonNode.form = f.form;
+    const secret = f.addField('password', 'Other form credential');
+    secret.form = f.otherForm;
+    secret.hidden = true;
+    f.run('unrelated', null, null, external);
+    assert.equal(f.run('unrelated', action, null, external), 'completed');
+    assert.deepEqual(f.counts(), {submits: 1, clicks: 1});
+  }
+}
+
 {
   const f = fixture({ button: true }); f.buttonNode.label = f.field.label;
   assert.equal(f.run('ambiguous', null, null).items.length, 0);
