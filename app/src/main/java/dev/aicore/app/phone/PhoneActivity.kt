@@ -1407,13 +1407,14 @@ class PhoneActivity : Activity() {
             if (isDestroyed || settingsApplyOperation !== operation) return@attach
             settingsApplyOperation = null
             savingTunnelConfig = false
-            status.setText(if (saved) R.string.rc_tunnel_applied else R.string.rc_tunnel_apply_failed)
             if (saved) {
+                if (getString(R.string.rc_tunnel_applying).contentEquals(status.text)) status.text = ""
                 cdp.refreshBackend()
                 showScreen(Screen.HOME)
                 if (!controllerMetadataReady) readController()
                 applyCommittedAppearance()
             } else {
+                status.setText(R.string.rc_tunnel_apply_failed)
                 if (savedTunnelInputs == null) readTunnelInputs()
                 render()
             }

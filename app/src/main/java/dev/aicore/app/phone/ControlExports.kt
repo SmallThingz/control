@@ -518,7 +518,7 @@ internal class ControlExports(
                     launchStatus = when {
                         settingsEdit && !browserPending && retrySettings -> context.getString(R.string.rc_tunnel_apply_failed)
                         settingsEdit && !browserPending && settings.isFailure -> context.getString(R.string.rc_settings_interrupted)
-                        settingsEdit && !browserPending -> context.getString(R.string.rc_tunnel_applied)
+                        settingsEdit && !browserPending -> ""
                         !browserOk || retrySettings -> "Restore could not finish. Check storage and restart Control."
                         settings.isFailure -> "App import interrupted. Previous app data was kept."
                         else -> "Backup restored."

@@ -57,6 +57,7 @@ internal class PhoneCommandTranscriptView(
         titleTextStyle = style.nativeTextStyle(NativeTypographyRole.TITLE_MEDIUM),
     )
     private var snapshot = PhoneCommandSnapshot(emptyList(), 0L)
+    private var positions = TranscriptListPositions(0, 0)
     private var touching = false
     private var scrollState = AbsListView.OnScrollListener.SCROLL_STATE_IDLE
     private var navigating = false
@@ -84,16 +85,28 @@ internal class PhoneCommandTranscriptView(
     }
     private val empty = style.text(context.getString(R.string.rc_command_transcript_empty), secondary = true)
 
+    private var omissionLabel = ""
+
     private val adapter = object : BaseAdapter() {
-        override fun getCount() = snapshot.size
-        override fun getItem(position: Int) = snapshot[position]
-        override fun getItemId(position: Int) = getItem(position).id
+        override fun getCount() = positions.count
+        override fun getItem(position: Int): PhoneCommandEntry? = snapshot.getOrNull(positions.commandIndex(position))
+        override fun getItemId(position: Int) = getItem(position)?.id ?: TRANSCRIPT_OMISSION_ID
         override fun hasStableIds() = true
+        override fun getViewTypeCount() = 2
+        override fun getItemViewType(position: Int) = if (positions.isOmission(position)) 0 else 1
 
         override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
+            val entry = getItem(position)
+            if (entry == null) {
+                val notice = convertView as? NativeText ?: style.text(secondary = true).apply {
+                    setPaddingRelative(0, 0, 0, style.dp(8))
+                }
+                notice.text = omissionLabel
+                return notice
+            }
             val row = convertView as? TranscriptRow ?: TranscriptRow()
-            row.setGroupEdges(position == 0, position == count - 1)
-            row.show(getItem(position))
+            row.setGroupEdges(positions.commandIndex(position) == 0, position == count - 1)
+            row.show(entry)
             return row
         }
     }
@@ -264,63 +277,78 @@ internal class PhoneCommandTranscriptView(
     fun save(): Bundle = Bundle().apply {
         putBoolean("follow_tail", tail.isFollowing)
         expandedId?.let { putLong("expanded", it) }
-        (list.getChildAt(0) as? TranscriptRow)?.let { row ->
-            row.entry?.id?.let { putLong("first", it); putInt("top", row.top) }
-        }
+        val first = list.getChildAt(0)
+        rowId(first)?.let { putLong("first", it); putInt("top", first?.top ?: 0) }
     }
 
     fun bind(entries: PhoneCommandSnapshot) {
         val prior = snapshot
         if (prior == entries && prior.omittedCount == entries.omittedCount) return
-        val sameIds = prior.size == entries.size && prior.indices.all { prior[it].id == entries[it].id }
+        val nextPositions = TranscriptListPositions(entries.size, entries.omittedCount)
+        val sameRows = positions.hasOmission == nextPositions.hasOmission &&
+            prior.size == entries.size && prior.indices.all { prior[it].id == entries[it].id }
         // Read settled geometry before rebinding rows; a following list may already have another layout pending.
         if (prior.isNotEmpty() && list.isShown && openingRow == null && list.childCount > 0) {
             tail.beforeContentChange(transcriptAtTail(), settled = !list.isLayoutRequested && !tailAlignmentPending)
         }
         val followUpdate = shouldFollowTail()
         // A live status or output update can change the height of the row the user just opened.
-        if (!sameIds && openingRow != null) {
+        if (!sameRows && openingRow != null) {
             openingRow = null
             tail.beforeContentChange(false)
         }
         if (expandedId != null && entries.none { it.id == expandedId }) expandedId = null
         if (commandDialog?.first?.let { id -> entries.none { it.id == id } } == true) closeCommandDialog()
         snapshot = entries
+        positions = nextPositions
         tailSelection = null
-        if (sameIds) {
+        if (positions.hasOmission) {
+            val count = entries.omittedCount
+            omissionLabel = context.resources.getQuantityString(
+                R.plurals.rc_command_earlier_omitted, count.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), count,
+            )
+            val visibleNotice = list.getChildAt(0) as? NativeText
+            if (visibleNotice != null && !omissionLabel.contentEquals(visibleNotice.text)) {
+                visibleNotice.text = omissionLabel
+            }
+        }
+        if (sameRows) {
             for (index in 0 until list.childCount) {
                 val row = list.getChildAt(index) as? TranscriptRow ?: continue
                 // A preceding structural update may still be waiting for its ListView layout.
-                val entry = entries.getOrNull(list.firstVisiblePosition + index)
+                val entry = entries.getOrNull(positions.commandIndex(list.firstVisiblePosition + index))
                 if (entry != null && entry.id == row.entry?.id) row.show(entry)
             }
         } else {
             val visibleRows = (0 until list.childCount).mapNotNull { list.getChildAt(it) as? TranscriptRow }
             val focused = visibleRows.firstOrNull { it.entry?.id == accessibilityFocusedRow || it.hasFocus() }
+            val first = list.getChildAt(0)
             val anchor = restoredAnchor ?: transcriptAnchor(
-                focused?.entry?.id, focused?.top ?: 0, visibleRows.firstOrNull()?.entry?.id, visibleRows.firstOrNull()?.top ?: 0,
+                focused?.entry?.id, focused?.top ?: 0, rowId(first), first?.top ?: 0,
             )
             restoredAnchor = null
             adapter.notifyDataSetChanged()
             // A live append follows after layout, where a new scroll gesture can still take priority.
-            if (entries.isNotEmpty() && (!followUpdate || prior.isEmpty())) {
-                if (followUpdate || anchor == null) list.setSelection(entries.lastIndex)
+            if (positions.count > 0 && (!followUpdate || prior.isEmpty())) {
+                if (followUpdate || anchor == null) list.setSelection(positions.count - 1)
                 else {
                     val index = entries.binarySearchBy(anchor.id) { it.id }
-                    val position = transcriptAnchorPosition(index, entries.lastIndex)
-                    list.setSelectionFromTop(position, if (index < 0) 0 else anchor.top)
+                    val selection = positions.anchor(anchor, index)
+                    list.setSelectionFromTop(selection.first, selection.second)
                 }
             }
         }
         if (entries.isEmpty()) tail.restore(true)
         else if (followUpdate) scheduleTailAlignment()
-        empty.visibility = if (entries.isEmpty()) View.VISIBLE else View.GONE
-        val omitted = entries.omittedCount
-        val label = if (omitted > 0) context.resources.getQuantityString(
-            R.plurals.rc_command_earlier_omitted, omitted.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), omitted,
-        ) else context.getString(R.string.rc_command_transcript_title)
-        if (!label.contentEquals(heading.text)) heading.text = label
+        empty.visibility = if (positions.count == 0) View.VISIBLE else View.GONE
     }
+
+    private fun rowId(row: View?): Long? =
+        when (row) {
+            is NativeText -> TRANSCRIPT_OMISSION_ID
+            is TranscriptRow -> row.entry?.id
+            else -> null
+        }
 
     private inline fun <T> withScrollInput(action: () -> T): T {
         openingRow = null
@@ -365,7 +393,8 @@ internal class PhoneCommandTranscriptView(
             tailSelection = null
             return
         }
-        val last = list.getChildAt(list.childCount - 1)?.takeIf { list.lastVisiblePosition == snapshot.lastIndex }
+        val lastPosition = positions.count - 1
+        val last = list.getChildAt(list.childCount - 1)?.takeIf { list.lastVisiblePosition == lastPosition }
         val bottom = list.height - list.paddingBottom
         if (last != null && last.bottom > bottom) list.scrollListBy(last.bottom - bottom)
         if (transcriptAtTail()) return
@@ -373,8 +402,8 @@ internal class PhoneCommandTranscriptView(
         val revealTarget = Triple(snapshot[snapshot.lastIndex].id, bottom, last?.height ?: 0)
         if (tailSelection == revealTarget) return
         tailSelection = revealTarget
-        if (last == null) list.setSelection(snapshot.lastIndex)
-        else list.setSelectionFromTop(snapshot.lastIndex, bottom - list.paddingTop - last.height)
+        if (last == null) list.setSelection(lastPosition)
+        else list.setSelectionFromTop(lastPosition, bottom - list.paddingTop - last.height)
     }
 
     private fun syncExpansionRuntime() {
@@ -731,6 +760,24 @@ private val transcriptScrollKeys = setOf(
     KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_PAGE_UP,
     KeyEvent.KEYCODE_PAGE_DOWN, KeyEvent.KEYCODE_MOVE_HOME, KeyEvent.KEYCODE_MOVE_END, KeyEvent.KEYCODE_TAB,
 )
+
+internal const val TRANSCRIPT_OMISSION_ID = -2L
+
+internal class TranscriptListPositions(private val commandCount: Int, omittedCount: Long) {
+    val hasOmission = omittedCount > 0
+    private val offset = if (hasOmission) 1 else 0
+    val count = commandCount + offset
+
+    fun isOmission(position: Int) = hasOmission && position == 0
+
+    fun commandIndex(position: Int) = position - offset
+
+    fun anchor(anchor: TranscriptAnchor, commandSearchResult: Int): Pair<Int, Int> {
+        if (anchor.id == TRANSCRIPT_OMISSION_ID && hasOmission) return 0 to anchor.top
+        val position = transcriptAnchorPosition(commandSearchResult, commandCount - 1) + offset
+        return position to if (commandSearchResult < 0) 0 else anchor.top
+    }
+}
 
 internal data class TranscriptAnchor(val id: Long, val top: Int)
 

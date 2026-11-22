@@ -5,6 +5,31 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class PhoneCommandTranscriptViewTest {
+    @Test fun omissionPrecedesCommandsWithoutChangingTheirIndices() {
+        val ordinary = TranscriptListPositions(3, 0)
+        val truncated = TranscriptListPositions(3, 4)
+        assertEquals(3, ordinary.count)
+        assertEquals(false, ordinary.isOmission(0))
+        assertEquals(0, ordinary.commandIndex(0))
+        assertEquals(4, truncated.count)
+        assertEquals(true, truncated.isOmission(0))
+        assertEquals(false, truncated.isOmission(1))
+        assertEquals(-1, truncated.commandIndex(0))
+        assertEquals(0, truncated.commandIndex(1))
+        assertEquals(2, truncated.commandIndex(truncated.count - 1))
+    }
+
+    @Test fun omissionAndCommandAnchorsKeepTheirOwnViewportOffsets() {
+        val truncated = TranscriptListPositions(3, 4)
+        assertEquals(0 to -8, truncated.anchor(TranscriptAnchor(TRANSCRIPT_OMISSION_ID, -8), -1))
+        assertEquals(2 to -32, truncated.anchor(TranscriptAnchor(17L, -32), 1))
+        assertEquals(1 to 0, truncated.anchor(TranscriptAnchor(12L, -32), -1))
+        assertEquals(3 to 0, truncated.anchor(TranscriptAnchor(19L, -32), -4))
+        val ordinary = TranscriptListPositions(3, 0)
+        assertEquals(0 to 0, ordinary.anchor(TranscriptAnchor(TRANSCRIPT_OMISSION_ID, -8), -1))
+        assertEquals(1 to -32, ordinary.anchor(TranscriptAnchor(17L, -32), 1))
+    }
+
     @Test fun startsAtTheTailOnlyBeforeThereIsAVisibleAnchor() {
         assertNull(transcriptAnchor(null, 0, null, 0))
         assertEquals(TranscriptAnchor(17L, -32), transcriptAnchor(null, 0, 17L, -32))
