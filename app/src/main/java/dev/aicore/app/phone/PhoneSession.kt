@@ -866,7 +866,7 @@ internal class PhoneSession(
         }
         val retryReport = shellRetryReport(action.target, uid)
         fun launch(request: JSONObject, stopAt: Long, transfer: PhoneBinaryTransfer? = null) {
-            val command = PhoneFiles.command(app, action.target, uid, request, stopAt)
+            val command = PhoneFiles.command(app, action.target, uid, request, stopAt, binaryTransfer = transfer != null)
             if (command == null) {
                 transfer?.cancel()
                 result(action.id, "unavailable")

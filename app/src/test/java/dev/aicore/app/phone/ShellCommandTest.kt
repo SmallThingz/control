@@ -29,6 +29,22 @@ class ShellCommandTest {
         assertThrows(IllegalArgumentException::class.java) { ShellCommand("/system/bin/printf", listOf("\udc00"), "/") }
     }
 
+    @Test fun onlyBinaryFileTransfersObserveBeyondThirtySeconds() {
+        val start = 5_000L
+        val deadline = start + 120_000L
+        val shell = ShellCommand("/system/bin/pwd", emptyList(), "/")
+        val textFile = shell.copy(stdin = "{}")
+        val binaryFile = textFile.copy(binaryTransfer = true)
+
+        assertEquals(start + 30_000L, shell.observationDeadline(deadline, start))
+        assertEquals(start + 30_000L, textFile.observationDeadline(deadline, start))
+        assertEquals(deadline, binaryFile.observationDeadline(deadline, start))
+        assertEquals(deadline, binaryFile.observationDeadline(deadline, start + 35_000L))
+        // A late launch must respect the original deadline on every backend.
+        assertEquals(deadline, textFile.observationDeadline(deadline, deadline - 500L))
+        assertEquals(deadline, binaryFile.observationDeadline(deadline, deadline + 1L))
+    }
+
     @Test fun preservesTermuxLineEndingsWithoutAddingABlankSeparator() {
         val stdout = "cwd=/data/data/com.termux/files/usr\narg=RC26 Termux argv [x] %s\n"
         val stderr = "fixture-stderr\n"

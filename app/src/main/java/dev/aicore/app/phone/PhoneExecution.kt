@@ -132,8 +132,8 @@ class PhoneIdentityService @Keep constructor(private val context: Context) : Bin
         }
         if (code == executeShell) {
             val command = ShellCommand.parse(JSONObject(requireNotNull(data.readString())))
-                .copy(stdin = data.readString())
-            val deadline = minOf(data.readLong(), SystemClock.elapsedRealtime() + shellObservationMillis)
+                .copy(stdin = data.readString(), binaryTransfer = data.readInt() != 0)
+            val deadline = command.observationDeadline(data.readLong())
             val approval = requireNotNull(data.readStrongBinder())
             require(data.dataAvail() == 0)
             var nextCheck = 0L
@@ -505,7 +505,7 @@ internal class PhoneExecution private constructor(
         }
         val now = SystemClock.elapsedRealtime()
         if (now >= deadline) { done(ShellResult("cancelled")); return }
-        val stopAt = minOf(deadline, now + shellObservationMillis)
+        val stopAt = command.observationDeadline(deadline, now)
         val run = ShellRun(target, uid, approved, done)
         shellRun = run
         when (target) {
@@ -553,6 +553,7 @@ internal class PhoneExecution private constructor(
                                 input.writeInt(run.uid)
                                 input.writeString(command.json().toString())
                                 input.writeString(command.stdin)
+                                input.writeInt(if (command.binaryTransfer) 1 else 0)
                                 input.writeLong(deadline)
                                 input.writeStrongBinder(shizukuShellApproval(run, broker))
                                 check(binder.transact(executeShell, input, reply, 0))

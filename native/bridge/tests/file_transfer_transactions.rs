@@ -14,6 +14,7 @@ use std::{
 };
 
 const TIMEOUT: Duration = Duration::from_secs(4);
+const CHUNK: usize = 32 * 1024;
 const ORIGINAL: &[u8] = b"original binary \x00\xff";
 const REPLACEMENT: &[u8] = b"replacement binary \x00\xfe";
 
@@ -65,15 +66,28 @@ impl Drop for Sandbox {
 }
 
 fn upload(path: &Path, expected: &str, send: impl FnOnce(&mut TcpStream)) -> Value {
+    transfer("upload", path, Some(expected), u64::MAX, send)
+}
+
+fn transfer(
+    kind: &str,
+    path: &Path,
+    expected: Option<&str>,
+    deadline: u64,
+    exchange: impl FnOnce(&mut TcpStream),
+) -> Value {
     let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
     listener.set_nonblocking(true).unwrap();
     let key = "1".repeat(64);
     let uid = unsafe { libc::geteuid() };
-    let file = json!({
-        "op": "transfer", "kind": "upload", "id": "2".repeat(64),
-        "path": path, "expected_sha256": expected,
+    let mut file = json!({
+        "op": "transfer", "kind": kind, "id": "2".repeat(64),
+        "path": path,
         "channel": {"port": listener.local_addr().unwrap().port(), "key": key.as_str()},
     });
+    if let Some(expected) = expected {
+        file["expected_sha256"] = json!(expected);
+    }
     let mut child = Command::new(env!("CARGO_BIN_EXE_phone-files"))
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -81,7 +95,7 @@ fn upload(path: &Path, expected: &str, send: impl FnOnce(&mut TcpStream)) -> Val
         .unwrap();
     serde_json::to_writer(
         child.stdin.take().unwrap(),
-        &json!({"uid": uid, "deadline": u64::MAX, "file": file}),
+        &json!({"uid": uid, "deadline": deadline, "file": file}),
     )
     .unwrap();
     let deadline = Instant::now() + TIMEOUT;
@@ -106,23 +120,37 @@ fn upload(path: &Path, expected: &str, send: impl FnOnce(&mut TcpStream)) -> Val
     stream.read_exact(&mut supplied).unwrap();
     assert_eq!(supplied.as_slice(), key.as_bytes());
     stream.write_all(&[1]).unwrap();
-    send(&mut stream);
+    exchange(&mut stream);
     drop(stream);
     let output = child.wait_with_output().unwrap();
     assert!(output.status.success());
     let report: Value = serde_json::from_slice(&output.stdout).unwrap();
     assert_eq!(report["uid"], uid);
-    assert_eq!(report["op"], "upload");
+    assert_eq!(report["op"], kind);
     report
 }
 
 fn send_frame(stream: &mut TcpStream, data: &[u8], digest: &[u8]) {
+    send_chunk(stream, data);
+    stream.write_all(&[0; 4]).unwrap();
+    stream.write_all(digest).unwrap();
+}
+
+fn send_chunk(stream: &mut TcpStream, data: &[u8]) {
     stream
         .write_all(&(data.len() as u32).to_be_bytes())
         .unwrap();
     stream.write_all(data).unwrap();
-    stream.write_all(&[0; 4]).unwrap();
-    stream.write_all(digest).unwrap();
+}
+
+fn boot_millis() -> u64 {
+    let mut time = std::mem::MaybeUninit::uninit();
+    assert_eq!(
+        unsafe { libc::clock_gettime(libc::CLOCK_BOOTTIME, time.as_mut_ptr()) },
+        0
+    );
+    let time = unsafe { time.assume_init() };
+    time.tv_sec as u64 * 1000 + time.tv_nsec as u64 / 1_000_000
 }
 
 fn await_commit_request(stream: &mut TcpStream) {
@@ -212,4 +240,80 @@ fn upload_keeps_a_destination_an_independent_writer_changed_during_transfer() {
         assert_eq!(fs::read(&path).unwrap(), b"independent writer");
         sandbox.assert_only("destination.bin");
     }
+}
+
+#[test]
+fn final_approval_after_deadline_preserves_original() {
+    let sandbox = Sandbox::new();
+    let path = sandbox.0.join("destination.bin");
+    fs::write(&path, ORIGINAL).unwrap();
+    let expected = format!("{:x}", Sha256::digest(ORIGINAL));
+    let deadline = boot_millis() + 2_000;
+    let result = transfer("upload", &path, Some(&expected), deadline, |stream| {
+        send_frame(stream, REPLACEMENT, &Sha256::digest(REPLACEMENT));
+        await_commit_request(stream);
+        thread::sleep(Duration::from_millis(
+            deadline.saturating_sub(boot_millis()) + 20,
+        ));
+        stream.write_all(&[1]).unwrap();
+    });
+    assert_eq!(result["error"], "expired");
+    assert_eq!(fs::read(&path).unwrap(), ORIGINAL);
+    sandbox.assert_only("destination.bin");
+}
+
+#[test]
+fn active_binary_round_trip_exceeds_thirty_seconds_with_six_second_pauses() {
+    let sandbox = Sandbox::new();
+    let path = sandbox.0.join("destination.bin");
+    let payload = [0, 0xff, 0xfe, 0x80, b'a', b'\n', b'\r', 0].repeat(128 * 1024);
+    let digest = Sha256::digest(&payload);
+    let start = Instant::now();
+    let uploaded = transfer(
+        "upload",
+        &path,
+        Some("missing"),
+        boot_millis() + 120_000,
+        |stream| {
+            for (index, chunk) in payload.chunks(CHUNK).enumerate() {
+                if index % 5 == 0 && index > 0 {
+                    thread::sleep(Duration::from_secs(6));
+                }
+                send_chunk(stream, chunk);
+            }
+            stream.write_all(&[0; 4]).unwrap();
+            stream.write_all(&digest).unwrap();
+            await_commit_request(stream);
+            stream.write_all(&[1]).unwrap();
+        },
+    );
+    assert!(start.elapsed() > Duration::from_secs(30));
+    assert_eq!(uploaded["status"], "ok");
+    assert_eq!(uploaded["bytes"], payload.len());
+    assert_eq!(uploaded["sha256"], format!("{digest:x}"));
+
+    let downloaded = transfer("download", &path, None, boot_millis() + 120_000, |stream| {
+        let mut received = Vec::new();
+        loop {
+            let mut size = [0; 4];
+            stream.read_exact(&mut size).unwrap();
+            let size = u32::from_be_bytes(size) as usize;
+            if size == 0 {
+                break;
+            }
+            assert!(size <= CHUNK);
+            let offset = received.len();
+            assert!(offset + size <= payload.len());
+            received.resize(offset + size, 0);
+            stream.read_exact(&mut received[offset..]).unwrap();
+        }
+        let mut received_digest = [0; 32];
+        stream.read_exact(&mut received_digest).unwrap();
+        assert_eq!(received_digest.as_slice(), digest.as_slice());
+        assert_eq!(received, payload);
+    });
+    assert_eq!(downloaded["status"], "ok");
+    assert_eq!(downloaded["bytes"], payload.len());
+    assert_eq!(downloaded["sha256"], format!("{digest:x}"));
+    sandbox.assert_only("destination.bin");
 }

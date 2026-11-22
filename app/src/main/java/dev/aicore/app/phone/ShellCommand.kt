@@ -10,9 +10,13 @@ import org.json.JSONObject
 
 /** Exact executable, arguments and working directory approved for one command. */
 internal data class ShellCommand(val executable: String, val argv: List<String>, val cwd: String,
-    val stdin: String? = null) {
+    val stdin: String? = null, val binaryTransfer: Boolean = false) {
     val outputBytes: Int get() = if (stdin == null) 2048 else PhoneFiles.outputBytes
+    fun observationDeadline(deadline: Long, now: Long = SystemClock.elapsedRealtime()): Long =
+        if (binaryTransfer) deadline else minOf(deadline, now + shellObservationMillis)
+
     init {
+        require(!binaryTransfer || stdin != null)
         require(stdin == null || stdin.toByteArray(Charsets.UTF_8).size <= PhoneFiles.inputBytes)
         require(executable.startsWith('/') && cwd.startsWith('/') && argv.size <= 64)
         require(arguments().all(::validText) && validText(cwd))

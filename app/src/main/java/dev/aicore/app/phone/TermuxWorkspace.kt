@@ -110,7 +110,7 @@ internal object TermuxWorkspace {
         val uri = Uri.parse("rc://workspace/${UUID.randomUUID()}")
         val reply = PendingIntent.getBroadcast(context, 0, Intent(context, TermuxWorkspaceResult::class.java).setData(uri),
             PendingIntent.FLAG_ONE_SHOT or (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0))
-        val check = Check(context, uri, reply, minOf(deadline, SystemClock.elapsedRealtime() + 30_000), finish)
+        val check = Check(context, uri, reply, command.observationDeadline(deadline), finish)
         active = check
         val intent = backgroundCommand(command).putExtra("com.termux.RUN_COMMAND_PENDING_INTENT", reply)
         if (SystemClock.elapsedRealtime() >= check.deadline) { end(check, "cancelled"); return }

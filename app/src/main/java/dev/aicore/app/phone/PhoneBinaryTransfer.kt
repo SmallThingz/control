@@ -58,9 +58,10 @@ internal class PhoneBinaryTransfer private constructor(
         put("channel", JSONObject().put("port", listener.localPort).put("key", key))
     }
 
-    private data class Evidence(val bytes: Long, val sha256: String, val snapshot: File? = null)
+    private data class Evidence(val bytes: Long, val sha256: String, val snapshot: Snapshot? = null)
     private data class Snapshot(
-        val file: File, val target: String, val uid: Int, val reservedBytes: Long, val allowed: () -> Boolean,
+        val file: File, val staged: File, val target: String, val uid: Int,
+        val reservation: PhoneSnapshotReservation, val allowed: () -> Boolean,
     )
 
 
@@ -165,12 +166,16 @@ internal class PhoneBinaryTransfer private constructor(
 
     private fun receive(input: DataInputStream): Evidence {
         val directory = snapshotDirectory(files)
-        val staged = Files.createTempFile(directory.toPath(), ".incoming-", ".tmp").toFile()
-        var reserved = 0L
+        reserveCacheBytes(snapshotMetadataBytes)
+        val staged = try {
+            Files.createTempFile(directory.toPath(), ".incoming-", ".tmp").toFile()
+        } catch (failure: Exception) {
+            releaseCacheBytes(snapshotMetadataBytes)
+            throw failure
+        }
+        var reserved = snapshotMetadataBytes
         var published = false
         try {
-            reserveCacheBytes(snapshotMetadataBytes)
-            reserved = snapshotMetadataBytes
             val sha = MessageDigest.getInstance("SHA-256")
             val buffer = ByteArray(chunkSize)
             var total = 0L
@@ -191,21 +196,23 @@ internal class PhoneBinaryTransfer private constructor(
                 val hash = sha.digest()
                 require(MessageDigest.isEqual(claimed, hash))
                 output.fd.sync()
-                timeout()
                 val snapshot = File(directory, id)
-                synchronized(publishLock) {
-                    val admission = Snapshot(snapshot, target, uid, reserved, allowed)
+                val admission = synchronized(publishLock) {
+                    timeout()
+                    val entry = Snapshot(snapshot, staged, target, uid, reservation(reserved), allowed)
                     Files.createLink(snapshot.toPath(), staged.toPath())
-                    snapshots[id] = admission
+                    snapshots[id] = entry
                     published = true
+                    entry
                 }
-                return Evidence(total, hash.hex(), snapshot)
+                return Evidence(total, hash.hex(), admission)
             }
         } finally {
-            try {
-                Files.deleteIfExists(staged.toPath())
-            } finally {
-                if (!published) releaseCacheBytes(reserved)
+            if (published) {
+                // The snapshot reservation also covers the staging link if this fails.
+                runCatching { Files.deleteIfExists(staged.toPath()) }
+            } else {
+                clean(reservation(reserved), listOf(staged)) {}
             }
         }
     }
@@ -235,9 +242,7 @@ internal class PhoneBinaryTransfer private constructor(
     }
 
     private fun discard(evidence: Evidence) {
-        evidence.snapshot?.let {
-            snapshots[id]?.takeIf { entry -> entry.file == it }?.let { entry -> retire(id, entry) }
-        }
+        evidence.snapshot?.let { retire(id, it) }
     }
 
     companion object {
@@ -245,6 +250,8 @@ internal class PhoneBinaryTransfer private constructor(
         private const val handshakeMillis = 5_000L
         private const val dataIdleMillis = 30_000L
         private const val ttlMillis = 5 * 60 * 1000L
+        private const val cleanupRetries = 3
+        private const val cleanupDelayMillis = 5_000L
         private const val cacheLimit = 256L * 1024 * 1024
         private const val snapshotMetadataBytes = 4 * 1024L
         private val hex = Regex("[0-9a-f]{64}")
@@ -262,8 +269,7 @@ internal class PhoneBinaryTransfer private constructor(
             workers.execute {
                 val now = SystemClock.elapsedRealtime()
                 val transfer = if (now < deadline && runCatching(allowed).getOrDefault(false)) runCatching {
-                    val stopAt = minOf(deadline, now + shellObservationMillis)
-                    PhoneBinaryTransfer(context.filesDir.canonicalFile, request, stopAt, target, uid, allowed)
+                    PhoneBinaryTransfer(context.filesDir.canonicalFile, request, deadline, target, uid, allowed)
                 }.getOrNull() else null
                 if (transfer == null) {
                     ready(null)
@@ -279,10 +285,16 @@ internal class PhoneBinaryTransfer private constructor(
 
         fun isSnapshotAuthorized(id: String, target: String, uid: Int): Boolean {
             val snapshot = snapshots[id] ?: return false
-            if (snapshot.target != target || snapshot.uid != uid) return false
-            return runCatching(snapshot.allowed).getOrDefault(false).also { allowed ->
-                if (!allowed) retire(id, snapshot)
+            if (snapshot.target != target || snapshot.uid != uid || snapshot.reservation.retired) return false
+            if (!runCatching(snapshot.allowed).getOrDefault(false)) {
+                retire(id, snapshot)
+                return false
             }
+            return !snapshot.reservation.retired
+        }
+
+        fun retireSnapshot(id: String) {
+            snapshots[id]?.let { retire(id, it) }
         }
 
         fun retireUnauthorized() {
@@ -290,7 +302,9 @@ internal class PhoneBinaryTransfer private constructor(
             timer.execute {
                 try {
                     for ((id, snapshot) in snapshots) {
-                        if (!runCatching(snapshot.allowed).getOrDefault(false)) retire(id, snapshot)
+                        if (!snapshot.reservation.retired && !runCatching(snapshot.allowed).getOrDefault(false)) {
+                            retire(id, snapshot)
+                        }
                     }
                 } finally {
                     retirementScheduled.set(false)
@@ -298,10 +312,21 @@ internal class PhoneBinaryTransfer private constructor(
             }
         }
 
-        private fun retire(id: String, snapshot: Snapshot) {
-            if (snapshots.remove(id, snapshot)) {
-                runCatching { Files.deleteIfExists(snapshot.file.toPath()) }
-                releaseCacheBytes(snapshot.reservedBytes)
+        private fun retire(id: String, snapshot: Snapshot) = synchronized(publishLock) {
+            if (snapshots[id] !== snapshot || snapshot.reservation.retired) return@synchronized
+            clean(snapshot.reservation, listOf(snapshot.file, snapshot.staged)) { snapshots.remove(id, snapshot) }
+        }
+
+        private fun reservation(bytes: Long) = PhoneSnapshotReservation(bytes, ::releaseCacheBytes)
+
+        private fun clean(reservation: PhoneSnapshotReservation, files: List<File>, retries: Int = cleanupRetries,
+            onClean: () -> Unit): Unit = synchronized(publishLock) {
+            if (reservation.retire { files.forEach { Files.deleteIfExists(it.toPath()) } }) {
+                onClean()
+            } else if (retries > 0) {
+                // An undeleted file stays charged until cleanup succeeds.
+                timer.schedule({ clean(reservation, files, retries - 1, onClean) },
+                    cleanupDelayMillis, TimeUnit.MILLISECONDS)
             }
         }
 
@@ -340,5 +365,21 @@ internal class PhoneBinaryTransfer private constructor(
         }
 
         private fun ByteArray.hex(): String = joinToString("") { "%02x".format(it) }
+    }
+}
+
+/** Deny access immediately and retain the charge until every file link is gone. */
+internal class PhoneSnapshotReservation(private val bytes: Long, private val release: (Long) -> Unit) {
+    @Volatile var retired = false
+        private set
+    private var released = false
+
+    @Synchronized fun retire(unlink: () -> Unit): Boolean {
+        retired = true
+        if (released) return true
+        if (runCatching(unlink).isFailure) return false
+        release(bytes)
+        released = true
+        return true
     }
 }
