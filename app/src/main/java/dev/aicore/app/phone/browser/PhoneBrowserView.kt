@@ -92,7 +92,7 @@ internal class PhoneBrowserView(
         val redirectedUrl: String? = null,
     )
 
-    private class Tab(val openedByPage: Boolean = false) {
+    private class Tab(val openedByPage: Boolean = false, val automaticPopupOpenerOperation: Long? = null) {
         var page: WebView? = null
         val downloadProvenance = BrowserDownloadProvenance()
         var attachmentNavigation: PendingAttachmentNavigation? = null
@@ -1585,16 +1585,21 @@ internal class PhoneBrowserView(
 
     private fun cancelFileSelection() = pendingFilePicker.cancel()
 
-    private fun openPageWindow(tab: Tab, source: WebView, result: Message): Boolean {
+    private fun openPageWindow(tab: Tab, source: WebView, userGesture: Boolean, result: Message): Boolean {
         val document = source.url ?: return false
         if (!canActOnDocument(tab, source, document) || !hasWindowFocus() ||
             sitePermissionRequest != null || fileSelection != null) return false
+        if (!contentSettings.allowsPageWindow(
+                userGesture = userGesture,
+                openerIsAutomaticPopup = tab.automaticPopupOpenerOperation != null,
+                hasLiveAutomaticChild = tabs.any { it.automaticPopupOpenerOperation == tab.loadingOperation },
+            )) return false
         val transport = result.obj as? WebView.WebViewTransport ?: return false
         if (result.target == null) return false
 
         saveAddress()
         captureActiveTabPreview()
-        val newTab = Tab(openedByPage = true)
+        val newTab = Tab(openedByPage = true, automaticPopupOpenerOperation = tab.loadingOperation.takeUnless { userGesture })
         val newPage = createPage(newTab) ?: return false
         tabs.add(newTab)
         showTab(newTab)
@@ -1733,7 +1738,7 @@ internal class PhoneBrowserView(
             ): Boolean = beginFileSelection(tab, webView, fileChooserParams, filePathCallback)
 
             override fun onCreateWindow(view: WebView, isDialog: Boolean, isUserGesture: Boolean, resultMsg: Message): Boolean =
-                contentSettings.allowsPageWindow(isUserGesture) && openPageWindow(tab, view, resultMsg)
+                openPageWindow(tab, view, isUserGesture, resultMsg)
 
             override fun onCloseWindow(window: WebView) {
                 if (tab.openedByPage && window === tab.page) closeTab(tab)

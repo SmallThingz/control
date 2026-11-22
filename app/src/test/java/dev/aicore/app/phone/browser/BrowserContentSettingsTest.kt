@@ -59,4 +59,16 @@ class BrowserContentSettingsTest {
         assertEquals(BrowserSearchEngine.GOOGLE,
             BrowserContentSettings.read({ _, default -> default }, strings::get).searchEngine)
     }
+
+    @Test
+    fun automaticPopupsCannotChainOrOpenMultipleLiveChildrenFromTheSameDocument() {
+        val settings = BrowserContentSettings(blockPopups = false)
+
+        assertTrue(settings.allowsPageWindow(userGesture = false))
+        assertFalse(settings.allowsPageWindow(userGesture = false, openerIsAutomaticPopup = true))
+        assertFalse(settings.allowsPageWindow(userGesture = false, hasLiveAutomaticChild = true))
+        assertTrue(settings.allowsPageWindow(
+            userGesture = true, openerIsAutomaticPopup = true, hasLiveAutomaticChild = true,
+        ))
+    }
 }

@@ -11,7 +11,11 @@ internal data class BrowserContentSettings(
     val acceptThirdPartyCookies: Boolean get() = !disableThirdPartyCookies
     val allowAutomaticWindows: Boolean get() = javaScript && !blockPopups
 
-    fun allowsPageWindow(userGesture: Boolean): Boolean = userGesture || allowAutomaticWindows
+    fun allowsPageWindow(
+        userGesture: Boolean,
+        openerIsAutomaticPopup: Boolean = false,
+        hasLiveAutomaticChild: Boolean = false,
+    ): Boolean = userGesture || allowAutomaticWindows && !openerIsAutomaticPopup && !hasLiveAutomaticChild
 
     fun write(putBoolean: (String, Boolean) -> Unit, putString: (String, String) -> Unit) {
         putBoolean(THIRD_PARTY_COOKIES, disableThirdPartyCookies)
