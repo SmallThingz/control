@@ -1240,12 +1240,14 @@ class PhoneActivity : Activity() {
     private fun hasSettingsDraft() = tunnelDraft.isDirty() || themeDraft.isDirty || providerSettings.hasDraft ||
         clientTokenDraft.rotation != null || browserDraft.isDirty || requestDraft.isDirty
 
-    private fun canApplyTunnelDraft() = hasSettingsDraft() && foreground && hasWindowFocus() &&
-        screen == Screen.SETTINGS && !savingTunnelConfig && !exports.busy && !providerSettings.busy &&
-        (!tunnelDraft.isDirty() || canSelectTunnelProvider()) &&
-        (!themeDraft.isDirty || canChangeTheme()) &&
-        (!providerSettings.hasDraft || canEditProviderSettings()) &&
+    private fun settingsApplyAvailable() = hasSettingsDraft() && screen == Screen.SETTINGS &&
+        !savingTunnelConfig && !exports.busy && !providerSettings.busy &&
+        (!tunnelDraft.isDirty() || tunnelSettingsAvailable()) &&
+        (!themeDraft.isDirty || themeSettingsAvailable()) &&
+        (!providerSettings.hasDraft || providerSettingsAvailable()) &&
         (clientTokenDraft.rotation == null || (preparedToken == null && canRotateLocalClientToken(this)))
+
+    private fun canApplyTunnelDraft() = foreground && hasWindowFocus() && settingsApplyAvailable()
 
     private fun onSettingsEdited() {
         settingsBackConfirmation.reset()
@@ -1432,12 +1434,12 @@ class PhoneActivity : Activity() {
     private fun renderSettingsActions() {
         val inSettings = screen == Screen.SETTINGS
         val pending = hasSettingsDraft() || savingTunnelConfig
-        val enabled = inSettings && pending && foreground && hasWindowFocus() && !savingTunnelConfig
+        val undoAvailable = inSettings && pending && !savingTunnelConfig
         headerBack.visibility = if (inSettings && !pending) View.VISIBLE else View.GONE
         undoSettings.visibility = if (inSettings && pending) View.VISIBLE else View.GONE
         applySettings.visibility = if (inSettings) View.VISIBLE else View.GONE
-        style.bindToolbarIcon(undoSettings, enabled, ::resetTunnelDraft)
-        style.bindToolbarIcon(applySettings, enabled && canApplyTunnelDraft(), ::applyTunnelSettings)
+        style.bindToolbarIcon(undoSettings, undoAvailable, ::resetTunnelDraft)
+        style.bindToolbarIcon(applySettings, settingsApplyAvailable(), ::applyTunnelSettings)
     }
 
     private fun renderTunnelSettings() {
