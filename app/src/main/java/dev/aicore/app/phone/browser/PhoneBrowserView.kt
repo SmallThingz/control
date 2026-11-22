@@ -84,6 +84,7 @@ internal class PhoneBrowserView(
         val url: String,
         val operation: Long,
         val previousDocument: BrowserDocumentBeforeDownload?,
+        val redirectedUrl: String? = null,
     )
 
     private class Tab(val openedByPage: Boolean = false) {
@@ -1513,7 +1514,8 @@ internal class PhoneBrowserView(
     @Suppress("DEPRECATION")
     private fun settleAttachmentNavigation(tab: Tab, web: WebView, url: String?) {
         val navigation = tab.attachmentNavigation ?: return
-        if (navigation.operation != tab.loadingOperation || !sameBrowserDownloadUrl(navigation.url, url) ||
+        if (navigation.operation != tab.loadingOperation ||
+            !sameBrowserDownloadUrl(navigation.redirectedUrl ?: navigation.url, url) ||
             !sameBrowserDownloadUrl(navigation.url, tab.pageAddress)) return
         tab.attachmentNavigation = null
         tab.loadingProgress.end()
@@ -1804,7 +1806,15 @@ internal class PhoneBrowserView(
             if (unsupported) showStatus("This link requires a valid HTTPS address.", tab)
             if (!unsupported && sitePermissionRequest?.tab === tab) cancelSitePermissionRequest()
             if (!unsupported && fileSelection?.web === view) cancelFileSelection()
-            if (!unsupported) clearDownloadActivation(tab)
+            if (!unsupported) {
+                clearDownloadActivation(tab)
+                if (request.isRedirect) {
+                    val pending = tab.attachmentNavigation?.takeIf {
+                        it.operation == tab.loadingOperation && sameBrowserDownloadUrl(it.url, tab.pageAddress)
+                    }
+                    if (pending != null) tab.attachmentNavigation = pending.copy(redirectedUrl = request.url.toString())
+                }
+            }
             if (!unsupported && tab === activeTab && request.hasGesture()) {
                 if (!request.isRedirect && request.method == "GET") {
                     val initiator = view.url?.takeIf { canActOnDocument(tab, view, it) }?.let(BrowserAddress::httpsOrigin)
