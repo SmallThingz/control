@@ -20,14 +20,20 @@ import android.widget.ScrollView
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import dev.aicore.app.R
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import smallthingz.ui.components.NativeExpansionContent
+import smallthingz.ui.components.NativeExpansionView
 import smallthingz.ui.components.NativeFloatingDialog
 import smallthingz.ui.components.NativeFloatingDialogContent
 import smallthingz.ui.components.NativeFloatingPanelSurface
+import smallthingz.ui.components.NativeGroupEdges
 import smallthingz.ui.components.NativeGroupLayout
 import smallthingz.ui.components.NativeSettingsRow
 import smallthingz.ui.components.NativeSettingsRowStyle
 import smallthingz.ui.components.NativeText
 import smallthingz.ui.components.NativeTextRole
+import smallthingz.ui.interaction.view.readCachedAnimatorDurationScale
 import smallthingz.ui.text.NativeTypographyRole
 
 /** Recycles the shared settings row. Only visible commands allocate or measure Android views. */
@@ -49,6 +55,9 @@ internal class PhoneCommandTranscriptView(
     private var accessibilityFocusedRow: Long? = null
     private var expandedId: Long? = null
     private var restoredAnchor: TranscriptAnchor? = null
+    private data class OpeningRow(val id: Long, val originalTop: Int)
+    private var openingRow: OpeningRow? = null
+    private val expansionScope = CoroutineScope(Dispatchers.Main.immediate)
     private var commandDialog: Pair<Long, NativeFloatingDialog>? = null
 
     private val heading = style.text(context.getString(R.string.rc_command_transcript_title), secondary = true).apply {
@@ -67,6 +76,7 @@ internal class PhoneCommandTranscriptView(
 
         override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
             val row = convertView as? TranscriptRow ?: TranscriptRow()
+            row.setGroupEdges(position == 0, position == count - 1)
             row.show(getItem(position))
             return row
         }
@@ -74,14 +84,34 @@ internal class PhoneCommandTranscriptView(
     private val list = object : ListView(context) {
         override fun dispatchTouchEvent(event: MotionEvent): Boolean {
             when (event.actionMasked) {
-                MotionEvent.ACTION_DOWN -> touching = true
+                MotionEvent.ACTION_DOWN -> {
+                    touching = true
+                    openingRow = null
+                }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> touching = false
             }
             return super.dispatchTouchEvent(event)
         }
+
+        override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
+            if (event.actionMasked == MotionEvent.ACTION_SCROLL) openingRow = null
+            return super.dispatchGenericMotionEvent(event)
+        }
+
+        override fun performAccessibilityAction(action: Int, arguments: Bundle?): Boolean {
+            if (action == AccessibilityNodeInfo.ACTION_SCROLL_FORWARD || action == AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD) {
+                openingRow = null
+            }
+            return super.performAccessibilityAction(action, arguments)
+        }
+
+        override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
+            super.onLayout(changed, left, top, right, bottom)
+            revealOpeningRow()
+        }
     }.apply {
-        divider = android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT)
-        dividerHeight = style.dp(8)
+        divider = null
+        dividerHeight = 0
         cacheColorHint = android.graphics.Color.TRANSPARENT
         isSaveEnabled = false
         itemsCanFocus = true
@@ -92,6 +122,8 @@ internal class PhoneCommandTranscriptView(
 
     val view: View = object : LinearLayout(context) {
         override fun onDetachedFromWindow() {
+            openingRow = null
+            touching = false
             closeCommandDialog()
             super.onDetachedFromWindow()
         }
@@ -107,6 +139,8 @@ internal class PhoneCommandTranscriptView(
 
     fun setShown(shown: Boolean) {
         if (!shown) {
+            openingRow = null
+            touching = false
             accessibilityFocusedRow = null
             closeCommandDialog()
         }
@@ -130,6 +164,7 @@ internal class PhoneCommandTranscriptView(
     fun bind(entries: PhoneCommandSnapshot) {
         val prior = snapshot
         if (prior == entries && prior.omittedCount == entries.omittedCount) return
+        openingRow = null
         val sameIds = prior.size == entries.size && prior.indices.all { prior[it].id == entries[it].id }
         if (expandedId != null && entries.none { it.id == expandedId }) expandedId = null
         if (commandDialog?.first?.let { id -> entries.none { it.id == id } } == true) closeCommandDialog()
@@ -144,10 +179,8 @@ internal class PhoneCommandTranscriptView(
         } else {
             val visibleRows = (0 until list.childCount).mapNotNull { list.getChildAt(it) as? TranscriptRow }
             val focused = visibleRows.firstOrNull { it.entry?.id == accessibilityFocusedRow || it.hasFocus() }
-            val inspecting = visibleRows.firstOrNull { it.entry?.id == expandedId }
             val anchor = restoredAnchor ?: transcriptAnchor(
-                focused?.entry?.id, focused?.top ?: 0, visibleRows.firstOrNull()?.entry?.id,
-                visibleRows.firstOrNull()?.top ?: 0, inspecting == null && !touching && !list.canScrollVertically(1),
+                focused?.entry?.id, focused?.top ?: 0, visibleRows.firstOrNull()?.entry?.id, visibleRows.firstOrNull()?.top ?: 0,
             )
             restoredAnchor = null
             adapter.notifyDataSetChanged()
@@ -168,8 +201,33 @@ internal class PhoneCommandTranscriptView(
         if (!label.contentEquals(heading.text)) heading.text = label
     }
 
+    private fun visibleRow(id: Long?): TranscriptRow? {
+        if (id == null) return null
+        for (index in 0 until list.childCount) {
+            val row = list.getChildAt(index) as? TranscriptRow ?: continue
+            if (row.entry?.id == id) return row
+        }
+        return null
+    }
+
+    private fun revealOpeningRow() {
+        val opening = openingRow ?: return
+        val row = visibleRow(opening.id)
+        if (touching || expandedId != opening.id || row == null) {
+            openingRow = null
+            return
+        }
+        val delta = transcriptRevealScroll(opening.originalTop, row.top, row.height,
+            list.paddingTop, list.height - list.paddingBottom)
+        if (delta != 0) list.scrollListBy(delta)
+        val resizing = (0 until list.childCount).any { (list.getChildAt(it) as? TranscriptRow)?.expansionResizing() == true }
+        if (!resizing) openingRow = null
+    }
+
     private inner class TranscriptRow : FrameLayout(context) {
-        private val card = style.settingsGroup(cardSurface)
+        private val card = style.settingsGroup(cardSurface).apply {
+            setJoinedSeparatorColor(cardSurface.borderColor(style.colors))
+        }
         private val caret = ImageView(context).apply {
             importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
             setImageResource(R.drawable.rc_material_expand_more)
@@ -225,6 +283,12 @@ internal class PhoneCommandTranscriptView(
             setPaddingRelative(header.paddingStart, 0, header.paddingEnd, style.dp(12))
             visibility = GONE
         }
+        private val disclosure = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(readFull, LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+            addView(details, LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+        }
+        private var expansion: NativeExpansionView? = null
         private var fullCommandAvailable = false
 
         private fun cardText(role: NativeTextRole) =
@@ -237,19 +301,27 @@ internal class PhoneCommandTranscriptView(
         private var expanded = false
 
         init {
-            fun rowParams() = NativeGroupLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT)
             card.addRow(header, rowParams())
             card.addRow(subtitleBand, rowParams())
-            card.addRow(readFull, rowParams())
-            card.addRow(details, rowParams())
             addView(card, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
         }
 
-        fun show(next: PhoneCommandEntry) {
+        private fun rowParams() = NativeGroupLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT)
+
+        fun setGroupEdges(first: Boolean, last: Boolean) {
+            card.setJoinedEdges(NativeGroupEdges(first, last))
+        }
+
+        fun show(next: PhoneCommandEntry, animateExpansion: Boolean = false) {
             val isExpanded = expandedId == next.id
             if (entry == next && expanded == isExpanded) return
             val previous = entry
-            if (previous?.id != next.id && previous?.id == accessibilityFocusedRow) accessibilityFocusedRow = null
+            val rebound = previous?.id != next.id
+            val wasExpanded = expanded && !rebound
+            if (rebound) {
+                if (previous?.id == accessibilityFocusedRow) accessibilityFocusedRow = null
+                discardExpansion()
+            }
             entry = next
             expanded = isExpanded
             val fields = transcriptFields(next)
@@ -275,7 +347,10 @@ internal class PhoneCommandTranscriptView(
             statusLabel.visibility = if (compactStatus == null) GONE else VISIBLE
             subtitleBand.visibility = if (preview.isNullOrEmpty() && compactStatus == null) GONE else VISIBLE
             fullCommandAvailable = fields.command != preview || fields.folder != null && fields.folder != folder
-            updateExpansion()
+            when {
+                expanded != wasExpanded -> showDisclosure(animateExpansion && !rebound)
+                expanded -> updateExpansion()
+            }
             caret.rotation = if (expanded) 180f else 0f
             val state = context.getString(if (expanded) R.string.rc_command_expanded else R.string.rc_command_collapsed)
             if (ViewCompat.getStateDescription(header) != state) ViewCompat.setStateDescription(header, state)
@@ -285,14 +360,12 @@ internal class PhoneCommandTranscriptView(
             if (entry?.id == accessibilityFocusedRow) accessibilityFocusedRow = null
             entry = null
             expanded = false
+            discardExpansion()
             header.bind(title = "")
             subtitle.text = ""
             statusLabel.text = ""
             subtitleBand.visibility = GONE
-            readFull.visibility = GONE
             fullCommandAvailable = false
-            details.text = ""
-            details.visibility = GONE
         }
 
         override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
@@ -300,9 +373,48 @@ internal class PhoneCommandTranscriptView(
             updateExpansion()
         }
 
+        private fun showDisclosure(animate: Boolean) {
+            if (!animate) discardExpansion()
+            disclosure.importantForAccessibility = if (expanded) IMPORTANT_FOR_ACCESSIBILITY_NO
+                else IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+            if (!expanded) {
+                expansion?.visible(false)
+                return
+            }
+            updateExpansion()
+            val effect = expansion ?: NativeExpansionView(context, !animate, expansionScope) {
+                object : NativeExpansionContent {
+                    override val view: View get() = disclosure
+                    override fun close() {
+                        readFull.visibility = GONE
+                        details.text = ""
+                        details.visibility = GONE
+                    }
+                }
+            }.also {
+                expansion = it
+                card.addRow(it, rowParams())
+            }
+            effect.visible(true)
+        }
+
+        private fun discardExpansion() {
+            val previous = expansion ?: return
+            expansion = null
+            previous.close()
+            card.removeRow(previous)
+        }
+
+        fun expansionResizing(): Boolean {
+            val effect = expansion ?: return false
+            val content = effect.content?.view ?: return false
+            return !expanded || effect.isLayoutRequested || content.isLayoutRequested || effect.height != content.measuredHeight
+        }
+
         private fun updateExpansion() {
-            readFull.visibility = if (expanded && (fullCommandAvailable || subtitle.isClipped())) VISIBLE else GONE
-            val body = if (expanded) entry?.let { expandedText(it, phase(it).takeIf { statusLabel.isClipped() }) }.orEmpty() else ""
+            if (!expanded) return
+            readFull.visibility = if (fullCommandAvailable || subtitle.isClipped()) VISIBLE else GONE
+            val body = entry?.let { expandedText(it, phase(it).takeIf { statusLabel.isClipped() }) }.orEmpty()
             if (!body.contentEquals(details.text)) details.text = body
             details.visibility = if (body.isEmpty()) GONE else VISIBLE
         }
@@ -316,14 +428,14 @@ internal class PhoneCommandTranscriptView(
             val next = entry ?: return
             val previouslyExpanded = expandedId
             expandedId = if (expanded) null else next.id
-            val anchorTop = top
+            openingRow = expandedId?.let { OpeningRow(it, top) }
+            val animate = isAttachedToWindow && readCachedAnimatorDurationScale(context) > 0f
             for (index in 0 until list.childCount) {
                 val row = list.getChildAt(index) as? TranscriptRow ?: continue
                 val visible = row.entry ?: continue
-                if (visible.id == previouslyExpanded || visible.id == next.id) row.show(visible)
+                if (visible.id == previouslyExpanded || visible.id == next.id) row.show(visible, animate)
             }
-            val position = snapshot.binarySearchBy(next.id) { it.id }
-            if (position >= 0) list.setSelectionFromTop(position, anchorTop)
+            list.requestLayout()
         }
 
         override fun requestSendAccessibilityEvent(child: View, event: AccessibilityEvent): Boolean {
@@ -420,13 +532,17 @@ internal class PhoneCommandTranscriptView(
 
 internal data class TranscriptAnchor(val id: Long, val top: Int)
 
-/** A null anchor follows the tail. An accessibility/keyboard reader takes priority. */
-internal fun transcriptAnchor(
-    focused: Long?, focusedTop: Int, first: Long?, firstTop: Int, followsEnd: Boolean,
-): TranscriptAnchor? = when {
-    focused != null -> TranscriptAnchor(focused, focusedTop)
-    followsEnd || first == null -> null
-    else -> TranscriptAnchor(first, firstTop)
+/** An existing reader keeps the viewport. Start at the tail when no rows are visible yet. */
+internal fun transcriptAnchor(focused: Long?, focusedTop: Int, first: Long?, firstTop: Int): TranscriptAnchor? =
+    focused?.let { TranscriptAnchor(it, focusedTop) } ?: first?.let { TranscriptAnchor(it, firstTop) }
+
+/** Reveal only the obscured part of an explicitly opened row. Its header never moves above the viewport. */
+internal fun transcriptRevealScroll(
+    originalTop: Int, currentTop: Int, rowHeight: Int, viewportTop: Int, viewportBottom: Int,
+): Int {
+    if (originalTop <= viewportTop || viewportBottom <= viewportTop) return 0
+    val desiredTop = (viewportBottom - rowHeight).coerceIn(viewportTop, originalTop)
+    return currentTop - desiredTop
 }
 
 /** If the anchored row is evicted, use its successor, or the final surviving row. */

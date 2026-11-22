@@ -5,17 +5,17 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class PhoneCommandTranscriptViewTest {
-    @Test fun followsTailOnlyIfNoReaderIsAnchored() {
-        assertNull(transcriptAnchor(null, 0, 17L, -32, followsEnd = true))
-        assertNull(transcriptAnchor(null, 0, null, 0, followsEnd = false))
+    @Test fun startsAtTheTailOnlyBeforeThereIsAVisibleAnchor() {
+        assertNull(transcriptAnchor(null, 0, null, 0))
+        assertEquals(TranscriptAnchor(17L, -32), transcriptAnchor(null, 0, 17L, -32))
     }
 
     @Test fun keepsTheFirstPartiallyVisibleRowAndItsOffset() {
-        assertEquals(TranscriptAnchor(17L, -32), transcriptAnchor(null, 0, 17L, -32, followsEnd = false))
+        assertEquals(TranscriptAnchor(17L, -32), transcriptAnchor(null, 0, 17L, -32))
     }
 
     @Test fun keyboardOrAccessibilityFocusTakesPriorityOverTailFollowing() {
-        assertEquals(TranscriptAnchor(18L, 56), transcriptAnchor(18L, 56, 17L, -32, followsEnd = true))
+        assertEquals(TranscriptAnchor(18L, 56), transcriptAnchor(18L, 56, 17L, -32))
     }
 
     @Test fun separatesExecutableFolderAndCommandForAProcess() {
@@ -60,6 +60,24 @@ class PhoneCommandTranscriptViewTest {
         assertEquals(3, transcriptAnchorPosition(3, 7))
         assertEquals(3, transcriptAnchorPosition(-4, 7))
         assertEquals(7, transcriptAnchorPosition(-9, 7))
+    }
+
+    @Test fun revealsOnlyThePartOfAnOpenRowBelowTheViewport() {
+        assertEquals(0, transcriptRevealScroll(380, 380, 100, 0, 500))
+        assertEquals(40, transcriptRevealScroll(380, 380, 160, 0, 500))
+        assertEquals(0, transcriptRevealScroll(380, 340, 160, 0, 500))
+    }
+
+    @Test fun longDisclosureNeverScrollsItsHeaderAboveTheTopInset() {
+        assertEquals(368, transcriptRevealScroll(380, 380, 1100, 12, 500))
+        assertEquals(0, transcriptRevealScroll(380, 12, 1100, 12, 500))
+        assertEquals(0, transcriptRevealScroll(12, 12, 1100, 12, 500))
+        assertEquals(0, transcriptRevealScroll(-8, -8, 1100, 12, 500))
+    }
+
+    @Test fun keepsOpenedHeaderAnchoredWhenAnEarlierRowShrinks() {
+        assertEquals(-55, transcriptRevealScroll(310, 255, 120, 0, 500))
+        assertEquals(-15, transcriptRevealScroll(310, 255, 230, 0, 500))
     }
 
 }
