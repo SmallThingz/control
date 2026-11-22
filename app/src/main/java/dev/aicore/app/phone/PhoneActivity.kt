@@ -931,7 +931,7 @@ class PhoneActivity : Activity() {
     }
 
     private fun themeSettingsAvailable() = screen == Screen.SETTINGS &&
-        pairing == null && !CrossAppSessionService.ownsSession && controllerStart == null && !controllerChanging &&
+        controllerStart == null && !controllerChanging &&
         preparedToken == null && !savingTunnelConfig &&
         !exports.busy && !providerSettings.busy && secret.text.isEmpty()
 
