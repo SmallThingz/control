@@ -19,6 +19,16 @@ class PhoneCommandTranscriptViewTest {
         assertEquals(2, truncated.commandIndex(truncated.count - 1))
     }
 
+    @Test fun onlyTheOmissionRowIsSkippedBySelection() {
+        val ordinary = TranscriptListPositions(2, 0)
+        val truncated = TranscriptListPositions(2, 4)
+        assertEquals(true, ordinary.isEnabled(0))
+        assertEquals(true, ordinary.isEnabled(1))
+        assertEquals(false, truncated.isEnabled(0))
+        assertEquals(true, truncated.isEnabled(1))
+        assertEquals(true, truncated.isEnabled(2))
+    }
+
     @Test fun omissionAndCommandAnchorsKeepTheirOwnViewportOffsets() {
         val truncated = TranscriptListPositions(3, 4)
         assertEquals(0 to -8, truncated.anchor(TranscriptAnchor(TRANSCRIPT_OMISSION_ID, -8), -1))

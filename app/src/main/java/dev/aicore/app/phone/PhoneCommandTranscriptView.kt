@@ -70,6 +70,7 @@ internal class PhoneCommandTranscriptView(
     private var accessibilityFocusedRow: Long? = null
     private var expandedId: Long? = null
     private var restoredAnchor: TranscriptAnchor? = null
+    private var pendingOmissionTop: Int? = null
     private data class OpeningRow(val id: Long, val originalTop: Int)
     private var openingRow: OpeningRow? = null
     private var expansionRuntime: NativeModalWindowRuntime? = null
@@ -93,6 +94,9 @@ internal class PhoneCommandTranscriptView(
         override fun getItemId(position: Int) = getItem(position)?.id ?: TRANSCRIPT_OMISSION_ID
         override fun hasStableIds() = true
         override fun getViewTypeCount() = 2
+        // ListView caches this when it installs the adapter, even before any commands arrive.
+        override fun areAllItemsEnabled() = false
+        override fun isEnabled(position: Int) = positions.isEnabled(position)
         override fun getItemViewType(position: Int) = if (positions.isOmission(position)) 0 else 1
 
         override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
@@ -168,6 +172,7 @@ internal class PhoneCommandTranscriptView(
         }
 
         override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
+            pendingOmissionTop?.let(::restoreOmissionAnchor)
             super.onLayout(changed, left, top, right, bottom)
             userNavigationAnchor?.let {
                 userNavigationAnchor = null
@@ -323,10 +328,12 @@ internal class PhoneCommandTranscriptView(
             val visibleRows = (0 until list.childCount).mapNotNull { list.getChildAt(it) as? TranscriptRow }
             val focused = visibleRows.firstOrNull { it.entry?.id == accessibilityFocusedRow || it.hasFocus() }
             val first = list.getChildAt(0)
-            val anchor = restoredAnchor ?: transcriptAnchor(
+            val anchor = restoredAnchor ?: pendingOmissionTop?.let { TranscriptAnchor(TRANSCRIPT_OMISSION_ID, it) }
+                ?: transcriptAnchor(
                 focused?.entry?.id, focused?.top ?: 0, rowId(first), first?.top ?: 0,
             )
             restoredAnchor = null
+            pendingOmissionTop = null
             adapter.notifyDataSetChanged()
             // A live append follows after layout, where a new scroll gesture can still take priority.
             if (positions.count > 0 && (!followUpdate || prior.isEmpty())) {
@@ -334,13 +341,35 @@ internal class PhoneCommandTranscriptView(
                 else {
                     val index = entries.binarySearchBy(anchor.id) { it.id }
                     val selection = positions.anchor(anchor, index)
-                    list.setSelectionFromTop(selection.first, selection.second)
+                    if (positions.isOmission(selection.first)) restoreOmissionAnchor(selection.second)
+                    else list.setSelectionFromTop(selection.first, selection.second)
                 }
             }
         }
         if (entries.isEmpty()) tail.restore(true)
         else if (followUpdate) scheduleTailAlignment()
         empty.visibility = if (positions.count == 0) View.VISIBLE else View.GONE
+    }
+
+    private fun restoreOmissionAnchor(top: Int) {
+        pendingOmissionTop = null
+        if (list.isInTouchMode) {
+            list.setSelectionFromTop(0, top)
+        } else if (snapshot.isNotEmpty()) {
+            // In keyboard mode ListView skips disabled rows in setSelectionFromTop.
+            // Anchor the first command below the notice to keep the same viewport.
+            val contentWidth = list.width - list.paddingLeft - list.paddingRight
+            if (contentWidth <= 0) {
+                pendingOmissionTop = top
+                return
+            }
+            val notice = adapter.getView(0, null, list)
+            notice.measure(
+                View.MeasureSpec.makeMeasureSpec(contentWidth, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
+            )
+            list.setSelectionFromTop(1, top + notice.measuredHeight)
+        }
     }
 
     private fun rowId(row: View?): Long? =
@@ -769,6 +798,8 @@ internal class TranscriptListPositions(private val commandCount: Int, omittedCou
     val count = commandCount + offset
 
     fun isOmission(position: Int) = hasOmission && position == 0
+
+    fun isEnabled(position: Int) = !isOmission(position)
 
     fun commandIndex(position: Int) = position - offset
 
