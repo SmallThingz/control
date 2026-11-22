@@ -1,10 +1,11 @@
 package dev.aicore.app.phone
 
-import dev.aicore.app.phone.browser.BrowserAddress
 import dev.aicore.app.phone.browser.BrowserPermissionChoice
 import dev.aicore.app.phone.browser.BrowserSitePermission
 import dev.aicore.app.phone.browser.browserSitePermissionKey
 import dev.aicore.app.phone.browser.browserSitePermissionPrefix
+import dev.aicore.app.phone.browser.maxBrowserSitePermissions
+import dev.aicore.app.phone.browser.validBrowserPermissionOrigin
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -24,7 +25,7 @@ internal const val browserSitePermissionsField = "sitePermissions"
 
 internal fun exportBrowserSitePermissions(preferences: Map<String, *>): JSONArray = JSONArray().apply {
     for (key in preferences.keys.filter { it.startsWith(browserSitePermissionPrefix) }.sorted()) {
-        require(length() < maxBrowserExportOrigins)
+        require(length() < maxBrowserSitePermissions)
         val suffix = key.removePrefix(browserSitePermissionPrefix)
         val origin = suffix.substringAfter('.', "")
         val permission = BrowserSitePermission.valueOf(suffix.substringBefore('.'))
@@ -41,7 +42,7 @@ internal fun readBrowserSitePermissions(settings: JSONObject): Map<String, Strin
         else -> throw IllegalArgumentException("Unsupported browser settings version")
     }
     val entries = settings.getJSONArray(browserSitePermissionsField)
-    require(entries.length() <= maxBrowserExportOrigins)
+    require(entries.length() <= maxBrowserSitePermissions)
     return buildMap {
         for (index in 0 until entries.length()) {
             val entry = entries.getJSONObject(index)
@@ -56,9 +57,6 @@ internal fun readBrowserSitePermissions(settings: JSONObject): Map<String, Strin
         }
     }
 }
-
-private fun validBrowserPermissionOrigin(origin: String) =
-    origin.length <= 512 && BrowserAddress.httpsOrigin(origin) == origin
 
 internal fun browserSitePermissionChanges(existingKeys: Set<String>, restored: Map<String, String>): Map<String, String?> =
     buildMap {

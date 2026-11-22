@@ -878,7 +878,6 @@ internal class PhoneBrowserView(
                 screen.permission(permission, current = { sitePermissions.choice(origin, permission) }) { choice ->
                     if (currentSite()) {
                         setSitePermission(origin, permission, choice)
-                        true
                     } else {
                         screen.showFeedback(context.getString(R.string.browser_site_changed))
                         false
@@ -941,10 +940,13 @@ internal class PhoneBrowserView(
         return context.packageManager.hasSystemFeature(feature)
     }
 
-    private fun setSitePermission(origin: String, permission: BrowserSitePermission, choice: BrowserPermissionChoice) {
-        if (sitePermissions.choice(origin, permission) == choice) return
-        sitePermissions.setChoice(origin, permission, choice)
-        if (choice == BrowserPermissionChoice.ALLOW) return
+    private fun setSitePermission(origin: String, permission: BrowserSitePermission, choice: BrowserPermissionChoice): Boolean {
+        if (sitePermissions.choice(origin, permission) == choice) return true
+        if (!sitePermissions.setChoices(origin, setOf(permission), choice)) {
+            showSitePermissionSaveFailure()
+            return false
+        }
+        if (choice == BrowserPermissionChoice.ALLOW) return true
         invalidateSharedPage()
         // A WebView can retain a grant after navigation. Replace every instance that received it.
         for (tab in tabs.filter { (origin to permission) in it.permissionGrants }) {
@@ -959,6 +961,13 @@ internal class PhoneBrowserView(
                 }
             }
         }
+        return true
+    }
+
+    private fun showSitePermissionSaveFailure() {
+        val message = context.getString(R.string.browser_site_permissions_full)
+        val settings = browserSettings
+        if (settings != null) settings.screen.showFeedback(message) else showStatus(message)
     }
 
     private fun clearSessionCookies(screen: BrowserSettings) {
@@ -1257,8 +1266,12 @@ internal class PhoneBrowserView(
             showStatus(context.getString(R.string.browser_android_permission_denied))
             return
         }
+        if (!sitePermissions.setChoices(request.origin, request.permissions, BrowserPermissionChoice.ALLOW)) {
+            cancelSitePermissionRequest()
+            showSitePermissionSaveFailure()
+            return
+        }
         sitePermissionRequest = null
-        request.permissions.forEach { setSitePermission(request.origin, it, BrowserPermissionChoice.ALLOW) }
         grantSitePermission(request)
     }
 

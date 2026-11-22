@@ -39,4 +39,5 @@
     <string name="browser_permission_choice_description">%1$s, %2$s</string>
     <string name="browser_site_permission_prompt">Allow site access?</string>
     <string name="browser_blocked">Blocked</string>
+    <string name="browser_site_permissions_full">Site permission choices are full. Reset a saved choice before adding another.</string>
 </resources>

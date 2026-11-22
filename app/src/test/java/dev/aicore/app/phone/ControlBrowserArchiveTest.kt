@@ -1,8 +1,11 @@
 package dev.aicore.app.phone
 
+import dev.aicore.app.phone.browser.BrowserPermissionChoice
 import dev.aicore.app.phone.browser.BrowserProtectedMedia
 import dev.aicore.app.phone.browser.BrowserSitePermission
 import dev.aicore.app.phone.browser.browserSitePermissionKey
+import dev.aicore.app.phone.browser.maxBrowserSitePermissions
+import dev.aicore.app.phone.browser.planBrowserSitePermissionChange
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.nio.file.Files
@@ -13,6 +16,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Test
 
@@ -131,14 +135,44 @@ class ControlBrowserArchiveTest {
         }
     }
 
+    @Test fun liveChoiceLimitRoundTripsAndStillAllowsRevocation() {
+        val camera = BrowserSitePermission.CAMERA
+        val microphone = BrowserSitePermission.MICROPHONE
+        val last = "https://last.example"
+        val choices = (1 until maxBrowserSitePermissions).associate { index ->
+            browserSitePermissionKey("https://site$index.example", camera) to "ALLOW"
+        }.toMutableMap()
+        assertNull(planBrowserSitePermissionChange(choices.keys, last, setOf(camera, microphone),
+            BrowserPermissionChoice.ALLOW, false))
+        fun change(origin: String, choice: BrowserPermissionChoice) {
+            val changes = requireNotNull(planBrowserSitePermissionChange(choices.keys, origin, setOf(camera), choice, false))
+            for ((key, value) in changes) {
+                if (value == null) choices.remove(key) else choices[key] = value
+            }
+        }
+        change(last, BrowserPermissionChoice.ALLOW)
+        assertEquals(maxBrowserSitePermissions, choices.size)
+        val saved = JSONObject()
+            .put("schemaVersion", browserSettingsSchemaVersion)
+            .put(browserSitePermissionsField, exportBrowserSitePermissions(choices))
+        assertEquals(choices, readBrowserSitePermissions(JSONObject(saved.toString())))
+        assertNull(planBrowserSitePermissionChange(choices.keys, "https://another.example", setOf(camera),
+            BrowserPermissionChoice.BLOCK, false))
+        change(last, BrowserPermissionChoice.BLOCK)
+        assertEquals("BLOCK", choices[browserSitePermissionKey(last, camera)])
+        change(last, BrowserPermissionChoice.ASK)
+        change("https://another.example", BrowserPermissionChoice.BLOCK)
+        assertEquals(maxBrowserSitePermissions, choices.size)
+    }
+
     @Test fun rejectsOverflowInsteadOfDroppingSiteChoices() {
-        val choices = (0..maxBrowserExportOrigins).associate { index ->
+        val choices = (0..maxBrowserSitePermissions).associate { index ->
             browserSitePermissionKey("https://site$index.example", BrowserSitePermission.CAMERA) to "BLOCK"
         }
         assertThrows(IllegalArgumentException::class.java) { exportBrowserSitePermissions(choices) }
         val manifest = JSONObject()
             .put("schemaVersion", browserSettingsSchemaVersion)
-            .put(browserSitePermissionsField, JSONArray(List(maxBrowserExportOrigins + 1) { JSONObject() }))
+            .put(browserSitePermissionsField, JSONArray(List(maxBrowserSitePermissions + 1) { JSONObject() }))
         assertThrows(IllegalArgumentException::class.java) { readBrowserSitePermissions(manifest) }
     }
 

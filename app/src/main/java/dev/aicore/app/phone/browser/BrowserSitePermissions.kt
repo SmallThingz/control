@@ -43,6 +43,10 @@ internal enum class BrowserSitePermission(
 }
 
 internal const val browserSitePermissionPrefix = "site_permission."
+internal const val maxBrowserSitePermissions = 1024
+
+internal fun validBrowserPermissionOrigin(origin: String) =
+    origin.length <= 512 && BrowserAddress.httpsOrigin(origin) == origin
 
 internal fun browserSitePermissionKey(origin: String, permission: BrowserSitePermission) =
     "$browserSitePermissionPrefix${permission.name}.$origin"
@@ -57,9 +61,32 @@ internal class BrowserSitePermissionStore(private val preferences: SharedPrefere
             ?: defaultBrowserPermissionChoice(permission, origin in legacyProtectedMedia)
     }
 
-    fun setChoice(origin: String, permission: BrowserSitePermission, choice: BrowserPermissionChoice) {
-        preferences.edit().putString(browserSitePermissionKey(origin, permission), choice.name).apply()
+    fun setChoices(origin: String, permissions: Set<BrowserSitePermission>, choice: BrowserPermissionChoice): Boolean {
+        val changes = planBrowserSitePermissionChange(preferences.all.keys, origin, permissions, choice,
+            origin in legacyProtectedMedia) ?: return false
+        val edit = preferences.edit()
+        for ((key, value) in changes) {
+            if (value == null) edit.remove(key) else edit.putString(key, value)
+        }
+        edit.apply()
+        return true
     }
+}
+
+internal fun planBrowserSitePermissionChange(
+    existingKeys: Set<String>,
+    origin: String,
+    permissions: Set<BrowserSitePermission>,
+    choice: BrowserPermissionChoice,
+    legacyProtectedMediaAllowed: Boolean,
+): Map<String, String?>? {
+    if (!validBrowserPermissionOrigin(origin)) return null
+    val changes = permissions.associate { permission ->
+        val default = defaultBrowserPermissionChoice(permission, legacyProtectedMediaAllowed)
+        browserSitePermissionKey(origin, permission) to choice.name.takeIf { choice != default }
+    }
+    val retainedCount = existingKeys.count { it.startsWith(browserSitePermissionPrefix) && it !in changes }
+    return changes.takeIf { retainedCount + changes.values.count { it != null } <= maxBrowserSitePermissions }
 }
 
 internal fun defaultBrowserPermissionChoice(
