@@ -613,7 +613,7 @@ internal class ControlExports(
         }
 
         private fun writeBrowser(context: Context, zip: ZipOutputStream): Boolean {
-            val preferences = context.getSharedPreferences("phone_browser", Context.MODE_PRIVATE)
+            val preferences = browserContentPreferences(context)
             val origins = exportBrowserAdExceptions(preferences.getStringSet("unblocked_origins", null).orEmpty())
             val data = context.dataDir.canonicalFile
             val root = File(data, "app_webview")
@@ -631,8 +631,7 @@ internal class ControlExports(
             val browserSettings = JSONObject()
                 .put("schemaVersion", browserSettingsSchemaVersion)
                 .put("webViewProfilePresent", hasProfile)
-                .put("blockAds", preferences.getBoolean("block_ads", true))
-                .put("cookiesAllowed", preferences.getBoolean("cookies_allowed", true))
+                .also { writeBrowserContentBackup(it, readBrowserContentPreferences(preferences)) }
                 .put("unblockedOrigins", JSONArray(origins))
                 .put("protectedMediaOrigins", JSONArray(protectedMedia.take(maxBrowserExportOrigins)))
                 .put("recentVisits", visits)

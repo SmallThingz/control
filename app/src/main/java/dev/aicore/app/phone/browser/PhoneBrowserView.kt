@@ -52,6 +52,9 @@ import androidx.webkit.Page
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import dev.aicore.app.R
+import dev.aicore.app.phone.browserContentPreferences
+import dev.aicore.app.phone.putBrowserContentSettings
+import dev.aicore.app.phone.readBrowserContentPreferences
 import dev.aicore.app.phone.PhoneActivity
 import dev.aicore.app.phone.PhoneStyle
 import dev.aicore.app.phone.browserAdExceptionsAfterChange
@@ -78,10 +81,10 @@ internal class PhoneBrowserView(
     private val colors = style.colors
     private val controls = colors.pageControls
     private val density = style.textDensity.density
-    private val preferences = context.getSharedPreferences("phone_browser", Context.MODE_PRIVATE)
+    private val preferences = browserContentPreferences(context)
     private val rules = BrowserAdRules()
     private val localHistory = BrowserHistory(preferences)
-    @Volatile private var contentSettings = BrowserContentSettings.read(preferences::getBoolean) { preferences.getString(it, null) }
+    @Volatile private var contentSettings = readBrowserContentPreferences(preferences)
     private val sitePermissions = BrowserSitePermissionStore(preferences)
     @Volatile private var unblockedOrigins = preferences.getStringSet("unblocked_origins", emptySet()).orEmpty().toSet()
     private val blocking get() = contentSettings.blockAds
@@ -938,12 +941,7 @@ internal class PhoneBrowserView(
                 return
             }
             val adsWereBlocked = blocksAds(activeTab.origin)
-            val editor = preferences.edit()
-            next.write(
-                putBoolean = { key, enabled -> editor.putBoolean(key, enabled) },
-                putString = { key, value -> editor.putString(key, value) },
-            )
-            editor.apply()
+            preferences.edit().putBrowserContentSettings(next).apply()
             contentSettings = next
             draft.applied()
             if (next.javaScript != previous.javaScript || next.blockPopups != previous.blockPopups ||

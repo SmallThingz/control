@@ -146,6 +146,7 @@ internal fun validateControlSettings(value: JSONObject) {
     TunnelProvider.valueOf(value.string("tunnelProvider"))
     value.flag("rootSelected")
     value.optionalString("browserBackend")?.let { require(it == BrowserBackend.BUILT_IN || BrowserBackend.isPackageName(it)) }
+    value.optJSONObjectOrMissing(BROWSER_CONTENT_SETTINGS_FIELD)?.let(::readBrowserContentBackup)
     if (value.has("agentRequestsEnabled")) value.flag("agentRequestsEnabled")
     if (value.has("agentRequestOverlaysEnabled")) value.flag("agentRequestOverlaysEnabled")
     if (value.has("selectedTargets")) {
@@ -215,8 +216,7 @@ private fun browserManifest(directory: File): JSONObject =
 
 private fun validateBrowserSettings(value: JSONObject): Map<String, String> {
     value.flag("webViewProfilePresent")
-    value.flag("blockAds")
-    value.flag("cookiesAllowed")
+    readBrowserContentBackup(value)
     for (key in listOf("unblockedOrigins", "protectedMediaOrigins")) {
         require(value.strings(key).all(::validBrowserArchiveOrigin))
     }
@@ -239,9 +239,8 @@ internal fun activateControlBrowserImport(context: Context) {
     val settings = browserManifest(pending)
     val sitePermissions = validateBrowserSettings(settings)
     installControlProfile(pending, File(context.dataDir, "app_webview")) {
-        val preferences = context.getSharedPreferences("phone_browser", Context.MODE_PRIVATE)
-        val edit = preferences.edit().putBoolean("block_ads", settings.flag("blockAds"))
-            .putBoolean("cookies_allowed", settings.flag("cookiesAllowed"))
+        val preferences = browserContentPreferences(context)
+        val edit = preferences.edit().putBrowserContentSettings(readBrowserContentBackup(settings))
             .putStringSet("unblocked_origins", settings.strings("unblockedOrigins").toSet())
             .putStringSet(BrowserProtectedMedia.ALLOWED_ORIGINS, settings.strings("protectedMediaOrigins").toSet())
             .putString("recent_visits", settings.getJSONArray("recentVisits").toString())
@@ -323,7 +322,11 @@ internal fun stageSettingsImport(context: Context, settings: JSONObject, setting
 }
 
 private fun captureControlSettings(
-    context: Context, records: Map<String, Int>, integrations: Map<String, String?> = emptyMap(),
+    context: Context,
+    records: Map<String, Int>,
+    integrations: Map<String, String?>,
+    includeBrowserContent: Boolean,
+
 ): ByteArray {
     val files = ControlStorage(context)
     val credentials = JSONObject()
@@ -344,6 +347,8 @@ private fun captureControlSettings(
         .put("theme", theme.getString("theme", null))
         .put("tunnelProvider", tunnel.getString("provider", null))
         .put("selectedTargets", selection.getStringSet("rc.setup.selectedTargets", null)?.let { JSONArray(it) })
+    if (includeBrowserContent) settings.put(BROWSER_CONTENT_SETTINGS_FIELD,
+        writeBrowserContentBackup(JSONObject(), readBrowserContentPreferences(browserContentPreferences(context))))
     if (selection.contains("rc.setup.selectedShizukuUid")) settings.put("selectedShizukuUid", selection.getInt("rc.setup.selectedShizukuUid", -1))
     if (selection.contains("rc.rootSelected")) settings.put("rootSelected", selection.getBoolean("rc.rootSelected", false))
     return settings.toString().toByteArray(Charsets.UTF_8)
@@ -361,6 +366,9 @@ private fun writeBrowserAndAgentPreferences(context: Context, settings: JSONObje
             editor.putString(BROWSER_BACKEND_REVISION, java.util.UUID.randomUUID().toString().replace("-", ""))
         }
         check(editor.commit())
+    }
+    settings.optJSONObjectOrMissing(BROWSER_CONTENT_SETTINGS_FIELD)?.let {
+        check(browserContentPreferences(context).edit().putBrowserContentSettings(readBrowserContentBackup(it)).commit())
     }
     if (settings.has("agentRequestsEnabled") || settings.has("agentRequestOverlaysEnabled")) {
         val preferences = context.getSharedPreferences(AgentRequestSettings.PREFERENCES, Context.MODE_PRIVATE).edit()
@@ -523,7 +531,8 @@ private fun applySettingsImport(
             val transaction = {
                 transactControlSettings(pending, File(context.cacheDir, "control-import"), {
                     if (hasTools) captureOriginalToolData(pending, files)
-                    captureControlSettings(context, records, mcp?.currentOptIns(integrations.keys).orEmpty())
+                    captureControlSettings(context, records, mcp?.currentOptIns(integrations.keys).orEmpty(),
+                        includeBrowserContent = settings.has(BROWSER_CONTENT_SETTINGS_FIELD))
                 }, {
                     if (settingsEdit) settings.optionalString("clientTokenRotation")?.let { token ->
                         check(canRotateLocalClientToken(context))
@@ -570,6 +579,8 @@ internal fun controlSettingsBackup(context: Context, transientBearer: String?): 
     val settings = JSONObject().put("format", "control-settings").put("schemaVersion", 1)
         .put("theme", PhoneTheme.mode(context).name)
         .put("browserBackend", BrowserBackend.read(selection))
+        .put(BROWSER_CONTENT_SETTINGS_FIELD,
+            writeBrowserContentBackup(JSONObject(), readBrowserContentPreferences(browserContentPreferences(context))))
         .putAgentRequestPreferences(AgentRequestSettings(context).snapshot())
         .put("selectedTargets", selection.getStringSet("rc.setup.selectedTargets", null)?.sorted()?.let { JSONArray(it) })
         .put("rootSelected", selection.getBoolean("rc.rootSelected", false))
