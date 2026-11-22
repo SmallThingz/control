@@ -37,6 +37,18 @@ internal enum class ProcessStartFailure {
     val wire: String get() = name.lowercase()
 }
 
+internal enum class WorkerHandshakePhase { CONTROL_HELLO, TERMINAL_HELLO }
+
+internal enum class WorkerHandshakeCause {
+    NO_CONNECTION, CANDIDATE_TIMEOUT, CANDIDATE_EOF, CANDIDATE_REJECTED, CANDIDATE_IO, LISTENER_UNAVAILABLE,
+}
+
+internal data class WorkerHandshakeFailure(
+    val phase: WorkerHandshakePhase,
+    val cause: WorkerHandshakeCause,
+    val elapsedMillis: Long,
+)
+
 internal enum class ProcessIoPhase {
     REQUEST_SETUP, WRITE_REQUEST, READ_HEADER, VALIDATE_HEADER, READ_BODY, DECODE_RESPONSE,
     CHECK_AUTHORIZATION, VALIDATE_RESPONSE, BUILD_RECEIPT, PUBLISH_RECEIPT,
@@ -78,6 +90,7 @@ internal class PhoneProcesses(private val now: () -> Long, private val launcher:
     class Result(
         val outcome: String, val report: JSONObject? = null, val startFailure: ProcessStartFailure? = null,
         val ioFailure: ProcessIoFailure? = null,
+        val handshakeFailure: WorkerHandshakeFailure? = null,
         val reportAuthorized: () -> Boolean = { true },
     )
 
@@ -124,10 +137,12 @@ internal class PhoneProcesses(private val now: () -> Long, private val launcher:
         var started = false
         var startAttempted = false
         var failure = ProcessStartFailure.LOCAL_WORKER_SETUP
+        val handshake = if (target == "termux") HandshakeObservation(now()) else null
         fun incomplete() = when {
             startAttempted -> Result("unknown")
             !isCurrent(admitted) -> Result("cancelled")
-            else -> Result("unavailable", startFailure = failure)
+            else -> Result("unavailable", startFailure = failure, handshakeFailure =
+                handshake?.takeIf { failure == ProcessStartFailure.WORKER_HANDSHAKE_UNAVAILABLE }?.failure(now()))
         }
         try {
             val startupDeadline = minOf(deadline, now() + startupTimeout)
@@ -153,10 +168,11 @@ internal class PhoneProcesses(private val now: () -> Long, private val launcher:
             }
             failure = ProcessStartFailure.WORKER_HANDSHAKE_UNAVAILABLE
             val socket = authenticate(server, nonce, uid, "hello", startupDeadline,
-                runner::attachSocket, runner::closeSocket)
+                runner::attachSocket, runner::closeSocket, handshake)
             var outputHandoff = false
+            handshake?.expectTerminal()
             val terminal = authenticate(server, nonce, uid, "terminal_hello", startupDeadline,
-                runner::attachTerminal, runner::closeTerminal) { outputHandoff = it.opt("output_handoff") == true }
+                runner::attachTerminal, runner::closeTerminal, handshake) { outputHandoff = it.opt("output_handoff") == true }
             failure = ProcessStartFailure.LOCAL_WORKER_SETUP
             checkNotNull(terminal.channel).configureBlocking(false)
             runner.closeServer()
@@ -318,13 +334,29 @@ internal class PhoneProcesses(private val now: () -> Long, private val launcher:
         return false
     }
 
+    private class HandshakeObservation(private val started: Long) {
+        private var phase = WorkerHandshakePhase.CONTROL_HELLO
+        var cause = WorkerHandshakeCause.NO_CONNECTION
+
+        fun expectTerminal() {
+            phase = WorkerHandshakePhase.TERMINAL_HELLO
+            cause = WorkerHandshakeCause.NO_CONNECTION
+        }
+
+        fun failure(now: Long) = WorkerHandshakeFailure(phase, cause, processIoElapsedMillis(started, now))
+    }
+
     private fun authenticate(server: ServerSocket, nonce: String, uid: Int, type: String, deadline: Long,
-        attach: (Socket) -> Boolean, closeCandidate: () -> Unit,
+        attach: (Socket) -> Boolean, closeCandidate: () -> Unit, observation: HandshakeObservation?,
         onAuthenticated: (JSONObject) -> Unit = {}): Socket {
         while (true) {
-            server.soTimeout = remaining(deadline)
-            val candidate = server.accept()
-            if (!attach(candidate)) throw IOException("Session closed")
+            val candidate = try {
+                server.soTimeout = remaining(deadline)
+                server.accept().also { if (!attach(it)) throw IOException("Session closed") }
+            } catch (failure: Exception) {
+                if (failure !is SocketTimeoutException) observation?.cause = WorkerHandshakeCause.LISTENER_UNAVAILABLE
+                throw failure
+            }
             val accepted = try {
                 candidate.sendBufferSize = 8192
                 val hello = read(candidate, minOf(deadline, now() + 250))
@@ -332,8 +364,18 @@ internal class PhoneProcesses(private val now: () -> Long, private val launcher:
                 val authenticated = hello.opt("type") == type && hello.opt("uid") == uid && actual != null &&
                     MessageDigest.isEqual(nonce.toByteArray(Charsets.US_ASCII), actual)
                 if (authenticated) onAuthenticated(hello)
+                else observation?.cause = WorkerHandshakeCause.CANDIDATE_REJECTED
                 authenticated
-            } catch (_: Exception) { false }
+            } catch (failure: Exception) {
+                observation?.cause = when (failure) {
+                    is SocketTimeoutException -> WorkerHandshakeCause.CANDIDATE_TIMEOUT
+                    is EOFException -> WorkerHandshakeCause.CANDIDATE_EOF
+                    is java.nio.charset.CharacterCodingException -> WorkerHandshakeCause.CANDIDATE_REJECTED
+                    is IOException -> WorkerHandshakeCause.CANDIDATE_IO
+                    else -> WorkerHandshakeCause.CANDIDATE_REJECTED
+                }
+                false
+            }
             if (accepted) return candidate
             closeCandidate()
         }

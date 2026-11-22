@@ -1199,6 +1199,10 @@ internal class PhoneSession(
         processWorker.execute {
             val report = processes.run(action.id, action.target, uid, process, deadline, admitted, authorized, operationAllowed)
             report.ioFailure?.let(::logTermuxIoFailure)
+            report.handshakeFailure?.let { failure ->
+                Log.i("ControlTermuxHandshake",
+                    "phase=${failure.phase.name} cause=${failure.cause.name} elapsed_ms=${failure.elapsedMillis}")
+            }
             val recordedPublicationFailure = java.util.concurrent.atomic.AtomicBoolean(false)
             val reportAllowed = {
                 val allowed = report.report == null || operationAllowed() && report.reportAuthorized()

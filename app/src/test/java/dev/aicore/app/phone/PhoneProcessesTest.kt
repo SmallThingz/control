@@ -43,6 +43,46 @@ class PhoneProcessesTest {
             val result = manager.run(id, "termux", 10533, start(), 10_000, manager.admission())
             assertEquals("unavailable", result.outcome)
             assertEquals(ProcessStartFailure.WORKER_HANDSHAKE_UNAVAILABLE, result.startFailure)
+            assertEquals(WorkerHandshakePhase.CONTROL_HELLO, result.handshakeFailure?.phase)
+            assertEquals(WorkerHandshakeCause.NO_CONNECTION, result.handshakeFailure?.cause)
+        }
+    }
+
+    @Test fun unavailableTermuxHandshakeReportsRejectedTerminalAfterAuthenticatedControl() {
+        val finished = CountDownLatch(1)
+        val failure = AtomicReference<Throwable?>()
+        PhoneProcesses(::now) { _, uid, config, _ ->
+            val boot = JSONObject(config.toString(Charsets.UTF_8))
+            thread(isDaemon = true) {
+                try {
+                    val port = boot.getInt("port")
+                    Socket("127.0.0.1", port).use { control ->
+                        control.soTimeout = 3000
+                        control.send(JSONObject().put("type", "hello").put("uid", uid).put("nonce", boot.getString("nonce")))
+                        Socket("127.0.0.1", port).use { terminal ->
+                            terminal.soTimeout = 3000
+                            terminal.send(JSONObject().put("type", "terminal_hello").put("uid", uid).put("nonce", "wrong"))
+                            assertEquals(-1, terminal.getInputStream().read())
+                        }
+                        // No START frame can cross the control socket without authenticated terminal hello.
+                        assertEquals(-1, control.getInputStream().read())
+                    }
+                } catch (problem: Throwable) {
+                    failure.set(problem)
+                } finally {
+                    finished.countDown()
+                }
+            }
+            null
+        }.use { manager ->
+            val result = manager.run(id, "termux", 10533, start(), now() + 1200, manager.admission())
+            assertEquals("unavailable", result.outcome)
+            assertEquals(ProcessStartFailure.WORKER_HANDSHAKE_UNAVAILABLE, result.startFailure)
+            assertEquals(WorkerHandshakePhase.TERMINAL_HELLO, result.handshakeFailure?.phase)
+            assertEquals(WorkerHandshakeCause.CANDIDATE_REJECTED, result.handshakeFailure?.cause)
+            assertEquals(null, result.report)
+            assertTrue(finished.await(2, TimeUnit.SECONDS))
+            failure.get()?.let { throw it }
         }
     }
 
@@ -69,6 +109,7 @@ class PhoneProcessesTest {
             val result = manager.run(id, "termux", 10533, start(), now() + 4_000, manager.admission())
             assertEquals("unknown", result.outcome)
             assertEquals(null, result.startFailure)
+            assertEquals(null, result.handshakeFailure)
             assertTrue(startReceived.await(1, TimeUnit.SECONDS))
         }
         workerFailure.get()?.let { throw it }
