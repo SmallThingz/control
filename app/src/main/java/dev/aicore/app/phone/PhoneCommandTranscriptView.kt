@@ -249,7 +249,7 @@ internal class PhoneCommandTranscriptView(
             }
             val preview = fields.command?.let(::compactTranscriptCommand)
             val description = listOfNotNull(title, status, preview).joinToString(", ")
-            if (!description.contentEquals(header.contentDescription.orEmpty())) header.contentDescription = description
+            if (!description.contentEquals(header.contentDescription ?: "")) header.contentDescription = description
             if (!preview.orEmpty().contentEquals(subtitle.text)) subtitle.text = preview.orEmpty()
             subtitle.visibility = if (preview.isNullOrEmpty()) GONE else VISIBLE
             fullCommandAvailable = fields.command != preview || fields.folder != null && fields.folder != folder
