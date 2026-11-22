@@ -98,14 +98,21 @@ class AppControlRecoveryTest {
 
     @Test fun screenOnBeforeSuspendReplyCannotSkipRetiringOldReferences() {
         val state = admitted()
+        assertTrue(state.agentApprovalReady)
         state.suspend()
+        assertFalse(state.agentApprovalReady)
         state.want(true)
         val suspend = requireNotNull(state.next())
         assertEquals(AppControlRecovery.Transition(false, 7), suspend)
         state.want(true)
+        assertFalse(state.agentApprovalReady)
         assertSame(suspend, state.next())
         state.acknowledge(suspend, false, 8)
-        assertEquals(AppControlRecovery.Transition(true, 8), state.next())
+        val resume = requireNotNull(state.next())
+        assertEquals(AppControlRecovery.Transition(true, 8), resume)
+        assertFalse(state.agentApprovalReady)
+        state.acknowledge(resume, true, 9)
+        assertTrue(state.agentApprovalReady)
     }
 
     @Test fun lostRepliesRetryTheSamePendingTransitionForBothDirections() {

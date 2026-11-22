@@ -47,7 +47,7 @@ internal class PhoneSession(
         fun onDetached(session: PhoneSession, message: String)
         fun onIntegrationApprovalChanged(session: PhoneSession)
         fun canRespondToIntegrationAsAgent(offer: PhoneIntegrationOffer): Boolean
-        fun respondToIntegrationAsAgent(offer: PhoneIntegrationOffer, accept: Boolean)
+        fun respondToIntegrationAsAgent(offer: PhoneIntegrationOffer, accept: Boolean): Boolean
         fun screenOff(session: PhoneSession): Boolean
         fun dispatch(session: PhoneSession, action: PhoneAction, focus: Long, deadline: Long)
     }
@@ -56,7 +56,7 @@ internal class PhoneSession(
     var integrationOffer: PhoneIntegrationOffer? = null
         private set
     private var lastIntegrationId: String? = null
-    private var lastIntegrationResponseId: String? = null
+    private val integrationAgentResponse = PhoneIntegrationAgentResponse()
     private class IntegrationConsent(val host: Presentation, val active: AtomicBoolean)
     private var integrationConsent: IntegrationConsent? = null
 
@@ -745,14 +745,18 @@ internal class PhoneSession(
         }
         val offer = integrationOffer ?: return
         val decision = raw.opt("agent_accept") as? Boolean ?: return
-        if (lastIntegrationResponseId == id) return
-        lastIntegrationResponseId = id
-        if (offeredUiGeneration == appControlGeneration && integrationAgentAllowed()) {
-            ownership.presentation?.respondToIntegrationAsAgent(offer, decision)
+        integrationAgentResponse.dispatch(id, offeredUiGeneration, appControlGeneration) {
+            integrationAgentAllowed() && ownership.presentation?.respondToIntegrationAsAgent(offer, decision) == true
         }
     }
 
-    private fun integrationAgentAllowed() = uiRecovery.enabled && uiTransportReady && !uiPermanentRevoke &&
+    fun integrationPromptUnavailable(offer: PhoneIntegrationOffer) {
+        if (integrationOffer !== offer) return
+        setIntegrationOffer(null)
+        result(offer.action.id, "unavailable")
+    }
+
+    private fun integrationAgentAllowed() = uiRecovery.agentApprovalReady && uiTransportReady && !uiPermanentRevoke &&
         deviceUnlocked() && app.crossAppPermissionGranted() == true
 
     fun respondToIntegration(offer: PhoneIntegrationOffer, accept: Boolean,

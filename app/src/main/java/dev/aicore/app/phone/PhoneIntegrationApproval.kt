@@ -1,16 +1,27 @@
 package dev.aicore.app.phone
 
 import android.app.Activity
-import android.app.AlertDialog
-import android.content.DialogInterface
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+import android.view.WindowManager
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import dev.aicore.app.R
 import dev.aicore.app.phone.mcp.AndroidMcpClient
 import dev.aicore.app.phone.mcp.AndroidMcpEnableRequest
 import dev.aicore.app.phone.mcp.AndroidMcpException
 import dev.aicore.app.phone.mcp.AndroidMcpIntegration
+import smallthingz.ui.components.NativeFloatingDialog
+import smallthingz.ui.components.NativeFloatingDialogContent
+import smallthingz.ui.components.NativeMaterialButtonView
+import smallthingz.ui.components.NativeSurface
+import smallthingz.ui.components.NativeSurfaceStyle
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -24,6 +35,7 @@ internal class PhoneIntegrationApproval(private val activity: Activity, private 
     private class Attempt(val allowed: () -> Boolean, val done: (String?) -> Unit) {
         val active = AtomicBoolean(true)
         val foreground = AtomicBoolean(false)
+        var prepareWhenFocused: PhoneIntegrationPreparation? = null
         var request: AndroidMcpEnableRequest? = null
         var consentCode: Int? = null
         var waiting = false
@@ -33,7 +45,9 @@ internal class PhoneIntegrationApproval(private val activity: Activity, private 
     private val main = Handler(Looper.getMainLooper())
     private val worker = Executors.newSingleThreadExecutor()
     private val client = AndroidMcpClient.get(activity)
-    private var dialog: AlertDialog? = null
+    private var dialog: NativeFloatingDialog? = null
+    private var acceptButton: NativeMaterialButtonView? = null
+    private var rejectButton: NativeMaterialButtonView? = null
     private var displayed: PhoneIntegrationOffer? = null
     private var attempt: Attempt? = null
 
@@ -46,47 +60,108 @@ internal class PhoneIntegrationApproval(private val activity: Activity, private 
                 finish(current, "provider_forbidden")
                 return
             }
-            current.foreground.set(canLaunch())
-            if (current.consentReturned && canLaunch()) verify(current)
+            val focused = canLaunch()
+            current.foreground.set(focused)
+            current.prepareWhenFocused?.onHostFocus(focused)
+            if (focused && current.consentReturned) verify(current)
             return
         }
         if (dialog != null || offer == null || !canLaunch() || session == null) return
-        displayed = offer
-        dialog = AlertDialog.Builder(activity)
-            .setTitle(R.string.rc_mcp_approval_title)
-            .setMessage(activity.getString(R.string.rc_mcp_approval_body, offer.provider.label.filterNot { it.isISOControl() || Character.getType(it) == Character.FORMAT.toInt() }
-                .take(64), offer.provider.id))
-            .setPositiveButton(R.string.rc_mcp_approval_accept) { _, _ ->
+        show(session, offer)
+    }
+
+    private fun show(session: PhoneSession, offer: PhoneIntegrationOffer) {
+        val anchor = activity.window.decorView
+        val title = activity.getString(R.string.rc_mcp_approval_title)
+        val label = offer.provider.label.filterNot { it.isISOControl() || Character.getType(it) == Character.FORMAT.toInt() }
+            .take(64)
+        val message = activity.getString(R.string.rc_mcp_approval_body, label, offer.provider.id)
+        fun respond(accept: Boolean) {
+            if (displayed !== offer || !visible()) return
+            val prompt = dialog
+            if (accept) {
                 session.respondToIntegration(offer, accept = true) { allowed, holdForConsent, complete ->
                     prepare(offer, allowed, holdForConsent, complete)
                 }
+            } else session.respondToIntegration(offer, accept = false)
+            // Session clears its offer before dismissing the window, so focus cannot reopen it.
+            if (dialog === prompt) dismiss()
+        }
+        var shown = false
+        runCatching {
+            displayed = offer
+            val prompt = NativeFloatingDialog(anchor, anchor.resources.displayMetrics.density, { respond(false) }) { context, _, _ ->
+                val style = PhoneStyle(context)
+                val padding = style.dp(16)
+                val palette = style.componentPalette
+                val reject = style.button(context.getString(R.string.rc_mcp_approval_reject)) { respond(false) }
+                val accept = style.button(context.getString(R.string.rc_mcp_approval_accept), primary = true) {
+                    respond(true)
+                }.apply { filterTouchesWhenObscured = true }
+                rejectButton = reject
+                acceptButton = accept
+                val content = LinearLayout(context).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(padding, padding, padding, padding)
+                    addView(style.text(title, heading = true))
+                    addView(style.text(message).apply { setPadding(0, style.dp(8), 0, style.dp(12)) })
+                    addView(style.actionPair(reject, accept), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+                }
+                val surface = NativeSurface(context, NativeSurfaceStyle(palette.raised, outlineColor = palette.outline)).apply {
+                    addView(ScrollView(context).apply { addView(content) }, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+                }
+                val root = FrameLayout(context).apply {
+                    setPadding(padding, padding, padding, padding)
+                    ViewCompat.setOnApplyWindowInsetsListener(this) { view, insets ->
+                        val edges = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+                        view.setPadding(edges.left + padding, edges.top + padding, edges.right + padding, edges.bottom + padding)
+                        insets
+                    }
+                    addView(surface, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+                }
+                NativeFloatingDialogContent(root, surface, {
+                    ViewCompat.setAccessibilityPaneTitle(surface, title)
+                }, { reject.close(); accept.close() })
             }
-            .setNegativeButton(R.string.rc_mcp_approval_reject) { _, _ ->
-                session.respondToIntegration(offer, accept = false)
-            }
-            .setOnCancelListener { session.respondToIntegration(offer, accept = false) }
-            .create().also { it.show() }
+            dialog = prompt
+            prompt.setTitle(title)
+            prompt.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+            prompt.setCanceledOnTouchOutside(false)
+            prompt.setOnDismissListener { if (shown && dialog === prompt) respond(false) }
+            prompt.show()
+            shown = true
+        }.onFailure {
+            session.integrationPromptUnavailable(offer)
+            if (displayed === offer) dismiss()
+        }
     }
 
     fun canRespondAsAgent(offer: PhoneIntegrationOffer): Boolean =
         displayed === offer && visible() && activity.phoneActionUnlocked() &&
-            dialog?.window?.decorView?.hasWindowFocus() == true
+            dialog?.window?.decorView?.hasWindowFocus() == true && acceptButton?.isShown == true && rejectButton?.isShown == true
 
-    fun respondAsAgent(offer: PhoneIntegrationOffer, accept: Boolean) {
-        if (!canRespondAsAgent(offer)) return
-        val button = if (accept) DialogInterface.BUTTON_POSITIVE else DialogInterface.BUTTON_NEGATIVE
-        dialog?.getButton(button)?.performClick()
+    fun respondAsAgent(offer: PhoneIntegrationOffer, accept: Boolean): Boolean {
+        if (!canRespondAsAgent(offer)) return false
+        val button = if (accept) acceptButton else rejectButton
+        return button?.performClick() == true
     }
 
     private fun prepare(offer: PhoneIntegrationOffer, allowed: () -> Boolean,
         holdForConsent: () -> Unit, done: (String?) -> Unit) {
-        if (attempt != null || !canLaunch()) {
+        if (attempt != null || !visible() || !allowed() || !activity.phoneActionUnlocked()) {
             done("provider_forbidden")
             return
         }
         val current = Attempt(allowed, done)
         attempt = current
-        current.foreground.set(true)
+        val focused = canLaunch()
+        current.foreground.set(focused)
+        current.prepareWhenFocused = PhoneIntegrationPreparation(allowed) {
+            prepareProvider(current, offer, holdForConsent)
+        }.also { it.onHostFocus(focused) }
+    }
+
+    private fun prepareProvider(current: Attempt, offer: PhoneIntegrationOffer, holdForConsent: () -> Unit) {
         fun admitted() = admitted(current)
         worker.execute {
             val prepared = runCatching {
@@ -167,14 +242,18 @@ internal class PhoneIntegrationApproval(private val activity: Activity, private 
     }
 
     private fun dismiss() {
-        dialog?.dismiss()
+        val previous = dialog
         dialog = null
         displayed = null
+        acceptButton = null
+        rejectButton = null
+        if (previous != null) runCatching(previous::dismiss)
     }
 
     private fun finish(current: Attempt, error: String?) {
         attempt = null
         current.active.set(false)
+        current.prepareWhenFocused = null
         current.request?.let(client::cancelEnable)
         current.done(error)
     }
@@ -185,5 +264,28 @@ internal class PhoneIntegrationApproval(private val activity: Activity, private 
         private const val CONSENT_REQUEST_PREFIX = 0x6400
         private const val CONSENT_REQUEST_MASK = 0x03ff
         private var nextConsentCode = 0
+    }
+}
+
+/** Runs a claimed approval once, after the host window regains focus. */
+internal class PhoneIntegrationPreparation(private val allowed: () -> Boolean, prepare: () -> Unit) {
+    private var pending: (() -> Unit)? = prepare
+
+    fun onHostFocus(focused: Boolean) {
+        val prepare = pending ?: return
+        if (!allowed()) {
+            pending = null
+        } else if (focused) {
+            pending = null
+            prepare()
+        }
+    }
+}
+
+internal class PhoneIntegrationAgentResponse {
+    private var lastClickedId: String? = null
+
+    fun dispatch(id: String, offeredGeneration: Long, currentGeneration: Long, click: () -> Boolean) {
+        if (id != lastClickedId && offeredGeneration == currentGeneration && click()) lastClickedId = id
     }
 }

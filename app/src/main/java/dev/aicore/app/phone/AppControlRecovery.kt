@@ -19,6 +19,8 @@ internal class AppControlRecovery {
     private var revoked = false
     private var retryDelay = 1000L
 
+    val agentApprovalReady: Boolean get() = enabled && desired && !suspendRequired && pending == null && !revoked
+
     fun canRetryReadiness(interactive: Boolean): Boolean = admitted && !revoked && interactive
 
     fun shouldRetryAfterWake(pendingRetry: Boolean, background: Boolean): Boolean =

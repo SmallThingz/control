@@ -1750,9 +1750,8 @@ class PhoneActivity : Activity() {
         override fun canRespondToIntegrationAsAgent(offer: PhoneIntegrationOffer) =
             integrationApproval.canRespondAsAgent(offer)
 
-        override fun respondToIntegrationAsAgent(offer: PhoneIntegrationOffer, accept: Boolean) {
+        override fun respondToIntegrationAsAgent(offer: PhoneIntegrationOffer, accept: Boolean) =
             integrationApproval.respondAsAgent(offer, accept)
-        }
 
         override fun onDetached(session: PhoneSession, message: String) {
             if (pairing !== session) return
