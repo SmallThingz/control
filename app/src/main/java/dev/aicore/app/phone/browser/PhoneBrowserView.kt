@@ -65,6 +65,7 @@ internal class PhoneBrowserView(
     private val preferences = context.getSharedPreferences("phone_browser", Context.MODE_PRIVATE)
     private val rules = BrowserAdRules()
     private val localHistory = BrowserHistory(preferences)
+    private val browserCredentials = BrowserCredentialSupport()
     private var cookiesAllowed = preferences.getBoolean("cookies_allowed", true)
     private val sitePermissions = BrowserSitePermissionStore(preferences)
     @Volatile private var unblockedOrigins = preferences.getStringSet("unblocked_origins", emptySet()).orEmpty().toSet()
@@ -855,12 +856,15 @@ internal class PhoneBrowserView(
             screen.setting(R.string.browser_javascript, R.string.browser_allowed),
             screen.setting(R.string.browser_automatic_popups, R.string.browser_blocked),
         )
+        val webAuthenticationStatus = when (browserCredentials.webAuthenticationAvailable) {
+            true -> R.string.browser_web_authentication_provider_required
+            false -> R.string.browser_web_authentication_unavailable
+            null -> R.string.browser_web_authentication_unknown
+        }
         screen.group(R.string.browser_sign_in,
-            screen.setting(R.string.browser_autofill, if (BrowserCredentialSupport.hasAutofillService(context))
+            screen.setting(R.string.browser_autofill, if (browserCredentials.hasAutofillService(context))
                 R.string.browser_autofill_android else R.string.browser_autofill_service_needed),
-            screen.setting(R.string.browser_passkeys_and_security_keys,
-                if (BrowserCredentialSupport.hasWebAuthentication(page))
-                    R.string.browser_web_authentication_provider_required else R.string.browser_web_authentication_unavailable),
+            screen.setting(R.string.browser_passkeys_and_security_keys, webAuthenticationStatus),
         )
     }
 
@@ -1323,7 +1327,6 @@ internal class PhoneBrowserView(
             return null
         }
         web.isSaveEnabled = false
-        BrowserCredentialSupport.configure(web)
         web.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
@@ -1340,6 +1343,7 @@ internal class PhoneBrowserView(
             builtInZoomControls = true
             displayZoomControls = false
         }
+        browserCredentials.configure(web)
         CookieManager.getInstance().apply {
             setAcceptCookie(cookiesAllowed)
             setAcceptThirdPartyCookies(web, false)

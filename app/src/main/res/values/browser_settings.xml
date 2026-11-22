@@ -17,6 +17,7 @@
     <string name="browser_passkeys_and_security_keys">Passkeys and security keys</string>
     <string name="browser_web_authentication_provider_required">Requires a compatible Android credential provider</string>
     <string name="browser_web_authentication_unavailable">Unavailable in this Android WebView</string>
+    <string name="browser_web_authentication_unknown">Open a page to check WebView support</string>
     <string name="browser_open_in_another_browser">Open in another browser</string>
     <string name="browser_external_browser_unavailable">No other browser could open this page.</string>
     <string name="browser_permissions">Permissions</string>

@@ -7,23 +7,34 @@ import android.webkit.WebView
 import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewFeature
 
-internal object BrowserCredentialSupport {
+internal class BrowserCredentialSupport(
+    private val enableWebAuthentication: (WebView) -> Boolean = ::enableBrowserWebAuthentication,
+) {
+    var webAuthenticationAvailable: Boolean? = null
+        private set
+
     fun configure(web: WebView) {
         web.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_YES
-        if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_AUTHENTICATION)) {
-            // Chromium validates the website's origin. Android providers decide whether to serve it.
-            WebSettingsCompat.setWebAuthenticationSupport(
-                web.settings, WebSettingsCompat.WEB_AUTHENTICATION_SUPPORT_FOR_BROWSER,
-            )
+        webAuthenticationAvailable = try {
+            enableWebAuthentication(web)
+        } catch (_: RuntimeException) {
+            false
+        } catch (_: LinkageError) {
+            false
         }
-    }
-
-    fun hasWebAuthentication(web: WebView?): Boolean {
-        if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_AUTHENTICATION)) return false
-        return web == null || WebSettingsCompat.getWebAuthenticationSupport(web.settings) ==
-            WebSettingsCompat.WEB_AUTHENTICATION_SUPPORT_FOR_BROWSER
     }
 
     fun hasAutofillService(context: Context) =
         context.getSystemService(AutofillManager::class.java)?.isEnabled == true
+}
+
+private fun enableBrowserWebAuthentication(web: WebView): Boolean {
+    if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_AUTHENTICATION)) return false
+    val settings = web.settings
+    // Chromium validates the website's origin. Android providers decide whether to serve it.
+    WebSettingsCompat.setWebAuthenticationSupport(
+        settings, WebSettingsCompat.WEB_AUTHENTICATION_SUPPORT_FOR_BROWSER,
+    )
+    return WebSettingsCompat.getWebAuthenticationSupport(settings) ==
+        WebSettingsCompat.WEB_AUTHENTICATION_SUPPORT_FOR_BROWSER
 }
