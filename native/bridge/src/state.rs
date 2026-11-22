@@ -18,6 +18,7 @@ use std::{
 use subtle::ConstantTimeEq;
 
 pub type Reply = Result<Value, StatusCode>;
+const COMMAND_ADMISSION_FRESHNESS: Duration = Duration::from_secs(5);
 const LEASE: Duration = Duration::from_secs(45);
 const REQUEST_LIFE: Duration = Duration::from_secs(120);
 const CONTINUATION_LIFE: Duration = Duration::from_secs(300);
@@ -335,11 +336,23 @@ struct AppControl {
     suspend_visible_ui: bool,
 }
 
+#[derive(Clone, Copy, Deserialize, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CommandAdmission {
+    ReadyForeground,
+    ReadyBackground,
+    UserLocked,
+    ScreenLocked,
+    BackgroundUnavailable,
+    PresentationUnavailable,
+}
+
 struct Session {
     id: String,
     targets: Vec<String>,
     app_control: Option<AppControl>,
     app_control_revoked: bool,
+    command_admission: Option<(CommandAdmission, Duration)>,
     seen: Duration,
     directories: VecDeque<Directory>,
     process_modes: Vec<String>,
@@ -551,6 +564,21 @@ impl Hub {
             .and_then(|session| session.app_control.as_ref())
             .is_some_and(|control| control.enabled)
     }
+    pub fn command_admission(&self) -> Option<CommandAdmission> {
+        let now = self.pairing_elapsed()?;
+        self.session
+            .as_ref()?
+            .command_admission
+            .filter(|(_, reported)| now.saturating_sub(*reported) < COMMAND_ADMISSION_FRESHNESS)
+            .map(|(admission, _)| admission)
+    }
+
+    pub fn observe_command_admission(&mut self, admission: Option<CommandAdmission>) {
+        if let Some(session) = &mut self.session {
+            session.command_admission = admission.map(|admission| (admission, session.seen));
+        }
+    }
+
     pub fn process_modes(&self) -> &[String] {
         self.session
             .as_ref()
@@ -666,7 +694,7 @@ impl Hub {
             return Err(StatusCode::CONFLICT);
         }
         let id = random_id();
-        let mut response = json!({"session":id,"workspace_unknown":true,"root_shell":true});
+        let mut response = json!({"session":id,"workspace_unknown":true,"root_shell":true,"command_admission":true});
         response["app_control"] =
             json!(app_control.as_ref().is_some_and(|control| control.enabled));
         if let Some(control) = &app_control {
@@ -685,6 +713,7 @@ impl Hub {
             targets,
             app_control,
             app_control_revoked: false,
+            command_admission: None,
             seen,
             directories: VecDeque::new(),
             process_modes,
@@ -1599,6 +1628,24 @@ mod tests {
             hub.receipt("owner", claimed_id).unwrap()["outcome"],
             "unknown"
         );
+    }
+
+    #[test]
+    fn command_admission_expires_independently_of_the_pairing_lease() {
+        let mut hub = paired_with_test_clock();
+        let session = hub.session.as_ref().unwrap().id.clone();
+        hub.authenticate(&session).unwrap();
+        hub.observe_command_admission(Some(CommandAdmission::ReadyBackground));
+        BOOT_SECONDS.set(Some(104));
+        assert!(matches!(
+            hub.command_admission(),
+            Some(CommandAdmission::ReadyBackground)
+        ));
+        hub.authenticate(&session).unwrap();
+        BOOT_SECONDS.set(Some(105));
+        assert!(hub.command_admission().is_none());
+        assert!(hub.connected());
+        assert!(hub.permits("android"));
     }
 
     #[test]

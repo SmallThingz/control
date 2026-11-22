@@ -210,6 +210,9 @@ impl Phone {
 
     fn mode(hub: &Hub) -> Value {
         let mut status = json!({"connected":hub.connected(), "allowed_modes":hub.targets()});
+        if let Some(admission) = hub.command_admission() {
+            status["command_admission"] = json!(admission);
+        }
         if hub.app_control() {
             status["app_control"] = json!(true);
         }

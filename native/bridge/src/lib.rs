@@ -136,14 +136,19 @@ async fn phone(
         {
             h.add_targets(targets("targets")?, process_modes()?)
         }
-        ("/phone/poll", 1..=3)
+        ("/phone/poll", 1..=4)
             if obj.keys().all(|key| {
                 matches!(
                     key.as_str(),
-                    "session" | "process_generation" | "process_observations"
+                    "session" | "process_generation" | "process_observations" | "command_admission"
                 )
             }) =>
         {
+            let admission = obj
+                .get("command_admission")
+                .map(|value| serde_json::from_value(value.clone()))
+                .transpose()
+                .map_err(|_| StatusCode::BAD_REQUEST)?;
             match (process_generation()?, obj.get("process_observations")) {
                 (Some(generation), Some(value)) => {
                     let observations: Vec<ProcessObservation> =
@@ -155,6 +160,7 @@ async fn phone(
                 (None, Some(_)) => return Err(StatusCode::BAD_REQUEST),
                 (None, None) => {}
             }
+            h.observe_command_admission(admission);
             Ok(h.poll())
         }
         ("/phone/claim", 2) => h.claim(string("id")?),

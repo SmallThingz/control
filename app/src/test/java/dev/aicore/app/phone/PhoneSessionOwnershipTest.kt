@@ -49,6 +49,41 @@ class PhoneSessionOwnershipTest {
         assertTrue(unlocked(keyguardShowing = false, keyguardSecure = true, backgroundCommand = false))
     }
 
+    @Test fun promotedNonvisibleCommandsCanRunBehindSecureKeyguardOnlyAfterFirstUnlock() {
+        var firstUnlock = false
+        val command = PhoneCommandAdmission({ true }, { firstUnlock }, { false }, { true })
+        val visible = PhoneCommandAdmission({ true }, { firstUnlock }, { false }, null)
+
+        assertFalse(command.isAllowed())
+        firstUnlock = true
+        assertTrue(command.isAllowed())
+        assertFalse(visible.isAllowed())
+    }
+
+    @Test fun capturedBackgroundAdmissionIsRecheckedThroughoutDispatch() {
+        for (revocationStage in 1..3) {
+            var leaseValid = true
+            val admission = PhoneCommandAdmission({ true }, { true }, { true }, { leaseValid })
+            for (stage in 0..3) {
+                // Offer, claim acknowledgement, worker launch and result use the same captured lease.
+                if (stage == revocationStage) leaseValid = false
+                assertEquals(stage < revocationStage, admission.isAllowed())
+            }
+        }
+    }
+
+    @Test fun lostNotificationPermissionRevokesAnOtherwiseValidBackgroundLease() {
+        var notifications = true
+        var sessionActive = true
+        val admission = PhoneCommandAdmission({ sessionActive }, { true }, { false }, { notifications })
+        assertTrue(admission.isAllowed())
+        notifications = false
+        assertFalse(admission.isAllowed())
+        notifications = true
+        sessionActive = false
+        assertFalse(admission.isAllowed())
+    }
+
     @Test fun staleCallbacksCannotDetachAReplacementActivityOrStealTheService() {
         val replacement = Any()
         assertTrue(ownership.attach(activity))

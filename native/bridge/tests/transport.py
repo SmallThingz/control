@@ -176,7 +176,16 @@ for old_name in ("status", "select", "invoke", "android_cua", "cancel", "request
 assert call(one, "mode") == {"connected": False, "allowed_modes": []}
 call(one, "ui", {"action": "open_termux"}, error=True)
 call(one, "mcp", {"op": "providers"}, error=True)
-termux_only = phone("session", targets=["termux"])["session"]
+termux_pairing = phone("session", targets=["termux"])
+assert termux_pairing["command_admission"] is True
+termux_only = termux_pairing["session"]
+assert "command_admission" not in call(one, "mode")
+post(device, "/phone/poll", {"session": termux_only, "command_admission": "screen_locked"}, "a", expected=401)
+phone("poll", session=termux_only, command_admission="unknown", expected=400)
+assert "command_admission" not in call(one, "mode")
+assert phone("poll", session=termux_only, command_admission="ready_background")["request"] is None
+assert call(one, "mode")["command_admission"] == "ready_background"
+assert call(one, "mode")["connected"] is True
 for name in ("download", "cat_image"):
     call(one, name, {"mode": "android", "path": "/synthetic/file.bin"}, error=True)
 upload = {"mode": "termux", "path": "/synthetic/binary.bin",
@@ -192,6 +201,7 @@ cancelled = call(one, "job", {"id": receipt, "op": "cancel"})
 assert cancelled["outcome"] == "cancelled" and "file_result" not in cancelled
 assert call(one, "mcp", {"op": "providers"}, error=True) == "Target is not enabled for this phone session"
 assert phone("poll", session=termux_only)["request"] is None
+assert "command_admission" not in call(one, "mode")
 phone("admit_app_control", session=termux_only, expected=409)
 phone("disconnect", session=termux_only)
 

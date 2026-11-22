@@ -70,6 +70,7 @@ internal class PhoneSession(
     private var session: String? = null
     private var ownsBridge = false
     private var workspaceUnknownSupported = false
+    private var commandAdmissionSupported = false
     private var tunnelState: PhoneTunnel.State? = null
     private var connected = false
     private var appControlGeneration = 0L
@@ -185,6 +186,7 @@ internal class PhoneSession(
         }, failureMessage = if (local) "Could not start control. Try Start again." else "Could not connect to the selected bridge.") {
             (pairing, knownSecrets) ->
             connected = true
+            commandAdmissionSupported = pairing.optBoolean("command_admission", false)
             BridgeAvailabilityService.sessionConnected(this)
             commandTranscript = PhoneSessionTranscript(PhoneCommandTranscript.startSession(knownSecrets))
             if (appControlAllowed) {
@@ -503,15 +505,16 @@ internal class PhoneSession(
     fun result(id: String, outcome: String, message: String? = null, content: JSONObject? = null,
         contentKey: String = "snapshot", legacyWorkspaceResult: Boolean = false, onWithdrawn: () -> Unit = {},
         onAccepted: () -> Unit = {}, reportAllowed: (() -> Boolean)? = null, processGeneration: Long? = null,
-        retryReportAllowed: (() -> Boolean)? = reportAllowed) {
+        retryReportAllowed: (() -> Boolean)? = reportAllowed, unauthorizedReportOutcome: String = "unknown") {
         // Native receipt acknowledgement is idempotent only for the same report and generation.
         val deliveryApi = api
         val deliverySession = session
         val delivery = PhoneResultDelivery(content, reportAllowed, retryReportAllowed)
-        val reported = if (legacyWorkspaceResult && outcome == "unknown" && !workspaceUnknownSupported) "failed" else outcome
+        fun bridgeOutcome(status: String) =
+            if (legacyWorkspaceResult && status == "unknown" && !workspaceUnknownSupported) "failed" else status
         request({
             delivery.send { allowed, report ->
-                deliveryApi.post("result", deliverySession, id, if (allowed) reported else "unknown",
+                deliveryApi.post("result", deliverySession, id, bridgeOutcome(if (allowed) outcome else unauthorizedReportOutcome),
                     report, contentKey, processGeneration = processGeneration)
             }
         }, { onWithdrawn(); commandTranscript?.withdraw(id); withdrawn() }, retryTransport = true,
@@ -523,10 +526,10 @@ internal class PhoneSession(
                 poll()
             }) { stillAllowed ->
             if (stillAllowed) onAccepted()
-            commandTranscript?.finish(id, if (stillAllowed) outcome else "unknown",
+            commandTranscript?.finish(id, if (stillAllowed) outcome else unauthorizedReportOutcome,
                 delivery.content.takeIf { stillAllowed }, contentKey)
             updateStatus(when {
-                !stillAllowed -> "Request unknown"
+                !stillAllowed -> "Request $unauthorizedReportOutcome"
                 message != null -> message
                 outcome == "completed" -> idleStatus()
                 else -> "Request $outcome"
@@ -536,7 +539,7 @@ internal class PhoneSession(
     }
 
     fun keepReviewAlive(complete: () -> Unit) {
-        request(::pollTransport, retryTransport = true) { reply ->
+        request(pollRequest(), retryTransport = true) { reply ->
             commandTranscript?.observe(reply.observations)
             complete()
         }
@@ -620,12 +623,30 @@ internal class PhoneSession(
 
     private data class PollReply(val request: JSONObject?, val observations: PhoneProcesses.Observations?)
 
-    private fun pollTransport(): PollReply {
+    private fun pollRequest(): () -> PollReply {
+        // Snapshot main-thread ownership here. A delayed retry omits stale diagnostics.
+        val admission = if (commandAdmissionSupported) commandAdmissionStatus() else null
+        val sampledAt = SystemClock.elapsedRealtime()
+        return {
+            pollTransport(admission.takeIf { SystemClock.elapsedRealtime() - sampledAt < 5_000L })
+        }
+    }
+
+    private fun commandAdmissionStatus(): String = when {
+        !app.phoneUserUnlocked() -> "user_locked"
+        transportRecoveryAdmission()?.invoke() == true -> "ready_background"
+        ownership.presentation?.focused == true && deviceUnlocked() -> "ready_foreground"
+        ownership.service != null -> "background_unavailable"
+        !deviceUnlocked() -> "screen_locked"
+        else -> "presentation_unavailable"
+    }
+
+    private fun pollTransport(commandAdmission: String?): PollReply {
         processes.revokeUnauthorized()
         PhoneBinaryTransfer.retireUnauthorized()
         val observations = if (mcp != null) processes.observations() else null
         val reply = api.post("poll", session, processGeneration = observations?.generation,
-            processObservations = observations?.payload())
+            processObservations = observations?.payload(), commandAdmission = commandAdmission)
         if (observations != null) processes.acceptObservations(observations)
         return PollReply(reply.optJSONObject("request"), observations)
     }
@@ -635,7 +656,7 @@ internal class PhoneSession(
         polling = true
         main.removeCallbacks(nextPoll)
         val previousUiGeneration = appControlGeneration
-        request(::pollTransport, retryTransport = true) { reply ->
+        request(pollRequest(), retryTransport = true) { reply ->
             polling = false
             commandTranscript?.observe(reply.observations)
             val raw = reply.request
@@ -655,11 +676,9 @@ internal class PhoneSession(
                     if (id.isBlank() || id.length > 128) stop("Invalid request") else result(id, "denied", processGeneration = PhoneAction.generation(raw))
                 } else {
                     commandTranscript?.queue(action)
-                    val rejection = if (requiresVisibleApp(action) && previousUiGeneration != appControlGeneration)
-                        "cancelled" else dispatchRejection(action)
-                    if (rejection == null) dispatch(action)
-                    else result(action.id, rejection, "Selected target is unavailable".takeIf { rejection == "unavailable" },
-                        processGeneration = action.processGeneration)
+                    if (requiresVisibleApp(action) && previousUiGeneration != appControlGeneration)
+                        result(action.id, "cancelled", processGeneration = action.processGeneration)
+                    else dispatch(action)
                 }
             }
         }
@@ -669,7 +688,15 @@ internal class PhoneSession(
 
     private fun deviceUnlocked() = app.phoneActionUnlocked()
 
-    private fun dispatchRejection(action: PhoneAction): String? {
+    private fun captureBackgroundCommandLease(): (() -> Boolean)? =
+        transportRecoveryAdmission()?.takeIf { it() }
+
+    private fun commandAdmission(backgroundLease: (() -> Boolean)?) = PhoneCommandAdmission(
+        { active }, app::phoneUserUnlocked, { deviceUnlocked() }, backgroundLease,
+    )
+
+    private fun dispatchRejection(action: PhoneAction, backgroundLease: (() -> Boolean)? =
+        if (requiresVisibleApp(action)) null else captureBackgroundCommandLease()): String? {
         val available = when (action.target) {
             "termux" -> TermuxWorkspace.accessState(app) == "probe_required"
             "shizuku" -> execution.reviewShellUid("shizuku", shizukuCommandUid) != null
@@ -680,9 +707,9 @@ internal class PhoneSession(
         val processAvailable = action.process == null || mcp != null && action.target in execution.processModes(targets) &&
             action.processGeneration?.let(processes::isCurrent) == true
         val providerAvailable = action.providerRequest == null || mcp != null && action.target == "android"
-        val background = backgroundActive()
         val visible = requiresVisibleApp(action)
-        return ownership.dispatchRejection(app.phoneActionUnlocked(allowNonsecureKeyguard = background && !visible),
+        val background = backgroundLease != null
+        return ownership.dispatchRejection(commandAdmission(backgroundLease).isAllowed(),
             action.target in targets && available && processAvailable && providerAvailable, ownership.presentation?.focused == true,
             background, visible)
     }
@@ -693,6 +720,15 @@ internal class PhoneSession(
 
     private fun dispatch(action: PhoneAction) {
         val previousUiGeneration = appControlGeneration
+        val requiresPresentation = requiresVisibleApp(action)
+        val backgroundLease = if (requiresPresentation) null else captureBackgroundCommandLease()
+        val admission = commandAdmission(backgroundLease)
+        val beforeClaim = dispatchRejection(action, backgroundLease)
+        if (beforeClaim != null) {
+            result(action.id, beforeClaim, "Selected target is unavailable".takeIf { beforeClaim == "unavailable" },
+                processGeneration = action.processGeneration)
+            return
+        }
         val presentation = ownership.presentation
         val focus = presentation?.focusGeneration
         val providerRequest = action.providerRequest
@@ -701,18 +737,18 @@ internal class PhoneSession(
             runCatching { AndroidMcpClient.get(app).route(route.provider, route.routeRef) }
         }
         val claimStart = SystemClock.elapsedRealtime()
-        request({ api.post("claim", session, action.id) }, {
+        request({ if (admission.isAllowed()) api.post("claim", session, action.id) else null }, {
             commandTranscript?.withdraw(action.id)
             withdrawn()
         }, onUncertainTransport = {
             // The claim may have committed, but dispatch did not run without its acknowledgement.
             result(action.id, "cancelled", processGeneration = action.processGeneration)
         }) { claimed ->
-            val visible = presentation != null && focus != null && canUsePresentation(presentation, action, focus)
-            val staleVisibleClaim = requiresVisibleApp(action) && previousUiGeneration != appControlGeneration
-            val rejection = dispatchRejection(action)
-            if (rejection != null || staleVisibleClaim ||
-                !visible && (requiresVisibleApp(action) || !backgroundActive())) {
+            val visible = presentation != null && focus != null &&
+                ownership.presentation === presentation && presentation.focusGeneration == focus && presentation.focused
+            val staleVisibleClaim = requiresPresentation && previousUiGeneration != appControlGeneration
+            val rejection = dispatchRejection(action, backgroundLease)
+            if (claimed == null || rejection != null || staleVisibleClaim || !visible && backgroundLease == null) {
                 result(action.id, rejection ?: "cancelled", processGeneration = action.processGeneration)
                 return@request
             }
@@ -726,26 +762,23 @@ internal class PhoneSession(
             val file = action.file
             val process = action.process
             when {
-                providerRequest != null -> executeMcpProvider(action, providerRequest, capturedRoute, deadline)
-                process != null -> executeProcess(action, process, deadline)
-                file != null -> executeFile(action, file, deadline)
-                command != null -> executeShell(action, command, deadline)
-                action.name == "execution_status" -> result(action.id, "completed", content = execution.status(), contentKey = "execution")
-                action.name == "shell_identity" -> identifyShell(action)
-                action.name == "workspace_status" -> checkWorkspace(action, deadline)
+                providerRequest != null -> executeMcpProvider(action, providerRequest, capturedRoute, deadline, admission)
+                process != null -> executeProcess(action, process, deadline, admission)
+                file != null -> executeFile(action, file, deadline, admission)
+                command != null -> executeShell(action, command, deadline, admission)
+                action.name == "execution_status" -> result(action.id, "completed", content = execution.status(),
+                    contentKey = "execution", reportAllowed = admission::isAllowed, unauthorizedReportOutcome = "cancelled")
+                action.name == "shell_identity" -> identifyShell(action, admission)
+                action.name == "workspace_status" -> checkWorkspace(action, deadline, admission)
                 else -> requireNotNull(presentation).dispatch(this, action, requireNotNull(focus), deadline)
             }
         }
     }
 
     private fun executeMcpProvider(action: PhoneAction, request: PhoneMcpProviderRequest,
-        capturedRoute: Result<AndroidMcpRoute>?, deadline: Long) {
+        capturedRoute: Result<AndroidMcpRoute>?, deadline: Long, admission: PhoneCommandAdmission) {
         val client = AndroidMcpClient.get(app)
-        val background = backgroundActive()
-        val operationAllowed = {
-            active && SystemClock.elapsedRealtime() < deadline &&
-                app.phoneActionUnlocked(allowNonsecureKeyguard = background && BridgeAvailabilityService.canNotify(app))
-        }
+        val operationAllowed = { admission.isAllowed() && SystemClock.elapsedRealtime() < deadline }
         var running = true
         fun renewLease() {
             main.postDelayed({
@@ -795,7 +828,7 @@ internal class PhoneSession(
                     stop(app.getString(R.string.rc_session_left_foreground))
                     return@post
                 }
-                if (dispatchRejection(action) != null || !reportAllowed()) {
+                if (!reportAllowed()) {
                     result(action.id, "unknown")
                     return@post
                 }
@@ -805,7 +838,7 @@ internal class PhoneSession(
         }
     }
 
-    private fun executeProcess(action: PhoneAction, process: PhoneProcessRequest, deadline: Long) {
+    private fun executeProcess(action: PhoneAction, process: PhoneProcessRequest, deadline: Long, admission: PhoneCommandAdmission) {
         val uid = execution.reviewShellUid(action.target, shizukuCommandUid)
             ?.takeIf { action.expectedUid == null || action.expectedUid == it }
         if (uid == null) {
@@ -822,11 +855,7 @@ internal class PhoneSession(
         }
         val admitted = requireNotNull(action.processGeneration)
         val runnerId = if (process is PhoneProcessRequest.Io) process.runnerId else action.id
-        val background = backgroundActive()
-        val operationAllowed = {
-            active && processes.isCurrent(admitted) && app.phoneActionUnlocked(
-                allowNonsecureKeyguard = background && BridgeAvailabilityService.canNotify(app))
-        }
+        val operationAllowed = { admission.isAllowed() && processes.isCurrent(admitted) }
         processWorker.execute {
             val report = processes.run(action.id, action.target, uid, process, deadline, admitted, authorized, operationAllowed)
             val reportAllowed = {
@@ -857,14 +886,15 @@ internal class PhoneSession(
         }
     }
 
-    private fun executeFile(action: PhoneAction, file: JSONObject, deadline: Long) {
+    private fun executeFile(action: PhoneAction, file: JSONObject, deadline: Long, admission: PhoneCommandAdmission) {
         val uid = execution.reviewShellUid(action.target, shizukuCommandUid)
             ?.takeIf { action.expectedUid == null || action.expectedUid == it }
         if (uid == null) {
             result(action.id, "unavailable")
             return
         }
-        val retryReport = shellRetryReport(action.target, uid)
+        val authorized = execution.processAuthorization(action.target, uid)
+        val operationAllowed = { admission.isAllowed() && authorized?.invoke() == true }
         fun launch(request: JSONObject, stopAt: Long, transfer: PhoneBinaryTransfer? = null) {
             val command = PhoneFiles.command(app, action.target, uid, request, stopAt, binaryTransfer = transfer != null)
             if (command == null) {
@@ -875,41 +905,42 @@ internal class PhoneSession(
             updateStatus("Running file operation…")
             fun deliver(parsed: ShellResult) {
                 result(action.id, parsed.outcome, content = parsed.report, contentKey = "file_result",
-                    retryReportAllowed = retryReport)
+                    reportAllowed = { operationAllowed() || parsed.report == null })
             }
             val finish = requests.finishOnce<ShellResult> { finished ->
                 val parsed = PhoneFiles.receipt(finished, uid)
                 if (transfer == null) deliver(parsed)
-                else transfer.finish(parsed) { verified -> main.post { if (active) deliver(verified) } }
+                else transfer.finish(parsed) { verified -> main.post { if (sessionActive()) deliver(verified) } }
             }
-            execution.runShell(action.target, command, uid, stopAt, finish)
+            execution.runShell(action.target, command, uid, stopAt, operationAllowed, finish)
         }
         if (file.optString("op") != "transfer") {
             launch(file, minOf(deadline, SystemClock.elapsedRealtime() + shellObservationMillis))
-        } else if (retryReport == null) {
+        } else if (!operationAllowed()) {
             result(action.id, "unavailable")
         } else {
-            PhoneBinaryTransfer.enqueue(app, file, deadline, action.target, uid, retryReport) { transfer ->
+            PhoneBinaryTransfer.enqueue(app, file, deadline, action.target, uid, operationAllowed) { transfer ->
                 main.post {
-                    if (transfer != null && retryReport()) {
+                    if (transfer != null && operationAllowed()) {
                         launch(transfer.helperRequest, transfer.deadline, transfer)
                     } else {
                         transfer?.cancel()
-                        if (active) result(action.id, "unavailable")
+                        if (sessionActive()) result(action.id, "unavailable")
                     }
                 }
             }
         }
     }
 
-    private fun executeShell(action: PhoneAction, command: ShellCommand, deadline: Long) {
+    private fun executeShell(action: PhoneAction, command: ShellCommand, deadline: Long, admission: PhoneCommandAdmission) {
         val uid = execution.reviewShellUid(action.target, shizukuCommandUid)
             ?.takeIf { action.expectedUid == null || action.expectedUid == it }
         if (uid == null) {
             result(action.id, "unavailable", app.getString(R.string.rc_shell_identity_unavailable))
             return
         }
-        val retryReport = shellRetryReport(action.target, uid)
+        val authorized = execution.processAuthorization(action.target, uid)
+        val operationAllowed = { admission.isAllowed() && authorized?.invoke() == true }
         updateStatus(app.getString(R.string.rc_shell_running))
         val finish = requests.finishOnce<ShellResult> { finished ->
             val message = when (finished.outcome) {
@@ -918,38 +949,27 @@ internal class PhoneSession(
                 else -> null
             }
             result(action.id, finished.outcome, message, finished.report, "shell_result",
-                retryReportAllowed = retryReport)
+                reportAllowed = { operationAllowed() || finished.report == null })
         }
-        execution.runShell(action.target, command, uid, deadline, finish)
+        execution.runShell(action.target, command, uid, deadline, operationAllowed, finish)
     }
 
-    private fun shellRetryReport(target: String, uid: Int): (() -> Boolean)? {
-        val authorized = execution.processAuthorization(target, uid) ?: return null
-        val background = backgroundActive()
-        val session = WeakReference(this)
-        val application = app
-        return {
-            session.get()?.active == true &&
-                application.phoneActionUnlocked(allowNonsecureKeyguard = background && BridgeAvailabilityService.canNotify(application)) &&
-                authorized()
-        }
-    }
-
-    private fun identifyShell(action: PhoneAction) {
+    private fun identifyShell(action: PhoneAction, admission: PhoneCommandAdmission) {
         if (execution.reviewShellUid(action.target, shizukuCommandUid) == null) {
             result(action.id, "unavailable", app.getString(R.string.rc_shell_identity_unavailable))
             return
         }
         execution.identify(action.target, shizukuCommandUid) { identity ->
             if (sessionActive()) result(action.id, if (identity != null) "completed" else "unavailable",
-                content = identity, contentKey = "identity")
+                content = identity, contentKey = "identity", reportAllowed = admission::isAllowed, unauthorizedReportOutcome = "cancelled")
         }
     }
 
-    private fun checkWorkspace(action: PhoneAction, deadline: Long) {
+    private fun checkWorkspace(action: PhoneAction, deadline: Long, admission: PhoneCommandAdmission) {
         updateStatus("Checking the Termux workspace…")
         TermuxWorkspace.check(app, deadline) { outcome, message ->
-            if (sessionActive()) result(action.id, outcome, message, legacyWorkspaceResult = true)
+            if (sessionActive()) result(action.id, outcome, message, legacyWorkspaceResult = true,
+                reportAllowed = admission::isAllowed)
         }
     }
 
@@ -1000,10 +1020,13 @@ internal class PhoneSession(
     }
 }
 
+internal fun Context.phoneUserUnlocked(): Boolean =
+    getSystemService(UserManager::class.java)?.isUserUnlocked == true
+
 internal fun Context.phoneActionUnlocked(allowNonsecureKeyguard: Boolean = false): Boolean {
     val keyguard = getSystemService(KeyguardManager::class.java) ?: return false
     return phoneActionUnlocked(
-        userUnlocked = getSystemService(UserManager::class.java)?.isUserUnlocked == true,
+        userUnlocked = phoneUserUnlocked(),
         deviceLocked = keyguard.isDeviceLocked,
         keyguardShowing = keyguard.isKeyguardLocked,
         keyguardSecure = allowNonsecureKeyguard && keyguard.isKeyguardSecure,

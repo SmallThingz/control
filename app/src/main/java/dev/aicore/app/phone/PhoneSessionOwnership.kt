@@ -12,6 +12,17 @@ internal fun phoneActionUnlocked(
 ): Boolean = userUnlocked && !deviceLocked &&
     (!keyguardShowing || allowNonsecureKeyguard && !keyguardSecure)
 
+/** The live service lease grants command access after the Android user first unlocks. */
+internal class PhoneCommandAdmission(
+    private val sessionActive: () -> Boolean,
+    private val userUnlocked: () -> Boolean,
+    private val presentationUnlocked: () -> Boolean,
+    private val backgroundLease: (() -> Boolean)?,
+) {
+    fun isAllowed(): Boolean =
+        sessionActive() && userUnlocked() && (backgroundLease?.invoke() ?: presentationUnlocked())
+}
+
 /** Main-thread ownership. Workers only read the atomic revocation flag. */
 internal class PhoneSessionOwnership<Presentation : Any> {
     private val active = AtomicBoolean(true)

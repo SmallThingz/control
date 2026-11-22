@@ -47,6 +47,8 @@ On Android, optionally select **Remember this new controller on this phone** bef
 
 The phone adds only targets it previously authorized and has now revalidated. Repeating an addition returns the current target list for that same pairing. Any queued or claimed request, its receipt proof, and the MCP client's selected target remain in place.
 
+A bridge that supports command admission diagnostics returns `command_admission: true` from `/phone/session`. The phone may then include one of `ready_foreground`, `ready_background`, `user_locked`, `screen_locked`, `background_unavailable`, or `presentation_unavailable` as `command_admission` on an authenticated poll. Mode reports the latest sample for up to five seconds. A poll without the field clears the sample. This status describes the phone's general command admission and does not verify an individual target or request. The connection and enabled backends remain independently reported.
+
 The phone may include `process_modes` on `/phone/session` and `/phone/targets` to advertise process support for backends it has verified. The returned list is a subset of the current targets.
 
 The phone includes its current `process_generation` on `/phone/poll` and can set an initial value on `/phone/session`. The initial value defaults to zero. When the phone closes every local worker because process ownership changed, it advances this counter. An authenticated advance retires the old run keys, cancels older process requests before claim, and resolves older claimed process requests as `unknown`. Completed receipts and other actions remain available. A poll with an older generation returns HTTP 409.

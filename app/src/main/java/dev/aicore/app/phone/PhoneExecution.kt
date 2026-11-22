@@ -491,13 +491,10 @@ internal class PhoneExecution private constructor(
         else -> null
     }
 
-    fun runShell(target: String, command: ShellCommand, uid: Int, deadline: Long, done: (ShellResult) -> Unit) =
-        runShell(target, command, uid, deadline, { true }, done)
-
     fun runBackgroundShizuku(command: ShellCommand, uid: Int, deadline: Long, approved: () -> Boolean,
         done: (ShellResult) -> Unit) = runShell("shizuku", command, uid, deadline, approved, done)
 
-    private fun runShell(target: String, command: ShellCommand, uid: Int, deadline: Long, approved: () -> Boolean,
+    fun runShell(target: String, command: ShellCommand, uid: Int, deadline: Long, approved: () -> Boolean,
         done: (ShellResult) -> Unit) {
         if (closed || shellRun != null || active != null || rootIdentity != null || !approved() ||
             reviewShellUid(target, uid) != uid) {
@@ -510,7 +507,7 @@ internal class PhoneExecution private constructor(
         shellRun = run
         when (target) {
             "root" -> worker.execute {
-                if (!run.claim()) return@execute
+                if (!claimShell(run)) return@execute
                 val result = RootShell.run(command, stopAt, run::isActive)
                 main.post {
                     if (result.outcome == "unavailable") rootVerified = false
@@ -518,17 +515,23 @@ internal class PhoneExecution private constructor(
                 }
             }
             "termux" -> {
-                if (!run.claim()) return
+                if (!claimShell(run)) return
                 TermuxWorkspace.runShell(context, command, uid, stopAt) { finishShell(run, it) }
             }
             "android" -> worker.execute {
-                if (!run.claim()) return@execute
+                if (!claimShell(run)) return@execute
                 val result = ShellResult.observe(command, uid, stopAt, run::isActive)
                 main.post { finishShell(run, result) }
             }
             "shizuku" -> runShizukuShell(run, command, stopAt)
         }
         if (shellRun === run) main.postDelayed({ if (shellRun === run) cancelShell() }, run, stopAt - now)
+    }
+
+    private fun claimShell(run: ShellRun): Boolean {
+        if (run.claim()) return true
+        main.post { finishShell(run, ShellResult("cancelled")) }
+        return false
     }
 
     private fun runShizukuShell(run: ShellRun, command: ShellCommand, deadline: Long) {
@@ -542,7 +545,7 @@ internal class PhoneExecution private constructor(
                 if (shellRun !== run || closed) return
                 if (binder == null) { finishShell(run, ShellResult("unavailable")); return }
                 worker.execute {
-                    if (!run.claim()) return@execute
+                    if (!claimShell(run)) return@execute
                     val result = runCatching {
                         if (!shizukuCommandStillGranted(broker, run.uid) || !run.isActive() || SystemClock.elapsedRealtime() >= deadline) {
                             ShellResult("unavailable")
