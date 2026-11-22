@@ -21,13 +21,31 @@ import kotlin.concurrent.withLock
 import org.json.JSONArray
 import org.json.JSONObject
 
+internal enum class ProcessStartFailure {
+    EXECUTION_IDENTITY_UNAVAILABLE,
+    EXECUTION_AUTHORIZATION_UNAVAILABLE,
+    LOCAL_WORKER_SETUP,
+    WORKER_LAUNCH_REJECTED,
+    WORKER_HANDSHAKE_UNAVAILABLE,
+    TERMUX_SERVICE_NOT_STARTED,
+    TERMUX_SERVICE_STATE_REJECTED,
+    TERMUX_SERVICE_PERMISSION_DENIED,
+    TERMUX_SERVICE_START_FAILED;
+
+    val wire: String get() = name.lowercase()
+}
+
 /** Owns the phone-local workers for a single admitted bridge session. */
 internal class PhoneProcesses(private val now: () -> Long, private val launcher: Launcher) : Closeable {
     fun interface Launcher {
-        fun launch(target: String, uid: Int, configuration: ByteArray, active: () -> Boolean): Boolean
+        // Null means the backend accepted launch. Validate the worker handshake separately.
+        fun launch(target: String, uid: Int, configuration: ByteArray, active: () -> Boolean): ProcessStartFailure?
     }
 
-    class Result(val outcome: String, val report: JSONObject? = null, val reportAuthorized: () -> Boolean = { true })
+    class Result(
+        val outcome: String, val report: JSONObject? = null, val startFailure: ProcessStartFailure? = null,
+        val reportAuthorized: () -> Boolean = { true },
+    )
 
     data class Termination(val exitCode: Int?, val signal: Int?)
 
@@ -71,11 +89,12 @@ internal class PhoneProcesses(private val now: () -> Long, private val launcher:
         }
         var started = false
         var startAttempted = false
-        fun incomplete() = Result(when {
-            startAttempted -> "unknown"
-            !isCurrent(admitted) -> "cancelled"
-            else -> "unavailable"
-        })
+        var failure = ProcessStartFailure.LOCAL_WORKER_SETUP
+        fun incomplete() = when {
+            startAttempted -> Result("unknown")
+            !isCurrent(admitted) -> Result("cancelled")
+            else -> Result("unavailable", startFailure = failure)
+        }
         try {
             val startupDeadline = minOf(deadline, now() + startupTimeout)
             val nonce = ByteArray(32).also(random::nextBytes).joinToString("") { "%02x".format(it) }
@@ -90,15 +109,21 @@ internal class PhoneProcesses(private val now: () -> Long, private val launcher:
             val config = request.command.json().put("uid", uid).put("port", server.localPort).put("nonce", nonce)
                 .put("report_terminal", true).toString().toByteArray(Charsets.UTF_8)
             val active = { now() < startupDeadline && runner.isOpen() && runner.isAuthorized() && operationAllowed() }
-            val dispatched = try {
-                active() && launcher.launch(target, uid, config, active)
+            failure = ProcessStartFailure.WORKER_LAUNCH_REJECTED
+            val rejected = try {
+                if (active()) launcher.launch(target, uid, config, active) else failure
             } finally { config.fill(0) }
-            if (!dispatched) return incomplete()
+            if (rejected != null) {
+                failure = rejected
+                return incomplete()
+            }
+            failure = ProcessStartFailure.WORKER_HANDSHAKE_UNAVAILABLE
             val socket = authenticate(server, nonce, uid, "hello", startupDeadline,
                 runner::attachSocket, runner::closeSocket)
             var outputHandoff = false
             val terminal = authenticate(server, nonce, uid, "terminal_hello", startupDeadline,
                 runner::attachTerminal, runner::closeTerminal) { outputHandoff = it.opt("output_handoff") == true }
+            failure = ProcessStartFailure.LOCAL_WORKER_SETUP
             checkNotNull(terminal.channel).configureBlocking(false)
             runner.closeServer()
             val response = query(socket, JSONObject().put("op", "start"), startupDeadline) {

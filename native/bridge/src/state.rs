@@ -492,6 +492,36 @@ impl Run {
     }
 }
 
+/// A failed process handoff exposes only a fixed phase, never an exception or command.
+#[derive(Clone, Copy, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum ProcessStartFailure {
+    BeforeClaim,
+    AfterClaimBeforeStart,
+    ExecutionIdentityUnavailable,
+    ExecutionAuthorizationUnavailable,
+    LocalWorkerSetup,
+    WorkerLaunchRejected,
+    WorkerHandshakeUnavailable,
+    TermuxServiceNotStarted,
+    TermuxServiceStateRejected,
+    TermuxServicePermissionDenied,
+    TermuxServiceStartFailed,
+}
+
+impl ProcessStartFailure {
+    fn supplied_by_phone(self, target: &str) -> bool {
+        match self {
+            Self::BeforeClaim | Self::AfterClaimBeforeStart => false,
+            Self::TermuxServiceNotStarted
+            | Self::TermuxServiceStateRejected
+            | Self::TermuxServicePermissionDenied
+            | Self::TermuxServiceStartFailed => target == "termux",
+            _ => true,
+        }
+    }
+}
+
 struct Job {
     id: String,
     owner: String,
@@ -503,6 +533,7 @@ struct Job {
     snapshot_at_submission: Option<String>,
     deadline: Duration,
     report: Option<Report>,
+    process_start_failure: Option<ProcessStartFailure>,
     proof_expires_at: Option<Duration>,
     receipt_proof: Option<String>,
     cancel_proof: Option<String>,
@@ -523,6 +554,9 @@ impl Job {
     }
     fn receipt(&self) -> Value {
         let mut result = self.status();
+        if let Some(failure) = self.process_start_failure {
+            result["process_start_failure"] = json!(failure);
+        }
         if self.action.action == "workspace_status" && self.stage == "completed" {
             result["working_directory"] = json!("/data/data/com.termux/files/home");
         }
@@ -1463,6 +1497,7 @@ impl Hub {
             snapshot_at_submission,
             deadline,
             report: None,
+            process_start_failure: None,
             proof_expires_at,
             receipt_proof: continuations.receipt.then(random_hex::<32>),
             cancel_proof: continuations.cancel.then(random_hex::<32>),
@@ -1708,12 +1743,24 @@ impl Hub {
         }
         Ok(json!({"ok":true,"remaining_ms":remaining_ms}))
     }
+    #[cfg(test)]
     pub fn finish(
         &mut self,
         id: &str,
         outcome: &str,
         report: Option<Report>,
         process_generation: Option<u64>,
+    ) -> Reply {
+        self.finish_with_process_start_failure(id, outcome, report, process_generation, None)
+    }
+
+    pub fn finish_with_process_start_failure(
+        &mut self,
+        id: &str,
+        outcome: &str,
+        report: Option<Report>,
+        process_generation: Option<u64>,
+        process_start_failure: Option<ProcessStartFailure>,
     ) -> Reply {
         let j = self
             .jobs
@@ -1808,7 +1855,29 @@ impl Hub {
         {
             return Err(StatusCode::BAD_REQUEST);
         }
+        let process_start_unavailable = outcome == "unavailable"
+            && matches!(j.action.process.as_ref(), Some(ProcessAction::Start(_)));
+        if let Some(failure) = process_start_failure {
+            if !process_start_unavailable
+                || report.is_some()
+                || !failure.supplied_by_phone(&j.target)
+            {
+                return Err(StatusCode::BAD_REQUEST);
+            }
+            if j.active() && j.stage != "claimed" {
+                return Err(StatusCode::BAD_REQUEST);
+            }
+            if !j.active() && j.process_start_failure != Some(failure) {
+                return Err(StatusCode::CONFLICT);
+            }
+        }
         if j.stage == outcome && j.report == report {
+            let accepted_failure = j
+                .process_start_failure
+                .filter(|failure| failure.supplied_by_phone(&j.target));
+            if accepted_failure != process_start_failure {
+                return Err(StatusCode::CONFLICT);
+            }
             if outcome == "unknown" {
                 if let (Some(session), Some(ProcessAction::Io(io))) =
                     (&mut self.session, &j.action.process)
@@ -1900,6 +1969,13 @@ impl Hub {
             }
         }
         j.directory_token = None;
+        if process_start_unavailable {
+            j.process_start_failure = process_start_failure.or(Some(if j.stage == "claimed" {
+                ProcessStartFailure::AfterClaimBeforeStart
+            } else {
+                ProcessStartFailure::BeforeClaim
+            }));
+        }
         j.stage = outcome.into();
         if report.as_ref().is_some_and(Report::is_snapshot) {
             self.last_snapshot = Some(j.id.clone());

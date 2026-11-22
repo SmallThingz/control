@@ -23,6 +23,16 @@ class TermuxWorkspaceResult : BroadcastReceiver() {
 internal fun combineTermuxOutput(stdout: String, stderr: String): String =
     if (stdout.isEmpty() || stderr.isEmpty() || stdout.endsWith('\n')) stdout + stderr else "$stdout\n$stderr"
 
+internal fun termuxWorkerServiceStartFailure(startService: () -> Boolean): ProcessStartFailure? = try {
+    ProcessStartFailure.TERMUX_SERVICE_NOT_STARTED.takeUnless { startService() }
+} catch (_: SecurityException) {
+    ProcessStartFailure.TERMUX_SERVICE_PERMISSION_DENIED
+} catch (_: IllegalStateException) {
+    ProcessStartFailure.TERMUX_SERVICE_STATE_REJECTED
+} catch (_: RuntimeException) {
+    ProcessStartFailure.TERMUX_SERVICE_START_FAILED
+}
+
 internal object TermuxWorkspace {
     const val permission = "com.termux.permission.RUN_COMMAND"
     const val directory = "/data/data/com.termux/files/home"
@@ -129,10 +139,12 @@ internal object TermuxWorkspace {
     }
 
     /** Persistent worker results arrive on the authenticated phone-local socket. */
-    fun launchProcess(context: Context, helper: String, uid: Int, configuration: ByteArray): Boolean {
-        if (accessState(context) != "probe_required" || shellIdentity(context) != uid) return false
+    fun launchProcess(context: Context, helper: String, uid: Int, configuration: ByteArray): ProcessStartFailure? {
+        if (accessState(context) != "probe_required" || shellIdentity(context) != uid) {
+            return ProcessStartFailure.EXECUTION_AUTHORIZATION_UNAVAILABLE
+        }
         val command = ShellCommand(helper, emptyList(), directory, stdin = configuration.toString(Charsets.UTF_8))
-        return runCatching { context.startService(backgroundCommand(command)) != null }.getOrDefault(false)
+        return termuxWorkerServiceStartFailure { context.startService(backgroundCommand(command)) != null }
     }
 
     private fun backgroundCommand(command: ShellCommand): Intent =

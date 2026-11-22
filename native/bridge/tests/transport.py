@@ -1127,6 +1127,40 @@ assert interact(two, pending, "read", cursor=0) == {"id": pending["id"], "outcom
 assert interact(two, pending, "stop") == {"id": pending["id"], "outcome": "cancelled"}
 assert phone("poll", session=session)["request"] is None
 call(two, "interact", {"run": pending["run"], "op": "read", "cursor": 0}, error=True)
+
+for claimed, reported, expected_phase in (
+    (False, None, "before_claim"),
+    (True, None, "after_claim_before_start"),
+    (True, "worker_handshake_unavailable", "worker_handshake_unavailable"),
+):
+    rejected = begin()
+    request = phone("poll", session=session)["request"]
+    assert request["id"] == rejected["id"] and request["action"] == "process_start"
+    job = rejected["id"]
+    if claimed:
+        phone("claim", session=session, id=job)
+        phone("result", session=session, id=job, outcome="unavailable",
+              process_start_failure="arbitrary exception payload", expected=400)
+        phone("result", session=session, id=job, outcome="unavailable",
+              process_start_failure="termux_service_state_rejected", expected=400)
+        for outcome in ("completed", "unknown"):
+            phone("result", session=session, id=job, outcome=outcome,
+                  process_start_failure="worker_handshake_unavailable", expected=400)
+    else:
+        phone("result", session=session, id=job, outcome="unavailable",
+              process_start_failure="worker_launch_rejected", expected=400)
+    fields = {} if reported is None else {"process_start_failure": reported}
+    phone("result", session=session, id=job, outcome="unavailable", **fields)
+    phone("result", session=session, id=job, outcome="unavailable", **fields)
+    if reported is not None:
+        phone("result", session=session, id=job, outcome="unavailable", expected=409)
+        phone("result", session=session, id=job, outcome="unavailable",
+              process_start_failure="worker_launch_rejected", expected=409)
+    receipt = call(two, "job", {"id": job, "receipt_proof": rejected["receipt_proof"]})
+    assert receipt == {
+        "id": job, "outcome": "unavailable", "process_start_failure": expected_phase,
+    }
+
 first, second = None, None
 for options in ({"yield_ms": 5, "limit": 16}, {}):
     started = begin(**options)
@@ -1148,6 +1182,8 @@ for options in ({"yield_ms": 5, "limit": 16}, {}):
 
 write_job = interact(two, first, "write", seq=0, text="hi\n", receipt_continuation=True)
 claim_process_io(write_job, first, "write", seq=0, text="hi\n")
+phone("result", session=session, id=write_job["id"], outcome="unavailable",
+      process_start_failure="worker_handshake_unavailable", expected=400)
 ack = {"runner_id": first["id"], "uid": 10238, "type": "ack", "seq": 0}
 phone("result", session=session, id=write_job["id"], outcome="completed", process_result={**ack, "seq": 1}, expected=400)
 phone("result", session=session, id=write_job["id"], outcome="completed", process_result={**ack, "uid": 10239}, expected=400)

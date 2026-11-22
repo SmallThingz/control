@@ -664,7 +664,8 @@ internal class PhoneSession(
     fun result(id: String, outcome: String, message: String? = null, content: JSONObject? = null,
         contentKey: String = "snapshot", legacyWorkspaceResult: Boolean = false, onWithdrawn: () -> Unit = {},
         onAccepted: () -> Unit = {}, reportAllowed: (() -> Boolean)? = null, processGeneration: Long? = null,
-        retryReportAllowed: (() -> Boolean)? = reportAllowed, unauthorizedReportOutcome: String = "unknown") {
+        retryReportAllowed: (() -> Boolean)? = reportAllowed, unauthorizedReportOutcome: String = "unknown",
+        processStartFailure: ProcessStartFailure? = null) {
         // Native receipt acknowledgement is idempotent only for the same report and generation.
         val deliveryApi = api
         val deliverySession = session
@@ -674,7 +675,8 @@ internal class PhoneSession(
         request({
             delivery.send { allowed, report ->
                 deliveryApi.post("result", deliverySession, id, bridgeOutcome(if (allowed) outcome else unauthorizedReportOutcome),
-                    report, contentKey, processGeneration = processGeneration)
+                    report, contentKey, processGeneration = processGeneration,
+                    processStartFailure = processStartFailure.takeIf { allowed })
             }
         }, { onWithdrawn(); commandTranscript?.withdraw(id); withdrawn() }, retryTransport = true,
             onUncertainTransport = {
@@ -1177,14 +1179,16 @@ internal class PhoneSession(
             ?.takeIf { action.expectedUid == null || action.expectedUid == it }
         if (uid == null) {
             result(action.id, "unavailable", app.getString(R.string.rc_shell_identity_unavailable),
-                processGeneration = action.processGeneration)
+                processGeneration = action.processGeneration, processStartFailure =
+                    ProcessStartFailure.EXECUTION_IDENTITY_UNAVAILABLE.takeIf { process is PhoneProcessRequest.Start })
             return
         }
         val authorized: (() -> Boolean)? = if (process is PhoneProcessRequest.Start) {
             execution.processAuthorization(action.target, uid)
         } else ({ true })
         if (authorized == null) {
-            result(action.id, "unavailable", processGeneration = action.processGeneration)
+            result(action.id, "unavailable", processGeneration = action.processGeneration,
+                processStartFailure = ProcessStartFailure.EXECUTION_AUTHORIZATION_UNAVAILABLE)
             return
         }
         val admitted = requireNotNull(action.processGeneration)
@@ -1215,7 +1219,7 @@ internal class PhoneSession(
                                 ?.optLong("cursor", -1L)?.takeIf { it >= 0L }
                             processes.acceptTerminal(runnerId, report.report, cursor)
                         }
-                    }, reportAllowed = reportAllowed, processGeneration = admitted)
+                    }, reportAllowed = reportAllowed, processGeneration = admitted, processStartFailure = report.startFailure)
             }
         }
     }

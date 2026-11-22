@@ -405,19 +405,20 @@ internal class PhoneExecution private constructor(
         return approved.takeIf { it() }
     }
 
-    fun launchProcess(target: String, uid: Int, configuration: ByteArray, active: () -> Boolean): Boolean {
-        if (!active()) return false
-        val helper = processHelper(context) ?: return false
-        return when (target) {
+    fun launchProcess(target: String, uid: Int, configuration: ByteArray, active: () -> Boolean): ProcessStartFailure? {
+        if (!active()) return ProcessStartFailure.EXECUTION_AUTHORIZATION_UNAVAILABLE
+        val helper = processHelper(context) ?: return ProcessStartFailure.LOCAL_WORKER_SETUP
+        if (target == "termux") return TermuxWorkspace.launchProcess(context, helper.absolutePath, uid, configuration)
+        val launched = when (target) {
             "android" -> launchWorkerProcess(listOf(helper.absolutePath), configuration, active = active)
             "root" -> {
-                val su = RootShell.executable() ?: return false
+                val su = RootShell.executable() ?: return ProcessStartFailure.WORKER_LAUNCH_REJECTED
                 launchWorkerProcess(listOf(su, "-c", "exec " + RootShell.quote(helper.absolutePath)), configuration, active = active)
             }
-            "termux" -> TermuxWorkspace.launchProcess(context, helper.absolutePath, uid, configuration)
             "shizuku" -> launchShizukuProcess(uid, configuration, active)
             else -> false
         }
+        return ProcessStartFailure.WORKER_LAUNCH_REJECTED.takeUnless { launched }
     }
 
     private fun launchShizukuProcess(uid: Int, configuration: ByteArray, active: () -> Boolean): Boolean {

@@ -210,7 +210,7 @@ async fn phone(
             let mut fields = obj.iter().filter(|(key, _)| {
                 !matches!(
                     key.as_str(),
-                    "session" | "id" | "outcome" | "process_generation"
+                    "session" | "id" | "outcome" | "process_generation" | "process_start_failure"
                 )
             });
             let report = fields
@@ -222,11 +222,18 @@ async fn phone(
             if fields.next().is_some() {
                 return Err(StatusCode::BAD_REQUEST);
             }
-            h.finish(
+            let failure = obj
+                .get("process_start_failure")
+                .map(|value| {
+                    serde_json::from_value(value.clone()).map_err(|_| StatusCode::BAD_REQUEST)
+                })
+                .transpose()?;
+            h.finish_with_process_start_failure(
                 string("id")?,
                 string("outcome")?,
                 report,
                 process_generation()?,
+                failure,
             )
         }
         ("/phone/disconnect", 1) => {

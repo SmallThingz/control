@@ -19,11 +19,71 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PhoneProcessesTest {
+    @Test fun termuxServiceStartFailureExposesOnlyTheFixedFailureType() {
+        assertEquals(null, termuxWorkerServiceStartFailure { true })
+        assertEquals(ProcessStartFailure.TERMUX_SERVICE_NOT_STARTED, termuxWorkerServiceStartFailure { false })
+        assertEquals(ProcessStartFailure.TERMUX_SERVICE_STATE_REJECTED,
+            termuxWorkerServiceStartFailure { throw IllegalStateException("intentionally omitted from receipt") })
+        assertEquals(ProcessStartFailure.TERMUX_SERVICE_PERMISSION_DENIED,
+            termuxWorkerServiceStartFailure { throw SecurityException("intentionally omitted from receipt") })
+        assertEquals(ProcessStartFailure.TERMUX_SERVICE_START_FAILED,
+            termuxWorkerServiceStartFailure { throw RuntimeException("intentionally omitted from receipt") })
+    }
+
+    @Test fun reportsServiceRejectionAndMissingWorkerHandshakeAsDifferentStartFailures() {
+        var clock = 0L
+        val launchFailure = ProcessStartFailure.TERMUX_SERVICE_STATE_REJECTED
+        PhoneProcesses({ clock }) { _, _, _, _ -> launchFailure }.use { manager ->
+            val result = manager.run(id, "termux", 10533, start(), 10_000, manager.admission())
+            assertEquals("unavailable", result.outcome)
+            assertEquals(launchFailure, result.startFailure)
+        }
+        PhoneProcesses({ clock }) { _, _, _, _ -> clock = 6_000; null }.use { manager ->
+            val result = manager.run(id, "termux", 10533, start(), 10_000, manager.admission())
+            assertEquals("unavailable", result.outcome)
+            assertEquals(ProcessStartFailure.WORKER_HANDSHAKE_UNAVAILABLE, result.startFailure)
+        }
+    }
+
+    @Test fun lostReplyAfterWorkerReceivesStartKeepsOutcomeUnknownWithoutFailurePhase() {
+        val startReceived = CountDownLatch(1)
+        val workerFailure = AtomicReference<Throwable?>()
+        PhoneProcesses(::now) { _, uid, config, _ ->
+            val boot = JSONObject(config.toString(Charsets.UTF_8))
+            thread(isDaemon = true) {
+                try {
+                    Socket("127.0.0.1", boot.getInt("port")).use { worker ->
+                        worker.soTimeout = 3000
+                        worker.send(JSONObject().put("type", "hello").put("uid", uid).put("nonce", boot.getString("nonce")))
+                        completeTerminalBootstrap(boot, uid)
+                        assertEquals("start", worker.receive().getString("op"))
+                        startReceived.countDown()
+                    }
+                } catch (failure: Throwable) {
+                    workerFailure.set(failure)
+                }
+            }
+            null
+        }.use { manager ->
+            val result = manager.run(id, "termux", 10533, start(), now() + 4_000, manager.admission())
+            assertEquals("unknown", result.outcome)
+            assertEquals(null, result.startFailure)
+            assertTrue(startReceived.await(1, TimeUnit.SECONDS))
+        }
+        workerFailure.get()?.let { throw it }
+    }
+
+    private fun withBooleanLauncher(
+        now: () -> Long, launch: (String, Int, ByteArray, () -> Boolean) -> Boolean,
+    ) = PhoneProcesses(now) { target, uid, config, active ->
+        ProcessStartFailure.WORKER_LAUNCH_REJECTED.takeUnless { launch(target, uid, config, active) }
+    }
+
     @Test fun routesOnlyToTheAuthenticatedSessionWorker() {
         val remainedLive = CountDownLatch(1)
         val disconnected = CountDownLatch(1)
         val caught = AtomicReference<Throwable?>()
-        PhoneProcesses(::now) { target, uid, config, _ ->
+        withBooleanLauncher(::now) { target, uid, config, _ ->
             assertEquals("android", target)
             assertEquals(11316, uid)
             val boot = JSONObject(config.toString(Charsets.UTF_8))
@@ -101,7 +161,7 @@ class PhoneProcessesTest {
     @Test fun closingRevokesPendingHandshakeAndFutureLaunches() {
         val launching = CountDownLatch(1)
         val returned = AtomicReference<PhoneProcesses.Result?>()
-        val manager = PhoneProcesses(::now) { _, _, _, _ -> launching.countDown(); true }
+        val manager = withBooleanLauncher(::now) { _, _, _, _ -> launching.countDown(); true }
         val admission = manager.admission()
         val task = thread(isDaemon = true) {
             returned.set(manager.run(id, "android", 11316, start(), now() + 6000, admission))
@@ -119,7 +179,7 @@ class PhoneProcessesTest {
         val stillUnlocked = AtomicBoolean(true)
         val closed = CountDownLatch(1)
         val received = AtomicReference<Int?>()
-        PhoneProcesses(::now) { _, uid, config, _ ->
+        withBooleanLauncher(::now) { _, uid, config, _ ->
             val boot = JSONObject(config.toString(Charsets.UTF_8))
             thread(isDaemon = true) {
                 Socket("127.0.0.1", boot.getInt("port")).use { worker ->
@@ -143,7 +203,7 @@ class PhoneProcessesTest {
 
     @Test fun closesConfirmedWorkerAsSoonAsItsEmptyTerminalReceiptIsAccepted() {
         val firstDisconnected = CountDownLatch(1)
-        PhoneProcesses(::now) { _, uid, config, _ ->
+        withBooleanLauncher(::now) { _, uid, config, _ ->
             val boot = JSONObject(config.toString(Charsets.UTF_8))
             thread(isDaemon = true) {
                 runCatching {
@@ -174,7 +234,7 @@ class PhoneProcessesTest {
     @Test fun acceptsMoreThanThirtyTwoWorkersAndKeepsUnreadOutputUntilItsDrainIsAccepted() {
         var launches = 0
         val disconnected = CountDownLatch(1)
-        PhoneProcesses(::now) { _, uid, config, _ ->
+        withBooleanLauncher(::now) { _, uid, config, _ ->
             val terminal = launches++ == 0
             val boot = JSONObject(config.toString(Charsets.UTF_8))
             thread(isDaemon = true) {
@@ -226,7 +286,7 @@ class PhoneProcessesTest {
 
     @Test fun confirmedSpawnFailureClosesWorkerAndKeepsFailureReceipt() {
         val disconnected = CountDownLatch(1)
-        PhoneProcesses(::now) { _, uid, config, _ ->
+        withBooleanLauncher(::now) { _, uid, config, _ ->
             val boot = JSONObject(config.toString(Charsets.UTF_8))
             thread(isDaemon = true) {
                 Socket("127.0.0.1", boot.getInt("port")).use { worker ->
@@ -251,7 +311,7 @@ class PhoneProcessesTest {
 
     @Test fun exhaustedStatusOnlyRetiresARevokedWorkerAndPreservesItsUnknownOutcome() {
         val allowed = AtomicBoolean(true)
-        PhoneProcesses(::now) { _, uid, config, _ ->
+        withBooleanLauncher(::now) { _, uid, config, _ ->
             val boot = JSONObject(config.toString(Charsets.UTF_8))
             thread(isDaemon = true) {
                 runCatching {
@@ -300,7 +360,7 @@ class PhoneProcessesTest {
         val finish = CountDownLatch(1)
         val ready = CountDownLatch(1)
         try {
-            PhoneProcesses(::now) { _, uid, config, _ ->
+            withBooleanLauncher(::now) { _, uid, config, _ ->
                 val boot = JSONObject(config.toString(Charsets.UTF_8))
                 thread(isDaemon = true) {
                     Socket().use { peer ->
@@ -332,7 +392,7 @@ class PhoneProcessesTest {
     @Test fun grantRevokedWhileWaitingForInputAckSuppressesTheReceipt() {
         val allowed = AtomicBoolean(true)
         val closed = CountDownLatch(1)
-        PhoneProcesses(::now) { _, uid, config, _ ->
+        withBooleanLauncher(::now) { _, uid, config, _ ->
             val boot = JSONObject(config.toString(Charsets.UTF_8))
             thread(isDaemon = true) {
                 Socket("127.0.0.1", boot.getInt("port")).use { worker ->
@@ -368,7 +428,7 @@ class PhoneProcessesTest {
     @Test fun checksCapturedGrantAgainAtPublication() {
         val allowed = AtomicBoolean(true)
         val closed = CountDownLatch(1)
-        PhoneProcesses(::now) { _, uid, config, _ ->
+        withBooleanLauncher(::now) { _, uid, config, _ ->
             val boot = JSONObject(config.toString(Charsets.UTF_8))
             thread(isDaemon = true) {
                 Socket("127.0.0.1", boot.getInt("port")).use { worker ->
@@ -505,7 +565,7 @@ class PhoneProcessesTest {
         val finish = CountDownLatch(1)
         val disconnected = CountDownLatch(1)
         val caught = AtomicReference<Throwable?>()
-        PhoneProcesses(::now) { _, uid, config, _ ->
+        withBooleanLauncher(::now) { _, uid, config, _ ->
             val boot = JSONObject(config.toString(Charsets.UTF_8))
             val port = boot.getInt("port")
             val nonce = boot.getString("nonce")
