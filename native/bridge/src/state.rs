@@ -2156,23 +2156,101 @@ mod tests {
         let mut hub = paired_with_test_clock();
         hub.admit_app_control().unwrap();
         let action = |name: &str| serde_json::from_value(json!({"action": name})).unwrap();
-        assert!(hub.submit("owner", "android", action("cdp_status"), Continuations::default()).is_err());
-        assert!(hub.submit("owner", "android", action("cdp_tabs"), Continuations::default()).is_err());
+        // Late admission is dormant until the phone performs a real resume/suspend cycle.
+        assert_eq!(
+            hub.set_app_control_enabled(1, true).unwrap()["app_control_epoch"],
+            2
+        );
+        let built_in = hub
+            .submit(
+                "owner",
+                "android",
+                action("cdp_status"),
+                Continuations::default(),
+            )
+            .unwrap();
+        let built_in_id = built_in["id"].as_str().unwrap();
+        assert_eq!(hub.poll()["request"]["id"], built_in_id);
+        hub.claim(built_in_id).unwrap();
+        let status = serde_json::from_value(json!({"detail": {
+            "adapter": "rc_webview", "enabled": false, "ready": false
+        }}))
+        .unwrap();
+        hub.finish(built_in_id, "completed", Some(status), None)
+            .unwrap();
+        assert_eq!(
+            hub.set_app_control_enabled(2, false).unwrap()["app_control_epoch"],
+            3
+        );
+        assert!(
+            hub.submit(
+                "owner",
+                "android",
+                action("cdp_status"),
+                Continuations::default()
+            )
+            .is_err()
+        );
+        assert!(
+            hub.submit(
+                "owner",
+                "android",
+                action("cdp_tabs"),
+                Continuations::default()
+            )
+            .is_err()
+        );
 
         let revision = "10000000000000000000000000000000";
         let later_revision = "30000000000000000000000000000000";
-        assert_eq!(hub.observe_cdp_backend("not a package", revision), Err(StatusCode::BAD_REQUEST));
-        hub.observe_cdp_backend("org.example.browser", revision).unwrap();
-        let issued = hub.submit("owner", "android", action("cdp_tabs"), Continuations::default()).unwrap();
+        assert_eq!(
+            hub.observe_cdp_backend("not a package", revision),
+            Err(StatusCode::BAD_REQUEST)
+        );
+        hub.observe_cdp_backend("org.example.browser", revision)
+            .unwrap();
+        let issued = hub
+            .submit(
+                "owner",
+                "android",
+                action("cdp_tabs"),
+                Continuations::default(),
+            )
+            .unwrap();
         let id = issued["id"].as_str().unwrap();
         assert_eq!(hub.poll()["request"]["id"], id);
         hub.claim(id).unwrap();
+        hub.set_app_control_enabled(3, true).unwrap();
+        hub.set_app_control_enabled(4, false).unwrap();
+        assert_eq!(hub.receipt("owner", id).unwrap()["outcome"], "claimed");
         // A→B→A between polls must still retire work from the earlier selection.
-        hub.observe_cdp_backend("org.example.browser", later_revision).unwrap();
+        hub.observe_cdp_backend("org.example.browser", later_revision)
+            .unwrap();
         assert_eq!(hub.receipt("owner", id).unwrap()["outcome"], "unknown");
 
+        let queued = hub
+            .submit(
+                "owner",
+                "android",
+                action("cdp_tabs"),
+                Continuations::default(),
+            )
+            .unwrap();
+        let queued_id = queued["id"].as_str().unwrap();
         hub.observe_cdp_backend("", revision).unwrap();
-        assert!(hub.submit("owner", "android", action("cdp_status"), Continuations::default()).is_err());
+        assert_eq!(
+            hub.receipt("owner", queued_id).unwrap()["outcome"],
+            "cancelled"
+        );
+        assert!(
+            hub.submit(
+                "owner",
+                "android",
+                action("cdp_status"),
+                Continuations::default()
+            )
+            .is_err()
+        );
     }
 
     #[test]
