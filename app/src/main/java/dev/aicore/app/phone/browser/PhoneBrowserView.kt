@@ -14,13 +14,11 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Message
 import android.os.Parcel
-import android.os.SystemClock
 import android.text.InputType
 import android.text.TextUtils
 import android.util.LruCache
 import android.view.Gravity
 import android.view.KeyEvent
-import android.view.MotionEvent
 import android.view.View
 import android.view.WindowInsets
 import android.view.WindowManager
@@ -82,21 +80,16 @@ internal class PhoneBrowserView(
     private val sitePermissions = BrowserSitePermissionStore(preferences)
     @Volatile private var unblockedOrigins = preferences.getStringSet("unblocked_origins", emptySet()).orEmpty().toSet()
     @Volatile private var blocking = preferences.getBoolean("block_ads", true)
-    private data class DownloadNavigation(val url: String, val cookieOrigin: String?) {
-        fun matches(candidate: String?): Boolean {
-            if (candidate == url) return true
-            if (candidate == null || BrowserAddress.httpsOrigin(candidate) != BrowserAddress.httpsOrigin(url)) return false
-            val expected = BrowserAddress.navigationUri(url) ?: return false
-            val received = BrowserAddress.navigationUri(candidate) ?: return false
-            return expected.rawPath.ifEmpty { "/" } == received.rawPath.ifEmpty { "/" } &&
-                expected.rawQuery == received.rawQuery
-        }
-    }
+    private data class PendingAttachmentNavigation(
+        val url: String,
+        val operation: Long,
+        val previousDocument: BrowserDocumentBeforeDownload?,
+    )
 
     private class Tab(val openedByPage: Boolean = false) {
         var page: WebView? = null
-        var downloadNavigation: DownloadNavigation? = null
-        var downloadInputAt: Long? = null
+        val downloadProvenance = BrowserDownloadProvenance()
+        var attachmentNavigation: PendingAttachmentNavigation? = null
         var downloadGeneration = 0L
         val permissionGrants = mutableSetOf<Pair<String, BrowserSitePermission>>()
         @Volatile var origin: String? = null
@@ -491,8 +484,9 @@ internal class PhoneBrowserView(
         if (removeBrowserSettings() != null) syncPageLifecycle()
         if (tabOverview != null) openTabFromOverview(activeTab)
         val web = page ?: createPage() ?: return false
+        clearDownloadActivation(activeTab)
         startLoading(activeTab, url, explicitNavigation = true)
-        activeTab.downloadNavigation = DownloadNavigation(url, BrowserAddress.httpsOrigin(url))
+        activeTab.downloadProvenance.authorize(web, url, BrowserAddress.httpsOrigin(url))
         web.loadUrl(url)
         return true
     }
@@ -567,6 +561,7 @@ internal class PhoneBrowserView(
         if (sitePermissionRequest?.tab === tab) cancelSitePermissionRequest()
         if (fileSelection?.web === tab.page) cancelFileSelection()
         clearDownloadActivation(tab)
+        tab.attachmentNavigation = null
         tabPreviews.remove(tab)
         tab.loadingProgress.end()
         updateTabOverview(tab)
@@ -1460,7 +1455,6 @@ internal class PhoneBrowserView(
         captureActiveTabPreview()
         val newTab = Tab(openedByPage = true)
         val newPage = createPage(newTab) ?: return false
-        newTab.downloadInputAt = SystemClock.uptimeMillis()
         tabs.add(newTab)
         showTab(newTab)
         transport.webView = newPage
@@ -1473,46 +1467,82 @@ internal class PhoneBrowserView(
         downloads?.onActivityResult(request, result, data) == true
 
     private fun clearDownloadActivation(tab: Tab) {
-        tab.downloadNavigation = null
-        tab.downloadInputAt = null
+        tab.downloadProvenance.clear()
         tab.downloadGeneration++
     }
 
     private fun offerDownload(tab: Tab, web: WebView, url: String?, userAgent: String?, disposition: String?, mime: String?) {
+        if (web !== tab.page) return
+        val get = tab.downloadProvenance.take(web, url)
+        settleAttachmentNavigation(tab, web, url)
+
         val manager = downloads ?: return
-        if (tab !== activeTab || web !== page || !canPresentPage() || !hasWindowFocus() || popup != null ||
+        if (tab !== activeTab || !canPresentPage() || !hasWindowFocus() || popup != null ||
             cdpInvalidation != null || sitePermissionRequest != null || fileSelection != null) return
-        val navigation = tab.downloadNavigation?.takeIf { it.matches(url) }
-        val recentInput = tab.downloadInputAt?.let { SystemClock.uptimeMillis() - it in 0..DOWNLOAD_GESTURE_WINDOW_MS } == true
-        if (navigation == null && !recentInput) return
-        clearDownloadActivation(tab)
-        val visibleUrl = web.url
-        val cookieOrigin = navigation?.cookieOrigin ?: visibleUrl?.takeIf { canActOnDocument(tab, web, it) }
-            ?.let(BrowserAddress::httpsOrigin)
-        val request = BrowserDownloadRequest.from(url, userAgent, disposition, mime, cookieOrigin)
+        val request = get?.let { BrowserDownloadRequest.from(url, userAgent, disposition, mime, it.cookieOrigin) }
         if (request == null) {
             showStatus(context.getString(R.string.browser_download_unavailable))
             return
         }
+        val visiblePage = tab.page
+        val visibleUrl = visiblePage?.url
         val operation = tab.loadingOperation
         val generation = tab.downloadGeneration
         val acceptedAddress = tab.pageAddress
         confirmBrowserAction(menu, context.getString(R.string.browser_confirm_download),
             context.getString(R.string.browser_download_description, request.name, request.sourceOrigin),
             context.getString(R.string.browser_confirm_download_action)) {
-            if (tab === activeTab && web === page && web.url == visibleUrl && tab.pageAddress == acceptedAddress &&
+            if (tab === activeTab && page === visiblePage && page?.url == visibleUrl && tab.pageAddress == acceptedAddress &&
                 tab.loadingOperation == operation && tab.downloadGeneration == generation &&
                 canPresentPage() && cdpInvalidation == null) manager.start(request)
         }
     }
 
-    private fun noteDownloadInput(tab: Tab, web: WebView) {
-        if (tab === activeTab && web === page && canPresentPage() && hasWindowFocus()) {
-            tab.downloadInputAt = SystemClock.uptimeMillis()
+    @Suppress("DEPRECATION")
+    private fun documentBeforeNavigation(tab: Tab): BrowserDocumentBeforeDownload? {
+        val web = tab.page ?: return null
+        val url = tab.pageAddress
+        return when {
+            url == null && web.url == null -> BrowserDocumentBeforeDownload(null, null)
+            tab.pageReady && url != null && url == web.url && web.certificate != null ->
+                BrowserDocumentBeforeDownload(url, tab.title)
+            else -> null
         }
     }
 
-    @SuppressLint("SetJavaScriptEnabled", "ClickableViewAccessibility")
+    @Suppress("DEPRECATION")
+    private fun settleAttachmentNavigation(tab: Tab, web: WebView, url: String?) {
+        val navigation = tab.attachmentNavigation ?: return
+        if (navigation.operation != tab.loadingOperation || !sameBrowserDownloadUrl(navigation.url, url) ||
+            !sameBrowserDownloadUrl(navigation.url, tab.pageAddress)) return
+        tab.attachmentNavigation = null
+        tab.loadingProgress.end()
+        val previous = navigation.previousDocument
+        val history = if (previous == null) null else runCatching(web::copyBackForwardList).getOrNull()
+        if (previous != null && history != null &&
+            previous.stillDisplayed(web.url, history.currentItem?.url, web.certificate != null)) {
+            tab.pageAddress = previous.url
+            tab.title = previous.title
+            tab.pageReady = previous.url != null
+            tab.committedPermissionUrl = previous.url
+            tab.loadingFailed = false
+            if (previous.url == null) {
+                destroyPage(tab)
+                if (tab === activeTab) renderStartPage()
+            }
+            if (tab === activeTab && !tab.addressBinding.isDraft(address.text, tab.restoredDraft)) {
+                bindAddress(previous.url.orEmpty())
+            }
+        }
+        updateTabOverview(tab)
+        if (tab === activeTab) {
+            invalidateSharedPage()
+            updateAddressGlyph()
+            renderLoadingProgress()
+        }
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
     private fun createPage(tab: Tab = activeTab): WebView? {
         val web = try {
             WebView.setWebContentsDebuggingEnabled(false)
@@ -1543,18 +1573,6 @@ internal class PhoneBrowserView(
             setAcceptThirdPartyCookies(web, false)
         }
         web.setOnScrollChangeListener { _, _, _, _, _ -> if (tab === activeTab) invalidateSharedPage() }
-        web.setOnTouchListener { _, event ->
-            val obscured = MotionEvent.FLAG_WINDOW_IS_OBSCURED or MotionEvent.FLAG_WINDOW_IS_PARTIALLY_OBSCURED
-            if (event.actionMasked == MotionEvent.ACTION_UP && event.flags and obscured == 0) noteDownloadInput(tab, web)
-            false
-        }
-        web.setOnKeyListener { _, key, event ->
-            if (event.action == KeyEvent.ACTION_UP && !event.isCanceled &&
-                (key == KeyEvent.KEYCODE_ENTER || key == KeyEvent.KEYCODE_DPAD_CENTER || key == KeyEvent.KEYCODE_SPACE)) {
-                noteDownloadInput(tab, web)
-            }
-            false
-        }
         web.webViewClient = BrowserClient(tab)
         web.webChromeClient = object : WebChromeClient() {
             override fun onShowFileChooser(
@@ -1623,6 +1641,7 @@ internal class PhoneBrowserView(
     private fun startLoading(
         tab: Tab, url: String, explicitNavigation: Boolean = false, fromWebView: Boolean = false,
     ) {
+        val previous = tab.attachmentNavigation?.previousDocument ?: documentBeforeNavigation(tab)
         if (!fromWebView) tab.documentReadiness.expectNavigation()
         if (sitePermissionRequest?.tab === tab) cancelSitePermissionRequest()
         if (fileSelection?.web === tab.page) cancelFileSelection()
@@ -1636,6 +1655,7 @@ internal class PhoneBrowserView(
         if (explicitNavigation) acceptNavigationAddress(url) else updateAddress(tab, url)
         updateTabOverview(tab)
         tab.loadingOperation = ++nextLoadingOperation
+        tab.attachmentNavigation = PendingAttachmentNavigation(url, tab.loadingOperation, previous)
         tab.loadingProgress.start()
         if (tab === activeTab) renderLoadingProgress()
     }
@@ -1689,6 +1709,7 @@ internal class PhoneBrowserView(
 
     private fun finishDocument(tab: Tab, web: WebView, url: String) {
         clearDownloadActivation(tab)
+        tab.attachmentNavigation = null
         tab.pageReady = !tab.loadingFailed && BrowserAddress.httpsOrigin(url) != null
         if (tab.pageReady) web.title?.let { updateTabTitle(tab, it) }
         if (tab === activeTab) {
@@ -1716,6 +1737,7 @@ internal class PhoneBrowserView(
         if (sitePermissionRequest?.tab === tab) cancelSitePermissionRequest()
         if (fileSelection?.web === tab.page) cancelFileSelection()
         clearDownloadActivation(tab)
+        tab.attachmentNavigation = null
         if (tab === activeTab) invalidateSharedPage()
         tab.documentReadiness.clear()
         tab.pageReady = false
@@ -1782,16 +1804,21 @@ internal class PhoneBrowserView(
             if (unsupported) showStatus("This link requires a valid HTTPS address.", tab)
             if (!unsupported && sitePermissionRequest?.tab === tab) cancelSitePermissionRequest()
             if (!unsupported && fileSelection?.web === view) cancelFileSelection()
-            if (!unsupported) tab.downloadGeneration++
+            if (!unsupported) clearDownloadActivation(tab)
             if (!unsupported && tab === activeTab && request.hasGesture()) {
-                val initiator = view.url?.takeIf { canActOnDocument(tab, view, it) }?.let(BrowserAddress::httpsOrigin)
-                tab.downloadNavigation = DownloadNavigation(request.url.toString(), initiator)
+                if (!request.isRedirect && request.method == "GET") {
+                    val initiator = view.url?.takeIf { canActOnDocument(tab, view, it) }?.let(BrowserAddress::httpsOrigin)
+                    tab.downloadProvenance.authorize(view, request.url.toString(), initiator)
+                }
                 tab.pageAddress?.let(::acceptNavigationAddress)
             }
             return unsupported
         }
 
         override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
+            if (request.isForMainFrame) {
+                tab.downloadProvenance.observe(view, request.url.toString(), request.method)
+            }
             when (request.url.scheme) {
                 "http", "file", "content" -> return emptyResponse()
             }
@@ -1814,6 +1841,7 @@ internal class PhoneBrowserView(
         override fun onPageCommitVisible(view: WebView, url: String) {
             if (view === tab.page && view.url == url && tab.pageAddress == url && !tab.loadingFailed) {
                 tab.committedPermissionUrl = url
+                tab.attachmentNavigation = null
                 clearDownloadActivation(tab)
             }
         }
@@ -1874,7 +1902,6 @@ internal class PhoneBrowserView(
     private companion object {
         const val INVALID_ADDRESS_NOTICE = "Enter a valid HTTPS address."
         const val MAX_RETAINED_HISTORY_BYTES = 256 * 1024
-        const val DOWNLOAD_GESTURE_WINDOW_MS = 5000L
         val EMPTY_BODY = ByteArray(0)
     }
 }

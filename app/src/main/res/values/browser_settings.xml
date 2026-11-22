@@ -58,5 +58,5 @@
     <string name="browser_confirm_download">Download file?</string>
     <string name="browser_download_description">%1$s\n%2$s</string>
     <string name="browser_confirm_download_action">Download</string>
-    <string name="browser_download_unavailable">This download type is unavailable.</string>
+    <string name="browser_download_unavailable">This attachment requires a direct download link.</string>
 </resources>
