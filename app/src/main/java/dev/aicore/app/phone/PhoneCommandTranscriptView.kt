@@ -2,6 +2,7 @@ package dev.aicore.app.phone
 
 import android.content.Context
 import android.graphics.text.LineBreaker
+import android.os.Build
 import android.os.Bundle
 import android.text.Layout
 import android.text.TextUtils
@@ -117,9 +118,11 @@ internal class PhoneCommandTranscriptView(
                 AccessibilityNodeInfo.ACTION_SCROLL_FORWARD, AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD,
                 AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_UP.id,
                 AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_DOWN.id,
-                AccessibilityNodeInfo.AccessibilityAction.ACTION_PAGE_UP.id,
-                AccessibilityNodeInfo.AccessibilityAction.ACTION_PAGE_DOWN.id,
                 AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_TO_POSITION.id -> openingRow = null
+                else -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
+                    (action == AccessibilityNodeInfo.AccessibilityAction.ACTION_PAGE_UP.id ||
+                        action == AccessibilityNodeInfo.AccessibilityAction.ACTION_PAGE_DOWN.id)
+                ) openingRow = null
             }
             return super.performAccessibilityAction(action, arguments)
         }
