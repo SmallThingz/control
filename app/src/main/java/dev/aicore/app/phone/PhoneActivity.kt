@@ -119,6 +119,7 @@ class PhoneActivity : Activity() {
     private val requestDraft = SettingsThemeDraft<AgentRequestPreferences>()
     private val requestSettings by lazy { AgentRequestSettings(this) }
     private lateinit var browserChoices: NativeSegmentedControl
+    private lateinit var browserAuthorization: NativeMaterialButtonView
     private lateinit var requestChoice: NativeToggleRow
     private lateinit var requestOverlayChoice: NativeToggleRow
     private lateinit var requestNotificationPermission: NativeMaterialButtonView
@@ -984,6 +985,19 @@ class PhoneActivity : Activity() {
         }
         parent.addView(style.selectorRow(getString(R.string.rc_settings_browser_backend), browserChoices),
             LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(16) })
+        browserAuthorization = button(getString(R.string.rc_settings_browser_authorize)) {
+            if (canEditBrowserAndRequests()) {
+                val access = execution.shizukuAccess()
+                val uid = access.uid?.takeIf(::isShizukuBrokerUid)
+                if (uid != null && !access.matchesCommandUid(uid)) {
+                    runCatching { execution.requestPermission(uid) }.onFailure {
+                        status.setText(if (execution.shizukuNeedsPermissionSettings())
+                            R.string.rc_shizuku_access_help else R.string.rc_shizuku_request_failed)
+                        render()
+                    }
+                }
+            }
+        }.also(parent::addView)
         requestChoice = style.toggle(getString(R.string.rc_settings_agent_requests)) { enabled ->
             editRequestSettings { it.copy(enabled = enabled) }
         }
@@ -1026,11 +1040,17 @@ class PhoneActivity : Activity() {
         val editable = canEditBrowserAndRequests()
         val selected = browserDraft.displayed(savedBrowserBackend()).ifEmpty { BUILT_IN_BROWSER_CHOICE }
         val choices = mutableListOf(NativeChoice(BUILT_IN_BROWSER_CHOICE, getString(R.string.rc_settings_browser_builtin), enabled = editable))
-        choices += BrowserBackend.installed(this).map { NativeChoice(it.packageName, it.label, enabled = editable) }
+        val installed = BrowserBackend.installed(this)
+        choices += installed.map { NativeChoice(it.packageName, it.label, enabled = editable) }
         if (choices.none { it.id == selected }) {
             choices += NativeChoice(selected, getString(R.string.rc_settings_browser_unavailable), enabled = false)
         }
         browserChoices.bind(choices, selected, style.settingsSelectionPalette)
+        val browserAccess = execution.shizukuAccess()
+        val needsBrowserGrant = installed.any { it.packageName == selected } &&
+            browserAccess.uid?.let { isShizukuBrokerUid(it) && !browserAccess.matchesCommandUid(it) } == true
+        browserAuthorization.visibility = if (needsBrowserGrant) View.VISIBLE else View.GONE
+        style.bindButton(browserAuthorization, editable && !requestingShizuku)
         val requests = requestDraft.displayed(requestSettings.snapshot())
         style.bindToggle(requestChoice, requests.enabled, editable)
         style.bindToggle(requestOverlayChoice, requests.overlayEnabled, editable && requests.enabled)

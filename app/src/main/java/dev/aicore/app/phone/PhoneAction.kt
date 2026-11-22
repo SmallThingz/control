@@ -48,12 +48,13 @@ internal data class PhoneAction(val id: String, val target: String, val name: St
             }?.takeIf { it >= 0L }
         }
 
-        fun parse(request: JSONObject, allowed: Set<String>): PhoneAction {
+        fun parse(request: JSONObject, allowed: Set<String>, allowInstalledCdp: Boolean = false): PhoneAction {
             val id = request.getString("id")
             require(requestId.matches(id))
             val target = request.getString("target")
             val name = request.getString("action")
-            require(target in allowed && PhoneNative.allowedAction(target, name))
+            val installedCdp = allowInstalledCdp && target == "android" && name.startsWith("cdp_")
+            require((target in allowed || installedCdp) && PhoneNative.allowedAction(target, name))
             if (name == "mcp_provider") {
                 require(target == "android" && request.keys().asSequence().toSet() ==
                     setOf("id", "target", "action", "provider_request"))

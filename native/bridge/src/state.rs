@@ -112,6 +112,10 @@ pub(crate) fn cross_app_action(action: &str) -> bool {
     )
 }
 
+fn cdp_mutating_action(action: &str) -> bool {
+    matches!(action, "cdp_open" | "cdp_back" | "cdp_forward" | "cdp_reload" | "cdp_select")
+}
+
 fn visible_ui_action(action: &str, installed_cdp: bool) -> bool {
     cross_app_action(action)
         || action.starts_with("browser_")
@@ -1160,7 +1164,9 @@ impl Hub {
         if !self.connected() {
             return Err("Phone session is disconnected");
         }
-        if !self.permits(target) {
+        let installed_cdp = self.session.as_ref().is_some_and(|session| session.cdp_backend.is_some());
+        let installed_browser_action = installed_cdp && target == "android" && action.action.starts_with("cdp_");
+        if !self.permits(target) && !installed_browser_action {
             return Err("Target is not enabled for this phone session");
         }
         if action.process.is_some() && !self.process_modes().iter().any(|mode| mode == target) {
@@ -1171,7 +1177,6 @@ impl Hub {
             .as_ref()
             .and_then(|session| session.app_control.as_ref())
             .is_some_and(|control| !control.enabled && control.suspend_visible_ui);
-        let installed_cdp = self.session.as_ref().is_some_and(|session| session.cdp_backend.is_some());
         if (cross_app_action(&action.action) && !self.app_control())
             || (app_control_suspended && visible_ui_action(&action.action, installed_cdp))
             || (!installed_cdp && matches!(action.action.as_str(), "cdp_tabs" | "cdp_select"))
@@ -1495,10 +1500,7 @@ impl Hub {
         j.stage = "claimed".into();
         if j.action.action.starts_with("browser_")
             || cross_app_action(&j.action.action)
-            || matches!(
-                j.action.action.as_str(),
-                "cdp_open" | "cdp_back" | "cdp_forward" | "cdp_reload" | "cdp_select"
-            )
+            || cdp_mutating_action(&j.action.action)
         {
             self.last_snapshot = None;
         }
@@ -1548,7 +1550,7 @@ impl Hub {
                     | "browser_click"
                     | "browser_enter"
                     | "mcp_provider"
-            ) || cross_app_action(&j.action.action)))
+            ) || cross_app_action(&j.action.action) || cdp_mutating_action(&j.action.action)))
         {
             return Err(StatusCode::BAD_REQUEST);
         }
@@ -1896,6 +1898,22 @@ mod tests {
             hub.submit("owner", "android", snapshot, Continuations::default())
                 .is_err()
         );
+    }
+
+    #[test]
+    fn selected_installed_cdp_does_not_grant_or_require_android_execution() {
+        let mut hub = Hub::default();
+        hub.connect(vec!["termux".into()], Unadmitted, vec![], 0).unwrap();
+        let action = |name: &str| serde_json::from_value(json!({"action": name})).unwrap();
+        assert!(hub.submit("owner", "android", action("cdp_status"), Continuations::default()).is_err());
+        hub.observe_cdp_backend("org.example.browser", "10000000000000000000000000000000").unwrap();
+        assert!(hub.submit("owner", "android", action("execution_status"), Continuations::default()).is_err());
+        let receipt = hub.submit("owner", "android", action("cdp_reload"), Continuations::default()).unwrap();
+        let id = receipt["id"].as_str().unwrap();
+        hub.poll();
+        hub.claim(id).unwrap();
+        assert!(hub.finish(id, "unknown", None, None).is_ok());
+        assert!(!hub.permits("android"));
     }
 
     #[test]

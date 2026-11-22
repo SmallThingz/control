@@ -714,7 +714,8 @@ internal class PhoneSession(
             lastOfferedId = offeredId
             if (!uiRecovery.enabled || uiPermanentRevoke || !uiTransportReady ||
                 appControl?.offer(raw, previousUiGeneration, appControlGeneration) != true) {
-                val action = runCatching { PhoneAction.parse(raw, targets) }.getOrNull()
+                val installedCdp = reply.browserSelection?.packageName?.isNotEmpty() == true
+                val action = runCatching { PhoneAction.parse(raw, targets, allowInstalledCdp = installedCdp) }.getOrNull()
                 if (action == null) {
                     val id = raw.optString("id")
                     if (id.isBlank() || id.length > 128) stop("Invalid request") else result(id, "denied", processGeneration = PhoneAction.generation(raw))
@@ -848,8 +849,10 @@ internal class PhoneSession(
         val providerAvailable = action.providerRequest == null || mcp != null && action.target == "android"
         val visible = requiresVisibleApp(action)
         val background = backgroundLease != null
+        val installedCdp = cdpSelection(action)?.packageName?.isNotEmpty() == true
         return ownership.dispatchRejection(commandAdmission(backgroundLease).isAllowed(),
-            action.target in targets && available && processAvailable && providerAvailable, ownership.presentation?.focused == true,
+            (action.target in targets || installedCdp) && available && processAvailable && providerAvailable,
+            ownership.presentation?.focused == true,
             background, visible)
     }
 
@@ -936,7 +939,9 @@ internal class PhoneSession(
                 "cdp_tabs" -> "cdp_tabs"
                 else -> "cdp_selection"
             }
-            result(action.id, outcome, content = detail, contentKey = contentKey, reportAllowed = routeAllowed)
+            val withdrawal = if (action.name in setOf("cdp_status", "cdp_tabs")) "cancelled" else "unknown"
+            result(action.id, outcome, content = detail, contentKey = contentKey, reportAllowed = routeAllowed,
+                unauthorizedReportOutcome = withdrawal)
         }
     }
 
