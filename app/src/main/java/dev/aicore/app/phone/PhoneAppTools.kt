@@ -52,6 +52,10 @@ internal object PhoneAppTools {
 
     @Keep
     @JvmStatic
+    fun retireFileSnapshot(id: String) = PhoneBinaryTransfer.retireSnapshot(id)
+
+    @Keep
+    @JvmStatic
     fun dispatchTopics(actor: String, arguments: String): String {
         val context = app ?: return unavailable
         if (!actorKey.matches(actor)) return unavailable

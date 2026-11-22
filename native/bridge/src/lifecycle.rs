@@ -1,6 +1,8 @@
 #[cfg(target_os = "android")]
 mod android {
-    use crate::app_tools::{AppTools, FileSnapshotAuthority, TopicDispatcher};
+    use crate::app_tools::{
+        AppTools, FileSnapshotAuthority, FileSnapshotRetirement, TopicDispatcher,
+    };
     use jni_sys::{JNIEnv, jboolean, jclass, jstring};
     use std::{
         path::PathBuf,
@@ -97,7 +99,11 @@ mod android {
             Arc::new(move |actor: &str, args: &serde_json::Value| bridge.call(actor, args))
                 as Arc<_>
         });
-        let snapshot_authority: Option<Arc<FileSnapshotAuthority>> = app_bridge.map(|bridge| {
+        let file_bridge = app_bridge.filter(|bridge| bridge.supports_file_snapshots());
+        let snapshot_retirement: Option<Arc<FileSnapshotRetirement>> = file_bridge
+            .clone()
+            .map(|bridge| Arc::new(move |id: &str| bridge.retire_file(id)) as Arc<_>);
+        let snapshot_authority: Option<Arc<FileSnapshotAuthority>> = file_bridge.map(|bridge| {
             Arc::new(move |id: &str, target: &str, uid| bridge.authorize_file(id, target, uid))
                 as Arc<_>
         });
@@ -105,6 +111,7 @@ mod android {
             .and_then(|files| AppTools::open(files, topics))
             .map(|mut app| {
                 app.snapshot_authority = snapshot_authority;
+                app.snapshot_retirement = snapshot_retirement;
                 Arc::new(app)
             });
         let listener_tools = app_tools.clone();

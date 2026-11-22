@@ -8,6 +8,7 @@ pub(crate) struct AndroidTopics {
     class: jclass,
     dispatch: jmethodID,
     authorize_file: jmethodID,
+    retire_file: jmethodID,
 }
 
 // The VM handle, global class reference and method ID are shared JNI handles.
@@ -87,6 +88,17 @@ impl AndroidTopics {
         if authorize_file.is_null() {
             unsafe { clear_exception(env) };
         }
+        let retire_file = unsafe {
+            (table.GetStaticMethodID?)(
+                env,
+                class,
+                c"retireFileSnapshot".as_ptr(),
+                c"(Ljava/lang/String;)V".as_ptr(),
+            )
+        };
+        if retire_file.is_null() {
+            unsafe { clear_exception(env) };
+        }
         let class = unsafe { (table.NewGlobalRef?)(env, class) };
         if class.is_null() {
             unsafe { clear_exception(env) };
@@ -97,7 +109,50 @@ impl AndroidTopics {
             class,
             dispatch,
             authorize_file,
+            retire_file,
         })
+    }
+
+    pub(crate) fn supports_file_snapshots(&self) -> bool {
+        !self.authorize_file.is_null() && !self.retire_file.is_null()
+    }
+
+    pub(crate) fn retire_file(&self, id: &str) {
+        if self.retire_file.is_null() {
+            return;
+        }
+        let retire = || -> Option<()> {
+            let thread = Attached::get(self.vm)?;
+            let env = thread.env;
+            let table = unsafe { &**env };
+            let push = table.PushLocalFrame?;
+            let pop = table.PopLocalFrame?;
+            if unsafe { push(env, 1) } != JNI_OK {
+                unsafe { clear_exception(env) };
+                return None;
+            }
+            let result = (|| {
+                let id = std::ffi::CString::new(id).ok()?;
+                let id = unsafe { (table.NewStringUTF?)(env, id.as_ptr()) };
+                if id.is_null() {
+                    return None;
+                }
+                let argv = [jvalue { l: id }];
+                unsafe {
+                    (table.CallStaticVoidMethodA?)(
+                        env,
+                        self.class,
+                        self.retire_file,
+                        argv.as_ptr(),
+                    );
+                }
+                Some(())
+            })();
+            let failed = unsafe { clear_exception(env) };
+            unsafe { pop(env, null_mut()) };
+            if failed { None } else { result }
+        };
+        let _ = retire();
     }
 
     pub(crate) fn authorize_file(&self, id: &str, target: &str, uid: u32) -> bool {

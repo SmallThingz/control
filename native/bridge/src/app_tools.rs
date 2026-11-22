@@ -21,6 +21,7 @@ pub(crate) fn with_exclusive_tool_data(action: impl FnOnce()) {
 }
 
 pub(crate) type FileSnapshotAuthority = dyn Fn(&str, &str, u32) -> bool + Send + Sync;
+pub(crate) type FileSnapshotRetirement = dyn Fn(&str) + Send + Sync;
 pub(crate) type TopicDispatcher = dyn Fn(&str, &Value) -> Result<Value, String> + Send + Sync;
 
 pub(crate) struct AppTools {
@@ -28,6 +29,7 @@ pub(crate) struct AppTools {
     skills_ready: Mutex<bool>,
     pub(crate) topics: Option<Arc<TopicDispatcher>>,
     pub(crate) snapshot_authority: Option<Arc<FileSnapshotAuthority>>,
+    pub(crate) snapshot_retirement: Option<Arc<FileSnapshotRetirement>>,
 }
 
 impl AppTools {
@@ -40,7 +42,16 @@ impl AppTools {
             skills_ready: Mutex::new(false),
             topics,
             snapshot_authority: None,
+            snapshot_retirement: None,
         })
+    }
+
+    pub(crate) fn retire_snapshot(&self, id: &str) {
+        if let Some(retire) = &self.snapshot_retirement {
+            retire(id);
+        } else {
+            crate::binary_transfer::retire_snapshot(&self.files_dir, id);
+        }
     }
 
     fn available_files(&self) -> Option<PathBuf> {
@@ -108,6 +119,18 @@ pub(crate) fn tool_error(text: impl Into<String>) -> CallToolResult {
 mod tests {
     use super::*;
     use std::sync::TryLockError;
+
+    #[test]
+    fn snapshot_retirement_uses_the_app_storage_ledger() {
+        let retired = Arc::new(Mutex::new(Vec::new()));
+        let sink = retired.clone();
+        let mut app = AppTools::open(std::env::temp_dir(), None).unwrap();
+        app.snapshot_retirement = Some(Arc::new(move |id| {
+            sink.lock().unwrap().push(id.to_owned());
+        }));
+        app.retire_snapshot("owned-snapshot");
+        assert_eq!(*retired.lock().unwrap(), ["owned-snapshot"]);
+    }
 
     #[test]
     fn optional_app_storage_can_become_available_without_restarting_the_bridge() {

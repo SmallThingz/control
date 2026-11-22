@@ -483,7 +483,7 @@ impl Phone {
 
     fn retire_snapshot(&self, id: &str) {
         if let Some(app) = &self.app_tools {
-            binary_transfer::retire_snapshot(&app.files_dir, id);
+            app.retire_snapshot(id);
         }
     }
 
