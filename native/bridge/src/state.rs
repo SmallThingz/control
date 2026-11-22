@@ -726,6 +726,7 @@ impl Hub {
         }
         let id = random_id();
         let mut response = json!({"session":id,"workspace_unknown":true,"root_shell":true,"command_admission":true});
+        response["cdp_backend_supported"] = json!(true);
         response["app_control"] =
             json!(app_control.as_ref().is_some_and(|control| control.enabled));
         if let Some(control) = &app_control {

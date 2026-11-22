@@ -91,7 +91,7 @@ Android supports `show_controls`, `browser_open` (HTTPS `url`), `browser_back`, 
 
 For an installed browser, `cdp_status` identifies the selected `package_name`. `cdp_tabs` returns up to 40 eligible tabs with their IDs, titles, and URLs in a `cdp_tabs` receipt capped at 24 KiB. `cdp_select` takes a `target_id` from that list. `cdp_open` creates and selects a new tab. Selection and successful navigation return `cdp_selection` with `selected_target`. Installed-browser operations can use the live background command lease and require the selected browser's verified CDP endpoint and current Shizuku permission.
 
-A local phone reports its committed browser selection on `/phone/poll` as `cdp_backend` with `package_name` (empty for the built-in browser) and the 32-hex `revision` of that selection. Switching selection cancels queued CDP work and marks claimed work unknown. Built-in browser CDP remains subject to visible-app admission.
+A bridge advertises `cdp_backend_supported: true` in its `/phone/session` response. The phone then reports its committed selection on `/phone/poll` as `cdp_backend` with `package_name` (empty for the built-in browser) and the 32-hex `revision` of that selection. Switching selection cancels queued CDP work and marks claimed work unknown. Built-in browser CDP remains subject to visible-app admission.
 
 A completed `browser_links` result includes a current `snapshot` with `origin`, `can_go_back`, `can_go_forward`, `ad_blocking`, and `links`. Each listed link has a `label` and an opaque `ref` for `browser_follow`. The app independently rejects refs after local navigation or document changes and reports `unavailable`.
 

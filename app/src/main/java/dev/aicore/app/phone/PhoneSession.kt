@@ -88,6 +88,7 @@ internal class PhoneSession(
     private var ownsBridge = false
     private var workspaceUnknownSupported = false
     private var commandAdmissionSupported = false
+    private var cdpBackendSupported = false
     private var tunnelState: PhoneTunnel.State? = null
     private var connected = false
     private var appControlGeneration = 0L
@@ -211,6 +212,7 @@ internal class PhoneSession(
             (pairing, knownSecrets) ->
             connected = true
             commandAdmissionSupported = pairing.optBoolean("command_admission", false)
+            cdpBackendSupported = pairing.optBoolean("cdp_backend_supported", false)
             BridgeAvailabilityService.sessionConnected(this)
             commandTranscript = PhoneSessionTranscript(PhoneCommandTranscript.startSession(knownSecrets))
             if (appControlAllowed) {
@@ -686,7 +688,7 @@ internal class PhoneSession(
         processes.revokeUnauthorized()
         PhoneBinaryTransfer.retireUnauthorized()
         val observations = if (mcp != null) processes.observations() else null
-        val browserSelection = if (mcp != null) phoneBrowserSelection(app) else null
+        val browserSelection = if (cdpBackendSupported) phoneBrowserSelection(app) else null
         val reply = api.post("poll", session, processGeneration = observations?.generation,
             processObservations = observations?.payload(), commandAdmission = commandAdmission, visibleApproval = visibleApproval,
             cdpBackend = browserSelection)
@@ -857,7 +859,7 @@ internal class PhoneSession(
     }
 
     private fun cdpSelection(action: PhoneAction): PhoneBrowserSelection? =
-        if (mcp != null && action.name.startsWith("cdp_")) phoneBrowserSelection(app) else null
+        if (cdpBackendSupported && action.name.startsWith("cdp_")) phoneBrowserSelection(app) else null
 
     private fun requiresVisibleApp(action: PhoneAction): Boolean =
         (cdpSelection(action)?.packageName ?: BrowserBackend.BUILT_IN) == BrowserBackend.BUILT_IN &&
