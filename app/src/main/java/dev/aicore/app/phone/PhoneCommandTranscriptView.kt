@@ -69,7 +69,7 @@ internal class PhoneCommandTranscriptView(
     private val alignTail = Runnable { alignTranscriptTail() }
     private var accessibilityFocusedRow: Long? = null
     private var expandedId: Long? = null
-    private var restoredAnchor: TranscriptAnchor? = null
+    private var pendingAnchor: TranscriptAnchor? = null
     private var pendingOmissionTop: Int? = null
     private data class OpeningRow(val id: Long, val originalTop: Int)
     private var openingRow: OpeningRow? = null
@@ -174,6 +174,7 @@ internal class PhoneCommandTranscriptView(
         override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
             pendingOmissionTop?.let(::restoreOmissionAnchor)
             super.onLayout(changed, left, top, right, bottom)
+            if (pendingOmissionTop == null && childCount > 0) pendingAnchor = null
             userNavigationAnchor?.let {
                 userNavigationAnchor = null
                 if (childCount > 0 && it != scrollPosition()) tail.userScrolled(transcriptAtTail())
@@ -275,7 +276,7 @@ internal class PhoneCommandTranscriptView(
         tail.restore(state?.let { it.getBoolean("follow_tail", !it.containsKey("first")) } ?: true)
         expandedId = state?.getLong("expanded", -1)?.takeUnless { it == -1L }
         state?.getLong("first", -1)?.takeUnless { it == -1L }?.let {
-            restoredAnchor = TranscriptAnchor(it, state.getInt("top"))
+            pendingAnchor = TranscriptAnchor(it, state.getInt("top"))
         }
     }
 
@@ -283,8 +284,16 @@ internal class PhoneCommandTranscriptView(
         putBoolean("follow_tail", tail.isFollowing)
         expandedId?.let { putLong("expanded", it) }
         val first = list.getChildAt(0)
-        rowId(first)?.let { putLong("first", it); putInt("top", first?.top ?: 0) }
+        val anchor = rowId(first)?.takeIf(::retainsRow)?.let { TranscriptAnchor(it, first?.top ?: 0) }
+            ?: pendingAnchor?.takeIf { positions.count == 0 || retainsRow(it.id) }
+        anchor?.let {
+            putLong("first", it.id)
+            putInt("top", it.top)
+        }
     }
+
+    private fun retainsRow(id: Long): Boolean =
+        if (id == TRANSCRIPT_OMISSION_ID) positions.hasOmission else snapshot.binarySearchBy(id) { it.id } >= 0
 
     fun bind(entries: PhoneCommandSnapshot) {
         val prior = snapshot
@@ -328,11 +337,10 @@ internal class PhoneCommandTranscriptView(
             val visibleRows = (0 until list.childCount).mapNotNull { list.getChildAt(it) as? TranscriptRow }
             val focused = visibleRows.firstOrNull { it.entry?.id == accessibilityFocusedRow || it.hasFocus() }
             val first = list.getChildAt(0)
-            val anchor = restoredAnchor ?: pendingOmissionTop?.let { TranscriptAnchor(TRANSCRIPT_OMISSION_ID, it) }
-                ?: transcriptAnchor(
+            val anchor = pendingAnchor ?: transcriptAnchor(
                 focused?.entry?.id, focused?.top ?: 0, rowId(first), first?.top ?: 0,
             )
-            restoredAnchor = null
+            pendingAnchor = null
             pendingOmissionTop = null
             adapter.notifyDataSetChanged()
             // A live append follows after layout, where a new scroll gesture can still take priority.
@@ -340,9 +348,14 @@ internal class PhoneCommandTranscriptView(
                 if (followUpdate || anchor == null) list.setSelection(positions.count - 1)
                 else {
                     val index = entries.binarySearchBy(anchor.id) { it.id }
-                    val selection = positions.anchor(anchor, index)
-                    if (positions.isOmission(selection.first)) restoreOmissionAnchor(selection.second)
-                    else list.setSelectionFromTop(selection.first, selection.second)
+                    val (position, top) = positions.anchor(anchor, index)
+                    if (positions.isOmission(position)) {
+                        pendingAnchor = TranscriptAnchor(TRANSCRIPT_OMISSION_ID, top)
+                        restoreOmissionAnchor(top)
+                    } else {
+                        pendingAnchor = TranscriptAnchor(entries[positions.commandIndex(position)].id, top)
+                        list.setSelectionFromTop(position, top)
+                    }
                 }
             }
         }
