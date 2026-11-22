@@ -7,6 +7,7 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.webkit.WebView
+import dev.aicore.app.phone.browser.BrowserBackend
 import dev.aicore.app.phone.browser.PhoneBrowserView
 import java.util.concurrent.Executors
 import org.json.JSONObject
@@ -18,6 +19,7 @@ internal class OwnedCdpSession(
     private val canAuthorize: () -> Boolean,
     private val isAuthorized: () -> Boolean,
     private val requestAuthorization: () -> Unit,
+    private val currentBackend: () -> String = { BrowserBackend.BUILT_IN },
     private val onDetached: () -> Unit,
 ) {
     private var connection: Attachment? = null
@@ -25,15 +27,19 @@ internal class OwnedCdpSession(
     private var view: PhoneBrowserView? = null
     private val main = Handler(Looper.getMainLooper())
     private val args = Shizuku.UserServiceArgs(ComponentName(activity, OwnedCdpUserService::class.java))
-        .tag("rc-owned-webview-v1-${activity.applicationInfo.uid}")
+        .tag("rc-owned-webview-v2-${activity.applicationInfo.uid}")
         .processNameSuffix("owned_webview_debug")
         .daemon(false)
-        .version(1)
+        .version(2)
 
     val isEnabled: Boolean get() = connection != null
+    fun refreshBackend() {
+        if (currentBackend() != BrowserBackend.BUILT_IN) disable()
+    }
+
     fun enable(view: PhoneBrowserView, onResult: (Boolean) -> Unit) {
         val shizukuBinder = Shizuku.getBinder()
-        if (active != null || !visible(view) || shizukuBinder == null || !canAuthorize()) {
+        if (currentBackend() != BrowserBackend.BUILT_IN || active != null || !visible(view) || shizukuBinder == null || !canAuthorize()) {
             onResult(false)
             return
         }
@@ -84,6 +90,10 @@ internal class OwnedCdpSession(
         if (opening != null && (!opening.granted() || view?.let(::visible) != true)) disable()
         val session = connection
         val binder = remote
+        if (currentBackend() != BrowserBackend.BUILT_IN) {
+            onResult("unavailable", null)
+            return
+        }
         if (action == "cdp_status" && url.isEmpty()) {
             onResult("completed", JSONObject().put("enabled", session != null).put("ready", binder != null)
                 .put("adapter", "rc_webview"))
@@ -96,7 +106,9 @@ internal class OwnedCdpSession(
         }
         worker.execute {
             val success = !session.cancelled && session.granted() && runCatching {
-                OwnedCdpUserService.call(binder, OwnedCdpUserService.ACTION, operation, url)
+                OwnedCdpUserService.call(
+                    binder, OwnedCdpUserService.ACTION, BrowserBackend.BUILT_IN, operation.wire, url,
+                ) != null
             }.getOrDefault(false)
             main.post {
                 val outcome = when {
@@ -120,7 +132,9 @@ internal class OwnedCdpSession(
         private val shizukuBinder: IBinder,
         private var onResult: ((Boolean) -> Unit)?,
     ) : ServiceConnection {
-        fun granted(): Boolean = this@OwnedCdpSession.granted(shizukuBinder)
+        fun granted(): Boolean = cdpBackendAuthorized(BrowserBackend.BUILT_IN, currentBackend(), cancelled) {
+            this@OwnedCdpSession.granted(shizukuBinder)
+        }
         @Volatile var cancelled = false
         val timeout = Runnable { if (connection === this) disable() }
         val dead = Shizuku.OnBinderDeadListener { main.post { if (connection === this) disable() } }
@@ -145,7 +159,7 @@ internal class OwnedCdpSession(
                 for (attempt in 0 until 8) {
                     if (cancelled || !granted()) break
                     attached = runCatching {
-                        OwnedCdpUserService.call(service, OwnedCdpUserService.ATTACH)
+                        OwnedCdpUserService.call(service, OwnedCdpUserService.ATTACH, BrowserBackend.BUILT_IN) != null
                     }.getOrDefault(false)
                     if (attached) break
                     Thread.sleep(75)

@@ -13,60 +13,118 @@ import java.security.SecureRandom
 import org.json.JSONArray
 import org.json.JSONObject
 
-internal class OwnedCdpTransport(private val pid: Int, private val uid: Int) {
-    fun pageId(): String = connect { input, socket ->
-        socket.send("GET /json/list HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n")
-        val (status, headers) = input.headers()
-        check(status.startsWith("HTTP/1.1 200 "))
-        val length = headers["content-length"]?.toIntOrNull() ?: error("Missing target list length")
-        val entries = JSONArray(input.readBounded(length).decodeToString())
+internal class OwnedCdpTransport(
+    private val pid: Int,
+    private val uid: Int,
+    private val socketName: String = "webview_devtools_remote_$pid",
+) {
+    fun pageId(): String {
+        val entries = JSONArray(readJson("/json/list"))
         check(entries.length() == 1) { "Expected exactly one owned WebView" }
-        val page = entries.getJSONObject(0)
-        val id = page.getString("id")
-        check(page.getString("type") == "page" && id.matches(pageIdPattern))
-        check(page.getString("webSocketDebuggerUrl") == "ws://localhost/devtools/page/$id")
-        id
+        return targetId(entries.getJSONObject(0)) ?: error("Invalid owned WebView target")
     }
 
-    fun perform(id: String, action: OwnedCdpAction, url: String): Boolean = connect { input, socket ->
-        require(id.matches(pageIdPattern))
+    fun attachBrowser(packageName: String): InstalledBrowserAttachment {
+        val (browserPath, peerPid) = connect { input, socket ->
+            val version = JSONObject(readJson(input, socket, "/json/version"))
+            val path = browserDebuggerPath(
+                packageName, version.optString("Android-Package"), version.optString("Protocol-Version"),
+                version.optString("webSocketDebuggerUrl"),
+            ) ?: error("Unexpected browser debugger endpoint")
+            path to socket.peerCredentials.pid
+        }
+        val pinned = OwnedCdpTransport(peerPid, uid, socketName)
+        check(pinned.withChannel(browserPath) { it.call("Browser.getVersion") } != null)
+        return InstalledBrowserAttachment(pinned, packageName, browserPath)
+    }
+
+    fun browserIsCurrent(packageName: String, browserPath: String): Boolean {
+        val version = JSONObject(readJson("/json/version"))
+        return browserPath == browserDebuggerPath(
+            packageName, version.optString("Android-Package"), version.optString("Protocol-Version"),
+            version.optString("webSocketDebuggerUrl"),
+        )
+    }
+
+    fun browserTabs(): List<InstalledBrowserTab> {
+        val entries = JSONArray(readJson("/json/list"))
+        return (0 until entries.length()).mapNotNull { index ->
+            val item = entries.optJSONObject(index) ?: return@mapNotNull null
+            val id = targetId(item) ?: return@mapNotNull null
+            val url = item.optString("url").takeIf(::supportedCdpPage) ?: return@mapNotNull null
+            InstalledBrowserTab(id, item.optString("title").take(256), url)
+        }
+    }
+
+    fun createBrowserTab(path: String, url: String): String? {
+        require(validCdpUrl(url))
+        return withChannel(path) {
+            it.call("Target.createTarget", JSONObject().put("url", url))
+                ?.optString("targetId")?.takeIf(::validCdpTargetId)
+        }
+    }
+
+    fun perform(id: String, action: OwnedCdpAction, url: String): Boolean {
+        require(validCdpTargetId(id))
+        return withChannel("/devtools/page/$id") { channel ->
+            when (action) {
+                OwnedCdpAction.OPEN -> {
+                    val reply = channel.call("Page.navigate", JSONObject().put("url", url)) ?: return@withChannel false
+                    !reply.has("errorText") && !reply.optBoolean("isDownload") && reply.optString("frameId").isNotEmpty()
+                }
+                OwnedCdpAction.BACK, OwnedCdpAction.FORWARD, OwnedCdpAction.RELOAD -> {
+                    val history = channel.call("Page.getNavigationHistory") ?: return@withChannel false
+                    val index = history.getInt("currentIndex") + action.historyOffset
+                    val entry = history.getJSONArray("entries").optJSONObject(index) ?: return@withChannel false
+                    val address = entry.getString("url")
+                    if (address != "about:blank" && !validCdpUrl(address)) return@withChannel false
+                    if (action == OwnedCdpAction.RELOAD) channel.call("Page.reload") != null
+                    else channel.call("Page.navigateToHistoryEntry", JSONObject().put("entryId", entry.getInt("id"))) != null
+                }
+            }
+        }
+    }
+
+    private fun targetId(target: JSONObject): String? {
+        val id = target.optString("id")
+        return id.takeIf {
+            validCdpTargetId(it) && target.optString("type") == "page" &&
+                target.optString("webSocketDebuggerUrl") == "ws://localhost/devtools/page/$it"
+        }
+    }
+
+    private fun readJson(path: String): String = connect { input, socket -> readJson(input, socket, path) }
+
+    private fun readJson(input: InputStream, socket: LocalSocket, path: String): String {
+        socket.send("GET $path HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n")
+        val (status, headers) = input.headers()
+        check(status.startsWith("HTTP/1.1 200 "))
+        val length = headers["content-length"]?.toIntOrNull() ?: error("Missing debug response length")
+        return input.readBounded(length).decodeToString()
+    }
+
+    private fun <T> withChannel(path: String, operation: (PageChannel) -> T): T = connect { input, socket ->
         val key = b64(ByteArray(16).also(random::nextBytes))
         socket.send(
-            "GET /devtools/page/$id HTTP/1.1\r\nHost: localhost\r\nUpgrade: websocket\r\n" +
+            "GET $path HTTP/1.1\r\nHost: localhost\r\nUpgrade: websocket\r\n" +
                 "Connection: Upgrade\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: $key\r\n\r\n",
         )
         val (status, headers) = input.headers()
         val accept = b64(MessageDigest.getInstance("SHA-1").digest((key + websocketGuid).encodeToByteArray()))
         check(status.startsWith("HTTP/1.1 101 ") && headers["sec-websocket-accept"] == accept)
-        val channel = PageChannel(input, socket)
-        when (action) {
-            OwnedCdpAction.OPEN -> {
-                val reply = channel.call("Page.navigate", JSONObject().put("url", url)) ?: return@connect false
-                !reply.has("errorText") && !reply.optBoolean("isDownload") && reply.optString("frameId").isNotEmpty()
-            }
-            OwnedCdpAction.BACK, OwnedCdpAction.FORWARD, OwnedCdpAction.RELOAD -> {
-                val history = channel.call("Page.getNavigationHistory") ?: return@connect false
-                val index = history.getInt("currentIndex") + action.historyOffset
-                val entry = history.getJSONArray("entries").optJSONObject(index) ?: return@connect false
-                val address = entry.getString("url")
-                if (address != "about:blank" && !validCdpUrl(address)) return@connect false
-                if (action == OwnedCdpAction.RELOAD) channel.call("Page.reload") != null
-                else channel.call("Page.navigateToHistoryEntry", JSONObject().put("entryId", entry.getInt("id"))) != null
-            }
-        }
+        operation(PageChannel(input, socket))
     }
 
     private fun <T> connect(operation: (InputStream, LocalSocket) -> T): T = LocalSocket().use { socket ->
-        check(pid > 0)
-        socket.connect(LocalSocketAddress("webview_devtools_remote_$pid", LocalSocketAddress.Namespace.ABSTRACT))
+        socket.connect(LocalSocketAddress(socketName, LocalSocketAddress.Namespace.ABSTRACT))
         val peer = socket.peerCredentials
-        check(peer.pid == pid && peer.uid == uid) { "Unexpected WebView socket owner" }
+        check(verifiedCdpPeer(uid, pid, peer.uid, peer.pid)) { "Unexpected debug socket owner" }
         socket.soTimeout = 750
         val source = BufferedInputStream(socket.inputStream)
         val deadline = SystemClock.elapsedRealtime() + 2500
         val input = object : InputStream() {
             override fun read(): Int {
-                check(SystemClock.elapsedRealtime() < deadline) { "WebView debug response timed out" }
+                check(SystemClock.elapsedRealtime() < deadline) { "Browser debug response timed out" }
                 return source.read()
             }
         }
@@ -89,7 +147,6 @@ internal class OwnedCdpTransport(private val pid: Int, private val uid: Int) {
     }
 
     private companion object {
-        val pageIdPattern = Regex("[a-zA-Z0-9_-]{1,128}")
         val random = SecureRandom()
         const val websocketGuid = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
         const val maxBody = 128 * 1024
