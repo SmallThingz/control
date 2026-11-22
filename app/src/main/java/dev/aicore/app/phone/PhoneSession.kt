@@ -26,6 +26,7 @@ import java.io.IOException
 import java.net.HttpURLConnection
 import java.util.UUID
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
 
 /** Owns one bridge session and its shell executor, with an optional visible Activity. */
 internal class PhoneSession(
@@ -56,7 +57,8 @@ internal class PhoneSession(
         private set
     private var lastIntegrationId: String? = null
     private var lastIntegrationResponseId: String? = null
-    private var integrationConsentHost: Presentation? = null
+    private class IntegrationConsent(val host: Presentation, val active: AtomicBoolean)
+    private var integrationConsent: IntegrationConsent? = null
 
     private val app = context.applicationContext
     private val main = Handler(Looper.getMainLooper())
@@ -142,7 +144,12 @@ internal class PhoneSession(
 
     fun staysConnectedWithoutActivity(): Boolean =
         backgroundActive() || (appControl != null && CrossAppSessionService.ownsSession) ||
-            integrationConsentHost?.let { ownership.presentation === it } == true
+            integrationConsent?.let { ownership.presentation === it.host } == true
+
+    fun integrationHostResumed(presentation: Presentation) {
+        val consent = integrationConsent ?: return
+        if (consent.host === presentation && !consent.active.get()) integrationConsent = null
+    }
 
     fun cancelShellWhileForegroundOnly() {
         if (!backgroundActive()) {
@@ -567,7 +574,7 @@ internal class PhoneSession(
     private fun closePairing(message: String, beforeDisconnect: () -> Unit = {}, afterExpiry: (() -> Unit)? = null) {
         if (!ownership.revoke()) return
         setIntegrationOffer(null)
-        integrationConsentHost = null
+        integrationConsent = null
         cancelPendingBinaryTransfers()
         PhoneBinaryTransfer.retireUnauthorized()
         commandTranscript?.close()
@@ -750,7 +757,8 @@ internal class PhoneSession(
 
     fun respondToIntegration(offer: PhoneIntegrationOffer, accept: Boolean,
         approve: ((allowed: () -> Boolean, holdForConsent: () -> Unit, complete: (String?) -> Unit) -> Unit)? = null) {
-        if (integrationOffer !== offer || !active || !deviceUnlocked() || ownership.presentation?.foreground != true) return
+        val presentation = ownership.presentation ?: return
+        if (integrationOffer !== offer || !active || !deviceUnlocked() || !presentation.foreground) return
         setIntegrationOffer(null)
         val id = offer.action.id
         val now = SystemClock.elapsedRealtime()
@@ -758,20 +766,21 @@ internal class PhoneSession(
             result(id, if (now >= offer.expiresAt) "cancelled" else "denied")
             return
         }
-        val presentation = ownership.presentation
         request({ api.post("claim", session, id) }, { withdrawn() }, onUncertainTransport = {
             result(id, "cancelled")
         }) { claimed ->
             val deadline = minOf(offer.expiresAt, now + claimed.optLong("remaining_ms").coerceIn(0L, 120_000L) - 1000L)
-            if (ownership.presentation !== presentation || presentation?.foreground != true || !deviceUnlocked() ||
+            if (ownership.presentation !== presentation || !presentation.foreground || !deviceUnlocked() ||
                 SystemClock.elapsedRealtime() >= deadline) {
                 result(id, "cancelled")
                 return@request
             }
-            val accepted = java.util.concurrent.atomic.AtomicBoolean(true)
+            val accepted = AtomicBoolean(true)
+            val consent = IntegrationConsent(presentation, accepted)
             val complete: (String?) -> Unit = { error ->
                 if (accepted.getAndSet(false) && active) {
-                    integrationConsentHost = null
+                    // Provider results can arrive before Activity.onResume.
+                    if (integrationConsent === consent && consent.host.foreground) integrationConsent = null
                     ownership.presentation?.onIntegrationApprovalChanged(this)
                     val report = JSONObject().put("op", "request_enable")
                     if (error == null) report.put("status", "ok").put("value",
@@ -780,10 +789,13 @@ internal class PhoneSession(
                     result(id, "completed", content = report, contentKey = "mcp_result")
                 }
             }
-            main.postDelayed({ complete("provider_unavailable") }, (deadline - SystemClock.elapsedRealtime()).coerceAtLeast(0))
+            main.postDelayed({
+                complete("provider_unavailable")
+                if (integrationConsent === consent) integrationConsent = null
+            }, (deadline - SystemClock.elapsedRealtime()).coerceAtLeast(0))
             val allowed = { active && accepted.get() && SystemClock.elapsedRealtime() < deadline }
             approve(allowed, {
-                if (allowed() && ownership.presentation === presentation) integrationConsentHost = presentation
+                if (allowed() && ownership.presentation === presentation) integrationConsent = consent
             }, complete)
         }
     }

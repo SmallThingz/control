@@ -2019,6 +2019,7 @@ class PhoneActivity : Activity() {
             showReconnectNotice = true
             revoke(getString(R.string.rc_session_left_foreground))
         }
+        pairing?.integrationHostResumed(sessionPresentation)
         browser?.setBrowserForeground(true)
         BridgeAvailabilityService.resume(this)
         refreshShizukuRequest()
