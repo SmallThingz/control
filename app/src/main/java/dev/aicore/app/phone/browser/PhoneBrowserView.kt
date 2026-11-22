@@ -64,6 +64,8 @@ import smallthingz.ui.components.NativeTextField
 import smallthingz.ui.text.NativeTypographyRole
 import kotlin.math.roundToInt
 
+private const val MAX_PENDING_SITE_PERMISSIONS = 8
+
 internal class PhoneBrowserView(
     context: Context,
     private val style: PhoneStyle,
@@ -143,7 +145,8 @@ internal class PhoneBrowserView(
     }
 
     private var browserSettings: SettingsPresentation? = null
-    private var sitePermissionRequest: SitePermissionRequest? = null
+    private val sitePermissionRequests = ArrayDeque<SitePermissionRequest>()
+    private val sitePermissionRequest get() = sitePermissionRequests.firstOrNull()
     private var permissionDialog: NativePermissionDialog? = null
 
     private class FileSelection(
@@ -325,7 +328,7 @@ internal class PhoneBrowserView(
     private fun showTab(tab: Tab) {
         fullscreen.dismiss()
         if (tab !== activeTab) {
-            cancelSitePermissionRequest()
+            cancelSitePermissionRequests()
             cancelFileSelection()
             clearDownloadActivation(activeTab)
         }
@@ -510,7 +513,7 @@ internal class PhoneBrowserView(
             return true
         }
         val web = page?.takeIf { it.canGoBack() } ?: return false
-        cancelSitePermissionRequest()
+        cancelSitePermissionRequests()
         cancelFileSelection()
         clearDownloadActivation(activeTab)
         activeTab.pageAddress?.let(::acceptNavigationAddress)
@@ -523,7 +526,7 @@ internal class PhoneBrowserView(
         if (tabOverview != null || browserSettings != null) return false
         val web = page?.takeIf { it.canGoForward() } ?: return false
         fullscreen.dismiss(web)
-        cancelSitePermissionRequest()
+        cancelSitePermissionRequests()
         cancelFileSelection()
         clearDownloadActivation(activeTab)
         activeTab.pageAddress?.let(::acceptNavigationAddress)
@@ -558,7 +561,7 @@ internal class PhoneBrowserView(
         dismissPopup()
         removeBrowserSettings()
         removeTabOverview()
-        cancelSitePermissionRequest()
+        cancelSitePermissionRequests()
         cancelFileSelection()
         downloads?.dispose()
         tabPreviews.evictAll()
@@ -570,7 +573,7 @@ internal class PhoneBrowserView(
     }
 
     private fun destroyPage(tab: Tab) {
-        if (sitePermissionRequest?.tab === tab) cancelSitePermissionRequest()
+        if (sitePermissionRequest?.tab === tab) cancelSitePermissionRequests()
         if (fileSelection?.web === tab.page) cancelFileSelection()
         clearDownloadActivation(tab)
         tab.attachmentNavigation = null
@@ -644,7 +647,7 @@ internal class PhoneBrowserView(
     }
 
     override fun onDetachedFromWindow() {
-        cancelSitePermissionRequest()
+        cancelSitePermissionRequests()
         cancelFileSelection()
         suspendBrowser()
         super.onDetachedFromWindow()
@@ -676,7 +679,7 @@ internal class PhoneBrowserView(
     }
 
     internal fun leaveBrowserScreen() {
-        cancelSitePermissionRequest()
+        cancelSitePermissionRequests()
     }
 
     fun setBrowserForeground(foreground: Boolean) {
@@ -712,7 +715,7 @@ internal class PhoneBrowserView(
     private fun suspendBrowser() {
         fullscreen.dismiss()
         clearDownloadActivation(activeTab)
-        if (sitePermissionRequest?.confirmed != true) cancelSitePermissionRequest()
+        if (sitePermissionRequest?.confirmed != true) cancelSitePermissionRequests()
         addressKeyboardHidePending = false
         openDebuggingOnFocus = false
         dismissPopup()
@@ -768,7 +771,7 @@ internal class PhoneBrowserView(
     private fun showTabs() {
         if (!canPresentPage() || !hasWindowFocus()) return
         fullscreen.dismiss()
-        cancelSitePermissionRequest()
+        cancelSitePermissionRequests()
         cancelFileSelection()
         dismissPopup()
         tabSelectorHadFocus = tabSelector.hasFocus()
@@ -1016,7 +1019,7 @@ internal class PhoneBrowserView(
         if (!canPresentPage()) return null
         fullscreen.dismiss()
         dismissPopup()
-        cancelSitePermissionRequest()
+        cancelSitePermissionRequests()
         cancelFileSelection()
         invalidateSharedPage()
         invalidateCdpPage()
@@ -1066,18 +1069,25 @@ internal class PhoneBrowserView(
         return context.packageManager.hasSystemFeature(feature)
     }
 
-    private fun setSitePermission(origin: String, permission: BrowserSitePermission, choice: BrowserPermissionChoice): Boolean {
-        val previous = sitePermissions.choice(origin, permission)
-        val applied = sitePermissions.setChoices(origin, setOf(permission), choice)
+    private fun setSitePermission(origin: String, permission: BrowserSitePermission, choice: BrowserPermissionChoice): Boolean =
+        setSitePermissions(origin, setOf(permission), choice)
+
+    private fun setSitePermissions(
+        origin: String, permissions: Set<BrowserSitePermission>, choice: BrowserPermissionChoice,
+    ): Boolean {
+        val previous = permissions.associateWith { sitePermissions.choice(origin, it) }
+        val applied = sitePermissions.setChoices(origin, permissions, choice)
         if (applied == null) {
             showSitePermissionSaveFailure()
             return false
         }
         if (applied != choice) showSitePermissionSaveFailure(R.string.browser_legacy_permission_blocked)
-        if (applied == BrowserPermissionChoice.ALLOW || previous == applied) return true
+        if (applied == BrowserPermissionChoice.ALLOW) return true
+        val changed = permissions.filter { previous[it] != applied }
+        if (changed.isEmpty()) return true
         invalidateSharedPage()
         // A WebView can retain a grant after navigation. Replace every instance that received it.
-        for (tab in tabs.filter { (origin to permission) in it.permissionGrants }) {
+        for (tab in tabs.filter { tab -> changed.any { (origin to it) in tab.permissionGrants } }) {
             val saved = tab.page?.let(::saveHistory)
             val url = tab.pageAddress
             if (tab === activeTab) invalidateCdpPage()
@@ -1314,35 +1324,42 @@ internal class PhoneBrowserView(
         permissions: Set<BrowserSitePermission>,
         respond: (Boolean) -> Unit,
     ) {
+        if (sitePermissionRequests.any { it.key === key }) return
         val document = web.url
         val origin = browserPermissionOrigin(document, requestedOrigin)
-        if (document == null || origin == null || sitePermissionRequest != null || fileSelection != null ||
-            !hasWindowFocus() || !canPresentPage() || popup != null || cdpInvalidation != null ||
+        if (document == null || origin == null || sitePermissionRequests.size >= MAX_PENDING_SITE_PERMISSIONS ||
+            fileSelection != null || (!hasWindowFocus() && sitePermissionRequest == null) ||
+            !canPresentPage() || popup != null || cdpInvalidation != null ||
             tab !== activeTab || web !== tab.page || document != tab.pageAddress || tab.loadingFailed ||
             permissions.any { !supportsSitePermission(it) || sitePermissions.choice(origin, it) == BrowserPermissionChoice.BLOCK }) {
             respond(false)
             return
         }
-        sitePermissionRequest = SitePermissionRequest(tab, web, key, document, tab.loadingOperation, origin, permissions, respond)
-        invalidateSharedPage()
-        resolveSitePermissionWhenVisible()
+        val request = SitePermissionRequest(tab, web, key, document, tab.loadingOperation, origin, permissions, respond)
+        sitePermissionRequests.addLast(request)
+        if (sitePermissionRequest === request) {
+            invalidateSharedPage()
+            resolveSitePermissionWhenVisible()
+        }
     }
 
     private fun showSitePermissionPrompt(request: SitePermissionRequest) {
         val activity = context as? Activity
         if (activity == null) {
-            cancelSitePermissionRequest()
+            finishSitePermissionRequest(allowed = false)
             return
         }
         val dialog = browserPermissionDialog(activity, style, request.origin, request.permissions,
-            onCancel = { if (sitePermissionRequest === request && !request.confirmed) cancelSitePermissionRequest() },
+            onCancel = {
+                if (sitePermissionRequest === request && !request.confirmed) finishSitePermissionRequest(allowed = false)
+            },
             block = { decideSitePermission(request, allow = false) },
             allow = { decideSitePermission(request, allow = true) })
         permissionDialog = dialog
         try {
             dialog.show()
         } catch (_: WindowManager.BadTokenException) {
-            cancelSitePermissionRequest()
+            finishSitePermissionRequest(allowed = false)
         }
     }
 
@@ -1363,12 +1380,12 @@ internal class PhoneBrowserView(
     private fun decideSitePermission(request: SitePermissionRequest, allow: Boolean) {
         if (sitePermissionRequest !== request || request.confirmed) return
         if (!canAnswerSitePermission(request)) {
-            cancelSitePermissionRequest()
+            finishSitePermissionRequest(allowed = false)
             return
         }
         if (!allow) {
-            cancelSitePermissionRequest()
-            request.permissions.forEach { setSitePermission(request.origin, it, BrowserPermissionChoice.BLOCK) }
+            finishSitePermissionRequest(allowed = false)
+            setSitePermissions(request.origin, request.permissions, BrowserPermissionChoice.BLOCK)
             return
         }
         request.confirmed = true
@@ -1388,7 +1405,7 @@ internal class PhoneBrowserView(
                 resolveSitePermissionWhenVisible()
             }
         } == true
-        if (!started) cancelSitePermissionRequest()
+        if (!started) finishSitePermissionRequest(allowed = false)
     }
 
     private fun resolveSitePermissionWhenVisible() {
@@ -1396,50 +1413,57 @@ internal class PhoneBrowserView(
         if (request.awaitingAndroid || !canPresentBrowserUi() || !hasWindowFocus()) return
         if (!ownsSitePermissionDocument(request) || !canPresentPage() || popup != null || cdpInvalidation != null ||
             request.permissions.any { sitePermissions.choice(request.origin, it) == BrowserPermissionChoice.BLOCK }) {
-            cancelSitePermissionRequest()
+            finishSitePermissionRequest(allowed = false)
             return
         }
         // Startup scripts can request access before WebView reports its first visible commit.
         if (!request.tab.pageReady && request.document != request.tab.committedPermissionUrl) return
         if (!canAnswerSitePermission(request)) {
-            cancelSitePermissionRequest()
+            finishSitePermissionRequest(allowed = false)
             return
         }
         if (!request.confirmed) {
             if (request.permissions.all {
                     sitePermissions.choice(request.origin, it) == BrowserPermissionChoice.ALLOW && it.androidAllows(context)
                 }) {
-                sitePermissionRequest = null
-                grantSitePermission(request)
+                finishSitePermissionRequest(allowed = true)
             } else if (permissionDialog == null) {
                 showSitePermissionPrompt(request)
             }
             return
         }
         if (request.androidDenied || request.permissions.any { !it.androidAllows(context) }) {
-            cancelSitePermissionRequest()
+            finishSitePermissionRequest(allowed = false)
             showStatus(context.getString(R.string.browser_android_permission_denied))
             return
         }
         if (sitePermissions.setChoices(request.origin, request.permissions, BrowserPermissionChoice.ALLOW) == null) {
-            cancelSitePermissionRequest()
+            finishSitePermissionRequest(allowed = false)
             showSitePermissionSaveFailure()
             return
         }
-        sitePermissionRequest = null
-        grantSitePermission(request)
+        finishSitePermissionRequest(allowed = true)
     }
 
-    private fun grantSitePermission(request: SitePermissionRequest) {
-        request.permissions.forEach { request.tab.permissionGrants.add(request.origin to it) }
-        request.respond(true)
-    }
-
-    private fun cancelSitePermissionRequest(respond: Boolean = true) {
-        val request = sitePermissionRequest ?: return
-        sitePermissionRequest = null
+    private fun finishSitePermissionRequest(allowed: Boolean?) {
+        val request = sitePermissionRequests.removeFirstOrNull() ?: return
         dismissPermissionDialog()
-        if (respond) request.respond(false)
+        if (allowed == true) request.permissions.forEach { request.tab.permissionGrants.add(request.origin to it) }
+        if (sitePermissionRequests.isNotEmpty()) post { resolveSitePermissionWhenVisible() }
+        if (allowed != null) request.respond(allowed)
+    }
+
+    private fun cancelSitePermissionRequests() {
+        val requests = sitePermissionRequests.toList()
+        sitePermissionRequests.clear()
+        dismissPermissionDialog()
+        requests.forEach { it.respond(false) }
+    }
+
+    private fun forgetCanceledSitePermissionRequests(canceled: (SitePermissionRequest) -> Boolean) {
+        val active = sitePermissionRequest ?: return
+        sitePermissionRequests.removeAll { it !== active && canceled(it) }
+        if (canceled(active)) finishSitePermissionRequest(allowed = null)
     }
 
     private fun dismissPermissionDialog() {
@@ -1675,17 +1699,17 @@ internal class PhoneBrowserView(
             }
 
             override fun onPermissionRequestCanceled(request: PermissionRequest) {
-                if (sitePermissionRequest?.key === request) cancelSitePermissionRequest(respond = false)
+                forgetCanceledSitePermissionRequests { it.key === request }
             }
 
             override fun onGeolocationPermissionsShowPrompt(origin: String, callback: GeolocationPermissions.Callback) {
-                beginSitePermissionRequest(tab, web, web, origin, setOf(BrowserSitePermission.LOCATION)) { allowed ->
+                beginSitePermissionRequest(tab, web, callback, origin, setOf(BrowserSitePermission.LOCATION)) { allowed ->
                     callback.invoke(origin, allowed, false)
                 }
             }
 
             override fun onGeolocationPermissionsHidePrompt() {
-                if (sitePermissionRequest?.key === web) cancelSitePermissionRequest(respond = false)
+                forgetCanceledSitePermissionRequests { it.web === web && BrowserSitePermission.LOCATION in it.permissions }
             }
 
             override fun onProgressChanged(view: WebView, newProgress: Int) {
@@ -1720,7 +1744,7 @@ internal class PhoneBrowserView(
     ) {
         val previous = tab.attachmentNavigation?.previousDocument ?: documentBeforeNavigation(tab)
         if (!fromWebView) tab.documentReadiness.expectNavigation()
-        if (sitePermissionRequest?.tab === tab) cancelSitePermissionRequest()
+        if (sitePermissionRequest?.tab === tab) cancelSitePermissionRequests()
         if (fileSelection?.web === tab.page) cancelFileSelection()
         tab.page?.let { fullscreen.dismiss(it) }
         if (tab === activeTab) invalidateSharedPage()
@@ -1766,7 +1790,7 @@ internal class PhoneBrowserView(
                     if (web === tab.page) {
                         val sameDocument = navigation.isSameDocument
                         tab.documentReadiness.start(navigation, sameDocument)
-                        if (!sameDocument && sitePermissionRequest?.tab === tab) cancelSitePermissionRequest()
+                        if (!sameDocument && sitePermissionRequest?.tab === tab) cancelSitePermissionRequests()
                         // Invalidate pending confirmations before exiting fullscreen, without consuming the observed GET.
                         tab.downloadGeneration =
                             browserDownloadGenerationAfterNavigationStart(tab.downloadGeneration, sameDocument)
@@ -1830,7 +1854,7 @@ internal class PhoneBrowserView(
 
     private fun failLoading(tab: Tab, message: String) {
         tab.page?.let { fullscreen.dismiss(it) }
-        if (sitePermissionRequest?.tab === tab) cancelSitePermissionRequest()
+        if (sitePermissionRequest?.tab === tab) cancelSitePermissionRequests()
         if (fileSelection?.web === tab.page) cancelFileSelection()
         clearDownloadActivation(tab)
         tab.attachmentNavigation = null
@@ -1899,7 +1923,7 @@ internal class PhoneBrowserView(
             val unsupported = BrowserAddress.navigationUri(request.url.toString()) == null
             if (view !== tab.page || !request.isForMainFrame) return unsupported
             if (unsupported) showStatus("This link requires a valid HTTPS address.", tab)
-            if (!unsupported && sitePermissionRequest?.tab === tab) cancelSitePermissionRequest()
+            if (!unsupported && sitePermissionRequest?.tab === tab) cancelSitePermissionRequests()
             if (!unsupported && fileSelection?.web === view) cancelFileSelection()
             if (!unsupported) {
                 clearDownloadActivation(tab)
@@ -1970,7 +1994,7 @@ internal class PhoneBrowserView(
         override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) {
             if (view !== tab.page) return
             if (tab === activeTab && url != tab.pageAddress) {
-                cancelSitePermissionRequest()
+                cancelSitePermissionRequests()
                 cancelFileSelection()
                 invalidateSharedPage()
             }

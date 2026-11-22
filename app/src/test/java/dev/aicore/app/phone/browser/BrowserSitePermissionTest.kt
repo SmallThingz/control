@@ -75,6 +75,21 @@ class BrowserSitePermissionTest {
     }
 
     @Test
+    fun reservesCapacityForBothResourcesBeforeSavingACombinedBlock() {
+        val origin = "https://media.example"
+        val permissions = setOf(BrowserSitePermission.CAMERA, BrowserSitePermission.MICROPHONE)
+        val oneSlot = (1 until maxBrowserSitePermissions).mapTo(mutableSetOf()) {
+            browserSitePermissionKey("https://site$it.example", BrowserSitePermission.CAMERA)
+        }
+        val twoSlots = oneSlot - oneSlot.last()
+        assertNull(planBrowserSitePermissionChange(oneSlot, origin, permissions, BrowserPermissionChoice.BLOCK, false))
+        assertEquals(
+            permissions.associate { browserSitePermissionKey(origin, it) to BrowserPermissionChoice.BLOCK.name },
+            planBrowserSitePermissionChange(twoSlots, origin, permissions, BrowserPermissionChoice.BLOCK, false)?.overrides,
+        )
+    }
+
+    @Test
     fun retainsProtectedMediaDefaultsAndExistingAllows() {
         assertEquals(BrowserPermissionChoice.BLOCK,
             defaultBrowserPermissionChoice(BrowserSitePermission.PROTECTED_MEDIA, legacyProtectedMediaAllowed = false))
