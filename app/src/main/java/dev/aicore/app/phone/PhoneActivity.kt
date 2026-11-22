@@ -107,6 +107,7 @@ class PhoneActivity : Activity() {
     private var restoredRootChecked = false
     private var termuxVerified = false
     private var verifyingTermux = false
+    private var termuxProbeFailure: String? = null
     private var selectedShizukuUid: Int? = null
     private var requestingShizukuUid: Int? = null
     private val requestingShizuku get() = requestingShizukuUid != null
@@ -892,12 +893,20 @@ class PhoneActivity : Activity() {
                     if (termuxVerified) {
                         allowed.add("termux")
                         saveTargets()
+                        if (termuxProbeFailure?.contentEquals(status.text) == true) status.text = ""
+                        termuxProbeFailure = null
+                    } else {
+                        termuxProbeFailure = message
+                        status.text = message
                     }
-                    status.text = if (termuxVerified) getString(R.string.rc_termux_ready) else message
                     render()
                 }
             }
-            else -> if (requestAccess) status.text = "Install and enable Termux before enabling this target."
+            else -> if (requestAccess) {
+                val message = "Install and enable Termux before enabling this target."
+                termuxProbeFailure = message
+                status.text = message
+            }
         }
         render()
     }
@@ -1822,14 +1831,18 @@ class PhoneActivity : Activity() {
     private fun verifyRoot(onSuccess: () -> Unit) {
         if (verifyingRoot || !foreground || pairing != null || execution.rootState() == "unavailable") return
         verifyingRoot = true
-        status.text = "Checking root access…"
+        val pending = "Checking root access…"
+        status.text = pending
         render()
         execution.verifyRoot rootCheck@ { verification ->
             verifyingRoot = false
             if (isDestroyed || isFinishing) return@rootCheck
-            val verified = verification.identity == RootShell.Identity.VERIFIED
-            if (verified) onSuccess()
-            status.text = verification.message
+            if (verification.identity == RootShell.Identity.VERIFIED) {
+                if (pending.contentEquals(status.text)) status.text = ""
+                onSuccess()
+            } else {
+                status.text = verification.message
+            }
             render()
         }
     }
