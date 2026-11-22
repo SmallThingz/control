@@ -69,6 +69,7 @@ class PhoneActivity : Activity() {
     private var protectWhilePaused = false
     private var showReconnectNotice = false
     private var browser: PhoneBrowserView? = null
+    private var browserPermissionResult: (() -> Unit)? = null
     private var appControlObserver: AutoCloseable? = null
     private var backgroundObserver: AutoCloseable? = null
     private var commandObserver: AutoCloseable? = null
@@ -1984,8 +1985,24 @@ class PhoneActivity : Activity() {
         }
     }
 
+    internal fun requestBrowserPermissions(permissions: Array<String>, onResult: () -> Unit): Boolean {
+        if (!foreground || screen != Screen.BROWSER || isFinishing || isDestroyed || browserPermissionResult != null) {
+            return false
+        }
+        browserPermissionResult = onResult
+        return runCatching { requestPermissions(permissions, BROWSER_PERMISSION_REQUEST) }.isSuccess.also { started ->
+            if (!started) browserPermissionResult = null
+        }
+    }
+
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == BROWSER_PERMISSION_REQUEST) {
+            val result = browserPermissionResult
+            browserPermissionResult = null
+            if (!isFinishing && !isDestroyed) result?.invoke()
+            return
+        }
         if (requestCode == BACKGROUND_NOTIFICATION_REQUEST) {
             requestingNotifications = false
             if (!isFinishing && !isDestroyed) render()
@@ -2090,6 +2107,7 @@ class PhoneActivity : Activity() {
     internal companion object {
         const val TERMUX_PERMISSION_REQUEST = 11
         private const val BACKGROUND_NOTIFICATION_REQUEST = 12
+        private const val BROWSER_PERMISSION_REQUEST = 13
         private const val ONBOARDING_COMPLETE = "complete"
         const val TERMUX_PERMISSION_NOTICE = "rc.setup.termuxPermissionNotice"
         const val SELECTED_TARGETS = "rc.setup.selectedTargets"

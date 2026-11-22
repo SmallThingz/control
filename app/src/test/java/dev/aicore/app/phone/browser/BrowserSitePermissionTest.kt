@@ -1,0 +1,48 @@
+package dev.aicore.app.phone.browser
+
+import android.webkit.PermissionRequest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class BrowserSitePermissionTest {
+    @Test
+    fun mapsOnlyKnownWebViewResources() {
+        val camera = PermissionRequest.RESOURCE_VIDEO_CAPTURE
+        val microphone = PermissionRequest.RESOURCE_AUDIO_CAPTURE
+        val protectedMedia = PermissionRequest.RESOURCE_PROTECTED_MEDIA_ID
+        val midi = PermissionRequest.RESOURCE_MIDI_SYSEX
+
+        assertEquals(setOf(BrowserSitePermission.CAMERA, BrowserSitePermission.MICROPHONE),
+            BrowserSitePermission.fromWebResources(arrayOf(camera, microphone)))
+        assertEquals(setOf(BrowserSitePermission.PROTECTED_MEDIA),
+            BrowserSitePermission.fromWebResources(arrayOf(protectedMedia)))
+        assertEquals(setOf(BrowserSitePermission.MIDI_SYSEX), BrowserSitePermission.fromWebResources(arrayOf(midi)))
+        assertNull(BrowserSitePermission.fromWebResources(arrayOf(camera, microphone, "future.resource")))
+        assertNull(BrowserSitePermission.fromWebResources(arrayOf(camera, protectedMedia)))
+        assertNull(BrowserSitePermission.fromWebResources(arrayOf(camera, camera)))
+        assertNull(BrowserSitePermission.fromWebResources(emptyArray()))
+    }
+
+    @Test
+    fun matchesOnlyTheVisibleHttpsOrigin() {
+        val document = "https://media.example/lesson"
+        assertEquals("https://media.example", browserPermissionOrigin(document, "https://MEDIA.example:443"))
+        assertNull(browserPermissionOrigin(document, "https://media.example:8443"))
+        assertNull(browserPermissionOrigin(document, "https://sub.media.example"))
+        assertNull(browserPermissionOrigin(document, "http://media.example"))
+        assertNull(browserPermissionOrigin(null, "https://media.example"))
+    }
+
+    @Test
+    fun retainsProtectedMediaDefaultsAndExistingAllows() {
+        assertEquals(BrowserPermissionChoice.BLOCK,
+            defaultBrowserPermissionChoice(BrowserSitePermission.PROTECTED_MEDIA, legacyProtectedMediaAllowed = false))
+        assertEquals(BrowserPermissionChoice.ALLOW,
+            defaultBrowserPermissionChoice(BrowserSitePermission.PROTECTED_MEDIA, legacyProtectedMediaAllowed = true))
+        for (permission in BrowserSitePermission.entries.filter { it != BrowserSitePermission.PROTECTED_MEDIA }) {
+            assertEquals(BrowserPermissionChoice.ASK,
+                defaultBrowserPermissionChoice(permission, legacyProtectedMediaAllowed = true))
+        }
+    }
+}

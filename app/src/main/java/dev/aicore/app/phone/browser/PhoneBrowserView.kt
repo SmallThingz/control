@@ -3,6 +3,7 @@ package dev.aicore.app.phone.browser
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -21,6 +22,7 @@ import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.webkit.CookieManager
+import android.webkit.GeolocationPermissions
 import android.webkit.PermissionRequest
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.SslErrorHandler
@@ -37,15 +39,17 @@ import android.widget.LinearLayout
 import android.widget.PopupWindow
 import android.widget.ScrollView
 import androidx.core.view.ViewCompat
+import dev.aicore.app.R
+import dev.aicore.app.phone.PhoneActivity
 import dev.aicore.app.phone.PhoneStyle
 import java.io.ByteArrayInputStream
 import org.json.JSONObject
 import smallthingz.ui.components.NativeAnchoredMenuPanel
 import smallthingz.ui.components.NativeDeterminateLinearProgress
+import smallthingz.ui.components.NativeFloatingDialog
 import smallthingz.ui.components.NativeGroupLayout
 import smallthingz.ui.components.NativeSettingsRow
 import smallthingz.ui.components.NativeTextField
-import smallthingz.ui.components.NativeToggleRow
 import smallthingz.ui.text.NativeTypographyRole
 import kotlin.math.roundToInt
 
@@ -62,13 +66,12 @@ internal class PhoneBrowserView(
     private val rules = BrowserAdRules()
     private val localHistory = BrowserHistory(preferences)
     private var cookiesAllowed = preferences.getBoolean("cookies_allowed", true)
-    private var protectedMediaOrigins = preferences.getStringSet(BrowserProtectedMedia.ALLOWED_ORIGINS, emptySet())
-        .orEmpty().toSet()
+    private val sitePermissions = BrowserSitePermissionStore(preferences)
     @Volatile private var unblockedOrigins = preferences.getStringSet("unblocked_origins", emptySet()).orEmpty().toSet()
     @Volatile private var blocking = preferences.getBoolean("block_ads", true)
     private class Tab {
         var page: WebView? = null
-        val protectedMediaGrants = mutableSetOf<String>()
+        val permissionGrants = mutableSetOf<Pair<String, BrowserSitePermission>>()
         @Volatile var origin: String? = null
             private set
         var pageAddress: String? = null
@@ -94,7 +97,27 @@ internal class PhoneBrowserView(
         var afterDismiss: (() -> Unit)? = null
     }
 
+    private class SettingsPresentation(val screen: BrowserSettings, val opener: View?) {
+        var reloadOnReturn = false
+    }
+
     private var popup: BrowserPopup? = null
+    private class SitePermissionRequest(
+        val tab: Tab,
+        val web: WebView,
+        val key: Any,
+        val document: String,
+        val origin: String,
+        val permissions: Set<BrowserSitePermission>,
+        val respond: (Boolean) -> Unit,
+    ) {
+        var confirmed = false
+        var awaitingAndroid = false
+    }
+
+    private var browserSettings: SettingsPresentation? = null
+    private var sitePermissionRequest: SitePermissionRequest? = null
+    private var permissionDialog: NativeFloatingDialog? = null
     private var tabOverview: BrowserTabOverview? = null
     private var tabSelectorHadFocus = false
     private var tabOverviewScrollY = 0
@@ -111,7 +134,7 @@ internal class PhoneBrowserView(
     private var startPage: View? = null
     private val tabSelector = icon(BrowserSymbol.TABS, "Tabs") { showTabs() }
     private val menu = icon(BrowserSymbol.MENU, "Browser menu") { showNavigationMenu() }
-    private val siteButton = icon(BrowserSymbol.WEB, "Site settings") { showSiteSettings() }
+    private val siteButton = icon(BrowserSymbol.WEB, context.getString(R.string.browser_site_information)) { showSiteIdentity() }
     private val browserToolbar = BrowserTabSwipeLayout(
         context,
         swipeDistance = { dp(56).toFloat() },
@@ -165,7 +188,7 @@ internal class PhoneBrowserView(
     private lateinit var formControls: BrowserControls
     private val sharing = BrowserSharing(
         { page?.takeIf {
-            activeTab.pageReady && canPresentPage() && popup == null && !address.hasFocus() &&
+            activeTab.pageReady && canPresentPage() && popup == null && sitePermissionRequest == null && !address.hasFocus() &&
                 !activeTab.addressBinding.isDraft(address.text, activeTab.restoredDraft)
         } },
         { blocksAds(activeTab.origin) }, ::navigate,
@@ -173,7 +196,7 @@ internal class PhoneBrowserView(
 
     init {
         formControls = BrowserControls({ page?.takeIf {
-            activeTab.pageReady && canPresentPage() && popup == null && !address.hasFocus() &&
+            activeTab.pageReady && canPresentPage() && popup == null && sitePermissionRequest == null && !address.hasFocus() &&
                 !activeTab.addressBinding.isDraft(address.text, activeTab.restoredDraft)
         } })
     }
@@ -256,6 +279,7 @@ internal class PhoneBrowserView(
     }
 
     private fun showTab(tab: Tab) {
+        if (tab !== activeTab) cancelSitePermissionRequest()
         val saved = tab.savedAddress
         val wasEditingAddress = address.hasFocus()
         invalidateSharedPage()
@@ -415,6 +439,7 @@ internal class PhoneBrowserView(
     }
 
     private fun openUrl(url: String): Boolean {
+        if (removeBrowserSettings() != null) syncPageLifecycle()
         if (tabOverview != null) openTabFromOverview(activeTab)
         val web = page ?: createPage() ?: return false
         startLoading(activeTab, url, explicitNavigation = true)
@@ -423,6 +448,10 @@ internal class PhoneBrowserView(
     }
 
     fun goBack(): Boolean {
+        if (browserSettings != null) {
+            returnFromBrowserSettings()
+            return true
+        }
         if (tabOverview != null) {
             returnFromTabOverview()
             return true
@@ -435,7 +464,7 @@ internal class PhoneBrowserView(
     }
 
     fun goForward(): Boolean {
-        if (tabOverview != null) return false
+        if (tabOverview != null || browserSettings != null) return false
         val web = page?.takeIf { it.canGoForward() } ?: return false
         activeTab.pageAddress?.let(::acceptNavigationAddress)
         invalidateSharedPage()
@@ -444,7 +473,7 @@ internal class PhoneBrowserView(
     }
 
     fun reload(explicitNavigation: Boolean = true): Boolean {
-        if (tabOverview != null) return false
+        if (tabOverview != null || browserSettings != null) return false
         val url = activeTab.pageAddress ?: return false
         val web = page ?: return explicitNavigation && navigate(url)
         startLoading(activeTab, url, explicitNavigation)
@@ -453,7 +482,7 @@ internal class PhoneBrowserView(
     }
 
     fun scrollPage(direction: Int): Boolean {
-        if (tabOverview != null) return false
+        if (tabOverview != null || browserSettings != null) return false
         val web = page ?: return false
         return when (direction) {
             -1 -> web.pageUp(false)
@@ -464,7 +493,9 @@ internal class PhoneBrowserView(
 
     fun dispose() {
         dismissPopup()
+        removeBrowserSettings()
         removeTabOverview()
+        cancelSitePermissionRequest()
         tabPreviews.evictAll()
         invalidateSharedPage()
         invalidateCdpPage()
@@ -474,12 +505,13 @@ internal class PhoneBrowserView(
     }
 
     private fun destroyPage(tab: Tab) {
+        if (sitePermissionRequest?.tab === tab) cancelSitePermissionRequest()
         tabPreviews.remove(tab)
         tab.loadingProgress.end()
         updateTabOverview(tab)
         val web = tab.page ?: return
         tab.page = null
-        tab.protectedMediaGrants.clear()
+        tab.permissionGrants.clear()
         tab.pageReady = false
         if (resumedPage === web) resumedPage = null
         if (web.parent === pageContainer) pageContainer.removeView(web)
@@ -488,7 +520,7 @@ internal class PhoneBrowserView(
 
     fun prepareCdpPage(onInvalidated: () -> Unit): Boolean {
         // WebView debugging is process-wide, including detached background tabs.
-        if (!canEnableCdp || !canPresentPage() || cdpInvalidation != null) return false
+        if (!canEnableCdp || !canPresentPage() || cdpInvalidation != null || sitePermissionRequest != null) return false
         if (page == null && createPage() == null) return false
         cdpInvalidation = onInvalidated
         return true
@@ -536,13 +568,17 @@ internal class PhoneBrowserView(
     }
 
     override fun onDetachedFromWindow() {
+        cancelSitePermissionRequest()
         suspendBrowser()
         super.onDetachedFromWindow()
     }
 
     override fun onWindowFocusChanged(hasWindowFocus: Boolean) {
         super.onWindowFocusChanged(hasWindowFocus)
-        if (hasWindowFocus) applyAddressKeyboardHideWhenFocused()
+        if (hasWindowFocus) {
+            applyAddressKeyboardHideWhenFocused()
+            resolveSitePermissionWhenVisible()
+        }
         if (hasWindowFocus && openDebuggingOnFocus) {
             openDebuggingOnFocus = false
             if (isShown) onBrowserDebugging?.invoke()
@@ -551,17 +587,30 @@ internal class PhoneBrowserView(
 
     override fun onVisibilityAggregated(isVisible: Boolean) {
         super.onVisibilityAggregated(isVisible)
-        if (isVisible) syncPageLifecycle() else suspendBrowser()
+        if (isVisible) {
+            syncPageLifecycle()
+            resolveSitePermissionWhenVisible()
+        } else {
+            if (browserForeground) cancelSitePermissionRequest()
+            suspendBrowser()
+        }
     }
 
     fun setBrowserForeground(foreground: Boolean) {
         if (browserForeground == foreground) return
         browserForeground = foreground
-        if (foreground) syncPageLifecycle() else suspendBrowser()
+        if (foreground) {
+            syncPageLifecycle()
+            resolveSitePermissionWhenVisible()
+        } else {
+            suspendBrowser()
+        }
     }
 
-    private fun canPresentPage() = tabOverview == null && browserForeground &&
-        isAttachedToWindow && isShown && windowVisibility == View.VISIBLE
+    private fun canPresentBrowserUi() = browserForeground && isAttachedToWindow && isShown &&
+        windowVisibility == View.VISIBLE
+
+    private fun canPresentPage() = tabOverview == null && browserSettings == null && canPresentBrowserUi()
 
     private fun syncPageLifecycle() {
         val visiblePage = page.takeIf { canPresentPage() }
@@ -577,6 +626,7 @@ internal class PhoneBrowserView(
     }
 
     private fun suspendBrowser() {
+        if (sitePermissionRequest?.confirmed != true) cancelSitePermissionRequest()
         addressKeyboardHidePending = false
         openDebuggingOnFocus = false
         dismissPopup()
@@ -597,24 +647,13 @@ internal class PhoneBrowserView(
             menuIcon(BrowserSymbol.REFRESH, "Reload", activeTab.pageAddress != null) { reload() },
             menuIcon(BrowserSymbol.CLOSE, "Close current tab", true) { closeTab(activeTab) },
         )
-        lateinit var adBlocking: NativeToggleRow
-        adBlocking = style.toggle("Block ads") { enabled ->
-            val previouslyBlocked = blocksAds(activeTab.origin)
-            blocking = enabled
-            preferences.edit().putBoolean("block_ads", enabled).apply()
-            style.bindToggle(adBlocking, blocking)
-            reloadActiveForSettings { previouslyBlocked != blocksAds(it.origin) }
-        }
-        style.bindToggle(adBlocking, blocking)
-        showPanel(menu, "Browser menu", {
-            navigation.forEach { it.close() }
-            adBlocking.close()
-        }, maxWidthDp = 248) {
-            addPanelRow(adBlocking)
+        showPanel(menu, "Browser menu", { navigation.forEach { it.close() } }, maxWidthDp = 248) {
             addPanelRow(toolbar().apply {
                 for (button in navigation) addView(button, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
             })
             addPanelRow(panelAction("History", BrowserSymbol.HISTORY, action = ::showHistory))
+            addPanelRow(panelAction(context.getString(R.string.browser_settings), BrowserSymbol.SETTINGS,
+                action = ::showBrowserSettings))
             if (onBrowserDebugging != null) {
                 addPanelRow(panelAction("Browser debugging", enabled = canEnableCdp) {
                     if (hasWindowFocus()) onBrowserDebugging?.invoke() else openDebuggingOnFocus = true
@@ -628,6 +667,7 @@ internal class PhoneBrowserView(
 
     private fun showTabs() {
         if (!canPresentPage() || !hasWindowFocus()) return
+        cancelSitePermissionRequest()
         dismissPopup()
         tabSelectorHadFocus = tabSelector.hasFocus()
         saveAddress()
@@ -754,78 +794,156 @@ internal class PhoneBrowserView(
 
     private fun blocksAds(origin: String?): Boolean = blocking && (origin == null || origin !in unblockedOrigins)
 
-    private fun reloadActiveForSettings(affected: (Tab) -> Boolean = { true }) {
-        if (affected(activeTab)) reload(explicitNavigation = false)
+    private fun showSiteIdentity() {
+        if (!canPresentPage()) return
+        val tab = activeTab
+        val identity = BrowserSiteIdentity(tab.origin, verifiedSiteOrigin())
+        showPanel(siteButton, context.getString(R.string.browser_site_information), maxWidthDp = 312) {
+            addPanelRow(browserSiteIdentityRow(context, style, identity))
+            addPanelRow(panelAction(context.getString(R.string.browser_site_settings), BrowserSymbol.SETTINGS) {
+                if (activeTab === tab && tab.origin == identity.origin) showSiteSettings()
+            }, divider = true)
+        }
+    }
+
+    private fun showBrowserSettings() {
+        val settings = openBrowserSettings(R.string.browser_settings, menu) ?: return
+        val screen = settings.screen
+        lateinit var clearCookies: NativeSettingsRow
+        clearCookies = screen.setting(R.string.browser_clear_session_cookies) {
+            confirmBrowserAction(clearCookies, context.getString(R.string.browser_confirm_clear_session_cookies),
+                context.getString(R.string.browser_confirm_clear_session_cookies_detail),
+                context.getString(R.string.browser_clear_cookies), inSettings = true) {
+                clearSessionCookies(screen)
+            }
+        }
+        screen.group(R.string.browser_privacy,
+            screen.toggle(R.string.browser_block_ads, checked = { blocking }) { enabled ->
+                val previouslyBlocked = blocksAds(activeTab.origin)
+                blocking = enabled
+                preferences.edit().putBoolean("block_ads", enabled).apply()
+                settings.reloadOnReturn = settings.reloadOnReturn || previouslyBlocked != blocksAds(activeTab.origin)
+            },
+            screen.toggle(R.string.browser_allow_cookies, checked = { cookiesAllowed }) { enabled ->
+                if (runCatching { CookieManager.getInstance().setAcceptCookie(enabled) }.isSuccess) {
+                    settings.reloadOnReturn = settings.reloadOnReturn || cookiesAllowed != enabled
+                    cookiesAllowed = enabled
+                    preferences.edit().putBoolean("cookies_allowed", enabled).apply()
+                } else {
+                    screen.showFeedback(context.getString(R.string.browser_cookies_unavailable))
+                }
+            },
+            screen.setting(R.string.browser_third_party_cookies, R.string.browser_blocked),
+            clearCookies,
+        )
+        screen.group(R.string.browser_content,
+            screen.setting(R.string.browser_javascript, R.string.browser_allowed),
+            screen.setting(R.string.browser_automatic_popups, R.string.browser_blocked),
+        )
     }
 
     private fun showSiteSettings() {
-        if (!canPresentPage()) return
-        val origin = verifiedSiteOrigin()
-        val toggles = mutableListOf<NativeToggleRow>()
-        val siteShields = origin?.let { siteOrigin ->
-            lateinit var site: NativeToggleRow
-            site = style.toggle("Block ads on this site") { enabled ->
-                unblockedOrigins = if (enabled) unblockedOrigins - siteOrigin else unblockedOrigins + siteOrigin
-                preferences.edit().putStringSet("unblocked_origins", unblockedOrigins).apply()
-                style.bindToggle(site, blocksAds(siteOrigin), enabled = blocking)
-                reloadActiveForSettings { it.origin == siteOrigin }
-            }.also(toggles::add)
-            style.bindToggle(site, blocksAds(siteOrigin), enabled = blocking)
-            site
+        val tab = activeTab
+        val identity = BrowserSiteIdentity(tab.origin, verifiedSiteOrigin())
+        val settings = openBrowserSettings(R.string.browser_site_settings, siteButton) ?: return
+        val screen = settings.screen
+        val origin = identity.verifiedOrigin
+        val summary = browserSiteIdentityRow(context, style, identity)
+        fun currentSite() = activeTab === tab && identity.canEdit(tab.origin)
+        if (origin != null) {
+            screen.group(null, summary,
+                screen.toggle(R.string.browser_block_ads, checked = { blocksAds(origin) }, enabled = blocking,
+                    detail = if (blocking) null else { _ -> R.string.browser_global_ad_blocking_off }) { enabled ->
+                    if (currentSite()) {
+                        val previouslyBlocked = blocksAds(origin)
+                        unblockedOrigins = if (enabled) unblockedOrigins - origin else unblockedOrigins + origin
+                        preferences.edit().putStringSet("unblocked_origins", unblockedOrigins).apply()
+                        settings.reloadOnReturn = settings.reloadOnReturn || previouslyBlocked != blocksAds(origin)
+                    } else {
+                        screen.showFeedback(context.getString(R.string.browser_site_changed))
+                    }
+                },
+            )
+        } else {
+            screen.group(null, summary)
         }
-        lateinit var cookies: NativeToggleRow
-        cookies = style.toggle("Allow site cookies") { enabled ->
-            if (runCatching { CookieManager.getInstance().setAcceptCookie(enabled) }.isFailure) {
-                showStatus("Android WebView cookies are unavailable.")
-                return@toggle
-            }
-            cookiesAllowed = enabled
-            preferences.edit().putBoolean("cookies_allowed", enabled).apply()
-            style.bindToggle(cookies, cookiesAllowed)
-            reloadActiveForSettings()
-        }.also(toggles::add)
-        style.bindToggle(cookies, cookiesAllowed)
-        val protectedMedia = origin?.let { site ->
-            style.toggle("Allow protected media on this site") { allowed ->
-                setProtectedMedia(site, allowed)
-            }.also { toggle ->
-                style.bindToggle(toggle, site in protectedMediaOrigins)
-                toggles.add(toggle)
-            }
-        }
-        val clear = panelAction("Clear session cookies") {
-            confirmBrowserAction(siteButton, "Clear session cookies?", "This applies to all sites in the RC browser. Some sites may sign you out.", "Clear cookies", ::clearSessionCookies)
-        }
-        showPanel(siteButton, "Site settings", { toggles.forEach { it.close() } }) {
-            addPanelRow(panelHeading("Site settings"))
-            origin?.let { addPanelRow(panelDetail(it)) }
-            siteShields?.let { addPanelRow(it, divider = true) }
-            addPanelRow(cookies, divider = true)
-            addPanelRow(panelDetail("Cookie controls apply to all tabs. Third-party cookies are blocked."))
-            addPanelRow(clear, divider = true)
-            addPanelRow(panelHeading("Site permissions"), divider = true)
-            if (protectedMedia != null) {
-                addPanelRow(protectedMedia)
-                addPanelRow(panelDetail("Allows this site to use Android’s protected media identifier to request a playback license."))
+        val permissions = BrowserSitePermission.entries.map { permission ->
+            if (origin == null || !supportsSitePermission(permission)) {
+                screen.setting(permission.label, R.string.browser_unavailable)
             } else {
-                addPanelRow(panelDetail("Open a site to manage its protected media permission."))
+                screen.permission(permission, current = { sitePermissions.choice(origin, permission) }) { choice ->
+                    if (currentSite()) {
+                        setSitePermission(origin, permission, choice)
+                        true
+                    } else {
+                        screen.showFeedback(context.getString(R.string.browser_site_changed))
+                        false
+                    }
+                }
             }
-            addPanelRow(panelDetail("Camera · Blocked\nMicrophone · Blocked\nLocation · Blocked"))
         }
+        screen.group(R.string.browser_permissions, *permissions.toTypedArray())
     }
 
-    private fun setProtectedMedia(origin: String, allowed: Boolean) {
+    private fun openBrowserSettings(title: Int, opener: View): SettingsPresentation? {
+        if (!canPresentPage()) return null
         dismissPopup()
+        cancelSitePermissionRequest()
         invalidateSharedPage()
-        protectedMediaOrigins = if (allowed) protectedMediaOrigins + origin else protectedMediaOrigins - origin
-        preferences.edit().putStringSet(BrowserProtectedMedia.ALLOWED_ORIGINS, protectedMediaOrigins).apply()
-        if (allowed) {
-            showStatus("Protected media allowed. Reload the page to retry playback.")
-            return
+        invalidateCdpPage()
+        if (address.hasFocus()) requestFocus()
+        hideAddressKeyboard()
+        val screen = BrowserSettings(context, style, title, ::returnFromBrowserSettings)
+        val settings = SettingsPresentation(screen, opener.takeIf { it.hasFocus() })
+        browserSettings = settings
+        browserToolbar.visibility = View.GONE
+        pageContainer.visibility = View.GONE
+        renderStatus()
+        renderLoadingProgress()
+        syncPageLifecycle()
+        addView(screen, LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f))
+        screen.focusBackAction()
+        return settings
+    }
+
+    private fun returnFromBrowserSettings() {
+        val settings = removeBrowserSettings() ?: return
+        syncPageLifecycle()
+        if (settings.reloadOnReturn) reload(explicitNavigation = false)
+        settings.opener?.requestFocus()
+    }
+
+    private fun removeBrowserSettings(): SettingsPresentation? {
+        val settings = browserSettings ?: return null
+        dismissPopup()
+        browserSettings = null
+        removeView(settings.screen)
+        settings.screen.close()
+        browserToolbar.visibility = View.VISIBLE
+        pageContainer.visibility = View.VISIBLE
+        renderStatus()
+        renderLoadingProgress()
+        return settings
+    }
+
+    private fun supportsSitePermission(permission: BrowserSitePermission): Boolean {
+        val feature = when (permission) {
+            BrowserSitePermission.CAMERA -> PackageManager.FEATURE_CAMERA_ANY
+            BrowserSitePermission.MICROPHONE -> PackageManager.FEATURE_MICROPHONE
+            BrowserSitePermission.LOCATION -> PackageManager.FEATURE_LOCATION
+            BrowserSitePermission.MIDI_SYSEX -> PackageManager.FEATURE_MIDI
+            BrowserSitePermission.PROTECTED_MEDIA -> return true
         }
-        // Android's grant belongs to the WebView. Retire any instance that received it,
-        // even if the tab has since navigated to a different origin.
-        for (tab in tabs.filter { origin in it.protectedMediaGrants }) {
+        return context.packageManager.hasSystemFeature(feature)
+    }
+
+    private fun setSitePermission(origin: String, permission: BrowserSitePermission, choice: BrowserPermissionChoice) {
+        if (sitePermissions.choice(origin, permission) == choice) return
+        sitePermissions.setChoice(origin, permission, choice)
+        if (choice == BrowserPermissionChoice.ALLOW) return
+        invalidateSharedPage()
+        // A WebView can retain a grant after navigation. Replace every instance that received it.
+        for (tab in tabs.filter { (origin to permission) in it.permissionGrants }) {
             val saved = tab.page?.let(::saveHistory)
             val url = tab.pageAddress
             if (tab === activeTab) invalidateCdpPage()
@@ -837,22 +955,28 @@ internal class PhoneBrowserView(
                 }
             }
         }
-        showStatus("Protected media blocked for this site.")
     }
 
-    private fun clearSessionCookies() {
+    private fun clearSessionCookies(screen: BrowserSettings) {
         invalidateSharedPage()
+        fun feedback(text: Int) {
+            val message = context.getString(text)
+            if (browserSettings?.screen === screen) screen.showFeedback(message)
+            else if (canPresentPage()) showStatus(message)
+        }
         runCatching {
             CookieManager.getInstance().removeSessionCookies { removed ->
-                if (canPresentPage()) showStatus(if (removed) "Session cookies cleared." else "No session cookies to clear.")
+                feedback(if (removed) R.string.browser_session_cookies_cleared else R.string.browser_no_session_cookies)
             }
-        }.onFailure { showStatus("Android WebView cookies are unavailable.") }
+        }.onFailure { feedback(R.string.browser_cookies_unavailable) }
     }
 
-    private fun confirmBrowserAction(anchor: View, title: String, detail: String, label: String, action: () -> Unit) {
+    private fun confirmBrowserAction(
+        anchor: View, title: String, detail: String, label: String, inSettings: Boolean = false, action: () -> Unit,
+    ) {
         val cancel = panelAction("Cancel") {}
         val confirm = panelAction(label, action = action).apply { filterTouchesWhenObscured = true }
-        showPanel(anchor, title) {
+        showPanel(anchor, title, inSettings = inSettings) {
             addPanelRow(panelHeading(title))
             addPanelRow(panelDetail(detail))
             addPanelRow(cancel, divider = true)
@@ -974,10 +1098,14 @@ internal class PhoneBrowserView(
     }
 
     private fun showPanel(
-        anchor: View, title: String, dispose: () -> Unit = {}, maxWidthDp: Int = 344, fill: NativeGroupLayout.() -> Unit,
+        anchor: View, title: String, dispose: () -> Unit = {}, maxWidthDp: Int = 344, inSettings: Boolean = false,
+        fill: NativeGroupLayout.() -> Unit,
     ) {
+        val settings = browserSettings
+        fun ownerVisible() = if (inSettings) settings != null && settings === browserSettings && canPresentBrowserUi()
+            else canPresentPage() && sitePermissionRequest == null
         dismissPopup()
-        if (!canPresentPage() || !anchor.isAttachedToWindow) {
+        if (!ownerVisible() || !anchor.isAttachedToWindow || !anchor.isShown) {
             dispose()
             return
         }
@@ -1005,7 +1133,7 @@ internal class PhoneBrowserView(
             } else null
             owner.afterDismiss = null
             dispose()
-            if (canPresentPage()) action?.invoke()
+            if (ownerVisible()) action?.invoke()
         }
         popup = owner
         val alignStart = anchor === siteButton
@@ -1037,6 +1165,116 @@ internal class PhoneBrowserView(
 
     private fun dp(value: Int) = style.dp(value)
 
+    private fun beginSitePermissionRequest(
+        tab: Tab,
+        web: WebView,
+        key: Any,
+        requestedOrigin: String,
+        permissions: Set<BrowserSitePermission>,
+        respond: (Boolean) -> Unit,
+    ) {
+        val document = web.url
+        val origin = browserPermissionOrigin(document, requestedOrigin)
+        if (document == null || origin == null || sitePermissionRequest != null || !hasWindowFocus() ||
+            permissions.any { !supportsSitePermission(it) || sitePermissions.choice(origin, it) == BrowserPermissionChoice.BLOCK }) {
+            respond(false)
+            return
+        }
+        val request = SitePermissionRequest(tab, web, key, document, origin, permissions, respond)
+        if (!canAnswerSitePermission(request)) {
+            respond(false)
+            return
+        }
+        if (permissions.all { sitePermissions.choice(origin, it) == BrowserPermissionChoice.ALLOW && it.androidAllows(context) }) {
+            grantSitePermission(request)
+            return
+        }
+        sitePermissionRequest = request
+        invalidateSharedPage()
+        val dialog = browserPermissionDialog(this, style, origin, permissions,
+            dismiss = { if (sitePermissionRequest === request) cancelSitePermissionRequest() },
+            block = { decideSitePermission(request, allow = false) },
+            allow = { decideSitePermission(request, allow = true) })
+        permissionDialog = dialog
+        try {
+            dialog.show()
+        } catch (_: WindowManager.BadTokenException) {
+            cancelSitePermissionRequest()
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun canAnswerSitePermission(request: SitePermissionRequest) =
+        request.tab === activeTab && request.web === page && canPresentPage() && popup == null && cdpInvalidation == null &&
+            request.document == request.tab.pageAddress && request.document == request.web.url &&
+            request.origin == request.tab.origin && !request.tab.loadingFailed && request.web.certificate != null
+
+    private fun decideSitePermission(request: SitePermissionRequest, allow: Boolean) {
+        if (sitePermissionRequest !== request || request.confirmed) return
+        if (!canAnswerSitePermission(request)) {
+            cancelSitePermissionRequest()
+            return
+        }
+        if (!allow) {
+            cancelSitePermissionRequest()
+            request.permissions.forEach { setSitePermission(request.origin, it, BrowserPermissionChoice.BLOCK) }
+            return
+        }
+        request.confirmed = true
+        val androidPermissions = request.permissions.filterNot { it.androidAllows(context) }
+            .flatMap { it.androidPermissions }.distinct().toTypedArray()
+        request.awaitingAndroid = androidPermissions.isNotEmpty()
+        dismissPermissionDialog()
+        if (!request.awaitingAndroid) {
+            post { resolveSitePermissionWhenVisible() }
+            return
+        }
+        val activity = context as? PhoneActivity
+        val started = activity?.requestBrowserPermissions(androidPermissions) {
+            if (sitePermissionRequest === request) {
+                request.awaitingAndroid = false
+                resolveSitePermissionWhenVisible()
+            }
+        } == true
+        if (!started) cancelSitePermissionRequest()
+    }
+
+    private fun resolveSitePermissionWhenVisible() {
+        val request = sitePermissionRequest ?: return
+        if (!request.confirmed || request.awaitingAndroid || !canPresentBrowserUi() || !hasWindowFocus()) return
+        if (!canAnswerSitePermission(request) ||
+            request.permissions.any { sitePermissions.choice(request.origin, it) == BrowserPermissionChoice.BLOCK }) {
+            cancelSitePermissionRequest()
+            return
+        }
+        if (request.permissions.any { !it.androidAllows(context) }) {
+            cancelSitePermissionRequest()
+            showStatus(context.getString(R.string.browser_android_permission_denied))
+            return
+        }
+        sitePermissionRequest = null
+        request.permissions.forEach { setSitePermission(request.origin, it, BrowserPermissionChoice.ALLOW) }
+        grantSitePermission(request)
+    }
+
+    private fun grantSitePermission(request: SitePermissionRequest) {
+        request.permissions.forEach { request.tab.permissionGrants.add(request.origin to it) }
+        request.respond(true)
+    }
+
+    private fun cancelSitePermissionRequest(respond: Boolean = true) {
+        val request = sitePermissionRequest ?: return
+        sitePermissionRequest = null
+        dismissPermissionDialog()
+        if (respond) request.respond(false)
+    }
+
+    private fun dismissPermissionDialog() {
+        val dialog = permissionDialog ?: return
+        permissionDialog = null
+        dialog.dismiss()
+    }
+
     @SuppressLint("SetJavaScriptEnabled")
     private fun createPage(tab: Tab = activeTab): WebView? {
         val web = try {
@@ -1057,7 +1295,7 @@ internal class PhoneBrowserView(
             javaScriptCanOpenWindowsAutomatically = false
             // Let links targeting a new window navigate the current tab through its WebViewClient.
             setSupportMultipleWindows(false)
-            setGeolocationEnabled(false)
+            setGeolocationEnabled(true)
             useWideViewPort = true
             loadWithOverviewMode = true
             builtInZoomControls = true
@@ -1071,19 +1309,28 @@ internal class PhoneBrowserView(
         web.webViewClient = BrowserClient(tab)
         web.webChromeClient = object : WebChromeClient() {
             override fun onPermissionRequest(request: PermissionRequest) {
-                if (tab !== activeTab || tab.page !== web || !canPresentPage() || !hasWindowFocus() ||
-                    popup != null || cdpInvalidation != null) {
+                val permissions = BrowserSitePermission.fromWebResources(request.resources)
+                if (permissions == null) {
                     request.deny()
                     return
                 }
-                val origin = BrowserProtectedMedia.allowedOrigin(web.url, request.origin.toString(),
-                    request.resources, protectedMediaOrigins)
-                if (origin == null || origin != tab.origin) {
-                    request.deny()
-                    return
+                beginSitePermissionRequest(tab, web, request, request.origin.toString(), permissions) { allowed ->
+                    if (allowed) request.grant(permissions.mapNotNull { it.webResource }.toTypedArray()) else request.deny()
                 }
-                tab.protectedMediaGrants.add(origin)
-                request.grant(arrayOf(PermissionRequest.RESOURCE_PROTECTED_MEDIA_ID))
+            }
+
+            override fun onPermissionRequestCanceled(request: PermissionRequest) {
+                if (sitePermissionRequest?.key === request) cancelSitePermissionRequest(respond = false)
+            }
+
+            override fun onGeolocationPermissionsShowPrompt(origin: String, callback: GeolocationPermissions.Callback) {
+                beginSitePermissionRequest(tab, web, web, origin, setOf(BrowserSitePermission.LOCATION)) { allowed ->
+                    callback.invoke(origin, allowed, false)
+                }
+            }
+
+            override fun onGeolocationPermissionsHidePrompt() {
+                if (sitePermissionRequest?.key === web) cancelSitePermissionRequest(respond = false)
             }
 
             override fun onProgressChanged(view: WebView, newProgress: Int) {
@@ -1110,6 +1357,7 @@ internal class PhoneBrowserView(
     }
 
     private fun startLoading(tab: Tab, url: String, explicitNavigation: Boolean = false) {
+        if (sitePermissionRequest?.tab === tab) cancelSitePermissionRequest()
         if (tab === activeTab) invalidateSharedPage()
         tab.pageReady = false
         tab.loadingFailed = false
@@ -1126,7 +1374,7 @@ internal class PhoneBrowserView(
     private fun renderLoadingProgress() {
         val loadingProgress = activeTab.loadingProgress
         progress.visibility = when {
-            tabOverview != null -> View.GONE
+            tabOverview != null || browserSettings != null -> View.GONE
             loadingProgress.isLoading -> View.VISIBLE
             else -> View.INVISIBLE
         }
@@ -1146,10 +1394,11 @@ internal class PhoneBrowserView(
     private fun renderStatus() {
         val message = listOfNotNull(activeTab.status, debugFeedback).joinToString("\n")
         status.text = message
-        status.visibility = if (message.isEmpty() || tabOverview != null) View.GONE else View.VISIBLE
+        status.visibility = if (message.isEmpty() || tabOverview != null || browserSettings != null) View.GONE else View.VISIBLE
     }
 
     private fun failLoading(tab: Tab, message: String) {
+        if (sitePermissionRequest?.tab === tab) cancelSitePermissionRequest()
         if (tab === activeTab) invalidateSharedPage()
         tab.pageReady = false
         tab.loadingFailed = true
@@ -1260,7 +1509,10 @@ internal class PhoneBrowserView(
 
         override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) {
             if (view !== tab.page) return
-            if (tab === activeTab && url != tab.pageAddress) invalidateSharedPage()
+            if (tab === activeTab && url != tab.pageAddress) {
+                cancelSitePermissionRequest()
+                invalidateSharedPage()
+            }
             updateAddress(tab, url)
             reconcileLoadingProgress(tab, view)
         }

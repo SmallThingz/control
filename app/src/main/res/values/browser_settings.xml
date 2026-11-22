@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_site_information">Site information</string>
+    <string name="browser_site_settings">Site settings</string>
+    <string name="browser_settings">Browser settings</string>
+    <string name="browser_back_to_browser">Back to browser</string>
+    <string name="browser_secure_connection">Secure connection</string>
+    <string name="browser_unverified_connection">Connection not verified</string>
+    <string name="browser_no_site">No site selected</string>
+    <string name="browser_site_changed">The site connection changed. Reopen Site settings.</string>
+    <string name="browser_privacy">Privacy</string>
+    <string name="browser_content">Web content</string>
+    <string name="browser_permissions">Permissions</string>
+    <string name="browser_block_ads">Block ads</string>
+    <string name="browser_global_ad_blocking_off">Browser ad blocking is off</string>
+    <string name="browser_allow_cookies">Allow cookies</string>
+    <string name="browser_third_party_cookies">Third-party cookies</string>
+    <string name="browser_clear_session_cookies">Clear session cookies</string>
+    <string name="browser_confirm_clear_session_cookies">Clear session cookies?</string>
+    <string name="browser_confirm_clear_session_cookies_detail">This applies to all sites and may sign you out.</string>
+    <string name="browser_clear_cookies">Clear cookies</string>
+    <string name="browser_session_cookies_cleared">Session cookies cleared.</string>
+    <string name="browser_no_session_cookies">No session cookies to clear.</string>
+    <string name="browser_cookies_unavailable">Android WebView cookies are unavailable.</string>
+    <string name="browser_javascript">JavaScript</string>
+    <string name="browser_automatic_popups">Automatic pop-ups</string>
+    <string name="browser_protected_media">Protected media</string>
+    <string name="browser_camera">Camera</string>
+    <string name="browser_microphone">Microphone</string>
+    <string name="browser_location">Location</string>
+    <string name="browser_midi_sysex">MIDI SysEx</string>
+    <string name="browser_allowed">Allowed</string>
+    <string name="browser_ask">Ask</string>
+    <string name="browser_allow">Allow</string>
+    <string name="browser_block">Block</string>
+    <string name="browser_unavailable">Unavailable</string>
+    <string name="browser_android_permission_required">Android permission required</string>
+    <string name="browser_android_permission_denied">Android permission denied.</string>
+    <string name="browser_permission_choice_description">%1$s, %2$s</string>
+    <string name="browser_site_permission_prompt">Allow site access?</string>
+    <string name="browser_blocked">Blocked</string>
+</resources>
