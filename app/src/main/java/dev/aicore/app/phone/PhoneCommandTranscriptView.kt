@@ -13,6 +13,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import android.widget.AbsListView
 import android.widget.BaseAdapter
 import android.widget.ImageView
 import android.widget.FrameLayout
@@ -56,6 +57,14 @@ internal class PhoneCommandTranscriptView(
     )
     private var snapshot = PhoneCommandSnapshot(emptyList(), 0L)
     private var touching = false
+    private var scrollState = AbsListView.OnScrollListener.SCROLL_STATE_IDLE
+    private var navigating = false
+    private var layingOutList = false
+    private var userNavigationAnchor: Pair<Int, Int>? = null
+    private var tailSelection: Triple<Long, Int, Int>? = null
+    private var tailAlignmentPending = false
+    private val tail = TranscriptTailFollow()
+    private val alignTail = Runnable { alignTranscriptTail() }
     private var accessibilityFocusedRow: Long? = null
     private var expandedId: Long? = null
     private var restoredAnchor: TranscriptAnchor? = null
@@ -94,42 +103,66 @@ internal class PhoneCommandTranscriptView(
                     touching = true
                     openingRow = null
                 }
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> touching = false
             }
-            return super.dispatchTouchEvent(event)
+            return super.dispatchTouchEvent(event).also {
+                if (event.actionMasked == MotionEvent.ACTION_UP || event.actionMasked == MotionEvent.ACTION_CANCEL) {
+                    touching = false
+                    scheduleTailAlignment()
+                }
+            }
         }
 
         override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
-            if (event.actionMasked == MotionEvent.ACTION_SCROLL) openingRow = null
-            return super.dispatchGenericMotionEvent(event)
+            if (event.actionMasked != MotionEvent.ACTION_SCROLL) return super.dispatchGenericMotionEvent(event)
+            return withScrollInput { super.dispatchGenericMotionEvent(event) }
         }
 
         override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-            if (event.action == KeyEvent.ACTION_DOWN) when (event.keyCode) {
-                KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_PAGE_UP,
-                KeyEvent.KEYCODE_PAGE_DOWN, KeyEvent.KEYCODE_MOVE_HOME, KeyEvent.KEYCODE_MOVE_END,
-                KeyEvent.KEYCODE_TAB -> openingRow = null
+            if (event.action != KeyEvent.ACTION_DOWN || event.keyCode !in transcriptScrollKeys) {
+                return super.dispatchKeyEvent(event)
             }
-            return super.dispatchKeyEvent(event)
+            return withScrollInput {
+                super.dispatchKeyEvent(event).also {
+                    if (event.keyCode == KeyEvent.KEYCODE_MOVE_END && childCount > 0 && !isLayoutRequested && transcriptAtTail()) {
+                        tail.userScrolled(atTail = true)
+                    }
+                }
+            }
         }
 
         override fun performAccessibilityAction(action: Int, arguments: Bundle?): Boolean {
-            when (action) {
+            val scrolling = when (action) {
                 AccessibilityNodeInfo.ACTION_SCROLL_FORWARD, AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD,
                 AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_UP.id,
                 AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_DOWN.id,
-                AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_TO_POSITION.id -> openingRow = null
-                else -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
+                AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_TO_POSITION.id -> true
+                else -> Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
                     (action == AccessibilityNodeInfo.AccessibilityAction.ACTION_PAGE_UP.id ||
                         action == AccessibilityNodeInfo.AccessibilityAction.ACTION_PAGE_DOWN.id)
-                ) openingRow = null
             }
-            return super.performAccessibilityAction(action, arguments)
+            return if (scrolling) withScrollInput { super.performAccessibilityAction(action, arguments) }
+            else super.performAccessibilityAction(action, arguments)
+        }
+
+        override fun layoutChildren() {
+            layingOutList = true
+            try {
+                super.layoutChildren()
+            } finally {
+                layingOutList = false
+            }
         }
 
         override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
             super.onLayout(changed, left, top, right, bottom)
-            revealOpeningRow()
+            userNavigationAnchor?.let {
+                userNavigationAnchor = null
+                if (childCount > 0 && it != scrollPosition()) tail.userScrolled(transcriptAtTail())
+            }
+            if (openingRow != null) {
+                revealOpeningRow()
+                if (openingRow == null) tail.beforeContentChange(transcriptAtTail())
+            } else scheduleTailAlignment()
         }
     }.apply {
         divider = null
@@ -140,6 +173,22 @@ internal class PhoneCommandTranscriptView(
         selector = android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT)
         setRecyclerListener { (it as? TranscriptRow)?.recycle() }
         adapter = this@PhoneCommandTranscriptView.adapter
+        setOnScrollListener(object : AbsListView.OnScrollListener {
+            override fun onScrollStateChanged(view: AbsListView, state: Int) {
+                scrollState = state
+                if (state == AbsListView.OnScrollListener.SCROLL_STATE_TOUCH_SCROLL && view.childCount > 0) {
+                    tail.userScrolled(!view.canScrollVertically(1))
+                }
+                if (state == AbsListView.OnScrollListener.SCROLL_STATE_IDLE) scheduleTailAlignment()
+            }
+
+            override fun onScroll(view: AbsListView, first: Int, visible: Int, total: Int) {
+                if (!layingOutList && visible > 0 &&
+                    (touching || navigating || scrollState != AbsListView.OnScrollListener.SCROLL_STATE_IDLE)) {
+                    tail.userScrolled(!view.canScrollVertically(1))
+                }
+            }
+        })
     }
 
     val view: View = object : LinearLayout(context) {
@@ -159,6 +208,11 @@ internal class PhoneCommandTranscriptView(
         override fun onDetachedFromWindow() {
             openingRow = null
             touching = false
+            list.removeCallbacks(alignTail)
+            tailAlignmentPending = false
+            scrollState = AbsListView.OnScrollListener.SCROLL_STATE_IDLE
+            userNavigationAnchor = null
+            tailSelection = null
             closeCommandDialog()
             expansionLifecycle?.removeObserver(expansionLifecycleObserver)
             expansionLifecycle = null
@@ -184,12 +238,18 @@ internal class PhoneCommandTranscriptView(
             openingRow = null
             touching = false
             accessibilityFocusedRow = null
+            list.removeCallbacks(alignTail)
+            tailAlignmentPending = false
+            scrollState = AbsListView.OnScrollListener.SCROLL_STATE_IDLE
+            userNavigationAnchor = null
+            tailSelection = null
             closeCommandDialog()
         }
         view.visibility = if (shown) View.VISIBLE else View.GONE
     }
 
     fun restore(state: Bundle?) {
+        tail.restore(state?.let { it.getBoolean("follow_tail", !it.containsKey("first")) } ?: true)
         expandedId = state?.getLong("expanded", -1)?.takeUnless { it == -1L }
         state?.getLong("first", -1)?.takeUnless { it == -1L }?.let {
             restoredAnchor = TranscriptAnchor(it, state.getInt("top"))
@@ -197,6 +257,7 @@ internal class PhoneCommandTranscriptView(
     }
 
     fun save(): Bundle = Bundle().apply {
+        putBoolean("follow_tail", tail.isFollowing)
         expandedId?.let { putLong("expanded", it) }
         (list.getChildAt(0) as? TranscriptRow)?.let { row ->
             row.entry?.id?.let { putLong("first", it); putInt("top", row.top) }
@@ -207,11 +268,20 @@ internal class PhoneCommandTranscriptView(
         val prior = snapshot
         if (prior == entries && prior.omittedCount == entries.omittedCount) return
         val sameIds = prior.size == entries.size && prior.indices.all { prior[it].id == entries[it].id }
+        // Read settled geometry before rebinding rows; a following list may already have another layout pending.
+        if (prior.isNotEmpty() && list.isShown && openingRow == null && list.childCount > 0) {
+            tail.beforeContentChange(transcriptAtTail(), settled = !list.isLayoutRequested && !tailAlignmentPending)
+        }
+        val followUpdate = shouldFollowTail()
         // A live status or output update can change the height of the row the user just opened.
-        if (!sameIds) openingRow = null
+        if (!sameIds && openingRow != null) {
+            openingRow = null
+            tail.beforeContentChange(false)
+        }
         if (expandedId != null && entries.none { it.id == expandedId }) expandedId = null
         if (commandDialog?.first?.let { id -> entries.none { it.id == id } } == true) closeCommandDialog()
         snapshot = entries
+        tailSelection = null
         if (sameIds) {
             for (index in 0 until list.childCount) {
                 val row = list.getChildAt(index) as? TranscriptRow ?: continue
@@ -228,7 +298,7 @@ internal class PhoneCommandTranscriptView(
             restoredAnchor = null
             adapter.notifyDataSetChanged()
             if (entries.isNotEmpty()) {
-                if (anchor == null) list.setSelection(entries.lastIndex)
+                if (followUpdate || anchor == null) list.setSelection(entries.lastIndex)
                 else {
                     val index = entries.binarySearchBy(anchor.id) { it.id }
                     val position = transcriptAnchorPosition(index, entries.lastIndex)
@@ -236,12 +306,69 @@ internal class PhoneCommandTranscriptView(
                 }
             }
         }
+        if (entries.isEmpty()) tail.restore(true)
+        else if (followUpdate) scheduleTailAlignment()
         empty.visibility = if (entries.isEmpty()) View.VISIBLE else View.GONE
         val omitted = entries.omittedCount
         val label = if (omitted > 0) context.resources.getQuantityString(
             R.plurals.rc_command_earlier_omitted, omitted.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), omitted,
         ) else context.getString(R.string.rc_command_transcript_title)
         if (!label.contentEquals(heading.text)) heading.text = label
+    }
+
+    private inline fun <T> withScrollInput(action: () -> T): T {
+        openingRow = null
+        val before = scrollPosition()
+        navigating = true
+        return try {
+            action()
+        } finally {
+            navigating = false
+            if (list.childCount > 0 && before != scrollPosition()) {
+                tail.userScrolled(transcriptAtTail())
+            } else if (list.isLayoutRequested) {
+                userNavigationAnchor = before
+            }
+            scheduleTailAlignment()
+        }
+    }
+
+    private fun scrollPosition() = list.firstVisiblePosition to (list.getChildAt(0)?.top ?: 0)
+
+    private fun transcriptAtTail() = !list.canScrollVertically(1)
+
+    private fun shouldFollowTail() = tail.canFollow(
+        interacting = touching || navigating || userNavigationAnchor != null ||
+            scrollState != AbsListView.OnScrollListener.SCROLL_STATE_IDLE,
+        readingRow = openingRow != null || accessibilityFocusedRow != null || commandDialog != null ||
+            list.findFocus()?.let { it !== list } == true,
+    )
+
+    private fun scheduleTailAlignment() {
+        if (snapshot.isEmpty() || !list.isShown || !shouldFollowTail()) return
+        if (!tailAlignmentPending) {
+            tailAlignmentPending = true
+            list.postOnAnimation(alignTail)
+        }
+    }
+
+    private fun alignTranscriptTail() {
+        tailAlignmentPending = false
+        if (!shouldFollowTail() || !list.isShown || snapshot.isEmpty() || list.isLayoutRequested || list.height == 0) return
+        if (transcriptAtTail()) {
+            tailSelection = null
+            return
+        }
+        val last = list.getChildAt(list.childCount - 1)?.takeIf { list.lastVisiblePosition == snapshot.lastIndex }
+        val bottom = list.height - list.paddingBottom
+        if (last != null && last.bottom > bottom) list.scrollListBy(last.bottom - bottom)
+        if (transcriptAtTail()) return
+        // One selection request per unchanged target avoids retrying an unlaid-out or clipped row each frame.
+        val revealTarget = Triple(snapshot[snapshot.lastIndex].id, bottom, last?.height ?: 0)
+        if (tailSelection == revealTarget) return
+        tailSelection = revealTarget
+        if (last == null) list.setSelection(snapshot.lastIndex)
+        else list.setSelectionFromTop(snapshot.lastIndex, bottom - list.paddingTop - last.height)
     }
 
     private fun syncExpansionRuntime() {
@@ -587,6 +714,11 @@ internal class PhoneCommandTranscriptView(
     }
 
 }
+
+private val transcriptScrollKeys = setOf(
+    KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_PAGE_UP,
+    KeyEvent.KEYCODE_PAGE_DOWN, KeyEvent.KEYCODE_MOVE_HOME, KeyEvent.KEYCODE_MOVE_END, KeyEvent.KEYCODE_TAB,
+)
 
 internal data class TranscriptAnchor(val id: Long, val top: Int)
 
