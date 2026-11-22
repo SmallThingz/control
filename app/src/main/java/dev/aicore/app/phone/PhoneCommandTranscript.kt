@@ -395,26 +395,42 @@ private fun credentialEnd(text: String, start: Int): Int {
     return at
 }
 
-// These short options identify a credential only for the named program.
-private val passwordSwitch = Regex(
-    """(?<![\w./-])(?:[\w./-]*/)?(?:(curl)[ \t]+(?:[^\r\n;&|]{0,2048}?[ \t]+)?(-[uU])|(sshpass|mysql|mysqldump)[ \t]+(?:[^\r\n;&|]{0,2048}?[ \t]+)?(-p))""",
-)
+// These short options identify credentials only for the named program.
+private val passwordProgram = Regex("""(?<![\w./-])(?:[\w./-]*/)?(curl|sshpass|mysql|mysqldump)(?=[ \t])""")
+private val passwordPrograms = setOf("curl", "sshpass", "mysql", "mysqldump")
+
 private fun redactPasswordSwitches(text: String): String {
     var copied = 0
     val result = StringBuilder()
     var scan = 0
     while (true) {
-        val match = passwordSwitch.find(text, scan) ?: break
+        val match = passwordProgram.find(text, scan) ?: break
+        var program = match.groupValues[1]
         scan = match.range.last + 1
-        val program = match.groupValues[1].ifEmpty { match.groupValues[3] }
-        // mysql -p alone prompts. Only its attached form supplies a password.
-        if (program.startsWith("mysql") && text.getOrNull(scan)?.isWhitespace() == true) continue
-        while (text.getOrNull(scan) == ' ' || text.getOrNull(scan) == '\t') scan++
-        val end = credentialEnd(text, scan)
-        if (end <= scan) continue
-        result.append(text, copied, scan).append(redactedValue)
-        copied = end
-        scan = end
+        while (scan < text.length) {
+            while (text.getOrNull(scan) == ' ' || text.getOrNull(scan) == '\t') scan++
+            val char = text.getOrNull(scan) ?: break
+            if (char.isWhitespace() || char in ";&|") break
+            val tokenStart = scan
+            val tokenEnd = credentialEnd(text, tokenStart)
+            scan = tokenEnd
+            val flag = if (char == '-') text.getOrNull(tokenStart + 1) else null
+            val sensitive = if (program == "curl") flag == 'u' || flag == 'U' else flag == 'p'
+            if (!sensitive) {
+                val nextProgram = text.substring(tokenStart, tokenEnd).substringAfterLast('/')
+                if (nextProgram in passwordPrograms) program = nextProgram
+                continue
+            }
+            var start = tokenStart + 2
+            // mysql -p alone prompts. Only its attached form supplies a password.
+            if (start == tokenEnd && program in setOf("mysql", "mysqldump")) continue
+            while (text.getOrNull(start) == ' ' || text.getOrNull(start) == '\t') start++
+            val end = credentialEnd(text, start)
+            if (start >= end) continue
+            result.append(text, copied, start).append(redactedValue)
+            copied = end
+            scan = end
+        }
     }
     if (copied == 0) return text
     return result.append(text, copied, text.length).toString()
