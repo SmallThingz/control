@@ -729,6 +729,7 @@ internal class PhoneBrowserView(
             addPanelRow(toolbar().apply {
                 for (button in navigation) addView(button, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
             })
+            addPanelRow(panelAction("New tab", BrowserSymbol.ADD, action = ::newTab), divider = true)
             addPanelRow(panelAction("History", BrowserSymbol.HISTORY, action = ::showHistory))
             if (externalAddress != null) {
                 addPanelRow(panelAction(context.getString(R.string.browser_open_in_another_browser), BrowserSymbol.WEB) {
@@ -837,7 +838,7 @@ internal class PhoneBrowserView(
         if (!canUseTabPreviews() || !activeTab.pageReady || web.url != activeTab.pageAddress ||
             !web.isShown || web.width == 0 || web.height == 0) return
         val scale = 256f / web.width
-        val height = (web.height * scale).roundToInt().coerceIn(1, 160)
+        val height = (web.height * scale).roundToInt().coerceIn(1, 256)
         val bitmap = Bitmap.createBitmap(256, height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         try {
@@ -948,10 +949,10 @@ internal class PhoneBrowserView(
         val settings = openBrowserSettings(R.string.browser_site_settings, siteButton) ?: return
         val screen = settings.screen
         val origin = identity.verifiedOrigin
-        val summary = browserSiteIdentityRow(context, style, identity)
+        screen.group(null, browserSiteIdentityRow(context, style, identity))
         fun currentSite() = activeTab === tab && identity.canEdit(tab.origin)
         if (origin != null) {
-            screen.group(null, summary,
+            screen.group(R.string.browser_privacy,
                 screen.toggle(R.string.browser_block_ads, checked = { blocksAds(origin) }, enabled = blocking,
                     detail = if (blocking) null else { _ -> R.string.browser_global_ad_blocking_off }) { enabled ->
                     if (!currentSite()) {
@@ -968,8 +969,6 @@ internal class PhoneBrowserView(
                     }
                 },
             )
-        } else {
-            screen.group(null, summary)
         }
         val permissions = BrowserSitePermission.entries.map { permission ->
             if (origin == null || !supportsSitePermission(permission)) {

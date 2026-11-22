@@ -186,7 +186,7 @@ internal class BrowserTabOverview(
             val preview = object : FrameLayout(context) {
                 override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
                     val width = MeasureSpec.getSize(widthMeasureSpec)
-                    val height = minOf(width * 4 / 5, style.dp(200))
+                    val height = minOf(width, style.dp(200))
                     super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY))
                 }
             }.apply {
@@ -248,6 +248,6 @@ internal class BrowserTabOverview(
 
 internal fun browserTabColumns(widthDp: Float): Int = when {
     widthDp >= 720f -> 3
-    widthDp >= 280f -> 2
+    widthDp >= 296f -> 2
     else -> 1
 }

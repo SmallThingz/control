@@ -7,8 +7,8 @@ import org.junit.Test
 class BrowserTabOverviewTest {
     @Test
     fun measuredWidthChoosesGridColumnsAtBothBreakpoints() {
-        assertEquals(1, browserTabColumns(279.9f))
-        assertEquals(2, browserTabColumns(280f))
+        assertEquals(1, browserTabColumns(295.9f))
+        assertEquals(2, browserTabColumns(296f))
         assertEquals(2, browserTabColumns(320f))
         assertEquals(2, browserTabColumns(719.9f))
         assertEquals(3, browserTabColumns(720f))
