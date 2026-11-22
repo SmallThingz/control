@@ -5,6 +5,7 @@ import android.os.UserManager
 import dev.aicore.app.phone.mcp.AndroidMcpClient
 import android.util.JsonReader
 import android.util.JsonToken
+import dev.aicore.app.phone.browser.BrowserBackend
 import dev.aicore.app.phone.browser.BrowserAddress
 import dev.aicore.app.phone.browser.BrowserProtectedMedia
 import org.json.JSONArray
@@ -144,6 +145,9 @@ internal fun validateControlSettings(value: JSONObject) {
     require(value.string("theme") in setOf("SYSTEM", "LIGHT", "DARK"))
     TunnelProvider.valueOf(value.string("tunnelProvider"))
     value.flag("rootSelected")
+    value.optionalString("browserBackend")?.let { require(it == BrowserBackend.BUILT_IN || BrowserBackend.isPackageName(it)) }
+    if (value.has("agentRequestsEnabled")) value.flag("agentRequestsEnabled")
+    if (value.has("agentRequestOverlaysEnabled")) value.flag("agentRequestOverlaysEnabled")
     if (value.has("selectedTargets")) {
         require(value.strings("selectedTargets").all { it in setOf("android", "termux", "shizuku", "root") })
     }
@@ -154,6 +158,9 @@ internal fun validateControlSettings(value: JSONObject) {
     value.optJSONObjectOrMissing("chatgpt")?.let(::chatGpt)
     value.optionalString("cloudflareToken")?.let { require(Regex("[A-Za-z0-9+/_-]{16,8190}={0,2}").matches(it)) }
 }
+
+private fun JSONObject.putAgentRequestPreferences(value: AgentRequestPreferences?): JSONObject =
+    put("agentRequestsEnabled", value?.enabled).put("agentRequestOverlaysEnabled", value?.overlayEnabled)
 
 private fun JSONObject.optJSONObjectOrMissing(key: String) = if (has(key)) getJSONObject(key) else null
 
@@ -296,6 +303,8 @@ private fun captureControlSettings(
     val tunnel = deviceStorage(context).getSharedPreferences("control.tunnel", Context.MODE_PRIVATE)
     val settings = JSONObject().put("originalCredentials", credentials)
         .putIntegrations(integrations)
+        .put("browserBackend", BrowserBackend.read(selection))
+        .putAgentRequestPreferences(AgentRequestSettings(context).snapshot())
         .put("theme", theme.getString("theme", null))
         .put("tunnelProvider", tunnel.getString("provider", null))
         .put("selectedTargets", selection.getStringSet("rc.setup.selectedTargets", null)?.let { JSONArray(it) })
@@ -305,7 +314,26 @@ private fun captureControlSettings(
 }
 
 // Each preference file must finish its disk write before the transaction can commit.
+private fun writeBrowserAndAgentPreferences(context: Context, settings: JSONObject) {
+    val browser = settings.optionalString("browserBackend")
+    if (browser != null) {
+        val selection = context.getSharedPreferences("rc.target-selection", Context.MODE_PRIVATE)
+        check(BrowserBackend.write(selection.edit(), browser).commit())
+    }
+    if (settings.has("agentRequestsEnabled") || settings.has("agentRequestOverlaysEnabled")) {
+        val preferences = context.getSharedPreferences(AgentRequestSettings.PREFERENCES, Context.MODE_PRIVATE).edit()
+        if (settings.has("agentRequestsEnabled")) {
+            preferences.putBoolean(AgentRequestSettings.ENABLED, settings.flag("agentRequestsEnabled"))
+        }
+        if (settings.has("agentRequestOverlaysEnabled")) {
+            preferences.putBoolean(AgentRequestSettings.OVERLAY, settings.flag("agentRequestOverlaysEnabled"))
+        }
+        check(preferences.commit())
+    }
+}
+
 private fun writeTransferPreferences(context: Context, settings: JSONObject) {
+    writeBrowserAndAgentPreferences(context, settings)
     val selection = context.getSharedPreferences("rc.target-selection", Context.MODE_PRIVATE).edit()
     selection.putStringSet("rc.setup.selectedTargets", if (settings.has("selectedTargets")) settings.strings("selectedTargets").toSet() else null)
     if (settings.has("selectedShizukuUid")) selection.putInt("rc.setup.selectedShizukuUid", settings.getInt("selectedShizukuUid"))
@@ -381,10 +409,14 @@ internal fun persistPhoneSettings(
     cloudflare: String?,
     integrations: Map<String, String?>,
     clientTokenRotation: ClientTokenRotation?,
+    browserBackend: String? = null,
+    requestPreferences: AgentRequestPreferences? = null,
 ) {
     val settings = JSONObject()
         .putIntegrations(integrations)
         .put("theme", theme?.name)
+        .put("browserBackend", browserBackend)
+        .putAgentRequestPreferences(requestPreferences)
         .put("tunnelProvider", provider?.name)
         .put("cloudflareToken", cloudflare)
         .put("clientTokenRotation", clientTokenRotation?.bearer)
@@ -415,6 +447,7 @@ internal fun activateSettingsImport(context: Context): String? {
             }
         }
         applySettingsImport(context, pending, settings, hasTools = false, settingsEdit = true)
+        AgentRequestSettings(context).reconcile()
         if (settings.has("tunnelProvider") || settings.has("chatgpt") || settings.has("cloudflareToken")) PhoneTunnel.refresh()
         return null
     }
@@ -428,6 +461,7 @@ internal fun activateSettingsImport(context: Context): String? {
         check(!hasRestoreBlockingBackgroundGrant(context))
         applySettingsImport(context, pending, settings, hasTools)
     } else applySettingsImport(context, pending, settings, hasTools)
+    AgentRequestSettings(context).reconcile()
     runCatching { PhoneTunnel.refresh() }
     return prepared
 }
@@ -463,6 +497,7 @@ private fun applySettingsImport(
                     settings.optJSONObjectOrMissing("nativeController")?.let { store.restoreForImport(controller(it), native = true) }
                     settings.optJSONObjectOrMissing("controller")?.let { store.restoreForImport(controller(it), native = false) }
                     if (settingsEdit) {
+                        writeBrowserAndAgentPreferences(context, settings)
                         settings.optionalString("theme")?.let {
                             check(context.getSharedPreferences("rc.appearance", Context.MODE_PRIVATE).edit()
                                 .putString("theme", it).commit())
@@ -492,6 +527,8 @@ internal fun controlSettingsBackup(context: Context, transientBearer: String?): 
     val selection = context.getSharedPreferences("rc.target-selection", Context.MODE_PRIVATE)
     val settings = JSONObject().put("format", "control-settings").put("schemaVersion", 1)
         .put("theme", PhoneTheme.mode(context).name)
+        .put("browserBackend", BrowserBackend.read(selection))
+        .putAgentRequestPreferences(AgentRequestSettings(context).snapshot())
         .put("selectedTargets", selection.getStringSet("rc.setup.selectedTargets", null)?.sorted()?.let { JSONArray(it) })
         .put("rootSelected", selection.getBoolean("rc.rootSelected", false))
         .put("selectedShizukuUid", selection.getInt("rc.setup.selectedShizukuUid", -1).takeIf(::isShizukuBrokerUid))

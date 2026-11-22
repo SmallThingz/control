@@ -136,7 +136,7 @@ async fn phone(
         {
             h.add_targets(targets("targets")?, process_modes()?)
         }
-        ("/phone/poll", 1..=5)
+        ("/phone/poll", 1..=6)
             if obj.keys().all(|key| {
                 matches!(
                     key.as_str(),
@@ -145,6 +145,7 @@ async fn phone(
                         | "process_observations"
                         | "command_admission"
                         | "visible_approval"
+                        | "cdp_backend"
                 )
             }) =>
         {
@@ -176,6 +177,9 @@ async fn phone(
                 (Some(generation), None) => h.observe_process_generation(generation)?,
                 (None, Some(_)) => return Err(StatusCode::BAD_REQUEST),
                 (None, None) => {}
+            }
+            if obj.contains_key("cdp_backend") {
+                h.observe_cdp_backend(string("cdp_backend")?)?;
             }
             h.observe_command_admission(admission);
             h.observe_visible_approval(visible_approval);

@@ -159,4 +159,6 @@ internal class RetainedPhoneSettingsDraft(
     val integrations: Map<String, Boolean>,
     val applyOperation: SettingsApplyOperation?,
     val clientTokenRotation: ClientTokenRotation?,
+    val browserBackend: String?,
+    val requestPreferences: AgentRequestPreferences?,
 )

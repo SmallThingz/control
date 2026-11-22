@@ -88,6 +88,8 @@ pub fn allowed_action(target: &str, action: &str) -> bool {
                         | "cdp_back"
                         | "cdp_forward"
                         | "cdp_reload"
+                        | "cdp_tabs"
+                        | "cdp_select"
                         | "mcp_provider"
                 )
         }
@@ -110,10 +112,10 @@ pub(crate) fn cross_app_action(action: &str) -> bool {
     )
 }
 
-fn visible_ui_action(action: &str) -> bool {
+fn visible_ui_action(action: &str, installed_cdp: bool) -> bool {
     cross_app_action(action)
         || action.starts_with("browser_")
-        || action.starts_with("cdp_")
+        || (!installed_cdp && action.starts_with("cdp_"))
         || matches!(action, "show_controls" | "open_termux")
 }
 
@@ -143,6 +145,8 @@ pub struct Action {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub url: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub target_id: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub direction: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub text: Option<String>,
@@ -160,6 +164,11 @@ pub struct Action {
 impl Action {
     fn valid(&self, target: &str) -> bool {
         if !allowed_action(target, &self.action) {
+            return false;
+        }
+        if (self.action == "cdp_select") != self.target_id.is_some()
+            || self.target_id.as_deref().is_some_and(|id| !valid_cdp_target(id))
+        {
             return false;
         }
         if self.action == "mcp_provider" {
@@ -263,6 +272,11 @@ impl Action {
         }
     }
 }
+pub(crate) fn valid_cdp_target(id: &str) -> bool {
+    !id.is_empty() && id.len() <= 128
+        && id.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-'))
+}
+
 fn valid_ui_text(text: &str) -> bool {
     text.chars().count() <= 4096
         && !text
@@ -354,6 +368,7 @@ struct Session {
     app_control_revoked: bool,
     command_admission: Option<(CommandAdmission, Duration)>,
     visible_approval: Option<(String, Duration)>,
+    cdp_backend: Option<String>,
     seen: Duration,
     directories: VecDeque<Directory>,
     process_modes: Vec<String>,
@@ -647,9 +662,10 @@ impl Hub {
 
     fn retire_visible_jobs(&mut self) {
         self.last_snapshot = None;
+        let installed_cdp = self.session.as_ref().is_some_and(|session| session.cdp_backend.is_some());
         for job in &mut self.jobs {
             job.reference_proof = None;
-            if !visible_ui_action(&job.action.action) {
+            if !visible_ui_action(&job.action.action, installed_cdp) {
                 continue;
             }
             job.ui_revoked = true;
@@ -725,6 +741,7 @@ impl Hub {
             app_control_revoked: false,
             command_admission: None,
             visible_approval: None,
+            cdp_backend: None,
             seen,
             directories: VecDeque::new(),
             process_modes,
@@ -923,6 +940,7 @@ impl Hub {
             Action {
                 action: "mcp_provider".into(),
                 url: None,
+                target_id: None,
                 direction: None,
                 text: None,
                 reference: None,
@@ -933,6 +951,24 @@ impl Hub {
             },
             continuations,
         )
+    }
+
+    pub fn observe_cdp_backend(&mut self, backend: &str) -> Result<(), StatusCode> {
+        if !backend.is_empty() && !crate::report::valid_cdp_package(backend) {
+            return Err(StatusCode::BAD_REQUEST);
+        }
+        let session = self.session.as_mut().ok_or(StatusCode::CONFLICT)?;
+        let selection = (!backend.is_empty()).then_some(backend);
+        if session.cdp_backend.as_deref() != selection {
+            session.cdp_backend = selection.map(str::to_owned);
+            for job in &mut self.jobs {
+                if job.active() && job.action.action.starts_with("cdp_") {
+                    job.ui_revoked = true;
+                    job.stage = if job.stage == "claimed" { "unknown" } else { "cancelled" }.into();
+                }
+            }
+        }
+        Ok(())
     }
 
     pub fn observe_visible_approval(&mut self, id: Option<&str>) {
@@ -996,6 +1032,7 @@ impl Hub {
         let action = Action {
             action: "file_op".into(),
             url: None,
+            target_id: None,
             direction: None,
             text: None,
             reference: None,
@@ -1022,6 +1059,7 @@ impl Hub {
             }
             .into(),
             url: None,
+            target_id: None,
             direction: None,
             text: None,
             reference: None,
@@ -1125,8 +1163,10 @@ impl Hub {
             .as_ref()
             .and_then(|session| session.app_control.as_ref())
             .is_some_and(|control| !control.enabled && control.suspend_visible_ui);
+        let installed_cdp = self.session.as_ref().is_some_and(|session| session.cdp_backend.is_some());
         if (cross_app_action(&action.action) && !self.app_control())
-            || (app_control_suspended && visible_ui_action(&action.action))
+            || (app_control_suspended && visible_ui_action(&action.action, installed_cdp))
+            || (!installed_cdp && matches!(action.action.as_str(), "cdp_tabs" | "cdp_select"))
         {
             return Err("Action is unavailable in the current control mode");
         }
@@ -1449,7 +1489,7 @@ impl Hub {
             || cross_app_action(&j.action.action)
             || matches!(
                 j.action.action.as_str(),
-                "cdp_open" | "cdp_back" | "cdp_forward" | "cdp_reload"
+                "cdp_open" | "cdp_back" | "cdp_forward" | "cdp_reload" | "cdp_select"
             )
         {
             self.last_snapshot = None;
@@ -1848,6 +1888,27 @@ mod tests {
             hub.submit("owner", "android", snapshot, Continuations::default())
                 .is_err()
         );
+    }
+
+    #[test]
+    fn installed_cdp_outlives_visible_suspension_and_switch_cancels_work() {
+        let mut hub = paired_with_test_clock();
+        hub.admit_app_control().unwrap();
+        let action = |name: &str| serde_json::from_value(json!({"action": name})).unwrap();
+        assert!(hub.submit("owner", "android", action("cdp_status"), Continuations::default()).is_err());
+        assert!(hub.submit("owner", "android", action("cdp_tabs"), Continuations::default()).is_err());
+
+        assert_eq!(hub.observe_cdp_backend("not a package"), Err(StatusCode::BAD_REQUEST));
+        hub.observe_cdp_backend("org.example.browser").unwrap();
+        let issued = hub.submit("owner", "android", action("cdp_tabs"), Continuations::default()).unwrap();
+        let id = issued["id"].as_str().unwrap();
+        assert_eq!(hub.poll()["request"]["id"], id);
+        hub.claim(id).unwrap();
+        hub.observe_cdp_backend("org.other.browser").unwrap();
+        assert_eq!(hub.receipt("owner", id).unwrap()["outcome"], "unknown");
+
+        hub.observe_cdp_backend("").unwrap();
+        assert!(hub.submit("owner", "android", action("cdp_status"), Continuations::default()).is_err());
     }
 
     #[test]

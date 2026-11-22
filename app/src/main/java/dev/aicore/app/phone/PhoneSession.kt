@@ -3,6 +3,8 @@ package dev.aicore.app.phone
 import java.lang.ref.WeakReference
 import android.app.KeyguardManager
 import android.content.Context
+import dev.aicore.app.phone.browser.BrowserBackend
+import dev.aicore.app.phone.browser.cdp.InstalledCdpSession
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
@@ -62,6 +64,9 @@ internal class PhoneSession(
 
     private val app = context.applicationContext
     private val main = Handler(Looper.getMainLooper())
+    private val browserPreferences = app.getSharedPreferences("rc.target-selection", Context.MODE_PRIVATE)
+    private fun selectedBrowserBackend() = CommittedPhoneSettings.access { BrowserBackend.read(browserPreferences) }
+    private val installedCdp = InstalledCdpSession(app, ::selectedBrowserBackend, isActive = { active })
     private val ownership = PhoneSessionOwnership<Presentation>()
     private val pendingBinaryTransfers = mutableMapOf<String, () -> Unit>()
     private val processWorker = Executors.newCachedThreadPool()
@@ -563,6 +568,10 @@ internal class PhoneSession(
         }
     }
 
+    fun refreshBrowserBackend() {
+        installedCdp.refreshBackend()
+    }
+
     fun canUsePresentation(presentation: Presentation, action: PhoneAction, focus: Long): Boolean =
         ownership.presentation === presentation && presentation.focusGeneration == focus && presentation.focused &&
             dispatchRejection(action) == null
@@ -573,6 +582,7 @@ internal class PhoneSession(
 
     private fun closePairing(message: String, beforeDisconnect: () -> Unit = {}, afterExpiry: (() -> Unit)? = null) {
         if (!ownership.revoke()) return
+        installedCdp.disable()
         setIntegrationOffer(null)
         integrationConsent = null
         cancelPendingBinaryTransfers()
@@ -643,7 +653,7 @@ internal class PhoneSession(
     }
 
     private data class PollReply(val request: JSONObject?, val observations: PhoneProcesses.Observations?,
-        val integrationOffer: JSONObject?)
+        val integrationOffer: JSONObject?, val browserBackend: String?)
 
     private fun pollRequest(): () -> PollReply {
         // Snapshot main-thread ownership here. A delayed retry omits stale diagnostics.
@@ -671,10 +681,12 @@ internal class PhoneSession(
         processes.revokeUnauthorized()
         PhoneBinaryTransfer.retireUnauthorized()
         val observations = if (mcp != null) processes.observations() else null
+        val browserBackend = selectedBrowserBackend().takeIf { mcp != null }
         val reply = api.post("poll", session, processGeneration = observations?.generation,
-            processObservations = observations?.payload(), commandAdmission = commandAdmission, visibleApproval = visibleApproval)
+            processObservations = observations?.payload(), commandAdmission = commandAdmission, visibleApproval = visibleApproval,
+            cdpBackend = browserBackend)
         if (observations != null) processes.acceptObservations(observations)
-        return PollReply(reply.optJSONObject("request"), observations, reply.optJSONObject("integration_offer"))
+        return PollReply(reply.optJSONObject("request"), observations, reply.optJSONObject("integration_offer"), browserBackend)
     }
 
     private fun poll() {
@@ -703,7 +715,9 @@ internal class PhoneSession(
                     if (id.isBlank() || id.length > 128) stop("Invalid request") else result(id, "denied", processGeneration = PhoneAction.generation(raw))
                 } else {
                     commandTranscript?.queue(action)
-                    if (requiresVisibleApp(action) && previousUiGeneration != appControlGeneration)
+                    if ((action.name.startsWith("cdp_") && reply.browserBackend != null &&
+                            reply.browserBackend != selectedBrowserBackend()) ||
+                        (requiresVisibleApp(action) && previousUiGeneration != appControlGeneration))
                         result(action.id, "cancelled", processGeneration = action.processGeneration)
                     else dispatch(action)
                 }
@@ -834,12 +848,19 @@ internal class PhoneSession(
             background, visible)
     }
 
+    private fun installedCdpBackend(action: PhoneAction): String? =
+        if (mcp != null && action.name.startsWith("cdp_")) {
+            selectedBrowserBackend().takeUnless { it == BrowserBackend.BUILT_IN }
+        } else null
+
     private fun requiresVisibleApp(action: PhoneAction): Boolean =
+        installedCdpBackend(action) == null &&
         action.command == null && action.file == null && action.process == null && action.providerRequest == null &&
             action.name !in setOf("execution_status", "shell_identity", "workspace_status")
 
     private fun dispatch(action: PhoneAction) {
         val previousUiGeneration = appControlGeneration
+        val browserBackend = installedCdpBackend(action)
         val requiresPresentation = requiresVisibleApp(action)
         val backgroundLease = if (requiresPresentation) null else captureBackgroundCommandLease()
         val admission = commandAdmission(backgroundLease)
@@ -868,7 +889,9 @@ internal class PhoneSession(
                 ownership.presentation === presentation && presentation.focusGeneration == focus && presentation.focused
             val staleVisibleClaim = requiresPresentation && previousUiGeneration != appControlGeneration
             val rejection = dispatchRejection(action, backgroundLease)
-            if (claimed == null || rejection != null || staleVisibleClaim || !visible && backgroundLease == null) {
+            val staleBrowserClaim = action.name.startsWith("cdp_") && browserBackend != installedCdpBackend(action)
+            if (claimed == null || rejection != null || staleVisibleClaim || staleBrowserClaim ||
+                !visible && backgroundLease == null) {
                 result(action.id, rejection ?: "cancelled", processGeneration = action.processGeneration)
                 return@request
             }
@@ -890,8 +913,23 @@ internal class PhoneSession(
                     contentKey = "execution", reportAllowed = admission::isAllowed, unauthorizedReportOutcome = "cancelled")
                 action.name == "shell_identity" -> identifyShell(action, admission)
                 action.name == "workspace_status" -> checkWorkspace(action, deadline, admission)
+                browserBackend != null -> executeInstalledCdp(action, browserBackend, deadline, admission)
                 else -> requireNotNull(presentation).dispatch(this, action, requireNotNull(focus), deadline)
             }
+        }
+    }
+
+    private fun executeInstalledCdp(action: PhoneAction, backend: String, deadline: Long, admission: PhoneCommandAdmission) {
+        val routeAllowed = { admission.isAllowed() && backend == selectedBrowserBackend() }
+        val operationAllowed = { routeAllowed() && SystemClock.elapsedRealtime() < deadline }
+        installedCdp.execute(action.name, action.argument, admitted = operationAllowed) { outcome, detail ->
+            if (!active) return@execute
+            val contentKey = when (action.name) {
+                "cdp_status" -> "detail"
+                "cdp_tabs" -> "cdp_tabs"
+                else -> "cdp_selection"
+            }
+            result(action.id, outcome, content = detail, contentKey = contentKey, reportAllowed = routeAllowed)
         }
     }
 

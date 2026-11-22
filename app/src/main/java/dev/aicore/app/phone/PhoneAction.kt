@@ -11,7 +11,9 @@ internal data class PhoneAction(val id: String, val target: String, val name: St
         "mcp_provider" -> "Use an authorized Android MCP provider."
         "execution_status" -> "Share control’s app UID, visible su availability, Shizuku state and Termux access status."
         "shell_identity" -> "Check the $target process identity and verify its fixed working directory."
-        "cdp_status" -> "Share whether debugging is enabled and ready in the control browser."
+        "cdp_status" -> "Check the selected browser’s CDP connection."
+        "cdp_tabs" -> "List tabs in the selected installed browser."
+        "cdp_select" -> "Select a tab in the installed browser."
         "cdp_open" -> "Open in the control browser through its debug adapter\n$argument"
         "cdp_back" -> "Go back through the control browser debug adapter."
         "cdp_forward" -> "Go forward through the control browser debug adapter."
@@ -87,13 +89,18 @@ internal data class PhoneAction(val id: String, val target: String, val name: St
             }
             val fields = when (name) {
                 "cdp_open", "browser_open" -> setOf("url")
+                "cdp_select" -> setOf("target_id")
                 "browser_fill" -> setOf("ref", "text")
                 "browser_follow", "browser_click", "browser_enter" -> setOf("ref")
                 "browser_scroll" -> setOf("direction")
                 else -> emptySet()
             } + setOf("id", "target", "action")
             require(request.keys().asSequence().toSet() == fields && fields.all { request.opt(it) is String })
+            if (name.startsWith("cdp_")) require(target == "android")
             val argument = when (name) {
+                "cdp_select" -> request.getString("target_id").also {
+                    require(Regex("[A-Za-z0-9_-]{1,128}").matches(it))
+                }
                 "cdp_open", "browser_open" -> request.getString("url").also { address ->
                     val uri = URI(address)
                     require(address.length <= 2048 && address.all { it.code in 33..126 } &&
@@ -105,7 +112,7 @@ internal data class PhoneAction(val id: String, val target: String, val name: St
                 "browser_scroll" -> request.getString("direction").also { require(it in setOf("up", "down")) }
                 "workspace_status", "open_termux" -> { require(target == "termux"); "" }
                 "shell_identity" -> { require(target in setOf("android", "shizuku", "root")); "" }
-                "execution_status", "cdp_status", "cdp_back", "cdp_forward", "cdp_reload", "show_controls", "browser_links", "browser_snapshot", "browser_back", "browser_forward", "browser_reload" -> { require(target == "android"); "" }
+                "execution_status", "cdp_status", "cdp_tabs", "cdp_back", "cdp_forward", "cdp_reload", "show_controls", "browser_links", "browser_snapshot", "browser_back", "browser_forward", "browser_reload" -> { require(target == "android"); "" }
                 else -> throw IllegalArgumentException("Unknown phone action")
             }
             val text = if (name == "browser_fill") request.getString("text").also {

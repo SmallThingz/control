@@ -56,11 +56,13 @@ const SOURCES: [Source; 3] = [
                 "browser_enter",
                 "Dispatch Enter in a visible Control browser field. The page controls submission.",
             ),
-            ("cdp_status", "Check the external browser connection."),
-            ("cdp_open", "Open an HTTPS URL in the external browser."),
+            ("cdp_status", "Check the selected CDP browser connection."),
+            ("cdp_open", "Open an HTTPS URL in the selected CDP browser. Installed browsers open a new tab."),
             ("cdp_back", "Go back in external browser history."),
             ("cdp_forward", "Go forward in external browser history."),
-            ("cdp_reload", "Reload the external browser page."),
+            ("cdp_reload", "Reload the selected CDP browser page."),
+            ("cdp_tabs", "List HTTPS tabs in the selected installed CDP browser."),
+            ("cdp_select", "Select a tab by ID from cdp_tabs. Subsequent history and reload actions use it."),
             (
                 "snapshot",
                 "Get supported controls in the focused Android app.",
@@ -142,6 +144,10 @@ fn ui_schema(name: &str) -> JsonObject {
         "browser_open" | "cdp_open" => {
             fields["url"] = json!({"type":"string","maxLength":2048,"description":"HTTPS URL."});
             &["url"]
+        }
+        "cdp_select" => {
+            fields["target_id"] = json!({"type":"string","pattern":"^[A-Za-z0-9_-]{1,128}$"});
+            &["target_id"]
         }
         "browser_scroll" => {
             fields["direction"] = json!({"type":"string","enum":["up","down"]});

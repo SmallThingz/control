@@ -2,7 +2,7 @@ use crate::{
     files::{FileRequest, FileResult},
     mcp_provider::ProviderResult,
     process::ProcessResult,
-    state::{Snapshot, valid_ref},
+    state::{Snapshot, valid_cdp_target, valid_ref},
 };
 use serde::{Deserialize, Serialize};
 
@@ -15,6 +15,8 @@ pub enum Report {
     Execution(Execution),
     Identity(Identity),
     Detail(CdpStatus),
+    CdpTabs(CdpTabs),
+    CdpSelection(CdpSelection),
     ShellResult(ShellResult),
     FileResult(FileResult),
     ProcessResult(ProcessResult),
@@ -58,11 +60,69 @@ pub struct CdpStatus {
     adapter: Adapter,
     enabled: bool,
     ready: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    package_name: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    selected_target: Option<String>,
 }
 #[derive(Clone, PartialEq, Deserialize, Serialize)]
 #[serde(rename_all = "snake_case")]
 enum Adapter {
     RcWebview,
+    AndroidInstalledBrowser,
+}
+
+#[derive(Clone, PartialEq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct CdpTabs {
+    tabs: Vec<CdpTab>,
+    truncated: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    selected_target: Option<String>,
+}
+
+#[derive(Clone, PartialEq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct CdpTab {
+    id: String,
+    title: String,
+    url: String,
+}
+
+#[derive(Clone, PartialEq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct CdpSelection {
+    selected_target: String,
+}
+
+pub(crate) fn valid_cdp_package(package: &str) -> bool {
+    package.len() <= 255
+        && package.contains('.')
+        && package.split('.').all(|part| {
+            part.as_bytes().first().is_some_and(u8::is_ascii_alphabetic)
+                && part.bytes().all(|byte| byte.is_ascii_alphanumeric() || byte == b'_')
+        })
+}
+
+impl CdpTabs {
+    fn valid(&self) -> bool {
+        let mut ids = std::collections::HashSet::new();
+        self.tabs.len() <= 40
+            && serde_json::to_vec(self).is_ok_and(|encoded| encoded.len() <= 24 * 1024)
+            && self.selected_target.as_deref().is_none_or(valid_cdp_target)
+            && self.tabs.iter().all(|tab| {
+                valid_cdp_target(&tab.id)
+                    && ids.insert(&tab.id)
+                    && tab.title.chars().count() <= 256
+                    && tab.url.len() <= 2048
+                    && (tab.url == "about:blank" || url::Url::parse(&tab.url).is_ok_and(|url| {
+                        url.scheme() == "https"
+                            && url.host().is_some()
+                            && url.username().is_empty()
+                            && url.password().is_none()
+                    }))
+            })
+    }
 }
 
 #[derive(Clone, PartialEq, Deserialize, Serialize)]
@@ -230,7 +290,19 @@ impl Report {
                     | ("shizuku", Workspace::FilesystemRoot, 0 | 2000)
                     | ("root", Workspace::FilesystemRoot, 0)
             ),
-            ("cdp_status", Some(Self::Detail(d))) => !d.ready || d.enabled,
+            ("cdp_status", Some(Self::Detail(d))) => {
+                target == "android" && (!d.ready || d.enabled)
+                    && d.selected_target.as_deref().is_none_or(valid_cdp_target)
+                    && match (&d.adapter, &d.package_name) {
+                    (Adapter::RcWebview, None) => d.selected_target.is_none(),
+                    (Adapter::AndroidInstalledBrowser, Some(package)) => valid_cdp_package(package),
+                    _ => false,
+                }
+            }
+            ("cdp_tabs", Some(Self::CdpTabs(tabs))) => target == "android" && tabs.valid(),
+            ("cdp_select" | "cdp_open" | "cdp_back" | "cdp_forward" | "cdp_reload", Some(Self::CdpSelection(selection))) => {
+                target == "android" && valid_cdp_target(&selection.selected_target)
+            }
             ("shell_exec", Some(Self::ShellResult(result))) => {
                 result.exit_code >= 0
                     && result.output.len() <= 2048
@@ -243,7 +315,7 @@ impl Report {
             }
             (
                 "browser_links" | "execution_status" | "shell_identity" | "cdp_status"
-                | "shell_exec" | "snapshot" | "browser_snapshot",
+                | "shell_exec" | "snapshot" | "browser_snapshot" | "cdp_tabs" | "cdp_select",
                 _,
             ) => false,
             (_, None) => true,

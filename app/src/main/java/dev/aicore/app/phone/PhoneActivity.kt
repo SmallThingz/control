@@ -33,6 +33,7 @@ import android.window.OnBackInvokedDispatcher
 import dev.aicore.app.phone.browser.PhoneBrowserView
 import dev.aicore.app.phone.browser.browserActionAdmission
 import dev.aicore.app.R
+import dev.aicore.app.phone.browser.BrowserBackend
 import dev.aicore.app.phone.browser.cdp.OwnedCdpSession
 import dev.aicore.app.phone.crossapp.CrossAppConsent
 import dev.aicore.app.phone.crossapp.CrossAppSessionService
@@ -102,7 +103,7 @@ class PhoneActivity : Activity() {
     private lateinit var controlsScroll: ControlsScroll
     private lateinit var commandTranscript: PhoneCommandTranscriptView
     private lateinit var header: View
-    private lateinit var headerTitle: View
+    private lateinit var headerTitle: TextView
     private lateinit var appIcon: View
     private var aboutDialog: PhoneAboutDialog? = null
     private var pendingAboutFocus: AboutFocus? = null
@@ -114,6 +115,20 @@ class PhoneActivity : Activity() {
     private lateinit var settingsPanel: View
     private lateinit var exports: ControlExports
     private lateinit var providerSettings: PhoneMcpProviderSettings
+    private val browserDraft = SettingsThemeDraft<String>()
+    private val requestDraft = SettingsThemeDraft<AgentRequestPreferences>()
+    private val requestSettings by lazy { AgentRequestSettings(this) }
+    private lateinit var browserChoices: NativeSegmentedControl
+    private lateinit var requestChoice: NativeToggleRow
+    private lateinit var requestOverlayChoice: NativeToggleRow
+    private lateinit var requestOverlayPermission: NativeMaterialButtonView
+    private lateinit var requestSettingsSection: View
+    private lateinit var providerGuide: PhoneTunnelProviderGuide
+    private lateinit var normalSettingsSections: View
+    private lateinit var accessSettingsSection: View
+    private lateinit var skipConnectionSetup: NativeMaterialButtonView
+    private val firstConnectionSetup get() = screen == Screen.SETTINGS &&
+        !onboardingPreferences.getBoolean(ONBOARDING_COMPLETE, false)
     private lateinit var themeSelector: NativeThemeSelector
     private val themeChoices by lazy { themeSelector.descendants.filterIsInstance<NativeSegmentedChoice>().firstOrNull() }
     private lateinit var tunnelProviderChoice: NativeSegmentedControl
@@ -337,12 +352,24 @@ class PhoneActivity : Activity() {
         permissionRows = PhonePermissionRows(this, style, ::openNotificationPermission, ::openAccessibilityPermission,
             ::openBatteryOptimizationPermission, manageGranted = true)
         val provider = column().also(::buildTunnelSettings)
-        settings.addView(phoneSettingsConnectionSections(this, style, theme, permissionRows.view, provider),
-            LinearLayout.LayoutParams(-1, -2))
+        accessSettingsSection = column().apply {
+            addView(theme)
+            addView(style.sectionLabel(R.string.rc_settings_access, topInset = false))
+            addView(permissionRows.view)
+        }
+        settings.addView(accessSettingsSection)
+        settings.addView(provider, LinearLayout.LayoutParams(-1, -2).apply {
+            val selectors = style.appearance.settingsSelectors
+            topMargin = dp(selectors.recordingSection.titleTopInsetDp + selectors.retentionSection.trailingInsetDp)
+        })
+        buildBrowserAndRequestSettings(settings)
+        skipConnectionSetup = button(getString(R.string.rc_onboarding_connection_later)) { backWithinRc() }
+            .also(settings::addView)
+        val advanced = column().also { normalSettingsSections = it; settings.addView(it) }
         providerSettings = PhoneMcpProviderSettings(this, style, worker, ::canEditProviderSettings, ::render, ::onSettingsEdited)
-        settings.addView(style.sectionLabel(R.string.rc_settings_integrations))
-        settings.addView(providerSettings.view, LinearLayout.LayoutParams(-1, -2))
-        controllerSection = column().also { settings.addView(it, LinearLayout.LayoutParams(-1, -2)) }
+        advanced.addView(style.sectionLabel(R.string.rc_settings_integrations))
+        advanced.addView(providerSettings.view, LinearLayout.LayoutParams(-1, -2))
+        controllerSection = column().also { advanced.addView(it, LinearLayout.LayoutParams(-1, -2)) }
         val state = column().apply { setPaddingRelative(dp(12), 0, dp(12), dp(8)) }
         controllerContent = state
         style.settingsGroup().also { group ->
@@ -371,12 +398,13 @@ class PhoneActivity : Activity() {
         controllerNote = style.text(secondary = true).apply { accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }
         state.addView(controllerNote)
         forgetControllerButton = button(getString(R.string.rc_controller_forget)) { forgetController() }; state.addView(forgetControllerButton)
-        buildExportSettings(settings)
+        buildExportSettings(advanced)
         cdp = OwnedCdpSession(
             this,
             canAuthorize = { execution.shizukuAccess().uid == ANDROID_SHELL_UID },
             isAuthorized = { execution.shizukuAccess().matchesCommandUid(ANDROID_SHELL_UID) },
             requestAuthorization = { execution.requestPermission(ANDROID_SHELL_UID) },
+            currentBackend = ::savedBrowserBackend,
         ) {
             browser?.showDebugFeedback(
                 if (foreground && visibleBrowser() != null) getString(R.string.rc_debug_ended) else null,
@@ -419,6 +447,8 @@ class PhoneActivity : Activity() {
             themeDraft.restore(retainedSettings?.theme, PhoneTheme.mode(this))
             retainedSettings?.integrations?.let(providerSettings::restoreDraft)
             clientTokenDraft.restore(retainedSettings?.clientTokenRotation)
+            browserDraft.restore(retainedSettings?.browserBackend, savedBrowserBackend())
+            requestDraft.restore(retainedSettings?.requestPreferences, requestSettings.snapshot())
         }
         (lastNonConfigurationInstance as? PhoneBrowserView.RecreationState)?.let {
             if (!ControlExports.browserBusy) openBrowser().restoreAfterRecreation(it) else render()
@@ -453,6 +483,8 @@ class PhoneActivity : Activity() {
             providerSettings.retainDraft(),
             settingsApplyOperation,
             clientTokenDraft.rotation,
+            browserDraft.selected,
+            requestDraft.selected,
         )
     }
 
@@ -504,8 +536,14 @@ class PhoneActivity : Activity() {
             closeAbout()
             cancelControllerStart()
             if (screen == Screen.SETTINGS) {
+                if (firstConnectionSetup && next == Screen.HOME) {
+                    onboardingPreferences.edit().putBoolean(ONBOARDING_COMPLETE, true).apply()
+                }
                 providerSettings.leaveSettings()
                 themeDraft.discard()
+                browserDraft.discard()
+                requestDraft.discard()
+                clientTokenDraft.discard()
                 onSettingsEdited()
                 clearTunnelInputs()
                 secret.text.clear()
@@ -543,7 +581,8 @@ class PhoneActivity : Activity() {
         val view = browser ?: return
         if (cdp.isEnabled) { cdp.disable(); render(); return }
         val availability = availability()
-        if (!foreground || !hasWindowFocus() || "android" !in allowed || !availability.canOfferBrowserDebugging || !view.canEnableCdp) return
+        if (!foreground || !hasWindowFocus() || "android" !in allowed || !availability.canOfferBrowserDebugging ||
+            !view.canEnableCdp || savedBrowserBackend() != BrowserBackend.BUILT_IN) return
         if (!debugConfirmation) { debugConfirmation = true; render(); return }
         debugConfirmation = false
         render()
@@ -869,6 +908,8 @@ class PhoneActivity : Activity() {
         clearPreparation()
         clearTunnelInputs()
         themeDraft.discard()
+        browserDraft.discard()
+        requestDraft.discard()
         providerSettings.discardDraft()
         allowed.clear()
         val selectedTargets = selectionPreferences.getStringSet(SELECTED_TARGETS, null)
@@ -923,6 +964,70 @@ class PhoneActivity : Activity() {
 
     private fun canSelectTunnelProvider() = hasWindowFocus() && canEditTunnelSettings()
 
+    private fun savedBrowserBackend() = CommittedPhoneSettings.access { BrowserBackend.read(selectionPreferences) }
+
+    private fun canEditBrowserAndRequests() = foreground && hasWindowFocus() &&
+        screen == Screen.SETTINGS && !savingTunnelConfig && !exports.busy
+
+    private fun buildBrowserAndRequestSettings(parent: LinearLayout) {
+        browserChoices = style.settingsSegments(::canEditBrowserAndRequests).apply {
+            onSelectionRequest = { packageName ->
+                if (!canEditBrowserAndRequests()) false else {
+                    if (browserDraft.select(packageName, savedBrowserBackend())) {
+                        onSettingsEdited()
+                        render()
+                    }
+                    true
+                }
+            }
+        }
+        parent.addView(style.selectorRow(getString(R.string.rc_settings_browser_backend), browserChoices),
+            LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(16) })
+        requestChoice = style.toggle(getString(R.string.rc_settings_agent_requests)) { enabled ->
+            editRequestSettings { it.copy(enabled = enabled) }
+        }
+        requestOverlayChoice = style.toggle(getString(R.string.rc_settings_agent_overlays)) { enabled ->
+            editRequestSettings { it.copy(overlayEnabled = enabled) }
+        }
+        requestOverlayPermission = button(getString(R.string.rc_settings_agent_overlay_permission)) {
+            if (canEditBrowserAndRequests()) launchPermissionSettings(AgentRequestSettings.overlayPermissionIntent(this))
+        }
+        requestSettingsSection = style.settingsGroup().apply {
+            addRow(requestChoice, NativeGroupLayout.LayoutParams(-1, -2))
+            addRow(requestOverlayChoice, NativeGroupLayout.LayoutParams(-1, -2).apply { dividerTop = true })
+            addRow(requestOverlayPermission, NativeGroupLayout.LayoutParams(-1, -2))
+        }
+        parent.addView(requestSettingsSection, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(16) })
+    }
+
+    private fun editRequestSettings(transform: (AgentRequestPreferences) -> AgentRequestPreferences) {
+        if (!canEditBrowserAndRequests()) return
+        val saved = requestSettings.snapshot()
+        if (requestDraft.select(transform(requestDraft.displayed(saved)), saved)) {
+            onSettingsEdited()
+            render()
+        }
+    }
+
+    private fun renderBrowserAndRequestSettings() {
+        if (screen != Screen.SETTINGS) return
+        val editable = canEditBrowserAndRequests()
+        val selected = browserDraft.displayed(savedBrowserBackend())
+        val choices = mutableListOf(NativeChoice(BrowserBackend.BUILT_IN, getString(R.string.rc_settings_browser_builtin), enabled = editable))
+        choices += BrowserBackend.installed(this).map { NativeChoice(it.packageName, it.label, enabled = editable) }
+        if (choices.none { it.key == selected }) {
+            choices += NativeChoice(selected, getString(R.string.rc_settings_browser_unavailable), enabled = false)
+        }
+        browserChoices.bind(choices, selected, style.settingsSelectionPalette)
+        val requests = requestDraft.displayed(requestSettings.snapshot())
+        style.bindToggle(requestChoice, requests.enabled, editable)
+        style.bindToggle(requestOverlayChoice, requests.overlayEnabled, editable && requests.enabled)
+        requestOverlayPermission.visibility = if (requests.enabled && requests.overlayEnabled &&
+            !AgentRequestSettings.overlayAvailable(this)) View.VISIBLE else View.GONE
+        style.bindButton(requestOverlayPermission, editable)
+        style.bindButton(skipConnectionSetup, editable)
+    }
+
     private fun buildTunnelSettings(parent: LinearLayout) {
         tunnelProviderChoice = style.settingsSegments(::canSelectTunnelProvider).apply {
             filterTouchesWhenObscured = true
@@ -942,7 +1047,9 @@ class PhoneActivity : Activity() {
             }
         }
         tunnelSettingsGroup = column()
-        parent.addView(phoneSettingsProviderSection(this, style, tunnelProviderChoice, tunnelSettingsGroup),
+        providerGuide = PhoneTunnelProviderGuide(this, style)
+        parent.addView(phoneSettingsProviderSection(this, style, tunnelProviderChoice, tunnelSettingsGroup,
+            provider = ::selectedTunnelProvider, guide = providerGuide),
             LinearLayout.LayoutParams(-1, -2))
 
         chatGptId = tunnelEditor(password = true, maxLength = 247, imeAction = EditorInfo.IME_ACTION_NEXT)
@@ -1078,7 +1185,7 @@ class PhoneActivity : Activity() {
     private fun hasTunnelInput() = tunnelDraft.containsCredentials()
 
     private fun hasSettingsDraft() = tunnelDraft.isDirty() || themeDraft.isDirty || providerSettings.hasDraft ||
-        clientTokenDraft.rotation != null
+        clientTokenDraft.rotation != null || browserDraft.isDirty || requestDraft.isDirty
 
     private fun canApplyTunnelDraft() = hasSettingsDraft() && foreground && hasWindowFocus() &&
         screen == Screen.SETTINGS && !savingTunnelConfig && !exports.busy && !providerSettings.busy &&
@@ -1151,6 +1258,8 @@ class PhoneActivity : Activity() {
         if (!canApplyTunnelDraft()) return
         val provider = selectedTunnelProvider().takeIf { tunnelDraft.hasProviderChange }
         val theme = themeDraft.selected
+        val browserBackend = browserDraft.selected
+        val requests = requestDraft.selected
         val rotation = clientTokenDraft.rotation
         val edited = TunnelProvider.entries.filter(::hasTunnelEdits).associateWith { kind ->
             tunnelInputs(kind).map { it.text.toString().trim() }
@@ -1205,8 +1314,9 @@ class PhoneActivity : Activity() {
                             BridgeAvailabilityService.profileId(app) == null && PhoneTunnel.state == PhoneTunnel.State.STOPPED)
                     }
                     if (rotation != null) check(canRotateLocalClientToken(app))
-                    if (provider != null || theme != null || edited.isNotEmpty() || integrations.isNotEmpty() || rotation != null) {
-                        persistPhoneSettings(app, theme, provider, chatGpt, cloudflare, integrations, rotation)
+                    if (provider != null || theme != null || edited.isNotEmpty() || integrations.isNotEmpty() ||
+                        rotation != null || browserBackend != null || requests != null) {
+                        persistPhoneSettings(app, theme, provider, chatGpt, cloudflare, integrations, rotation, browserBackend, requests)
                     }
                 }.isSuccess
                 resultHandler.post {
@@ -1233,6 +1343,8 @@ class PhoneActivity : Activity() {
             savingTunnelConfig = false
             status.setText(if (saved) R.string.rc_tunnel_applied else R.string.rc_tunnel_apply_failed)
             if (saved) {
+                cdp.refreshBackend()
+                pairing?.refreshBrowserBackend()
                 showScreen(Screen.HOME)
                 if (!controllerMetadataReady) readController()
                 applyCommittedAppearance()
@@ -1260,6 +1372,8 @@ class PhoneActivity : Activity() {
 
     private fun renderTunnelSettings() {
         val provider = selectedTunnelProvider()
+        providerGuide.view.visibility = if (firstConnectionSetup) View.VISIBLE else View.GONE
+        if (firstConnectionSetup) providerGuide.bind(provider)
         val canEdit = canEditTunnelSettings()
         val canSelectProvider = canSelectTunnelProvider()
         tunnelProviderChoice.isEnabled = canSelectProvider
@@ -1375,8 +1489,7 @@ class PhoneActivity : Activity() {
 
     private fun finishOnboarding() {
         if (!foreground || !hasWindowFocus() || requestingNotifications || screen != Screen.ONBOARDING) return
-        onboardingPreferences.edit().putBoolean(ONBOARDING_COMPLETE, true).apply()
-        showScreen(Screen.HOME)
+        showScreen(Screen.SETTINGS)
     }
 
     private fun requestFirstRunNotifications() {
@@ -1452,6 +1565,7 @@ class PhoneActivity : Activity() {
         val canEdit = !running && !openingController
         header.visibility = visible(!inBrowser && !inOnboarding)
         headerTitle.visibility = visible(inSettings)
+        headerTitle.setText(if (firstConnectionSetup) R.string.rc_onboarding_connection_title else R.string.rc_settings_title)
         appIcon.visibility = visible(!inSettings)
         settingsButton.visibility = visible(!inSettings)
         browserButton.visibility = visible(!inSettings && !ControlExports.browserBusy)
@@ -1469,6 +1583,11 @@ class PhoneActivity : Activity() {
         setup.visibility = visible(inHome && !showTranscript)
         startButton.visibility = visible(inHome)
         settingsPanel.visibility = visible(inSettings)
+        accessSettingsSection.visibility = visible(!firstConnectionSetup)
+        normalSettingsSections.visibility = visible(!firstConnectionSetup)
+        requestSettingsSection.visibility = visible(!firstConnectionSetup)
+        skipConnectionSetup.visibility = visible(firstConnectionSetup)
+        renderBrowserAndRequestSettings()
         renderThemeSettings()
         renderTunnelSettings()
         providerSettings.render()
@@ -1542,7 +1661,8 @@ class PhoneActivity : Activity() {
         termuxNote.text = termuxHelp?.let(::getString).orEmpty()
         termuxNote.visibility = visible(termuxHelp != null)
 
-        val debugAvailable = browser?.canEnableCdp == true && "android" in allowed && capabilities.canOfferBrowserDebugging
+        val debugAvailable = browser?.canEnableCdp == true && "android" in allowed &&
+            capabilities.canOfferBrowserDebugging && savedBrowserBackend() == BrowserBackend.BUILT_IN
         if (!debugAvailable) debugConfirmation = false
         browser?.onBrowserDebugging = if (inBrowser && (cdp.isEnabled || debugAvailable)) ::toggleDebugging else null
         debuggingPanel.visibility = visible(inBrowser && debugConfirmation)
