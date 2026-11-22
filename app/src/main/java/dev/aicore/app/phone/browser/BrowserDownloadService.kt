@@ -90,6 +90,7 @@ internal class BrowserDownloadService : Service() {
         val failure = runCatching {
             val transfer = BrowserDownloadTransfer(
                 cleartextAllowed = NetworkSecurityPolicy.getInstance()::isCleartextTrafficPermitted,
+                cookiesEnabled = { CookieManager.getInstance().acceptCookie() },
                 cookieFor = { CookieManager.getInstance().getCookie(it) },
             )
             transfer.copy(

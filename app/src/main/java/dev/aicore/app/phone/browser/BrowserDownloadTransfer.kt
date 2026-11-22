@@ -2,11 +2,17 @@ package dev.aicore.app.phone.browser
 
 import java.io.IOException
 import java.io.OutputStream
-import java.net.HttpURLConnection
 import java.net.URI
 import java.net.URLDecoder
 import java.util.Locale
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
+import okhttp3.Authenticator
+import okhttp3.Call
+import okhttp3.CookieJar
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.Response
 
 internal class BrowserDownloadRequest private constructor(
     val url: URI,
@@ -107,9 +113,24 @@ private fun fitDownloadName(name: String): String {
 internal class BrowserDownloadCancellation {
     private enum class State { TRANSFERRING, CANCELLED, COMMITTING }
     private val state = AtomicReference(State.TRANSFERRING)
+    private val activeCall = AtomicReference<Call?>(null)
     val cancelled get() = state.get() == State.CANCELLED
 
-    fun cancel(): Boolean = state.compareAndSet(State.TRANSFERRING, State.CANCELLED)
+    fun cancel(): Boolean {
+        if (!state.compareAndSet(State.TRANSFERRING, State.CANCELLED)) return false
+        activeCall.get()?.cancel()
+        return true
+    }
+
+    fun attach(call: Call) {
+        activeCall.set(call)
+        // Cover cancellation racing with the creation of the next call in a redirect chain.
+        if (cancelled) call.cancel()
+    }
+
+    fun detach(call: Call) {
+        activeCall.compareAndSet(call, null)
+    }
 
     fun check() {
         if (cancelled) throw BrowserDownloadCancelled()
@@ -131,10 +152,24 @@ internal interface BrowserDownloadDestination {
     fun discard(): Boolean
 }
 
+private val browserDownloadClient by lazy {
+    OkHttpClient.Builder()
+        .followRedirects(false)
+        .followSslRedirects(false)
+        .retryOnConnectionFailure(false)
+        .cookieJar(CookieJar.NO_COOKIES)
+        .authenticator(Authenticator.NONE)
+        .proxyAuthenticator(Authenticator.NONE)
+        .connectTimeout(15, TimeUnit.SECONDS)
+        .readTimeout(20, TimeUnit.SECONDS)
+        .build()
+}
+
 internal class BrowserDownloadTransfer(
     private val cleartextAllowed: (String) -> Boolean,
+    private val cookiesEnabled: () -> Boolean,
     private val cookieFor: (String) -> String?,
-    private val openConnection: (URI) -> HttpURLConnection = { it.toURL().openConnection() as HttpURLConnection },
+    private val client: Call.Factory = browserDownloadClient,
 ) {
     fun copy(
         request: BrowserDownloadRequest,
@@ -150,52 +185,55 @@ internal class BrowserDownloadTransfer(
             if (url.scheme.equals("http", true) && !cleartextAllowed(url.host)) {
                 throw BrowserDownloadFailure(BrowserDownloadFailure.Reason.CLEAR_TEXT)
             }
-            val connection = openConnection(url)
-            try {
-                connection.instanceFollowRedirects = false
-                connection.useCaches = false
-                connection.connectTimeout = 15_000
-                connection.readTimeout = 20_000
-                connection.setRequestProperty("Accept-Encoding", "identity")
-                request.userAgent?.let { connection.setRequestProperty("User-Agent", it) }
-                if (cookiesAllowed) {
-                    val cookie = cookieFor(url.toASCIIString())
-                    if (!cookie.isNullOrBlank() && cookie.none(Char::isISOControl)) {
-                        connection.setRequestProperty("Cookie", cookie)
-                    }
-                }
-                val status = connection.responseCode
-                cancellation.check()
-                if (status in downloadRedirectStatuses) {
-                    val next = resolveBrowserDownloadRedirect(url, connection.getHeaderField("Location"))
-                    if (++redirects > MAX_DOWNLOAD_REDIRECTS || next == null) {
-                        throw BrowserDownloadFailure(BrowserDownloadFailure.Reason.REDIRECT)
-                    }
-                    cookiesAllowed = cookiesAllowed && browserDownloadOrigin(next) == request.sourceOrigin
-                    url = next
-                    continue
-                }
-                if (status !in 200..299 || status == 206) {
-                    throw BrowserDownloadFailure(BrowserDownloadFailure.Reason.HTTP, status)
-                }
-                save(connection, request, cancellation, target, progress)
-                return
-            } finally {
-                connection.disconnect()
+            val address = url.toASCIIString()
+            val headers = Request.Builder().url(address).get().header("Accept-Encoding", "identity")
+            request.userAgent?.takeIf(::validDownloadHeader)?.let { headers.header("User-Agent", it) }
+            if (cookiesAllowed && cookiesEnabled()) {
+                cookieFor(address)?.takeIf(::validDownloadHeader)?.let { headers.header("Cookie", it) }
             }
+            val call = client.newCall(headers.build())
+            cancellation.attach(call)
+            val next = try {
+                cancellation.check()
+                call.execute().use { response ->
+                    cancellation.check()
+                    if (response.code in downloadRedirectStatuses) {
+                        val destination = resolveBrowserDownloadRedirect(url, response.header("Location"))
+                        if (++redirects > MAX_DOWNLOAD_REDIRECTS || destination == null) {
+                            throw BrowserDownloadFailure(BrowserDownloadFailure.Reason.REDIRECT)
+                        }
+                        return@use destination
+                    }
+                    if (!response.isSuccessful || response.code == 206) {
+                        throw BrowserDownloadFailure(BrowserDownloadFailure.Reason.HTTP, response.code)
+                    }
+                    save(response, request, cancellation, target, progress)
+                    null
+                }
+            } catch (failure: IOException) {
+                if (failure !is BrowserDownloadFailure || failure.reason != BrowserDownloadFailure.Reason.CLEANUP) {
+                    cancellation.check()
+                }
+                throw failure
+            } finally {
+                cancellation.detach(call)
+            }
+            if (next == null) return
+            cookiesAllowed = cookiesAllowed && browserDownloadOrigin(next) == request.sourceOrigin
+            url = next
         }
     }
 
     private fun save(
-        connection: HttpURLConnection,
+        response: Response,
         request: BrowserDownloadRequest,
         cancellation: BrowserDownloadCancellation,
         target: (String) -> BrowserDownloadDestination,
         progress: (Long, Long) -> Unit,
     ) {
-        val contentEncoding = connection.getHeaderField("Content-Encoding")
-        val receivedMime = browserDownloadMime(connection.contentType)
-        val isAttachment = connection.getHeaderField("Content-Disposition").orEmpty()
+        val contentEncoding = response.header("Content-Encoding")
+        val receivedMime = browserDownloadMime(response.header("Content-Type"))
+        val isAttachment = response.header("Content-Disposition").orEmpty()
             .substringBefore(';').trim().equals("attachment", true)
         if (contentEncoding != null && !contentEncoding.equals("identity", true) ||
             receivedMime in htmlDownloadTypes && request.mimeType !in htmlDownloadTypes && !isAttachment
@@ -203,11 +241,11 @@ internal class BrowserDownloadTransfer(
             throw BrowserDownloadFailure(BrowserDownloadFailure.Reason.CONTENT)
         }
         val mime = receivedMime.takeUnless { it == defaultDownloadMime } ?: request.mimeType
-        val expected = connection.contentLengthLong
+        val expected = response.body.contentLength()
         val destination = target(mime)
         var published = false
         try {
-            connection.inputStream.use { input ->
+            response.body.byteStream().use { input ->
                 destination.open().use { output ->
                     val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
                     var copied = 0L
@@ -234,6 +272,8 @@ internal class BrowserDownloadTransfer(
         }
     }
 }
+
+private fun validDownloadHeader(value: String) = value.isNotBlank() && value.all { it in ' '..'~' }
 
 private fun resolveBrowserDownloadRedirect(current: URI, location: String?): URI? {
     if (location.isNullOrBlank()) return null

@@ -1,12 +1,15 @@
 package dev.aicore.app.phone.browser
 
-import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.OutputStream
-import java.net.HttpURLConnection
 import java.net.URI
-import java.net.URL
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import okhttp3.OkHttpClient
+import okhttp3.Protocol
+import okhttp3.Request
+import okhttp3.ResponseBody
+import okio.Buffer
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -64,9 +67,9 @@ class BrowserDownloadTransferTest {
         ), fixture.cookieRequests)
         assertEquals(
             listOf("fixture=a", "fixture=b", "fixture=b", null, null),
-            fixture.connections.map { it.getRequestProperty("Cookie") },
+            fixture.requests.map { it.header("Cookie") },
         )
-        assertTrue(fixture.connections.all { it.disconnected && !it.instanceFollowRedirects })
+        assertEquals(fixture.requests.size, fixture.closedResponses)
     }
 
     @Test
@@ -76,13 +79,31 @@ class BrowserDownloadTransferTest {
             val fixture = Fixture(url to Response())
             fixture.copy(request(url, source))
             assertTrue(fixture.cookieRequests.isEmpty())
-            assertNull(fixture.connections.single().getRequestProperty("Cookie"))
+            assertNull(fixture.requests.single().header("Cookie"))
         }
         val url = "https://files.example.com/download"
         val fixture = Fixture(url to Response(301, "https://files.example.com:444/download"),
             "https://files.example.com:444/download" to Response())
         fixture.copy(request(url, url))
-        assertEquals(listOf("fixture=download", null), fixture.connections.map { it.getRequestProperty("Cookie") })
+        assertEquals(listOf("fixture=download", null), fixture.requests.map { it.header("Cookie") })
+    }
+
+    @Test
+    fun sameOriginCookiesAreOmittedWhenDisabledAndPolicyIsCheckedAgainAfterRedirect() {
+        val url = "https://files.example.com/download"
+        val next = "https://files.example.com/final"
+        val request = request(url, url)
+        val disabled = Fixture(url to Response(302, next), next to Response(), cookiesEnabled = { false })
+        disabled.copy(request)
+        assertTrue(disabled.cookieRequests.isEmpty())
+        assertEquals(listOf(null, null), disabled.requests.map { it.header("Cookie") })
+        var enabled = true
+        val disabledMidTransfer = Fixture(url to Response(302, next), next to Response(), cookiesEnabled = {
+            enabled.also { enabled = false }
+        })
+        disabledMidTransfer.copy(request)
+        assertEquals(listOf(url), disabledMidTransfer.cookieRequests)
+        assertEquals(listOf("fixture=download", null), disabledMidTransfer.requests.map { it.header("Cookie") })
     }
 
     @Test
@@ -91,14 +112,14 @@ class BrowserDownloadTransferTest {
         val fixture = Fixture(url to Response(302, "http://files.example.com/file"))
         val redirect = assertThrows(BrowserDownloadFailure::class.java) { fixture.copy(request(url, url)) }
         assertEquals(BrowserDownloadFailure.Reason.REDIRECT, redirect.reason)
-        assertEquals(1, fixture.connections.size)
+        assertEquals(1, fixture.requests.size)
         assertFalse(fixture.destination.created)
         val blocked = Fixture()
         val cleartext = assertThrows(BrowserDownloadFailure::class.java) {
             blocked.copy(request("http://files.example.com/download", null))
         }
         assertEquals(BrowserDownloadFailure.Reason.CLEAR_TEXT, cleartext.reason)
-        assertTrue(blocked.connections.isEmpty())
+        assertTrue(blocked.requests.isEmpty())
     }
 
     @Test
@@ -166,9 +187,13 @@ class BrowserDownloadTransferTest {
     private fun request(url: String, source: String?) =
         requireNotNull(BrowserDownloadRequest.from(url, "fixture", null, "application/pdf", source))
 
-    private class Fixture(vararg responses: Pair<String, Response>) {
+    private class Fixture(
+        vararg responses: Pair<String, Response>,
+        private val cookiesEnabled: () -> Boolean = { true },
+    ) {
         val cookieRequests = mutableListOf<String>()
-        val connections = mutableListOf<Connection>()
+        val requests = mutableListOf<Request>()
+        var closedResponses = 0
         val destination = Destination()
         val cancellation = BrowserDownloadCancellation()
         private val responses = responses.toMap()
@@ -176,14 +201,36 @@ class BrowserDownloadTransferTest {
         fun copy(request: BrowserDownloadRequest, progress: (Long, Long) -> Unit = { _, _ -> }) {
             BrowserDownloadTransfer(
                 cleartextAllowed = { false },
+                cookiesEnabled = cookiesEnabled,
                 cookieFor = {
                     cookieRequests += it
                     val path = URI(it).path.trim('/').substringBefore('/')
                     "fixture=$path"
                 },
-                openConnection = {
-                    Connection(it.toURL(), responses.getValue(it.toString())).also(connections::add)
-                },
+                client = OkHttpClient.Builder().addInterceptor { chain ->
+                    val incoming = chain.request().also(requests::add)
+                    val response = responses.getValue(incoming.url.toString())
+                    okhttp3.Response.Builder()
+                        .request(incoming)
+                        .protocol(Protocol.HTTP_1_1)
+                        .message("fixture")
+                        .code(response.status)
+                        .header("Content-Type", response.type)
+                        .apply { response.redirect?.let { header("Location", it) } }
+                        .body(object : ResponseBody() {
+                            private val buffer = Buffer().write(response.body)
+                            private var closed = false
+                            override fun contentLength() = response.length
+                            override fun contentType() = response.type.toMediaTypeOrNull()
+                            override fun source() = buffer
+                            override fun close() {
+                                if (!closed) closedResponses++
+                                closed = true
+                                super.close()
+                            }
+                        })
+                        .build()
+                }.build(),
             ).copy(request, cancellation, {
                 destination.created = true
                 destination
@@ -228,16 +275,4 @@ class BrowserDownloadTransferTest {
         val body: ByteArray = byteArrayOf(1, 2, 3),
         val length: Long = body.size.toLong(),
     )
-
-    private class Connection(url: URL, private val response: Response) : HttpURLConnection(url) {
-        var disconnected = false
-        override fun connect() = Unit
-        override fun disconnect() { disconnected = true }
-        override fun usingProxy() = false
-        override fun getResponseCode() = response.status
-        override fun getContentType() = response.type
-        override fun getContentLengthLong() = response.length
-        override fun getHeaderField(name: String?) = if (name == "Location") response.redirect else null
-        override fun getInputStream() = ByteArrayInputStream(response.body)
-    }
 }
