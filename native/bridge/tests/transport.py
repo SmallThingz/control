@@ -1232,6 +1232,7 @@ session = phone("session", targets=["android"], app_control=True)["session"]
 window_ref = "61234567-89ab-4def-8123-456789abcdef"
 window_node_ref = "71234567-89ab-4def-8123-456789abcdef"
 targeted_args = {"action": "snapshot", "window_ref": window_ref}
+call(one, "ui", {"action": "snapshot", "window_ref": None}, error=True)
 call(one, "ui", targeted_args, error=True)
 for action in ("windows", "back", "home", "recents", "cdp_snapshot", "browser_snapshot"):
     call(one, "ui", {"action": action, "window_ref": window_ref}, error=True)

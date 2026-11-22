@@ -169,7 +169,11 @@ pub struct Action {
     pub url: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub target_id: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "present_window_ref",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub window_ref: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub direction: Option<String>,
@@ -188,6 +192,12 @@ pub struct Action {
     #[serde(skip_deserializing, skip_serializing_if = "Option::is_none")]
     user_request: Option<UserRequest>,
 }
+fn present_window_ref<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> Result<Option<String>, D::Error> {
+    String::deserialize(deserializer).map(Some)
+}
+
 impl Action {
     fn valid(&self, target: &str) -> bool {
         if !allowed_action(target, &self.action) {
@@ -2255,6 +2265,10 @@ mod tests {
     }
     #[test]
     fn window_targeting_requires_app_control_and_never_expands_shell_access() {
+        assert!(
+            serde_json::from_value::<Action>(json!({"action":"snapshot","window_ref":null}))
+                .is_err()
+        );
         let action: Action = serde_json::from_value(json!({"action":"windows"})).unwrap();
         let mut hub = paired_with_test_clock();
         assert!(action.valid("android"));
