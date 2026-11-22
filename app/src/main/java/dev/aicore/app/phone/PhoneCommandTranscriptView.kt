@@ -200,9 +200,9 @@ internal class PhoneCommandTranscriptView(
         private val statusLabel = NativeText(
             context, cardPalette, style.nativeTextStyle(NativeTypographyRole.LABEL_MEDIUM), NativeTextRole.CONTENT,
         ).apply {
-            maxLines = 1
+            setSingleLine(true)
             ellipsize = TextUtils.TruncateAt.END
-            maxWidth = style.dp(96)
+            maxWidth = style.dp(128)
             importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
         }
         private val subtitleBand = LinearLayout(context).apply {
