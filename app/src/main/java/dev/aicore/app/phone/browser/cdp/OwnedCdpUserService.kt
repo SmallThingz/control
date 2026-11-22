@@ -123,11 +123,7 @@ class OwnedCdpUserService @Keep constructor(private val context: Context) : Bind
                 val tabs = transport.browserTabs()
                 val selection = current.selectedTarget
                 if (selection != null && tabs.none { it.id == selection }) current.selectedTarget = null
-                val results = JSONArray()
-                tabs.take(40).forEach { entry ->
-                    results.put(JSONObject().put("id", entry.id).put("title", entry.title).put("url", entry.url))
-                }
-                selectedTarget(current).put("tabs", results).put("truncated", tabs.size > results.length())
+                tabReport(current, tabs)
             }
             "cdp_select" -> {
                 if (transport.browserTabs().none { it.id == argument }) return unavailable()
@@ -150,12 +146,28 @@ class OwnedCdpUserService @Keep constructor(private val context: Context) : Bind
         }
     }
 
+    private fun tabReport(current: Attachment.Installed, tabs: List<InstalledBrowserTab>): JSONObject {
+        val entries = JSONArray()
+        val result = selectedTarget(current).put("tabs", entries).put("truncated", false)
+        for (entry in tabs.take(MAX_TABS)) {
+            entries.put(JSONObject().put("id", entry.id).put("title", entry.title).put("url", entry.url))
+            if (result.toString().encodeToByteArray().size > MAX_TAB_REPORT_BYTES) {
+                entries.remove(entries.length() - 1)
+                break
+            }
+        }
+        return result.put("truncated", tabs.size > entries.length())
+    }
+
     private fun selectedTarget(current: Attachment.Installed) =
         JSONObject().also { result -> current.selectedTarget?.let { result.put("selected_target", it) } }
 
     private fun unavailable() = JSONObject().put("unavailable", true)
 
     companion object {
+        private const val MAX_TABS = 40
+        // Leave room for the result envelope within the bridge's 32 KiB body limit.
+        private const val MAX_TAB_REPORT_BYTES = 24 * 1024
         internal const val SHELL_UID = 2000
         private const val DESCRIPTOR = "dev.aicore.app.phone.browser.cdp.OwnedCdpUserService"
         private const val DESTROY = 16777115
