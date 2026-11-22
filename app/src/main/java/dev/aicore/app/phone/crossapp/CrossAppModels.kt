@@ -1,5 +1,6 @@
 package dev.aicore.app.phone.crossapp
 
+import dev.aicore.app.phone.UiActionObservation
 import java.util.Locale
 import java.util.UUID
 
@@ -41,6 +42,16 @@ internal enum class CrossAppOutcome(val wire: String) {
     COMPLETED("completed"), DENIED("denied"), CANCELLED("cancelled"),
     UNAVAILABLE("unavailable"), FAILED("failed"), UNKNOWN("unknown"),
 }
+
+/** A missing Accessibility callback is unavailable only while no input has started. */
+internal fun UiActionObservation<CrossAppOutcome>.finishCrossApp(
+    outcome: CrossAppOutcome?, timedOut: Boolean = false,
+): UiActionObservation.Result<CrossAppOutcome>? =
+    finish(
+        outcome ?: CrossAppOutcome.UNAVAILABLE,
+        timedOut = timedOut,
+        requiresNoInput = outcome != CrossAppOutcome.COMPLETED && outcome != CrossAppOutcome.UNKNOWN,
+    )
 
 internal data class CrossAppReceipt(
     val outcome: CrossAppOutcome,

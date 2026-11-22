@@ -287,11 +287,11 @@ class CrossAppSessionService : Service() {
             cancelled = CrossAppOutcome.CANCELLED, unknown = CrossAppOutcome.UNKNOWN)
         pending.observation = observation
         fun finish(
-            outcome: CrossAppOutcome, fresh: CrossAppInspection? = null,
+            outcome: CrossAppOutcome?, fresh: CrossAppInspection? = null,
             windows: List<CrossAppWindowObservation>? = null, timedOut: Boolean = false,
         ) {
             if (!owns(running, pending)) return
-            val receipt = observation.finish(outcome, timedOut) ?: return
+            val receipt = observation.finishCrossApp(outcome, timedOut) ?: return
             val snapshot = fresh?.takeIf { receipt.outcome == CrossAppOutcome.COMPLETED }?.let { share(running, it) }
             val inventory = windows?.takeIf { receipt.outcome == CrossAppOutcome.COMPLETED }?.let {
                 val refs = running.windowReferences
@@ -326,7 +326,7 @@ class CrossAppSessionService : Service() {
         } else {
             val tryDispatchInput = { pending.live.get() && observation.tryDispatch() }
             running.accessibility.act(inspection.window, target, pending.request.operation, pending.request.text, active, tryDispatchInput) { outcome ->
-                finish(outcome ?: CrossAppOutcome.UNAVAILABLE)
+                finish(outcome)
             }
         }
     }

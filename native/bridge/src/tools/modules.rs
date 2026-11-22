@@ -31,7 +31,10 @@ const SOURCES: [Source; 4] = [
         name: "ui",
         description: "Control the phone, browser, and Termux.",
         entries: &[
-            ("windows", "List app windows available to App control."),
+            (
+                "windows",
+                "List app windows. Retain initial ref_proof via ref_continuation.",
+            ),
             ("show_controls", "Show the phone's Control screen."),
             ("open_termux", "Open Termux."),
             ("browser_open", "Open an HTTPS URL in the Control browser."),
@@ -93,11 +96,8 @@ const SOURCES: [Source; 4] = [
                 "cdp_select",
                 "Select a tab by ID from cdp_tabs. Subsequent history and reload actions use it.",
             ),
-            (
-                "snapshot",
-                "Get supported controls in the focused Android app.",
-            ),
-            ("click", "Click a control in the focused Android app."),
+            ("snapshot", "Inspect active or selected app window."),
+            ("click", "Click a referenced app control."),
             (
                 "scroll_forward",
                 "Scroll a focused Android app control forward.",
@@ -200,14 +200,17 @@ fn ui_schema(name: &str) -> JsonObject {
             &["direction"]
         }
         "snapshot" => {
-            fields["window_ref"] = json!({"type":"string","format":"uuid","description":"Window from the latest windows result. Omit for the active window."});
-            fields["snapshot_id"] = json!({"type":"string","description":"Window inventory job ID required with ref_proof."});
-            fields["ref_proof"] = proof_schema("Private reference proof from windows.");
-            fields["ref_continuation"] = json!({"type":"boolean","description":"Return a private snapshot reference proof."});
+            fields["window_ref"] = json!({"type":"string","format":"uuid","description":"From windows; forward its initial id/ref_proof. Omit for active window."});
+            fields["snapshot_id"] =
+                json!({"type":"string","description":"Initial windows job id."});
+            fields["ref_proof"] = proof_schema("Initial windows proof; absent from job receipts.");
+            fields["ref_continuation"] =
+                json!({"type":"boolean","description":"Return ref_proof now for later calls."});
             &[]
         }
         "browser_links" | "browser_snapshot" | "cdp_snapshot" | "windows" => {
-            fields["ref_continuation"] = json!({"type":"boolean","description":"Return a private snapshot reference proof."});
+            fields["ref_continuation"] =
+                json!({"type":"boolean","description":"Return ref_proof now for later calls."});
             &[]
         }
         "browser_follow" | "browser_click" | "browser_fill" | "browser_enter" | "click"

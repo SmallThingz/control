@@ -217,6 +217,8 @@ It returns no window titles. `ref_continuation` issues the normal private
 reference proof. This requires active App control, not just shell/CDP access.
 
 `ui/snapshot` accepts an optional UUID `window_ref` from the latest inventory.
+Connector calls may use different native MCP sessions within one conversation. Call `windows` with `ref_continuation: true` and retain the initial reply. Pass its `id` as `snapshot_id` and its `ref_proof` to the targeted snapshot. Later `job` receipts do not repeat that proof. For later node actions, also set `ref_continuation: true` on the snapshot and retain its initial proof.
+
 Only its caller or a holder of the matching `snapshot_id` and `ref_proof` may use
 that inventory. Omit `window_ref` to keep the existing active-window behavior.
 The targeted result contains normal node refs for click, text, Enter and scroll;

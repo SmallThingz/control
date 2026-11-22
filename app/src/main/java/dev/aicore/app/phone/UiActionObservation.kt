@@ -17,13 +17,20 @@ internal class UiActionObservation<Outcome>(
 
     fun tryDispatch(): Boolean = elapsedRealtime() < deadline && state.compareAndSet(State.PENDING, State.DISPATCHED)
 
-    fun finish(outcome: Outcome, timedOut: Boolean = false, acceptLateResultWithoutInput: Boolean = false): Result<Outcome>? {
+    fun finish(
+        outcome: Outcome,
+        timedOut: Boolean = false,
+        acceptLateResultWithoutInput: Boolean = false,
+        requiresNoInput: Boolean = false,
+    ): Result<Outcome>? {
         val previous = state.getAndSet(State.CLOSED)
         if (previous == State.CLOSED) return null
         val dispatched = previous == State.DISPATCHED
         // A result callback can arrive after the elapsed deadline before the Handler timeout runs.
         val expired = timedOut || elapsedRealtime() >= deadline && (dispatched || !acceptLateResultWithoutInput)
         val reported = when {
+            // Losing a callback cannot prove that an already dispatched input had no effect.
+            dispatched && requiresNoInput -> unknown
             !expired -> outcome
             dispatched -> unknown
             else -> cancelled

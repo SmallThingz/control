@@ -1237,6 +1237,7 @@ call(one, "ui", targeted_args, error=True)
 for action in ("windows", "back", "home", "recents", "cdp_snapshot", "browser_snapshot"):
     call(one, "ui", {"action": action, "window_ref": window_ref}, error=True)
 inventory_job = call(one, "ui", {"action": "windows", "ref_continuation": True})
+assert len(inventory_job["ref_proof"]) == 64
 assert phone("poll", session=session)["request"] == {
     "id": inventory_job["id"], "target": "android", "action": "windows",
 }
@@ -1251,7 +1252,10 @@ for invalid_windows in (
           window_inventory={"windows": invalid_windows}, expected=400)
 inventory = {"windows": [window_item]}
 phone("result", session=session, id=inventory_job["id"], outcome="completed", window_inventory=inventory)
-assert call(one, "job", {"id": inventory_job["id"]})["window_inventory"] == inventory
+# Reference proofs exist only in the initial tool reply, never later job receipts.
+inventory_receipt = call(one, "job", {"id": inventory_job["id"]})
+assert inventory_receipt["window_inventory"] == inventory
+assert "ref_proof" not in inventory_receipt
 window_authority = {"snapshot_id": inventory_job["id"], "ref_proof": inventory_job["ref_proof"]}
 call(two, "ui", targeted_args, error=True)
 call(two, "ui", {**targeted_args, **window_authority, "ref_proof": "0" * 64}, error=True)
