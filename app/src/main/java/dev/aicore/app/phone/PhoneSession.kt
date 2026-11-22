@@ -852,10 +852,11 @@ internal class PhoneSession(
         val visible = requiresVisibleApp(action)
         val background = backgroundLease != null
         val installedCdp = cdpSelection(action)?.packageName?.isNotEmpty() == true
+        val presentationReady = if (installedCdp) ownership.presentation?.foreground == true
+            else ownership.presentation?.focused == true
         return ownership.dispatchRejection(commandAdmission(backgroundLease).isAllowed(),
             (action.target in targets || installedCdp) && available && processAvailable && providerAvailable,
-            ownership.presentation?.focused == true,
-            background, visible)
+            presentationReady, background, visible)
     }
 
     private fun cdpSelection(action: PhoneAction): PhoneBrowserSelection? =
@@ -899,8 +900,10 @@ internal class PhoneSession(
             val staleVisibleClaim = requiresPresentation && previousUiGeneration != appControlGeneration
             val rejection = dispatchRejection(action, backgroundLease)
             val staleBrowserClaim = browserSelection != cdpSelection(action)
+            val browserForeground = installedBrowser != null && presentation?.foreground == true &&
+                ownership.presentation === presentation
             if (claimed == null || rejection != null || staleVisibleClaim || staleBrowserClaim ||
-                !visible && backgroundLease == null) {
+                !visible && backgroundLease == null && !browserForeground) {
                 result(action.id, rejection ?: "cancelled", processGeneration = action.processGeneration)
                 return@request
             }
@@ -922,7 +925,9 @@ internal class PhoneSession(
                     contentKey = "execution", reportAllowed = admission::isAllowed, unauthorizedReportOutcome = "cancelled")
                 action.name == "shell_identity" -> identifyShell(action, admission)
                 action.name == "workspace_status" -> checkWorkspace(action, deadline, admission)
-                installedBrowser != null -> executeInstalledCdp(action, installedBrowser, deadline, admission)
+                installedBrowser != null -> executeInstalledCdp(action, installedBrowser, deadline, admission) {
+                    backgroundLease != null || presentation?.foreground == true
+                }
                 else -> requireNotNull(presentation).dispatch(this, action, requireNotNull(focus), deadline)
             }
         }
@@ -930,9 +935,10 @@ internal class PhoneSession(
 
     private fun executeInstalledCdp(
         action: PhoneAction, selection: PhoneBrowserSelection, deadline: Long, admission: PhoneCommandAdmission,
+        foregroundOrLease: () -> Boolean,
     ) {
         refreshBrowserBackend()
-        val routeAllowed = { admission.isAllowed() && selection == phoneBrowserSelection(app) }
+        val routeAllowed = { foregroundOrLease() && admission.isAllowed() && selection == phoneBrowserSelection(app) }
         val operationAllowed = { routeAllowed() && SystemClock.elapsedRealtime() < deadline }
         installedCdp.execute(action.name, action.argument, admitted = operationAllowed) { outcome, detail ->
             if (!active) return@execute

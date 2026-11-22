@@ -62,7 +62,7 @@ class PhoneActivity : Activity() {
     private val handler = Handler(Looper.getMainLooper())
     private var pairing: PhoneSession? = null
     private var reviewing: PhoneAction? = null
-    private var foreground = false
+    @Volatile private var foreground = false
     private var focusGeneration = 0L
     private val preparedClientToken = PreparedClientToken()
     private var preparedToken: McpBearer?
