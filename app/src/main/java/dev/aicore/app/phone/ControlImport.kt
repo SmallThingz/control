@@ -172,7 +172,6 @@ private fun browserManifest(directory: File): JSONObject =
     File(directory, "browser-settings.json").inputStream().use { readControlJson(it, maxBrowserSettingsBytes) }
 
 private fun validateBrowserSettings(value: JSONObject): Map<String, String> {
-    val sitePermissions = readBrowserSitePermissions(value)
     value.flag("webViewProfilePresent")
     value.flag("blockAds")
     value.flag("cookiesAllowed")
@@ -186,7 +185,7 @@ private fun validateBrowserSettings(value: JSONObject): Map<String, String> {
         val url = visit.string("url")
         require(BrowserAddress.historyUrl(url) == url && visit.string("title").length <= 120)
     }
-    return sitePermissions
+    return readBrowserSitePermissions(value, value.strings("protectedMediaOrigins").toSet())
 }
 
 internal fun pendingBrowserImport(context: Context) = File(context.noBackupFilesDir, "control-browser-restore")

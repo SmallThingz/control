@@ -135,9 +135,12 @@ internal class BrowserSettings(
                 View.VISIBLE else View.GONE
         }
         selector.onSelectionRequest = { id ->
-            val accepted = select(BrowserPermissionChoice.valueOf(id))
-            if (accepted) bind()
-            accepted
+            val requested = BrowserPermissionChoice.valueOf(id)
+            val accepted = select(requested)
+            val appliedAsRequested = accepted && current() == requested
+            if (appliedAsRequested) bind()
+            else if (accepted) selector.post { if (selector.isAttachedToWindow) bind() }
+            appliedAsRequested
         }
         selectors.add(selector)
         bind()

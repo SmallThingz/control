@@ -942,12 +942,14 @@ internal class PhoneBrowserView(
     }
 
     private fun setSitePermission(origin: String, permission: BrowserSitePermission, choice: BrowserPermissionChoice): Boolean {
-        if (sitePermissions.choice(origin, permission) == choice) return true
-        if (!sitePermissions.setChoices(origin, setOf(permission), choice)) {
+        val previous = sitePermissions.choice(origin, permission)
+        val applied = sitePermissions.setChoices(origin, setOf(permission), choice)
+        if (applied == null) {
             showSitePermissionSaveFailure()
             return false
         }
-        if (choice == BrowserPermissionChoice.ALLOW) return true
+        if (applied != choice) showSitePermissionSaveFailure(R.string.browser_legacy_permission_blocked)
+        if (applied == BrowserPermissionChoice.ALLOW || previous == applied) return true
         invalidateSharedPage()
         // A WebView can retain a grant after navigation. Replace every instance that received it.
         for (tab in tabs.filter { (origin to permission) in it.permissionGrants }) {
@@ -965,8 +967,8 @@ internal class PhoneBrowserView(
         return true
     }
 
-    private fun showSitePermissionSaveFailure() {
-        val message = context.getString(R.string.browser_site_permissions_full)
+    private fun showSitePermissionSaveFailure(messageId: Int = R.string.browser_site_permissions_full) {
+        val message = context.getString(messageId)
         val settings = browserSettings
         if (settings != null) settings.screen.showFeedback(message) else showStatus(message)
     }
@@ -1267,7 +1269,7 @@ internal class PhoneBrowserView(
             showStatus(context.getString(R.string.browser_android_permission_denied))
             return
         }
-        if (!sitePermissions.setChoices(request.origin, request.permissions, BrowserPermissionChoice.ALLOW)) {
+        if (sitePermissions.setChoices(request.origin, request.permissions, BrowserPermissionChoice.ALLOW) == null) {
             cancelSitePermissionRequest()
             showSitePermissionSaveFailure()
             return

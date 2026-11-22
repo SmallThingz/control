@@ -18,6 +18,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ControlBrowserArchiveTest {
@@ -146,7 +147,7 @@ class ControlBrowserArchiveTest {
             BrowserPermissionChoice.ALLOW, false))
         fun change(origin: String, choice: BrowserPermissionChoice) {
             val changes = requireNotNull(planBrowserSitePermissionChange(choices.keys, origin, setOf(camera), choice, false))
-            for ((key, value) in changes) {
+            for ((key, value) in changes.overrides) {
                 if (value == null) choices.remove(key) else choices[key] = value
             }
         }
@@ -163,6 +164,50 @@ class ControlBrowserArchiveTest {
         change(last, BrowserPermissionChoice.ASK)
         change("https://another.example", BrowserPermissionChoice.BLOCK)
         assertEquals(maxBrowserSitePermissions, choices.size)
+    }
+
+    @Test fun revokesImplicitLegacyMediaAllowAtCapacity() {
+        val media = BrowserSitePermission.PROTECTED_MEDIA
+        val origin = "https://legacy.example"
+        val full = (1..maxBrowserSitePermissions).mapTo(mutableSetOf()) { index ->
+            browserSitePermissionKey("https://site$index.example", BrowserSitePermission.CAMERA)
+        }
+        val key = browserSitePermissionKey(origin, media)
+        for (choice in listOf(BrowserPermissionChoice.ASK, BrowserPermissionChoice.BLOCK)) {
+            val plan = requireNotNull(planBrowserSitePermissionChange(full, origin, setOf(media), choice, true))
+            assertTrue(plan.revokeLegacyProtectedMedia)
+            assertEquals(BrowserPermissionChoice.BLOCK, plan.appliedChoice)
+            assertEquals(mapOf(key to null), plan.overrides)
+        }
+        val freedSlot = full - full.first()
+        val ask = requireNotNull(planBrowserSitePermissionChange(freedSlot, origin, setOf(media), BrowserPermissionChoice.ASK, true))
+        assertTrue(ask.revokeLegacyProtectedMedia)
+        assertEquals(BrowserPermissionChoice.ASK, ask.appliedChoice)
+        assertEquals(mapOf(key to "ASK"), ask.overrides)
+    }
+
+    @Test fun normalizesRedundantDefaultsAndAllowsNonIncreasingChangesAboveTheLimit() {
+        val camera = BrowserSitePermission.CAMERA
+        val origin = "https://redundant.example"
+        val key = browserSitePermissionKey(origin, camera)
+        val overLimit = (1..maxBrowserSitePermissions).mapTo(mutableSetOf()) { index ->
+            browserSitePermissionKey("https://site$index.example", camera)
+        }.apply { add(key) }
+        val unchangedSize = requireNotNull(planBrowserSitePermissionChange(overLimit, origin, setOf(camera),
+            BrowserPermissionChoice.BLOCK, false))
+        assertEquals(mapOf(key to "BLOCK"), unchangedSize.overrides)
+        val defaultChoice = requireNotNull(planBrowserSitePermissionChange(overLimit, origin, setOf(camera),
+            BrowserPermissionChoice.ASK, false))
+        assertEquals(mapOf(key to null), defaultChoice.overrides)
+        assertNull(planBrowserSitePermissionChange(overLimit, "https://new.example", setOf(camera),
+            BrowserPermissionChoice.ALLOW, false))
+
+        val media = browserSitePermissionKey(origin, BrowserSitePermission.PROTECTED_MEDIA)
+        val settings = JSONObject()
+            .put("schemaVersion", browserSettingsSchemaVersion)
+            .put(browserSitePermissionsField, exportBrowserSitePermissions(mapOf(key to "ASK", media to "ALLOW")))
+        assertTrue(readBrowserSitePermissions(settings, setOf(origin)).isEmpty())
+        assertEquals(mapOf(media to "ALLOW"), readBrowserSitePermissions(settings))
     }
 
     @Test fun rejectsOverflowInsteadOfDroppingSiteChoices() {

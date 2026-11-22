@@ -52,7 +52,7 @@ internal fun browserSitePermissionKey(origin: String, permission: BrowserSitePer
     "$browserSitePermissionPrefix${permission.name}.$origin"
 
 internal class BrowserSitePermissionStore(private val preferences: SharedPreferences) {
-    private val legacyProtectedMedia = preferences.getStringSet(BrowserProtectedMedia.ALLOWED_ORIGINS, emptySet())
+    private var legacyProtectedMedia = preferences.getStringSet(BrowserProtectedMedia.ALLOWED_ORIGINS, emptySet())
         .orEmpty().toSet()
 
     fun choice(origin: String, permission: BrowserSitePermission): BrowserPermissionChoice {
@@ -61,17 +61,29 @@ internal class BrowserSitePermissionStore(private val preferences: SharedPrefere
             ?: defaultBrowserPermissionChoice(permission, origin in legacyProtectedMedia)
     }
 
-    fun setChoices(origin: String, permissions: Set<BrowserSitePermission>, choice: BrowserPermissionChoice): Boolean {
-        val changes = planBrowserSitePermissionChange(preferences.all.keys, origin, permissions, choice,
-            origin in legacyProtectedMedia) ?: return false
+    fun setChoices(
+        origin: String, permissions: Set<BrowserSitePermission>, choice: BrowserPermissionChoice,
+    ): BrowserPermissionChoice? {
+        val change = planBrowserSitePermissionChange(preferences.all.keys, origin, permissions, choice,
+            origin in legacyProtectedMedia) ?: return null
         val edit = preferences.edit()
-        for ((key, value) in changes) {
+        for ((key, value) in change.overrides) {
             if (value == null) edit.remove(key) else edit.putString(key, value)
         }
+        if (change.revokeLegacyProtectedMedia) {
+            legacyProtectedMedia = legacyProtectedMedia - origin
+            edit.putStringSet(BrowserProtectedMedia.ALLOWED_ORIGINS, legacyProtectedMedia)
+        }
         edit.apply()
-        return true
+        return change.appliedChoice
     }
 }
+
+internal data class BrowserSitePermissionChange(
+    val overrides: Map<String, String?>,
+    val revokeLegacyProtectedMedia: Boolean,
+    val appliedChoice: BrowserPermissionChoice,
+)
 
 internal fun planBrowserSitePermissionChange(
     existingKeys: Set<String>,
@@ -79,14 +91,26 @@ internal fun planBrowserSitePermissionChange(
     permissions: Set<BrowserSitePermission>,
     choice: BrowserPermissionChoice,
     legacyProtectedMediaAllowed: Boolean,
-): Map<String, String?>? {
+): BrowserSitePermissionChange? {
     if (!validBrowserPermissionOrigin(origin)) return null
-    val changes = permissions.associate { permission ->
-        val default = defaultBrowserPermissionChoice(permission, legacyProtectedMediaAllowed)
-        browserSitePermissionKey(origin, permission) to choice.name.takeIf { choice != default }
+    val revokeLegacy = legacyProtectedMediaAllowed && BrowserSitePermission.PROTECTED_MEDIA in permissions &&
+        choice != BrowserPermissionChoice.ALLOW
+    val existingCount = existingKeys.count { it.startsWith(browserSitePermissionPrefix) }
+    val limit = maxOf(existingCount, maxBrowserSitePermissions)
+    fun plan(applied: BrowserPermissionChoice): BrowserSitePermissionChange? {
+        val changes = permissions.associate { permission ->
+            val default = defaultBrowserPermissionChoice(permission, legacyProtectedMediaAllowed && !revokeLegacy)
+            browserSitePermissionKey(origin, permission) to applied.name.takeIf { applied != default }
+        }
+        val retainedCount = existingKeys.count { it.startsWith(browserSitePermissionPrefix) && it !in changes }
+        return BrowserSitePermissionChange(changes, revokeLegacy, applied)
+            .takeIf { retainedCount + changes.values.count { it != null } <= limit }
     }
-    val retainedCount = existingKeys.count { it.startsWith(browserSitePermissionPrefix) && it !in changes }
-    return changes.takeIf { retainedCount + changes.values.count { it != null } <= maxBrowserSitePermissions }
+    return plan(choice) ?: if (revokeLegacy && choice == BrowserPermissionChoice.ASK) {
+        plan(BrowserPermissionChoice.BLOCK)
+    } else {
+        null
+    }
 }
 
 internal fun defaultBrowserPermissionChoice(

@@ -4,6 +4,7 @@ import dev.aicore.app.phone.browser.BrowserPermissionChoice
 import dev.aicore.app.phone.browser.BrowserSitePermission
 import dev.aicore.app.phone.browser.browserSitePermissionKey
 import dev.aicore.app.phone.browser.browserSitePermissionPrefix
+import dev.aicore.app.phone.browser.defaultBrowserPermissionChoice
 import dev.aicore.app.phone.browser.maxBrowserSitePermissions
 import dev.aicore.app.phone.browser.validBrowserPermissionOrigin
 import org.json.JSONArray
@@ -35,7 +36,10 @@ internal fun exportBrowserSitePermissions(preferences: Map<String, *>): JSONArra
     }
 }
 
-internal fun readBrowserSitePermissions(settings: JSONObject): Map<String, String> {
+internal fun readBrowserSitePermissions(
+    settings: JSONObject,
+    legacyProtectedMediaOrigins: Set<String> = emptySet(),
+): Map<String, String> {
     when (settings.get("schemaVersion")) {
         1 -> return emptyMap()
         browserSettingsSchemaVersion -> Unit
@@ -43,6 +47,7 @@ internal fun readBrowserSitePermissions(settings: JSONObject): Map<String, Strin
     }
     val entries = settings.getJSONArray(browserSitePermissionsField)
     require(entries.length() <= maxBrowserSitePermissions)
+    val seen = mutableSetOf<String>()
     return buildMap {
         for (index in 0 until entries.length()) {
             val entry = entries.getJSONObject(index)
@@ -52,8 +57,10 @@ internal fun readBrowserSitePermissions(settings: JSONObject): Map<String, Strin
             val permission = BrowserSitePermission.valueOf(entry.get("permission") as String)
             val choice = BrowserPermissionChoice.valueOf(entry.get("choice") as String)
             val key = browserSitePermissionKey(origin, permission)
-            require(!containsKey(key))
-            put(key, choice.name)
+            require(seen.add(key))
+            if (choice != defaultBrowserPermissionChoice(permission, origin in legacyProtectedMediaOrigins)) {
+                put(key, choice.name)
+            }
         }
     }
 }
