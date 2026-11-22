@@ -234,9 +234,9 @@ assert set(ui_tools) == {
     "browser_follow", "browser_snapshot", "browser_click", "browser_fill", "browser_enter",
     "cdp_status", "cdp_open", "cdp_back", "cdp_forward", "cdp_reload", "cdp_tabs", "cdp_select",
     "cdp_snapshot", "cdp_click", "cdp_fill", "cdp_enter", "cdp_scroll",
-    "snapshot", "click", "scroll_forward", "scroll_backward", "set_text", "press_enter", "back", "home", "recents",
+    "windows", "snapshot", "click", "scroll_forward", "scroll_backward", "set_text", "press_enter", "back", "home", "recents",
 }
-snapshot_tools = {"browser_links", "browser_snapshot", "cdp_snapshot", "snapshot"}
+snapshot_tools = {"browser_links", "browser_snapshot", "cdp_snapshot", "windows", "snapshot"}
 reference_tools = {
     "browser_follow", "browser_click", "browser_fill", "browser_enter", "cdp_click", "cdp_fill", "cdp_enter",
     "click", "scroll_forward", "scroll_backward", "set_text", "press_enter", "back", "home", "recents",
@@ -257,6 +257,9 @@ for name, item in ui_tools.items():
     elif name in snapshot_tools:
         optional.add("ref_continuation")
         assert properties["ref_continuation"]["type"] == "boolean"
+        if name == "snapshot":
+            optional.update(("window_ref", "snapshot_id", "ref_proof"))
+            assert properties["window_ref"]["format"] == "uuid"
     elif name in reference_tools:
         required.add("ref")
         optional.update(("snapshot_id", "ref_proof"))
@@ -266,11 +269,13 @@ for name, item in ui_tools.items():
     assert set(schema["required"]) == required
     assert set(properties) == continuations | required | optional
     dependencies = schema.get("dependentRequired")
-    if name in reference_tools:
+    if name == "snapshot":
+        assert dependencies == {"snapshot_id": ["ref_proof", "window_ref"], "ref_proof": ["snapshot_id", "window_ref"]}
+    elif name in reference_tools:
         assert dependencies == {"snapshot_id": ["ref_proof"], "ref_proof": ["snapshot_id"]}
     else:
         assert dependencies is None
-for name in ("browser_fill", "cdp_fill", "cdp_select", "cdp_snapshot"):
+for name in ("browser_fill", "cdp_fill", "cdp_select", "cdp_snapshot", "windows", "snapshot"):
     detail = call(one, "mcp_get", {"name": f"ui/{name}"})["tool"]["inputSchema"]
     assert detail == ui_tools[name]["inputSchema"]
 assert call(one, "mcp_get", {"name": "files/cat_image"}, error=True) == "Unknown MCP tool"
@@ -393,7 +398,7 @@ raw_call(one, show, True)
 installed = {"package_name": "org.example.browser", "revision": "1" * 32}
 assert phone("poll", session=termux_only, cdp_backend=installed, user_requests_supported=True)["request"] is None
 assert call(one, "mode")["user_requests_supported"] is True
-for action in ("browser_snapshot", "snapshot"):
+for action in ("browser_snapshot", "snapshot", "windows"):
     call(one, "ui", {"action": action}, error=True)
 call(one, "exec", {"mode": "android", "executable": "/system/bin/true", "argv": [], "cwd": "/"}, error=True)
 
@@ -1218,6 +1223,64 @@ phone("result", session=session, id=start["id"], outcome="completed", process_re
 assert call(one, "job", {"id": start["id"]})["process_result"] == new_frame
 phone("disconnect", session=session)
 
+
+# Window inventory authority is distinct from node refs and never grants shell access.
+session = phone("session", targets=["android"])["session"]
+call(one, "ui", {"action": "windows"}, error=True)
+phone("disconnect", session=session)
+session = phone("session", targets=["android"], app_control=True)["session"]
+window_ref = "61234567-89ab-4def-8123-456789abcdef"
+window_node_ref = "71234567-89ab-4def-8123-456789abcdef"
+targeted_args = {"action": "snapshot", "window_ref": window_ref}
+call(one, "ui", targeted_args, error=True)
+for action in ("windows", "back", "home", "recents", "cdp_snapshot", "browser_snapshot"):
+    call(one, "ui", {"action": action, "window_ref": window_ref}, error=True)
+inventory_job = call(one, "ui", {"action": "windows", "ref_continuation": True})
+assert phone("poll", session=session)["request"] == {
+    "id": inventory_job["id"], "target": "android", "action": "windows",
+}
+phone("claim", session=session, id=inventory_job["id"])
+window_item = {"window_ref": window_ref, "package_name": "org.example.notes", "display_id": 0, "focused": True}
+for invalid_windows in (
+    [{**window_item, "title": "Not part of the contract"}],
+    [{**window_item, "display_id": -1}],
+    [window_item, window_item],
+):
+    phone("result", session=session, id=inventory_job["id"], outcome="completed",
+          window_inventory={"windows": invalid_windows}, expected=400)
+inventory = {"windows": [window_item]}
+phone("result", session=session, id=inventory_job["id"], outcome="completed", window_inventory=inventory)
+assert call(one, "job", {"id": inventory_job["id"]})["window_inventory"] == inventory
+window_authority = {"snapshot_id": inventory_job["id"], "ref_proof": inventory_job["ref_proof"]}
+call(two, "ui", targeted_args, error=True)
+call(two, "ui", {**targeted_args, **window_authority, "ref_proof": "0" * 64}, error=True)
+call(one, "ui", {"action": "click", "ref": window_ref}, error=True)
+call(one, "ui", {"action": "snapshot", **window_authority}, error=True)
+targeted = call(two, "ui", {**targeted_args, **window_authority})
+assert phone("poll", session=session)["request"] == {
+    **targeted_args, "id": targeted["id"], "target": "android",
+}
+phone("claim", session=session, id=targeted["id"])
+for navigation in ("back", "home", "recents"):
+    phone("result", session=session, id=targeted["id"], outcome="completed", expected=400,
+          cross_app_snapshot={"items": [{"ref": window_node_ref, "label": "Navigation", "actions": [navigation]}]})
+targeted_report = {"items": [{"ref": window_node_ref, "label": "Target button", "actions": ["click"]}]}
+phone("result", session=session, id=targeted["id"], outcome="completed", cross_app_snapshot=targeted_report)
+assert call(two, "job", {"id": targeted["id"]})["cross_app_snapshot"] == targeted_report
+call(one, "ui", {**targeted_args, **window_authority}, error=True)
+for navigation in ("back", "home", "recents"):
+    call(two, "ui", {"action": navigation, "ref": window_node_ref}, error=True)
+clicked = call(two, "ui", {"action": "click", "ref": window_node_ref})
+assert phone("poll", session=session)["request"] == {
+    "action": "click", "ref": window_node_ref, "id": clicked["id"], "target": "android",
+}
+phone("claim", session=session, id=clicked["id"])
+phone("result", session=session, id=clicked["id"], outcome="unknown")
+call(two, "ui", {"action": "click", "ref": window_node_ref}, error=True)
+phone("revoke_app_control", session=session)
+call(one, "ui", {"action": "windows"}, error=True)
+phone("disconnect", session=session)
+
 # Ordinary text/key actions require their own advertised refs and the current authorization.
 session = phone("session", targets=["android"])["session"]
 control_ref = "21234567-89ab-4def-8123-456789abcdef"
@@ -1276,7 +1339,7 @@ phone("result", session=session, id=issued["id"], outcome="completed")
 phone("disconnect", session=session)
 call(two, "ui", {"action": "set_text", "ref": control_ref, "text": "revoked", **authority}, error=True)
 
-# Global navigation is separately advertised on a window ref, never inferred from a text field.
+# Global navigation is separately advertised on an untargeted navigation-node ref, never an inventory window_ref.
 session = phone("session", targets=["android"], app_control=True)["session"]
 nav_ref = "41234567-89ab-4def-8123-456789abcdef"
 nav_report = {"items": [{"ref": nav_ref, "label": "System navigation", "actions": ["back", "home", "recents"]}]}

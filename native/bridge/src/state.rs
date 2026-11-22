@@ -107,7 +107,8 @@ pub fn allowed_action(target: &str, action: &str) -> bool {
 pub(crate) fn cross_app_action(action: &str) -> bool {
     matches!(
         action,
-        "snapshot"
+        "windows"
+            | "snapshot"
             | "click"
             | "scroll_forward"
             | "scroll_backward"
@@ -169,6 +170,8 @@ pub struct Action {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub target_id: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub window_ref: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub direction: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub text: Option<String>,
@@ -188,6 +191,13 @@ pub struct Action {
 impl Action {
     fn valid(&self, target: &str) -> bool {
         if !allowed_action(target, &self.action) {
+            return false;
+        }
+        if self
+            .window_ref
+            .as_deref()
+            .is_some_and(|reference| self.action != "snapshot" || !valid_ref(reference))
+        {
             return false;
         }
         if (self.action == "cdp_select") != self.target_id.is_some()
@@ -987,6 +997,7 @@ impl Hub {
                 action: "user_request".into(),
                 url: None,
                 target_id: None,
+                window_ref: None,
                 direction: None,
                 text: None,
                 reference: None,
@@ -1047,6 +1058,7 @@ impl Hub {
                 action: "mcp_provider".into(),
                 url: None,
                 target_id: None,
+                window_ref: None,
                 direction: None,
                 text: None,
                 reference: None,
@@ -1163,6 +1175,7 @@ impl Hub {
             action: "file_op".into(),
             url: None,
             target_id: None,
+            window_ref: None,
             direction: None,
             text: None,
             reference: None,
@@ -1191,6 +1204,7 @@ impl Hub {
             .into(),
             url: None,
             target_id: None,
+            window_ref: None,
             direction: None,
             text: None,
             reference: None,
@@ -1273,12 +1287,15 @@ impl Hub {
         if continuations.issue_reference
             && !matches!(
                 action.action.as_str(),
-                "browser_links" | "browser_snapshot" | "cdp_snapshot" | "snapshot"
+                "browser_links" | "browser_snapshot" | "cdp_snapshot" | "snapshot" | "windows"
             )
         {
             return Err("Reference continuation is only available for a snapshot");
         }
-        if continuations.reference.is_some() && action.reference.is_none() {
+        if continuations.reference.is_some()
+            && action.reference.is_none()
+            && action.window_ref.is_none()
+        {
             return Err("Reference proof requires an action using a reference");
         }
         if !self.connected() {
@@ -1328,7 +1345,7 @@ impl Hub {
         let deadline = now
             .checked_add(REQUEST_LIFE)
             .ok_or("Phone session clock is unavailable")?;
-        if let Some(reference) = action.reference.as_deref() {
+        if let Some(reference) = action.reference.as_deref().or(action.window_ref.as_deref()) {
             let issued = self
                 .jobs
                 .iter()
@@ -1387,7 +1404,11 @@ impl Hub {
             .process
             .is_some()
             .then(|| self.session.as_ref().unwrap().process_generation);
-        let snapshot_at_submission = action.reference.as_ref().and(self.last_snapshot.clone());
+        let snapshot_at_submission = action
+            .reference
+            .as_ref()
+            .or(action.window_ref.as_ref())
+            .and(self.last_snapshot.clone());
         let job = Job {
             id: random_id(),
             owner: owner.into(),
@@ -1736,7 +1757,12 @@ impl Hub {
         } else {
             Report::valid(report.as_ref(), &j.action.action, &j.target, outcome)
         };
-        if !valid_report {
+        if !valid_report
+            || (j.action.window_ref.is_some()
+                && report
+                    .as_ref()
+                    .is_some_and(|report| !report.is_targeted_snapshot()))
+        {
             return Err(StatusCode::BAD_REQUEST);
         }
         if j.stage == outcome && j.report == report {
@@ -2195,6 +2221,213 @@ mod tests {
         assert!(
             hub.submit("owner", "android", snapshot, Continuations::default())
                 .is_err()
+        );
+    }
+
+    fn window_test_hub() -> Hub {
+        let mut hub = paired_with_test_clock();
+        hub.admit_app_control().unwrap();
+        hub.set_app_control_enabled(1, true).unwrap();
+        hub
+    }
+    fn window_inventory(hub: &mut Hub) -> Value {
+        let issued = hub
+            .submit(
+                "origin",
+                "android",
+                serde_json::from_value(json!({"action":"windows"})).unwrap(),
+                Continuations {
+                    issue_reference: true,
+                    ..Continuations::default()
+                },
+            )
+            .unwrap();
+        let id = issued["id"].as_str().unwrap();
+        hub.poll();
+        hub.claim(id).unwrap();
+        let report = serde_json::from_value(json!({"window_inventory":{"windows":[{
+            "window_ref":"41234567-89ab-4def-8123-456789abcdef",
+            "package_name":"org.example.notes","display_id":0,"focused":true
+        }]}}))
+        .unwrap();
+        hub.finish(id, "completed", Some(report), None).unwrap();
+        issued
+    }
+    #[test]
+    fn window_targeting_requires_app_control_and_never_expands_shell_access() {
+        let action: Action = serde_json::from_value(json!({"action":"windows"})).unwrap();
+        let mut hub = paired_with_test_clock();
+        assert!(action.valid("android"));
+        assert!(
+            hub.submit(
+                "origin",
+                "android",
+                action.clone(),
+                Continuations::default()
+            )
+            .is_err()
+        );
+        hub.session.as_mut().unwrap().targets = vec!["termux".into()];
+        hub.observe_cdp_backend("org.example.browser", "10000000000000000000000000000000")
+            .unwrap();
+        assert!(
+            hub.submit("origin", "android", action, Continuations::default())
+                .is_err()
+        );
+        assert!(!hub.permits("android"));
+        for name in [
+            "windows",
+            "back",
+            "home",
+            "recents",
+            "click",
+            "browser_snapshot",
+            "cdp_snapshot",
+            "shell_identity",
+        ] {
+            let value = json!({"action":name,"window_ref":"41234567-89ab-4def-8123-456789abcdef"});
+            let action: Action = serde_json::from_value(value).unwrap();
+            assert!(!action.valid("android"), "{name} accepted window_ref");
+        }
+        let invalid: Action =
+            serde_json::from_value(json!({"action":"snapshot","window_ref":"invalid"})).unwrap();
+        assert!(!invalid.valid("android"));
+    }
+
+    #[test]
+    fn window_targeting_binds_inventory_owner_and_excludes_global_navigation() {
+        let mut hub = window_test_hub();
+        let issued = window_inventory(&mut hub);
+        let action: Action = serde_json::from_value(json!({
+            "action":"snapshot","window_ref":"41234567-89ab-4def-8123-456789abcdef"
+        }))
+        .unwrap();
+        assert!(
+            hub.submit("other", "android", action.clone(), Continuations::default())
+                .is_err()
+        );
+        let forwarded = || Continuations {
+            reference: Some(ReferenceAccess {
+                snapshot_id: issued["id"].as_str().unwrap().into(),
+                proof: issued["ref_proof"].as_str().unwrap().into(),
+            }),
+            ..Continuations::default()
+        };
+        let mut wrong = forwarded();
+        wrong.reference.as_mut().unwrap().proof = "0".repeat(64);
+        assert!(
+            hub.submit("other", "android", action.clone(), wrong)
+                .is_err()
+        );
+        let target = hub
+            .submit("other", "android", action.clone(), forwarded())
+            .unwrap();
+        assert_eq!(
+            hub.poll()["request"]["window_ref"],
+            action.window_ref.as_deref().unwrap()
+        );
+        let id = target["id"].as_str().unwrap();
+        hub.claim(id).unwrap();
+        let reference = "51234567-89ab-4def-8123-456789abcdef";
+        for nav in ["back", "home", "recents"] {
+            let report = serde_json::from_value(json!({"cross_app_snapshot":{"items":[{
+                "ref":reference,"label":"Navigation","actions":[nav]
+            }]}}))
+            .unwrap();
+            assert_eq!(
+                hub.finish(id, "completed", Some(report), None),
+                Err(StatusCode::BAD_REQUEST)
+            );
+        }
+        let report = serde_json::from_value(json!({"cross_app_snapshot":{"items":[{
+            "ref":reference,"label":"Target button","actions":["click"]
+        }]}}))
+        .unwrap();
+        hub.finish(id, "completed", Some(report), None).unwrap();
+        assert!(
+            hub.submit("origin", "android", action, forwarded())
+                .is_err()
+        );
+        let back: Action =
+            serde_json::from_value(json!({"action":"back","ref":reference})).unwrap();
+        assert!(
+            hub.submit("other", "android", back, Continuations::default())
+                .is_err()
+        );
+        let click: Action =
+            serde_json::from_value(json!({"action":"click","ref":reference})).unwrap();
+        assert!(
+            hub.submit("other", "android", click, Continuations::default())
+                .is_ok()
+        );
+    }
+
+    #[test]
+    fn window_discovery_and_revocation_retire_old_references() {
+        let mut hub = window_test_hub();
+        let issued = window_inventory(&mut hub);
+        let old: Action = serde_json::from_value(json!({
+            "action":"snapshot","window_ref":"41234567-89ab-4def-8123-456789abcdef"
+        }))
+        .unwrap();
+        let fresh = hub
+            .submit(
+                "origin",
+                "android",
+                serde_json::from_value(json!({"action":"windows"})).unwrap(),
+                Continuations::default(),
+            )
+            .unwrap();
+        hub.poll();
+        hub.claim(fresh["id"].as_str().unwrap()).unwrap();
+        let empty = serde_json::from_value(json!({"window_inventory":{"windows":[]}})).unwrap();
+        hub.finish(
+            fresh["id"].as_str().unwrap(),
+            "completed",
+            Some(empty),
+            None,
+        )
+        .unwrap();
+        assert_eq!(
+            hub.receipt("origin", issued["id"].as_str().unwrap())
+                .unwrap()["outcome"],
+            "completed"
+        );
+        assert!(
+            hub.submit("origin", "android", old, Continuations::default())
+                .is_err()
+        );
+        let live = window_inventory(&mut hub);
+        let snapshot = hub
+            .submit(
+                "origin",
+                "android",
+                serde_json::from_value(json!({
+                    "action":"snapshot","window_ref":"41234567-89ab-4def-8123-456789abcdef"
+                }))
+                .unwrap(),
+                Continuations::default(),
+            )
+            .unwrap();
+        hub.revoke_app_control().unwrap();
+        assert_eq!(
+            hub.receipt("origin", snapshot["id"].as_str().unwrap())
+                .unwrap()["outcome"],
+            "cancelled"
+        );
+        assert!(
+            !hub.last_snapshot
+                .as_ref()
+                .is_some_and(|id| id == live["id"].as_str().unwrap())
+        );
+        assert!(
+            hub.submit(
+                "origin",
+                "android",
+                serde_json::from_value(json!({"action":"windows"})).unwrap(),
+                Continuations::default()
+            )
+            .is_err()
         );
     }
 

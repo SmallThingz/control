@@ -208,3 +208,18 @@ Errors use `status: error`, the matching `op`, and `error`:
 `disabled`, `not_found`, `notification_denied`, `overlay_denied`, `busy`,
 or `invalid_request`. These requests are Control's bounded declarative format,
 not a complete A2UI implementation.
+
+## App windows
+
+`ui/windows` lists up to 12 App-control windows as
+`window_inventory: {windows: [{window_ref, package_name, display_id, focused}]}`.
+It returns no window titles. `ref_continuation` issues the normal private
+reference proof. This requires active App control, not just shell/CDP access.
+
+`ui/snapshot` accepts an optional UUID `window_ref` from the latest inventory.
+Only its caller or a holder of the matching `snapshot_id` and `ref_proof` may use
+that inventory. Omit `window_ref` to keep the existing active-window behavior.
+The targeted result contains normal node refs for click, text, Enter and scroll;
+it never advertises global Back/Home/Recents. No other operation accepts
+`window_ref`. New discovery, dispatch, authorization withdrawal and stale-window
+handling retire old references; unknown dispatched actions must not be replayed.

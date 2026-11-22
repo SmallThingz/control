@@ -31,6 +31,7 @@ const SOURCES: [Source; 4] = [
         name: "ui",
         description: "Control the phone, browser, and Termux.",
         entries: &[
+            ("windows", "List app windows available to App control."),
             ("show_controls", "Show the phone's Control screen."),
             ("open_termux", "Open Termux."),
             ("browser_open", "Open an HTTPS URL in the Control browser."),
@@ -198,7 +199,14 @@ fn ui_schema(name: &str) -> JsonObject {
             fields["direction"] = json!({"type":"string","enum":["up","down"]});
             &["direction"]
         }
-        "browser_links" | "browser_snapshot" | "cdp_snapshot" | "snapshot" => {
+        "snapshot" => {
+            fields["window_ref"] = json!({"type":"string","format":"uuid","description":"Window from the latest windows result. Omit for the active window."});
+            fields["snapshot_id"] = json!({"type":"string","description":"Window inventory job ID required with ref_proof."});
+            fields["ref_proof"] = proof_schema("Private reference proof from windows.");
+            fields["ref_continuation"] = json!({"type":"boolean","description":"Return a private snapshot reference proof."});
+            &[]
+        }
+        "browser_links" | "browser_snapshot" | "cdp_snapshot" | "windows" => {
             fields["ref_continuation"] = json!({"type":"boolean","description":"Return a private snapshot reference proof."});
             &[]
         }
@@ -219,12 +227,12 @@ fn ui_schema(name: &str) -> JsonObject {
         }
         _ => &[],
     };
-    let uses_snapshot_reference = required.contains(&"ref");
+    let uses_snapshot_reference = required.contains(&"ref") || name == "snapshot";
     let mut schema = queued(fields, required);
     if uses_snapshot_reference {
         schema.insert(
             "dependentRequired".into(),
-            json!({"snapshot_id":["ref_proof"], "ref_proof":["snapshot_id"]}),
+            if name == "snapshot" { json!({"snapshot_id":["ref_proof","window_ref"], "ref_proof":["snapshot_id","window_ref"]}) } else { json!({"snapshot_id":["ref_proof"], "ref_proof":["snapshot_id"]}) },
         );
     }
     schema

@@ -27,6 +27,7 @@ impl McpResult {
 pub enum Report {
     Snapshot(Snapshot),
     CrossAppSnapshot(CrossAppSnapshot),
+    WindowInventory(WindowInventory),
     BrowserControls(BrowserControls),
     Execution(Execution),
     Identity(Identity),
@@ -158,6 +159,33 @@ pub struct ShellResult {
 #[serde(deny_unknown_fields)]
 pub struct CrossAppSnapshot {
     items: Vec<CrossAppItem>,
+}
+
+#[derive(Clone, PartialEq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct WindowInventory {
+    windows: Vec<AppWindow>,
+}
+#[derive(Clone, PartialEq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct AppWindow {
+    window_ref: String,
+    package_name: String,
+    display_id: u32,
+    focused: bool,
+}
+impl WindowInventory {
+    fn valid(&self) -> bool {
+        self.windows.len() <= 12
+            && self.windows.iter().enumerate().all(|(index, window)| {
+                valid_ref(&window.window_ref)
+                    && valid_cdp_package(&window.package_name)
+                    && window.display_id <= i32::MAX as u32
+                    && !self.windows[..index]
+                        .iter()
+                        .any(|prior| prior.window_ref == window.window_ref)
+            })
+    }
 }
 
 #[derive(Clone, PartialEq, Deserialize, Serialize)]
@@ -314,14 +342,27 @@ impl Report {
         matches!(
             self,
             Self::Snapshot(_)
+                | Self::WindowInventory(_)
                 | Self::CrossAppSnapshot(_)
                 | Self::BrowserControls(_)
                 | Self::CdpControls(_)
         )
     }
 
+    pub fn is_targeted_snapshot(&self) -> bool {
+        matches!(self, Self::CrossAppSnapshot(snapshot) if snapshot.items.iter().all(|item|
+            item.actions.iter().all(|action| !matches!(action, Control::Back | Control::Home | Control::Recents))))
+    }
     pub fn admits_ref(&self, action: &str, reference: &str) -> bool {
         match self {
+            Self::WindowInventory(inventory) => {
+                action == "snapshot"
+                    && inventory
+                        .windows
+                        .iter()
+                        .any(|window| window.window_ref == reference)
+            }
+
             Self::Snapshot(snapshot) if action == "browser_follow" => snapshot.admits(reference),
             Self::CrossAppSnapshot(snapshot) => snapshot.items.iter().any(|item| {
                 item.reference == reference
@@ -347,6 +388,9 @@ impl Report {
             }
             ("cdp_snapshot", Some(Self::CdpControls(s))) => target == "android" && s.valid(true),
             ("snapshot", Some(Self::CrossAppSnapshot(s))) => target == "android" && s.valid(),
+            ("windows", Some(Self::WindowInventory(inventory))) => {
+                target == "android" && inventory.valid()
+            }
             ("execution_status", Some(Self::Execution(_))) => target == "android",
             ("shell_identity", Some(Self::Identity(i))) => matches!(
                 (target, &i.workspace, i.uid),
@@ -382,7 +426,7 @@ impl Report {
                     }
             }
             (
-                "browser_links" | "execution_status" | "shell_identity" | "cdp_status"
+                "browser_links" | "windows" | "execution_status" | "shell_identity" | "cdp_status"
                 | "shell_exec" | "snapshot" | "browser_snapshot" | "cdp_tabs" | "cdp_select"
                 | "cdp_snapshot",
                 _,
@@ -410,6 +454,85 @@ impl Report {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn window_inventory_is_bounded_private_and_source_specific() {
+        let item = json!({"window_ref":"41234567-89ab-4def-8123-456789abcdef",
+            "package_name":"org.example.notes","display_id":0,"focused":true});
+        let value = json!({"window_inventory":{"windows":[item.clone()]}});
+        let report: Report = serde_json::from_value(value.clone()).unwrap();
+        assert!(Report::valid(
+            Some(&report),
+            "windows",
+            "android",
+            "completed"
+        ));
+        assert!(report.is_snapshot());
+        assert!(report.admits_ref("snapshot", item["window_ref"].as_str().unwrap()));
+        assert!(!report.admits_ref("click", item["window_ref"].as_str().unwrap()));
+        assert!(!Report::valid(
+            Some(&report),
+            "snapshot",
+            "android",
+            "completed"
+        ));
+        assert!(!Report::valid(
+            Some(&report),
+            "windows",
+            "termux",
+            "completed"
+        ));
+        assert!(!Report::valid(None, "windows", "android", "completed"));
+        for (key, invalid) in [
+            ("package_name", json!("invalid package")),
+            ("window_ref", json!("invalid")),
+            ("display_id", json!(2147483648_u64)),
+        ] {
+            let mut v = value.clone();
+            v["window_inventory"]["windows"][0][key] = invalid;
+            let report: Report = serde_json::from_value(v).unwrap();
+            assert!(!Report::valid(
+                Some(&report),
+                "windows",
+                "android",
+                "completed"
+            ));
+        }
+        let duplicate: Report = serde_json::from_value(
+            json!({"window_inventory":{"windows":[item.clone(),item.clone()]}}),
+        )
+        .unwrap();
+        assert!(!Report::valid(
+            Some(&duplicate),
+            "windows",
+            "android",
+            "completed"
+        ));
+        for count in [12, 13] {
+            let windows: Vec<_> = (0..count)
+                .map(|index| {
+                    let mut window = item.clone();
+                    window["window_ref"] = json!(format!("41234567-89ab-4def-8123-{index:012x}"));
+                    window
+                })
+                .collect();
+            let report: Report =
+                serde_json::from_value(json!({"window_inventory":{"windows":windows}})).unwrap();
+            assert_eq!(
+                Report::valid(Some(&report), "windows", "android", "completed"),
+                count == 12
+            );
+        }
+        for (key, invalid) in [
+            ("title", json!("Private title")),
+            ("display_id", json!(-1)),
+            ("focused", json!("yes")),
+        ] {
+            let mut v = value.clone();
+            v["window_inventory"]["windows"][0][key] = invalid;
+            assert!(serde_json::from_value::<Report>(v).is_err());
+        }
+    }
 
     #[test]
     fn cdp_snapshot_controls_require_external_refs_and_bounded_text() {
