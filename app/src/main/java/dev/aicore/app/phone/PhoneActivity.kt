@@ -24,12 +24,14 @@ import android.text.TextUtils
 import android.text.method.PasswordTransformationMethod
 import android.view.View
 import android.view.WindowManager
+import android.view.accessibility.AccessibilityManager
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.*
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
+import dev.aicore.app.phone.browser.ClosedBrowserTab
 import dev.aicore.app.phone.browser.PhoneBrowserView
 import dev.aicore.app.phone.browser.browserActionAdmission
 import dev.aicore.app.R
@@ -77,6 +79,10 @@ class PhoneActivity : Activity() {
     private var appearanceSession: RetainedAppearanceSession? = null
     private var showReconnectNotice = false
     private var browser: PhoneBrowserView? = null
+    private val closedBrowserTab = ClosedBrowserTab<Bundle>()
+    private var tabUndoNotice: View? = null
+    private var tabUndoButton: NativeMaterialButtonView? = null
+    private val dismissTabUndo = Runnable { hideTabUndo() }
     private var browserPermissionResult: ((Set<String>) -> Unit)? = null
     private var browserFilePicker: Pair<Int, (Int, Intent?) -> Unit>? = null
     private var appControlObserver: AutoCloseable? = null
@@ -198,6 +204,7 @@ class PhoneActivity : Activity() {
     private val clientTokenDraft = ClientTokenDraft()
     private var clientTokenVisible = false
     private lateinit var browserHost: FrameLayout
+    private lateinit var screenContent: FrameLayout
     private val onboardingPreferences by lazy { getSharedPreferences("rc.onboarding", MODE_PRIVATE) }
     private val batteryOptimization by lazy { BatteryOptimizationAccess.forApp(this, ::launchPermissionSettings) }
     private lateinit var onboarding: PhonePermissionScreen
@@ -277,7 +284,7 @@ class PhoneActivity : Activity() {
         browserHost = FrameLayout(this)
         onboarding = PhonePermissionScreen(this, style, ::openNotificationPermission, ::openAccessibilityPermission,
             ::openBatteryOptimizationPermission, ::finishOnboarding)
-        val screenContent = FrameLayout(this).apply {
+        screenContent = FrameLayout(this).apply {
             addView(browserHost, FrameLayout.LayoutParams(-1, -1))
             addView(controlsScroll, FrameLayout.LayoutParams(-1, -1))
             addView(commandTranscript.view, FrameLayout.LayoutParams(-1, -1))
@@ -540,6 +547,7 @@ class PhoneActivity : Activity() {
     private fun showScreen(next: Screen) {
         if (next != screen) {
             if (screen == Screen.SETTINGS && savingTunnelConfig) return
+            hideTabUndo()
             closeAbout()
             cancelControllerStart()
             if (screen == Screen.SETTINGS) {
@@ -2113,11 +2121,14 @@ class PhoneActivity : Activity() {
     private fun openBrowser(): PhoneBrowserView {
         ControlExports.markBrowserStarted()
         val view = browser ?: PhoneBrowserView(
-            this, style,
+            this, style, closedBrowserTab,
             onLastTabClosed = {
                 showScreen(Screen.HOME)
                 closeBrowser()
             },
+            onTabClosed = ::showTabUndo,
+            onReopenClosedTab = ::reopenClosedTab,
+            dismissTabUndo = ::hideTabUndo,
             onTabCountChanged = ::render,
         ).also {
             browser = it
@@ -2126,6 +2137,52 @@ class PhoneActivity : Activity() {
         }
         showScreen(Screen.BROWSER)
         return view
+    }
+
+    private fun showTabUndo() {
+        hideTabUndo()
+        if (!foreground || !closedBrowserTab.available) return
+        val undo = style.button(getString(R.string.browser_undo_close_tab), action = ::reopenClosedTab).apply {
+            filterTouchesWhenObscured = true
+        }
+        val notice = style.settingsGroup().apply {
+            val message = style.text(getString(R.string.browser_tab_closed)).apply {
+                accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+                gravity = android.view.Gravity.CENTER_VERTICAL
+                setPaddingRelative(dp(12), dp(4), dp(4), dp(4))
+            }
+            addRow(LinearLayout(context).apply {
+                gravity = android.view.Gravity.CENTER_VERTICAL
+                addView(message, LinearLayout.LayoutParams(0, -2, 1f))
+                addView(NativeButtonTouchTarget(undo))
+            }, NativeGroupLayout.LayoutParams(-1, -2))
+        }
+        tabUndoNotice = notice
+        tabUndoButton = undo
+        screenContent.addView(notice, FrameLayout.LayoutParams(-1, -2, android.view.Gravity.BOTTOM).apply {
+            setMargins(dp(12), 0, dp(12), dp(12) + (browser?.tabUndoBottomInset ?: 0))
+        })
+        val accessibility = getSystemService(AccessibilityManager::class.java)
+        val timeout = if (Build.VERSION.SDK_INT >= 29 && accessibility != null) {
+            accessibility.getRecommendedTimeoutMillis(5000,
+                AccessibilityManager.FLAG_CONTENT_TEXT or AccessibilityManager.FLAG_CONTENT_CONTROLS)
+        } else 5000
+        handler.postDelayed(dismissTabUndo, timeout.toLong())
+    }
+
+    private fun hideTabUndo() {
+        handler.removeCallbacks(dismissTabUndo)
+        tabUndoNotice?.let { screenContent.removeView(it) }
+        tabUndoNotice = null
+        tabUndoButton?.close()
+        tabUndoButton = null
+    }
+
+    private fun reopenClosedTab() {
+        if (!foreground || !closedBrowserTab.available || ControlExports.browserBusy ||
+            (screen != Screen.HOME && screen != Screen.BROWSER)) return
+        hideTabUndo()
+        openBrowser().reopenClosedTab()
     }
 
     private fun closeBrowser() {
@@ -2291,6 +2348,7 @@ class PhoneActivity : Activity() {
     override fun onPause() {
         pairing?.markAppControlSettingsVisitAway(sessionPresentation)
         foreground = false
+        hideTabUndo()
         integrationApproval.pause()
         settingsApplyOperation?.detach(this)
         pendingAboutFocus = null
@@ -2338,6 +2396,8 @@ class PhoneActivity : Activity() {
         themeSelector.close()
         tunnelProviderChoice.close()
         clearPreparation()
+        hideTabUndo()
+        closedBrowserTab.clear()
         closeBrowser()
         if (!retainExecution) execution.close()
         super.onDestroy()

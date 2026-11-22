@@ -62,6 +62,7 @@ import dev.aicore.app.phone.browserAdExceptionsAfterChange
 import java.io.ByteArrayInputStream
 import org.json.JSONObject
 import smallthingz.ui.components.NativeAnchoredMenuPanel
+import smallthingz.ui.components.NativeButtonTouchTarget
 import smallthingz.ui.components.NativeDeterminateLinearProgress
 import smallthingz.ui.components.NativeGroupLayout
 import smallthingz.ui.components.NativeDialogEdge
@@ -76,7 +77,11 @@ private const val MAX_PENDING_SITE_PERMISSIONS = 8
 internal class PhoneBrowserView(
     context: Context,
     private val style: PhoneStyle,
+    private val closedTab: ClosedBrowserTab<Bundle>,
     private val onLastTabClosed: () -> Unit,
+    private val onTabClosed: () -> Unit,
+    private val onReopenClosedTab: () -> Unit,
+    private val dismissTabUndo: () -> Unit,
     private val onTabCountChanged: () -> Unit = {},
 ) : LinearLayout(context) {
     private val colors = style.colors
@@ -125,7 +130,8 @@ internal class PhoneBrowserView(
         var savedAddress: BrowserAddressBinding.Snapshot? = null
     }
 
-    private var activeTab = Tab()
+    private val initialTab = Tab()
+    private var activeTab = initialTab
     private val tabs = mutableListOf(activeTab)
     private val page get() = activeTab.page
     private class BrowserPopup(val window: PopupWindow, val content: NativeAnchoredMenuPanel) {
@@ -188,8 +194,8 @@ internal class PhoneBrowserView(
     private val pageContainer = FrameLayout(context)
     private val fullscreen = BrowserFullscreen(pageContainer, ::renderFullscreenChrome)
     private var startPage: View? = null
-    private val tabSelector = icon(BrowserSymbol.TABS, "Tabs") { showTabs() }
-    private val menu = icon(BrowserSymbol.MENU, "Browser menu") { showNavigationMenu() }
+    private val tabSelector = compactToolbarIcon(BrowserSymbol.TABS, "Tabs", ::showTabs)
+    private val menu = compactToolbarIcon(BrowserSymbol.MENU, "Browser menu", ::showNavigationMenu)
     private val siteButton = icon(BrowserSymbol.WEB, context.getString(R.string.browser_site_information)) { showSiteIdentity() }
     private val browserToolbar = BrowserTabSwipeLayout(
         context,
@@ -261,6 +267,7 @@ internal class PhoneBrowserView(
     }
 
     val canEnableCdp: Boolean get() = tabs.size == 1
+    val tabUndoBottomInset: Int get() = tabOverview?.footerHeight ?: 0
 
     data class RecreationState(val tabs: List<TabState>, val activeIndex: Int)
 
@@ -279,16 +286,16 @@ internal class PhoneBrowserView(
         browserToolbar.addView(toolbar().apply {
             background = style.background(topBar = true)
             val sidePadding = (style.appearance.toolbars.centeredPaddingDp * density).roundToInt()
-            setPaddingRelative(sidePadding, sidePadding, sidePadding, sidePadding)
+            setPaddingRelative(sidePadding, 0, sidePadding, 0)
             val omnibox = NativeGroupLayout(context, cornerRadiusDp = compactFieldStyle.radiusDp).apply {
                 setRowOrientation(HORIZONTAL)
                 setPaletteImmediately(controls.raised, Color.TRANSPARENT)
                 addRow(siteButton, NativeGroupLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
                 addRow(address, NativeGroupLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
             }
-            addView(omnibox, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = sidePadding })
-            addView(tabSelector)
-            addView(menu)
+            addView(omnibox, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(2) })
+            addView(NativeButtonTouchTarget(tabSelector))
+            addView(NativeButtonTouchTarget(menu))
         }, FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
         addView(browserToolbar, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
         addView(progress, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
@@ -385,18 +392,24 @@ internal class PhoneBrowserView(
     }
 
     private fun newTab() {
-        if (tabOverview == null) return
+        if (!canPresentBrowserUi() || browserSettings != null) return
+        if (tabOverview == null) saveAddress()
         invalidateCdpPage()
         val tab = Tab()
         tabs.add(tab)
-        openTabFromOverview(tab)
+        removeTabOverview()
+        showTab(tab)
         onTabCountChanged()
     }
 
-    private fun closeTab(tab: Tab) {
+    private fun closeTab(tab: Tab, offerUndo: Boolean = true) {
         val index = tabs.indexOf(tab)
         if (index < 0) return
         invalidateCdpPage()
+        if (offerUndo) {
+            val history = tab.page?.let(::saveHistory)?.second
+            closedTab.remember(index, tabs.size == 1, tab.pageAddress != null, history)
+        }
         val selectedIndex = tabs.indexOf(activeTab)
         tabs.removeAt(index)
         val nextIndex = browserTabIndexAfterClose(selectedIndex, index, tabs.size)
@@ -406,6 +419,7 @@ internal class PhoneBrowserView(
             hideAddressKeyboard()
             destroyPage(tab)
             onLastTabClosed()
+            if (offerUndo) onTabClosed()
             return
         }
         val nextTab = tabs[nextIndex]
@@ -413,6 +427,27 @@ internal class PhoneBrowserView(
         destroyPage(tab)
         bindTabOverview()
         updateTabSelector()
+        onTabCountChanged()
+        if (offerUndo) onTabClosed()
+    }
+
+    fun reopenClosedTab() {
+        if (!canPresentBrowserUi() || browserSettings != null || fullscreen.isShowing ||
+            popup != null || sitePermissionRequest != null || fileSelection != null) return
+        val saved = closedTab.take() ?: return
+        if (tabOverview == null) saveAddress()
+        invalidateCdpPage()
+        val tab = Tab()
+        if (saved.history?.let { restoreHistory(tab, it) } != true && saved.hadPage) {
+            tab.status = "Could not restore the closed page."
+        }
+        if (saved.wasLast && tabs.singleOrNull() === initialTab && initialTab.page == null &&
+            initialTab.pageAddress == null && initialTab.savedAddress?.draft != true) {
+            tabs.clear()
+        }
+        tabs.add(saved.insertionIndex(tabs.size), tab)
+        removeTabOverview()
+        showTab(tab)
         onTabCountChanged()
     }
 
@@ -758,6 +793,10 @@ internal class PhoneBrowserView(
                 for (button in navigation) addView(button, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
             })
             addPanelRow(panelAction("New tab", BrowserSymbol.ADD, action = ::newTab), divider = true)
+            if (closedTab.available) {
+                addPanelRow(panelAction(context.getString(R.string.browser_reopen_closed_tab), BrowserSymbol.UNDO,
+                    action = onReopenClosedTab))
+            }
             addPanelRow(panelAction("History", BrowserSymbol.HISTORY, action = ::showHistory))
             if (externalAddress != null) {
                 addPanelRow(panelAction(context.getString(R.string.browser_open_in_another_browser), BrowserSymbol.WEB) {
@@ -785,6 +824,7 @@ internal class PhoneBrowserView(
 
     private fun showTabs() {
         if (!canPresentPage() || !hasWindowFocus()) return
+        dismissTabUndo()
         fullscreen.dismiss()
         cancelSitePermissionRequests()
         cancelFileSelection()
@@ -848,6 +888,7 @@ internal class PhoneBrowserView(
 
     private fun removeTabOverview() {
         val overview = tabOverview ?: return
+        dismissTabUndo()
         tabOverviewScrollY = overview.scrollPosition
         tabOverview = null
         tabSelectorHadFocus = false
@@ -891,6 +932,8 @@ internal class PhoneBrowserView(
         val clear = panelAction("Clear history", action = {
             confirmBrowserAction(menu, "Clear history?", "Remove the browser’s saved visits. Open tabs stay open.", "Clear history") {
                 localHistory.clear()
+                closedTab.clear()
+                dismissTabUndo()
                 renderStartPage()
                 showHistory()
             }
@@ -1071,6 +1114,7 @@ internal class PhoneBrowserView(
 
     private fun openBrowserSettings(title: Int, opener: View): SettingsPresentation? {
         if (!canPresentPage()) return null
+        dismissTabUndo()
         fullscreen.dismiss()
         dismissPopup()
         cancelSitePermissionRequests()
@@ -1369,6 +1413,18 @@ internal class PhoneBrowserView(
 
     private fun icon(symbol: BrowserSymbol, label: String, action: () -> Unit) =
         style.icon(symbol.drawable, label, action)
+
+    private fun compactToolbarIcon(symbol: BrowserSymbol, label: String, action: () -> Unit) =
+        style.appearance.buttons.raisedIcon.let { recipe ->
+            style.button("", recipe.copy(surface = recipe.surface.copy(
+                minimumWidthDp = 40, minimumHeightDp = 40,
+            )), action).apply {
+                setLeadingIcon(context.getDrawable(symbol.drawable)?.mutate())
+                contentDescription = label
+                tooltipText = label
+                filterTouchesWhenObscured = true
+            }
+        }
 
     private fun dp(value: Int) = style.dp(value)
 
@@ -1741,7 +1797,7 @@ internal class PhoneBrowserView(
                 openPageWindow(tab, view, isUserGesture, resultMsg)
 
             override fun onCloseWindow(window: WebView) {
-                if (tab.openedByPage && window === tab.page) closeTab(tab)
+                if (tab.openedByPage && window === tab.page) closeTab(tab, offerUndo = false)
             }
 
             override fun onShowCustomView(view: View, callback: CustomViewCallback) {

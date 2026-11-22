@@ -57,6 +57,14 @@ internal class BrowserTabOverview(
         addView(grid, FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
     }
 
+    private val footer = FrameLayout(context).apply {
+        background = style.background(topBar = true)
+        setPadding(spacing, spacing / 2, spacing, spacing / 2)
+        addView(NativeButtonTouchTarget(newTab), FrameLayout.LayoutParams(
+            LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.CENTER,
+        ))
+    }
+
     init {
         orientation = VERTICAL
         isFocusableInTouchMode = true
@@ -66,13 +74,7 @@ internal class BrowserTabOverview(
             style.appearance.toolbars).apply { background = style.background(topBar = true) },
             LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
         addView(scroll, LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f))
-        addView(FrameLayout(context).apply {
-            background = style.background(topBar = true)
-            setPadding(spacing, spacing / 2, spacing, spacing / 2)
-            addView(NativeButtonTouchTarget(newTab), FrameLayout.LayoutParams(
-                LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.CENTER,
-            ))
-        }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+        addView(footer, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
@@ -97,6 +99,7 @@ internal class BrowserTabOverview(
     }
 
     val scrollPosition: Int get() = scroll.scrollY
+    val footerHeight: Int get() = footer.height
 
     fun restoreScrollPosition(position: Int) {
         if (position != 0) scroll.doOnLayout { scroll.scrollTo(0, position) }

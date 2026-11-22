@@ -202,4 +202,7 @@
     <string name="rc_about_version">Version %1$s</string>
     <string name="rc_about_repository">GitHub repository</string>
     <string name="rc_about_unavailable">Could not open About Control.</string>
+    <string name="browser_tab_closed">Tab closed</string>
+    <string name="browser_undo_close_tab">Undo</string>
+    <string name="browser_reopen_closed_tab">Reopen closed tab</string>
 </resources>
