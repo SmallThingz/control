@@ -309,7 +309,8 @@ internal class PhoneBrowserView(
     }
 
     private fun canSwipeTabs() =
-        tabs.size > 1 && !address.hasFocus() && hasWindowFocus() && canPresentPage()
+        tabs.size > 1 && !address.hasFocus() && hasWindowFocus() &&
+            popup == null && sitePermissionRequest == null && canPresentPage()
 
     private fun switchTabFromToolbar(direction: Int) {
         if (!canSwipeTabs()) return
