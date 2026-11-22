@@ -370,7 +370,9 @@ class PhoneActivity : Activity() {
         skipConnectionSetup = button(getString(R.string.rc_onboarding_connection_later)) { backWithinRc() }
             .also(settings::addView)
         val advanced = column().also { normalSettingsSections = it; settings.addView(it) }
-        providerSettings = PhoneMcpProviderSettings(this, style, worker, ::canEditProviderSettings, ::render, ::onSettingsEdited)
+        providerSettings = PhoneMcpProviderSettings(
+            this, style, worker, ::providerSettingsAvailable, ::canEditProviderSettings, ::render, ::onSettingsEdited,
+        )
         advanced.addView(style.sectionLabel(R.string.rc_settings_integrations))
         advanced.addView(providerSettings.view, LinearLayout.LayoutParams(-1, -2))
         controllerSection = column().also { advanced.addView(it, LinearLayout.LayoutParams(-1, -2)) }
@@ -902,9 +904,11 @@ class PhoneActivity : Activity() {
         controllerMetadataReady && controllerStart == null && !controllerChanging && !savingTunnelConfig &&
         !BridgeAvailabilityService.restoringSession() && !targetVerificationPending && !providerSettings.busy && !hasSettingsDraft()
 
-    private fun canEditProviderSettings() = foreground && hasWindowFocus() && screen == Screen.SETTINGS &&
+    private fun providerSettingsAvailable() = screen == Screen.SETTINGS &&
         !isFinishing && !isDestroyed && !exports.busy && !requestingNotifications &&
         (!savingTunnelConfig || providerSettings.busy)
+
+    private fun canEditProviderSettings() = foreground && hasWindowFocus() && providerSettingsAvailable()
 
     private fun buildExportSettings(parent: LinearLayout) {
         exports.buildSettings(settingsSection(parent, R.string.rc_settings_exports), style, ::canExport, ::refreshImportedSettings)

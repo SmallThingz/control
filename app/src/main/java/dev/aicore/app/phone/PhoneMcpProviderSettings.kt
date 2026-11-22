@@ -21,6 +21,7 @@ internal class PhoneMcpProviderSettings(
     private val activity: Activity,
     private val style: PhoneStyle,
     private val worker: Executor,
+    private val available: () -> Boolean,
     private val canEdit: () -> Boolean,
     private val onChanged: () -> Unit,
     private val onDraftEdited: () -> Unit,
@@ -134,11 +135,12 @@ internal class PhoneMcpProviderSettings(
         if (editable && discovery == Discovery.INITIAL) refresh()
         val current = attempt
         if (editable && current?.step == EnableStep.CONSENT_RETURNED) completeEnable(current)
+        val toggleEnabled = available() && !busy && discovery == Discovery.READY
         for (entry in rows.values) {
             val provider = entry.provider
             val pending = current?.providerId == provider.id
             val checked = draft.displayed(provider.id, provider.enabled)
-            style.bindToggle(entry.view, checked, editable && !busy && discovery == Discovery.READY)
+            style.bindToggle(entry.view, checked, toggleEnabled)
             val state = when {
                 pending -> R.string.rc_mcp_provider_waiting
                 draft.displayed(provider.id, provider.enabled) != provider.enabled -> R.string.rc_settings_pending
