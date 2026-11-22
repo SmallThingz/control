@@ -191,7 +191,13 @@ if len(sys.argv) == 4:
 post(device, "/phone/session", {}, "a", expected=401)
 post(mcp, "/mcp", {}, "b", expected=401)
 one, two = connect(), connect()
-tools = {tool["name"]: tool for tool in rpc("tools/list", {}, one)[0]["result"]["tools"]}
+def catalog_by_name(entries):
+    named = {item["name"]: item for item in entries}
+    assert len(named) == len(entries), "catalog contains duplicate tool names"
+    return named
+
+
+tools = catalog_by_name(rpc("tools/list", {}, one)[0]["result"]["tools"])
 assert set(tools) == {
     "mode", "cd", "context", "exec", "interact", "read", "write", "patch", "mcp_get", "mcp", "job",
     "skills", "memory", "messaging",
@@ -200,8 +206,19 @@ assert tools["mcp"]["_meta"]["openai/fileParams"] == ["file"]
 assert tools["mcp_get"]["annotations"]["readOnlyHint"] is True
 assert not tools["mcp"].get("annotations", {}).get("readOnlyHint")
 assert [item["name"] for item in call(one, "mcp_get")["sources"]] == ["files", "ui", "requests", "apps"]
-request_tools = call(one, "mcp_get", {"name": "requests", "show_tools": True})["tools"]
-assert {tool["name"] for tool in request_tools} == {"show", "status", "cancel"}
+request_tools = catalog_by_name(call(one, "mcp_get", {"name": "requests", "show_tools": True})["tools"])
+assert set(request_tools) == {"show", "status", "cancel"}
+continuations = {"request_key", "receipt_continuation", "cancel_continuation"}
+request_show = request_tools["show"]["inputSchema"]
+assert set(request_show["required"]) == {"title", "message", "kind"}
+assert set(request_show["properties"]) == continuations | {"title", "message", "kind", "delivery", "timeout_seconds"}
+assert request_show["properties"]["kind"]["enum"] == ["message", "approval"]
+assert request_show["properties"]["delivery"]["enum"] == ["notification", "overlay"]
+for name in ("status", "cancel"):
+    schema = request_tools[name]["inputSchema"]
+    assert schema["required"] == ["request_id"]
+    assert set(schema["properties"]) == continuations | {"request_id"}
+    assert schema["properties"]["request_id"]["pattern"] == "^[0-9a-f]{32}$"
 assert call(one, "mcp_get", {"name": "requests/approve"}, error=True) == "Unknown MCP tool"
 file_tools = call(one, "mcp_get", {"name": "files", "show_tools": True})["tools"]
 assert [item["name"] for item in file_tools] == ["upload", "download", "image"]
@@ -210,23 +227,54 @@ for item in file_tools:
     assert "file" not in schema["properties"]
     assert "detail" not in schema["properties"]
     assert schema["oneOf"] == [{"required": ["ctx"]}, {"required": ["mode"]}]
-ui_tools = call(one, "mcp_get", {"name": "ui", "show_tools": True})["tools"]
-assert len(ui_tools) == 27
-assert all("action" not in item["inputSchema"]["properties"] for item in ui_tools)
-for item in ui_tools:
+ui_tools = catalog_by_name(call(one, "mcp_get", {"name": "ui", "show_tools": True})["tools"])
+assert set(ui_tools) == {
+    "show_controls", "open_termux",
+    "browser_open", "browser_back", "browser_forward", "browser_reload", "browser_scroll", "browser_links",
+    "browser_follow", "browser_snapshot", "browser_click", "browser_fill", "browser_enter",
+    "cdp_status", "cdp_open", "cdp_back", "cdp_forward", "cdp_reload", "cdp_tabs", "cdp_select",
+    "cdp_snapshot", "cdp_click", "cdp_fill", "cdp_enter", "cdp_scroll",
+    "snapshot", "click", "scroll_forward", "scroll_backward", "set_text", "press_enter", "back", "home", "recents",
+}
+snapshot_tools = {"browser_links", "browser_snapshot", "cdp_snapshot", "snapshot"}
+reference_tools = {
+    "browser_follow", "browser_click", "browser_fill", "browser_enter", "cdp_click", "cdp_fill", "cdp_enter",
+    "click", "scroll_forward", "scroll_backward", "set_text", "press_enter", "back", "home", "recents",
+}
+for name, item in ui_tools.items():
     schema = item["inputSchema"]
+    properties = schema["properties"]
+    required, optional = set(), set()
+    if name in {"browser_open", "cdp_open"}:
+        required.add("url")
+        assert properties["url"]["maxLength"] == 2048
+    elif name in {"browser_scroll", "cdp_scroll"}:
+        required.add("direction")
+        assert properties["direction"]["enum"] == ["up", "down"]
+    elif name == "cdp_select":
+        required.add("target_id")
+        assert properties["target_id"]["pattern"] == "^[A-Za-z0-9_-]{1,128}$"
+    elif name in snapshot_tools:
+        optional.add("ref_continuation")
+        assert properties["ref_continuation"]["type"] == "boolean"
+    elif name in reference_tools:
+        required.add("ref")
+        optional.update(("snapshot_id", "ref_proof"))
+        if name in {"browser_fill", "cdp_fill", "set_text"}:
+            required.add("text")
+            assert properties["text"]["maxLength"] == 4096
+    assert set(schema["required"]) == required
+    assert set(properties) == continuations | required | optional
     dependencies = schema.get("dependentRequired")
-    if "ref" in schema["required"]:
+    if name in reference_tools:
         assert dependencies == {"snapshot_id": ["ref_proof"], "ref_proof": ["snapshot_id"]}
     else:
         assert dependencies is None
-fill = call(one, "mcp_get", {"name": "ui/browser_fill"})["tool"]["inputSchema"]
-assert set(fill["required"]) == {"ref", "text"}
-assert set(fill["properties"]) == {
-    "ref", "text", "snapshot_id", "ref_proof", "request_key", "receipt_continuation", "cancel_continuation",
-}
+for name in ("browser_fill", "cdp_fill", "cdp_select", "cdp_snapshot"):
+    detail = call(one, "mcp_get", {"name": f"ui/{name}"})["tool"]["inputSchema"]
+    assert detail == ui_tools[name]["inputSchema"]
 assert call(one, "mcp_get", {"name": "files/cat_image"}, error=True) == "Unknown MCP tool"
-assert {item["name"] for item in call(one, "mcp_get", {"name": "apps"})["tools"]} == {
+assert set(catalog_by_name(call(one, "mcp_get", {"name": "apps"})["tools"])) == {
     "discover", "request_enable", "respond_enable", "providers", "tools", "call",
 }
 for name in ("ui", "upload", "download", "cat_image", "image"):
@@ -308,11 +356,12 @@ for name in ("cd", "context", "exec", "interact", "read", "write", "patch"):
         assert tools[name]["inputSchema"]["properties"][option]["type"] == "boolean"
 for old_name in ("status", "select", "invoke", "android_cua", "cancel", "request_status", "fs", "list", "ls"):
     assert call(one, old_name, error=True) == "Unknown tool"
-assert call(one, "mode") == {"connected": False, "allowed_modes": []}
+assert call(one, "mode") == {"connected": False, "allowed_modes": [], "user_requests_supported": False}
 call(one, "ui", {"action": "open_termux"}, error=True)
 call(one, "mcp", {"op": "providers"}, error=True)
 termux_pairing = phone("session", targets=["termux"])
 assert termux_pairing["command_admission"] is True
+assert termux_pairing["cdp_backend_supported"] is True and termux_pairing["user_requests_supported"] is True
 termux_only = termux_pairing["session"]
 assert "command_admission" not in call(one, "mode")
 post(device, "/phone/poll", {"session": termux_only, "command_admission": "screen_locked"}, "a", expected=401)
@@ -337,6 +386,53 @@ assert cancelled["outcome"] == "cancelled" and "file_result" not in cancelled
 assert call(one, "mcp", {"op": "providers"}, error=True) == "Target is not enabled for this phone session"
 assert phone("poll", session=termux_only)["request"] is None
 assert "command_admission" not in call(one, "mode")
+# Installed browser and user request admission are each independent of Android execution.
+call(one, "ui", {"action": "cdp_snapshot"}, error=True)
+show = module_call("requests", "show", {"title": "Fixture", "message": "Synthetic request", "kind": "message"})
+raw_call(one, show, True)
+installed = {"package_name": "org.example.browser", "revision": "1" * 32}
+assert phone("poll", session=termux_only, cdp_backend=installed, user_requests_supported=True)["request"] is None
+assert call(one, "mode")["user_requests_supported"] is True
+for action in ("browser_snapshot", "snapshot"):
+    call(one, "ui", {"action": action}, error=True)
+call(one, "exec", {"mode": "android", "executable": "/system/bin/true", "argv": [], "cwd": "/"}, error=True)
+
+inspected = call(one, "ui", {"action": "cdp_snapshot", "ref_continuation": True})
+assert phone("poll", session=termux_only, cdp_backend=installed, user_requests_supported=True)["request"] == {
+    "id": inspected["id"], "target": "android", "action": "cdp_snapshot",
+}
+phone("claim", session=termux_only, id=inspected["id"])
+external_ref = "01234567-89ab-4def-8123-456789abcdef"
+external_controls = {
+    "origin": "https://example.org", "visible_text": "Synthetic search", "truncated": False,
+    "items": [{"ref": external_ref, "label": "Search", "actions": ["cdp_fill"]}],
+}
+phone("result", session=termux_only, id=inspected["id"], outcome="completed", cdp_controls=external_controls)
+assert call(one, "job", {"id": inspected["id"]})["cdp_controls"] == external_controls
+fill_args = {"action": "cdp_fill", "ref": external_ref, "text": "fixture"}
+call(one, "ui", {**fill_args, "action": "cdp_click"}, error=True)
+submitted_fill = call(one, "ui", {
+    **fill_args, "snapshot_id": inspected["id"], "ref_proof": inspected["ref_proof"],
+})
+assert phone("poll", session=termux_only, cdp_backend=installed, user_requests_supported=True)["request"] == {
+    **fill_args, "id": submitted_fill["id"], "target": "android",
+}
+phone("claim", session=termux_only, id=submitted_fill["id"])
+phone("result", session=termux_only, id=submitted_fill["id"], outcome="completed")
+assert call(one, "job", {"id": submitted_fill["id"]})["outcome"] == "completed"
+
+request_id_from_tool = raw_call(one, show)["id"]
+wire = phone("poll", session=termux_only, cdp_backend=installed, user_requests_supported=True)["request"]
+assert wire["id"] == request_id_from_tool and wire["target"] == "android" and wire["action"] == "user_request"
+phone("claim", session=termux_only, id=request_id_from_tool)
+denied_notification = {"op": "show", "status": "error", "error": "notification_denied"}
+phone("result", session=termux_only, id=request_id_from_tool, outcome="completed", mcp_result=denied_notification)
+assert call(one, "job", {"id": request_id_from_tool})["mcp_result"] == denied_notification
+assert phone("poll", session=termux_only,
+             cdp_backend={"package_name": "", "revision": "2" * 32})["request"] is None
+assert call(one, "mode")["user_requests_supported"] is False
+call(one, "ui", {"action": "cdp_snapshot"}, error=True)
+raw_call(one, show, True)
 phone("admit_app_control", session=termux_only, expected=409)
 phone("disconnect", session=termux_only)
 
@@ -416,7 +512,10 @@ assert pairing["workspace_unknown"] is True
 assert pairing["root_shell"] is True
 session = pairing["session"]
 phone("session", expected=409)
-initial_status = {"connected": True, "allowed_modes": ["termux", "android"], "process_modes": ["android"]}
+initial_status = {
+    "connected": True, "allowed_modes": ["termux", "android"], "process_modes": ["android"],
+    "user_requests_supported": False,
+}
 assert mode_status(one) == initial_status
 assert call(one, "mode", {"mode": "android"}, error=True) == "Mode takes no arguments"
 assert mode_status(two) == initial_status
@@ -721,17 +820,21 @@ session = phone("session", targets=["android"], process_modes=["android"])["sess
 assert cancel(two, portable_cancel, error=True) == "Unknown request"
 after_pair = connect()
 for client in (before_pair, after_pair):
-    assert mode_status(client) == {"connected": True, "allowed_modes": ["android"], "process_modes": ["android"]}
+    assert mode_status(client) == {
+        "connected": True, "allowed_modes": ["android"], "process_modes": ["android"], "user_requests_supported": False,
+    }
     job = call(client, "exec", dict(command, mode="android"))["id"]
     assert phone("poll", session=session)["request"]["target"] == "android"
     assert cancel(client, {"id":job})["outcome"] == "cancelled"
-assert mode_status(one) == {"connected": True, "allowed_modes": ["android"], "process_modes": ["android"]}
+assert mode_status(one) == {
+        "connected": True, "allowed_modes": ["android"], "process_modes": ["android"], "user_requests_supported": False,
+    }
 call(one, "exec", command, error=True)
 call(two, "ui", {"action":"open_termux"}, error=True)
 phone("disconnect", session=session)
 session = phone("session", targets=["shizuku"])["session"]
 for client in (after_pair, connect()):
-    assert mode_status(client) == {"connected": True, "allowed_modes": ["shizuku"]}
+    assert mode_status(client) == {"connected": True, "allowed_modes": ["shizuku"], "user_requests_supported": False}
 call(after_pair, "exec", command, error=True)
 assert phone("poll",session=session)["request"] is None
 phone("disconnect",session=session)
@@ -806,6 +909,7 @@ assert scope["app_control"] is True
 session = scope["session"]
 assert mode_status(one) == {
     "connected": True, "allowed_modes": ["android", "termux"], "app_control": True, "process_modes": ["android"],
+    "user_requests_supported": False,
 }
 ordinary = call(one, "exec", dict(printf_command, mode="android"))["id"]
 phone("poll", session=session)
@@ -1326,7 +1430,7 @@ for resume_first in (False, True):
         assert phone("resume_app_control", session=stopped_session, app_control_epoch=sleeping["app_control_epoch"])["app_control"] is True
     phone("disconnect", session=stopped_session)
     phone("resume_app_control", session=stopped_session, app_control_epoch=sleeping["app_control_epoch"], expected=401)
-    assert call(one, "mode") == {"connected": False, "allowed_modes": []}
+    assert call(one, "mode") == {"connected": False, "allowed_modes": [], "user_requests_supported": False}
 unadmitted = phone("session", targets=["android"], app_control=False)
 session = unadmitted["session"]
 assert unadmitted["app_control"] is False and "app_control_epoch" not in unadmitted
@@ -1343,7 +1447,7 @@ phone("session", targets=["termux"], app_control=True, app_control_suspended=Tru
 for invalid in (None, 1, "true"):
     phone("session", targets=["android"], app_control=True, app_control_suspended=invalid, expected=400)
 post(device, "/phone/session", {"targets": ["android"], "app_control": True, "app_control_suspended": True}, "a", expected=401)
-assert call(one, "mode") == {"connected": False, "allowed_modes": []}
+assert call(one, "mode") == {"connected": False, "allowed_modes": [], "user_requests_supported": False}
 pairing = phone("session", targets=["android"], app_control=True, app_control_suspended=True)
 session = pairing["session"]
 assert pairing["app_control"] is False and pairing["app_control_epoch"] == 1
