@@ -1,5 +1,7 @@
 package dev.aicore.app.phone
 
+import dev.aicore.app.phone.browser.BrowserContentSettings
+import dev.aicore.app.phone.browser.BrowserSearchEngine
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
@@ -181,6 +183,68 @@ class ControlSettingsImportTest {
         assertTrue(File(pending, "rollback").isFile)
         assertEquals("SYSTEM", readScalar(pending, "theme") { theme })
         assertEquals("CHATGPT", readScalar(pending, "tunnelProvider") { provider })
+    }
+
+    @Test fun browserReaderStaysOnCommittedOptionsThroughFailedImportAndRecovery() = withTransaction { pending, cache ->
+        val initial = BrowserContentSettings()
+        val staged = initial.copy(disableThirdPartyCookies = false, javaScript = false,
+            blockPopups = false, searchEngine = BrowserSearchEngine.GOOGLE)
+        var current = initial
+        val workers = Executors.newFixedThreadPool(2)
+        val written = CountDownLatch(1)
+        val reading = CountDownLatch(1)
+        val allowFailure = CountDownLatch(1)
+        fun read() = readCommittedBrowserContentPreferences(pending, { current }) { JSONObject(it.readText()) }
+
+        try {
+            val writer = workers.submit<Unit> {
+                assertThrows(IOException::class.java) {
+                    CommittedPhoneSettings.access {
+                        transactControlSettings(pending, cache, {
+                            JSONObject().put(BROWSER_CONTENT_SETTINGS_FIELD,
+                                writeBrowserContentBackup(JSONObject(), current)).toString().toByteArray()
+                        }, {
+                            current = staged
+                            written.countDown()
+                            assertTrue(allowFailure.await(5, TimeUnit.SECONDS))
+                            throw IOException("synthetic late import failure")
+                        }, { throw IOException("synthetic rollback failure") })
+                    }
+                }
+            }
+            assertTrue(written.await(5, TimeUnit.SECONDS))
+            val reader = workers.submit<BrowserContentSettings> {
+                reading.countDown()
+                read()
+            }
+            assertTrue(reading.await(5, TimeUnit.SECONDS))
+            assertThrows(TimeoutException::class.java) { reader.get(100, TimeUnit.MILLISECONDS) }
+
+            allowFailure.countDown()
+            writer.get(5, TimeUnit.SECONDS)
+            assertEquals(staged, current)
+            assertEquals(initial, reader.get(5, TimeUnit.SECONDS))
+            assertTrue(File(pending, "rollback").isFile)
+
+            assertThrows(IOException::class.java) {
+                CommittedPhoneSettings.access {
+                    transactControlSettings(pending, cache,
+                        { throw AssertionError("Recovery must use the saved snapshot") },
+                        { throw AssertionError("Recovery must roll back the failed import") },
+                        { bytes ->
+                            val original = JSONObject(bytes.decodeToString()).getJSONObject(BROWSER_CONTENT_SETTINGS_FIELD)
+                            current = readBrowserContentBackup(original)
+                        })
+                }
+            }
+            assertFalse(pending.exists())
+            assertEquals(initial, current)
+            assertEquals(initial, read())
+        } finally {
+            allowFailure.countDown()
+            workers.shutdownNow()
+            assertTrue(workers.awaitTermination(5, TimeUnit.SECONDS))
+        }
     }
 
     @Test fun directBootWaitsForInterruptedSettingsRollback() = withTransaction { pending, cache ->

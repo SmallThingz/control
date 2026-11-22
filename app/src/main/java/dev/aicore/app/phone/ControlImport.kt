@@ -1,11 +1,13 @@
 package dev.aicore.app.phone
 
 import android.content.Context
+import android.content.SharedPreferences
 import android.os.UserManager
 import dev.aicore.app.phone.mcp.AndroidMcpClient
 import android.util.JsonReader
 import android.util.JsonToken
 import dev.aicore.app.phone.browser.BrowserBackend
+import dev.aicore.app.phone.browser.BrowserContentSettings
 import dev.aicore.app.phone.browser.BrowserAddress
 import dev.aicore.app.phone.browser.BrowserProtectedMedia
 import org.json.JSONArray
@@ -186,14 +188,38 @@ internal fun readCommittedAgentRequestPreferences(
     )
 }, current = readCurrent)
 
+internal fun readCommittedBrowserContentPreferences(
+    context: Context, preferences: SharedPreferences,
+): BrowserContentSettings {
+    val pending = pendingSettingsImportWhenUnlocked(context) ?: return BrowserContentSettings()
+    return readCommittedBrowserContentPreferences(pending, current = { readBrowserContentPreferences(preferences) })
+}
+
+internal fun readCommittedBrowserContentPreferences(
+    pending: File, current: () -> BrowserContentSettings,
+    readOriginal: (File) -> JSONObject = ::readOriginalPhoneSettings,
+): BrowserContentSettings = readCommittedPhonePreferences(
+    pending, BrowserContentSettings(), readOriginal,
+    original = { it.optJSONObjectOrMissing(BROWSER_CONTENT_SETTINGS_FIELD)?.let(::readBrowserContentBackup) ?: current() },
+    current = current,
+)
+
 private fun <T> readCommittedPhonePreferences(
     context: Context, fallback: T, original: (JSONObject) -> T, current: () -> T,
 ): T {
     val pending = pendingSettingsImportWhenUnlocked(context) ?: return fallback
-    return CommittedPhoneSettings.read(pending, original = { file ->
-        runCatching { file.inputStream().use { original(readControlJson(it, 64 * 1024)) } }.getOrDefault(fallback)
-    }, current = current)
+    return readCommittedPhonePreferences(pending, fallback, ::readOriginalPhoneSettings, original, current)
 }
+
+private fun <T> readCommittedPhonePreferences(
+    pending: File, fallback: T, readOriginal: (File) -> JSONObject, original: (JSONObject) -> T, current: () -> T,
+): T = CommittedPhoneSettings.read(pending,
+    original = { runCatching { original(readOriginal(it)) }.getOrDefault(fallback) },
+    current = current,
+)
+
+private fun readOriginalPhoneSettings(file: File): JSONObject =
+    file.inputStream().use { readControlJson(it, 64 * 1024) }
 
 private fun JSONObject.putAgentRequestPreferences(value: AgentRequestPreferences?): JSONObject =
     put("agentRequestsEnabled", value?.enabled).put("agentRequestOverlaysEnabled", value?.overlayEnabled)

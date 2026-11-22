@@ -491,7 +491,7 @@ internal class ControlExports(
         private var settingsQueued = false
         private var browserQueued = false
         private var launchStatus = ""
-        val browserBusy get() = !launchChecked || active == Kind.BROWSER || browserQueued
+        val browserBusy get() = !launchChecked || restoring || settingsQueued || active == Kind.BROWSER || browserQueued
 
         private fun recoverAtLaunch(context: Context) {
             if (launchChecked || !isUnlocked(context)) return

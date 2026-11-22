@@ -52,9 +52,10 @@ import androidx.webkit.Page
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import dev.aicore.app.R
+import dev.aicore.app.phone.ControlExports
 import dev.aicore.app.phone.browserContentPreferences
 import dev.aicore.app.phone.putBrowserContentSettings
-import dev.aicore.app.phone.readBrowserContentPreferences
+import dev.aicore.app.phone.readCommittedBrowserContentPreferences
 import dev.aicore.app.phone.PhoneActivity
 import dev.aicore.app.phone.PhoneStyle
 import dev.aicore.app.phone.browserAdExceptionsAfterChange
@@ -84,7 +85,7 @@ internal class PhoneBrowserView(
     private val preferences = browserContentPreferences(context)
     private val rules = BrowserAdRules()
     private val localHistory = BrowserHistory(preferences)
-    @Volatile private var contentSettings = readBrowserContentPreferences(preferences)
+    @Volatile private var contentSettings = readCommittedBrowserContentPreferences(context, preferences)
     private val sitePermissions = BrowserSitePermissionStore(preferences)
     @Volatile private var unblockedOrigins = preferences.getStringSet("unblocked_origins", emptySet()).orEmpty().toSet()
     private val blocking get() = contentSettings.blockAds
@@ -709,7 +710,7 @@ internal class PhoneBrowserView(
     }
 
     private fun canPresentBrowserUi() = browserForeground && isAttachedToWindow && isShown &&
-        windowVisibility == View.VISIBLE
+        windowVisibility == View.VISIBLE && !ControlExports.browserBusy
 
     private fun canPresentPage() = tabOverview == null && browserSettings == null && canPresentBrowserUi()
 
@@ -1704,6 +1705,7 @@ internal class PhoneBrowserView(
     }
 
     private fun createPage(tab: Tab = activeTab): WebView? {
+        if (ControlExports.browserBusy) return null
         val web = try {
             WebView.setWebContentsDebuggingEnabled(false)
             WebView(context)
