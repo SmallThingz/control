@@ -1,11 +1,28 @@
 package dev.aicore.app.phone.browser
 
 import android.webkit.PermissionRequest
+import dev.aicore.app.R
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
 class BrowserSitePermissionTest {
+    @Test
+    fun permissionPromptNamesTheRequestedCapabilities() {
+        val titles = mapOf(
+            BrowserSitePermission.CAMERA to R.string.browser_site_use_camera,
+            BrowserSitePermission.MICROPHONE to R.string.browser_site_use_microphone,
+            BrowserSitePermission.LOCATION to R.string.browser_site_use_location,
+            BrowserSitePermission.PROTECTED_MEDIA to R.string.browser_site_play_protected_media,
+            BrowserSitePermission.MIDI_SYSEX to R.string.browser_site_control_midi_devices,
+        )
+        for (permission in BrowserSitePermission.entries) {
+            assertEquals(titles.getValue(permission), browserPermissionPromptTitle(setOf(permission)))
+        }
+        assertEquals(R.string.browser_site_use_camera_and_microphone,
+            browserPermissionPromptTitle(setOf(BrowserSitePermission.MICROPHONE, BrowserSitePermission.CAMERA)))
+    }
+
     @Test
     fun mapsOnlyKnownWebViewResources() {
         val camera = PermissionRequest.RESOURCE_VIDEO_CAPTURE

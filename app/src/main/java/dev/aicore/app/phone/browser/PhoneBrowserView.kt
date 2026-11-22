@@ -1,5 +1,6 @@
 package dev.aicore.app.phone.browser
 
+import android.app.Dialog
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
@@ -57,7 +58,6 @@ import java.io.ByteArrayInputStream
 import org.json.JSONObject
 import smallthingz.ui.components.NativeAnchoredMenuPanel
 import smallthingz.ui.components.NativeDeterminateLinearProgress
-import smallthingz.ui.components.NativeFloatingDialog
 import smallthingz.ui.components.NativeGroupLayout
 import smallthingz.ui.components.NativeSettingsRow
 import smallthingz.ui.components.NativeTextField
@@ -142,7 +142,7 @@ internal class PhoneBrowserView(
 
     private var browserSettings: SettingsPresentation? = null
     private var sitePermissionRequest: SitePermissionRequest? = null
-    private var permissionDialog: NativeFloatingDialog? = null
+    private var permissionDialog: Dialog? = null
 
     private class FileSelection(
         val web: WebView,
@@ -1315,8 +1315,8 @@ internal class PhoneBrowserView(
         }
         sitePermissionRequest = request
         invalidateSharedPage()
-        val dialog = browserPermissionDialog(this, style, origin, permissions,
-            dismiss = { if (sitePermissionRequest === request) cancelSitePermissionRequest() },
+        val dialog = browserPermissionDialog(this, origin, permissions,
+            onCancel = { if (sitePermissionRequest === request) cancelSitePermissionRequest() },
             block = { decideSitePermission(request, allow = false) },
             allow = { decideSitePermission(request, allow = true) })
         permissionDialog = dialog

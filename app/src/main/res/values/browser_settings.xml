@@ -49,6 +49,12 @@
     <string name="browser_android_permission_denied">Android permission denied.</string>
     <string name="browser_permission_choice_description">%1$s, %2$s</string>
     <string name="browser_site_permission_prompt">Allow site access?</string>
+    <string name="browser_site_use_camera">Use your camera?</string>
+    <string name="browser_site_use_microphone">Use your microphone?</string>
+    <string name="browser_site_use_camera_and_microphone">Use your camera and microphone?</string>
+    <string name="browser_site_use_location">Access your location?</string>
+    <string name="browser_site_play_protected_media">Play protected media?</string>
+    <string name="browser_site_control_midi_devices">Control your MIDI devices?</string>
     <string name="browser_blocked">Blocked</string>
     <string name="browser_site_permissions_full">Site permission choices are full. Reset a saved choice before adding another.</string>
     <string name="browser_legacy_permission_blocked">Protected media was blocked. Reset a saved site choice before selecting Ask.</string>
