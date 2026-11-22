@@ -5,6 +5,7 @@ import android.graphics.text.LineBreaker
 import android.os.Bundle
 import android.text.Layout
 import android.text.TextUtils
+import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
@@ -189,14 +190,30 @@ internal class PhoneCommandTranscriptView(
         }.apply {
             titleView.maxLines = 2
             titleView.ellipsize = TextUtils.TruncateAt.END
-            valueView.setSingleLine(true)
-            valueView.ellipsize = TextUtils.TruncateAt.END
-            valueView.maxWidth = this@PhoneCommandTranscriptView.style.dp(96)
             setAccessory(caret, null) { caret.setColorFilter(it) }
         }
         private val subtitle = cardText(NativeTextRole.MUTED).apply {
             ellipsize = TextUtils.TruncateAt.END
             maxLines = 2
+            importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
+        private val statusLabel = NativeText(
+            context, cardPalette, style.nativeTextStyle(NativeTypographyRole.LABEL_MEDIUM), NativeTextRole.CONTENT,
+        ).apply {
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+            maxWidth = style.dp(96)
+            importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
+        private val subtitleBand = LinearLayout(context).apply {
+            orientation = HORIZONTAL
+            gravity = Gravity.END or Gravity.CENTER_VERTICAL
+            isBaselineAligned = false
+            setPaddingRelative(header.paddingStart, 0, header.paddingEnd, style.dp(12))
+            addView(subtitle, LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
+            addView(statusLabel, LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
+                marginStart = style.dp(8)
+            })
             setOnClickListener { header.performClick() }
             isFocusable = false
             importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
@@ -204,14 +221,16 @@ internal class PhoneCommandTranscriptView(
         private val readFull = style.button(context.getString(R.string.rc_command_view_full)) {
             entry?.let(::showCommandDialog)
         }.apply { visibility = GONE }
-        private val details = cardText(NativeTextRole.CONTENT).apply { visibility = GONE }
+        private val details = cardText(NativeTextRole.CONTENT).apply {
+            setPaddingRelative(header.paddingStart, 0, header.paddingEnd, style.dp(12))
+            visibility = GONE
+        }
         private var fullCommandAvailable = false
 
         private fun cardText(role: NativeTextRole) =
             NativeText(context, cardPalette, style.nativeTextStyle(NativeTypographyRole.BODY_MEDIUM), role).apply {
                 breakStrategy = LineBreaker.BREAK_STRATEGY_SIMPLE
                 hyphenationFrequency = Layout.HYPHENATION_FREQUENCY_NONE
-                setPaddingRelative(header.paddingStart, 0, header.paddingEnd, style.dp(12))
             }
         var entry: PhoneCommandEntry? = null
             private set
@@ -220,7 +239,7 @@ internal class PhoneCommandTranscriptView(
         init {
             fun rowParams() = NativeGroupLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT)
             card.addRow(header, rowParams())
-            card.addRow(subtitle, rowParams())
+            card.addRow(subtitleBand, rowParams())
             card.addRow(readFull, rowParams())
             card.addRow(details, rowParams())
             addView(card, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
@@ -244,14 +263,17 @@ internal class PhoneCommandTranscriptView(
                 PhoneCommandPhase.UNKNOWN -> context.getString(R.string.rc_command_unknown_short)
                 else -> status
             }
-            if (header.titleView.text.toString() != title || header.valueView.text.toString() != compactStatus.orEmpty() || previous == null) {
-                header.bind(title = title, value = compactStatus, onClick = ::toggle)
+            if (header.titleView.text.toString() != title || previous == null) {
+                header.bind(title = title, onClick = ::toggle)
             }
             val preview = fields.command?.let(::compactTranscriptCommand)
             val description = listOfNotNull(title, status, preview).joinToString(", ")
             if (!description.contentEquals(header.contentDescription ?: "")) header.contentDescription = description
             if (!preview.orEmpty().contentEquals(subtitle.text)) subtitle.text = preview.orEmpty()
             subtitle.visibility = if (preview.isNullOrEmpty()) GONE else VISIBLE
+            if (!compactStatus.orEmpty().contentEquals(statusLabel.text)) statusLabel.text = compactStatus.orEmpty()
+            statusLabel.visibility = if (compactStatus == null) GONE else VISIBLE
+            subtitleBand.visibility = if (preview.isNullOrEmpty() && compactStatus == null) GONE else VISIBLE
             fullCommandAvailable = fields.command != preview || fields.folder != null && fields.folder != folder
             updateExpansion()
             caret.rotation = if (expanded) 180f else 0f
@@ -262,9 +284,11 @@ internal class PhoneCommandTranscriptView(
         fun recycle() {
             if (entry?.id == accessibilityFocusedRow) accessibilityFocusedRow = null
             entry = null
+            expanded = false
             header.bind(title = "")
             subtitle.text = ""
-            subtitle.visibility = GONE
+            statusLabel.text = ""
+            subtitleBand.visibility = GONE
             readFull.visibility = GONE
             fullCommandAvailable = false
             details.text = ""
@@ -278,7 +302,7 @@ internal class PhoneCommandTranscriptView(
 
         private fun updateExpansion() {
             readFull.visibility = if (expanded && (fullCommandAvailable || subtitle.isClipped())) VISIBLE else GONE
-            val body = if (expanded) entry?.let { expandedText(it, phase(it).takeIf { header.valueView.isClipped() }) }.orEmpty() else ""
+            val body = if (expanded) entry?.let { expandedText(it, phase(it).takeIf { statusLabel.isClipped() }) }.orEmpty() else ""
             if (!body.contentEquals(details.text)) details.text = body
             details.visibility = if (body.isEmpty()) GONE else VISIBLE
         }
