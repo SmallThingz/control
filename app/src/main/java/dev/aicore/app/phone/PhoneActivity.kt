@@ -71,7 +71,7 @@ class PhoneActivity : Activity() {
     private var protectWhilePaused = false
     private var showReconnectNotice = false
     private var browser: PhoneBrowserView? = null
-    private var browserPermissionResult: (() -> Unit)? = null
+    private var browserPermissionResult: ((Set<String>) -> Unit)? = null
     private var browserFilePicker: Pair<Int, (Int, Intent?) -> Unit>? = null
     private var appControlObserver: AutoCloseable? = null
     private var backgroundObserver: AutoCloseable? = null
@@ -549,6 +549,7 @@ class PhoneActivity : Activity() {
                 secret.text.clear()
             }
             if (screen == Screen.BROWSER) {
+                browser?.leaveBrowserScreen()
                 debugConfirmation = false
                 cdp.disable()
                 browser?.invalidateSharedPage()
@@ -2107,7 +2108,7 @@ class PhoneActivity : Activity() {
         }
     }
 
-    internal fun requestBrowserPermissions(permissions: Array<String>, onResult: () -> Unit): Boolean {
+    internal fun requestBrowserPermissions(permissions: Array<String>, onResult: (Set<String>) -> Unit): Boolean {
         if (!foreground || screen != Screen.BROWSER || isFinishing || isDestroyed || browserPermissionResult != null) {
             return false
         }
@@ -2122,7 +2123,12 @@ class PhoneActivity : Activity() {
         if (requestCode == BROWSER_PERMISSION_REQUEST) {
             val result = browserPermissionResult
             browserPermissionResult = null
-            if (!isFinishing && !isDestroyed) result?.invoke()
+            if (!isFinishing && !isDestroyed) {
+                val granted = permissions.filterIndexed { index, _ ->
+                    grantResults.getOrNull(index) == PackageManager.PERMISSION_GRANTED
+                }.toSet()
+                result?.invoke(granted)
+            }
             return
         }
         if (requestCode == BACKGROUND_NOTIFICATION_REQUEST) {

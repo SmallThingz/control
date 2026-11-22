@@ -132,12 +132,14 @@ internal class PhoneBrowserView(
         val web: WebView,
         val key: Any,
         val document: String,
+        val loadingOperation: Long,
         val origin: String,
         val permissions: Set<BrowserSitePermission>,
         val respond: (Boolean) -> Unit,
     ) {
         var confirmed = false
         var awaitingAndroid = false
+        var androidDenied = false
     }
 
     private var browserSettings: SettingsPresentation? = null
@@ -668,12 +670,13 @@ internal class PhoneBrowserView(
             resolveSitePermissionWhenVisible()
             resolveFileSelectionWhenVisible()
         } else {
-            if (browserForeground) {
-                cancelSitePermissionRequest()
-                cancelFileSelection()
-            }
+            if (browserForeground) cancelFileSelection()
             suspendBrowser()
         }
+    }
+
+    internal fun leaveBrowserScreen() {
+        cancelSitePermissionRequest()
     }
 
     fun setBrowserForeground(foreground: Boolean) {
@@ -1299,29 +1302,26 @@ internal class PhoneBrowserView(
     ) {
         val document = web.url
         val origin = browserPermissionOrigin(document, requestedOrigin)
-        if (document == null || origin == null || sitePermissionRequest != null || fileSelection != null || !hasWindowFocus() ||
+        if (document == null || origin == null || sitePermissionRequest != null || fileSelection != null ||
+            !hasWindowFocus() || !canPresentPage() || popup != null || cdpInvalidation != null ||
+            tab !== activeTab || web !== tab.page || document != tab.pageAddress || tab.loadingFailed ||
             permissions.any { !supportsSitePermission(it) || sitePermissions.choice(origin, it) == BrowserPermissionChoice.BLOCK }) {
             respond(false)
             return
         }
-        val request = SitePermissionRequest(tab, web, key, document, origin, permissions, respond)
-        if (!canAnswerSitePermission(request)) {
-            respond(false)
-            return
-        }
-        if (permissions.all { sitePermissions.choice(origin, it) == BrowserPermissionChoice.ALLOW && it.androidAllows(context) }) {
-            grantSitePermission(request)
-            return
-        }
+        sitePermissionRequest = SitePermissionRequest(tab, web, key, document, tab.loadingOperation, origin, permissions, respond)
+        invalidateSharedPage()
+        resolveSitePermissionWhenVisible()
+    }
+
+    private fun showSitePermissionPrompt(request: SitePermissionRequest) {
         val activity = context as? Activity
         if (activity == null) {
-            respond(false)
+            cancelSitePermissionRequest()
             return
         }
-        sitePermissionRequest = request
-        invalidateSharedPage()
-        val dialog = browserPermissionDialog(activity, style, origin, permissions,
-            onCancel = { if (sitePermissionRequest === request) cancelSitePermissionRequest() },
+        val dialog = browserPermissionDialog(activity, style, request.origin, request.permissions,
+            onCancel = { if (sitePermissionRequest === request && !request.confirmed) cancelSitePermissionRequest() },
             block = { decideSitePermission(request, allow = false) },
             allow = { decideSitePermission(request, allow = true) })
         permissionDialog = dialog
@@ -1332,8 +1332,13 @@ internal class PhoneBrowserView(
         }
     }
 
+    private fun ownsSitePermissionDocument(request: SitePermissionRequest) =
+        request.tab === activeTab && request.web === page && request.loadingOperation == request.tab.loadingOperation &&
+            request.origin == request.tab.origin && request.document == request.tab.pageAddress &&
+            request.document == request.web.url && !request.tab.loadingFailed
+
     private fun canAnswerSitePermission(request: SitePermissionRequest) =
-        request.origin == request.tab.origin && canActOnDocument(request.tab, request.web, request.document)
+        ownsSitePermissionDocument(request) && canActOnDocument(request.tab, request.web, request.document)
 
     @Suppress("DEPRECATION")
     private fun canActOnDocument(tab: Tab, web: WebView, document: String) =
@@ -1362,9 +1367,13 @@ internal class PhoneBrowserView(
             return
         }
         val activity = context as? PhoneActivity
-        val started = activity?.requestBrowserPermissions(androidPermissions) {
+        val started = activity?.requestBrowserPermissions(androidPermissions) { granted ->
             if (sitePermissionRequest === request) {
                 request.awaitingAndroid = false
+                request.androidDenied = request.permissions.any { permission ->
+                    permission.androidPermissions.any { it in androidPermissions } &&
+                        permission.androidPermissions.none { it in granted }
+                }
                 resolveSitePermissionWhenVisible()
             }
         } == true
@@ -1373,13 +1382,30 @@ internal class PhoneBrowserView(
 
     private fun resolveSitePermissionWhenVisible() {
         val request = sitePermissionRequest ?: return
-        if (!request.confirmed || request.awaitingAndroid || !canPresentBrowserUi() || !hasWindowFocus()) return
-        if (!canAnswerSitePermission(request) ||
+        if (request.awaitingAndroid || !canPresentBrowserUi() || !hasWindowFocus()) return
+        if (!ownsSitePermissionDocument(request) || !canPresentPage() || popup != null || cdpInvalidation != null ||
             request.permissions.any { sitePermissions.choice(request.origin, it) == BrowserPermissionChoice.BLOCK }) {
             cancelSitePermissionRequest()
             return
         }
-        if (request.permissions.any { !it.androidAllows(context) }) {
+        // Startup scripts can request access before WebView reports its first visible commit.
+        if (!request.tab.pageReady && request.document != request.tab.committedPermissionUrl) return
+        if (!canAnswerSitePermission(request)) {
+            cancelSitePermissionRequest()
+            return
+        }
+        if (!request.confirmed) {
+            if (request.permissions.all {
+                    sitePermissions.choice(request.origin, it) == BrowserPermissionChoice.ALLOW && it.androidAllows(context)
+                }) {
+                sitePermissionRequest = null
+                grantSitePermission(request)
+            } else if (permissionDialog == null) {
+                showSitePermissionPrompt(request)
+            }
+            return
+        }
+        if (request.androidDenied || request.permissions.any { !it.androidAllows(context) }) {
             cancelSitePermissionRequest()
             showStatus(context.getString(R.string.browser_android_permission_denied))
             return
@@ -1729,6 +1755,7 @@ internal class PhoneBrowserView(
                     if (web === tab.page) {
                         val sameDocument = navigation.isSameDocument
                         tab.documentReadiness.start(navigation, sameDocument)
+                        if (!sameDocument && sitePermissionRequest?.tab === tab) cancelSitePermissionRequest()
                         // Invalidate pending confirmations before exiting fullscreen, without consuming the observed GET.
                         tab.downloadGeneration =
                             browserDownloadGenerationAfterNavigationStart(tab.downloadGeneration, sameDocument)
@@ -1768,6 +1795,7 @@ internal class PhoneBrowserView(
         tab.pageReady = !tab.loadingFailed && BrowserAddress.httpsOrigin(url) != null
         if (tab.pageReady) web.title?.let { updateTabTitle(tab, it) }
         if (tab === activeTab) {
+            resolveSitePermissionWhenVisible()
             updateAddressGlyph()
             if (tab.pageReady && canPresentPage()) localHistory.record(url, tab.title)
         }
@@ -1909,6 +1937,7 @@ internal class PhoneBrowserView(
                 tab.committedPermissionUrl = url
                 tab.attachmentNavigation = null
                 clearDownloadActivation(tab)
+                if (tab === activeTab) resolveSitePermissionWhenVisible()
             }
         }
 
