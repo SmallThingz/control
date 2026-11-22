@@ -1724,6 +1724,9 @@ internal class PhoneBrowserView(
                     if (web === tab.page) {
                         val sameDocument = navigation.isSameDocument
                         tab.documentReadiness.start(navigation, sameDocument)
+                        // Invalidate pending confirmations before exiting fullscreen, without consuming the observed GET.
+                        tab.downloadGeneration =
+                            browserDownloadGenerationAfterNavigationStart(tab.downloadGeneration, sameDocument)
                         fullscreen.navigationStarted(web, sameDocument)
                     }
                 }

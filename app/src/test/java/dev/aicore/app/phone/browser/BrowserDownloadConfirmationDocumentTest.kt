@@ -26,13 +26,21 @@ class BrowserDownloadConfirmationDocumentTest {
         val page = Any()
         val address = "https://example.test/player"
         val original = BrowserDownloadConfirmationDocument(tab, page, address, address, 5L, 2L)
+        val sameDocument = original.copy(
+            generation = browserDownloadGenerationAfterNavigationStart(original.generation, sameDocument = true),
+        )
+        assertTrue(original.matches(sameDocument))
+
         var visible = original
         val session = BrowserFullscreenSession<Any> {}
         assertTrue(session.show(page, admitted = true) {
-            visible = visible.copy(operation = 6L)
+            visible = visible.copy(
+                generation = browserDownloadGenerationAfterNavigationStart(visible.generation, sameDocument = false),
+            )
         })
 
         assertTrue(session.dismiss(page))
+        assertTrue(original.matches(visible.copy(generation = original.generation)))
         assertFalse(original.matches(visible))
     }
 }

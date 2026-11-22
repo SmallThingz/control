@@ -48,6 +48,9 @@ internal fun sameBrowserDownloadUrl(expected: String, received: String?): Boolea
         expectedUri.rawQuery == receivedUri.rawQuery
 }
 
+internal fun browserDownloadGenerationAfterNavigationStart(generation: Long, sameDocument: Boolean): Long =
+    if (sameDocument) generation else generation + 1
+
 internal data class BrowserDownloadConfirmationDocument(
     val tab: Any,
     val page: Any?,
