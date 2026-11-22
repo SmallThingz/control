@@ -42,21 +42,24 @@ internal enum class BrowserSitePermission(
     }
 }
 
+internal const val browserSitePermissionPrefix = "site_permission."
+
+internal fun browserSitePermissionKey(origin: String, permission: BrowserSitePermission) =
+    "$browserSitePermissionPrefix${permission.name}.$origin"
+
 internal class BrowserSitePermissionStore(private val preferences: SharedPreferences) {
     private val legacyProtectedMedia = preferences.getStringSet(BrowserProtectedMedia.ALLOWED_ORIGINS, emptySet())
         .orEmpty().toSet()
 
     fun choice(origin: String, permission: BrowserSitePermission): BrowserPermissionChoice {
-        val saved = preferences.getString(preferenceKey(origin, permission), null)
+        val saved = preferences.getString(browserSitePermissionKey(origin, permission), null)
         return BrowserPermissionChoice.entries.firstOrNull { it.name == saved }
             ?: defaultBrowserPermissionChoice(permission, origin in legacyProtectedMedia)
     }
 
     fun setChoice(origin: String, permission: BrowserSitePermission, choice: BrowserPermissionChoice) {
-        preferences.edit().putString(preferenceKey(origin, permission), choice.name).apply()
+        preferences.edit().putString(browserSitePermissionKey(origin, permission), choice.name).apply()
     }
-
-    private fun preferenceKey(origin: String, permission: BrowserSitePermission) = "site_permission.${permission.name}.$origin"
 }
 
 internal fun defaultBrowserPermissionChoice(

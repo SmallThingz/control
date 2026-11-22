@@ -641,15 +641,17 @@ internal class ControlExports(
             }
             val origins = browserExportOrigins(preferences.getStringSet("unblocked_origins", null).orEmpty())
             val protectedMedia = browserExportOrigins(preferences.getStringSet(BrowserProtectedMedia.ALLOWED_ORIGINS, null).orEmpty())
-            zip.writeJson("browser-settings.json", JSONObject()
-                .put("schemaVersion", 1)
+            val browserSettings = JSONObject()
+                .put("schemaVersion", browserSettingsSchemaVersion)
                 .put("webViewProfilePresent", hasProfile)
                 .put("blockAds", preferences.getBoolean("block_ads", true))
                 .put("cookiesAllowed", preferences.getBoolean("cookies_allowed", true))
                 .put("unblockedOrigins", JSONArray(origins.take(maxBrowserExportOrigins)))
                 .put("protectedMediaOrigins", JSONArray(protectedMedia.take(maxBrowserExportOrigins)))
                 .put("recentVisits", visits)
-                .put("limitations", "Some WebView state may be changing, private, or bound to this device."))
+                .put(browserSitePermissionsField, exportBrowserSitePermissions(preferences.all))
+                .put("limitations", "Some WebView state may be changing, private, or bound to this device.")
+            zip.writeJson("browser-settings.json", browserSettings, maxBrowserSettingsBytes)
             return flushed && copied && visitsReadable && origins.size <= maxBrowserExportOrigins &&
                 protectedMedia.size <= maxBrowserExportOrigins
         }
@@ -680,15 +682,16 @@ internal class ControlExports(
             return true
         }
 
-        private fun ZipOutputStream.writeJson(name: String, json: JSONObject) {
-            putNextEntry(ZipEntry(name))
-            writeJsonBytes(this, json)
-            closeEntry()
-        }
-
-        private fun writeJsonBytes(output: java.io.OutputStream, json: JSONObject) {
+        private fun ZipOutputStream.writeJson(name: String, json: JSONObject, limit: Int) {
             val bytes = json.toString(2).toByteArray(Charsets.UTF_8)
-            try { output.write(bytes) } finally { bytes.fill(0) }
+            try {
+                require(bytes.size <= limit)
+                putNextEntry(ZipEntry(name))
+                write(bytes)
+                closeEntry()
+            } finally {
+                bytes.fill(0)
+            }
         }
     }
 }

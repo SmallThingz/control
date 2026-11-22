@@ -1,11 +1,17 @@
 package dev.aicore.app.phone
 
+import dev.aicore.app.phone.browser.BrowserProtectedMedia
+import dev.aicore.app.phone.browser.BrowserSitePermission
+import dev.aicore.app.phone.browser.browserSitePermissionKey
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.nio.file.Files
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import org.junit.Assert.assertArrayEquals
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Test
@@ -76,6 +82,64 @@ class ControlBrowserArchiveTest {
         installControlProfile(pending, live) { applied = true }
         org.junit.Assert.assertTrue(applied)
         org.junit.Assert.assertEquals("new", File(live, "value").readText())
+    }
+
+    @Test fun restoresAllSiteChoicesAndReplacesStaleGrants() {
+        val camera = browserSitePermissionKey("https://camera.example", BrowserSitePermission.CAMERA)
+        val location = browserSitePermissionKey("https://map.example", BrowserSitePermission.LOCATION)
+        val media = browserSitePermissionKey("https://media.example:444", BrowserSitePermission.PROTECTED_MEDIA)
+        val stale = browserSitePermissionKey("https://stale.example", BrowserSitePermission.CAMERA)
+        val choices = mapOf(camera to "ALLOW", location to "BLOCK", media to "ASK")
+        val encoded = JSONObject()
+            .put("schemaVersion", browserSettingsSchemaVersion)
+            .put("sitePermissions", exportBrowserSitePermissions(choices + ("block_ads" to false)))
+            .toString()
+        val decoded = readBrowserSitePermissions(JSONObject(encoded))
+        assertEquals(choices, decoded)
+        val current = mutableMapOf<String, Any>(stale to "ALLOW", camera to "BLOCK", "block_ads" to true)
+        for ((key, value) in browserSitePermissionChanges(current.keys, decoded)) {
+            if (value == null) current.remove(key) else current[key] = value
+        }
+        assertEquals(choices + ("block_ads" to true), current)
+    }
+
+    @Test fun oldBrowserArchiveClearsExplicitChoicesAndRetainsUnrelatedPreferences() {
+        val stored = browserSitePermissionKey("https://old.example", BrowserSitePermission.PROTECTED_MEDIA)
+        val old = JSONObject().put("schemaVersion", 1)
+        assertEquals(mapOf(stored to null),
+            browserSitePermissionChanges(setOf(stored, BrowserProtectedMedia.ALLOWED_ORIGINS, "cookies_allowed"), readBrowserSitePermissions(old)))
+    }
+
+    @Test fun rejectsDuplicateSiteChoicesAndNonCanonicalOrigins() {
+        fun settings(vararg entries: JSONObject) = JSONObject()
+            .put("schemaVersion", browserSettingsSchemaVersion)
+            .put("sitePermissions", JSONArray(entries.toList()))
+        val choice = JSONObject()
+            .put("origin", "https://camera.example")
+            .put("permission", "CAMERA")
+            .put("choice", "ALLOW")
+        assertThrows(IllegalArgumentException::class.java) {
+            readBrowserSitePermissions(settings(choice, JSONObject(choice.toString()).put("choice", "BLOCK")))
+        }
+        for (origin in listOf("http://camera.example", "https://camera.example/path", "https://camera.example:443")) {
+            assertThrows(IllegalArgumentException::class.java) {
+                readBrowserSitePermissions(settings(JSONObject(choice.toString()).put("origin", origin)))
+            }
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            readBrowserSitePermissions(settings(JSONObject(choice.toString()).put("choice", "PROMPT")))
+        }
+    }
+
+    @Test fun rejectsOverflowInsteadOfDroppingSiteChoices() {
+        val choices = (0..maxBrowserExportOrigins).associate { index ->
+            browserSitePermissionKey("https://site$index.example", BrowserSitePermission.CAMERA) to "BLOCK"
+        }
+        assertThrows(IllegalArgumentException::class.java) { exportBrowserSitePermissions(choices) }
+        val manifest = JSONObject()
+            .put("schemaVersion", browserSettingsSchemaVersion)
+            .put(browserSitePermissionsField, JSONArray(List(maxBrowserExportOrigins + 1) { JSONObject() }))
+        assertThrows(IllegalArgumentException::class.java) { readBrowserSitePermissions(manifest) }
     }
 
     private fun withDirectory(test: (File) -> Unit) {

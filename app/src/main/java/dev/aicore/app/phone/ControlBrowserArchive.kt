@@ -1,5 +1,12 @@
 package dev.aicore.app.phone
 
+import dev.aicore.app.phone.browser.BrowserAddress
+import dev.aicore.app.phone.browser.BrowserPermissionChoice
+import dev.aicore.app.phone.browser.BrowserSitePermission
+import dev.aicore.app.phone.browser.browserSitePermissionKey
+import dev.aicore.app.phone.browser.browserSitePermissionPrefix
+import org.json.JSONArray
+import org.json.JSONObject
 import java.io.File
 import java.io.InputStream
 import java.io.OutputStream
@@ -12,6 +19,53 @@ import java.util.zip.ZipFile
 internal const val maxProfileEntries = 16_384
 internal const val maxProfileBytes = 512L * 1024 * 1024
 internal const val maxBrowserSettingsBytes = 2 * 1024 * 1024
+internal const val browserSettingsSchemaVersion = 2
+internal const val browserSitePermissionsField = "sitePermissions"
+
+internal fun exportBrowserSitePermissions(preferences: Map<String, *>): JSONArray = JSONArray().apply {
+    for (key in preferences.keys.filter { it.startsWith(browserSitePermissionPrefix) }.sorted()) {
+        require(length() < maxBrowserExportOrigins)
+        val suffix = key.removePrefix(browserSitePermissionPrefix)
+        val origin = suffix.substringAfter('.', "")
+        val permission = BrowserSitePermission.valueOf(suffix.substringBefore('.'))
+        val choice = BrowserPermissionChoice.valueOf(preferences[key] as String)
+        require(validBrowserPermissionOrigin(origin))
+        put(JSONObject().put("origin", origin).put("permission", permission.name).put("choice", choice.name))
+    }
+}
+
+internal fun readBrowserSitePermissions(settings: JSONObject): Map<String, String> {
+    when (settings.get("schemaVersion")) {
+        1 -> return emptyMap()
+        browserSettingsSchemaVersion -> Unit
+        else -> throw IllegalArgumentException("Unsupported browser settings version")
+    }
+    val entries = settings.getJSONArray(browserSitePermissionsField)
+    require(entries.length() <= maxBrowserExportOrigins)
+    return buildMap {
+        for (index in 0 until entries.length()) {
+            val entry = entries.getJSONObject(index)
+            require(entry.length() == 3)
+            val origin = entry.get("origin") as String
+            require(validBrowserPermissionOrigin(origin))
+            val permission = BrowserSitePermission.valueOf(entry.get("permission") as String)
+            val choice = BrowserPermissionChoice.valueOf(entry.get("choice") as String)
+            val key = browserSitePermissionKey(origin, permission)
+            require(!containsKey(key))
+            put(key, choice.name)
+        }
+    }
+}
+
+private fun validBrowserPermissionOrigin(origin: String) =
+    origin.length <= 512 && BrowserAddress.httpsOrigin(origin) == origin
+
+internal fun browserSitePermissionChanges(existingKeys: Set<String>, restored: Map<String, String>): Map<String, String?> =
+    buildMap {
+        existingKeys.filter { it.startsWith(browserSitePermissionPrefix) && it !in restored }
+            .forEach { put(it, null) }
+        putAll(restored)
+    }
 
 /** The staging directory is freshly created, private, and contains no symlinks. */
 internal fun unpackControlBrowserArchive(archive: File, directory: File, checkCancelled: () -> Unit) {

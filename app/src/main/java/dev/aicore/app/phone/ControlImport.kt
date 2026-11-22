@@ -171,8 +171,8 @@ private fun chatGpt(value: JSONObject) = requireNotNull(ChatGptTunnelConfig.from
 private fun browserManifest(directory: File): JSONObject =
     File(directory, "browser-settings.json").inputStream().use { readControlJson(it, maxBrowserSettingsBytes) }
 
-private fun validateBrowserSettings(value: JSONObject) {
-    require(value.get("schemaVersion") == 1)
+private fun validateBrowserSettings(value: JSONObject): Map<String, String> {
+    val sitePermissions = readBrowserSitePermissions(value)
     value.flag("webViewProfilePresent")
     value.flag("blockAds")
     value.flag("cookiesAllowed")
@@ -186,6 +186,7 @@ private fun validateBrowserSettings(value: JSONObject) {
         val url = visit.string("url")
         require(BrowserAddress.historyUrl(url) == url && visit.string("title").length <= 120)
     }
+    return sitePermissions
 }
 
 internal fun pendingBrowserImport(context: Context) = File(context.noBackupFilesDir, "control-browser-restore")
@@ -195,14 +196,18 @@ internal fun activateControlBrowserImport(context: Context) {
     val pending = pendingBrowserImport(context)
     if (!pending.exists()) return
     val settings = browserManifest(pending)
-    validateBrowserSettings(settings)
+    val sitePermissions = validateBrowserSettings(settings)
     installControlProfile(pending, File(context.dataDir, "app_webview")) {
         val preferences = context.getSharedPreferences("phone_browser", Context.MODE_PRIVATE)
-        check(preferences.edit().putBoolean("block_ads", settings.flag("blockAds"))
+        val edit = preferences.edit().putBoolean("block_ads", settings.flag("blockAds"))
             .putBoolean("cookies_allowed", settings.flag("cookiesAllowed"))
             .putStringSet("unblocked_origins", settings.strings("unblockedOrigins").toSet())
             .putStringSet(BrowserProtectedMedia.ALLOWED_ORIGINS, settings.strings("protectedMediaOrigins").toSet())
-            .putString("recent_visits", settings.getJSONArray("recentVisits").toString()).commit())
+            .putString("recent_visits", settings.getJSONArray("recentVisits").toString())
+        for ((key, choice) in browserSitePermissionChanges(preferences.all.keys, sitePermissions)) {
+            if (choice == null) edit.remove(key) else edit.putString(key, choice)
+        }
+        check(edit.commit())
     }
     retireControlImport(pending, File(context.cacheDir, "control-import"))
 }
