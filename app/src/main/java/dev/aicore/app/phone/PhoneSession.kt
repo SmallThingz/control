@@ -907,12 +907,16 @@ internal class PhoneSession(
                 result(action.id, parsed.outcome, content = parsed.report, contentKey = "file_result",
                     reportAllowed = { operationAllowed() || parsed.report == null })
             }
-            val finish = requests.finishOnce<ShellResult> { finished ->
-                val parsed = PhoneFiles.receipt(finished, uid)
+            val finish = requests.finishOnce<ShellResult> { parsed ->
                 if (transfer == null) deliver(parsed)
                 else transfer.finish(parsed) { verified -> main.post { if (sessionActive()) deliver(verified) } }
             }
-            execution.runShell(action.target, command, uid, stopAt, operationAllowed, finish)
+            execution.runShell(action.target, command, uid, stopAt, operationAllowed) { finished ->
+                val parsed = PhoneFiles.receipt(finished, uid)
+                // Stop withdraws session admission before cancelling the shell observer.
+                if (parsed.outcome != "completed" || parsed.report?.optString("status") != "ok") transfer?.cancel()
+                finish(parsed)
+            }
         }
         if (file.optString("op") != "transfer") {
             launch(file, minOf(deadline, SystemClock.elapsedRealtime() + shellObservationMillis))

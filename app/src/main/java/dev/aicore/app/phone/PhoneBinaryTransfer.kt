@@ -19,10 +19,13 @@ import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.security.MessageDigest
 import java.security.SecureRandom
+import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.Executors
+import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.ScheduledThreadPoolExecutor
+import java.util.concurrent.SynchronousQueue
+import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
@@ -52,7 +55,8 @@ internal class PhoneBinaryTransfer private constructor(
     }
     private val active = AtomicReference<Socket?>()
     private val completion = CompletableFuture<Evidence>()
-    @Volatile private var closed = false
+    private val http = PhoneTransferHttp(::closeHttp)
+    private val closed = AtomicBoolean()
     val helperRequest = JSONObject(request.toString()).apply {
         remove("attachment")
         put("channel", JSONObject().put("port", listener.localPort).put("key", key))
@@ -67,14 +71,14 @@ internal class PhoneBinaryTransfer private constructor(
 
     private fun timeout(maximum: Long = dataIdleMillis): Int {
         val remaining = deadline - SystemClock.elapsedRealtime()
-        if (closed || remaining <= 0 || !allowed()) throw IOException("File transfer ended")
+        if (closed.get() || remaining <= 0 || !allowed()) throw IOException("File transfer ended")
         return minOf(remaining, maximum).toInt()
     }
 
     private fun work() {
         try {
             val evidence = serve()
-            if (closed) discard(evidence)
+            if (closed.get()) discard(evidence)
             completion.complete(evidence)
             if (evidence.snapshot != null) timer.schedule({ discard(evidence) }, ttlMillis, TimeUnit.MILLISECONDS)
         } catch (failure: Exception) {
@@ -111,57 +115,66 @@ internal class PhoneBinaryTransfer private constructor(
 
     private fun send(original: URL, peer: DataInputStream, output: DataOutputStream): Evidence {
         var url = original
-        repeat(4) { attempt ->
-            val connection = (url.openConnection() as HttpsURLConnection).apply {
-                connectTimeout = timeout()
-                readTimeout = connectTimeout
-                instanceFollowRedirects = false
-                setRequestProperty("Accept-Encoding", "identity")
-            }
-            try {
+        for (attempt in 0..3) {
+            timeout()
+            val connection = url.openConnection() as HttpsURLConnection
+            val result = http.withConnection(connection) {
+                connection.connectTimeout = timeout()
+                connection.readTimeout = connection.connectTimeout
+                connection.instanceFollowRedirects = false
+                connection.setRequestProperty("Accept-Encoding", "identity")
+                connection.connect()
+                connection.readTimeout = timeout()
                 when (connection.responseCode) {
                     301, 302, 303, 307, 308 -> {
+                        timeout()
                         require(attempt < 3)
                         url = checkedUrl(URL(url, requireNotNull(connection.getHeaderField("Location"))).toString())
+                        null
                     }
-                    200 -> {
-                        require(connection.contentEncoding?.equals("identity", ignoreCase = true) != false)
-                        val expected = connection.contentLengthLong
-                        require(expected <= limit)
-                        val sha = MessageDigest.getInstance("SHA-256")
-                        val buffer = ByteArray(chunkSize)
-                        var total = 0L
-                        connection.inputStream.use { input ->
-                            while (true) {
-                                timeout()
-                                val count = input.read(buffer)
-                                if (count == -1) break
-                                require(count in 1..minOf(chunkSize.toLong(), limit - total).toInt())
-                                output.writeInt(count)
-                                output.write(buffer, 0, count)
-                                sha.update(buffer, 0, count)
-                                total += count
-                            }
-                        }
-                        require(expected < 0 || expected == total)
-                        timeout()
-                        val hash = sha.digest()
-                        output.writeInt(0)
-                        output.write(hash)
-                        output.flush()
-                        require(peer.readUnsignedByte() == 2)
-                        timeout()
-                        output.writeByte(1)
-                        output.flush()
-                        return Evidence(total, hash.hex())
-                    }
+                    200 -> sendBody(connection, output)
                     else -> throw IOException("Attachment unavailable")
                 }
-            } finally {
-                connection.disconnect()
+            }
+            if (result != null) {
+                val (total, hash) = result
+                timeout()
+                output.writeInt(0)
+                output.write(hash)
+                output.flush()
+                require(peer.readUnsignedByte() == 2)
+                timeout()
+                output.writeByte(1)
+                output.flush()
+                return Evidence(total, hash.hex())
             }
         }
         throw IOException("Attachment unavailable")
+    }
+
+    private fun sendBody(connection: HttpsURLConnection, output: DataOutputStream): Pair<Long, ByteArray> {
+        require(connection.contentEncoding?.equals("identity", ignoreCase = true) != false)
+        val expected = connection.contentLengthLong
+        require(expected <= limit)
+        val sha = MessageDigest.getInstance("SHA-256")
+        val buffer = ByteArray(chunkSize)
+        var total = 0L
+        connection.readTimeout = timeout()
+        http.withInput(connection.inputStream) { input ->
+            while (true) {
+                connection.readTimeout = timeout()
+                val count = input.read(buffer)
+                timeout()
+                if (count == -1) break
+                require(count in 1..minOf(chunkSize.toLong(), limit - total).toInt())
+                output.writeInt(count)
+                output.write(buffer, 0, count)
+                sha.update(buffer, 0, count)
+                total += count
+            }
+        }
+        require(expected < 0 || expected == total)
+        return total to sha.digest()
     }
 
     private fun receive(input: DataInputStream): Evidence {
@@ -228,16 +241,17 @@ internal class PhoneBinaryTransfer private constructor(
         completion.whenComplete { evidence, _ ->
             val matches = evidence != null && verifiedReport.optString("transfer_id") == id &&
                 verifiedReport.optString("sha256") == evidence.sha256 && verifiedReport.optLong("bytes", -1L) == evidence.bytes
-            val verified = matches && !closed && allowed()
+            val verified = matches && !closed.get() && allowed()
             if (!verified && evidence != null) discard(evidence)
             deliver(if (verified) receipt else ShellResult("unknown"))
         }
     }
 
     fun cancel() {
-        closed = true
+        if (!closed.compareAndSet(false, true)) return
         runCatching { listener.close() }
         runCatching { active.get()?.close() }
+        http.cancel()
         completion.thenAccept(::discard)
     }
 
@@ -256,7 +270,8 @@ internal class PhoneBinaryTransfer private constructor(
         private const val snapshotMetadataBytes = 4 * 1024L
         private val hex = Regex("[0-9a-f]{64}")
         private val random = SecureRandom()
-        private val workers = Executors.newFixedThreadPool(2)
+        private val workers = ThreadPoolExecutor(2, 2, 0L, TimeUnit.MILLISECONDS, ArrayBlockingQueue(2))
+        private val httpClosers = ThreadPoolExecutor(0, 4, 30L, TimeUnit.SECONDS, SynchronousQueue())
         private val timer = ScheduledThreadPoolExecutor(1).apply { removeOnCancelPolicy = true }
         private val publishLock = Any()
         private val snapshots = ConcurrentHashMap<String, Snapshot>()
@@ -266,20 +281,33 @@ internal class PhoneBinaryTransfer private constructor(
 
         fun enqueue(context: Context, request: JSONObject, deadline: Long, target: String, uid: Int,
                     allowed: () -> Boolean, ready: (PhoneBinaryTransfer?) -> Unit) {
-            workers.execute {
-                val now = SystemClock.elapsedRealtime()
-                val transfer = if (now < deadline && runCatching(allowed).getOrDefault(false)) runCatching {
-                    PhoneBinaryTransfer(context.filesDir.canonicalFile, request, deadline, target, uid, allowed)
-                }.getOrNull() else null
-                if (transfer == null) {
-                    ready(null)
-                    return@execute
+            try {
+                workers.execute {
+                    val now = SystemClock.elapsedRealtime()
+                    val transfer = if (now < deadline && runCatching(allowed).getOrDefault(false)) runCatching {
+                        PhoneBinaryTransfer(context.filesDir.canonicalFile, request, deadline, target, uid, allowed)
+                    }.getOrNull() else null
+                    if (transfer == null) {
+                        ready(null)
+                        return@execute
+                    }
+                    val expiry = timer.schedule({ if (!transfer.completion.isDone) transfer.cancel() },
+                        (transfer.deadline - SystemClock.elapsedRealtime()).coerceAtLeast(0L), TimeUnit.MILLISECONDS)
+                    transfer.completion.whenComplete { _, _ -> expiry.cancel(false) }
+                    ready(transfer)
+                    transfer.work()
                 }
-                val expiry = timer.schedule({ if (!transfer.completion.isDone) transfer.cancel() },
-                    (transfer.deadline - SystemClock.elapsedRealtime()).coerceAtLeast(0L), TimeUnit.MILLISECONDS)
-                transfer.completion.whenComplete { _, _ -> expiry.cancel(false) }
-                ready(transfer)
-                transfer.work()
+            } catch (_: RejectedExecutionException) {
+                ready(null)
+            }
+        }
+
+        private fun closeHttp(close: () -> Unit) {
+            // Closing a URLConnection may wait for its provider. Keep that off the deadline and UI threads.
+            try {
+                httpClosers.execute { runCatching(close) }
+            } catch (_: RejectedExecutionException) {
+                // All cleanup threads are blocked. The operation still has its connection and read timeouts.
             }
         }
 
