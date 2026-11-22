@@ -5,7 +5,6 @@ import android.view.View
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
-import android.widget.Space
 import androidx.annotation.StringRes
 import androidx.core.view.ViewCompat
 import dev.aicore.app.R
@@ -40,6 +39,20 @@ internal class BrowserSettings(
     onBack: () -> Unit,
 ) : LinearLayout(context), AutoCloseable {
     private val back = style.icon(BrowserSymbol.BACK.drawable, context.getString(R.string.browser_back_to_browser), onBack)
+    private var undoDraft: () -> Unit = {}
+    private var applyDraft: () -> Unit = {}
+    private val undo = style.toolbarIcon(R.drawable.rc_material_undo, context.getString(R.string.rc_settings_undo)) {
+        undoDraft()
+    }
+    private val apply = style.toolbarIcon(R.drawable.rc_material_check, context.getString(R.string.rc_settings_apply)) {
+        applyDraft()
+    }
+    private val draftActions = LinearLayout(context).apply {
+        orientation = HORIZONTAL
+        addView(undo.apply { visibility = View.GONE })
+        addView(apply.apply { visibility = View.GONE })
+    }
+    private val toggleBindings = mutableListOf<() -> Unit>()
     private val groups = LinearLayout(context).apply {
         orientation = VERTICAL
         setPaddingRelative(style.dp(16), style.dp(12), style.dp(16), style.dp(16))
@@ -60,7 +73,7 @@ internal class BrowserSettings(
         val title = context.getString(titleId)
         ViewCompat.setAccessibilityPaneTitle(this, title)
         val heading = style.text(title, heading = true, role = style.appearance.toolbars.centeredTitleRole)
-        addView(NativeCenteredTopBarLayout(context, style.textDensity.density, back, heading, Space(context),
+        addView(NativeCenteredTopBarLayout(context, style.textDensity.density, back, heading, draftActions,
             style.appearance.toolbars).apply { background = style.background(topBar = true) },
             LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
         addView(feedback, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
@@ -73,6 +86,15 @@ internal class BrowserSettings(
     override fun onWindowFocusChanged(hasWindowFocus: Boolean) {
         super.onWindowFocusChanged(hasWindowFocus)
         if (hasWindowFocus) permissionBindings.forEach { it() }
+    }
+
+    fun bindDraft(dirty: Boolean, onUndo: () -> Unit, onApply: () -> Unit) {
+        undoDraft = onUndo
+        applyDraft = onApply
+        if (!dirty && draftActions.hasFocus()) focusBackAction()
+        undo.visibility = if (dirty) View.VISIBLE else View.GONE
+        apply.visibility = undo.visibility
+        toggleBindings.forEach { it() }
     }
 
     fun focusBackAction() {
@@ -115,6 +137,7 @@ internal class BrowserSettings(
             bind()
         }
         toggles.add(row)
+        toggleBindings.add(::bind)
         bind()
         return row
     }
@@ -183,6 +206,9 @@ internal class BrowserSettings(
 
     override fun close() {
         back.close()
+        undoDraft = {}
+        applyDraft = {}
+        toggleBindings.clear()
         toggles.forEach { it.close() }
         selectors.forEach { it.close() }
         permissionBindings.clear()

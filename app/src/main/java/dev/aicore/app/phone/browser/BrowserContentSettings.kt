@@ -1,0 +1,38 @@
+package dev.aicore.app.phone.browser
+
+internal data class BrowserContentSettings(
+    val disableThirdPartyCookies: Boolean = true,
+    val javaScript: Boolean = true,
+    val blockPopups: Boolean = true,
+    val blockAds: Boolean = true,
+    val allowCookies: Boolean = true,
+) {
+    val acceptThirdPartyCookies: Boolean get() = !disableThirdPartyCookies
+    val allowAutomaticWindows: Boolean get() = javaScript && !blockPopups
+
+    fun allowsPageWindow(userGesture: Boolean): Boolean = userGesture || allowAutomaticWindows
+
+    fun write(putBoolean: (String, Boolean) -> Unit) {
+        putBoolean(THIRD_PARTY_COOKIES, disableThirdPartyCookies)
+        putBoolean(JAVASCRIPT, javaScript)
+        putBoolean(POPUPS, blockPopups)
+        putBoolean(ADS, blockAds)
+        putBoolean(COOKIES, allowCookies)
+    }
+
+    companion object {
+        private const val THIRD_PARTY_COOKIES = "disable_third_party_cookies"
+        private const val JAVASCRIPT = "javascript"
+        private const val POPUPS = "block_popups"
+        private const val ADS = "block_ads"
+        private const val COOKIES = "cookies_allowed"
+
+        fun read(getBoolean: (String, Boolean) -> Boolean) = BrowserContentSettings(
+            disableThirdPartyCookies = getBoolean(THIRD_PARTY_COOKIES, true),
+            javaScript = getBoolean(JAVASCRIPT, true),
+            blockPopups = getBoolean(POPUPS, true),
+            blockAds = getBoolean(ADS, true),
+            allowCookies = getBoolean(COOKIES, true),
+        )
+    }
+}

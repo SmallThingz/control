@@ -81,11 +81,10 @@ internal class PhoneBrowserView(
     private val preferences = context.getSharedPreferences("phone_browser", Context.MODE_PRIVATE)
     private val rules = BrowserAdRules()
     private val localHistory = BrowserHistory(preferences)
-    private val browserCredentials = BrowserCredentialSupport()
-    private var cookiesAllowed = preferences.getBoolean("cookies_allowed", true)
+    @Volatile private var contentSettings = BrowserContentSettings.read(preferences::getBoolean)
     private val sitePermissions = BrowserSitePermissionStore(preferences)
     @Volatile private var unblockedOrigins = preferences.getStringSet("unblocked_origins", emptySet()).orEmpty().toSet()
-    @Volatile private var blocking = preferences.getBoolean("block_ads", true)
+    private val blocking get() = contentSettings.blockAds
     private data class PendingAttachmentNavigation(
         val url: String,
         val operation: Long,
@@ -925,6 +924,35 @@ internal class PhoneBrowserView(
     private fun showBrowserSettings() {
         val settings = openBrowserSettings(R.string.browser_settings, menu) ?: return
         val screen = settings.screen
+        var draft = contentSettings
+        fun applyDraft() {
+            if (browserSettings !== settings || draft == contentSettings ||
+                !canPresentBrowserUi() || !hasWindowFocus()) return
+            val previous = contentSettings
+            if (draft.allowCookies != previous.allowCookies &&
+                runCatching { CookieManager.getInstance().setAcceptCookie(draft.allowCookies) }.isFailure) {
+                screen.showFeedback(context.getString(R.string.browser_cookies_unavailable))
+                return
+            }
+            val adsWereBlocked = blocksAds(activeTab.origin)
+            val editor = preferences.edit()
+            draft.write { key, enabled -> editor.putBoolean(key, enabled) }
+            editor.apply()
+            contentSettings = draft
+            tabs.forEach { tab -> tab.page?.let(::applyContentSettings) }
+            settings.reloadOnReturn = settings.reloadOnReturn || adsWereBlocked != blocksAds(activeTab.origin) ||
+                draft.javaScript != previous.javaScript || draft.allowCookies != previous.allowCookies ||
+                draft.disableThirdPartyCookies != previous.disableThirdPartyCookies
+            screen.bindDraft(false, onUndo = {}, onApply = {})
+        }
+        fun updateDraft(next: BrowserContentSettings) {
+            draft = next
+            screen.bindDraft(
+                dirty = draft != contentSettings,
+                onUndo = { updateDraft(contentSettings) },
+                onApply = { applyDraft() },
+            )
+        }
         lateinit var clearCookies: NativeSettingsRow
         clearCookies = screen.setting(R.string.browser_clear_session_cookies) {
             confirmBrowserAction(clearCookies, context.getString(R.string.browser_confirm_clear_session_cookies),
@@ -934,51 +962,24 @@ internal class PhoneBrowserView(
             }
         }
         screen.group(R.string.browser_privacy,
-            screen.toggle(R.string.browser_block_ads, checked = { blocking }) { enabled ->
-                val previouslyBlocked = blocksAds(activeTab.origin)
-                blocking = enabled
-                preferences.edit().putBoolean("block_ads", enabled).apply()
-                settings.reloadOnReturn = settings.reloadOnReturn || previouslyBlocked != blocksAds(activeTab.origin)
+            screen.toggle(R.string.browser_block_ads, checked = { draft.blockAds }) {
+                updateDraft(draft.copy(blockAds = it))
             },
-            screen.toggle(R.string.browser_allow_cookies, checked = { cookiesAllowed }) { enabled ->
-                if (runCatching { CookieManager.getInstance().setAcceptCookie(enabled) }.isSuccess) {
-                    settings.reloadOnReturn = settings.reloadOnReturn || cookiesAllowed != enabled
-                    cookiesAllowed = enabled
-                    preferences.edit().putBoolean("cookies_allowed", enabled).apply()
-                } else {
-                    screen.showFeedback(context.getString(R.string.browser_cookies_unavailable))
-                }
+            screen.toggle(R.string.browser_allow_cookies, checked = { draft.allowCookies }) {
+                updateDraft(draft.copy(allowCookies = it))
             },
-            screen.setting(R.string.browser_third_party_cookies, R.string.browser_blocked),
+            screen.toggle(R.string.browser_third_party_cookies, checked = { draft.disableThirdPartyCookies }) {
+                updateDraft(draft.copy(disableThirdPartyCookies = it))
+            },
             clearCookies,
         )
         screen.group(R.string.browser_content,
-            screen.setting(R.string.browser_javascript, R.string.browser_allowed),
-            screen.setting(R.string.browser_automatic_popups, R.string.browser_blocked),
-        )
-        val webAuthenticationStatus = when (browserCredentials.webAuthenticationAvailable(page)) {
-            true -> R.string.browser_web_authentication_provider_required
-            false -> R.string.browser_web_authentication_unavailable
-            null -> R.string.browser_web_authentication_unknown
-        }
-        val autofill = when (browserCredentials.autofillStatus(context)) {
-            BrowserAutofillStatus.ACTIVE ->
-                screen.setting(R.string.browser_autofill, R.string.browser_autofill_android)
-            BrowserAutofillStatus.SERVICE_NEEDED ->
-                screen.setting(R.string.browser_autofill, detail = R.string.browser_autofill_service_needed) {
-                    if (browserCredentials.autofillStatus(context) != BrowserAutofillStatus.SERVICE_NEEDED ||
-                        browserCredentials.openAutofillSettings(context)) {
-                        returnFromBrowserSettings()
-                    } else {
-                        screen.showFeedback(context.getString(R.string.browser_autofill_settings_unavailable))
-                    }
-                }
-            BrowserAutofillStatus.UNAVAILABLE ->
-                screen.setting(R.string.browser_autofill, R.string.browser_autofill_unavailable)
-        }
-        screen.group(R.string.browser_sign_in,
-            autofill,
-            screen.setting(R.string.browser_passkeys, detail = webAuthenticationStatus),
+            screen.toggle(R.string.browser_javascript, checked = { draft.javaScript }) {
+                updateDraft(draft.copy(javaScript = it))
+            },
+            screen.toggle(R.string.browser_automatic_popups, checked = { draft.blockPopups }) {
+                updateDraft(draft.copy(blockPopups = it))
+            },
         )
     }
 
@@ -1671,6 +1672,12 @@ internal class PhoneBrowserView(
     }
 
     @SuppressLint("SetJavaScriptEnabled")
+    private fun applyContentSettings(web: WebView) {
+        web.settings.javaScriptEnabled = contentSettings.javaScript
+        web.settings.javaScriptCanOpenWindowsAutomatically = contentSettings.allowAutomaticWindows
+        CookieManager.getInstance().setAcceptThirdPartyCookies(web, contentSettings.acceptThirdPartyCookies)
+    }
+
     private fun createPage(tab: Tab = activeTab): WebView? {
         val web = try {
             WebView.setWebContentsDebuggingEnabled(false)
@@ -1681,13 +1688,11 @@ internal class PhoneBrowserView(
         }
         web.isSaveEnabled = false
         web.settings.apply {
-            javaScriptEnabled = true
             domStorageEnabled = true
             allowFileAccess = false
             allowContentAccess = false
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
             safeBrowsingEnabled = true
-            javaScriptCanOpenWindowsAutomatically = false
             setSupportMultipleWindows(true)
             setGeolocationEnabled(true)
             useWideViewPort = true
@@ -1695,11 +1700,9 @@ internal class PhoneBrowserView(
             builtInZoomControls = true
             displayZoomControls = false
         }
-        browserCredentials.configure(web)
-        CookieManager.getInstance().apply {
-            setAcceptCookie(cookiesAllowed)
-            setAcceptThirdPartyCookies(web, false)
-        }
+        configureBrowserCredentials(web)
+        CookieManager.getInstance().setAcceptCookie(contentSettings.allowCookies)
+        applyContentSettings(web)
         web.setOnScrollChangeListener { _, _, _, _, _ -> if (tab === activeTab) invalidateSharedPage() }
         web.webViewClient = BrowserClient(tab)
         web.webChromeClient = object : WebChromeClient() {
@@ -1708,7 +1711,7 @@ internal class PhoneBrowserView(
             ): Boolean = beginFileSelection(tab, webView, fileChooserParams, filePathCallback)
 
             override fun onCreateWindow(view: WebView, isDialog: Boolean, isUserGesture: Boolean, resultMsg: Message): Boolean =
-                isUserGesture && openPageWindow(tab, view, resultMsg)
+                contentSettings.allowsPageWindow(isUserGesture) && openPageWindow(tab, view, resultMsg)
 
             override fun onCloseWindow(window: WebView) {
                 if (tab.openedByPage && window === tab.page) closeTab(tab)
