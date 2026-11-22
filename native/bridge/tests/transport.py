@@ -439,6 +439,37 @@ assert call(one, "mode")["user_requests_supported"] is False
 call(one, "ui", {"action": "cdp_snapshot"}, error=True)
 raw_call(one, show, True)
 phone("admit_app_control", session=termux_only, expected=409)
+post(device, "/phone/admit_app_control",
+     {"session": termux_only, "app_control_epoch": 1}, "a", expected=401)
+assert phone("admit_app_control", session=termux_only, app_control_epoch=1) == {
+    "app_control": False, "app_control_epoch": 1,
+}
+call(one, "ui", {"action": "snapshot"}, error=True)
+assert phone("resume_app_control", session=termux_only, app_control_epoch=1) == {
+    "app_control": True, "app_control_epoch": 2,
+}
+before_explicit_revoke = call(one, "mode")
+assert before_explicit_revoke["allowed_modes"] == ["termux"]
+assert before_explicit_revoke["app_control"] is True
+call(one, "cd", {"mode": "android", "path": "/"}, error=True)
+old_accessibility_request = call(one, "ui", {"action": "snapshot"})
+assert phone("poll", session=termux_only)["request"]["id"] == old_accessibility_request["id"]
+assert phone("revoke_app_control", session=termux_only) == {
+    "app_control": False, "app_control_epoch": 2,
+}
+assert "app_control" not in call(one, "mode")
+phone("admit_app_control", session=termux_only, app_control_epoch=1, expected=409)
+assert phone("admit_app_control", session=termux_only, app_control_epoch=3) == {
+    "app_control": False, "app_control_epoch": 3,
+}
+phone("resume_app_control", session=termux_only, app_control_epoch=2, expected=409)
+phone("resume_app_control", session=termux_only, app_control_epoch=3)
+phone("claim", session=termux_only, id=old_accessibility_request["id"], expected=409)
+after_explicit_regrant = call(one, "mode")
+for field in ("allowed_modes", "process_modes", "request_scope"):
+    assert after_explicit_regrant.get(field) == before_explicit_revoke.get(field)
+fresh_accessibility_request = call(one, "ui", {"action": "snapshot"})
+cancel(one, {"id": fresh_accessibility_request["id"]})
 phone("disconnect", session=termux_only)
 
 late_pairing = phone("session", targets=["android", "termux"])["session"]
@@ -1381,7 +1412,9 @@ for ui_action, claimed in [("snapshot", False), ("snapshot", True), ("browser_li
     post(device, "/phone/revoke_app_control", {"session": session}, "a", expected=401)
     phone("revoke_app_control", session="0" * 32, expected=401)
     phone("revoke_app_control", session=session, app_control=True, expected=400)
-    assert phone("revoke_app_control", session=session) == {"app_control": False}
+    assert phone("revoke_app_control", session=session) == {
+        "app_control": False, "app_control_epoch": 1,
+    }
     assert call(two, "ui", ui_args) == issued
     assert call(two, "job", {key: issued[key] for key in ("id", "receipt_proof")})["outcome"] == ("unknown" if claimed else "cancelled")
     phone("claim", session=session, id=issued["id"], expected=409)
@@ -1485,7 +1518,9 @@ for ui_action, stage in [("snapshot", "queued"), ("browser_links", "polled"), ("
 
 # Permanent revoke and Stop also win if a resume request arrives afterward.
 assert phone("suspend_app_control", session=session, app_control_epoch=epoch)["app_control"] is False
-assert phone("revoke_app_control", session=session) == {"app_control": False}
+assert phone("revoke_app_control", session=session) == {
+    "app_control": False, "app_control_epoch": epoch + 1,
+}
 phone("resume_app_control", session=session, app_control_epoch=epoch + 1, expected=409)
 phone("suspend_app_control", session=session, app_control_epoch=epoch, expected=409)
 assert "app_control" not in call(one, "mode")
