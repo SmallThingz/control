@@ -9,6 +9,7 @@ import android.os.SystemClock
 import androidx.annotation.Keep
 import dev.aicore.app.phone.browser.BrowserAddress
 import dev.aicore.app.phone.browser.BrowserBackend
+import dev.aicore.app.phone.crossapp.ordinaryUiText
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -38,7 +39,9 @@ class OwnedCdpUserService @Keep constructor(private val context: Context) : Bind
             val browser: InstalledBrowserAttachment,
             val browserUid: Int,
             var selectedTarget: String? = null,
-        ) : Attachment
+        ) : Attachment {
+            val controls = InstalledCdpControls(browser.transport)
+        }
     }
 
     private var attached: Attachment? = null
@@ -62,7 +65,8 @@ class OwnedCdpUserService @Keep constructor(private val context: Context) : Bind
         check(packageName != BrowserBackend.BUILT_IN || Process.myUid() == SHELL_UID)
         val action = if (code == ACTION) requireNotNull(data.readString()) else ""
         val argument = if (code == ACTION) requireNotNull(data.readString()) else ""
-        require(data.dataAvail() == 0 && (code == ATTACH || validAction(packageName, action, argument)))
+        val text = if (code == ACTION) data.readString() else null
+        require(data.dataAvail() == 0 && (code == ATTACH || validAction(packageName, action, argument, text)))
         val result = synchronized(this) {
             when (code) {
                 ATTACH -> if (attached != null) null else runCatching {
@@ -71,7 +75,7 @@ class OwnedCdpUserService @Keep constructor(private val context: Context) : Bind
                         JSONObject()
                     }
                 }.getOrNull()
-                ACTION -> runCatching { execute(pid, packageName, action, argument) }.getOrNull()
+                ACTION -> runCatching { execute(pid, packageName, action, argument, text) }.getOrNull()
                 else -> null
             }
         }
@@ -95,7 +99,7 @@ class OwnedCdpUserService @Keep constructor(private val context: Context) : Bind
         return null
     }
 
-    private fun execute(pid: Int, packageName: String, action: String, argument: String): JSONObject? {
+    private fun execute(pid: Int, packageName: String, action: String, argument: String, text: String?): JSONObject? {
         val current = attached ?: return null
         if (current.callerPid != pid) return null
         return when (current) {
@@ -110,27 +114,46 @@ class OwnedCdpUserService @Keep constructor(private val context: Context) : Bind
                 ) return null
                 val (transport, _, path) = current.browser
                 if (!transport.browserIsCurrent(packageName, path)) return null
-                executeInstalled(current, action, argument)
+                executeInstalled(current, action, argument, text)
             }
         }
     }
 
-    private fun executeInstalled(current: Attachment.Installed, action: String, argument: String): JSONObject {
+    private fun executeInstalled(current: Attachment.Installed, action: String, argument: String, text: String?): JSONObject {
         val (transport, _, path) = current.browser
+        current.controls.expire()
         return when (action) {
             "cdp_status" -> selectedTarget(current)
             "cdp_tabs" -> {
                 val tabs = transport.browserTabs()
                 val selection = current.selectedTarget
-                if (selection != null && tabs.none { it.id == selection }) current.selectedTarget = null
+                if (selection != null && tabs.none { it.id == selection }) {
+                    current.selectedTarget = null
+                    current.controls.invalidate()
+                }
                 tabReport(current, tabs)
             }
             "cdp_select" -> {
                 if (transport.browserTabs().none { it.id == argument }) return unavailable()
+                current.controls.invalidate()
                 current.selectedTarget = argument
                 selectedTarget(current)
             }
+            "cdp_snapshot", "cdp_click", "cdp_fill", "cdp_enter", "cdp_scroll" -> {
+                val target = current.selectedTarget ?: return unavailable()
+                if (transport.browserTabs().none { it.id == target }) {
+                    current.selectedTarget = null
+                    current.controls.invalidate()
+                    return unavailable()
+                }
+                when (action) {
+                    "cdp_snapshot" -> current.controls.snapshot(target) ?: unavailable()
+                    "cdp_scroll" -> controlOutcome(current.controls.scroll(target, argument))
+                    else -> controlOutcome(current.controls.act(target, action, argument, text))
+                }
+            }
             OwnedCdpAction.OPEN.wire -> {
+                current.controls.invalidate()
                 current.selectedTarget = transport.createBrowserTab(path, argument) ?: return unavailable()
                 selectedTarget(current)
             }
@@ -139,8 +162,10 @@ class OwnedCdpUserService @Keep constructor(private val context: Context) : Bind
                 val target = current.selectedTarget ?: return unavailable()
                 if (transport.browserTabs().none { it.id == target }) {
                     current.selectedTarget = null
+                    current.controls.invalidate()
                     return unavailable()
                 }
+                current.controls.invalidate()
                 if (transport.perform(target, command, argument)) selectedTarget(current) else unavailable()
             }
         }
@@ -162,6 +187,12 @@ class OwnedCdpUserService @Keep constructor(private val context: Context) : Bind
     private fun selectedTarget(current: Attachment.Installed) =
         JSONObject().also { result -> current.selectedTarget?.let { result.put("selected_target", it) } }
 
+    private fun controlOutcome(outcome: String) = when (outcome) {
+        "completed" -> JSONObject()
+        "unavailable" -> unavailable()
+        else -> JSONObject().put("unknown", true)
+    }
+
     private fun unavailable() = JSONObject().put("unavailable", true)
 
     companion object {
@@ -174,10 +205,16 @@ class OwnedCdpUserService @Keep constructor(private val context: Context) : Bind
         internal const val ATTACH = IBinder.FIRST_CALL_TRANSACTION
         internal const val ACTION = ATTACH + 1
 
-        internal fun validAction(packageName: String, action: String, argument: String): Boolean {
+        private val controlRef = Regex("[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}")
+
+        internal fun validAction(packageName: String, action: String, argument: String, text: String? = null): Boolean {
+            if (text != null && action != "cdp_fill") return false
             if (packageName != BrowserBackend.BUILT_IN) {
                 when (action) {
-                    "cdp_status", "cdp_tabs" -> return argument.isEmpty()
+                    "cdp_status", "cdp_tabs", "cdp_snapshot" -> return argument.isEmpty()
+                    "cdp_click", "cdp_enter" -> return argument.matches(controlRef)
+                    "cdp_fill" -> return argument.matches(controlRef) && text != null && ordinaryUiText(text)
+                    "cdp_scroll" -> return argument == "up" || argument == "down"
                     "cdp_select" -> return validCdpTargetId(argument)
                 }
             }
@@ -186,6 +223,7 @@ class OwnedCdpUserService @Keep constructor(private val context: Context) : Bind
 
         internal fun call(
             binder: IBinder, code: Int, packageName: String, action: String = "", argument: String = "",
+            text: String? = null,
         ): JSONObject? {
             val data = Parcel.obtain()
             val reply = Parcel.obtain()
@@ -195,6 +233,7 @@ class OwnedCdpUserService @Keep constructor(private val context: Context) : Bind
                 if (code == ACTION) {
                     data.writeString(action)
                     data.writeString(argument)
+                    data.writeString(text)
                 }
                 if (!binder.transact(code, data, reply, 0)) return null
                 reply.readException()

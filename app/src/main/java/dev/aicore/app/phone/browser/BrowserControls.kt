@@ -94,7 +94,7 @@ internal class BrowserControls(
         }
         cancel = { finish(null) }
         handler.postDelayed(timeout, 3000)
-        web.evaluateJavascript("($CONTROL_SCRIPT)(${JSONObject.quote(channel)},${JSONObject.quote(token)},${op?.let(JSONObject::quote) ?: "null"},${text?.let(JSONObject::quote) ?: "null"})") {
+        web.evaluateJavascript(browserControlExpression(channel, token, op, text)) {
             finish(it)
         }
     }
@@ -131,15 +131,23 @@ internal fun parseBrowserControls(raw: String?, url: String, origin: String, tok
     }.getOrNull()
 }
 
+internal fun browserControlExpression(
+    channel: String, token: String, op: String?, text: String?, includeVisibleText: Boolean = false,
+): String =
+    "($CONTROL_SCRIPT)(%s,%s,%s,%s,%s)".format(
+        JSONObject.quote(channel), JSONObject.quote(token), op?.let(JSONObject::quote) ?: "null",
+        text?.let(JSONObject::quote) ?: "null", includeVisibleText,
+    )
+
 // Values are compared privately in the document for stale-input detection, never returned.
 // Only a fixed selector set and fixed operations are supported; callers cannot supply script.
 private const val CONTROL_SCRIPT = """
-function(channel, token, op, text) {
+function(channel, token, op, text, includeVisibleText) {
     const key = '__rcControls_' + channel;
     if (!Object.prototype.hasOwnProperty.call(window, key)) {
         const controller = (() => {
             let state = null;
-            return function(token, op, text) {
+            return function(token, op, text, includeVisibleText) {
 
     const fillInputTypes = ['text','search','email','url','tel','number'];
     const implicitBlockingTypes = [...fillInputTypes,'password','date','month','week','time','datetime-local'];
@@ -189,6 +197,17 @@ function(channel, token, op, text) {
     function describe(el) {
         if (!visible(el) || el.disabled || el.readOnly || el.matches(':disabled,[aria-disabled=true],[aria-readonly=true]') || el.isContentEditable || sensitive(el)) return null;
         const tag = el.tagName.toLowerCase(), type = (el.type || '').toLowerCase();
+        if (tag === 'a' && includeVisibleText) {
+            const target = (el.getAttribute('target') || document.querySelector('base[target]')?.target || '').toLowerCase();
+            if (el.hasAttribute('download') || target && target !== '_self') return null;
+            let url;
+            try { url = new URL(el.href); } catch (_) { return null; }
+            if (url.protocol !== 'https:' || url.username || url.password) return null;
+            const label = (el.getAttribute('aria-label') || el.innerText || '')
+                .replace(/[\s\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, ' ').trim();
+            if (!label || Array.from(label).length > 100) return null;
+            return {label, actions:['browser_click'], url:url.href};
+        }
         const fill = tag === 'textarea' || tag === 'input' && fillInputTypes.includes(type);
         const button = tag === 'button' || tag === 'input' && ['button','submit'].includes(type) || el.getAttribute('role') === 'button';
         if (!fill && !button) return null;
@@ -201,27 +220,97 @@ function(channel, token, op, text) {
         if (fill && tag === 'input' && implicitSubmission(el.form)) actions.push('browser_enter');
         return {label, actions};
     }
+    function viewportText() {
+        if (!document.body) return {content: '', truncated: false};
+        const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+        const excluded = 'script,style,noscript,template,input,textarea,select,[contenteditable]';
+        const range = document.createRange(), text = [];
+        let remaining = 2048, budget = 2048, truncated = false, scanned = 0;
+        function append(raw) {
+            const points = Array.from(raw.replace(/[\s\p{Cc}\p{Cf}\p{Zl}\p{Zp}]+/gu, ' '));
+            const part = points.slice(0, remaining);
+            if (part.length < points.length) truncated = true;
+            text.push(part.join(''));
+            remaining -= part.length;
+        }
+        function visibleRange(node, start, end, parent) {
+            if (remaining <= 0 || budget <= 0) { truncated = true; return; }
+            budget--;
+            range.setStart(node, start); range.setEnd(node, end);
+            const bounds = range.getBoundingClientRect();
+            if (bounds.right <= 0 || bounds.bottom <= 0 || bounds.left >= innerWidth || bounds.top >= innerHeight ||
+                bounds.width <= 0 || bounds.height <= 0) return;
+            if (end - start <= 4096 && bounds.left >= 0 && bounds.top >= 0 &&
+                bounds.right <= innerWidth && bounds.bottom <= innerHeight) {
+                const rects = Array.from(range.getClientRects()).filter(r => r.width > 0 && r.height > 0);
+                if (rects.length && rects.every(r =>
+                    parent.contains(document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2))
+                )) {
+                    append(node.data.slice(start, end));
+                    return;
+                }
+            }
+            let middle = start + Math.floor((end - start) / 2);
+            const code = node.data.charCodeAt(middle);
+            if (code >= 0xdc00 && code <= 0xdfff) middle--;
+            if (middle <= start || middle >= end) return;
+            visibleRange(node, start, middle, parent);
+            visibleRange(node, middle, end, parent);
+        }
+        for (let node; remaining > 0 && budget > 0 && scanned < 1024 && (node = walker.nextNode()); scanned++) {
+            const parent = node.parentElement;
+            if (!parent || parent.closest(excluded) || !visible(parent) || node.length === 0) continue;
+            const before = text.length;
+            visibleRange(node, 0, node.length, parent);
+            if (text.length !== before && remaining > 0) { text.push(' '); remaining--; }
+        }
+        return {
+            content: text.join('').replace(/ +/g, ' ').trim(),
+            truncated: truncated || remaining <= 0 || budget <= 0 || scanned === 1024,
+        };
+    }
+    if (op === 'dispose') {
+        if (state && state.token === token) { state.dispose(); state = null; }
+        return null;
+    }
     if (location.protocol !== 'https:' || !safeWindow()) return op === null ? null : 'unavailable';
     if (op === null) {
         const old = state; if (old && old.dispose) old.dispose();
         const nodes = [], items = [], labels = new Map(), candidates = [];
-        for (const el of Array.from(document.querySelectorAll('input,textarea,button,[role=button]')).slice(0, 1024)) {
+        const selectors = 'input,textarea,button,[role=button]' + (includeVisibleText ? ',a[href]' : '');
+        const controls = document.querySelectorAll(selectors);
+        for (const el of Array.from(controls).slice(0, 1024)) {
             const d = describe(el); if (!d) continue;
             labels.set(d.label, (labels.get(d.label) || 0) + 1); candidates.push({el, d});
         }
-        for (const {el, d} of candidates) {
-            if (labels.get(d.label) !== 1) continue;
+        const eligible = candidates.filter(({d}) => labels.get(d.label) === 1);
+        for (const {el, d} of eligible.slice(0, 12)) {
             const index = nodes.length;
             nodes.push({el, descriptor: JSON.stringify(d), value: 'value' in el ? el.value : null});
-            items.push({index, label:d.label, actions:d.actions}); if (items.length === 12) break;
+            items.push({index, label:d.label, actions:d.actions});
         }
         const next = {token, url:location.href, born:performance.now(), invalid:false, nodes};
         const changed = () => { next.invalid = true; };
         const observer = new MutationObserver(changed); observer.observe(document.documentElement, {subtree:true, childList:true, attributes:true, characterData:true});
         document.addEventListener('input', changed, true); document.addEventListener('change', changed, true);
-        next.dispose = () => { observer.disconnect(); document.removeEventListener('input', changed, true); document.removeEventListener('change', changed, true); };
+        let timer;
+        next.dispose = () => {
+            observer.disconnect();
+            document.removeEventListener('input', changed, true);
+            document.removeEventListener('change', changed, true);
+            if (timer !== undefined) clearTimeout(timer);
+        };
         state = next;
-        return {location:location.href, origin:location.origin, items};
+        if (includeVisibleText) timer = setTimeout(() => {
+            if (state === next) { next.dispose(); state = null; }
+        }, 120000);
+        const page = {location:location.href, origin:location.origin, items};
+        if (includeVisibleText) {
+            const text = viewportText();
+            page.visibleText = text.content;
+            page.truncated = text.truncated || controls.length > 1024 || eligible.length > 12;
+        }
+        return page;
     }
     if (!state || state.token !== token || state.invalid || state.url !== location.href || performance.now() - state.born > 120000) return 'unavailable';
     function unchanged(entry) {
@@ -265,6 +354,6 @@ function(channel, token, op, text) {
         })();
         Object.defineProperty(window, key, {value:controller, writable:false, configurable:false});
     }
-    return window[key](token, op, text);
+    return window[key](token, op, text, includeVisibleText);
 }
 """

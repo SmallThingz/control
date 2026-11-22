@@ -13,6 +13,11 @@ internal data class PhoneAction(val id: String, val target: String, val name: St
         "execution_status" -> "Share control’s app UID, visible su availability, Shizuku state and Termux access status."
         "shell_identity" -> "Check the $target process identity and verify its fixed working directory."
         "cdp_status" -> "Check the selected browser’s CDP connection."
+        "cdp_snapshot" -> "Inspect controls in the selected installed browser tab."
+        "cdp_click" -> "Click a control in the selected installed browser tab."
+        "cdp_fill" -> "Fill a field in the selected installed browser tab."
+        "cdp_enter" -> "Submit a form in the selected installed browser tab."
+        "cdp_scroll" -> "Scroll the selected installed browser tab."
         "cdp_tabs" -> "List tabs in the selected installed browser."
         "cdp_select" -> "Select a tab in the installed browser."
         "cdp_open" -> "Open an HTTPS page in the selected CDP browser\n$argument"
@@ -99,9 +104,9 @@ internal data class PhoneAction(val id: String, val target: String, val name: St
             val fields = when (name) {
                 "cdp_open", "browser_open" -> setOf("url")
                 "cdp_select" -> setOf("target_id")
-                "browser_fill" -> setOf("ref", "text")
-                "browser_follow", "browser_click", "browser_enter" -> setOf("ref")
-                "browser_scroll" -> setOf("direction")
+                "browser_fill", "cdp_fill" -> setOf("ref", "text")
+                "browser_follow", "browser_click", "browser_enter", "cdp_click", "cdp_enter" -> setOf("ref")
+                "browser_scroll", "cdp_scroll" -> setOf("direction")
                 else -> emptySet()
             } + setOf("id", "target", "action")
             require(request.keys().asSequence().toSet() == fields && fields.all { request.opt(it) is String })
@@ -115,16 +120,16 @@ internal data class PhoneAction(val id: String, val target: String, val name: St
                     require(address.length <= 2048 && address.all { it.code in 33..126 } &&
                         uri.scheme == "https" && uri.host != null && uri.rawUserInfo == null)
                 }
-                "browser_follow", "browser_click", "browser_fill", "browser_enter" -> request.getString("ref").also { ref ->
+                "browser_follow", "browser_click", "browser_fill", "browser_enter", "cdp_click", "cdp_fill", "cdp_enter" -> request.getString("ref").also { ref ->
                     require(linkRef.matches(ref))
                 }
-                "browser_scroll" -> request.getString("direction").also { require(it in setOf("up", "down")) }
+                "browser_scroll", "cdp_scroll" -> request.getString("direction").also { require(it in setOf("up", "down")) }
                 "workspace_status", "open_termux" -> { require(target == "termux"); "" }
                 "shell_identity" -> { require(target in setOf("android", "shizuku", "root")); "" }
-                "execution_status", "cdp_status", "cdp_tabs", "cdp_back", "cdp_forward", "cdp_reload", "show_controls", "browser_links", "browser_snapshot", "browser_back", "browser_forward", "browser_reload" -> { require(target == "android"); "" }
+                "execution_status", "cdp_status", "cdp_tabs", "cdp_snapshot", "cdp_back", "cdp_forward", "cdp_reload", "show_controls", "browser_links", "browser_snapshot", "browser_back", "browser_forward", "browser_reload" -> { require(target == "android"); "" }
                 else -> throw IllegalArgumentException("Unknown phone action")
             }
-            val text = if (name == "browser_fill") request.getString("text").also {
+            val text = if (name == "browser_fill" || name == "cdp_fill") request.getString("text").also {
                 require(dev.aicore.app.phone.crossapp.ordinaryUiText(it))
             } else null
             return PhoneAction(id, target, name, argument, text = text)

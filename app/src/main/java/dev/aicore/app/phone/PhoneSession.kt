@@ -955,14 +955,15 @@ internal class PhoneSession(
         refreshBrowserBackend()
         val routeAllowed = { foregroundOrLease() && admission.isAllowed() && selection == phoneBrowserSelection(app) }
         val operationAllowed = { routeAllowed() && SystemClock.elapsedRealtime() < deadline }
-        installedCdp.execute(action.name, action.argument, admitted = operationAllowed) { outcome, detail ->
+        installedCdp.execute(action.name, action.argument, action.text, admitted = operationAllowed) { outcome, detail ->
             if (!active) return@execute
             val contentKey = when (action.name) {
                 "cdp_status" -> "detail"
                 "cdp_tabs" -> "cdp_tabs"
+                "cdp_snapshot" -> "cdp_controls"
                 else -> "cdp_selection"
             }
-            val withdrawal = if (action.name in setOf("cdp_status", "cdp_tabs")) "cancelled" else "unknown"
+            val withdrawal = if (action.name in setOf("cdp_status", "cdp_tabs", "cdp_snapshot")) "cancelled" else "unknown"
             result(action.id, outcome, content = detail, contentKey = contentKey, reportAllowed = routeAllowed,
                 unauthorizedReportOutcome = withdrawal)
         }

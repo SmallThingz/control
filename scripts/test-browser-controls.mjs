@@ -8,10 +8,11 @@ const source = fs.readFileSync(new URL('../app/src/main/java/dev/aicore/app/phon
 const script = source.split('private const val CONTROL_SCRIPT = """')[1]?.split('"""')[0];
 assert.ok(script);
 
-function fixture({ password = false, button = false } = {}) {
-  let now = 1;
+function fixture({ password = false, button = false, pageText = [], link = false } = {}) {
+  let now = 1, scrollOffset = 0;
   const listeners = new Map();
-  const observers = [];
+  const observers = [], timers = new Map();
+  let nextTimer = 1;
   let submits = 0, clicks = 0;
   const events = [], dispatched = [];
   class Form {
@@ -55,17 +56,62 @@ function fixture({ password = false, button = false } = {}) {
   const buttonNode = new Input('submit', 'Owned button', 'Go', 1);
   const nodes = [field, ...(button ? [buttonNode] : []), ...(password ? [new Input('password', 'Password', 'never disclose', 2)] : [])];
   field.form = form;
+  const anchor = new Input('', 'Ordinary page link', '', nodes.length);
+  anchor.tagName = 'A';
+  anchor.href = 'https://fixture.example/next';
+  anchor.hasAttribute = () => false;
+  if (link) nodes.push(anchor);
+  const textNodes = pageText.map(({data, excluded, wrap}, offset) => {
+    const parentElement = new Input('', '', '', nodes.length + offset);
+    parentElement.tagName = 'P';
+    parentElement.closest = selector => excluded && selector.startsWith('script,') ? {} : null;
+    if (wrap) {
+      const base = parentElement.getBoundingClientRect();
+      parentElement.getBoundingClientRect = () => {
+        const top = base.top - scrollOffset, height = Math.ceil(data.length / wrap) * 24;
+        return {...base, top, bottom: top + height, height};
+      };
+    }
+    return { data, length: data.length, parentElement, wrap };
+  });
   const location = { protocol: 'https:', origin: 'https://fixture.example', href: 'https://fixture.example/form' };
   const document = {
     documentElement: {},
+    body: {},
+    createTreeWalker() {
+      let index = 0;
+      return { nextNode: () => textNodes[index++] };
+    },
+    createRange() {
+      let node, start, end;
+      function bounds() {
+        const rect = node.parentElement.getBoundingClientRect();
+        if (!node.wrap) return rect;
+        const top = rect.top + Math.floor(start / node.wrap) * 24;
+        const bottom = rect.top + Math.ceil(end / node.wrap) * 24;
+        return {...rect, top, bottom, height: bottom - top};
+      }
+      return {
+        setStart(value, offset) { node = value; start = offset; },
+        setEnd(_, offset) { end = offset; },
+        getBoundingClientRect: bounds,
+        getClientRects: () => [bounds()],
+      };
+    },
     createElement(tag) { return tag === 'textarea' ? new TextArea('', '', '', -1) : new Input('text', '', '', -1); },
-    querySelectorAll() { return nodes; },
-    elementFromPoint(x, y) { return nodes.find(node => { const r = node.getBoundingClientRect(); return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; }); },
+    querySelectorAll(selector) {
+      return nodes.filter(node => node.tagName !== 'A' || selector.includes('a[href]'));
+    },
+    querySelector() { return null; },
+    elementFromPoint(x, y) { return [...nodes, ...textNodes.map(node => node.parentElement)].find(node => { const r = node.getBoundingClientRect(); return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; }); },
     addEventListener(type, fn) { const all = listeners.get(type) || new Set(); all.add(fn); listeners.set(type, all); },
     removeEventListener(type, fn) { listeners.get(type)?.delete(fn); },
   };
-  const context = vm.createContext({ document, location, innerWidth: 400, innerHeight: 800,
+  const context = vm.createContext({ document, location, URL, NodeFilter: { SHOW_TEXT: 4 },
+    innerWidth: 400, innerHeight: 800,
     performance: { now: () => now }, window: {},
+    setTimeout(fn) { const id = nextTimer++; timers.set(id, fn); return id; },
+    clearTimeout(id) { timers.delete(id); },
     getComputedStyle: () => ({ visibility: 'visible', opacity: '1', pointerEvents: 'auto' }),
     HTMLInputElement: Input, HTMLTextAreaElement: TextArea, HTMLFormElement: Form,
     MutationObserver: class { constructor(fn) { this.fn = fn; observers.push(this); } observe() {} disconnect() { this.off = true; } },
@@ -73,7 +119,7 @@ function fixture({ password = false, button = false } = {}) {
     Event: class { constructor(type, options) { Object.assign(this, { type }, options); } },
   });
   const control = vm.runInContext(`(${script})`, context);
-  const run = (token, op, text) => control("fixture-private-channel", token, op, text);
+  const run = (token, op, text, external = false) => control("fixture-private-channel", token, op, text, external);
   return { run, field, buttonNode, form, location, events, dispatched, counts: () => ({ submits, clicks }),
     on: (type, listener) => document.addEventListener(type, listener),
     addField(type, label) {
@@ -82,7 +128,9 @@ function fixture({ password = false, button = false } = {}) {
       nodes.push(node);
       return node;
     },
-    advance() { now += 120001; }, mutate() { for (const o of observers) if (!o.off) o.fn(); } };
+    scroll(offset) { scrollOffset = offset; },
+    liveObservers() { return observers.filter(observer => !observer.off).length; },
+    advance() { now += 120001; for (const fn of [...timers.values()]) fn(); }, mutate() { for (const o of observers) if (!o.off) o.fn(); } };
 }
 
 {
@@ -183,5 +231,51 @@ for (const type of ['input', 'change']) {
   const f = fixture();
   f.addField('search', 'Second search');
   assert.equal(f.run('no-default', null, null).items.some(item => item.actions.includes('browser_enter')), false);
+}
+{
+  const f = fixture({ link: true, pageText: [
+    {data: ' Visible  heading '},
+    {data: 'hidden or input text', excluded: true},
+    {data: '😀'.repeat(2048)},
+  ] });
+  const snapshot = f.run('external-world', null, null, true);
+  assert.equal(snapshot.truncated, true);
+  assert.ok(Array.from(snapshot.visibleText).length <= 2048);
+  assert.ok(Array.from(snapshot.visibleText).length > 2040);
+  const emoji = fixture({pageText: [{data: '😀'.repeat(2048)}]});
+  assert.equal(Array.from(emoji.run('emoji', null, null, true).visibleText).length, 2048);
+  assert.ok(snapshot.visibleText.startsWith('Visible heading '));
+  assert.equal(snapshot.visibleText.includes('hidden or input text'), false);
+  assert.equal(snapshot.visibleText.includes('private existing value'), false);
+  assert.equal(snapshot.items[1].label, 'Ordinary page link');
+  assert.equal(f.run('external-world', 'check', null, true), 'ready');
+  assert.equal(f.run('external-world', 'browser_click:1', null, true), 'completed');
+}
+{
+  const previous = fixture(), replacement = fixture();
+  previous.run('document-one', null, null, true);
+  assert.equal(replacement.run('document-one', 'browser_fill:0', 'wrong document', true), 'unavailable');
+  assert.equal(replacement.field.value, 'private existing value');
+  previous.field.type = 'password';
+  assert.equal(previous.run('document-one', 'browser_fill:0', 'sensitive', true), 'unavailable');
+  assert.equal(previous.field.value, 'private existing value');
+}
+{
+  const pageText = [{data: 'first '.repeat(75) + 'middle '.repeat(75) + 'last '.repeat(75), wrap: 15}];
+  const f = fixture({pageText});
+  const first = f.run('before-scroll', null, null, true);
+  assert.ok(first.visibleText.includes('first'));
+  f.scroll(1510);
+  const last = f.run('after-scroll', null, null, true);
+  assert.ok(last.visibleText.includes('last'));
+  assert.notEqual(last.visibleText, first.visibleText);
+  assert.equal(f.liveObservers(), 1);
+  assert.equal(f.run('before-scroll', 'check', null, true), 'unavailable');
+  assert.equal(f.run('after-scroll', 'dispose', null, true), null);
+  assert.equal(f.liveObservers(), 0);
+  f.run('expires', null, null, true);
+  assert.equal(f.liveObservers(), 1);
+  f.advance();
+  assert.equal(f.liveObservers(), 0);
 }
 console.log('Browser controls: text, Enter, click, sensitive-window and stale-reference checks passed.');

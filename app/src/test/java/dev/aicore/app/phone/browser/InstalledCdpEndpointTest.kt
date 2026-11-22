@@ -90,6 +90,21 @@ class InstalledCdpEndpointTest {
         assertFalse(supportedCdpPage("file:///data/local/tmp/sample.html"))
     }
 
+    @Test fun externalDomControlsAcceptOnlyTypedArguments() {
+        val ref = "12345678-1234-1234-1234-123456789abc"
+        assertTrue(OwnedCdpUserService.validAction(chrome, "cdp_snapshot", ""))
+        assertTrue(OwnedCdpUserService.validAction(chrome, "cdp_click", ref))
+        assertTrue(OwnedCdpUserService.validAction(chrome, "cdp_fill", ref, "ordinary input"))
+        assertTrue(OwnedCdpUserService.validAction(chrome, "cdp_enter", ref))
+        assertTrue(OwnedCdpUserService.validAction(chrome, "cdp_scroll", "down"))
+        assertFalse(OwnedCdpUserService.validAction(BrowserBackend.BUILT_IN, "cdp_snapshot", ""))
+        assertFalse(OwnedCdpUserService.validAction(chrome, "cdp_click", "form > input"))
+        assertFalse(OwnedCdpUserService.validAction(chrome, "cdp_fill", ref))
+        assertFalse(OwnedCdpUserService.validAction(chrome, "cdp_enter", ref, "unexpected"))
+        assertFalse(OwnedCdpUserService.validAction(chrome, "cdp_scroll", "1000"))
+        assertFalse(OwnedCdpUserService.validAction(chrome, "Runtime.evaluate", "alert(1)"))
+    }
+
     private companion object {
         const val chrome = "com.android.chrome"
         const val brave = "com.brave.browser"

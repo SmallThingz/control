@@ -27,10 +27,10 @@ internal class OwnedCdpSession(
     private var view: PhoneBrowserView? = null
     private val main = Handler(Looper.getMainLooper())
     private val args = Shizuku.UserServiceArgs(ComponentName(activity, OwnedCdpUserService::class.java))
-        .tag("rc-owned-webview-v2-${activity.applicationInfo.uid}")
+        .tag("rc-owned-webview-v3-${activity.applicationInfo.uid}")
         .processNameSuffix("owned_webview_debug")
         .daemon(false)
-        .version(2)
+        .version(3)
 
     val isEnabled: Boolean get() = connection != null
     fun refreshBackend() {

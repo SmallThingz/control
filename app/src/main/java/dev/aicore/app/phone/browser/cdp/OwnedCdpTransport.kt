@@ -103,38 +103,69 @@ internal class OwnedCdpTransport(
         return input.readBounded(length).decodeToString()
     }
 
-    private fun <T> withChannel(path: String, operation: (PageChannel) -> T): T = connect { input, socket ->
-        val key = b64(ByteArray(16).also(random::nextBytes))
-        socket.send(
-            "GET $path HTTP/1.1\r\nHost: localhost\r\nUpgrade: websocket\r\n" +
-                "Connection: Upgrade\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: $key\r\n\r\n",
-        )
-        val (status, headers) = input.headers()
-        val accept = b64(MessageDigest.getInstance("SHA-1").digest((key + websocketGuid).encodeToByteArray()))
-        check(status.startsWith("HTTP/1.1 101 ") && headers["sec-websocket-accept"] == accept)
-        operation(PageChannel(input, socket))
+    fun openPageChannel(target: String): PageChannel {
+        require(validCdpTargetId(target))
+        return openChannel("/devtools/page/$target")
     }
 
-    private fun <T> connect(operation: (InputStream, LocalSocket) -> T): T = LocalSocket().use { socket ->
-        socket.connect(LocalSocketAddress(socketName, LocalSocketAddress.Namespace.ABSTRACT))
-        val peer = socket.peerCredentials
-        check(verifiedCdpPeer(uid, pid, peer.uid, peer.pid)) { "Unexpected debug socket owner" }
-        socket.soTimeout = 750
-        val source = BufferedInputStream(socket.inputStream)
-        val deadline = SystemClock.elapsedRealtime() + 2500
-        val input = object : InputStream() {
-            override fun read(): Int {
-                check(SystemClock.elapsedRealtime() < deadline) { "Browser debug response timed out" }
-                return source.read()
-            }
+    private fun <T> withChannel(path: String, operation: (PageChannel) -> T): T =
+        openChannel(path).use(operation)
+
+    private fun openChannel(path: String): PageChannel {
+        val connection = openConnection()
+        try {
+            val (socket, input) = connection
+            val key = b64(ByteArray(16).also(random::nextBytes))
+            socket.send(
+                "GET $path HTTP/1.1\r\nHost: localhost\r\nUpgrade: websocket\r\n" +
+                    "Connection: Upgrade\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: $key\r\n\r\n",
+            )
+            val (status, headers) = input.headers()
+            val accept = b64(MessageDigest.getInstance("SHA-1").digest((key + websocketGuid).encodeToByteArray()))
+            check(status.startsWith("HTTP/1.1 101 ") && headers["sec-websocket-accept"] == accept)
+            return PageChannel(socket, input)
+        } catch (failure: Throwable) {
+            connection.socket.close()
+            throw failure
         }
-        operation(input, socket)
     }
 
-    private class PageChannel(private val input: InputStream, private val socket: LocalSocket) {
+    private fun <T> connect(operation: (InputStream, LocalSocket) -> T): T {
+        val (socket, input) = openConnection()
+        return socket.use { operation(input, socket) }
+    }
+
+    private data class Connection(val socket: LocalSocket, val input: DeadlineInput)
+
+    private fun openConnection(): Connection {
+        val socket = LocalSocket()
+        try {
+            socket.connect(LocalSocketAddress(socketName, LocalSocketAddress.Namespace.ABSTRACT))
+            val peer = socket.peerCredentials
+            check(verifiedCdpPeer(uid, pid, peer.uid, peer.pid)) { "Unexpected debug socket owner" }
+            socket.soTimeout = 750
+            return Connection(socket, DeadlineInput(BufferedInputStream(socket.inputStream)))
+        } catch (failure: Throwable) {
+            socket.close()
+            throw failure
+        }
+    }
+
+    internal class DeadlineInput(private val source: InputStream) : InputStream() {
+        private var deadline = SystemClock.elapsedRealtime() + 2500
+        fun renew() { deadline = SystemClock.elapsedRealtime() + 2500 }
+        override fun read(): Int {
+            check(SystemClock.elapsedRealtime() < deadline) { "Browser debug response timed out" }
+            return source.read()
+        }
+    }
+
+    internal class PageChannel(private val socket: LocalSocket, private val input: DeadlineInput) : AutoCloseable {
+        override fun close() = socket.close()
         private var nextId = 1
 
         fun call(method: String, parameters: JSONObject = JSONObject()): JSONObject? {
+            input.renew()
             val id = nextId++
             val request = JSONObject().put("id", id).put("method", method).put("params", parameters)
             socket.frame(1, request.toString().encodeToByteArray())

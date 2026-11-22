@@ -25,10 +25,10 @@ internal class InstalledCdpSession(
     private val app = context.applicationContext
     private val main = Handler(Looper.getMainLooper())
     private val args = Shizuku.UserServiceArgs(ComponentName(app, OwnedCdpUserService::class.java))
-        .tag("rc-installed-browser-v2-${app.applicationInfo.uid}")
+        .tag("rc-installed-browser-v3-${app.applicationInfo.uid}")
         .processNameSuffix("installed_browser_debug")
         .daemon(false)
-        .version(2)
+        .version(3)
     private var attachment: Attachment? = null
 
     val isEnabled: Boolean get() = attachment != null
@@ -82,6 +82,7 @@ internal class InstalledCdpSession(
     fun execute(
         action: String,
         argument: String,
+        text: String? = null,
         admitted: () -> Boolean = { true },
         onResult: (String, JSONObject?) -> Unit,
     ) {
@@ -91,13 +92,13 @@ internal class InstalledCdpSession(
         }
         val packageName = currentBackend()
         if (!isActive() || !BrowserBackend.isPackageName(packageName) ||
-            !OwnedCdpUserService.validAction(packageName, action, argument)
+            !OwnedCdpUserService.validAction(packageName, action, argument, text)
         ) {
             onResult("unavailable", null)
             return
         }
         val isStatus = action == "cdp_status"
-        val mutates = !isStatus && action != "cdp_tabs"
+        val mutates = !isStatus && action != "cdp_tabs" && action != "cdp_snapshot"
         enable { connected ->
             if (!admitted() || !isActive() || currentBackend() != packageName) {
                 onResult("cancelled", null)
@@ -114,7 +115,7 @@ internal class InstalledCdpSession(
                 var dispatched = false
                 val permitted = admitted()
                 val response = if (permitted) {
-                    session.call(binder, action, argument, admitted) { dispatched = true }
+                    session.call(binder, action, argument, text, admitted) { dispatched = true }
                 } else null
                 main.post {
                     val unknown = mutates && dispatched
@@ -131,8 +132,10 @@ internal class InstalledCdpSession(
                         onResult("completed", status(packageName, response))
                     } else if (response.optBoolean("unavailable")) {
                         onResult("unavailable", null)
+                    } else if (response.optBoolean("unknown")) {
+                        onResult("unknown", null)
                     } else {
-                        onResult("completed", response)
+                        onResult("completed", response.takeIf { it.length() > 0 })
                     }
                 }
             }
@@ -197,12 +200,13 @@ internal class InstalledCdpSession(
             service: IBinder,
             action: String,
             argument: String,
+            text: String? = null,
             admitted: () -> Boolean = { true },
             onDispatch: () -> Unit = {},
         ): JSONObject? =
             if (authorized() && admitted()) runCatching {
                 onDispatch()
-                OwnedCdpUserService.call(service, OwnedCdpUserService.ACTION, packageName, action, argument)
+                OwnedCdpUserService.call(service, OwnedCdpUserService.ACTION, packageName, action, argument, text)
             }.getOrNull() else null
 
         override fun onServiceConnected(name: ComponentName, service: IBinder) {
