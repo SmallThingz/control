@@ -63,6 +63,7 @@ internal class PhoneCommandTranscriptView(
     private var navigating = false
     private var layingOutList = false
     private var userNavigationAnchor: Pair<Int, Int>? = null
+    private var gestureAnchor: Pair<Int, Int>? = null
     private var tailSelection: Triple<Long, Int, Int>? = null
     private var tailAlignmentPending = false
     private val tail = TranscriptTailFollow()
@@ -142,7 +143,7 @@ internal class PhoneCommandTranscriptView(
             return withScrollInput {
                 super.dispatchKeyEvent(event).also {
                     if (event.keyCode == KeyEvent.KEYCODE_MOVE_END && childCount > 0 && !isLayoutRequested && transcriptAtTail()) {
-                        tail.userScrolled(atTail = true)
+                        tail.userScrolled(atTail = true, towardHistory = false)
                     }
                 }
             }
@@ -177,12 +178,11 @@ internal class PhoneCommandTranscriptView(
             if (pendingOmissionTop == null && childCount > 0) pendingAnchor = null
             userNavigationAnchor?.let {
                 userNavigationAnchor = null
-                if (childCount > 0 && it != scrollPosition()) tail.userScrolled(transcriptAtTail())
+                recordUserScroll(it)
             }
-            if (openingRow != null) {
-                revealOpeningRow()
-                if (openingRow == null) tail.beforeContentChange(transcriptAtTail())
-            } else scheduleTailAlignment()
+            if (gestureAnchor != null) gestureAnchor = scrollPosition()
+            if (openingRow != null) revealOpeningRow()
+            else scheduleTailAlignment()
         }
     }.apply {
         divider = null
@@ -200,16 +200,20 @@ internal class PhoneCommandTranscriptView(
         list.setOnScrollListener(object : AbsListView.OnScrollListener {
             override fun onScrollStateChanged(view: AbsListView, state: Int) {
                 scrollState = state
-                if (state == AbsListView.OnScrollListener.SCROLL_STATE_TOUCH_SCROLL && view.childCount > 0) {
-                    tail.userScrolled(!view.canScrollVertically(1))
+                if (state == AbsListView.OnScrollListener.SCROLL_STATE_IDLE) {
+                    gestureAnchor = null
+                    scheduleTailAlignment()
+                } else if (gestureAnchor == null) {
+                    gestureAnchor = scrollPosition()
                 }
-                if (state == AbsListView.OnScrollListener.SCROLL_STATE_IDLE) scheduleTailAlignment()
             }
 
             override fun onScroll(view: AbsListView, first: Int, visible: Int, total: Int) {
-                if (!layingOutList && visible > 0 &&
-                    (touching || navigating || scrollState != AbsListView.OnScrollListener.SCROLL_STATE_IDLE)) {
-                    tail.userScrolled(!view.canScrollVertically(1))
+                if (!layingOutList && visible > 0) {
+                    gestureAnchor?.let {
+                        recordUserScroll(it)
+                        gestureAnchor = scrollPosition()
+                    }
                 }
             }
         })
@@ -236,6 +240,7 @@ internal class PhoneCommandTranscriptView(
             tailAlignmentPending = false
             scrollState = AbsListView.OnScrollListener.SCROLL_STATE_IDLE
             userNavigationAnchor = null
+            gestureAnchor = null
             tailSelection = null
             closeCommandDialog()
             expansionLifecycle?.removeObserver(expansionLifecycleObserver)
@@ -266,6 +271,7 @@ internal class PhoneCommandTranscriptView(
             tailAlignmentPending = false
             scrollState = AbsListView.OnScrollListener.SCROLL_STATE_IDLE
             userNavigationAnchor = null
+            gestureAnchor = null
             tailSelection = null
             closeCommandDialog()
         }
@@ -302,16 +308,10 @@ internal class PhoneCommandTranscriptView(
         val nextPositions = TranscriptListPositions(entries.size, entries.omittedCount)
         val sameRows = positions.hasOmission == nextPositions.hasOmission &&
             prior.size == entries.size && prior.indices.all { prior[it].id == entries[it].id }
-        // Read settled geometry before rebinding rows; a following list may already have another layout pending.
-        if (prior.isNotEmpty() && list.isShown && openingRow == null && list.childCount > 0) {
-            tail.beforeContentChange(transcriptAtTail(), settled = !list.isLayoutRequested && !tailAlignmentPending)
-        }
         val followUpdate = shouldFollowTail()
-        // A live status or output update can change the height of the row the user just opened.
-        if (!sameRows && openingRow != null) {
-            openingRow = null
-            tail.beforeContentChange(false)
-        }
+        // Content changes can invalidate a deferred navigation comparison without any user movement.
+        userNavigationAnchor = null
+        if (!sameRows) openingRow = null
         if (expandedId != null && entries.none { it.id == expandedId }) expandedId = null
         if (commandDialog?.first?.let { id -> entries.none { it.id == id } } == true) closeCommandDialog()
         snapshot = entries
@@ -393,21 +393,30 @@ internal class PhoneCommandTranscriptView(
             else -> null
         }
 
-    private inline fun <T> withScrollInput(action: () -> T): T {
+    private inline fun withScrollInput(action: () -> Boolean): Boolean {
         openingRow = null
         val before = scrollPosition()
+        val layoutWasPending = list.isLayoutRequested
         navigating = true
         return try {
-            action()
+            action().also { handled ->
+                if (handled && !recordUserScroll(before) && !layoutWasPending && list.isLayoutRequested) {
+                    userNavigationAnchor = before
+                }
+            }
         } finally {
             navigating = false
-            if (list.childCount > 0 && before != scrollPosition()) {
-                tail.userScrolled(transcriptAtTail())
-            } else if (list.isLayoutRequested) {
-                userNavigationAnchor = before
-            }
             scheduleTailAlignment()
         }
+    }
+
+    private fun recordUserScroll(before: Pair<Int, Int>): Boolean {
+        val after = scrollPosition()
+        if (list.childCount == 0 || before == after) return false
+        val towardHistory = after.first < before.first ||
+            (after.first == before.first && after.second > before.second)
+        tail.userScrolled(transcriptAtTail(), towardHistory)
+        return true
     }
 
     private fun scrollPosition() = list.firstVisiblePosition to (list.getChildAt(0)?.top ?: 0)

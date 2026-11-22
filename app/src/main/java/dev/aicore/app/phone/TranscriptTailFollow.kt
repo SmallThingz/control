@@ -7,10 +7,9 @@ internal class TranscriptTailFollow {
 
     fun restore(follow: Boolean) { isFollowing = follow }
 
-    fun userScrolled(atTail: Boolean) { isFollowing = atTail }
-
-    fun beforeContentChange(atTail: Boolean, settled: Boolean = true) {
-        if (settled && !atTail) isFollowing = false
+    fun userScrolled(atTail: Boolean, towardHistory: Boolean) {
+        // A scroll toward the tail can land short if new commands arrive during the gesture.
+        if (atTail || towardHistory) isFollowing = atTail
     }
 
     fun canFollow(interacting: Boolean, readingRow: Boolean): Boolean =

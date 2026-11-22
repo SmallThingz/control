@@ -5,36 +5,24 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TranscriptTailFollowTest {
-    @Test fun followsAppendsAndOutputUpdatesWhenSettledAtBottom() {
+    @Test fun stationaryInputAndStreamingCanPauseAlignmentWithoutForgettingTheTail() {
         val follow = TranscriptTailFollow()
-        repeat(3) {
-            follow.beforeContentChange(atTail = true)
-            assertTrue(follow.canFollow(interacting = false, readingRow = false))
+        repeat(2) {
+            assertFalse(follow.canFollow(interacting = true, readingRow = false))
         }
-    }
-
-    @Test fun preservesReadingPositionThroughContentAndKeyboardRelayout() {
-        val follow = TranscriptTailFollow()
-        follow.userScrolled(atTail = false)
-        follow.beforeContentChange(atTail = false)
-        follow.beforeContentChange(atTail = true) // A larger viewport can expose the tail without a user scroll.
-        assertFalse(follow.canFollow(interacting = false, readingRow = false))
-        follow.userScrolled(atTail = true)
         assertTrue(follow.canFollow(interacting = false, readingRow = false))
     }
 
-    @Test fun transientGeometryBetweenQueuedUpdatesDoesNotDropTheTail() {
+    @Test fun onlyMovementTowardOlderCommandsLeavesTheTail() {
         val follow = TranscriptTailFollow()
-        follow.beforeContentChange(atTail = true)
-        follow.beforeContentChange(atTail = false, settled = false)
-        follow.beforeContentChange(atTail = false, settled = false)
+        follow.userScrolled(atTail = false, towardHistory = false) // An append can keep the tail just out of reach.
         assertTrue(follow.canFollow(interacting = false, readingRow = false))
-    }
-
-    @Test fun measurementsBeforeContentChangeCatchAViewportThatIsAwayFromTheTail() {
-        val follow = TranscriptTailFollow()
-        follow.beforeContentChange(atTail = false)
+        follow.userScrolled(atTail = false, towardHistory = true)
         assertFalse(follow.canFollow(interacting = false, readingRow = false))
+        follow.userScrolled(atTail = false, towardHistory = false)
+        assertFalse(follow.canFollow(interacting = false, readingRow = false))
+        follow.userScrolled(atTail = true, towardHistory = false)
+        assertTrue(follow.canFollow(interacting = false, readingRow = false))
     }
 
     @Test fun yieldsToActiveInputAndAccordionRevealWithoutChangingFollowState() {
@@ -46,7 +34,7 @@ class TranscriptTailFollowTest {
 
     @Test fun retainsManualReadingAcrossViewRecreation() {
         val old = TranscriptTailFollow()
-        old.userScrolled(atTail = false)
+        old.userScrolled(atTail = false, towardHistory = true)
         val replacement = TranscriptTailFollow()
         replacement.restore(old.isFollowing)
         assertFalse(replacement.canFollow(interacting = false, readingRow = false))
