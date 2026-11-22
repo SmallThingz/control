@@ -29,4 +29,10 @@ class PhoneCommandTranscriptViewTest {
         assertEquals("😀".repeat(160) + "…", title)
     }
 
+    @Test fun evictedAnchorKeepsTheNearestChronologicalRow() {
+        assertEquals(3, transcriptAnchorPosition(3, 7))
+        assertEquals(3, transcriptAnchorPosition(-4, 7))
+        assertEquals(7, transcriptAnchorPosition(-9, 7))
+    }
+
 }

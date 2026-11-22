@@ -304,4 +304,16 @@ class PhoneCommandTranscriptTest {
         assertEquals(0, history.snapshot().retainedBytes)
     }
 
+    @Test fun masksOverlappingSecretsAndShortCredentialFlagsAfterOtherShellOptions() {
+        val history = history()
+        val recorder = history.startSession(listOf("abab"))
+        val row = recorder.begin("termux", "shell_exec", "/bin/sh",
+            listOf("-c", "curl -s -u alice:example https://example.com; echo ababab"))
+        recorder.output(row, "value ababab")
+        val snapshot = history.snapshot().single()
+        assertTrue(snapshot.summary.contains("curl -s -u [redacted] https://example.com"))
+        assertTrue(snapshot.summary.endsWith("echo [redacted]'"))
+        assertEquals("value [redacted]", snapshot.output)
+    }
+
 }

@@ -397,7 +397,7 @@ private fun credentialEnd(text: String, start: Int): Int {
 
 // These short options identify a credential only for the named program.
 private val passwordSwitch = Regex(
-    """(?<![\w./-])(?:[\w./-]*/)?(curl|sshpass|mysql|mysqldump)[ \t]+(-[uUp])""",
+    """(?<![\w./-])(?:[\w./-]*/)?(?:(curl)[ \t]+(?:[^\r\n;&|]{0,2048}?[ \t]+)?(-[uU])|(sshpass|mysql|mysqldump)[ \t]+(?:[^\r\n;&|]{0,2048}?[ \t]+)?(-p))""",
 )
 private fun redactPasswordSwitches(text: String): String {
     var copied = 0
@@ -406,9 +406,7 @@ private fun redactPasswordSwitches(text: String): String {
     while (true) {
         val match = passwordSwitch.find(text, scan) ?: break
         scan = match.range.last + 1
-        val program = match.groupValues[1]
-        val flag = match.groupValues[2]
-        if (program == "curl" && flag !in listOf("-u", "-U") || program != "curl" && flag != "-p") continue
+        val program = match.groupValues[1].ifEmpty { match.groupValues[3] }
         // mysql -p alone prompts. Only its attached form supplies a password.
         if (program.startsWith("mysql") && text.getOrNull(scan)?.isWhitespace() == true) continue
         while (text.getOrNull(scan) == ' ' || text.getOrNull(scan) == '\t') scan++
@@ -464,7 +462,7 @@ internal class CommandLogText(knownSecrets: Collection<String>?) {
             while (from >= 0) {
                 ranges[from]++
                 ranges[from + secret.length]--
-                from = raw.indexOf(secret, from + secret.length)
+                from = raw.indexOf(secret, from + 1)
             }
         }
         val ranges = mask ?: return raw

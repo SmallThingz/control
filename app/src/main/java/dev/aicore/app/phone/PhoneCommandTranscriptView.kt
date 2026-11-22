@@ -128,8 +128,9 @@ internal class PhoneCommandTranscriptView(
             if (entries.isNotEmpty()) {
                 if (anchor == null) list.setSelection(entries.lastIndex)
                 else {
-                    val position = entries.binarySearchBy(anchor.id) { it.id }
-                    list.setSelectionFromTop(position.coerceAtLeast(0), if (position < 0) 0 else anchor.top)
+                    val index = entries.binarySearchBy(anchor.id) { it.id }
+                    val position = transcriptAnchorPosition(index, entries.lastIndex)
+                    list.setSelectionFromTop(position, if (index < 0) 0 else anchor.top)
                 }
             }
         }
@@ -192,8 +193,8 @@ internal class PhoneCommandTranscriptView(
             val mode = mode(next)
             val status = phase(next)
             val title = transcriptTitle(next.summary)
-            val subtitle = listOfNotNull(mode, next.workingDirectory?.trimEnd('/')?.substringAfterLast('/')?.takeIf(String::isNotEmpty),
-                next.agentLabel, status).joinToString(" · ")
+            val subtitle = listOfNotNull(status, mode,
+                next.workingDirectory?.trimEnd('/')?.substringAfterLast('/')?.takeIf(String::isNotEmpty), next.agentLabel).joinToString(" · ")
             if (header.titleView.text.toString() != title || header.detailView.text.toString() != subtitle || previous == null) {
                 header.bind(title = title, detail = subtitle, onClick = ::toggle)
             }
@@ -289,6 +290,10 @@ internal fun transcriptAnchor(
     followsEnd || first == null -> null
     else -> TranscriptAnchor(first, firstTop)
 }
+
+/** If the anchored row is evicted, use its successor, or the final surviving row. */
+internal fun transcriptAnchorPosition(searchResult: Int, lastIndex: Int): Int =
+    if (searchResult >= 0) searchResult else (-searchResult - 1).coerceAtMost(lastIndex)
 
 /** Use the first command line and trim long executable paths away from the high-signal arguments. */
 internal fun transcriptTitle(command: String): String {
