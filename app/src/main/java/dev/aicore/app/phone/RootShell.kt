@@ -43,7 +43,7 @@ internal object RootShell {
     fun identify(deadline: Long, active: () -> Boolean): Verification {
         val su = executable() ?: return Verification(Identity.UNAVAILABLE, Failure.MISSING_EXECUTABLE)
         val result = ShellResult.observe(ShellCommand(su, listOf("-c", "cd / && /system/bin/id -u && /system/bin/pwd -P"), "/"),
-            ROOT_UID, deadline, active)
+            ROOT_UID, deadline, active = active)
         return verification(result)
     }
 
@@ -81,7 +81,8 @@ internal object RootShell {
     private fun observeSu(su: String, script: String, stdin: String?, outputBytes: Int, deadline: Long, active: () -> Boolean): ShellResult {
         if (!active() || SystemClock.elapsedRealtime() >= deadline) return ShellResult("cancelled")
         val child = try {
-            ProcessBuilder(su, "-c", script).directory(File("/")).redirectErrorStream(true).start()
+            ProcessBuilder(su, "-c", script).externalChildEnvironment()
+                .directory(File("/")).redirectErrorStream(true).start()
         } catch (_: Exception) { return ShellResult("unavailable") }
         try {
             supplyStdin(child, stdin)

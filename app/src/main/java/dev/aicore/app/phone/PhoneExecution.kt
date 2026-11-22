@@ -45,9 +45,9 @@ internal class ShizukuPermissionAttempt<T : Any>(val code: Int, val binder: T, s
     fun accepts(code: Int, currentBinder: T?, now: Long) = this.code == code && isPending(currentBinder, now)
 }
 
-private fun shellIdentity(directory: File, workspace: String): JSONObject {
+private fun shellIdentity(directory: File, workspace: String, appOrigin: Boolean = true): JSONObject {
     val child = ProcessBuilder("/system/bin/sh", "-c", "/system/bin/id -u && pwd -P")
-        .directory(directory).redirectErrorStream(true).start()
+        .externalChildEnvironment(appOrigin).directory(directory).redirectErrorStream(true).start()
     try {
         check(child.waitFor(3, TimeUnit.SECONDS) && child.exitValue() == 0)
         val lines = child.inputStream.bufferedReader().use { it.readLines() }
@@ -65,10 +65,12 @@ private fun shellIdentity(directory: File, workspace: String): JSONObject {
 private fun processHelper(context: Context) = File(context.applicationInfo.nativeLibraryDir, "librc_run.so")
     .takeIf { it.isFile && it.canExecute() }
 
-private fun launchWorkerProcess(arguments: List<String>, configuration: ByteArray, active: () -> Boolean): Boolean {
+private fun launchWorkerProcess(
+    arguments: List<String>, configuration: ByteArray, appOrigin: Boolean = true, active: () -> Boolean,
+): Boolean {
     if (configuration.size !in 1..processBootstrapLimit || !active()) return false
     val child = try {
-        ProcessBuilder(arguments).directory(File("/"))
+        ProcessBuilder(arguments).externalChildEnvironment(appOrigin).directory(File("/"))
             .redirectOutput(File("/dev/null")).redirectError(File("/dev/null")).start()
     } catch (_: Exception) {
         return false
@@ -122,7 +124,7 @@ class PhoneIdentityService @Keep constructor(private val context: Context) : Bin
                 val approval = requireNotNull(data.readStrongBinder())
                 require(data.dataAvail() == 0)
                 val helper = processHelper(context)
-                val started = helper != null && launchWorkerProcess(listOf(helper.absolutePath), configuration) {
+                val started = helper != null && launchWorkerProcess(listOf(helper.absolutePath), configuration, appOrigin = false) {
                     checkShellApproval(approval)
                 }
                 reply?.writeNoException()
@@ -137,7 +139,7 @@ class PhoneIdentityService @Keep constructor(private val context: Context) : Bin
             val approval = requireNotNull(data.readStrongBinder())
             require(data.dataAvail() == 0)
             var nextCheck = 0L
-            val result = ShellResult.observe(command, uid, deadline) {
+            val result = ShellResult.observe(command, uid, deadline, appOrigin = false) {
                 val now = SystemClock.elapsedRealtime()
                 if (now < nextCheck) true else {
                     nextCheck = now + 80
@@ -150,7 +152,7 @@ class PhoneIdentityService @Keep constructor(private val context: Context) : Bin
             return true
         }
         require(data.dataAvail() == 0)
-        val result = shellIdentity(File("/"), "filesystem_root")
+        val result = shellIdentity(File("/"), "filesystem_root", appOrigin = false)
         reply?.writeNoException()
         reply?.writeString(result.toString())
         return true
@@ -407,10 +409,10 @@ internal class PhoneExecution private constructor(
         if (!active()) return false
         val helper = processHelper(context) ?: return false
         return when (target) {
-            "android" -> launchWorkerProcess(listOf(helper.absolutePath), configuration, active)
+            "android" -> launchWorkerProcess(listOf(helper.absolutePath), configuration, active = active)
             "root" -> {
                 val su = RootShell.executable() ?: return false
-                launchWorkerProcess(listOf(su, "-c", "exec " + RootShell.quote(helper.absolutePath)), configuration, active)
+                launchWorkerProcess(listOf(su, "-c", "exec " + RootShell.quote(helper.absolutePath)), configuration, active = active)
             }
             "termux" -> TermuxWorkspace.launchProcess(context, helper.absolutePath, uid, configuration)
             "shizuku" -> launchShizukuProcess(uid, configuration, active)
@@ -520,7 +522,7 @@ internal class PhoneExecution private constructor(
             }
             "android" -> worker.execute {
                 if (!claimShell(run)) return@execute
-                val result = ShellResult.observe(command, uid, stopAt, run::isActive)
+                val result = ShellResult.observe(command, uid, stopAt, active = run::isActive)
                 main.post { finishShell(run, result) }
             }
             "shizuku" -> runShizukuShell(run, command, stopAt)

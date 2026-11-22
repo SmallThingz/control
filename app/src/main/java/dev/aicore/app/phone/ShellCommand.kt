@@ -93,11 +93,14 @@ internal class ShellResult(val outcome: String, val report: JSONObject? = null,
             return ShellResult("completed", report)
         }
 
-        fun observe(command: ShellCommand, uid: Int, deadline: Long, active: () -> Boolean): ShellResult {
+        fun observe(
+            command: ShellCommand, uid: Int, deadline: Long, appOrigin: Boolean = true, active: () -> Boolean,
+        ): ShellResult {
             if (!active()) return ShellResult("cancelled", observationFailure = ShellObservationFailure.CANCELLED)
             if (SystemClock.elapsedRealtime() >= deadline) return ShellResult("cancelled", observationFailure = ShellObservationFailure.TIMED_OUT)
             val child = try {
-                ProcessBuilder(command.arguments()).directory(File(command.cwd)).redirectErrorStream(true).start()
+                ProcessBuilder(command.arguments()).externalChildEnvironment(appOrigin)
+                    .directory(File(command.cwd)).redirectErrorStream(true).start()
             } catch (_: IOException) {
                 return ShellResult("failed", observationFailure = ShellObservationFailure.LAUNCH)
             } catch (_: SecurityException) {

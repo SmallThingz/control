@@ -148,7 +148,7 @@ private class RootDozePipe(private val process: java.lang.Process) : AutoCloseab
 
     companion object {
         fun open(su: String, packageName: String, user: Int, appId: Int) = runCatching {
-            val process = ProcessBuilder(su, "-c", rootDozeScript(packageName, user, appId))
+            val process = ProcessBuilder(su, "-c", rootDozeScript(packageName, user, appId)).externalChildEnvironment()
                 .directory(File("/")).redirectErrorStream(true).start()
             RootDozePipe(process)
         }.getOrNull()

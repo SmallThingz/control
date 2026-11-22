@@ -756,11 +756,11 @@ class PhoneActivity : Activity() {
         controllerMessage = R.string.rc_controller_saving
         worker.execute {
             val saved = store.save(label, kind, address, bearer)
-            if (saved is RememberedControllerRead.Ready && BridgeAvailabilityService.profileId(applicationContext) != null) {
-                BridgeAvailabilityService.disable(applicationContext)
-            }
             val latest = if (saved is RememberedControllerRead.Ready) saved else store.peek()
             handler.post {
+                if (saved is RememberedControllerRead.Ready && BridgeAvailabilityService.profileId(applicationContext) != null) {
+                    BridgeAvailabilityService.disable(applicationContext)
+                }
                 if (revision == controllerRevision && !isDestroyed) {
                     controllerChanging = false
                     controllerMessage = if (saved is RememberedControllerRead.Ready) 0 else R.string.rc_controller_save_failed
