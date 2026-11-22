@@ -646,6 +646,8 @@ internal class PhoneBrowserView(
     }
 
     private fun showNavigationMenu() {
+        val tab = activeTab
+        val externalAddress = tab.pageAddress?.takeIf { verifiedSiteOrigin() != null }
         val navigation = listOf(
             menuIcon(BrowserSymbol.BACK, "Back", page?.canGoBack() == true) { goBack() },
             menuIcon(BrowserSymbol.FORWARD, "Forward", page?.canGoForward() == true) { goForward() },
@@ -657,6 +659,14 @@ internal class PhoneBrowserView(
                 for (button in navigation) addView(button, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
             })
             addPanelRow(panelAction("History", BrowserSymbol.HISTORY, action = ::showHistory))
+            if (externalAddress != null) {
+                addPanelRow(panelAction(context.getString(R.string.browser_open_in_another_browser), BrowserSymbol.WEB) {
+                    if (tab === activeTab && tab.pageAddress == externalAddress && verifiedSiteOrigin() != null &&
+                        !openInExternalBrowser(context, externalAddress)) {
+                        showStatus(context.getString(R.string.browser_external_browser_unavailable), tab)
+                    }
+                })
+            }
             addPanelRow(panelAction(context.getString(R.string.browser_settings), BrowserSymbol.SETTINGS,
                 action = ::showBrowserSettings))
             if (onBrowserDebugging != null) {
@@ -844,6 +854,13 @@ internal class PhoneBrowserView(
         screen.group(R.string.browser_content,
             screen.setting(R.string.browser_javascript, R.string.browser_allowed),
             screen.setting(R.string.browser_automatic_popups, R.string.browser_blocked),
+        )
+        screen.group(R.string.browser_sign_in,
+            screen.setting(R.string.browser_autofill, if (BrowserCredentialSupport.hasAutofillService(context))
+                R.string.browser_autofill_android else R.string.browser_autofill_service_needed),
+            screen.setting(R.string.browser_passkeys_and_security_keys,
+                if (BrowserCredentialSupport.hasWebAuthentication(page))
+                    R.string.browser_web_authentication_provider_required else R.string.browser_web_authentication_unavailable),
         )
     }
 
@@ -1306,6 +1323,7 @@ internal class PhoneBrowserView(
             return null
         }
         web.isSaveEnabled = false
+        BrowserCredentialSupport.configure(web)
         web.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true

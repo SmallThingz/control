@@ -10,6 +10,15 @@
     <string name="browser_site_changed">The site connection changed. Reopen Site settings.</string>
     <string name="browser_privacy">Privacy</string>
     <string name="browser_content">Web content</string>
+    <string name="browser_sign_in">Sign-in</string>
+    <string name="browser_autofill">Autofill</string>
+    <string name="browser_autofill_android">Uses your Android autofill service</string>
+    <string name="browser_autofill_service_needed">Choose an autofill service in Android settings</string>
+    <string name="browser_passkeys_and_security_keys">Passkeys and security keys</string>
+    <string name="browser_web_authentication_provider_required">Requires a compatible Android credential provider</string>
+    <string name="browser_web_authentication_unavailable">Unavailable in this Android WebView</string>
+    <string name="browser_open_in_another_browser">Open in another browser</string>
+    <string name="browser_external_browser_unavailable">No other browser could open this page.</string>
     <string name="browser_permissions">Permissions</string>
     <string name="browser_block_ads">Block ads</string>
     <string name="browser_global_ad_blocking_off">Browser ad blocking is off</string>
