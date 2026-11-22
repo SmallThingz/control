@@ -95,6 +95,9 @@ internal class AppControlPermissionEdge(initial: Boolean?) {
         previous = granted
         return newlyGranted
     }
+
+    fun acceptsGrant(sentGeneration: Long, granted: Boolean?) =
+        sentGeneration == generation && previous == true && granted == true
 }
 
 /** Keeps this Activity's existing pairing alive for its own Android Settings launch. */

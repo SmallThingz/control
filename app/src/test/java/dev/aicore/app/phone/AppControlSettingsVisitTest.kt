@@ -20,6 +20,20 @@ class AppControlSettingsVisitTest {
     }
 
     @Test
+    fun staleAdmissionAcknowledgementCannotEnableARevokedThenRegrantedScope() {
+        val permission = AppControlPermissionEdge(initial = false)
+        assertTrue(permission.observe(true))
+        val sent = permission.generation
+        assertTrue(permission.acceptsGrant(sent, granted = true))
+        assertFalse(permission.acceptsGrant(sent, granted = false))
+
+        assertFalse(permission.observe(false))
+        assertTrue(permission.observe(true))
+        assertFalse(permission.acceptsGrant(sent, granted = true))
+        assertTrue(permission.acceptsGrant(permission.generation, granted = true))
+    }
+
+    @Test
     fun existingOrUnknownPermissionIsNotANewGrant() {
         assertFalse(AppControlPermissionEdge(initial = true).observe(true))
         assertFalse(AppControlPermissionEdge(initial = null).observe(true))

@@ -551,8 +551,8 @@ internal class PhoneSession(
                     }
                     uiRecovery.acknowledgeInitial(false, expectedEpoch, authorizedDormant = true,
                         requiresPersistence = !explicit)
-                    if (explicit && (permissionGeneration != uiPermissionEdge.generation ||
-                            !uiExplicitAppControl || app.crossAppPermissionGranted() != true)) {
+                    if (explicit && (!uiExplicitAppControl ||
+                            !uiPermissionEdge.acceptsGrant(permissionGeneration, app.crossAppPermissionGranted()))) {
                         revokeAppControlAdmission()
                     }
                 }.isSuccess
