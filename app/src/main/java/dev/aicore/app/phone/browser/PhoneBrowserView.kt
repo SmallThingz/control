@@ -85,6 +85,7 @@ internal class PhoneBrowserView(
         var loadingOperation = 0L
         var loadingFailed = false
         var pageReady = false
+        var committedPermissionUrl: String? = null
         val addressBinding = BrowserAddressBinding()
         var restoredDraft = false
         var savedAddress: BrowserAddressBinding.Snapshot? = null
@@ -457,6 +458,7 @@ internal class PhoneBrowserView(
             return true
         }
         val web = page?.takeIf { it.canGoBack() } ?: return false
+        cancelSitePermissionRequest()
         activeTab.pageAddress?.let(::acceptNavigationAddress)
         invalidateSharedPage()
         web.goBack()
@@ -466,6 +468,7 @@ internal class PhoneBrowserView(
     fun goForward(): Boolean {
         if (tabOverview != null || browserSettings != null) return false
         val web = page?.takeIf { it.canGoForward() } ?: return false
+        cancelSitePermissionRequest()
         activeTab.pageAddress?.let(::acceptNavigationAddress)
         invalidateSharedPage()
         web.goForward()
@@ -482,7 +485,7 @@ internal class PhoneBrowserView(
     }
 
     fun scrollPage(direction: Int): Boolean {
-        if (tabOverview != null || browserSettings != null) return false
+        if (tabOverview != null || browserSettings != null || sitePermissionRequest != null) return false
         val web = page ?: return false
         return when (direction) {
             -1 -> web.pageUp(false)
@@ -513,6 +516,7 @@ internal class PhoneBrowserView(
         tab.page = null
         tab.permissionGrants.clear()
         tab.pageReady = false
+        tab.committedPermissionUrl = null
         if (resumedPage === web) resumedPage = null
         if (web.parent === pageContainer) pageContainer.removeView(web)
         web.destroy()
@@ -1207,7 +1211,8 @@ internal class PhoneBrowserView(
     private fun canAnswerSitePermission(request: SitePermissionRequest) =
         request.tab === activeTab && request.web === page && canPresentPage() && popup == null && cdpInvalidation == null &&
             request.document == request.tab.pageAddress && request.document == request.web.url &&
-            request.origin == request.tab.origin && !request.tab.loadingFailed && request.web.certificate != null
+            request.origin == request.tab.origin && !request.tab.loadingFailed && request.web.certificate != null &&
+            (request.tab.pageReady || request.document == request.tab.committedPermissionUrl)
 
     private fun decideSitePermission(request: SitePermissionRequest, allow: Boolean) {
         if (sitePermissionRequest !== request || request.confirmed) return
@@ -1360,6 +1365,7 @@ internal class PhoneBrowserView(
         if (sitePermissionRequest?.tab === tab) cancelSitePermissionRequest()
         if (tab === activeTab) invalidateSharedPage()
         tab.pageReady = false
+        tab.committedPermissionUrl = null
         tab.loadingFailed = false
         showStatus(null, tab)
         if (tab.pageAddress != url) tab.title = null
@@ -1462,6 +1468,7 @@ internal class PhoneBrowserView(
             val unsupported = BrowserAddress.navigationUri(request.url.toString()) == null
             if (view !== tab.page || !request.isForMainFrame) return unsupported
             if (unsupported) showStatus("This link requires a valid HTTPS address.", tab)
+            if (!unsupported && sitePermissionRequest?.tab === tab) cancelSitePermissionRequest()
             if (!unsupported && tab === activeTab && request.hasGesture()) {
                 tab.pageAddress?.let(::acceptNavigationAddress)
             }
@@ -1486,6 +1493,12 @@ internal class PhoneBrowserView(
 
         override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
             if (view === tab.page) startLoading(tab, url)
+        }
+
+        override fun onPageCommitVisible(view: WebView, url: String) {
+            if (view === tab.page && view.url == url && tab.pageAddress == url && !tab.loadingFailed) {
+                tab.committedPermissionUrl = url
+            }
         }
 
         override fun onPageFinished(view: WebView, url: String) {

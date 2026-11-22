@@ -2079,6 +2079,7 @@ class PhoneActivity : Activity() {
     }
 
     override fun onDestroy() {
+        browserPermissionResult = null
         closeAbout()
         settingsApplyOperation?.detach(this)
         removeSettingsHint()
