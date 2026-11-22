@@ -21,6 +21,8 @@ internal data class PhoneCommandEntry(
     val executionUid: Int? = null,
     val hasWorkingDirectory: Boolean = false,
     val retainedBytes: Int = 0,
+    val output: String? = null,
+    val outputOmitted: Boolean = false,
 )
 
 /** Ordered rows and their omission count from the same point in the session. */
@@ -60,11 +62,16 @@ internal class PhoneCommandRecorder(
     fun update(id: Long?, phase: PhoneCommandPhase, exitCode: Int? = null, signal: Int? = null) =
         history.update(this, id, phase, exitCode, signal)
 
+    fun contains(id: Long?) = history.contains(this, id)
+
+    fun output(id: Long?, value: String?, omitted: Boolean = false) = history.output(this, id, value, omitted)
+
     override fun close() = history.endSession(this)
 }
 
 /** Producers may run on any thread. enqueueMain must enqueue work on the observer's thread. */
 internal class PhoneCommandHistory(
+    // This bounds the presentation history only. Runners and result delivery have their own lifecycles.
     private val capacity: Int = 100,
     private val byteCapacity: Int = 1024 * 1024,
     private val enqueueMain: (() -> Unit) -> Unit,
@@ -141,7 +148,8 @@ internal class PhoneCommandHistory(
         val summary = command.fitUtf8(remaining - folderSize)
         val size = label.length + (agent?.length ?: 0) + folderSize + summary.utf8Size()
         while (rows.size >= capacity || size > byteCapacity - retainedBytes) {
-            retainedBytes -= rows.remove(rows.keys.first())!!.retainedBytes
+            val victim = rows.values.firstOrNull { it.phase.terminal } ?: rows.values.first()
+            retainedBytes -= rows.remove(victim.id)!!.retainedBytes
             omittedCount++
         }
         rows[id] = PhoneCommandEntry(id, label, summary, PhoneCommandPhase.QUEUED,
@@ -150,6 +158,33 @@ internal class PhoneCommandHistory(
         retainedBytes += size
         changed()
         return id
+    }
+
+    @Synchronized fun contains(recorder: PhoneCommandRecorder, id: Long?): Boolean =
+        owner === recorder && id != null && id in rows
+
+    @Synchronized fun output(recorder: PhoneCommandRecorder, id: Long?, value: String?, omitted: Boolean) {
+        if (owner !== recorder || id == null) return
+        val row = rows[id] ?: return
+        if (value == null) {
+            if (omitted && !row.outputOmitted) {
+                rows[id] = row.copy(outputOmitted = true)
+                changed()
+            }
+            return
+        }
+        val redacted = recorder.text.field(value)
+        val oldSize = row.output?.utf8Size() ?: 0
+        val limit = minOf(maxOutputBytes, byteCapacity - retainedBytes + oldSize)
+        // Prefer preserving command metadata and active rows when the transcript budget is nearly full.
+        val output = redacted?.takeLastUtf8(limit)?.takeUnless(String::isEmpty)
+        val outputOmitted = omitted || redacted == null || output != redacted && redacted.isNotEmpty()
+        val size = (output?.utf8Size() ?: 0) - oldSize
+        val updated = row.copy(output = output, outputOmitted = outputOmitted, retainedBytes = row.retainedBytes + size)
+        if (updated == row) return
+        rows[id] = updated
+        retainedBytes += size
+        changed()
     }
 
     @Synchronized fun executionContext(recorder: PhoneCommandRecorder, id: Long?, uid: Int) {
@@ -223,6 +258,7 @@ internal class PhoneCommandHistory(
     }
 }
 
+private const val maxOutputBytes = 8 * 1024
 private const val maxCommandTextBytes = 80 * 1024
 private const val maxSourceChars = 64 * 1024
 private const val redactedValue = "[redacted]"
@@ -245,6 +281,18 @@ private fun String.utf8Size(): Int {
         at += Character.charCount(cp)
     }
     return size
+}
+
+private fun String.takeLastUtf8(limit: Int): String {
+    var start = length
+    var size = 0
+    while (start > 0) {
+        val cp = codePointBefore(start)
+        size += utf8Width(cp)
+        if (size > limit) break
+        start -= Character.charCount(cp)
+    }
+    return substring(start)
 }
 
 private fun String.fitUtf8(limit: Int): String {

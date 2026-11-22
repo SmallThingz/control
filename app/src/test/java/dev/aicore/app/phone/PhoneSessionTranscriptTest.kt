@@ -9,6 +9,38 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PhoneSessionTranscriptTest {
+
+    @Test fun shellOutputUsesARedactedCopyAndDoesNotChangeTheResult() {
+        val history = PhoneCommandHistory(enqueueMain = {})
+        val transcript = PhoneSessionTranscript(history.startSession(listOf("fixture-secret")))
+        val command = ShellCommand("/bin/sh", emptyList(), "/tmp")
+        transcript.queue(PhoneAction("shell", "termux", "shell_exec", command = command))
+        val report = JSONObject().put("output", "fixture-secret\nvisible\nincomplete-token")
+            .put("truncated", true).put("exit_code", 3)
+        transcript.finish("shell", "completed", report, "shell_result")
+
+        val row = history.snapshot().single()
+        assertEquals("[redacted]\nvisible", row.output)
+        assertTrue(row.outputOmitted)
+        assertEquals(3, row.exitCode)
+        assertEquals("fixture-secret\nvisible\nincomplete-token", report.getString("output"))
+    }
+
+    @Test fun processOutputKeepsOnlyTheRedactedCompleteLinesFromTheStart() {
+        val history = PhoneCommandHistory(enqueueMain = {})
+        val transcript = PhoneSessionTranscript(history.startSession(listOf("fixture-secret")))
+        transcript.queue(start("first"))
+        transcript.finish("first", "completed",
+            started().put("cursor", 0).put("lost_before", 0).put("text", "fixture-secret\npartial"), "process_result")
+        val read = PhoneProcessRequest.Io("first", "read", JSONObject().put("op", "read").put("cursor", 24))
+        transcript.queue(PhoneAction("read-first", "android", "process_io", process = read))
+        transcript.finish("read-first", "completed",
+            started().put("type", "read").put("cursor", 24).put("lost_before", 0).put("text", "continuation\n"),
+            "process_result")
+        val row = history.snapshot().single()
+        assertEquals("[redacted]", row.output)
+        assertTrue(row.outputOmitted)
+    }
     @Test fun overlappingStartsKeepTheirRowsWhenTheyCompleteInReverseOrder() {
         val history = PhoneCommandHistory(enqueueMain = {})
         val transcript = PhoneSessionTranscript(history.startSession())

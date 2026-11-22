@@ -2,12 +2,15 @@ package dev.aicore.app.phone
 
 import android.content.Context
 import android.graphics.text.LineBreaker
+import android.os.Bundle
 import android.text.Layout
 import android.text.TextUtils
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityNodeInfo
+import android.widget.ImageView
 import android.widget.BaseAdapter
 import android.widget.FrameLayout
 import android.widget.LinearLayout
@@ -24,12 +27,14 @@ internal class PhoneCommandTranscriptView(
     private val style: PhoneStyle,
 ) {
     private val rowStyle = NativeSettingsRowStyle(
-        titleTextStyle = style.nativeTextStyle(NativeTypographyRole.BODY_SMALL),
-        detailTextStyle = style.nativeTextStyle(NativeTypographyRole.BODY_MEDIUM),
+        titleTextStyle = style.nativeTextStyle(NativeTypographyRole.BODY_MEDIUM),
+        detailTextStyle = style.nativeTextStyle(NativeTypographyRole.BODY_SMALL),
     )
     private var snapshot = PhoneCommandSnapshot(emptyList(), 0L)
     private var touching = false
     private var accessibilityFocusedRow: Long? = null
+    private var expandedId: Long? = null
+    private var restoredAnchor: TranscriptAnchor? = null
 
     private val heading = style.text(context.getString(R.string.rc_command_transcript_title), secondary = true).apply {
         setSingleLine(true)
@@ -62,6 +67,9 @@ internal class PhoneCommandTranscriptView(
         divider = null
         cacheColorHint = android.graphics.Color.TRANSPARENT
         isSaveEnabled = false
+        itemsCanFocus = true
+        selector = android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT)
+        setRecyclerListener { (it as? TranscriptRow)?.recycle() }
         adapter = this@PhoneCommandTranscriptView.adapter
     }
 
@@ -80,11 +88,25 @@ internal class PhoneCommandTranscriptView(
         view.visibility = if (shown) View.VISIBLE else View.GONE
     }
 
+    fun restore(state: Bundle?) {
+        expandedId = state?.getLong("expanded", -1)?.takeUnless { it == -1L }
+        state?.getLong("first", -1)?.takeUnless { it == -1L }?.let {
+            restoredAnchor = TranscriptAnchor(it, state.getInt("top"))
+        }
+    }
+
+    fun save(): Bundle = Bundle().apply {
+        expandedId?.let { putLong("expanded", it) }
+        (list.getChildAt(0) as? TranscriptRow)?.let { row ->
+            row.entry?.id?.let { putLong("first", it); putInt("top", row.top) }
+        }
+    }
+
     fun bind(entries: PhoneCommandSnapshot) {
         val prior = snapshot
         if (prior == entries && prior.omittedCount == entries.omittedCount) return
-        val sameIds = prior.size == entries.size &&
-            (prior.isEmpty() || prior.first().id == entries.first().id && prior.last().id == entries.last().id)
+        val sameIds = prior.size == entries.size && prior.indices.all { prior[it].id == entries[it].id }
+        if (expandedId != null && entries.none { it.id == expandedId }) expandedId = null
         snapshot = entries
         if (sameIds) {
             for (index in 0 until list.childCount) {
@@ -96,10 +118,12 @@ internal class PhoneCommandTranscriptView(
         } else {
             val visibleRows = (0 until list.childCount).mapNotNull { list.getChildAt(it) as? TranscriptRow }
             val focused = visibleRows.firstOrNull { it.entry?.id == accessibilityFocusedRow || it.hasFocus() }
-            val anchor = transcriptAnchor(
+            val inspecting = visibleRows.firstOrNull { it.entry?.id == expandedId }
+            val anchor = restoredAnchor ?: transcriptAnchor(
                 focused?.entry?.id, focused?.top ?: 0, visibleRows.firstOrNull()?.entry?.id,
-                visibleRows.firstOrNull()?.top ?: 0, !touching && !list.canScrollVertically(1),
+                visibleRows.firstOrNull()?.top ?: 0, inspecting == null && !touching && !list.canScrollVertically(1),
             )
+            restoredAnchor = null
             adapter.notifyDataSetChanged()
             if (entries.isNotEmpty()) {
                 if (anchor == null) list.setSelection(entries.lastIndex)
@@ -117,27 +141,90 @@ internal class PhoneCommandTranscriptView(
         if (!label.contentEquals(heading.text)) heading.text = label
     }
 
-    private inner class TranscriptRow : NativeSettingsRow(
-        this@PhoneCommandTranscriptView.context, this@PhoneCommandTranscriptView.style.componentPalette,
-        this@PhoneCommandTranscriptView.rowStyle,
-    ) {
+    private inner class TranscriptRow : LinearLayout(context) {
+        private val caret = ImageView(context).apply {
+            importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+            setImageResource(R.drawable.rc_material_expand_more)
+        }
+        private val header = object : NativeSettingsRow(context, this@PhoneCommandTranscriptView.style.componentPalette, rowStyle) {
+            override fun onInitializeAccessibilityNodeInfo(info: AccessibilityNodeInfo) {
+                super.onInitializeAccessibilityNodeInfo(info)
+                info.addAction(if (expanded) AccessibilityNodeInfo.AccessibilityAction.ACTION_COLLAPSE
+                    else AccessibilityNodeInfo.AccessibilityAction.ACTION_EXPAND)
+            }
+
+            override fun performAccessibilityAction(action: Int, arguments: Bundle?): Boolean {
+                val expand = AccessibilityNodeInfo.AccessibilityAction.ACTION_EXPAND.id
+                val collapse = AccessibilityNodeInfo.AccessibilityAction.ACTION_COLLAPSE.id
+                if (action == expand && !expanded || action == collapse && expanded) return performClick()
+                return super.performAccessibilityAction(action, arguments)
+            }
+        }.apply {
+            titleView.maxLines = 2
+            titleView.ellipsize = TextUtils.TruncateAt.END
+            detailView.setSingleLine(true)
+            detailView.ellipsize = TextUtils.TruncateAt.END
+            setAccessory(caret, null) { caret.setColorFilter(it) }
+        }
+        private val details = style.text("").apply {
+            breakStrategy = LineBreaker.BREAK_STRATEGY_SIMPLE
+            hyphenationFrequency = Layout.HYPHENATION_FREQUENCY_NONE
+            setPaddingRelative(header.paddingStart, 0, header.paddingEnd, header.paddingBottom)
+            visibility = GONE
+        }
         var entry: PhoneCommandEntry? = null
             private set
+        private var expanded = false
 
         init {
-            for (label in listOf(titleView, detailView)) {
-                label.maxLines = Int.MAX_VALUE
-                label.ellipsize = null
-                label.breakStrategy = LineBreaker.BREAK_STRATEGY_SIMPLE
-                label.hyphenationFrequency = Layout.HYPHENATION_FREQUENCY_NONE
-            }
+            orientation = VERTICAL
+            addView(header, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+            addView(details, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
         }
 
         fun show(next: PhoneCommandEntry) {
-            if (entry == next) return
-            if (entry?.id != next.id && entry?.id == accessibilityFocusedRow) accessibilityFocusedRow = null
+            val isExpanded = expandedId == next.id
+            if (entry == next && expanded == isExpanded) return
+            val previous = entry
+            if (previous?.id != next.id && previous?.id == accessibilityFocusedRow) accessibilityFocusedRow = null
             entry = next
-            bindEntry(next)
+            expanded = isExpanded
+            val mode = mode(next)
+            val status = phase(next)
+            val title = transcriptTitle(next.summary)
+            val subtitle = listOfNotNull(mode, next.workingDirectory?.trimEnd('/')?.substringAfterLast('/')?.takeIf(String::isNotEmpty),
+                next.agentLabel, status).joinToString(" · ")
+            if (header.titleView.text.toString() != title || header.detailView.text.toString() != subtitle || previous == null) {
+                header.bind(title = title, detail = subtitle, onClick = ::toggle)
+            }
+            caret.rotation = if (expanded) 180f else 0f
+            val state = context.getString(if (expanded) R.string.rc_command_expanded else R.string.rc_command_collapsed)
+            if (ViewCompat.getStateDescription(header) != state) ViewCompat.setStateDescription(header, state)
+            val body = if (expanded) expandedText(next, mode, status) else ""
+            if (details.text.toString() != body) details.text = body
+            details.visibility = if (expanded) VISIBLE else GONE
+        }
+
+        fun recycle() {
+            if (entry?.id == accessibilityFocusedRow) accessibilityFocusedRow = null
+            entry = null
+            header.bind(title = "")
+            details.text = ""
+            details.visibility = GONE
+        }
+
+        private fun toggle() {
+            val next = entry ?: return
+            val previouslyExpanded = expandedId
+            expandedId = if (expanded) null else next.id
+            val anchorTop = top
+            for (index in 0 until list.childCount) {
+                val row = list.getChildAt(index) as? TranscriptRow ?: continue
+                val visible = row.entry ?: continue
+                if (visible.id == previouslyExpanded || visible.id == next.id) row.show(visible)
+            }
+            val position = snapshot.binarySearchBy(next.id) { it.id }
+            if (position >= 0) list.setSelectionFromTop(position, anchorTop)
         }
 
         override fun requestSendAccessibilityEvent(child: View, event: AccessibilityEvent): Boolean {
@@ -152,32 +239,36 @@ internal class PhoneCommandTranscriptView(
         }
     }
 
-    private fun NativeSettingsRow.bindEntry(entry: PhoneCommandEntry) {
-        val mode = when (entry.mode) {
-            "termux" -> "Termux"
-            "android" -> "Android"
-            "shizuku" -> "Shizuku"
-            "root" -> "Root"
-            else -> "Control"
-        }
-        val phase = when (entry.phase) {
-            PhoneCommandPhase.QUEUED -> context.getString(R.string.rc_command_queued)
-            PhoneCommandPhase.RUNNING -> context.getString(R.string.rc_command_running)
-            PhoneCommandPhase.SUCCEEDED -> null
-            PhoneCommandPhase.FAILED -> failedStatus(entry)
-            PhoneCommandPhase.CANCELLED -> context.getString(R.string.rc_command_cancelled)
-            PhoneCommandPhase.DENIED -> context.getString(R.string.rc_command_denied)
-            PhoneCommandPhase.UNAVAILABLE -> context.getString(R.string.rc_command_unavailable)
-            PhoneCommandPhase.NEEDS_USER -> context.getString(R.string.rc_command_needs_user)
-            PhoneCommandPhase.UNKNOWN -> context.getString(R.string.rc_command_unknown)
-        }
+    private fun mode(entry: PhoneCommandEntry) = when (entry.mode) {
+        "termux" -> "Termux"
+        "android" -> "Android"
+        "shizuku" -> "Shizuku"
+        "root" -> "Root"
+        else -> "Control"
+    }
+
+    private fun phase(entry: PhoneCommandEntry): String? = when (entry.phase) {
+        PhoneCommandPhase.QUEUED -> context.getString(R.string.rc_command_queued)
+        PhoneCommandPhase.RUNNING -> context.getString(R.string.rc_command_running)
+        PhoneCommandPhase.SUCCEEDED -> null
+        PhoneCommandPhase.FAILED -> failedStatus(entry)
+        PhoneCommandPhase.CANCELLED -> context.getString(R.string.rc_command_cancelled)
+        PhoneCommandPhase.DENIED -> context.getString(R.string.rc_command_denied)
+        PhoneCommandPhase.UNAVAILABLE -> context.getString(R.string.rc_command_unavailable)
+        PhoneCommandPhase.NEEDS_USER -> context.getString(R.string.rc_command_needs_user)
+        PhoneCommandPhase.UNKNOWN -> context.getString(R.string.rc_command_unknown)
+    }
+
+    private fun expandedText(entry: PhoneCommandEntry, mode: String, phase: String?): String {
         val agent = entry.agentLabel?.let { context.getString(R.string.rc_log_reported_agent, it) }
             ?: context.getString(R.string.rc_log_agent_unknown)
         val backend = entry.executionUid?.let { context.getString(R.string.rc_log_execution_uid, mode, it) } ?: mode
         val folder = entry.workingDirectory?.let { context.getString(R.string.rc_log_folder, it) }
             ?: if (entry.hasWorkingDirectory) context.getString(R.string.rc_log_folder_unknown) else null
         val metadata = listOfNotNull(backend, agent, phase).joinToString(" · ")
-        bind(title = if (folder == null) metadata else folder + "\n" + metadata, detail = entry.summary)
+        val output = entry.output?.let { context.getString(R.string.rc_command_output, it) }
+        val omission = if (entry.outputOmitted) context.getString(R.string.rc_command_output_omitted) else null
+        return listOfNotNull(folder, metadata, entry.summary, output, omission).joinToString("\n")
     }
 
     private fun failedStatus(entry: PhoneCommandEntry): String {
@@ -197,4 +288,14 @@ internal fun transcriptAnchor(
     focused != null -> TranscriptAnchor(focused, focusedTop)
     followsEnd || first == null -> null
     else -> TranscriptAnchor(first, firstTop)
+}
+
+/** Use the first command line and trim long executable paths away from the high-signal arguments. */
+internal fun transcriptTitle(command: String): String {
+    val first = command.lineSequence().firstOrNull { it.isNotBlank() }?.trim().orEmpty()
+    val executable = first.substringBefore(' ')
+    val compact = if (executable.startsWith('/')) executable.substringAfterLast('/') + first.substring(executable.length)
+        else first
+    val end = compact.offsetByCodePoints(0, minOf(160, compact.codePointCount(0, compact.length)))
+    return if (end == compact.length && first.length == command.length) compact else compact.substring(0, end) + "…"
 }

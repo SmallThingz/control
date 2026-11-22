@@ -4,7 +4,11 @@ import org.json.JSONObject
 
 /** Routes the session's command updates on the presentation thread. */
 internal class PhoneSessionTranscript(private val recorder: PhoneCommandRecorder) : AutoCloseable {
-    private data class Work(val row: Long?, val runner: String?, val startsProcess: Boolean,
+    private companion object {
+        const val MAX_TRACKED_PROCESS_IO = 100
+    }
+
+    private data class Work(val row: Long?, val runner: String?, val startsProcess: Boolean, val showOutput: Boolean,
         var dispatched: Boolean = false)
 
     private val requests = mutableMapOf<String, Work>()
@@ -46,8 +50,16 @@ internal class PhoneSessionTranscript(private val recorder: PhoneCommandRecorder
                 operationTarget = "${provider.provider} · ${provider.tool}")
             else -> null
         }
-        if (row != null || runner != null && runner in transcriptRuns) {
-            requests[action.id] = Work(row, runner, start != null)
+        // Eviction retires transcript routing as well as display data. The session owns all actual requests and runners.
+        transcriptRuns.entries.removeAll { !recorder.contains(it.value) }
+        requests.entries.removeAll { (_, work) -> !recorder.contains(work.row ?: work.runner?.let(transcriptRuns::get)) }
+        if (row != null) {
+            requests[action.id] = Work(row, runner, start != null, command?.binaryTransfer != true)
+        } else if (runner != null && runner in transcriptRuns) {
+            // I/O actions do not have their own rows. Keep only recent correlations for their presentation updates.
+            val ioRequests = requests.entries.filter { it.value.row == null }
+            if (ioRequests.size >= MAX_TRACKED_PROCESS_IO) requests.remove(ioRequests.first().key)
+            requests[action.id] = Work(null, runner, false, true)
         }
     }
 
@@ -73,10 +85,23 @@ internal class PhoneSessionTranscript(private val recorder: PhoneCommandRecorder
             if (outcome == "completed" && key == "process_result") {
                 when (content?.opt("type")) {
                     "started", "read" -> {
-                        if (content?.opt("running") == true) {
+                        val page = requireNotNull(content)
+                        val text = page.opt("text") as? String
+                        val startsStream = (page.opt("cursor") as? Number)?.toLong() == 0L &&
+                            (page.opt("lost_before") as? Number)?.toLong() == 0L
+                        // Use an initial prefix with complete lines. Later pages can start inside a sensitive value.
+                        if (work.showOutput && !text.isNullOrEmpty() && startsStream) {
+                            recorder.output(row, text.substringBeforeLast('\n', missingDelimiterValue = ""), omitted = true)
+                        } else if (work.showOutput && (!text.isNullOrEmpty() || ((page.opt("lost_before") as? Number)?.toLong() ?: 0) > 0)) {
+                            recorder.output(row, null, omitted = true)
+                        }
+                        if (page.opt("running") == true) {
                             if (work.startsProcess) transcriptRuns[runner] = row
                         } else {
-                            finishTranscriptRun(runner, row, exitCode, signal)
+                            recorder.update(row, exitPhase(exitCode, signal), exitCode, signal)
+                            if (page.opt("output_closed") == true && text.isNullOrEmpty() &&
+                                page.opt("cursor") == page.opt("next_cursor")) transcriptRuns.remove(runner)
+                            else if (work.startsProcess && recorder.contains(row)) transcriptRuns[runner] = row
                         }
                     }
                     "stopped" -> {
@@ -90,6 +115,12 @@ internal class PhoneSessionTranscript(private val recorder: PhoneCommandRecorder
                 recorder.update(row, transcriptPhase(outcome))
             }
             return
+        }
+        if (work.showOutput && outcome == "completed" && key == "shell_result" && content != null) {
+            val truncated = content.opt("truncated") == true
+            val output = content.opt("output") as? String
+            val completeLines = if (truncated) output?.substringBeforeLast('\n', missingDelimiterValue = "") else output
+            recorder.output(work.row, completeLines, truncated)
         }
         val phase = if (outcome != "completed") transcriptPhase(outcome) else when (key) {
             "shell_result" -> exitPhase(exitCode, signal)
@@ -121,11 +152,6 @@ internal class PhoneSessionTranscript(private val recorder: PhoneCommandRecorder
         else -> PhoneCommandPhase.UNKNOWN
     }
 
-    private fun finishTranscriptRun(runner: String, row: Long, exitCode: Int?, signal: Int?) {
-        transcriptRuns.remove(runner)
-        recorder.update(row, exitPhase(exitCode, signal), exitCode, signal)
-    }
-
     fun observe(observations: PhoneProcesses.Observations?) {
         observations ?: return
         val previous = transcriptProcessGeneration
@@ -135,7 +161,9 @@ internal class PhoneSessionTranscript(private val recorder: PhoneCommandRecorder
             transcriptRuns.clear()
         }
         observations.finished.forEach { (id, termination) ->
-            transcriptRuns[id]?.let { finishTranscriptRun(id, it, termination.exitCode, termination.signal) }
+            transcriptRuns[id]?.let { row ->
+                recorder.update(row, exitPhase(termination.exitCode, termination.signal), termination.exitCode, termination.signal)
+            }
         }
         observations.retired.forEach { (id, termination) ->
             val row = transcriptRuns.remove(id) ?: return@forEach

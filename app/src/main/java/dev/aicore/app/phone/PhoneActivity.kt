@@ -400,6 +400,7 @@ class PhoneActivity : Activity() {
             ?: selectionPreferences.getInt(SELECTED_SHIZUKU_UID, -1)).takeIf(::isShizukuBrokerUid)
         rootShellOptIn = selectionPreferences.getBoolean(ROOT_SELECTED, false)
         appControlObserver = CrossAppSessionService.observe { if (foreground && !isDestroyed) render() }
+        commandTranscript.restore(savedInstanceState?.getBundle("command_transcript"))
         commandObserver = PhoneCommandTranscript.observe { entries -> commandTranscript.bind(entries) }
         backgroundObserver = BridgeAvailabilityService.observe {
             if (foreground && !isDestroyed) {
@@ -424,6 +425,7 @@ class PhoneActivity : Activity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         exports.saveState(outState)
+        outState.putBundle("command_transcript", commandTranscript.save())
         outState.putStringArrayList(SELECTED_TARGETS, ArrayList(allowed))
         outState.putInt(SELECTED_SHIZUKU_UID, selectedShizukuUid ?: -1)
         outState.putBoolean(SETTINGS_OPEN, screen == Screen.SETTINGS)

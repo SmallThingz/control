@@ -17,4 +17,16 @@ class PhoneCommandTranscriptViewTest {
     @Test fun keyboardOrAccessibilityFocusTakesPriorityOverTailFollowing() {
         assertEquals(TranscriptAnchor(18L, 56), transcriptAnchor(18L, 56, 17L, -32, followsEnd = true))
     }
+    @Test fun collapsedTitleUsesExecutableAndFirstLineWithoutDumpingTheScript() {
+        assertEquals("git status --short", transcriptTitle("/data/data/com.termux/files/usr/bin/git status --short"))
+        val script = "/bin/sh -lc 'printf hello\n" + "private body\n".repeat(100)
+        assertEquals("sh -lc 'printf hello…", transcriptTitle(script))
+        assertEquals("Patch file /tmp/project", transcriptTitle("Patch file /tmp/project"))
+    }
+
+    @Test fun collapsedTitleNeverSplitsASupplementaryCharacter() {
+        val title = transcriptTitle("😀".repeat(200))
+        assertEquals("😀".repeat(160) + "…", title)
+    }
+
 }

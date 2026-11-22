@@ -175,6 +175,11 @@
     <string name="rc_command_unavailable">Unavailable</string>
     <string name="rc_command_needs_user">User action needed</string>
     <string name="rc_command_unknown">Outcome unknown</string>
+    <string name="rc_command_collapsed">Collapsed</string>
+    <string name="rc_command_expanded">Expanded</string>
+    <string name="rc_command_output">Output
+%1$s</string>
+    <string name="rc_command_output_omitted">Some output is unavailable in command history.</string>
     <string name="rc_command_exit_code">Exit %1$d</string>
     <string name="rc_command_signal">Signal %1$d</string>
     <plurals name="rc_command_earlier_omitted">

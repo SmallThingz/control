@@ -262,4 +262,46 @@ class PhoneCommandTranscriptTest {
         }
         assertTrue(h.snapshot().all { it.agentLabel == null && it.summary.contains("a\\u202eb\\u0009c") })
     }
+    @Test fun prefersEvictingCompletedRowsAndRejectsOutputForRetiredRows() {
+        val history = history(2)
+        val recorder = history.startSession(emptyList())
+        val running = recorder.begin("termux", "process_start", "/bin/sleep")
+        recorder.update(running, PhoneCommandPhase.RUNNING)
+        val done = recorder.begin("termux", "shell_exec", "/bin/true")
+        recorder.update(done, PhoneCommandPhase.SUCCEEDED)
+        recorder.output(done, "retired")
+        val next = recorder.begin("termux", "shell_exec", "/bin/ls")
+        recorder.output(done, "late")
+        assertEquals(listOf(running, next), history.snapshot().map { it.id })
+        assertEquals(1L, history.snapshot().omittedCount)
+        assertFalse(recorder.contains(done))
+        assertTrue(history.snapshot().none { it.output != null })
+    }
+
+    @Test fun boundsRedactedOutputForAnActiveRowAndReleasesTheBudgetOnReplacement() {
+        val history = PhoneCommandHistory(byteCapacity = 9 * 1024) { main.addLast(it) }
+        val recorder = history.startSession(listOf("fixture-secret"))
+        val running = recorder.begin("termux", "process_start", "/bin/echo")
+        val second = recorder.begin("termux", "process_start", "/bin/date")
+        recorder.update(running, PhoneCommandPhase.RUNNING)
+        recorder.output(running, "😀".repeat(4000) + "\nfixture-secret")
+        recorder.output(second, "a".repeat(4000))
+        val snapshot = history.snapshot()
+        val output = requireNotNull(snapshot.first().output)
+        assertTrue(output.endsWith("[redacted]"))
+        assertFalse(output.contains("fixture-secret"))
+        assertFalse(output.contains('\uFFFD'))
+        assertTrue(output.toByteArray().size <= 8 * 1024)
+        assertTrue(snapshot.first().outputOmitted)
+        assertEquals(9 * 1024, snapshot.retainedBytes)
+        assertEquals(snapshot.sumOf { it.retainedBytes }, snapshot.retainedBytes)
+
+        recorder.output(running, "replacement")
+        assertTrue(history.snapshot().retainedBytes < snapshot.retainedBytes)
+        assertEquals("replacement", history.snapshot().first().output)
+        history.startSession(emptyList())
+        recorder.output(running, "stale")
+        assertEquals(0, history.snapshot().retainedBytes)
+    }
+
 }
