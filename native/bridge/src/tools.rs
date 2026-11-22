@@ -708,7 +708,7 @@ impl ServerHandler for Phone {
             ),
             Tool::new(
                 "interact",
-                "Read output, write stdin, close stdin, or stop. Drain to a closed empty page. Check delivered_seq and input_error after input acknowledgment.",
+                "Read output, write stdin, close stdin, or stop. Drain to a closed empty page. Check delivered_seq and input_error after input acknowledgment. On read_pending, keep the run and read again at the same cursor.",
                 queued(
                     json!({
                         "run":proof_schema("Private run key from exec."),

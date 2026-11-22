@@ -1744,11 +1744,25 @@ def claimed_termux_read():
     read = interact(one, started, "read", cursor=0, receipt_continuation=True)
     assert phone("poll", session=session)["request"]["id"] == read["id"]
     phone("claim", session=session, id=read["id"])
-    return read
+    return started, read
 
 
-errored = claimed_termux_read()
-retired = claimed_termux_read()
+pending_run, pending_read = claimed_termux_read()
+pending_result = {"runner_id": pending_run["id"], "uid": 10533, "type": "error", "error": "read_pending"}
+phone("result", session=session, id=pending_read["id"], outcome="completed", process_result=pending_result)
+assert call(one, "job", {"id": pending_read["id"]}) == {
+    "id": pending_read["id"], "outcome": "completed", "process_result": pending_result,
+}
+resumed = interact(one, pending_run, "read", cursor=0, receipt_continuation=True)
+assert phone("poll", session=session)["request"]["id"] == resumed["id"]
+phone("claim", session=session, id=resumed["id"])
+resumed_result = output_frame(pending_run["id"], 10533, text="actual", type="read", running=True,
+                              output_closed=False, exit_code=None)
+phone("result", session=session, id=resumed["id"], outcome="completed", process_result=resumed_result)
+assert call(one, "job", {"id": resumed["id"]})["process_result"] == resumed_result
+
+_, errored = claimed_termux_read()
+_, retired = claimed_termux_read()
 diagnostic = {"source": "phone", "phase": "read_header", "cause": "deadline", "elapsed_ms": 2000}
 report = {"session": session, "id": errored["id"], "outcome": "unknown",
           "process_generation": 0, "process_io_failure": diagnostic}

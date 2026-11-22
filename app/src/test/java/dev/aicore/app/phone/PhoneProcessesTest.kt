@@ -439,7 +439,7 @@ class PhoneProcessesTest {
             processIoFailureCause(ProcessIoPhase.READ_BODY, eof, watchdogExpired = false, authorizationWithdrawn = false))
     }
 
-    @Test fun termuxReadDistinguishesRemoteEofFromLocalDeadline() {
+    @Test fun termuxReadReportsRemoteEofWithoutRetainingBrokenSocket() {
         val eof = observeFailedTermuxRead(timeoutMillis = 1000) { peer ->
             DataOutputStream(peer.getOutputStream()).apply { writeInt(8); writeByte(1); flush() }
         }
@@ -451,13 +451,169 @@ class PhoneProcessesTest {
         assertEquals("read_body", diagnostic.getString("phase"))
         assertEquals("remote_eof", diagnostic.getString("cause"))
         assertEquals(eof.elapsedMillis, diagnostic.getLong("elapsed_ms"))
+    }
 
-        val deadline = observeFailedTermuxRead(timeoutMillis = 400) { peer ->
-            assertEquals(-1, peer.getInputStream().read())
+    @Test fun resumesPartialHeaderAndBodyWithoutSendingAnotherRead() {
+        val sendHeaderRest = CountDownLatch(1)
+        val sendBodyRest = CountDownLatch(1)
+        val bodyStarted = CountDownLatch(1)
+        withTermuxWorker(peerScenario = { peer, _ ->
+            assertEquals(0L, peer.receive().getLong("cursor"))
+            val bytes = JSONObject().put("type", "read").put("text", "actual")
+                .put("cursor", 0).put("next_cursor", 6).put("running", true).toString().toByteArray()
+            val header = java.nio.ByteBuffer.allocate(4).putInt(bytes.size).array()
+            peer.getOutputStream().write(header, 0, 2)
+            assertTrue(sendHeaderRest.await(3, TimeUnit.SECONDS))
+            peer.getOutputStream().write(header, 2, 2)
+            peer.getOutputStream().write(bytes, 0, 3)
+            bodyStarted.countDown()
+            assertTrue(sendBodyRest.await(3, TimeUnit.SECONDS))
+            peer.getOutputStream().write(bytes, 3, bytes.size - 3)
+            assertEquals("stop", peer.receive().getString("op"))
+            peer.send(JSONObject().put("type", "stopped").put("exit_code", 0))
+        }) { manager ->
+            assertReadPending(termuxOperation(manager, readAt(0), waitMillis = 200))
+            sendHeaderRest.countDown()
+            assertTrue(bodyStarted.await(1, TimeUnit.SECONDS))
+            assertReadPending(termuxOperation(manager, readAt(0), waitMillis = 200))
+            sendBodyRest.countDown()
+            val reply = termuxOperation(manager, readAt(0))
+            assertEquals("completed", reply.outcome)
+            assertEquals("actual", reply.report?.getString("text"))
+            assertEquals(6L, reply.report?.getLong("next_cursor"))
+            val stop = termuxOperation(manager, io(JSONObject().put("op", "stop")))
+            assertEquals("stopped", stop.report?.getString("type"))
         }
-        assertEquals(ProcessIoPhase.READ_HEADER, deadline.phase)
-        assertEquals(ProcessIoFailureCause.DEADLINE, deadline.cause)
-        assertTrue(deadline.elapsedMillis in 1..120_000)
+    }
+
+    @Test fun aDifferentCursorDrainsButDoesNotClaimTheEarlierResponse() {
+        val respond = CountDownLatch(1)
+        withTermuxWorker(peerScenario = { peer, _ ->
+            assertEquals(0L, peer.receive().getLong("cursor"))
+            assertTrue(respond.await(3, TimeUnit.SECONDS))
+            peer.send(JSONObject().put("type", "read").put("cursor", 0).put("text", "old"))
+            assertEquals(7L, peer.receive().getLong("cursor"))
+            peer.send(JSONObject().put("type", "read").put("cursor", 7).put("text", "next"))
+        }) { manager ->
+            assertReadPending(termuxOperation(manager, readAt(0), waitMillis = 200))
+            respond.countDown()
+            val next = termuxOperation(manager, readAt(7))
+            assertEquals("completed", next.outcome)
+            assertEquals("next", next.report?.getString("text"))
+            assertEquals(7L, next.report?.getLong("cursor"))
+        }
+    }
+
+    @Test fun aPendingReadDoesNotWriteInputAndStopStillClosesTheWorker() {
+        withTermuxWorker(peerScenario = { peer, _ ->
+            assertEquals("read", peer.receive().getString("op"))
+            assertEquals(-1, peer.getInputStream().read())
+        }) { manager ->
+            assertReadPending(termuxOperation(manager, readAt(0), waitMillis = 200))
+            val write = io(JSONObject().put("op", "write").put("seq", 0).put("text", "never sent"))
+            assertEquals("cancelled", termuxOperation(manager, write, waitMillis = 200).outcome)
+            val stop = termuxOperation(manager, io(JSONObject().put("op", "stop")), waitMillis = 200)
+            assertEquals("unknown", stop.outcome)
+            assertEquals(ProcessIoFailureCause.DEADLINE, stop.ioFailure?.cause)
+            assertEquals(null, stop.report)
+        }
+    }
+
+    @Test fun revocationWhileReadResponseIsPendingClosesTheWorker() {
+        val authorized = AtomicBoolean(true)
+        val disconnected = CountDownLatch(1)
+        withTermuxWorker(authorized = authorized::get, peerScenario = { peer, _ ->
+            assertEquals("read", peer.receive().getString("op"))
+            assertEquals(-1, peer.getInputStream().read())
+            disconnected.countDown()
+        }) { manager ->
+            val deferred = termuxOperation(manager, readAt(0), waitMillis = 200)
+            assertReadPending(deferred)
+            authorized.set(false)
+            manager.revokeUnauthorized()
+            assertTrue(disconnected.await(1, TimeUnit.SECONDS))
+            assertFalse(deferred.reportAuthorized())
+            assertEquals("unavailable", termuxOperation(manager, readAt(0)).outcome)
+        }
+    }
+
+    @Test fun terminalWatcherDrainsPendingReadBeforeTakingFinalOutput() {
+        val complete = CountDownLatch(1)
+        val disconnected = CountDownLatch(1)
+        withTermuxWorker(outputHandoff = true, peerScenario = { peer, terminal ->
+            assertEquals("read", peer.receive().getString("op"))
+            assertTrue(complete.await(3, TimeUnit.SECONDS))
+            DataOutputStream(terminal.getOutputStream()).apply { writeByte(1); writeInt(9); flush() }
+            peer.send(JSONObject().put("type", "read").put("text", "previous"))
+            assertEquals("take_output", peer.receive().getString("op"))
+            peer.send(JSONObject().put("type", "snapshot").put("text", "final")
+                .put("replacement_widths", "").put("lost_before", 0).put("exit_code", 9).put("signal", JSONObject.NULL)
+                .put("accepted_seq", JSONObject.NULL).put("delivered_seq", JSONObject.NULL))
+            assertEquals(-1, peer.getInputStream().read())
+            disconnected.countDown()
+        }) { manager ->
+            assertReadPending(termuxOperation(manager, readAt(0), waitMillis = 200))
+            complete.countDown()
+            assertTrue(disconnected.await(3, TimeUnit.SECONDS))
+            val terminal = termuxOperation(manager, readAt(0))
+            assertEquals("completed", terminal.outcome)
+            assertEquals("final", terminal.report?.getString("text"))
+            assertEquals(9, terminal.report?.getInt("exit_code"))
+        }
+    }
+
+    private fun assertReadPending(result: PhoneProcesses.Result) {
+        assertEquals("completed", result.outcome)
+        val page = requireNotNull(result.report)
+        assertEquals("error", page.getString("type"))
+        assertEquals("read_pending", page.getString("error"))
+        assertFalse(page.has("next_cursor"))
+        assertFalse(page.has("accepted_seq"))
+    }
+
+    private fun readAt(cursor: Long) = io(JSONObject().put("op", "read").put("cursor", cursor))
+
+    private fun termuxOperation(manager: PhoneProcesses, request: PhoneProcessRequest, waitMillis: Long = 1500) =
+        manager.run(id, "termux", 10533, request, now() + waitMillis, manager.admission())
+
+    private fun withTermuxWorker(outputHandoff: Boolean = false, authorized: () -> Boolean = { true },
+        peerScenario: (Socket, Socket) -> Unit, exercise: (PhoneProcesses) -> Unit) {
+        val ended = CountDownLatch(1)
+        val failure = AtomicReference<Throwable?>()
+        PhoneProcesses(::now) { _, uid, config, _ ->
+            val boot = JSONObject(config.toString(Charsets.UTF_8))
+            val port = boot.getInt("port")
+            val nonce = boot.getString("nonce")
+            thread(isDaemon = true) {
+                try {
+                    Socket("127.0.0.1", port).use { peer ->
+                        peer.soTimeout = 4000
+                        peer.send(JSONObject().put("type", "hello").put("uid", uid).put("nonce", nonce))
+                        Socket("127.0.0.1", port).use { terminal ->
+                            terminal.send(JSONObject().put("type", "terminal_hello").put("uid", uid)
+                                .put("nonce", nonce).put("output_handoff", outputHandoff))
+                            assertEquals("start", peer.receive().getString("op"))
+                            peer.send(JSONObject().put("type", "started").put("uid", uid))
+                            assertEquals("read", peer.receive().getString("op"))
+                            peer.send(JSONObject().put("type", "read").put("text", "").put("running", true))
+                            peerScenario(peer, terminal)
+                        }
+                    }
+                } catch (problem: Throwable) {
+                    failure.set(problem)
+                } finally {
+                    ended.countDown()
+                }
+            }
+            null
+        }.use { manager ->
+            val started = manager.run(id, "termux", 10533, start(), now() + 3000, manager.admission(), authorized)
+            assertEquals("completed", started.outcome)
+            manager.acceptTerminal(id, started.report)
+            exercise(manager)
+        }
+        assertTrue(ended.await(2, TimeUnit.SECONDS))
+        failure.get()?.let { throw it }
     }
 
     @Test fun termuxReadDiagnosesUnexpectedResponseWithoutPublishingIt() {

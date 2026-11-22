@@ -237,11 +237,42 @@ internal class PhoneProcesses(private val now: () -> Long, private val launcher:
             var attempted = false
             var denied = false
             val observed = if (target == "termux") ExchangeObservation(now()) else null
+            var resumedPending = false
+            fun checkAdmission() {
+                denied = !ownsGrant(request.runnerId, runner)
+                check(!denied && operationAllowed())
+            }
+            val beforeSend = {
+                checkAdmission()
+                attempted = true
+            }
             try {
-                val response = finished?.reply(request.frame) ?: query(checkNotNull(socket), request.frame, deadline, observation = observed) {
-                    denied = !ownsGrant(request.runnerId, runner)
-                    check(!denied && operationAllowed())
-                    attempted = true
+                val response = when {
+                    finished != null -> finished.reply(request.frame)
+                    target == "termux" && (request.op == "read" || runner.pendingTermuxRead != null) -> {
+                        val control = checkNotNull(socket)
+                        val responseDeadline = minOf(deadline, now() + requestTimeout)
+                        try {
+                            termuxExchange(runner, control, request, responseDeadline, observed, beforeSend) {
+                                checkAdmission()
+                                resumedPending = true
+                                attempted = request.op == "read"
+                            }
+                        } catch (failure: SocketTimeoutException) {
+                            if (runner.pendingTermuxRead == null) throw failure
+                            when (request.op) {
+                                "read" -> JSONObject().put("type", "error").put("error", "read_pending")
+                                "stop" -> {
+                                    // The caller explicitly requested termination. No terminal status was verified.
+                                    attempted = true
+                                    throw failure
+                                }
+                                else -> return@withLock Result("cancelled")
+                            }
+                        }
+                    }
+                    else -> query(checkNotNull(socket), request.frame, deadline, observation = observed,
+                        beforeSend = beforeSend)
                 }
                 observed?.phase = ProcessIoPhase.CHECK_AUTHORIZATION
                 val authorized = ownsGrant(request.runnerId, runner) && operationAllowed()
@@ -260,7 +291,7 @@ internal class PhoneProcesses(private val now: () -> Long, private val launcher:
             } catch (failure: Exception) {
                 val outcome = when {
                     attempted -> "unknown"
-                    denied || socket?.isClosed == true -> "unavailable"
+                    denied || socket?.isClosed == true || resumedPending && runner.pendingTermuxRead != null -> "unavailable"
                     else -> "cancelled"
                 }
                 val diagnostic = if (attempted) observed?.failure(failure, now()) else null
@@ -268,6 +299,39 @@ internal class PhoneProcesses(private val now: () -> Long, private val launcher:
                 Result(outcome, ioFailure = diagnostic)
             }
         }
+    }
+
+    // One response can be outstanding on the ordered socket. Only read-only requests are resumable.
+    private data class PendingTermuxRead(val cursor: Long, val limit: Int?, val response: ResponseReader)
+
+    private fun termuxExchange(runner: Runner, socket: Socket, request: PhoneProcessRequest.Io, deadline: Long,
+        observation: ExchangeObservation?, beforeSend: () -> Unit, beforeResume: () -> Unit): JSONObject {
+        val cursor = request.frame.optLong("cursor")
+        val limit = request.frame.optInt("limit").takeIf { request.frame.has("limit") }
+        val pending = runner.pendingTermuxRead
+        if (pending != null) {
+            beforeResume()
+            val reply = finishPendingTermuxRead(runner, socket, pending, deadline, observation)
+            if (request.op == "read" && pending.cursor == cursor && pending.limit == limit) return reply
+        }
+        if (request.op != "read") return query(socket, request.frame, deadline, observation = observation, beforeSend = beforeSend)
+        val payload = encodeFrame(request.frame)
+        withSocketDeadline(socket, deadline, observation) {
+            beforeSend()
+            writeFrame(socket, payload, observation)
+        }
+        val issued = PendingTermuxRead(cursor, limit, ResponseReader(maxResponseBytes))
+        runner.pendingTermuxRead = issued
+        // A read timeout leaves the partial response intact without disconnecting the worker.
+        return finishPendingTermuxRead(runner, socket, issued, deadline, observation)
+    }
+
+    private fun finishPendingTermuxRead(runner: Runner, socket: Socket, pending: PendingTermuxRead,
+        deadline: Long, observation: ExchangeObservation? = null): JSONObject {
+        val reply = pending.response.read(socket, deadline, observation)
+        if (now() >= deadline) throw SocketTimeoutException()
+        runner.pendingTermuxRead = null
+        return reply
     }
 
     private class ExchangeObservation(private val started: Long) {
@@ -313,6 +377,9 @@ internal class PhoneProcesses(private val now: () -> Long, private val launcher:
                     continue
                 }
                 if (!ownsGrant(id, runner)) continue
+                runner.pendingTermuxRead?.let {
+                    finishPendingTermuxRead(runner, socket, it, now() + requestTimeout)
+                }
                 val snapshot = query(socket, JSONObject().put("op", "take_output"),
                     now() + requestTimeout, responseBytes = maxSnapshotBytes) {
                     check(ownsGrant(id, runner))
@@ -391,22 +458,36 @@ internal class PhoneProcesses(private val now: () -> Long, private val launcher:
 
     private fun query(socket: Socket, frame: JSONObject, deadline: Long, responseBytes: Int = maxResponseBytes,
         observation: ExchangeObservation? = null, beforeSend: () -> Unit = {}): JSONObject {
-        val payload = frame.toString().toByteArray(Charsets.UTF_8)
-        check(payload.size in 1..maxRequestBytes)
+        val payload = encodeFrame(frame)
         val responseDeadline = minOf(deadline, now() + requestTimeout)
+        return withSocketDeadline(socket, responseDeadline, observation) {
+            beforeSend()
+            writeFrame(socket, payload, observation)
+            read(socket, responseDeadline, responseBytes, observation)
+        }
+    }
+
+    private fun encodeFrame(frame: JSONObject): ByteArray = frame.toString().toByteArray(Charsets.UTF_8).also {
+        check(it.size in 1..maxRequestBytes)
+    }
+
+    private fun writeFrame(socket: Socket, payload: ByteArray, observation: ExchangeObservation?) {
+        observation?.phase = ProcessIoPhase.WRITE_REQUEST
+        DataOutputStream(socket.getOutputStream()).apply {
+            writeInt(payload.size)
+            write(payload)
+            flush()
+        }
+    }
+
+    private fun <T> withSocketDeadline(socket: Socket, deadline: Long, observation: ExchangeObservation?,
+        operation: () -> T): T {
         val waiting = AtomicReference(QueryState.WAITING)
         val watchdog = timeouts.schedule({
             if (waiting.compareAndSet(QueryState.WAITING, QueryState.EXPIRED)) socket.closeQuietly()
-        }, remaining(responseDeadline).toLong(), TimeUnit.MILLISECONDS)
+        }, remaining(deadline).toLong(), TimeUnit.MILLISECONDS)
         try {
-            beforeSend()
-            observation?.phase = ProcessIoPhase.WRITE_REQUEST
-            DataOutputStream(socket.getOutputStream()).apply {
-                writeInt(payload.size)
-                write(payload)
-                flush()
-            }
-            val reply = read(socket, responseDeadline, responseBytes, observation)
+            val reply = operation()
             if (!waiting.compareAndSet(QueryState.WAITING, QueryState.COMPLETED)) throw SocketTimeoutException()
             return reply
         } catch (failure: Exception) {
@@ -420,27 +501,38 @@ internal class PhoneProcesses(private val now: () -> Long, private val launcher:
     }
 
     private fun read(socket: Socket, deadline: Long, maxBytes: Int = maxResponseBytes,
-        observation: ExchangeObservation? = null): JSONObject {
-        observation?.phase = ProcessIoPhase.READ_HEADER
-        val input = socket.getInputStream()
-        fun readExactly(size: Int): ByteArray {
-            val bytes = ByteArray(size)
-            var offset = 0
-            while (offset < size) {
-                socket.soTimeout = remaining(deadline)
-                val count = input.read(bytes, offset, size - offset)
-                if (count < 0) throw EOFException()
-                offset += count
+        observation: ExchangeObservation? = null): JSONObject = ResponseReader(maxBytes).read(socket, deadline, observation)
+
+    private inner class ResponseReader(private val maxBytes: Int) {
+        private val header = ByteBuffer.allocate(Int.SIZE_BYTES)
+        private var body: ByteBuffer? = null
+        private var decoded: JSONObject? = null
+
+        fun read(socket: Socket, deadline: Long, observation: ExchangeObservation?): JSONObject {
+            decoded?.let { return it }
+            val input = socket.getInputStream()
+            fun fill(buffer: ByteBuffer) {
+                while (buffer.hasRemaining()) {
+                    socket.soTimeout = remaining(deadline)
+                    val count = input.read(buffer.array(), buffer.position(), buffer.remaining())
+                    if (count < 0) throw EOFException()
+                    buffer.position(buffer.position() + count)
+                }
             }
-            return bytes
+            val payload = body ?: run {
+                observation?.phase = ProcessIoPhase.READ_HEADER
+                fill(header)
+                observation?.phase = ProcessIoPhase.VALIDATE_HEADER
+                val size = header.getInt(0)
+                check(size in 1..maxBytes)
+                ByteBuffer.allocate(size).also { body = it }
+            }
+            observation?.phase = ProcessIoPhase.READ_BODY
+            fill(payload)
+            observation?.phase = ProcessIoPhase.DECODE_RESPONSE
+            payload.flip()
+            return JSONObject(Charsets.UTF_8.newDecoder().decode(payload).toString()).also { decoded = it }
         }
-        val size = ByteBuffer.wrap(readExactly(Int.SIZE_BYTES)).int
-        observation?.phase = ProcessIoPhase.VALIDATE_HEADER
-        check(size in 1..maxBytes)
-        observation?.phase = ProcessIoPhase.READ_BODY
-        val bytes = readExactly(size)
-        observation?.phase = ProcessIoPhase.DECODE_RESPONSE
-        return JSONObject(Charsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString())
     }
 
     private fun remaining(deadline: Long): Int {
@@ -579,6 +671,7 @@ internal class PhoneProcesses(private val now: () -> Long, private val launcher:
         var watch = false
         var outputHandoff = false
         val exchange = ReentrantLock()
+        var pendingTermuxRead: PendingTermuxRead? = null
         var coveredOutput = 0L
         fun isAuthorized() = runCatching(authorized).getOrDefault(false)
         private var closed = false

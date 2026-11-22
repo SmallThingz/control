@@ -156,6 +156,7 @@ enum InputFailure {
 #[serde(rename_all = "snake_case")]
 pub enum ProcessError {
     SpawnFailed,
+    ReadPending,
     InvalidCursor,
     InvalidLimit,
     InputTooLarge,
@@ -270,6 +271,12 @@ impl ProcessResult {
             (ProcessFrame::Started(output), None) => {
                 output.valid(0, initial_limit) && output.accepted_seq.is_none()
             }
+            (
+                ProcessFrame::Error {
+                    error: ProcessError::ReadPending,
+                },
+                Some(ProcessInput::Read { .. }),
+            ) => target == "termux",
             (ProcessFrame::Read(output), Some(ProcessInput::Read { cursor, limit })) => {
                 output.valid(*cursor, limit.unwrap_or(DEFAULT_READ_LIMIT))
             }
@@ -305,6 +312,21 @@ impl ProcessResult {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn read_pending_reports_neither_output_progress_nor_other_operation_success() {
+        let value =
+            json!({"type":"error", "runner_id":"runner", "uid":10533, "error":"read_pending"});
+        let report: ProcessResult = serde_json::from_value(value.clone()).unwrap();
+        let read = ProcessInput::Read {
+            cursor: 8,
+            limit: None,
+        };
+        assert!(report.valid("termux", "runner", 0, Some(&read)));
+        assert!(!report.valid("android", "runner", 0, Some(&read)));
+        assert!(!report.valid("termux", "runner", 0, Some(&ProcessInput::Stop)));
+        assert_eq!(serde_json::to_value(report).unwrap(), value);
+    }
 
     #[test]
     fn receipt_cursors_count_source_bytes_for_the_rendered_text() {
