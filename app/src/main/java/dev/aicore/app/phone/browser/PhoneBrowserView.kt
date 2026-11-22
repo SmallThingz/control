@@ -108,6 +108,7 @@ internal class PhoneBrowserView(
             }
         var title: String? = null
         var status: String? = null
+        var locationWarning = false
         val loadingProgress = BrowserLoadingProgress()
         var loadingOperation = 0L
         var loadingFailed = false
@@ -593,6 +594,7 @@ internal class PhoneBrowserView(
         tab.navigationListener = null
         tab.permissionGrants.clear()
         tab.permissionDenials.clear()
+        tab.locationWarning = false
         tab.pageReady = false
         tab.committedPermissionUrl = null
         if (resumedPage === web) resumedPage = null
@@ -663,6 +665,7 @@ internal class PhoneBrowserView(
             applyAddressKeyboardHideWhenFocused()
             resolveSitePermissionWhenVisible()
             resolveFileSelectionWhenVisible()
+            if (activeTab.locationWarning) renderStatus()
         }
         if (hasWindowFocus && openDebuggingOnFocus) {
             openDebuggingOnFocus = false
@@ -1456,7 +1459,8 @@ internal class PhoneBrowserView(
         if (BrowserSitePermission.LOCATION in request.permissions &&
             BrowserSitePermission.LOCATION.androidRecovery(context) == BrowserPermissionRecovery.DEVICE_LOCATION) {
             // WebView still owns the provider error after receiving the site's Allow.
-            showStatus(context.getString(R.string.browser_device_location_off_recovery))
+            request.tab.locationWarning = true
+            renderStatus()
         }
         if (!request.confirmed) {
             if (request.permissions.all {
@@ -1785,6 +1789,7 @@ internal class PhoneBrowserView(
         tab.page?.let { fullscreen.dismiss(it) }
         if (tab === activeTab) invalidateSharedPage()
         tab.permissionDenials.clear()
+        tab.locationWarning = false
         tab.pageReady = false
         tab.committedPermissionUrl = null
         tab.loadingFailed = false
@@ -1883,7 +1888,14 @@ internal class PhoneBrowserView(
     }
 
     private fun renderStatus() {
-        val message = listOfNotNull(activeTab.status, debugFeedback).joinToString("\n")
+        val locationWarning = if (activeTab.locationWarning &&
+            BrowserSitePermission.LOCATION.androidRecovery(context) == BrowserPermissionRecovery.DEVICE_LOCATION) {
+            context.getString(R.string.browser_device_location_off_recovery)
+        } else {
+            activeTab.locationWarning = false
+            null
+        }
+        val message = listOfNotNull(locationWarning, activeTab.status, debugFeedback).joinToString("\n")
         status.text = message
         status.visibility = if (message.isEmpty() || fullscreen.isShowing || tabOverview != null || browserSettings != null)
             View.GONE else View.VISIBLE
