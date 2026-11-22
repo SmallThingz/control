@@ -719,6 +719,7 @@ internal class PhoneCommandTranscriptView(
             val next = entry ?: return
             val previouslyExpanded = expandedId
             expandedId = if (expanded) null else next.id
+            if (expandedId != null) tail.commandOpened(isLatest = next.id == snapshot.lastOrNull()?.id)
             openingRow = expandedId?.let { OpeningRow(it, top) }
             val animate = isAttachedToWindow && readCachedAnimatorDurationScale(context) > 0f
             for (index in 0 until list.childCount) {

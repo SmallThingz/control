@@ -12,6 +12,10 @@ internal class TranscriptTailFollow {
         if (atTail || towardHistory) isFollowing = atTail
     }
 
+    fun commandOpened(isLatest: Boolean) {
+        if (!isLatest) isFollowing = false
+    }
+
     fun canFollow(interacting: Boolean, readingRow: Boolean): Boolean =
         isFollowing && !interacting && !readingRow
 }

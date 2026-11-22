@@ -32,6 +32,18 @@ class TranscriptTailFollowTest {
         assertTrue(follow.canFollow(interacting = false, readingRow = false))
     }
 
+    @Test fun openingAnOlderCommandKeepsReadingUntilTheUserReturnsToTheTail() {
+        val follow = TranscriptTailFollow()
+        follow.commandOpened(isLatest = true)
+        assertTrue(follow.canFollow(interacting = false, readingRow = false))
+        follow.commandOpened(isLatest = false)
+        assertFalse(follow.canFollow(interacting = false, readingRow = false))
+        follow.commandOpened(isLatest = true)
+        assertFalse(follow.canFollow(interacting = false, readingRow = false))
+        follow.userScrolled(atTail = true, towardHistory = false)
+        assertTrue(follow.canFollow(interacting = false, readingRow = false))
+    }
+
     @Test fun retainsManualReadingAcrossViewRecreation() {
         val old = TranscriptTailFollow()
         old.userScrolled(atTail = false, towardHistory = true)
