@@ -63,6 +63,8 @@ internal class PhoneCommandTranscriptView(
     private var navigating = false
     private var layingOutList = false
     private var userNavigationAnchor: Pair<Int, Int>? = null
+    private var deferredSnapshot: PhoneCommandSnapshot? = null
+    private val bindDeferredSnapshot = Runnable { deferredSnapshot?.let(::bind) }
     private var gestureAnchor: Pair<Int, Int>? = null
     private var tailSelection: Triple<Long, Int, Int>? = null
     private var tailAlignmentPending = false
@@ -183,6 +185,7 @@ internal class PhoneCommandTranscriptView(
             if (gestureAnchor != null) gestureAnchor = scrollPosition()
             if (openingRow != null) revealOpeningRow()
             else scheduleTailAlignment()
+            scheduleDeferredBind()
         }
     }.apply {
         divider = null
@@ -226,6 +229,7 @@ internal class PhoneCommandTranscriptView(
             expansionLifecycle?.addObserver(expansionLifecycleObserver)
             visibleRow(expandedId)?.restoreDisclosure()
             syncExpansionRuntime()
+            scheduleDeferredBind()
         }
 
         override fun onVisibilityAggregated(isVisible: Boolean) {
@@ -234,6 +238,7 @@ internal class PhoneCommandTranscriptView(
         }
 
         override fun onDetachedFromWindow() {
+            list.removeCallbacks(bindDeferredSnapshot)
             openingRow = null
             touching = false
             list.removeCallbacks(alignTail)
@@ -276,6 +281,7 @@ internal class PhoneCommandTranscriptView(
             closeCommandDialog()
         }
         view.visibility = if (shown) View.VISIBLE else View.GONE
+        scheduleDeferredBind()
     }
 
     fun restore(state: Bundle?) {
@@ -302,15 +308,25 @@ internal class PhoneCommandTranscriptView(
     private fun retainsRow(id: Long): Boolean =
         if (id == TRANSCRIPT_OMISSION_ID) positions.hasOmission else snapshot.binarySearchBy(id) { it.id } >= 0
 
+    private fun scheduleDeferredBind() {
+        if (deferredSnapshot == null) return
+        list.removeCallbacks(bindDeferredSnapshot)
+        list.postOnAnimation(bindDeferredSnapshot)
+    }
+
     fun bind(entries: PhoneCommandSnapshot) {
+        if (userNavigationAnchor != null) {
+            // Let the accepted input lay out before a data change can replace its selection.
+            deferredSnapshot = entries
+            return
+        }
+        deferredSnapshot = null
         val prior = snapshot
         if (prior == entries && prior.omittedCount == entries.omittedCount) return
         val nextPositions = TranscriptListPositions(entries.size, entries.omittedCount)
         val sameRows = positions.hasOmission == nextPositions.hasOmission &&
             prior.size == entries.size && prior.indices.all { prior[it].id == entries[it].id }
         val followUpdate = shouldFollowTail()
-        // Content changes can invalidate a deferred navigation comparison without any user movement.
-        userNavigationAnchor = null
         if (!sameRows) openingRow = null
         if (expandedId != null && entries.none { it.id == expandedId }) expandedId = null
         if (commandDialog?.first?.let { id -> entries.none { it.id == id } } == true) closeCommandDialog()
