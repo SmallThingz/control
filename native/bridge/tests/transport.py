@@ -1730,3 +1730,43 @@ post(device, "/phone/result", receipt, "a", expected=401)
 assert call(one, "job", {"id": lost_result["id"]})["process_result"] == frame
 assert phone("poll", session=session)["request"] is None
 phone("disconnect", session=session)
+
+# Termux I/O diagnostics cross only the authenticated result and receipt routes.
+session = phone("session", targets=["termux"], process_modes=["termux"])["session"]
+
+
+def claimed_termux_read():
+    started = begin(mode="termux")
+    assert phone("poll", session=session)["request"]["id"] == started["id"]
+    phone("claim", session=session, id=started["id"])
+    frame = output_frame(started["id"], 10533, running=True, output_closed=False, exit_code=None)
+    phone("result", session=session, id=started["id"], outcome="completed", process_result=frame)
+    read = interact(one, started, "read", cursor=0, receipt_continuation=True)
+    assert phone("poll", session=session)["request"]["id"] == read["id"]
+    phone("claim", session=session, id=read["id"])
+    return read
+
+
+errored = claimed_termux_read()
+retired = claimed_termux_read()
+diagnostic = {"source": "phone", "phase": "read_header", "cause": "deadline", "elapsed_ms": 2000}
+report = {"session": session, "id": errored["id"], "outcome": "unknown",
+          "process_generation": 0, "process_io_failure": diagnostic}
+post(device, "/phone/result", report, "a", expected=401)
+phone("result", **{**report, "process_io_failure": {"source": "generation_advanced"}}, expected=400)
+phone("result", **{**report, "process_io_failure": {**diagnostic, "extra": True}}, expected=400)
+post(device, "/phone/result", report, "b", discard_reply=True)
+phone("result", **report)
+phone("result", **{**report, "process_io_failure": {**diagnostic, "elapsed_ms": 1999}}, expected=409)
+phone("result", **{key: value for key, value in report.items() if key != "process_io_failure"}, expected=409)
+call(two, "job", {"id": errored["id"]}, error=True)
+call(two, "job", {"id": errored["id"], "receipt_proof": "f" * 64}, error=True)
+assert call(two, "job", {"id": errored["id"], "receipt_proof": errored["receipt_proof"]}) == {
+    "id": errored["id"], "outcome": "unknown", "process_io_failure": diagnostic,
+}
+assert phone("poll", session=session, process_generation=1)["request"] is None
+phone("result", **{**report, "id": retired["id"]}, expected=409)
+assert call(one, "job", {"id": retired["id"]}) == {
+    "id": retired["id"], "outcome": "unknown", "process_io_failure": {"source": "generation_advanced"},
+}
+phone("disconnect", session=session)
