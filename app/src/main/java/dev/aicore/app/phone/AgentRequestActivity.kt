@@ -9,16 +9,15 @@ import android.os.Build
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
-import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import dev.aicore.app.R
 import smallthingz.ui.components.NativePermissionDialog
 import smallthingz.ui.components.NativeFloatingPanelSurface
+import smallthingz.ui.components.NativeRequestContent
 
 private class AgentRequestPanel(
     context: Context,
@@ -38,65 +37,36 @@ private class AgentRequestPanel(
         style.button(context.getString(R.string.agent_requests_approve), primary = true) { respond("accepted") }
             .apply { filterTouchesWhenObscured = true } else null
 
-    private val body = LinearLayout(context).apply {
-        orientation = LinearLayout.VERTICAL
-        val inset = style.dp(panel.horizontalPaddingDp)
-        setPaddingRelative(inset, style.dp(panel.topPaddingDp), inset, style.dp(panel.bottomPaddingDp))
-        val header = LinearLayout(context).apply {
+    private val content = NativeRequestContent(
+        context = context,
+        colors = style.colors,
+        title = item.spec.title,
+        body = item.spec.message,
+        footer = accept?.let { style.actionPair(first, it) } ?: first,
+        header = LinearLayout(context).apply {
             gravity = Gravity.CENTER_VERTICAL
             addView(style.text(context.getString(R.string.agent_requests_title), secondary = true),
                 LinearLayout.LayoutParams(0, -2, 1f))
             addView(dismiss, LinearLayout.LayoutParams(-2, -2))
-        }
-        addView(header, LinearLayout.LayoutParams(-1, -2))
-        addView(style.text(item.spec.title, heading = true, role = panel.titleRole), LinearLayout.LayoutParams(-1, -2))
-        val message = style.text(item.spec.message).apply {
-            setPaddingRelative(0, style.dp(8), 0, style.dp(8))
-        }
-        val scroll = object : ScrollView(context) {
-            override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-                val available = context.resources.displayMetrics.heightPixels
-                val cap = (available * .4f).toInt().coerceAtLeast(style.dp(72))
-                val supplied = MeasureSpec.getSize(heightMeasureSpec).takeIf {
-                    MeasureSpec.getMode(heightMeasureSpec) != MeasureSpec.UNSPECIFIED
-                } ?: cap
-                super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(minOf(cap, supplied), MeasureSpec.AT_MOST))
-            }
-        }.apply { isFillViewport = false; addView(message) }
-        addView(scroll, LinearLayout.LayoutParams(-1, -2))
-        addView(style.text(context.getString(R.string.agent_requests_reply_hint), secondary = true).apply {
-            setPaddingRelative(0, 0, 0, style.dp(8))
-        }, LinearLayout.LayoutParams(-1, -2))
-    }
+        },
+        hint = context.getString(R.string.agent_requests_reply_hint),
+        appearance = style.appearance,
+        dispose = {
+            dismiss.close()
+            first.close()
+            accept?.close()
+        },
+    )
 
-    private val viewport = object : ViewGroup(context) {
-        private val content = ScrollView(context).apply { addView(body) }
-        private val actions = ScrollView(context).apply {
-            setPaddingRelative(style.dp(panel.horizontalPaddingDp), 0,
-                style.dp(panel.horizontalPaddingDp), style.dp(panel.bottomPaddingDp))
-            addView(accept?.let { style.actionPair(first, it) } ?: first)
-        }
-        init { addView(content); addView(actions) }
-        override fun onMeasure(w: Int, h: Int) {
-            val width = MeasureSpec.getSize(w)
-            val screenCap = (context.resources.displayMetrics.heightPixels * .85f).toInt()
-            val limit = if (MeasureSpec.getMode(h) == MeasureSpec.UNSPECIFIED) screenCap
-                else minOf(screenCap, MeasureSpec.getSize(h))
-            val exactWidth = MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY)
-            val minimumBody = minOf(style.dp(24), limit / 3)
-            actions.measure(exactWidth, MeasureSpec.makeMeasureSpec((limit - minimumBody).coerceAtLeast(0), MeasureSpec.AT_MOST))
-            content.measure(exactWidth, MeasureSpec.makeMeasureSpec((limit - actions.measuredHeight).coerceAtLeast(0), MeasureSpec.AT_MOST))
-            setMeasuredDimension(width, minOf(limit, content.measuredHeight + actions.measuredHeight))
-        }
-        override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
-            content.layout(0, 0, width, content.measuredHeight)
-            actions.layout(0, content.bottom, width, content.bottom + actions.measuredHeight)
-        }
+    private val contentViewport = FrameLayout(context).apply {
+        setPaddingRelative(style.dp(panel.horizontalPaddingDp), style.dp(panel.topPaddingDp),
+            style.dp(panel.horizontalPaddingDp), style.dp(panel.bottomPaddingDp))
+        addView(content.view, FrameLayout.LayoutParams(-1, -2))
     }
 
     val surface: View = object : NativeFloatingPanelSurface(context, style.textDensity.density, panel, style.colors) {
         private var blockedGesture = false
-        init { setPanelViewport(viewport) }
+        init { setPanelViewport(contentViewport) }
         override fun dispatchTouchEvent(event: MotionEvent): Boolean {
             if (event.actionMasked == MotionEvent.ACTION_DOWN) blockedGesture = false
             val obscured = event.flags and MotionEvent.FLAG_WINDOW_IS_OBSCURED != 0 ||
@@ -118,14 +88,7 @@ private class AgentRequestPanel(
         }
     }
 
-    private var closed = false
-    override fun close() {
-        if (closed) return
-        closed = true
-        dismiss.close()
-        first.close()
-        accept?.close()
-    }
+    override fun close() = content.close()
 }
 
 /** Opened only by the user's notification tap; remote requests never launch an Activity. */
