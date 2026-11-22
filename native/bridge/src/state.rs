@@ -353,6 +353,7 @@ struct Session {
     app_control: Option<AppControl>,
     app_control_revoked: bool,
     command_admission: Option<(CommandAdmission, Duration)>,
+    visible_approval: Option<(String, Duration)>,
     seen: Duration,
     directories: VecDeque<Directory>,
     process_modes: Vec<String>,
@@ -410,6 +411,7 @@ struct Job {
     action: Action,
     stage: String,
     ui_revoked: bool,
+    integration_response: Option<bool>,
     snapshot_at_submission: Option<String>,
     deadline: Duration,
     report: Option<Report>,
@@ -604,6 +606,10 @@ impl Hub {
     pub fn revoke_app_control(&mut self) -> Reply {
         let session = self.session.as_mut().ok_or(StatusCode::UNAUTHORIZED)?;
         session.app_control_revoked = true;
+        session.visible_approval = None;
+        for job in &mut self.jobs {
+            job.integration_response = None;
+        }
         if session
             .app_control
             .take()
@@ -630,6 +636,10 @@ impl Hub {
         }
         let epoch = control.epoch;
         if changed && !enabled {
+            session.visible_approval = None;
+            for job in &mut self.jobs {
+                job.integration_response = None;
+            }
             self.retire_visible_jobs();
         }
         Ok(json!({"app_control":enabled,"app_control_epoch":epoch}))
@@ -714,6 +724,7 @@ impl Hub {
             app_control,
             app_control_revoked: false,
             command_admission: None,
+            visible_approval: None,
             seen,
             directories: VecDeque::new(),
             process_modes,
@@ -872,6 +883,40 @@ impl Hub {
         request: ProviderRequest,
         continuations: Continuations,
     ) -> Result<Value, &'static str> {
+        if let ProviderRequest::RequestEnable { provider } = &request {
+            if !request.valid() || !self.permits("android") {
+                return Err("Android integration approval requires an enabled Android target");
+            }
+            let matching = self.jobs.iter_mut().find(|job| {
+                job.active()
+                    && matches!(
+                        &job.action.provider_request,
+                        Some(ProviderRequest::RequestEnable { .. })
+                    )
+            });
+            if let Some(job) = matching {
+                if job.owner != owner
+                    || !matches!(&job.action.provider_request,
+                    Some(ProviderRequest::RequestEnable { provider: pending }) if pending == provider)
+                {
+                    return Err("Another integration approval is pending");
+                }
+                let mut receipt = job.status();
+                if continuations.receipt || continuations.cancel {
+                    job.proof_expires_at
+                        .get_or_insert(job.deadline + CONTINUATION_LIFE - REQUEST_LIFE);
+                }
+                if continuations.receipt {
+                    receipt["receipt_proof"] =
+                        json!(job.receipt_proof.get_or_insert_with(random_hex::<32>));
+                }
+                if continuations.cancel && job.stage != "claimed" {
+                    receipt["cancel_proof"] =
+                        json!(job.cancel_proof.get_or_insert_with(random_hex::<32>));
+                }
+                return Ok(receipt);
+            }
+        }
         self.submit(
             owner,
             "android",
@@ -888,6 +933,56 @@ impl Hub {
             },
             continuations,
         )
+    }
+
+    pub fn observe_visible_approval(&mut self, id: Option<&str>) {
+        if let Some(session) = &mut self.session {
+            session.visible_approval = id.map(|id| (id.into(), session.seen));
+        }
+    }
+
+    fn approval_visible(&self, id: &str) -> bool {
+        self.app_control()
+            && self.pairing_elapsed().is_some_and(|now| {
+                self.session
+                    .as_ref()
+                    .and_then(|session| session.visible_approval.as_ref())
+                    .is_some_and(|(visible, reported)| {
+                        visible == id && now.saturating_sub(*reported) < Duration::from_secs(2)
+                    })
+            })
+    }
+
+    pub fn respond_to_integration(
+        &mut self,
+        owner: &str,
+        id: &str,
+        accept: bool,
+    ) -> Result<Value, &'static str> {
+        if !self.approval_visible(id) {
+            return Err("Integration approval prompt is not visible in app control");
+        }
+        let job = self
+            .jobs
+            .iter_mut()
+            .find(|job| {
+                job.id == id
+                    && job.owner == owner
+                    && job.stage == "awaiting_approval"
+                    && matches!(
+                        &job.action.provider_request,
+                        Some(ProviderRequest::RequestEnable { .. })
+                    )
+            })
+            .ok_or("No matching integration approval prompt")?;
+        if job
+            .integration_response
+            .is_some_and(|previous| previous != accept)
+        {
+            return Err("An integration response was already submitted");
+        }
+        job.integration_response = Some(accept);
+        Ok(job.status())
     }
 
     pub fn submit_file(
@@ -1109,6 +1204,7 @@ impl Hub {
             action,
             stage: "queued".into(),
             ui_revoked: false,
+            integration_response: None,
             snapshot_at_submission,
             deadline,
             report: None,
@@ -1154,7 +1250,7 @@ impl Hub {
         self.jobs
             .iter()
             .find(|job| job.id == id && job.accepts_proof(now, job.receipt_proof.as_deref(), proof))
-            .map(Job::receipt)
+            .map(|job| self.job_receipt(job))
             .ok_or("Unknown request")
     }
 
@@ -1162,8 +1258,22 @@ impl Hub {
         self.jobs
             .iter()
             .find(|j| j.owner == owner && j.id == id)
-            .map(Job::receipt)
+            .map(|job| self.job_receipt(job))
             .ok_or("Unknown request")
+    }
+
+    fn job_receipt(&self, job: &Job) -> Value {
+        let mut receipt = job.receipt();
+        if job.stage == "awaiting_approval"
+            && matches!(
+                &job.action.provider_request,
+                Some(ProviderRequest::RequestEnable { .. })
+            )
+            && self.approval_visible(&job.id)
+        {
+            receipt["prompt_visible"] = json!(true);
+        }
+        receipt
     }
 
     pub fn cancel(
@@ -1226,19 +1336,56 @@ impl Hub {
     }
 
     pub fn poll(&mut self) -> Value {
+        let now = self.pairing_elapsed();
+        let approval = self
+            .jobs
+            .iter_mut()
+            .find(|job| {
+                job.active()
+                    && job.stage != "claimed"
+                    && matches!(
+                        &job.action.provider_request,
+                        Some(ProviderRequest::RequestEnable { .. })
+                    )
+            })
+            .map(|job| {
+                job.stage = "awaiting_approval".into();
+                let mut request = serde_json::to_value(&job.action).unwrap();
+                request["id"] = json!(job.id);
+                request["target"] = json!(job.target);
+                let remaining_ms = now.map_or(0, |now| job.deadline.saturating_sub(now).as_millis() as u64);
+                json!({"request": request, "agent_accept": job.integration_response, "remaining_ms": remaining_ms})
+            });
+        let mut reply = self.poll_command();
+        if let Some(approval) = approval {
+            reply["integration_offer"] = approval;
+        }
+        reply
+    }
+
+    fn poll_command(&mut self) -> Value {
         let index = loop {
-            if let Some(index) = self
-                .jobs
-                .iter()
-                .position(|job| job.stage == "awaiting_approval")
-            {
+            if let Some(index) = self.jobs.iter().position(|job| {
+                job.stage == "awaiting_approval"
+                    && !matches!(
+                        &job.action.provider_request,
+                        Some(ProviderRequest::RequestEnable { .. })
+                    )
+            }) {
                 break index;
             }
             let mut shared_claimed = false;
             let mut busy_runners = HashSet::new();
             for job in self.jobs.iter().filter(|job| job.stage == "claimed") {
                 match &job.action.process {
-                    None => shared_claimed = true,
+                    None => {
+                        if !matches!(
+                            &job.action.provider_request,
+                            Some(ProviderRequest::RequestEnable { .. })
+                        ) {
+                            shared_claimed = true;
+                        }
+                    }
                     Some(ProcessAction::Io(io)) => {
                         busy_runners.insert(io.runner_id.as_str());
                     }
@@ -1646,6 +1793,34 @@ mod tests {
         assert!(hub.command_admission().is_none());
         assert!(hub.connected());
         assert!(hub.permits("android"));
+    }
+
+    #[test]
+    fn integration_agent_response_requires_a_fresh_matching_prompt() {
+        let mut hub = paired_with_test_clock();
+        let session = hub.session.as_ref().unwrap().id.clone();
+        hub.admit_app_control().unwrap();
+        hub.set_app_control_enabled(1, true).unwrap();
+        let enable = ProviderRequest::RequestEnable {
+            provider: "dev.fixture/Service".into(),
+        };
+        let receipt = hub
+            .submit_provider("owner", enable, Continuations::default())
+            .unwrap();
+        let id = receipt["id"].as_str().unwrap();
+        hub.poll();
+        hub.observe_visible_approval(Some("other"));
+        assert!(hub.respond_to_integration("owner", id, true).is_err());
+        hub.observe_visible_approval(Some(id));
+        BOOT_SECONDS.set(Some(101));
+        assert_eq!(hub.receipt("owner", id).unwrap()["prompt_visible"], true);
+        BOOT_SECONDS.set(Some(102));
+        assert!(hub.respond_to_integration("owner", id, true).is_err());
+        hub.authenticate(&session).unwrap();
+        hub.observe_visible_approval(Some(id));
+        assert!(hub.respond_to_integration("owner", id, true).is_ok());
+        hub.revoke_app_control().unwrap();
+        assert!(hub.respond_to_integration("owner", id, true).is_err());
     }
 
     #[test]

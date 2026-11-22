@@ -1,6 +1,6 @@
 # Control Android MCP tools profile v1
 
-Android apps can advertise a local tool provider for Control. Discovery exposes an app and its Android service to the local user. Control keeps integrations disabled until the user enables each one. The provider owns its approval screen, grants, scopes, and revocation.
+Android apps can advertise a local tool provider for Control. Control discovers an app and its advertised Android service. An integration requires Control approval and the provider's own access grant. The provider owns its approval screen, grants, scopes, and revocation.
 
 V1 carries MCP 2026-07-28 JSON-RPC requests over Android Binder. It supports complete request and response pairs for `server/discover`, `tools/list`, and `tools/call` with per-request metadata. Control's upstream MCP connection has its own lifecycle and version. [MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28), [server discovery](https://modelcontextprotocol.io/specification/2026-07-28/server/discover), [tools](https://modelcontextprotocol.io/specification/2026-07-28/server/tools).
 
@@ -21,6 +21,12 @@ An Android provider app declares an exported bound service running with its appl
 Control declares package visibility for that action, enumerates matching enabled services in its Android user, and binds the selected service by explicit component. The integration ID is the full `ComponentName.flattenToString()` string. Control remembers the selected package's installed UID, original install time, and current APK signing certificate set in credential-protected storage. A changed install or signer set requires a new local enable. Ordinary updates retain the local setting when those values match.
 
 The production Control application ID is `app.smallthingz.control`. Android's package manager and Binder establish the installed identity at runtime.
+
+## Agent-requested enablement
+
+An agent using a paired on-device Control session with the Android target can call `mcp` with `op: "discover"` to list installed integrations and their local enablement flags. Catalog IDs identify components and carry no tool access. `op: "request_enable"` takes one catalog `provider` ID and opens a Control approval prompt. In the background, the notification opens Control for review. Requests can be rejected, canceled before acceptance, or expire.
+
+The active MCP session can use `op: "respond_enable"` with the approval job ID and an explicit Accept or Reject decision while App control is enabled and that exact prompt is visible. Control applies the same button action shown to the user. A provider that requires its own consent still presents that consent independently. Control reports the integration enabled only after it verifies the provider callback grants access and saves the local opt-in for the same installation. Use `op: "providers"` to obtain an active `route_ref` for that authorized provider.
 
 ## Binder interface
 

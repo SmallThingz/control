@@ -1720,6 +1720,10 @@ class PhoneActivity : Activity() {
         session.open(endpoint, token, initialDormantAppControl = waitForBinding)
     }
 
+    private val integrationApproval by lazy {
+        PhoneIntegrationApproval(this) { foreground && !isFinishing && !isDestroyed }
+    }
+
     private val sessionPresentation = object : PhoneSession.Presentation {
         override val foreground get() = this@PhoneActivity.foreground
         override val focused get() = foreground && hasWindowFocus() && !isFinishing && !isDestroyed
@@ -1737,6 +1741,17 @@ class PhoneActivity : Activity() {
 
         override fun onStatus(session: PhoneSession, message: String) {
             if (pairing === session) render()
+        }
+
+        override fun onIntegrationApprovalChanged(session: PhoneSession) {
+            if (pairing === session) integrationApproval.refresh(session)
+        }
+
+        override fun canRespondToIntegrationAsAgent(offer: PhoneIntegrationOffer) =
+            integrationApproval.canRespondAsAgent(offer)
+
+        override fun respondToIntegrationAsAgent(offer: PhoneIntegrationOffer, accept: Boolean) {
+            integrationApproval.respondAsAgent(offer, accept)
         }
 
         override fun onDetached(session: PhoneSession, message: String) {
@@ -1919,6 +1934,7 @@ class PhoneActivity : Activity() {
         val session = pairing
         val pendingReview = reviewing
         pairing = null
+        integrationApproval.cancel()
         reviewing = null
         cdp.disable()
         TermuxWorkspace.cancel(this)
@@ -1936,10 +1952,12 @@ class PhoneActivity : Activity() {
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
+        if (::execution.isInitialized) integrationApproval.refresh(pairing)
         if (hasFocus && ::execution.isInitialized && foreground && !isDestroyed) {
             visitingPermissionSettings = false
             if (!controllerMetadataReady && !controllerChanging) readController()
             attachServiceSession()
+            integrationApproval.refresh(pairing)
             providerSettings.refresh()
             render()
             restoreAboutLogoFocus()
@@ -1984,6 +2002,7 @@ class PhoneActivity : Activity() {
     @Deprecated("Uses the platform Activity document picker result")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (integrationApproval.onActivityResult(requestCode, resultCode)) return
         if (providerSettings.onActivityResult(requestCode, resultCode)) return
         exports.onActivityResult(requestCode, resultCode, data)
     }
@@ -1995,6 +2014,7 @@ class PhoneActivity : Activity() {
         if (screen == Screen.SETTINGS && savedTunnelInputs == null && !savingTunnelConfig && !exports.busy) readTunnelInputs()
         providerSettings.refresh()
         refreshBackgroundPresentation()
+        integrationApproval.refresh(pairing)
         if (pairing?.let { !it.staysConnectedWithoutActivity() } == true) {
             showReconnectNotice = true
             revoke(getString(R.string.rc_session_left_foreground))
@@ -2014,6 +2034,7 @@ class PhoneActivity : Activity() {
     }
     override fun onPause() {
         foreground = false
+        integrationApproval.pause()
         settingsApplyOperation?.detach(this)
         pendingAboutFocus = null
         settingsBackConfirmation.reset()
@@ -2039,6 +2060,7 @@ class PhoneActivity : Activity() {
         settingsApplyOperation?.detach(this)
         removeSettingsHint()
         providerSettings.close()
+        integrationApproval.close()
         screen = Screen.HOME
         updateRouteBack()
         cancelControllerStart()

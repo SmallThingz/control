@@ -15,7 +15,7 @@
 | `download` | Supply the file `path` and either `mode` or `ctx`. Get the downloadable resource with `job`. |
 | `cat_image` | Supply the image `path` and either `mode` or `ctx`. Get the native image block with `job`. |
 | `ui` | Supply an `action` and its parameters. `open_termux` uses Termux. The browser and focused app actions use Android. |
-| `mcp` | Supply `op` of `providers`, `tools`, or `call`. `tools` and `call` take the provider ID and its current `route_ref`. |
+| `mcp` | Discover integrations, request or respond to approval, list authorized providers, and call their tools. |
 | `job` | Supply the returned `id`. `op` defaults to `get`. Use `op: "cancel"` to withdraw a request before claim. |
 
 `mode` reports the currently authorized phone session on every call. `allowed_modes` is empty while disconnected. Select a backend from `allowed_modes` for `cd`, `context`, `read`, `write`, `patch`, `upload`, `download`, and `cat_image`, or from `process_modes` for `exec`.
@@ -73,7 +73,10 @@ If a completed `download` or `cat_image` receipt cannot deliver its snapshot, `j
 
 Use `mcp` with a current authenticated Control pairing that uses the on-device MCP bearer and has the Android target enabled. The app requires a separately authorized provider with local enablement. Existing external bridge pairings cannot route provider requests. The Control bridge's upstream MCP session continues to use its existing Streamable HTTP lifecycle. Control negotiates the provider's Android Binder profile separately. See [Android MCP provider profile](../../docs/ANDROID_MCP.md).
 
-- `op: "providers"` lists currently enabled providers whose on-device app grants access. The job returns `mcp_result.value.providers` with `id`, `label`, and `route_ref` for each one. Manage local enablement and consent from the phone.
+- `op: "discover"` lists up to 32 discovered Android integrations with `id`, `label`, and a local `enabled` flag. Discovery does not contact the provider or issue a route.
+- `op: "request_enable"` takes a discovered `provider` ID. Control displays an Accept or Reject prompt or posts a notification if it is in the background. There is one pending request per pairing. Repeats from the same MCP session for the same provider use the same pending job. Rejection returns `denied`. The request can be canceled before acceptance and expires with the standard job deadline.
+- `op: "respond_enable"` takes the original approval job `id` and `decision` of `accept` or `reject`. The original MCP session can use this while App control and the matching foreground prompt are active. A fresh `job` receipt may show `prompt_visible: true`. The response requests a press of the matching Control button. Read the original job for the outcome. Any provider-owned consent still runs separately.
+- `op: "providers"` lists enabled providers whose on-device app grants access. The job returns `mcp_result.value.providers` with `id`, `label`, and `route_ref` for each one. A successful enable receipt reports `enabled: true` only after Control verifies provider access and saves local opt-in. Fetch routes using `providers` after enablement.
 - `op: "tools"` takes `provider` (the provider ID) and that provider's `route_ref`. Supply the previous `nextCursor` as `cursor` for another page. The job returns the provider's tool definitions and next cursor.
 - `op: "call"` takes the same `provider` and `route_ref`, an advertised `tool`, and an optional `arguments` object. The job returns the provider's complete tool result. Check `value.isError` for an error returned by the tool.
 

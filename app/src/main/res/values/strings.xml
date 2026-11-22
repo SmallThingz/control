@@ -154,6 +154,11 @@
     <string name="rc_mcp_providers_loading">Finding MCP providers…</string>
     <string name="rc_mcp_providers_empty">No compatible MCP providers found.</string>
     <string name="rc_mcp_providers_unavailable">MCP provider list unavailable.</string>
+    <string name="rc_mcp_approval_title">Enable integration?</string>
+    <string name="rc_mcp_approval_body">The connected agent requests access to %1$s (%2$s) and its tools. The provider may ask for permission separately.</string>
+    <string name="rc_mcp_approval_accept">Accept</string>
+    <string name="rc_mcp_approval_reject">Reject</string>
+    <string name="rc_mcp_approval_notification">An integration request is waiting. Open Control to review it.</string>
     <string name="rc_mcp_provider_waiting">Waiting for provider permission</string>
     <string name="rc_mcp_provider_enabled_locally">Enabled in Control</string>
     <string name="rc_mcp_provider_denied">The provider requires permission before it can be enabled.</string>

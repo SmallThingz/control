@@ -44,11 +44,19 @@ internal class PhoneSession(
         val focusGeneration: Long
         fun onStatus(session: PhoneSession, message: String)
         fun onDetached(session: PhoneSession, message: String)
+        fun onIntegrationApprovalChanged(session: PhoneSession)
+        fun canRespondToIntegrationAsAgent(offer: PhoneIntegrationOffer): Boolean
+        fun respondToIntegrationAsAgent(offer: PhoneIntegrationOffer, accept: Boolean)
         fun screenOff(session: PhoneSession): Boolean
         fun dispatch(session: PhoneSession, action: PhoneAction, focus: Long, deadline: Long)
     }
 
     private var commandTranscript: PhoneSessionTranscript? = null
+    var integrationOffer: PhoneIntegrationOffer? = null
+        private set
+    private var lastIntegrationId: String? = null
+    private var lastIntegrationResponseId: String? = null
+    private var integrationConsentHost: Presentation? = null
 
     private val app = context.applicationContext
     private val main = Handler(Looper.getMainLooper())
@@ -133,7 +141,8 @@ internal class PhoneSession(
     } == true
 
     fun staysConnectedWithoutActivity(): Boolean =
-        backgroundActive() || (appControl != null && CrossAppSessionService.ownsSession)
+        backgroundActive() || (appControl != null && CrossAppSessionService.ownsSession) ||
+            integrationConsentHost?.let { ownership.presentation === it } == true
 
     fun cancelShellWhileForegroundOnly() {
         if (!backgroundActive()) {
@@ -557,6 +566,8 @@ internal class PhoneSession(
 
     private fun closePairing(message: String, beforeDisconnect: () -> Unit = {}, afterExpiry: (() -> Unit)? = null) {
         if (!ownership.revoke()) return
+        setIntegrationOffer(null)
+        integrationConsentHost = null
         cancelPendingBinaryTransfers()
         PhoneBinaryTransfer.retireUnauthorized()
         commandTranscript?.close()
@@ -624,14 +635,19 @@ internal class PhoneSession(
         } else requests.submit(attempt, finished)
     }
 
-    private data class PollReply(val request: JSONObject?, val observations: PhoneProcesses.Observations?)
+    private data class PollReply(val request: JSONObject?, val observations: PhoneProcesses.Observations?,
+        val integrationOffer: JSONObject?)
 
     private fun pollRequest(): () -> PollReply {
         // Snapshot main-thread ownership here. A delayed retry omits stale diagnostics.
         val admission = if (commandAdmissionSupported) commandAdmissionStatus() else null
+        val visibleApproval = integrationOffer?.takeIf {
+            integrationAgentAllowed() && ownership.presentation?.canRespondToIntegrationAsAgent(it) == true
+        }?.action?.id
         val sampledAt = SystemClock.elapsedRealtime()
         return {
-            pollTransport(admission.takeIf { SystemClock.elapsedRealtime() - sampledAt < 5_000L })
+            val elapsed = SystemClock.elapsedRealtime() - sampledAt
+            pollTransport(admission.takeIf { elapsed < 5_000L }, visibleApproval.takeIf { elapsed < 1_000L })
         }
     }
 
@@ -644,14 +660,14 @@ internal class PhoneSession(
         else -> "presentation_unavailable"
     }
 
-    private fun pollTransport(commandAdmission: String?): PollReply {
+    private fun pollTransport(commandAdmission: String?, visibleApproval: String?): PollReply {
         processes.revokeUnauthorized()
         PhoneBinaryTransfer.retireUnauthorized()
         val observations = if (mcp != null) processes.observations() else null
         val reply = api.post("poll", session, processGeneration = observations?.generation,
-            processObservations = observations?.payload(), commandAdmission = commandAdmission)
+            processObservations = observations?.payload(), commandAdmission = commandAdmission, visibleApproval = visibleApproval)
         if (observations != null) processes.acceptObservations(observations)
-        return PollReply(reply.optJSONObject("request"), observations)
+        return PollReply(reply.optJSONObject("request"), observations, reply.optJSONObject("integration_offer"))
     }
 
     private fun poll() {
@@ -661,6 +677,7 @@ internal class PhoneSession(
         val previousUiGeneration = appControlGeneration
         request(pollRequest(), retryTransport = true) { reply ->
             polling = false
+            handleIntegrationOffer(reply.integrationOffer, previousUiGeneration)
             commandTranscript?.observe(reply.observations)
             val raw = reply.request
             if (raw == null || mcp != null) main.postDelayed(nextPoll, 500)
@@ -684,6 +701,90 @@ internal class PhoneSession(
                     else dispatch(action)
                 }
             }
+        }
+    }
+
+    private fun setIntegrationOffer(offer: PhoneIntegrationOffer?) {
+        if (integrationOffer === offer) return
+        integrationOffer = offer
+        ownership.presentation?.onIntegrationApprovalChanged(this)
+        BridgeAvailabilityService.integrationApprovalChanged(this)
+    }
+
+    private fun handleIntegrationOffer(raw: JSONObject?, offeredUiGeneration: Long) {
+        if (raw == null) {
+            setIntegrationOffer(null)
+            return
+        }
+        val request = raw.optJSONObject("request")
+        val id = request?.optString("id")
+        if (integrationOffer?.action?.id != id) setIntegrationOffer(null)
+        if (mcp == null || id == null || !Regex("[0-9a-f]{32}").matches(id)) return
+        if (lastIntegrationId != id) {
+            lastIntegrationId = id
+            val action = runCatching { PhoneAction.parse(requireNotNull(request), targets) }.getOrNull()
+            val approval = action?.providerRequest as? PhoneMcpProviderRequest.RequestEnable
+            if (action == null || approval == null) {
+                result(id, "denied")
+                return
+            }
+            val provider = runCatching { AndroidMcpClient.get(app).integrationForApproval(approval.provider) }.getOrNull()
+            val expiresAt = SystemClock.elapsedRealtime() + raw.optLong("remaining_ms").coerceIn(0L, 120_000L) - 1000L
+            if (provider == null || expiresAt <= SystemClock.elapsedRealtime()) {
+                result(id, "unavailable")
+                return
+            }
+            setIntegrationOffer(PhoneIntegrationOffer(action, provider, expiresAt))
+        }
+        val offer = integrationOffer ?: return
+        val decision = raw.opt("agent_accept") as? Boolean ?: return
+        if (lastIntegrationResponseId == id) return
+        lastIntegrationResponseId = id
+        if (offeredUiGeneration == appControlGeneration && integrationAgentAllowed()) {
+            ownership.presentation?.respondToIntegrationAsAgent(offer, decision)
+        }
+    }
+
+    private fun integrationAgentAllowed() = uiRecovery.enabled && uiTransportReady && !uiPermanentRevoke &&
+        deviceUnlocked() && app.crossAppPermissionGranted() == true
+
+    fun respondToIntegration(offer: PhoneIntegrationOffer, accept: Boolean,
+        approve: ((allowed: () -> Boolean, holdForConsent: () -> Unit, complete: (String?) -> Unit) -> Unit)? = null) {
+        if (integrationOffer !== offer || !active || !deviceUnlocked() || ownership.presentation?.foreground != true) return
+        setIntegrationOffer(null)
+        val id = offer.action.id
+        val now = SystemClock.elapsedRealtime()
+        if (!accept || approve == null || now >= offer.expiresAt) {
+            result(id, if (now >= offer.expiresAt) "cancelled" else "denied")
+            return
+        }
+        val presentation = ownership.presentation
+        request({ api.post("claim", session, id) }, { withdrawn() }, onUncertainTransport = {
+            result(id, "cancelled")
+        }) { claimed ->
+            val deadline = minOf(offer.expiresAt, now + claimed.optLong("remaining_ms").coerceIn(0L, 120_000L) - 1000L)
+            if (ownership.presentation !== presentation || presentation?.foreground != true || !deviceUnlocked() ||
+                SystemClock.elapsedRealtime() >= deadline) {
+                result(id, "cancelled")
+                return@request
+            }
+            val accepted = java.util.concurrent.atomic.AtomicBoolean(true)
+            val complete: (String?) -> Unit = { error ->
+                if (accepted.getAndSet(false) && active) {
+                    integrationConsentHost = null
+                    ownership.presentation?.onIntegrationApprovalChanged(this)
+                    val report = JSONObject().put("op", "request_enable")
+                    if (error == null) report.put("status", "ok").put("value",
+                        JSONObject().put("provider", offer.provider.id).put("enabled", true))
+                    else report.put("status", "error").put("error", error)
+                    result(id, "completed", content = report, contentKey = "mcp_result")
+                }
+            }
+            main.postDelayed({ complete("provider_unavailable") }, (deadline - SystemClock.elapsedRealtime()).coerceAtLeast(0))
+            val allowed = { active && accepted.get() && SystemClock.elapsedRealtime() < deadline }
+            approve(allowed, {
+                if (allowed() && ownership.presentation === presentation) integrationConsentHost = presentation
+            }, complete)
         }
     }
 
@@ -795,6 +896,13 @@ internal class PhoneSession(
                 .put("op", request.op).put("status", "error").put("error", code)
             val report = try {
                 val value = when (request) {
+                    PhoneMcpProviderRequest.Discover -> JSONObject().put("providers", JSONArray().apply {
+                        client.providers().take(32).forEach { provider ->
+                            put(JSONObject().put("id", provider.id).put("label", provider.label.take(64))
+                                .put("enabled", provider.enabled))
+                        }
+                    })
+                    is PhoneMcpProviderRequest.RequestEnable -> error("Approval requires a visible prompt")
                     PhoneMcpProviderRequest.Providers -> {
                         val providers = client.authorizedProviders(operationAllowed)
                         reportRoutes = providers.map { it.route }

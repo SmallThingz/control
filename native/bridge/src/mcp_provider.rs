@@ -8,6 +8,8 @@ const MAX_CURSOR_BYTES: usize = 4096;
 #[serde(rename_all = "snake_case")]
 pub enum ProviderOperation {
     Providers,
+    Discover,
+    RequestEnable,
     Tools,
     Call,
 }
@@ -16,6 +18,10 @@ pub enum ProviderOperation {
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
 pub enum ProviderRequest {
     Providers {},
+    Discover {},
+    RequestEnable {
+        provider: String,
+    },
     Tools {
         provider: String,
         route_ref: String,
@@ -35,6 +41,8 @@ impl ProviderRequest {
     fn operation(&self) -> ProviderOperation {
         match self {
             Self::Providers {} => ProviderOperation::Providers,
+            Self::Discover {} => ProviderOperation::Discover,
+            Self::RequestEnable { .. } => ProviderOperation::RequestEnable,
             Self::Tools { .. } => ProviderOperation::Tools,
             Self::Call { .. } => ProviderOperation::Call,
         }
@@ -43,7 +51,8 @@ impl ProviderRequest {
     pub(crate) fn valid(&self) -> bool {
         bounded_json(self)
             && match self {
-                Self::Providers {} => true,
+                Self::Providers {} | Self::Discover {} => true,
+                Self::RequestEnable { provider } => valid_provider(provider),
                 Self::Tools {
                     provider,
                     route_ref,
@@ -88,6 +97,7 @@ pub enum ProviderError {
     ProviderRejected,
     ProviderForbidden,
     ProviderResultTooLarge,
+    ProviderConsentInApp,
 }
 
 impl ProviderResult {
@@ -96,6 +106,15 @@ impl ProviderResult {
             && match self {
                 Self::Ok { op, value } if *op == request.operation() => match op {
                     ProviderOperation::Providers => valid_providers(value),
+                    ProviderOperation::Discover => valid_catalog(value),
+                    ProviderOperation::RequestEnable => match request {
+                        ProviderRequest::RequestEnable { provider } => {
+                            value.len() == 2
+                                && value.get("provider").and_then(Value::as_str) == Some(provider)
+                                && value.get("enabled").and_then(Value::as_bool) == Some(true)
+                        }
+                        _ => false,
+                    },
                     ProviderOperation::Tools => valid_tools(value),
                     ProviderOperation::Call => valid_call(value),
                 },
@@ -155,6 +174,30 @@ fn valid_providers(value: &Map<String, Value>) -> bool {
                                 .is_some_and(valid_route)
                     })
                 })
+            })
+}
+
+fn valid_catalog(value: &Map<String, Value>) -> bool {
+    value.len() == 1
+        && value
+            .get("providers")
+            .and_then(Value::as_array)
+            .is_some_and(|providers| {
+                providers.len() <= 32
+                    && providers.iter().all(|entry| {
+                        entry.as_object().is_some_and(|provider| {
+                            provider.len() == 3
+                                && provider
+                                    .get("id")
+                                    .and_then(Value::as_str)
+                                    .is_some_and(valid_provider)
+                                && provider
+                                    .get("label")
+                                    .and_then(Value::as_str)
+                                    .is_some_and(|label| label.len() <= 256)
+                                && provider.get("enabled").is_some_and(Value::is_boolean)
+                        })
+                    })
             })
 }
 

@@ -247,6 +247,21 @@ impl Phone {
         }
         let mut continuations = continuations(&mut args)?;
         if name == "mcp" {
+            if args.get("op").and_then(Value::as_str) == Some("respond_enable") {
+                if args.len() != 3 || continuations.receipt || continuations.cancel {
+                    return Err("Invalid integration response parameters");
+                }
+                let id = args
+                    .get("id")
+                    .and_then(Value::as_str)
+                    .ok_or("Missing approval ID")?;
+                let accept = match args.get("decision").and_then(Value::as_str) {
+                    Some("accept") => true,
+                    Some("reject") => false,
+                    _ => return Err("Invalid integration decision"),
+                };
+                return hub.respond_to_integration(&self.owner, id, accept);
+            }
             let request: ProviderRequest = serde_json::from_value(Value::Object(args))
                 .map_err(|_| "Invalid Android MCP parameters")?;
             return hub.submit_provider(&self.owner, request, continuations);
@@ -824,11 +839,13 @@ impl ServerHandler for Phone {
             ),
             Tool::new(
                 "mcp",
-                "Discover or call authorized Android MCP tools.",
+                "Discover Android integrations, request approval to enable one, or use authorized tools.",
                 queued(
                     json!({
-                        "op":{"type":"string", "enum":["providers","tools","call"]},
-                        "provider":{"type":"string", "maxLength":512, "description":"Provider ID for tools or call."},
+                        "op":{"type":"string", "enum":["providers","discover","request_enable","respond_enable","tools","call"]},
+                        "provider":{"type":"string", "maxLength":512, "description":"Provider ID from discover for request_enable, or from providers for tools or call."},
+                        "id":{"type":"string", "pattern":"^[0-9a-f]{32}$", "description":"Active approval job ID for respond_enable."},
+                        "decision":{"type":"string", "enum":["accept","reject"], "description":"Press the matching button on the currently visible approval prompt."},
                         "route_ref":{"type":"string", "pattern":"^[0-9a-f]{32}$", "description":"Same provider's current route_ref."},
                         "tool":{"type":"string", "pattern":"^[A-Za-z0-9_.-]{1,128}$", "description":"Tool name for call."},
                         "arguments":{"type":"object", "description":"Call arguments. Defaults to empty."},

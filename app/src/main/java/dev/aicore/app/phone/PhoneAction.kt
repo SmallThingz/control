@@ -123,6 +123,14 @@ internal sealed interface PhoneMcpProviderRequest {
         override val op = "providers"
     }
 
+    data object Discover : PhoneMcpProviderRequest {
+        override val op = "discover"
+    }
+
+    data class RequestEnable(val provider: String) : PhoneMcpProviderRequest {
+        override val op = "request_enable"
+    }
+
     sealed interface Routed : PhoneMcpProviderRequest {
         val provider: String
         val routeRef: String
@@ -146,17 +154,21 @@ internal sealed interface PhoneMcpProviderRequest {
             require(body.toString().toByteArray(Charsets.UTF_8).size <= maxJsonBytes)
             val keys = body.keys().asSequence().toSet()
             val op = body.opt("op") as? String ?: throw IllegalArgumentException("Invalid provider operation")
-            if (op == "providers") {
+            if (op == "providers" || op == "discover") {
                 require(keys == setOf("op"))
-                return Providers
+                return if (op == "providers") Providers else Discover
             }
             val provider = body.opt("provider") as? String
                 ?: throw IllegalArgumentException("Invalid provider ID")
-            val routeRef = body.opt("route_ref") as? String
-                ?: throw IllegalArgumentException("Invalid provider route")
             val components = provider.split('/')
             require(provider.toByteArray(Charsets.UTF_8).size <= 512 && components.size == 2 &&
                 components.all(String::isNotEmpty) && provider.none { it.isISOControl() || it.isWhitespace() })
+            if (op == "request_enable") {
+                require(keys == setOf("op", "provider"))
+                return RequestEnable(provider)
+            }
+            val routeRef = body.opt("route_ref") as? String
+                ?: throw IllegalArgumentException("Invalid provider route")
             require(routeRefPattern.matches(routeRef))
             val common = setOf("op", "provider", "route_ref")
             return when (op) {

@@ -215,8 +215,9 @@ class BridgeAvailabilityService : Service() {
         val stop = Intent(this, BridgeAvailabilityService::class.java).setAction(STOP).apply {
             grant?.let { data = Uri.parse("rc://background/${it.id}") }
         }
+        val text = if (ownedSession?.integrationOffer != null) R.string.rc_mcp_approval_notification else message
         return Notification.Builder(this, CHANNEL)
-            .setContentTitle(getString(R.string.rc_background_title)).setContentText(getString(message))
+            .setContentTitle(getString(R.string.rc_background_title)).setContentText(getString(text))
             .setSmallIcon(R.drawable.rc_session_controls).setOnlyAlertOnce(true).setOngoing(true)
             .setVisibility(Notification.VISIBILITY_PRIVATE)
             .setContentIntent(PendingIntent.getActivity(this, 0, open, immutable))
@@ -522,6 +523,13 @@ class BridgeAvailabilityService : Service() {
             if (service.ownedSession === session) {
                 service.refreshProtection()
                 if (service.readyCredential != null) service.updateNotification(service.availabilityMessage())
+            }
+        }
+
+        fun integrationApprovalChanged(session: PhoneSession) {
+            val service = runningService ?: return
+            if (service.ownedSession === session && canNotify(service)) {
+                service.updateNotification(service.notificationMessage)
             }
         }
 

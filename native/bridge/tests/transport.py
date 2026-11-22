@@ -224,9 +224,9 @@ for name in ("write", "patch"):
 mcp_schema = tools["mcp"]["inputSchema"]
 assert mcp_schema["required"] == ["op"]
 assert mcp_schema["additionalProperties"] is False
-assert mcp_schema["properties"]["op"]["enum"] == ["providers", "tools", "call"]
+assert mcp_schema["properties"]["op"]["enum"] == ["providers", "discover", "request_enable", "respond_enable", "tools", "call"]
 assert set(mcp_schema["properties"]) == {
-    "op", "provider", "route_ref", "tool", "arguments", "cursor",
+    "op", "provider", "route_ref", "tool", "arguments", "cursor", "id", "decision",
     "request_key", "receipt_continuation", "cancel_continuation",
 }
 assert set(tools["job"]["inputSchema"]["properties"]) == {"id", "op", "receipt_proof", "cancel_proof"}
@@ -290,6 +290,54 @@ phone("poll", session=late_pairing, process_generation=0,
 assert phone("poll", session=late_pairing, process_generation=0,
              process_observations=[{"id": "0" * 32, "state": "retired"}])["request"] is None
 phone("disconnect", session=late_pairing)
+
+# Approval remains a separate, owner-bound offer until the phone claims it.
+approval_session = phone("session", targets=["android"], app_control=True)["session"]
+approval_provider = "example.provider/example.provider.Service"
+enable = {"op": "request_enable", "provider": approval_provider}
+approval = call(one, "mcp", enable)
+approval_id = approval["id"]
+same = call(one, "mcp", {**enable, "receipt_continuation": True})
+assert same["id"] == approval_id
+call(two, "mcp", enable, error=True)
+respond = {"op": "respond_enable", "id": approval_id, "decision": "accept"}
+call(one, "mcp", respond, error=True)
+discover = call(one, "mcp", {"op": "discover"})
+first_offer = phone("poll", session=approval_session)
+assert first_offer["integration_offer"]["request"]["provider_request"] == enable
+assert first_offer["integration_offer"]["agent_accept"] is None
+assert first_offer["request"]["id"] == discover["id"]
+phone("claim", session=approval_session, id=discover["id"])
+catalog = {"op": "discover", "status": "ok",
+           "value": {"providers": [{"id": approval_provider, "label": "Example", "enabled": False}]}}
+phone("result", session=approval_session, id=discover["id"], outcome="completed", mcp_result=catalog)
+assert call(one, "job", {"id": discover["id"]})["mcp_result"] == catalog
+call(one, "mcp", respond, error=True)
+post(device, "/phone/poll", {"session": approval_session, "visible_approval": approval_id}, "a", expected=401)
+phone("poll", session=approval_session, visible_approval=approval_id)
+assert call(one, "job", {"id": approval_id})["prompt_visible"] is True
+call(two, "mcp", respond, error=True)
+assert call(one, "mcp", respond)["outcome"] == "awaiting_approval"
+assert call(one, "mcp", respond)["outcome"] == "awaiting_approval"
+call(one, "mcp", {**respond, "decision": "reject"}, error=True)
+assert phone("poll", session=approval_session)["integration_offer"]["agent_accept"] is True
+cancel(one, {"id": approval_id})
+assert phone("poll", session=approval_session).get("integration_offer") is None
+phone("claim", session=approval_session, id=approval_id, expected=409)
+canceled = call(two, "job", {"id": approval_id, "receipt_proof": same["receipt_proof"]})
+assert canceled["outcome"] == "cancelled"
+
+approval_id = call(one, "mcp", enable)["id"]
+phone("poll", session=approval_session)
+phone("claim", session=approval_session, id=approval_id)
+enable_result = {"op": "request_enable", "status": "ok",
+                 "value": {"provider": approval_provider, "enabled": True}}
+phone("result", session=approval_session, id=approval_id, outcome="completed", mcp_result={
+    **enable_result, "value": {"provider": "other.provider/Other", "enabled": True},
+}, expected=400)
+phone("result", session=approval_session, id=approval_id, outcome="completed", mcp_result=enable_result)
+assert call(one, "job", {"id": approval_id})["mcp_result"] == enable_result
+phone("disconnect", session=approval_session)
 
 pairing = phone("session", targets=["termux", "android"], process_modes=["android"])
 assert pairing["workspace_unknown"] is True

@@ -28,6 +28,12 @@ internal data class AndroidMcpProvider(
     val enabled: Boolean,
 )
 
+internal data class AndroidMcpIntegration(
+    val id: String,
+    val label: String,
+    internal val identity: String,
+)
+
 internal data class AndroidMcpAuthorizedProvider(
     val id: String,
     val label: String,
@@ -74,23 +80,37 @@ internal class AndroidMcpClient private constructor(private val context: Context
         }
     }
 
+    fun integrationForApproval(id: String): AndroidMcpIntegration? {
+        requireUnlocked()
+        return resolve(component(id))?.let { AndroidMcpIntegration(it.id, it.label, it.identity) }
+    }
+
     /** Call from a worker following a local user action, then launch consent from the foreground Activity. */
-    fun prepareEnable(providerId: String): AndroidMcpEnableRequest {
+    fun prepareEnable(providerId: String, expectedIdentity: String? = null,
+        admitted: () -> Boolean = { true }): AndroidMcpEnableRequest {
         requireUnlocked()
         val provider = resolve(component(providerId)) ?: unavailable()
+        if (expectedIdentity != null && expectedIdentity != provider.identity) changed()
+        requireAllowed(admitted)
         val selection = state.beginEnable(provider.id, provider.identity)
-        return withProvider(provider) { binding ->
-            val admit = forSelection(provider, selection)
-            val consent = if (binding.access(admit)) {
-                null
-            } else {
-                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
-                    throw AndroidMcpException("provider_consent_in_app")
+        return try {
+            withProvider(provider) { binding ->
+                val admit = forSelection(provider, selection, admitted)
+                val consent = if (binding.access(admit)) {
+                    null
+                } else {
+                    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+                        throw AndroidMcpException("provider_consent_in_app")
+                    }
+                    binding.consent(admit).also { verifyConsent(provider, it) }
                 }
-                binding.consent(admit).also { verifyConsent(provider, it) }
+                checkSelection(provider, selection)
+                requireEnableAdmission(selection, admitted)
+                AndroidMcpEnableRequest(selection, consent)
             }
-            checkSelection(provider, selection)
-            AndroidMcpEnableRequest(selection, consent)
+        } catch (failure: Exception) {
+            state.cancelEnable(selection)
+            throw failure
         }
     }
 
@@ -109,6 +129,28 @@ internal class AndroidMcpClient private constructor(private val context: Context
         checkSelection(provider, selection)
         requireEnableAdmission(selection, admitted)
         return selection.identity
+    }
+
+    /** Reuse an existing authorized opt-in without advancing its route generation. */
+    fun verifyExistingEnable(integration: AndroidMcpIntegration, admitted: () -> Boolean): Boolean {
+        requireUnlocked()
+        requireAllowed(admitted)
+        val provider = resolve(component(integration.id)) ?: unavailable()
+        if (provider.identity != integration.identity) changed()
+        if (!state.isEnabled(provider.id, provider.identity)) return false
+        val route = state.capture(provider.id) ?: return false
+        if (route.identity != integration.identity) changed()
+        return withRoute(route, admitted) { binding, admit -> binding.access(admit) }
+    }
+
+    /** Verify provider permission and persist the same installation and selection. */
+    fun commitApprovedEnable(request: AndroidMcpEnableRequest, admitted: () -> Boolean) {
+        verifyEnable(request, admitted)
+        val selection = request.selection
+        val provider = resolve(component(selection.providerId)) ?: unavailable()
+        checkSelection(provider, selection)
+        if (provider.identity != selection.identity) changed()
+        if (!state.completeEnable(selection, admitted)) unavailable()
     }
 
     /** Cancels only this pending enable request, including when its Settings owner closes. */

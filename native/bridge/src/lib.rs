@@ -136,11 +136,15 @@ async fn phone(
         {
             h.add_targets(targets("targets")?, process_modes()?)
         }
-        ("/phone/poll", 1..=4)
+        ("/phone/poll", 1..=5)
             if obj.keys().all(|key| {
                 matches!(
                     key.as_str(),
-                    "session" | "process_generation" | "process_observations" | "command_admission"
+                    "session"
+                        | "process_generation"
+                        | "process_observations"
+                        | "command_admission"
+                        | "visible_approval"
                 )
             }) =>
         {
@@ -149,6 +153,19 @@ async fn phone(
                 .map(|value| serde_json::from_value(value.clone()))
                 .transpose()
                 .map_err(|_| StatusCode::BAD_REQUEST)?;
+            let visible_approval = obj
+                .get("visible_approval")
+                .map(|id| {
+                    id.as_str()
+                        .filter(|id| {
+                            id.len() == 32
+                                && id.bytes().all(|byte| {
+                                    byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte)
+                                })
+                        })
+                        .ok_or(StatusCode::BAD_REQUEST)
+                })
+                .transpose()?;
             match (process_generation()?, obj.get("process_observations")) {
                 (Some(generation), Some(value)) => {
                     let observations: Vec<ProcessObservation> =
@@ -161,6 +178,7 @@ async fn phone(
                 (None, None) => {}
             }
             h.observe_command_admission(admission);
+            h.observe_visible_approval(visible_approval);
             Ok(h.poll())
         }
         ("/phone/claim", 2) => h.claim(string("id")?),
