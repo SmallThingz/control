@@ -143,10 +143,30 @@ class UiAppearanceDetectorTest : LintDetectorTest() {
             class Integration {
                 void bind(View host, ViewGroup.LayoutParams existing, Data content) {
                     existing.width = 200;
+                    existing.height += 4;
+                    ++existing.width;
+                    existing.height--;
                     content.width = 200;
+                    content.width++;
                     host.setVisibility(View.GONE);
                 }
             }
+        """).indented()).testModes(TestMode.DEFAULT).run().expectErrorCount(4)
+    }
+
+    @Test fun testAppDrawnDrawableFailsAndNonDrawableDrawingModelPasses() {
+        lint().files(java("""
+            package example;
+            import android.graphics.Canvas;
+            import android.graphics.ColorFilter;
+            import android.graphics.drawable.Drawable;
+            class LocalIcon extends Drawable {
+                @Override public void draw(Canvas canvas) { canvas.drawColor(42); }
+                @Override public void setAlpha(int alpha) {}
+                @Override public void setColorFilter(ColorFilter filter) {}
+                @Override public int getOpacity() { return 0; }
+            }
+            class GameModel { void draw(Canvas canvas) {} }
         """).indented()).testModes(TestMode.DEFAULT).run().expectErrorCount(1)
     }
 

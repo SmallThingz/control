@@ -19,7 +19,9 @@ import org.jetbrains.uast.toUElementOfType
 import org.jetbrains.uast.visitor.AbstractUastVisitor
 import java.security.MessageDigest
 import org.jetbrains.uast.UBinaryExpression
-import org.jetbrains.uast.UastBinaryOperator
+import org.jetbrains.uast.UExpression
+import org.jetbrains.uast.UPrefixExpression
+import org.jetbrains.uast.UPostfixExpression
 import org.jetbrains.uast.UCallExpression
 import org.jetbrains.uast.UElement
 import org.jetbrains.uast.UMethod
@@ -33,12 +35,23 @@ internal fun occurrenceId(source: String): String =
         .take(12).joinToString("") { "%02x".format(it) }
 
 class UiAppearanceDetector : Detector(), SourceCodeScanner {
-    override fun getApplicableUastTypes() = listOf<Class<out UElement>>(UCallExpression::class.java, UMethod::class.java, UBinaryExpression::class.java)
+    override fun getApplicableUastTypes() = listOf<Class<out UElement>>(UCallExpression::class.java, UMethod::class.java,
+        UBinaryExpression::class.java, UPrefixExpression::class.java, UPostfixExpression::class.java)
 
     override fun createUastHandler(context: JavaContext) = object : UElementHandler() {
         override fun visitBinaryExpression(node: UBinaryExpression) {
-            if (node.operator != UastBinaryOperator.ASSIGN) return
-            val receiver = node.leftOperand
+            if (node.operator.text in assignmentOperators) reportLayoutWrite(node, node.leftOperand)
+        }
+
+        override fun visitPrefixExpression(node: UPrefixExpression) {
+            if (node.operator.text in incrementOperators) reportLayoutWrite(node, node.operand)
+        }
+
+        override fun visitPostfixExpression(node: UPostfixExpression) {
+            if (node.operator.text in incrementOperators) reportLayoutWrite(node, node.operand)
+        }
+
+        private fun reportLayoutWrite(node: UExpression, receiver: UExpression) {
             val reference = (receiver as? UQualifiedReferenceExpression)?.selector ?: receiver
             val field = (reference as? UReferenceExpression)?.resolve() as? PsiField ?: return
             if (field.name !in layoutFields ||
@@ -50,11 +63,15 @@ class UiAppearanceDetector : Detector(), SourceCodeScanner {
 
         override fun visitMethod(node: UMethod) {
             val method = node.javaPsi
-            if (method.name !in layoutMethods ||
-                method.findSuperMethods().none { it.containingClass?.isType(context, "android.view.View") == true }) return
+            val base = when (method.name) {
+                in layoutMethods -> "android.view.View"
+                "draw" -> "android.graphics.drawable.Drawable"
+                else -> return
+            }
+            if (method.findSuperMethods().none { it.containingClass?.isType(context, base) == true }) return
             val source = node.sourcePsi?.text ?: node.asSourceString()
             context.report(ISSUE, node, context.getNameLocation(node),
-                "Move custom View ${method.name} geometry or painting to the shared library [${occurrenceId(source + constants(context, node))}]")
+                "Move custom $base.${method.name} geometry or painting to the shared library [${occurrenceId(source + constants(context, node))}]")
         }
 
         override fun visitCallExpression(node: UCallExpression) {
@@ -124,6 +141,8 @@ class UiAppearanceDetector : Detector(), SourceCodeScanner {
     }
 
     companion object {
+        private val assignmentOperators = setOf("=", "+=", "-=", "*=", "/=", "%=", "&=", "|=", "^=", "<<=", ">>=", ">>>=")
+        private val incrementOperators = setOf("++", "--")
         private val layoutFields = setOf("width", "height", "leftMargin", "topMargin", "rightMargin", "bottomMargin",
             "gravity", "weight", "x", "y")
         private val layoutMethods = setOf("onDraw", "onMeasure", "onLayout")
