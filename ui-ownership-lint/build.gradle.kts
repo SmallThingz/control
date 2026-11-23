@@ -13,6 +13,7 @@ kotlin.compilerOptions.jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.J
 val lintVersion = "32.5.0"
 dependencies {
     compileOnly("com.android.tools.lint:lint-api:$lintVersion")
+    testImplementation("com.android.tools.lint:lint-api:$lintVersion")
     testImplementation("com.android.tools.lint:lint-tests:$lintVersion")
     testImplementation("junit:junit:4.13.2")
 }
