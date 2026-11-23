@@ -2,15 +2,11 @@ package dev.aicore.app.phone
 
 import android.content.Context
 import android.content.res.Configuration
-import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.Drawable
-import android.graphics.drawable.GradientDrawable
-import android.graphics.drawable.InsetDrawable
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
-import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -176,36 +172,6 @@ internal class PhoneStyle(private val context: Context) {
 
     fun bindToolbarIcon(button: NativeTopBarAction, enabled: Boolean, action: () -> Unit) {
         button.bindAction(textDensity.density, enabled, colors.muted, appearance.toolbars.contentColor(colors), action)
-    }
-
-    fun brandIcon(label: String, action: () -> Unit): View {
-        val toolbar = appearance.toolbars
-        val target = toolbar.action.minimumTargetDp
-        val targetSize = dp(target)
-        val indicationColor = toolbar.contentColor(colors)
-        val mark = FrameLayout(context).apply {
-            addView(brandMark(), FrameLayout.LayoutParams(targetSize, targetSize, Gravity.CENTER))
-        }
-        return NativeToolbarContentAction(context, mark, label, inputRoot = null, density = textDensity.density,
-            minimumTargetDp = target, initialIndicationColor = indicationColor, standaloneAccessibility = true).apply {
-            tooltipText = label
-            filterTouchesWhenObscured = true
-            bindAction(textDensity.density, target, indicationColor, action)
-        }
-    }
-
-    fun brandMark() = ImageView(context).apply {
-        background = GradientDrawable().apply {
-            shape = GradientDrawable.OVAL
-            setColor(context.getColor(R.color.rc_icon_background))
-        }
-        clipToOutline = true
-        // Draw the approved launcher foreground at its size inside Android's adaptive mask.
-        val foreground = requireNotNull(context.getDrawable(R.drawable.ic_rc_foreground))
-        setImageDrawable(InsetDrawable(foreground, -AdaptiveIconDrawable.getExtraInsetFraction()))
-        scaleType = ImageView.ScaleType.FIT_XY
-        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-        if (android.os.Build.VERSION.SDK_INT >= 29) isForceDarkAllowed = false
     }
 
     fun toggle(label: String, changed: (Boolean) -> Unit) = toggle(text(label), changed)

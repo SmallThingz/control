@@ -1,7 +1,6 @@
 package dev.aicore.app.phone
 
 import android.Manifest
-import android.animation.ValueAnimator
 import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -17,7 +16,6 @@ import android.os.Looper
 import android.os.PersistableBundle
 import android.provider.Settings
 import android.graphics.Rect
-import android.graphics.drawable.GradientDrawable
 import android.text.InputFilter
 import android.text.InputType
 import android.text.TextUtils
@@ -25,7 +23,6 @@ import android.text.method.PasswordTransformationMethod
 import android.view.View
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityManager
-import android.view.accessibility.AccessibilityNodeInfo
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.*
@@ -46,6 +43,13 @@ import dev.aicore.app.phone.crossapp.CrossAppConsent
 import dev.aicore.app.phone.crossapp.CrossAppSessionService
 import dev.aicore.app.phone.crossapp.crossAppPermissionGranted
 import smallthingz.ui.components.*
+import smallthingz.ui.reverb.ReverbDesign
+import smallthingz.ui.reverb.ReverbHeaderAction
+import smallthingz.ui.reverb.ReverbHeaderCount
+import smallthingz.ui.reverb.ReverbProductIdentity
+import smallthingz.ui.reverb.ReverbProductTopBar
+import smallthingz.ui.reverb.ReverbSettingsTopBar
+import smallthingz.ui.reverb.ReverbTheme
 import androidx.core.view.children
 import androidx.core.view.descendants
 import androidx.core.view.doOnLayout
@@ -63,7 +67,6 @@ import java.util.concurrent.atomic.AtomicInteger
 /** All action execution and all changes to the visible pairing are confined to the main thread. */
 class PhoneActivity : Activity() {
     private enum class Screen { ONBOARDING, HOME, SETTINGS, BROWSER }
-    private enum class AboutFocus { INPUT, ACCESSIBILITY }
     private enum class TermuxPermissionNotice { DENIED, CANCELLED }
 
     private val handler = Handler(Looper.getMainLooper())
@@ -121,13 +124,11 @@ class PhoneActivity : Activity() {
     private lateinit var rootShellChoice: NativeToggleRow
     private lateinit var controlsScroll: ControlsScroll
     private lateinit var commandTranscript: PhoneCommandTranscriptView
-    private lateinit var header: NativeCenteredTopBarLayout
-    private lateinit var headerTitle: TextView
-    private lateinit var appIcon: View
-    private lateinit var commandCounts: LinearLayout
-    private lateinit var pendingCommands: CommandCountViews
-    private lateinit var completedCommands: CommandCountViews
-    private var lastCommandCounts: Pair<Long, Long>? = null
+    private lateinit var productHeader: ReverbProductTopBar
+    private lateinit var settingsHeader: ReverbSettingsTopBar
+    private lateinit var headerTheme: ReverbTheme
+    private val productIdentity = ReverbProductIdentity.Monochrome(R.drawable.ic_rc_monochrome)
+    private var commandCounts = 0L to 0L
     private val compactCommandCount by lazy {
         android.icu.text.CompactDecimalFormat.getInstance(resources.configuration.locales[0],
             android.icu.text.CompactDecimalFormat.CompactStyle.SHORT)
@@ -135,13 +136,7 @@ class PhoneActivity : Activity() {
     private val exactCommandCount by lazy {
         java.text.NumberFormat.getIntegerInstance(resources.configuration.locales[0])
     }
-    private var aboutDialog: PhoneAboutDialog? = null
-    private var pendingAboutFocus: AboutFocus? = null
-    private lateinit var undoSettings: NativeTopBarAction
-    private lateinit var applySettings: NativeTopBarAction
-    private lateinit var headerBack: View
-    private lateinit var settingsButton: NativeTopBarAction
-    private lateinit var browserButton: View
+    private var aboutOpen = false
     private lateinit var settingsPanel: View
     private lateinit var exports: ControlExports
     private lateinit var providerSettings: PhoneMcpProviderSettings
@@ -181,9 +176,6 @@ class PhoneActivity : Activity() {
     private lateinit var activityTheme: NativeThemeMode
     private var retainedSettings: RetainedPhoneSettingsDraft? = null
     private var settingsApplyOperation: SettingsApplyOperation? = null
-    private val settingsHintOverlays = mutableMapOf<View, GradientDrawable>()
-    private var settingsHintAnimator: ValueAnimator? = null
-    private val clearSettingsHint = Runnable { removeSettingsHint() }
     private var savedTunnelInputs: Map<TunnelProvider, List<String>>? = null
     private var tunnelReadRevision = 0
     private var bindingTunnelInputs = false
@@ -267,44 +259,11 @@ class PhoneActivity : Activity() {
             view.setPadding(edges.left, edges.top, edges.right, edges.bottom)
             insets
         }
-        headerBack = style.toolbarIcon(R.drawable.rc_material_arrow_back, getString(R.string.rc_back_to_control)) { backWithinRc() }
-        browserButton = style.toolbarIcon(R.drawable.rc_material_language, getString(R.string.rc_open_browser)) {
-            if (!ControlExports.browserBusy) openBrowser()
-        }
-        settingsButton = style.toolbarIcon(R.drawable.rc_material_settings, getString(R.string.rc_settings_title)) { showScreen(Screen.SETTINGS) }
-        appIcon = style.brandIcon(getString(R.string.rc_about_control), ::showAbout)
-        pendingCommands = commandCount(R.string.rc_target_pending)
-        completedCommands = commandCount(R.string.rc_command_succeeded)
-        commandCounts = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPaddingRelative(dp(12), 0, 0, 0)
-            addView(pendingCommands.row, LinearLayout.LayoutParams(dp(116), -2))
-            addView(completedCommands.row, LinearLayout.LayoutParams(dp(116), -2))
-            visibility = View.GONE
-        }
-        headerTitle = style.text(getString(R.string.rc_settings_title), heading = true).apply {
-            gravity = android.view.Gravity.CENTER
-        }
-        undoSettings = style.toolbarIcon(R.drawable.rc_material_undo, getString(R.string.rc_settings_undo), ::resetTunnelDraft)
-        applySettings = style.toolbarIcon(R.drawable.rc_material_check, getString(R.string.rc_settings_apply), ::applyTunnelSettings)
-        header = NativeCenteredTopBarLayout(this, resources.displayMetrics.density,
-            navigationView = FrameLayout(this).apply {
-                addView(commandCounts, -2, -2)
-                addView(headerBack, -2, -2)
-                addView(undoSettings, -2, -2)
-            },
-            titleView = FrameLayout(this).apply {
-                addView(appIcon, FrameLayout.LayoutParams(-2, -2, android.view.Gravity.CENTER))
-                addView(headerTitle, FrameLayout.LayoutParams(-2, -2, android.view.Gravity.CENTER))
-            },
-            actionView = LinearLayout(this).apply {
-                addView(browserButton, -2, -2)
-                addView(settingsButton, -2, -2)
-                addView(applySettings, -2, -2)
-            },
-            toolbarStyle = style.appearance.toolbars,
-        ).apply { background = style.background(topBar = true) }
-        body.addView(header)
+        headerTheme = ReverbDesign.theme(this, style.dark)
+        productHeader = ReverbProductTopBar(this, headerTheme)
+        settingsHeader = ReverbSettingsTopBar(this, headerTheme)
+        body.addView(productHeader)
+        body.addView(settingsHeader)
         val panel = column().apply { setPaddingRelative(dp(16), dp(8), dp(16), dp(16)) }
         controlsScroll = ControlsScroll(this).apply { addView(panel) }
         commandTranscript = PhoneCommandTranscriptView(this, style)
@@ -534,6 +493,7 @@ class PhoneActivity : Activity() {
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
+        headerTheme = ReverbDesign.theme(this, style.dark)
         onSettingsEdited()
         render()
     }
@@ -544,7 +504,7 @@ class PhoneActivity : Activity() {
         if (screen == Screen.SETTINGS) {
             if (savingTunnelConfig) return true
             if (hasSettingsDraft() && !settingsBackConfirmation.confirm(SystemClock.uptimeMillis())) {
-                flashSettingsActions()
+                settingsHeader.showPendingCue()
                 render()
             } else {
                 showScreen(Screen.HOME)
@@ -844,7 +804,7 @@ class PhoneActivity : Activity() {
                     render()
                     if (forgotten && returnFocus && foreground && hasWindowFocus()) {
                         if (startButton.isShown && startButton.isEnabled) startButton.requestFocus()
-                        else if (settingsButton.isShown) settingsButton.accessibilityAction.requestFocus()
+                        else if (productHeader.isShown) productHeader.requestSettingsFocus()
                     }
                 }
             }
@@ -1397,41 +1357,7 @@ class PhoneActivity : Activity() {
 
     private fun onSettingsEdited() {
         settingsBackConfirmation.reset()
-        removeSettingsHint()
-    }
-
-    private fun removeSettingsHint() {
-        handler.removeCallbacks(clearSettingsHint)
-        settingsHintAnimator?.cancel()
-        settingsHintAnimator = null
-        settingsHintOverlays.forEach { (view, tint) -> view.overlay.remove(tint) }
-        settingsHintOverlays.clear()
-    }
-
-    private fun flashSettingsActions() {
-        removeSettingsHint()
-        listOf<View>(undoSettings, applySettings).forEach { action ->
-            val visual = if (action is NativeTopBarAction) action.visual else action
-            val tint = GradientDrawable().apply {
-                setColor(style.colors.ink)
-                cornerRadius = NativeToolbarActionStyle.Default.radiusDp * resources.displayMetrics.density
-                alpha = 46
-                setBounds(0, 0, visual.width, visual.height)
-            }
-            settingsHintOverlays[visual] = tint
-            visual.overlay.add(tint)
-        }
-        if (!ValueAnimator.areAnimatorsEnabled()) {
-            handler.postDelayed(clearSettingsHint, 600L)
-        } else {
-            settingsHintAnimator = ValueAnimator.ofInt(46, 0).apply {
-                duration = 600L
-                addUpdateListener { progress ->
-                    settingsHintOverlays.values.forEach { it.alpha = progress.animatedValue as Int }
-                }
-                start()
-            }
-        }
+        settingsHeader.clearPendingCue()
     }
 
     private fun dismissTunnelKeyboard() {
@@ -1583,14 +1509,18 @@ class PhoneActivity : Activity() {
     }
 
     private fun renderSettingsActions() {
-        val inSettings = screen == Screen.SETTINGS
+        if (screen != Screen.SETTINGS) return
         val pending = hasSettingsDraft() || savingTunnelConfig
-        val undoAvailable = inSettings && pending && !savingTunnelConfig
-        headerBack.visibility = if (inSettings && !pending) View.VISIBLE else View.GONE
-        undoSettings.visibility = if (inSettings && pending) View.VISIBLE else View.GONE
-        applySettings.visibility = if (inSettings) View.VISIBLE else View.GONE
-        style.bindToolbarIcon(undoSettings, undoAvailable, ::resetTunnelDraft)
-        style.bindToolbarIcon(applySettings, settingsApplyAvailable(), ::applyTunnelSettings)
+        settingsHeader.bind(
+            theme = headerTheme,
+            title = getString(if (firstConnectionSetup) R.string.rc_onboarding_connection_title else R.string.rc_settings_title),
+            back = ReverbHeaderAction(getString(R.string.rc_back_to_control), onClick = { backWithinRc() }),
+            undo = if (pending) ReverbHeaderAction(
+                getString(R.string.rc_settings_undo), ::resetTunnelDraft, enabled = !savingTunnelConfig,
+            ) else null,
+            apply = ReverbHeaderAction(getString(R.string.rc_settings_apply), ::applyTunnelSettings,
+                enabled = settingsApplyAvailable()),
+        )
     }
 
     private fun renderTunnelSettings() {
@@ -1649,53 +1579,21 @@ class PhoneActivity : Activity() {
     }
 
     private fun showAbout() {
-        if (!foreground || !hasWindowFocus() || isFinishing || isDestroyed || screen != Screen.HOME ||
-            !appIcon.isAttachedToWindow || aboutDialog != null
-        ) return
-        val returnFocus = if (appIcon.createAccessibilityNodeInfo()?.isAccessibilityFocused == true) {
-            AboutFocus.ACCESSIBILITY
-        } else AboutFocus.INPUT
-        lateinit var opened: PhoneAboutDialog
-        runCatching {
-            opened = PhoneAboutDialog(
-                appIcon,
-                onUserDismiss = {
-                    if (aboutDialog === opened) {
-                        closeAbout(pendingAboutFocus.takeIf { foreground && !isFinishing && !isDestroyed })
-                    }
-                },
-                onWindowDismissed = { if (aboutDialog === opened) closeAbout() },
-            )
-            aboutDialog = opened
-            pendingAboutFocus = returnFocus
-            opened.show()
-        }.onFailure {
+        if (!foreground || !hasWindowFocus() || isFinishing || isDestroyed || screen != Screen.HOME || aboutOpen) return
+        aboutOpen = true
+        val opened = runCatching {
+            productHeader.openPhoneAbout(headerTheme) { aboutOpen = false }
+        }.getOrDefault(false)
+        if (!opened) {
             closeAbout()
             status.setText(R.string.rc_about_unavailable)
             render()
         }
     }
 
-    private fun closeAbout(returnFocus: AboutFocus? = null) {
-        val current = aboutDialog
-        aboutDialog = null
-        pendingAboutFocus = returnFocus
-        current?.close()
-        restoreAboutLogoFocus()
-    }
-
-    private fun restoreAboutLogoFocus() {
-        val focus = pendingAboutFocus ?: return
-        if (!foreground || !hasWindowFocus() || screen != Screen.HOME || aboutDialog != null ||
-            !appIcon.isAttachedToWindow || !appIcon.isShown || !appIcon.isEnabled
-        ) return
-        pendingAboutFocus = null
-        when (focus) {
-            AboutFocus.INPUT -> appIcon.requestFocus()
-            AboutFocus.ACCESSIBILITY -> appIcon.performAccessibilityAction(
-                AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null,
-            )
-        }
+    private fun closeAbout() {
+        aboutOpen = false
+        productHeader.closeAbout()
     }
 
     private fun permissionSettingsAvailable() = !isFinishing && !isDestroyed && !requestingNotifications &&
@@ -1778,60 +1676,35 @@ class PhoneActivity : Activity() {
         }
     }
 
-    private data class CommandCountViews(
-        val row: LinearLayout,
-        val label: NativeText,
-        val value: NativeText,
-    ) {
-        fun lineHeight(): Int = maxOf(
-            label.lineHeight, value.lineHeight,
-            label.paint.fontMetricsInt.let { it.bottom - it.top },
-            value.paint.fontMetricsInt.let { it.bottom - it.top },
-        )
-    }
-
-    private fun commandCount(labelResource: Int): CommandCountViews {
-        val label = style.text(getString(labelResource) + ":", secondary = true).apply {
-            gravity = android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL
-            setSingleLine(true)
-            ellipsize = TextUtils.TruncateAt.END
-            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-        }
-        val value = style.text(secondary = true).apply {
-            gravity = android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL
-            setSingleLine(true)
-            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-        }
-        val row = LinearLayout(this).apply {
-            gravity = android.view.Gravity.CENTER_VERTICAL
-            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
-            // Measure the count first; only the label may yield space on narrow screens.
-            addView(label, LinearLayout.LayoutParams(0, -2, 1f))
-            addView(value, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(4) })
-        }
-        return CommandCountViews(row, label, value)
-    }
-
     private fun bindCommandTranscript(entries: PhoneCommandSnapshot) {
         commandTranscript.bind(entries)
-        val counts = entries.pendingCount to entries.completedCount
-        if (counts == lastCommandCounts) return
-        lastCommandCounts = counts
-        fun bind(views: CommandCountViews, count: Long, label: Int) {
-            val text = compactCommandCount.format(count)
-            if (!text.contentEquals(views.value.text)) views.value.text = text
-            views.row.contentDescription = getString(label) + ": " + exactCommandCount.format(count)
+        val nextCounts = entries.pendingCount to entries.completedCount
+        if (commandCounts == nextCounts) return
+        commandCounts = nextCounts
+        if (productHeader.visibility == View.VISIBLE && commandTranscript.view.visibility == View.VISIBLE) {
+            bindProductHeader(builtInBrowserAvailable(), showCounts = true)
         }
-        bind(pendingCommands, entries.pendingCount, R.string.rc_target_pending)
-        bind(completedCommands, entries.completedCount, R.string.rc_command_succeeded)
     }
 
-    private fun renderCommandCounts(shown: Boolean) {
-        commandCounts.visibility = if (shown) View.VISIBLE else View.GONE
-        // The shared centered bar sizes its height from the title slot.
-        // Reserve both label lines there so large system fonts stay within the bar.
-        header.titleView.minimumHeight = if (shown)
-            pendingCommands.lineHeight() + completedCommands.lineHeight() + dp(4) else 0
+    private fun bindProductHeader(browserAvailable: Boolean, showCounts: Boolean) {
+        fun count(labelId: Int, value: Long): ReverbHeaderCount {
+            val label = getString(labelId)
+            return ReverbHeaderCount(label, compactCommandCount.format(value), "$label: ${exactCommandCount.format(value)}")
+        }
+        productHeader.bind(
+            theme = headerTheme,
+            identity = productIdentity,
+            aboutLabel = getString(R.string.rc_about_control),
+            onAbout = ::showAbout,
+            browser = if (browserAvailable && !ControlExports.browserBusy) ReverbHeaderAction(
+                getString(R.string.rc_open_browser), onClick = { if (!ControlExports.browserBusy) openBrowser() },
+            ) else null,
+            settings = ReverbHeaderAction(getString(R.string.rc_settings_title), onClick = { showScreen(Screen.SETTINGS) }),
+            counts = if (showCounts) listOf(
+                count(R.string.rc_target_pending, commandCounts.first),
+                count(R.string.rc_command_succeeded, commandCounts.second),
+            ) else emptyList(),
+        )
     }
 
     private fun render() {
@@ -1852,18 +1725,15 @@ class PhoneActivity : Activity() {
         val inHome = screen == Screen.HOME
         val showTranscript = inHome && running
         val canEdit = !running && !openingController
-        header.visibility = visible(!inBrowser && !inOnboarding)
-        headerTitle.visibility = visible(inSettings)
-        headerTitle.setText(if (firstConnectionSetup) R.string.rc_onboarding_connection_title else R.string.rc_settings_title)
-        appIcon.visibility = visible(!inSettings)
-        settingsButton.visibility = visible(!inSettings)
-        browserButton.visibility = visible(!inSettings && browserAvailable && !ControlExports.browserBusy)
+        val showProductHeader = !inBrowser && !inOnboarding && !inSettings
+        productHeader.visibility = visible(showProductHeader)
+        settingsHeader.visibility = visible(inSettings)
+        if (showProductHeader) bindProductHeader(browserAvailable, showTranscript)
         onboarding.visibility = visible(inOnboarding)
         browserHost.visibility = visible(inBrowser)
         val browserPrompt = inBrowser && debugConfirmation
         controlsScroll.visibility = visible((!inBrowser && !inOnboarding && !showTranscript) || browserPrompt)
         commandTranscript.setShown(showTranscript)
-        renderCommandCounts(showTranscript)
         if (controlsScroll.limited != browserPrompt) {
             controlsScroll.limited = browserPrompt
             controlsScroll.layoutParams = FrameLayout.LayoutParams(-1, if (browserPrompt) -2 else -1)
@@ -2441,7 +2311,6 @@ class PhoneActivity : Activity() {
             integrationApproval.refresh(pairing)
             providerSettings.refresh()
             render()
-            restoreAboutLogoFocus()
             requestFirstRunNotifications()
         }
         if (!hasFocus) {
@@ -2563,9 +2432,8 @@ class PhoneActivity : Activity() {
         hideTabUndo()
         integrationApproval.pause()
         settingsApplyOperation?.detach(this)
-        pendingAboutFocus = null
         settingsBackConfirmation.reset()
-        removeSettingsHint()
+        settingsHeader.clearPendingCue()
         providerSettings.onPause()
         exports.dismissConfirmation()
         browser?.setBrowserForeground(false)
@@ -2588,7 +2456,7 @@ class PhoneActivity : Activity() {
         browserFilePicker = null
         closeAbout()
         settingsApplyOperation?.detach(this)
-        removeSettingsHint()
+        settingsHeader.clearPendingCue()
         providerSettings.close()
         integrationApproval.close()
         screen = Screen.HOME
