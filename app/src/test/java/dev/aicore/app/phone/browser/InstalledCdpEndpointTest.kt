@@ -87,6 +87,12 @@ class InstalledCdpEndpointTest {
         )) {
             assertTrue(packageName, BrowserBackend.isChromiumCandidate(packageName, null))
         }
+        for (packageName in listOf("com.microsoft.emmx", "com.microsoft.emmx.beta",
+            "com.microsoft.emmx.dev", "com.microsoft.emmx.canary")) {
+            assertTrue(packageName, BrowserBackend.isChromiumCandidate(packageName, null))
+            assertTrue(packageName, BrowserBackend.isChromiumCandidate(packageName, "com.microsoft.launcher.Main"))
+        }
+        assertFalse(BrowserBackend.isChromiumCandidate("com.microsoft.emmx.unverified", "com.microsoft.launcher.Main"))
         assertTrue(BrowserBackend.isChromiumCandidate("org.example.chromium", tabbedActivity))
         assertTrue(BrowserBackend.isChromiumCandidate(
             "org.example.chromium",

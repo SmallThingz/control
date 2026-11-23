@@ -28,6 +28,11 @@ internal object BrowserBackend {
         "com.brave.browser",
         "com.brave.browser_beta",
         "com.brave.browser_nightly",
+        // Microsoft documents Android Edge CDP; attachment still verifies the package and endpoint.
+        "com.microsoft.emmx",
+        "com.microsoft.emmx.beta",
+        "com.microsoft.emmx.dev",
+        "com.microsoft.emmx.canary",
     )
 
     private val chromiumActivities = setOf(
