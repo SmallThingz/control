@@ -18,6 +18,8 @@ import org.jetbrains.uast.USimpleNameReferenceExpression
 import org.jetbrains.uast.toUElementOfType
 import org.jetbrains.uast.visitor.AbstractUastVisitor
 import java.security.MessageDigest
+import org.jetbrains.uast.UBinaryExpression
+import org.jetbrains.uast.UastBinaryOperator
 import org.jetbrains.uast.UCallExpression
 import org.jetbrains.uast.UElement
 import org.jetbrains.uast.UMethod
@@ -31,9 +33,21 @@ internal fun occurrenceId(source: String): String =
         .take(12).joinToString("") { "%02x".format(it) }
 
 class UiAppearanceDetector : Detector(), SourceCodeScanner {
-    override fun getApplicableUastTypes() = listOf<Class<out UElement>>(UCallExpression::class.java, UMethod::class.java)
+    override fun getApplicableUastTypes() = listOf<Class<out UElement>>(UCallExpression::class.java, UMethod::class.java, UBinaryExpression::class.java)
 
     override fun createUastHandler(context: JavaContext) = object : UElementHandler() {
+        override fun visitBinaryExpression(node: UBinaryExpression) {
+            if (node.operator != UastBinaryOperator.ASSIGN) return
+            val receiver = node.leftOperand
+            val reference = (receiver as? UQualifiedReferenceExpression)?.selector ?: receiver
+            val field = (reference as? UReferenceExpression)?.resolve() as? PsiField ?: return
+            if (field.name !in layoutFields ||
+                field.containingClass?.isType(context, "android.view.ViewGroup.LayoutParams") != true) return
+            val source = (node.sourcePsi?.text ?: node.asSourceString()) + constants(context, node)
+            context.report(ISSUE, node, context.getLocation(node),
+                "Move layout parameter ${field.name} to its library-owned component [${occurrenceId(source)}]")
+        }
+
         override fun visitMethod(node: UMethod) {
             val method = node.javaPsi
             if (method.name !in layoutMethods ||
@@ -110,14 +124,16 @@ class UiAppearanceDetector : Detector(), SourceCodeScanner {
     }
 
     companion object {
+        private val layoutFields = setOf("width", "height", "leftMargin", "topMargin", "rightMargin", "bottomMargin",
+            "gravity", "weight", "x", "y")
         private val layoutMethods = setOf("onDraw", "onMeasure", "onLayout")
         private val imageMethods = setOf("setColorFilter", "setImageTintList", "setScaleType")
         private val insetReaders = setOf("getInsets", "getInsetsIgnoringVisibility")
         private val windowInsetTypes = setOf("android.view.WindowInsets", "androidx.core.view.WindowInsetsCompat")
         private val viewMethods = setOf("setPadding", "setPaddingRelative", "setBackgroundColor",
             "setBackgroundTintList", "setBackgroundResource", "setBackground", "setBackgroundDrawable",
-            "setAlpha", "setElevation")
-        private val textMethods = setOf("setTextColor", "setTextSize", "setTypeface", "setLetterSpacing")
+            "setAlpha", "setElevation", "setTranslationX", "setTranslationY", "setScaleX", "setScaleY", "setRotation")
+        private val textMethods = setOf("setTextColor", "setTextSize", "setTypeface", "setLetterSpacing", "setGravity", "setMaxLines", "setEllipsize")
         private val drawableMethods = setOf("setTint", "setTintList", "setColorFilter")
         private val insetTypes = setOf("android.graphics.Insets", "androidx.core.graphics.Insets")
 

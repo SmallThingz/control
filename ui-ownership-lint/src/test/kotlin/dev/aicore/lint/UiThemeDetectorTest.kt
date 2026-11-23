@@ -23,6 +23,18 @@ class UiThemeDetectorTest : LintDetectorTest() {
         }
     }
 
+    @Test fun testLocalDrawableAndLayoutAppearanceFail() {
+        lint().files(xml("res/drawable/local_panel.xml", """
+            <shape xmlns:android="http://schemas.android.com/apk/res/android">
+                <corners android:radius="20dp" />
+            </shape>
+        """).indented(), xml("res/layout/local_row.xml", """
+            <TextView xmlns:android="http://schemas.android.com/apk/res/android"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:paddingStart="20dp" android:contentDescription="Browser" />
+        """).indented()).run().expectErrorCount(2)
+    }
+
     @Test fun testLocalHostColorFails() {
         lint().files(xml("res/values/themes.xml", """
             <resources>

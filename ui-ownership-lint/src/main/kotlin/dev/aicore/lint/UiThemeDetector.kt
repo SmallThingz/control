@@ -8,13 +8,33 @@ import com.android.tools.lint.detector.api.ResourceXmlDetector
 import com.android.tools.lint.detector.api.Scope
 import com.android.tools.lint.detector.api.Severity
 import com.android.tools.lint.detector.api.XmlContext
+import org.w3c.dom.Attr
 import org.w3c.dom.Element
 
 class UiThemeDetector : ResourceXmlDetector() {
-    override fun appliesTo(folderType: ResourceFolderType) = folderType == ResourceFolderType.VALUES
-    override fun getApplicableElements() = listOf("item", "color", "dimen")
+    override fun appliesTo(folderType: ResourceFolderType) =
+        folderType in setOf(ResourceFolderType.VALUES, ResourceFolderType.LAYOUT, ResourceFolderType.DRAWABLE)
+
+    override fun getApplicableElements() = listOf("item", "color", "dimen", "shape", "selector")
+    override fun getApplicableAttributes() = layoutAttributes
+
+    override fun visitAttribute(context: XmlContext, attribute: Attr) {
+        if (context.resourceFolderType != ResourceFolderType.LAYOUT ||
+            attribute.namespaceURI != "http://schemas.android.com/apk/res/android") return
+        val id = occurrenceId(attribute.value)
+        context.report(ISSUE, attribute, context.getLocation(attribute),
+            "Move ${attribute.ownerElement.tagName} / ${attribute.name} to its library-owned layout [$id]")
+    }
 
     override fun visitElement(context: XmlContext, element: Element) {
+        if (context.resourceFolderType == ResourceFolderType.DRAWABLE &&
+            element === element.ownerDocument.documentElement && element.tagName in setOf("shape", "selector")) {
+            val id = occurrenceId(context.getContents()?.toString().orEmpty())
+            context.report(ISSUE, element, context.getNameLocation(element),
+                "Move drawable ${element.tagName} appearance to its library-owned component [$id]")
+            return
+        }
+        if (context.resourceFolderType != ResourceFolderType.VALUES) return
         val style = element.parentNode as? Element ?: return
         val type = if (element.tagName == "item") element.getAttribute("type") else element.tagName
         if (style.tagName == "resources" && type in setOf("color", "dimen")) {
@@ -33,6 +53,10 @@ class UiThemeDetector : ResourceXmlDetector() {
     }
 
     companion object {
+        private val layoutAttributes = listOf("background", "backgroundTint", "tint", "textColor", "textSize",
+            "fontFamily", "elevation", "padding", "paddingHorizontal", "paddingVertical", "paddingStart", "paddingEnd",
+            "paddingLeft", "paddingRight", "paddingTop", "paddingBottom", "layout_margin", "layout_marginStart",
+            "layout_marginEnd", "layout_marginTop", "layout_marginBottom", "layout_marginLeft", "layout_marginRight")
         private val hostAttributes = setOf("android:fontFamily", "android:colorAccent", "android:windowBackground",
             "android:statusBarColor", "android:navigationBarColor", "android:windowLightStatusBar",
             "android:windowLightNavigationBar", "android:backgroundDimAmount")

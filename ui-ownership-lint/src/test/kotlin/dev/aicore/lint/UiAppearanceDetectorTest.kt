@@ -134,6 +134,22 @@ class UiAppearanceDetectorTest : LintDetectorTest() {
         """).indented()).testModes(TestMode.DEFAULT).run().expectErrorCount(2)
     }
 
+    @Test fun testResolvedLayoutFieldChangesFailAndBusinessFieldsPass() {
+        lint().files(java("""
+            package example;
+            import android.view.View;
+            import android.view.ViewGroup;
+            class Data { int width; }
+            class Integration {
+                void bind(View host, ViewGroup.LayoutParams existing, Data content) {
+                    existing.width = 200;
+                    content.width = 200;
+                    host.setVisibility(View.GONE);
+                }
+            }
+        """).indented()).testModes(TestMode.DEFAULT).run().expectErrorCount(1)
+    }
+
     @Test fun testModifiedAndMixedInsetsFail() {
         lint().files(java("""
             package example;
