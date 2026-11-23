@@ -48,7 +48,7 @@ class EmbeddedPythonPayloadTest(unittest.TestCase):
             with patch.object(payload, "SQLITE_SHA256", sha256(ARM64_ELF).hexdigest()):
                 return payload.inspect_control_native_payload(archive)
 
-    def test_pinned_python_payload_accepts_the_upstream_topics_and_notices(self):
+    def test_pinned_python_payload_accepts_the_control_topics_and_notices(self):
         libs, info = self.inspect(python_entries())
         self.assertEqual(libs, payload.CONTROL_LIBRARIES | payload.PYTHON_LIBRARIES)
         self.assertEqual(info["topicsSha256"], payload.TOPICS_SHA256)
@@ -94,7 +94,7 @@ class EmbeddedPythonPayloadTest(unittest.TestCase):
         changed = sources()
         changed["topics.py"] += b"\n# synthetic modification"
         entries[payload.PYTHON_APP] = archive_bytes(changed)
-        with self.assertRaisesRegex(ValueError, "pinned upstream engine"):
+        with self.assertRaisesRegex(ValueError, "pinned Control engine"):
             self.inspect(entries)
         entries = python_entries()
         entries[payload.PYTHON_STDLIB] = archive_bytes({payload.SQLITE_EXTENSION: ARM64_ELF + b"modified"})

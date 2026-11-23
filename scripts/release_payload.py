@@ -27,7 +27,8 @@ PYTHON_REQUIRED_ASSETS = frozenset({
 PYTHON_APP_FILES = frozenset({"topics.py", "control_topics_adapter.py", "control_topics_archive.py"})
 SQLITE_EXTENSION = "_sqlite3.cpython-313-aarch64-linux-android.so"
 SQLITE_SHA256 = "962445ae677bb3ed18360dee871dbf23fcc094772acb1e7daeb4c0ad58704f65"
-TOPICS_SHA256 = "d8adb7a4ac1bf39d5e036785167b7d7374d8322c68924084d97031537dada871"
+# Digest of the Control-patched engine. See topics/PROVENANCE.md for the upstream pin.
+TOPICS_SHA256 = "f134aa175d0c1f2650544a70786ff28c0b07570a68d807cce2a27b23bd228c25"
 PYTHON_NOTICES = {
     "assets/licenses/chaquopy.txt": "345a9fdfeed355d37b18569ef277ba56eb0ab7c0b17a08a90163ce8d33d2b862",
     "assets/licenses/cpython.txt": "78b12c3a81360b357002334f0e70ea0e92eebf7a9b358805c03c48484945f3bb",
@@ -86,7 +87,7 @@ def inspect_control_native_payload(archive):
             raise ValueError("Unexpected embedded Python app sources")
         content = _read_limited(python_app, "topics.py", 256 * 1024)
         if hashlib.sha256(content).hexdigest() != TOPICS_SHA256:
-            raise ValueError("Bundled topics source does not match the pinned upstream engine")
+            raise ValueError("Bundled topics source does not match the pinned Control engine")
     with zipfile.ZipFile(io.BytesIO(_read_limited(archive, PYTHON_STDLIB, 32 * 1024 * 1024))) as stdlib:
         if stdlib.namelist().count(SQLITE_EXTENSION) != 1:
             raise ValueError("Embedded Python requires exactly one ARM64 SQLite extension")
