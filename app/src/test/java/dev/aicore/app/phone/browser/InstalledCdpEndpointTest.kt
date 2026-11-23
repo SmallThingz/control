@@ -78,6 +78,26 @@ class InstalledCdpEndpointTest {
         assertTrue(InstalledCdpEndpoint.sockets("../browser", files).isEmpty())
     }
 
+    @Test fun chromiumDiscoveryUsesKnownPackagesOrUpstreamBrowserComponents() {
+        val tabbedActivity = "org.chromium.chrome.browser.ChromeTabbedActivity"
+        for (packageName in listOf(
+            "com.android.chrome", "com.chrome.beta", "com.chrome.dev", "com.chrome.canary",
+            "com.google.android.apps.chrome", "org.chromium.chrome",
+            "com.brave.browser", "com.brave.browser_beta", "com.brave.browser_nightly",
+        )) {
+            assertTrue(packageName, BrowserBackend.isChromiumCandidate(packageName, null))
+        }
+        assertTrue(BrowserBackend.isChromiumCandidate("org.example.chromium", tabbedActivity))
+        assertTrue(BrowserBackend.isChromiumCandidate(
+            "org.example.chromium",
+            "org.example.chromium.Main",
+            "org.chromium.chrome.browser.document.ChromeLauncherActivity",
+        ))
+        assertFalse(BrowserBackend.isChromiumCandidate("org.mozilla.firefox", "org.mozilla.fenix.HomeActivity"))
+        assertFalse(BrowserBackend.isChromiumCandidate("com.opera.browser", tabbedActivity))
+        assertFalse(BrowserBackend.isChromiumCandidate("../browser", tabbedActivity))
+    }
+
     @Test fun installedOnlyControlsRequireSupportedArgumentsAndPageSchemes() {
         assertTrue(OwnedCdpUserService.validAction(chrome, "cdp_tabs", ""))
         assertFalse(OwnedCdpUserService.validAction(chrome, "cdp_tabs", "unexpected"))
