@@ -191,7 +191,7 @@ def validate(root: Path, locales: list[str]) -> list[str]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--res", type=Path, default=Path(__file__).resolve().parents[1] / "app/src/main/res")
-    parser.add_argument("--locales", nargs="+", default=["hi", "es", "fr", "de", "pt-rBR", "ar", "zh-rCN", "ja"])
+    parser.add_argument("--locales", nargs="+", default=["ar", "de", "es", "fa", "fr", "hi", "in", "it", "ja", "ko", "pt", "pt-rBR", "ru", "tr", "zh-rCN", "zh-rTW", "vi", "pl", "pa-rIN"])
     args = parser.parse_args()
     errors = validate(args.res, args.locales)
     for error in errors:

@@ -2,7 +2,29 @@
 
 control follows Android’s system language. There is no language selector or stored locale override. Unsupported languages fall back to English.
 
-The translation set covers Hindi (`hi`), Spanish (`es`), French (`fr`), German (`de`), Brazilian Portuguese (`pt-rBR`), Arabic (`ar`), Simplified Chinese (`zh-rCN`), and Japanese (`ja`). Android selects the matching `values-*` resources. Shared NativeUI components use the library’s own translations.
+The translation set has 19 locale variants covering 17 languages, plus English:
+
+| Language | Android resource qualifier |
+|---|---|
+| Arabic | `ar` |
+| German | `de` |
+| Spanish | `es` |
+| Persian | `fa` |
+| French | `fr` |
+| Hindi | `hi` |
+| Indonesian | `in` (Android’s legacy resource code for `id`) |
+| Italian | `it` |
+| Japanese | `ja` |
+| Korean | `ko` |
+| Portuguese; Brazilian Portuguese | `pt`; `pt-rBR` |
+| Russian | `ru` |
+| Turkish | `tr` |
+| Simplified Chinese; Traditional Chinese | `zh-rCN`; `zh-rTW` |
+| Vietnamese | `vi` |
+| Polish | `pl` |
+| Punjabi (India, Gurmukhi) | `pa-rIN` |
+
+Android selects the best matching `values-*` resources from the system language preferences, including regional variants. The base `values` resources provide the English fallback when no translated resource matches. Shared NativeUI components use the library’s own translations.
 
 Product names, package names, URLs, protocol keys, commands and command output stay unchanged. App labels, explanations, accessibility labels and app-owned status messages belong in string resources. Do not translate user content or machine-readable tool responses.
 
