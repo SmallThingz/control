@@ -45,7 +45,7 @@
     <string name="rc_transfer_import_settings_title">設定と認証情報をインポートしますか？</string>
     <string name="rc_transfer_import_browser_warning">開いているタブを閉じ、閲覧履歴、サイト設定、Cookie、保存済みのログイン情報を置き換えます。controlの起動後にブラウザを使った場合は、controlを完全に停止して開き直すと完了します。信頼できるバックアップのみインポートしてください。</string>
     <string name="rc_transfer_import_app_warning">設定と認証情報を復元し、ローカルのスキル、メモリ、メッセージを置き換えます。信頼できるバックアップのみインポートしてください。</string>
-    <string name="rc_transfer_import_settings_warning">外観、コマンドの実行先、トンネルプロバイダーを復元し、ファイルに含まれる認証情報で置き換えます。以前のコントローラーへのバックグラウンド接続は停止します。「開始」を押すと再接続します。</string>
+    <string name="rc_transfer_import_settings_warning">外観、コマンド実行先の選択、トンネルプロバイダーを復元し、保存済みの認証情報をファイル内の対応する値に置き換えます。以前のコントローラーのバックグラウンド接続は停止します。開始を押して再接続してください。</string>
     <string name="rc_transfer_import">インポート</string>
     <string name="rc_transfer_prepared_missing">準備済みのコントローラー認証情報が利用できなくなりました。再度準備してからエクスポートしてください。</string>
     <string name="rc_transfer_prepared_missing_empty">準備済みのコントローラー認証情報が利用できなくなりました。再度準備してからエクスポートしてください。保存先に空のファイルがないか確認してください。</string>
