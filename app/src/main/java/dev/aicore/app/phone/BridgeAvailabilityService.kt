@@ -37,6 +37,7 @@ class BridgeAvailabilityService : Service() {
     private val worker = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
     @Volatile private var admission: BackgroundControllerAdmission? = null
+    private var credentialRecovery: BackgroundControllerCredentialRecovery<RememberedControllerCredentials>? = null
     private var promotedProfile: String? = null
     private var ownedSession: PhoneSession? = null
     private val runStore by lazy { BackgroundRunStore(this) }
@@ -68,6 +69,7 @@ class BridgeAvailabilityService : Service() {
                 Intent.ACTION_SCREEN_ON, Intent.ACTION_USER_UNLOCKED, Intent.ACTION_USER_PRESENT -> {
                     if (intent.action == Intent.ACTION_USER_UNLOCKED) {
                         worker.execute { runCatching { PhoneBridgeNative.prepareAppStorage() } }
+                        credentialRecovery?.resume()
                     }
                     ownedSession?.appControlWake()
                     if (readyCredential != null) {
@@ -122,11 +124,12 @@ class BridgeAvailabilityService : Service() {
                     updateNotification(notificationMessage)
                 } else abandonStagedSession(id)
             }
+            credentialRecovery?.resume()
             restoreWhenUnlocked()
             return START_STICKY
         }
-        detachSession()
         admission = null
+        detachSession()
         main.removeCallbacksAndMessages(null)
         if (id == null || !allowed) {
             abandonStagedSession(id)
@@ -169,18 +172,26 @@ class BridgeAvailabilityService : Service() {
         val request = BackgroundControllerAdmission(id)
         admission = request
         refreshProtection()
-        fun current() = request.current(admission, profileId(this))
-        worker.execute {
-            val store = RememberedControllerStore(applicationContext)
-            val credential = (store.loadForBackground(request, ::current) as? RememberedControllerRead.Ready)?.value
-            main.post {
-                if (!current()) return@post
-                if (credential == null) {
-                    worker.execute { if (current()) runCatching { LocalPhoneBridge.shared.suspendAvailability(this) } }
-                    updateNotification(R.string.rc_background_failed)
-                } else checkListener(credential, ::current)
-            }
-        }
+        fun current() = request.current(admission, profileId(this)) && canNotify(this)
+        credentialRecovery = BackgroundControllerCredentialRecovery(
+            current = { current() && !settingsRouteRecoveryRequired(this) },
+            execute = { work -> worker.execute { work() } },
+            schedule = { delay, work -> main.postDelayed({ work() }, delay) },
+            load = {
+                val store = RememberedControllerStore(applicationContext)
+                val result = store.loadForBackground(request, ::current)
+                if (result !is RememberedControllerRead.Ready && result != RememberedControllerRead.Cancelled && current()) {
+                    runCatching { LocalPhoneBridge.shared.suspendAvailability(this) }
+                }
+                result
+            },
+            ready = { checkListener(it, ::current) },
+            retrying = {
+                if (notificationMessage != R.string.rc_background_retrying) updateNotification(R.string.rc_background_retrying)
+            },
+            failed = { updateNotification(R.string.rc_background_failed) },
+        )
+        credentialRecovery?.resume()
         return START_STICKY
     }
 
@@ -468,6 +479,7 @@ class BridgeAvailabilityService : Service() {
         cancelRestore()
         unverifiedRootExecutable = null
         readyCredential = null
+        credentialRecovery = null
         val grant = activeGrant
         activeGrant = null
         appControlAdmitted = false
@@ -504,10 +516,10 @@ class BridgeAvailabilityService : Service() {
     }
 
     override fun onDestroy() {
+        admission = null
         detachSession()
         if (observingSystem) unregisterReceiver(systemChanges)
         if (observingAccessibility) contentResolver.unregisterContentObserver(accessibilityChanges)
-        admission = null
         main.removeCallbacksAndMessages(null)
         worker.execute { runCatching { LocalPhoneBridge.shared.suspendAvailability(this) } }
         worker.shutdown()

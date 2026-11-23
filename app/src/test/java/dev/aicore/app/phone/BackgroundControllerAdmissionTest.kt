@@ -58,6 +58,126 @@ class BackgroundControllerAdmissionTest {
             release = { throw AssertionError("another pairing owns the service") }, restore = {}))
     }
 
+    @Test fun unavailableCredentialsRetryAndStartTheListenerExactlyOnce() {
+        val recovery = CredentialRecovery(RememberedControllerRead.Unavailable, RememberedControllerRead.Ready("credential"))
+        recovery.resume()
+        recovery.resume()
+        recovery.drainAttempt()
+        assertEquals(1, recovery.reads)
+        assertEquals(listOf(1_000L), recovery.delays)
+        recovery.resume()
+        recovery.runRetry()
+        recovery.drainAttempt()
+        recovery.resume()
+
+        assertEquals(2, recovery.reads)
+        assertEquals(listOf("credential"), recovery.listenerStarts)
+        assertEquals(0, recovery.failures)
+        assertTrue(recovery.idle())
+    }
+
+    @Test fun stopAndReplacementPreventDelayedAndQueuedReads() {
+        for (next in listOf(null, BackgroundControllerAdmission(other), BackgroundControllerAdmission(id))) {
+            for (workerAlreadyQueued in listOf(false, true)) {
+                val recovery = CredentialRecovery(RememberedControllerRead.Unavailable, RememberedControllerRead.Ready("credential"))
+                recovery.resume()
+                recovery.drainAttempt()
+                if (workerAlreadyQueued) recovery.runRetry()
+                recovery.active = next
+                if (workerAlreadyQueued) recovery.drainAttempt() else recovery.runRetry()
+
+                assertEquals(1, recovery.reads)
+                assertTrue(recovery.listenerStarts.isEmpty())
+                assertEquals(0, recovery.failures)
+                assertTrue(recovery.idle())
+            }
+        }
+    }
+
+    @Test fun stopAfterAReadRejectsTheReadyResultBeforeStartingTheListener() {
+        val recovery = CredentialRecovery(RememberedControllerRead.Unavailable, RememberedControllerRead.Ready("credential"))
+        recovery.resume()
+        recovery.drainAttempt()
+        recovery.runRetry()
+        recovery.runWorker()
+        recovery.active = null
+        recovery.runResult()
+
+        assertEquals(2, recovery.reads)
+        assertTrue(recovery.listenerStarts.isEmpty())
+        assertTrue(recovery.idle())
+    }
+
+    @Test fun aLongStoreOutageContinuesAtTheCappedRateAndRecovers() {
+        val unavailable = List(9) { RememberedControllerRead.Unavailable }
+        val recovery = CredentialRecovery(*(unavailable + RememberedControllerRead.Ready("credential")).toTypedArray())
+        recovery.resume()
+        repeat(unavailable.size) {
+            recovery.drainAttempt()
+            recovery.resume()
+            recovery.runRetry()
+        }
+        recovery.drainAttempt()
+
+        assertEquals(listOf(1_000L, 2_000L, 4_000L, 8_000L, 16_000L, 32_000L, 60_000L, 60_000L, 60_000L), recovery.delays)
+        assertEquals(10, recovery.reads)
+        assertEquals(0, recovery.failures)
+        assertEquals(listOf("credential"), recovery.listenerStarts)
+        assertTrue(recovery.idle())
+    }
+
+    @Test fun changedAndCancelledCredentialsDoNotScheduleRetries() {
+        for (result in listOf(RememberedControllerRead.Changed, RememberedControllerRead.Cancelled)) {
+            val recovery = CredentialRecovery(result)
+            recovery.resume()
+            recovery.drainAttempt()
+
+            assertEquals(1, recovery.reads)
+            assertEquals(if (result == RememberedControllerRead.Changed) 1 else 0, recovery.failures)
+            assertTrue(recovery.listenerStarts.isEmpty())
+            assertTrue(recovery.idle())
+        }
+    }
+
+    private inner class CredentialRecovery(vararg results: RememberedControllerRead<String>) {
+        private val responses = ArrayDeque(results.toList())
+        private val worker = ArrayDeque<() -> Unit>()
+        private val main = ArrayDeque<() -> Unit>()
+        private val delayed = ArrayDeque<() -> Unit>()
+        val delays = mutableListOf<Long>()
+        val listenerStarts = mutableListOf<String>()
+        var active: BackgroundControllerAdmission? = request
+        var reads = 0
+        var failures = 0
+        private val recovery = BackgroundControllerCredentialRecovery(
+            current = { request.current(active, id) },
+            execute = { worker.addLast(it) },
+            schedule = { delay, work ->
+                if (delay == 0L) main.addLast(work) else {
+                    delays += delay
+                    delayed.addLast(work)
+                }
+            },
+            load = {
+                reads++
+                responses.removeFirst()
+            },
+            ready = { listenerStarts += it },
+            retrying = {},
+            failed = { failures++ },
+        )
+
+        fun resume() = recovery.resume()
+        fun runWorker() = worker.removeFirst()()
+        fun runResult() = main.removeFirst()()
+        fun runRetry() = delayed.removeFirst()()
+        fun drainAttempt() {
+            runWorker()
+            runResult()
+        }
+        fun idle() = worker.isEmpty() && main.isEmpty() && delayed.isEmpty()
+    }
+
     private fun grant() = BackgroundRunGrant(UUID.randomUUID(), UUID.fromString(id), TunnelProvider.CHATGPT,
         setOf("android"), null, 1, 1, 1, 0)
 
