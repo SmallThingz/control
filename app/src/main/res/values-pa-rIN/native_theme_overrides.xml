@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Localized labels consumed by the shared NativeThemeSelector.
+     NativeUI 411a6ef59ef0ed21018c34861fb48bba05d16183 supplies English or a different-script fallback. -->
+<resources>
+    <string name="native_theme_title">ਥੀਮ</string>
+    <string name="native_theme_system">ਆਪਣੇ ਆਪ</string>
+    <string name="native_theme_light">ਹਲਕਾ</string>
+    <string name="native_theme_dark">ਗੂੜ੍ਹਾ</string>
+</resources>
