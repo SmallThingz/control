@@ -4,9 +4,14 @@ import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
+import android.graphics.drawable.Drawable
 import android.net.Uri
 
-internal data class InstalledBrowser(val packageName: String, val label: String)
+internal data class InstalledBrowser(val packageName: String, val label: String) {
+    fun icon(context: Context): Drawable? = runCatching {
+        context.packageManager.getApplicationIcon(packageName)
+    }.getOrNull()
+}
 
 internal object BrowserBackend {
     const val BUILT_IN = ""
@@ -65,7 +70,8 @@ internal object BrowserBackend {
             }
             .map { it.applicationInfo }
             .distinctBy { it.packageName }
-            .map { InstalledBrowser(it.packageName, it.loadLabel(pm).toString().ifBlank { it.packageName }) }
+            .map { InstalledBrowser(it.packageName,
+                runCatching { it.loadLabel(pm).toString() }.getOrDefault(it.packageName).ifBlank { it.packageName }) }
             .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { browser: InstalledBrowser -> browser.label }
                 .thenBy { it.packageName })
             .toList()
