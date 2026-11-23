@@ -50,7 +50,7 @@ internal class PhoneSessionTranscript(private val recorder: PhoneCommandRecorder
                 operationTarget = "${provider.provider} · ${provider.tool}")
             else -> null
         }
-        // Eviction retires transcript routing as well as display data. The session owns all actual requests and runners.
+        // Keep active correlations after row eviction so terminal receipts still settle session counters.
         transcriptRuns.entries.removeAll { !recorder.contains(it.value) }
         requests.entries.removeAll { (_, work) -> !recorder.contains(work.row ?: work.runner?.let(transcriptRuns::get)) }
         if (row != null) {

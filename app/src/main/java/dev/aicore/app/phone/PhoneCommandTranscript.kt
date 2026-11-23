@@ -60,9 +60,14 @@ internal data class PhoneCommandEntry(
     val summaryNotice: PhoneCommandNotice? = null,
 )
 
-/** Ordered rows and their omission count from the same point in the session. */
-internal class PhoneCommandSnapshot(source: Collection<PhoneCommandEntry>, val omittedCount: Long, val retainedBytes: Int = 0) :
-    AbstractList<PhoneCommandEntry>() {
+/** Bounded rows and session-wide counters captured under the same history lock. */
+internal class PhoneCommandSnapshot(
+    source: Collection<PhoneCommandEntry>,
+    val omittedCount: Long,
+    val retainedBytes: Int = 0,
+    val pendingCount: Long = source.count { !it.phase.terminal }.toLong(),
+    val completedCount: Long = source.count { it.phase.terminal }.toLong(),
+) : AbstractList<PhoneCommandEntry>() {
     private val entries = ArrayList(source)
     override val size: Int get() = entries.size
     override fun get(index: Int): PhoneCommandEntry = entries[index]
@@ -117,6 +122,9 @@ internal class PhoneCommandHistory(
     }
 
     private val rows = linkedMapOf<Long, PhoneCommandEntry>()
+    // Evicted active commands retain only an ID until their terminal receipt, never command/output data.
+    private val pendingIds = mutableSetOf<Long>()
+    private var completedCount = 0L
     private val observers = mutableSetOf<Observer>()
     private var owner: PhoneCommandRecorder? = null
     private var nextId = 0L
@@ -139,19 +147,20 @@ internal class PhoneCommandHistory(
         if (owner !== recorder) return
         owner = null
         recorder.text.close()
-        var unfinished = false
+        val unfinished = pendingIds.isNotEmpty()
+        completedCount += pendingIds.size.toLong()
+        pendingIds.clear()
         for (entry in rows.entries) {
-            if (!entry.value.phase.terminal) {
-                entry.setValue(entry.value.copy(phase = PhoneCommandPhase.UNKNOWN))
-                unfinished = true
-            }
+            if (!entry.value.phase.terminal) entry.setValue(entry.value.copy(phase = PhoneCommandPhase.UNKNOWN))
         }
         if (unfinished) changed()
     }
 
     private fun clearRows() {
-        if (rows.isEmpty() && omittedCount == 0L) return
+        if (rows.isEmpty() && omittedCount == 0L && pendingIds.isEmpty() && completedCount == 0L) return
         rows.clear()
+        pendingIds.clear()
+        completedCount = 0L
         retainedBytes = 0
         omittedCount = 0L
         changed()
@@ -192,12 +201,13 @@ internal class PhoneCommandHistory(
             workingDirectory = folder, agentLabel = agent, executionUid = executionUid?.takeIf { it >= 0 },
             hasWorkingDirectory = hasFolder, retainedBytes = size, kind = kind, summaryNotice = command.notice)
         retainedBytes += size
+        pendingIds.add(id)
         changed()
         return id
     }
 
     @Synchronized fun contains(recorder: PhoneCommandRecorder, id: Long?): Boolean =
-        owner === recorder && id != null && id in rows
+        owner === recorder && id != null && (id in rows || id in pendingIds)
 
     @Synchronized fun output(recorder: PhoneCommandRecorder, id: Long?, value: String?, omitted: Boolean) {
         if (owner !== recorder || id == null) return
@@ -234,7 +244,14 @@ internal class PhoneCommandHistory(
 
     @Synchronized fun update(recorder: PhoneCommandRecorder, id: Long?, phase: PhoneCommandPhase, exitCode: Int?, signal: Int?) {
         if (owner !== recorder || id == null) return
-        val row = rows[id] ?: return
+        val row = rows[id]
+        if (row == null) {
+            if (phase.terminal && pendingIds.remove(id)) {
+                completedCount++
+                changed()
+            }
+            return
+        }
         if (row.phase == PhoneCommandPhase.RUNNING && phase == PhoneCommandPhase.QUEUED) return
         if (row.phase.terminal && row.phase != phase && !(row.phase == PhoneCommandPhase.UNKNOWN && phase.terminal)) return
         val reportedExit = exitCode?.takeIf { phase.terminal && it in 0..255 }
@@ -246,10 +263,12 @@ internal class PhoneCommandHistory(
         )
         if (updated == row) return
         rows[id] = updated
+        if (phase.terminal && pendingIds.remove(id)) completedCount++
         changed()
     }
 
-    @Synchronized fun snapshot(): PhoneCommandSnapshot = PhoneCommandSnapshot(rows.values, omittedCount, retainedBytes)
+    @Synchronized fun snapshot(): PhoneCommandSnapshot =
+        PhoneCommandSnapshot(rows.values, omittedCount, retainedBytes, pendingIds.size.toLong(), completedCount)
 
     /** Register on the UI thread. The first snapshot is synchronous, later changes coalesce. */
     fun observe(listener: (PhoneCommandSnapshot) -> Unit): AutoCloseable {

@@ -83,12 +83,6 @@ internal class PhoneCommandTranscriptView(
     private val expansionLifecycleObserver = LifecycleEventObserver { _, _ -> syncExpansionRuntime() }
     private var commandDialog: Pair<Long, NativeActionSheet>? = null
 
-    private val heading = style.text(context.getString(R.string.rc_command_transcript_title), secondary = true).apply {
-        setPaddingRelative(0, 0, 0, style.dp(8))
-        setSingleLine(true)
-        ellipsize = TextUtils.TruncateAt.END
-        isAccessibilityHeading = true
-    }
     private val empty = style.text(context.getString(R.string.rc_command_transcript_empty), secondary = true)
 
     private var omissionLabel = ""
@@ -262,7 +256,6 @@ internal class PhoneCommandTranscriptView(
     }.apply {
         orientation = LinearLayout.VERTICAL
         ViewCompat.setAccessibilityPaneTitle(this, context.getString(R.string.rc_command_transcript_title))
-        addView(heading, LinearLayout.LayoutParams(-1, -2))
         addView(FrameLayout(context).apply {
             addView(list, FrameLayout.LayoutParams(-1, -1))
             addView(empty, FrameLayout.LayoutParams(-1, -2))

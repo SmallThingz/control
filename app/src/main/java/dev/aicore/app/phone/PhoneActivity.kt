@@ -119,6 +119,16 @@ class PhoneActivity : Activity() {
     private lateinit var header: View
     private lateinit var headerTitle: TextView
     private lateinit var appIcon: View
+    private lateinit var pendingCommands: NativeText
+    private lateinit var completedCommands: NativeText
+    private var lastCommandCounts: Pair<Long, Long>? = null
+    private val compactCommandCount by lazy {
+        android.icu.text.CompactDecimalFormat.getInstance(resources.configuration.locales[0],
+            android.icu.text.CompactDecimalFormat.CompactStyle.SHORT)
+    }
+    private val exactCommandCount by lazy {
+        java.text.NumberFormat.getIntegerInstance(resources.configuration.locales[0])
+    }
     private var aboutDialog: PhoneAboutDialog? = null
     private var pendingAboutFocus: AboutFocus? = null
     private lateinit var undoSettings: NativeTopBarAction
@@ -258,6 +268,8 @@ class PhoneActivity : Activity() {
         }
         settingsButton = style.toolbarIcon(R.drawable.rc_material_settings, getString(R.string.rc_settings_title)) { showScreen(Screen.SETTINGS) }
         appIcon = style.brandIcon(getString(R.string.rc_about_control), ::showAbout)
+        pendingCommands = commandCount(R.drawable.rc_material_history)
+        completedCommands = commandCount(R.drawable.rc_material_check)
         headerTitle = style.text(getString(R.string.rc_settings_title), heading = true).apply {
             gravity = android.view.Gravity.CENTER
         }
@@ -270,7 +282,12 @@ class PhoneActivity : Activity() {
                 addView(undoSettings, -2, -2)
             },
             titleView = FrameLayout(this).apply {
-                addView(appIcon, FrameLayout.LayoutParams(-2, -2, android.view.Gravity.CENTER))
+                addView(LinearLayout(this@PhoneActivity).apply {
+                    gravity = android.view.Gravity.CENTER
+                    addView(pendingCommands, LinearLayout.LayoutParams(dp(52), -2))
+                    addView(appIcon, LinearLayout.LayoutParams(-2, -2))
+                    addView(completedCommands, LinearLayout.LayoutParams(dp(52), -2))
+                }, FrameLayout.LayoutParams(-2, -2, android.view.Gravity.CENTER))
                 addView(headerTitle, FrameLayout.LayoutParams(-2, -2, android.view.Gravity.CENTER))
             },
             actionView = LinearLayout(this).apply {
@@ -451,7 +468,7 @@ class PhoneActivity : Activity() {
         rootShellOptIn = selectionPreferences.getBoolean(ROOT_SELECTED, false)
         appControlObserver = CrossAppSessionService.observe { if (foreground && !isDestroyed) render() }
         commandTranscript.restore(savedInstanceState?.getBundle("command_transcript"))
-        commandObserver = PhoneCommandTranscript.observe { entries -> commandTranscript.bind(entries) }
+        commandObserver = PhoneCommandTranscript.observe(::bindCommandTranscript)
         backgroundObserver = BridgeAvailabilityService.observe {
             if (foreground && !isDestroyed) {
                 refreshBackgroundPresentation()
@@ -1738,6 +1755,34 @@ class PhoneActivity : Activity() {
         }
     }
 
+    private fun commandCount(icon: Int) = style.text(secondary = true).apply {
+        gravity = android.view.Gravity.CENTER
+        setSingleLine(true)
+        ellipsize = TextUtils.TruncateAt.END
+        val glyph = requireNotNull(getDrawable(icon)).mutate().apply {
+            setTint(style.colors.muted)
+            setBounds(0, 0, dp(16), dp(16))
+        }
+        setCompoundDrawablesRelative(glyph, null, null, null)
+        compoundDrawablePadding = dp(3)
+        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+        visibility = View.GONE
+    }
+
+    private fun bindCommandTranscript(entries: PhoneCommandSnapshot) {
+        commandTranscript.bind(entries)
+        val counts = entries.pendingCount to entries.completedCount
+        if (counts == lastCommandCounts) return
+        lastCommandCounts = counts
+        fun bind(view: NativeText, count: Long, label: Int) {
+            val text = compactCommandCount.format(count)
+            if (!text.contentEquals(view.text)) view.text = text
+            view.contentDescription = getString(label) + ": " + exactCommandCount.format(count)
+        }
+        bind(pendingCommands, entries.pendingCount, R.string.rc_target_pending)
+        bind(completedCommands, entries.completedCount, R.string.rc_command_succeeded)
+    }
+
     private fun render() {
         val appControlOwned = CrossAppSessionService.ownsSession
         val running = pairing != null || appControlOwned || BridgeAvailabilityService.restoringSession()
@@ -1767,6 +1812,8 @@ class PhoneActivity : Activity() {
         val browserPrompt = inBrowser && debugConfirmation
         controlsScroll.visibility = visible((!inBrowser && !inOnboarding && !showTranscript) || browserPrompt)
         commandTranscript.setShown(showTranscript)
+        pendingCommands.visibility = visible(showTranscript)
+        completedCommands.visibility = visible(showTranscript)
         if (controlsScroll.limited != browserPrompt) {
             controlsScroll.limited = browserPrompt
             controlsScroll.layoutParams = FrameLayout.LayoutParams(-1, if (browserPrompt) -2 else -1)

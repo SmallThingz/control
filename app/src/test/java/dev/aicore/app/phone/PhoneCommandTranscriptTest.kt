@@ -11,6 +11,99 @@ class PhoneCommandTranscriptTest {
     private val main = ArrayDeque<() -> Unit>()
     private fun history(capacity: Int = 100) = PhoneCommandHistory(capacity) { task -> main.addLast(task) }
 
+    @Test fun completedCountsCoverTheWholeSessionBeyondTheRetainedHistoryCap() {
+        val history = history(3)
+        val session = history.startSession(emptyList())
+        val terminalPhases = PhoneCommandPhase.entries.filter { it.terminal }
+        repeat(120) { index ->
+            val id = session.begin("android", "process_start", "/test/command")
+            session.update(id, terminalPhases[index % terminalPhases.size])
+        }
+        val snapshot = history.snapshot()
+        assertEquals(3, snapshot.size)
+        assertEquals(117L, snapshot.omittedCount)
+        assertEquals(0L, snapshot.pendingCount)
+        assertEquals(120L, snapshot.completedCount)
+    }
+
+    @Test fun anEvictedActiveCommandStillFinishesAndPublishesItsCounterWithoutRetainingItsData() {
+        val history = history(1)
+        val session = history.startSession(emptyList())
+        val evicted = session.begin("termux", "process_start", "/test/first")
+        session.update(evicted, PhoneCommandPhase.RUNNING)
+        val retained = session.begin("termux", "process_start", "/test/second")
+        val before = history.snapshot()
+        assertEquals(listOf(retained), before.map { it.id })
+        assertEquals(2L, before.pendingCount)
+        assertTrue(session.contains(evicted))
+        session.output(evicted, "must not be retained")
+        session.executionContext(evicted, 4321)
+        assertEquals(before.retainedBytes, history.snapshot().retainedBytes)
+
+        val delivered = mutableListOf<PhoneCommandSnapshot>()
+        val observer = history.observe(delivered::add)
+        session.update(evicted, PhoneCommandPhase.SUCCEEDED, exitCode = 0)
+        while (main.isNotEmpty()) main.removeFirst().invoke()
+        val after = delivered.last()
+        assertEquals(before.toList(), after.toList())
+        assertEquals(1L, after.pendingCount)
+        assertEquals(1L, after.completedCount)
+        assertEquals(2L, before.pendingCount)
+        assertEquals(0L, before.completedCount)
+        assertFalse(session.contains(evicted))
+        session.update(evicted, PhoneCommandPhase.FAILED, exitCode = 1)
+        session.update(evicted, PhoneCommandPhase.RUNNING)
+        assertEquals(1L, history.snapshot().pendingCount)
+        assertEquals(1L, history.snapshot().completedCount)
+        observer.close()
+    }
+
+    @Test fun endingAndReplacingSessionsResolvesEvictedPendingCountsAndRejectsStaleOwners() {
+        val history = history(2)
+        val old = history.startSession(emptyList())
+        val ids = (1..220).map { old.begin("android", "process_start", "/test/command") }
+        assertEquals(2, history.snapshot().size)
+        assertEquals(220L, history.snapshot().pendingCount)
+        assertEquals(0L, history.snapshot().completedCount)
+        old.close()
+        val ended = history.snapshot()
+        assertEquals(0L, ended.pendingCount)
+        assertEquals(220L, ended.completedCount)
+        assertTrue(ended.all { it.phase == PhoneCommandPhase.UNKNOWN })
+        old.close()
+        old.update(ids.first(), PhoneCommandPhase.SUCCEEDED)
+        assertEquals(220L, history.snapshot().completedCount)
+
+        val current = history.startSession(emptyList())
+        assertEquals(0L, history.snapshot().pendingCount)
+        assertEquals(0L, history.snapshot().completedCount)
+        assertEquals(0L, history.snapshot().omittedCount)
+        assertNull(old.begin("android", "process_start", "/test/stale"))
+        val id = current.begin("android", "process_start", "/test/current")
+        old.update(id, PhoneCommandPhase.SUCCEEDED)
+        old.close()
+        assertEquals(1L, history.snapshot().pendingCount)
+        assertEquals(0L, history.snapshot().completedCount)
+        assertTrue(current.contains(id))
+    }
+
+    @Test fun duplicateAndRefinedTerminalReceiptsDoNotChangeSessionCountsTwice() {
+        val history = history()
+        val session = history.startSession(emptyList())
+        val id = session.begin("android", "process_start", "/test/command")
+        session.update(id, PhoneCommandPhase.UNKNOWN)
+        session.update(id, PhoneCommandPhase.FAILED, exitCode = 7)
+        session.update(id, PhoneCommandPhase.FAILED, signal = 9)
+        session.update(id, PhoneCommandPhase.SUCCEEDED, exitCode = 0)
+        session.update(id, PhoneCommandPhase.RUNNING)
+        val snapshot = history.snapshot()
+        assertEquals(0L, snapshot.pendingCount)
+        assertEquals(1L, snapshot.completedCount)
+        assertEquals(PhoneCommandPhase.FAILED, snapshot.single().phase)
+        assertEquals(7, snapshot.single().exitCode)
+        assertEquals(9, snapshot.single().signal)
+    }
+
     @Test fun generatedNoticesRetainTheirIdentityAcrossHistoryUpdates() {
         val history = history()
         val unavailableSecrets = history.startSession()
