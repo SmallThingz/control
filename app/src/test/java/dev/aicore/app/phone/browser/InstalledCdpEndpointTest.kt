@@ -94,7 +94,8 @@ class InstalledCdpEndpointTest {
             "org.chromium.chrome.browser.document.ChromeLauncherActivity",
         ))
         assertFalse(BrowserBackend.isChromiumCandidate("org.mozilla.firefox", "org.mozilla.fenix.HomeActivity"))
-        assertFalse(BrowserBackend.isChromiumCandidate("com.opera.browser", tabbedActivity))
+        assertFalse(BrowserBackend.isChromiumCandidate("com.opera.browser", "com.opera.Opera"))
+        assertTrue(BrowserBackend.isChromiumCandidate("com.opera.browser", tabbedActivity))
         assertFalse(BrowserBackend.isChromiumCandidate("../browser", tabbedActivity))
     }
 

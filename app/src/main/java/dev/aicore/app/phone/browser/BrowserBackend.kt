@@ -32,8 +32,6 @@ internal object BrowserBackend {
 
     fun isChromiumCandidate(packageName: String, activityName: String?, targetActivity: String? = null): Boolean {
         if (!isPackageName(packageName)) return false
-        // Opera's Android browser socket and browser-level CDP compatibility are unverified.
-        if (packageName == "com.opera" || packageName.startsWith("com.opera.")) return false
         // Upstream browser activities identify Chromium forks with a different application ID.
         // The selected package must still expose a verified CDP browser endpoint at attachment.
         return packageName in chromiumPackages || activityName in chromiumActivities || targetActivity in chromiumActivities
