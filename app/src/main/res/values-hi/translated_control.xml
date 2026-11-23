@@ -56,7 +56,6 @@
     <string name="rc_tunnel_read_failed">सहेजे हुए टनल क्रेडेंशियल पढ़े नहीं जा सके। फिर कोशिश करने के लिए सेटिंग दोबारा खोलें।</string>
     <string name="rc_tunnel_show_values">क्रेडेंशियल दिखाएँ</string>
     <string name="rc_tunnel_hide_values">क्रेडेंशियल छिपाएँ</string>
-    <string name="rc_settings_back_hint">बदलाव छोड़ने के लिए फिर वापस दबाएँ या उन्हें लागू करें।</string>
     <string name="rc_settings_pending">लागू होना बाकी है</string>
     <string name="rc_settings_integration_apply_failed">कुछ इंटीग्रेशन बदलाव लंबित हैं। इंटीग्रेशन की स्थिति जाँचकर फिर कोशिश करें।</string>
     <string name="rc_settings_interrupted">सेटिंग सहेजना बीच में रुक गया। पिछली सेटिंग रखी गईं।</string>

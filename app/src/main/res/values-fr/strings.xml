@@ -258,7 +258,6 @@
     <string name="rc_tunnel_read_failed">Impossible de lire les identifiants du tunnel enregistrés. Rouvrez les paramètres pour réessayer.</string>
     <string name="rc_tunnel_show_values">Afficher les identifiants</string>
     <string name="rc_tunnel_hide_values">Masquer les identifiants</string>
-    <string name="rc_settings_back_hint">Appuyez à nouveau sur Retour pour annuler les modifications, ou appliquez-les.</string>
     <string name="rc_settings_pending">À appliquer</string>
     <string name="rc_settings_integration_apply_failed">Des modifications d’intégration sont en attente. Vérifiez l’état des intégrations et réessayez.</string>
     <string name="rc_settings_interrupted">L’enregistrement des paramètres a été interrompu. Les paramètres précédents ont été conservés.</string>

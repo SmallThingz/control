@@ -548,7 +548,6 @@ class PhoneActivity : Activity() {
             if (savingTunnelConfig) return true
             if (hasSettingsDraft() && !settingsBackConfirmation.confirm(SystemClock.uptimeMillis())) {
                 flashSettingsActions()
-                status.setText(R.string.rc_settings_back_hint)
                 render()
             } else {
                 showScreen(Screen.HOME)
@@ -1400,7 +1399,6 @@ class PhoneActivity : Activity() {
     private fun onSettingsEdited() {
         settingsBackConfirmation.reset()
         removeSettingsHint()
-        if (getString(R.string.rc_settings_back_hint).contentEquals(status.text)) status.text = ""
     }
 
     private fun removeSettingsHint() {

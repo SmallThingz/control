@@ -138,7 +138,6 @@
     <string name="rc_tunnel_read_failed">تعذّرت قراءة بيانات اعتماد النفق المحفوظة. أعد فتح الإعدادات للمحاولة.</string>
     <string name="rc_tunnel_show_values">إظهار بيانات الاعتماد</string>
     <string name="rc_tunnel_hide_values">إخفاء بيانات الاعتماد</string>
-    <string name="rc_settings_back_hint">اضغط رجوع مجددًا لتجاهل التغييرات، أو طبّقها.</string>
     <string name="rc_settings_pending">بانتظار التطبيق</string>
     <string name="rc_settings_integration_apply_failed">بعض تغييرات التكامل معلّقة. تحقق من حالة التكامل وحاول مجددًا.</string>
     <string name="rc_settings_interrupted">انقطع حفظ الإعدادات. تم الاحتفاظ بالإعدادات السابقة.</string>

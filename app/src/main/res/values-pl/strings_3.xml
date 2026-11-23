@@ -8,7 +8,6 @@
     <string name="rc_tunnel_read_failed">Nie udało się odczytać zapisanych danych uwierzytelniających tunelu. Otwórz ponownie ustawienia.</string>
     <string name="rc_tunnel_show_values">Pokaż dane uwierzytelniające</string>
     <string name="rc_tunnel_hide_values">Ukryj dane uwierzytelniające</string>
-    <string name="rc_settings_back_hint">Naciśnij Wstecz ponownie, aby odrzucić zmiany, lub zastosuj je.</string>
     <string name="rc_settings_pending">Oczekuje na zastosowanie</string>
     <string name="rc_settings_integration_apply_failed">Niektóre zmiany integracji oczekują na zastosowanie. Sprawdź stan integracji i spróbuj ponownie.</string>
     <string name="rc_settings_interrupted">Zapis ustawień został przerwany. Zachowano poprzednie ustawienia.</string>

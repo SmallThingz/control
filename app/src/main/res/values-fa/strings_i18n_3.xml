@@ -58,7 +58,6 @@
     <string name="rc_tunnel_read_failed">اطلاعات احراز هویت ذخیره‌شدهٔ تونل خوانده نشد. برای تلاش دوباره تنظیمات را باز کنید.</string>
     <string name="rc_tunnel_show_values">نمایش اطلاعات احراز هویت</string>
     <string name="rc_tunnel_hide_values">پنهان کردن اطلاعات احراز هویت</string>
-    <string name="rc_settings_back_hint">برای کنار گذاشتن تغییرات، دوباره بازگشت را بزنید؛ یا تغییرات را اعمال کنید.</string>
     <string name="rc_settings_pending">در انتظار اعمال</string>
     <string name="rc_settings_integration_apply_failed">برخی تغییرات یکپارچه‌سازی هنوز اعمال نشده‌اند. وضعیت یکپارچه‌سازی را بررسی کنید و دوباره تلاش کنید.</string>
     <string name="rc_settings_interrupted">ذخیرهٔ تنظیمات قطع شد. تنظیمات قبلی حفظ شدند.</string>

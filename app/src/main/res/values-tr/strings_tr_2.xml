@@ -88,7 +88,6 @@
     <string name="rc_tunnel_read_failed">Kayıtlı tünel kimlik bilgileri okunamadı. Yeniden denemek için Ayarlar bölümünü tekrar açın.</string>
     <string name="rc_tunnel_show_values">Kimlik bilgilerini göster</string>
     <string name="rc_tunnel_hide_values">Kimlik bilgilerini gizle</string>
-    <string name="rc_settings_back_hint">Değişikliklerden vazgeçmek için tekrar Geri tuşuna basın veya değişiklikleri uygulayın.</string>
     <string name="rc_settings_pending">Uygulanmayı bekliyor</string>
     <string name="rc_settings_integration_apply_failed">Bazı entegrasyon değişiklikleri bekliyor. Entegrasyon durumunu kontrol edip yeniden deneyin.</string>
     <string name="rc_settings_interrupted">Ayarları kaydetme işlemi kesildi. Önceki ayarlar korundu.</string>

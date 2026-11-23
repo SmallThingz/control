@@ -64,7 +64,6 @@
     <string name="rc_settings_agent_overlays">Mostrar solicitudes sobre otras apps</string>
     <string name="rc_settings_agent_requests">Notificaciones de solicitudes</string>
     <string name="rc_settings_apply">Aplicar cambios</string>
-    <string name="rc_settings_back_hint">Pulsa Atrás otra vez para descartar los cambios, o aplícalos.</string>
     <string name="rc_settings_browser_authorize">Autorizar depuración del navegador</string>
     <string name="rc_settings_browser_backend">Navegador</string>
     <string name="rc_settings_browser_builtin">Integrado</string>

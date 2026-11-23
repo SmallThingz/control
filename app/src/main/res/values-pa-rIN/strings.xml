@@ -356,7 +356,6 @@
     <string name="rc_settings_agent_overlays">ਬੇਨਤੀਆਂ ਹੋਰ ਐਪਾਂ ਉੱਤੇ ਦਿਖਾਓ</string>
     <string name="rc_settings_agent_requests">ਬੇਨਤੀਆਂ ਦੀਆਂ ਸੂਚਨਾਵਾਂ</string>
     <string name="rc_settings_apply">ਤਬਦੀਲੀਆਂ ਲਾਗੂ ਕਰੋ</string>
-    <string name="rc_settings_back_hint">ਤਬਦੀਲੀਆਂ ਛੱਡਣ ਲਈ ਵਾਪਸ ਫਿਰ ਦਬਾਓ, ਜਾਂ ਉਨ੍ਹਾਂ ਨੂੰ ਲਾਗੂ ਕਰੋ।</string>
     <string name="rc_settings_browser_authorize">ਬ੍ਰਾਊਜ਼ਰ ਡੀਬੱਗਿੰਗ ਨੂੰ ਅਧਿਕਾਰ ਦਿਓ</string>
     <string name="rc_settings_browser_backend">ਬ੍ਰਾਊਜ਼ਰ</string>
     <string name="rc_settings_browser_builtin">ਬਿਲਟ-ਇਨ</string>

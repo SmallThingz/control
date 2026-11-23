@@ -138,7 +138,6 @@
     <string name="rc_tunnel_read_failed">保存済みのトンネル認証情報を読み取れませんでした。設定を開き直して再試行してください。</string>
     <string name="rc_tunnel_show_values">認証情報を表示</string>
     <string name="rc_tunnel_hide_values">認証情報を隠す</string>
-    <string name="rc_settings_back_hint">変更を破棄するにはもう一度戻るを押してください。保存するには変更を適用してください。</string>
     <string name="rc_settings_pending">適用待ち</string>
     <string name="rc_settings_integration_apply_failed">一部の連携設定が未適用です。連携状態を確認して再試行してください。</string>
     <string name="rc_settings_interrupted">設定の保存が中断されました。以前の設定を維持しました。</string>

@@ -258,7 +258,6 @@
     <string name="rc_tunnel_read_failed">Kredensial tunnel tersimpan tidak dapat dibaca. Buka kembali Setelan untuk mencoba lagi.</string>
     <string name="rc_tunnel_show_values">Tampilkan kredensial</string>
     <string name="rc_tunnel_hide_values">Sembunyikan kredensial</string>
-    <string name="rc_settings_back_hint">Tekan Kembali lagi untuk membuang perubahan, atau terapkan perubahan.</string>
     <string name="rc_settings_pending">Menunggu penerapan</string>
     <string name="rc_settings_integration_apply_failed">Sebagian perubahan integrasi masih tertunda. Periksa status integrasi dan coba lagi.</string>
     <string name="rc_settings_interrupted">Penyimpanan setelan terhenti. Setelan sebelumnya dipertahankan.</string>
