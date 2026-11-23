@@ -1,52 +1,53 @@
 package dev.aicore.app.phone
 
-import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import dev.aicore.app.BuildConfig
 import dev.aicore.app.R
 
 import smallthingz.ui.components.*
+import smallthingz.ui.input.NativeAndroidInteropRequests
+import smallthingz.ui.input.phase.NativeAndroidInteropNode
 
 internal class PhoneAboutDialog(
     anchor: View,
     onUserDismiss: () -> Unit,
     onWindowDismissed: () -> Unit,
 ) : AutoCloseable {
-    private val style = PhoneStyle(anchor.context)
-    private val dialog = NativeFloatingDialog(
+    private val dialog = PhoneStyle(anchor.context).informationalSheet(
         anchor,
-        style.textDensity.density,
+        anchor.resources.getString(R.string.rc_about_control),
+        NativeDialogEdge.TOP,
         onUserDismiss,
-        statusBarProtection = style.appearance.modals.statusBar.copy(darkIcons = !style.dark).create(style.colors),
-        shadowDp = style.appearance.modals.floating.shadowDp,
-        entryEdge = NativeDialogEdge.fromTrigger(anchor),
-    ) { context, _, requestDismiss -> content(context, requestDismiss) }.apply {
-        setTitle(anchor.resources.getString(R.string.rc_about_control))
-        setOnDismissListener { onWindowDismissed() }
+    ).apply {
+        val repositoryInput = bindContent(this)
+        ViewCompat.setAccessibilityPaneTitle(contentView, context.getString(R.string.rc_about_control))
+        setOnDismissListener {
+            try {
+                repositoryInput.close()
+            } finally {
+                onWindowDismissed()
+            }
+        }
     }
 
     fun show() = dialog.show()
 
     override fun close() = dialog.dismiss()
 
-    private fun content(context: Context, requestDismiss: () -> Unit): NativeFloatingDialogContent {
+    private fun bindContent(sheet: NativeActionSheet): NativeAndroidInteropNode {
+        val context = sheet.context
         val style = PhoneStyle(context)
         val colors = style.colors
         val panel = style.appearance.modals.floating
-        val close = style.icon(R.drawable.rc_material_close, context.getString(R.string.rc_about_close), requestDismiss)
         val header = FrameLayout(context).apply {
             val brandSize = style.dp(panel.brandSizeDp)
-            val actionSize = style.dp(panel.actionSizeDp)
             addView(style.brandMark(), FrameLayout.LayoutParams(brandSize, brandSize, Gravity.TOP or Gravity.CENTER_HORIZONTAL))
-            addView(close, FrameLayout.LayoutParams(actionSize, actionSize, Gravity.TOP or Gravity.END))
         }
         val title = style.text(context.getString(R.string.app_name), heading = true, role = panel.headlineRole).apply {
             gravity = Gravity.CENTER
@@ -91,8 +92,6 @@ internal class PhoneAboutDialog(
         }
         val body = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            val horizontalPadding = style.dp(panel.horizontalPaddingDp)
-            setPaddingRelative(horizontalPadding, style.dp(panel.topPaddingDp), horizontalPadding, style.dp(panel.bottomPaddingDp))
             fun append(child: View, gapDp: Float = 0f) {
                 addView(child, LinearLayout.LayoutParams(-1, -2).apply { topMargin = style.dp(gapDp) })
             }
@@ -102,20 +101,10 @@ internal class PhoneAboutDialog(
             append(link, panel.linkGapDp)
             append(error, panel.errorGapDp)
         }
-        val surface = object : NativeFloatingPanelSurface(context, style.textDensity.density, panel, colors) {
-            init { setPanelViewport(ScrollView(context).apply { addView(body) }) }
-        }
-        ViewCompat.setOnApplyWindowInsetsListener(surface) { _, insets ->
-            val edges = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-            surface.setContentInsets(edges.left, edges.top, edges.right, edges.bottom)
-            insets
-        }
-        return NativeFloatingDialogContent(surface, surface, {
-            ViewCompat.setAccessibilityPaneTitle(surface, context.getString(R.string.rc_about_control))
-            close.post {
-                if (close.isAttachedToWindow && close.isShown && !close.isInTouchMode) close.requestFocus()
-            }
-        }, close::close)
+        val repositoryInput = NativeAndroidInteropNode(repository, NativeAndroidInteropRequests())
+        val repositoryHit = sheet.contentContext.hit(repository, listOf(repositoryInput))
+        sheet.setContent(body, View(context), listOf(repositoryHit), scrollable = true)
+        return repositoryInput
     }
 
     private companion object {

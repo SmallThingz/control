@@ -41,6 +41,24 @@ internal class PhoneStyle(private val context: Context) {
         NoiseDrawable(appearance.toolbars.backgroundColor(colors), appearance.toolbars.grainSeed)
     else appearance.backdrops.pageBackground(colors)
 
+    fun informationalSheet(
+        anchor: View,
+        title: String,
+        entryEdge: NativeDialogEdge,
+        onDismiss: () -> Unit,
+    ): NativeActionSheet {
+        val modals = appearance.modals
+        val sheetStyle = modals.actionSheetStyle(textDensity, fontResolver, colors)
+        return NativeActionSheet(
+            anchor = anchor,
+            initialStyle = sheetStyle.copy(recipe = sheetStyle.recipe.copy(actionsGapDp = 0f)),
+            title = title,
+            onDismiss = onDismiss,
+            statusBarProtection = modals.statusBar.copy(darkIcons = !dark).create(colors),
+            entryEdge = entryEdge,
+        )
+    }
+
     fun floatingPanel(body: View): NativeFloatingPanelSurface {
         val panel = appearance.modals.floating
         return object : NativeFloatingPanelSurface(context, textDensity.density, panel, colors) {

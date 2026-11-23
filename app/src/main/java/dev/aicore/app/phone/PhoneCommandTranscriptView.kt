@@ -19,19 +19,15 @@ import android.widget.ImageView
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ListView
-import android.widget.ScrollView
 import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.findViewTreeLifecycleOwner
 import dev.aicore.app.R
+import smallthingz.ui.components.NativeActionSheet
 import smallthingz.ui.components.NativeExpansionContent
 import smallthingz.ui.components.NativeExpansionView
 import smallthingz.ui.components.NativeDialogEdge
-import smallthingz.ui.components.NativeFloatingDialog
-import smallthingz.ui.components.NativeFloatingDialogContent
-import smallthingz.ui.components.NativeFloatingPanelSurface
 import smallthingz.ui.components.NativeGroupEdges
 import smallthingz.ui.components.NativeGroupLayout
 import smallthingz.ui.components.NativeModalWindowRuntime
@@ -79,7 +75,7 @@ internal class PhoneCommandTranscriptView(
     private var expansionRuntime: NativeModalWindowRuntime? = null
     private var expansionLifecycle: Lifecycle? = null
     private val expansionLifecycleObserver = LifecycleEventObserver { _, _ -> syncExpansionRuntime() }
-    private var commandDialog: Pair<Long, NativeFloatingDialog>? = null
+    private var commandDialog: Pair<Long, NativeActionSheet>? = null
 
     private val heading = style.text(context.getString(R.string.rc_command_transcript_title), secondary = true).apply {
         setPaddingRelative(0, 0, 0, style.dp(8))
@@ -755,34 +751,27 @@ internal class PhoneCommandTranscriptView(
         closeCommandDialog()
         val fields = transcriptFields(entry)
         val title = context.getString(R.string.rc_command_title_full)
-        val dialog = NativeFloatingDialog(view, style.textDensity.density, ::closeCommandDialog,
-            NativeDialogEdge.fromTrigger(trigger)) { dialogContext, _, dismiss ->
-            val dialogStyle = PhoneStyle(dialogContext)
-            val panel = dialogStyle.appearance.modals.floating
-            val body = LinearLayout(dialogContext).apply {
-                orientation = LinearLayout.VERTICAL
-                val horizontal = dialogStyle.dp(panel.horizontalPaddingDp)
-                setPaddingRelative(horizontal, dialogStyle.dp(panel.topPaddingDp), horizontal, dialogStyle.dp(panel.bottomPaddingDp))
-                addView(dialogStyle.text(title, heading = true, role = panel.titleRole))
-                fields.folder?.let { addView(dialogStyle.text(dialogContext.getString(R.string.rc_log_folder, it), secondary = true)) }
-                fields.command?.let { addView(dialogStyle.text(it).apply {
+        lateinit var dialog: NativeActionSheet
+        dialog = style.informationalSheet(view, title, NativeDialogEdge.fromTrigger(trigger)) {
+            if (commandDialog?.second === dialog) closeCommandDialog()
+        }
+        val dialogContext = dialog.context
+        val dialogStyle = PhoneStyle(dialogContext)
+        val body = LinearLayout(dialogContext).apply {
+            orientation = LinearLayout.VERTICAL
+            fields.folder?.let {
+                addView(dialogStyle.text(dialogContext.getString(R.string.rc_log_folder, it), secondary = true))
+            }
+            fields.command?.let {
+                addView(dialogStyle.text(it).apply {
                     breakStrategy = LineBreaker.BREAK_STRATEGY_SIMPLE
                     hyphenationFrequency = Layout.HYPHENATION_FREQUENCY_NONE
-                }) }
-                addView(dialogStyle.button(dialogContext.getString(R.string.rc_about_close), action = dismiss))
+                })
             }
-            val surface = object : NativeFloatingPanelSurface(dialogContext, dialogStyle.textDensity.density, panel, dialogStyle.colors) {
-                init { setPanelViewport(ScrollView(dialogContext).apply { addView(body) }) }
-            }
-            ViewCompat.setOnApplyWindowInsetsListener(surface) { _, insets ->
-                val edges = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-                surface.setContentInsets(edges.left, edges.top, edges.right, edges.bottom)
-                insets
-            }
-            NativeFloatingDialogContent(surface, surface, { ViewCompat.setAccessibilityPaneTitle(surface, title) }, {})
         }
+        ViewCompat.setAccessibilityPaneTitle(dialog.contentView, title)
+        dialog.setContent(body, View(dialogContext), emptyList(), scrollable = true)
         commandDialog = entry.id to dialog
-        dialog.setTitle(title)
         dialog.setOnDismissListener { if (commandDialog?.second === dialog) commandDialog = null }
         dialog.show()
     }
