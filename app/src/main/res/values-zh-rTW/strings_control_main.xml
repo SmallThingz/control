@@ -1,0 +1,24 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="rc_main_root">Root</string>
+    <string name="rc_main_cancel">取消</string>
+    <string name="rc_main_enable_debugging">啟用除錯</string>
+    <string name="rc_main_bridge_origin">橋接來源網址</string>
+    <string name="rc_main_pairing_token">配對權杖</string>
+    <string name="rc_main_connect_bridge">連線橋接</string>
+    <string name="rc_main_start_cancelled">啟動已取消。請從 control 重試。</string>
+    <string name="rc_main_credential_read_failed">無法讀取已儲存的認證資料，請檢查設定。</string>
+    <string name="rc_main_termux_enable_required">啟用此目標前，請安裝並啟用 Termux。</string>
+    <string name="rc_main_checking_root_grant">正在檢查 root 授權…</string>
+    <string name="rc_main_root_verify_saved">請啟用 Root，以驗證已儲存的選擇。</string>
+    <string name="rc_main_checking_root_access">正在檢查 root 存取權限…</string>
+    <string name="rc_main_start_failed">無法啟動。請返回 control 重試。</string>
+    <string name="rc_main_controller_unavailable">控制端認證資料不可用。請開啟設定重新連線。</string>
+    <string name="rc_main_targets_unavailable">所選目標均不可用</string>
+    <string name="rc_command_action_change_directory">切換目錄</string>
+    <string name="rc_command_action_project_instructions">讀取專案說明</string>
+    <string name="rc_command_action_read_file">讀取檔案</string>
+    <string name="rc_command_action_write_file">寫入檔案</string>
+    <string name="rc_command_action_patch_file">修補檔案</string>
+    <string name="rc_command_action_mcp_tool">呼叫 MCP 工具</string>
+</resources>

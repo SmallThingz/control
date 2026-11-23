@@ -1,0 +1,19 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="rc_onboarding_connection_title">連線設定</string>
+    <string name="rc_onboarding_connection_later">稍後設定</string>
+    <string name="rc_settings_browser_backend">瀏覽器</string>
+    <string name="rc_settings_browser_builtin">內建</string>
+    <string name="rc_settings_browser_chromium">Chromium</string>
+    <string name="rc_settings_browser_choose">選擇瀏覽器</string>
+    <string name="rc_settings_browser_package_label">%1$s（%2$s）</string>
+    <string name="rc_settings_browser_empty">未找到 Chromium 瀏覽器。</string>
+    <string name="rc_settings_browser_disable_builtin">停用內建瀏覽器</string>
+    <string name="rc_settings_browser_authorize">授權瀏覽器除錯</string>
+    <string name="rc_settings_browser_unavailable">%1$s（不可用）</string>
+    <string name="rc_settings_agent_notifications">AI 代理通知</string>
+    <string name="rc_settings_agent_requests">請求通知</string>
+    <string name="rc_settings_agent_overlays">在其他應用程式上層顯示請求</string>
+    <string name="rc_settings_agent_notification_permission">Android 通知設定</string>
+    <string name="rc_settings_agent_overlay_permission">Android 懸浮窗設定</string>
+</resources>

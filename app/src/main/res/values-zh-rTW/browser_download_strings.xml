@@ -1,0 +1,24 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="browser_download_channel">瀏覽器下載</string>
+    <string name="browser_download_cancel">取消下載</string>
+    <string name="browser_download_in_progress">正在下載檔案…</string>
+    <string name="browser_download_queued">下載已加入佇列。</string>
+    <string name="browser_download_cancelling">正在取消下載…</string>
+    <string name="browser_download_cancelled">下載已取消。</string>
+    <string name="browser_download_saved">已儲存 %1$s</string>
+    <string name="browser_download_picker_unavailable">無法開啟 Android 儲存位置選擇器。</string>
+    <string name="browser_download_start_error">Android 無法開始下載。請開啟瀏覽器重試。</string>
+    <string name="browser_download_storage_error">無法儲存檔案。請檢查所選位置和可用儲存空間。</string>
+    <string name="browser_download_cleanup_error">下載未完成。請檢查儲存位置是否有未完成的檔案。</string>
+    <string name="browser_download_background_timeout">下載因 Android 背景時限而停止。請開啟瀏覽器重試。</string>
+    <string name="browser_download_network_timeout">連線逾時，請重新下載。</string>
+    <string name="browser_download_unreachable">無法連線下載伺服器。</string>
+    <string name="browser_download_tls_error">無法與下載伺服器建立安全連線。</string>
+    <string name="browser_download_cleartext_error">Android 已封鎖不安全的 HTTP 連線。</string>
+    <string name="browser_download_redirect_error">伺服器將下載重新導向至不支援的位置。</string>
+    <string name="browser_download_http_error">下載伺服器回傳 HTTP %1$d。</string>
+    <string name="browser_download_incomplete">伺服器傳送的檔案不完整。</string>
+    <string name="browser_download_unexpected_response">伺服器回傳了不同的回應。請檢查網站是否仍處於登入狀態。</string>
+    <string name="browser_download_io_error">下載失敗。請檢查網路連線和可用儲存空間。</string>
+</resources>

@@ -1,0 +1,40 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="rc_browser_tabs">分頁</string>
+    <string name="rc_browser_menu">瀏覽器選單</string>
+    <string name="rc_browser_address_hint">搜尋或輸入網址</string>
+    <string name="rc_browser_restore_page_address_failed">無法還原頁面或網址。</string>
+    <string name="rc_browser_restore_page_failed">無法還原頁面。</string>
+    <string name="rc_browser_restore_address_too_long">網址過長，無法還原。</string>
+    <string name="rc_browser_restore_closed_page_failed">無法還原已關閉的頁面。</string>
+    <string name="rc_browser_back">上一頁</string>
+    <string name="rc_browser_forward">前進</string>
+    <string name="rc_browser_reload">重新載入</string>
+    <string name="rc_browser_close_current_tab">關閉目前分頁</string>
+    <string name="rc_browser_new_tab">新增分頁</string>
+    <string name="rc_browser_history">歷史紀錄</string>
+    <string name="rc_browser_debugging">瀏覽器除錯</string>
+    <string name="rc_browser_clear_history">清除歷史紀錄</string>
+    <string name="rc_browser_clear_history_title">清除歷史紀錄？</string>
+    <string name="rc_browser_clear_history_message">刪除瀏覽器儲存的瀏覽紀錄，已開啟的分頁將保持開啟。</string>
+    <string name="rc_browser_history_empty">尚無已儲存的瀏覽紀錄。</string>
+    <string name="rc_browser_cancel">取消</string>
+    <string name="rc_browser_recent_visits">最近瀏覽</string>
+    <string name="rc_browser_all_history">檢視全部歷史紀錄</string>
+    <string name="rc_browser_connection_secure">安全 HTTPS 連線</string>
+    <string name="rc_browser_no_site">未選擇網站</string>
+    <string name="rc_browser_connection_unverified">連線未經驗證</string>
+    <string name="rc_browser_webview_unavailable">Android WebView 不可用。</string>
+    <string name="rc_browser_secure_connection_failed">無法建立安全連線。</string>
+    <string name="rc_browser_page_load_failed">頁面無法載入，請重新載入。</string>
+    <string name="rc_browser_page_closed">頁面已關閉，請重新載入。</string>
+    <string name="rc_browser_invalid_address">請輸入有效的 HTTPS 網址。</string>
+    <string name="rc_browser_back_to_browser">返回瀏覽器</string>
+    <string name="rc_browser_close_tab">關閉分頁</string>
+    <string name="rc_browser_current_tab">目前分頁</string>
+    <string name="rc_browser_close_tab_description">關閉分頁 %1$d，%2$s</string>
+    <string name="rc_browser_http_error">頁面回傳 HTTP %1$d。</string>
+    <plurals name="rc_browser_tab_count">
+        <item quantity="other">%1$d 個分頁</item>
+    </plurals>
+</resources>
