@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="rc_command_earlier_omitted">
+        <item quantity="one">Пропущена %1$d предыдущая команда</item>
+        <item quantity="few">Пропущены %1$d предыдущие команды</item>
+        <item quantity="many">Пропущено %1$d предыдущих команд</item>
+        <item quantity="other">Пропущено %1$d предыдущих команд</item>
+    </plurals>
+    <plurals name="rc_browser_tab_count">
+        <item quantity="one">%1$d вкладка</item>
+        <item quantity="few">%1$d вкладки</item>
+        <item quantity="many">%1$d вкладок</item>
+        <item quantity="other">%1$d вкладки</item>
+    </plurals>
+</resources>
