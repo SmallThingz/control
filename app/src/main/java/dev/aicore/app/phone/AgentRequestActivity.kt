@@ -19,6 +19,8 @@ import smallthingz.ui.components.NativeDialogEdge
 import smallthingz.ui.components.NativePermissionDialog
 import smallthingz.ui.components.NativeFloatingPanelSurface
 import smallthingz.ui.components.NativeRequestContent
+import smallthingz.ui.components.NativeModalWindowRuntime
+import smallthingz.ui.components.createNativeDialogDragHandle
 
 private class AgentRequestPanel(
     context: Context,
@@ -27,7 +29,8 @@ private class AgentRequestPanel(
 ) : AutoCloseable {
     private val style = PhoneStyle(context)
     private val panel = style.appearance.modals.floating
-    private val dismiss = style.icon(R.drawable.rc_material_close, context.getString(R.string.agent_requests_dismiss)) {
+    private val handleRuntime = NativeModalWindowRuntime(context)
+    private val handle = createNativeDialogDragHandle(context, style.colors, style.appearance, handleRuntime) {
         respond("dismissed")
     }
     private val first = style.button(context.getString(if (item.spec.kind == "approval")
@@ -45,22 +48,21 @@ private class AgentRequestPanel(
         body = item.spec.message,
         footer = accept?.let { style.actionPair(first, it) } ?: first,
         header = LinearLayout(context).apply {
-            gravity = Gravity.CENTER_VERTICAL
+            orientation = LinearLayout.VERTICAL
+            addView(handle, LinearLayout.LayoutParams(-2, -2).apply { gravity = Gravity.CENTER_HORIZONTAL })
             addView(style.text(context.getString(R.string.agent_requests_title), secondary = true),
-                LinearLayout.LayoutParams(0, -2, 1f))
-            addView(dismiss, LinearLayout.LayoutParams(-2, -2))
+                LinearLayout.LayoutParams(-1, -2))
         },
         hint = context.getString(R.string.agent_requests_reply_hint),
         appearance = style.appearance,
         dispose = {
-            dismiss.close()
             first.close()
             accept?.close()
         },
     )
 
     private val contentViewport = FrameLayout(context).apply {
-        setPaddingRelative(style.dp(panel.horizontalPaddingDp), style.dp(panel.topPaddingDp),
+        setPaddingRelative(style.dp(panel.horizontalPaddingDp), 0,
             style.dp(panel.horizontalPaddingDp), style.dp(panel.bottomPaddingDp))
         addView(content.view, FrameLayout.LayoutParams(-1, -2))
     }
@@ -74,13 +76,16 @@ private class AgentRequestPanel(
                 (Build.VERSION.SDK_INT >= 29 && event.flags and MotionEvent.FLAG_WINDOW_IS_PARTIALLY_OBSCURED != 0)
             if (obscured) {
                 blockedGesture = true
-                dismiss.cancelInput()
                 first.cancelInput()
                 accept?.cancelInput()
             }
             return if (blockedGesture) true else super.dispatchTouchEvent(event)
         }
     }.apply {
+        addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(view: View) = handleRuntime.setStarted(true)
+            override fun onViewDetachedFromWindow(view: View) = handleRuntime.setStarted(false)
+        })
         ViewCompat.setAccessibilityPaneTitle(this, context.getString(R.string.agent_requests_title))
         ViewCompat.setOnApplyWindowInsetsListener(this) { _, insets ->
             val edges = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
@@ -89,7 +94,7 @@ private class AgentRequestPanel(
         }
     }
 
-    override fun close() = content.close()
+    override fun close() = handleRuntime.use { content.close() }
 }
 
 /** Opened only by the user's notification tap; remote requests never launch an Activity. */
