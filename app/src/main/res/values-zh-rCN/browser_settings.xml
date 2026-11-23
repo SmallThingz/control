@@ -61,7 +61,7 @@
     <string name="browser_site_control_midi_devices">控制你的 MIDI 设备？</string>
     <string name="browser_site_permissions_full">网站权限选项已满。请先重置一个已保存的选项，再添加新的选项。</string>
     <string name="browser_legacy_permission_blocked">受保护媒体已被阻止。请先重置已保存的网站选项，再选择“询问”。</string>
-    <string name="browser_upload_files_only">请选择要上传的单个文件。</string>
+    <string name="browser_upload_files_only">请选择具体文件上传。</string>
     <string name="browser_upload_picker_unavailable">无法打开 Android 文件选择器。</string>
     <string name="browser_upload_invalid_selection">无法打开所选文件。</string>
     <string name="browser_confirm_download">下载文件？</string>
