@@ -48,22 +48,18 @@ internal class ControlExports(
     private val preparedBearer: () -> String?,
     private val announce: () -> Unit,
 ) {
-    enum class Kind(val title: String, val detail: String, val filename: String, val mimeType: String, val disclosure: String) {
-        SETTINGS("Export app data", "Save settings, credentials, skills, memory and messages", "control-data.zip", "application/zip",
-            "This saves your settings, controller credentials, tunnel tokens, skills, memory and local messages in an unencrypted ZIP. " +
-                "Anyone with the ZIP may be able to use those credentials. Keep it somewhere private."),
-        BROWSER("Export browser data", "Save browser data, including cookies", "control-browser.zip", "application/zip",
-            "This closes open tabs and saves an unencrypted WebView profile, including recent visits, site settings, " +
-                "cookies, storage and active sign-ins. Anyone with the ZIP may be able to use those sign-ins. " +
-                "Some live or device-bound data may be missing. Keep the ZIP somewhere private."),
+    enum class Kind(val title: Int, val detail: Int, val filename: String, val mimeType: String, val disclosure: Int) {
+        SETTINGS(R.string.rc_transfer_export_app, R.string.rc_transfer_export_app_detail, "control-data.zip", "application/zip", R.string.rc_transfer_export_app_warning),
+        BROWSER(R.string.rc_transfer_export_browser, R.string.rc_transfer_export_browser_detail, "control-browser.zip", "application/zip", R.string.rc_transfer_export_browser_warning),
     }
 
     private var confirmation: NativeFloatingDialog? = null
     private var pending = Kind.entries.firstOrNull { it.name == savedState?.getString(pendingKey) }
     private var pendingPreparedBearer = pending != null && pending != Kind.BROWSER && savedState?.getBoolean(preparedKey) == true
+    // Keep resource IDs across recreation so a system-language change also updates transfer feedback.
     private var localStatus = if (savedState?.getBoolean(importReviewKey) == true) {
-        "Import interrupted. Choose the file again."
-    } else savedState?.getString(statusKey).orEmpty()
+        R.string.rc_transfer_import_interrupted
+    } else savedState?.getInt(statusKey) ?: 0
     private var operation = savedState?.getString(operationKey)
     private var importInPicker = savedState?.getBoolean(importPickerKey) == true
     private var importReading = false
@@ -82,15 +78,15 @@ internal class ControlExports(
     val busy get() = !launchChecked || settingsQueued || documentPickerInFlight || active != null || importReading || importDraft != null
     val status: String
         get() = when {
-            pending != null -> "Waiting for a save location."
-            active != null -> if (restoring) "Restoring backup…" else "Saving export…"
-            importInPicker -> "Waiting for a backup file."
-            importReading -> "Reading backup…"
-            importDraft != null -> "Review the import."
+            pending != null -> R.string.rc_transfer_waiting_location
+            active != null -> if (restoring) R.string.rc_transfer_restoring else R.string.rc_transfer_saving
+            importInPicker -> R.string.rc_transfer_waiting_backup
+            importReading -> R.string.rc_transfer_reading
+            importDraft != null -> R.string.rc_transfer_review
             operation != null && operation == lastOperation -> lastResult
-            operation != null -> "Transfer interrupted. Check the selected location before trying again."
-            else -> localStatus.ifEmpty { launchStatus }
-        }
+            operation != null -> R.string.rc_transfer_interrupted
+            else -> localStatus.takeIf { it != 0 } ?: launchStatus
+        }.let { if (it == 0) "" else activity.getString(it) }
 
     init {
         observers.add(WeakReference(this))
@@ -103,7 +99,7 @@ internal class ControlExports(
         state.putBoolean(importReviewKey, importReading || importDraft != null)
         state.putBoolean(preparedKey, pendingPreparedBearer)
         val complete = operation != null && operation == lastOperation
-        state.putString(statusKey, if (complete) lastResult else localStatus)
+        state.putInt(statusKey, if (complete) lastResult else localStatus)
         state.putString(operationKey, operation.takeUnless { complete })
     }
 
@@ -120,7 +116,7 @@ internal class ControlExports(
             discard(importDraft)
             importDraft = null
             importReading = false
-            localStatus = "Import cancelled."
+            localStatus = R.string.rc_transfer_import_cancelled
         }
     }
 
@@ -158,12 +154,12 @@ internal class ControlExports(
             (!stillAllowed() || !isUnlocked(activity))
         ) dismissConfirmation()
         val enabled = stillAllowed() && !busy
-        importRow.bind("Import backup", "Choose an app or browser backup", icon = importIcon, onClick = if (enabled && !browserQueued) ({
+        importRow.bind(activity.getString(R.string.rc_transfer_import_backup), activity.getString(R.string.rc_transfer_import_backup_detail), icon = importIcon, onClick = if (enabled && !browserQueued) ({
             if (activity.hasWindowFocus()) chooseImport()
         }) else null)
         exportRows.forEach { (kind, row) ->
             val available = kind != Kind.BROWSER || !browserQueued
-            row.bind(kind.title, kind.detail, icon = exportIcons.getValue(kind), onClick = if (enabled && available) ({
+            row.bind(activity.getString(kind.title), activity.getString(kind.detail), icon = exportIcons.getValue(kind), onClick = if (enabled && available) ({
                 if (activity.hasWindowFocus()) confirm(row, kind, stillAllowed)
             }) else null)
         }
@@ -174,7 +170,7 @@ internal class ControlExports(
 
     fun confirm(anchor: View, kind: Kind, stillAllowed: () -> Boolean) {
         if (confirmation != null || busy || !stillAllowed() || !isUnlocked(activity)) return
-        showConfirmation(anchor, kind.title, kind.disclosure, "Choose location",
+        showConfirmation(anchor, activity.getString(kind.title), activity.getString(kind.disclosure), activity.getString(R.string.rc_transfer_choose_location),
             entryEdge = NativeDialogEdge.fromTrigger(anchor), onCancel = {}) {
             if (!busy && stillAllowed() && isUnlocked(activity)) chooseDocument(kind)
         }
@@ -192,7 +188,7 @@ internal class ControlExports(
         dialog = NativeFloatingDialog(anchor, anchor.resources.displayMetrics.density, ::cancel, entryEdge) { context, runtime, dismiss ->
             val style = PhoneStyle(context)
             val panel = style.appearance.modals.floating
-            val cancel = style.button("Cancel", action = ::cancel)
+            val cancel = style.button(context.getString(R.string.rc_transfer_cancel), action = ::cancel)
             val next = style.button(action, primary = true) {
                 if (confirmation === dialog) {
                     dismissDialog()
@@ -245,7 +241,7 @@ internal class ControlExports(
         if (confirmation != null || busy || !stillAllowed() || !isUnlocked(activity)) return
         importInPicker = true
         operation = null
-        localStatus = ""
+        localStatus = 0
         try {
             activity.startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
                 addCategory(Intent.CATEGORY_OPENABLE)
@@ -255,7 +251,7 @@ internal class ControlExports(
             }, importRequestCode)
         } catch (_: Exception) {
             importInPicker = false
-            localStatus = "Android's document picker could not be opened."
+            localStatus = R.string.rc_transfer_picker_failed
         }
         announce()
     }
@@ -268,8 +264,8 @@ internal class ControlExports(
             !runCatching { DocumentsContract.isDocumentUri(activity, uri) }.getOrDefault(false) ||
             !isUnlocked(activity) || activity.isFinishing || activity.isDestroyed
         ) {
-            localStatus = if (result != Activity.RESULT_OK) "Import cancelled."
-            else "The selected backup could not be opened."
+            localStatus = if (result != Activity.RESULT_OK) R.string.rc_transfer_import_cancelled
+            else R.string.rc_transfer_backup_unavailable
             announce()
             return
         }
@@ -296,7 +292,7 @@ internal class ControlExports(
                 }
                 current.importReading = false
                 current.importDraft = draft
-                if (draft == null) current.localStatus = "Choose a complete Control app or browser backup within the backup limits."
+                if (draft == null) current.localStatus = R.string.rc_transfer_backup_invalid
                 current.announce()
             }
         }
@@ -309,28 +305,26 @@ internal class ControlExports(
         if (appData && !controlToolDataRestoreAllowed(activity)) {
             discard(draft)
             importDraft = null
-            localStatus = "Fully stop the connection before importing app data."
+            localStatus = R.string.rc_transfer_import_stop
             announce()
             return
         }
         val title = when {
-            browser -> "Import browser data?"
-            appData -> "Import app data?"
-            else -> "Import settings and credentials?"
+            browser -> activity.getString(R.string.rc_transfer_import_browser_title)
+            appData -> activity.getString(R.string.rc_transfer_import_app_title)
+            else -> activity.getString(R.string.rc_transfer_import_settings_title)
         }
         val detail = if (browser) {
-            "This closes open tabs and replaces browser history, site settings, cookies and saved sign-ins. " +
-                "If the browser has run since Control started, fully stop and reopen Control to finish. Only import a backup you trust."
+            activity.getString(R.string.rc_transfer_import_browser_warning)
         } else if (appData) {
-            "This restores settings and credentials, and replaces your local skills, memory and messages. Only import a backup you trust."
+            activity.getString(R.string.rc_transfer_import_app_warning)
         } else {
-            "This restores appearance, command target selections and tunnel provider, and replaces credentials included in the file. " +
-                "It stops background connection for the previous controller. Press Start to connect again."
+            activity.getString(R.string.rc_transfer_import_settings_warning)
         }
-        showConfirmation(importRow, title, detail, "Import", onCancel = {
+        showConfirmation(importRow, title, detail, activity.getString(R.string.rc_transfer_import), onCancel = {
             discard(draft)
             importDraft = null
-            localStatus = "Import cancelled."
+            localStatus = R.string.rc_transfer_import_cancelled
             announce()
         }) {
             importDraft = null
@@ -338,9 +332,9 @@ internal class ControlExports(
             if (active != null || settingsQueued || browserQueued || !stillAllowed() || !isUnlocked(activity) || appDataBlocked) {
                 discard(draft)
                 localStatus = when {
-                    appDataBlocked -> "Fully stop the connection before importing app data."
-                    browser && browserQueued -> "Restart Control to finish the pending browser import."
-                    else -> "Import cancelled."
+                    appDataBlocked -> R.string.rc_transfer_import_stop
+                    browser && browserQueued -> R.string.rc_transfer_import_restart
+                    else -> R.string.rc_transfer_import_cancelled
                 }
                 announce()
             } else {
@@ -378,14 +372,14 @@ internal class ControlExports(
                     val retrySettings = pendingSettingsImport(context).exists()
                     val retryBrowser = pendingBrowserImport(context).exists()
                     val message = when {
-                        !success && (retrySettings || retryBrowser) -> "Import could not finish. Free storage if needed, then fully stop and reopen Control to recover."
-                        !success && appData -> "App data import failed. Previous app data was kept."
-                        !success && !browser -> "Import failed. Previous settings and credentials were kept."
-                        !success -> "Browser import failed. Check available storage and retry."
-                        restoreNow -> "Browser data imported."
-                        browser -> "Browser backup ready. Fully stop and reopen Control to finish the import."
-                        appData -> "App data imported."
-                        else -> "Settings and credentials imported."
+                        !success && (retrySettings || retryBrowser) -> R.string.rc_transfer_import_recovery
+                        !success && appData -> R.string.rc_transfer_import_app_failed
+                        !success && !browser -> R.string.rc_transfer_import_settings_failed
+                        !success -> R.string.rc_transfer_import_browser_failed
+                        restoreNow -> R.string.rc_transfer_import_browser_success
+                        browser -> R.string.rc_transfer_import_browser_ready
+                        appData -> R.string.rc_transfer_import_app_success
+                        else -> R.string.rc_transfer_import_settings_success
                     }
                     main.post {
                         settingsQueued = retrySettings
@@ -403,7 +397,7 @@ internal class ControlExports(
         pending = kind
         pendingPreparedBearer = kind != Kind.BROWSER && preparedBearer() != null
         operation = null
-        localStatus = ""
+        localStatus = 0
         try {
             activity.startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
                 addCategory(Intent.CATEGORY_OPENABLE)
@@ -413,7 +407,7 @@ internal class ControlExports(
         } catch (_: Exception) {
             pending = null
             pendingPreparedBearer = false
-            localStatus = "Android's document picker could not be opened."
+            localStatus = R.string.rc_transfer_picker_failed
         }
         announce()
     }
@@ -430,20 +424,20 @@ internal class ControlExports(
         pendingPreparedBearer = false
         val uri = data?.data
         if (result != Activity.RESULT_OK) {
-            localStatus = "Export cancelled."
+            localStatus = R.string.rc_transfer_export_cancelled
             announce()
             return true
         }
         if (uri == null || uri.scheme != ContentResolver.SCHEME_CONTENT ||
             !runCatching { DocumentsContract.isDocumentUri(activity, uri) }.getOrDefault(false)
         ) {
-            localStatus = "Export could not start. Check the selected location and try again."
+            localStatus = R.string.rc_transfer_export_start_failed
             announce()
             return true
         }
         val context = activity.applicationContext
         if (!isUnlocked(context) || active != null || (kind == Kind.BROWSER && browserBusy) || activity.isFinishing || activity.isDestroyed) {
-            localStatus = "Export could not start. Check the selected location and try again."
+            localStatus = R.string.rc_transfer_export_start_failed
             worker.execute { removeDocument(context, uri) }
             announce()
             return true
@@ -461,8 +455,8 @@ internal class ControlExports(
         worker.execute {
             val message = if (preparedBearerMissing) {
                 val removed = removeDocument(context, uri)
-                "The prepared controller credential is no longer available. Prepare it again and retry export." +
-                    if (removed) "" else " Check the selected location for an empty file."
+                if (removed) R.string.rc_transfer_prepared_missing
+                else R.string.rc_transfer_prepared_missing_empty
             } else writeArchive(context, uri, kind, transientBearer, browserClosed)
             main.post {
                 finish(id, message, refresh = false)
@@ -485,7 +479,7 @@ internal class ControlExports(
         // Main-thread state shared across activity recreation.
         private var active: Kind? = null
         private var lastOperation: String? = null
-        private var lastResult = ""
+        private var lastResult = 0
         private val observers = mutableListOf<WeakReference<ControlExports>>()
         private var restoring = false
         private var launchChecked = false
@@ -495,7 +489,7 @@ internal class ControlExports(
         fun markBrowserStarted() { browserStarted = true }
         private var settingsQueued = false
         private var browserQueued = false
-        private var launchStatus = ""
+        private var launchStatus = 0
         val browserBusy get() = !launchChecked || restoring || settingsQueued || active == Kind.BROWSER || browserQueued
 
         private fun recoverAtLaunch(context: Context) {
@@ -521,12 +515,12 @@ internal class ControlExports(
                     if (settings.isSuccess && settingsPending) importedPrepared = settings.getOrNull()
                     browserQueued = !browserOk
                     launchStatus = when {
-                        settingsEdit && !browserPending && retrySettings -> context.getString(R.string.rc_tunnel_apply_failed)
-                        settingsEdit && !browserPending && settings.isFailure -> context.getString(R.string.rc_settings_interrupted)
-                        settingsEdit && !browserPending -> ""
-                        !browserOk || retrySettings -> "Restore could not finish. Check storage and restart Control."
-                        settings.isFailure -> "App import interrupted. Previous app data was kept."
-                        else -> "Backup restored."
+                        settingsEdit && !browserPending && retrySettings -> R.string.rc_tunnel_apply_failed
+                        settingsEdit && !browserPending && settings.isFailure -> R.string.rc_settings_interrupted
+                        settingsEdit && !browserPending -> 0
+                        !browserOk || retrySettings -> R.string.rc_transfer_restore_failed
+                        settings.isFailure -> R.string.rc_transfer_restore_app_interrupted
+                        else -> R.string.rc_transfer_restore_success
                     }
                     finish(null, launchStatus, refresh = settingsPending)
                 }
@@ -539,7 +533,7 @@ internal class ControlExports(
             }
         }
 
-        private fun finish(id: String?, message: String, refresh: Boolean) {
+        private fun finish(id: String?, message: Int, refresh: Boolean) {
             active = null
             restoring = false
             lastOperation = id
@@ -567,7 +561,7 @@ internal class ControlExports(
             DocumentsContract.deleteDocument(context.contentResolver, uri)
         }.getOrDefault(false)
 
-        private fun writeArchive(context: Context, uri: Uri, kind: Kind, transientBearer: String?, browserClosed: Boolean): String {
+        private fun writeArchive(context: Context, uri: Uri, kind: Kind, transientBearer: String?, browserClosed: Boolean): Int {
             val open = {
                 check(isUnlocked(context) && browserClosed)
                 context.contentResolver.openOutputStream(uri, "wt") ?: throw IOException("Document unavailable")
@@ -605,14 +599,17 @@ internal class ControlExports(
             }
             return when (result) {
                 is ControlExportArchiveResult.Saved -> when {
-                    kind == Kind.SETTINGS -> "App data saved. Keep the ZIP private."
-                    result.value -> "Browser export saved. Some private or live data may be missing."
-                    else -> "Browser export saved. Some browser data could not be included."
+                    kind == Kind.SETTINGS -> R.string.rc_transfer_export_app_success
+                    result.value -> R.string.rc_transfer_export_browser_success
+                    else -> R.string.rc_transfer_export_browser_partial
                 }
                 is ControlExportArchiveResult.Failed -> {
-                    val outcome = if (result.interrupted) "Export interrupted." else "Export failed."
-                    outcome + if (result.removed) " The incomplete file was removed."
-                    else " Check the selected location for an incomplete file."
+                    when {
+                        result.interrupted && result.removed -> R.string.rc_transfer_export_interrupted_removed
+                        result.interrupted -> R.string.rc_transfer_export_interrupted_incomplete
+                        result.removed -> R.string.rc_transfer_export_failed_removed
+                        else -> R.string.rc_transfer_export_failed_incomplete
+                    }
                 }
             }
         }
