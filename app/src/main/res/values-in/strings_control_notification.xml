@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_cross_app_notification_active">Kontrol aplikasi aktif</string>
+    <string name="rc_selected_target_unavailable">Target yang dipilih tidak tersedia</string>
+</resources>

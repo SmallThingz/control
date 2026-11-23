@@ -11,6 +11,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ServiceInfo
+import android.content.res.Configuration
 import android.graphics.drawable.Icon
 import android.net.Uri
 import android.os.Build
@@ -71,6 +72,18 @@ class CrossAppSessionService : Service() {
                 !notificationsAvailable(context) -> end(CrossAppStatus.NOTIFICATIONS_REQUIRED)
                 intent.action == Intent.ACTION_SCREEN_OFF -> end(CrossAppStatus.INACTIVE, CrossAppClose.SCREEN_OFF)
             }
+        }
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        val running = session ?: return
+        if (owner !== this || !notificationsAvailable(this)) return
+        // Refresh text and the channel name without changing session ownership or its Stop capability.
+        try {
+            getSystemService(NotificationManager::class.java)?.notify(notificationId, makeNotification(running.start))
+        } catch (_: SecurityException) {
+            // A notification permission revocation is reconciled by the existing system observer.
         }
     }
 
@@ -415,12 +428,13 @@ class CrossAppSessionService : Service() {
         return Notification.Builder(this, channelId)
             .setSmallIcon(R.drawable.rc_session_controls)
             .setContentTitle(getString(R.string.app_name))
-            .setContentText("App control is active")
+            .setContentText(getString(R.string.rc_cross_app_notification_active))
             .setVisibility(Notification.VISIBILITY_PRIVATE)
             .setCategory(Notification.CATEGORY_SERVICE)
             .setOngoing(true)
+            .setOnlyAlertOnce(true)
             .setContentIntent(open)
-            .addAction(Notification.Action.Builder(Icon.createWithResource(this, R.drawable.rc_session_controls), "Stop", stop).build())
+            .addAction(Notification.Action.Builder(Icon.createWithResource(this, R.drawable.rc_session_controls), getString(R.string.rc_home_stop), stop).build())
             .apply { if (Build.VERSION.SDK_INT >= 31) setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE) }
             .build()
     }

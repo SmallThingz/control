@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_cross_app_notification_active">应用控制已启用</string>
+    <string name="rc_selected_target_unavailable">所选目标不可用</string>
+</resources>

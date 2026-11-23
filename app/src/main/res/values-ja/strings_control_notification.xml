@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_cross_app_notification_active">アプリ操作は有効です</string>
+    <string name="rc_selected_target_unavailable">選択した対象は利用できません</string>
+</resources>

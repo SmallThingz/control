@@ -1029,7 +1029,8 @@ internal class PhoneSession(
         val admission = commandAdmission(backgroundLease)
         val beforeClaim = dispatchRejection(action, backgroundLease)
         if (beforeClaim != null) {
-            result(action.id, beforeClaim, "Selected target is unavailable".takeIf { beforeClaim == "unavailable" },
+            result(action.id, beforeClaim,
+                messageResource = R.string.rc_selected_target_unavailable.takeIf { beforeClaim == "unavailable" },
                 processGeneration = action.processGeneration)
             return
         }
