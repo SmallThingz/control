@@ -93,6 +93,23 @@ class LocaleValidationTest(unittest.TestCase):
         self.assertFalse(self.validate(source, '<string name="label">接続先: http://127.0.0.1:8766。次の手順へ</string>', "ja"))
         self.assertTrue(self.validate(source, '<string name="label">Mit http://127.0.0.1:8767 verbinden.</string>'))
 
+    def test_known_shared_theme_override_is_optional_and_validated(self):
+        source = '<string name="label">Tabs</string>'
+        normal = '<string name="label">Karty</string>'
+        override = '<string name="native_theme_title">Motyw</string>'
+        self.assertFalse(self.validate(source, normal, "pl"))
+        self.assertFalse(self.validate(source, normal + override, "pl"))
+        self.assertTrue(self.validate(source, normal + override.replace("native_theme_title", "native_unknown"), "pl"))
+        self.assertTrue(self.validate(source, normal + override.replace("Motyw", "%1$s"), "pl"))
+        self.assertTrue(self.validate(source, normal + override, "de"))
+
+    def test_shared_theme_override_rejects_empty_and_wrong_type(self):
+        source = '<string name="label">Tabs</string>'
+        normal = '<string name="label">Karty</string>'
+        self.assertTrue(self.validate(source, normal + '<string name="native_theme_title"></string>', "pl"))
+        self.assertTrue(self.validate(source, normal + '<string-array name="native_theme_title"><item>Motyw</item></string-array>', "pl"))
+        self.assertTrue(self.validate(source + '<string name="native_theme_title">Theme</string>', normal, "pl"))
+
     def test_percent_literals_are_not_arguments(self):
         self.assertEqual(MODULE.signature("100%% %1$d"), MODULE.signature("%1$d 100%%"))
 

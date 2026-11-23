@@ -24,7 +24,7 @@ The translation set has 19 locale variants covering 17 languages, plus English:
 | Polish | `pl` |
 | Punjabi (India, Gurmukhi) | `pa-rIN` |
 
-Android selects the best matching `values-*` resources from the system language preferences, including regional variants. The base `values` resources provide the English fallback when no translated resource matches. Shared NativeUI components use the library’s own translations.
+Android selects the best matching `values-*` resources from the system language preferences, including regional variants. The base `values` resources provide the English fallback when no translated resource matches. Shared NativeUI components use the library’s own translations. Four theme labels have app-local overrides for Polish, Punjabi (India), Vietnamese and Traditional Chinese to fill gaps in the pinned library; their default English definitions remain owned by NativeUI.
 
 Product names, package names, URLs, protocol keys, commands and command output stay unchanged. App labels, explanations, accessibility labels and app-owned status messages belong in string resources. Do not translate user content or machine-readable tool responses.
 

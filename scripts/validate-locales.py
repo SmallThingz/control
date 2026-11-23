@@ -11,6 +11,17 @@ import xml.etree.ElementTree as ET
 
 FORMAT = re.compile(r"%(?:(\d+)\$)?([-#+ 0,(<]*)(\d+)?(?:\.(\d+))?([tT][A-Za-z]|[A-Za-z%])")
 KINDS = {"string", "plurals", "string-array"}
+# NativeUI 411a6ef59ef0ed21018c34861fb48bba05d16183,
+# src/main/res/values/native_theme_strings.xml. The library owns default values;
+# these app-local overrides only fill known gaps in the pinned translations.
+LIBRARY_STRINGS = {
+    "native_theme_title": "Theme",
+    "native_theme_system": "Auto",
+    "native_theme_light": "Light",
+    "native_theme_dark": "Dark",
+}
+LIBRARY_OVERRIDE_LOCALES = {"pl", "pa-rIN", "vi", "zh-rTW"}
+
 # Actual configuration/command syntax, not ordinary English or translatable labels.
 TECHNICAL_LITERALS = ("allow-external-apps", "su -c")
 URL = re.compile(r"https?://[^\s<>\"'\\。，、；：！？）】》»]+")
@@ -134,6 +145,8 @@ def validate(root: Path, locales: list[str]) -> list[str]:
     if not base:
         errors.append("No English resources found in values.")
         return errors
+    for name in sorted(base.keys() & LIBRARY_STRINGS.keys()):
+        errors.append(f"English: {name} belongs to NativeUI; do not duplicate its default")
     required = {key: value for key, value in base.items()
                 if value.get("translatable") != "false"}
     for locale in locales:
@@ -148,8 +161,12 @@ def validate(root: Path, locales: list[str]) -> list[str]:
         for name, value in translated.items():
             original = base.get(name)
             if original is None:
-                errors.append(f"{locale}: unknown resource {name}")
-                continue
+                if name in LIBRARY_STRINGS and locale in LIBRARY_OVERRIDE_LOCALES:
+                    original = ET.Element("string", {"name": name})
+                    original.text = LIBRARY_STRINGS[name]
+                else:
+                    errors.append(f"{locale}: unknown resource {name}")
+                    continue
             if original.get("translatable") == "false":
                 errors.append(f"{locale}: non-translatable resource {name} was translated")
                 continue
