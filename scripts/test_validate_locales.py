@@ -78,6 +78,21 @@ class LocaleValidationTest(unittest.TestCase):
         self.assertTrue(self.validate(source, '<string name="label">%1$s 100%</string>'))
         self.assertFalse(self.validate(source, '<string name="label">%1$s 100%%</string>'))
 
+    def test_configuration_key_must_remain_exact(self):
+        source = '<string name="label">Enable allow-external-apps in Termux.</string>'
+        self.assertFalse(self.validate(source, '<string name="label">Aktivieren Sie allow-external-apps in Termux.</string>'))
+        self.assertTrue(self.validate(source, '<string name="label">Aktivieren Sie externe-apps-erlauben in Termux.</string>'))
+
+    def test_command_syntax_must_remain_exact(self):
+        source = '<string name="label">Use su -c to run the command.</string>'
+        self.assertFalse(self.validate(source, '<string name="label">Führen Sie den Befehl mit su -c aus.</string>'))
+        self.assertTrue(self.validate(source, '<string name="label">Führen Sie den Befehl mit su -C aus.</string>'))
+
+    def test_url_must_remain_exact_with_local_punctuation(self):
+        source = '<string name="label">Route to http://127.0.0.1:8766.</string>'
+        self.assertFalse(self.validate(source, '<string name="label">接続先: http://127.0.0.1:8766。次の手順へ</string>', "ja"))
+        self.assertTrue(self.validate(source, '<string name="label">Mit http://127.0.0.1:8767 verbinden.</string>'))
+
     def test_percent_literals_are_not_arguments(self):
         self.assertEqual(MODULE.signature("100%% %1$d"), MODULE.signature("%1$d 100%%"))
 

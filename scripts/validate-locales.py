@@ -11,6 +11,11 @@ import xml.etree.ElementTree as ET
 
 FORMAT = re.compile(r"%(?:(\d+)\$)?([-#+ 0,(<]*)(\d+)?(?:\.(\d+))?([tT][A-Za-z]|[A-Za-z%])")
 KINDS = {"string", "plurals", "string-array"}
+# Actual configuration/command syntax, not ordinary English or translatable labels.
+TECHNICAL_LITERALS = ("allow-external-apps", "su -c")
+URL = re.compile(r"https?://[^\s<>\"'\\。，、；：！？）】》»]+")
+URL_TRAILING_PUNCTUATION = ".,;:!?)]}。，、；：！？）】》»"
+
 
 
 
@@ -40,6 +45,17 @@ def signature(value: str) -> Counter:
             index = implicit
         previous = index
         result[(index, conversion)] += 1
+    return result
+
+
+def technical_literals(value: str) -> Counter:
+    result: Counter = Counter()
+    for match in URL.finditer(value):
+        result[match.group().rstrip(URL_TRAILING_PUNCTUATION)] += 1
+    for literal in TECHNICAL_LITERALS:
+        pattern = r"(?<![A-Za-z0-9_-])" + re.escape(literal) + r"(?![A-Za-z0-9_-])"
+        for _ in re.finditer(pattern, value):
+            result[literal] += 1
     return result
 
 
@@ -163,6 +179,8 @@ def validate(root: Path, locales: list[str]) -> list[str]:
                 pairs = [(source_items.get(item.get("quantity"), fallback), item) for item in target_items]
             for source, target in pairs:
                 translated_text = text(target)
+                if technical_literals(text(source)) != technical_literals(translated_text):
+                    errors.append(f"{locale}: {name} changes a technical literal or URL")
                 if not translated_text.strip():
                     errors.append(f"{locale}: {name} has empty text")
                 if original.get("formatted") == "false":
