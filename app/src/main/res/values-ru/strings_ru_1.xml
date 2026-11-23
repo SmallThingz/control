@@ -14,7 +14,6 @@
     <string name="browser_download_channel">Загрузки браузера</string>
     <string name="browser_download_cancel">Отменить загрузку</string>
     <string name="browser_download_in_progress">Загрузка файла…</string>
-    <string name="browser_download_queued">Загрузка поставлена в очередь.</string>
     <string name="browser_download_cancelling">Отмена загрузки…</string>
     <string name="browser_download_cancelled">Загрузка отменена.</string>
     <string name="browser_download_saved">Сохранено: %1$s</string>

@@ -11,7 +11,6 @@
     <string name="rc_main_termux_enable_required">启用此目标前，请安装并启用 Termux。</string>
     <string name="rc_main_checking_root_grant">正在检查 root 授权…</string>
     <string name="rc_main_root_verify_saved">请启用 Root，以验证已保存的选择。</string>
-    <string name="rc_main_checking_root_access">正在检查 root 访问权限…</string>
     <string name="rc_main_start_failed">无法启动。请返回 control 重试。</string>
     <string name="rc_main_controller_unavailable">控制端凭据不可用。请打开设置重新连接。</string>
     <string name="rc_main_targets_unavailable">所选目标均不可用</string>

@@ -37,7 +37,6 @@
     <string name="rc_settings_pending">Ожидает применения</string>
     <string name="rc_settings_integration_apply_failed">Некоторые изменения интеграций ещё не применены. Проверьте состояние интеграций и повторите попытку.</string>
     <string name="rc_settings_interrupted">Сохранение настроек прервано. Предыдущие настройки сохранены.</string>
-    <string name="rc_tunnel_applying">Применение настроек…</string>
     <string name="rc_tunnel_apply_failed">Не удалось применить настройки.</string>
     <string name="rc_settings_integrations">Интеграции</string>
     <string name="rc_mcp_providers_loading">Поиск MCP-провайдеров…</string>

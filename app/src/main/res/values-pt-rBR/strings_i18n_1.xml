@@ -47,7 +47,6 @@
     <string name="browser_download_io_error">O download falhou. Confira a conexão e o espaço disponível.</string>
     <string name="browser_download_network_timeout">A conexão expirou. Tente baixar novamente.</string>
     <string name="browser_download_picker_unavailable">Não foi possível abrir o seletor de salvamento do Android.</string>
-    <string name="browser_download_queued">Download na fila.</string>
     <string name="browser_download_redirect_error">O servidor redirecionou o download para um local não compatível.</string>
     <string name="browser_download_saved">%1$s salvo</string>
     <string name="browser_download_start_error">O Android não iniciou o download. Abra o navegador e tente novamente.</string>

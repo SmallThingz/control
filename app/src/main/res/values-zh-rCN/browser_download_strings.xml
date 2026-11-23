@@ -3,7 +3,6 @@
     <string name="browser_download_channel">浏览器下载</string>
     <string name="browser_download_cancel">取消下载</string>
     <string name="browser_download_in_progress">正在下载文件…</string>
-    <string name="browser_download_queued">下载已加入队列。</string>
     <string name="browser_download_cancelling">正在取消下载…</string>
     <string name="browser_download_cancelled">下载已取消。</string>
     <string name="browser_download_saved">已保存 %1$s</string>

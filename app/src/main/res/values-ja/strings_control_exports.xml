@@ -28,7 +28,6 @@
     <string name="rc_transfer_import_browser_ready">ブラウザのバックアップを準備しました。controlを完全に停止して開き直すと、インポートが完了します。</string>
     <string name="rc_transfer_import_app_success">アプリデータをインポートしました。</string>
     <string name="rc_transfer_import_settings_success">設定と認証情報をインポートしました。</string>
-    <string name="rc_transfer_export_cancelled">エクスポートをキャンセルしました。</string>
     <string name="rc_transfer_export_start_failed">エクスポートを開始できませんでした。保存先を確認して再試行してください。</string>
     <string name="rc_transfer_restore_failed">復元を完了できませんでした。空き容量を確認してcontrolを再起動してください。</string>
     <string name="rc_transfer_restore_app_interrupted">アプリのインポートが中断されました。以前のアプリデータを維持しました。</string>

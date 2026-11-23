@@ -28,7 +28,6 @@
     <string name="rc_transfer_import_browser_ready">瀏覽器備份已就緒。請完全停止並重新開啟 control，以完成匯入。</string>
     <string name="rc_transfer_import_app_success">應用程式資料已匯入。</string>
     <string name="rc_transfer_import_settings_success">設定和認證資料已匯入。</string>
-    <string name="rc_transfer_export_cancelled">匯出已取消。</string>
     <string name="rc_transfer_export_start_failed">無法開始匯出。請檢查所選位置後重試。</string>
     <string name="rc_transfer_restore_failed">無法完成還原。請檢查儲存空間並重新啟動 control。</string>
     <string name="rc_transfer_restore_app_interrupted">應用程式匯入中斷，已保留原本的應用程式資料。</string>

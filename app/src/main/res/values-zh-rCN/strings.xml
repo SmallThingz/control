@@ -45,7 +45,6 @@
     <string name="rc_shizuku_denied">Shizuku 权限被拒绝。</string>
     <string name="rc_token_copy">复制客户端令牌</string>
     <string name="rc_token_clipboard_label">control MCP 令牌</string>
-    <string name="rc_token_copied">MCP 令牌已复制</string>
     <string name="rc_token_copy_failed">Android 无法复制 MCP 令牌。</string>
     <string name="rc_shizuku_access_help">打开 Shizuku，在已授权应用中允许 control。</string>
     <string name="rc_shizuku_start_service">打开 Shizuku 并启动服务。</string>
@@ -84,7 +83,6 @@
     <string name="rc_termux_external_apps">Android 权限已授予。还需在 Termux 中启用 allow-external-apps，才能接收命令。</string>
     <string name="rc_debug_disclosure">Shizuku 会连接到 control 浏览器。调试开启时，已授权的 ADB 客户端可以检查此浏览器。离开 control 将关闭调试。</string>
     <string name="rc_debug_enabled">浏览器调试已开启</string>
-    <string name="rc_debug_ended">浏览器调试已结束</string>
     <string name="rc_debug_needs_permission">请在 Shizuku 中授予 control 访问权限，然后重新启用浏览器调试。</string>
     <string name="rc_debug_unavailable">浏览器调试不可用。请确认 Shizuku 和 control 浏览器已就绪。</string>
     <string name="rc_shell_identity_unavailable">control 无法验证所选 shell 的身份。</string>
@@ -141,7 +139,6 @@
     <string name="rc_settings_pending">待应用</string>
     <string name="rc_settings_integration_apply_failed">部分集成更改尚未应用。请检查集成状态后重试。</string>
     <string name="rc_settings_interrupted">设置保存中断，已保留原有设置。</string>
-    <string name="rc_tunnel_applying">正在应用设置…</string>
     <string name="rc_tunnel_apply_failed">无法应用设置。</string>
     <string name="rc_settings_integrations">集成</string>
     <string name="rc_mcp_providers_loading">正在查找 MCP 提供方…</string>

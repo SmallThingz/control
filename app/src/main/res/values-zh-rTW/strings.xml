@@ -45,7 +45,6 @@
     <string name="rc_shizuku_denied">Shizuku 權限被拒絕。</string>
     <string name="rc_token_copy">複製用戶端權杖</string>
     <string name="rc_token_clipboard_label">control MCP 權杖</string>
-    <string name="rc_token_copied">MCP 權杖已複製</string>
     <string name="rc_token_copy_failed">Android 無法複製 MCP 權杖。</string>
     <string name="rc_shizuku_access_help">開啟 Shizuku，在「已授權的應用程式」中允許 control。</string>
     <string name="rc_shizuku_start_service">開啟 Shizuku 並啟動服務。</string>
@@ -84,7 +83,6 @@
     <string name="rc_termux_external_apps">Android 權限已授予。還需在 Termux 中啟用 allow-external-apps，才能接收指令。</string>
     <string name="rc_debug_disclosure">Shizuku 會連線到 control 瀏覽器。除錯開啟時，已授權的 ADB 用戶端可以檢查此瀏覽器。離開 control 將關閉除錯。</string>
     <string name="rc_debug_enabled">瀏覽器除錯已開啟</string>
-    <string name="rc_debug_ended">瀏覽器除錯已結束</string>
     <string name="rc_debug_needs_permission">請在 Shizuku 中授予 control 存取權限，然後重新啟用瀏覽器除錯。</string>
     <string name="rc_debug_unavailable">瀏覽器除錯不可用。請確認 Shizuku 和 control 瀏覽器已就緒。</string>
     <string name="rc_shell_identity_unavailable">control 無法驗證所選 shell 的身分。</string>
@@ -141,7 +139,6 @@
     <string name="rc_settings_pending">待套用</string>
     <string name="rc_settings_integration_apply_failed">部分整合變更尚未套用。請檢查整合狀態後重試。</string>
     <string name="rc_settings_interrupted">設定儲存中斷，已保留原本的設定。</string>
-    <string name="rc_tunnel_applying">正在套用設定…</string>
     <string name="rc_tunnel_apply_failed">無法套用設定。</string>
     <string name="rc_settings_integrations">整合</string>
     <string name="rc_mcp_providers_loading">正在尋找 MCP 提供者…</string>

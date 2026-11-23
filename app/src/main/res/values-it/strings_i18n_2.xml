@@ -25,7 +25,6 @@
     <string name="rc_shizuku_denied">Permesso Shizuku negato.</string>
     <string name="rc_token_copy">Copia token client</string>
     <string name="rc_token_clipboard_label">Token MCP di control</string>
-    <string name="rc_token_copied">Token MCP copiato</string>
     <string name="rc_token_copy_failed">Android non ha potuto copiare il token MCP.</string>
     <string name="rc_shizuku_access_help">Apri Shizuku e consenti control nelle app autorizzate.</string>
     <string name="rc_shizuku_start_service">Apri Shizuku e avvia il suo servizio.</string>
@@ -64,7 +63,6 @@
     <string name="rc_termux_external_apps">Il permesso Android è stato concesso. Termux richiede anche allow-external-apps abilitato per accettare comandi.</string>
     <string name="rc_debug_disclosure">Shizuku si connette al browser di control. I client ADB già autorizzati possono ispezionare questo browser mentre il debug è attivo. Uscire da control lo disattiva.</string>
     <string name="rc_debug_enabled">Debug del browser attivato</string>
-    <string name="rc_debug_ended">Debug del browser terminato</string>
     <string name="rc_debug_needs_permission">Concedi a control l’accesso in Shizuku, poi riattiva il debug del browser.</string>
     <string name="rc_debug_unavailable">Debug del browser non disponibile. Verifica che Shizuku e il browser di control siano pronti.</string>
     <string name="rc_shell_identity_unavailable">control non ha potuto verificare l’identità della shell selezionata.</string>
@@ -121,7 +119,6 @@
     <string name="rc_settings_pending">Modifiche da applicare</string>
     <string name="rc_settings_integration_apply_failed">Alcune modifiche alle integrazioni sono in attesa. Controlla lo stato delle integrazioni e riprova.</string>
     <string name="rc_settings_interrupted">Il salvataggio delle impostazioni è stato interrotto. Sono state mantenute le impostazioni precedenti.</string>
-    <string name="rc_tunnel_applying">Applicazione delle impostazioni…</string>
     <string name="rc_tunnel_apply_failed">Impossibile applicare le impostazioni.</string>
     <string name="rc_settings_integrations">Integrazioni</string>
     <string name="rc_mcp_providers_loading">Ricerca di provider MCP…</string>

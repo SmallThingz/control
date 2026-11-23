@@ -28,7 +28,6 @@
     <string name="rc_transfer_import_browser_ready">النسخة الاحتياطية للمتصفح جاهزة. أوقف control تمامًا وأعد فتحه لإكمال الاستيراد.</string>
     <string name="rc_transfer_import_app_success">تم استيراد بيانات التطبيق.</string>
     <string name="rc_transfer_import_settings_success">تم استيراد الإعدادات وبيانات الاعتماد.</string>
-    <string name="rc_transfer_export_cancelled">أُلغي التصدير.</string>
     <string name="rc_transfer_export_start_failed">تعذّر بدء التصدير. تحقق من الموقع المحدد وحاول مجددًا.</string>
     <string name="rc_transfer_restore_failed">تعذّر إكمال الاستعادة. تحقق من مساحة التخزين وأعد تشغيل control.</string>
     <string name="rc_transfer_restore_app_interrupted">انقطع استيراد التطبيق. تم الاحتفاظ ببيانات التطبيق السابقة.</string>

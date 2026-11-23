@@ -3,7 +3,6 @@
     <string name="browser_download_channel">ブラウザのダウンロード</string>
     <string name="browser_download_cancel">ダウンロードをキャンセル</string>
     <string name="browser_download_in_progress">ファイルをダウンロード中…</string>
-    <string name="browser_download_queued">ダウンロードを待機中です。</string>
     <string name="browser_download_cancelling">ダウンロードをキャンセル中…</string>
     <string name="browser_download_cancelled">ダウンロードをキャンセルしました。</string>
     <string name="browser_download_saved">%1$sを保存しました</string>

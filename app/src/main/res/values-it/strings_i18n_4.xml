@@ -48,7 +48,6 @@
     <string name="rc_transfer_import_browser_ready">Backup del browser pronto. Arresta completamente e riapri control per completare l’importazione.</string>
     <string name="rc_transfer_import_app_success">Dati dell’app importati.</string>
     <string name="rc_transfer_import_settings_success">Impostazioni e credenziali importate.</string>
-    <string name="rc_transfer_export_cancelled">Esportazione annullata.</string>
     <string name="rc_transfer_export_start_failed">Impossibile avviare l’esportazione. Controlla la destinazione selezionata e riprova.</string>
     <string name="rc_transfer_restore_failed">Impossibile completare il ripristino. Controlla lo spazio disponibile e riavvia control.</string>
     <string name="rc_transfer_restore_app_interrupted">Importazione dell’app interrotta. I dati precedenti dell’app sono stati mantenuti.</string>
@@ -84,7 +83,6 @@
     <string name="rc_main_termux_enable_required">Installa e abilita Termux prima di abilitare questa destinazione.</string>
     <string name="rc_main_checking_root_grant">Verifica dell’autorizzazione root…</string>
     <string name="rc_main_root_verify_saved">Abilita Root per verificare la selezione salvata.</string>
-    <string name="rc_main_checking_root_access">Verifica dell’accesso root…</string>
     <string name="rc_main_start_failed">Impossibile avviare. Torna a control e riprova.</string>
     <string name="rc_main_controller_unavailable">Credenziale del controller non disponibile. Apri Impostazioni per riconnetterti.</string>
     <string name="rc_main_targets_unavailable">Nessuna destinazione selezionata è disponibile</string>

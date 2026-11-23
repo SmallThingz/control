@@ -14,7 +14,6 @@
     <string name="browser_download_channel">بارگیری‌های مرورگر</string>
     <string name="browser_download_cancel">لغو بارگیری</string>
     <string name="browser_download_in_progress">در حال بارگیری فایل…</string>
-    <string name="browser_download_queued">بارگیری در صف قرار گرفت.</string>
     <string name="browser_download_cancelling">در حال لغو بارگیری…</string>
     <string name="browser_download_cancelled">بارگیری لغو شد.</string>
     <string name="browser_download_saved">%1$s ذخیره شد</string>

@@ -14,7 +14,6 @@
     <string name="browser_download_channel">Pobieranie w przeglądarce</string>
     <string name="browser_download_cancel">Anuluj pobieranie</string>
     <string name="browser_download_in_progress">Pobieranie pliku…</string>
-    <string name="browser_download_queued">Pobieranie w kolejce.</string>
     <string name="browser_download_cancelling">Anulowanie pobierania…</string>
     <string name="browser_download_cancelled">Pobieranie anulowane.</string>
     <string name="browser_download_saved">Zapisano %1$s</string>

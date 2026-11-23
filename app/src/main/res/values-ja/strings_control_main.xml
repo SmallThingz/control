@@ -11,7 +11,6 @@
     <string name="rc_main_termux_enable_required">この接続先を有効にする前に、Termuxをインストールして有効にしてください。</string>
     <string name="rc_main_checking_root_grant">root権限の許可を確認中…</string>
     <string name="rc_main_root_verify_saved">保存済みの選択を確認するには、Rootを有効にしてください。</string>
-    <string name="rc_main_checking_root_access">rootアクセスを確認中…</string>
     <string name="rc_main_start_failed">開始できませんでした。controlに戻って再試行してください。</string>
     <string name="rc_main_controller_unavailable">コントローラー認証情報を利用できません。設定を開いて再接続してください。</string>
     <string name="rc_main_targets_unavailable">選択した接続先を利用できません</string>

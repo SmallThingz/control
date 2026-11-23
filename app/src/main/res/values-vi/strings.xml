@@ -14,7 +14,6 @@
     <string name="browser_download_channel">Tệp tải xuống từ trình duyệt</string>
     <string name="browser_download_cancel">Hủy tải xuống</string>
     <string name="browser_download_in_progress">Đang tải tệp…</string>
-    <string name="browser_download_queued">Đã xếp hàng tải xuống.</string>
     <string name="browser_download_cancelling">Đang hủy tải xuống…</string>
     <string name="browser_download_cancelled">Đã hủy tải xuống.</string>
     <string name="browser_download_saved">Đã lưu %1$s</string>
@@ -165,7 +164,6 @@
     <string name="rc_shizuku_denied">Quyền Shizuku bị từ chối.</string>
     <string name="rc_token_copy">Sao chép mã thông báo máy khách</string>
     <string name="rc_token_clipboard_label">Mã thông báo MCP của control</string>
-    <string name="rc_token_copied">Đã sao chép mã thông báo MCP</string>
     <string name="rc_token_copy_failed">Android không thể sao chép mã thông báo MCP.</string>
     <string name="rc_shizuku_access_help">Mở Shizuku và cho phép control trong Ứng dụng được ủy quyền.</string>
     <string name="rc_shizuku_start_service">Mở Shizuku và khởi động dịch vụ.</string>
@@ -204,7 +202,6 @@
     <string name="rc_termux_external_apps">Android đã cấp quyền. Termux còn cần bật allow-external-apps trước khi nhận lệnh.</string>
     <string name="rc_debug_disclosure">Shizuku kết nối đến trình duyệt control. Các máy khách ADB đã được cấp quyền có thể kiểm tra trình duyệt này khi gỡ lỗi đang bật. Rời khỏi control sẽ tắt tính năng này.</string>
     <string name="rc_debug_enabled">Đã bật gỡ lỗi trình duyệt</string>
-    <string name="rc_debug_ended">Đã kết thúc gỡ lỗi trình duyệt</string>
     <string name="rc_debug_needs_permission">Cấp quyền truy cập cho control trong Shizuku rồi bật lại gỡ lỗi trình duyệt.</string>
     <string name="rc_debug_unavailable">Gỡ lỗi trình duyệt không khả dụng. Kiểm tra xem Shizuku và trình duyệt control đã sẵn sàng chưa.</string>
     <string name="rc_shell_identity_unavailable">control không thể xác minh danh tính shell đã chọn.</string>
@@ -261,7 +258,6 @@
     <string name="rc_settings_pending">Đang chờ áp dụng</string>
     <string name="rc_settings_integration_apply_failed">Một số thay đổi tích hợp đang chờ áp dụng. Kiểm tra trạng thái tích hợp rồi thử lại.</string>
     <string name="rc_settings_interrupted">Quá trình lưu cài đặt bị gián đoạn. Cài đặt trước đó được giữ lại.</string>
-    <string name="rc_tunnel_applying">Đang áp dụng cài đặt…</string>
     <string name="rc_tunnel_apply_failed">Không thể áp dụng cài đặt.</string>
     <string name="rc_settings_integrations">Tích hợp</string>
     <string name="rc_mcp_providers_loading">Đang tìm nhà cung cấp MCP…</string>
@@ -441,7 +437,6 @@
     <string name="rc_transfer_import_browser_ready">Bản sao lưu trình duyệt đã sẵn sàng. Dừng hoàn toàn và mở lại Control để hoàn tất việc nhập.</string>
     <string name="rc_transfer_import_app_success">Đã nhập dữ liệu ứng dụng.</string>
     <string name="rc_transfer_import_settings_success">Đã nhập cài đặt và thông tin xác thực.</string>
-    <string name="rc_transfer_export_cancelled">Đã hủy xuất.</string>
     <string name="rc_transfer_export_start_failed">Không thể bắt đầu xuất. Kiểm tra vị trí đã chọn rồi thử lại.</string>
     <string name="rc_transfer_restore_failed">Không thể hoàn tất khôi phục. Kiểm tra dung lượng lưu trữ và khởi động lại Control.</string>
     <string name="rc_transfer_restore_app_interrupted">Nhập dữ liệu ứng dụng bị gián đoạn. Dữ liệu ứng dụng trước đó được giữ lại.</string>
@@ -477,7 +472,6 @@
     <string name="rc_main_termux_enable_required">Cài đặt và bật Termux trước khi bật đích này.</string>
     <string name="rc_main_checking_root_grant">Đang kiểm tra quyền root được cấp…</string>
     <string name="rc_main_root_verify_saved">Bật Root để xác minh lựa chọn đã lưu.</string>
-    <string name="rc_main_checking_root_access">Đang kiểm tra quyền truy cập root…</string>
     <string name="rc_main_start_failed">Không thể khởi động. Quay lại control rồi thử lại.</string>
     <string name="rc_main_controller_unavailable">Thông tin xác thực bộ điều khiển không khả dụng. Mở Cài đặt để kết nối lại.</string>
     <string name="rc_main_targets_unavailable">Không có đích đã chọn nào khả dụng</string>

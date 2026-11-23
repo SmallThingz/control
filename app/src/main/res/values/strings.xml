@@ -49,7 +49,6 @@
     <string name="rc_shizuku_denied">Shizuku permission denied.</string>
     <string name="rc_token_copy">Copy client token</string>
     <string name="rc_token_clipboard_label">control MCP token</string>
-    <string name="rc_token_copied">MCP token copied</string>
     <string name="rc_token_copy_failed">Android could not copy the MCP token.</string>
     <string name="rc_shizuku_access_help">Open Shizuku and allow control in Authorized apps.</string>
     <string name="rc_shizuku_start_service">Open Shizuku and start its service.</string>
@@ -88,7 +87,6 @@
     <string name="rc_termux_external_apps">Android permission is granted. Termux also needs allow-external-apps enabled before it accepts commands.</string>
     <string name="rc_debug_disclosure">Shizuku connects to the control browser. Already-authorized ADB clients can inspect this browser while debugging is on. Leaving control turns it off.</string>
     <string name="rc_debug_enabled">Browser debugging enabled</string>
-    <string name="rc_debug_ended">Browser debugging ended</string>
     <string name="rc_debug_needs_permission">Grant control access in Shizuku, then enable browser debugging again.</string>
     <string name="rc_debug_unavailable">Browser debugging is unavailable. Check that Shizuku and the control browser are ready.</string>
     <string name="rc_shell_identity_unavailable">control could not verify the selected shell identity.</string>
@@ -145,7 +143,6 @@
     <string name="rc_settings_pending">Pending Apply</string>
     <string name="rc_settings_integration_apply_failed">Some integration changes are pending. Check the integration status and try again.</string>
     <string name="rc_settings_interrupted">Settings save was interrupted. Previous settings were kept.</string>
-    <string name="rc_tunnel_applying">Applying settings…</string>
     <string name="rc_tunnel_apply_failed">Could not apply settings.</string>
     <string name="rc_settings_integrations">Integrations</string>
     <string name="rc_mcp_providers_loading">Finding MCP providers…</string>

@@ -46,7 +46,7 @@ internal class BrowserDownloads(
         }
     }
 
-    fun cancel() = BrowserDownloadService.cancelLatest(activity)
+    fun cancel() = BrowserDownloadService.cancelLatest()
 
     fun dispose() {
         disposed = true
@@ -59,10 +59,7 @@ internal class BrowserDownloads(
         val request = choosing
         choosing = null
         if (request == null || disposed || activity.isFinishing || activity.isDestroyed) return true
-        if (resultCode != Activity.RESULT_OK) {
-            status(activity.getString(R.string.browser_download_cancelled))
-            return true
-        }
+        if (resultCode != Activity.RESULT_OK) return true
         val uri = selectedDirectory(activity, data)
         if (uri == null) {
             status(activity.getString(R.string.browser_download_storage_error))

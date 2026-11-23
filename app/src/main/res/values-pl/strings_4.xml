@@ -72,7 +72,6 @@
     <string name="rc_transfer_import_browser_ready">Kopia przeglądarki jest gotowa. Całkowicie zatrzymaj i otwórz ponownie control, aby dokończyć import.</string>
     <string name="rc_transfer_import_app_success">Dane aplikacji zaimportowane.</string>
     <string name="rc_transfer_import_settings_success">Ustawienia i dane uwierzytelniające zaimportowane.</string>
-    <string name="rc_transfer_export_cancelled">Eksport anulowany.</string>
     <string name="rc_transfer_export_start_failed">Nie udało się rozpocząć eksportu. Sprawdź wybraną lokalizację i spróbuj ponownie.</string>
     <string name="rc_transfer_restore_failed">Nie udało się dokończyć przywracania. Sprawdź wolne miejsce i uruchom ponownie control.</string>
     <string name="rc_transfer_restore_app_interrupted">Import aplikacji przerwany. Zachowano poprzednie dane.</string>
@@ -108,7 +107,6 @@
     <string name="rc_main_termux_enable_required">Zainstaluj i włącz Termux przed włączeniem tego środowiska.</string>
     <string name="rc_main_checking_root_grant">Sprawdzanie uprawnienia root…</string>
     <string name="rc_main_root_verify_saved">Włącz Root, aby zweryfikować zapisany wybór.</string>
-    <string name="rc_main_checking_root_access">Sprawdzanie dostępu root…</string>
     <string name="rc_main_start_failed">Nie udało się uruchomić. Wróć do control i spróbuj ponownie.</string>
     <string name="rc_main_controller_unavailable">Dane uwierzytelniające kontrolera są niedostępne. Otwórz ustawienia, aby połączyć się ponownie.</string>
     <string name="rc_main_targets_unavailable">Żadne wybrane środowisko nie jest dostępne</string>

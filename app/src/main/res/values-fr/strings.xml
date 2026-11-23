@@ -14,7 +14,6 @@
     <string name="browser_download_channel">Téléchargements du navigateur</string>
     <string name="browser_download_cancel">Annuler le téléchargement</string>
     <string name="browser_download_in_progress">Téléchargement du fichier…</string>
-    <string name="browser_download_queued">Téléchargement en attente.</string>
     <string name="browser_download_cancelling">Annulation du téléchargement…</string>
     <string name="browser_download_cancelled">Téléchargement annulé.</string>
     <string name="browser_download_saved">%1$s enregistré</string>
@@ -165,7 +164,6 @@
     <string name="rc_shizuku_denied">Autorisation Shizuku refusée.</string>
     <string name="rc_token_copy">Copier le jeton client</string>
     <string name="rc_token_clipboard_label">Jeton MCP de control</string>
-    <string name="rc_token_copied">Jeton MCP copié</string>
     <string name="rc_token_copy_failed">Android n’a pas pu copier le jeton MCP.</string>
     <string name="rc_shizuku_access_help">Ouvrez Shizuku et autorisez control dans les applis autorisées.</string>
     <string name="rc_shizuku_start_service">Ouvrez Shizuku et démarrez son service.</string>
@@ -204,7 +202,6 @@
     <string name="rc_termux_external_apps">L’autorisation Android est accordée. Activez aussi allow-external-apps dans Termux pour qu’il accepte les commandes.</string>
     <string name="rc_debug_disclosure">Shizuku se connecte au navigateur de control. Les clients ADB déjà autorisés peuvent inspecter ce navigateur pendant le débogage. Quitter control désactive le débogage.</string>
     <string name="rc_debug_enabled">Débogage du navigateur activé</string>
-    <string name="rc_debug_ended">Débogage du navigateur terminé</string>
     <string name="rc_debug_needs_permission">Autorisez control dans Shizuku, puis réactivez le débogage du navigateur.</string>
     <string name="rc_debug_unavailable">Le débogage du navigateur est indisponible. Vérifiez que Shizuku et le navigateur de control sont prêts.</string>
     <string name="rc_shell_identity_unavailable">control n’a pas pu vérifier l’identité du shell sélectionné.</string>
@@ -261,7 +258,6 @@
     <string name="rc_settings_pending">À appliquer</string>
     <string name="rc_settings_integration_apply_failed">Des modifications d’intégration sont en attente. Vérifiez l’état des intégrations et réessayez.</string>
     <string name="rc_settings_interrupted">L’enregistrement des paramètres a été interrompu. Les paramètres précédents ont été conservés.</string>
-    <string name="rc_tunnel_applying">Application des paramètres…</string>
     <string name="rc_tunnel_apply_failed">Impossible d’appliquer les paramètres.</string>
     <string name="rc_settings_integrations">Intégrations</string>
     <string name="rc_mcp_providers_loading">Recherche des fournisseurs MCP…</string>
@@ -357,7 +353,6 @@
     <string name="rc_transfer_import_browser_ready">Sauvegarde du navigateur prête. Arrêtez complètement control et rouvrez-le pour terminer l’importation.</string>
     <string name="rc_transfer_import_app_success">Données de l’appli importées.</string>
     <string name="rc_transfer_import_settings_success">Paramètres et identifiants importés.</string>
-    <string name="rc_transfer_export_cancelled">Exportation annulée.</string>
     <string name="rc_transfer_export_start_failed">L’exportation n’a pas pu démarrer. Vérifiez l’emplacement choisi et réessayez.</string>
     <string name="rc_transfer_restore_failed">La restauration n’a pas pu se terminer. Vérifiez le stockage et redémarrez control.</string>
     <string name="rc_transfer_restore_app_interrupted">Importation de l’appli interrompue. Les données précédentes ont été conservées.</string>
@@ -427,7 +422,6 @@
     <string name="rc_main_termux_enable_required">Installez et activez Termux avant d’activer cette cible.</string>
     <string name="rc_main_checking_root_grant">Vérification de l’autorisation root…</string>
     <string name="rc_main_root_verify_saved">Activez Root pour vérifier la sélection enregistrée.</string>
-    <string name="rc_main_checking_root_access">Vérification de l’accès root…</string>
     <string name="rc_main_start_failed">Impossible de démarrer. Revenez à control et réessayez.</string>
     <string name="rc_main_controller_unavailable">Identifiant du contrôleur indisponible. Ouvrez les paramètres pour vous reconnecter.</string>
     <string name="rc_main_targets_unavailable">Aucune cible sélectionnée n’est disponible</string>

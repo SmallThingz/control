@@ -14,7 +14,6 @@
     <string name="browser_download_channel">Tarayıcı indirmeleri</string>
     <string name="browser_download_cancel">İndirmeyi iptal et</string>
     <string name="browser_download_in_progress">Dosya indiriliyor…</string>
-    <string name="browser_download_queued">İndirme sıraya alındı.</string>
     <string name="browser_download_cancelling">İndirme iptal ediliyor…</string>
     <string name="browser_download_cancelled">İndirme iptal edildi.</string>
     <string name="browser_download_saved">%1$s kaydedildi</string>
@@ -165,7 +164,6 @@
     <string name="rc_shizuku_denied">Shizuku izni reddedildi.</string>
     <string name="rc_token_copy">İstemci belirtecini kopyala</string>
     <string name="rc_token_clipboard_label">control MCP belirteci</string>
-    <string name="rc_token_copied">MCP belirteci kopyalandı</string>
     <string name="rc_token_copy_failed">Android MCP belirtecini kopyalayamadı.</string>
     <string name="rc_shizuku_access_help">Shizuku uygulamasını açıp Yetkili uygulamalar bölümünde control için izin verin.</string>
     <string name="rc_shizuku_start_service">Shizuku uygulamasını açıp hizmetini başlatın.</string>

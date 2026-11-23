@@ -14,7 +14,6 @@
     <string name="browser_download_channel">Unduhan browser</string>
     <string name="browser_download_cancel">Batalkan unduhan</string>
     <string name="browser_download_in_progress">Mengunduh file…</string>
-    <string name="browser_download_queued">Unduhan masuk antrean.</string>
     <string name="browser_download_cancelling">Membatalkan unduhan…</string>
     <string name="browser_download_cancelled">Unduhan dibatalkan.</string>
     <string name="browser_download_saved">%1$s disimpan</string>
@@ -165,7 +164,6 @@
     <string name="rc_shizuku_denied">Izin Shizuku ditolak.</string>
     <string name="rc_token_copy">Salin token klien</string>
     <string name="rc_token_clipboard_label">Token MCP control</string>
-    <string name="rc_token_copied">Token MCP disalin</string>
     <string name="rc_token_copy_failed">Android tidak dapat menyalin token MCP.</string>
     <string name="rc_shizuku_access_help">Buka Shizuku dan izinkan control di Aplikasi yang diizinkan.</string>
     <string name="rc_shizuku_start_service">Buka Shizuku dan mulai layanannya.</string>
@@ -204,7 +202,6 @@
     <string name="rc_termux_external_apps">Izin Android diberikan. Termux juga memerlukan allow-external-apps diaktifkan sebelum menerima perintah.</string>
     <string name="rc_debug_disclosure">Shizuku terhubung ke browser control. Klien ADB yang sudah diizinkan dapat memeriksa browser ini saat debugging aktif. Meninggalkan control akan menonaktifkannya.</string>
     <string name="rc_debug_enabled">Debugging browser diaktifkan</string>
-    <string name="rc_debug_ended">Debugging browser berakhir</string>
     <string name="rc_debug_needs_permission">Beri control akses di Shizuku, lalu aktifkan kembali debugging browser.</string>
     <string name="rc_debug_unavailable">Debugging browser tidak tersedia. Pastikan Shizuku dan browser control siap.</string>
     <string name="rc_shell_identity_unavailable">control tidak dapat memverifikasi identitas shell yang dipilih.</string>
@@ -261,7 +258,6 @@
     <string name="rc_settings_pending">Menunggu penerapan</string>
     <string name="rc_settings_integration_apply_failed">Sebagian perubahan integrasi masih tertunda. Periksa status integrasi dan coba lagi.</string>
     <string name="rc_settings_interrupted">Penyimpanan setelan terhenti. Setelan sebelumnya dipertahankan.</string>
-    <string name="rc_tunnel_applying">Menerapkan setelan…</string>
     <string name="rc_tunnel_apply_failed">Setelan tidak dapat diterapkan.</string>
     <string name="rc_settings_integrations">Integrasi</string>
     <string name="rc_mcp_providers_loading">Mencari penyedia MCP…</string>
@@ -441,7 +437,6 @@
     <string name="rc_transfer_import_browser_ready">Cadangan browser siap. Hentikan sepenuhnya dan buka kembali control untuk menyelesaikan impor.</string>
     <string name="rc_transfer_import_app_success">Data aplikasi diimpor.</string>
     <string name="rc_transfer_import_settings_success">Setelan dan kredensial diimpor.</string>
-    <string name="rc_transfer_export_cancelled">Ekspor dibatalkan.</string>
     <string name="rc_transfer_export_start_failed">Ekspor tidak dapat dimulai. Periksa lokasi yang dipilih dan coba lagi.</string>
     <string name="rc_transfer_restore_failed">Pemulihan tidak dapat diselesaikan. Periksa penyimpanan dan mulai ulang control.</string>
     <string name="rc_transfer_restore_app_interrupted">Impor aplikasi terhenti. Data aplikasi sebelumnya dipertahankan.</string>
@@ -477,7 +472,6 @@
     <string name="rc_main_termux_enable_required">Instal dan aktifkan Termux sebelum mengaktifkan target ini.</string>
     <string name="rc_main_checking_root_grant">Memeriksa izin root…</string>
     <string name="rc_main_root_verify_saved">Aktifkan Root untuk memverifikasi pilihan tersimpan.</string>
-    <string name="rc_main_checking_root_access">Memeriksa akses root…</string>
     <string name="rc_main_start_failed">Tidak dapat memulai. Kembali ke control dan coba lagi.</string>
     <string name="rc_main_controller_unavailable">Kredensial pengontrol tidak tersedia. Buka Setelan untuk terhubung kembali.</string>
     <string name="rc_main_targets_unavailable">Tidak ada target yang dipilih tersedia</string>

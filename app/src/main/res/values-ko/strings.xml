@@ -14,7 +14,6 @@
     <string name="browser_download_channel">브라우저 다운로드</string>
     <string name="browser_download_cancel">다운로드 취소</string>
     <string name="browser_download_in_progress">파일 다운로드 중…</string>
-    <string name="browser_download_queued">다운로드가 대기열에 추가되었습니다.</string>
     <string name="browser_download_cancelling">다운로드 취소 중…</string>
     <string name="browser_download_cancelled">다운로드가 취소되었습니다.</string>
     <string name="browser_download_saved">%1$s 저장됨</string>
@@ -165,7 +164,6 @@
     <string name="rc_shizuku_denied">Shizuku 권한이 거부되었습니다.</string>
     <string name="rc_token_copy">클라이언트 토큰 복사</string>
     <string name="rc_token_clipboard_label">control MCP 토큰</string>
-    <string name="rc_token_copied">MCP 토큰 복사됨</string>
     <string name="rc_token_copy_failed">Android에서 MCP 토큰을 복사할 수 없습니다.</string>
     <string name="rc_shizuku_access_help">Shizuku를 열고 승인된 앱에서 control을 허용하세요.</string>
     <string name="rc_shizuku_start_service">Shizuku를 열고 서비스를 시작하세요.</string>
@@ -204,7 +202,6 @@
     <string name="rc_termux_external_apps">Android 권한이 부여되었습니다. Termux에서 명령을 받으려면 allow-external-apps도 활성화해야 합니다.</string>
     <string name="rc_debug_disclosure">Shizuku가 control 브라우저에 연결합니다. 디버깅이 켜져 있으면 이미 승인된 ADB 클라이언트가 이 브라우저를 검사할 수 있습니다. control을 벗어나면 꺼집니다.</string>
     <string name="rc_debug_enabled">브라우저 디버깅이 활성화되었습니다.</string>
-    <string name="rc_debug_ended">브라우저 디버깅이 종료되었습니다.</string>
     <string name="rc_debug_needs_permission">Shizuku에서 control에 접근 권한을 부여한 후 브라우저 디버깅을 다시 활성화하세요.</string>
     <string name="rc_debug_unavailable">브라우저 디버깅을 사용할 수 없습니다. Shizuku와 control 브라우저가 준비되었는지 확인하세요.</string>
     <string name="rc_shell_identity_unavailable">control에서 선택한 셸의 ID를 확인할 수 없습니다.</string>
@@ -261,7 +258,6 @@
     <string name="rc_settings_pending">변경사항 적용 대기 중</string>
     <string name="rc_settings_integration_apply_failed">일부 통합 변경사항이 대기 중입니다. 통합 상태를 확인한 후 다시 시도하세요.</string>
     <string name="rc_settings_interrupted">설정 저장이 중단되었습니다. 이전 설정이 유지되었습니다.</string>
-    <string name="rc_tunnel_applying">설정 적용 중…</string>
     <string name="rc_tunnel_apply_failed">설정을 적용할 수 없습니다.</string>
     <string name="rc_settings_integrations">통합</string>
     <string name="rc_mcp_providers_loading">MCP 제공 앱 찾는 중…</string>
@@ -441,7 +437,6 @@
     <string name="rc_transfer_import_browser_ready">브라우저 백업이 준비되었습니다. 가져오기를 완료하려면 control을 완전히 중지하고 다시 여세요.</string>
     <string name="rc_transfer_import_app_success">앱 데이터를 가져왔습니다.</string>
     <string name="rc_transfer_import_settings_success">설정과 인증 정보를 가져왔습니다.</string>
-    <string name="rc_transfer_export_cancelled">내보내기가 취소되었습니다.</string>
     <string name="rc_transfer_export_start_failed">내보내기를 시작할 수 없습니다. 선택한 위치를 확인하고 다시 시도하세요.</string>
     <string name="rc_transfer_restore_failed">복원을 완료할 수 없습니다. 저장 공간을 확인하고 control을 다시 시작하세요.</string>
     <string name="rc_transfer_restore_app_interrupted">앱 데이터 가져오기가 중단되었습니다. 이전 앱 데이터가 유지되었습니다.</string>
@@ -477,7 +472,6 @@
     <string name="rc_main_termux_enable_required">이 대상을 활성화하기 전에 Termux를 설치하고 활성화하세요.</string>
     <string name="rc_main_checking_root_grant">루트 권한 부여 확인 중…</string>
     <string name="rc_main_root_verify_saved">저장된 선택을 확인하려면 루트를 활성화하세요.</string>
-    <string name="rc_main_checking_root_access">루트 접근 확인 중…</string>
     <string name="rc_main_start_failed">시작할 수 없습니다. control로 돌아가 다시 시도하세요.</string>
     <string name="rc_main_controller_unavailable">컨트롤러 인증 정보를 사용할 수 없습니다. 다시 연결하려면 설정을 여세요.</string>
     <string name="rc_main_targets_unavailable">선택한 대상 중 사용할 수 있는 대상이 없음</string>

@@ -47,7 +47,6 @@
     <string name="browser_download_io_error">A transferência falhou. Verifique a ligação e o espaço disponível.</string>
     <string name="browser_download_network_timeout">A ligação expirou. Tente transferir novamente.</string>
     <string name="browser_download_picker_unavailable">Não foi possível abrir o seletor de destino do Android.</string>
-    <string name="browser_download_queued">Transferência em espera.</string>
     <string name="browser_download_redirect_error">O servidor redirecionou a transferência para um local não compatível.</string>
     <string name="browser_download_saved">%1$s guardado</string>
     <string name="browser_download_start_error">O Android não iniciou a transferência. Abra o navegador e tente novamente.</string>

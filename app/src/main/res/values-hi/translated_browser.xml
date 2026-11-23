@@ -14,7 +14,6 @@
     <string name="browser_download_channel">ब्राउज़र डाउनलोड</string>
     <string name="browser_download_cancel">डाउनलोड रद्द करें</string>
     <string name="browser_download_in_progress">फ़ाइल डाउनलोड हो रही है…</string>
-    <string name="browser_download_queued">डाउनलोड कतार में है।</string>
     <string name="browser_download_cancelling">डाउनलोड रद्द हो रहा है…</string>
     <string name="browser_download_cancelled">डाउनलोड रद्द हुआ।</string>
     <string name="browser_download_saved">%1$s सहेजा गया</string>

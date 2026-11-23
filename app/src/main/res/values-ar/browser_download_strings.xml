@@ -3,7 +3,6 @@
     <string name="browser_download_channel">تنزيلات المتصفح</string>
     <string name="browser_download_cancel">إلغاء التنزيل</string>
     <string name="browser_download_in_progress">جارٍ تنزيل الملف…</string>
-    <string name="browser_download_queued">التنزيل في قائمة الانتظار.</string>
     <string name="browser_download_cancelling">جارٍ إلغاء التنزيل…</string>
     <string name="browser_download_cancelled">أُلغي التنزيل.</string>
     <string name="browser_download_saved">تم حفظ %1$s</string>

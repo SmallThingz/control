@@ -28,7 +28,6 @@
     <string name="rc_transfer_import_browser_ready">ब्राउज़र बैकअप तैयार है। आयात पूरा करने के लिए Control पूरी तरह बंद करके खोलें।</string>
     <string name="rc_transfer_import_app_success">ऐप डेटा आयात हुआ।</string>
     <string name="rc_transfer_import_settings_success">सेटिंग और क्रेडेंशियल आयात हुए।</string>
-    <string name="rc_transfer_export_cancelled">निर्यात रद्द हुआ।</string>
     <string name="rc_transfer_export_start_failed">निर्यात शुरू नहीं हो सका। चुनी हुई जगह जाँचकर फिर कोशिश करें।</string>
     <string name="rc_transfer_restore_failed">बहाली पूरी नहीं हो सकी। स्टोरेज जाँचें और Control फिर शुरू करें।</string>
     <string name="rc_transfer_restore_app_interrupted">ऐप का आयात बीच में रुका। पिछला ऐप डेटा रखा गया।</string>
@@ -98,7 +97,6 @@
     <string name="rc_main_termux_enable_required">यह लक्ष्य चालू करने से पहले Termux इंस्टॉल करके चालू करें।</string>
     <string name="rc_main_checking_root_grant">Root अनुमति की जाँच हो रही है…</string>
     <string name="rc_main_root_verify_saved">सहेजे हुए चयन को सत्यापित करने के लिए Root चालू करें।</string>
-    <string name="rc_main_checking_root_access">Root पहुँच की जाँच हो रही है…</string>
     <string name="rc_main_start_failed">शुरू नहीं हो सका। control पर लौटकर फिर कोशिश करें।</string>
     <string name="rc_main_controller_unavailable">कंट्रोलर क्रेडेंशियल उपलब्ध नहीं है। फिर जुड़ने के लिए सेटिंग खोलें।</string>
     <string name="rc_main_targets_unavailable">चुना हुआ कोई लक्ष्य उपलब्ध नहीं है</string>

@@ -47,7 +47,6 @@
     <string name="browser_download_io_error">ਡਾਊਨਲੋਡ ਅਸਫਲ ਰਿਹਾ। ਕਨੈਕਸ਼ਨ ਅਤੇ ਖ਼ਾਲੀ ਸਟੋਰੇਜ ਵੇਖੋ।</string>
     <string name="browser_download_network_timeout">ਕਨੈਕਸ਼ਨ ਦਾ ਸਮਾਂ ਮੁੱਕ ਗਿਆ। ਡਾਊਨਲੋਡ ਫਿਰ ਕਰੋ।</string>
     <string name="browser_download_picker_unavailable">Android ਦੀ ਸੰਭਾਲਣ ਵਾਲੀ ਚੋਣ-ਵਿੰਡੋ ਨਹੀਂ ਖੁੱਲ੍ਹ ਸਕੀ।</string>
-    <string name="browser_download_queued">ਡਾਊਨਲੋਡ ਕਤਾਰ ਵਿੱਚ ਹੈ।</string>
     <string name="browser_download_redirect_error">ਸਰਵਰ ਨੇ ਡਾਊਨਲੋਡ ਅਜਿਹੀ ਥਾਂ ਭੇਜਿਆ ਜੋ ਸਮਰਥਿਤ ਨਹੀਂ ਹੈ।</string>
     <string name="browser_download_saved">%1$s ਸੰਭਾਲਿਆ</string>
     <string name="browser_download_start_error">Android ਡਾਊਨਲੋਡ ਸ਼ੁਰੂ ਨਹੀਂ ਕਰ ਸਕਿਆ। ਬ੍ਰਾਊਜ਼ਰ ਖੋਲ੍ਹ ਕੇ ਫਿਰ ਕੋਸ਼ਿਸ਼ ਕਰੋ।</string>
@@ -247,7 +246,6 @@
     <string name="rc_cross_app_prerequisite_unavailable">Android ਸੈਟਿੰਗਾਂ ਨਹੀਂ ਖੋਲ੍ਹ ਸਕਿਆ।</string>
     <string name="rc_debug_disclosure">Shizuku control ਬ੍ਰਾਊਜ਼ਰ ਨਾਲ ਜੁੜਦਾ ਹੈ। ਡੀਬੱਗਿੰਗ ਚਾਲੂ ਹੋਣ ਵੇਲੇ ਪਹਿਲਾਂ ਅਧਿਕਾਰਤ ADB ਕਲਾਇੰਟ ਇਸ ਬ੍ਰਾਊਜ਼ਰ ਦੀ ਜਾਂਚ ਕਰ ਸਕਦੇ ਹਨ। control ਤੋਂ ਬਾਹਰ ਜਾਣ ਨਾਲ ਇਹ ਬੰਦ ਹੋ ਜਾਂਦੀ ਹੈ।</string>
     <string name="rc_debug_enabled">ਬ੍ਰਾਊਜ਼ਰ ਡੀਬੱਗਿੰਗ ਚਾਲੂ ਹੈ</string>
-    <string name="rc_debug_ended">ਬ੍ਰਾਊਜ਼ਰ ਡੀਬੱਗਿੰਗ ਖ਼ਤਮ ਹੋਈ</string>
     <string name="rc_debug_needs_permission">Shizuku ਵਿੱਚ control ਨੂੰ ਪਹੁੰਚ ਦਿਓ, ਫਿਰ ਬ੍ਰਾਊਜ਼ਰ ਡੀਬੱਗਿੰਗ ਮੁੜ ਚਾਲੂ ਕਰੋ।</string>
     <string name="rc_debug_unavailable">ਬ੍ਰਾਊਜ਼ਰ ਡੀਬੱਗਿੰਗ ਉਪਲਬਧ ਨਹੀਂ। ਵੇਖੋ ਕਿ Shizuku ਅਤੇ control ਬ੍ਰਾਊਜ਼ਰ ਤਿਆਰ ਹਨ।</string>
     <string name="rc_diag_app_control_recovery_failed">ਐਪ ਕੰਟਰੋਲ ਦੀ ਬਹਾਲੀ ਅਸਫਲ ਰਹੀ। ਫਿਰ ਸ਼ੁਰੂ ਕਰੋ।</string>
@@ -306,7 +304,6 @@
     <string name="rc_main_browser_form_attempted">ਬ੍ਰਾਊਜ਼ਰ ਫਾਰਮ ਜਮ੍ਹਾਂ ਕਰਨ ਦੀ ਕੋਸ਼ਿਸ਼ ਹੋਈ</string>
     <string name="rc_main_browser_request_expired">ਬ੍ਰਾਊਜ਼ਰ ਬੇਨਤੀ ਦੀ ਮਿਆਦ ਮੁੱਕ ਗਈ</string>
     <string name="rc_main_cancel">ਰੱਦ ਕਰੋ</string>
-    <string name="rc_main_checking_root_access">Root ਪਹੁੰਚ ਜਾਂਚੀ ਜਾ ਰਹੀ ਹੈ…</string>
     <string name="rc_main_checking_root_grant">Root ਦੀ ਇਜਾਜ਼ਤ ਜਾਂਚੀ ਜਾ ਰਹੀ ਹੈ…</string>
     <string name="rc_main_connect_bridge">ਬ੍ਰਿਜ ਨਾਲ ਜੁੜੋ</string>
     <string name="rc_main_controller_unavailable">ਕੰਟਰੋਲਰ ਕ੍ਰੈਡੈਂਸ਼ਲ ਉਪਲਬਧ ਨਹੀਂ। ਮੁੜ ਜੁੜਨ ਲਈ ਸੈਟਿੰਗਾਂ ਖੋਲ੍ਹੋ।</string>
@@ -408,7 +405,6 @@
     <string name="rc_termux_permission_needed">Termux ਕਮਾਂਡਾਂ ਅਤੇ ਵਰਕਸਪੇਸ ਜਾਂਚਾਂ ਲਈ control ਨੂੰ Android ਦੀ ਇਜਾਜ਼ਤ ਚਾਹੀਦੀ ਹੈ।</string>
     <string name="rc_termux_permission_settings">Android ਨੇ Termux ਪਹੁੰਚ ਨਹੀਂ ਦਿੱਤੀ। ਆਗਿਆ ਦੇਣ ਲਈ control ਦੀ ਐਪ ਜਾਣਕਾਰੀ → ਇਜਾਜ਼ਤਾਂ ਖੋਲ੍ਹੋ।</string>
     <string name="rc_token_clipboard_label">control MCP ਟੋਕਨ</string>
-    <string name="rc_token_copied">MCP ਟੋਕਨ ਕਾਪੀ ਕੀਤਾ</string>
     <string name="rc_token_copy">ਕਲਾਇੰਟ ਟੋਕਨ ਕਾਪੀ ਕਰੋ</string>
     <string name="rc_token_copy_failed">Android MCP ਟੋਕਨ ਕਾਪੀ ਨਹੀਂ ਕਰ ਸਕਿਆ।</string>
     <string name="rc_token_options">ਟੋਕਨ ਅਤੇ ADB ਸੈੱਟਅੱਪ</string>
@@ -426,7 +422,6 @@
     <string name="rc_transfer_export_browser_partial">ਬ੍ਰਾਊਜ਼ਰ ਐਕਸਪੋਰਟ ਸੰਭਾਲਿਆ। ਕੁਝ ਬ੍ਰਾਊਜ਼ਰ ਡਾਟਾ ਸ਼ਾਮਲ ਨਹੀਂ ਕੀਤਾ ਜਾ ਸਕਿਆ।</string>
     <string name="rc_transfer_export_browser_success">ਬ੍ਰਾਊਜ਼ਰ ਐਕਸਪੋਰਟ ਸੰਭਾਲਿਆ। ਕੁਝ ਨਿੱਜੀ ਜਾਂ ਚੱਲਦਾ ਡਾਟਾ ਸ਼ਾਮਲ ਨਾ ਹੋਵੇ।</string>
     <string name="rc_transfer_export_browser_warning">ਇਹ ਖੁੱਲ੍ਹੀਆਂ ਟੈਬਾਂ ਬੰਦ ਕਰਕੇ ਹਾਲ ਵਿੱਚ ਵੇਖੇ ਸਫ਼ਿਆਂ ਦਾ ਇਤਿਹਾਸ, ਸਾਈਟ ਸੈਟਿੰਗਾਂ, ਕੂਕੀਜ਼, ਸਟੋਰੇਜ ਅਤੇ ਸਰਗਰਮ ਸਾਈਨ-ਇਨ ਸਮੇਤ ਬਿਨਾਂ ਇਨਕ੍ਰਿਪਸ਼ਨ ਵਾਲੀ WebView ਪ੍ਰੋਫ਼ਾਈਲ ਸੰਭਾਲਦਾ ਹੈ। ZIP ਵਾਲਾ ਕੋਈ ਵੀ ਵਿਅਕਤੀ ਉਹ ਸਾਈਨ-ਇਨ ਵਰਤ ਸਕਦਾ ਹੈ। ਕੁਝ ਚੱਲਦਾ ਜਾਂ ਡਿਵਾਈਸ ਨਾਲ ਬੱਝਿਆ ਡਾਟਾ ਸ਼ਾਮਲ ਨਾ ਹੋਵੇ। ZIP ਨੂੰ ਨਿੱਜੀ ਥਾਂ ਉੱਤੇ ਰੱਖੋ।</string>
-    <string name="rc_transfer_export_cancelled">ਐਕਸਪੋਰਟ ਰੱਦ ਕੀਤਾ।</string>
     <string name="rc_transfer_export_failed_incomplete">ਐਕਸਪੋਰਟ ਅਸਫਲ ਰਿਹਾ। ਚੁਣੀ ਥਾਂ ਉੱਤੇ ਅਧੂਰੀ ਫ਼ਾਈਲ ਵੇਖੋ।</string>
     <string name="rc_transfer_export_failed_removed">ਐਕਸਪੋਰਟ ਅਸਫਲ ਰਿਹਾ। ਅਧੂਰੀ ਫ਼ਾਈਲ ਹਟਾਈ ਗਈ।</string>
     <string name="rc_transfer_export_interrupted_incomplete">ਐਕਸਪੋਰਟ ਰੁਕ ਗਿਆ। ਚੁਣੀ ਥਾਂ ਉੱਤੇ ਅਧੂਰੀ ਫ਼ਾਈਲ ਵੇਖੋ।</string>
@@ -467,7 +462,6 @@
     <string name="rc_transfer_waiting_backup">ਬੈਕਅੱਪ ਫ਼ਾਈਲ ਦੀ ਉਡੀਕ ਹੈ।</string>
     <string name="rc_transfer_waiting_location">ਸੰਭਾਲਣ ਦੀ ਥਾਂ ਦੀ ਉਡੀਕ ਹੈ।</string>
     <string name="rc_tunnel_apply_failed">ਸੈਟਿੰਗਾਂ ਲਾਗੂ ਨਹੀਂ ਹੋ ਸਕੀਆਂ।</string>
-    <string name="rc_tunnel_applying">ਸੈਟਿੰਗਾਂ ਲਾਗੂ ਹੋ ਰਹੀਆਂ ਹਨ…</string>
     <string name="rc_tunnel_chatgpt_id">ਟਨਲ ID</string>
     <string name="rc_tunnel_chatgpt_invalid">ਵੈਧ ਟਨਲ ID ਅਤੇ ਰਨਟਾਈਮ ਕੁੰਜੀ ਭਰੋ।</string>
     <string name="rc_tunnel_chatgpt_key">ਰਨਟਾਈਮ ਕੁੰਜੀ</string>

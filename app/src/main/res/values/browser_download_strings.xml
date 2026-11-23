@@ -3,7 +3,6 @@
     <string name="browser_download_channel">Browser downloads</string>
     <string name="browser_download_cancel">Cancel download</string>
     <string name="browser_download_in_progress">Downloading file…</string>
-    <string name="browser_download_queued">Download queued.</string>
     <string name="browser_download_cancelling">Cancelling download…</string>
     <string name="browser_download_cancelled">Download cancelled.</string>
     <string name="browser_download_saved">Saved %1$s</string>

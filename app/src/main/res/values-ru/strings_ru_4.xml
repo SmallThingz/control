@@ -28,7 +28,6 @@
     <string name="rc_transfer_import_browser_ready">Резервная копия браузера готова. Полностью остановите и снова откройте control для завершения импорта.</string>
     <string name="rc_transfer_import_app_success">Данные приложения импортированы.</string>
     <string name="rc_transfer_import_settings_success">Настройки и данные доступа импортированы.</string>
-    <string name="rc_transfer_export_cancelled">Экспорт отменён.</string>
     <string name="rc_transfer_export_start_failed">Не удалось начать экспорт. Проверьте выбранную папку и повторите попытку.</string>
     <string name="rc_transfer_restore_failed">Не удалось завершить восстановление. Проверьте свободное место и перезапустите control.</string>
     <string name="rc_transfer_restore_app_interrupted">Импорт приложения прерван. Предыдущие данные приложения сохранены.</string>
@@ -64,7 +63,6 @@
     <string name="rc_main_termux_enable_required">Установите и включите Termux, прежде чем выбрать эту среду выполнения.</string>
     <string name="rc_main_checking_root_grant">Проверка разрешения root…</string>
     <string name="rc_main_root_verify_saved">Включите Root, чтобы проверить сохранённый выбор.</string>
-    <string name="rc_main_checking_root_access">Проверка root-доступа…</string>
     <string name="rc_main_start_failed">Не удалось запустить. Вернитесь в control и повторите попытку.</string>
     <string name="rc_main_controller_unavailable">Данные доступа контроллера недоступны. Откройте настройки для повторного подключения.</string>
     <string name="rc_main_targets_unavailable">Выбранные среды выполнения недоступны</string>

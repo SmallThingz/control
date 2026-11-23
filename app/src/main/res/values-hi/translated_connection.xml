@@ -60,7 +60,6 @@
     <string name="rc_shizuku_denied">Shizuku की अनुमति नहीं मिली।</string>
     <string name="rc_token_copy">क्लाइंट टोकन कॉपी करें</string>
     <string name="rc_token_clipboard_label">control MCP टोकन</string>
-    <string name="rc_token_copied">MCP टोकन कॉपी किया गया</string>
     <string name="rc_token_copy_failed">Android MCP टोकन कॉपी नहीं कर सका।</string>
     <string name="rc_shizuku_access_help">Shizuku खोलें और Authorized apps में control को अनुमति दें।</string>
     <string name="rc_shizuku_start_service">Shizuku खोलकर उसकी सेवा शुरू करें।</string>

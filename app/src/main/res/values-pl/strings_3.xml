@@ -11,7 +11,6 @@
     <string name="rc_settings_pending">Oczekuje na zastosowanie</string>
     <string name="rc_settings_integration_apply_failed">Niektóre zmiany integracji oczekują na zastosowanie. Sprawdź stan integracji i spróbuj ponownie.</string>
     <string name="rc_settings_interrupted">Zapis ustawień został przerwany. Zachowano poprzednie ustawienia.</string>
-    <string name="rc_tunnel_applying">Stosowanie ustawień…</string>
     <string name="rc_tunnel_apply_failed">Nie udało się zastosować ustawień.</string>
     <string name="rc_settings_integrations">Integracje</string>
     <string name="rc_mcp_providers_loading">Wyszukiwanie dostawców MCP…</string>

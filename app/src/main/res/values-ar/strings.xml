@@ -45,7 +45,6 @@
     <string name="rc_shizuku_denied">رُفض إذن Shizuku.</string>
     <string name="rc_token_copy">نسخ رمز العميل</string>
     <string name="rc_token_clipboard_label">رمز MCP لتطبيق control</string>
-    <string name="rc_token_copied">تم نسخ رمز MCP</string>
     <string name="rc_token_copy_failed">تعذّر على Android نسخ رمز MCP.</string>
     <string name="rc_shizuku_access_help">افتح Shizuku واسمح لتطبيق control ضمن التطبيقات المُصرّح لها.</string>
     <string name="rc_shizuku_start_service">افتح Shizuku وابدأ خدمته.</string>
@@ -84,7 +83,6 @@
     <string name="rc_termux_external_apps">تم منح إذن Android. يحتاج Termux أيضًا إلى تفعيل allow-external-apps لقبول الأوامر.</string>
     <string name="rc_debug_disclosure">يتصل Shizuku بمتصفح control. يمكن لعملاء ADB المُصرّح لهم سابقًا فحص هذا المتصفح أثناء تفعيل التصحيح. مغادرة control توقفه.</string>
     <string name="rc_debug_enabled">تم تفعيل تصحيح المتصفح</string>
-    <string name="rc_debug_ended">انتهى تصحيح المتصفح</string>
     <string name="rc_debug_needs_permission">امنح control الوصول في Shizuku، ثم فعّل تصحيح المتصفح مجددًا.</string>
     <string name="rc_debug_unavailable">تصحيح المتصفح غير متاح. تحقق من جاهزية Shizuku ومتصفح control.</string>
     <string name="rc_shell_identity_unavailable">تعذّر على control التحقق من هوية shell المحدد.</string>
@@ -141,7 +139,6 @@
     <string name="rc_settings_pending">بانتظار التطبيق</string>
     <string name="rc_settings_integration_apply_failed">بعض تغييرات التكامل معلّقة. تحقق من حالة التكامل وحاول مجددًا.</string>
     <string name="rc_settings_interrupted">انقطع حفظ الإعدادات. تم الاحتفاظ بالإعدادات السابقة.</string>
-    <string name="rc_tunnel_applying">جارٍ تطبيق الإعدادات…</string>
     <string name="rc_tunnel_apply_failed">تعذّر تطبيق الإعدادات.</string>
     <string name="rc_settings_integrations">التكاملات</string>
     <string name="rc_mcp_providers_loading">جارٍ البحث عن مزوّدي MCP…</string>

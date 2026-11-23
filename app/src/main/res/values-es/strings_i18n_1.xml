@@ -47,7 +47,6 @@
     <string name="browser_download_io_error">La descarga falló. Comprueba la conexión y el espacio disponible.</string>
     <string name="browser_download_network_timeout">Se agotó el tiempo de conexión. Vuelve a intentar la descarga.</string>
     <string name="browser_download_picker_unavailable">No se pudo abrir el selector de guardado de Android.</string>
-    <string name="browser_download_queued">Descarga en cola.</string>
     <string name="browser_download_redirect_error">El servidor redirigió la descarga a una ubicación no compatible.</string>
     <string name="browser_download_saved">Se guardó %1$s</string>
     <string name="browser_download_start_error">Android no pudo iniciar la descarga. Abre el navegador e inténtalo de nuevo.</string>

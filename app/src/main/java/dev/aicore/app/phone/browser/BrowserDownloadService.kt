@@ -46,7 +46,7 @@ internal class BrowserDownloadService : Service() {
         latestStartId = startId
         if (intent?.action == CANCEL_DOWNLOAD) {
             running?.takeIf { it.id == intent.getIntExtra(DOWNLOAD_ID, -1) }?.let {
-                if (cancel(this, it)) notifications.notify(PROGRESS_NOTIFICATION, progressNotification(it, 0, -1))
+                if (it.cancellation.cancel()) notifications.notify(PROGRESS_NOTIFICATION, progressNotification(it, 0, -1))
             }
         }
         startNext()
@@ -242,24 +242,16 @@ internal class BrowserDownloadService : Service() {
                     return
                 }
             }
-            report(context, if (alreadyStarted) R.string.browser_download_queued else R.string.browser_download_in_progress)
         }
 
-        fun cancelLatest(context: Context) {
+        fun cancelLatest() {
             val queued = waiting.lastOrNull { !it.cancellation.cancelled }
             if (queued != null && (active != null || waiting.size > 1)) {
                 waiting.remove(queued)
-                report(context, R.string.browser_download_cancelled)
             } else {
                 val download = queued ?: active ?: return
-                cancel(context, download)
+                download.cancellation.cancel()
             }
-        }
-
-        private fun cancel(context: Context, download: Download): Boolean {
-            if (!download.cancellation.cancel()) return false
-            report(context, R.string.browser_download_cancelling)
-            return true
         }
 
         private fun report(context: Context, text: Int, name: String = "", code: Int = 0): String {
@@ -268,7 +260,9 @@ internal class BrowserDownloadService : Service() {
                 R.string.browser_download_saved -> context.getString(text, name)
                 else -> context.getString(text)
             }
-            observers.toList().forEach { it(message) }
+            if (browserDownloadResultNeedsPageFeedback(text)) {
+                observers.toList().forEach { it(message) }
+            }
             return message
         }
     }
@@ -290,3 +284,6 @@ private fun downloadErrorMessage(failure: Throwable): Int = when (failure) {
     }
     else -> R.string.browser_download_io_error
 }
+
+internal fun browserDownloadResultNeedsPageFeedback(result: Int): Boolean =
+    result != R.string.browser_download_saved && result != R.string.browser_download_cancelled

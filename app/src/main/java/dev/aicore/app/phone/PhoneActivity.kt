@@ -450,7 +450,7 @@ class PhoneActivity : Activity() {
             currentBackend = ::savedBrowserBackend,
         ) {
             browser?.showDebugFeedback(
-                if (foreground && visibleBrowser() != null) getString(R.string.rc_debug_ended) else null,
+                null,
                 previous = getString(R.string.rc_debug_enabled),
             )
             handler.post {
@@ -708,10 +708,6 @@ class PhoneActivity : Activity() {
         if (!copied) {
             status.setText(R.string.rc_token_copy_failed)
             renderStatus(visibleScreen = true)
-            return
-        }
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-            Toast.makeText(this, R.string.rc_token_copied, Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -1486,7 +1482,7 @@ class PhoneActivity : Activity() {
         setTunnelKeysVisible(false)
         hideClientToken()
         savingTunnelConfig = true
-        status.setText(R.string.rc_tunnel_applying)
+        status.text = ""
         providerSettings.verifyDraft { integrations ->
             if (integrations == null) {
                 savingTunnelConfig = false
@@ -1552,7 +1548,6 @@ class PhoneActivity : Activity() {
             settingsApplyOperation = null
             savingTunnelConfig = false
             if (saved) {
-                if (getString(R.string.rc_tunnel_applying).contentEquals(status.text)) status.text = ""
                 cdp.refreshBackend()
                 showScreen(Screen.HOME)
                 if (!controllerMetadataReady) readController()
@@ -2029,14 +2024,12 @@ class PhoneActivity : Activity() {
     private fun verifyRoot(onSuccess: () -> Unit) {
         if (verifyingRoot || !foreground || pairing != null || execution.rootState() == "unavailable") return
         verifyingRoot = true
-        val pending = getString(R.string.rc_main_checking_root_access)
-        status.text = pending
+        status.text = ""
         render()
         execution.verifyRoot rootCheck@ { verification ->
             verifyingRoot = false
             if (isDestroyed || isFinishing) return@rootCheck
             if (verification.identity == RootShell.Identity.VERIFIED) {
-                if (pending.contentEquals(status.text)) status.text = ""
                 onSuccess()
             } else {
                 status.text = verification.displayMessage(this)

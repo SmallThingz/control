@@ -2,7 +2,6 @@
 <resources>
     <string name="rc_debug_disclosure">O Shizuku se conecta ao navegador do control. Clientes ADB já autorizados podem inspecionar este navegador enquanto a depuração estiver ativa. Sair do control desativa a depuração.</string>
     <string name="rc_debug_enabled">Depuração do navegador ativada</string>
-    <string name="rc_debug_ended">Depuração do navegador encerrada</string>
     <string name="rc_debug_needs_permission">Conceda acesso ao control no Shizuku e ative a depuração do navegador novamente.</string>
     <string name="rc_debug_unavailable">A depuração do navegador está indisponível. Confira se o Shizuku e o navegador do control estão prontos.</string>
     <string name="rc_home_preparing">Preparando…</string>
@@ -15,7 +14,6 @@
     <string name="rc_log_reported_agent">Agente informado: %1$s</string>
     <string name="rc_main_bridge_origin">Origem da ponte</string>
     <string name="rc_main_cancel">Cancelar</string>
-    <string name="rc_main_checking_root_access">Verificando acesso root…</string>
     <string name="rc_main_checking_root_grant">Verificando permissão root…</string>
     <string name="rc_main_connect_bridge">Conectar à ponte</string>
     <string name="rc_main_controller_unavailable">Credencial do controlador indisponível. Abra as configurações para reconectar.</string>
@@ -116,6 +114,5 @@
     <string name="rc_termux_permission_needed">Comandos do Termux e verificações do espaço de trabalho precisam de permissão do Android para o control.</string>
     <string name="rc_termux_permission_settings">O Android não concedeu acesso ao Termux. Para permitir, abra Informações do app control → Permissões.</string>
     <string name="rc_token_clipboard_label">Token MCP do control</string>
-    <string name="rc_token_copied">Token MCP copiado</string>
     <string name="rc_token_copy">Copiar token do cliente</string>
 </resources>

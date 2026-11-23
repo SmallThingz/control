@@ -45,7 +45,6 @@
     <string name="rc_shizuku_denied">Shizukuの権限が拒否されました。</string>
     <string name="rc_token_copy">クライアントトークンをコピー</string>
     <string name="rc_token_clipboard_label">control MCPトークン</string>
-    <string name="rc_token_copied">MCPトークンをコピーしました</string>
     <string name="rc_token_copy_failed">AndroidでMCPトークンをコピーできませんでした。</string>
     <string name="rc_shizuku_access_help">Shizukuを開き、「認証済みアプリ」でcontrolを許可してください。</string>
     <string name="rc_shizuku_start_service">Shizukuを開いてサービスを開始してください。</string>
@@ -84,7 +83,6 @@
     <string name="rc_termux_external_apps">Androidの権限は許可済みです。コマンドを受け付けるには、Termuxでもallow-external-appsを有効にしてください。</string>
     <string name="rc_debug_disclosure">Shizukuがcontrolのブラウザに接続します。デバッグ中は、認証済みのADBクライアントからこのブラウザを調べられます。controlを離れると無効になります。</string>
     <string name="rc_debug_enabled">ブラウザのデバッグを有効にしました</string>
-    <string name="rc_debug_ended">ブラウザのデバッグを終了しました</string>
     <string name="rc_debug_needs_permission">Shizukuでcontrolへのアクセスを許可してから、ブラウザのデバッグを再度有効にしてください。</string>
     <string name="rc_debug_unavailable">ブラウザのデバッグを利用できません。Shizukuとcontrolのブラウザが準備できているか確認してください。</string>
     <string name="rc_shell_identity_unavailable">controlで選択したシェルの実行IDを確認できませんでした。</string>
@@ -141,7 +139,6 @@
     <string name="rc_settings_pending">適用待ち</string>
     <string name="rc_settings_integration_apply_failed">一部の連携設定が未適用です。連携状態を確認して再試行してください。</string>
     <string name="rc_settings_interrupted">設定の保存が中断されました。以前の設定を維持しました。</string>
-    <string name="rc_tunnel_applying">設定を適用中…</string>
     <string name="rc_tunnel_apply_failed">設定を適用できませんでした。</string>
     <string name="rc_settings_integrations">連携</string>
     <string name="rc_mcp_providers_loading">MCPプロバイダーを検索中…</string>

@@ -264,8 +264,7 @@ internal class ControlExports(
             !runCatching { DocumentsContract.isDocumentUri(activity, uri) }.getOrDefault(false) ||
             !isUnlocked(activity) || activity.isFinishing || activity.isDestroyed
         ) {
-            localStatus = if (result != Activity.RESULT_OK) R.string.rc_transfer_import_cancelled
-            else R.string.rc_transfer_backup_unavailable
+            localStatus = if (result != Activity.RESULT_OK) 0 else R.string.rc_transfer_backup_unavailable
             announce()
             return
         }
@@ -324,7 +323,7 @@ internal class ControlExports(
         showConfirmation(importRow, title, detail, activity.getString(R.string.rc_transfer_import), onCancel = {
             discard(draft)
             importDraft = null
-            localStatus = R.string.rc_transfer_import_cancelled
+            localStatus = 0
             announce()
         }) {
             importDraft = null
@@ -424,7 +423,6 @@ internal class ControlExports(
         pendingPreparedBearer = false
         val uri = data?.data
         if (result != Activity.RESULT_OK) {
-            localStatus = R.string.rc_transfer_export_cancelled
             announce()
             return true
         }

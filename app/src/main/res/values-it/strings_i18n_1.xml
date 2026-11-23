@@ -14,7 +14,6 @@
     <string name="browser_download_channel">Download del browser</string>
     <string name="browser_download_cancel">Annulla download</string>
     <string name="browser_download_in_progress">Download del file…</string>
-    <string name="browser_download_queued">Download in coda.</string>
     <string name="browser_download_cancelling">Annullamento del download…</string>
     <string name="browser_download_cancelled">Download annullato.</string>
     <string name="browser_download_saved">Salvato: %1$s</string>

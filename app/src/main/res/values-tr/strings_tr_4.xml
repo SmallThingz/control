@@ -24,7 +24,6 @@
     <string name="rc_transfer_import_browser_ready">Tarayıcı yedeği hazır. İçe aktarmayı tamamlamak için control uygulamasını tamamen durdurup yeniden açın.</string>
     <string name="rc_transfer_import_app_success">Uygulama verileri içe aktarıldı.</string>
     <string name="rc_transfer_import_settings_success">Ayarlar ve kimlik bilgileri içe aktarıldı.</string>
-    <string name="rc_transfer_export_cancelled">Dışa aktarma iptal edildi.</string>
     <string name="rc_transfer_export_start_failed">Dışa aktarma başlatılamadı. Seçilen konumu kontrol edip yeniden deneyin.</string>
     <string name="rc_transfer_restore_failed">Geri yükleme tamamlanamadı. Depolamayı kontrol edip control uygulamasını yeniden başlatın.</string>
     <string name="rc_transfer_restore_app_interrupted">Uygulama içe aktarması kesildi. Önceki uygulama verileri korundu.</string>
@@ -60,7 +59,6 @@
     <string name="rc_main_termux_enable_required">Bu hedefi etkinleştirmeden önce Termux uygulamasını yükleyip etkinleştirin.</string>
     <string name="rc_main_checking_root_grant">Root izni kontrol ediliyor…</string>
     <string name="rc_main_root_verify_saved">Kayıtlı seçimi doğrulamak için Root seçeneğini etkinleştirin.</string>
-    <string name="rc_main_checking_root_access">Root erişimi kontrol ediliyor…</string>
     <string name="rc_main_start_failed">Başlatılamadı. control uygulamasına dönüp yeniden deneyin.</string>
     <string name="rc_main_controller_unavailable">Denetleyici kimlik bilgisi kullanılamıyor. Yeniden bağlanmak için Ayarlar bölümünü açın.</string>
     <string name="rc_main_targets_unavailable">Seçili hedeflerden hiçbiri kullanılamıyor</string>

@@ -1225,16 +1225,14 @@ internal class PhoneBrowserView(
 
     private fun clearSessionCookies(screen: BrowserSettings) {
         invalidateSharedPage()
-        fun feedback(text: Int) {
-            val message = context.getString(text)
-            if (browserSettings?.screen === screen) screen.showFeedback(message)
-            else if (canPresentPage()) showStatus(message)
-        }
         runCatching {
             CookieManager.getInstance().removeSessionCookies { removed ->
-                feedback(if (removed) R.string.browser_session_cookies_cleared else R.string.browser_no_session_cookies)
+                if (browserSettings?.screen === screen) {
+                    val message = if (removed) R.string.browser_session_cookies_cleared else R.string.browser_no_session_cookies
+                    screen.showFeedback(context.getString(message))
+                }
             }
-        }.onFailure { feedback(R.string.browser_cookies_unavailable) }
+        }.onFailure { screen.showFeedback(context.getString(R.string.browser_cookies_unavailable)) }
     }
 
     private fun confirmBrowserAction(
