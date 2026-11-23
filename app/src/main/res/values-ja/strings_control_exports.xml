@@ -20,7 +20,7 @@
     <string name="rc_transfer_backup_invalid">バックアップの制限内で、完全なcontrolのアプリまたはブラウザのバックアップを選択してください。</string>
     <string name="rc_transfer_import_stop">アプリデータをインポートする前に、接続を完全に停止してください。</string>
     <string name="rc_transfer_import_restart">保留中のブラウザのインポートを完了するには、controlを再起動してください。</string>
-    <string name="rc_transfer_import_recovery">インポートを完了できませんでした。必要に応じて空き容量を増やし、controlを完全に停止して開き直すと復旧します。</string>
+    <string name="rc_transfer_import_recovery">インポートを完了できませんでした。復旧するには、必要に応じて空き容量を増やし、controlを完全に停止して開き直してください。</string>
     <string name="rc_transfer_import_app_failed">アプリデータのインポートに失敗しました。以前のアプリデータを維持しました。</string>
     <string name="rc_transfer_import_settings_failed">インポートに失敗しました。以前の設定と認証情報を維持しました。</string>
     <string name="rc_transfer_import_browser_failed">ブラウザのインポートに失敗しました。空き容量を確認して再試行してください。</string>
