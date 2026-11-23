@@ -41,7 +41,7 @@
     <string name="rc_transfer_import_settings_failed">La importación falló. Se conservaron los ajustes y las credenciales anteriores.</string>
     <string name="rc_transfer_import_settings_success">Ajustes y credenciales importados.</string>
     <string name="rc_transfer_import_settings_title">¿Importar ajustes y credenciales?</string>
-    <string name="rc_transfer_import_settings_warning">Restaura la apariencia, los destinos de comandos seleccionados y el proveedor del túnel, y reemplaza las credenciales incluidas en el archivo. Detiene la conexión en segundo plano del controlador anterior. Pulsa Iniciar para reconectar.</string>
+    <string name="rc_transfer_import_settings_warning">Restaura la apariencia, los destinos de comandos seleccionados y el proveedor del túnel, y sustituye las credenciales guardadas correspondientes por las del archivo. Detiene la conexión en segundo plano del controlador anterior. Pulsa Iniciar para reconectar.</string>
     <string name="rc_transfer_import_stop">Detén completamente la conexión antes de importar datos de la app.</string>
     <string name="rc_transfer_interrupted">Transferencia interrumpida. Comprueba la ubicación seleccionada antes de reintentar.</string>
     <string name="rc_transfer_picker_failed">No se pudo abrir el selector de documentos de Android.</string>
