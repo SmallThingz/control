@@ -4,6 +4,47 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class CdpAccessStateTest {
+    @Test fun currentProbeSettlesPendingOnGrantOrDenial() {
+        val cache = CdpAccessState<Any>()
+        assertFalse(cache.isChecking())
+        val granted = cache.begin()
+        assertTrue(cache.isChecking())
+        assertNull(cache.snapshot().broker)
+        assertTrue(cache.complete(granted, CdpAccessProof(Any())))
+        assertFalse(cache.isChecking())
+        val denied = cache.begin()
+        assertTrue(cache.isChecking())
+        assertNull(cache.snapshot().broker)
+        assertTrue(cache.complete(denied, CdpAccessProof()))
+        assertFalse(cache.isChecking())
+        assertNull(cache.snapshot().broker)
+    }
+
+    @Test fun staleProbeCannotClearTheCurrentPendingReason() {
+        val cache = CdpAccessState<Any>()
+        val old = cache.begin()
+        val current = cache.begin()
+        assertFalse(cache.complete(old, CdpAccessProof(Any(), root = true)))
+        assertTrue(cache.isChecking())
+        assertEquals(CdpAccessProof<Any>(), cache.snapshot())
+        assertTrue(cache.complete(current, CdpAccessProof()))
+        assertFalse(cache.isChecking())
+    }
+
+    @Test fun failedProbeSettlesWithoutGrantingAccess() {
+        val cache = CdpAccessState<Any>()
+        cache.recheck { CdpAccessProof(Any(), root = true) }
+        val failure = IllegalStateException("probe failed")
+        try {
+            cache.recheck { throw failure }
+            fail("expected the probe failure")
+        } catch (caught: IllegalStateException) {
+            assertSame(failure, caught)
+        }
+        assertFalse(cache.isChecking())
+        assertEquals(CdpAccessProof<Any>(), cache.snapshot())
+    }
+
     @Test fun sameAliveBrokerRevokedWhileApplyWaitsIsRejected() {
         val binder = Any()
         var granted = true

@@ -39,6 +39,7 @@ import dev.aicore.app.phone.browser.BrowserBackend
 import dev.aicore.app.phone.browser.InstalledBrowser
 import dev.aicore.app.phone.browser.cdp.OwnedCdpSession
 import dev.aicore.app.phone.browser.cdp.installedCdpAccessAvailable
+import dev.aicore.app.phone.browser.cdp.installedCdpAccessChecking
 import dev.aicore.app.phone.browser.cdp.installedCdpAccessGrantedNow
 import dev.aicore.app.phone.browser.cdp.refreshInstalledCdpAccess
 import dev.aicore.app.phone.crossapp.CrossAppConsent
@@ -1165,6 +1166,13 @@ class PhoneActivity : Activity() {
         }
     }
 
+    private fun chromiumAccessReason(accessAvailable: Boolean): String? = when {
+        accessAvailable -> null
+        installedCdpAccessChecking() -> getString(R.string.rc_settings_browser_chromium) + ": " +
+            getString(R.string.rc_settings_browser_access_checking)
+        else -> getString(R.string.rc_settings_browser_access_required)
+    }
+
     // This renders capability state only. Input and Apply independently revalidate actual access.
     private fun renderBrowserSelection(accessAvailable: Boolean) {
         val available = browserAndRequestSettingsAvailable()
@@ -1176,8 +1184,7 @@ class PhoneActivity : Activity() {
                 NativeChoice(BUILT_IN_BROWSER_CHOICE, getString(R.string.rc_settings_browser_builtin), enabled = available),
                 NativeChoice(CHROMIUM_BROWSER_CHOICE, getString(R.string.rc_settings_browser_chromium),
                     enabled = available && accessAvailable,
-                    contentDescription = if (accessAvailable) null else
-                        getString(R.string.rc_settings_browser_chromium) + ": " + getString(R.string.rc_permission_unavailable)),
+                    contentDescription = chromiumAccessReason(accessAvailable)),
             ),
             if (browserSettings.usesChromium) CHROMIUM_BROWSER_CHOICE else BUILT_IN_BROWSER_CHOICE,
             style.settingsSelectionPalette,

@@ -6,7 +6,9 @@ internal data class CdpAccessProof<B : Any>(val broker: B? = null, val root: Boo
 internal class CdpAccessState<B : Any> {
     private var generation = 0L
     @Volatile private var proof = CdpAccessProof<B>()
+    @Volatile private var checking = false
     @Synchronized fun begin(): Long {
+        checking = true
         proof = CdpAccessProof()
         return ++generation
     }
@@ -14,12 +16,19 @@ internal class CdpAccessState<B : Any> {
     @Synchronized fun complete(revision: Long, observed: CdpAccessProof<B>): Boolean {
         if (revision != generation) return false
         proof = observed
+        checking = false
         return true
     }
     fun snapshot(): CdpAccessProof<B> = proof
+    fun isChecking(): Boolean = checking
     fun recheck(probe: (Long) -> CdpAccessProof<B>): CdpAccessProof<B> {
         val revision = begin()
-        val observed = probe(revision)
+        val observed = try {
+            probe(revision)
+        } catch (failure: Throwable) {
+            complete(revision, CdpAccessProof())
+            throw failure
+        }
         return if (complete(revision, observed)) observed else CdpAccessProof()
     }
 }

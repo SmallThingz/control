@@ -29,6 +29,9 @@ private fun nativeCdpAccess(context: Context): Boolean =
 internal fun installedCdpAccessAvailable(context: Context): Boolean =
     nativeCdpAccess(context) || InstalledCdpAccessCache.ready(context)
 
+/** Presentation only: an in-flight probe is not a grant and must never admit an action. */
+internal fun installedCdpAccessChecking(): Boolean = InstalledCdpAccessCache.checking()
+
 /** Worker-only. Never asks Shizuku for a grant; root is rechecked only after prior successful opt-in. */
 internal fun installedCdpAccessGrantedNow(context: Context): Boolean {
     check(Looper.myLooper() != Looper.getMainLooper()) { "CDP access check requires a worker" }
@@ -50,6 +53,8 @@ private object InstalledCdpAccessCache {
     private val worker = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
     private val state = CdpAccessState<IBinder>()
+
+    fun checking(): Boolean = state.isChecking()
 
     fun ready(context: Context): Boolean {
         val proof = state.snapshot()
@@ -78,7 +83,7 @@ private object InstalledCdpAccessCache {
     fun refresh(context: Context, onChanged: () -> Unit) {
         val revision = state.begin()
         worker.execute {
-            val observed = probe(context, revision)
+            val observed = runCatching { probe(context, revision) }.getOrDefault(CdpAccessProof())
             main.post {
                 if (state.complete(revision, observed)) onChanged()
             }

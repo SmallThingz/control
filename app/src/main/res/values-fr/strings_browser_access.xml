@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_settings_browser_access_required">Activez l’accès Root ou Shizuku pour utiliser Chromium.</string>
+    <string name="rc_settings_browser_access_checking">Vérification de l’accès…</string>
+</resources>
