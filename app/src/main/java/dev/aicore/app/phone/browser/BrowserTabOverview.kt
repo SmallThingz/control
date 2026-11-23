@@ -15,6 +15,7 @@ import android.widget.ScrollView
 import android.widget.Space
 import androidx.core.view.ViewCompat
 import androidx.core.view.doOnLayout
+import dev.aicore.app.R
 import dev.aicore.app.phone.PhoneStyle
 import smallthingz.ui.components.NativeButtonTouchTarget
 import smallthingz.ui.components.NativeCenteredTopBarLayout
@@ -41,9 +42,9 @@ internal class BrowserTabOverview(
         val close: () -> Unit,
     )
 
-    private val back = style.icon(BrowserSymbol.BACK.drawable, "Back to browser", onBack)
-    private val title = style.text("Tabs", heading = true, role = style.appearance.toolbars.centeredTitleRole)
-    private val newTab = style.button("New tab", primary = true, action = onNewTab).apply {
+    private val back = style.icon(BrowserSymbol.BACK.drawable, context.getString(R.string.rc_browser_back_to_browser), onBack)
+    private val title = style.text(context.getString(R.string.rc_browser_tabs), heading = true, role = style.appearance.toolbars.centeredTitleRole)
+    private val newTab = style.button(context.getString(R.string.rc_browser_new_tab), primary = true, action = onNewTab).apply {
         setLeadingIcon(context.getDrawable(BrowserSymbol.ADD.drawable))
     }
     private val cards = linkedMapOf<Any, Card>()
@@ -69,7 +70,7 @@ internal class BrowserTabOverview(
         orientation = VERTICAL
         isFocusableInTouchMode = true
         background = style.background()
-        ViewCompat.setAccessibilityPaneTitle(this, "Tabs")
+        ViewCompat.setAccessibilityPaneTitle(this, context.getString(R.string.rc_browser_tabs))
         addView(NativeCenteredTopBarLayout(context, style.textDensity.density, back, title, Space(context),
             style.appearance.toolbars).apply { background = style.background(topBar = true) },
             LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
@@ -118,7 +119,7 @@ internal class BrowserTabOverview(
                 iterator.remove()
             }
         }
-        title.text = "Tabs (${entries.size})"
+        title.text = resources.getQuantityString(R.plurals.rc_browser_tab_count, entries.size, entries.size)
         entries.forEachIndexed { index, entry ->
             val card = cards.getOrPut(entry.key) {
                 Card(entry).also {
@@ -174,7 +175,7 @@ internal class BrowserTabOverview(
             titleView.setLines(1)
             titleView.ellipsize = TextUtils.TruncateAt.END
         }
-        val close = style.icon(null, "Close tab", entry.close).apply {
+        val close = style.icon(null, context.getString(R.string.rc_browser_close_tab), entry.close).apply {
             val glyph = ImageView(context).apply {
                 setImageDrawable(context.getDrawable(BrowserSymbol.CLOSE.drawable))
                 scaleType = ImageView.ScaleType.CENTER_INSIDE
@@ -214,9 +215,9 @@ internal class BrowserTabOverview(
             if (before?.current != entry.current) {
                 val outline = if (entry.current) style.colors.primary else surfaceRecipe.borderColor(style.colors)
                 surface.setPaletteImmediately(surfaceRecipe.fillColor(style.colors), outline)
-                ViewCompat.setStateDescription(row, if (entry.current) "Current tab" else null)
+                ViewCompat.setStateDescription(row, if (entry.current) context.getString(R.string.rc_browser_current_tab) else null)
             }
-            val closeLabel = "Close tab ${index + 1}, ${entry.title}"
+            val closeLabel = context.getString(R.string.rc_browser_close_tab_description, index + 1, entry.title)
             if (close.contentDescription != closeLabel) close.contentDescription = closeLabel
             if (before?.preview !== entry.preview || before?.hasPage != entry.hasPage) bindPreview(entry)
             previous = entry

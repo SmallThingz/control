@@ -199,8 +199,8 @@ internal class PhoneBrowserView(
     private val pageContainer = FrameLayout(context)
     private val fullscreen = BrowserFullscreen(pageContainer, ::renderFullscreenChrome)
     private var startPage: View? = null
-    private val tabSelector = compactToolbarIcon(BrowserSymbol.TABS, "Tabs", ::showTabs)
-    private val menu = compactToolbarIcon(BrowserSymbol.MENU, "Browser menu", ::showNavigationMenu)
+    private val tabSelector = compactToolbarIcon(BrowserSymbol.TABS, context.getString(R.string.rc_browser_tabs), ::showTabs)
+    private val menu = compactToolbarIcon(BrowserSymbol.MENU, context.getString(R.string.rc_browser_menu), ::showNavigationMenu)
     private val siteButton = icon(BrowserSymbol.WEB, context.getString(R.string.browser_site_information)) { showSiteIdentity() }
     private val browserToolbar = BrowserTabSwipeLayout(
         context,
@@ -212,7 +212,7 @@ internal class PhoneBrowserView(
     private val address = NativeTextField(context, controls, compactFieldStyle.copy(
         filled = false, startPaddingDp = 0f,
     )).apply {
-        hint = "Search or enter address"
+        hint = context.getString(R.string.rc_browser_address_hint)
         inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
         setSingleLine(true)
         setSelectAllOnFocus(true)
@@ -333,9 +333,9 @@ internal class PhoneBrowserView(
                 val pageRestored = saved.history?.let { restoreHistory(this, it) } == true
                 val addressTooLong = saved.address?.tooLong == true
                 status = when {
-                    saved.hadPage && !pageRestored && addressTooLong -> "Could not restore the page or address."
-                    saved.hadPage && !pageRestored -> "Could not restore the page."
-                    addressTooLong -> "The address was too long to restore."
+                    saved.hadPage && !pageRestored && addressTooLong -> context.getString(R.string.rc_browser_restore_page_address_failed)
+                    saved.hadPage && !pageRestored -> context.getString(R.string.rc_browser_restore_page_failed)
+                    addressTooLong -> context.getString(R.string.rc_browser_restore_address_too_long)
                     else -> null
                 }
             }
@@ -448,7 +448,7 @@ internal class PhoneBrowserView(
         invalidateCdpPage()
         val tab = Tab(saved.popupProvenance, restoredPopupLineage = true)
         if (saved.history?.let { restoreHistory(tab, it) } != true && saved.hadPage) {
-            tab.status = "Could not restore the closed page."
+            tab.status = context.getString(R.string.rc_browser_restore_closed_page_failed)
         }
         if (saved.wasLast && tabs.singleOrNull() === initialTab && initialTab.page == null &&
             initialTab.pageAddress == null && initialTab.savedAddress?.draft != true) {
@@ -506,7 +506,7 @@ internal class PhoneBrowserView(
         activeTab.restoredDraft = false
         updateAddressGlyph()
         // Same-document history does not pass through onPageStarted.
-        if (activeTab.status == INVALID_ADDRESS_NOTICE) showStatus(null)
+        if (activeTab.status == invalidAddressNotice) showStatus(null)
         // Write the accepted URL before the synchronous blur handler can see the old edit.
         bindAddress(url)
         if (address.hasFocus()) requestFocus()
@@ -535,13 +535,13 @@ internal class PhoneBrowserView(
 
     private fun submitOmnibox(input: String) {
         val url = BrowserAddress.fromOmnibox(input, contentSettings.searchEngine)
-        if (url == null) showStatus(INVALID_ADDRESS_NOTICE) else openUrl(url)
+        if (url == null) showStatus(invalidAddressNotice) else openUrl(url)
     }
 
     fun navigate(input: String): Boolean {
         val url = BrowserAddress.fromInput(input)
         if (url == null) {
-            showStatus(INVALID_ADDRESS_NOTICE)
+            showStatus(invalidAddressNotice)
             return false
         }
         return openUrl(url)
@@ -789,28 +789,28 @@ internal class PhoneBrowserView(
 
     private fun updateTabSelector() {
         val count = tabs.size
-        ViewCompat.setStateDescription(tabSelector, if (count == 1) "1 tab" else "$count tabs")
+        ViewCompat.setStateDescription(tabSelector, resources.getQuantityString(R.plurals.rc_browser_tab_count, count, count))
     }
 
     private fun showNavigationMenu() {
         val tab = activeTab
         val externalAddress = tab.pageAddress?.takeIf { verifiedSiteOrigin() != null }
         val navigation = listOf(
-            menuIcon(BrowserSymbol.BACK, "Back", page?.canGoBack() == true) { goBack() },
-            menuIcon(BrowserSymbol.FORWARD, "Forward", page?.canGoForward() == true) { goForward() },
-            menuIcon(BrowserSymbol.REFRESH, "Reload", activeTab.pageAddress != null) { reload() },
-            menuIcon(BrowserSymbol.CLOSE, "Close current tab", true) { closeTab(activeTab) },
+            menuIcon(BrowserSymbol.BACK, context.getString(R.string.rc_browser_back), page?.canGoBack() == true) { goBack() },
+            menuIcon(BrowserSymbol.FORWARD, context.getString(R.string.rc_browser_forward), page?.canGoForward() == true) { goForward() },
+            menuIcon(BrowserSymbol.REFRESH, context.getString(R.string.rc_browser_reload), activeTab.pageAddress != null) { reload() },
+            menuIcon(BrowserSymbol.CLOSE, context.getString(R.string.rc_browser_close_current_tab), true) { closeTab(activeTab) },
         )
-        showPanel(menu, "Browser menu", { navigation.forEach { it.close() } }, maxWidthDp = 248) {
+        showPanel(menu, context.getString(R.string.rc_browser_menu), { navigation.forEach { it.close() } }, maxWidthDp = 248) {
             addPanelRow(toolbar().apply {
                 for (button in navigation) addView(button, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
             })
-            addPanelRow(panelAction("New tab", BrowserSymbol.ADD, action = ::newTab), divider = true)
+            addPanelRow(panelAction(context.getString(R.string.rc_browser_new_tab), BrowserSymbol.ADD, action = ::newTab), divider = true)
             if (closedTab.available) {
                 addPanelRow(panelAction(context.getString(R.string.browser_reopen_closed_tab), BrowserSymbol.UNDO,
                     action = onReopenClosedTab))
             }
-            addPanelRow(panelAction("History", BrowserSymbol.HISTORY, action = ::showHistory))
+            addPanelRow(panelAction(context.getString(R.string.rc_browser_history), BrowserSymbol.HISTORY, action = ::showHistory))
             if (externalAddress != null) {
                 addPanelRow(panelAction(context.getString(R.string.browser_open_in_another_browser), BrowserSymbol.WEB) {
                     if (tab === activeTab && tab.pageAddress == externalAddress && verifiedSiteOrigin() != null &&
@@ -825,7 +825,7 @@ internal class PhoneBrowserView(
                 addPanelRow(panelAction(context.getString(R.string.browser_download_cancel), action = manager::cancel))
             }
             if (onBrowserDebugging != null) {
-                addPanelRow(panelAction("Browser debugging", enabled = canEnableCdp) {
+                addPanelRow(panelAction(context.getString(R.string.rc_browser_debugging), enabled = canEnableCdp) {
                     if (hasWindowFocus()) onBrowserDebugging?.invoke() else openDebuggingOnFocus = true
                 })
             }
@@ -875,7 +875,7 @@ internal class PhoneBrowserView(
     }
 
     private fun entry(tab: Tab, allowPreview: Boolean): BrowserTabOverview.Entry {
-        val title = tab.title?.takeIf { it.isNotBlank() } ?: tab.origin ?: "New tab"
+        val title = tab.title?.takeIf { it.isNotBlank() } ?: tab.origin ?: context.getString(R.string.rc_browser_new_tab)
         return BrowserTabOverview.Entry(
             key = tab,
             title = title,
@@ -943,8 +943,8 @@ internal class PhoneBrowserView(
 
     private fun showHistory() {
         val entries = localHistory.recent()
-        val clear = panelAction("Clear history", action = {
-            confirmBrowserAction(menu, "Clear history?", "Remove the browser’s saved visits. Open tabs stay open.", "Clear history") {
+        val clear = panelAction(context.getString(R.string.rc_browser_clear_history), action = {
+            confirmBrowserAction(menu, context.getString(R.string.rc_browser_clear_history_title), context.getString(R.string.rc_browser_clear_history_message), context.getString(R.string.rc_browser_clear_history)) {
                 localHistory.clear()
                 closedTab.clear()
                 dismissTabUndo()
@@ -952,10 +952,10 @@ internal class PhoneBrowserView(
                 showHistory()
             }
         })
-        showPanel(menu, "History") {
-            addPanelRow(panelHeading("History"))
+        showPanel(menu, context.getString(R.string.rc_browser_history)) {
+            addPanelRow(panelHeading(context.getString(R.string.rc_browser_history)))
             if (entries.isEmpty()) {
-                addPanelRow(panelDetail("No saved visits yet."))
+                addPanelRow(panelDetail(context.getString(R.string.rc_browser_history_empty)))
             } else {
                 addPanelRow(clear)
                 addPanelRow(browserList {
@@ -1240,7 +1240,7 @@ internal class PhoneBrowserView(
     private fun confirmBrowserAction(
         anchor: View, title: String, detail: String, label: String, inSettings: Boolean = false, action: () -> Unit,
     ) {
-        val cancel = panelAction("Cancel") {}
+        val cancel = panelAction(context.getString(R.string.rc_browser_cancel)) {}
         val confirm = panelAction(label, action = action).apply { filterTouchesWhenObscured = true }
         showPanel(anchor, title, inSettings = inSettings) {
             addPanelRow(panelHeading(title))
@@ -1292,11 +1292,11 @@ internal class PhoneBrowserView(
         val column = LinearLayout(context).apply {
             orientation = VERTICAL
             setPaddingRelative(dp(16), dp(36), dp(16), dp(24))
-            addView(style.text("New tab", heading = true, role = NativeTypographyRole.DISPLAY_SMALL).apply {
+            addView(style.text(context.getString(R.string.rc_browser_new_tab), heading = true, role = NativeTypographyRole.DISPLAY_SMALL).apply {
                 setPaddingRelative(dp(16), 0, dp(16), dp(8))
             })
             if (recent.isNotEmpty()) {
-                addView(panelHeading("Recent visits"), LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply {
+                addView(panelHeading(context.getString(R.string.rc_browser_recent_visits)), LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply {
                     topMargin = dp(12)
                 })
             }
@@ -1304,8 +1304,8 @@ internal class PhoneBrowserView(
                 recent.forEachIndexed { index, entry ->
                     addPanelRow(historyEntry(entry) { openUrl(entry.url) }, divider = index > 0)
                 }
-                val history = if (recent.isEmpty()) browserEntry("History", "No saved visits yet.", BrowserSymbol.HISTORY, ::showHistory)
-                    else browserEntry("View all history", null, BrowserSymbol.HISTORY, ::showHistory)
+                val history = if (recent.isEmpty()) browserEntry(context.getString(R.string.rc_browser_history), context.getString(R.string.rc_browser_history_empty), BrowserSymbol.HISTORY, ::showHistory)
+                    else browserEntry(context.getString(R.string.rc_browser_all_history), null, BrowserSymbol.HISTORY, ::showHistory)
                 addPanelRow(history, divider = recent.isNotEmpty())
             }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply {
                 if (recent.isEmpty()) topMargin = dp(12)
@@ -1342,9 +1342,9 @@ internal class PhoneBrowserView(
             siteButton.setLeadingIcon(context.getDrawable(icon.drawable))
         }
         val description = when {
-            secure -> "Secure HTTPS connection"
-            activeTab.pageAddress == null -> "No site selected"
-            else -> "Connection not verified"
+            secure -> context.getString(R.string.rc_browser_connection_secure)
+            activeTab.pageAddress == null -> context.getString(R.string.rc_browser_no_site)
+            else -> context.getString(R.string.rc_browser_connection_unverified)
         }
         ViewCompat.setStateDescription(siteButton, description)
     }
@@ -1783,7 +1783,7 @@ internal class PhoneBrowserView(
             WebView.setWebContentsDebuggingEnabled(false)
             WebView(context)
         } catch (_: RuntimeException) {
-            showStatus("Android WebView is unavailable.", tab)
+            showStatus(context.getString(R.string.rc_browser_webview_unavailable), tab)
             return null
         }
         web.isSaveEnabled = false
@@ -2183,7 +2183,7 @@ internal class PhoneBrowserView(
         override fun onReceivedSslError(view: WebView, handler: SslErrorHandler, error: SslError) {
             handler.cancel()
             if (view === tab.page && error.url == tab.pageAddress) {
-                failLoading(tab, "Could not establish a secure connection.")
+                failLoading(tab, context.getString(R.string.rc_browser_secure_connection_failed))
             }
         }
 
@@ -2236,13 +2236,13 @@ internal class PhoneBrowserView(
 
         override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
             if (view === tab.page && request.isForMainFrame && request.url.toString() == tab.pageAddress) {
-                failLoading(tab, "Page could not load. Try reloading.")
+                failLoading(tab, context.getString(R.string.rc_browser_page_load_failed))
             }
         }
 
         override fun onReceivedHttpError(view: WebView, request: WebResourceRequest, errorResponse: WebResourceResponse) {
             if (view === tab.page && request.isForMainFrame && request.url.toString() == tab.pageAddress) {
-                showStatus("Page returned HTTP ${errorResponse.statusCode}.", tab)
+                showStatus(context.getString(R.string.rc_browser_http_error, errorResponse.statusCode), tab)
             }
         }
 
@@ -2250,7 +2250,7 @@ internal class PhoneBrowserView(
             if (view === tab.page) {
                 if (tab === activeTab) invalidateCdpPage()
                 destroyPage(tab)
-                failLoading(tab, "The page closed. Try reloading.")
+                failLoading(tab, context.getString(R.string.rc_browser_page_closed))
             }
             return true
         }
@@ -2260,8 +2260,9 @@ internal class PhoneBrowserView(
         "text/plain", "UTF-8", 204, "No Content", emptyMap(), ByteArrayInputStream(EMPTY_BODY),
     )
 
+    private val invalidAddressNotice get() = context.getString(R.string.rc_browser_invalid_address)
+
     private companion object {
-        const val INVALID_ADDRESS_NOTICE = "Enter a valid HTTPS address."
         const val MAX_RETAINED_HISTORY_BYTES = 256 * 1024
         val EMPTY_BODY = ByteArray(0)
     }
