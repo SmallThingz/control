@@ -2144,7 +2144,7 @@ class PhoneActivity : Activity() {
         }
         if (action.name == "open_termux") {
             if (!session.backgroundActive()) {
-                session.result(action.id, "needs_user", "Enable background mode before opening Termux remotely.")
+                session.result(action.id, "needs_user", messageResource = R.string.rc_main_termux_background_required)
                 return
             }
             val launch = packageManager.getLaunchIntentForPackage("com.termux")
@@ -2175,11 +2175,11 @@ class PhoneActivity : Activity() {
             reviewing = null
             if (timedOut) view.invalidateSharedPage()
             val message = when {
-                receipt.expired -> "Browser request expired"
-                action.name == "browser_enter" && receipt.outcome == "completed" -> "Browser form submission attempted"
+                receipt.expired -> R.string.rc_main_browser_request_expired
+                action.name == "browser_enter" && receipt.outcome == "completed" -> R.string.rc_main_browser_form_attempted
                 else -> null
             }
-            session.result(action.id, receipt.outcome, message, snapshot, contentKey)
+            session.result(action.id, receipt.outcome, content = snapshot, contentKey = contentKey, messageResource = message)
         }
         keepReviewAlive(session, action)
         handler.postDelayed({ complete("cancelled", timedOut = true) },

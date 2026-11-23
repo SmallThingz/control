@@ -19,6 +19,8 @@ import android.widget.ImageView
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ListView
+import androidx.core.text.BidiFormatter
+import androidx.core.text.TextDirectionHeuristicsCompat
 import androidx.core.view.ViewCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -43,6 +45,10 @@ internal class PhoneCommandTranscriptView(
     private val context: Context,
     private val style: PhoneStyle,
 ) {
+    private val bidi = BidiFormatter.getInstance(context.resources.configuration.locales[0])
+    // Isolate technical values only in display labels; never rewrite retained commands or outputs.
+    private fun technicalLabel(value: String): String = bidi.unicodeWrap(value, TextDirectionHeuristicsCompat.LTR) ?: value
+
     private val cardSurface = style.appearance.groupSurfaces.recordingRow.surface
     private val cardPalette = style.componentPalette.copy(surface = cardSurface.fillColor(style.colors))
     private val rowStyle = NativeSettingsRowStyle(
@@ -531,6 +537,8 @@ internal class PhoneCommandTranscriptView(
             setAccessory(caret, null) { caret.setColorFilter(it) }
         }
         private val subtitle = cardText(NativeTextRole.MUTED).apply {
+            textDirection = TEXT_DIRECTION_LTR
+            textAlignment = TEXT_ALIGNMENT_TEXT_START
             ellipsize = TextUtils.TruncateAt.END
             maxLines = 2
             importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
@@ -566,10 +574,30 @@ internal class PhoneCommandTranscriptView(
             setPaddingRelative(header.paddingStart, 0, header.paddingEnd, style.dp(12))
             visibility = GONE
         }
+        private val outputText = cardText(NativeTextRole.CONTENT).apply {
+            textDirection = TEXT_DIRECTION_LTR
+            textAlignment = TEXT_ALIGNMENT_TEXT_START
+        }
+        private val outputBlock = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPaddingRelative(header.paddingStart, 0, header.paddingEnd, style.dp(12))
+            addView(cardText(NativeTextRole.CONTENT).apply {
+                text = context.getString(R.string.rc_command_output_heading)
+            })
+            addView(outputText, LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+            visibility = GONE
+        }
+        private val outputOmission = cardText(NativeTextRole.CONTENT).apply {
+            text = context.getString(R.string.rc_command_output_omitted)
+            setPaddingRelative(header.paddingStart, 0, header.paddingEnd, style.dp(12))
+            visibility = GONE
+        }
         private val disclosure = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             addView(readFull, LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
             addView(details, LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+            addView(outputBlock, LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+            addView(outputOmission, LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
         }
         private var expansion: NativeExpansionView? = null
         private var fullCommandAvailable = false
@@ -609,10 +637,11 @@ internal class PhoneCommandTranscriptView(
             expanded = isExpanded
             val fields = transcriptFields(next)
             val action = if (next.kind.actionLabelRes != 0) context.getString(next.kind.actionLabelRes)
-                else fields.action ?: context.getString(R.string.rc_command_run)
+                else fields.action?.let(::technicalLabel) ?: context.getString(R.string.rc_command_run)
             val folder = compactTranscriptFolder(fields.folder)
+            val folderLabel = folder?.let(::technicalLabel)
                 ?: context.getString(R.string.rc_log_folder_unknown).takeIf { next.hasWorkingDirectory }
-            val title = listOfNotNull(mode(next), action, folder).joinToString(" · ")
+            val title = listOfNotNull(mode(next), action, folderLabel).joinToString(" · ")
             val status = phase(next)
             val compactStatus = when (next.phase) {
                 PhoneCommandPhase.NEEDS_USER -> context.getString(R.string.rc_command_needs_user_short)
@@ -673,6 +702,9 @@ internal class PhoneCommandTranscriptView(
                         readFull.visibility = GONE
                         details.text = ""
                         details.visibility = GONE
+                        outputText.text = ""
+                        outputBlock.visibility = GONE
+                        outputOmission.visibility = GONE
                     }
                 }
             }.also {
@@ -705,6 +737,10 @@ internal class PhoneCommandTranscriptView(
             val body = entry?.let { expandedText(it, phase(it).takeIf { statusLabel.isClipped() }) }.orEmpty()
             if (!body.contentEquals(details.text)) details.text = body
             details.visibility = if (body.isEmpty()) GONE else VISIBLE
+            val output = entry?.output.orEmpty()
+            if (!output.contentEquals(outputText.text)) outputText.text = output
+            outputBlock.visibility = if (output.isEmpty()) GONE else VISIBLE
+            outputOmission.visibility = if (entry?.outputOmitted == true) VISIBLE else GONE
         }
 
         private fun NativeText.isClipped(): Boolean {
@@ -761,10 +797,12 @@ internal class PhoneCommandTranscriptView(
         val body = LinearLayout(dialogContext).apply {
             orientation = LinearLayout.VERTICAL
             fields.folder?.let {
-                addView(dialogStyle.text(dialogContext.getString(R.string.rc_log_folder, it), secondary = true))
+                addView(dialogStyle.text(dialogContext.getString(R.string.rc_log_folder, technicalLabel(it)), secondary = true))
             }
             fields.command?.let {
                 addView(dialogStyle.text(it).apply {
+                    textDirection = View.TEXT_DIRECTION_LTR
+                    textAlignment = View.TEXT_ALIGNMENT_TEXT_START
                     breakStrategy = LineBreaker.BREAK_STRATEGY_SIMPLE
                     hyphenationFrequency = Layout.HYPHENATION_FREQUENCY_NONE
                 })
@@ -798,13 +836,11 @@ internal class PhoneCommandTranscriptView(
     }
 
     private fun expandedText(entry: PhoneCommandEntry, clippedStatus: String?): String {
-        val agent = entry.agentLabel?.let { context.getString(R.string.rc_log_reported_agent, it) }
+        val agent = entry.agentLabel?.let { context.getString(R.string.rc_log_reported_agent, technicalLabel(it)) }
         val uid = entry.executionUid?.let { context.getString(R.string.rc_command_uid, it) }
         val signal = entry.signal?.takeIf { entry.phase == PhoneCommandPhase.FAILED && entry.exitCode != null }
             ?.let { context.getString(R.string.rc_command_signal, it) }
-        val output = entry.output?.let { context.getString(R.string.rc_command_output, it) }
-        val omission = if (entry.outputOmitted) context.getString(R.string.rc_command_output_omitted) else null
-        return listOfNotNull(clippedStatus, agent, uid, signal, output, omission).joinToString("\n")
+        return listOfNotNull(clippedStatus, agent, uid, signal).joinToString("\n")
     }
 
     private fun failedStatus(entry: PhoneCommandEntry): String {

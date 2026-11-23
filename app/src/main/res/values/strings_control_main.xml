@@ -21,4 +21,8 @@
     <string name="rc_command_action_write_file">Write file</string>
     <string name="rc_command_action_patch_file">Patch file</string>
     <string name="rc_command_action_mcp_tool">Call MCP tool</string>
+    <string name="rc_command_output_heading">Output</string>
+    <string name="rc_main_browser_request_expired">Browser request expired</string>
+    <string name="rc_main_browser_form_attempted">Browser form submission attempted</string>
+    <string name="rc_main_termux_background_required">Enable background mode before opening Termux remotely.</string>
 </resources>
