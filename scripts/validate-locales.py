@@ -43,6 +43,50 @@ def signature(value: str) -> Counter:
     return result
 
 
+def android_escaping(value: str) -> list[str]:
+    """Check Android escaping after XML entities have been decoded."""
+    errors = []
+    quoted = False
+    index = 0
+    while index < len(value):
+        character = value[index]
+        if character == "\\":
+            index += 1
+            if index == len(value):
+                errors.append("ends with an incomplete Android escape")
+                break
+            if value[index] == "u":
+                digits = value[index + 1:index + 5]
+                if len(digits) != 4 or not re.fullmatch(r"[0-9a-fA-F]{4}", digits):
+                    errors.append("has an invalid Android Unicode escape")
+                index += 4
+        elif character == '"':
+            quoted = not quoted
+        elif character == "'" and not quoted:
+            errors.append("has an unescaped Android apostrophe")
+        index += 1
+    if quoted:
+        errors.append("has an unclosed Android quoted region")
+    return errors
+
+
+def valid_format(value: str) -> bool:
+    """A literal percent in a formatted string must be %%."""
+    index = 0
+    while index < len(value):
+        if value[index] != "%":
+            index += 1
+            continue
+        match = FORMAT.match(value, index)
+        if match is None:
+            return False
+        conversion = match.group(5)
+        if len(conversion) == 1 and conversion not in "bBhHsScCdoxXeEfgGaA%n":
+            return False
+        index = match.end()
+    return True
+
+
 def resources(directory: Path) -> tuple[dict[str, ET.Element], list[str]]:
     result = {}
     errors = []
@@ -62,6 +106,10 @@ def resources(directory: Path) -> tuple[dict[str, ET.Element], list[str]]:
             if name in result:
                 errors.append(f"{file}: duplicate resource {name}")
             result[name] = node
+            items = [node] if node.tag == "string" else node.findall("item")
+            for item in items:
+                for error in android_escaping(text(item)):
+                    errors.append(f"{file}: {name} {error}")
     return result, errors
 
 
@@ -122,6 +170,8 @@ def validate(root: Path, locales: list[str]) -> list[str]:
                 try:
                     expected_args = signature(text(source))
                     actual_args = signature(translated_text)
+                    if expected_args and (not valid_format(text(source)) or not valid_format(translated_text)):
+                        errors.append(f"{locale}: {name} has an invalid percent format")
                     # Singular/dual/zero words may express the quantity without digits.
                     # Android allows surplus formatting arguments. Preserve all other
                     # placeholders and reject introduced or changed argument types.

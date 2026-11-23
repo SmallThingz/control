@@ -67,6 +67,17 @@ class LocaleValidationTest(unittest.TestCase):
         self.assertTrue(self.validate('<string name="label">A &amp; B</string>',
                                       '<string name="label">A & B</string>'))
 
+    def test_android_apostrophes_need_more_than_xml_entities(self):
+        source = '<string name="label">Do not stop</string>'
+        self.assertTrue(self.validate(source, '<string name="label">Don&apos;t stop</string>'))
+        self.assertFalse(self.validate(source, '<string name="label">Don\\&apos;t stop</string>'))
+        self.assertFalse(self.validate(source, '<string name="label">&quot;Don&apos;t stop&quot;</string>'))
+
+    def test_formatted_text_rejects_dangling_percent(self):
+        source = '<string name="label">%1$s ready</string>'
+        self.assertTrue(self.validate(source, '<string name="label">%1$s 100%</string>'))
+        self.assertFalse(self.validate(source, '<string name="label">%1$s 100%%</string>'))
+
     def test_percent_literals_are_not_arguments(self):
         self.assertEqual(MODULE.signature("100%% %1$d"), MODULE.signature("%1$d 100%%"))
 
