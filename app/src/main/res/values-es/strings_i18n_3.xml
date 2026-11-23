@@ -1,7 +1,6 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
     <string name="rc_debug_disclosure">Shizuku se conecta al navegador de control. Los clientes ADB ya autorizados pueden inspeccionar el navegador mientras la depuración esté activada. Salir de control la desactiva.</string>
-    <string name="rc_debug_enabled">Depuración del navegador activada</string>
     <string name="rc_debug_needs_permission">Da acceso a control en Shizuku y vuelve a activar la depuración del navegador.</string>
     <string name="rc_debug_unavailable">La depuración del navegador no está disponible. Comprueba que Shizuku y el navegador de control estén listos.</string>
     <string name="rc_home_preparing">Preparando…</string>

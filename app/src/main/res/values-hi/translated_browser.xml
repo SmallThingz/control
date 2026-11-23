@@ -61,8 +61,6 @@
     <string name="browser_confirm_clear_session_cookies">सेशन कुकी मिटाएँ?</string>
     <string name="browser_confirm_clear_session_cookies_detail">यह सभी साइटों पर लागू होता है और आपको साइन आउट कर सकता है।</string>
     <string name="browser_clear_cookies">कुकी मिटाएँ</string>
-    <string name="browser_session_cookies_cleared">सेशन कुकी मिटा दी गईं।</string>
-    <string name="browser_no_session_cookies">मिटाने के लिए कोई सेशन कुकी नहीं है।</string>
     <string name="browser_cookies_unavailable">Android WebView की कुकी उपलब्ध नहीं हैं।</string>
     <string name="browser_javascript">JavaScript</string>
     <string name="browser_automatic_popups">पॉप-अप रोकें</string>

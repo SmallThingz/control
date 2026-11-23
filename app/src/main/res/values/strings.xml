@@ -86,7 +86,6 @@
     <string name="rc_termux_permission_cancelled">Termux permission request canceled.</string>
     <string name="rc_termux_external_apps">Android permission is granted. Termux also needs allow-external-apps enabled before it accepts commands.</string>
     <string name="rc_debug_disclosure">Shizuku connects to the control browser. Already-authorized ADB clients can inspect this browser while debugging is on. Leaving control turns it off.</string>
-    <string name="rc_debug_enabled">Browser debugging enabled</string>
     <string name="rc_debug_needs_permission">Grant control access in Shizuku, then enable browser debugging again.</string>
     <string name="rc_debug_unavailable">Browser debugging is unavailable. Check that Shizuku and the control browser are ready.</string>
     <string name="rc_shell_identity_unavailable">control could not verify the selected shell identity.</string>

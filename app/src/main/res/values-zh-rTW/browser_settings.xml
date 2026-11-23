@@ -30,8 +30,6 @@
     <string name="browser_confirm_clear_session_cookies">清除工作階段 Cookie？</string>
     <string name="browser_confirm_clear_session_cookies_detail">此操作適用於所有網站，可能會讓你登出。</string>
     <string name="browser_clear_cookies">清除 Cookie</string>
-    <string name="browser_session_cookies_cleared">工作階段 Cookie 已清除。</string>
-    <string name="browser_no_session_cookies">沒有可清除的工作階段 Cookie。</string>
     <string name="browser_cookies_unavailable">Android WebView Cookie 不可用。</string>
     <string name="browser_javascript">JavaScript</string>
     <string name="browser_automatic_popups">攔截彈出視窗</string>

@@ -61,8 +61,6 @@
     <string name="browser_confirm_clear_session_cookies">Cancellare i cookie di sessione?</string>
     <string name="browser_confirm_clear_session_cookies_detail">L’operazione riguarda tutti i siti e potrebbe disconnetterti.</string>
     <string name="browser_clear_cookies">Cancella cookie</string>
-    <string name="browser_session_cookies_cleared">Cookie di sessione cancellati.</string>
-    <string name="browser_no_session_cookies">Nessun cookie di sessione da cancellare.</string>
     <string name="browser_cookies_unavailable">I cookie di Android WebView non sono disponibili.</string>
     <string name="browser_javascript">JavaScript</string>
     <string name="browser_automatic_popups">Blocca popup</string>

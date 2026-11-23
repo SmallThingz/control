@@ -30,8 +30,6 @@
     <string name="browser_confirm_clear_session_cookies">セッションCookieを削除しますか？</string>
     <string name="browser_confirm_clear_session_cookies_detail">すべてのサイトに適用され、ログアウトする場合があります。</string>
     <string name="browser_clear_cookies">Cookieを削除</string>
-    <string name="browser_session_cookies_cleared">セッションCookieを削除しました。</string>
-    <string name="browser_no_session_cookies">削除するセッションCookieはありません。</string>
     <string name="browser_cookies_unavailable">Android WebViewのCookieを利用できません。</string>
     <string name="browser_javascript">JavaScript</string>
     <string name="browser_automatic_popups">ポップアップをブロック</string>

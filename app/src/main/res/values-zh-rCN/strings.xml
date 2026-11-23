@@ -82,7 +82,6 @@
     <string name="rc_termux_permission_cancelled">Termux 权限请求已取消。</string>
     <string name="rc_termux_external_apps">Android 权限已授予。还需在 Termux 中启用 allow-external-apps，才能接收命令。</string>
     <string name="rc_debug_disclosure">Shizuku 会连接到 control 浏览器。调试开启时，已授权的 ADB 客户端可以检查此浏览器。离开 control 将关闭调试。</string>
-    <string name="rc_debug_enabled">浏览器调试已开启</string>
     <string name="rc_debug_needs_permission">请在 Shizuku 中授予 control 访问权限，然后重新启用浏览器调试。</string>
     <string name="rc_debug_unavailable">浏览器调试不可用。请确认 Shizuku 和 control 浏览器已就绪。</string>
     <string name="rc_shell_identity_unavailable">control 无法验证所选 shell 的身份。</string>

@@ -3,7 +3,6 @@
     <string name="rc_termux_permission_cancelled">درخواست مجوز Termux لغو شد.</string>
     <string name="rc_termux_external_apps">مجوز Android داده شده است. Termux پیش از پذیرش دستورها به فعال بودن allow-external-apps نیز نیاز دارد.</string>
     <string name="rc_debug_disclosure">Shizuku به مرورگر control متصل می‌شود. وقتی اشکال‌زدایی روشن است، کلاینت‌های ADB از قبل مجازشده می‌توانند این مرورگر را بررسی کنند. خروج از control آن را خاموش می‌کند.</string>
-    <string name="rc_debug_enabled">اشکال‌زدایی مرورگر فعال شد</string>
     <string name="rc_debug_needs_permission">در Shizuku به control دسترسی بدهید، سپس اشکال‌زدایی مرورگر را دوباره فعال کنید.</string>
     <string name="rc_debug_unavailable">اشکال‌زدایی مرورگر در دسترس نیست. آماده بودن Shizuku و مرورگر control را بررسی کنید.</string>
     <string name="rc_shell_identity_unavailable">control نتوانست هویت پوستهٔ انتخاب‌شده را تأیید کند.</string>

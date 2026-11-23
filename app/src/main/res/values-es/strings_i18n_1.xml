@@ -67,7 +67,6 @@
     <string name="browser_location">Ubicación</string>
     <string name="browser_microphone">Micrófono</string>
     <string name="browser_midi_sysex">MIDI SysEx</string>
-    <string name="browser_no_session_cookies">No hay cookies de sesión que borrar.</string>
     <string name="browser_no_site">Ningún sitio seleccionado</string>
     <string name="browser_open_app_permissions">Abrir ajustes de la app en Android</string>
     <string name="browser_open_in_another_browser">Abrir en otro navegador</string>
@@ -81,7 +80,6 @@
     <string name="browser_search_engine">Buscador</string>
     <string name="browser_search_google">Google</string>
     <string name="browser_secure_connection">Conexión segura</string>
-    <string name="browser_session_cookies_cleared">Cookies de sesión borradas.</string>
     <string name="browser_settings">Ajustes del navegador</string>
     <string name="browser_site_changed">La conexión del sitio cambió. Vuelve a abrir los ajustes del sitio.</string>
     <string name="browser_site_control_midi_devices">¿Controlar tus dispositivos MIDI?</string>

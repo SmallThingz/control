@@ -30,8 +30,6 @@
     <string name="browser_confirm_clear_session_cookies">清除会话 Cookie？</string>
     <string name="browser_confirm_clear_session_cookies_detail">此操作适用于所有网站，可能会让你退出登录。</string>
     <string name="browser_clear_cookies">清除 Cookie</string>
-    <string name="browser_session_cookies_cleared">会话 Cookie 已清除。</string>
-    <string name="browser_no_session_cookies">没有可清除的会话 Cookie。</string>
     <string name="browser_cookies_unavailable">Android WebView Cookie 不可用。</string>
     <string name="browser_javascript">JavaScript</string>
     <string name="browser_automatic_popups">拦截弹出窗口</string>

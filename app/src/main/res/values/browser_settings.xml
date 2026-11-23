@@ -30,8 +30,6 @@
     <string name="browser_confirm_clear_session_cookies">Clear session cookies?</string>
     <string name="browser_confirm_clear_session_cookies_detail">This applies to all sites and may sign you out.</string>
     <string name="browser_clear_cookies">Clear cookies</string>
-    <string name="browser_session_cookies_cleared">Session cookies cleared.</string>
-    <string name="browser_no_session_cookies">No session cookies to clear.</string>
     <string name="browser_cookies_unavailable">Android WebView cookies are unavailable.</string>
     <string name="browser_javascript">JavaScript</string>
     <string name="browser_automatic_popups">Block pop-ups</string>

@@ -61,8 +61,6 @@
     <string name="browser_confirm_clear_session_cookies">Hapus cookie sesi?</string>
     <string name="browser_confirm_clear_session_cookies_detail">Ini berlaku untuk semua situs dan dapat membuat Anda logout.</string>
     <string name="browser_clear_cookies">Hapus cookie</string>
-    <string name="browser_session_cookies_cleared">Cookie sesi dihapus.</string>
-    <string name="browser_no_session_cookies">Tidak ada cookie sesi untuk dihapus.</string>
     <string name="browser_cookies_unavailable">Cookie Android WebView tidak tersedia.</string>
     <string name="browser_javascript">JavaScript</string>
     <string name="browser_automatic_popups">Blokir pop-up</string>
@@ -201,7 +199,6 @@
     <string name="rc_termux_permission_cancelled">Permintaan izin Termux dibatalkan.</string>
     <string name="rc_termux_external_apps">Izin Android diberikan. Termux juga memerlukan allow-external-apps diaktifkan sebelum menerima perintah.</string>
     <string name="rc_debug_disclosure">Shizuku terhubung ke browser control. Klien ADB yang sudah diizinkan dapat memeriksa browser ini saat debugging aktif. Meninggalkan control akan menonaktifkannya.</string>
-    <string name="rc_debug_enabled">Debugging browser diaktifkan</string>
     <string name="rc_debug_needs_permission">Beri control akses di Shizuku, lalu aktifkan kembali debugging browser.</string>
     <string name="rc_debug_unavailable">Debugging browser tidak tersedia. Pastikan Shizuku dan browser control siap.</string>
     <string name="rc_shell_identity_unavailable">control tidak dapat memverifikasi identitas shell yang dipilih.</string>

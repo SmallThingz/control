@@ -106,6 +106,12 @@ internal class BrowserSettings(
         feedback.visibility = View.VISIBLE
     }
 
+    fun clearFeedback(message: String) {
+        if (!message.contentEquals(feedback.text)) return
+        feedback.text = ""
+        feedback.visibility = View.GONE
+    }
+
     fun group(@StringRes label: Int?, vararg rows: View) {
         label?.let { groups.addView(style.sectionLabel(it, topInset = groups.childCount > 0)) }
         val surface = style.settingsGroup().apply {

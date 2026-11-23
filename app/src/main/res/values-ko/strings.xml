@@ -61,8 +61,6 @@
     <string name="browser_confirm_clear_session_cookies">세션 쿠키를 삭제할까요?</string>
     <string name="browser_confirm_clear_session_cookies_detail">모든 사이트에 적용되며 로그아웃될 수 있습니다.</string>
     <string name="browser_clear_cookies">쿠키 삭제</string>
-    <string name="browser_session_cookies_cleared">세션 쿠키가 삭제되었습니다.</string>
-    <string name="browser_no_session_cookies">삭제할 세션 쿠키가 없습니다.</string>
     <string name="browser_cookies_unavailable">Android WebView 쿠키를 사용할 수 없습니다.</string>
     <string name="browser_javascript">JavaScript</string>
     <string name="browser_automatic_popups">팝업 차단</string>
@@ -201,7 +199,6 @@
     <string name="rc_termux_permission_cancelled">Termux 권한 요청이 취소되었습니다.</string>
     <string name="rc_termux_external_apps">Android 권한이 부여되었습니다. Termux에서 명령을 받으려면 allow-external-apps도 활성화해야 합니다.</string>
     <string name="rc_debug_disclosure">Shizuku가 control 브라우저에 연결합니다. 디버깅이 켜져 있으면 이미 승인된 ADB 클라이언트가 이 브라우저를 검사할 수 있습니다. control을 벗어나면 꺼집니다.</string>
-    <string name="rc_debug_enabled">브라우저 디버깅이 활성화되었습니다.</string>
     <string name="rc_debug_needs_permission">Shizuku에서 control에 접근 권한을 부여한 후 브라우저 디버깅을 다시 활성화하세요.</string>
     <string name="rc_debug_unavailable">브라우저 디버깅을 사용할 수 없습니다. Shizuku와 control 브라우저가 준비되었는지 확인하세요.</string>
     <string name="rc_shell_identity_unavailable">control에서 선택한 셸의 ID를 확인할 수 없습니다.</string>

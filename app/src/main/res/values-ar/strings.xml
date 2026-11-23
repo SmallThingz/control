@@ -82,7 +82,6 @@
     <string name="rc_termux_permission_cancelled">أُلغي طلب إذن Termux.</string>
     <string name="rc_termux_external_apps">تم منح إذن Android. يحتاج Termux أيضًا إلى تفعيل allow-external-apps لقبول الأوامر.</string>
     <string name="rc_debug_disclosure">يتصل Shizuku بمتصفح control. يمكن لعملاء ADB المُصرّح لهم سابقًا فحص هذا المتصفح أثناء تفعيل التصحيح. مغادرة control توقفه.</string>
-    <string name="rc_debug_enabled">تم تفعيل تصحيح المتصفح</string>
     <string name="rc_debug_needs_permission">امنح control الوصول في Shizuku، ثم فعّل تصحيح المتصفح مجددًا.</string>
     <string name="rc_debug_unavailable">تصحيح المتصفح غير متاح. تحقق من جاهزية Shizuku ومتصفح control.</string>
     <string name="rc_shell_identity_unavailable">تعذّر على control التحقق من هوية shell المحدد.</string>

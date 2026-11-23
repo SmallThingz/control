@@ -1,7 +1,6 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
     <string name="rc_debug_disclosure">Shizuku, control ब्राउज़र से जुड़ता है। डीबगिंग चालू होने पर पहले से अधिकृत ADB क्लाइंट इस ब्राउज़र की जाँच कर सकते हैं। control से बाहर जाने पर यह बंद हो जाता है।</string>
-    <string name="rc_debug_enabled">ब्राउज़र डीबगिंग चालू है</string>
     <string name="rc_debug_needs_permission">Shizuku में control को अनुमति दें, फिर ब्राउज़र डीबगिंग दोबारा चालू करें।</string>
     <string name="rc_debug_unavailable">ब्राउज़र डीबगिंग उपलब्ध नहीं है। जाँचें कि Shizuku और control ब्राउज़र तैयार हैं।</string>
     <string name="rc_shell_identity_unavailable">control चुने हुए शेल की पहचान सत्यापित नहीं कर सका।</string>

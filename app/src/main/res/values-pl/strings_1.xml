@@ -61,8 +61,6 @@
     <string name="browser_confirm_clear_session_cookies">Usunąć pliki cookie sesji?</string>
     <string name="browser_confirm_clear_session_cookies_detail">Dotyczy to wszystkich witryn i może spowodować wylogowanie.</string>
     <string name="browser_clear_cookies">Usuń pliki cookie</string>
-    <string name="browser_session_cookies_cleared">Usunięto pliki cookie sesji.</string>
-    <string name="browser_no_session_cookies">Brak plików cookie sesji do usunięcia.</string>
     <string name="browser_cookies_unavailable">Pliki cookie Android WebView są niedostępne.</string>
     <string name="browser_javascript">JavaScript</string>
     <string name="browser_automatic_popups">Blokuj wyskakujące okna</string>

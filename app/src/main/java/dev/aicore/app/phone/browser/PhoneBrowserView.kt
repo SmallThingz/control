@@ -680,8 +680,7 @@ internal class PhoneBrowserView(
         return if (::formControls.isInitialized) formControls.invalidate() else false
     }
 
-    fun showDebugFeedback(message: String?, previous: String? = null) {
-        if (previous != null && debugFeedback != previous) return
+    fun showDebugFeedback(message: String?) {
         debugFeedback = message
         renderStatus()
     }
@@ -1225,14 +1224,10 @@ internal class PhoneBrowserView(
 
     private fun clearSessionCookies(screen: BrowserSettings) {
         invalidateSharedPage()
-        runCatching {
-            CookieManager.getInstance().removeSessionCookies { removed ->
-                if (browserSettings?.screen === screen) {
-                    val message = if (removed) R.string.browser_session_cookies_cleared else R.string.browser_no_session_cookies
-                    screen.showFeedback(context.getString(message))
-                }
-            }
-        }.onFailure { screen.showFeedback(context.getString(R.string.browser_cookies_unavailable)) }
+        val error = context.getString(R.string.browser_cookies_unavailable)
+        runCatching { CookieManager.getInstance().removeSessionCookies(null) }
+            .onSuccess { screen.clearFeedback(error) }
+            .onFailure { screen.showFeedback(error) }
     }
 
     private fun confirmBrowserAction(

@@ -449,10 +449,6 @@ class PhoneActivity : Activity() {
             requestAuthorization = { execution.requestPermission(ANDROID_SHELL_UID) },
             currentBackend = ::savedBrowserBackend,
         ) {
-            browser?.showDebugFeedback(
-                null,
-                previous = getString(R.string.rc_debug_enabled),
-            )
             handler.post {
                 if (foreground && !isFinishing && !isDestroyed && !cdp.isEnabled) {
                     render()
@@ -637,11 +633,11 @@ class PhoneActivity : Activity() {
         cdp.enable(view) { enabled ->
             if (foreground && visibleBrowser() === view) {
                 val message = when {
-                    enabled && cdp.isEnabled -> R.string.rc_debug_enabled
+                    enabled && cdp.isEnabled -> null
                     execution.shizukuState() in setOf("permission_required", "denied") -> R.string.rc_debug_needs_permission
                     else -> R.string.rc_debug_unavailable
                 }
-                view.showDebugFeedback(getString(message))
+                view.showDebugFeedback(message?.let(::getString))
                 render()
             }
         }

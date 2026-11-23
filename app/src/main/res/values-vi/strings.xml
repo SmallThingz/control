@@ -61,8 +61,6 @@
     <string name="browser_confirm_clear_session_cookies">Xóa cookie phiên?</string>
     <string name="browser_confirm_clear_session_cookies_detail">Thao tác này áp dụng cho mọi trang web và có thể khiến bạn bị đăng xuất.</string>
     <string name="browser_clear_cookies">Xóa cookie</string>
-    <string name="browser_session_cookies_cleared">Đã xóa cookie phiên.</string>
-    <string name="browser_no_session_cookies">Không có cookie phiên để xóa.</string>
     <string name="browser_cookies_unavailable">Không thể sử dụng cookie của Android WebView.</string>
     <string name="browser_javascript">JavaScript</string>
     <string name="browser_automatic_popups">Chặn cửa sổ bật lên</string>
@@ -201,7 +199,6 @@
     <string name="rc_termux_permission_cancelled">Đã hủy yêu cầu quyền Termux.</string>
     <string name="rc_termux_external_apps">Android đã cấp quyền. Termux còn cần bật allow-external-apps trước khi nhận lệnh.</string>
     <string name="rc_debug_disclosure">Shizuku kết nối đến trình duyệt control. Các máy khách ADB đã được cấp quyền có thể kiểm tra trình duyệt này khi gỡ lỗi đang bật. Rời khỏi control sẽ tắt tính năng này.</string>
-    <string name="rc_debug_enabled">Đã bật gỡ lỗi trình duyệt</string>
     <string name="rc_debug_needs_permission">Cấp quyền truy cập cho control trong Shizuku rồi bật lại gỡ lỗi trình duyệt.</string>
     <string name="rc_debug_unavailable">Gỡ lỗi trình duyệt không khả dụng. Kiểm tra xem Shizuku và trình duyệt control đã sẵn sàng chưa.</string>
     <string name="rc_shell_identity_unavailable">control không thể xác minh danh tính shell đã chọn.</string>

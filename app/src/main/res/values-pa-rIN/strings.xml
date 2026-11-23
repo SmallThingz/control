@@ -67,7 +67,6 @@
     <string name="browser_location">ਟਿਕਾਣਾ</string>
     <string name="browser_microphone">ਮਾਈਕ੍ਰੋਫ਼ੋਨ</string>
     <string name="browser_midi_sysex">MIDI SysEx</string>
-    <string name="browser_no_session_cookies">ਮਿਟਾਉਣ ਲਈ ਕੋਈ ਸੈਸ਼ਨ ਕੂਕੀਜ਼ ਨਹੀਂ।</string>
     <string name="browser_no_site">ਕੋਈ ਸਾਈਟ ਨਹੀਂ ਚੁਣੀ</string>
     <string name="browser_open_app_permissions">Android ਐਪ ਸੈਟਿੰਗਾਂ ਖੋਲ੍ਹੋ</string>
     <string name="browser_open_in_another_browser">ਹੋਰ ਬ੍ਰਾਊਜ਼ਰ ਵਿੱਚ ਖੋਲ੍ਹੋ</string>
@@ -81,7 +80,6 @@
     <string name="browser_search_engine">ਖੋਜ ਇੰਜਣ</string>
     <string name="browser_search_google">Google</string>
     <string name="browser_secure_connection">ਸੁਰੱਖਿਅਤ ਕਨੈਕਸ਼ਨ</string>
-    <string name="browser_session_cookies_cleared">ਸੈਸ਼ਨ ਕੂਕੀਜ਼ ਮਿਟਾਈਆਂ।</string>
     <string name="browser_settings">ਬ੍ਰਾਊਜ਼ਰ ਸੈਟਿੰਗਾਂ</string>
     <string name="browser_site_changed">ਸਾਈਟ ਦਾ ਕਨੈਕਸ਼ਨ ਬਦਲ ਗਿਆ। ਸਾਈਟ ਸੈਟਿੰਗਾਂ ਫਿਰ ਖੋਲ੍ਹੋ।</string>
     <string name="browser_site_control_midi_devices">ਤੁਹਾਡੇ MIDI ਡਿਵਾਈਸ ਕੰਟਰੋਲ ਕਰਨ ਦੇਣੇ ਹਨ?</string>
@@ -245,7 +243,6 @@
     <string name="rc_cross_app_permission_enabled">ਇਜਾਜ਼ਤਾਂ ਮਿਲ ਗਈਆਂ</string>
     <string name="rc_cross_app_prerequisite_unavailable">Android ਸੈਟਿੰਗਾਂ ਨਹੀਂ ਖੋਲ੍ਹ ਸਕਿਆ।</string>
     <string name="rc_debug_disclosure">Shizuku control ਬ੍ਰਾਊਜ਼ਰ ਨਾਲ ਜੁੜਦਾ ਹੈ। ਡੀਬੱਗਿੰਗ ਚਾਲੂ ਹੋਣ ਵੇਲੇ ਪਹਿਲਾਂ ਅਧਿਕਾਰਤ ADB ਕਲਾਇੰਟ ਇਸ ਬ੍ਰਾਊਜ਼ਰ ਦੀ ਜਾਂਚ ਕਰ ਸਕਦੇ ਹਨ। control ਤੋਂ ਬਾਹਰ ਜਾਣ ਨਾਲ ਇਹ ਬੰਦ ਹੋ ਜਾਂਦੀ ਹੈ।</string>
-    <string name="rc_debug_enabled">ਬ੍ਰਾਊਜ਼ਰ ਡੀਬੱਗਿੰਗ ਚਾਲੂ ਹੈ</string>
     <string name="rc_debug_needs_permission">Shizuku ਵਿੱਚ control ਨੂੰ ਪਹੁੰਚ ਦਿਓ, ਫਿਰ ਬ੍ਰਾਊਜ਼ਰ ਡੀਬੱਗਿੰਗ ਮੁੜ ਚਾਲੂ ਕਰੋ।</string>
     <string name="rc_debug_unavailable">ਬ੍ਰਾਊਜ਼ਰ ਡੀਬੱਗਿੰਗ ਉਪਲਬਧ ਨਹੀਂ। ਵੇਖੋ ਕਿ Shizuku ਅਤੇ control ਬ੍ਰਾਊਜ਼ਰ ਤਿਆਰ ਹਨ।</string>
     <string name="rc_diag_app_control_recovery_failed">ਐਪ ਕੰਟਰੋਲ ਦੀ ਬਹਾਲੀ ਅਸਫਲ ਰਹੀ। ਫਿਰ ਸ਼ੁਰੂ ਕਰੋ।</string>

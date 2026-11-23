@@ -82,7 +82,6 @@
     <string name="rc_termux_permission_cancelled">Anulowano prośbę o uprawnienie Termux.</string>
     <string name="rc_termux_external_apps">Uprawnienie Androida zostało przyznane. Termux wymaga też włączenia allow-external-apps, zanim zaakceptuje polecenia.</string>
     <string name="rc_debug_disclosure">Shizuku łączy się z przeglądarką control. Uprawnione wcześniej klienty ADB mogą sprawdzać tę przeglądarkę, gdy debugowanie jest włączone. Opuszczenie control je wyłącza.</string>
-    <string name="rc_debug_enabled">Debugowanie przeglądarki włączone</string>
     <string name="rc_debug_needs_permission">Przyznaj control dostęp w Shizuku, a następnie ponownie włącz debugowanie przeglądarki.</string>
     <string name="rc_debug_unavailable">Debugowanie przeglądarki jest niedostępne. Sprawdź, czy Shizuku i przeglądarka control są gotowe.</string>
     <string name="rc_shell_identity_unavailable">control nie mogło zweryfikować tożsamości wybranej powłoki.</string>

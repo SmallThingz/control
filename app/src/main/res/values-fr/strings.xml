@@ -61,8 +61,6 @@
     <string name="browser_confirm_clear_session_cookies">Effacer les cookies de session ?</string>
     <string name="browser_confirm_clear_session_cookies_detail">Cela concerne tous les sites et peut vous déconnecter.</string>
     <string name="browser_clear_cookies">Effacer les cookies</string>
-    <string name="browser_session_cookies_cleared">Cookies de session effacés.</string>
-    <string name="browser_no_session_cookies">Aucun cookie de session à effacer.</string>
     <string name="browser_cookies_unavailable">Les cookies d’Android WebView sont indisponibles.</string>
     <string name="browser_javascript">JavaScript</string>
     <string name="browser_automatic_popups">Bloquer les pop-ups</string>
@@ -201,7 +199,6 @@
     <string name="rc_termux_permission_cancelled">Demande d’autorisation Termux annulée.</string>
     <string name="rc_termux_external_apps">L’autorisation Android est accordée. Activez aussi allow-external-apps dans Termux pour qu’il accepte les commandes.</string>
     <string name="rc_debug_disclosure">Shizuku se connecte au navigateur de control. Les clients ADB déjà autorisés peuvent inspecter ce navigateur pendant le débogage. Quitter control désactive le débogage.</string>
-    <string name="rc_debug_enabled">Débogage du navigateur activé</string>
     <string name="rc_debug_needs_permission">Autorisez control dans Shizuku, puis réactivez le débogage du navigateur.</string>
     <string name="rc_debug_unavailable">Le débogage du navigateur est indisponible. Vérifiez que Shizuku et le navigateur de control sont prêts.</string>
     <string name="rc_shell_identity_unavailable">control n’a pas pu vérifier l’identité du shell sélectionné.</string>

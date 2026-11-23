@@ -61,8 +61,6 @@
     <string name="browser_confirm_clear_session_cookies">Удалить сеансовые cookie?</string>
     <string name="browser_confirm_clear_session_cookies_detail">Это затронет все сайты и может привести к выходу из аккаунтов.</string>
     <string name="browser_clear_cookies">Удалить cookie</string>
-    <string name="browser_session_cookies_cleared">Сеансовые cookie удалены.</string>
-    <string name="browser_no_session_cookies">Нет сеансовых cookie для удаления.</string>
     <string name="browser_cookies_unavailable">Cookie Android WebView недоступны.</string>
     <string name="browser_javascript">JavaScript</string>
     <string name="browser_automatic_popups">Блокировать всплывающие окна</string>

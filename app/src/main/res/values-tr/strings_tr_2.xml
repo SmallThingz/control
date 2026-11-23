@@ -33,7 +33,6 @@
     <string name="rc_termux_permission_cancelled">Termux izin isteği iptal edildi.</string>
     <string name="rc_termux_external_apps">Android izni verildi. Termux komutları kabul etmek için allow-external-apps ayarının da etkinleştirilmesini gerektirir.</string>
     <string name="rc_debug_disclosure">Shizuku, control tarayıcısına bağlanır. Önceden yetkilendirilmiş ADB istemcileri, hata ayıklama açıkken bu tarayıcıyı inceleyebilir. control uygulamasından ayrılınca hata ayıklama kapanır.</string>
-    <string name="rc_debug_enabled">Tarayıcı hata ayıklaması etkinleştirildi</string>
     <string name="rc_debug_needs_permission">Shizuku içinde control için erişim verip tarayıcı hata ayıklamasını yeniden etkinleştirin.</string>
     <string name="rc_debug_unavailable">Tarayıcı hata ayıklaması kullanılamıyor. Shizuku ve control tarayıcısının hazır olduğunu kontrol edin.</string>
     <string name="rc_shell_identity_unavailable">control seçilen kabuğun kimliğini doğrulayamadı.</string>

@@ -61,8 +61,6 @@
     <string name="browser_confirm_clear_session_cookies">Oturum çerezleri temizlensin mi?</string>
     <string name="browser_confirm_clear_session_cookies_detail">Bu işlem tüm siteler için geçerlidir ve oturumunuzu kapatabilir.</string>
     <string name="browser_clear_cookies">Çerezleri temizle</string>
-    <string name="browser_session_cookies_cleared">Oturum çerezleri temizlendi.</string>
-    <string name="browser_no_session_cookies">Temizlenecek oturum çerezi yok.</string>
     <string name="browser_cookies_unavailable">Android WebView çerezleri kullanılamıyor.</string>
     <string name="browser_javascript">JavaScript</string>
     <string name="browser_automatic_popups">Açılır pencereleri engelle</string>
