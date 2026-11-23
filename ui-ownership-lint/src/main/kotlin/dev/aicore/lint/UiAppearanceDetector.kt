@@ -12,6 +12,11 @@ import com.android.tools.lint.detector.api.SourceCodeScanner
 import com.intellij.psi.PsiClass
 import com.intellij.psi.PsiField
 import com.intellij.psi.PsiVariable
+import com.android.tools.lint.detector.api.ConstantEvaluator
+import org.jetbrains.uast.UVariable
+import org.jetbrains.uast.USimpleNameReferenceExpression
+import org.jetbrains.uast.toUElementOfType
+import org.jetbrains.uast.visitor.AbstractUastVisitor
 import java.security.MessageDigest
 import org.jetbrains.uast.UCallExpression
 import org.jetbrains.uast.UElement
@@ -26,9 +31,18 @@ internal fun occurrenceId(source: String): String =
         .take(12).joinToString("") { "%02x".format(it) }
 
 class UiAppearanceDetector : Detector(), SourceCodeScanner {
-    override fun getApplicableUastTypes() = listOf<Class<out UElement>>(UCallExpression::class.java)
+    override fun getApplicableUastTypes() = listOf<Class<out UElement>>(UCallExpression::class.java, UMethod::class.java)
 
     override fun createUastHandler(context: JavaContext) = object : UElementHandler() {
+        override fun visitMethod(node: UMethod) {
+            val method = node.javaPsi
+            if (method.name !in layoutMethods ||
+                method.findSuperMethods().none { it.containingClass?.isType(context, "android.view.View") == true }) return
+            val source = node.sourcePsi?.text ?: node.asSourceString()
+            context.report(ISSUE, node, context.getNameLocation(node),
+                "Move custom View ${method.name} geometry or painting to the shared library [${occurrenceId(source + constants(context, node))}]")
+        }
+
         override fun visitCallExpression(node: UCallExpression) {
             val method = node.resolve() ?: return
             val owner = method.containingClass ?: return
@@ -39,6 +53,9 @@ class UiAppearanceDetector : Detector(), SourceCodeScanner {
                 name.startsWith("smallthingz.ui.components.") && isAppearanceType(owner.name.orEmpty()) &&
                     (method.isConstructor || member == "copy") -> "shared appearance configuration"
                 member in viewMethods && owner.isType(context, "android.view.View") -> "view appearance"
+                method.isConstructor && owner.isType(context, "android.view.ViewGroup.LayoutParams") &&
+                    node.valueArgumentCount >= 2 -> "layout geometry"
+                member in imageMethods && owner.isType(context, "android.widget.ImageView") -> "image appearance"
                 member in textMethods && owner.isType(context, "android.widget.TextView") -> "text appearance"
                 member in drawableMethods && owner.isType(context, "android.graphics.drawable.Drawable") -> "drawable appearance"
                 member == "setMargins" && owner.isType(context, "android.view.ViewGroup.MarginLayoutParams") -> "view margins"
@@ -47,7 +64,7 @@ class UiAppearanceDetector : Detector(), SourceCodeScanner {
             if (member == "setPadding" && forwardsPhysicalInsets(node)) return
             val enclosing = node.getParentOfType<UMethod>()?.javaPsi
             val place = listOfNotNull(enclosing?.containingClass?.qualifiedName, enclosing?.name).joinToString(".")
-            val source = node.sourcePsi?.text ?: node.asSourceString()
+            val source = (node.sourcePsi?.text ?: node.asSourceString()) + constants(context, node)
             val location = context.getNameLocation(node)
             context.report(ISSUE, node, location,
                 "Use a library-owned $rule component for $name.$member in $place [${occurrenceId(source)}]")
@@ -59,6 +76,20 @@ class UiAppearanceDetector : Detector(), SourceCodeScanner {
 
     private fun isAppearanceType(name: String) =
         name.endsWith("Recipe") || name.endsWith("Style") || name.endsWith("Palette")
+
+    // Fold resolved constant references too: changing a const val must change a baseline entry.
+    private fun constants(context: JavaContext, node: UElement): String = buildString {
+        node.accept(object : AbstractUastVisitor() {
+            override fun visitSimpleNameReferenceExpression(node: USimpleNameReferenceExpression): Boolean {
+                if (node.resolve() is PsiVariable) {
+                    val value = ConstantEvaluator.evaluate(context, node)
+                    if (value is Number || value is Boolean || value is String || value is Char)
+                        append("|").append(node.identifier).append("=").append(value)
+                }
+                return super.visitSimpleNameReferenceExpression(node)
+            }
+        })
+    }
 
     /** Only setPadding(sameInsets.left, sameInsets.top, sameInsets.right, sameInsets.bottom). */
     private fun forwardsPhysicalInsets(call: UCallExpression): Boolean {
@@ -72,13 +103,21 @@ class UiAppearanceDetector : Detector(), SourceCodeScanner {
             if (source != null && !receiver.manager.areElementsEquivalent(source, receiver)) return false
             source = receiver
         }
-        return true
+        val initializer = source?.toUElementOfType<UVariable>()?.uastInitializer ?: return false
+        val read = (initializer as? UQualifiedReferenceExpression)?.selector ?: initializer
+        val method = (read as? UCallExpression)?.resolve() ?: return false
+        return method.name in insetReaders && method.containingClass?.qualifiedName in windowInsetTypes
     }
 
     companion object {
+        private val layoutMethods = setOf("onDraw", "onMeasure", "onLayout")
+        private val imageMethods = setOf("setColorFilter", "setImageTintList", "setScaleType")
+        private val insetReaders = setOf("getInsets", "getInsetsIgnoringVisibility")
+        private val windowInsetTypes = setOf("android.view.WindowInsets", "androidx.core.view.WindowInsetsCompat")
         private val viewMethods = setOf("setPadding", "setPaddingRelative", "setBackgroundColor",
-            "setBackgroundTintList", "setBackgroundResource")
-        private val textMethods = setOf("setTextColor", "setTextSize", "setTypeface")
+            "setBackgroundTintList", "setBackgroundResource", "setBackground", "setBackgroundDrawable",
+            "setAlpha", "setElevation")
+        private val textMethods = setOf("setTextColor", "setTextSize", "setTypeface", "setLetterSpacing")
         private val drawableMethods = setOf("setTint", "setTintList", "setColorFilter")
         private val insetTypes = setOf("android.graphics.Insets", "androidx.core.graphics.Insets")
 

@@ -53,7 +53,8 @@ class UiAppearanceDetectorTest : LintDetectorTest() {
 
             class Integration {
                 void setPadding(int a, int b, int c, int d) {}
-                void bind(View host, Insets bars, Window window, WebView web) {
+                void bind(View host, android.view.WindowInsets delivered, Window window, WebView web) {
+                    final Insets bars = delivered.getInsets(android.view.WindowInsets.Type.systemBars());
                     host.setPadding(bars.left, bars.top, bars.right, bars.bottom);
                     host.setFilterTouchesWhenObscured(true);
                     window.addFlags(WindowManager.LayoutParams.FLAG_SECURE);
@@ -94,6 +95,45 @@ class UiAppearanceDetectorTest : LintDetectorTest() {
         verify("$original; $changed;", 1)
     }
 
+    @Test fun testExistingConstantBasedPaddingCannotDriftThroughBaseline() {
+        val call = "setPadding(GAP, 0, 0, 0)"
+        val id = occurrenceId("$call|GAP=8")
+        val baseline = xml("lint-baseline.xml", """
+            <issues format="6" by="lint">
+                <issue id="ControlUiAppearance" message="Use a library-owned view appearance component for android.view.View.setPadding in example.Heading.bind [$id]">
+                    <location file="src/example/Heading.java" />
+                </issue>
+            </issues>
+        """.trimIndent())
+        for ((gap, errors) in listOf(8 to 0, 24 to 1)) {
+            val source = java("src/example/Heading.java", """
+                package example;
+                import android.content.Context;
+                import android.view.View;
+                class Heading extends View {
+                    static final int GAP = $gap;
+                    Heading(Context context) { super(context); }
+                    void bind() { $call; }
+                }
+            """.trimIndent())
+            lint().files(source).baseline(baseline).testModes(TestMode.DEFAULT).run().expectErrorCount(errors)
+        }
+    }
+
+    @Test fun testNewViewGeometryAndPaintingOverridesFail() {
+        lint().files(java("""
+            package example;
+            import android.content.Context;
+            import android.graphics.Canvas;
+            import android.view.View;
+            class LocalView extends View {
+                LocalView(Context context) { super(context); }
+                @Override protected void onMeasure(int width, int height) { setMeasuredDimension(24, 24); }
+                @Override protected void onDraw(Canvas canvas) { canvas.drawColor(42); }
+            }
+        """).indented()).testModes(TestMode.DEFAULT).run().expectErrorCount(2)
+    }
+
     @Test fun testModifiedAndMixedInsetsFail() {
         lint().files(java("""
             package example;
@@ -101,10 +141,12 @@ class UiAppearanceDetectorTest : LintDetectorTest() {
             import android.view.View;
             class Integration {
                 void bind(View host, Insets bars, Insets other) {
+                    Insets authored = Insets.of(24, 24, 24, 24);
+                    host.setPadding(authored.left, authored.top, authored.right, authored.bottom);
                     host.setPadding(bars.left + 4, bars.top, bars.right, bars.bottom);
                     host.setPadding(bars.left, other.top, bars.right, bars.bottom);
                 }
             }
-        """).indented()).testModes(TestMode.DEFAULT).run().expectErrorCount(2)
+        """).indented()).testModes(TestMode.DEFAULT).run().expectErrorCount(3)
     }
 }
