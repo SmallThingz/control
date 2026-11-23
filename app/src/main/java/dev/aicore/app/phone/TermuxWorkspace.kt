@@ -1,5 +1,7 @@
 package dev.aicore.app.phone
 
+import dev.aicore.app.R
+
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -126,7 +128,7 @@ internal object TermuxWorkspace {
 
     /** Confirms permission, service/config admission and a returned command result. */
     fun probe(context: Context, deadline: Long, finish: (String, String) -> Unit) =
-        checkWithPhase(context, deadline) { outcome, message, phase ->
+        checkWithPhase(context, deadline, localized = true) { outcome, message, phase ->
             Log.i("ControlTermuxProbe", phase.name.lowercase())
             finish(outcome, message)
         }
@@ -134,20 +136,22 @@ internal object TermuxWorkspace {
     fun check(context: Context, deadline: Long, finish: (String, String) -> Unit) =
         checkWithPhase(context, deadline) { outcome, message, _ -> finish(outcome, message) }
 
-    private fun checkWithPhase(context: Context, deadline: Long,
+    private fun checkWithPhase(context: Context, deadline: Long, localized: Boolean = false,
         finish: (String, String, TermuxReadinessPhase) -> Unit) {
+        fun message(resource: Int, diagnostic: String, vararg args: Any): String =
+            if (localized) context.getString(resource, *args) else diagnostic
         val command = ShellCommand("/system/bin/pwd", emptyList(), directory)
         run(context, command, deadline) { outcome, data, observed ->
             val phase = if (outcome == "completed")
                 termuxReadinessCwdPhase(data?.getInt("exitCode", -1), data?.getString("stdout")) else observed
             when {
                 phase == TermuxReadinessPhase.VERIFIED ->
-                    finish("completed", "Termux verified its working directory as $directory.", phase)
-                outcome == "completed" -> finish("failed", "Termux could not verify its working directory.", phase)
-                outcome == "unknown" -> finish(outcome, "No complete result came back from Termux. The command outcome is unknown.", phase)
-                outcome == "needs_user" -> finish(outcome, "Enable Termux workspace access before starting a session.", phase)
-                outcome == "cancelled" -> finish(outcome, "The Termux check expired before starting.", phase)
-                else -> finish(outcome, "Termux could not start the workspace check.", phase)
+                    finish("completed", message(R.string.rc_diag_termux_verified, "Termux verified its working directory as $directory.", directory), phase)
+                outcome == "completed" -> finish("failed", message(R.string.rc_diag_termux_unverified, "Termux could not verify its working directory."), phase)
+                outcome == "unknown" -> finish(outcome, message(R.string.rc_diag_termux_unknown, "No complete result came back from Termux. The command outcome is unknown."), phase)
+                outcome == "needs_user" -> finish(outcome, message(R.string.rc_diag_termux_enable, "Enable Termux workspace access before starting a session."), phase)
+                outcome == "cancelled" -> finish(outcome, message(R.string.rc_diag_termux_expired, "The Termux check expired before starting."), phase)
+                else -> finish(outcome, message(R.string.rc_diag_termux_failed, "Termux could not start the workspace check."), phase)
             }
         }
     }

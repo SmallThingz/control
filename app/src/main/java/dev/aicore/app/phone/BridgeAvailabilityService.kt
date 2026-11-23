@@ -11,6 +11,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.res.Configuration
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.database.ContentObserver
@@ -79,6 +80,16 @@ class BridgeAvailabilityService : Service() {
         }
     }
     private val notifications get() = getSystemService(NotificationManager::class.java)
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        // Rebuild presentation only. Locale changes must not restart the active listener or tunnel.
+        if (admission != null && runningService === this) {
+            notifications.createNotificationChannel(NotificationChannel(CHANNEL,
+                getString(R.string.rc_background_title), NotificationManager.IMPORTANCE_LOW))
+            updateNotification(notificationMessage)
+        }
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 

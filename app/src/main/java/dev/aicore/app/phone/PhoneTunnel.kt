@@ -5,6 +5,7 @@ import android.os.Process
 import android.os.SystemClock
 import android.util.Log
 import dev.aicore.app.BuildConfig
+import dev.aicore.app.R
 import java.io.InputStream
 import java.io.File
 import java.net.HttpURLConnection
@@ -18,10 +19,12 @@ import java.util.concurrent.TimeUnit
 
 /** Owns the connector for the Android MCP listener, including its idle foreground service. */
 internal object PhoneTunnel {
-    enum class State(val label: String) {
-        STOPPED("Stopped"), STARTING("Connecting tunnel…"), CONNECTED("Tunnel connected"),
-        RETRYING("Tunnel disconnected · retrying"), MISSING("Tunnel client missing from this build"),
-        NOT_CONFIGURED("Set up the selected tunnel in Settings"),
+    enum class State(val label: String, private val labelResource: Int) {
+        STOPPED("Stopped", R.string.rc_diag_tunnel_stopped), STARTING("Connecting tunnel…", R.string.rc_diag_tunnel_connecting), CONNECTED("Tunnel connected", R.string.rc_diag_tunnel_connected),
+        RETRYING("Tunnel disconnected · retrying", R.string.rc_diag_tunnel_retrying), MISSING("Tunnel client missing from this build", R.string.rc_diag_tunnel_missing),
+        NOT_CONFIGURED("Set up the selected tunnel in Settings", R.string.rc_diag_tunnel_setup);
+
+        fun label(context: Context): String = context.getString(labelResource)
     }
 
     private class Running(val process: java.lang.Process, val directory: File, val provider: TunnelProvider,

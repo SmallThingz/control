@@ -7,6 +7,8 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.ComponentCallbacks
+import android.content.res.Configuration
 import android.content.Intent
 import android.net.Uri
 import android.os.Handler
@@ -44,7 +46,15 @@ internal class AgentRequests private constructor(context: Context) {
         }
     }
 
+    private val configurationChanges = object : ComponentCallbacks {
+        override fun onConfigurationChanged(newConfig: Configuration) {
+            main.post { refreshLocalizedNotifications() }
+        }
+        override fun onLowMemory() = Unit
+    }
+
     init {
+        app.registerComponentCallbacks(configurationChanges)
         notifications.createNotificationChannel(NotificationChannel(CHANNEL,
             app.getString(R.string.agent_requests_channel), NotificationManager.IMPORTANCE_DEFAULT))
         // Process death loses pending response capabilities; old notifications must not imply otherwise.
@@ -258,6 +268,21 @@ internal class AgentRequests private constructor(context: Context) {
         if (store.pendingIds().isEmpty()) {
             main.removeCallbacks(monitor)
             monitorScheduled = false
+        }
+    }
+
+    private fun refreshLocalizedNotifications() {
+        assertMain()
+        notifications.createNotificationChannel(NotificationChannel(CHANNEL,
+            app.getString(R.string.agent_requests_channel), NotificationManager.IMPORTANCE_DEFAULT))
+        sweep()
+        reconcileSettings()
+        if (!AgentRequestSettings.notificationsAvailable(app)) return
+        // Reissue only existing live notifications. Keep agent-authored content and response tokens unchanged.
+        notified.toList().forEach { id ->
+            val item = store.pending(id) ?: return@forEach
+            val token = store.responseToken(id) ?: return@forEach
+            runCatching { notify(item, token) }
         }
     }
 

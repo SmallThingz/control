@@ -1,5 +1,7 @@
 package dev.aicore.app.phone
 
+import dev.aicore.app.R
+
 import android.content.ComponentName
 import android.content.Context
 import android.content.ServiceConnection
@@ -270,11 +272,11 @@ internal class PhoneExecution private constructor(
         val binder = Shizuku.getBinder()
         val access = shizukuAccess()
         check(binder != null && Shizuku.getBinder() === binder && isShizukuBrokerUid(expectedUid) && access.uid == expectedUid) {
-            "Shizuku's running identity has changed or could not be verified."
+            context.getString(R.string.rc_diag_shizuku_identity)
         }
         if (access.commandUid != null) return
-        check(access.state in setOf("permission_required", "denied")) { "Shizuku permission is unavailable." }
-        check(!access.needsPermissionSettings) { "Allow control in Shizuku's authorized apps." }
+        check(access.state in setOf("permission_required", "denied")) { context.getString(R.string.rc_diag_shizuku_permission_unavailable) }
+        check(!access.needsPermissionSettings) { context.getString(R.string.rc_diag_shizuku_allow) }
         if (isShizukuPermissionPending()) return
         clearShizukuPermissionAttempt()
         val attempt = ShizukuPermissionAttempt(nextShizukuPermissionRequest.getAndIncrement(), binder, SystemClock.elapsedRealtime())

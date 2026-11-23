@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_diag_tunnel_stopped">Stopped</string>
+    <string name="rc_diag_tunnel_connecting">Connecting tunnel…</string>
+    <string name="rc_diag_tunnel_connected">Tunnel connected</string>
+    <string name="rc_diag_tunnel_retrying">Tunnel disconnected · retrying</string>
+    <string name="rc_diag_tunnel_missing">Tunnel client missing from this build</string>
+    <string name="rc_diag_tunnel_setup">Set up the selected tunnel in Settings</string>
+    <string name="rc_diag_root_missing">Root command is unavailable. Check your existing root setup.</string>
+    <string name="rc_diag_root_launch">Root check could not start. Check your root setup and try again.</string>
+    <string name="rc_diag_root_timeout">Root check timed out. Check this app\'s access in your root manager, then retry.</string>
+    <string name="rc_diag_root_interrupted">Root check was interrupted. Return to control and try again.</string>
+    <string name="rc_diag_root_failed">Root command did not complete successfully. Check your root setup.</string>
+    <string name="rc_diag_root_identity">Root command did not confirm UID 0. Check your root setup.</string>
+    <string name="rc_diag_root_unreadable">Root check result could not be read. Try again.</string>
+    <string name="rc_diag_root_verified">Root access verified</string>
+    <string name="rc_diag_termux_verified">Termux verified its working directory as %1$s.</string>
+    <string name="rc_diag_termux_unverified">Termux could not verify its working directory.</string>
+    <string name="rc_diag_termux_unknown">No complete result came back from Termux. The command outcome is unknown.</string>
+    <string name="rc_diag_termux_enable">Enable Termux workspace access before starting a session.</string>
+    <string name="rc_diag_termux_expired">The Termux check expired before starting.</string>
+    <string name="rc_diag_termux_failed">Termux could not start the workspace check.</string>
+    <string name="rc_diag_connecting">Connecting…</string>
+    <string name="rc_diag_start_failed">Could not start control. Try Start again.</string>
+    <string name="rc_diag_connect_failed">Could not connect to the selected bridge.</string>
+    <string name="rc_diag_app_control_start_failed">App control could not start its background service. Try Start again.</string>
+    <string name="rc_diag_app_control_recovery_failed">App control recovery failed. Start again.</string>
+    <string name="rc_diag_bridge_disconnected">Bridge disconnected. Start a new session to reconnect.</string>
+    <string name="rc_diag_invalid_request">Invalid request</string>
+    <string name="rc_diag_request_delivery_unknown">Request delivery unknown</string>
+    <string name="rc_diag_file_running">Running file operation…</string>
+    <string name="rc_diag_termux_checking">Checking the Termux workspace…</string>
+    <string name="rc_diag_request_withdrawn">Request withdrawn or expired</string>
+    <string name="rc_diag_http_failure">%1$s HTTP %2$d.</string>
+    <string name="rc_diag_request_cancelled">Request canceled</string>
+    <string name="rc_diag_request_denied">Request denied</string>
+    <string name="rc_diag_request_unknown">Request outcome unknown</string>
+    <string name="rc_diag_request_unavailable">Request unavailable</string>
+    <string name="rc_diag_request_failed">Request failed</string>
+    <string name="rc_diag_request_expired">Request expired</string>
+    <string name="rc_diag_request_needs_user">Request needs your attention</string>
+    <string name="rc_diag_request_completed">Request completed</string>
+    <string name="rc_diag_request_status">Request: %1$s</string>
+    <string name="rc_diag_shizuku_identity">Shizuku\'s running identity has changed or could not be verified.</string>
+    <string name="rc_diag_shizuku_permission_unavailable">Shizuku permission is unavailable.</string>
+    <string name="rc_diag_shizuku_allow">Allow control in Shizuku\'s authorized apps.</string>
+</resources>

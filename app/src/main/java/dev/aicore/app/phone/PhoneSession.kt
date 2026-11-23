@@ -124,8 +124,8 @@ internal class PhoneSession(
     val appControlAdmitted get() = uiRecovery.admitted && !uiRecovery.needsPersistence && !uiExplicitAppControl
     val appControlRevoked get() = uiPermanentRevoke
     val active get() = ownership.isActive
-    var status: String = "Connecting…"
-        private set
+    private var statusText: () -> String = { app.getString(R.string.rc_diag_connecting) }
+    val status: String get() = statusText()
 
     fun attach(presentation: Presentation): Boolean {
         if (ownership.isRecreatingAppearance(SystemClock.elapsedRealtime())) return ownership.presentation === presentation
@@ -316,7 +316,7 @@ internal class PhoneSession(
                     tunnels.chatGptForExport()?.apiKey, tunnels.cloudflareTokenForExport()).distinct()
             }.getOrNull()
             connected to knownSecrets
-        }, failureMessage = if (local) "Could not start control. Try Start again." else "Could not connect to the selected bridge.") {
+        }, failureMessage = if (local) app.getString(R.string.rc_diag_start_failed) else app.getString(R.string.rc_diag_connect_failed)) {
             (pairing, knownSecrets) ->
             connected = true
             commandAdmissionSupported = pairing.optBoolean("command_admission", false)
@@ -339,13 +339,13 @@ internal class PhoneSession(
             if (mcp != null) {
                 updateTunnelStatus()
                 checkLocalMcp(mcp)
-            } else updateStatus(idleStatus())
+            } else updateStatus(::idleStatus)
             poll()
         }
     }
 
     fun backgroundPromotionFailed() {
-        if (initialDormantAppControl && active) stop("App control could not start its background service. Try Start again.")
+        if (initialDormantAppControl && active) stop(app.getString(R.string.rc_diag_app_control_start_failed))
     }
 
     fun isConnectedForBackground(): Boolean = active && connected && current === this
@@ -640,7 +640,7 @@ internal class PhoneSession(
                     if (uiLateAdmissionAttempted) {
                         revokeAppControlAdmission()
                         scheduleAppControlCheck()
-                    } else stop("App control recovery failed. Start again.")
+                    } else stop(app.getString(R.string.rc_diag_app_control_recovery_failed))
                     return@onSuccess
                 }
                 // A lock or permission change after dispatch wins over its delayed ACK.
@@ -655,7 +655,7 @@ internal class PhoneSession(
                     if (uiLateAdmissionAttempted) {
                         revokeAppControlAdmission()
                         scheduleAppControlCheck()
-                    } else stop("App control recovery failed. Start again.")
+                    } else stop(app.getString(R.string.rc_diag_app_control_recovery_failed))
                 } else scheduleAppControlCheck()
             }
         }
@@ -685,18 +685,18 @@ internal class PhoneSession(
                 // A prior send may already have committed. Never replace its receipt or repeat work.
                 onWithdrawn()
                 commandTranscript?.finish(id, "unknown", null, contentKey)
-                updateStatus("Request delivery unknown")
+                updateStatus { app.getString(R.string.rc_diag_request_delivery_unknown) }
                 poll()
             }) { stillAllowed ->
             if (stillAllowed) onAccepted()
             commandTranscript?.finish(id, if (stillAllowed) outcome else unauthorizedReportOutcome,
                 delivery.content.takeIf { stillAllowed }, contentKey)
-            updateStatus(when {
-                !stillAllowed -> "Request $unauthorizedReportOutcome"
+            updateStatus { when {
+                !stillAllowed -> requestStatus(unauthorizedReportOutcome)
                 message != null -> message
                 outcome == "completed" -> idleStatus()
-                else -> "Request $outcome"
-            })
+                else -> requestStatus(outcome)
+            } }
             poll()
         }
     }
@@ -764,7 +764,7 @@ internal class PhoneSession(
         if (connected && ownsBridge) BridgeAvailabilityService.transportRecoveryAdmission(this) else null
 
     private fun <T> request(work: () -> T, onConflict: (() -> Unit)? = null,
-        failureMessage: String = "Bridge disconnected. Start a new session to reconnect.",
+        failureMessage: String = app.getString(R.string.rc_diag_bridge_disconnected),
         retryTransport: Boolean = false, onUncertainTransport: (() -> Unit)? = null, complete: (T) -> Unit) {
         val ownsConnectedBridge = connected && ownsBridge
         val attempt = {
@@ -791,7 +791,7 @@ internal class PhoneSession(
                     onUncertainTransport != null && transportRecoveryAdmission() != null) {
                     onUncertainTransport()
                 } else if (failure is PhoneHttpFailure && failure.code == 409 && onConflict != null) onConflict()
-                else stop(if (failure is PhoneHttpFailure) "$failureMessage HTTP ${failure.code}." else failureMessage)
+                else stop(if (failure is PhoneHttpFailure) app.getString(R.string.rc_diag_http_failure, failureMessage, failure.code) else failureMessage)
             }
         }
         if (retryTransport) {
@@ -862,7 +862,7 @@ internal class PhoneSession(
                 val action = runCatching { PhoneAction.parse(raw, targets, allowInstalledCdp = installedCdp) }.getOrNull()
                 if (action == null) {
                     val id = raw.optString("id")
-                    if (id.isBlank() || id.length > 128) stop("Invalid request") else result(id, "denied", processGeneration = PhoneAction.generation(raw))
+                    if (id.isBlank() || id.length > 128) stop(app.getString(R.string.rc_diag_invalid_request)) else result(id, "denied", processGeneration = PhoneAction.generation(raw))
                 } else {
                     commandTranscript?.queue(action)
                     if ((action.name.startsWith("cdp_") && reply.browserSelection != null &&
@@ -1263,7 +1263,7 @@ internal class PhoneSession(
                 result(action.id, "unavailable")
                 return
             }
-            updateStatus("Running file operation…")
+            updateStatus { app.getString(R.string.rc_diag_file_running) }
             fun deliver(parsed: ShellResult) {
                 result(action.id, parsed.outcome, content = parsed.report, contentKey = "file_result",
                     reportAllowed = { operationAllowed() || parsed.report == null })
@@ -1314,7 +1314,7 @@ internal class PhoneSession(
         }
         val authorized = execution.processAuthorization(action.target, uid)
         val operationAllowed = { admission.isAllowed() && authorized?.invoke() == true }
-        updateStatus(app.getString(R.string.rc_shell_running))
+        updateStatus { app.getString(R.string.rc_shell_running) }
         val finish = requests.finishOnce<ShellResult> { finished ->
             val message = when (finished.outcome) {
                 "unknown" -> app.getString(R.string.rc_shell_unknown)
@@ -1339,7 +1339,7 @@ internal class PhoneSession(
     }
 
     private fun checkWorkspace(action: PhoneAction, deadline: Long, admission: PhoneCommandAdmission) {
-        updateStatus("Checking the Termux workspace…")
+        updateStatus { app.getString(R.string.rc_diag_termux_checking) }
         TermuxWorkspace.check(app, deadline) { outcome, message ->
             if (sessionActive()) result(action.id, outcome, message, legacyWorkspaceResult = true,
                 reportAllowed = admission::isAllowed)
@@ -1351,26 +1351,43 @@ internal class PhoneSession(
         val state = PhoneTunnel.state
         if (tunnelState == state) return
         tunnelState = state
-        updateStatus(idleStatus())
+        updateStatus(::idleStatus)
     }
 
     private fun idleStatus(): String {
         val label = when (val state = tunnelState) {
             null, PhoneTunnel.State.CONNECTED -> ""
-            PhoneTunnel.State.STOPPED -> PhoneTunnel.State.STARTING.label
-            else -> state.label
+            PhoneTunnel.State.STOPPED -> PhoneTunnel.State.STARTING.label(app)
+            else -> state.label(app)
         }
         return if (backgroundNotificationsMissing) app.getString(R.string.rc_background_foreground_only, label).trimStart() else label
     }
 
     private fun withdrawn() {
-        updateStatus("Request withdrawn or expired")
+        updateStatus { app.getString(R.string.rc_diag_request_withdrawn) }
         poll()
     }
 
-    private fun updateStatus(message: String) {
-        status = message
-        ownership.presentation?.onStatus(this, message)
+    private fun updateStatus(message: String) = updateStatus { message }
+
+    private fun updateStatus(message: () -> String) {
+        statusText = message
+        ownership.presentation?.onStatus(this, status)
+    }
+
+    private fun requestStatus(outcome: String): String {
+        val resource = when (outcome) {
+        "cancelled" -> R.string.rc_diag_request_cancelled
+        "denied" -> R.string.rc_diag_request_denied
+        "unknown" -> R.string.rc_diag_request_unknown
+        "unavailable" -> R.string.rc_diag_request_unavailable
+        "failed" -> R.string.rc_diag_request_failed
+        "expired" -> R.string.rc_diag_request_expired
+        "needs_user" -> R.string.rc_diag_request_needs_user
+        "completed" -> R.string.rc_diag_request_completed
+            else -> null
+        }
+        return if (resource != null) app.getString(resource) else app.getString(R.string.rc_diag_request_status, outcome)
     }
 
     private fun checkLocalMcp(mcp: McpBearer) {

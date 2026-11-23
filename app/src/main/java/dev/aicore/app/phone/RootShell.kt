@@ -1,5 +1,7 @@
 package dev.aicore.app.phone
 
+import android.content.Context
+import dev.aicore.app.R
 import java.io.File
 import java.io.ByteArrayOutputStream
 import android.os.SystemClock
@@ -10,19 +12,20 @@ import java.util.concurrent.TimeUnit
 internal object RootShell {
     enum class Identity { VERIFIED, UNAVAILABLE, UNVERIFIED }
 
-    enum class Failure(val message: String) {
-        MISSING_EXECUTABLE("Root command is unavailable. Check your existing root setup."),
-        LAUNCH_FAILED("Root check could not start. Check your root setup and try again."),
-        TIMED_OUT("Root check timed out. Check this app's access in your root manager, then retry."),
-        CANCELLED("Root check was interrupted. Return to control and try again."),
-        NONZERO_EXIT("Root command did not complete successfully. Check your root setup."),
-        UNEXPECTED_IDENTITY("Root command did not confirm UID 0. Check your root setup."),
-        OBSERVATION_FAILED("Root check result could not be read. Try again.")
+    enum class Failure(val message: String, val messageResource: Int) {
+        MISSING_EXECUTABLE("Root command is unavailable. Check your existing root setup.", R.string.rc_diag_root_missing),
+        LAUNCH_FAILED("Root check could not start. Check your root setup and try again.", R.string.rc_diag_root_launch),
+        TIMED_OUT("Root check timed out. Check this app's access in your root manager, then retry.", R.string.rc_diag_root_timeout),
+        CANCELLED("Root check was interrupted. Return to control and try again.", R.string.rc_diag_root_interrupted),
+        NONZERO_EXIT("Root command did not complete successfully. Check your root setup.", R.string.rc_diag_root_failed),
+        UNEXPECTED_IDENTITY("Root command did not confirm UID 0. Check your root setup.", R.string.rc_diag_root_identity),
+        OBSERVATION_FAILED("Root check result could not be read. Try again.", R.string.rc_diag_root_unreadable)
     }
 
     data class Verification(val identity: Identity, val failure: Failure? = null) {
         init { require((identity == Identity.VERIFIED) == (failure == null)) }
         val message: String get() = failure?.message ?: "Root access verified"
+        fun displayMessage(context: Context): String = context.getString(failure?.messageResource ?: R.string.rc_diag_root_verified)
     }
 
     fun executable(): String? {
