@@ -84,6 +84,25 @@ class OwnedCdpUserService @Keep constructor(private val context: Context) : Bind
         return true
     }
 
+    /** Fixed-purpose pipe helper entry points. No listener is exposed; the caller owns the child pipes. */
+    internal fun attachDirect(ownerPid: Int, packageName: String, expectedUid: Int): Boolean = synchronized(this) {
+        check(isCdpProcessIdentity(Process.myUid(), android.system.Os.getgid()))
+        if (ownerPid <= 0 || ownerPid == Process.myPid() || attached != null ||
+            !BrowserBackend.isPackageName(packageName) ||
+            InstalledCdpEndpoint.packageUid(context.packageManager, packageName) != expectedUid
+        ) return@synchronized false
+        attached = runCatching { attach(ownerPid, packageName) }.getOrNull()
+        attached != null
+    }
+
+    internal fun executeDirect(
+        ownerPid: Int, packageName: String, action: String, argument: String, text: String?,
+    ): JSONObject? = synchronized(this) {
+        check(isCdpProcessIdentity(Process.myUid(), android.system.Os.getgid()))
+        if (!BrowserBackend.isPackageName(packageName) || !validAction(packageName, action, argument, text)) return@synchronized null
+        runCatching { execute(ownerPid, packageName, action, argument, text) }.getOrNull()
+    }
+
     private fun attach(pid: Int, packageName: String): Attachment? {
         if (packageName == BrowserBackend.BUILT_IN) {
             val transport = OwnedCdpTransport(pid, ownerUid)

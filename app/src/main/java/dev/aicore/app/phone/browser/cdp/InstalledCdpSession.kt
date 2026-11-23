@@ -6,9 +6,11 @@ import android.content.ServiceConnection
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.Process
+import android.system.Os
+import dev.aicore.app.phone.RootShell
 import dev.aicore.app.phone.browser.BrowserBackend
 import java.util.concurrent.Executors
-import moe.shizuku.server.IShizukuService
 import org.json.JSONObject
 import rikka.shizuku.Shizuku
 
@@ -20,6 +22,7 @@ internal class InstalledCdpSession(
     context: Context,
     private val currentBackend: () -> String,
     private val isActive: () -> Boolean,
+    private val allowDirectRoot: () -> Boolean = { false },
     private val onChanged: () -> Unit = {},
 ) {
     private val app = context.applicationContext
@@ -30,19 +33,28 @@ internal class InstalledCdpSession(
         .daemon(false)
         .version(3)
     private var attachment: Attachment? = null
+    private var directAttachment: DirectAttachment? = null
+    private var unavailableReason: String? = null
 
-    val isEnabled: Boolean get() = attachment != null
+    val isEnabled: Boolean get() = attachment != null || directAttachment != null
 
     fun readyFor(packageName: String): Boolean = attachment?.let {
         it.packageName == packageName && it.remote != null && isUsable(it)
+    } == true || directAttachment?.let {
+        it.packageName == packageName && it.transport?.alive == true && it.authorized()
     } == true
 
     fun refreshBackend() {
-        if (attachment?.let { !isUsable(it) } == true) disable()
+        if (attachment?.let { !isUsable(it) } == true || directAttachment?.let { !it.authorized() } == true) disable()
     }
 
     fun enable(onResult: (Boolean) -> Unit = {}) {
         refreshBackend()
+        directAttachment?.let { opening ->
+            if (opening.transport != null) onResult(true)
+            else opening.waiters.add(onResult)
+            return
+        }
         val opening = attachment
         if (opening != null) {
             if (opening.remote != null) onResult(true)
@@ -51,13 +63,19 @@ internal class InstalledCdpSession(
             return
         }
         val packageName = currentBackend()
-        val shizukuBinder = Shizuku.getBinder()
-        if (!isActive() || !BrowserBackend.isPackageName(packageName) || shizukuBinder == null ||
-            !granted(shizukuBinder) || BrowserBackend.installed(app).none { it.packageName == packageName }
+        if (!isActive() || !BrowserBackend.isPackageName(packageName) ||
+            BrowserBackend.installed(app).none { it.packageName == packageName }
         ) {
+            unavailableReason = "browser_unavailable"
             onResult(false)
             return
         }
+        val shizukuBinder = Shizuku.getBinder()
+        if (shizukuBinder == null || !granted(shizukuBinder)) {
+            enableDirect(packageName, onResult)
+            return
+        }
+        unavailableReason = null
         val candidate = Attachment(packageName, shizukuBinder, onResult)
         attachment = candidate
         Shizuku.addBinderDeadListener(candidate.dead)
@@ -67,6 +85,16 @@ internal class InstalledCdpSession(
     }
 
     fun disable() {
+        val previousDirect = directAttachment
+        directAttachment = null
+        previousDirect?.let {
+            it.cancelled = true
+            main.removeCallbacks(it.checkState)
+            main.removeCallbacks(it.timeout)
+            it.transport?.close()
+            it.complete(false)
+            onChanged()
+        }
         val previous = attachment ?: return
         attachment = null
         previous.cancelled = true
@@ -102,6 +130,10 @@ internal class InstalledCdpSession(
         enable { connected ->
             if (!admitted() || !isActive() || currentBackend() != packageName) {
                 onResult("cancelled", null)
+                return@enable
+            }
+            directAttachment?.let { direct ->
+                executeDirect(direct, connected, action, argument, text, admitted, isStatus, mutates, onResult)
                 return@enable
             }
             val session = attachment
@@ -143,19 +175,128 @@ internal class InstalledCdpSession(
     }
 
     private fun status(packageName: String, result: JSONObject = JSONObject()): JSONObject =
-        result.put("enabled", attachment?.packageName == packageName)
+        result.put("enabled", attachment?.packageName == packageName || directAttachment?.packageName == packageName)
             .put("ready", readyFor(packageName))
             .put("adapter", "android_installed_browser")
             .put("package_name", packageName)
+            .put("transport", directAttachment?.let { if (it.root) "su" else "android_shell" }
+                ?: if (attachment != null) "shizuku" else JSONObject.NULL)
+            .also { unavailableReason?.let { reason -> it.put("unavailable_reason", reason) } }
 
     private fun isUsable(candidate: Attachment): Boolean = candidate.authorized()
 
-    private fun granted(binder: IBinder): Boolean = runCatching {
-        // The Shizuku SDK caches permission, which can be revoked while the same broker stays alive.
-        Shizuku.getBinder() === binder && !Shizuku.isPreV11() && Shizuku.getVersion() >= 13 &&
-            isCdpBrokerUid(Shizuku.getUid()) && IShizukuService.Stub.asInterface(binder).checkSelfPermission() &&
-            Shizuku.getBinder() === binder
-    }.getOrDefault(false)
+    private fun granted(binder: IBinder): Boolean = installedCdpShizukuGranted(binder)
+
+    private fun enableDirect(packageName: String, onResult: (Boolean) -> Unit) {
+        val nativeShell = isCdpProcessIdentity(Process.myUid(), Os.getgid()) &&
+            (Process.myUid() != 0 || allowDirectRoot())
+        val root = !nativeShell
+        val uid = InstalledCdpEndpoint.packageUid(app.packageManager, packageName)
+        if (uid == null || (!nativeShell && !directCdpRootAllowed(allowDirectRoot(), RootShell.verifiedExecutable()))) {
+            unavailableReason = "privileged_access_required"
+            onResult(false)
+            return
+        }
+        val candidate = DirectAttachment(packageName, uid, root, onResult)
+        directAttachment = candidate
+        main.postDelayed(candidate.timeout, 20_000L)
+        worker.execute {
+            var failureReason = "privileged_transport_or_debug_socket_unavailable"
+            val connection = DirectCdpTransport.open(app, packageName, uid, root, candidate::authorized) { failureReason = it }
+            main.post {
+                if (directAttachment !== candidate || !candidate.authorized()) {
+                    connection?.close()
+                    if (directAttachment === candidate) {
+                        unavailableReason = "privileged_access_required"
+                        disable()
+                    }
+                    return@post
+                }
+                if (connection == null) {
+                    unavailableReason = failureReason
+                    disable()
+                } else {
+                    main.removeCallbacks(candidate.timeout)
+                    candidate.transport = connection
+                    unavailableReason = null
+                    candidate.complete(true)
+                    main.postDelayed(candidate.checkState, 1000)
+                    onChanged()
+                }
+            }
+        }
+    }
+
+    private inner class DirectAttachment(
+        val packageName: String, val uid: Int, val root: Boolean, onResult: (Boolean) -> Unit,
+    ) {
+        @Volatile var cancelled = false
+        var transport: DirectCdpTransport? = null
+        val timeout = Runnable {
+            if (directAttachment === this) {
+                unavailableReason = "helper_start_timeout"
+                disable()
+            }
+        }
+        val waiters = mutableListOf(onResult)
+        val checkState = object : Runnable {
+            override fun run() {
+                if (directAttachment !== this@DirectAttachment) return
+                if (!authorized() || transport?.alive != true) disable()
+                else main.postDelayed(this, 1000)
+            }
+        }
+
+        fun authorized(): Boolean = isActive() &&
+            cdpBackendAuthorized(packageName, currentBackend(), cancelled) {
+                InstalledCdpEndpoint.packageUid(app.packageManager, packageName) == uid &&
+                    if (root) directCdpRootAllowed(allowDirectRoot(), RootShell.verifiedExecutable())
+                    else isCdpProcessIdentity(Process.myUid(), Os.getgid()) && (Process.myUid() != 0 || allowDirectRoot())
+            }
+
+        fun complete(success: Boolean) {
+            val pending = waiters.toList()
+            waiters.clear()
+            pending.forEach { it(success) }
+        }
+    }
+
+    private fun executeDirect(
+        session: DirectAttachment, connected: Boolean, action: String, argument: String, text: String?,
+        admitted: () -> Boolean, isStatus: Boolean, mutates: Boolean,
+        onResult: (String, JSONObject?) -> Unit,
+    ) {
+        val transport = session.transport
+        if (!connected || transport == null) {
+            if (isStatus) onResult("completed", status(session.packageName)) else onResult("unavailable", null)
+            return
+        }
+        worker.execute {
+            var dispatched = false
+            val permitted = session.authorized() && admitted()
+            val response = if (permitted) transport.call(action, argument, text,
+                { session.authorized() && admitted() }, { dispatched = true }) else null
+            main.post {
+                val unknown = mutates && dispatched
+                when {
+                    directAttachment !== session || !session.authorized() || !admitted() -> {
+                        if (directAttachment === session && !session.authorized()) disable()
+                        onResult(if (unknown) "unknown" else "cancelled", null)
+                    }
+                    response == null -> {
+                        unavailableReason = "privileged_transport_or_debug_socket_unavailable"
+                        disable()
+                        if (isStatus) onResult("completed", status(session.packageName))
+                        else onResult(if (unknown) "unknown" else "unavailable", null)
+                    }
+                    isStatus -> onResult("completed", status(session.packageName, response))
+                    response.optBoolean("unavailable") -> onResult("unavailable", null)
+                    response.optBoolean("unknown") -> onResult("unknown", null)
+                    else -> onResult("completed", response.takeIf { it.length() > 0 })
+                }
+            }
+        }
+    }
 
     private inner class Attachment(
         val packageName: String,

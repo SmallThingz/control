@@ -71,6 +71,9 @@ internal class PhoneSession(
     @Volatile private var installedCdpRevision: String? = null
     private val installedCdp = InstalledCdpSession(app, { phoneBrowserSelection(app).packageName }, isActive = {
         active && installedCdpRevision == phoneBrowserSelection(app).revision
+    }, allowDirectRoot = {
+        "root" in targets && execution.rootState() == "verified" &&
+            dev.aicore.app.phone.browser.cdp.installedCdpRootSelected(app)
     })
     private val ownership = PhoneSessionOwnership<Presentation>()
     private val pendingBinaryTransfers = mutableMapOf<String, () -> Unit>()

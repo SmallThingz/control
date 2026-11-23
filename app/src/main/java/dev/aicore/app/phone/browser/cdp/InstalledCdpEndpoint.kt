@@ -9,7 +9,7 @@ internal data class InstalledCdpEndpoint(val socket: String, val uid: Int) {
     companion object {
         // The documented Chrome endpoint is fixed. Other Chromium browsers may expose
         // a package-specific name. Every candidate still requires peer verification.
-        private val socketPattern = Regex("[A-Za-z0-9_.-]{1,85}_devtools_remote")
+        private val socketPattern = Regex("[A-Za-z0-9_.-]{1,85}_devtools_remote(?:_[0-9]{1,10})?")
 
         fun sockets(packageName: String, unixSockets: Sequence<String>): List<String> {
             if (!BrowserBackend.isPackageName(packageName)) return emptyList()
@@ -20,7 +20,7 @@ internal data class InstalledCdpEndpoint(val socket: String, val uid: Int) {
                 unixSockets.take(16_384)
                     .mapNotNull { it.trim().substringAfterLast(' ').takeIf { name -> name.startsWith('@') } }
                     .map { it.drop(1) }
-                    .filter { it.matches(socketPattern) }
+                    .filter { it.length <= 107 && it.matches(socketPattern) }
                     .distinct()
                     .take(32)
                     .forEach { if (it !in this) add(it) }

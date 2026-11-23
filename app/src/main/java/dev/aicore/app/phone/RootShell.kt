@@ -10,6 +10,12 @@ import java.util.concurrent.TimeUnit
 
 /** Ordinary app-authorized su only; never a Shizuku or ADB transport. */
 internal object RootShell {
+    @Volatile private var verifiedSu: String? = null
+
+    /** Process-local proof from an observed UID-0 check, never an installed-su or preference guess. */
+    internal fun verifiedExecutable(): String? = verifiedSu
+    internal fun invalidateVerifiedAccess() { verifiedSu = null }
+
     enum class Identity { VERIFIED, UNAVAILABLE, UNVERIFIED }
 
     enum class Failure(val message: String, val messageResource: Int) {
@@ -44,10 +50,15 @@ internal object RootShell {
             "exec " + command.arguments().joinToString(" ", transform = ::quote)
 
     fun identify(deadline: Long, active: () -> Boolean): Verification {
-        val su = executable() ?: return Verification(Identity.UNAVAILABLE, Failure.MISSING_EXECUTABLE)
+        val su = executable() ?: run {
+            invalidateVerifiedAccess()
+            return Verification(Identity.UNAVAILABLE, Failure.MISSING_EXECUTABLE)
+        }
         val result = ShellResult.observe(ShellCommand(su, listOf("-c", "cd / && /system/bin/id -u && /system/bin/pwd -P"), "/"),
             ROOT_UID, deadline, active = active)
-        return verification(result)
+        return verification(result).also {
+            verifiedSu = su.takeIf { _ -> it.identity == Identity.VERIFIED && active() }
+        }
     }
 
     internal fun verification(result: ShellResult): Verification {
