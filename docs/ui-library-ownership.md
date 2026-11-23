@@ -8,6 +8,7 @@ Control binds product content, state and actions. The shared UI library owns eve
 | --- | --- | --- |
 | Control | `1bc5f11f700289316662d2c7ed21708ebd8c7d7b` | Application source reviewed below |
 | Reverb | `283a14e261a2a71437eecf1cad17b5d9a075ad49` | Read-only reference checkout verified against upstream HEAD |
+| Reverb's NativeUI dependency | `b813794d77524592e9db9089dd5513c0d656093f` | Pinned in Reverb's `third_party/native-ui.json`. Compare both dependency revisions when verifying shared runtime behavior. |
 | Control's NativeUI dependency | `2ad480784da8e6a7724d1081d09b28a095fd9783` | Exact base in `third_party/native-ui/source.json`. Gradle verifies the full file set and digests before inclusion. |
 
 The inventory describes source ownership at these revisions. It records candidate library responsibilities for the upstream owner. Runtime screenshots, branch publication and migration of a component require separate evidence.
