@@ -144,22 +144,21 @@ internal class InstalledCdpSession(
                 return@enable
             }
             worker.execute {
-                var dispatched = false
+                val dispatch = CdpDispatchState(mutates)
                 val permitted = admitted()
                 val response = if (permitted) {
-                    session.call(binder, action, argument, text, admitted) { dispatched = true }
+                    session.call(binder, action, argument, text, admitted, dispatch::markDispatched)
                 } else null
                 main.post {
-                    val unknown = mutates && dispatched
                     if (attachment !== session || !isUsable(session)) {
                         if (attachment === session) disable()
-                        onResult(if (unknown) "unknown" else "cancelled", null)
+                        onResult(dispatch.failure(cancelled = true), null)
                     } else if (!permitted || !admitted()) {
-                        onResult(if (unknown) "unknown" else "cancelled", null)
+                        onResult(dispatch.failure(cancelled = true), null)
                     } else if (response == null) {
                         disable()
                         if (isStatus) onResult("completed", status(packageName))
-                        else onResult(if (unknown) "unknown" else "unavailable", null)
+                        else onResult(dispatch.failure(cancelled = false), null)
                     } else if (isStatus) {
                         onResult("completed", status(packageName, response))
                     } else if (response.optBoolean("unavailable")) {
@@ -272,22 +271,21 @@ internal class InstalledCdpSession(
             return
         }
         worker.execute {
-            var dispatched = false
+            val dispatch = CdpDispatchState(mutates)
             val permitted = session.authorized() && admitted()
             val response = if (permitted) transport.call(action, argument, text,
-                { session.authorized() && admitted() }, { dispatched = true }) else null
+                { session.authorized() && admitted() }, dispatch::markDispatched) else null
             main.post {
-                val unknown = mutates && dispatched
                 when {
                     directAttachment !== session || !session.authorized() || !admitted() -> {
                         if (directAttachment === session && !session.authorized()) disable()
-                        onResult(if (unknown) "unknown" else "cancelled", null)
+                        onResult(dispatch.failure(cancelled = true), null)
                     }
                     response == null -> {
                         unavailableReason = "privileged_transport_or_debug_socket_unavailable"
                         disable()
                         if (isStatus) onResult("completed", status(session.packageName))
-                        else onResult(if (unknown) "unknown" else "unavailable", null)
+                        else onResult(dispatch.failure(cancelled = false), null)
                     }
                     isStatus -> onResult("completed", status(session.packageName, response))
                     response.optBoolean("unavailable") -> onResult("unavailable", null)

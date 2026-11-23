@@ -5,10 +5,10 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.Process
+import android.os.SystemClock
 import android.system.Os
 import dev.aicore.app.phone.RootShell
 import java.util.concurrent.Executors
-import java.util.concurrent.atomic.AtomicLong
 import moe.shizuku.server.IShizukuService
 import rikka.shizuku.Shizuku
 
@@ -21,16 +21,23 @@ internal fun directCdpRootAllowed(selected: Boolean, verifiedExecutable: String?
 internal fun installedCdpRootSelected(context: Context): Boolean =
     context.getSharedPreferences("rc.target-selection", Context.MODE_PRIVATE).getBoolean("rc.rootSelected", false)
 
-/** UI-only cached availability. Actual attachment independently revalidates the route and browser peer. */
+private fun nativeCdpAccess(context: Context): Boolean =
+    isCdpProcessIdentity(Process.myUid(), Os.getgid()) &&
+        (Process.myUid() != 0 || installedCdpRootSelected(context))
+
+/** UI cache only; saving and actual attachment independently revalidate authority. */
 internal fun installedCdpAccessAvailable(context: Context): Boolean =
-    (isCdpProcessIdentity(Process.myUid(), Os.getgid()) &&
-        (Process.myUid() != 0 || installedCdpRootSelected(context))) ||
-        directCdpRootAllowed(installedCdpRootSelected(context), RootShell.verifiedExecutable()) ||
-        InstalledCdpAccessCache.shizukuReady()
+    nativeCdpAccess(context) || InstalledCdpAccessCache.ready(context)
+
+/** Worker-only. Never asks Shizuku for a grant; root is rechecked only after prior successful opt-in. */
+internal fun installedCdpAccessGrantedNow(context: Context): Boolean {
+    check(Looper.myLooper() != Looper.getMainLooper()) { "CDP access check requires a worker" }
+    return InstalledCdpAccessCache.checkNow(context.applicationContext)
+}
 
 internal fun refreshInstalledCdpAccess(context: Context, onChanged: () -> Unit = {}) {
-    // Context is not retained. Callers must supply lifecycle-safe callbacks; root proof comes from existing verification.
-    InstalledCdpAccessCache.refresh(onChanged)
+    // Only application Context is retained. Callback must be weak/lifecycle-safe.
+    InstalledCdpAccessCache.refresh(context.applicationContext, onChanged)
 }
 
 internal fun installedCdpShizukuGranted(binder: IBinder): Boolean = runCatching {
@@ -42,19 +49,38 @@ internal fun installedCdpShizukuGranted(binder: IBinder): Boolean = runCatching 
 private object InstalledCdpAccessCache {
     private val worker = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
-    private val generation = AtomicLong()
-    @Volatile private var grantedBinder: IBinder? = null
+    private val state = CdpAccessState<IBinder>()
 
-    fun shizukuReady(): Boolean = grantedBinder?.let { it === Shizuku.getBinder() && it.isBinderAlive } == true
+    fun ready(context: Context): Boolean {
+        val proof = state.snapshot()
+        return (proof.root && directCdpRootAllowed(installedCdpRootSelected(context), RootShell.verifiedExecutable())) ||
+            proof.broker?.let { it === Shizuku.getBinder() && it.isBinderAlive } == true
+    }
 
-    fun refresh(onChanged: () -> Unit) {
-        val request = generation.incrementAndGet()
+    private fun probe(context: Context, revision: Long): CdpAccessProof<IBinder> {
+        val root = if (directCdpRootAllowed(installedCdpRootSelected(context), RootShell.verifiedExecutable())) {
+            RootShell.identify(SystemClock.elapsedRealtime() + 8_000L) {
+                state.current(revision) && installedCdpRootSelected(context)
+            }.identity == RootShell.Identity.VERIFIED
+        } else false
+        val binder = Shizuku.getBinder()
+        val broker = binder?.takeIf(::installedCdpShizukuGranted)
+        return CdpAccessProof(broker, root)
+    }
+
+    fun checkNow(context: Context): Boolean {
+        val observed = state.recheck { probe(context, it) }
+        return nativeCdpAccess(context) ||
+            (observed.root && directCdpRootAllowed(installedCdpRootSelected(context), RootShell.verifiedExecutable())) ||
+            observed.broker?.let { it === Shizuku.getBinder() && it.isBinderAlive } == true
+    }
+
+    fun refresh(context: Context, onChanged: () -> Unit) {
+        val revision = state.begin()
         worker.execute {
-            val binder = Shizuku.getBinder()
-            val granted = binder?.takeIf(::installedCdpShizukuGranted)
+            val observed = probe(context, revision)
             main.post {
-                if (generation.get() == request) grantedBinder = granted
-                onChanged()
+                if (state.complete(revision, observed)) onChanged()
             }
         }
     }

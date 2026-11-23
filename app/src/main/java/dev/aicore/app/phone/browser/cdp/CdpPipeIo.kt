@@ -39,9 +39,23 @@ internal fun closeOwnedCdpChild(child: Process) {
 }
 
 
-/** Admission is checked on the actual writer thread, after any scheduling delay. */
-internal fun writeCdpPipeRequest(output: OutputStream, bytes: ByteArray, admitted: () -> Boolean) {
+/** Short lock contains only state/marker updates, never admission IPC or pipe I/O. */
+internal class CdpWriteGate {
+    private var cancelled = false
+    @Synchronized fun begin(onDispatch: () -> Unit) {
+        check(!cancelled) { "CDP write cancelled" }
+        onDispatch()
+    }
+    @Synchronized fun cancel() { cancelled = true }
+}
+
+/** Admission and the dispatch marker belong to the actual writer, after any scheduling delay. */
+internal fun writeCdpPipeRequest(
+    output: OutputStream, bytes: ByteArray, admitted: () -> Boolean,
+    gate: CdpWriteGate = CdpWriteGate(), onDispatch: () -> Unit = {},
+) {
     check(admitted()) { "CDP route no longer admitted" }
+    gate.begin(onDispatch)
     output.write(bytes)
     output.flush()
 }

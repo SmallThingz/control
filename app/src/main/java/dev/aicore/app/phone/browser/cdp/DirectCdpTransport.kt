@@ -18,6 +18,7 @@ import org.json.JSONObject
 internal class DirectCdpTransport private constructor(private val child: Process, private val root: Boolean) : AutoCloseable {
     private val closed = AtomicBoolean()
     private var nextSequence = 0L
+    @Volatile private var pendingWrite: CdpWriteGate? = null
     val alive: Boolean get() = !closed.get() && child.isAlive
 
     @Synchronized fun call(
@@ -36,13 +37,14 @@ internal class DirectCdpTransport private constructor(private val child: Process
         if (bytes.size > CDP_PIPE_LIMIT || !admitted()) return null
         val deadline = SystemClock.elapsedRealtime() + 10_000L
         return runCatching {
-            // Once a pipe write may have happened, a failed response is an uncertain mutation, never retried.
             nextSequence++
-            onDispatch()
+            val gate = CdpWriteGate()
+            pendingWrite = gate
             val write = CompletableFuture<Unit>()
             thread(name = "control-cdp-pipe-write", isDaemon = true) {
                 try {
-                    writeCdpPipeRequest(child.outputStream, bytes) { alive && admitted() }
+                    writeCdpPipeRequest(child.outputStream, bytes,
+                        admitted = { alive && admitted() }, gate = gate, onDispatch = onDispatch)
                     write.complete(Unit)
                 } catch (failure: Exception) { write.completeExceptionally(failure) }
             }
@@ -71,6 +73,7 @@ internal class DirectCdpTransport private constructor(private val child: Process
 
     override fun close() {
         if (!closed.compareAndSet(false, true)) return
+        pendingWrite?.cancel()
         // Never block the UI behind a pipe writer. Only this owned child and its streams are closed.
         thread(name = "control-cdp-close", isDaemon = true) {
             closeOwnedCdpChild(child)

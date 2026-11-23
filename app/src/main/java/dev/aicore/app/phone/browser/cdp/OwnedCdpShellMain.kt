@@ -2,6 +2,7 @@ package dev.aicore.app.phone.browser.cdp
 
 import android.content.Context
 import android.os.Process
+import android.os.Looper
 import android.system.Os
 import androidx.annotation.Keep
 import dev.aicore.app.phone.browser.BrowserBackend
@@ -48,6 +49,9 @@ object OwnedCdpShellMain {
             require(ownerPackage != browserPackage && expectedUid >= 10_000 && ownerPid > 0)
             // app_process is not an app process. Unsupported platform context access fails closed.
             startupStage = "platform_context_unavailable"
+            // ActivityThread constructs Handler fields; app_process does not prepare Java's main Looper.
+            if (Looper.myLooper() == null) Looper.prepareMainLooper()
+            check(Looper.myLooper() === Looper.getMainLooper())
             val threadClass = Class.forName("android.app.ActivityThread")
             val thread = threadClass.getMethod("systemMain").invoke(null)
             val system = threadClass.getMethod("getSystemContext").invoke(thread) as Context

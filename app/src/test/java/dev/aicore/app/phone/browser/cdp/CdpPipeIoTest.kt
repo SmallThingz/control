@@ -60,6 +60,39 @@ class CdpPipeIoTest {
         assertEquals(0, output.size())
     }
 
+    @Test fun revokedBeforeDispatchIsCancelledAndWritesNothing() {
+        val output = ByteArrayOutputStream()
+        val state = CdpDispatchState(mutates = true)
+        val gate = CdpWriteGate()
+        gate.cancel()
+        try {
+            writeCdpPipeRequest(output, "request".toByteArray(), { true }, gate, state::markDispatched)
+            fail("Cancelled gate wrote")
+        } catch (_: IllegalStateException) { }
+        assertEquals(0, output.size())
+        assertEquals("cancelled", state.failure(cancelled = true))
+    }
+
+    @Test fun revokedAfterMutationDispatchIsUnknownAndNeverRetried() {
+        val state = CdpDispatchState(mutates = true)
+        var allowed = true
+        var writes = 0
+        val output = object : OutputStream() {
+            override fun write(value: Int) {
+                writes++
+                allowed = false
+                throw java.io.IOException("reply unavailable after dispatch")
+            }
+        }
+        try {
+            writeCdpPipeRequest(output, byteArrayOf(1), { allowed }, onDispatch = state::markDispatched)
+            fail("Lost response accepted")
+        } catch (_: java.io.IOException) { }
+        assertEquals("unknown", state.failure(cancelled = true))
+        assertEquals("unknown", state.failure(cancelled = false))
+        assertEquals(1, writes)
+    }
+
     @Test fun cleanupDestroysChildBeforeClosingBlockedWriter() {
         val writerEntered = CountDownLatch(1)
         val destroyed = CountDownLatch(1)

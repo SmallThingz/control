@@ -47,10 +47,12 @@ class DirectCdpTransportTest {
         val names = InstalledCdpEndpoint.sockets("com.android.chrome", sequenceOf(
             "0 0 0 0 0 0 @chrome_devtools_remote_123",
             "0 0 0 0 0 0 @unrelated_socket",
+            "0 0 0 0 0 0 @webview_devtools_remote_1234",
             "0 0 0 0 0 0 @evil/devtools_remote_123",
         ))
         assertTrue(names.contains("chrome_devtools_remote_123"))
         assertFalse(names.contains("unrelated_socket"))
+        assertFalse(names.contains("webview_devtools_remote_1234"))
         assertFalse(names.any { '/' in it })
         assertFalse(verifiedCdpPeer(10001, 123, 10002, 123))
         assertFalse(verifiedCdpPeer(10001, 123, 10001, 124))

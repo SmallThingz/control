@@ -20,7 +20,7 @@ internal data class InstalledCdpEndpoint(val socket: String, val uid: Int) {
                 unixSockets.take(16_384)
                     .mapNotNull { it.trim().substringAfterLast(' ').takeIf { name -> name.startsWith('@') } }
                     .map { it.drop(1) }
-                    .filter { it.length <= 107 && it.matches(socketPattern) }
+                    .filter { it.length <= 107 && it.matches(socketPattern) && !it.startsWith("webview_devtools_remote") }
                     .distinct()
                     .take(32)
                     .forEach { if (it !in this) add(it) }
