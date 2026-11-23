@@ -87,7 +87,7 @@
     <string name="browser_site_changed">A conexão do site mudou. Reabra as configurações do site.</string>
     <string name="browser_site_control_midi_devices">Controlar seus dispositivos MIDI?</string>
     <string name="browser_site_information">Informações do site</string>
-    <string name="browser_site_permission_prompt">Permitir acesso ao site?</string>
+    <string name="browser_site_permission_prompt">Permitir que o site acesse?</string>
     <string name="browser_site_permissions_full">O limite de permissões de sites foi atingido. Redefina uma escolha salva antes de adicionar outra.</string>
     <string name="browser_site_play_protected_media">Reproduzir conteúdo protegido?</string>
     <string name="browser_site_settings">Configurações do site</string>

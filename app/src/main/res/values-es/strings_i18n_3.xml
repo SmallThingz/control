@@ -85,7 +85,7 @@
     <string name="rc_shell_identity_unavailable">control no pudo verificar la identidad del shell seleccionado.</string>
     <string name="rc_shell_needs_access">Activa el acceso al espacio de trabajo de Termux antes de iniciar una sesión.</string>
     <string name="rc_shell_running">Ejecutando comando…</string>
-    <string name="rc_shell_unknown">control no observó la salida del comando. El comando o sus procesos secundarios podrían seguir ejecutándose.</string>
+    <string name="rc_shell_unknown">control no observó la finalización del comando. El comando o sus procesos secundarios podrían seguir ejecutándose.</string>
     <string name="rc_shizuku_access_help">Abre Shizuku y permite control en las apps autorizadas.</string>
     <string name="rc_shizuku_denied">Permiso de Shizuku denegado.</string>
     <string name="rc_shizuku_enable_current_mode">Activa Shizuku para su modo actual antes de iniciar.</string>

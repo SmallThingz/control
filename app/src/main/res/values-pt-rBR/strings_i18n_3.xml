@@ -78,7 +78,7 @@
     <string name="rc_settings_integration_apply_failed">Algumas alterações de integração estão pendentes. Confira o status da integração e tente novamente.</string>
     <string name="rc_settings_integrations">Integrações</string>
     <string name="rc_settings_interrupted">O salvamento foi interrompido. As configurações anteriores foram mantidas.</string>
-    <string name="rc_settings_pending">Aplicação pendente</string>
+    <string name="rc_settings_pending">Alterações por aplicar</string>
     <string name="rc_settings_title">Configurações</string>
     <string name="rc_settings_tunnel">Provedor</string>
     <string name="rc_settings_undo">Desfazer alterações</string>
