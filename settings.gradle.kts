@@ -6,5 +6,5 @@ dependencyResolutionManagement {
     repositories { google(); mavenCentral() }
 }
 rootProject.name = "control"
-include(":app")
+include(":app", ":ui-ownership-lint")
 apply(from = "gradle/native-ui.settings.gradle")
