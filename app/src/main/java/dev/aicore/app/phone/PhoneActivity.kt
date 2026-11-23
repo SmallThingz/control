@@ -116,9 +116,10 @@ class PhoneActivity : Activity() {
     private lateinit var rootShellChoice: NativeToggleRow
     private lateinit var controlsScroll: ControlsScroll
     private lateinit var commandTranscript: PhoneCommandTranscriptView
-    private lateinit var header: View
+    private lateinit var header: NativeCenteredTopBarLayout
     private lateinit var headerTitle: TextView
     private lateinit var appIcon: View
+    private lateinit var commandCounts: LinearLayout
     private lateinit var pendingCommands: NativeText
     private lateinit var completedCommands: NativeText
     private var lastCommandCounts: Pair<Long, Long>? = null
@@ -268,8 +269,15 @@ class PhoneActivity : Activity() {
         }
         settingsButton = style.toolbarIcon(R.drawable.rc_material_settings, getString(R.string.rc_settings_title)) { showScreen(Screen.SETTINGS) }
         appIcon = style.brandIcon(getString(R.string.rc_about_control), ::showAbout)
-        pendingCommands = commandCount(R.drawable.rc_material_history)
-        completedCommands = commandCount(R.drawable.rc_material_check)
+        pendingCommands = commandCount()
+        completedCommands = commandCount()
+        commandCounts = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPaddingRelative(dp(12), 0, 0, 0)
+            addView(pendingCommands, LinearLayout.LayoutParams(-2, -2))
+            addView(completedCommands, LinearLayout.LayoutParams(-2, -2))
+            visibility = View.GONE
+        }
         headerTitle = style.text(getString(R.string.rc_settings_title), heading = true).apply {
             gravity = android.view.Gravity.CENTER
         }
@@ -277,20 +285,16 @@ class PhoneActivity : Activity() {
         applySettings = style.toolbarIcon(R.drawable.rc_material_check, getString(R.string.rc_settings_apply), ::applyTunnelSettings)
         header = NativeCenteredTopBarLayout(this, resources.displayMetrics.density,
             navigationView = FrameLayout(this).apply {
-                addView(browserButton, -2, -2)
+                addView(commandCounts, -2, -2)
                 addView(headerBack, -2, -2)
                 addView(undoSettings, -2, -2)
             },
             titleView = FrameLayout(this).apply {
-                addView(LinearLayout(this@PhoneActivity).apply {
-                    gravity = android.view.Gravity.CENTER
-                    addView(pendingCommands, LinearLayout.LayoutParams(dp(64), -2))
-                    addView(appIcon, LinearLayout.LayoutParams(-2, -2))
-                    addView(completedCommands, LinearLayout.LayoutParams(dp(64), -2))
-                }, FrameLayout.LayoutParams(-2, -2, android.view.Gravity.CENTER))
+                addView(appIcon, FrameLayout.LayoutParams(-2, -2, android.view.Gravity.CENTER))
                 addView(headerTitle, FrameLayout.LayoutParams(-2, -2, android.view.Gravity.CENTER))
             },
             actionView = LinearLayout(this).apply {
+                addView(browserButton, -2, -2)
                 addView(settingsButton, -2, -2)
                 addView(applySettings, -2, -2)
             },
@@ -1755,18 +1759,12 @@ class PhoneActivity : Activity() {
         }
     }
 
-    private fun commandCount(icon: Int) = style.text(secondary = true).apply {
-        gravity = android.view.Gravity.CENTER
+    private fun commandCount() = style.text(secondary = true).apply {
+        gravity = android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL
         setSingleLine(true)
+        maxWidth = dp(116)
         ellipsize = TextUtils.TruncateAt.END
-        val glyph = requireNotNull(getDrawable(icon)).mutate().apply {
-            setTint(style.colors.muted)
-            setBounds(0, 0, dp(16), dp(16))
-        }
-        setCompoundDrawablesRelative(glyph, null, null, null)
-        compoundDrawablePadding = dp(3)
         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
-        visibility = View.GONE
     }
 
     private fun bindCommandTranscript(entries: PhoneCommandSnapshot) {
@@ -1775,12 +1773,21 @@ class PhoneActivity : Activity() {
         if (counts == lastCommandCounts) return
         lastCommandCounts = counts
         fun bind(view: NativeText, count: Long, label: Int) {
-            val text = compactCommandCount.format(count)
+            val text = getString(label) + ": " + compactCommandCount.format(count)
             if (!text.contentEquals(view.text)) view.text = text
             view.contentDescription = getString(label) + ": " + exactCommandCount.format(count)
         }
         bind(pendingCommands, entries.pendingCount, R.string.rc_target_pending)
         bind(completedCommands, entries.completedCount, R.string.rc_command_succeeded)
+    }
+
+    private fun renderCommandCounts(shown: Boolean) {
+        commandCounts.visibility = if (shown) View.VISIBLE else View.GONE
+        // The shared centered bar sizes its height from the title slot.
+        // Reserve both label lines there so large system fonts stay within the bar.
+        val countLineHeight = maxOf(pendingCommands.lineHeight,
+            pendingCommands.paint.fontMetricsInt.let { it.bottom - it.top }) + dp(2)
+        header.titleView.minimumHeight = if (shown) countLineHeight * 2 else 0
     }
 
     private fun render() {
@@ -1812,8 +1819,7 @@ class PhoneActivity : Activity() {
         val browserPrompt = inBrowser && debugConfirmation
         controlsScroll.visibility = visible((!inBrowser && !inOnboarding && !showTranscript) || browserPrompt)
         commandTranscript.setShown(showTranscript)
-        pendingCommands.visibility = visible(showTranscript)
-        completedCommands.visibility = visible(showTranscript)
+        renderCommandCounts(showTranscript)
         if (controlsScroll.limited != browserPrompt) {
             controlsScroll.limited = browserPrompt
             controlsScroll.layoutParams = FrameLayout.LayoutParams(-1, if (browserPrompt) -2 else -1)
