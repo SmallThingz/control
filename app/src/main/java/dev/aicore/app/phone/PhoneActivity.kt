@@ -284,9 +284,9 @@ class PhoneActivity : Activity() {
             titleView = FrameLayout(this).apply {
                 addView(LinearLayout(this@PhoneActivity).apply {
                     gravity = android.view.Gravity.CENTER
-                    addView(pendingCommands, LinearLayout.LayoutParams(dp(52), -2))
+                    addView(pendingCommands, LinearLayout.LayoutParams(dp(64), -2))
                     addView(appIcon, LinearLayout.LayoutParams(-2, -2))
-                    addView(completedCommands, LinearLayout.LayoutParams(dp(52), -2))
+                    addView(completedCommands, LinearLayout.LayoutParams(dp(64), -2))
                 }, FrameLayout.LayoutParams(-2, -2, android.view.Gravity.CENTER))
                 addView(headerTitle, FrameLayout.LayoutParams(-2, -2, android.view.Gravity.CENTER))
             },
