@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Localized labels consumed by the shared NativeThemeSelector.
      NativeUI 411a6ef59ef0ed21018c34861fb48bba05d16183 supplies English or a different-script fallback. -->
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="ExtraTranslation">
+    <!-- NativeUI supplies the English defaults; app-module lint cannot resolve those inherited defaults. -->
     <string name="native_theme_title">Motyw</string>
     <string name="native_theme_system">Automatyczny</string>
     <string name="native_theme_light">Jasny</string>
