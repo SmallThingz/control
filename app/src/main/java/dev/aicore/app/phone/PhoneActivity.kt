@@ -364,7 +364,7 @@ class PhoneActivity : Activity() {
             })
             targetChoices[key] = choice
         }
-        val rootTitle = style.text("Root")
+        val rootTitle = style.text(getString(R.string.rc_main_root))
         targetLabels["root"] = rootTitle
         rootShellChoice = style.toggle(rootTitle, ::chooseRoot)
         targetRows.addRow(rootShellChoice, NativeGroupLayout.LayoutParams(-1, -2).apply { dividerTop = true })
@@ -399,21 +399,21 @@ class PhoneActivity : Activity() {
         val debug = block()
         debuggingPanel = group(debug, index = 1)
         debug.addView(style.text(getString(R.string.rc_debug_disclosure)))
-        val cancelDebug = button("Cancel") { debugConfirmation = false; render() }
-        val cdpButton = button("Enable debugging", true, ::toggleDebugging)
+        val cancelDebug = button(getString(R.string.rc_main_cancel)) { debugConfirmation = false; render() }
+        val cdpButton = button(getString(R.string.rc_main_enable_debugging), true, ::toggleDebugging)
         debug.addView(style.actionPair(cdpButton, cancelDebug))
         termuxNote = style.text(secondary = true).apply { accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }
         setup.addView(termuxNote)
         fields = column(); state.addView(fields)
-        origin = field("Bridge origin", false)
-        secret = field("Pairing token", true)
+        origin = field(getString(R.string.rc_main_bridge_origin), false)
+        secret = field(getString(R.string.rc_main_pairing_token), true)
         secret.doAfterTextChanged { renderThemeSettings() }
         origin.nextFocusForwardId = secret.id
         rememberControllerChoice = style.toggle(getString(R.string.rc_controller_remember)) { checked ->
             rememberController = checked
             style.bindToggle(rememberControllerChoice, checked)
         }.also(state::addView)
-        fields.addView(button("Connect to bridge", true) { start(local = false) })
+        fields.addView(button(getString(R.string.rc_main_connect_bridge), true) { start(local = false) })
         controllerNote = style.text(secondary = true).apply { accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }
         state.addView(controllerNote)
         forgetControllerButton = button(getString(R.string.rc_controller_forget)) { forgetController() }; state.addView(forgetControllerButton)
@@ -749,13 +749,13 @@ class PhoneActivity : Activity() {
                 controllerStart = null
                 controllerMessage = 0
                 if (!admitted() || !canStartController()) {
-                    status.text = "Start cancelled. Try again from control."
+                    status.text = getString(R.string.rc_main_start_cancelled)
                     readController(); render(); return@post
                 }
                 if (loaded is RememberedControllerRead.Ready) use(loaded.value)
                 else {
                     controllerMessage = R.string.rc_controller_load_failed
-                    status.text = "Could not read the saved credential. Check Settings."
+                    status.text = getString(R.string.rc_main_credential_read_failed)
                     readController()
                     render()
                 }
@@ -908,7 +908,7 @@ class PhoneActivity : Activity() {
                 }
             }
             else -> if (requestAccess) {
-                val message = "Install and enable Termux before enabling this target."
+                val message = getString(R.string.rc_main_termux_enable_required)
                 termuxProbeFailure = message
                 status.text = message
             }
@@ -1805,7 +1805,7 @@ class PhoneActivity : Activity() {
         })
         val rootAvailable = execution.rootState() != "unavailable"
         rootShellChoice.visibility = visible(rootAvailable || rootShellOptIn || "root" in display.checked)
-        bindTargetChoice("root", rootShellChoice, "Root", display, canEdit && !verifyingRoot && rootAvailable)
+        bindTargetChoice("root", rootShellChoice, getString(R.string.rc_main_root), display, canEdit && !verifyingRoot && rootAvailable)
         for ((key, choice) in targetChoices) {
             val offered = when (key) {
                 "termux" -> capabilities.termuxInstallation.installed && !verifyingTermux
@@ -1834,8 +1834,8 @@ class PhoneActivity : Activity() {
             else -> null
         }
         val accessNote = when {
-            verifyingRoot -> "Checking the root grant…"
-            rootShellOptIn && !capabilities.canUse("root") -> "Enable Root to verify the saved selection."
+            verifyingRoot -> getString(R.string.rc_main_checking_root_grant)
+            rootShellOptIn && !capabilities.canUse("root") -> getString(R.string.rc_main_root_verify_saved)
             else -> shizukuHelp?.let(::getString).orEmpty()
         }
         shizukuNote.text = accessNote
@@ -1929,7 +1929,7 @@ class PhoneActivity : Activity() {
     private fun verifyRoot(onSuccess: () -> Unit) {
         if (verifyingRoot || !foreground || pairing != null || execution.rootState() == "unavailable") return
         verifyingRoot = true
-        val pending = "Checking root access…"
+        val pending = getString(R.string.rc_main_checking_root_access)
         status.text = pending
         render()
         execution.verifyRoot rootCheck@ { verification ->
@@ -1939,7 +1939,7 @@ class PhoneActivity : Activity() {
                 if (pending.contentEquals(status.text)) status.text = ""
                 onSuccess()
             } else {
-                status.text = verification.message
+                status.text = verification.displayMessage(this)
             }
             render()
         }
@@ -1948,7 +1948,7 @@ class PhoneActivity : Activity() {
     private fun start(local: Boolean = !externalBridge) {
         if (!controllerMetadataReady && !controllerChanging) { readController(); render(); return }
         if (!canStartController()) {
-            status.text = "Could not start. Return to control and try again."
+            status.text = getString(R.string.rc_main_start_failed)
             render(); return
         }
         if (local) ensureTunnelConfigured { startConfigured(local = true) }
@@ -1985,7 +1985,7 @@ class PhoneActivity : Activity() {
                 }
                 render()
             } else if (controllerRead == RememberedControllerRead.Unavailable) {
-                status.text = "Controller credential unavailable. Open Settings to reconnect."; render(); return
+                status.text = getString(R.string.rc_main_controller_unavailable); render(); return
             } else {
                 val label = getString(R.string.rc_controller_local)
                 loadController({ admitted -> controllerStore.loadOrCreateNative(label, admitted) { randomToken() } }) { saved ->
@@ -2003,7 +2003,7 @@ class PhoneActivity : Activity() {
         val activeTargets = effective.filterTo(linkedSetOf(), capabilities::canUse)
         if (uid == null) activeTargets.remove("shizuku")
         if (activeTargets.isEmpty()) {
-            status.text = "No selected target is available"
+            status.text = getString(R.string.rc_main_targets_unavailable)
             render()
             return
         }
@@ -2107,8 +2107,8 @@ class PhoneActivity : Activity() {
         }
         if (previous != current) {
             displayedTunnelError = current
-            if (current != null) status.text = current.label
-            else if (previous?.label?.contentEquals(status.text) == true) status.text = ""
+            if (current != null) status.text = current.label(this)
+            else if (previous?.label(this)?.contentEquals(status.text) == true) status.text = ""
         }
         status.visibility = if (visibleScreen && status.text.isNotEmpty()) View.VISIBLE else View.GONE
     }

@@ -608,7 +608,8 @@ internal class PhoneCommandTranscriptView(
             entry = next
             expanded = isExpanded
             val fields = transcriptFields(next)
-            val action = fields.action ?: context.getString(R.string.rc_command_run)
+            val action = if (next.kind.actionLabelRes != 0) context.getString(next.kind.actionLabelRes)
+                else fields.action ?: context.getString(R.string.rc_command_run)
             val folder = compactTranscriptFolder(fields.folder)
                 ?: context.getString(R.string.rc_log_folder_unknown).takeIf { next.hasWorkingDirectory }
             val title = listOfNotNull(mode(next), action, folder).joinToString(" · ")
@@ -780,8 +781,8 @@ internal class PhoneCommandTranscriptView(
         "termux" -> "Termux"
         "android" -> "Android"
         "shizuku" -> "Shizuku"
-        "root" -> "Root"
-        else -> "Control"
+        "root" -> context.getString(R.string.rc_main_root)
+        else -> context.getString(R.string.app_name)
     }
 
     private fun phase(entry: PhoneCommandEntry): String? = when (entry.phase) {

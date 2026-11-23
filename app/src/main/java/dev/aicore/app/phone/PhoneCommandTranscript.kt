@@ -2,6 +2,7 @@ package dev.aicore.app.phone
 
 import android.os.Handler
 import android.os.Looper
+import dev.aicore.app.R
 
 internal enum class PhoneCommandPhase {
     QUEUED, RUNNING, SUCCEEDED, FAILED, CANCELLED, DENIED, UNAVAILABLE, NEEDS_USER, UNKNOWN;
@@ -9,14 +10,15 @@ internal enum class PhoneCommandPhase {
     val terminal get() = this != QUEUED && this != RUNNING
 }
 
-internal enum class PhoneCommandKind(val action: String? = null) {
+// action is a stable stored-summary prefix; the UI uses actionLabelRes in the current locale.
+internal enum class PhoneCommandKind(val action: String? = null, val actionLabelRes: Int = 0) {
     COMMAND,
-    CHANGE_DIRECTORY("Change directory"),
-    PROJECT_INSTRUCTIONS("Read project instructions"),
-    READ_FILE("Read file"),
-    WRITE_FILE("Write file"),
-    PATCH_FILE("Patch file"),
-    MCP_TOOL("Call MCP tool");
+    CHANGE_DIRECTORY("Change directory", R.string.rc_command_action_change_directory),
+    PROJECT_INSTRUCTIONS("Read project instructions", R.string.rc_command_action_project_instructions),
+    READ_FILE("Read file", R.string.rc_command_action_read_file),
+    WRITE_FILE("Write file", R.string.rc_command_action_write_file),
+    PATCH_FILE("Patch file", R.string.rc_command_action_patch_file),
+    MCP_TOOL("Call MCP tool", R.string.rc_command_action_mcp_tool);
 
     companion object {
         fun forOperation(operation: String): PhoneCommandKind? = when (operation) {

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_main_root">Root</string>
+    <string name="rc_main_cancel">Cancel</string>
+    <string name="rc_main_enable_debugging">Enable debugging</string>
+    <string name="rc_main_bridge_origin">Bridge origin</string>
+    <string name="rc_main_pairing_token">Pairing token</string>
+    <string name="rc_main_connect_bridge">Connect to bridge</string>
+    <string name="rc_main_start_cancelled">Start cancelled. Try again from control.</string>
+    <string name="rc_main_credential_read_failed">Could not read the saved credential. Check Settings.</string>
+    <string name="rc_main_termux_enable_required">Install and enable Termux before enabling this target.</string>
+    <string name="rc_main_checking_root_grant">Checking the root grant…</string>
+    <string name="rc_main_root_verify_saved">Enable Root to verify the saved selection.</string>
+    <string name="rc_main_checking_root_access">Checking root access…</string>
+    <string name="rc_main_start_failed">Could not start. Return to control and try again.</string>
+    <string name="rc_main_controller_unavailable">Controller credential unavailable. Open Settings to reconnect.</string>
+    <string name="rc_main_targets_unavailable">No selected target is available</string>
+    <string name="rc_command_action_change_directory">Change directory</string>
+    <string name="rc_command_action_project_instructions">Read project instructions</string>
+    <string name="rc_command_action_read_file">Read file</string>
+    <string name="rc_command_action_write_file">Write file</string>
+    <string name="rc_command_action_patch_file">Patch file</string>
+    <string name="rc_command_action_mcp_tool">Call MCP tool</string>
+</resources>
