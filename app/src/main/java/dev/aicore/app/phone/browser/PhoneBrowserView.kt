@@ -253,7 +253,7 @@ internal class PhoneBrowserView(
     private var debugFeedback: String? = null
     private var cdpInvalidation: (() -> Unit)? = null
     private lateinit var formControls: BrowserControls
-    private val downloads = (context as? Activity)?.let { host -> BrowserDownloads(host) { showStatus(it) } }
+    private val downloads = (context as? Activity)?.let(::BrowserDownloads)
     private val sharing = BrowserSharing(
         { page?.takeIf {
             activeTab.pageReady && canPresentPage() && !fullscreen.isShowing && popup == null &&
@@ -1718,10 +1718,19 @@ internal class PhoneBrowserView(
             confirmBrowserAction(menu, context.getString(R.string.browser_confirm_download),
                 context.getString(R.string.browser_download_description, request.name, request.sourceOrigin),
                 context.getString(R.string.browser_confirm_download_action)) {
-                if (canConfirm()) manager.start(request)
+                if (canConfirm()) {
+                    val failure = BrowserDownloadFailureDelivery(
+                        this, tab, PhoneBrowserView::downloadFailureTabs, PhoneBrowserView::showDownloadFailure,
+                    )
+                    manager.start(request, failure)
+                }
             }
         }
     }
+
+    private fun downloadFailureTabs(): List<Tab> = if (downloads?.disposed == false) tabs else emptyList()
+
+    private fun showDownloadFailure(tab: Tab, message: String) = showStatus(message, tab)
 
     @Suppress("DEPRECATION")
     private fun documentBeforeNavigation(tab: Tab): BrowserDocumentBeforeDownload? {

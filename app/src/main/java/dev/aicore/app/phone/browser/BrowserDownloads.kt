@@ -16,33 +16,32 @@ import android.provider.OpenableColumns
 import dev.aicore.app.R
 import java.io.OutputStream
 
-internal class BrowserDownloads(
-    private val activity: Activity,
-    private val status: (String) -> Unit,
-) {
-    private var choosing: BrowserDownloadRequest? = null
-    private var disposed = false
+internal class BrowserDownloads(private val activity: Activity) {
+    private class PendingDownload(
+        val request: BrowserDownloadRequest,
+        val failure: BrowserDownloadFailureDelivery<*, *>,
+    )
+
+    private var choosing: PendingDownload? = null
+    var disposed = false
+        private set
     val isActive get() = BrowserDownloadService.hasDownloads
 
-    init {
-        BrowserDownloadService.observe(status)
-    }
-
     @Suppress("DEPRECATION")
-    fun start(request: BrowserDownloadRequest) {
+    fun start(request: BrowserDownloadRequest, failure: BrowserDownloadFailureDelivery<*, *>) {
         if (disposed || activity.isFinishing || activity.isDestroyed) return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            BrowserDownloadService.enqueue(activity, request)
+            BrowserDownloadService.enqueue(activity, request, failure)
             return
         }
         if (choosing != null) return
-        choosing = request
+        choosing = PendingDownload(request, failure)
         try {
             // Choose a directory so only a document created by the download can be removed on failure.
             activity.startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), DOWNLOAD_PICKER)
         } catch (_: Exception) {
             choosing = null
-            status(activity.getString(R.string.browser_download_picker_unavailable))
+            failure.report(activity.getString(R.string.browser_download_picker_unavailable))
         }
     }
 
@@ -51,20 +50,19 @@ internal class BrowserDownloads(
     fun dispose() {
         disposed = true
         choosing = null
-        BrowserDownloadService.removeObserver(status)
     }
 
     fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?): Boolean {
         if (requestCode != DOWNLOAD_PICKER) return false
-        val request = choosing
+        val download = choosing
         choosing = null
-        if (request == null || disposed || activity.isFinishing || activity.isDestroyed) return true
+        if (download == null || disposed || activity.isFinishing || activity.isDestroyed) return true
         if (resultCode != Activity.RESULT_OK) return true
         val uri = selectedDirectory(activity, data)
         if (uri == null) {
-            status(activity.getString(R.string.browser_download_storage_error))
+            download.failure.report(activity.getString(R.string.browser_download_storage_error))
         } else {
-            BrowserDownloadService.enqueue(activity, request, uri)
+            BrowserDownloadService.enqueue(activity, download.request, download.failure, uri)
         }
         return true
     }

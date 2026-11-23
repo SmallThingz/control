@@ -24,7 +24,12 @@ import java.util.concurrent.Executors
 import javax.net.ssl.SSLException
 
 internal class BrowserDownloadService : Service() {
-    private class Download(val id: Int, val request: BrowserDownloadRequest, val directory: Uri?) {
+    private class Download(
+        val id: Int,
+        val request: BrowserDownloadRequest,
+        val failure: BrowserDownloadFailureDelivery<*, *>,
+        val directory: Uri?,
+    ) {
         val cancellation = BrowserDownloadCancellation()
     }
 
@@ -73,10 +78,12 @@ internal class BrowserDownloadService : Service() {
                 foreground = true
             }
         } catch (_: Exception) {
+            val failed = listOf(next) + waiting
             waiting.clear()
             running = null
             active = null
-            report(this, R.string.browser_download_start_error)
+            val message = getString(R.string.browser_download_start_error)
+            failed.forEach { it.failure.report(message) }
             stopSelfResult(latestStartId)
             return
         }
@@ -129,7 +136,12 @@ internal class BrowserDownloadService : Service() {
             if (running !== download) return@post
             running = null
             if (active === download) active = null
-            val message = report(context, result, name, (failure as? BrowserDownloadFailure)?.code ?: 0)
+            val message = when (result) {
+                R.string.browser_download_http_error -> context.getString(result, (failure as? BrowserDownloadFailure)?.code ?: 0)
+                R.string.browser_download_saved -> context.getString(result, name)
+                else -> context.getString(result)
+            }
+            if (browserDownloadResultNeedsPageFeedback(result)) download.failure.report(message)
             notifyResult(download, message, saved)
             startNext()
         }
@@ -177,9 +189,10 @@ internal class BrowserDownloadService : Service() {
     }
 
     override fun onTimeout(startId: Int, fgsType: Int) {
-        interruptDownloads()
+        val interrupted = interruptDownloads()
         foreground = false
-        val message = report(this, R.string.browser_download_background_timeout)
+        val message = getString(R.string.browser_download_background_timeout)
+        interrupted.forEach { it.failure.report(message) }
         notifications.notify(RESULT_NOTIFICATION, Notification.Builder(this, CHANNEL)
             .setSmallIcon(android.R.drawable.stat_sys_warning)
             .setContentTitle(message)
@@ -194,12 +207,13 @@ internal class BrowserDownloadService : Service() {
         super.onDestroy()
     }
 
-    private fun interruptDownloads() {
-        val interrupted = running
+    private fun interruptDownloads(): List<Download> {
+        val interrupted = listOfNotNull(running) + waiting
+        running?.cancellation?.cancel()
+        if (active === running) active = null
         running = null
-        interrupted?.cancellation?.cancel()
-        if (active === interrupted) active = null
         waiting.clear()
+        return interrupted
     }
 
     companion object {
@@ -215,16 +229,17 @@ internal class BrowserDownloadService : Service() {
         private val worker = Executors.newSingleThreadExecutor()
         private val waiting = ArrayDeque<Download>()
         private var active: Download? = null
-        private val observers = mutableSetOf<(String) -> Unit>()
         private var nextId = 100_000
         val hasDownloads get() = active != null || waiting.isNotEmpty()
 
-        fun observe(observer: (String) -> Unit) { observers.add(observer) }
-        fun removeObserver(observer: (String) -> Unit) { observers.remove(observer) }
-
-        fun enqueue(context: Context, request: BrowserDownloadRequest, directory: Uri? = null) {
+        fun enqueue(
+            context: Context,
+            request: BrowserDownloadRequest,
+            failure: BrowserDownloadFailureDelivery<*, *>,
+            directory: Uri? = null,
+        ) {
             val alreadyStarted = hasDownloads
-            val download = Download(nextId++, request, directory)
+            val download = Download(nextId++, request, failure, directory)
             waiting.addLast(download)
             if (!alreadyStarted || directory != null) {
                 try {
@@ -238,8 +253,7 @@ internal class BrowserDownloadService : Service() {
                     })
                 } catch (_: Exception) {
                     waiting.remove(download)
-                    report(context, R.string.browser_download_start_error)
-                    return
+                    download.failure.report(context.getString(R.string.browser_download_start_error))
                 }
             }
         }
@@ -252,18 +266,6 @@ internal class BrowserDownloadService : Service() {
                 val download = queued ?: active ?: return
                 download.cancellation.cancel()
             }
-        }
-
-        private fun report(context: Context, text: Int, name: String = "", code: Int = 0): String {
-            val message = when (text) {
-                R.string.browser_download_http_error -> context.getString(text, code)
-                R.string.browser_download_saved -> context.getString(text, name)
-                else -> context.getString(text)
-            }
-            if (browserDownloadResultNeedsPageFeedback(text)) {
-                observers.toList().forEach { it(message) }
-            }
-            return message
         }
     }
 }
