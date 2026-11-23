@@ -14,7 +14,8 @@ import uuid
 
 DEFAULT_TTL = 86400
 MAX_TEXT = 2000
-PHONE_TOPICS = {'phone', 'device/phone'}
+CONTROL_PHONE_TOPIC = 'resource/control-phone-rpc'
+PHONE_TOPICS = {'phone', 'device/phone', CONTROL_PHONE_TOPIC}
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value INTEGER NOT NULL);
 INSERT OR IGNORE INTO settings VALUES('ttl_seconds',86400);
@@ -239,7 +240,11 @@ class Topics:
             fingerprint = json.dumps([action,tid,seconds])
             old = self.db.execute('SELECT * FROM receipts WHERE actor=? AND request_id=?', (actor, request)).fetchone()
             if old:
-                if old['fingerprint'] != fingerprint:
+                # Before the canonical phone topic used phone limits, omitted
+                # durations on it were stored as 300 in the claim fingerprint.
+                legacy_default = (name == CONTROL_PHONE_TOPIC and 'lease_seconds' not in a
+                                  and old['fingerprint'] == json.dumps([action,tid,300]))
+                if old['fingerprint'] != fingerprint and not legacy_default:
                     raise ValueError('request_id already used for a different claim')
                 result = json.loads(old['result'])
                 result['replayed_receipt'] = True

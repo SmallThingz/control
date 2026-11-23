@@ -141,6 +141,40 @@ class TopicsTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.call('a', 'release', topic='phone', token=first['token'])
 
+    def test_control_phone_topic_lease_defaults_and_limits(self):
+        topic = 'resource/control-phone-rpc'
+        self.call('a', 'create', topic=topic)
+        with self.assertRaises(ValueError):
+            self.call('a', 'claim', topic=topic, request_id='too-long', lease_seconds=121)
+        first = self.call('a', 'claim', topic=topic, request_id='short')
+        self.assertEqual(1060, first['expires_at'])
+        self.now += 30
+        with self.assertRaises(ValueError):
+            self.call('a', 'renew', topic=topic, token=first['token'], lease_seconds=121)
+        renewed = self.call('a', 'renew', topic=topic, token=first['token'])
+        self.assertEqual(1090, renewed['expires_at'])
+        renewed = self.call('a', 'renew', topic=topic, token=first['token'], lease_seconds=120)
+        self.assertEqual(1120, renewed['expires_at'])
+        self.now = 1121
+        self.assertTrue(self.call('b', 'claim', topic=topic, request_id='next')['acquired'])
+
+    def test_control_phone_topic_replays_legacy_default_receipt(self):
+        from unittest.mock import patch
+
+        topic = 'resource/control-phone-rpc'
+        self.call('a', 'create', topic=topic)
+        with patch('topics.PHONE_TOPICS', {'phone', 'device/phone'}):
+            first = self.call('a', 'claim', topic=topic, request_id='legacy')
+        self.assertEqual(1300, first['expires_at'])
+        self.now = 1301
+        replay = self.call('a', 'claim', topic=topic, request_id='legacy')
+        self.assertTrue(replay['replayed_receipt'])
+        self.assertTrue(replay['original_acquired'])
+        self.assertFalse(replay['acquired'])
+        with self.assertRaises(ValueError):
+            self.call('a', 'claim', topic=topic, request_id='legacy', lease_seconds=60)
+        self.assertEqual(1361, self.call('b', 'claim', topic=topic, request_id='new')['expires_at'])
+
     def test_nonphone_resource_hold_expires_after_owner_stops(self):
         self.call('a', 'create', topic='resource/android-build')
         first = self.call('a', 'claim', topic='resource/android-build', request_id='build1', lease_seconds=600)

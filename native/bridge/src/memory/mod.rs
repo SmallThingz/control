@@ -5,11 +5,13 @@
 //! the trusted private single-project directory. Tool callers never choose a path.
 
 use std::collections::BTreeMap;
-use std::io::Write;
+use std::fs::File;
+use std::io::{self, Read, Write};
+use std::os::fd::AsRawFd;
 use std::os::unix::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::time::{Duration, SystemTime};
+use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -69,44 +71,55 @@ fn empty_memory(directory: &Path) -> Memory {
     }
 }
 
-/// Read what was stored, degrading to empty rather than erroring: a corrupt or
-/// unreadable memory file must not take the whole session down with it.
-fn load_memory(directory: &Path) -> Memory {
-    let Ok(raw) = std::fs::read_to_string(memory_path(directory)) else {
-        return empty_memory(directory);
+/// Read an atomically published snapshot. Only a missing file is a fresh start.
+/// Recall can display valid fields from legacy snapshots with malformed entries.
+fn load_memory(directory: &Path, for_write: bool) -> Result<Memory, String> {
+    let path = memory_path(directory);
+    let read_error = |e| format!("Could not read saved memory at {}: {e}", path.display());
+    let invalid = || format!("Saved memory at {} has an invalid format.", path.display());
+    let mut file = match std::fs::OpenOptions::new()
+        .read(true)
+        .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
+        .open(&path)
+    {
+        Ok(file) => file,
+        Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(empty_memory(directory)),
+        Err(e) => return Err(read_error(e)),
     };
-    let Ok(value) = serde_json::from_str::<serde_json::Value>(&raw) else {
-        return empty_memory(directory);
-    };
-    let Some(obj) = value.as_object() else {
-        return empty_memory(directory);
-    };
+    if !file.metadata().map_err(read_error)?.is_file() {
+        return Err(format!(
+            "Saved memory at {} must be a regular file.",
+            path.display()
+        ));
+    }
+    let mut raw = String::new();
+    file.read_to_string(&mut raw).map_err(read_error)?;
+    let value: Value = serde_json::from_str(&raw).map_err(|_| invalid())?;
+    let obj = value.as_object().ok_or_else(invalid)?;
 
-    // Parse leniently, per-field: a single malformed note must not drop the rest,
-    // mirroring the TS which filters notes and takes the plan as-is.
-    let work_dir = obj
-        .get("workDir")
-        .and_then(|v| v.as_str())
-        .map(String::from)
-        .unwrap_or_else(|| directory.to_string_lossy().into_owned());
+    let work_dir = obj.get("workDir").and_then(Value::as_str);
+    let plan_value = obj.get("plan").filter(|plan| !plan.is_null());
+    let plan = plan_value.and_then(|p| serde_json::from_value::<PlanState>(p.clone()).ok());
+    let note_value = obj.get("notes");
+    let note_entries = note_value.and_then(Value::as_object);
+    let mut malformed = (obj.contains_key("workDir") && work_dir.is_none())
+        || (plan_value.is_some() && plan.is_none())
+        || (note_value.is_some() && note_entries.is_none());
 
-    let plan = obj
-        .get("plan")
-        .and_then(|p| serde_json::from_value::<PlanState>(p.clone()).ok());
-
-    let mut notes: BTreeMap<String, MemoryNote> = BTreeMap::new();
-    if let Some(notes_obj) = obj.get("notes").and_then(|n| n.as_object()) {
-        for (key, note) in notes_obj {
-            let Some(note_obj) = note.as_object() else {
+    let mut notes = BTreeMap::new();
+    if let Some(entries) = note_entries {
+        for (key, note) in entries {
+            let Some(val) = note.get("value").and_then(Value::as_str) else {
+                malformed = true;
                 continue;
             };
-            let Some(val) = note_obj.get("value").and_then(|v| v.as_str()) else {
-                continue;
-            };
-            let updated_at = match note_obj.get("updated_at") {
-                Some(serde_json::Value::String(s)) => s.clone(),
-                Some(serde_json::Value::Null) | None => String::new(),
-                Some(other) => other.to_string(),
+            let updated_at = match note.get("updated_at") {
+                Some(Value::String(s)) => s.clone(),
+                Some(Value::Null) | None => String::new(),
+                Some(other) => {
+                    malformed = true;
+                    other.to_string()
+                }
             };
             notes.insert(
                 key.clone(),
@@ -118,90 +131,66 @@ fn load_memory(directory: &Path) -> Memory {
         }
     }
 
-    Memory {
-        work_dir,
+    if malformed && (for_write || (notes.is_empty() && plan.is_none())) {
+        return Err(invalid());
+    }
+
+    Ok(Memory {
+        work_dir: work_dir
+            .map(String::from)
+            .unwrap_or_else(|| directory.to_string_lossy().into_owned()),
         plan,
         notes,
-    }
+    })
 }
 
-fn lock_path(directory: &Path) -> PathBuf {
-    let mut p = memory_path(directory).into_os_string();
-    p.push(".lock");
-    PathBuf::from(p)
-}
-
-// A held lock older than this is assumed to belong to a writer that crashed
-// mid-write, and is stolen. A real write here is sub-millisecond.
-const LOCK_STALE_MS: u128 = 10_000;
-const LOCK_TIMEOUT_MS: u128 = 2_000;
-const LOCK_RETRY_MS: u64 = 20;
+const LOCK_TIMEOUT: Duration = Duration::from_secs(2);
+const LOCK_RETRY: Duration = Duration::from_millis(20);
 
 static ATOMIC_COUNTER: AtomicU64 = AtomicU64::new(0);
 
-fn now_ms() -> u128 {
-    SystemTime::now()
-        .duration_since(SystemTime::UNIX_EPOCH)
-        .map(|d| d.as_millis())
-        .unwrap_or(0)
-}
+struct MemoryLock(File);
 
-/// Take the per-project write lock. Returns whether it was acquired; when it
-/// could not be taken within the timeout the caller writes anyway, degrading to
-/// last-writer-wins rather than dropping the note.
-fn acquire_lock(directory: &Path) -> bool {
-    let lock = lock_path(directory);
-    if std::fs::create_dir_all(directory).is_err() {
-        return false;
-    }
-    let deadline = std::time::Instant::now() + Duration::from_millis(LOCK_TIMEOUT_MS as u64);
-    loop {
-        match std::fs::OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .mode(0o600)
-            .open(&lock)
-        {
-            Ok(mut file) => {
-                // The holder record is only a debugging aid; the lock still holds.
-                let _ = writeln!(file, "{} {}", std::process::id(), now_ms());
-                return true;
+impl MemoryLock {
+    // The directory inode stays the same across atomic replacements of memory.json.
+    fn acquire(directory: &Path) -> Result<Self, String> {
+        let storage_error = |e| {
+            format!(
+                "Could not lock memory storage at {}: {e}",
+                directory.display()
+            )
+        };
+        std::fs::create_dir_all(directory).map_err(storage_error)?;
+        let file = std::fs::OpenOptions::new()
+            .read(true)
+            .custom_flags(libc::O_DIRECTORY | libc::O_NOFOLLOW)
+            .open(directory)
+            .map_err(storage_error)?;
+        let deadline = Instant::now() + LOCK_TIMEOUT;
+        loop {
+            // SAFETY: file owns a valid descriptor for the lifetime of the lock.
+            if unsafe { libc::flock(file.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } == 0 {
+                return Ok(Self(file));
             }
-            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
-                match std::fs::metadata(&lock).and_then(|m| m.modified()) {
-                    Ok(modified) => {
-                        let age = SystemTime::now()
-                            .duration_since(modified)
-                            .map(|d| d.as_millis())
-                            .unwrap_or(0);
-                        if age > LOCK_STALE_MS {
-                            let _ = std::fs::remove_file(&lock);
-                        }
-                    }
-                    Err(_) => {} // vanished or inaccessible; retry after the bounded wait
-                }
-                if std::time::Instant::now() >= deadline {
-                    return false;
-                }
-                std::thread::sleep(Duration::from_millis(LOCK_RETRY_MS));
+            let error = io::Error::last_os_error();
+            match error.kind() {
+                io::ErrorKind::WouldBlock | io::ErrorKind::Interrupted => {}
+                _ => return Err(storage_error(error)),
             }
-            Err(_) => return false,
+            let remaining = deadline.saturating_duration_since(Instant::now());
+            if remaining.is_zero() {
+                return Err("Memory is busy. Retry the note change.".to_owned());
+            }
+            std::thread::sleep(remaining.min(LOCK_RETRY));
         }
     }
 }
 
-fn release_lock(directory: &Path) {
-    let _ = std::fs::remove_file(lock_path(directory));
-}
-
-/// Run a read-modify-write of the state file under the write lock.
-fn with_memory_lock<T>(directory: &Path, f: impl FnOnce() -> T) -> T {
-    let acquired = acquire_lock(directory);
-    let result = f();
-    if acquired {
-        release_lock(directory);
+impl Drop for MemoryLock {
+    fn drop(&mut self) {
+        // Unlock even if a forked child still has the descriptor open before exec.
+        unsafe { libc::flock(self.0.as_raw_fd(), libc::LOCK_UN) };
     }
-    result
 }
 
 /// Write memory back atomically. Returns false when persistence failed, never
@@ -214,9 +203,11 @@ fn save_memory(directory: &Path, memory: &Memory) -> bool {
     tmp.push(format!(".tmp.{}.{}", std::process::id(), counter));
     let tmp = PathBuf::from(tmp);
 
-    let write = || -> std::io::Result<()> {
+    let Ok(json) = serde_json::to_string_pretty(memory) else {
+        return false;
+    };
+    let write = || -> io::Result<()> {
         std::fs::create_dir_all(directory)?;
-        let json = serde_json::to_string_pretty(memory).unwrap_or_else(|_| "{}".to_string());
         {
             let mut file = std::fs::OpenOptions::new()
                 .write(true)
@@ -258,9 +249,11 @@ struct RememberResult {
 /// Set, replace or drop one note. An empty value removes the key. Over budget is
 /// a rejected write rather than a silent eviction.
 fn remember(directory: &Path, key: &str, value: &str, now: &str) -> RememberResult {
-    with_memory_lock(directory, || {
-        remember_locked(directory, key, value, now, save_memory)
-    })
+    let _lock = match MemoryLock::acquire(directory) {
+        Ok(lock) => lock,
+        Err(message) => return RememberResult { ok: false, message },
+    };
+    remember_locked(directory, key, value, now, save_memory)
 }
 
 fn remember_locked(
@@ -270,7 +263,10 @@ fn remember_locked(
     now: &str,
     save: impl FnOnce(&Path, &Memory) -> bool,
 ) -> RememberResult {
-    let mut memory = load_memory(directory);
+    let mut memory = match load_memory(directory, true) {
+        Ok(memory) => memory,
+        Err(message) => return RememberResult { ok: false, message },
+    };
     let trimmed_key = key.trim().to_string();
 
     if value.trim().is_empty() {
@@ -407,13 +403,12 @@ pub(crate) fn schema() -> Value {
     })
 }
 
-/// Blocking file I/O, including the upstream lock wait. Dispatch on a blocking worker.
+/// Blocking file I/O, including the write lock wait. Dispatch on a blocking worker.
 /// Ok/Err carry exactly one MCP text result and its tool-error flag.
 pub(crate) fn call(directory: &Path, args: &Value) -> Result<String, String> {
     if args.get("key").is_none() && args.get("value").is_none() {
-        return Ok(
-            render_memory(&load_memory(directory)).unwrap_or_else(|| NOTHING_REMEMBERED.to_owned())
-        );
+        let memory = load_memory(directory, false)?;
+        return Ok(render_memory(&memory).unwrap_or_else(|| NOTHING_REMEMBERED.to_owned()));
     }
     let (Some(key), Some(value)) = (
         args.get("key").and_then(Value::as_str),

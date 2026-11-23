@@ -40,19 +40,58 @@ impl Drop for TempDir {
 fn load_returns_empty_when_nothing_written() {
     let root = TempDir::new();
     let directory = root.path().join("state");
-    let memory = load_memory(&directory);
+    let memory = load_memory(&directory, false).unwrap();
     assert!(memory.plan.is_none());
     assert!(memory.notes.is_empty());
 }
 
 #[test]
-fn load_degrades_to_empty_on_unparseable_json() {
-    // A corrupt state file must not take the session down with it.
+fn corrupt_memory_is_reported_and_preserved_on_save_and_remove() {
     let root = TempDir::new();
-    let directory = root.path().join("state");
-    remember(&directory, "k", "v", NOW);
-    std::fs::write(memory_path(&directory), "{ not json").unwrap();
-    assert!(load_memory(&directory).notes.is_empty());
+    let directory = root.path();
+    let path = memory_path(directory);
+    for raw in [b"{ not json".as_slice(), b"[]", b"\xff", br#"{"notes":[]}"#] {
+        fs::write(&path, raw).unwrap();
+        for args in [
+            json!({}),
+            json!({"key":"k","value":"v"}),
+            json!({"key":"k","value":""}),
+        ] {
+            let error = call(directory, &args).unwrap_err();
+            assert!(
+                error.contains("Saved memory") || error.contains("Could not read"),
+                "{error}"
+            );
+            assert_eq!(fs::read(&path).unwrap(), raw);
+        }
+    }
+}
+
+#[test]
+fn nonregular_memory_is_reported_and_preserved() {
+    let root = TempDir::new();
+    let directory = root.path();
+    let path = memory_path(directory);
+    fs::create_dir(&path).unwrap();
+    let sentinel = path.join("sentinel");
+    fs::write(&sentinel, b"kept").unwrap();
+    for args in [json!({}), json!({"key":"k","value":"v"})] {
+        assert!(call(directory, &args).unwrap_err().contains("regular file"));
+        assert_eq!(fs::read(&sentinel).unwrap(), b"kept");
+    }
+
+    fs::remove_file(sentinel).unwrap();
+    fs::remove_dir(&path).unwrap();
+    let missing = directory.join("missing-target");
+    std::os::unix::fs::symlink(&missing, &path).unwrap();
+    for args in [json!({}), json!({"key":"k","value":"v"})] {
+        assert!(
+            call(directory, &args)
+                .unwrap_err()
+                .contains("Could not read")
+        );
+        assert_eq!(fs::read_link(&path).unwrap(), missing);
+    }
 }
 
 #[test]
@@ -67,12 +106,16 @@ fn load_drops_malformed_note_entries_but_keeps_good_ones() {
     let mut value: serde_json::Value = serde_json::from_str(&raw).unwrap();
     value["notes"]["bad"] = json!({ "value": 42 });
     std::fs::write(memory_path(&directory), value.to_string()).unwrap();
-    let loaded = load_memory(&directory);
+    let loaded = load_memory(&directory, false).unwrap();
     assert_eq!(
         loaded.notes.get("good").map(|n| n.value.as_str()),
         Some("kept")
     );
     assert!(!loaded.notes.contains_key("bad"));
+    let raw = fs::read(memory_path(&directory)).unwrap();
+    let error = call(&directory, &json!({"key":"new","value":"v"})).unwrap_err();
+    assert!(error.contains("invalid format"));
+    assert_eq!(fs::read(memory_path(&directory)).unwrap(), raw);
 }
 
 #[test]
@@ -87,7 +130,8 @@ fn remember_stores_note_and_reports_budget() {
     );
     assert!(result.ok);
     assert!(result.message.contains("why-bun"));
-    let note = load_memory(&directory)
+    let note = load_memory(&directory, false)
+        .unwrap()
         .notes
         .get("why-bun")
         .cloned()
@@ -104,7 +148,12 @@ fn remember_survives_reload() {
     assert!(memory_path(&directory).exists());
     let reloaded = root.path().join("state");
     assert_eq!(
-        load_memory(&reloaded).notes.get("k").unwrap().value,
+        load_memory(&reloaded, false)
+            .unwrap()
+            .notes
+            .get("k")
+            .unwrap()
+            .value,
         "first"
     );
 }
@@ -115,7 +164,7 @@ fn remember_replaces_existing_key() {
     let directory = root.path().join("state");
     remember(&directory, "k", "first", NOW);
     remember(&directory, "k", "second", "2026-02-02T00:00:00.000Z");
-    let notes = load_memory(&directory).notes;
+    let notes = load_memory(&directory, false).unwrap().notes;
     let keys: Vec<&String> = notes.keys().collect();
     assert_eq!(keys, vec!["k"]);
     let note = notes.get("k").unwrap();
@@ -131,7 +180,7 @@ fn remember_empty_value_removes_key() {
     let result = remember(&directory, "k", "   ", NOW);
     assert!(result.ok);
     assert!(result.message.contains("Removed"));
-    assert!(load_memory(&directory).notes.is_empty());
+    assert!(load_memory(&directory, false).unwrap().notes.is_empty());
 }
 
 #[test]
@@ -148,7 +197,7 @@ fn remember_trims_keys() {
     let root = TempDir::new();
     let directory = root.path().join("state");
     remember(&directory, "  spaced  ", "v", NOW);
-    let notes = load_memory(&directory).notes;
+    let notes = load_memory(&directory, false).unwrap().notes;
     let keys: Vec<&String> = notes.keys().collect();
     assert_eq!(keys, vec!["spaced"]);
 }
@@ -167,30 +216,35 @@ fn notes_bytes_counts_keys_and_values() {
 }
 
 #[test]
-fn still_writes_when_live_lock_held_last_writer_wins() {
-    // Losing the lock race must degrade to a valid write, not a dropped note.
-    // A fresh foreign lock is waited on (~LOCK_TIMEOUT_MS), then the write
-    // proceeds anyway.
+fn held_lock_rejects_competing_write_without_changing_saved_memory() {
     let root = TempDir::new();
-    let directory = root.path().join("state");
-    remember(&directory, "seed", "1", NOW);
-    let lock = lock_path(&directory);
-    // Simulate another writer holding a fresh lock.
-    std::fs::write(&lock, "held").unwrap();
-    let result = remember(&directory, "raced", "2", NOW);
-    assert!(result.ok);
-    assert_eq!(
-        load_memory(&directory).notes.get("raced").unwrap().value,
-        "2"
-    );
-    let _ = std::fs::remove_file(&lock);
+    let directory = root.path();
+    let path = memory_path(directory);
+    call(directory, &json!({"key":"seed","value":"1"})).unwrap();
+    let before = fs::read(&path).unwrap();
+
+    let lock = MemoryLock::acquire(directory).unwrap();
+    std::thread::scope(|scope| {
+        let writer = scope.spawn(|| call(directory, &json!({"key":"raced","value":"2"})));
+        assert_eq!(
+            writer.join().unwrap().unwrap_err(),
+            "Memory is busy. Retry the note change."
+        );
+    });
+    assert_eq!(fs::read(&path).unwrap(), before);
+
+    drop(lock);
+    call(directory, &json!({"key":"raced","value":"2"})).unwrap();
+    let memory = load_memory(directory, false).unwrap();
+    assert_eq!(memory.notes.get("seed").unwrap().value, "1");
+    assert_eq!(memory.notes.get("raced").unwrap().value, "2");
 }
 
 #[test]
 fn render_returns_none_when_nothing_to_hand_over() {
     let root = TempDir::new();
     let directory = root.path().join("state");
-    assert!(render_memory(&load_memory(&directory)).is_none());
+    assert!(render_memory(&load_memory(&directory, false).unwrap()).is_none());
 }
 
 #[test]
@@ -199,7 +253,7 @@ fn render_notes_sorted_by_key() {
     let directory = root.path().join("state");
     remember(&directory, "zeta", "last", NOW);
     remember(&directory, "alpha", "first", NOW);
-    let rendered = render_memory(&load_memory(&directory)).unwrap();
+    let rendered = render_memory(&load_memory(&directory, false).unwrap()).unwrap();
     let alpha = rendered.find("alpha").unwrap();
     let zeta = rendered.find("zeta").unwrap();
     assert!(alpha < zeta);
@@ -295,7 +349,12 @@ fn recall_preserves_existing_plan_sorted_notes_whitespace_and_rfc3339_timestamp(
         .is_ok()
     );
     call(directory, &json!({"key":"alpha","value":"\n "})).unwrap();
-    assert!(!load_memory(directory).notes.contains_key("alpha"));
+    assert!(
+        !load_memory(directory, false)
+            .unwrap()
+            .notes
+            .contains_key("alpha")
+    );
     assert_eq!(fs::read_dir(directory).unwrap().count(), 1);
 }
 
@@ -311,7 +370,7 @@ fn concurrent_writers_keep_distinct_notes_and_remove_temporary_files() {
             });
         }
     });
-    let memory = load_memory(directory);
+    let memory = load_memory(directory, false).unwrap();
     assert_eq!(memory.notes.len(), 8);
     assert_eq!(fs::read_dir(directory).unwrap().count(), 1);
 }
@@ -321,12 +380,10 @@ fn write_failure_returns_an_error_and_preserves_the_destination() {
     let root = TempDir::new();
     let path = root.path().join("regular-file");
     fs::write(&path, "fixture").unwrap();
-    assert_eq!(
-        call(&path, &json!({"key":"k","value":"v"})).unwrap_err(),
-        format!(
-            "Could not write memory to {}; the note is not saved.",
-            memory_path(&path).display()
-        )
+    let error = call(&path, &json!({"key":"k","value":"v"})).unwrap_err();
+    assert!(
+        error.starts_with("Could not lock memory storage at "),
+        "{error}"
     );
     assert_eq!(fs::read_to_string(&path).unwrap(), "fixture");
 }
@@ -359,18 +416,16 @@ fn failed_delete_leaves_the_note_saved_and_reports_an_error() {
 }
 
 #[test]
-fn stale_lock_is_recovered_and_separate_private_scopes_remain_independent() {
+fn legacy_lock_marker_does_not_block_saves_and_private_scopes_remain_independent() {
     use std::os::unix::fs::PermissionsExt;
     let root = TempDir::new();
     let first = root.path().join("first");
     let second = root.path().join("second");
     fs::create_dir(&first).unwrap();
-    let lock = fs::File::create(lock_path(&first)).unwrap();
-    lock.set_modified(SystemTime::now() - Duration::from_secs(30))
-        .unwrap();
-    drop(lock);
+    let legacy_lock = first.join("memory.json.lock");
+    fs::write(&legacy_lock, b"old writer marker").unwrap();
     assert!(remember(&first, "here", "only", NOW).ok);
-    assert!(!lock_path(&first).exists());
+    assert_eq!(fs::read(&legacy_lock).unwrap(), b"old writer marker");
     assert_eq!(
         fs::metadata(memory_path(&first))
             .unwrap()
