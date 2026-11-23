@@ -39,6 +39,7 @@ import dev.aicore.app.phone.browser.BrowserBackend
 import dev.aicore.app.phone.browser.InstalledBrowser
 import dev.aicore.app.phone.browser.cdp.OwnedCdpSession
 import dev.aicore.app.phone.browser.cdp.installedCdpAccessAvailable
+import dev.aicore.app.phone.browser.cdp.installedCdpAccessGrantedNow
 import dev.aicore.app.phone.browser.cdp.refreshInstalledCdpAccess
 import dev.aicore.app.phone.crossapp.CrossAppConsent
 import dev.aicore.app.phone.crossapp.CrossAppSessionService
@@ -1521,7 +1522,7 @@ class PhoneActivity : Activity() {
                     browserPreferences?.packageName?.takeIf {
                         it.isNotEmpty() && it != phoneBrowserSelection(app).packageName
                     }?.let { selected ->
-                        check(installedCdpAccessAvailable(app))
+                        check(installedCdpAccessGrantedNow(app))
                         check(BrowserBackend.chromiumCandidates(app).any { it.packageName == selected })
                     }
                     if (provider != null || theme != null || edited.isNotEmpty() || integrations.isNotEmpty() ||
