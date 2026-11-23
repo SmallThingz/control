@@ -134,6 +134,24 @@ class UiAppearanceDetectorTest : LintDetectorTest() {
         """).indented()).testModes(TestMode.DEFAULT).run().expectErrorCount(2)
     }
 
+    @Test fun testKotlinLayoutParamsSetterReportsEachPhysicalOccurrenceOnce() {
+        lint().files(kotlin("""
+            package example
+            import android.view.View
+            import android.widget.FrameLayout
+            import android.widget.LinearLayout
+
+            fun bind(view: View, select: Boolean) {
+                if (select) {
+                    view.layoutParams = FrameLayout.LayoutParams(-1, -2)
+                } else {
+                    view.layoutParams = FrameLayout.LayoutParams(-1, -2)
+                }
+                view.layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = 6 }
+            }
+        """).indented()).testModes(TestMode.DEFAULT).run().expectErrorCount(4)
+    }
+
     @Test fun testResolvedLayoutFieldChangesFailAndBusinessFieldsPass() {
         lint().files(java("""
             package example;

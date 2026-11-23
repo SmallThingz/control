@@ -6,6 +6,7 @@ import com.android.tools.lint.detector.api.Detector
 import com.android.tools.lint.detector.api.Implementation
 import com.android.tools.lint.detector.api.Issue
 import com.android.tools.lint.detector.api.JavaContext
+import com.android.tools.lint.detector.api.Location
 import com.android.tools.lint.detector.api.Scope
 import com.android.tools.lint.detector.api.Severity
 import com.android.tools.lint.detector.api.SourceCodeScanner
@@ -38,7 +39,19 @@ class UiAppearanceDetector : Detector(), SourceCodeScanner {
     override fun getApplicableUastTypes() = listOf<Class<out UElement>>(UCallExpression::class.java, UMethod::class.java,
         UBinaryExpression::class.java, UPrefixExpression::class.java, UPostfixExpression::class.java)
 
+    private data class Occurrence(val start: Int, val end: Int, val message: String)
+
     override fun createUastHandler(context: JavaContext) = object : UElementHandler() {
+        // Each handler visits one source file; the detector has one issue ID.
+        private val reported = mutableSetOf<Occurrence>()
+
+        private fun reportOnce(node: UElement, location: Location, message: String) {
+            val range = node.sourcePsi?.textRange
+            if (range == null || reported.add(Occurrence(range.startOffset, range.endOffset, message))) {
+                context.report(ISSUE, node, location, message)
+            }
+        }
+
         override fun visitBinaryExpression(node: UBinaryExpression) {
             if (node.operator.text in assignmentOperators) reportLayoutWrite(node, node.leftOperand)
         }
@@ -57,7 +70,7 @@ class UiAppearanceDetector : Detector(), SourceCodeScanner {
             if (field.name !in layoutFields ||
                 field.containingClass?.isType(context, "android.view.ViewGroup.LayoutParams") != true) return
             val source = (node.sourcePsi?.text ?: node.asSourceString()) + constants(context, node)
-            context.report(ISSUE, node, context.getLocation(node),
+            reportOnce(node, context.getLocation(node),
                 "Move layout parameter ${field.name} to its library-owned component [${occurrenceId(source)}]")
         }
 
@@ -70,7 +83,7 @@ class UiAppearanceDetector : Detector(), SourceCodeScanner {
             }
             if (method.findSuperMethods().none { it.containingClass?.isType(context, base) == true }) return
             val source = node.sourcePsi?.text ?: node.asSourceString()
-            context.report(ISSUE, node, context.getNameLocation(node),
+            reportOnce(node, context.getNameLocation(node),
                 "Move custom $base.${method.name} geometry or painting to the shared library [${occurrenceId(source + constants(context, node))}]")
         }
 
@@ -97,7 +110,7 @@ class UiAppearanceDetector : Detector(), SourceCodeScanner {
             val place = listOfNotNull(enclosing?.containingClass?.qualifiedName, enclosing?.name).joinToString(".")
             val source = (node.sourcePsi?.text ?: node.asSourceString()) + constants(context, node)
             val location = context.getNameLocation(node)
-            context.report(ISSUE, node, location,
+            reportOnce(node, location,
                 "Use a library-owned $rule component for $name.$member in $place [${occurrenceId(source)}]")
         }
     }
