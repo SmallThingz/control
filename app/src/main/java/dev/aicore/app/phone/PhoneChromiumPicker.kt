@@ -7,8 +7,6 @@ import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
 import android.widget.FrameLayout
-import android.widget.ImageView
-import android.widget.LinearLayout
 import android.widget.PopupWindow
 import android.widget.ScrollView
 import androidx.core.view.ViewCompat
@@ -17,7 +15,6 @@ import dev.aicore.app.R
 import dev.aicore.app.phone.browser.InstalledBrowser
 import smallthingz.ui.components.NativeClickableRow
 import smallthingz.ui.components.NativeGroupLayout
-import smallthingz.ui.text.NativeTypographyRole
 
 /** A normal anchored dropdown. Package identity, not the translated app label, owns selection. */
 internal fun showPhoneChromiumPicker(
@@ -111,32 +108,8 @@ private class ChromiumPickerRow(
     inputRoot: () -> View?,
     private val select: () -> Unit,
 ) : NativeClickableRow(context, inputRoot) {
-    private val content = LinearLayout(context).apply {
-        gravity = Gravity.CENTER_VERTICAL
-        setPaddingRelative(style.dp(16), style.dp(10), style.dp(16), style.dp(10))
-        importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
-        addView(ImageView(context).apply {
-            setImageDrawable(browser.icon(context))
-            scaleType = ImageView.ScaleType.FIT_CENTER
-        }, LinearLayout.LayoutParams(style.dp(36), style.dp(36)).apply { marginEnd = style.dp(12) })
-        addView(LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            addView(style.text(browser.label, role = NativeTypographyRole.BODY_MEDIUM).apply {
-                maxLines = 2
-                ellipsize = android.text.TextUtils.TruncateAt.END
-            }, LinearLayout.LayoutParams(-1, -2))
-            addView(style.text(browser.packageName, secondary = true).apply {
-                textDirection = View.TEXT_DIRECTION_LTR
-                maxLines = 1
-                ellipsize = android.text.TextUtils.TruncateAt.END
-            }, LinearLayout.LayoutParams(-1, -2))
-        }, LinearLayout.LayoutParams(0, -2, 1f))
-        if (selected) {
-            addView(ImageView(context).apply {
-                setImageResource(R.drawable.rc_material_check)
-                imageTintList = android.content.res.ColorStateList.valueOf(style.colors.ink)
-            }, LinearLayout.LayoutParams(style.dp(24), style.dp(24)).apply { marginStart = style.dp(12) })
-        }
+    private val content = PhoneChromiumRowContent(context, style).apply {
+        bind(browser, browser.label, browser.packageName, if (selected) R.drawable.rc_material_check else null)
     }
 
     init {
