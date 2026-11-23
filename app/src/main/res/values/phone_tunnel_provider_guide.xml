@@ -5,7 +5,7 @@
     <string name="rc_tunnel_guide_cloudflare_title">Cloudflare tunnel setup</string>
     <string name="rc_tunnel_guide_chatgpt_tunnel">1. Create or select a tunnel in Platform settings, associate it with your ChatGPT workspace, and copy its tunnel ID.</string>
     <string name="rc_tunnel_guide_chatgpt_key">2. Create a restricted runtime key in the tunnel’s Platform organization with Tunnels Read + Use access.</string>
-    <string name="rc_tunnel_guide_chatgpt_apply">3. Paste the tunnel ID and runtime key into Control and apply the changes.</string>
+    <string name="rc_tunnel_guide_chatgpt_apply">3. Paste the tunnel ID and runtime key into Control, apply the changes, and start a session.</string>
     <string name="rc_tunnel_guide_cloudflare_tunnel">1. Create or select a remotely managed Cloudflared tunnel. Open its Overview, select Add a replica, and copy the token from the install command.</string>
     <string name="rc_tunnel_guide_cloudflare_route">2. Under Routes, add a published application route for your hostname to http://127.0.0.1:8766.</string>
     <string name="rc_tunnel_guide_cloudflare_apply">3. Paste the connector token into Control, apply the changes, and start a session.</string>
