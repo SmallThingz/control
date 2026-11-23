@@ -1,0 +1,14 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="agent_requests_title">エージェントからのリクエスト</string>
+    <string name="agent_requests_channel">エージェントからのリクエスト</string>
+    <string name="agent_requests_approve">承認</string>
+    <string name="agent_requests_reject">拒否</string>
+    <string name="agent_requests_dismiss">リクエストを閉じる</string>
+    <string name="agent_requests_acknowledge">了解</string>
+    <string name="agent_requests_reply_hint">回答は接続中のエージェントに送信されます。</string>
+    <string name="agent_requests_settings">エージェントからのリクエスト</string>
+    <string name="agent_requests_settings_hint">メッセージと承認リクエストを許可します。</string>
+    <string name="agent_requests_overlay">他のアプリの上に表示</string>
+    <string name="agent_requests_overlay_hint">任意。Androidの「他のアプリの上に表示」の許可が必要です。</string>
+</resources>

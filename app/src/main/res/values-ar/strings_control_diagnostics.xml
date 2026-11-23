@@ -1,0 +1,47 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="rc_diag_tunnel_stopped">متوقف</string>
+    <string name="rc_diag_tunnel_connecting">جارٍ توصيل النفق…</string>
+    <string name="rc_diag_tunnel_connected">النفق متصل</string>
+    <string name="rc_diag_tunnel_retrying">النفق غير متصل · جارٍ إعادة المحاولة</string>
+    <string name="rc_diag_tunnel_missing">عميل النفق غير موجود في هذا الإصدار</string>
+    <string name="rc_diag_tunnel_setup">أعدّ النفق المحدد في الإعدادات</string>
+    <string name="rc_diag_root_missing">أمر root غير متاح. تحقق من إعداد root الحالي.</string>
+    <string name="rc_diag_root_launch">تعذّر بدء فحص root. تحقق من إعداد root وحاول مجددًا.</string>
+    <string name="rc_diag_root_timeout">انتهت مهلة فحص root. تحقق من وصول هذا التطبيق في مدير root، ثم حاول مجددًا.</string>
+    <string name="rc_diag_root_interrupted">انقطع فحص root. عُد إلى control وحاول مجددًا.</string>
+    <string name="rc_diag_root_failed">لم يكتمل أمر root بنجاح. تحقق من إعداد root.</string>
+    <string name="rc_diag_root_identity">لم يؤكد أمر root معرّف UID 0. تحقق من إعداد root.</string>
+    <string name="rc_diag_root_unreadable">تعذّرت قراءة نتيجة فحص root. حاول مجددًا.</string>
+    <string name="rc_diag_root_verified">تم التحقق من الوصول بصلاحيات root</string>
+    <string name="rc_diag_termux_verified">تحقق Termux من أن مجلد عمله هو %1$s.</string>
+    <string name="rc_diag_termux_unverified">تعذّر على Termux التحقق من مجلد عمله.</string>
+    <string name="rc_diag_termux_unknown">لم تصل نتيجة كاملة من Termux. نتيجة الأمر غير معروفة.</string>
+    <string name="rc_diag_termux_enable">فعّل الوصول إلى مساحة عمل Termux قبل بدء جلسة.</string>
+    <string name="rc_diag_termux_expired">انتهت مهلة فحص Termux قبل بدئه.</string>
+    <string name="rc_diag_termux_failed">تعذّر على Termux بدء فحص مساحة العمل.</string>
+    <string name="rc_diag_connecting">جارٍ الاتصال…</string>
+    <string name="rc_diag_start_failed">تعذّر بدء control. اضغط بدء مجددًا.</string>
+    <string name="rc_diag_connect_failed">تعذّر الاتصال بالجسر المحدد.</string>
+    <string name="rc_diag_app_control_start_failed">تعذّر بدء خدمة التحكم بالتطبيقات في الخلفية. اضغط بدء مجددًا.</string>
+    <string name="rc_diag_app_control_recovery_failed">فشلت استعادة التحكم بالتطبيقات. ابدأ مجددًا.</string>
+    <string name="rc_diag_bridge_disconnected">انقطع اتصال الجسر. ابدأ جلسة جديدة لإعادة الاتصال.</string>
+    <string name="rc_diag_invalid_request">طلب غير صالح</string>
+    <string name="rc_diag_request_delivery_unknown">تسليم الطلب غير مؤكد</string>
+    <string name="rc_diag_file_running">جارٍ تنفيذ عملية الملف…</string>
+    <string name="rc_diag_termux_checking">جارٍ فحص مساحة عمل Termux…</string>
+    <string name="rc_diag_request_withdrawn">سُحب الطلب أو انتهت مهلته</string>
+    <string name="rc_diag_http_failure">%1$s HTTP %2$d.</string>
+    <string name="rc_diag_request_cancelled">أُلغي الطلب</string>
+    <string name="rc_diag_request_denied">رُفض الطلب</string>
+    <string name="rc_diag_request_unknown">نتيجة الطلب غير معروفة</string>
+    <string name="rc_diag_request_unavailable">الطلب غير متاح</string>
+    <string name="rc_diag_request_failed">فشل الطلب</string>
+    <string name="rc_diag_request_expired">انتهت مهلة الطلب</string>
+    <string name="rc_diag_request_needs_user">الطلب يحتاج إلى انتباهك</string>
+    <string name="rc_diag_request_completed">اكتمل الطلب</string>
+    <string name="rc_diag_request_status">الطلب: %1$s</string>
+    <string name="rc_diag_shizuku_identity">تغيّرت هوية Shizuku قيد التشغيل أو تعذّر التحقق منها.</string>
+    <string name="rc_diag_shizuku_permission_unavailable">إذن Shizuku غير متاح.</string>
+    <string name="rc_diag_shizuku_allow">اسمح لتطبيق control ضمن التطبيقات المُصرّح لها في Shizuku.</string>
+</resources>

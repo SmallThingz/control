@@ -1,0 +1,24 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="rc_main_root">Root</string>
+    <string name="rc_main_cancel">إلغاء</string>
+    <string name="rc_main_enable_debugging">تفعيل التصحيح</string>
+    <string name="rc_main_bridge_origin">عنوان جسر الاتصال</string>
+    <string name="rc_main_pairing_token">رمز الاقتران</string>
+    <string name="rc_main_connect_bridge">الاتصال بالجسر</string>
+    <string name="rc_main_start_cancelled">أُلغي البدء. حاول مجددًا من control.</string>
+    <string name="rc_main_credential_read_failed">تعذّرت قراءة بيانات الاعتماد المحفوظة. تحقق من الإعدادات.</string>
+    <string name="rc_main_termux_enable_required">ثبّت Termux وفعّله قبل تفعيل هذا الهدف.</string>
+    <string name="rc_main_checking_root_grant">جارٍ التحقق من إذن root…</string>
+    <string name="rc_main_root_verify_saved">فعّل Root للتحقق من الاختيار المحفوظ.</string>
+    <string name="rc_main_checking_root_access">جارٍ التحقق من الوصول بصلاحيات root…</string>
+    <string name="rc_main_start_failed">تعذّر البدء. عُد إلى control وحاول مجددًا.</string>
+    <string name="rc_main_controller_unavailable">بيانات اعتماد المتحكّم غير متاحة. افتح الإعدادات لإعادة الاتصال.</string>
+    <string name="rc_main_targets_unavailable">لا يتوفر أي هدف محدد</string>
+    <string name="rc_command_action_change_directory">تغيير المجلد</string>
+    <string name="rc_command_action_project_instructions">قراءة تعليمات المشروع</string>
+    <string name="rc_command_action_read_file">قراءة ملف</string>
+    <string name="rc_command_action_write_file">كتابة ملف</string>
+    <string name="rc_command_action_patch_file">تعديل ملف</string>
+    <string name="rc_command_action_mcp_tool">استدعاء أداة MCP</string>
+</resources>

@@ -1,0 +1,47 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="rc_diag_tunnel_stopped">停止中</string>
+    <string name="rc_diag_tunnel_connecting">トンネルに接続中…</string>
+    <string name="rc_diag_tunnel_connected">トンネル接続済み</string>
+    <string name="rc_diag_tunnel_retrying">トンネル切断 · 再試行中</string>
+    <string name="rc_diag_tunnel_missing">このビルドにはトンネルクライアントがありません</string>
+    <string name="rc_diag_tunnel_setup">設定で選択したトンネルを設定してください</string>
+    <string name="rc_diag_root_missing">rootコマンドを利用できません。既存のroot設定を確認してください。</string>
+    <string name="rc_diag_root_launch">rootの確認を開始できませんでした。root設定を確認して再試行してください。</string>
+    <string name="rc_diag_root_timeout">rootの確認がタイムアウトしました。root管理アプリでこのアプリへのアクセス許可を確認して再試行してください。</string>
+    <string name="rc_diag_root_interrupted">rootの確認が中断されました。controlに戻って再試行してください。</string>
+    <string name="rc_diag_root_failed">rootコマンドが正常に完了しませんでした。root設定を確認してください。</string>
+    <string name="rc_diag_root_identity">rootコマンドでUID 0を確認できませんでした。root設定を確認してください。</string>
+    <string name="rc_diag_root_unreadable">rootの確認結果を読み取れませんでした。再試行してください。</string>
+    <string name="rc_diag_root_verified">rootアクセスを確認しました</string>
+    <string name="rc_diag_termux_verified">Termuxの作業ディレクトリが%1$sであることを確認しました。</string>
+    <string name="rc_diag_termux_unverified">Termuxの作業ディレクトリを確認できませんでした。</string>
+    <string name="rc_diag_termux_unknown">Termuxから完全な結果が返りませんでした。コマンドの結果は不明です。</string>
+    <string name="rc_diag_termux_enable">セッションを開始する前に、Termuxワークスペースへのアクセスを有効にしてください。</string>
+    <string name="rc_diag_termux_expired">Termuxの確認は開始前に期限切れになりました。</string>
+    <string name="rc_diag_termux_failed">Termuxのワークスペース確認を開始できませんでした。</string>
+    <string name="rc_diag_connecting">接続中…</string>
+    <string name="rc_diag_start_failed">controlを開始できませんでした。もう一度「開始」を押してください。</string>
+    <string name="rc_diag_connect_failed">選択したブリッジに接続できませんでした。</string>
+    <string name="rc_diag_app_control_start_failed">アプリ操作のバックグラウンドサービスを開始できませんでした。もう一度「開始」を押してください。</string>
+    <string name="rc_diag_app_control_recovery_failed">アプリ操作の復旧に失敗しました。再度開始してください。</string>
+    <string name="rc_diag_bridge_disconnected">ブリッジが切断されました。再接続するには新しいセッションを開始してください。</string>
+    <string name="rc_diag_invalid_request">無効なリクエスト</string>
+    <string name="rc_diag_request_delivery_unknown">リクエストの送信結果は不明です</string>
+    <string name="rc_diag_file_running">ファイルを操作中…</string>
+    <string name="rc_diag_termux_checking">Termuxのワークスペースを確認中…</string>
+    <string name="rc_diag_request_withdrawn">リクエストが取り消されたか期限切れです</string>
+    <string name="rc_diag_http_failure">%1$s HTTP %2$d。</string>
+    <string name="rc_diag_request_cancelled">リクエストをキャンセルしました</string>
+    <string name="rc_diag_request_denied">リクエストは拒否されました</string>
+    <string name="rc_diag_request_unknown">リクエストの結果は不明です</string>
+    <string name="rc_diag_request_unavailable">リクエストを利用できません</string>
+    <string name="rc_diag_request_failed">リクエストに失敗しました</string>
+    <string name="rc_diag_request_expired">リクエストの期限が切れました</string>
+    <string name="rc_diag_request_needs_user">リクエストへの対応が必要です</string>
+    <string name="rc_diag_request_completed">リクエストが完了しました</string>
+    <string name="rc_diag_request_status">リクエスト：%1$s</string>
+    <string name="rc_diag_shizuku_identity">実行中のShizukuの実行IDが変更されたか、確認できませんでした。</string>
+    <string name="rc_diag_shizuku_permission_unavailable">Shizukuの権限を利用できません。</string>
+    <string name="rc_diag_shizuku_allow">Shizukuの「認証済みアプリ」でcontrolを許可してください。</string>
+</resources>

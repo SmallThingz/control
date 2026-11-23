@@ -1,0 +1,24 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="rc_main_root">Root</string>
+    <string name="rc_main_cancel">キャンセル</string>
+    <string name="rc_main_enable_debugging">デバッグを有効にする</string>
+    <string name="rc_main_bridge_origin">ブリッジのオリジン</string>
+    <string name="rc_main_pairing_token">ペア設定トークン</string>
+    <string name="rc_main_connect_bridge">ブリッジに接続</string>
+    <string name="rc_main_start_cancelled">開始をキャンセルしました。controlから再試行してください。</string>
+    <string name="rc_main_credential_read_failed">保存済みの認証情報を読み取れませんでした。設定を確認してください。</string>
+    <string name="rc_main_termux_enable_required">この接続先を有効にする前に、Termuxをインストールして有効にしてください。</string>
+    <string name="rc_main_checking_root_grant">root権限の許可を確認中…</string>
+    <string name="rc_main_root_verify_saved">保存済みの選択を確認するには、Rootを有効にしてください。</string>
+    <string name="rc_main_checking_root_access">rootアクセスを確認中…</string>
+    <string name="rc_main_start_failed">開始できませんでした。controlに戻って再試行してください。</string>
+    <string name="rc_main_controller_unavailable">コントローラー認証情報を利用できません。設定を開いて再接続してください。</string>
+    <string name="rc_main_targets_unavailable">選択した接続先を利用できません</string>
+    <string name="rc_command_action_change_directory">ディレクトリを変更</string>
+    <string name="rc_command_action_project_instructions">プロジェクトの指示を読む</string>
+    <string name="rc_command_action_read_file">ファイルを読む</string>
+    <string name="rc_command_action_write_file">ファイルを書き込む</string>
+    <string name="rc_command_action_patch_file">ファイルを修正</string>
+    <string name="rc_command_action_mcp_tool">MCPツールを呼び出す</string>
+</resources>

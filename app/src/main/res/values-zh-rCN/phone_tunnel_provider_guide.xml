@@ -1,0 +1,18 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="rc_tunnel_provider_help">隧道服务商帮助</string>
+    <string name="rc_tunnel_guide_chatgpt_title">设置 ChatGPT 私有隧道</string>
+    <string name="rc_tunnel_guide_cloudflare_title">设置 Cloudflare 隧道</string>
+    <string name="rc_tunnel_guide_chatgpt_tunnel">1. 在 Platform 设置中创建或选择隧道，将其关联到你的 ChatGPT 工作区，然后复制隧道 ID。</string>
+    <string name="rc_tunnel_guide_chatgpt_key">2. 在隧道所属的 Platform 组织中创建受限运行时密钥，授予 Tunnels Read + Use 权限。</string>
+    <string name="rc_tunnel_guide_chatgpt_apply">3. 将隧道 ID 和运行时密钥粘贴到 control，应用更改，然后启动会话。</string>
+    <string name="rc_tunnel_guide_cloudflare_tunnel">1. 创建或选择远程管理的 Cloudflared 隧道。打开 Overview，选择 Add a replica，然后复制安装命令中的令牌。</string>
+    <string name="rc_tunnel_guide_cloudflare_route">2. 在 Routes 下，为你的主机名添加已发布应用路由，指向 http://127.0.0.1:8766。</string>
+    <string name="rc_tunnel_guide_cloudflare_apply">3. 将连接器令牌粘贴到 control，应用更改，然后启动会话。</string>
+    <string name="rc_tunnel_guide_cloudflare_client">4. 在 control 中显示客户端令牌。将 MCP 客户端 URL 设为 https://your-hostname/mcp，并使用客户端令牌作为 Bearer 令牌。</string>
+    <string name="rc_tunnel_guide_open_platform_tunnels">打开 Platform 隧道设置</string>
+    <string name="rc_tunnel_guide_open_platform_keys">打开 Platform API 密钥</string>
+    <string name="rc_tunnel_guide_open_cloudflare_tunnels">打开 Cloudflare Tunnels</string>
+    <string name="rc_tunnel_guide_open_cloudflare_route">打开已发布应用路由说明</string>
+    <string name="rc_tunnel_guide_link_unavailable">无法打开此链接。请在浏览器可用时重试。</string>
+</resources>

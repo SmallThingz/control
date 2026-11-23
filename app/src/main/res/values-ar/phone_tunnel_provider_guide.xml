@@ -1,0 +1,18 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="rc_tunnel_provider_help">مساعدة مزوّد النفق</string>
+    <string name="rc_tunnel_guide_chatgpt_title">إعداد نفق ChatGPT الخاص</string>
+    <string name="rc_tunnel_guide_cloudflare_title">إعداد نفق Cloudflare</string>
+    <string name="rc_tunnel_guide_chatgpt_tunnel">1. أنشئ نفقًا أو حدده في إعدادات Platform، واربطه بمساحة عمل ChatGPT، وانسخ معرّف النفق.</string>
+    <string name="rc_tunnel_guide_chatgpt_key">2. أنشئ مفتاح تشغيل مقيّدًا في مؤسسة النفق على Platform، مع صلاحيتي Tunnels Read وUse.</string>
+    <string name="rc_tunnel_guide_chatgpt_apply">3. الصق معرّف النفق ومفتاح التشغيل في control، ثم طبّق التغييرات وابدأ جلسة.</string>
+    <string name="rc_tunnel_guide_cloudflare_tunnel">1. أنشئ نفق Cloudflared مُدارًا عن بُعد أو حدده. افتح Overview، واختر Add a replica، وانسخ الرمز من أمر التثبيت.</string>
+    <string name="rc_tunnel_guide_cloudflare_route">2. ضمن Routes، أضف مسار تطبيق منشورًا لاسم مضيفك إلى http://127.0.0.1:8766.</string>
+    <string name="rc_tunnel_guide_cloudflare_apply">3. الصق رمز الموصل في control، ثم طبّق التغييرات وابدأ جلسة.</string>
+    <string name="rc_tunnel_guide_cloudflare_client">4. أظهر رمز العميل في control. عيّن عنوان عميل MCP إلى https://your-hostname/mcp واستخدم رمز العميل بوصفه رمز bearer.</string>
+    <string name="rc_tunnel_guide_open_platform_tunnels">فتح إعدادات أنفاق Platform</string>
+    <string name="rc_tunnel_guide_open_platform_keys">فتح مفاتيح API في Platform</string>
+    <string name="rc_tunnel_guide_open_cloudflare_tunnels">فتح أنفاق Cloudflare</string>
+    <string name="rc_tunnel_guide_open_cloudflare_route">فتح تعليمات مسار التطبيق المنشور</string>
+    <string name="rc_tunnel_guide_link_unavailable">تعذّر فتح هذا الرابط. حاول مجددًا عندما يتوفر متصفح.</string>
+</resources>

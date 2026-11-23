@@ -1,0 +1,18 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="rc_tunnel_provider_help">トンネルプロバイダーのヘルプ</string>
+    <string name="rc_tunnel_guide_chatgpt_title">ChatGPTプライベートトンネルの設定</string>
+    <string name="rc_tunnel_guide_cloudflare_title">Cloudflareトンネルの設定</string>
+    <string name="rc_tunnel_guide_chatgpt_tunnel">1. Platformの設定でトンネルを作成または選択し、ChatGPTワークスペースに関連付けて、トンネルIDをコピーします。</string>
+    <string name="rc_tunnel_guide_chatgpt_key">2. トンネルのPlatform組織で、TunnelsのReadとUse権限を持つ制限付きランタイムキーを作成します。</string>
+    <string name="rc_tunnel_guide_chatgpt_apply">3. トンネルIDとランタイムキーをcontrolに貼り付け、変更を適用してセッションを開始します。</string>
+    <string name="rc_tunnel_guide_cloudflare_tunnel">1. リモート管理のCloudflaredトンネルを作成または選択します。Overviewを開き、Add a replicaを選択して、インストールコマンド内のトークンをコピーします。</string>
+    <string name="rc_tunnel_guide_cloudflare_route">2. Routesで、ホスト名の公開アプリケーションルートをhttp://127.0.0.1:8766に追加します。</string>
+    <string name="rc_tunnel_guide_cloudflare_apply">3. コネクタートークンをcontrolに貼り付け、変更を適用してセッションを開始します。</string>
+    <string name="rc_tunnel_guide_cloudflare_client">4. controlでクライアントトークンを表示します。MCPクライアントのURLをhttps://your-hostname/mcpに設定し、クライアントトークンをBearerトークンとして使用します。</string>
+    <string name="rc_tunnel_guide_open_platform_tunnels">Platformのトンネル設定を開く</string>
+    <string name="rc_tunnel_guide_open_platform_keys">PlatformのAPIキーを開く</string>
+    <string name="rc_tunnel_guide_open_cloudflare_tunnels">Cloudflare Tunnelsを開く</string>
+    <string name="rc_tunnel_guide_open_cloudflare_route">公開アプリケーションルートの手順を開く</string>
+    <string name="rc_tunnel_guide_link_unavailable">リンクを開けませんでした。ブラウザが利用可能になってから再試行してください。</string>
+</resources>

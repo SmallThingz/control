@@ -1,0 +1,47 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="rc_diag_tunnel_stopped">बंद</string>
+    <string name="rc_diag_tunnel_connecting">टनल जुड़ रही है…</string>
+    <string name="rc_diag_tunnel_connected">टनल जुड़ गई</string>
+    <string name="rc_diag_tunnel_retrying">टनल का कनेक्शन टूटा · फिर कोशिश हो रही है</string>
+    <string name="rc_diag_tunnel_missing">इस बिल्ड में टनल क्लाइंट नहीं है</string>
+    <string name="rc_diag_tunnel_setup">सेटिंग में चुने हुए टनल का सेटअप करें</string>
+    <string name="rc_diag_root_missing">Root कमांड उपलब्ध नहीं है। अपना मौजूदा root सेटअप जाँचें।</string>
+    <string name="rc_diag_root_launch">Root जाँच शुरू नहीं हो सकी। अपना root सेटअप जाँचकर फिर कोशिश करें।</string>
+    <string name="rc_diag_root_timeout">Root जाँच का समय समाप्त हुआ। अपने root मैनेजर में इस ऐप की अनुमति जाँचकर फिर कोशिश करें।</string>
+    <string name="rc_diag_root_interrupted">Root जाँच बीच में रुक गई। control पर लौटकर फिर कोशिश करें।</string>
+    <string name="rc_diag_root_failed">Root कमांड सफलतापूर्वक पूरा नहीं हुआ। अपना root सेटअप जाँचें।</string>
+    <string name="rc_diag_root_identity">Root कमांड से UID 0 की पुष्टि नहीं हुई। अपना root सेटअप जाँचें।</string>
+    <string name="rc_diag_root_unreadable">Root जाँच का नतीजा पढ़ा नहीं जा सका। फिर कोशिश करें।</string>
+    <string name="rc_diag_root_verified">Root पहुँच सत्यापित है</string>
+    <string name="rc_diag_termux_verified">Termux ने अपनी कार्य डायरेक्टरी %1$s सत्यापित की।</string>
+    <string name="rc_diag_termux_unverified">Termux अपनी कार्य डायरेक्टरी सत्यापित नहीं कर सका।</string>
+    <string name="rc_diag_termux_unknown">Termux से पूरा नतीजा नहीं मिला। कमांड का नतीजा अज्ञात है।</string>
+    <string name="rc_diag_termux_enable">सेशन शुरू करने से पहले Termux वर्कस्पेस की अनुमति दें।</string>
+    <string name="rc_diag_termux_expired">शुरू होने से पहले Termux जाँच का समय समाप्त हुआ।</string>
+    <string name="rc_diag_termux_failed">Termux वर्कस्पेस जाँच शुरू नहीं कर सका।</string>
+    <string name="rc_diag_connecting">जुड़ रहा है…</string>
+    <string name="rc_diag_start_failed">control शुरू नहीं हो सका। शुरू करें फिर दबाएँ।</string>
+    <string name="rc_diag_connect_failed">चुने हुए ब्रिज से कनेक्शन नहीं हो सका।</string>
+    <string name="rc_diag_app_control_start_failed">ऐप नियंत्रण अपनी बैकग्राउंड सेवा शुरू नहीं कर सका। शुरू करें फिर दबाएँ।</string>
+    <string name="rc_diag_app_control_recovery_failed">ऐप नियंत्रण की बहाली विफल हुई। फिर शुरू करें।</string>
+    <string name="rc_diag_bridge_disconnected">ब्रिज का कनेक्शन टूट गया। फिर जुड़ने के लिए नया सेशन शुरू करें।</string>
+    <string name="rc_diag_invalid_request">अमान्य अनुरोध</string>
+    <string name="rc_diag_request_delivery_unknown">अनुरोध पहुँचने की पुष्टि नहीं है</string>
+    <string name="rc_diag_file_running">फ़ाइल पर कार्रवाई चल रही है…</string>
+    <string name="rc_diag_termux_checking">Termux वर्कस्पेस की जाँच हो रही है…</string>
+    <string name="rc_diag_request_withdrawn">अनुरोध वापस लिया गया या उसका समय समाप्त हुआ</string>
+    <string name="rc_diag_http_failure">%1$s HTTP %2$d.</string>
+    <string name="rc_diag_request_cancelled">अनुरोध रद्द हुआ</string>
+    <string name="rc_diag_request_denied">अनुरोध की अनुमति नहीं मिली</string>
+    <string name="rc_diag_request_unknown">अनुरोध का नतीजा अज्ञात है</string>
+    <string name="rc_diag_request_unavailable">अनुरोध उपलब्ध नहीं है</string>
+    <string name="rc_diag_request_failed">अनुरोध विफल हुआ</string>
+    <string name="rc_diag_request_expired">अनुरोध का समय समाप्त हुआ</string>
+    <string name="rc_diag_request_needs_user">अनुरोध पर आपका ध्यान चाहिए</string>
+    <string name="rc_diag_request_completed">अनुरोध पूरा हुआ</string>
+    <string name="rc_diag_request_status">अनुरोध: %1$s</string>
+    <string name="rc_diag_shizuku_identity">चल रहे Shizuku की पहचान बदल गई है या सत्यापित नहीं हो सकी।</string>
+    <string name="rc_diag_shizuku_permission_unavailable">Shizuku की अनुमति उपलब्ध नहीं है।</string>
+    <string name="rc_diag_shizuku_allow">Shizuku के अधिकृत ऐप्स में control को अनुमति दें।</string>
+</resources>

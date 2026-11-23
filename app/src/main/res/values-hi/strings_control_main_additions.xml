@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="rc_command_output_heading">आउटपुट</string>
+    <string name="rc_main_browser_request_expired">ब्राउज़र अनुरोध की समय-सीमा समाप्त हो गई</string>
+    <string name="rc_main_browser_form_attempted">ब्राउज़र फ़ॉर्म भेजने का प्रयास किया गया</string>
+    <string name="rc_main_termux_background_required">Termux को दूर से खोलने से पहले बैकग्राउंड मोड चालू करें।</string>
+</resources>

@@ -1,0 +1,14 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="agent_requests_title">智能体请求</string>
+    <string name="agent_requests_channel">智能体请求</string>
+    <string name="agent_requests_approve">批准</string>
+    <string name="agent_requests_reject">拒绝</string>
+    <string name="agent_requests_dismiss">关闭请求</string>
+    <string name="agent_requests_acknowledge">知道了</string>
+    <string name="agent_requests_reply_hint">你的回答将发送给已连接的智能体。</string>
+    <string name="agent_requests_settings">智能体请求</string>
+    <string name="agent_requests_settings_hint">允许消息和批准请求。</string>
+    <string name="agent_requests_overlay">在其他应用上层显示</string>
+    <string name="agent_requests_overlay_hint">可选，需要 Android 悬浮窗权限。</string>
+</resources>

@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="rc_log_reported_agent">申告されたエージェント %1$s</string>
+    <string name="rc_log_agent_unknown">エージェント不明</string>
+    <string name="rc_log_execution_uid">%1$s（UID %2$d）</string>
+    <string name="rc_log_folder">フォルダ %1$s</string>
+    <string name="rc_log_folder_unknown">フォルダ不明</string>
+</resources>

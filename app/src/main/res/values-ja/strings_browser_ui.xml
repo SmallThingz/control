@@ -1,0 +1,40 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="rc_browser_tabs">タブ</string>
+    <string name="rc_browser_menu">ブラウザメニュー</string>
+    <string name="rc_browser_address_hint">検索またはアドレスを入力</string>
+    <string name="rc_browser_restore_page_address_failed">ページまたはアドレスを復元できませんでした。</string>
+    <string name="rc_browser_restore_page_failed">ページを復元できませんでした。</string>
+    <string name="rc_browser_restore_address_too_long">アドレスが長すぎるため復元できませんでした。</string>
+    <string name="rc_browser_restore_closed_page_failed">閉じたページを復元できませんでした。</string>
+    <string name="rc_browser_back">戻る</string>
+    <string name="rc_browser_forward">進む</string>
+    <string name="rc_browser_reload">再読み込み</string>
+    <string name="rc_browser_close_current_tab">現在のタブを閉じる</string>
+    <string name="rc_browser_new_tab">新しいタブ</string>
+    <string name="rc_browser_history">履歴</string>
+    <string name="rc_browser_debugging">ブラウザのデバッグ</string>
+    <string name="rc_browser_clear_history">履歴を削除</string>
+    <string name="rc_browser_clear_history_title">履歴を削除しますか？</string>
+    <string name="rc_browser_clear_history_message">ブラウザに保存された閲覧履歴を削除します。開いているタブはそのまま残ります。</string>
+    <string name="rc_browser_history_empty">閲覧履歴はまだありません。</string>
+    <string name="rc_browser_cancel">キャンセル</string>
+    <string name="rc_browser_recent_visits">最近の閲覧履歴</string>
+    <string name="rc_browser_all_history">すべての履歴を表示</string>
+    <string name="rc_browser_connection_secure">安全なHTTPS接続</string>
+    <string name="rc_browser_no_site">サイトが選択されていません</string>
+    <string name="rc_browser_connection_unverified">接続を確認できません</string>
+    <string name="rc_browser_webview_unavailable">Android WebViewを利用できません。</string>
+    <string name="rc_browser_secure_connection_failed">安全な接続を確立できませんでした。</string>
+    <string name="rc_browser_page_load_failed">ページを読み込めませんでした。再読み込みしてください。</string>
+    <string name="rc_browser_page_closed">ページが閉じられました。再読み込みしてください。</string>
+    <string name="rc_browser_invalid_address">有効なHTTPSアドレスを入力してください。</string>
+    <string name="rc_browser_back_to_browser">ブラウザに戻る</string>
+    <string name="rc_browser_close_tab">タブを閉じる</string>
+    <string name="rc_browser_current_tab">現在のタブ</string>
+    <string name="rc_browser_close_tab_description">タブ%1$d「%2$s」を閉じる</string>
+    <string name="rc_browser_http_error">ページがHTTP %1$dを返しました。</string>
+    <plurals name="rc_browser_tab_count">
+        <item quantity="other">タブ%1$d個</item>
+    </plurals>
+</resources>
