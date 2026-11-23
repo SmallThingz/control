@@ -1,5 +1,6 @@
 package dev.aicore.app.phone
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -26,7 +27,7 @@ class PhoneBrowserPreferencesTest {
 
     @Test fun chromiumDraftCanAwaitPackageChoiceAndDiscardToSavedBrowser() {
         val saved = PhoneBrowserPreferences()
-        val draft = SettingsThemeDraft<PhoneBrowserPreferences>()
+        val draft = SettingsBrowserDraft()
         assertTrue(draft.select(saved.copy(packageName = null), saved))
         assertTrue(draft.displayed(saved).usesChromium)
         assertTrue(draft.displayed(saved).disableBuiltIn)
@@ -34,4 +35,19 @@ class PhoneBrowserPreferencesTest {
         assertFalse(draft.displayed(saved).usesChromium)
         assertFalse(draft.isDirty)
     }
+    @Test fun selectedPackageSurvivesTemporaryBuiltInModeAndActivityRecreation() {
+        val saved = PhoneBrowserPreferences()
+        val draft = SettingsBrowserDraft()
+        val picked = saved.copy(packageName = "org.chromium.chrome")
+        draft.select(picked, saved)
+        draft.select(saved, saved)
+        assertFalse(draft.isDirty)
+
+        val recreated = SettingsBrowserDraft()
+        recreated.restore(draft.retain(), saved)
+        assertEquals(picked.packageName, recreated.packageForChromium(saved) { null })
+        recreated.discard()
+        assertEquals("com.android.chrome", recreated.packageForChromium(saved) { "com.android.chrome" })
+    }
+
 }

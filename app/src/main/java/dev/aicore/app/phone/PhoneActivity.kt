@@ -129,7 +129,7 @@ class PhoneActivity : Activity() {
     private lateinit var settingsPanel: View
     private lateinit var exports: ControlExports
     private lateinit var providerSettings: PhoneMcpProviderSettings
-    private val browserDraft = SettingsThemeDraft<PhoneBrowserPreferences>()
+    private val browserDraft = SettingsBrowserDraft()
     private val requestDraft = SettingsThemeDraft<AgentRequestPreferences>()
     private val requestSettings by lazy { AgentRequestSettings(this) }
     private lateinit var browserChoices: NativeSegmentedControl
@@ -466,7 +466,7 @@ class PhoneActivity : Activity() {
             themeDraft.restore(retainedSettings?.theme, PhoneTheme.mode(this))
             retainedSettings?.integrations?.let(providerSettings::restoreDraft)
             clientTokenDraft.restore(retainedSettings?.clientTokenRotation)
-            browserDraft.restore(retainedSettings?.browserPreferences, savedBrowserPreferences())
+            browserDraft.restore(retainedSettings?.browser, savedBrowserPreferences())
             requestDraft.restore(retainedSettings?.requestPreferences, requestSettings.snapshot())
         }
         (lastNonConfigurationInstance as? PhoneBrowserView.RecreationState)?.let {
@@ -503,7 +503,7 @@ class PhoneActivity : Activity() {
             providerSettings.retainDraft(),
             settingsApplyOperation,
             clientTokenDraft.rotation,
-            browserDraft.selected,
+            browserDraft.retain(),
             requestDraft.selected,
         )
     }
@@ -1022,8 +1022,9 @@ class PhoneActivity : Activity() {
                         val packageName = when {
                             id == BUILT_IN_BROWSER_CHOICE -> BrowserBackend.BUILT_IN
                             current.usesChromium -> current.packageName
-                            else -> savedBrowserPreferences().packageName?.takeIf { it.isNotEmpty() }
-                                ?: BrowserBackend.chromiumCandidates(this@PhoneActivity).singleOrNull()?.packageName
+                            else -> browserDraft.packageForChromium(savedBrowserPreferences()) {
+                                BrowserBackend.chromiumCandidates(this@PhoneActivity).singleOrNull()?.packageName
+                            }
                         }
                         current.copy(packageName = packageName)
                     }

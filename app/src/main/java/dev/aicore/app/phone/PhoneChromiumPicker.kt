@@ -30,8 +30,12 @@ internal fun showPhoneChromiumPicker(
     ) { context, _, dismiss ->
         val dialogStyle = PhoneStyle(context)
         val panel = dialogStyle.appearance.modals.floating
+        val duplicateLabels = browsers.groupingBy { it.label }.eachCount()
         val buttons = browsers.map { browser ->
-            dialogStyle.button(browser.label, primary = browser.packageName == selected) {
+            val label = if ((duplicateLabels[browser.label] ?: 0) > 1) {
+                context.getString(R.string.rc_settings_browser_package_label, browser.label, browser.packageName)
+            } else browser.label
+            dialogStyle.button(label, primary = browser.packageName == selected) {
                 onSelect(browser.packageName)
                 dismiss()
             }.apply {
