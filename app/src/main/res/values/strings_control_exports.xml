@@ -45,7 +45,7 @@
     <string name="rc_transfer_import_settings_title">Import settings and credentials?</string>
     <string name="rc_transfer_import_browser_warning">This closes open tabs and replaces browser history, site settings, cookies and saved sign-ins. If the browser has run since Control started, fully stop and reopen Control to finish. Only import a backup you trust.</string>
     <string name="rc_transfer_import_app_warning">This restores settings and credentials, and replaces your local skills, memory and messages. Only import a backup you trust.</string>
-    <string name="rc_transfer_import_settings_warning">This restores appearance, command target selections and tunnel provider, and replaces credentials included in the file. It stops background connection for the previous controller. Press Start to connect again.</string>
+    <string name="rc_transfer_import_settings_warning">This restores appearance, command target selections and tunnel provider, and replaces saved credentials with the corresponding values from the file. It stops background connection for the previous controller. Press Start to connect again.</string>
     <string name="rc_transfer_import">Import</string>
     <string name="rc_transfer_prepared_missing">The prepared controller credential is no longer available. Prepare it again and retry export.</string>
     <string name="rc_transfer_prepared_missing_empty">The prepared controller credential is no longer available. Prepare it again and retry export. Check the selected location for an empty file.</string>
