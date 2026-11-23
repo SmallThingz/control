@@ -110,6 +110,13 @@ class LocaleValidationTest(unittest.TestCase):
         self.assertTrue(self.validate(source, normal + '<string-array name="native_theme_title"><item>Motyw</item></string-array>', "pl"))
         self.assertTrue(self.validate(source + '<string name="native_theme_title">Theme</string>', normal, "pl"))
 
+    def test_japanese_postposition_is_not_part_of_setup_url(self):
+        source = '<string name="label">Route to http://127.0.0.1:8766 and use https://your-hostname/mcp.</string>'
+        target = '<string name="label">http://127.0.0.1:8766に追加し、https://your-hostname/mcpに設定します。</string>'
+        self.assertFalse(self.validate(source, target, "ja"))
+        self.assertTrue(self.validate(source, target.replace(":8766", ":8767"), "ja"))
+        self.assertTrue(self.validate(source, target.replace("/mcp", "/mcpx"), "ja"))
+
     def test_percent_literals_are_not_arguments(self):
         self.assertEqual(MODULE.signature("100%% %1$d"), MODULE.signature("%1$d 100%%"))
 

@@ -24,7 +24,9 @@ LIBRARY_OVERRIDE_LOCALES = {"pl", "pa-rIN", "vi", "zh-rTW"}
 
 # Actual configuration/command syntax, not ordinary English or translatable labels.
 TECHNICAL_LITERALS = ("allow-external-apps", "su -c")
-URL = re.compile(r"https?://[^\s<>\"'\\。，、；：！？）】》»]+")
+# Setup links use ASCII URI syntax. Non-ASCII postpositions are surrounding text,
+# not URL path characters (for example, /mcpに設定 in Japanese).
+URL = re.compile(r"https?://[A-Za-z0-9:/?#\[\]@!$&()*+,;=%._~-]+")
 URL_TRAILING_PUNCTUATION = ".,;:!?)]}。，、；：！？）】》»"
 
 
