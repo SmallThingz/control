@@ -434,7 +434,7 @@
     <string name="rc_transfer_backup_invalid">Pilih cadangan aplikasi control atau browser yang lengkap dan memenuhi batas cadangan.</string>
     <string name="rc_transfer_import_stop">Hentikan koneksi sepenuhnya sebelum mengimpor data aplikasi.</string>
     <string name="rc_transfer_import_restart">Mulai ulang control untuk menyelesaikan impor browser yang tertunda.</string>
-    <string name="rc_transfer_import_recovery">Impor tidak dapat diselesaikan. Kosongkan penyimpanan jika perlu, lalu hentikan sepenuhnya dan buka kembali control untuk memulihkan.</string>
+    <string name="rc_transfer_import_recovery">Impor tidak dapat diselesaikan. Bebaskan ruang penyimpanan jika perlu, lalu hentikan sepenuhnya dan buka kembali control untuk memulihkan.</string>
     <string name="rc_transfer_import_app_failed">Impor data aplikasi gagal. Data aplikasi sebelumnya dipertahankan.</string>
     <string name="rc_transfer_import_settings_failed">Impor gagal. Setelan dan kredensial sebelumnya dipertahankan.</string>
     <string name="rc_transfer_import_browser_failed">Impor browser gagal. Periksa ruang penyimpanan dan coba lagi.</string>
@@ -470,7 +470,7 @@
     <string name="rc_main_root">Root</string>
     <string name="rc_main_cancel">Batal</string>
     <string name="rc_main_enable_debugging">Aktifkan debugging</string>
-    <string name="rc_main_bridge_origin">Asal bridge</string>
+    <string name="rc_main_bridge_origin">Alamat asal bridge</string>
     <string name="rc_main_pairing_token">Token pemasangan</string>
     <string name="rc_main_connect_bridge">Hubungkan ke bridge</string>
     <string name="rc_main_start_cancelled">Proses mulai dibatalkan. Coba lagi dari control.</string>
