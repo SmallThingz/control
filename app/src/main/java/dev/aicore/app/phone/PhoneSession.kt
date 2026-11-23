@@ -996,12 +996,16 @@ internal class PhoneSession(
             action.process == null && action.providerRequest == null
         val visible = requiresVisibleApp(action)
         val background = backgroundLease != null
-        val installedCdp = cdpSelection(action)?.packageName?.isNotEmpty() == true
+        val cdp = cdpSelection(action)
+        val installedCdp = cdp?.packageName?.isNotEmpty() == true
+        val browserAvailable = if (action.name.startsWith("browser_") || action.name.startsWith("cdp_")) {
+            (cdp ?: phoneBrowserSelection(app)).allowsAction(action.name, installedCdp)
+        } else true
         val presentationReady = if (installedCdp) ownership.presentation?.foreground == true
             else ownership.presentation?.focused == true
         return ownership.dispatchRejection(commandAdmission(backgroundLease).isAllowed(),
             (action.target in targets || installedCdp || independentRequest) && available && processAvailable &&
-                providerAvailable && (action.userRequest == null || userRequestsSupported),
+                providerAvailable && browserAvailable && (action.userRequest == null || userRequestsSupported),
             presentationReady, background, visible)
     }
 

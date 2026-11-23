@@ -148,6 +148,7 @@ internal fun validateControlSettings(value: JSONObject) {
     TunnelProvider.valueOf(value.string("tunnelProvider"))
     value.flag("rootSelected")
     value.optionalString("browserBackend")?.let { require(it == BrowserBackend.BUILT_IN || BrowserBackend.isPackageName(it)) }
+    if (value.has("disableBuiltInBrowser")) value.flag("disableBuiltInBrowser")
     value.optJSONObjectOrMissing(BROWSER_CONTENT_SETTINGS_FIELD)?.let(::readBrowserContentBackup)
     if (value.has("agentRequestsEnabled")) value.flag("agentRequestsEnabled")
     if (value.has("agentRequestOverlaysEnabled")) value.flag("agentRequestOverlaysEnabled")
@@ -162,21 +163,40 @@ internal fun validateControlSettings(value: JSONObject) {
     value.optionalString("cloudflareToken")?.let { require(Regex("[A-Za-z0-9+/_-]{16,8190}={0,2}").matches(it)) }
 }
 
+private const val BROWSER_DISABLE_BUILT_IN = "browser_disable_builtin"
 private const val BROWSER_BACKEND_REVISION = "browser_backend_revision"
 private const val INITIAL_BROWSER_REVISION = "00000000000000000000000000000000"
 
-internal data class PhoneBrowserSelection(val packageName: String, val revision: String)
+internal data class PhoneBrowserPreferences(
+    val packageName: String? = BrowserBackend.BUILT_IN,
+    val disableBuiltIn: Boolean = true,
+) {
+    val usesChromium get() = packageName != BrowserBackend.BUILT_IN
+}
+
+internal data class PhoneBrowserSelection(val packageName: String, val revision: String, val disableBuiltIn: Boolean = true) {
+    val preferences get() = PhoneBrowserPreferences(packageName, disableBuiltIn)
+    val builtInAvailable get() = packageName == BrowserBackend.BUILT_IN || !disableBuiltIn
+
+    fun allowsAction(name: String, routesToInstalledBrowser: Boolean): Boolean = when {
+        name.startsWith("browser_") -> builtInAvailable
+        name.startsWith("cdp_") && !routesToInstalledBrowser -> builtInAvailable
+        else -> true
+    }
+}
 
 internal fun phoneBrowserSelection(context: Context): PhoneBrowserSelection =
     readCommittedPhonePreferences(context, PhoneBrowserSelection(BrowserBackend.BUILT_IN, INITIAL_BROWSER_REVISION),
         original = {
             PhoneBrowserSelection(it.optionalString("browserBackend") ?: BrowserBackend.BUILT_IN,
-                it.optionalString("browserBackendRevision") ?: INITIAL_BROWSER_REVISION)
+                it.optionalString("browserBackendRevision") ?: INITIAL_BROWSER_REVISION,
+                !it.has("disableBuiltInBrowser") || it.flag("disableBuiltInBrowser"))
         },
         current = {
             val preferences = context.getSharedPreferences("rc.target-selection", Context.MODE_PRIVATE)
             PhoneBrowserSelection(BrowserBackend.read(preferences),
-                preferences.getString(BROWSER_BACKEND_REVISION, null) ?: INITIAL_BROWSER_REVISION)
+                preferences.getString(BROWSER_BACKEND_REVISION, null) ?: INITIAL_BROWSER_REVISION,
+                preferences.getBoolean(BROWSER_DISABLE_BUILT_IN, true))
         })
 
 internal fun readCommittedAgentRequestPreferences(
@@ -184,7 +204,8 @@ internal fun readCommittedAgentRequestPreferences(
 ): AgentRequestPreferences = readCommittedPhonePreferences(context, AgentRequestPreferences(), original = {
     AgentRequestPreferences(
         enabled = it.has("agentRequestsEnabled") && it.flag("agentRequestsEnabled"),
-        overlayEnabled = it.has("agentRequestOverlaysEnabled") && it.flag("agentRequestOverlaysEnabled"),
+        overlayEnabled = if (it.has("agentRequestOverlaysEnabled")) it.flag("agentRequestOverlaysEnabled")
+            else DEFAULT_AGENT_REQUEST_OVERLAY,
     )
 }, current = readCurrent)
 
@@ -368,6 +389,7 @@ private fun captureControlSettings(
     val settings = JSONObject().put("originalCredentials", credentials)
         .putIntegrations(integrations)
         .put("browserBackend", BrowserBackend.read(selection))
+        .put("disableBuiltInBrowser", selection.getBoolean(BROWSER_DISABLE_BUILT_IN, true))
         .put("browserBackendRevision", selection.getString(BROWSER_BACKEND_REVISION, null) ?: INITIAL_BROWSER_REVISION)
         .putAgentRequestPreferences(AgentRequestSettings(context).snapshot())
         .put("theme", theme.getString("theme", null))
@@ -383,13 +405,19 @@ private fun captureControlSettings(
 // Each preference file must finish its disk write before the transaction can commit.
 private fun writeBrowserAndAgentPreferences(context: Context, settings: JSONObject, restoring: Boolean = false) {
     val browser = settings.optionalString("browserBackend")
-    if (browser != null) {
+    if (browser != null || settings.has("disableBuiltInBrowser")) {
         val selection = context.getSharedPreferences("rc.target-selection", Context.MODE_PRIVATE)
-        val editor = BrowserBackend.write(selection.edit(), browser)
-        if (restoring) {
-            editor.putString(BROWSER_BACKEND_REVISION, settings.optionalString("browserBackendRevision") ?: INITIAL_BROWSER_REVISION)
-        } else if (BrowserBackend.read(selection) != browser) {
-            editor.putString(BROWSER_BACKEND_REVISION, java.util.UUID.randomUUID().toString().replace("-", ""))
+        val editor = selection.edit()
+        if (browser != null) {
+            BrowserBackend.write(editor, browser)
+            if (restoring) {
+                editor.putString(BROWSER_BACKEND_REVISION, settings.optionalString("browserBackendRevision") ?: INITIAL_BROWSER_REVISION)
+            } else if (BrowserBackend.read(selection) != browser) {
+                editor.putString(BROWSER_BACKEND_REVISION, java.util.UUID.randomUUID().toString().replace("-", ""))
+            }
+        }
+        if (settings.has("disableBuiltInBrowser")) {
+            editor.putBoolean(BROWSER_DISABLE_BUILT_IN, settings.flag("disableBuiltInBrowser"))
         }
         check(editor.commit())
     }
@@ -485,13 +513,14 @@ internal fun persistPhoneSettings(
     cloudflare: String?,
     integrations: Map<String, String?>,
     clientTokenRotation: ClientTokenRotation?,
-    browserBackend: String? = null,
+    browserPreferences: PhoneBrowserPreferences? = null,
     requestPreferences: AgentRequestPreferences? = null,
 ) {
     val settings = JSONObject()
         .putIntegrations(integrations)
         .put("theme", theme?.name)
-        .put("browserBackend", browserBackend)
+        .put("browserBackend", browserPreferences?.let { checkNotNull(it.packageName) })
+        .put("disableBuiltInBrowser", browserPreferences?.disableBuiltIn)
         .putAgentRequestPreferences(requestPreferences)
         .put("tunnelProvider", provider?.name)
         .put("cloudflareToken", cloudflare)
@@ -605,6 +634,7 @@ internal fun controlSettingsBackup(context: Context, transientBearer: String?): 
     val settings = JSONObject().put("format", "control-settings").put("schemaVersion", 1)
         .put("theme", PhoneTheme.mode(context).name)
         .put("browserBackend", BrowserBackend.read(selection))
+        .put("disableBuiltInBrowser", selection.getBoolean(BROWSER_DISABLE_BUILT_IN, true))
         .put(BROWSER_CONTENT_SETTINGS_FIELD,
             writeBrowserContentBackup(JSONObject(), readBrowserContentPreferences(browserContentPreferences(context))))
         .putAgentRequestPreferences(AgentRequestSettings(context).snapshot())

@@ -36,6 +36,7 @@ import dev.aicore.app.phone.browser.PhoneBrowserView
 import dev.aicore.app.phone.browser.browserActionAdmission
 import dev.aicore.app.R
 import dev.aicore.app.phone.browser.BrowserBackend
+import dev.aicore.app.phone.browser.InstalledBrowser
 import dev.aicore.app.phone.browser.cdp.OwnedCdpSession
 import dev.aicore.app.phone.crossapp.CrossAppConsent
 import dev.aicore.app.phone.crossapp.CrossAppSessionService
@@ -128,10 +129,14 @@ class PhoneActivity : Activity() {
     private lateinit var settingsPanel: View
     private lateinit var exports: ControlExports
     private lateinit var providerSettings: PhoneMcpProviderSettings
-    private val browserDraft = SettingsThemeDraft<String>()
+    private val browserDraft = SettingsThemeDraft<PhoneBrowserPreferences>()
     private val requestDraft = SettingsThemeDraft<AgentRequestPreferences>()
     private val requestSettings by lazy { AgentRequestSettings(this) }
     private lateinit var browserChoices: NativeSegmentedControl
+    private lateinit var chromiumSettings: View
+    private lateinit var chromiumPackageChoice: NativeMaterialButtonView
+    private lateinit var chromiumStatus: View
+    private lateinit var disableBuiltInChoice: NativeToggleRow
     private lateinit var browserAuthorization: NativeMaterialButtonView
     private lateinit var requestChoice: NativeToggleRow
     private lateinit var requestOverlayChoice: NativeToggleRow
@@ -461,11 +466,11 @@ class PhoneActivity : Activity() {
             themeDraft.restore(retainedSettings?.theme, PhoneTheme.mode(this))
             retainedSettings?.integrations?.let(providerSettings::restoreDraft)
             clientTokenDraft.restore(retainedSettings?.clientTokenRotation)
-            browserDraft.restore(retainedSettings?.browserBackend, savedBrowserBackend())
+            browserDraft.restore(retainedSettings?.browserPreferences, savedBrowserPreferences())
             requestDraft.restore(retainedSettings?.requestPreferences, requestSettings.snapshot())
         }
         (lastNonConfigurationInstance as? PhoneBrowserView.RecreationState)?.let {
-            if (!ControlExports.browserBusy) openBrowser().restoreAfterRecreation(it) else render()
+            if (!ControlExports.browserBusy) openBrowser()?.restoreAfterRecreation(it) ?: render() else render()
         } ?: render()
     }
 
@@ -999,25 +1004,46 @@ class PhoneActivity : Activity() {
 
     private fun savedBrowserBackend() = phoneBrowserSelection(this).packageName
 
+    private fun savedBrowserPreferences() = phoneBrowserSelection(this).preferences
+
+    private fun builtInBrowserAvailable() = phoneBrowserSelection(this).builtInAvailable
+
     private fun browserAndRequestSettingsAvailable() = screen == Screen.SETTINGS && !savingTunnelConfig && !exports.busy
 
     private fun canEditBrowserAndRequests() = foreground && hasWindowFocus() && browserAndRequestSettingsAvailable()
 
     private fun buildBrowserAndRequestSettings(parent: LinearLayout) {
+        val spacing = style.appearance.settingsSelectors.retentionSection
         browserChoices = style.settingsSegments(::canEditBrowserAndRequests).apply {
+            filterTouchesWhenObscured = true
             onSelectionRequest = { id ->
-                val packageName = if (id == BUILT_IN_BROWSER_CHOICE) BrowserBackend.BUILT_IN else id
                 if (!canEditBrowserAndRequests()) false else {
-                    if (browserDraft.select(packageName, savedBrowserBackend())) {
-                        onSettingsEdited()
-                        render()
+                    editBrowserSettings { current ->
+                        val packageName = when {
+                            id == BUILT_IN_BROWSER_CHOICE -> BrowserBackend.BUILT_IN
+                            current.usesChromium -> current.packageName
+                            else -> savedBrowserPreferences().packageName?.takeIf { it.isNotEmpty() }
+                                ?: BrowserBackend.chromiumCandidates(this@PhoneActivity).singleOrNull()?.packageName
+                        }
+                        current.copy(packageName = packageName)
                     }
                     true
                 }
             }
         }
         parent.addView(style.selectorRow(getString(R.string.rc_settings_browser_backend), browserChoices),
-            LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(16) })
+            LinearLayout.LayoutParams(-1, -2).apply {
+                topMargin = dp(style.appearance.settingsSelectors.recordingSection.titleTopInsetDp + spacing.trailingInsetDp)
+            })
+        chromiumPackageChoice = style.button(getString(R.string.rc_settings_browser_choose)) { showChromiumPicker() }
+            .apply { filterTouchesWhenObscured = true }
+        chromiumStatus = style.text(getString(R.string.rc_settings_browser_empty), secondary = true).apply {
+            val inset = dp(spacing.sideInsetDp)
+            setPaddingRelative(inset, dp(spacing.bodyGapDp), inset, dp(spacing.bodyGapDp))
+        }
+        disableBuiltInChoice = style.toggle(getString(R.string.rc_settings_browser_disable_builtin)) { disabled ->
+            if (canEditBrowserAndRequests()) editBrowserSettings { it.copy(disableBuiltIn = disabled) }
+        }
         browserAuthorization = button(getString(R.string.rc_settings_browser_authorize)) {
             if (canEditBrowserAndRequests()) {
                 val access = execution.shizukuAccess()
@@ -1030,7 +1056,16 @@ class PhoneActivity : Activity() {
                     }
                 }
             }
-        }.also(parent::addView)
+        }
+        chromiumSettings = style.settingsGroup().apply {
+            addRow(chromiumPackageChoice, NativeGroupLayout.LayoutParams(-1, -2))
+            addRow(chromiumStatus, NativeGroupLayout.LayoutParams(-1, -2))
+            addRow(browserAuthorization, NativeGroupLayout.LayoutParams(-1, -2))
+            addRow(disableBuiltInChoice, NativeGroupLayout.LayoutParams(-1, -2).apply { dividerTop = true })
+        }
+        parent.addView(chromiumSettings, LinearLayout.LayoutParams(-1, -2).apply {
+            topMargin = dp(spacing.bodyGapDp)
+        })
         requestChoice = style.toggle(getString(R.string.rc_settings_agent_requests)) { enabled ->
             editRequestSettings { it.copy(enabled = enabled) }
         }
@@ -1050,13 +1085,48 @@ class PhoneActivity : Activity() {
         requestOverlayPermission = button(getString(R.string.rc_settings_agent_overlay_permission)) {
             if (canOpenPermissions()) openPermissionSettings(AgentRequestSettings.overlayPermissionIntent(this))
         }
-        requestSettingsSection = style.settingsGroup().apply {
+        val requestRows = style.settingsGroup().apply {
             addRow(requestChoice, NativeGroupLayout.LayoutParams(-1, -2))
             addRow(requestNotificationPermission, NativeGroupLayout.LayoutParams(-1, -2))
             addRow(requestOverlayChoice, NativeGroupLayout.LayoutParams(-1, -2).apply { dividerTop = true })
             addRow(requestOverlayPermission, NativeGroupLayout.LayoutParams(-1, -2))
         }
-        parent.addView(requestSettingsSection, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(16) })
+        requestSettingsSection = column().apply {
+            addView(style.sectionLabel(R.string.rc_settings_agent_notifications), LinearLayout.LayoutParams(-1, -2))
+            addView(requestRows, LinearLayout.LayoutParams(-1, -2))
+        }
+        parent.addView(requestSettingsSection, LinearLayout.LayoutParams(-1, -2).apply {
+            topMargin = dp(spacing.trailingInsetDp)
+        })
+    }
+
+    private fun editBrowserSettings(transform: (PhoneBrowserPreferences) -> PhoneBrowserPreferences) {
+        val saved = savedBrowserPreferences()
+        if (browserDraft.select(transform(browserDraft.displayed(saved)), saved)) {
+            onSettingsEdited()
+            render()
+        }
+    }
+
+    private fun showChromiumPicker() {
+        if (!canEditBrowserAndRequests()) return
+        val selection = browserDraft.displayed(savedBrowserPreferences()).packageName
+        val candidates = chromiumPickerCandidates()
+        if (candidates.isEmpty()) return
+        showPhoneChromiumPicker(chromiumPackageChoice, candidates, selection) { packageName ->
+            if (foreground && browserAndRequestSettingsAvailable() &&
+                chromiumPickerCandidates().any { it.packageName == packageName }) {
+                editBrowserSettings { it.copy(packageName = packageName) }
+            }
+        }
+    }
+
+    private fun chromiumPickerCandidates(): List<InstalledBrowser> {
+        val candidates = BrowserBackend.chromiumCandidates(this)
+        val saved = savedBrowserBackend()
+        if (saved.isEmpty() || candidates.any { it.packageName == saved }) return candidates
+        val legacy = BrowserBackend.installed(this).firstOrNull { it.packageName == saved }
+        return if (legacy == null) candidates else candidates + legacy
     }
 
     private fun editRequestSettings(transform: (AgentRequestPreferences) -> AgentRequestPreferences) {
@@ -1072,16 +1142,31 @@ class PhoneActivity : Activity() {
         if (screen != Screen.SETTINGS) return
         val available = browserAndRequestSettingsAvailable()
         val editable = canEditBrowserAndRequests()
-        val selected = browserDraft.displayed(savedBrowserBackend()).ifEmpty { BUILT_IN_BROWSER_CHOICE }
-        val choices = mutableListOf(NativeChoice(BUILT_IN_BROWSER_CHOICE, getString(R.string.rc_settings_browser_builtin), enabled = available))
-        val installed = BrowserBackend.installed(this)
-        choices += installed.map { NativeChoice(it.packageName, it.label, enabled = available) }
-        if (choices.none { it.id == selected }) {
-            choices += NativeChoice(selected, getString(R.string.rc_settings_browser_unavailable), enabled = false)
+        val browserSettings = browserDraft.displayed(savedBrowserPreferences())
+        val selected = browserSettings.packageName
+        browserChoices.bind(
+            listOf(
+                NativeChoice(BUILT_IN_BROWSER_CHOICE, getString(R.string.rc_settings_browser_builtin), enabled = available),
+                NativeChoice(CHROMIUM_BROWSER_CHOICE, getString(R.string.rc_settings_browser_chromium), enabled = available),
+            ),
+            if (browserSettings.usesChromium) CHROMIUM_BROWSER_CHOICE else BUILT_IN_BROWSER_CHOICE,
+            style.settingsSelectionPalette,
+        )
+        chromiumSettings.visibility = if (browserSettings.usesChromium) View.VISIBLE else View.GONE
+        val installed = if (browserSettings.usesChromium) chromiumPickerCandidates() else emptyList()
+        val chosen = installed.firstOrNull { it.packageName == selected }
+        val legacy = chosen == null && selected != null && selected.isNotEmpty()
+        val pickerLabel = when {
+            chosen != null -> chosen.label
+            legacy -> getString(R.string.rc_settings_browser_unavailable, selected)
+            else -> getString(R.string.rc_settings_browser_choose)
         }
-        browserChoices.bind(choices, selected, style.settingsSelectionPalette)
+        chromiumPackageChoice.visibility = if (installed.isNotEmpty() || legacy) View.VISIBLE else View.GONE
+        style.bindButton(chromiumPackageChoice, editable && installed.isNotEmpty(), label = pickerLabel)
+        chromiumStatus.visibility = if (installed.isEmpty()) View.VISIBLE else View.GONE
+        style.bindToggle(disableBuiltInChoice, browserSettings.disableBuiltIn, available)
         val browserAccess = execution.shizukuAccess()
-        val needsBrowserGrant = installed.any { it.packageName == selected } &&
+        val needsBrowserGrant = chosen != null &&
             browserAccess.uid?.let { isShizukuBrokerUid(it) && !browserAccess.matchesCommandUid(it) } == true
         browserAuthorization.visibility = if (needsBrowserGrant) View.VISIBLE else View.GONE
         style.bindButton(browserAuthorization, editable && !requestingShizuku)
@@ -1262,7 +1347,14 @@ class PhoneActivity : Activity() {
         (!tunnelDraft.isDirty() || tunnelSettingsAvailable()) &&
         (!themeDraft.isDirty || themeSettingsAvailable()) &&
         (!providerSettings.hasDraft || providerSettingsAvailable()) &&
+        (browserDraft.selected?.let(::canApplyBrowserPreferences) ?: true) &&
         (clientTokenDraft.rotation == null || (preparedToken == null && canRotateLocalClientToken(this)))
+
+    private fun canApplyBrowserPreferences(value: PhoneBrowserPreferences): Boolean {
+        val selected = value.packageName ?: return false
+        return selected == BrowserBackend.BUILT_IN || selected == savedBrowserBackend() ||
+            BrowserBackend.chromiumCandidates(this).any { it.packageName == selected }
+    }
 
     private fun canApplyTunnelDraft() = foreground && hasWindowFocus() && settingsApplyAvailable()
 
@@ -1332,7 +1424,7 @@ class PhoneActivity : Activity() {
         if (!canApplyTunnelDraft()) return
         val provider = selectedTunnelProvider().takeIf { tunnelDraft.hasProviderChange }
         val theme = themeDraft.selected
-        val browserBackend = browserDraft.selected
+        val browserPreferences = browserDraft.selected
         val requests = requestDraft.selected
         val rotation = clientTokenDraft.rotation
         val edited = TunnelProvider.entries.filter(::hasTunnelEdits).associateWith { kind ->
@@ -1389,13 +1481,13 @@ class PhoneActivity : Activity() {
                     }
                     if (rotation != null) check(canRotateLocalClientToken(app))
                     if (provider != null || theme != null || edited.isNotEmpty() || integrations.isNotEmpty() ||
-                        rotation != null || browserBackend != null || requests != null) {
-                        persistPhoneSettings(app, theme, provider, chatGpt, cloudflare, integrations, rotation, browserBackend, requests)
+                        rotation != null || browserPreferences != null || requests != null) {
+                        persistPhoneSettings(app, theme, provider, chatGpt, cloudflare, integrations, rotation, browserPreferences, requests)
                     }
                 }.isSuccess
                 resultHandler.post {
                     if (inFlightSettingsApply === operation) inFlightSettingsApply = null
-                    if (saved && browserBackend != null) PhoneSession.current?.refreshBrowserBackend()
+                    if (saved && browserPreferences != null) PhoneSession.current?.refreshBrowserBackend()
                     if (saved && rotation != null) {
                         clientTokenGeneration++
                         ControlExports.takeImportedPreparedBearer()
@@ -1651,6 +1743,11 @@ class PhoneActivity : Activity() {
         val openingController = controllerStart != null || requestingNotifications || controllerChanging ||
             !controllerMetadataReady || savingTunnelConfig || exports.busy
         fun visible(value: Boolean) = if (value) View.VISIBLE else View.GONE
+        val browserAvailable = builtInBrowserAvailable()
+        if (!browserAvailable) {
+            hideTabUndo()
+            closeBrowser()
+        }
         updateRouteBack()
         val inBrowser = screen == Screen.BROWSER && browser != null
         val inSettings = screen == Screen.SETTINGS
@@ -1663,7 +1760,7 @@ class PhoneActivity : Activity() {
         headerTitle.setText(if (firstConnectionSetup) R.string.rc_onboarding_connection_title else R.string.rc_settings_title)
         appIcon.visibility = visible(!inSettings)
         settingsButton.visibility = visible(!inSettings)
-        browserButton.visibility = visible(!inSettings && !ControlExports.browserBusy)
+        browserButton.visibility = visible(!inSettings && browserAvailable && !ControlExports.browserBusy)
         onboarding.visibility = visible(inOnboarding)
         browserHost.visibility = visible(inBrowser)
         val browserPrompt = inBrowser && debugConfirmation
@@ -2120,7 +2217,7 @@ class PhoneActivity : Activity() {
                 showScreen(Screen.HOME)
                 true
             }
-            "browser_open" -> !ControlExports.browserBusy && openBrowser().navigate(action.argument)
+            "browser_open" -> !ControlExports.browserBusy && openBrowser()?.navigate(action.argument) == true
             "browser_back" -> visibleBrowser()?.goBack()
             "browser_forward" -> visibleBrowser()?.goForward()
             "browser_reload" -> visibleBrowser()?.reload()
@@ -2130,9 +2227,10 @@ class PhoneActivity : Activity() {
         return if (done == true) "completed" else "unavailable"
     }
 
-    private fun visibleBrowser() = browser?.takeIf { screen == Screen.BROWSER && it.isShown }
+    private fun visibleBrowser() = browser?.takeIf { screen == Screen.BROWSER && it.isShown && builtInBrowserAvailable() }
 
-    private fun openBrowser(): PhoneBrowserView {
+    private fun openBrowser(): PhoneBrowserView? {
+        if (!builtInBrowserAvailable()) return null
         ControlExports.markBrowserStarted()
         val view = browser ?: PhoneBrowserView(
             this, style, closedBrowserTab,
@@ -2193,10 +2291,10 @@ class PhoneActivity : Activity() {
     }
 
     private fun reopenClosedTab() {
-        if (!foreground || !closedBrowserTab.available || ControlExports.browserBusy ||
+        if (!foreground || !closedBrowserTab.available || ControlExports.browserBusy || !builtInBrowserAvailable() ||
             (screen != Screen.HOME && screen != Screen.BROWSER)) return
         hideTabUndo()
-        openBrowser().reopenClosedTab()
+        openBrowser()?.reopenClosedTab()
     }
 
     private fun closeBrowser() {
@@ -2419,6 +2517,7 @@ class PhoneActivity : Activity() {
 
     internal companion object {
         private const val BUILT_IN_BROWSER_CHOICE = "built-in"
+        private const val CHROMIUM_BROWSER_CHOICE = "chromium"
         const val TERMUX_PERMISSION_REQUEST = 11
         private const val BACKGROUND_NOTIFICATION_REQUEST = 12
         private const val BROWSER_PERMISSION_REQUEST = 13
