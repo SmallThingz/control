@@ -153,7 +153,7 @@
     <string name="rc_shizuku_enable_current_mode">Bật Shizuku cho chế độ hiện tại trước khi bắt đầu.</string>
     <string name="rc_tunnel_cloudflare_token">Mã thông báo trình kết nối Cloudflare</string>
     <string name="rc_tunnel_cloudflare_empty">Nhập mã thông báo trình kết nối Cloudflare hợp lệ.</string>
-    <string name="rc_session_left_foreground">Phiên đã kết thúc khi control rời khỏi màn hình trước.</string>
+    <string name="rc_session_left_foreground">Phiên đã kết thúc khi control không còn ở tiền cảnh.</string>
     <string name="rc_adb_waiting">Đang chờ một lần ghi ADB được cho phép. Hết hạn sau 30 giây.</string>
     <string name="rc_adb_active_label">Hủy thiết lập ADB\nMã thiết lập %1$s</string>
     <string name="rc_adb_expired">Thiết lập ADB đã hết hạn. Cho phép thiết lập ADB lại để thử lại.</string>
@@ -258,7 +258,7 @@
     <string name="rc_tunnel_read_failed">Không thể đọc thông tin xác thực đường hầm đã lưu. Mở lại Cài đặt để thử lại.</string>
     <string name="rc_tunnel_show_values">Hiện thông tin xác thực</string>
     <string name="rc_tunnel_hide_values">Ẩn thông tin xác thực</string>
-    <string name="rc_settings_back_hint">Nhấn Quay lại lần nữa để bỏ thay đổi, hoặc áp dụng chúng.</string>
+    <string name="rc_settings_back_hint">Nhấn Quay lại lần nữa để bỏ thay đổi. Để lưu, hãy áp dụng thay đổi.</string>
     <string name="rc_settings_pending">Đang chờ áp dụng</string>
     <string name="rc_settings_integration_apply_failed">Một số thay đổi tích hợp đang chờ áp dụng. Kiểm tra trạng thái tích hợp rồi thử lại.</string>
     <string name="rc_settings_interrupted">Quá trình lưu cài đặt bị gián đoạn. Cài đặt trước đó được giữ lại.</string>
@@ -419,7 +419,7 @@
     <string name="rc_transfer_export_app_warning">Thao tác này lưu cài đặt, thông tin xác thực bộ điều khiển, mã thông báo đường hầm, kỹ năng, bộ nhớ và tin nhắn cục bộ vào tệp ZIP không mã hóa. Bất kỳ ai có tệp ZIP đều có thể sử dụng thông tin xác thực đó. Hãy giữ tệp ở nơi riêng tư.</string>
     <string name="rc_transfer_export_browser">Xuất dữ liệu trình duyệt</string>
     <string name="rc_transfer_export_browser_detail">Lưu dữ liệu trình duyệt, bao gồm cookie</string>
-    <string name="rc_transfer_export_browser_warning">Thao tác này đóng các thẻ đang mở và lưu hồ sơ WebView không mã hóa, bao gồm truy cập gần đây, cài đặt trang web, cookie, bộ nhớ lưu trữ và các phiên đăng nhập đang hoạt động. Bất kỳ ai có tệp ZIP đều có thể sử dụng các phiên đăng nhập đó. Một số dữ liệu đang dùng hoặc gắn với thiết bị có thể không được lưu. Hãy giữ tệp ZIP ở nơi riêng tư.</string>
+    <string name="rc_transfer_export_browser_warning">Thao tác này đóng các thẻ đang mở và lưu hồ sơ WebView không mã hóa, bao gồm truy cập gần đây, cài đặt trang web, cookie, bộ nhớ lưu trữ và các phiên đăng nhập đang hoạt động. Bất kỳ ai có tệp ZIP đều có thể sử dụng các phiên đăng nhập đó. Một số dữ liệu đang dùng hoặc gắn với thiết bị có thể không được đưa vào bản xuất. Hãy giữ tệp ZIP ở nơi riêng tư.</string>
     <string name="rc_transfer_import_interrupted">Nhập bị gián đoạn. Chọn lại tệp.</string>
     <string name="rc_transfer_waiting_location">Đang chờ vị trí lưu.</string>
     <string name="rc_transfer_restoring">Đang khôi phục bản sao lưu…</string>
@@ -448,7 +448,7 @@
     <string name="rc_transfer_restore_app_interrupted">Nhập dữ liệu ứng dụng bị gián đoạn. Dữ liệu ứng dụng trước đó được giữ lại.</string>
     <string name="rc_transfer_restore_success">Đã khôi phục bản sao lưu.</string>
     <string name="rc_transfer_export_app_success">Đã lưu dữ liệu ứng dụng. Giữ tệp ZIP riêng tư.</string>
-    <string name="rc_transfer_export_browser_success">Đã lưu bản xuất trình duyệt. Một số dữ liệu riêng tư hoặc đang dùng có thể không được lưu.</string>
+    <string name="rc_transfer_export_browser_success">Đã lưu bản xuất trình duyệt. Một số dữ liệu riêng tư hoặc đang dùng có thể không có trong bản xuất.</string>
     <string name="rc_transfer_export_browser_partial">Đã lưu bản xuất trình duyệt. Một số dữ liệu trình duyệt không thể được đưa vào.</string>
     <string name="rc_transfer_choose_location">Chọn vị trí</string>
     <string name="rc_transfer_import_backup">Nhập bản sao lưu</string>
@@ -470,7 +470,7 @@
     <string name="rc_main_root">Root</string>
     <string name="rc_main_cancel">Hủy</string>
     <string name="rc_main_enable_debugging">Bật gỡ lỗi</string>
-    <string name="rc_main_bridge_origin">Nguồn gốc cầu nối</string>
+    <string name="rc_main_bridge_origin">Địa chỉ gốc của cầu nối</string>
     <string name="rc_main_pairing_token">Mã thông báo ghép đôi</string>
     <string name="rc_main_connect_bridge">Kết nối đến cầu nối</string>
     <string name="rc_main_start_cancelled">Đã hủy khởi động. Thử lại từ control.</string>
