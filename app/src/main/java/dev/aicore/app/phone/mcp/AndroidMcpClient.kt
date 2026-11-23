@@ -243,7 +243,7 @@ internal class AndroidMcpClient private constructor(private val context: Context
             val discovery = AndroidMcpProtocol.request("server/discover", discoverId, BuildConfig.VERSION_NAME, JSONObject())
             val capabilities = AndroidMcpProtocol.response(binding.rpc(discovery, admit), discoverId)
             AndroidMcpProtocol.requireToolsCapability(capabilities)
-            AndroidMcpProtocol.response(binding.rpc(message, admit, unknownOnTimeout = method == "tools/call"), id)
+            AndroidMcpProtocol.response(binding.rpc(message, admit, unknownAfterDispatch = method == "tools/call"), id)
         }
     }
 

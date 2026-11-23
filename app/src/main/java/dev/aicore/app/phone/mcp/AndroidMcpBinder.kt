@@ -60,28 +60,21 @@ internal class AndroidMcpBinder private constructor(
     fun consent(admit: (() -> Unit) -> Unit): PendingIntent =
         request(admit, provider::requestConsent).consentIntent()
 
-    fun rpc(message: String, admit: (() -> Unit) -> Unit, unknownOnTimeout: Boolean = false): String =
-        request(admit, { provider.rpc(message, it) },
-            if (unknownOnTimeout) "provider_outcome_unknown" else "provider_unavailable").rpcMessage()
+    fun rpc(message: String, admit: (() -> Unit) -> Unit, unknownAfterDispatch: Boolean = false): String =
+        request(admit, { provider.rpc(message, it) }, unknownAfterDispatch).rpcMessage()
 
-    private fun request(admit: (() -> Unit) -> Unit, send: (IAndroidMcpCallback) -> Unit,
-        timeoutCode: String = "provider_unavailable"): Reply {
+    private fun request(
+        admit: (() -> Unit) -> Unit,
+        send: (IAndroidMcpCallback) -> Unit,
+        unknownAfterDispatch: Boolean = false,
+    ): Reply {
         val result = CompletableFuture<Reply>()
         val callback = object : IAndroidMcpCallback.Stub() {
             override fun complete(status: Int, message: String?, consent: PendingIntent?) {
                 if (Binder.getCallingUid() == providerUid) result.complete(Reply(status, message, consent))
             }
         }
-        try {
-            admit { send(callback) }
-            return await(result, timeoutCode)
-        } catch (_: RemoteException) {
-            throw AndroidMcpException("provider_unavailable")
-        } catch (_: SecurityException) {
-            throw AndroidMcpException("provider_unavailable")
-        } finally {
-            result.cancel(false)
-        }
+        return dispatchAndAwait(result, admit, unknownAfterDispatch) { send(callback) }
     }
 
     companion object {
@@ -133,16 +126,44 @@ internal class AndroidMcpBinder private constructor(
             }
         }
 
-        private fun <T> await(result: CompletableFuture<T>, timeoutCode: String = "provider_unavailable"): T {
+        internal fun <T> dispatchAndAwait(
+            result: CompletableFuture<T>,
+            admit: (() -> Unit) -> Unit,
+            unknownAfterDispatch: Boolean,
+            send: () -> Unit,
+        ): T {
+            var dispatched = false
+            fun failureCode() = if (dispatched && unknownAfterDispatch) {
+                "provider_outcome_unknown"
+            } else {
+                "provider_unavailable"
+            }
+            try {
+                admit {
+                    // A Binder exception can occur after the provider accepts the call.
+                    dispatched = true
+                    send()
+                }
+                return await(result, failureCode())
+            } catch (_: RemoteException) {
+                throw AndroidMcpException(failureCode())
+            } catch (_: SecurityException) {
+                throw AndroidMcpException(failureCode())
+            } finally {
+                result.cancel(false)
+            }
+        }
+
+        private fun <T> await(result: CompletableFuture<T>, failureCode: String = "provider_unavailable"): T {
             try {
                 return result.get(TIMEOUT_SECONDS, TimeUnit.SECONDS)
             } catch (_: TimeoutException) {
-                throw AndroidMcpException(timeoutCode)
+                throw AndroidMcpException(failureCode)
             } catch (_: ExecutionException) {
-                throw AndroidMcpException("provider_unavailable")
+                throw AndroidMcpException(failureCode)
             } catch (_: InterruptedException) {
                 Thread.currentThread().interrupt()
-                throw AndroidMcpException("provider_unavailable")
+                throw AndroidMcpException(failureCode)
             }
         }
     }
