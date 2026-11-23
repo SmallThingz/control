@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_transcript_input_too_large">Command hidden: input exceeds the transcript limit</string>
+    <string name="rc_transcript_credentials_unavailable">Command hidden: credential storage unavailable</string>
+    <string name="rc_transcript_command_unavailable">Command unavailable</string>
+</resources>

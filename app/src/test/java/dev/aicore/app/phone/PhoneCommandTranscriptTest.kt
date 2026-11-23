@@ -11,6 +11,46 @@ class PhoneCommandTranscriptTest {
     private val main = ArrayDeque<() -> Unit>()
     private fun history(capacity: Int = 100) = PhoneCommandHistory(capacity) { task -> main.addLast(task) }
 
+    @Test fun generatedNoticesRetainTheirIdentityAcrossHistoryUpdates() {
+        val history = history()
+        val unavailableSecrets = history.startSession()
+        unavailableSecrets.begin("android", "process_start", "/test/sh")
+        assertEquals(PhoneCommandNotice.CREDENTIALS_UNAVAILABLE, history.snapshot().single().summaryNotice)
+
+        val session = history.startSession(emptyList())
+        val id = session.begin("android", "process_start")
+        val original = history.snapshot().single()
+        assertEquals("[command unavailable]", original.summary)
+        assertEquals(PhoneCommandNotice.COMMAND_UNAVAILABLE, original.summaryNotice)
+        session.executionContext(id, 1234)
+        session.output(id, "literal output")
+        session.update(id, PhoneCommandPhase.SUCCEEDED, exitCode = 0)
+        val retained = history.snapshot().single()
+        assertEquals(original.summary, retained.summary)
+        assertEquals(original.summaryNotice, retained.summaryNotice)
+        assertEquals("literal output", retained.output)
+        assertEquals("localized notice", transcriptCommandText(retained, retained.summary) { "localized notice" })
+        assertEquals("[command unavailable]", retained.summary)
+
+        session.begin("android", "process_start", "/test/sh", List(257) { "arg" })
+        assertEquals(PhoneCommandNotice.INPUT_TOO_LARGE, history.snapshot().last().summaryNotice)
+        assertEquals("[truncated: input exceeds transcript limit]", history.snapshot().last().summary)
+    }
+
+    @Test fun literalSentinelTextIsNeverTreatedAsAnAppGeneratedNotice() {
+        val session = history().startSession(emptyList())
+        val markers = listOf("[command unavailable]", "[command hidden: credential storage unavailable]",
+            "[truncated: input exceeds transcript limit]")
+        for (marker in markers) {
+            val literal = PhoneCommandEntry(1L, "android", marker, PhoneCommandPhase.RUNNING)
+            assertNull(literal.summaryNotice)
+            assertEquals(marker, transcriptCommandText(literal, marker) { error("Literal text must not be translated") })
+            val preview = session.text.commandPreview(PhoneCommandKind.COMMAND, "/test/printf", listOf(marker), null)
+            assertNull(preview.notice)
+            assertTrue(preview.text.contains(marker))
+        }
+    }
+
     @Test fun updatesSameRowAndIgnoresLateRunningOrConflictingTerminalResults() {
         val history = history()
         val session = history.startSession(emptyList())

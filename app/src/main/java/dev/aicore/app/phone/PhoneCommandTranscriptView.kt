@@ -651,7 +651,9 @@ internal class PhoneCommandTranscriptView(
             if (header.titleView.text.toString() != title || previous == null) {
                 header.bind(title = title, onClick = ::toggle)
             }
-            val preview = fields.command?.let(::compactTranscriptCommand)
+            val displayCommand = transcriptCommandText(next, fields.command) { context.getString(it) }
+            subtitle.textDirection = if (next.summaryNotice == null) TEXT_DIRECTION_LTR else TEXT_DIRECTION_LOCALE
+            val preview = displayCommand?.let(::compactTranscriptCommand)
             val description = listOfNotNull(title, status, preview).joinToString(", ")
             if (!description.contentEquals(header.contentDescription ?: "")) header.contentDescription = description
             if (!preview.orEmpty().contentEquals(subtitle.text)) subtitle.text = preview.orEmpty()
@@ -659,7 +661,7 @@ internal class PhoneCommandTranscriptView(
             if (!compactStatus.orEmpty().contentEquals(statusLabel.text)) statusLabel.text = compactStatus.orEmpty()
             statusLabel.visibility = if (compactStatus == null) GONE else VISIBLE
             subtitleBand.visibility = if (preview.isNullOrEmpty() && compactStatus == null) GONE else VISIBLE
-            fullCommandAvailable = fields.command != preview || fields.folder != null && fields.folder != folder
+            fullCommandAvailable = displayCommand != preview || fields.folder != null && fields.folder != folder
             when {
                 expanded != wasExpanded -> showDisclosure(animateExpansion && !rebound)
                 expanded -> updateExpansion()
@@ -799,9 +801,9 @@ internal class PhoneCommandTranscriptView(
             fields.folder?.let {
                 addView(dialogStyle.text(dialogContext.getString(R.string.rc_log_folder, technicalLabel(it)), secondary = true))
             }
-            fields.command?.let {
+            transcriptCommandText(entry, fields.command) { dialogContext.getString(it) }?.let {
                 addView(dialogStyle.text(it).apply {
-                    textDirection = View.TEXT_DIRECTION_LTR
+                    textDirection = if (entry.summaryNotice == null) View.TEXT_DIRECTION_LTR else View.TEXT_DIRECTION_LOCALE
                     textAlignment = View.TEXT_ALIGNMENT_TEXT_START
                     breakStrategy = LineBreaker.BREAK_STRATEGY_SIMPLE
                     hyphenationFrequency = Layout.HYPHENATION_FREQUENCY_NONE
@@ -894,6 +896,10 @@ internal fun transcriptRevealScroll(
 /** If the anchored row is evicted, use its successor, or the final surviving row. */
 internal fun transcriptAnchorPosition(searchResult: Int, lastIndex: Int): Int =
     if (searchResult >= 0) searchResult else (-searchResult - 1).coerceAtMost(lastIndex)
+
+/** Only generator-supplied notices are translated; literal command text is never matched or replaced. */
+internal fun transcriptCommandText(entry: PhoneCommandEntry, command: String?, localize: (Int) -> String): String? =
+    entry.summaryNotice?.let { localize(it.labelRes) } ?: command
 
 internal data class TranscriptFields(val action: String?, val folder: String?, val command: String?)
 

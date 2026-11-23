@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_transcript_input_too_large">Comando nascosto: l’input supera il limite della cronologia</string>
+    <string name="rc_transcript_credentials_unavailable">Comando nascosto: archivio delle credenziali non disponibile</string>
+    <string name="rc_transcript_command_unavailable">Comando non disponibile</string>
+</resources>

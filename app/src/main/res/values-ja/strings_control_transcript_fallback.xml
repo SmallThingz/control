@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_transcript_input_too_large">入力が履歴の上限を超えたため、コマンドを非表示にしました</string>
+    <string name="rc_transcript_credentials_unavailable">認証情報ストレージを利用できないため、コマンドを非表示にしました</string>
+    <string name="rc_transcript_command_unavailable">コマンドを利用できません</string>
+</resources>

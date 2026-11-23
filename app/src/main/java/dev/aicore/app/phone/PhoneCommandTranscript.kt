@@ -34,6 +34,14 @@ internal enum class PhoneCommandKind(val action: String? = null, val actionLabel
     }
 }
 
+internal enum class PhoneCommandNotice(val labelRes: Int) {
+    INPUT_TOO_LARGE(R.string.rc_transcript_input_too_large),
+    CREDENTIALS_UNAVAILABLE(R.string.rc_transcript_credentials_unavailable),
+    COMMAND_UNAVAILABLE(R.string.rc_transcript_command_unavailable),
+}
+
+internal data class CommandLogPreview(val text: String, val notice: PhoneCommandNotice? = null)
+
 internal data class PhoneCommandEntry(
     val id: Long,
     val mode: String,
@@ -49,6 +57,7 @@ internal data class PhoneCommandEntry(
     val output: String? = null,
     val outputOmitted: Boolean = false,
     val kind: PhoneCommandKind = PhoneCommandKind.COMMAND,
+    val summaryNotice: PhoneCommandNotice? = null,
 )
 
 /** Ordered rows and their omission count from the same point in the session. */
@@ -158,7 +167,7 @@ internal class PhoneCommandHistory(
     ): Long? {
         if (owner !== recorder) return null
         val kind = PhoneCommandKind.forOperation(operation) ?: return null
-        val command = recorder.text.command(kind, executable, argv, operationTarget)
+        val command = recorder.text.commandPreview(kind, executable, argv, operationTarget)
         val id = ++nextId
         val label = when (mode) {
             "android" -> "android"
@@ -172,7 +181,7 @@ internal class PhoneCommandHistory(
         val remaining = minOf(byteCapacity, maxCommandTextBytes) - label.length - (agent?.length ?: 0)
         val folder = if (hasFolder) recorder.text.field(workingDirectory)?.fitUtf8(minOf(16 * 1024, remaining / 2)) else null
         val folderSize = folder?.utf8Size() ?: 0
-        val summary = command.fitUtf8(remaining - folderSize)
+        val summary = command.text.fitUtf8(remaining - folderSize)
         val size = label.length + (agent?.length ?: 0) + folderSize + summary.utf8Size()
         while (rows.size >= capacity || size > byteCapacity - retainedBytes) {
             val victim = rows.values.firstOrNull { it.phase.terminal } ?: rows.values.first()
@@ -181,7 +190,7 @@ internal class PhoneCommandHistory(
         }
         rows[id] = PhoneCommandEntry(id, label, summary, PhoneCommandPhase.QUEUED,
             workingDirectory = folder, agentLabel = agent, executionUid = executionUid?.takeIf { it >= 0 },
-            hasWorkingDirectory = hasFolder, retainedBytes = size, kind = kind)
+            hasWorkingDirectory = hasFolder, retainedBytes = size, kind = kind, summaryNotice = command.notice)
         retainedBytes += size
         changed()
         return id
@@ -531,13 +540,20 @@ internal class CommandLogText(knownSecrets: Collection<String>?) {
         it.isNotBlank() && it == it.trim() && agentName.matches(it) && !privateId.matches(it) && field(it) == it
     }
 
-    fun command(kind: PhoneCommandKind, executable: String?, argv: List<String>, target: String?): String {
+    fun command(kind: PhoneCommandKind, executable: String?, argv: List<String>, target: String?): String =
+        commandPreview(kind, executable, argv, target).text
+
+    fun commandPreview(kind: PhoneCommandKind, executable: String?, argv: List<String>, target: String?): CommandLogPreview {
         val action = kind.action
-        if (action != null) return field(target)?.let { action + " " + quoteArgument(it) } ?: action
-        if (secrets == null) return "[command hidden: credential storage unavailable]"
-        if (executable == null) return "[command unavailable]"
-        if (argv.size > 256 || executable.length.toLong() + argv.sumOf { it.length.toLong() } > maxSourceChars) return oversizedValue
-        return buildString {
+        if (action != null) return CommandLogPreview(field(target)?.let { action + " " + quoteArgument(it) } ?: action)
+        if (secrets == null) return CommandLogPreview(
+            "[command hidden: credential storage unavailable]", PhoneCommandNotice.CREDENTIALS_UNAVAILABLE,
+        )
+        if (executable == null) return CommandLogPreview("[command unavailable]", PhoneCommandNotice.COMMAND_UNAVAILABLE)
+        if (argv.size > 256 || executable.length.toLong() + argv.sumOf { it.length.toLong() } > maxSourceChars) {
+            return CommandLogPreview(oversizedValue, PhoneCommandNotice.INPUT_TOO_LARGE)
+        }
+        return CommandLogPreview(buildString {
             append(quoteArgument(requireNotNull(field(executable))))
             var maskNext = false
             val program = executable.substringAfterLast('/')
@@ -558,6 +574,6 @@ internal class CommandLogText(knownSecrets: Collection<String>?) {
                 }
                 append(' ').append(quoteArgument(value))
             }
-        }
+        })
     }
 }

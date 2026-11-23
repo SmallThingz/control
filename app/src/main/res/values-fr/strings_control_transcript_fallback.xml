@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_transcript_input_too_large">Commande masquée : l’entrée dépasse la limite de l’historique</string>
+    <string name="rc_transcript_credentials_unavailable">Commande masquée : stockage des identifiants indisponible</string>
+    <string name="rc_transcript_command_unavailable">Commande indisponible</string>
+</resources>

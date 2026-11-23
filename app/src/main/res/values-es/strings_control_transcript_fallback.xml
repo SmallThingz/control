@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_transcript_input_too_large">Comando oculto: la entrada supera el límite del historial</string>
+    <string name="rc_transcript_credentials_unavailable">Comando oculto: almacenamiento de credenciales no disponible</string>
+    <string name="rc_transcript_command_unavailable">Comando no disponible</string>
+</resources>

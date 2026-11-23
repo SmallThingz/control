@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_transcript_input_too_large">Команда скрыта: ввод превышает лимит журнала</string>
+    <string name="rc_transcript_credentials_unavailable">Команда скрыта: хранилище учётных данных недоступно</string>
+    <string name="rc_transcript_command_unavailable">Команда недоступна</string>
+</resources>
