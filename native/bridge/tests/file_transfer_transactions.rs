@@ -66,16 +66,16 @@ impl Drop for Sandbox {
 }
 
 fn upload(path: &Path, expected: &str, send: impl FnOnce(&mut TcpStream)) -> Value {
-    transfer("upload", path, Some(expected), u64::MAX, send)
+    transfer("upload", path, Some(expected), u64::MAX, send).0
 }
 
-fn transfer(
+fn transfer<T>(
     kind: &str,
     path: &Path,
     expected: Option<&str>,
     deadline: u64,
-    exchange: impl FnOnce(&mut TcpStream),
-) -> Value {
+    exchange: impl FnOnce(&mut TcpStream) -> T,
+) -> (Value, T) {
     let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
     listener.set_nonblocking(true).unwrap();
     let key = "1".repeat(64);
@@ -103,10 +103,14 @@ fn transfer(
         match listener.accept() {
             Ok((stream, _)) => break stream,
             Err(error) if error.kind() == io::ErrorKind::WouldBlock => {
-                assert!(
-                    child.try_wait().unwrap().is_none(),
-                    "helper exited before handshake"
-                );
+                if child.try_wait().unwrap().is_some() {
+                    let output = child.wait_with_output().unwrap();
+                    panic!(
+                        "helper exited before handshake ({}); helper report: {}",
+                        output.status,
+                        String::from_utf8_lossy(&output.stdout)
+                    );
+                }
                 assert!(Instant::now() < deadline, "helper did not connect");
                 thread::sleep(Duration::from_millis(10));
             }
@@ -120,14 +124,14 @@ fn transfer(
     stream.read_exact(&mut supplied).unwrap();
     assert_eq!(supplied.as_slice(), key.as_bytes());
     stream.write_all(&[1]).unwrap();
-    exchange(&mut stream);
+    let exchange_result = exchange(&mut stream);
     drop(stream);
     let output = child.wait_with_output().unwrap();
     assert!(output.status.success());
     let report: Value = serde_json::from_slice(&output.stdout).unwrap();
     assert_eq!(report["uid"], uid);
     assert_eq!(report["op"], kind);
-    report
+    (report, exchange_result)
 }
 
 fn send_frame(stream: &mut TcpStream, data: &[u8], digest: &[u8]) {
@@ -153,10 +157,16 @@ fn boot_millis() -> u64 {
     time.tv_sec as u64 * 1000 + time.tv_nsec as u64 / 1_000_000
 }
 
-fn await_commit_request(stream: &mut TcpStream) {
+fn await_commit_request(stream: &mut TcpStream) -> io::Result<()> {
     let mut ready = [0; 1];
-    stream.read_exact(&mut ready).unwrap();
-    assert_eq!(ready, [2]);
+    stream.read_exact(&mut ready)?;
+    if ready != [2] {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            format!("expected approval request byte 2, got {}", ready[0]),
+        ));
+    }
+    Ok(())
 }
 
 #[test]
@@ -183,7 +193,7 @@ fn interrupted_corrupt_or_unapproved_upload_preserves_the_destination() {
 
     let unapproved = upload(&path, &expected, |stream| {
         send_frame(stream, REPLACEMENT, &Sha256::digest(REPLACEMENT));
-        await_commit_request(stream);
+        await_commit_request(stream).unwrap();
         // Losing the approving side after staging must leave the destination unchanged.
     });
     assert_eq!(unapproved["status"], "error");
@@ -201,7 +211,7 @@ fn guarded_upload_replaces_file_and_preserves_its_mode() {
     let digest = Sha256::digest(REPLACEMENT);
     let result = upload(&path, &expected, |stream| {
         send_frame(stream, REPLACEMENT, &digest);
-        await_commit_request(stream);
+        await_commit_request(stream).unwrap();
         stream.write_all(&[1]).unwrap();
     });
     assert_eq!(result["status"], "ok");
@@ -233,7 +243,7 @@ fn upload_keeps_a_destination_an_independent_writer_changed_during_transfer() {
             fs::write(&competing, b"independent writer").unwrap();
             fs::rename(competing, &path).unwrap();
             send_frame(stream, REPLACEMENT, &digest);
-            await_commit_request(stream);
+            await_commit_request(stream).unwrap();
             stream.write_all(&[1]).unwrap();
         });
         assert_eq!(result["error"], "changed");
@@ -249,15 +259,20 @@ fn final_approval_after_deadline_preserves_original() {
     fs::write(&path, ORIGINAL).unwrap();
     let expected = format!("{:x}", Sha256::digest(ORIGINAL));
     let deadline = boot_millis() + 2_000;
-    let result = transfer("upload", &path, Some(&expected), deadline, |stream| {
+    let (result, exchange) = transfer("upload", &path, Some(&expected), deadline, |stream| {
         send_frame(stream, REPLACEMENT, &Sha256::digest(REPLACEMENT));
-        await_commit_request(stream);
-        thread::sleep(Duration::from_millis(
-            deadline.saturating_sub(boot_millis()) + 20,
-        ));
-        stream.write_all(&[1]).unwrap();
+        await_commit_request(stream).map_err(|error| ("waiting for approval request", error))?;
+        while let Some(remaining) = deadline.checked_sub(boot_millis()) {
+            thread::sleep(Duration::from_millis(remaining + 1));
+        }
+        stream
+            .write_all(&[1])
+            .map_err(|error| ("sending late approval", error))
     });
-    assert_eq!(result["error"], "expired");
+    if let Err((phase, error)) = exchange {
+        panic!("failed while {phase}: {error}; helper report: {result}");
+    }
+    assert_eq!(result["error"], "expired", "helper report: {result}");
     assert_eq!(fs::read(&path).unwrap(), ORIGINAL);
     sandbox.assert_only("destination.bin");
 }
@@ -269,7 +284,7 @@ fn active_binary_round_trip_exceeds_thirty_seconds_with_six_second_pauses() {
     let payload = [0, 0xff, 0xfe, 0x80, b'a', b'\n', b'\r', 0].repeat(128 * 1024);
     let digest = Sha256::digest(&payload);
     let start = Instant::now();
-    let uploaded = transfer(
+    let (uploaded, ()) = transfer(
         "upload",
         &path,
         Some("missing"),
@@ -283,7 +298,7 @@ fn active_binary_round_trip_exceeds_thirty_seconds_with_six_second_pauses() {
             }
             stream.write_all(&[0; 4]).unwrap();
             stream.write_all(&digest).unwrap();
-            await_commit_request(stream);
+            await_commit_request(stream).unwrap();
             stream.write_all(&[1]).unwrap();
         },
     );
@@ -292,7 +307,7 @@ fn active_binary_round_trip_exceeds_thirty_seconds_with_six_second_pauses() {
     assert_eq!(uploaded["bytes"], payload.len());
     assert_eq!(uploaded["sha256"], format!("{digest:x}"));
 
-    let downloaded = transfer("download", &path, None, boot_millis() + 120_000, |stream| {
+    let (downloaded, ()) = transfer("download", &path, None, boot_millis() + 120_000, |stream| {
         let mut received = Vec::new();
         loop {
             let mut size = [0; 4];
