@@ -665,6 +665,7 @@ internal class PhoneSession(
         contentKey: String = "snapshot", legacyWorkspaceResult: Boolean = false, onWithdrawn: () -> Unit = {},
         onAccepted: () -> Unit = {}, reportAllowed: (() -> Boolean)? = null, processGeneration: Long? = null,
         retryReportAllowed: (() -> Boolean)? = reportAllowed, unauthorizedReportOutcome: String = "unknown",
+        messageResource: Int? = null,
         processStartFailure: ProcessStartFailure? = null, processIoFailure: (Boolean) -> ProcessIoFailure? = { null }) {
         // Native receipt acknowledgement is idempotent only for the same report and generation.
         val deliveryApi = api
@@ -693,6 +694,7 @@ internal class PhoneSession(
                 delivery.content.takeIf { stillAllowed }, contentKey)
             updateStatus { when {
                 !stillAllowed -> requestStatus(unauthorizedReportOutcome)
+                messageResource != null -> app.getString(messageResource)
                 message != null -> message
                 outcome == "completed" -> idleStatus()
                 else -> requestStatus(outcome)
@@ -1309,27 +1311,27 @@ internal class PhoneSession(
         val uid = execution.reviewShellUid(action.target, shizukuCommandUid)
             ?.takeIf { action.expectedUid == null || action.expectedUid == it }
         if (uid == null) {
-            result(action.id, "unavailable", app.getString(R.string.rc_shell_identity_unavailable))
+            result(action.id, "unavailable", messageResource = R.string.rc_shell_identity_unavailable)
             return
         }
         val authorized = execution.processAuthorization(action.target, uid)
         val operationAllowed = { admission.isAllowed() && authorized?.invoke() == true }
         updateStatus { app.getString(R.string.rc_shell_running) }
         val finish = requests.finishOnce<ShellResult> { finished ->
-            val message = when (finished.outcome) {
-                "unknown" -> app.getString(R.string.rc_shell_unknown)
-                "needs_user" -> app.getString(R.string.rc_shell_needs_access)
+            val messageResource = when (finished.outcome) {
+                "unknown" -> R.string.rc_shell_unknown
+                "needs_user" -> R.string.rc_shell_needs_access
                 else -> null
             }
-            result(action.id, finished.outcome, message, finished.report, "shell_result",
-                reportAllowed = { operationAllowed() || finished.report == null })
+            result(action.id, finished.outcome, content = finished.report, contentKey = "shell_result",
+                reportAllowed = { operationAllowed() || finished.report == null }, messageResource = messageResource)
         }
         execution.runShell(action.target, command, uid, deadline, operationAllowed, finish)
     }
 
     private fun identifyShell(action: PhoneAction, admission: PhoneCommandAdmission) {
         if (execution.reviewShellUid(action.target, shizukuCommandUid) == null) {
-            result(action.id, "unavailable", app.getString(R.string.rc_shell_identity_unavailable))
+            result(action.id, "unavailable", messageResource = R.string.rc_shell_identity_unavailable)
             return
         }
         execution.identify(action.target, shizukuCommandUid) { identity ->
