@@ -45,7 +45,7 @@
     <string name="rc_transfer_import_settings_title">导入设置和凭据？</string>
     <string name="rc_transfer_import_browser_warning">此操作会关闭已打开的标签页，并替换浏览历史、网站设置、Cookie 和保存的登录状态。如果浏览器在 control 启动后运行过，请完全停止并重新打开 control，以完成导入。请仅导入可信的备份。</string>
     <string name="rc_transfer_import_app_warning">此操作会恢复设置和凭据，并替换本地技能、记忆和消息。请仅导入可信的备份。</string>
-    <string name="rc_transfer_import_settings_warning">这会恢复外观、命令目标选择和隧道服务商，并用文件中的对应值替换已保存的凭据。之前控制器的后台连接将停止。点击开始重新连接。</string>
+    <string name="rc_transfer_import_settings_warning">这会恢复外观、命令目标选择和隧道服务商，并用文件中的对应值替换已保存的凭据。之前控制端的后台连接将停止。请按“启动”重新连接。</string>
     <string name="rc_transfer_import">导入</string>
     <string name="rc_transfer_prepared_missing">准备好的控制端凭据已不可用。请重新准备后再导出。</string>
     <string name="rc_transfer_prepared_missing_empty">准备好的控制端凭据已不可用。请重新准备后再导出，并检查所选位置是否有空文件。</string>
