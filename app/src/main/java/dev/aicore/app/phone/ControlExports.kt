@@ -28,6 +28,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import smallthingz.ui.components.NativeDialogEdge
 import smallthingz.ui.components.NativeFloatingDialog
+import smallthingz.ui.components.createNativeDialogDragHandle
 import smallthingz.ui.components.NativeFloatingDialogContent
 import smallthingz.ui.components.NativeGroupLayout
 import smallthingz.ui.components.NativeSettingsRow
@@ -188,7 +189,7 @@ internal class ControlExports(
             dismissDialog()
             onCancel()
         }
-        dialog = NativeFloatingDialog(anchor, anchor.resources.displayMetrics.density, ::cancel, entryEdge) { context, _, _ ->
+        dialog = NativeFloatingDialog(anchor, anchor.resources.displayMetrics.density, ::cancel, entryEdge) { context, runtime, dismiss ->
             val style = PhoneStyle(context)
             val panel = style.appearance.modals.floating
             val cancel = style.button("Cancel", action = ::cancel)
@@ -201,7 +202,11 @@ internal class ControlExports(
             val disclosure = LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
                 val horizontal = style.dp(panel.horizontalPaddingDp)
-                setPaddingRelative(horizontal, style.dp(panel.topPaddingDp), horizontal, style.dp(panel.bottomPaddingDp))
+                setPaddingRelative(horizontal, 0, horizontal, style.dp(panel.bottomPaddingDp))
+                addView(
+                    createNativeDialogDragHandle(context, style.colors, style.appearance, runtime, dismiss),
+                    LinearLayout.LayoutParams(-2, -2).apply { gravity = android.view.Gravity.CENTER_HORIZONTAL },
+                )
                 addView(style.text(title, heading = true, role = panel.titleRole))
                 addView(style.text(message).apply { setPadding(0, style.dp(8), 0, style.dp(12)) })
                 addView(style.actionPair(cancel, next), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))

@@ -16,6 +16,7 @@ import dev.aicore.app.phone.mcp.AndroidMcpException
 import dev.aicore.app.phone.mcp.AndroidMcpIntegration
 import smallthingz.ui.components.NativeDialogEdge
 import smallthingz.ui.components.NativeFloatingDialog
+import smallthingz.ui.components.createNativeDialogDragHandle
 import smallthingz.ui.components.NativeFloatingDialogContent
 import smallthingz.ui.components.NativeMaterialButtonView
 import java.util.concurrent.Executors
@@ -88,7 +89,7 @@ internal class PhoneIntegrationApproval(private val activity: Activity, private 
             displayed = offer
             val prompt = NativeFloatingDialog(
                 anchor, anchor.resources.displayMetrics.density, { respond(false) }, NativeDialogEdge.BOTTOM,
-            ) { context, _, _ ->
+            ) { context, runtime, dismiss ->
                 val style = PhoneStyle(context)
                 val panel = style.appearance.modals.floating
                 val reject = style.button(context.getString(R.string.rc_mcp_approval_reject)) { respond(false) }
@@ -100,7 +101,11 @@ internal class PhoneIntegrationApproval(private val activity: Activity, private 
                 val content = LinearLayout(context).apply {
                     orientation = LinearLayout.VERTICAL
                     val horizontal = style.dp(panel.horizontalPaddingDp)
-                    setPaddingRelative(horizontal, style.dp(panel.topPaddingDp), horizontal, style.dp(panel.bottomPaddingDp))
+                    setPaddingRelative(horizontal, 0, horizontal, style.dp(panel.bottomPaddingDp))
+                    addView(
+                        createNativeDialogDragHandle(context, style.colors, style.appearance, runtime, dismiss),
+                        LinearLayout.LayoutParams(-2, -2).apply { gravity = android.view.Gravity.CENTER_HORIZONTAL },
+                    )
                     addView(style.text(title, heading = true, role = panel.titleRole))
                     addView(style.text(message).apply { setPadding(0, style.dp(8), 0, style.dp(12)) })
                     addView(style.actionPair(reject, accept), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))

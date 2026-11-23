@@ -138,7 +138,8 @@ class AgentRequestActivity : Activity() {
                 onDeny = { reply(if (item.spec.kind == "approval") "rejected" else "dismissed") },
                 onAllow = { reply(if (item.spec.kind == "approval") "accepted" else "acknowledged") },
                 onCancel = { reply("dismissed") },
-                appearance = style.appearance).also { it.showAtEdge(NativeDialogEdge.BOTTOM) }
+                appearance = style.appearance,
+                showDragHandle = true).also { it.showAtEdge(NativeDialogEdge.BOTTOM) }
         }
     }
 
