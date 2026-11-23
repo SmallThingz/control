@@ -53,9 +53,7 @@ internal object BrowserBackend {
 
     private fun installed(context: Context, chromiumOnly: Boolean): List<InstalledBrowser> {
         val pm = context.packageManager
-        val probe = if (chromiumOnly) Uri.fromParts("https", "", null)
-            else Uri.parse("https://browser-selection.invalid/")
-        val view = Intent(Intent.ACTION_VIEW, probe)
+        val view = Intent(Intent.ACTION_VIEW, Uri.parse("https://browser-selection.invalid/"))
             .addCategory(Intent.CATEGORY_BROWSABLE)
         return pm.queryIntentActivities(view, PackageManager.MATCH_DEFAULT_ONLY)
             .asSequence()
