@@ -120,8 +120,8 @@ class PhoneActivity : Activity() {
     private lateinit var headerTitle: TextView
     private lateinit var appIcon: View
     private lateinit var commandCounts: LinearLayout
-    private lateinit var pendingCommands: NativeText
-    private lateinit var completedCommands: NativeText
+    private lateinit var pendingCommands: CommandCountViews
+    private lateinit var completedCommands: CommandCountViews
     private var lastCommandCounts: Pair<Long, Long>? = null
     private val compactCommandCount by lazy {
         android.icu.text.CompactDecimalFormat.getInstance(resources.configuration.locales[0],
@@ -269,13 +269,13 @@ class PhoneActivity : Activity() {
         }
         settingsButton = style.toolbarIcon(R.drawable.rc_material_settings, getString(R.string.rc_settings_title)) { showScreen(Screen.SETTINGS) }
         appIcon = style.brandIcon(getString(R.string.rc_about_control), ::showAbout)
-        pendingCommands = commandCount()
-        completedCommands = commandCount()
+        pendingCommands = commandCount(R.string.rc_target_pending)
+        completedCommands = commandCount(R.string.rc_command_succeeded)
         commandCounts = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPaddingRelative(dp(12), 0, 0, 0)
-            addView(pendingCommands, LinearLayout.LayoutParams(-2, -2))
-            addView(completedCommands, LinearLayout.LayoutParams(-2, -2))
+            addView(pendingCommands.row, LinearLayout.LayoutParams(dp(116), -2))
+            addView(completedCommands.row, LinearLayout.LayoutParams(dp(116), -2))
             visibility = View.GONE
         }
         headerTitle = style.text(getString(R.string.rc_settings_title), heading = true).apply {
@@ -1759,12 +1759,38 @@ class PhoneActivity : Activity() {
         }
     }
 
-    private fun commandCount() = style.text(secondary = true).apply {
-        gravity = android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL
-        setSingleLine(true)
-        maxWidth = dp(116)
-        ellipsize = TextUtils.TruncateAt.END
-        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+    private data class CommandCountViews(
+        val row: LinearLayout,
+        val label: NativeText,
+        val value: NativeText,
+    ) {
+        fun lineHeight(): Int = maxOf(
+            label.lineHeight, value.lineHeight,
+            label.paint.fontMetricsInt.let { it.bottom - it.top },
+            value.paint.fontMetricsInt.let { it.bottom - it.top },
+        )
+    }
+
+    private fun commandCount(labelResource: Int): CommandCountViews {
+        val label = style.text(getString(labelResource) + ":", secondary = true).apply {
+            gravity = android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL
+            setSingleLine(true)
+            ellipsize = TextUtils.TruncateAt.END
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
+        val value = style.text(secondary = true).apply {
+            gravity = android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL
+            setSingleLine(true)
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
+        val row = LinearLayout(this).apply {
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+            // Measure the count first; only the label may yield space on narrow screens.
+            addView(label, LinearLayout.LayoutParams(0, -2, 1f))
+            addView(value, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(4) })
+        }
+        return CommandCountViews(row, label, value)
     }
 
     private fun bindCommandTranscript(entries: PhoneCommandSnapshot) {
@@ -1772,10 +1798,10 @@ class PhoneActivity : Activity() {
         val counts = entries.pendingCount to entries.completedCount
         if (counts == lastCommandCounts) return
         lastCommandCounts = counts
-        fun bind(view: NativeText, count: Long, label: Int) {
-            val text = getString(label) + ": " + compactCommandCount.format(count)
-            if (!text.contentEquals(view.text)) view.text = text
-            view.contentDescription = getString(label) + ": " + exactCommandCount.format(count)
+        fun bind(views: CommandCountViews, count: Long, label: Int) {
+            val text = compactCommandCount.format(count)
+            if (!text.contentEquals(views.value.text)) views.value.text = text
+            views.row.contentDescription = getString(label) + ": " + exactCommandCount.format(count)
         }
         bind(pendingCommands, entries.pendingCount, R.string.rc_target_pending)
         bind(completedCommands, entries.completedCount, R.string.rc_command_succeeded)
@@ -1785,9 +1811,8 @@ class PhoneActivity : Activity() {
         commandCounts.visibility = if (shown) View.VISIBLE else View.GONE
         // The shared centered bar sizes its height from the title slot.
         // Reserve both label lines there so large system fonts stay within the bar.
-        val countLineHeight = maxOf(pendingCommands.lineHeight,
-            pendingCommands.paint.fontMetricsInt.let { it.bottom - it.top }) + dp(2)
-        header.titleView.minimumHeight = if (shown) countLineHeight * 2 else 0
+        header.titleView.minimumHeight = if (shown)
+            pendingCommands.lineHeight() + completedCommands.lineHeight() + dp(4) else 0
     }
 
     private fun render() {
