@@ -140,6 +140,7 @@ val privateChatGptFile = providers.gradleProperty("rcPrivateChatGptTunnelFile").
 
 android {
     namespace = "dev.aicore.app"
+    lint { baseline = file("lint-ui-ownership-baseline.xml") }
     compileSdk = 37
     buildToolsVersion = "37.0.0"
     ndkVersion = "29.0.14206865"
@@ -253,6 +254,7 @@ if (privateChatGptFile != null) {
 }
 
 dependencies {
+    lintChecks(project(":ui-ownership-lint"))
     implementation(project(":native-ui"))
     implementation("androidx.core:core-ktx:1.19.1")
     implementation("androidx.webkit:webkit:1.18.0")

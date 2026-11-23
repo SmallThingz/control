@@ -1,0 +1,93 @@
+package dev.aicore.lint
+
+import com.android.tools.lint.client.api.UElementHandler
+import com.android.tools.lint.detector.api.Category
+import com.android.tools.lint.detector.api.Detector
+import com.android.tools.lint.detector.api.Implementation
+import com.android.tools.lint.detector.api.Issue
+import com.android.tools.lint.detector.api.JavaContext
+import com.android.tools.lint.detector.api.Scope
+import com.android.tools.lint.detector.api.Severity
+import com.android.tools.lint.detector.api.SourceCodeScanner
+import com.intellij.psi.PsiClass
+import com.intellij.psi.PsiField
+import com.intellij.psi.PsiVariable
+import java.security.MessageDigest
+import org.jetbrains.uast.UCallExpression
+import org.jetbrains.uast.UElement
+import org.jetbrains.uast.UMethod
+import org.jetbrains.uast.UQualifiedReferenceExpression
+import org.jetbrains.uast.UReferenceExpression
+import org.jetbrains.uast.getParentOfType
+
+/** Include the actual policy arguments in the baseline identity, including constants and lambdas. */
+internal fun occurrenceId(source: String): String =
+    MessageDigest.getInstance("SHA-256").digest(source.toByteArray(Charsets.UTF_8))
+        .take(12).joinToString("") { "%02x".format(it) }
+
+class UiAppearanceDetector : Detector(), SourceCodeScanner {
+    override fun getApplicableUastTypes() = listOf<Class<out UElement>>(UCallExpression::class.java)
+
+    override fun createUastHandler(context: JavaContext) = object : UElementHandler() {
+        override fun visitCallExpression(node: UCallExpression) {
+            val method = node.resolve() ?: return
+            val owner = method.containingClass ?: return
+            val name = owner.qualifiedName ?: return
+            val member = if (method.isConstructor) "<init>" else method.name
+            val rule = when {
+                method.isConstructor && owner.isType(context, "android.widget.PopupWindow") -> "anchored popup"
+                name.startsWith("smallthingz.ui.components.") && isAppearanceType(owner.name.orEmpty()) &&
+                    (method.isConstructor || member == "copy") -> "shared appearance configuration"
+                member in viewMethods && owner.isType(context, "android.view.View") -> "view appearance"
+                member in textMethods && owner.isType(context, "android.widget.TextView") -> "text appearance"
+                member in drawableMethods && owner.isType(context, "android.graphics.drawable.Drawable") -> "drawable appearance"
+                member == "setMargins" && owner.isType(context, "android.view.ViewGroup.MarginLayoutParams") -> "view margins"
+                else -> return
+            }
+            if (member == "setPadding" && forwardsPhysicalInsets(node)) return
+            val enclosing = node.getParentOfType<UMethod>()?.javaPsi
+            val place = listOfNotNull(enclosing?.containingClass?.qualifiedName, enclosing?.name).joinToString(".")
+            val source = node.sourcePsi?.text ?: node.asSourceString()
+            val location = context.getNameLocation(node)
+            context.report(ISSUE, node, location,
+                "Use a library-owned $rule component for $name.$member in $place [${occurrenceId(source)}]")
+        }
+    }
+
+    private fun PsiClass.isType(context: JavaContext, expected: String) =
+        qualifiedName == expected || context.evaluator.extendsClass(this, expected, false)
+
+    private fun isAppearanceType(name: String) =
+        name.endsWith("Recipe") || name.endsWith("Style") || name.endsWith("Palette")
+
+    /** Only setPadding(sameInsets.left, sameInsets.top, sameInsets.right, sameInsets.bottom). */
+    private fun forwardsPhysicalInsets(call: UCallExpression): Boolean {
+        if (call.valueArgumentCount != 4) return false
+        var source: PsiVariable? = null
+        for ((argument, edge) in call.valueArguments.zip(listOf("left", "top", "right", "bottom"))) {
+            val reference = argument as? UQualifiedReferenceExpression ?: return false
+            val field = (reference.selector as? UReferenceExpression)?.resolve() as? PsiField ?: return false
+            if (field.name != edge || field.containingClass?.qualifiedName !in insetTypes) return false
+            val receiver = (reference.receiver as? UReferenceExpression)?.resolve() as? PsiVariable ?: return false
+            if (source != null && !receiver.manager.areElementsEquivalent(source, receiver)) return false
+            source = receiver
+        }
+        return true
+    }
+
+    companion object {
+        private val viewMethods = setOf("setPadding", "setPaddingRelative", "setBackgroundColor",
+            "setBackgroundTintList", "setBackgroundResource")
+        private val textMethods = setOf("setTextColor", "setTextSize", "setTypeface")
+        private val drawableMethods = setOf("setTint", "setTintList", "setColorFilter")
+        private val insetTypes = setOf("android.graphics.Insets", "androidx.core.graphics.Insets")
+
+        val ISSUE = Issue.create(
+            id = "ControlUiAppearance",
+            briefDescription = "Application code sets component appearance",
+            explanation = "Control supplies content and callbacks. Use the shared UI library to own the appearance and placement of application components.",
+            category = Category.CORRECTNESS, priority = 7, severity = Severity.ERROR,
+            implementation = Implementation(UiAppearanceDetector::class.java, Scope.JAVA_FILE_SCOPE),
+        )
+    }
+}

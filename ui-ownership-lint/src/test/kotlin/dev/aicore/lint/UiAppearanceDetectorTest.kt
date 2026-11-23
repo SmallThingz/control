@@ -1,0 +1,110 @@
+package dev.aicore.lint
+
+import com.android.tools.lint.checks.infrastructure.LintDetectorTest
+import com.android.tools.lint.checks.infrastructure.TestMode
+import org.junit.Test
+
+class UiAppearanceDetectorTest : LintDetectorTest() {
+    override fun getDetector() = UiAppearanceDetector()
+    override fun getIssues() = listOf(UiAppearanceDetector.ISSUE)
+
+    @Test fun testInheritedAndAliasedAppearanceCallsFail() {
+        lint().files(kotlin("""
+            package example
+            import android.content.Context
+            import android.widget.PopupWindow as LocalPopup
+            import android.widget.TextView
+
+            class Heading(context: Context) : TextView(context) {
+                fun render() {
+                    setTextColor(42)
+                    setPadding(1, 2, 3, 4)
+                    LocalPopup(this)
+                }
+            }
+        """).indented()).testModes(TestMode.DEFAULT).run().expectErrorCount(3)
+    }
+
+    @Test fun testSharedRecipeMutationFailsAndSemanticConsumersPass() {
+        val library = kotlin("""
+            package smallthingz.ui.components
+            data class NativeActionSheetStyle(val spacing: Int)
+            class SemanticRow { fun bind(title: String, onClick: () -> Unit) {} }
+        """).indented()
+        val consumer = kotlin("""
+            package example
+            import smallthingz.ui.components.*
+            fun show(base: NativeActionSheetStyle, row: SemanticRow, click: () -> Unit) {
+                row.bind("Browser", click)
+                base.copy(spacing = 24)
+            }
+        """).indented()
+        lint().files(library, consumer).testModes(TestMode.DEFAULT).run().expectErrorCount(1)
+    }
+
+    @Test fun testPlatformFlowAndUnrelatedSameNamedMethodsPass() {
+        lint().files(java("""
+            package example;
+            import android.graphics.Insets;
+            import android.view.View;
+            import android.view.Window;
+            import android.view.WindowManager;
+            import android.webkit.WebView;
+
+            class Integration {
+                void setPadding(int a, int b, int c, int d) {}
+                void bind(View host, Insets bars, Window window, WebView web) {
+                    host.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+                    host.setFilterTouchesWhenObscured(true);
+                    window.addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+                    web.loadData("article", "text/plain", "UTF-8");
+                    setPadding(1, 2, 3, 4);
+                }
+            }
+        """).indented()).testModes(TestMode.DEFAULT).run().expectClean()
+    }
+
+    @Test fun testBaselineOnlyAcceptsTheExistingCall() {
+        val original = "setPadding(1, 2, 3, 4)"
+        val changed = "setPadding(1, 2, 3, 9)"
+        val message = "Use a library-owned view appearance component for android.view.View.setPadding " +
+            "in example.Heading.bind [${occurrenceId(original)}]"
+        val baseline = xml("lint-baseline.xml", """
+            <issues format="6" by="lint">
+                <issue id="ControlUiAppearance" message="$message">
+                    <location file="src/example/Heading.java" />
+                </issue>
+            </issues>
+        """.trimIndent())
+        fun verify(statements: String, errors: Int) {
+            val source = java("src/example/Heading.java", """
+                package example;
+                import android.content.Context;
+                import android.view.View;
+                class Heading extends View {
+                    Heading(Context context) { super(context); }
+                    void bind() { $statements }
+                }
+            """.trimIndent())
+            lint().files(source).baseline(baseline).testModes(TestMode.DEFAULT)
+                .run().expectErrorCount(errors)
+        }
+        verify("$original;", 0)
+        verify("$changed;", 1)
+        verify("$original; $changed;", 1)
+    }
+
+    @Test fun testModifiedAndMixedInsetsFail() {
+        lint().files(java("""
+            package example;
+            import android.graphics.Insets;
+            import android.view.View;
+            class Integration {
+                void bind(View host, Insets bars, Insets other) {
+                    host.setPadding(bars.left + 4, bars.top, bars.right, bars.bottom);
+                    host.setPadding(bars.left, other.top, bars.right, bars.bottom);
+                }
+            }
+        """).indented()).testModes(TestMode.DEFAULT).run().expectErrorCount(2)
+    }
+}
