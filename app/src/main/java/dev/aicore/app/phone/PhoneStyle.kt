@@ -20,7 +20,6 @@ import dev.aicore.app.R
 import smallthingz.ui.components.*
 import smallthingz.ui.graphics.NoiseDrawable
 import smallthingz.ui.text.NativeTypographyRole
-import smallthingz.ui.text.PlatformTextStyle
 import smallthingz.ui.text.TextStyle
 import smallthingz.ui.text.font.createFontFamilyResolver
 import smallthingz.ui.unit.Density
@@ -52,11 +51,11 @@ internal class PhoneStyle(private val context: Context) {
         val sheetStyle = modals.actionSheetStyle(textDensity, fontResolver, colors)
         return NativeActionSheet(
             anchor = anchor,
-            initialStyle = sheetStyle.copy(
-                // Include fallback-font extents so top-edge titles do not clip tall glyphs.
-                titleStyle = sheetStyle.titleStyle.copy(platformStyle = PlatformTextStyle(includeFontPadding = true)),
-                recipe = sheetStyle.recipe.copy(actionsGapDp = 0f),
-            ),
+            initialStyle = sheetStyle.copy(recipe = sheetStyle.recipe.copy(
+                actionsGapDp = 0f,
+                // Keep top-edge titles clear of fallback glyph overhang.
+                topPaddingDp = if (entryEdge == NativeDialogEdge.TOP) 4f else 0f,
+            )),
             title = title,
             onDismiss = onDismiss,
             statusBarProtection = modals.statusBar.copy(darkIcons = !dark).create(colors),
