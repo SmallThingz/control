@@ -20,7 +20,11 @@ active recovery and performance remain open; production readiness is **unaccepte
 [CM evidence and pending gates](qa/20261124-control-app/e4c20fb-home-visual/PENDING_GATES.md)
 and [USB installation and pending gates](qa/20261124-control-app/e4c20fb-usb-install-01/README.md).
 
-At the **23:14 UTC** checkpoint, the actual USB app is still exact **f233/e4/e17**.
+At the **23:38 UTC** checkpoint, the actual USB app is **e047/fa370c/a0e6**;
+CM remains **f233/e4/e17**. The normal same-key USB replacement preserved QA
+UID11519, observer 9b/UID11522, production public identity, focus, selected IME
+and external Activity identities. Check/stage/install exited0 with 8/8, 8/8 and
+7/7 checks respectively. Fresh F1 visible-fit and performance checks remain open.
 Normal notification Allow and onboarding reached Home, then Settings. The
 [retained visual-fit packet](qa/20261124-control-app/e4c20fb-usb-manual-fit/ROOT_NOTES.md)
 binds the wider, shorter **1000 × 1600 / 421 dpi / rotation 0 / display 0** window
@@ -125,8 +129,14 @@ changes only the library pin and its required source inventory from e4. Its QA
 build completed with exit0 at **23:08:16 UTC**, including Android test Java
 compilation and assembly; source and prior inputs remained unchanged. Unsigned
 APK **5e3aa6d321b850189a874d20cbed18d1a5ec15bc6ad12edc3002baa3597ed232**
-is **34,547,634 bytes**. Signing, exact new-target proof and device measurement
-remain pending. The installed app and current product freeze remain unchanged.
+is **34,547,634 bytes**. Signed QA APK
+**e0477f3824f6d75fea817844c328527701163b0003fe84be5ac483d495b61e53**
+is **34,564,441 bytes**, with the same 52e QA certificate. Its signing audit and
+exact offline two-app proof against the unchanged 9b observer are complete:
+67 referenced members per app are supported with no linkage gap. Five hidden
+SDK methods and the missing historical baseline configuration remain explicit
+limits. The normal USB replacement is complete; fresh visible fit and measurement
+remain pending. CM and the main product source freeze remain unchanged.
 No Android performance improvement or release acceptance is claimed for that fix.
 
 A separate full workload with the installed 9b observer completed **2 tests in
@@ -143,8 +153,14 @@ recorded. There is no post-capture process-birth observation. The
 [full-workload and partial-profile archive](qa/20261124-control-app/adffb568-usb-active-lookup-profile-cpu-01/README.md)
 retains these limits and the exact successful transfer of the 1,453,743-byte CPU
 artifact **e27313a097f5b38e9a3885790d956373634f5088f8aadd10c871c0924ff03893**.
-Further observer batching is source work in parallel; candidate measurement will
-keep the installed 9b observer to separate product and observer changes.
+Further observer batching is frozen at **3d8c0c57e83ab33636f6cac4164e55d814f6aa90**
+with 93 focused positive checks and eight rejected compiling mutations. Its
+isolated build/signing/audit is complete: signed observer **06fcdc34…**, 836,385
+bytes, all 13 metrics classes unchanged and 53 archive checks passing. Exact
+new-observer artifact proof proceeds in parallel; it is not installed. F1 candidate
+measurement will keep the installed 9b observer to separate product and observer
+changes. A separate proposed node-creation shortcut was rejected because child
+enumeration callbacks could change live parent semantics and hide ambiguity.
 
 CM's root-private provider-test backend is staged and its actual Python runtime
 verified. No provider credential, normal Start, consent or tool call has occurred
@@ -153,9 +169,19 @@ unrecognized HyperOS dump prefix; its failure is retained. A narrowly corrected
 parser passed the subsequent core projection, but the optional placement mapper
 stopped on system input rows with empty frames. A direct core launch with
 manually qualified fresh placement is available. The latest actual manual
-placement read stopped on an active IME conflict at **23:13 UTC**; no new window
-or input was dispatched. Hidden task8831 remains untouched; current rotation and
-placement must be freshly qualified rather than copied from the earlier window.
+placement read at **23:23 UTC** found portrait display0, hidden IME, Brave as
+background and a small CM window above the proposed QA placement. Its read-only
+stream completed with exit0 and empty closed EOF. The first direct launch held before dispatch on `ambiguous_task`: the parser
+misattributed task summaries repeated after `ActivityTaskSupervisor state:` to
+the last primary display. A narrow section-boundary fix passed eight new parser
+controls and 22 retained core checks. A fresh placement read observed the CM
+mini-window moved to physical [877,151,1182,639], with IME hidden. Its position
+is preserved. One new guarded normal launch using that fresh context is in
+progress; no launch result or visual fit is yet claimed. An earlier
+read-only manual02 request lost its continuation proof during runtime reset; its
+terminal outcome remains unknown and it was not replayed. Hidden task8831 remains
+untouched; fresh prelaunch checks pin the current windows and display profile,
+then actual physical bounds and visible fit must be checked before input.
 
 The profiler's max-sampling-rate endpoint changed from 100000 to 5000. Root
 retained that failed preservation assertion, freshly checked 5000, then restored
