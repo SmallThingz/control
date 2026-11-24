@@ -24,8 +24,13 @@ binds signed QA **`090166fa97d7ee13b2a8c724ed3e2faa37e99625f55845d52bea5a277e097
 **34,564,441 bytes**, matching **`52e99e…`** QA certificate, version **36**,
 non-debuggable/profileable packaging and audit/signing exit **0**. Root reports
 the **8m 49s QA-stage pass**, **621 app / 561 library JVM tests**, zero failures;
-the final build packet/proof is separately being collected by Halley, not
-duplicated here. Pascal subsequently started release after the headless gate;
+the final build packet and [completed offline artifact review](qa/20261124-control-app/common-v8-1070763-proof/replay-090166fa/result.json)
+are retained separately. The exact candidate and baseline both link against
+the common-v8 observer with no missing entries. Independent review verified
+the 1,475 app and 924 library source hashes and eight shared JAR identities.
+This is symbol/declaration proof; five hidden SDK methods remain unverified,
+and the original baseline compiled configuration remains unavailable.
+Pascal subsequently started release after the headless gate;
 no completed new release result is claimed. Root also reports umask fix
 `3d93522`: **67 host tests plus three root CLI integration passes (0.034 s)**,
 adapter unchanged; those host checks are not a physical/performance campaign.
