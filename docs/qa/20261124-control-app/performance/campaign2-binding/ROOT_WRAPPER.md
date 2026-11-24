@@ -8,7 +8,9 @@ No install, input, task cleanup, normalization retry, orientation change,
 authentication or relay operation is provided by this wrapper.
 
 The wrapper accepts only final candidate
-`43960d5946cdb8fbf075b6f62ca3d0ebb3fa34d2e2a61f1dce95595416243628`
+`090166fa97d7ee13b2a8c724ed3e2faa37e99625f55845d52bea5a277e09705a`
+from source `10707630765ddbe92544a5a4858d6809295f4015`, library
+`e17bec64e38a2d4f1758f993dc1199a57b321a1a`,
 or baseline
 `eae025ec3b49f729c2c379504bb19eb20378b7980a0bb61c8dba72f796894c79`,
 with their recorded source/library identities and common-v8 observer
@@ -21,6 +23,17 @@ onboarding metadata file or installed QA APK holds preflight; the wrapper does
 not create, normalize or repair it. File presence/hash consistency does not
 establish completed, usable onboarding. Root must separately qualify normal
 flow; the reported giant-Continue onboarding defect remains a performance hold.
+
+Root authorized this exact candidate after signing, 16K alignment, unchanged
+unsigned payload and full current Control QA audit passed. The local
+`.tmp/control-final-107/control-uiqa.apk` was independently rehashed here:
+**34,564,441 bytes**, SHA-256 matching090166fa above. The retained signing receipt
+binds107/e17 and certificate
+`52e99e059ac6720c9e09ff33766dca5eb90d97cead0ffa3566c60f18c7d01654`.
+Old439 and mixed old/new candidate triples are rejected. This identity update
+does not establish ABI, actual fit/IME or normal-flow acceptance and creates no
+binding02. Wrapper SHA-256 after the update:
+`3d9d79bfdad22577d50716e648bc742840449b39b971c4028695b306729b6264`.
 
 The recovery module is pinned to `scripts/qa_recovery.py` SHA-256
 `8cd277547dbeb00ca0ee3eb7c9de4a3c44900c72b1736d2657b2c577819ba7e2`.
@@ -232,3 +245,13 @@ incoming umask restored), plus read-only preflight with no writes/umask change.
 Input/hash validation and filesystem writes are real; device observation and
 subprocesses are mocked. chmod/fchmod are forbidden in these regression tests.
 The adapter digest and all immutable binding01 bytes remain unchanged.
+
+For the exact090/107/e17 candidate update, the new real-CLI preflight regression
+first failed against the old439 pin (exit1 instead of0). After changing only the
+candidate triple in executable wrapper code, **69 host tests pass** (45 wrapper,
+24 binding/adapter), **0.710 s**, exit0. The second regression supplies internally
+consistent staged plans/interfaces/admissions for old439 and each mixed triple;
+all are held before device observation, helper/instrumentation or output writes.
+Existing baseline/all-three-geometries, freshness and starting-umask022 tests
+also pass. Log: `.tmp/root-wrapper-090107-tests.log`. Device observations and
+subprocesses remain mocked; this is no physical campaign result.

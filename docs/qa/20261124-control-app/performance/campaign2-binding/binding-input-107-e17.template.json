@@ -41,8 +41,8 @@
   },
   "candidate": {
     "app": {
-      "path": null,
-      "sha256": null
+      "path": ".tmp/control-final-107/control-uiqa.apk",
+      "sha256": "090166fa97d7ee13b2a8c724ed3e2faa37e99625f55845d52bea5a277e09705a"
     },
     "source_revision": "10707630765ddbe92544a5a4858d6809295f4015",
     "library_revision": "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
@@ -117,7 +117,7 @@
       "sha256": "47ddc703b702ee9bd98de9e623a2d609e58021c87f6b5c34d0b952686733c7d7"
     }
   },
-  "candidate_status": "Prospective107/e17 preparation only. Actual signed QA APK/provenance, candidate-v8 ABI, two-app original-symbol review, completed normal onboarding and root-qualified current fit/IME are pending. Select exactly one observed @0/@1/@3 geometry before binding; no fallback after admission. No binding, start or capture authorized. Preserve binding01 and all failures.",
+  "candidate_status": "Prospective107/e17 preparation only. Signed090 QA APK size/hash verified locally; root reports signing/alignment/payload/current QA audit PASS. Completed provenance descriptor, candidate-v8 ABI, two-app original-symbol review, normal onboarding and root-qualified current fit/IME remain pending. Exact wrapper candidate pin updated; select one observed @0/@1/@3 geometry before binding, with no fallback after admission. No binding, start or capture authorized. Preserve binding01 and all failures.",
   "observer_transition": {
     "declaration": {
       "path": "docs/qa/20261124-control-app/performance/campaign2-binding/V8_TRANSITION.md",

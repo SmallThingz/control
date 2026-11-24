@@ -16,7 +16,7 @@ The following identities are exact; source hashes do not predict an APK hash:
 | --- | --- |
 | Candidate source | `10707630765ddbe92544a5a4858d6809295f4015` |
 | Candidate library | `e17bec64e38a2d4f1758f993dc1199a57b321a1a` |
-| Candidate signed QA APK | Pending actual bytes and SHA-256; never old439 or the unsigned build output |
+| Candidate signed QA APK | `.tmp/control-final-107/control-uiqa.apk`, **34,564,441 bytes**, SHA-256 `090166fa97d7ee13b2a8c724ed3e2faa37e99625f55845d52bea5a277e09705a` |
 | Baseline app | `eae025ec3b49f729c2c379504bb19eb20378b7980a0bb61c8dba72f796894c79` |
 | Baseline source / library | `058abc651e8f94963518fcfb81737105f26b9cac` / `2ad480784da8e6a7724d1081d09b28a095fd9783` |
 | Common-v8 observer | `bf76b282748ace5f28b88cd596ad5b751209fe932db77121308736d45a6561cb` |
@@ -24,19 +24,22 @@ The following identities are exact; source hashes do not predict an APK hash:
 | Recovery module | `8cd277547dbeb00ca0ee3eb7c9de4a3c44900c72b1736d2657b2c577819ba7e2` |
 | Existing helper JAR | `3a9b37d638a264ad6885de085af092ab3d44b8a0e8ed72ad1729aa64224a98a7` |
 
-The integrated wrapper3d93522 still admits candidate439/673/b264 only. Before
-using107, review a prospective change to its exact `APP_IDENTITIES['candidate']`
-triple, update its identity tests/docs and record the new wrapper hash. Do not
-generalize the allowlist or mutate the adapter. Its current wrapper hash is
-`565c3e837ff4008c8effc53eb8ab2d2a1516757ea55777823fef80df6526ec36`.
+The wrapper now admits the exact090/107/e17 candidate triple; old439 and mixed
+triples are rejected. Its SHA-256 is
+`3d9d79bfdad22577d50716e648bc742840449b39b971c4028695b306729b6264`.
+The adapter, baseline and observer identities are unchanged. Root reports signing,
+16K alignment, unsigned payload preservation and full current QA audit PASS;
+this review independently verified the local signed APK's size/hash and read its
+matching source/library/certificate signing receipt. ABI/fit/IME remain pending.
 
 ## Complete inputs before binding
 
-1. Root receives and verifies the actual signed QA APK and completed build,
+1. Root retains and verifies the actual signed QA APK and completed build,
    source inventory, native pin/payload, mapping, signer and audit receipts for
    the exact107/e17 freeze. Follow the separately owned
    [new-candidate replay requirements](../../new-candidate-common-v8-replay-requirements.md).
-   Fill `candidate.app`, `candidate.provenance`, `candidate.abi_check` and
+   `candidate.app` now names the verified signed090 APK. Fill
+   `candidate.provenance`, `candidate.abi_check` and
    `original_symbol_review` with evidence-root-relative `{path,sha256}` values.
    The candidate ABI must name the actual new app and bf76, pass with all three
    missing arrays empty. The two-app original-symbol receipt must name the new
@@ -65,7 +68,7 @@ generalize the allowlist or mutate the adapter. Its current wrapper hash is
 
 Root may prepare a separate filled input file in the existing evidence root.
 Only after all three steps and the wrapper identity review, use this command;
-**do not run it with pending APK/ABI/fit/IME evidence**:
+**do not run it with pending provenance/ABI/symbol/fit/IME evidence**:
 
 ```sh
 qa_root=/workspace/control
@@ -171,5 +174,5 @@ successful-attempt selection, workload/count/deadline/gate change, or pooling of
 the full-mode prefix into the five active pairs is introduced.
 
 Offline review conclusion: no new onboarding-schema or dynamic-UID blocker found.
-Binding/start remain pending actual new APK/provenance/ABI/symbol proof, qualified
-fit/IME and root review; the known old439 wrapper pin must be updated prospectively.
+The signed090 APK and exact wrapper identity are now pinned. Binding/start remain
+pending completed provenance/ABI/symbol proof, qualified fit/IME and root review.

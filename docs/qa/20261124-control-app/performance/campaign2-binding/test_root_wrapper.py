@@ -21,6 +21,12 @@ BOOT = '12345678-1234-1234-1234-123456789abc'
 FOCUS = 'app.morphe.android.youtube/app.morphe.android.youtube.morphe_play_black_1'
 AUDIO = 'RecordActivityMonitor dump time: synthetic\n\nEvents log: recording activity received\nold event'
 TASKS = 'ACTIVITY MANAGER ACTIVITIES (dumpsys activity activities)\n  * Task{abc #77 A=10123:other.app}\n'
+NEW_CANDIDATE = ('090166fa97d7ee13b2a8c724ed3e2faa37e99625f55845d52bea5a277e09705a',
+                 '10707630765ddbe92544a5a4858d6809295f4015',
+                 'e17bec64e38a2d4f1758f993dc1199a57b321a1a')
+OLD_CANDIDATE = ('43960d5946cdb8fbf075b6f62ca3d0ebb3fa34d2e2a61f1dce95595416243628',
+                 '67361ac238073f0810562f89a7963f65b5189846',
+                 'b264272fba049b51ff157d997f3599c96a60fcba')
 
 
 def digest(data):
@@ -261,6 +267,46 @@ class WrapperTest(unittest.TestCase):
                     self.admission.update(rotation=rotation, fixture_sha256=self.run['floating_reference']['reference_sha256'])
                     self.stage()
                     self.assertEqual(rw.load(self.args)[2], self.run)
+        self.helper.assert_not_called()
+        self.process.assert_not_called()
+
+    def stage_candidate_identity(self, identity):
+        self.run['parameters'].update(zip(
+            ('controlqa_app_sha256', 'controlqa_source_revision', 'controlqa_library_revision'), identity))
+        self.rebind()
+        self.stage()  # Internally valid interface, plan and admission cannot override the exact app pin.
+
+    def test_cli_preflight_accepts_exact_090107e17_candidate(self):
+        self.stage_candidate_identity(NEW_CANDIDATE)
+        self.snap['qa']['apk_sha256'] = NEW_CANDIDATE[0]
+        paths = sorted(self.root.rglob('*'))
+        code, summary = self.cli_with_mocked_device('preflight')
+        self.assertEqual(code, 0)
+        self.assertEqual(summary['status'], 'preflight_ready')
+        self.assertEqual(paths, sorted(self.root.rglob('*')))
+        self.q.snapshot.assert_called_once_with(NEW_CANDIDATE[0])
+        self.helper.assert_not_called()
+        self.process.assert_not_called()
+
+    def test_cli_run_rejects_old_and_mixed_candidate_identities_before_observation(self):
+        identities = [OLD_CANDIDATE]
+        for index in range(3):
+            mixed = list(NEW_CANDIDATE)
+            mixed[index] = OLD_CANDIDATE[index]
+            identities.append(tuple(mixed))
+        for identity in identities:
+            with self.subTest(identity=identity):
+                self.stage_candidate_identity(identity)
+                self.snap['qa']['apk_sha256'] = identity[0]
+                paths = sorted(self.root.rglob('*'))
+                with self.assertRaisesRegex(rw.Hold, 'final_or_baseline_identity_required'):
+                    rw.load(self.args)
+                code, summary = self.cli_with_mocked_device('run')
+                self.assertEqual(code, 1)
+                self.assertEqual(summary['status'], 'held')
+                self.assertFalse(summary['launch_dispatch_consumed'])
+                self.assertEqual(paths, sorted(self.root.rglob('*')))
+        self.q.snapshot.assert_not_called()
         self.helper.assert_not_called()
         self.process.assert_not_called()
 
