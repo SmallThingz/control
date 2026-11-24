@@ -1,0 +1,100 @@
+[
+  {
+    "compressed": {
+      "bytes": 178905,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/.tmp/private-observer-e4c20fb-20261124/packet/app/build/outputs/mapping/uiQaAndroidTest/configanalyzer.html.gz",
+      "sha256": "3dd385475716eadce29564d6e031e53ac792c156673d9c255ea33cc310948256",
+      "stable_during_hash": true
+    },
+    "original": {
+      "bytes": 1874499,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/app/build/outputs/mapping/uiQaAndroidTest/configanalyzer.html",
+      "sha256": "4883e65e3d6fef0362b7393423613412dd9201b21b70638e0e44c39ae1cfa944",
+      "stable_during_hash": true
+    }
+  },
+  {
+    "compressed": {
+      "bytes": 129326,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/.tmp/private-observer-e4c20fb-20261124/packet/app/build/outputs/mapping/uiQaAndroidTest/configanalyzer.pb.gz",
+      "sha256": "0e9715f80710e8f1d8c1a5ed03626b61686b07de03c09f3ea3dcaa0c3ec8d524",
+      "stable_during_hash": true
+    },
+    "original": {
+      "bytes": 357497,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/app/build/outputs/mapping/uiQaAndroidTest/configanalyzer.pb",
+      "sha256": "c0d1a2a41a4f841414816218e9d373937d509b3fb2784711459e7469f53d96a3",
+      "stable_during_hash": true
+    }
+  },
+  {
+    "compressed": {
+      "bytes": 1325,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/.tmp/private-observer-e4c20fb-20261124/packet/app/build/outputs/mapping/uiQaAndroidTest/configuration.txt.gz",
+      "sha256": "020ef3b9c1a6f0cc7296da76b05e481737cc791a562af089e1a9507440cb038c",
+      "stable_during_hash": true
+    },
+    "original": {
+      "bytes": 4135,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/app/build/outputs/mapping/uiQaAndroidTest/configuration.txt",
+      "sha256": "b75759e143d7c2f09a3f31b1f79f965ada989cbc6fc172c955979c5badf59994",
+      "stable_during_hash": true
+    }
+  },
+  {
+    "compressed": {
+      "bytes": 365543,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/.tmp/private-observer-e4c20fb-20261124/packet/app/build/outputs/mapping/uiQaAndroidTest/mapping.prt.gz",
+      "sha256": "f5acf67c26efa47cdfa7b825b05f3a31282115db767ee45f3ba6e65d55d63d71",
+      "stable_during_hash": true
+    },
+    "original": {
+      "bytes": 506548,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/app/build/outputs/mapping/uiQaAndroidTest/mapping.prt",
+      "sha256": "205ba7dbb9cabcc8304bc1d19a7e0aa0c1ab169056674d095549d6d84658e3a1",
+      "stable_during_hash": true
+    }
+  },
+  {
+    "compressed": {
+      "bytes": 180055,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/.tmp/private-observer-e4c20fb-20261124/packet/app/build/outputs/mapping/uiQaAndroidTest/mapping.txt.gz",
+      "sha256": "dbe5f29456b69e01286283f811c7188318e38dd58a46e479c6e553ec90fb30fe",
+      "stable_during_hash": true
+    },
+    "original": {
+      "bytes": 1495926,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/app/build/outputs/mapping/uiQaAndroidTest/mapping.txt",
+      "sha256": "f7241447bb946957bfa84bb91c70f7ed2b3ec0295b9e14114dcc6394ce118802",
+      "stable_during_hash": true
+    }
+  },
+  {
+    "compressed": {
+      "bytes": 93395,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/.tmp/private-observer-e4c20fb-20261124/packet/app/build/outputs/mapping/uiQaAndroidTest/seeds.txt.gz",
+      "sha256": "fe8c4f11e00015c96bf24e8c035b80b21c610126b30fe7bf7cc05971b2811f43",
+      "stable_during_hash": true
+    },
+    "original": {
+      "bytes": 658531,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/app/build/outputs/mapping/uiQaAndroidTest/seeds.txt",
+      "sha256": "4899d8e4ae57a85be8b4ffe118bc1a28018dc28456afd38ab104c4db99fa96b8",
+      "stable_during_hash": true
+    }
+  },
+  {
+    "compressed": {
+      "bytes": 251,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/.tmp/private-observer-e4c20fb-20261124/packet/app/build/outputs/mapping/uiQaAndroidTest/usage.txt.gz",
+      "sha256": "9100ce78840b58da3938f112fca333c87f9ea9580f97b3bb496fafc584dce7ab",
+      "stable_during_hash": true
+    },
+    "original": {
+      "bytes": 751,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/app/build/outputs/mapping/uiQaAndroidTest/usage.txt",
+      "sha256": "ed9359c57d2af350a74eee3f483ff874c206c90495fbb7e96a19b9988405d459",
+      "stable_during_hash": true
+    }
+  }
+]

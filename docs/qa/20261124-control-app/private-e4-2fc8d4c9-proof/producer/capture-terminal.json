@@ -1,0 +1,52 @@
+{
+  "E": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/.tmp/private-observer-e4c20fb-20261124",
+  "R": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd",
+  "build_rerun": false,
+  "build_result": {
+    "argv": [
+      "./gradlew",
+      "--offline",
+      "--no-daemon",
+      "-Dandroid.builder.sdkDownload=false",
+      "-Pkotlin.compiler.execution.strategy=in-process",
+      "-PrcUiQaInstrumentation=true",
+      "-PrcUiQaRunner=private",
+      "-PrcOpenAiRuntimeBundle=/mnt/downloads/dev/ai/control/.tmp/control-rd-834ad/build.XBw2BS/openai",
+      "-PrcCloudflareRuntimeBundle=/mnt/downloads/dev/ai/control/.tmp/control-rd-834ad/build.XBw2BS/cloudflare",
+      ":app:assembleUiQaAndroidTest"
+    ],
+    "cwd": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd",
+    "exit_code": 0,
+    "finished": "2026-11-24T21:11:45.573577+00:00",
+    "log": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/.tmp/private-observer-e4c20fb-20261124/logs/observer-build.log",
+    "log_sha256": "5ae6204d588f086ebe4af9d59e13cf979592fe28e23661ce63e9f4cf45011050",
+    "started": "2026-11-24T21:09:09.055360+00:00"
+  },
+  "exit_code": 0,
+  "finished": "2026-11-24T21:12:51.556609+00:00",
+  "library_commit": "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+  "old_inputs_unchanged": true,
+  "original_driver_exit_code": 1,
+  "phone_actions": false,
+  "preservation_reconciliation": {
+    "bytes": 1554,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/.tmp/private-observer-e4c20fb-20261124/preservation-reconciliation.json",
+    "sha256": "8bdc5acff3cea0b87bae9911aed4f5005b408efcbf63d3068ae17578efe6247d",
+    "stable_during_hash": true
+  },
+  "raw_apk": {
+    "bytes": 823929,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/app/build/outputs/apk/androidTest/uiQa/app-uiQa-androidTest.apk",
+    "sha256": "68d27d8d465244969ef6cc16608421a490197c0b7182c92a49104a294a9d3190",
+    "stable_during_hash": true
+  },
+  "retained_raw_apk": {
+    "bytes": 823929,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/.tmp/private-observer-e4c20fb-20261124/artifacts/control-private-observer-gradle.apk",
+    "sha256": "68d27d8d465244969ef6cc16608421a490197c0b7182c92a49104a294a9d3190",
+    "stable_during_hash": true
+  },
+  "source_commit": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9",
+  "source_unchanged": true,
+  "state": "OBSERVER_BUILD_COMPLETE_SIGNING_PENDING"
+}

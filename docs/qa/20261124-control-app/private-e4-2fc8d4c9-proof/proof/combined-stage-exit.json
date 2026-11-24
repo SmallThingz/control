@@ -1,0 +1,16 @@
+{
+  "command": [
+    "python3",
+    "-B",
+    "typed/omission_structure.py",
+    "--typed-review",
+    "typed/final-private/typed-review.json.gz",
+    "--output",
+    "typed/final-private/combined-identity.json"
+  ],
+  "cwd": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/private-e4-2fc8d4c9-proof",
+  "started_utc": "2026-11-24T21:22:17.748522+00:00",
+  "exit_code": 0,
+  "outcome": "terminal_observed",
+  "finished_utc": "2026-11-24T21:22:18.284761+00:00"
+}

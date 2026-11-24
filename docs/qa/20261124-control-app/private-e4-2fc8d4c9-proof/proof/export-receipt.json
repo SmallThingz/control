@@ -1,0 +1,181 @@
+{
+  "status": "FRESH_EXPORT_COMPLETE_NOT_IDENTITY_ACCEPTED",
+  "source": {
+    "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/private-e4-2fc8d4c9-proof/prepare_export.py",
+    "sha256": "d17771db04b69c830ff9e9c0614fbb130d9532e1cdc4f1a144f139d135f62c8d",
+    "bytes": 11575
+  },
+  "helper": {
+    "path": "/workspace/control/scripts/qa_shared_abi.py",
+    "sha256": "e9570ca724a373df5f9e543cbbe51b2db7e82a90ca5968ecc208fba4d1318203",
+    "bytes": 18449
+  },
+  "tool": {
+    "path": "/workspace/android-toolchain/sdk/build-tools/37.0.0/lib/d8.jar",
+    "sha256": "a26ee56252adcff6752c379ae255a0ad538ebec60189e078ec6855487107637d",
+    "bytes": 20528803
+  },
+  "java_launcher": {
+    "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/private-e4-2fc8d4c9-proof/java-owned-scratch.sh",
+    "sha256": "5a04bc1bf4478db159161bbb14c38fe79c0547c9682fe3df39d3683a82f0049a",
+    "bytes": 196
+  },
+  "arguments": {
+    "app_model": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/private-e4-2fc8d4c9-proof/adapter/app/build/intermediates/lint_report_lint_model/uiQa/generateUiQaLintReportModel",
+    "test_model": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/private-e4-2fc8d4c9-proof/adapter/app/build/intermediates/android_test_lint_model/uiQa/generateUiQaAndroidTestLintModel",
+    "test_classes": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/private-e4-2fc8d4c9-proof/adapter/app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes",
+    "trace_jar": "/workspace/android-toolchain/sdk/build-tools/37.0.0/lib/d8.jar",
+    "java": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/private-e4-2fc8d4c9-proof/java-owned-scratch.sh",
+    "android_jar": "/workspace/android-toolchain/sdk/platforms/android-37.0/android.jar",
+    "output": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/private-e4-2fc8d4c9-proof/generated"
+  },
+  "raw_compiled_archive": {
+    "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/private-e4-2fc8d4c9-proof/raw/compiled-models.tar.gz",
+    "sha256": "e5e3b1de630df6f5d23f803a00f2661a4434e3711c31f5bf2ee88ec8459ca770",
+    "bytes": 145863
+  },
+  "adapted_compiled_archive": {
+    "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/private-e4-2fc8d4c9-proof/adapted-compiled-models.tar.gz",
+    "sha256": "e935eabacf7ef104f9842a72a5de9017f4f2fc27d56e94bdd5b427ae36b016b1",
+    "bytes": 145744
+  },
+  "model_path_adapter": {
+    "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/private-e4-2fc8d4c9-proof/model-path-adapter.json",
+    "sha256": "54b3caed45b5e04671ed4ccfd98ec68b3a90a2e0a055203498aa434dddb6a05e",
+    "bytes": 100256
+  },
+  "generated_inputs": {
+    "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/private-e4-2fc8d4c9-proof/generated/inputs.json",
+    "sha256": "6da181a33c8d72e44ba947fc6a69f3ee5b4a432597661f1e2d967583b0e84b37",
+    "bytes": 21721
+  },
+  "generated_rules": {
+    "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/private-e4-2fc8d4c9-proof/generated/rules.pro",
+    "sha256": "10e2abe6308fb4dc2cf7c2e9420e8cf44a06c779ed31620517313a68ea7515ee",
+    "bytes": 10103
+  },
+  "class_count": 42,
+  "metrics_classes_unchanged": {
+    "dev/aicore/app/phone/qa/ControlPerfMetrics$1.class": "863ffd22993ddf8b5bbeed21495bc792359fd5bc9a4a0c339af2e135b6b52276",
+    "dev/aicore/app/phone/qa/ControlPerfMetrics$2.class": "dd552c342d9a2691b15ae08193051b6982078e847e6bdf9c5c5af0bfa3507073",
+    "dev/aicore/app/phone/qa/ControlPerfMetrics$Attachment.class": "77368a056759b46fb140a4a1c2ec7ef5411dd714390b9c9f439aa97c5c9f19d4",
+    "dev/aicore/app/phone/qa/ControlPerfMetrics$Boundary.class": "f452d94f82c0ba4db248440939096b2f2be4019a6629917e71fd264ed56ed59d",
+    "dev/aicore/app/phone/qa/ControlPerfMetrics$Count.class": "89dea73f8baaef30455e98a337cef256f273d098af370756a2235a9cb0c27642",
+    "dev/aicore/app/phone/qa/ControlPerfMetrics$Frame.class": "1e55f588da690e364348248a409fab591f905810d1d95d397f2663d1b08d83aa",
+    "dev/aicore/app/phone/qa/ControlPerfMetrics$Marker.class": "c1f74ec47f40e2d3b68dd66b10bc2971c0e9e7d919b77a6a9cd51342b492b0cc",
+    "dev/aicore/app/phone/qa/ControlPerfMetrics$OwnedOutput.class": "1303c80ab29eae01d9fe56f58d10f6cea52038b1717e5d121b426fc452338754",
+    "dev/aicore/app/phone/qa/ControlPerfMetrics$Record.class": "fa9b993a593f5158ae729c15d502586c4ae7cab5d85cef05b72008b68b66f111",
+    "dev/aicore/app/phone/qa/ControlPerfMetrics$Run.class": "23ed58b0fb0f9b096c94bb113d6b279637495194336dec86000ea162998b0422",
+    "dev/aicore/app/phone/qa/ControlPerfMetrics$Snapshot.class": "77615611cc1980715f279db952f4128ac1a7469fee5baa2a8d025e9955047edb",
+    "dev/aicore/app/phone/qa/ControlPerfMetrics$WindowRecord.class": "7e30d4f91df5ffd1ad2c05ff6b114926574c6fbdaf66ed43e15fd0a5ef467b90",
+    "dev/aicore/app/phone/qa/ControlPerfMetrics.class": "ee391c75a14bc6d4701cc59355542195183db71e68927d53048810c916e29370"
+  },
+  "changed_classfiles_vs_bf76": [],
+  "removed_classfiles_vs_bf76": [],
+  "code_derivation": {
+    "review.py": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v8-e4c20fb-proof/attempt-f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e/review.py",
+        "sha256": "5cac4d25d3a7af2b6d075852f3e9b4d161fe4c2f1a26eac444a0d63ee2ef4411",
+        "bytes": 21437
+      },
+      "derived": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/private-e4-2fc8d4c9-proof/review.py",
+        "sha256": "5cac4d25d3a7af2b6d075852f3e9b4d161fe4c2f1a26eac444a0d63ee2ef4411",
+        "bytes": 21437
+      },
+      "changes": "none"
+    },
+    "typed/typed_review.py": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v8-e4c20fb-proof/attempt-f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e/typed/typed_review.py",
+        "sha256": "d11aa59552a7c86b18be58b6dbe5857ad5f47c2b212e1c6cc5d866226c6dd8f9",
+        "bytes": 17882
+      },
+      "derived": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/private-e4-2fc8d4c9-proof/typed/typed_review.py",
+        "sha256": "d11aa59552a7c86b18be58b6dbe5857ad5f47c2b212e1c6cc5d866226c6dd8f9",
+        "bytes": 17882
+      },
+      "changes": "none"
+    },
+    "typed/TypedRetrace.java": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v8-e4c20fb-proof/attempt-f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e/typed/TypedRetrace.java",
+        "sha256": "a3d9371961e97d214e8ef402face22041e9818a44e01eb6ec380ec59dbd895ef",
+        "bytes": 4444
+      },
+      "derived": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/private-e4-2fc8d4c9-proof/typed/TypedRetrace.java",
+        "sha256": "a3d9371961e97d214e8ef402face22041e9818a44e01eb6ec380ec59dbd895ef",
+        "bytes": 4444
+      },
+      "changes": "none"
+    },
+    "typed/omission_structure.py": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v8-e4c20fb-proof/attempt-f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e/typed/omission_structure.py",
+        "sha256": "e01acfde2e553e699d1eb3bc69c29e0fc8d31769e2053762ca5dd8321a129d89",
+        "bytes": 12873
+      },
+      "derived": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/private-e4-2fc8d4c9-proof/typed/omission_structure.py",
+        "sha256": "e01acfde2e553e699d1eb3bc69c29e0fc8d31769e2053762ca5dd8321a129d89",
+        "bytes": 12873
+      },
+      "changes": "none"
+    },
+    "assemble_acceptance.py": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v8-e4c20fb-proof/attempt-f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e/assemble_acceptance.py",
+        "sha256": "808463c98ca8e80a7eb7998fb53a8ef09df83afd841e0bb72f75a7b8035122d4",
+        "bytes": 10550
+      },
+      "derived": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/private-e4-2fc8d4c9-proof/assemble_acceptance.py",
+        "sha256": "308a01de25c8466e1bfbacd4b113f8391072d583bba0915849624b38b4669962",
+        "bytes": 10750
+      },
+      "changes": "Add four private provenance input bindings; proof predicates unchanged"
+    }
+  },
+  "retained_controls": {
+    "typed/writer-control/validation.json": {
+      "retained": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v8-e4c20fb-proof/attempt-f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e/typed/writer-control/validation.json",
+        "sha256": "310336a0fcfaca200fa2f7e36320a3bdd505cbd7658602321aca37b3c96d093e",
+        "bytes": 5146
+      },
+      "copy": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/private-e4-2fc8d4c9-proof/typed/writer-control/validation.json",
+        "sha256": "310336a0fcfaca200fa2f7e36320a3bdd505cbd7658602321aca37b3c96d093e",
+        "bytes": 5146
+      },
+      "rerun": false
+    },
+    "typed/final-private/controls/validation.json": {
+      "retained": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v8-e4c20fb-proof/attempt-f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e/typed/final-v8/controls/validation.json",
+        "sha256": "8fa3100d264a951ebc6d8f0023a32c70a48552b96e0a3b3db45ebdb4e8cdceb8",
+        "bytes": 7636
+      },
+      "copy": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/private-e4-2fc8d4c9-proof/typed/final-private/controls/validation.json",
+        "sha256": "8fa3100d264a951ebc6d8f0023a32c70a48552b96e0a3b3db45ebdb4e8cdceb8",
+        "bytes": 7636
+      },
+      "rerun": false
+    }
+  },
+  "bindings": {
+    "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/private-e4-2fc8d4c9-proof/bindings.json",
+    "sha256": "ca3275be2dcd23b44d93a44dbccc386b1694808ad407f48afdd1ab92bd8a6431",
+    "bytes": 6002
+  },
+  "candidate_input_adapter": {
+    "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/private-e4-2fc8d4c9-proof/candidate_inputs.py",
+    "sha256": "b4d42f39962c613275eda70f0eb94a9954f316863c0487724796b77e2789cad0",
+    "bytes": 854
+  },
+  "runtime_or_abi_acceptance": false
+}

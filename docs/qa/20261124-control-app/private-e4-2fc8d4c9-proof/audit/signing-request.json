@@ -1,0 +1,10 @@
+{
+  "expected_certificate_sha256": "52e99e059ac6720c9e09ff33766dca5eb90d97cead0ffa3566c60f18c7d01654",
+  "key_material_exported": false,
+  "library_commit": "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+  "phone_actions": false,
+  "raw_apk_sha256": "68d27d8d465244969ef6cc16608421a490197c0b7182c92a49104a294a9d3190",
+  "runner_selection": "private",
+  "source_commit": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9",
+  "target_apk_sha256": "f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e"
+}

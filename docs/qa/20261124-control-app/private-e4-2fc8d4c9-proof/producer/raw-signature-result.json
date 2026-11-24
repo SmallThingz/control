@@ -1,0 +1,16 @@
+{
+  "argv": [
+    "/home/a/.android/sdk/build-tools/37.0.0/apksigner",
+    "verify",
+    "--verbose",
+    "--print-certs",
+    "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/.tmp/private-observer-e4c20fb-20261124/artifacts/control-private-observer-gradle.apk"
+  ],
+  "exit_code": 1,
+  "output": {
+    "bytes": 213,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/.tmp/private-observer-e4c20fb-20261124/logs/raw-signature.txt",
+    "sha256": "a2f5851202fb2d1bf538e235cc9dbb13ab0f595c43d56527a1a7feb29632d921",
+    "stable_during_hash": true
+  }
+}

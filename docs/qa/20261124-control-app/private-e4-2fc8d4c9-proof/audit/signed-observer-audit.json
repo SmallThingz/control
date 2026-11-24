@@ -1,0 +1,41 @@
+{
+  "R": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd",
+  "artifact_audit_pass": true,
+  "certificate_sha256": "52e99e059ac6720c9e09ff33766dca5eb90d97cead0ffa3566c60f18c7d01654",
+  "certificate_verification_sha256": "ea4cc1e94dd39a339abefdaa43b862fc1538fda413b417d51557a861600c0dbc",
+  "completed_utc": "2026-11-24T21:16:13.924396+00:00",
+  "debuggable": false,
+  "device_actions": false,
+  "instrumentation_functional_test": false,
+  "instrumentation_handle_profiling": false,
+  "key_material_exported": false,
+  "library_commit": "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+  "manifest_sha256": "543140af3f13e2a028930be786f7a09da3dec8ad717278104e33924719368e61",
+  "min_sdk": "28",
+  "native_libraries": [],
+  "package": "app.smallthingz.control.uiqa.cloud.test",
+  "payload_pairing_sha256": "ac6067076cee312ec901cff51b8bfd8ebeffb3a9c1677a35e62bb54c8c4c74ae",
+  "raw_apk": {
+    "bytes": 823929,
+    "path": "/workspace/control/.tmp/control-private-observer-e4-20261124/control-private-observer-unsigned.apk",
+    "sha256": "68d27d8d465244969ef6cc16608421a490197c0b7182c92a49104a294a9d3190"
+  },
+  "runner": "dev.aicore.app.phone.qa.ControlPrivateDisplayRunner",
+  "runtime_or_abi_acceptance": false,
+  "shell_profileable": false,
+  "signed_apk": {
+    "bytes": 832289,
+    "path": "/workspace/control/.tmp/control-private-observer-e4-20261124/control-private-observer.apk",
+    "sha256": "2fc8d4c993514f9ad04879a3e6c22752b85c75997812d1c027c0d99a726ce3a1"
+  },
+  "source_commit": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9",
+  "target_apk": {
+    "path": "/workspace/control/.tmp/control-final-e4/control-uiqa.apk",
+    "sha256": "f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e",
+    "unchanged": true
+  },
+  "target_package": "app.smallthingz.control.uiqa.cloud",
+  "target_sdk": "37",
+  "test_only_flag": false,
+  "zipalign_16k_pass": true
+}

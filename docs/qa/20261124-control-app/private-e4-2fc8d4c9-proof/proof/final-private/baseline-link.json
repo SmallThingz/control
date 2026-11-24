@@ -1,0 +1,54 @@
+{
+  "app_sha256": "eae025ec3b49f729c2c379504bb19eb20378b7980a0bb61c8dba72f796894c79",
+  "test_sha256": "2fc8d4c993514f9ad04879a3e6c22752b85c75997812d1c027c0d99a726ce3a1",
+  "missing_types": [],
+  "missing_methods": [],
+  "missing_fields": [],
+  "sdk_hidden_methods_unverified": [
+    [
+      "Landroidx/test/internal/runner/hidden/ExposedInstrumentationApi;",
+      "execStartActivity",
+      "(Landroid/content/Context;Landroid/os/IBinder;Landroid/os/IBinder;Landroid/app/Activity;Landroid/content/Intent;I)Landroid/app/Instrumentation$ActivityResult;"
+    ],
+    [
+      "Landroidx/test/internal/runner/hidden/ExposedInstrumentationApi;",
+      "execStartActivity",
+      "(Landroid/content/Context;Landroid/os/IBinder;Landroid/os/IBinder;Landroid/app/Activity;Landroid/content/Intent;ILandroid/os/Bundle;)Landroid/app/Instrumentation$ActivityResult;"
+    ],
+    [
+      "Landroidx/test/internal/runner/hidden/ExposedInstrumentationApi;",
+      "execStartActivity",
+      "(Landroid/content/Context;Landroid/os/IBinder;Landroid/os/IBinder;Landroid/app/Activity;Landroid/content/Intent;ILandroid/os/Bundle;Landroid/os/UserHandle;)Landroid/app/Instrumentation$ActivityResult;"
+    ],
+    [
+      "Landroidx/test/internal/runner/hidden/ExposedInstrumentationApi;",
+      "execStartActivity",
+      "(Landroid/content/Context;Landroid/os/IBinder;Landroid/os/IBinder;Landroid/app/Fragment;Landroid/content/Intent;ILandroid/os/Bundle;)Landroid/app/Instrumentation$ActivityResult;"
+    ],
+    [
+      "Landroidx/test/internal/runner/hidden/ExposedInstrumentationApi;",
+      "execStartActivity",
+      "(Landroid/content/Context;Landroid/os/IBinder;Landroid/os/IBinder;Ljava/lang/String;Landroid/content/Intent;ILandroid/os/Bundle;)Landroid/app/Instrumentation$ActivityResult;"
+    ]
+  ],
+  "vm_metadata_types": [
+    "Ldalvik/annotation/AnnotationDefault;",
+    "Ldalvik/annotation/EnclosingClass;",
+    "Ldalvik/annotation/EnclosingMethod;",
+    "Ldalvik/annotation/InnerClass;",
+    "Ldalvik/annotation/MemberClasses;",
+    "Ldalvik/annotation/MethodParameters;",
+    "Ldalvik/annotation/Signature;",
+    "Ldalvik/annotation/SourceDebugExtension;",
+    "Ldalvik/annotation/Throws;"
+  ],
+  "platform_jars": {
+    "/workspace/android-toolchain/sdk/platforms/android-37.0/android.jar": "bf1b4387cc7ca94fc6ef684f040d9d16fbf16248e181819f020736ea2053f177",
+    "/workspace/android-toolchain/sdk/platforms/android-37.0/optional/android.test.base.jar": "39cba5b2c198aadcbefc450fd0edd3e913162236669043dd634bc3eb196a7c4d",
+    "/workspace/android-toolchain/sdk/platforms/android-37.0/optional/android.test.runner.jar": "9d37c9386454ac3e530a8a8ddce897524b573ff6f19cf30d68fb586984e367d5"
+  },
+  "app_classes": 2091,
+  "test_classes": 939,
+  "scope": "DEX symbolic type/member presence with superclass/interface lookup; not access, invocation kind, reflection or execution",
+  "passed": true
+}

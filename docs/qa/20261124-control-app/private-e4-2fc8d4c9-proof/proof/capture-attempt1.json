@@ -1,0 +1,8 @@
+{
+  "exit_code": 1,
+  "script_sha256": "4d0bca1530046a03716f354d30a1141bdb7685c2e90e1dbe54f3eb32291f693e",
+  "stderr_sha256": "68b5737e651cb72899ec854ed3602b8d380c9cf871b0c4bd25865c686f66173b",
+  "failure": "Full stat equality assertion at signing.log after hashing; it includes atime, which a read can change. No prior stat tuple was retained, so no mutation cause is claimed.",
+  "correction": "Exclude access time from stability comparison; retain device/inode/mode/size/mtime/ctime and content hash. Verify existing extracted bytes without rewriting.",
+  "build_or_proof_acceptance": false
+}

@@ -1,0 +1,386 @@
+{
+  "R": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd",
+  "files": {
+    "badging-result.json": {
+      "bytes": 566,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/.tmp/private-observer-e4c20fb-20261124/proof-packet/badging-result.json",
+      "sha256": "e42af772d7f8922e9a386faf9fa6c9b017ba5d06f06ef84fd6df15f0551299c1",
+      "stable_during_hash": true
+    },
+    "build-command.json": {
+      "bytes": 758,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/.tmp/private-observer-e4c20fb-20261124/proof-packet/build-command.json",
+      "sha256": "31bfb0ff900243493105cc6c1fedc5ee3a986ebbd06a32cf63e717487b7e1e53",
+      "stable_during_hash": true
+    },
+    "build-result.json": {
+      "bytes": 910,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/.tmp/private-observer-e4c20fb-20261124/proof-packet/build-result.json",
+      "sha256": "247ab1de4d83133830830c13ff6ea4849a9234d4b88ef46c8faba6a2928d37ea",
+      "stable_during_hash": true
+    },
+    "capture-terminal.json": {
+      "bytes": 2517,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/.tmp/private-observer-e4c20fb-20261124/proof-packet/capture-terminal.json",
+      "sha256": "582c40355442e4393f3d51f0a2f8ab43bff4a5cf165745e601fe856ef1f55e28",
+      "stable_during_hash": true
+    },
+    "compiled-models.members.json": {
+      "bytes": 26270,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/.tmp/private-observer-e4c20fb-20261124/proof-packet/compiled-models.members.json",
+      "sha256": "0cd3cea7e30041ad10bd74b8e5fa8dfc0aaaa68f7ac494974d7210640ee7d964",
+      "stable_during_hash": true
+    },
+    "compiled-models.tar.gz": {
+      "bytes": 145863,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/.tmp/private-observer-e4c20fb-20261124/proof-packet/compiled-models.tar.gz",
+      "sha256": "e5e3b1de630df6f5d23f803a00f2661a4434e3711c31f5bf2ee88ec8459ca770",
+      "stable_during_hash": true
+    },
+    "driver-error.log": {
+      "bytes": 283,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/.tmp/private-observer-e4c20fb-20261124/proof-packet/driver-error.log",
+      "sha256": "fac19358f056a55bc72ce1ed4671317cb578d1dfb57f948dbcdcb94b5c60283c",
+      "stable_during_hash": true
+    },
+    "executed-task-lines.json": {
+      "bytes": 5172,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/.tmp/private-observer-e4c20fb-20261124/proof-packet/executed-task-lines.json",
+      "sha256": "67900c4929fcaceb88c23b6d020259b4eec9598ebe6d45ec5d4b023cab693340",
+      "stable_during_hash": true
+    },
+    "finish-capture.py": {
+      "bytes": 6338,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/.tmp/private-observer-e4c20fb-20261124/proof-packet/finish-capture.py",
+      "sha256": "6b8583e90024bda38c976d2b22ea3035975231039edf00f9b090b5fb99ec2f11",
+      "stable_during_hash": true
+    },
+    "generated-inputs-observations.json": {
+      "bytes": 1239,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/.tmp/private-observer-e4c20fb-20261124/proof-packet/generated-inputs-observations.json",
+      "sha256": "090c2a4c8cb07d2fd67e5c8536e1f0e82aef2b9f70411a406b8e5596f019ee48",
+      "stable_during_hash": true
+    },
+    "generated/app/build/intermediates/aapt_proguard_file/uiQa/processUiQaResources/aapt_rules.txt": {
+      "bytes": 919,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/.tmp/private-observer-e4c20fb-20261124/proof-packet/generated/app/build/intermediates/aapt_proguard_file/uiQa/processUiQaResources/aapt_rules.txt",
+      "sha256": "c4b0ff1bdbd488e38d2e19834e69f86e916f9345a9cb898f05f2f785ebfe415d",
+      "stable_during_hash": true
+    },
+    "generated/app/build/intermediates/aapt_proguard_file/uiQaAndroidTest/processUiQaAndroidTestResources/aapt_rules.txt": {
+      "bytes": 372,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/.tmp/private-observer-e4c20fb-20261124/proof-packet/generated/app/build/intermediates/aapt_proguard_file/uiQaAndroidTest/processUiQaAndroidTestResources/aapt_rules.txt",
+      "sha256": "f4551f53947f304d583f208a98bc92129b2025cf5737e1ff66575e43f0d02476",
+      "stable_during_hash": true
+    },
+    "generated/app/build/intermediates/merged_manifest/uiQaAndroidTest/mergeUiQaAndroidTestManifest/AndroidManifest.xml": {
+      "bytes": 2136,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/.tmp/private-observer-e4c20fb-20261124/proof-packet/generated/app/build/intermediates/merged_manifest/uiQaAndroidTest/mergeUiQaAndroidTestManifest/AndroidManifest.xml",
+      "sha256": "dfabedeaa65af052acbabcf5ecf32cf5f258ba73023780d2acc026583813fb1f",
+      "stable_during_hash": true
+    },
+    "library-source-hashes.json": {
+      "bytes": 125290,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/.tmp/private-observer-e4c20fb-20261124/proof-packet/library-source-hashes.json",
+      "sha256": "5439d96f62198101f79cb959e812f8d6db9a2fe208992ae6e27e194bcd4ad2c2",
+      "stable_during_hash": true
+    },
+    "logs/badging.txt.gz": {
+      "bytes": 343,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/.tmp/private-observer-e4c20fb-20261124/proof-packet/logs/badging.txt.gz",
+      "sha256": "2b12bbb8f6e940c24091379329f1b80ddada683ed1b1f7d4def794f97cb8a004",
+      "stable_during_hash": true
+    },
+    "logs/manifest.txt.gz": {
+      "bytes": 765,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/.tmp/private-observer-e4c20fb-20261124/proof-packet/logs/manifest.txt.gz",
+      "sha256": "eacda0db11a37ff98f2d23773927710b650b32655c229dc0429d41569860310d",
+      "stable_during_hash": true
+    },
+    "logs/observer-build.log.gz": {
+      "bytes": 1651,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/.tmp/private-observer-e4c20fb-20261124/proof-packet/logs/observer-build.log.gz",
+      "sha256": "e2e4531dc536c55f42107ed21d742dd29a5dab10e96c3cdc9ab738a56d0423fe",
+      "stable_during_hash": true
+    },
+    "logs/raw-signature.txt.gz": {
+      "bytes": 190,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/.tmp/private-observer-e4c20fb-20261124/proof-packet/logs/raw-signature.txt.gz",
+      "sha256": "1179e5cc9ded05f3007febbc1556202d30e6ae68dd161eb9d4ffe7828129c767",
+      "stable_during_hash": true
+    },
+    "manifest-result.json": {
+      "bytes": 609,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/.tmp/private-observer-e4c20fb-20261124/proof-packet/manifest-result.json",
+      "sha256": "9614d0c8fb88d617afb285f017e4c14d267572caf195f232c3ff87e0556883f7",
+      "stable_during_hash": true
+    },
+    "mapping-observations.json": {
+      "bytes": 2917,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/.tmp/private-observer-e4c20fb-20261124/proof-packet/mapping-observations.json",
+      "sha256": "993366692d9894076bb27bee52bc5991a92189771dbe7963ada09af30b30a878",
+      "stable_during_hash": true
+    },
+    "mapping/uiQa/configuration.txt.gz": {
+      "bytes": 8576,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/.tmp/private-observer-e4c20fb-20261124/proof-packet/mapping/uiQa/configuration.txt.gz",
+      "sha256": "5119ebf7bf53f687ab9c5cf5efc14b08e60333513b2874f610041aba6b07a4ce",
+      "stable_during_hash": true
+    },
+    "mapping/uiQa/mapping.txt.gz": {
+      "bytes": 1496454,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/.tmp/private-observer-e4c20fb-20261124/proof-packet/mapping/uiQa/mapping.txt.gz",
+      "sha256": "e164bfcecebfa7f25c64bc04174400d6509217c9f12688c1c7dd99f8bc7e62e6",
+      "stable_during_hash": true
+    },
+    "mapping/uiQa/seeds.txt.gz": {
+      "bytes": 23937,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/.tmp/private-observer-e4c20fb-20261124/proof-packet/mapping/uiQa/seeds.txt.gz",
+      "sha256": "9ca9b7373c359921d9e5c495cdcd921261c4cf29993bf6ebf0e6870513384393",
+      "stable_during_hash": true
+    },
+    "mapping/uiQa/usage.txt.gz": {
+      "bytes": 213637,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/.tmp/private-observer-e4c20fb-20261124/proof-packet/mapping/uiQa/usage.txt.gz",
+      "sha256": "b1b9501a5b57aa81e2424714af2df79f37c3fb0841dbd2f528f0d397520f193c",
+      "stable_during_hash": true
+    },
+    "mapping/uiQaAndroidTest/configuration.txt.gz": {
+      "bytes": 1325,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/.tmp/private-observer-e4c20fb-20261124/proof-packet/mapping/uiQaAndroidTest/configuration.txt.gz",
+      "sha256": "020ef3b9c1a6f0cc7296da76b05e481737cc791a562af089e1a9507440cb038c",
+      "stable_during_hash": true
+    },
+    "mapping/uiQaAndroidTest/mapping.txt.gz": {
+      "bytes": 180055,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/.tmp/private-observer-e4c20fb-20261124/proof-packet/mapping/uiQaAndroidTest/mapping.txt.gz",
+      "sha256": "dbe5f29456b69e01286283f811c7188318e38dd58a46e479c6e553ec90fb30fe",
+      "stable_during_hash": true
+    },
+    "mapping/uiQaAndroidTest/seeds.txt.gz": {
+      "bytes": 93395,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/.tmp/private-observer-e4c20fb-20261124/proof-packet/mapping/uiQaAndroidTest/seeds.txt.gz",
+      "sha256": "fe8c4f11e00015c96bf24e8c035b80b21c610126b30fe7bf7cc05971b2811f43",
+      "stable_during_hash": true
+    },
+    "mapping/uiQaAndroidTest/usage.txt.gz": {
+      "bytes": 251,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/.tmp/private-observer-e4c20fb-20261124/proof-packet/mapping/uiQaAndroidTest/usage.txt.gz",
+      "sha256": "9100ce78840b58da3938f112fca333c87f9ea9580f97b3bb496fafc584dce7ab",
+      "stable_during_hash": true
+    },
+    "model-origin.json": {
+      "bytes": 7693,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/.tmp/private-observer-e4c20fb-20261124/proof-packet/model-origin.json",
+      "sha256": "00369da75879f27a817caf9041d8a3ee5ca45c2eaa5525fe9f7c6a0e9d5b0186",
+      "stable_during_hash": true
+    },
+    "models/app/module.xml": {
+      "bytes": 665,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/.tmp/private-observer-e4c20fb-20261124/proof-packet/models/app/module.xml",
+      "sha256": "b03377ae2705381d787267407a042cca64c392e4b1b5180822ec667fcfe63f42",
+      "stable_during_hash": true
+    },
+    "models/app/uiQa-artifact-dependencies.xml": {
+      "bytes": 17140,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/.tmp/private-observer-e4c20fb-20261124/proof-packet/models/app/uiQa-artifact-dependencies.xml",
+      "sha256": "30fac78616ead9bd075c508babc280d77d05ced7e15e5731c62bfe8e1f123cd9",
+      "stable_during_hash": true
+    },
+    "models/app/uiQa-artifact-libraries.xml": {
+      "bytes": 30790,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/.tmp/private-observer-e4c20fb-20261124/proof-packet/models/app/uiQa-artifact-libraries.xml",
+      "sha256": "d151c10bc5d8f766aafdb9bf76a022bbf9872e461b5927a49d47a776e4379d96",
+      "stable_during_hash": true
+    },
+    "models/app/uiQa.xml": {
+      "bytes": 1854,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/.tmp/private-observer-e4c20fb-20261124/proof-packet/models/app/uiQa.xml",
+      "sha256": "e42c411bf5d19732caa6eb7814c2d851bf3a03adaccb0290d3cf053048b93f62",
+      "stable_during_hash": true
+    },
+    "models/test/module.xml": {
+      "bytes": 665,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/.tmp/private-observer-e4c20fb-20261124/proof-packet/models/test/module.xml",
+      "sha256": "b03377ae2705381d787267407a042cca64c392e4b1b5180822ec667fcfe63f42",
+      "stable_during_hash": true
+    },
+    "models/test/uiQa-artifact-dependencies.xml": {
+      "bytes": 12212,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/.tmp/private-observer-e4c20fb-20261124/proof-packet/models/test/uiQa-artifact-dependencies.xml",
+      "sha256": "3f5184101a65cc47f19493d8efbd8c79f9fef6ee60d51b6646b1b36ee956ad66",
+      "stable_during_hash": true
+    },
+    "models/test/uiQa-artifact-libraries.xml": {
+      "bytes": 32140,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/.tmp/private-observer-e4c20fb-20261124/proof-packet/models/test/uiQa-artifact-libraries.xml",
+      "sha256": "cfb711772af41a1d4119d08cab6986bac143b7cd9d09079e3bc83c8c0c09fd8b",
+      "stable_during_hash": true
+    },
+    "models/test/uiQa.xml": {
+      "bytes": 1398,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/.tmp/private-observer-e4c20fb-20261124/proof-packet/models/test/uiQa.xml",
+      "sha256": "0cb75457f09136c769d7c7d2b3552894cbdcdedf459364cc43db16725c59a7ef",
+      "stable_during_hash": true
+    },
+    "observed-model-jar-hashes.json": {
+      "bytes": 81509,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/.tmp/private-observer-e4c20fb-20261124/proof-packet/observed-model-jar-hashes.json",
+      "sha256": "a1526024f165f1748f9816bab53263a0db4a280787c1966473cd3ce8cee27df8",
+      "stable_during_hash": true
+    },
+    "pin-preparer-verification.json": {
+      "bytes": 250,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/.tmp/private-observer-e4c20fb-20261124/proof-packet/pin-preparer-verification.json",
+      "sha256": "59fb1c3613125c0e2ab211217b0e500a4d4315ad39674a6022204960d2835a21",
+      "stable_during_hash": true
+    },
+    "preexisting-test-outputs.json": {
+      "bytes": 3,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/.tmp/private-observer-e4c20fb-20261124/proof-packet/preexisting-test-outputs.json",
+      "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+      "stable_during_hash": true
+    },
+    "preservation-check.json": {
+      "bytes": 152,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/.tmp/private-observer-e4c20fb-20261124/proof-packet/preservation-check.json",
+      "sha256": "e7ffcf9520367c59331263c676ce36fa66010ad0f33d6e64b1f82d2cf3c691c9",
+      "stable_during_hash": true
+    },
+    "preservation-reconciliation.json": {
+      "bytes": 1554,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/.tmp/private-observer-e4c20fb-20261124/proof-packet/preservation-reconciliation.json",
+      "sha256": "8bdc5acff3cea0b87bae9911aed4f5005b408efcbf63d3068ae17578efe6247d",
+      "stable_during_hash": true
+    },
+    "project-jar-observations.json": {
+      "bytes": 2388,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/.tmp/private-observer-e4c20fb-20261124/proof-packet/project-jar-observations.json",
+      "sha256": "fe742eeaf3ca4e3a1c37fe59f8a7841969f753dcf6821cbcf0532b5907fc103d",
+      "stable_during_hash": true
+    },
+    "protected-old-inputs-after.json": {
+      "bytes": 269878,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/.tmp/private-observer-e4c20fb-20261124/proof-packet/protected-old-inputs-after.json",
+      "sha256": "3faaf45bc3a3fc3bc6c488e17f40249108b5248a5ba2d64daca29d8c2ca39753",
+      "stable_during_hash": true
+    },
+    "protected-old-inputs-before.json": {
+      "bytes": 269493,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/.tmp/private-observer-e4c20fb-20261124/proof-packet/protected-old-inputs-before.json",
+      "sha256": "66568c30597029c55dc09bfeeeb60a2c2194b75408e2b0292f2db0d26e3871d8",
+      "stable_during_hash": true
+    },
+    "provenance-start.json": {
+      "bytes": 3287,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/.tmp/private-observer-e4c20fb-20261124/proof-packet/provenance-start.json",
+      "sha256": "05f0005a879804b88d5b27a8b890e482c4a52746bc6222ccb3b899af0a9c3723",
+      "stable_during_hash": true
+    },
+    "provenance.json": {
+      "bytes": 5033,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/.tmp/private-observer-e4c20fb-20261124/proof-packet/provenance.json",
+      "sha256": "db3bb86410e2c932b91c5d4d320626e839b1d6287aae9f49e331bccb6948a607",
+      "stable_during_hash": true
+    },
+    "raw-apk.json": {
+      "bytes": 773,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/.tmp/private-observer-e4c20fb-20261124/proof-packet/raw-apk.json",
+      "sha256": "60c48390833c8e71eab29dcd1b1bf38334492bc3e979b24f8c7cfa335e360ec3",
+      "stable_during_hash": true
+    },
+    "raw-capture-manifest.json": {
+      "bytes": 4695,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/.tmp/private-observer-e4c20fb-20261124/proof-packet/raw-capture-manifest.json",
+      "sha256": "ae9f910d62f7a394c7d79a30d6d3de9d84cb4a5deb23854e4e1450a4744b1b84",
+      "stable_during_hash": true
+    },
+    "raw-signature-result.json": {
+      "bytes": 601,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/.tmp/private-observer-e4c20fb-20261124/proof-packet/raw-signature-result.json",
+      "sha256": "ce3f199f5d1c866d4ad32b5024a921454b5ead0bc1b43307acbd4efb6afe2402",
+      "stable_during_hash": true
+    },
+    "retained-e4-final-shared-jar-proof.json": {
+      "bytes": 120423,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/.tmp/private-observer-e4c20fb-20261124/proof-packet/retained-e4-final-shared-jar-proof.json",
+      "sha256": "2e31db0635a2e0536afbff76493ea6db8d73603eaca4282c8ccb25926bf8a91f",
+      "stable_during_hash": true
+    },
+    "run-observer.py": {
+      "bytes": 10725,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/.tmp/private-observer-e4c20fb-20261124/proof-packet/run-observer.py",
+      "sha256": "144b12172f9277bd06d50873a9bc9e1d970c5d292a8d7b189d824a838057270e",
+      "stable_during_hash": true
+    },
+    "setup-receipt.json": {
+      "bytes": 1645,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/.tmp/private-observer-e4c20fb-20261124/proof-packet/setup-receipt.json",
+      "sha256": "c556584c93f3902fbb0d8da38365ffd18b14228ce7d8b8764126cc7956c59aba",
+      "stable_during_hash": true
+    },
+    "snapshot.json": {
+      "bytes": 28312,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/.tmp/private-observer-e4c20fb-20261124/proof-packet/snapshot.json",
+      "sha256": "b3596399402c64a4c8bc39312d292c5e88e38adb99972681aaa6acb7de01776c",
+      "stable_during_hash": true
+    },
+    "source-after.json": {
+      "bytes": 233370,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/.tmp/private-observer-e4c20fb-20261124/proof-packet/source-after.json",
+      "sha256": "b3f6d47212e9adb8b6800fac11b518a4c5d894408ad6e9a033a7dce2ee7394a4",
+      "stable_during_hash": true
+    },
+    "source-before.json": {
+      "bytes": 233370,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/.tmp/private-observer-e4c20fb-20261124/proof-packet/source-before.json",
+      "sha256": "b3f6d47212e9adb8b6800fac11b518a4c5d894408ad6e9a033a7dce2ee7394a4",
+      "stable_during_hash": true
+    },
+    "source/app/build.gradle.kts": {
+      "bytes": 15933,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/.tmp/private-observer-e4c20fb-20261124/proof-packet/source/app/build.gradle.kts",
+      "sha256": "3e5a25144724e55dc7d77affaa6901fbe6e95887489d0653c1b5c148e97ba518",
+      "stable_during_hash": true
+    },
+    "source/app/qa-app-proguard-rules.pro": {
+      "bytes": 10103,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/.tmp/private-observer-e4c20fb-20261124/proof-packet/source/app/qa-app-proguard-rules.pro",
+      "sha256": "10e2abe6308fb4dc2cf7c2e9420e8cf44a06c779ed31620517313a68ea7515ee",
+      "stable_during_hash": true
+    },
+    "source/app/qa-test-proguard-rules.pro": {
+      "bytes": 1064,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/.tmp/private-observer-e4c20fb-20261124/proof-packet/source/app/qa-test-proguard-rules.pro",
+      "sha256": "c0f2e1063f7d17ee80efb58c5de02466a457ecf2490632ba747070b30397962c",
+      "stable_during_hash": true
+    },
+    "source/build.gradle.kts": {
+      "bytes": 461,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/.tmp/private-observer-e4c20fb-20261124/proof-packet/source/build.gradle.kts",
+      "sha256": "ab23031ea711c527aa8af0d223ed94699ae64808d5647eaec846ced437d8b19a",
+      "stable_during_hash": true
+    },
+    "source/third_party/native-ui/source.json": {
+      "bytes": 127295,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/.tmp/private-observer-e4c20fb-20261124/proof-packet/source/third_party/native-ui/source.json",
+      "sha256": "c3592ad24bb6254470bec30307c339e4717ab0173b237a1e77198a7b5f1115ba",
+      "stable_during_hash": true
+    },
+    "terminal.json": {
+      "bytes": 2428,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/.tmp/private-observer-e4c20fb-20261124/proof-packet/terminal.json",
+      "sha256": "c5ea2b765ed09473b44d19f61b873e5770515cb34dd40209b7830dba2d5a424f",
+      "stable_during_hash": true
+    },
+    "toolchains.json": {
+      "bytes": 3431,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/.tmp/private-observer-e4c20fb-20261124/proof-packet/toolchains.json",
+      "sha256": "77c7cda7fcc2639d1388fb591af7afb5aeaf39b733bfbb22d51aa717e6a8b82c",
+      "stable_during_hash": true
+    }
+  },
+  "library_commit": "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+  "schema": 1,
+  "source_commit": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9"
+}

@@ -1,0 +1,78 @@
+{
+  "archive": {
+    "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/private-e4-2fc8d4c9-proof/private-observer-proof-packet.tar.gz",
+    "sha256": "dee54dcd5014a349b3c7b97710a4bb50ed824a7f3255ba75a9b6986f0c7f8804",
+    "bytes": 2540264
+  },
+  "members_verified": 64,
+  "readonly_remote_path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/.tmp/private-observer-e4c20fb-20261124/private-observer-proof-packet.tar.gz",
+  "chunks": [
+    {
+      "index": 0,
+      "offset": 0,
+      "bytes": 524288,
+      "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/private-e4-2fc8d4c9-proof/transfer/chunk-0.b64",
+      "sessions": []
+    },
+    {
+      "index": 1,
+      "offset": 524288,
+      "bytes": 524288,
+      "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/private-e4-2fc8d4c9-proof/transfer/chunk-1.b64",
+      "sessions": []
+    },
+    {
+      "index": 2,
+      "offset": 1048576,
+      "bytes": 524288,
+      "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/private-e4-2fc8d4c9-proof/transfer/chunk-2.b64",
+      "sessions": []
+    },
+    {
+      "index": 3,
+      "offset": 1572864,
+      "bytes": 524288,
+      "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/private-e4-2fc8d4c9-proof/transfer/chunk-3.b64",
+      "sessions": []
+    },
+    {
+      "index": 4,
+      "offset": 2097152,
+      "bytes": 443112,
+      "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/private-e4-2fc8d4c9-proof/transfer/chunk-4.b64",
+      "sessions": []
+    }
+  ],
+  "removed_only_new_base64_chunks": [
+    {
+      "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/private-e4-2fc8d4c9-proof/transfer/chunk-0.b64",
+      "sha256": "7ddf50637ba14f3eb0d3518939d83f0b5e6e179a85b58af6400a39fce346bd63",
+      "bytes": 699053
+    },
+    {
+      "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/private-e4-2fc8d4c9-proof/transfer/chunk-1.b64",
+      "sha256": "f2be72e171c361f8484a39f43e3984a09151a149795104f98de58c41f7e3d1f7",
+      "bytes": 699053
+    },
+    {
+      "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/private-e4-2fc8d4c9-proof/transfer/chunk-2.b64",
+      "sha256": "62bd7c17f8a03ffd33f20df3b3dab3bf081d32074e98c41e9ad4243f888cafb8",
+      "bytes": 699053
+    },
+    {
+      "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/private-e4-2fc8d4c9-proof/transfer/chunk-3.b64",
+      "sha256": "ff00aa0aee98a481f4d97e0947e32a374e9d3b849c86fa50b97f976b56816106",
+      "bytes": 699053
+    },
+    {
+      "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/private-e4-2fc8d4c9-proof/transfer/chunk-4.b64",
+      "sha256": "c505842761b0b828c80f6686282bea95f59b9af073a6b5e9c87723fca9df89be",
+      "bytes": 590817
+    }
+  ],
+  "source": {
+    "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/private-e4-2fc8d4c9-proof/verify_capture_v2.py",
+    "sha256": "06159689747327f1ea8262d5a6d4daa55377741d2e83eabbfda41c59a742a068",
+    "bytes": 8310
+  }
+}

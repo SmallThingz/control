@@ -1,0 +1,22 @@
+{
+  "command": [
+    "python3",
+    "-B",
+    "assemble_acceptance.py",
+    "--base-review",
+    "final-private/review.json",
+    "--typed-directory",
+    "typed/final-private",
+    "--observer-sha256",
+    "2fc8d4c993514f9ad04879a3e6c22752b85c75997812d1c027c0d99a726ce3a1",
+    "--dependencies",
+    "../common-v8-e4c20fb-proof/attempt-f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e/final-dependencies.json",
+    "--output",
+    "final-private/accepted.json"
+  ],
+  "cwd": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/private-e4-2fc8d4c9-proof",
+  "started_utc": "2026-11-24T21:22:23.257310+00:00",
+  "exit_code": 0,
+  "outcome": "terminal_observed",
+  "finished_utc": "2026-11-24T21:22:23.590239+00:00"
+}

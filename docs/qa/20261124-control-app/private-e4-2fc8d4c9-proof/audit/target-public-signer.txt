@@ -1,0 +1,19 @@
+Picked up JAVA_TOOL_OPTIONS: -Djava.io.tmpdir=/workspace/control/.tmp/control-private-observer-e4-20261124/scratch
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): false
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v3.2 scheme (APK Signature Scheme v3.2): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+V3.0 Signer: certificate DN: C=US, O=Android, CN=Android Debug
+V3.0 Signer: certificate SHA-256 digest: 52e99e059ac6720c9e09ff33766dca5eb90d97cead0ffa3566c60f18c7d01654
+V3.0 Signer: certificate SHA-1 digest: c0c90d1d28ea5389aff9ca630713d01c815b1d0e
+V3.0 Signer: certificate MD5 digest: 1a1dee9dbcaa4fb0b28059312e6c8f32
+V3.0 Signer: key algorithm: RSA
+V3.0 Signer: key size (bits): 2048
+V3.0 Signer: public key SHA-256 digest: 1ddaa5f8e262b3cd556678c4cdd5e54aac0bc592a1d37eeb95379f82344456e5
+V3.0 Signer: public key SHA-1 digest: 8705a7d16d99d9f2efc32095dc823c1c2895f47a
+V3.0 Signer: public key MD5 digest: d74506617766739f08bdfa9c3ff92be6

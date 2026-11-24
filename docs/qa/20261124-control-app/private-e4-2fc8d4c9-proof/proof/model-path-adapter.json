@@ -1,0 +1,1537 @@
+{
+  "raw_packet": {
+    "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/private-e4-2fc8d4c9-proof/private-observer-proof-packet.tar.gz",
+    "sha256": "dee54dcd5014a349b3c7b97710a4bb50ed824a7f3255ba75a9b6986f0c7f8804",
+    "bytes": 2540264
+  },
+  "model_origin": {
+    "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/private-e4-2fc8d4c9-proof/raw/model-origin.json",
+    "sha256": "00369da75879f27a817caf9041d8a3ee5ca45c2eaa5525fe9f7c6a0e9d5b0186",
+    "bytes": 7693
+  },
+  "source": {
+    "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/private-e4-2fc8d4c9-proof/prepare_export.py",
+    "sha256": "d17771db04b69c830ff9e9c0614fbb130d9532e1cdc4f1a144f139d135f62c8d",
+    "bytes": 11575
+  },
+  "models": [
+    {
+      "model": "app",
+      "raw_libraries": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/private-e4-2fc8d4c9-proof/raw/models/app/uiQa-artifact-libraries.xml",
+        "sha256": "d151c10bc5d8f766aafdb9bf76a022bbf9872e461b5927a49d47a776e4379d96",
+        "bytes": 30790
+      },
+      "adapted_libraries": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/private-e4-2fc8d4c9-proof/adapter/app/build/intermediates/lint_report_lint_model/uiQa/generateUiQaLintReportModel/uiQa-artifact-libraries.xml",
+        "sha256": "2d7046bc6134011314d52da52173b135d1df477ee1700bec55cc394f549ce8d2",
+        "bytes": 25669
+      },
+      "runtime_roots": 47,
+      "runtime_jar_paths": 48,
+      "replacements": [
+        {
+          "raw_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/com.chaquo.python.runtime/chaquopy_java/17.2.0/5ad39ab4974c49416dab58ef5797aa5cf4efaee3/chaquopy_java-17.2.0.jar",
+          "actual_capture": {
+            "bytes": 33741,
+            "exact_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/com.chaquo.python.runtime/chaquopy_java/17.2.0/5ad39ab4974c49416dab58ef5797aa5cf4efaee3/chaquopy_java-17.2.0.jar",
+            "library_name": "__local_aars__:/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/com.chaquo.python.runtime/chaquopy_java/17.2.0/5ad39ab4974c49416dab58ef5797aa5cf4efaee3/chaquopy_java-17.2.0.jar:unspecified@jar",
+            "model": "app",
+            "model_membership": [
+              "compile",
+              "package"
+            ],
+            "path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/com.chaquo.python.runtime/chaquopy_java/17.2.0/5ad39ab4974c49416dab58ef5797aa5cf4efaee3/chaquopy_java-17.2.0.jar",
+            "provided": null,
+            "resolved_coordinate": "__local_aars__:/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/com.chaquo.python.runtime/chaquopy_java/17.2.0/5ad39ab4974c49416dab58ef5797aa5cf4efaee3/chaquopy_java-17.2.0.jar:unspecified",
+            "sha256": "9cf6f66ba74f89e334f9da3ffade49cfd3f48ed06030557299087216d7054c35",
+            "stable_during_hash": true
+          },
+          "local": {
+            "path": "/home/agent/.gradle/caches/modules-2/files-2.1/com.chaquo.python.runtime/chaquopy_java/17.2.0/5ad39ab4974c49416dab58ef5797aa5cf4efaee3/chaquopy_java-17.2.0.jar",
+            "sha256": "9cf6f66ba74f89e334f9da3ffade49cfd3f48ed06030557299087216d7054c35",
+            "bytes": 33741
+          }
+        },
+        {
+          "raw_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/8dc7fe43a548f7d2440ff9b5c18168f0/transformed/activity-ktx-1.13.0/jars/classes.jar",
+          "actual_capture": {
+            "bytes": 199,
+            "exact_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/8dc7fe43a548f7d2440ff9b5c18168f0/transformed/activity-ktx-1.13.0/jars/classes.jar",
+            "library_name": "androidx.activity:activity-ktx:1.13.0@aar",
+            "model": "app",
+            "model_membership": [
+              "compile",
+              "package"
+            ],
+            "path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/8dc7fe43a548f7d2440ff9b5c18168f0/transformed/activity-ktx-1.13.0/jars/classes.jar",
+            "provided": null,
+            "resolved_coordinate": "androidx.activity:activity-ktx:1.13.0",
+            "sha256": "27f9d13cbb14946f50bc1797537c40121f619ee86ad9a6d6c6994d6c863fabfc",
+            "stable_during_hash": true
+          },
+          "local": {
+            "path": "/home/agent/.gradle/caches/9.8.2/transforms/8dc7fe43a548f7d2440ff9b5c18168f0/transformed/activity-ktx-1.13.0/jars/classes.jar",
+            "sha256": "27f9d13cbb14946f50bc1797537c40121f619ee86ad9a6d6c6994d6c863fabfc",
+            "bytes": 199
+          }
+        },
+        {
+          "raw_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/a7364de7514cf22b5b0738fde4bdea80/transformed/activity-1.13.0/jars/classes.jar",
+          "actual_capture": {
+            "bytes": 220190,
+            "exact_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/a7364de7514cf22b5b0738fde4bdea80/transformed/activity-1.13.0/jars/classes.jar",
+            "library_name": "androidx.activity:activity:1.13.0@aar",
+            "model": "app",
+            "model_membership": [
+              "compile",
+              "package"
+            ],
+            "path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/a7364de7514cf22b5b0738fde4bdea80/transformed/activity-1.13.0/jars/classes.jar",
+            "provided": null,
+            "resolved_coordinate": "androidx.activity:activity:1.13.0",
+            "sha256": "10b1ce80d96f5eba6bf930e7233145636beff49598c72261300a7b5f18471c61",
+            "stable_during_hash": true
+          },
+          "local": {
+            "path": "/home/agent/.gradle/caches/9.8.2/transforms/a7364de7514cf22b5b0738fde4bdea80/transformed/activity-1.13.0/jars/classes.jar",
+            "sha256": "10b1ce80d96f5eba6bf930e7233145636beff49598c72261300a7b5f18471c61",
+            "bytes": 220190
+          }
+        },
+        {
+          "raw_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/2fdc15d6935c75ee7b1dab83502c78fc/transformed/webkit-1.18.0/jars/classes.jar",
+          "actual_capture": {
+            "bytes": 308176,
+            "exact_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/2fdc15d6935c75ee7b1dab83502c78fc/transformed/webkit-1.18.0/jars/classes.jar",
+            "library_name": "androidx.webkit:webkit:1.18.0@aar",
+            "model": "app",
+            "model_membership": [
+              "compile",
+              "package"
+            ],
+            "path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/2fdc15d6935c75ee7b1dab83502c78fc/transformed/webkit-1.18.0/jars/classes.jar",
+            "provided": null,
+            "resolved_coordinate": "androidx.webkit:webkit:1.18.0",
+            "sha256": "2b8112e33c3d5a801628a59948a700875d52e368ac9ca0781a1c2bf295a836a2",
+            "stable_during_hash": true
+          },
+          "local": {
+            "path": "/home/agent/.gradle/caches/9.8.2/transforms/2fdc15d6935c75ee7b1dab83502c78fc/transformed/webkit-1.18.0/jars/classes.jar",
+            "sha256": "2b8112e33c3d5a801628a59948a700875d52e368ac9ca0781a1c2bf295a836a2",
+            "bytes": 308176
+          }
+        },
+        {
+          "raw_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/44517fd9bbd0c312b27591687b48ed20/transformed/recyclerview-1.4.0/jars/classes.jar",
+          "actual_capture": {
+            "bytes": 458820,
+            "exact_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/44517fd9bbd0c312b27591687b48ed20/transformed/recyclerview-1.4.0/jars/classes.jar",
+            "library_name": "androidx.recyclerview:recyclerview:1.4.0@aar",
+            "model": "app",
+            "model_membership": [
+              "compile",
+              "package"
+            ],
+            "path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/44517fd9bbd0c312b27591687b48ed20/transformed/recyclerview-1.4.0/jars/classes.jar",
+            "provided": null,
+            "resolved_coordinate": "androidx.recyclerview:recyclerview:1.4.0",
+            "sha256": "081050e5e99f7be94009b60575aae3f298366a6b51b92f1d9d8d94643a1e57c0",
+            "stable_during_hash": true
+          },
+          "local": {
+            "path": "/home/agent/.gradle/caches/9.8.2/transforms/44517fd9bbd0c312b27591687b48ed20/transformed/recyclerview-1.4.0/jars/classes.jar",
+            "sha256": "081050e5e99f7be94009b60575aae3f298366a6b51b92f1d9d8d94643a1e57c0",
+            "bytes": 458820
+          }
+        },
+        {
+          "raw_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/fd7ca5d3ebcd90748fd5af948eb063b9/transformed/customview-1.0.0/jars/classes.jar",
+          "actual_capture": {
+            "bytes": 33627,
+            "exact_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/fd7ca5d3ebcd90748fd5af948eb063b9/transformed/customview-1.0.0/jars/classes.jar",
+            "library_name": "androidx.customview:customview:1.0.0@aar",
+            "model": "app",
+            "model_membership": [
+              "compile",
+              "package"
+            ],
+            "path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/fd7ca5d3ebcd90748fd5af948eb063b9/transformed/customview-1.0.0/jars/classes.jar",
+            "provided": null,
+            "resolved_coordinate": "androidx.customview:customview:1.0.0",
+            "sha256": "319f904d5ee4b9fa9d4f0755fcc8549a0dd9a576510648e3e31afe10c2cf8fc0",
+            "stable_during_hash": true
+          },
+          "local": {
+            "path": "/home/agent/.gradle/caches/9.8.2/transforms/fd7ca5d3ebcd90748fd5af948eb063b9/transformed/customview-1.0.0/jars/classes.jar",
+            "sha256": "319f904d5ee4b9fa9d4f0755fcc8549a0dd9a576510648e3e31afe10c2cf8fc0",
+            "bytes": 33627
+          }
+        },
+        {
+          "raw_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/2ab3d5c235dd196e14c12aeec4fdbaf1/transformed/core-1.19.1/jars/classes.jar",
+          "actual_capture": {
+            "bytes": 1643756,
+            "exact_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/2ab3d5c235dd196e14c12aeec4fdbaf1/transformed/core-1.19.1/jars/classes.jar",
+            "library_name": "androidx.core:core:1.19.1@aar",
+            "model": "app",
+            "model_membership": [
+              "compile",
+              "package"
+            ],
+            "path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/2ab3d5c235dd196e14c12aeec4fdbaf1/transformed/core-1.19.1/jars/classes.jar",
+            "provided": null,
+            "resolved_coordinate": "androidx.core:core:1.19.1",
+            "sha256": "c970a9157d81e045f085f807d1054b8b63ab3e4a1725d9f1bb24c84241ff4ac3",
+            "stable_during_hash": true
+          },
+          "local": {
+            "path": "/home/agent/.gradle/caches/9.8.2/transforms/2ab3d5c235dd196e14c12aeec4fdbaf1/transformed/core-1.19.1/jars/classes.jar",
+            "sha256": "c970a9157d81e045f085f807d1054b8b63ab3e4a1725d9f1bb24c84241ff4ac3",
+            "bytes": 1643756
+          }
+        },
+        {
+          "raw_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/608a7c397930371162d4404210003205/transformed/lifecycle-livedata-core-2.10.0/jars/classes.jar",
+          "actual_capture": {
+            "bytes": 12204,
+            "exact_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/608a7c397930371162d4404210003205/transformed/lifecycle-livedata-core-2.10.0/jars/classes.jar",
+            "library_name": "androidx.lifecycle:lifecycle-livedata-core:2.10.0@aar",
+            "model": "app",
+            "model_membership": [
+              "compile",
+              "package"
+            ],
+            "path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/608a7c397930371162d4404210003205/transformed/lifecycle-livedata-core-2.10.0/jars/classes.jar",
+            "provided": null,
+            "resolved_coordinate": "androidx.lifecycle:lifecycle-livedata-core:2.10.0",
+            "sha256": "ea8c05ab1d133b3a4abe9c8122dcde6119f387634974d2642d93f9406253b48e",
+            "stable_during_hash": true
+          },
+          "local": {
+            "path": "/home/agent/.gradle/caches/9.8.2/transforms/608a7c397930371162d4404210003205/transformed/lifecycle-livedata-core-2.10.0/jars/classes.jar",
+            "sha256": "ea8c05ab1d133b3a4abe9c8122dcde6119f387634974d2642d93f9406253b48e",
+            "bytes": 12204
+          }
+        },
+        {
+          "raw_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/9eb0310ff526765b4f5a081e3dab1b23/transformed/lifecycle-viewmodel/jars/classes.jar",
+          "actual_capture": {
+            "bytes": 64641,
+            "exact_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/9eb0310ff526765b4f5a081e3dab1b23/transformed/lifecycle-viewmodel/jars/classes.jar",
+            "library_name": "androidx.lifecycle:lifecycle-viewmodel-android:2.10.0@aar",
+            "model": "app",
+            "model_membership": [
+              "compile",
+              "package"
+            ],
+            "path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/9eb0310ff526765b4f5a081e3dab1b23/transformed/lifecycle-viewmodel/jars/classes.jar",
+            "provided": null,
+            "resolved_coordinate": "androidx.lifecycle:lifecycle-viewmodel-android:2.10.0",
+            "sha256": "00d20868d48eda5be85a3f88ae5ad911b64d5746660b7190fa5316b8c807e356",
+            "stable_during_hash": true
+          },
+          "local": {
+            "path": "/home/agent/.gradle/caches/9.8.2/transforms/9eb0310ff526765b4f5a081e3dab1b23/transformed/lifecycle-viewmodel/jars/classes.jar",
+            "sha256": "00d20868d48eda5be85a3f88ae5ad911b64d5746660b7190fa5316b8c807e356",
+            "bytes": 64641
+          }
+        },
+        {
+          "raw_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/2ae7a10cf83ee7dd66c8bd880c3b6702/transformed/lifecycle-runtime-ktx/jars/classes.jar",
+          "actual_capture": {
+            "bytes": 219,
+            "exact_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/2ae7a10cf83ee7dd66c8bd880c3b6702/transformed/lifecycle-runtime-ktx/jars/classes.jar",
+            "library_name": "androidx.lifecycle:lifecycle-runtime-ktx-android:2.10.0@aar",
+            "model": "app",
+            "model_membership": [
+              "compile",
+              "package"
+            ],
+            "path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/2ae7a10cf83ee7dd66c8bd880c3b6702/transformed/lifecycle-runtime-ktx/jars/classes.jar",
+            "provided": null,
+            "resolved_coordinate": "androidx.lifecycle:lifecycle-runtime-ktx-android:2.10.0",
+            "sha256": "428e6953adc645011962394427abf09d0e15904b7f189f9469f876ae238f0a05",
+            "stable_during_hash": true
+          },
+          "local": {
+            "path": "/home/agent/.gradle/caches/9.8.2/transforms/2ae7a10cf83ee7dd66c8bd880c3b6702/transformed/lifecycle-runtime-ktx/jars/classes.jar",
+            "sha256": "428e6953adc645011962394427abf09d0e15904b7f189f9469f876ae238f0a05",
+            "bytes": 219
+          }
+        },
+        {
+          "raw_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/d9312537817cabdd70bb2d6cb501bcc5/transformed/lifecycle-viewmodel-ktx-2.10.0/jars/classes.jar",
+          "actual_capture": {
+            "bytes": 223,
+            "exact_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/d9312537817cabdd70bb2d6cb501bcc5/transformed/lifecycle-viewmodel-ktx-2.10.0/jars/classes.jar",
+            "library_name": "androidx.lifecycle:lifecycle-viewmodel-ktx:2.10.0@aar",
+            "model": "app",
+            "model_membership": [
+              "compile",
+              "package"
+            ],
+            "path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/d9312537817cabdd70bb2d6cb501bcc5/transformed/lifecycle-viewmodel-ktx-2.10.0/jars/classes.jar",
+            "provided": null,
+            "resolved_coordinate": "androidx.lifecycle:lifecycle-viewmodel-ktx:2.10.0",
+            "sha256": "e5ec0e428993b81d86236221196d23637681fcbbdd5d5a2c7ef5f89eca78edb8",
+            "stable_during_hash": true
+          },
+          "local": {
+            "path": "/home/agent/.gradle/caches/9.8.2/transforms/d9312537817cabdd70bb2d6cb501bcc5/transformed/lifecycle-viewmodel-ktx-2.10.0/jars/classes.jar",
+            "sha256": "e5ec0e428993b81d86236221196d23637681fcbbdd5d5a2c7ef5f89eca78edb8",
+            "bytes": 223
+          }
+        },
+        {
+          "raw_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/27d4b4b1957a9255d0fb85f489a8dce2/transformed/lifecycle-runtime/jars/classes.jar",
+          "actual_capture": {
+            "bytes": 50743,
+            "exact_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/27d4b4b1957a9255d0fb85f489a8dce2/transformed/lifecycle-runtime/jars/classes.jar",
+            "library_name": "androidx.lifecycle:lifecycle-runtime-android:2.10.0@aar",
+            "model": "app",
+            "model_membership": [
+              "compile",
+              "package"
+            ],
+            "path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/27d4b4b1957a9255d0fb85f489a8dce2/transformed/lifecycle-runtime/jars/classes.jar",
+            "provided": null,
+            "resolved_coordinate": "androidx.lifecycle:lifecycle-runtime-android:2.10.0",
+            "sha256": "78bbca42d83262eef1fbb3062cc2422b5e01fc1417f4242d0200d6b532576966",
+            "stable_during_hash": true
+          },
+          "local": {
+            "path": "/home/agent/.gradle/caches/9.8.2/transforms/27d4b4b1957a9255d0fb85f489a8dce2/transformed/lifecycle-runtime/jars/classes.jar",
+            "sha256": "78bbca42d83262eef1fbb3062cc2422b5e01fc1417f4242d0200d6b532576966",
+            "bytes": 50743
+          }
+        },
+        {
+          "raw_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/androidx.lifecycle/lifecycle-common-jvm/2.10.0/2b7a92c746f3339efc533a2da0024e596760f816/lifecycle-common-jvm-2.10.0.jar",
+          "actual_capture": {
+            "bytes": 60791,
+            "exact_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/androidx.lifecycle/lifecycle-common-jvm/2.10.0/2b7a92c746f3339efc533a2da0024e596760f816/lifecycle-common-jvm-2.10.0.jar",
+            "library_name": "androidx.lifecycle:lifecycle-common-jvm:2.10.0@jar",
+            "model": "app",
+            "model_membership": [
+              "compile",
+              "package"
+            ],
+            "path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/androidx.lifecycle/lifecycle-common-jvm/2.10.0/2b7a92c746f3339efc533a2da0024e596760f816/lifecycle-common-jvm-2.10.0.jar",
+            "provided": null,
+            "resolved_coordinate": "androidx.lifecycle:lifecycle-common-jvm:2.10.0",
+            "sha256": "15943082d87bcd78830398fa377f2c8b12643de290d0906ed8e49a2d335ddb54",
+            "stable_during_hash": true
+          },
+          "local": {
+            "path": "/home/agent/.gradle/caches/modules-2/files-2.1/androidx.lifecycle/lifecycle-common-jvm/2.10.0/2b7a92c746f3339efc533a2da0024e596760f816/lifecycle-common-jvm-2.10.0.jar",
+            "sha256": "15943082d87bcd78830398fa377f2c8b12643de290d0906ed8e49a2d335ddb54",
+            "bytes": 60791
+          }
+        },
+        {
+          "raw_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/73fe2614f621368592cf9b0cf35141f4/transformed/lifecycle-viewmodel-savedstate/jars/classes.jar",
+          "actual_capture": {
+            "bytes": 55055,
+            "exact_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/73fe2614f621368592cf9b0cf35141f4/transformed/lifecycle-viewmodel-savedstate/jars/classes.jar",
+            "library_name": "androidx.lifecycle:lifecycle-viewmodel-savedstate-android:2.10.0@aar",
+            "model": "app",
+            "model_membership": [
+              "compile",
+              "package"
+            ],
+            "path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/73fe2614f621368592cf9b0cf35141f4/transformed/lifecycle-viewmodel-savedstate/jars/classes.jar",
+            "provided": null,
+            "resolved_coordinate": "androidx.lifecycle:lifecycle-viewmodel-savedstate-android:2.10.0",
+            "sha256": "26c47dc21d76709e1cd8b2996ec5fe01e6b35ce6573936c959f76bc3e340de8e",
+            "stable_during_hash": true
+          },
+          "local": {
+            "path": "/home/agent/.gradle/caches/9.8.2/transforms/73fe2614f621368592cf9b0cf35141f4/transformed/lifecycle-viewmodel-savedstate/jars/classes.jar",
+            "sha256": "26c47dc21d76709e1cd8b2996ec5fe01e6b35ce6573936c959f76bc3e340de8e",
+            "bytes": 55055
+          }
+        },
+        {
+          "raw_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/3f552eb8c18abb4adcd88f968843bcee/transformed/core-ktx-1.19.1/jars/classes.jar",
+          "actual_capture": {
+            "bytes": 183,
+            "exact_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/3f552eb8c18abb4adcd88f968843bcee/transformed/core-ktx-1.19.1/jars/classes.jar",
+            "library_name": "androidx.core:core-ktx:1.19.1@aar",
+            "model": "app",
+            "model_membership": [
+              "compile",
+              "package"
+            ],
+            "path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/3f552eb8c18abb4adcd88f968843bcee/transformed/core-ktx-1.19.1/jars/classes.jar",
+            "provided": null,
+            "resolved_coordinate": "androidx.core:core-ktx:1.19.1",
+            "sha256": "5b414190ff0fa5186477105e86e8c6badcf7854c4d07801f906946120c4853a7",
+            "stable_during_hash": true
+          },
+          "local": {
+            "path": "/home/agent/.gradle/caches/9.8.2/transforms/3f552eb8c18abb4adcd88f968843bcee/transformed/core-ktx-1.19.1/jars/classes.jar",
+            "sha256": "5b414190ff0fa5186477105e86e8c6badcf7854c4d07801f906946120c4853a7",
+            "bytes": 183
+          }
+        },
+        {
+          "raw_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/7f621289703b1eaa517cdfe37aad8dea/transformed/savedstate-ktx-1.4.0/jars/classes.jar",
+          "actual_capture": {
+            "bytes": 206,
+            "exact_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/7f621289703b1eaa517cdfe37aad8dea/transformed/savedstate-ktx-1.4.0/jars/classes.jar",
+            "library_name": "androidx.savedstate:savedstate-ktx:1.4.0@aar",
+            "model": "app",
+            "model_membership": [
+              "compile",
+              "package"
+            ],
+            "path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/7f621289703b1eaa517cdfe37aad8dea/transformed/savedstate-ktx-1.4.0/jars/classes.jar",
+            "provided": null,
+            "resolved_coordinate": "androidx.savedstate:savedstate-ktx:1.4.0",
+            "sha256": "2c3fb2fb23e3f9d300881e1e1d61789d923797f3f5a8b43a86ab3adad8c59dcb",
+            "stable_during_hash": true
+          },
+          "local": {
+            "path": "/home/agent/.gradle/caches/9.8.2/transforms/7f621289703b1eaa517cdfe37aad8dea/transformed/savedstate-ktx-1.4.0/jars/classes.jar",
+            "sha256": "2c3fb2fb23e3f9d300881e1e1d61789d923797f3f5a8b43a86ab3adad8c59dcb",
+            "bytes": 206
+          }
+        },
+        {
+          "raw_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/282bd3d11cb56ba87386533335537d47/transformed/savedstate/jars/classes.jar",
+          "actual_capture": {
+            "bytes": 141483,
+            "exact_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/282bd3d11cb56ba87386533335537d47/transformed/savedstate/jars/classes.jar",
+            "library_name": "androidx.savedstate:savedstate-android:1.4.0@aar",
+            "model": "app",
+            "model_membership": [
+              "compile",
+              "package"
+            ],
+            "path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/282bd3d11cb56ba87386533335537d47/transformed/savedstate/jars/classes.jar",
+            "provided": null,
+            "resolved_coordinate": "androidx.savedstate:savedstate-android:1.4.0",
+            "sha256": "70e718fd5b47a440622e4ee587a137c865faeff3acb175a6a3db4aa58a90011f",
+            "stable_during_hash": true
+          },
+          "local": {
+            "path": "/home/agent/.gradle/caches/9.8.2/transforms/282bd3d11cb56ba87386533335537d47/transformed/savedstate/jars/classes.jar",
+            "sha256": "70e718fd5b47a440622e4ee587a137c865faeff3acb175a6a3db4aa58a90011f",
+            "bytes": 141483
+          }
+        },
+        {
+          "raw_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/org.jetbrains.kotlinx/kotlinx-coroutines-core-jvm/1.9.0/9beade4c1c1569e4f36cbd2c37e02e3e41502601/kotlinx-coroutines-core-jvm-1.9.0.jar",
+          "actual_capture": {
+            "bytes": 1463587,
+            "exact_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/org.jetbrains.kotlinx/kotlinx-coroutines-core-jvm/1.9.0/9beade4c1c1569e4f36cbd2c37e02e3e41502601/kotlinx-coroutines-core-jvm-1.9.0.jar",
+            "library_name": "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.9.0@jar",
+            "model": "app",
+            "model_membership": [
+              "compile",
+              "package"
+            ],
+            "path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/org.jetbrains.kotlinx/kotlinx-coroutines-core-jvm/1.9.0/9beade4c1c1569e4f36cbd2c37e02e3e41502601/kotlinx-coroutines-core-jvm-1.9.0.jar",
+            "provided": null,
+            "resolved_coordinate": "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.9.0",
+            "sha256": "ad89c2892235e670f222d819cb3d81188143cb19a05b59df9889ae4269f5c70a",
+            "stable_during_hash": true
+          },
+          "local": {
+            "path": "/home/agent/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlinx/kotlinx-coroutines-core-jvm/1.9.0/9beade4c1c1569e4f36cbd2c37e02e3e41502601/kotlinx-coroutines-core-jvm-1.9.0.jar",
+            "sha256": "ad89c2892235e670f222d819cb3d81188143cb19a05b59df9889ae4269f5c70a",
+            "bytes": 1463587
+          }
+        },
+        {
+          "raw_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/org.jetbrains.kotlinx/kotlinx-coroutines-android/1.9.0/6cf3b8df5a2ce8c6b0dffe55657a827c405ee2fe/kotlinx-coroutines-android-1.9.0.jar",
+          "actual_capture": {
+            "bytes": 19247,
+            "exact_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/org.jetbrains.kotlinx/kotlinx-coroutines-android/1.9.0/6cf3b8df5a2ce8c6b0dffe55657a827c405ee2fe/kotlinx-coroutines-android-1.9.0.jar",
+            "library_name": "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0@jar",
+            "model": "app",
+            "model_membership": [
+              "compile",
+              "package"
+            ],
+            "path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/org.jetbrains.kotlinx/kotlinx-coroutines-android/1.9.0/6cf3b8df5a2ce8c6b0dffe55657a827c405ee2fe/kotlinx-coroutines-android-1.9.0.jar",
+            "provided": null,
+            "resolved_coordinate": "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0",
+            "sha256": "bd783acd2f9738845d58380f46f45b5cde95d0cb03027d56725338b26bfc4d72",
+            "stable_during_hash": true
+          },
+          "local": {
+            "path": "/home/agent/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlinx/kotlinx-coroutines-android/1.9.0/6cf3b8df5a2ce8c6b0dffe55657a827c405ee2fe/kotlinx-coroutines-android-1.9.0.jar",
+            "sha256": "bd783acd2f9738845d58380f46f45b5cde95d0cb03027d56725338b26bfc4d72",
+            "bytes": 19247
+          }
+        },
+        {
+          "raw_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/f5767e80fd253006cbe6d538476ebfcc/transformed/okhttp/jars/classes.jar",
+          "actual_capture": {
+            "bytes": 951897,
+            "exact_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/f5767e80fd253006cbe6d538476ebfcc/transformed/okhttp/jars/classes.jar",
+            "library_name": "com.squareup.okhttp3:okhttp-android:5.5.1@aar",
+            "model": "app",
+            "model_membership": [
+              "compile",
+              "package"
+            ],
+            "path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/f5767e80fd253006cbe6d538476ebfcc/transformed/okhttp/jars/classes.jar",
+            "provided": null,
+            "resolved_coordinate": "com.squareup.okhttp3:okhttp-android:5.5.1",
+            "sha256": "1dc59d283780d37a351698cc7b6f790fe8dab522c2a048541e625296bdf6e837",
+            "stable_during_hash": true
+          },
+          "local": {
+            "path": "/home/agent/.gradle/caches/9.8.2/transforms/f5767e80fd253006cbe6d538476ebfcc/transformed/okhttp/jars/classes.jar",
+            "sha256": "1dc59d283780d37a351698cc7b6f790fe8dab522c2a048541e625296bdf6e837",
+            "bytes": 951897
+          }
+        },
+        {
+          "raw_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/0014b6bdd8da3ce67804914475b9f50b/transformed/annotation-experimental-1.4.1/jars/classes.jar",
+          "actual_capture": {
+            "bytes": 6304,
+            "exact_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/0014b6bdd8da3ce67804914475b9f50b/transformed/annotation-experimental-1.4.1/jars/classes.jar",
+            "library_name": "androidx.annotation:annotation-experimental:1.4.1@aar",
+            "model": "app",
+            "model_membership": [
+              "compile",
+              "package"
+            ],
+            "path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/0014b6bdd8da3ce67804914475b9f50b/transformed/annotation-experimental-1.4.1/jars/classes.jar",
+            "provided": null,
+            "resolved_coordinate": "androidx.annotation:annotation-experimental:1.4.1",
+            "sha256": "f97daae3e5fa12312593041412661117b7d82fa70ff2a1db45bb7092f1ce19ee",
+            "stable_during_hash": true
+          },
+          "local": {
+            "path": "/home/agent/.gradle/caches/9.8.2/transforms/0014b6bdd8da3ce67804914475b9f50b/transformed/annotation-experimental-1.4.1/jars/classes.jar",
+            "sha256": "f97daae3e5fa12312593041412661117b7d82fa70ff2a1db45bb7092f1ce19ee",
+            "bytes": 6304
+          }
+        },
+        {
+          "raw_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/d9a3a418b86a5ad75e0cbf9e1f9cd0aa/transformed/core-viewtree-1.0.0/jars/classes.jar",
+          "actual_capture": {
+            "bytes": 1894,
+            "exact_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/d9a3a418b86a5ad75e0cbf9e1f9cd0aa/transformed/core-viewtree-1.0.0/jars/classes.jar",
+            "library_name": "androidx.core:core-viewtree:1.0.0@aar",
+            "model": "app",
+            "model_membership": [
+              "compile",
+              "package"
+            ],
+            "path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/d9a3a418b86a5ad75e0cbf9e1f9cd0aa/transformed/core-viewtree-1.0.0/jars/classes.jar",
+            "provided": null,
+            "resolved_coordinate": "androidx.core:core-viewtree:1.0.0",
+            "sha256": "0979a3d91da3a70dc42b5660d1d382424d2482b947a87f7a88ae1989622cdfd0",
+            "stable_during_hash": true
+          },
+          "local": {
+            "path": "/home/agent/.gradle/caches/9.8.2/transforms/d9a3a418b86a5ad75e0cbf9e1f9cd0aa/transformed/core-viewtree-1.0.0/jars/classes.jar",
+            "sha256": "0979a3d91da3a70dc42b5660d1d382424d2482b947a87f7a88ae1989622cdfd0",
+            "bytes": 1894
+          }
+        },
+        {
+          "raw_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/965cecb580c9f1933ee50016cd5627a9/transformed/versionedparcelable-1.1.1/jars/classes.jar",
+          "actual_capture": {
+            "bytes": 31906,
+            "exact_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/965cecb580c9f1933ee50016cd5627a9/transformed/versionedparcelable-1.1.1/jars/classes.jar",
+            "library_name": "androidx.versionedparcelable:versionedparcelable:1.1.1@aar",
+            "model": "app",
+            "model_membership": [
+              "compile",
+              "package"
+            ],
+            "path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/965cecb580c9f1933ee50016cd5627a9/transformed/versionedparcelable-1.1.1/jars/classes.jar",
+            "provided": null,
+            "resolved_coordinate": "androidx.versionedparcelable:versionedparcelable:1.1.1",
+            "sha256": "4733ce6afbb1c7941989ae581ca7bfc28925c0afc8f91c3e5f5f0500da6c9f83",
+            "stable_during_hash": true
+          },
+          "local": {
+            "path": "/home/agent/.gradle/caches/9.8.2/transforms/965cecb580c9f1933ee50016cd5627a9/transformed/versionedparcelable-1.1.1/jars/classes.jar",
+            "sha256": "4733ce6afbb1c7941989ae581ca7bfc28925c0afc8f91c3e5f5f0500da6c9f83",
+            "bytes": 31906
+          }
+        },
+        {
+          "raw_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/267fe072fdcff53828c8fde6873e66a2/transformed/navigationevent/jars/classes.jar",
+          "actual_capture": {
+            "bytes": 44461,
+            "exact_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/267fe072fdcff53828c8fde6873e66a2/transformed/navigationevent/jars/classes.jar",
+            "library_name": "androidx.navigationevent:navigationevent-android:1.0.0@aar",
+            "model": "app",
+            "model_membership": [
+              "compile",
+              "package"
+            ],
+            "path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/267fe072fdcff53828c8fde6873e66a2/transformed/navigationevent/jars/classes.jar",
+            "provided": null,
+            "resolved_coordinate": "androidx.navigationevent:navigationevent-android:1.0.0",
+            "sha256": "525d5f988236caa7985497e48614fd5db27b4c456998381af704c343d52e97c1",
+            "stable_during_hash": true
+          },
+          "local": {
+            "path": "/home/agent/.gradle/caches/9.8.2/transforms/267fe072fdcff53828c8fde6873e66a2/transformed/navigationevent/jars/classes.jar",
+            "sha256": "525d5f988236caa7985497e48614fd5db27b4c456998381af704c343d52e97c1",
+            "bytes": 44461
+          }
+        },
+        {
+          "raw_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/androidx.arch.core/core-common/2.2.0/5e1b8b81dfd5f52c56a8d53b18ca759c19a301f3/core-common-2.2.0.jar",
+          "actual_capture": {
+            "bytes": 11657,
+            "exact_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/androidx.arch.core/core-common/2.2.0/5e1b8b81dfd5f52c56a8d53b18ca759c19a301f3/core-common-2.2.0.jar",
+            "library_name": "androidx.arch.core:core-common:2.2.0@jar",
+            "model": "app",
+            "model_membership": [
+              "compile",
+              "package"
+            ],
+            "path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/androidx.arch.core/core-common/2.2.0/5e1b8b81dfd5f52c56a8d53b18ca759c19a301f3/core-common-2.2.0.jar",
+            "provided": null,
+            "resolved_coordinate": "androidx.arch.core:core-common:2.2.0",
+            "sha256": "65308a06b1c00ee186cb9e19321383f043b993813f1522c47f4a3e3303bdba41",
+            "stable_during_hash": true
+          },
+          "local": {
+            "path": "/home/agent/.gradle/caches/modules-2/files-2.1/androidx.arch.core/core-common/2.2.0/5e1b8b81dfd5f52c56a8d53b18ca759c19a301f3/core-common-2.2.0.jar",
+            "sha256": "65308a06b1c00ee186cb9e19321383f043b993813f1522c47f4a3e3303bdba41",
+            "bytes": 11657
+          }
+        },
+        {
+          "raw_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/androidx.annotation/annotation-jvm/1.10.0/388cfaa79001d0f024d28f6a13d5a3dfc2f0e18f/annotation-jvm-1.10.0.jar",
+          "actual_capture": {
+            "bytes": 62171,
+            "exact_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/androidx.annotation/annotation-jvm/1.10.0/388cfaa79001d0f024d28f6a13d5a3dfc2f0e18f/annotation-jvm-1.10.0.jar",
+            "library_name": "androidx.annotation:annotation-jvm:1.10.0@jar",
+            "model": "app",
+            "model_membership": [
+              "compile",
+              "package"
+            ],
+            "path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/androidx.annotation/annotation-jvm/1.10.0/388cfaa79001d0f024d28f6a13d5a3dfc2f0e18f/annotation-jvm-1.10.0.jar",
+            "provided": null,
+            "resolved_coordinate": "androidx.annotation:annotation-jvm:1.10.0",
+            "sha256": "ddd072ddbb553178e205517ce777b2f05aa9e412982d9ecb4eedc74f1212f697",
+            "stable_during_hash": true
+          },
+          "local": {
+            "path": "/home/agent/.gradle/caches/modules-2/files-2.1/androidx.annotation/annotation-jvm/1.10.0/388cfaa79001d0f024d28f6a13d5a3dfc2f0e18f/annotation-jvm-1.10.0.jar",
+            "sha256": "ddd072ddbb553178e205517ce777b2f05aa9e412982d9ecb4eedc74f1212f697",
+            "bytes": 62171
+          }
+        },
+        {
+          "raw_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/com.squareup.okio/okio-jvm/3.18.1/a3a8128bb3a0157d23ecc18c17e8330d9c0ac96c/okio-jvm-3.18.1.jar",
+          "actual_capture": {
+            "bytes": 392463,
+            "exact_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/com.squareup.okio/okio-jvm/3.18.1/a3a8128bb3a0157d23ecc18c17e8330d9c0ac96c/okio-jvm-3.18.1.jar",
+            "library_name": "com.squareup.okio:okio-jvm:3.18.1@jar",
+            "model": "app",
+            "model_membership": [
+              "compile",
+              "package"
+            ],
+            "path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/com.squareup.okio/okio-jvm/3.18.1/a3a8128bb3a0157d23ecc18c17e8330d9c0ac96c/okio-jvm-3.18.1.jar",
+            "provided": null,
+            "resolved_coordinate": "com.squareup.okio:okio-jvm:3.18.1",
+            "sha256": "b97b640557a650d15411f2be29aef558c4e422a83653cb18ba494311dbed18be",
+            "stable_during_hash": true
+          },
+          "local": {
+            "path": "/home/agent/.gradle/caches/modules-2/files-2.1/com.squareup.okio/okio-jvm/3.18.1/a3a8128bb3a0157d23ecc18c17e8330d9c0ac96c/okio-jvm-3.18.1.jar",
+            "sha256": "b97b640557a650d15411f2be29aef558c4e422a83653cb18ba494311dbed18be",
+            "bytes": 392463
+          }
+        },
+        {
+          "raw_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/cd07711e71adb875d6c4b12f17143c93/transformed/runtime-annotation/jars/classes.jar",
+          "actual_capture": {
+            "bytes": 4378,
+            "exact_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/cd07711e71adb875d6c4b12f17143c93/transformed/runtime-annotation/jars/classes.jar",
+            "library_name": "androidx.compose.runtime:runtime-annotation-android:1.9.0@aar",
+            "model": "app",
+            "model_membership": [
+              "compile",
+              "package"
+            ],
+            "path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/cd07711e71adb875d6c4b12f17143c93/transformed/runtime-annotation/jars/classes.jar",
+            "provided": null,
+            "resolved_coordinate": "androidx.compose.runtime:runtime-annotation-android:1.9.0",
+            "sha256": "c948b55857fee443e063b90df40b400ae804f27fe18b4e034f7ffa8c4b6cb984",
+            "stable_during_hash": true
+          },
+          "local": {
+            "path": "/home/agent/.gradle/caches/9.8.2/transforms/cd07711e71adb875d6c4b12f17143c93/transformed/runtime-annotation/jars/classes.jar",
+            "sha256": "c948b55857fee443e063b90df40b400ae804f27fe18b4e034f7ffa8c4b6cb984",
+            "bytes": 4378
+          }
+        },
+        {
+          "raw_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/org.jetbrains.kotlinx/kotlinx-serialization-core-jvm/1.7.3/1f226780b845ff9206474c05159245d861556249/kotlinx-serialization-core-jvm-1.7.3.jar",
+          "actual_capture": {
+            "bytes": 390987,
+            "exact_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/org.jetbrains.kotlinx/kotlinx-serialization-core-jvm/1.7.3/1f226780b845ff9206474c05159245d861556249/kotlinx-serialization-core-jvm-1.7.3.jar",
+            "library_name": "org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.7.3@jar",
+            "model": "app",
+            "model_membership": [
+              "compile",
+              "package"
+            ],
+            "path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/org.jetbrains.kotlinx/kotlinx-serialization-core-jvm/1.7.3/1f226780b845ff9206474c05159245d861556249/kotlinx-serialization-core-jvm-1.7.3.jar",
+            "provided": null,
+            "resolved_coordinate": "org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.7.3",
+            "sha256": "f0adde45864144475385cf4aa7e0b7feb27f61fcf9472665ed98cc971b06b1eb",
+            "stable_during_hash": true
+          },
+          "local": {
+            "path": "/home/agent/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlinx/kotlinx-serialization-core-jvm/1.7.3/1f226780b845ff9206474c05159245d861556249/kotlinx-serialization-core-jvm-1.7.3.jar",
+            "sha256": "f0adde45864144475385cf4aa7e0b7feb27f61fcf9472665ed98cc971b06b1eb",
+            "bytes": 390987
+          }
+        },
+        {
+          "raw_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.4.21/c343e135bd1e7dd94b7ed76b4159068d888d09db/kotlin-stdlib-2.4.21.jar",
+          "actual_capture": {
+            "bytes": 1853315,
+            "exact_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.4.21/c343e135bd1e7dd94b7ed76b4159068d888d09db/kotlin-stdlib-2.4.21.jar",
+            "library_name": "org.jetbrains.kotlin:kotlin-stdlib:2.4.21@jar",
+            "model": "app",
+            "model_membership": [
+              "compile",
+              "package"
+            ],
+            "path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.4.21/c343e135bd1e7dd94b7ed76b4159068d888d09db/kotlin-stdlib-2.4.21.jar",
+            "provided": null,
+            "resolved_coordinate": "org.jetbrains.kotlin:kotlin-stdlib:2.4.21",
+            "sha256": "bd8250210584cb659847dce9cda660f8e9906e5def7fbebcea93dc6dcb6a88a3",
+            "stable_during_hash": true
+          },
+          "local": {
+            "path": "/home/agent/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.4.21/c343e135bd1e7dd94b7ed76b4159068d888d09db/kotlin-stdlib-2.4.21.jar",
+            "sha256": "bd8250210584cb659847dce9cda660f8e9906e5def7fbebcea93dc6dcb6a88a3",
+            "bytes": 1853315
+          }
+        },
+        {
+          "raw_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/99b091da9cbe1f2961cd8e9b1e2ef5cf/transformed/api-13.1.5/jars/classes.jar",
+          "actual_capture": {
+            "bytes": 25678,
+            "exact_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/99b091da9cbe1f2961cd8e9b1e2ef5cf/transformed/api-13.1.5/jars/classes.jar",
+            "library_name": "dev.rikka.shizuku:api:13.1.5@aar",
+            "model": "app",
+            "model_membership": [
+              "compile",
+              "package"
+            ],
+            "path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/99b091da9cbe1f2961cd8e9b1e2ef5cf/transformed/api-13.1.5/jars/classes.jar",
+            "provided": null,
+            "resolved_coordinate": "dev.rikka.shizuku:api:13.1.5",
+            "sha256": "4315fcd853f487321548be5a997749fe43105fa29aaaa6f6e7a8cdc958a38357",
+            "stable_during_hash": true
+          },
+          "local": {
+            "path": "/home/agent/.gradle/caches/9.8.2/transforms/99b091da9cbe1f2961cd8e9b1e2ef5cf/transformed/api-13.1.5/jars/classes.jar",
+            "sha256": "4315fcd853f487321548be5a997749fe43105fa29aaaa6f6e7a8cdc958a38357",
+            "bytes": 25678
+          }
+        },
+        {
+          "raw_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/e7896062a07d4ac3440acf425b9f73ef/transformed/provider-13.1.5/jars/classes.jar",
+          "actual_capture": {
+            "bytes": 6671,
+            "exact_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/e7896062a07d4ac3440acf425b9f73ef/transformed/provider-13.1.5/jars/classes.jar",
+            "library_name": "dev.rikka.shizuku:provider:13.1.5@aar",
+            "model": "app",
+            "model_membership": [
+              "compile",
+              "package"
+            ],
+            "path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/e7896062a07d4ac3440acf425b9f73ef/transformed/provider-13.1.5/jars/classes.jar",
+            "provided": null,
+            "resolved_coordinate": "dev.rikka.shizuku:provider:13.1.5",
+            "sha256": "35aee86b938cb8d06b315c9d73c30f41ec7cfdc10009a5de83733bc5c4db5051",
+            "stable_during_hash": true
+          },
+          "local": {
+            "path": "/home/agent/.gradle/caches/9.8.2/transforms/e7896062a07d4ac3440acf425b9f73ef/transformed/provider-13.1.5/jars/classes.jar",
+            "sha256": "35aee86b938cb8d06b315c9d73c30f41ec7cfdc10009a5de83733bc5c4db5051",
+            "bytes": 6671
+          }
+        },
+        {
+          "raw_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/org.jetbrains/annotations/23.0.0/8cc20c07506ec18e0834947b84a864bfc094484e/annotations-23.0.0.jar",
+          "actual_capture": {
+            "bytes": 29371,
+            "exact_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/org.jetbrains/annotations/23.0.0/8cc20c07506ec18e0834947b84a864bfc094484e/annotations-23.0.0.jar",
+            "library_name": "org.jetbrains:annotations:23.0.0@jar",
+            "model": "app",
+            "model_membership": [
+              "compile",
+              "package"
+            ],
+            "path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/org.jetbrains/annotations/23.0.0/8cc20c07506ec18e0834947b84a864bfc094484e/annotations-23.0.0.jar",
+            "provided": null,
+            "resolved_coordinate": "org.jetbrains:annotations:23.0.0",
+            "sha256": "7b0f19724082cbfcbc66e5abea2b9bc92cf08a1ea11e191933ed43801eb3cd05",
+            "stable_during_hash": true
+          },
+          "local": {
+            "path": "/home/agent/.gradle/caches/modules-2/files-2.1/org.jetbrains/annotations/23.0.0/8cc20c07506ec18e0834947b84a864bfc094484e/annotations-23.0.0.jar",
+            "sha256": "7b0f19724082cbfcbc66e5abea2b9bc92cf08a1ea11e191933ed43801eb3cd05",
+            "bytes": 29371
+          }
+        },
+        {
+          "raw_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/org.jspecify/jspecify/1.0.0/7425a601c1c7ec76645a78d22b8c6a627edee507/jspecify-1.0.0.jar",
+          "actual_capture": {
+            "bytes": 3819,
+            "exact_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/org.jspecify/jspecify/1.0.0/7425a601c1c7ec76645a78d22b8c6a627edee507/jspecify-1.0.0.jar",
+            "library_name": "org.jspecify:jspecify:1.0.0@jar",
+            "model": "app",
+            "model_membership": [
+              "compile",
+              "package"
+            ],
+            "path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/org.jspecify/jspecify/1.0.0/7425a601c1c7ec76645a78d22b8c6a627edee507/jspecify-1.0.0.jar",
+            "provided": null,
+            "resolved_coordinate": "org.jspecify:jspecify:1.0.0",
+            "sha256": "1fad6e6be7557781e4d33729d49ae1cdc8fdda6fe477bb0cc68ce351eafdfbab",
+            "stable_during_hash": true
+          },
+          "local": {
+            "path": "/home/agent/.gradle/caches/modules-2/files-2.1/org.jspecify/jspecify/1.0.0/7425a601c1c7ec76645a78d22b8c6a627edee507/jspecify-1.0.0.jar",
+            "sha256": "1fad6e6be7557781e4d33729d49ae1cdc8fdda6fe477bb0cc68ce351eafdfbab",
+            "bytes": 3819
+          }
+        },
+        {
+          "raw_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/047659ea040de7103e872bbd4278ce99/transformed/aidl-13.1.5/jars/classes.jar",
+          "actual_capture": {
+            "bytes": 25083,
+            "exact_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/047659ea040de7103e872bbd4278ce99/transformed/aidl-13.1.5/jars/classes.jar",
+            "library_name": "dev.rikka.shizuku:aidl:13.1.5@aar",
+            "model": "app",
+            "model_membership": [
+              "compile",
+              "package"
+            ],
+            "path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/047659ea040de7103e872bbd4278ce99/transformed/aidl-13.1.5/jars/classes.jar",
+            "provided": null,
+            "resolved_coordinate": "dev.rikka.shizuku:aidl:13.1.5",
+            "sha256": "584945c98f21b0c4e3ccdb74b51528f89852174c30bb2a4786c43a8ca456e496",
+            "stable_during_hash": true
+          },
+          "local": {
+            "path": "/home/agent/.gradle/caches/9.8.2/transforms/047659ea040de7103e872bbd4278ce99/transformed/aidl-13.1.5/jars/classes.jar",
+            "sha256": "584945c98f21b0c4e3ccdb74b51528f89852174c30bb2a4786c43a8ca456e496",
+            "bytes": 25083
+          }
+        },
+        {
+          "raw_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/2865be0f005c3b0fa170d73dcda7418c/transformed/shared-13.1.5/jars/classes.jar",
+          "actual_capture": {
+            "bytes": 2130,
+            "exact_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/2865be0f005c3b0fa170d73dcda7418c/transformed/shared-13.1.5/jars/classes.jar",
+            "library_name": "dev.rikka.shizuku:shared:13.1.5@aar",
+            "model": "app",
+            "model_membership": [
+              "compile",
+              "package"
+            ],
+            "path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/2865be0f005c3b0fa170d73dcda7418c/transformed/shared-13.1.5/jars/classes.jar",
+            "provided": null,
+            "resolved_coordinate": "dev.rikka.shizuku:shared:13.1.5",
+            "sha256": "8557b8c715d374f8da18e148ca5b971d1c7435e91447e6d4f7664403c7328760",
+            "stable_during_hash": true
+          },
+          "local": {
+            "path": "/home/agent/.gradle/caches/9.8.2/transforms/2865be0f005c3b0fa170d73dcda7418c/transformed/shared-13.1.5/jars/classes.jar",
+            "sha256": "8557b8c715d374f8da18e148ca5b971d1c7435e91447e6d4f7664403c7328760",
+            "bytes": 2130
+          }
+        },
+        {
+          "raw_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/com.google.guava/listenablefuture/1.0/c949a840a6acbc5268d088e47b04177bf90b3cad/listenablefuture-1.0.jar",
+          "actual_capture": {
+            "bytes": 3149,
+            "exact_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/com.google.guava/listenablefuture/1.0/c949a840a6acbc5268d088e47b04177bf90b3cad/listenablefuture-1.0.jar",
+            "library_name": "com.google.guava:listenablefuture:1.0@jar",
+            "model": "app",
+            "model_membership": [
+              "compile",
+              "package"
+            ],
+            "path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/com.google.guava/listenablefuture/1.0/c949a840a6acbc5268d088e47b04177bf90b3cad/listenablefuture-1.0.jar",
+            "provided": null,
+            "resolved_coordinate": "com.google.guava:listenablefuture:1.0",
+            "sha256": "e4ad7607e5c0477c6f890ef26a49cb8d1bb4dffb650bab4502afee64644e3069",
+            "stable_during_hash": true
+          },
+          "local": {
+            "path": "/home/agent/.gradle/caches/modules-2/files-2.1/com.google.guava/listenablefuture/1.0/c949a840a6acbc5268d088e47b04177bf90b3cad/listenablefuture-1.0.jar",
+            "sha256": "e4ad7607e5c0477c6f890ef26a49cb8d1bb4dffb650bab4502afee64644e3069",
+            "bytes": 3149
+          }
+        },
+        {
+          "raw_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/d3c9ed4bd301e95b85c18887bd22a666/transformed/emoji2-1.4.0/jars/classes.jar",
+          "actual_capture": {
+            "bytes": 87294,
+            "exact_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/d3c9ed4bd301e95b85c18887bd22a666/transformed/emoji2-1.4.0/jars/classes.jar",
+            "library_name": "androidx.emoji2:emoji2:1.4.0@aar",
+            "model": "app",
+            "model_membership": [
+              "package"
+            ],
+            "path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/d3c9ed4bd301e95b85c18887bd22a666/transformed/emoji2-1.4.0/jars/classes.jar",
+            "provided": null,
+            "resolved_coordinate": "androidx.emoji2:emoji2:1.4.0",
+            "sha256": "3754ea9040ac7b657cf61a91ca707f6b90122f5ffac54bb871fcdc3234605652",
+            "stable_during_hash": true
+          },
+          "local": {
+            "path": "/home/agent/.gradle/caches/9.8.2/transforms/d3c9ed4bd301e95b85c18887bd22a666/transformed/emoji2-1.4.0/jars/classes.jar",
+            "sha256": "3754ea9040ac7b657cf61a91ca707f6b90122f5ffac54bb871fcdc3234605652",
+            "bytes": 87294
+          }
+        },
+        {
+          "raw_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/d3c9ed4bd301e95b85c18887bd22a666/transformed/emoji2-1.4.0/jars/libs/repackaged.jar",
+          "actual_capture": {
+            "bytes": 68235,
+            "exact_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/d3c9ed4bd301e95b85c18887bd22a666/transformed/emoji2-1.4.0/jars/libs/repackaged.jar",
+            "library_name": "androidx.emoji2:emoji2:1.4.0@aar",
+            "model": "app",
+            "model_membership": [
+              "package"
+            ],
+            "path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/d3c9ed4bd301e95b85c18887bd22a666/transformed/emoji2-1.4.0/jars/libs/repackaged.jar",
+            "provided": null,
+            "resolved_coordinate": "androidx.emoji2:emoji2:1.4.0",
+            "sha256": "de10d78b35a33c1ade2607b63c29b3b70a856cad821b5bc711a9018eed9a43ab",
+            "stable_during_hash": true
+          },
+          "local": {
+            "path": "/home/agent/.gradle/caches/9.8.2/transforms/d3c9ed4bd301e95b85c18887bd22a666/transformed/emoji2-1.4.0/jars/libs/repackaged.jar",
+            "sha256": "de10d78b35a33c1ade2607b63c29b3b70a856cad821b5bc711a9018eed9a43ab",
+            "bytes": 68235
+          }
+        },
+        {
+          "raw_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/b57c52a78ffcf62bead9466e281fedbc/transformed/customview-poolingcontainer-1.0.0/jars/classes.jar",
+          "actual_capture": {
+            "bytes": 5171,
+            "exact_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/b57c52a78ffcf62bead9466e281fedbc/transformed/customview-poolingcontainer-1.0.0/jars/classes.jar",
+            "library_name": "androidx.customview:customview-poolingcontainer:1.0.0@aar",
+            "model": "app",
+            "model_membership": [
+              "package"
+            ],
+            "path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/b57c52a78ffcf62bead9466e281fedbc/transformed/customview-poolingcontainer-1.0.0/jars/classes.jar",
+            "provided": null,
+            "resolved_coordinate": "androidx.customview:customview-poolingcontainer:1.0.0",
+            "sha256": "0690e2d3b17755c30c52246078e82fa3f448ab652ca0f0f72da00a8c75c81d5f",
+            "stable_during_hash": true
+          },
+          "local": {
+            "path": "/home/agent/.gradle/caches/9.8.2/transforms/b57c52a78ffcf62bead9466e281fedbc/transformed/customview-poolingcontainer-1.0.0/jars/classes.jar",
+            "sha256": "0690e2d3b17755c30c52246078e82fa3f448ab652ca0f0f72da00a8c75c81d5f",
+            "bytes": 5171
+          }
+        },
+        {
+          "raw_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/6c2a578156ef17054b4cfde72aafc653/transformed/lifecycle-process-2.10.0/jars/classes.jar",
+          "actual_capture": {
+            "bytes": 14863,
+            "exact_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/6c2a578156ef17054b4cfde72aafc653/transformed/lifecycle-process-2.10.0/jars/classes.jar",
+            "library_name": "androidx.lifecycle:lifecycle-process:2.10.0@aar",
+            "model": "app",
+            "model_membership": [
+              "package"
+            ],
+            "path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/6c2a578156ef17054b4cfde72aafc653/transformed/lifecycle-process-2.10.0/jars/classes.jar",
+            "provided": null,
+            "resolved_coordinate": "androidx.lifecycle:lifecycle-process:2.10.0",
+            "sha256": "491d87b762e32e6fb36735f26723dd6af8959fb1b060a10daa726b1b9086f241",
+            "stable_during_hash": true
+          },
+          "local": {
+            "path": "/home/agent/.gradle/caches/9.8.2/transforms/6c2a578156ef17054b4cfde72aafc653/transformed/lifecycle-process-2.10.0/jars/classes.jar",
+            "sha256": "491d87b762e32e6fb36735f26723dd6af8959fb1b060a10daa726b1b9086f241",
+            "bytes": 14863
+          }
+        },
+        {
+          "raw_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/androidx.collection/collection-jvm/1.4.2/bc60b5568a66d765a9fe8e266fd0c6c727e0b50b/collection-jvm-1.4.2.jar",
+          "actual_capture": {
+            "bytes": 775789,
+            "exact_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/androidx.collection/collection-jvm/1.4.2/bc60b5568a66d765a9fe8e266fd0c6c727e0b50b/collection-jvm-1.4.2.jar",
+            "library_name": "androidx.collection:collection-jvm:1.4.2@jar",
+            "model": "app",
+            "model_membership": [
+              "package"
+            ],
+            "path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/androidx.collection/collection-jvm/1.4.2/bc60b5568a66d765a9fe8e266fd0c6c727e0b50b/collection-jvm-1.4.2.jar",
+            "provided": null,
+            "resolved_coordinate": "androidx.collection:collection-jvm:1.4.2",
+            "sha256": "984ce9bd780055eafb8a105aca3f514686bf7b1b6272ec7c645a98ce40fc7db4",
+            "stable_during_hash": true
+          },
+          "local": {
+            "path": "/home/agent/.gradle/caches/modules-2/files-2.1/androidx.collection/collection-jvm/1.4.2/bc60b5568a66d765a9fe8e266fd0c6c727e0b50b/collection-jvm-1.4.2.jar",
+            "sha256": "984ce9bd780055eafb8a105aca3f514686bf7b1b6272ec7c645a98ce40fc7db4",
+            "bytes": 775789
+          }
+        },
+        {
+          "raw_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/b899b955be50ea286db7e722ed5aeff6/transformed/interpolator-1.0.0/jars/classes.jar",
+          "actual_capture": {
+            "bytes": 7661,
+            "exact_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/b899b955be50ea286db7e722ed5aeff6/transformed/interpolator-1.0.0/jars/classes.jar",
+            "library_name": "androidx.interpolator:interpolator:1.0.0@aar",
+            "model": "app",
+            "model_membership": [
+              "package"
+            ],
+            "path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/b899b955be50ea286db7e722ed5aeff6/transformed/interpolator-1.0.0/jars/classes.jar",
+            "provided": null,
+            "resolved_coordinate": "androidx.interpolator:interpolator:1.0.0",
+            "sha256": "041d65e8566445b97a2ae741227ce05ab6783c783a83e6fb173d8abc9eabd55b",
+            "stable_during_hash": true
+          },
+          "local": {
+            "path": "/home/agent/.gradle/caches/9.8.2/transforms/b899b955be50ea286db7e722ed5aeff6/transformed/interpolator-1.0.0/jars/classes.jar",
+            "sha256": "041d65e8566445b97a2ae741227ce05ab6783c783a83e6fb173d8abc9eabd55b",
+            "bytes": 7661
+          }
+        },
+        {
+          "raw_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/73e51fbcdc30d3cd25720ab998bace18/transformed/profileinstaller-1.4.0/jars/classes.jar",
+          "actual_capture": {
+            "bytes": 50064,
+            "exact_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/73e51fbcdc30d3cd25720ab998bace18/transformed/profileinstaller-1.4.0/jars/classes.jar",
+            "library_name": "androidx.profileinstaller:profileinstaller:1.4.0@aar",
+            "model": "app",
+            "model_membership": [
+              "package"
+            ],
+            "path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/73e51fbcdc30d3cd25720ab998bace18/transformed/profileinstaller-1.4.0/jars/classes.jar",
+            "provided": null,
+            "resolved_coordinate": "androidx.profileinstaller:profileinstaller:1.4.0",
+            "sha256": "4f5b02cc0ad1d10380a7764bdecb7d881e1202007c5633fd6618bb7ce6d32eb4",
+            "stable_during_hash": true
+          },
+          "local": {
+            "path": "/home/agent/.gradle/caches/9.8.2/transforms/73e51fbcdc30d3cd25720ab998bace18/transformed/profileinstaller-1.4.0/jars/classes.jar",
+            "sha256": "4f5b02cc0ad1d10380a7764bdecb7d881e1202007c5633fd6618bb7ce6d32eb4",
+            "bytes": 50064
+          }
+        },
+        {
+          "raw_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/76b09bf1ae039c665d61c53bb50ed331/transformed/startup-runtime-1.2.0/jars/classes.jar",
+          "actual_capture": {
+            "bytes": 7428,
+            "exact_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/76b09bf1ae039c665d61c53bb50ed331/transformed/startup-runtime-1.2.0/jars/classes.jar",
+            "library_name": "androidx.startup:startup-runtime:1.2.0@aar",
+            "model": "app",
+            "model_membership": [
+              "package"
+            ],
+            "path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/76b09bf1ae039c665d61c53bb50ed331/transformed/startup-runtime-1.2.0/jars/classes.jar",
+            "provided": null,
+            "resolved_coordinate": "androidx.startup:startup-runtime:1.2.0",
+            "sha256": "c7049a3503ba8b9d68de20719a045b5dcc11f2a9086edb1d1b6cd9487d7cc5e6",
+            "stable_during_hash": true
+          },
+          "local": {
+            "path": "/home/agent/.gradle/caches/9.8.2/transforms/76b09bf1ae039c665d61c53bb50ed331/transformed/startup-runtime-1.2.0/jars/classes.jar",
+            "sha256": "c7049a3503ba8b9d68de20719a045b5dcc11f2a9086edb1d1b6cd9487d7cc5e6",
+            "bytes": 7428
+          }
+        },
+        {
+          "raw_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/07081a68a147c97674259ae0fd9bc408/transformed/tracing-1.2.0/jars/classes.jar",
+          "actual_capture": {
+            "bytes": 4175,
+            "exact_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/07081a68a147c97674259ae0fd9bc408/transformed/tracing-1.2.0/jars/classes.jar",
+            "library_name": "androidx.tracing:tracing:1.2.0@aar",
+            "model": "app",
+            "model_membership": [
+              "package"
+            ],
+            "path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/07081a68a147c97674259ae0fd9bc408/transformed/tracing-1.2.0/jars/classes.jar",
+            "provided": null,
+            "resolved_coordinate": "androidx.tracing:tracing:1.2.0",
+            "sha256": "ba2884d7e9f4e315fe99de295592280a8846a4c8bb4b7eefa5ed1aa52d6b468b",
+            "stable_during_hash": true
+          },
+          "local": {
+            "path": "/home/agent/.gradle/caches/9.8.2/transforms/07081a68a147c97674259ae0fd9bc408/transformed/tracing-1.2.0/jars/classes.jar",
+            "sha256": "ba2884d7e9f4e315fe99de295592280a8846a4c8bb4b7eefa5ed1aa52d6b468b",
+            "bytes": 4175
+          }
+        },
+        {
+          "raw_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/8e8dbbe8c996a93c1dc797b70fcd8854/transformed/core-runtime-2.2.0/jars/classes.jar",
+          "actual_capture": {
+            "bytes": 6270,
+            "exact_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/8e8dbbe8c996a93c1dc797b70fcd8854/transformed/core-runtime-2.2.0/jars/classes.jar",
+            "library_name": "androidx.arch.core:core-runtime:2.2.0@aar",
+            "model": "app",
+            "model_membership": [
+              "package"
+            ],
+            "path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/8e8dbbe8c996a93c1dc797b70fcd8854/transformed/core-runtime-2.2.0/jars/classes.jar",
+            "provided": null,
+            "resolved_coordinate": "androidx.arch.core:core-runtime:2.2.0",
+            "sha256": "c57bea6797743219c1cacafcee2c835f79390996bca44f090f21f9a32810a549",
+            "stable_during_hash": true
+          },
+          "local": {
+            "path": "/home/agent/.gradle/caches/9.8.2/transforms/8e8dbbe8c996a93c1dc797b70fcd8854/transformed/core-runtime-2.2.0/jars/classes.jar",
+            "sha256": "c57bea6797743219c1cacafcee2c835f79390996bca44f090f21f9a32810a549",
+            "bytes": 6270
+          }
+        },
+        {
+          "raw_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/androidx.concurrent/concurrent-futures/1.1.0/50b7fb98350d5f42a4e49704b03278542293ba48/concurrent-futures-1.1.0.jar",
+          "actual_capture": {
+            "bytes": 25987,
+            "exact_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/androidx.concurrent/concurrent-futures/1.1.0/50b7fb98350d5f42a4e49704b03278542293ba48/concurrent-futures-1.1.0.jar",
+            "library_name": "androidx.concurrent:concurrent-futures:1.1.0@jar",
+            "model": "app",
+            "model_membership": [
+              "package"
+            ],
+            "path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/androidx.concurrent/concurrent-futures/1.1.0/50b7fb98350d5f42a4e49704b03278542293ba48/concurrent-futures-1.1.0.jar",
+            "provided": null,
+            "resolved_coordinate": "androidx.concurrent:concurrent-futures:1.1.0",
+            "sha256": "0ce067c514a0d1049d1bebdf709e344ed3266fe9744275682937cdcb13334e9e",
+            "stable_during_hash": true
+          },
+          "local": {
+            "path": "/home/agent/.gradle/caches/modules-2/files-2.1/androidx.concurrent/concurrent-futures/1.1.0/50b7fb98350d5f42a4e49704b03278542293ba48/concurrent-futures-1.1.0.jar",
+            "sha256": "0ce067c514a0d1049d1bebdf709e344ed3266fe9744275682937cdcb13334e9e",
+            "bytes": 25987
+          }
+        }
+      ],
+      "semantics": "Only runtime library jars path attributes changed; names, roots, dependencies and all other model files preserved. Raw retained e4 QA model provenance is not relabeled as regenerated."
+    },
+    {
+      "model": "test",
+      "raw_libraries": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/private-e4-2fc8d4c9-proof/raw/models/test/uiQa-artifact-libraries.xml",
+        "sha256": "cfb711772af41a1d4119d08cab6986bac143b7cd9d09079e3bc83c8c0c09fd8b",
+        "bytes": 32140
+      },
+      "adapted_libraries": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/private-e4-2fc8d4c9-proof/adapter/app/build/intermediates/android_test_lint_model/uiQa/generateUiQaAndroidTestLintModel/uiQa-artifact-libraries.xml",
+        "sha256": "87f74bd3eaaf7bc8c86ff50bc1f1d4d24e5a9f5674d510ab0bd73d47592c1d81",
+        "bytes": 28413
+      },
+      "runtime_roots": 17,
+      "runtime_jar_paths": 17,
+      "replacements": [
+        {
+          "raw_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/b60bf656d0f58bca47191d75d28f8f58/transformed/runner-1.7.0/jars/classes.jar",
+          "actual_capture": {
+            "bytes": 332264,
+            "exact_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/b60bf656d0f58bca47191d75d28f8f58/transformed/runner-1.7.0/jars/classes.jar",
+            "library_name": "androidx.test:runner:1.7.0@aar",
+            "model": "test",
+            "model_membership": [
+              "compile",
+              "package"
+            ],
+            "path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/b60bf656d0f58bca47191d75d28f8f58/transformed/runner-1.7.0/jars/classes.jar",
+            "provided": null,
+            "resolved_coordinate": "androidx.test:runner:1.7.0",
+            "sha256": "bec1e1be4f387386c44eaa2c71c35f7aa47ed08519eecea580c1de9231b9d9b5",
+            "stable_during_hash": true
+          },
+          "local": {
+            "path": "/home/agent/.gradle/caches/9.8.2/transforms/b60bf656d0f58bca47191d75d28f8f58/transformed/runner-1.7.0/jars/classes.jar",
+            "sha256": "bec1e1be4f387386c44eaa2c71c35f7aa47ed08519eecea580c1de9231b9d9b5",
+            "bytes": 332264
+          }
+        },
+        {
+          "raw_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/d79f793f0b2b31246512b2b2927fe02a/transformed/junit-1.3.0/jars/classes.jar",
+          "actual_capture": {
+            "bytes": 10995,
+            "exact_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/d79f793f0b2b31246512b2b2927fe02a/transformed/junit-1.3.0/jars/classes.jar",
+            "library_name": "androidx.test.ext:junit:1.3.0@aar",
+            "model": "test",
+            "model_membership": [
+              "compile",
+              "package"
+            ],
+            "path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/d79f793f0b2b31246512b2b2927fe02a/transformed/junit-1.3.0/jars/classes.jar",
+            "provided": null,
+            "resolved_coordinate": "androidx.test.ext:junit:1.3.0",
+            "sha256": "2f0bfe0da0188f67f6f6024ef92e536ddb5aed7e8db4c4bddd16b1dc3275b55d",
+            "stable_during_hash": true
+          },
+          "local": {
+            "path": "/home/agent/.gradle/caches/9.8.2/transforms/d79f793f0b2b31246512b2b2927fe02a/transformed/junit-1.3.0/jars/classes.jar",
+            "sha256": "2f0bfe0da0188f67f6f6024ef92e536ddb5aed7e8db4c4bddd16b1dc3275b55d",
+            "bytes": 10995
+          }
+        },
+        {
+          "raw_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/cfd357b5262536825d0278b37595acbe/transformed/core-1.7.0/jars/classes.jar",
+          "actual_capture": {
+            "bytes": 89439,
+            "exact_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/cfd357b5262536825d0278b37595acbe/transformed/core-1.7.0/jars/classes.jar",
+            "library_name": "androidx.test:core:1.7.0@aar",
+            "model": "test",
+            "model_membership": [
+              "compile",
+              "package"
+            ],
+            "path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/cfd357b5262536825d0278b37595acbe/transformed/core-1.7.0/jars/classes.jar",
+            "provided": null,
+            "resolved_coordinate": "androidx.test:core:1.7.0",
+            "sha256": "0d897808fd493386a74364d21b2ae39b9becf7f92040a8ff770aa4af95340384",
+            "stable_during_hash": true
+          },
+          "local": {
+            "path": "/home/agent/.gradle/caches/9.8.2/transforms/cfd357b5262536825d0278b37595acbe/transformed/core-1.7.0/jars/classes.jar",
+            "sha256": "0d897808fd493386a74364d21b2ae39b9becf7f92040a8ff770aa4af95340384",
+            "bytes": 89439
+          }
+        },
+        {
+          "raw_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/androidx.lifecycle/lifecycle-common-jvm/2.10.0/2b7a92c746f3339efc533a2da0024e596760f816/lifecycle-common-jvm-2.10.0.jar",
+          "actual_capture": {
+            "bytes": 60791,
+            "exact_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/androidx.lifecycle/lifecycle-common-jvm/2.10.0/2b7a92c746f3339efc533a2da0024e596760f816/lifecycle-common-jvm-2.10.0.jar",
+            "library_name": "androidx.lifecycle:lifecycle-common-jvm:2.10.0@jar",
+            "model": "test",
+            "model_membership": [
+              "compile",
+              "package"
+            ],
+            "path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/androidx.lifecycle/lifecycle-common-jvm/2.10.0/2b7a92c746f3339efc533a2da0024e596760f816/lifecycle-common-jvm-2.10.0.jar",
+            "provided": null,
+            "resolved_coordinate": "androidx.lifecycle:lifecycle-common-jvm:2.10.0",
+            "sha256": "15943082d87bcd78830398fa377f2c8b12643de290d0906ed8e49a2d335ddb54",
+            "stable_during_hash": true
+          },
+          "local": {
+            "path": "/home/agent/.gradle/caches/modules-2/files-2.1/androidx.lifecycle/lifecycle-common-jvm/2.10.0/2b7a92c746f3339efc533a2da0024e596760f816/lifecycle-common-jvm-2.10.0.jar",
+            "sha256": "15943082d87bcd78830398fa377f2c8b12643de290d0906ed8e49a2d335ddb54",
+            "bytes": 60791
+          }
+        },
+        {
+          "raw_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/e542006d36f516e37b8d81a4d13bd2b7/transformed/storage-1.6.0/jars/classes.jar",
+          "actual_capture": {
+            "bytes": 19096,
+            "exact_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/e542006d36f516e37b8d81a4d13bd2b7/transformed/storage-1.6.0/jars/classes.jar",
+            "library_name": "androidx.test.services:storage:1.6.0@aar",
+            "model": "test",
+            "model_membership": [
+              "compile",
+              "package"
+            ],
+            "path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/e542006d36f516e37b8d81a4d13bd2b7/transformed/storage-1.6.0/jars/classes.jar",
+            "provided": null,
+            "resolved_coordinate": "androidx.test.services:storage:1.6.0",
+            "sha256": "a82a1ec613932393d7931ec0e2e202b9257e58a0021bd53771462c81cc2a9035",
+            "stable_during_hash": true
+          },
+          "local": {
+            "path": "/home/agent/.gradle/caches/9.8.2/transforms/e542006d36f516e37b8d81a4d13bd2b7/transformed/storage-1.6.0/jars/classes.jar",
+            "sha256": "a82a1ec613932393d7931ec0e2e202b9257e58a0021bd53771462c81cc2a9035",
+            "bytes": 19096
+          }
+        },
+        {
+          "raw_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/9c5a641c45a3344b507fad009f9424e3/transformed/monitor-1.8.0/jars/classes.jar",
+          "actual_capture": {
+            "bytes": 119278,
+            "exact_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/9c5a641c45a3344b507fad009f9424e3/transformed/monitor-1.8.0/jars/classes.jar",
+            "library_name": "androidx.test:monitor:1.8.0@aar",
+            "model": "test",
+            "model_membership": [
+              "compile",
+              "package"
+            ],
+            "path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/9c5a641c45a3344b507fad009f9424e3/transformed/monitor-1.8.0/jars/classes.jar",
+            "provided": null,
+            "resolved_coordinate": "androidx.test:monitor:1.8.0",
+            "sha256": "343391452abb133d044d8e5665ef2e2e670412a5c8a0f0ee992db9ecea7c7896",
+            "stable_during_hash": true
+          },
+          "local": {
+            "path": "/home/agent/.gradle/caches/9.8.2/transforms/9c5a641c45a3344b507fad009f9424e3/transformed/monitor-1.8.0/jars/classes.jar",
+            "sha256": "343391452abb133d044d8e5665ef2e2e670412a5c8a0f0ee992db9ecea7c7896",
+            "bytes": 119278
+          }
+        },
+        {
+          "raw_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/androidx.concurrent/concurrent-futures-ktx/1.2.0/13b49fdb58c74bdfb12eb131b5e22d6d09683e30/concurrent-futures-ktx-1.2.0.jar",
+          "actual_capture": {
+            "bytes": 15903,
+            "exact_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/androidx.concurrent/concurrent-futures-ktx/1.2.0/13b49fdb58c74bdfb12eb131b5e22d6d09683e30/concurrent-futures-ktx-1.2.0.jar",
+            "library_name": "androidx.concurrent:concurrent-futures-ktx:1.2.0@jar",
+            "model": "test",
+            "model_membership": [
+              "compile",
+              "package"
+            ],
+            "path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/androidx.concurrent/concurrent-futures-ktx/1.2.0/13b49fdb58c74bdfb12eb131b5e22d6d09683e30/concurrent-futures-ktx-1.2.0.jar",
+            "provided": null,
+            "resolved_coordinate": "androidx.concurrent:concurrent-futures-ktx:1.2.0",
+            "sha256": "e1f3e17bb4358ccd6c77ca45f70635c9aba237261f19eaa4f64a0218c00e2a3e",
+            "stable_during_hash": true
+          },
+          "local": {
+            "path": "/home/agent/.gradle/caches/modules-2/files-2.1/androidx.concurrent/concurrent-futures-ktx/1.2.0/13b49fdb58c74bdfb12eb131b5e22d6d09683e30/concurrent-futures-ktx-1.2.0.jar",
+            "sha256": "e1f3e17bb4358ccd6c77ca45f70635c9aba237261f19eaa4f64a0218c00e2a3e",
+            "bytes": 15903
+          }
+        },
+        {
+          "raw_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/org.jetbrains.kotlinx/kotlinx-coroutines-core-jvm/1.9.0/9beade4c1c1569e4f36cbd2c37e02e3e41502601/kotlinx-coroutines-core-jvm-1.9.0.jar",
+          "actual_capture": {
+            "bytes": 1463587,
+            "exact_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/org.jetbrains.kotlinx/kotlinx-coroutines-core-jvm/1.9.0/9beade4c1c1569e4f36cbd2c37e02e3e41502601/kotlinx-coroutines-core-jvm-1.9.0.jar",
+            "library_name": "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.9.0@jar",
+            "model": "test",
+            "model_membership": [
+              "compile",
+              "package"
+            ],
+            "path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/org.jetbrains.kotlinx/kotlinx-coroutines-core-jvm/1.9.0/9beade4c1c1569e4f36cbd2c37e02e3e41502601/kotlinx-coroutines-core-jvm-1.9.0.jar",
+            "provided": null,
+            "resolved_coordinate": "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.9.0",
+            "sha256": "ad89c2892235e670f222d819cb3d81188143cb19a05b59df9889ae4269f5c70a",
+            "stable_during_hash": true
+          },
+          "local": {
+            "path": "/home/agent/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlinx/kotlinx-coroutines-core-jvm/1.9.0/9beade4c1c1569e4f36cbd2c37e02e3e41502601/kotlinx-coroutines-core-jvm-1.9.0.jar",
+            "sha256": "ad89c2892235e670f222d819cb3d81188143cb19a05b59df9889ae4269f5c70a",
+            "bytes": 1463587
+          }
+        },
+        {
+          "raw_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/androidx.annotation/annotation-jvm/1.10.0/388cfaa79001d0f024d28f6a13d5a3dfc2f0e18f/annotation-jvm-1.10.0.jar",
+          "actual_capture": {
+            "bytes": 62171,
+            "exact_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/androidx.annotation/annotation-jvm/1.10.0/388cfaa79001d0f024d28f6a13d5a3dfc2f0e18f/annotation-jvm-1.10.0.jar",
+            "library_name": "androidx.annotation:annotation-jvm:1.10.0@jar",
+            "model": "test",
+            "model_membership": [
+              "compile",
+              "package"
+            ],
+            "path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/androidx.annotation/annotation-jvm/1.10.0/388cfaa79001d0f024d28f6a13d5a3dfc2f0e18f/annotation-jvm-1.10.0.jar",
+            "provided": null,
+            "resolved_coordinate": "androidx.annotation:annotation-jvm:1.10.0",
+            "sha256": "ddd072ddbb553178e205517ce777b2f05aa9e412982d9ecb4eedc74f1212f697",
+            "stable_during_hash": true
+          },
+          "local": {
+            "path": "/home/agent/.gradle/caches/modules-2/files-2.1/androidx.annotation/annotation-jvm/1.10.0/388cfaa79001d0f024d28f6a13d5a3dfc2f0e18f/annotation-jvm-1.10.0.jar",
+            "sha256": "ddd072ddbb553178e205517ce777b2f05aa9e412982d9ecb4eedc74f1212f697",
+            "bytes": 62171
+          }
+        },
+        {
+          "raw_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.4.21/c343e135bd1e7dd94b7ed76b4159068d888d09db/kotlin-stdlib-2.4.21.jar",
+          "actual_capture": {
+            "bytes": 1853315,
+            "exact_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.4.21/c343e135bd1e7dd94b7ed76b4159068d888d09db/kotlin-stdlib-2.4.21.jar",
+            "library_name": "org.jetbrains.kotlin:kotlin-stdlib:2.4.21@jar",
+            "model": "test",
+            "model_membership": [
+              "compile",
+              "package"
+            ],
+            "path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.4.21/c343e135bd1e7dd94b7ed76b4159068d888d09db/kotlin-stdlib-2.4.21.jar",
+            "provided": null,
+            "resolved_coordinate": "org.jetbrains.kotlin:kotlin-stdlib:2.4.21",
+            "sha256": "bd8250210584cb659847dce9cda660f8e9906e5def7fbebcea93dc6dcb6a88a3",
+            "stable_during_hash": true
+          },
+          "local": {
+            "path": "/home/agent/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.4.21/c343e135bd1e7dd94b7ed76b4159068d888d09db/kotlin-stdlib-2.4.21.jar",
+            "sha256": "bd8250210584cb659847dce9cda660f8e9906e5def7fbebcea93dc6dcb6a88a3",
+            "bytes": 1853315
+          }
+        },
+        {
+          "raw_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/junit/junit/4.13.2/8ac9e16d933b6fb43bc7f576336b8f4d7eb5ba12/junit-4.13.2.jar",
+          "actual_capture": {
+            "bytes": 384581,
+            "exact_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/junit/junit/4.13.2/8ac9e16d933b6fb43bc7f576336b8f4d7eb5ba12/junit-4.13.2.jar",
+            "library_name": "junit:junit:4.13.2@jar",
+            "model": "test",
+            "model_membership": [
+              "compile",
+              "package"
+            ],
+            "path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/junit/junit/4.13.2/8ac9e16d933b6fb43bc7f576336b8f4d7eb5ba12/junit-4.13.2.jar",
+            "provided": null,
+            "resolved_coordinate": "junit:junit:4.13.2",
+            "sha256": "8e495b634469d64fb8acfa3495a065cbacc8a0fff55ce1e31007be4c16dc57d3",
+            "stable_during_hash": true
+          },
+          "local": {
+            "path": "/home/agent/.gradle/caches/modules-2/files-2.1/junit/junit/4.13.2/8ac9e16d933b6fb43bc7f576336b8f4d7eb5ba12/junit-4.13.2.jar",
+            "sha256": "8e495b634469d64fb8acfa3495a065cbacc8a0fff55ce1e31007be4c16dc57d3",
+            "bytes": 384581
+          }
+        },
+        {
+          "raw_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/org.jetbrains/annotations/23.0.0/8cc20c07506ec18e0834947b84a864bfc094484e/annotations-23.0.0.jar",
+          "actual_capture": {
+            "bytes": 29371,
+            "exact_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/org.jetbrains/annotations/23.0.0/8cc20c07506ec18e0834947b84a864bfc094484e/annotations-23.0.0.jar",
+            "library_name": "org.jetbrains:annotations:23.0.0@jar",
+            "model": "test",
+            "model_membership": [
+              "compile",
+              "package"
+            ],
+            "path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/org.jetbrains/annotations/23.0.0/8cc20c07506ec18e0834947b84a864bfc094484e/annotations-23.0.0.jar",
+            "provided": null,
+            "resolved_coordinate": "org.jetbrains:annotations:23.0.0",
+            "sha256": "7b0f19724082cbfcbc66e5abea2b9bc92cf08a1ea11e191933ed43801eb3cd05",
+            "stable_during_hash": true
+          },
+          "local": {
+            "path": "/home/agent/.gradle/caches/modules-2/files-2.1/org.jetbrains/annotations/23.0.0/8cc20c07506ec18e0834947b84a864bfc094484e/annotations-23.0.0.jar",
+            "sha256": "7b0f19724082cbfcbc66e5abea2b9bc92cf08a1ea11e191933ed43801eb3cd05",
+            "bytes": 29371
+          }
+        },
+        {
+          "raw_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/org.jspecify/jspecify/1.0.0/7425a601c1c7ec76645a78d22b8c6a627edee507/jspecify-1.0.0.jar",
+          "actual_capture": {
+            "bytes": 3819,
+            "exact_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/org.jspecify/jspecify/1.0.0/7425a601c1c7ec76645a78d22b8c6a627edee507/jspecify-1.0.0.jar",
+            "library_name": "org.jspecify:jspecify:1.0.0@jar",
+            "model": "test",
+            "model_membership": [
+              "compile",
+              "package"
+            ],
+            "path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/org.jspecify/jspecify/1.0.0/7425a601c1c7ec76645a78d22b8c6a627edee507/jspecify-1.0.0.jar",
+            "provided": null,
+            "resolved_coordinate": "org.jspecify:jspecify:1.0.0",
+            "sha256": "1fad6e6be7557781e4d33729d49ae1cdc8fdda6fe477bb0cc68ce351eafdfbab",
+            "stable_during_hash": true
+          },
+          "local": {
+            "path": "/home/agent/.gradle/caches/modules-2/files-2.1/org.jspecify/jspecify/1.0.0/7425a601c1c7ec76645a78d22b8c6a627edee507/jspecify-1.0.0.jar",
+            "sha256": "1fad6e6be7557781e4d33729d49ae1cdc8fdda6fe477bb0cc68ce351eafdfbab",
+            "bytes": 3819
+          }
+        },
+        {
+          "raw_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/org.hamcrest/hamcrest-core/1.3/42a25dc3219429f0e5d060061f71acb49bf010a0/hamcrest-core-1.3.jar",
+          "actual_capture": {
+            "bytes": 45024,
+            "exact_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/org.hamcrest/hamcrest-core/1.3/42a25dc3219429f0e5d060061f71acb49bf010a0/hamcrest-core-1.3.jar",
+            "library_name": "org.hamcrest:hamcrest-core:1.3@jar",
+            "model": "test",
+            "model_membership": [
+              "compile",
+              "package"
+            ],
+            "path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/org.hamcrest/hamcrest-core/1.3/42a25dc3219429f0e5d060061f71acb49bf010a0/hamcrest-core-1.3.jar",
+            "provided": null,
+            "resolved_coordinate": "org.hamcrest:hamcrest-core:1.3",
+            "sha256": "66fdef91e9739348df7a096aa384a5685f4e875584cce89386a7a47251c4d8e9",
+            "stable_during_hash": true
+          },
+          "local": {
+            "path": "/home/agent/.gradle/caches/modules-2/files-2.1/org.hamcrest/hamcrest-core/1.3/42a25dc3219429f0e5d060061f71acb49bf010a0/hamcrest-core-1.3.jar",
+            "sha256": "66fdef91e9739348df7a096aa384a5685f4e875584cce89386a7a47251c4d8e9",
+            "bytes": 45024
+          }
+        },
+        {
+          "raw_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/com.google.guava/listenablefuture/1.0/c949a840a6acbc5268d088e47b04177bf90b3cad/listenablefuture-1.0.jar",
+          "actual_capture": {
+            "bytes": 3149,
+            "exact_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/com.google.guava/listenablefuture/1.0/c949a840a6acbc5268d088e47b04177bf90b3cad/listenablefuture-1.0.jar",
+            "library_name": "com.google.guava:listenablefuture:1.0@jar",
+            "model": "test",
+            "model_membership": [
+              "compile",
+              "package"
+            ],
+            "path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/com.google.guava/listenablefuture/1.0/c949a840a6acbc5268d088e47b04177bf90b3cad/listenablefuture-1.0.jar",
+            "provided": null,
+            "resolved_coordinate": "com.google.guava:listenablefuture:1.0",
+            "sha256": "e4ad7607e5c0477c6f890ef26a49cb8d1bb4dffb650bab4502afee64644e3069",
+            "stable_during_hash": true
+          },
+          "local": {
+            "path": "/home/agent/.gradle/caches/modules-2/files-2.1/com.google.guava/listenablefuture/1.0/c949a840a6acbc5268d088e47b04177bf90b3cad/listenablefuture-1.0.jar",
+            "sha256": "e4ad7607e5c0477c6f890ef26a49cb8d1bb4dffb650bab4502afee64644e3069",
+            "bytes": 3149
+          }
+        },
+        {
+          "raw_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/07081a68a147c97674259ae0fd9bc408/transformed/tracing-1.2.0/jars/classes.jar",
+          "actual_capture": {
+            "bytes": 4175,
+            "exact_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/07081a68a147c97674259ae0fd9bc408/transformed/tracing-1.2.0/jars/classes.jar",
+            "library_name": "androidx.tracing:tracing:1.2.0@aar",
+            "model": "test",
+            "model_membership": [
+              "package"
+            ],
+            "path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/07081a68a147c97674259ae0fd9bc408/transformed/tracing-1.2.0/jars/classes.jar",
+            "provided": null,
+            "resolved_coordinate": "androidx.tracing:tracing:1.2.0",
+            "sha256": "ba2884d7e9f4e315fe99de295592280a8846a4c8bb4b7eefa5ed1aa52d6b468b",
+            "stable_during_hash": true
+          },
+          "local": {
+            "path": "/home/agent/.gradle/caches/9.8.2/transforms/07081a68a147c97674259ae0fd9bc408/transformed/tracing-1.2.0/jars/classes.jar",
+            "sha256": "ba2884d7e9f4e315fe99de295592280a8846a4c8bb4b7eefa5ed1aa52d6b468b",
+            "bytes": 4175
+          }
+        },
+        {
+          "raw_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/androidx.concurrent/concurrent-futures/1.1.0/50b7fb98350d5f42a4e49704b03278542293ba48/concurrent-futures-1.1.0.jar",
+          "actual_capture": {
+            "bytes": 25987,
+            "exact_model_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/androidx.concurrent/concurrent-futures/1.1.0/50b7fb98350d5f42a4e49704b03278542293ba48/concurrent-futures-1.1.0.jar",
+            "library_name": "androidx.concurrent:concurrent-futures:1.1.0@jar",
+            "model": "test",
+            "model_membership": [
+              "package"
+            ],
+            "path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/androidx.concurrent/concurrent-futures/1.1.0/50b7fb98350d5f42a4e49704b03278542293ba48/concurrent-futures-1.1.0.jar",
+            "provided": null,
+            "resolved_coordinate": "androidx.concurrent:concurrent-futures:1.1.0",
+            "sha256": "0ce067c514a0d1049d1bebdf709e344ed3266fe9744275682937cdcb13334e9e",
+            "stable_during_hash": true
+          },
+          "local": {
+            "path": "/home/agent/.gradle/caches/modules-2/files-2.1/androidx.concurrent/concurrent-futures/1.1.0/50b7fb98350d5f42a4e49704b03278542293ba48/concurrent-futures-1.1.0.jar",
+            "sha256": "0ce067c514a0d1049d1bebdf709e344ed3266fe9744275682937cdcb13334e9e",
+            "bytes": 25987
+          }
+        }
+      ],
+      "semantics": "Only runtime library jars path attributes changed; names, roots, dependencies and all other model files preserved. Raw retained e4 QA model provenance is not relabeled as regenerated."
+    }
+  ]
+}

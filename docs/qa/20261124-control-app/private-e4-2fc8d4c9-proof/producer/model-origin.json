@@ -1,0 +1,154 @@
+[
+  {
+    "byte_identical_to_retained_qa_model": true,
+    "file": "module.xml",
+    "model": "app",
+    "module_paths_preserved_verbatim": true,
+    "observed": {
+      "bytes": 665,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/app/build/intermediates/lint_report_lint_model/uiQa/generateUiQaLintReportModel/module.xml",
+      "sha256": "b03377ae2705381d787267407a042cca64c392e4b1b5180822ec667fcfe63f42",
+      "stable_during_hash": true
+    },
+    "origin": "Copied from successful e4 QA recovery; this assembly did not request model generation.",
+    "retained_original": {
+      "bytes": 665,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/app/build/intermediates/lint_report_lint_model/uiQa/generateUiQaLintReportModel/module.xml",
+      "sha256": "b03377ae2705381d787267407a042cca64c392e4b1b5180822ec667fcfe63f42",
+      "stable_during_hash": true
+    }
+  },
+  {
+    "byte_identical_to_retained_qa_model": true,
+    "file": "uiQa.xml",
+    "model": "app",
+    "module_paths_preserved_verbatim": true,
+    "observed": {
+      "bytes": 1854,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/app/build/intermediates/lint_report_lint_model/uiQa/generateUiQaLintReportModel/uiQa.xml",
+      "sha256": "e42c411bf5d19732caa6eb7814c2d851bf3a03adaccb0290d3cf053048b93f62",
+      "stable_during_hash": true
+    },
+    "origin": "Copied from successful e4 QA recovery; this assembly did not request model generation.",
+    "retained_original": {
+      "bytes": 1854,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/app/build/intermediates/lint_report_lint_model/uiQa/generateUiQaLintReportModel/uiQa.xml",
+      "sha256": "e42c411bf5d19732caa6eb7814c2d851bf3a03adaccb0290d3cf053048b93f62",
+      "stable_during_hash": true
+    }
+  },
+  {
+    "byte_identical_to_retained_qa_model": true,
+    "file": "uiQa-artifact-dependencies.xml",
+    "model": "app",
+    "module_paths_preserved_verbatim": true,
+    "observed": {
+      "bytes": 17140,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/app/build/intermediates/lint_report_lint_model/uiQa/generateUiQaLintReportModel/uiQa-artifact-dependencies.xml",
+      "sha256": "30fac78616ead9bd075c508babc280d77d05ced7e15e5731c62bfe8e1f123cd9",
+      "stable_during_hash": true
+    },
+    "origin": "Copied from successful e4 QA recovery; this assembly did not request model generation.",
+    "retained_original": {
+      "bytes": 17140,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/app/build/intermediates/lint_report_lint_model/uiQa/generateUiQaLintReportModel/uiQa-artifact-dependencies.xml",
+      "sha256": "30fac78616ead9bd075c508babc280d77d05ced7e15e5731c62bfe8e1f123cd9",
+      "stable_during_hash": true
+    }
+  },
+  {
+    "byte_identical_to_retained_qa_model": true,
+    "file": "uiQa-artifact-libraries.xml",
+    "model": "app",
+    "module_paths_preserved_verbatim": true,
+    "observed": {
+      "bytes": 30790,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/app/build/intermediates/lint_report_lint_model/uiQa/generateUiQaLintReportModel/uiQa-artifact-libraries.xml",
+      "sha256": "d151c10bc5d8f766aafdb9bf76a022bbf9872e461b5927a49d47a776e4379d96",
+      "stable_during_hash": true
+    },
+    "origin": "Copied from successful e4 QA recovery; this assembly did not request model generation.",
+    "retained_original": {
+      "bytes": 30790,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/app/build/intermediates/lint_report_lint_model/uiQa/generateUiQaLintReportModel/uiQa-artifact-libraries.xml",
+      "sha256": "d151c10bc5d8f766aafdb9bf76a022bbf9872e461b5927a49d47a776e4379d96",
+      "stable_during_hash": true
+    }
+  },
+  {
+    "byte_identical_to_retained_qa_model": true,
+    "file": "module.xml",
+    "model": "test",
+    "module_paths_preserved_verbatim": true,
+    "observed": {
+      "bytes": 665,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/app/build/intermediates/android_test_lint_model/uiQa/generateUiQaAndroidTestLintModel/module.xml",
+      "sha256": "b03377ae2705381d787267407a042cca64c392e4b1b5180822ec667fcfe63f42",
+      "stable_during_hash": true
+    },
+    "origin": "Copied from successful e4 QA recovery; this assembly did not request model generation.",
+    "retained_original": {
+      "bytes": 665,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/app/build/intermediates/android_test_lint_model/uiQa/generateUiQaAndroidTestLintModel/module.xml",
+      "sha256": "b03377ae2705381d787267407a042cca64c392e4b1b5180822ec667fcfe63f42",
+      "stable_during_hash": true
+    }
+  },
+  {
+    "byte_identical_to_retained_qa_model": true,
+    "file": "uiQa.xml",
+    "model": "test",
+    "module_paths_preserved_verbatim": true,
+    "observed": {
+      "bytes": 1398,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/app/build/intermediates/android_test_lint_model/uiQa/generateUiQaAndroidTestLintModel/uiQa.xml",
+      "sha256": "0cb75457f09136c769d7c7d2b3552894cbdcdedf459364cc43db16725c59a7ef",
+      "stable_during_hash": true
+    },
+    "origin": "Copied from successful e4 QA recovery; this assembly did not request model generation.",
+    "retained_original": {
+      "bytes": 1398,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/app/build/intermediates/android_test_lint_model/uiQa/generateUiQaAndroidTestLintModel/uiQa.xml",
+      "sha256": "0cb75457f09136c769d7c7d2b3552894cbdcdedf459364cc43db16725c59a7ef",
+      "stable_during_hash": true
+    }
+  },
+  {
+    "byte_identical_to_retained_qa_model": true,
+    "file": "uiQa-artifact-dependencies.xml",
+    "model": "test",
+    "module_paths_preserved_verbatim": true,
+    "observed": {
+      "bytes": 12212,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/app/build/intermediates/android_test_lint_model/uiQa/generateUiQaAndroidTestLintModel/uiQa-artifact-dependencies.xml",
+      "sha256": "3f5184101a65cc47f19493d8efbd8c79f9fef6ee60d51b6646b1b36ee956ad66",
+      "stable_during_hash": true
+    },
+    "origin": "Copied from successful e4 QA recovery; this assembly did not request model generation.",
+    "retained_original": {
+      "bytes": 12212,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/app/build/intermediates/android_test_lint_model/uiQa/generateUiQaAndroidTestLintModel/uiQa-artifact-dependencies.xml",
+      "sha256": "3f5184101a65cc47f19493d8efbd8c79f9fef6ee60d51b6646b1b36ee956ad66",
+      "stable_during_hash": true
+    }
+  },
+  {
+    "byte_identical_to_retained_qa_model": true,
+    "file": "uiQa-artifact-libraries.xml",
+    "model": "test",
+    "module_paths_preserved_verbatim": true,
+    "observed": {
+      "bytes": 32140,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/app/build/intermediates/android_test_lint_model/uiQa/generateUiQaAndroidTestLintModel/uiQa-artifact-libraries.xml",
+      "sha256": "cfb711772af41a1d4119d08cab6986bac143b7cd9d09079e3bc83c8c0c09fd8b",
+      "stable_during_hash": true
+    },
+    "origin": "Copied from successful e4 QA recovery; this assembly did not request model generation.",
+    "retained_original": {
+      "bytes": 32140,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/app/build/intermediates/android_test_lint_model/uiQa/generateUiQaAndroidTestLintModel/uiQa-artifact-libraries.xml",
+      "sha256": "cfb711772af41a1d4119d08cab6986bac143b7cd9d09079e3bc83c8c0c09fd8b",
+      "stable_during_hash": true
+    }
+  }
+]

@@ -1,0 +1,25 @@
+{"missing_fields": 0, "missing_methods": 0, "missing_types": 0}
+{"missing_fields": 0, "missing_methods": 0, "missing_types": 0}
+{
+  "offline_checks_passed": true,
+  "compiled_keep_review_complete": false,
+  "counts": {
+    "target_types": 56,
+    "shared_jars": 8,
+    "original_methods": 52,
+    "original_fields": 15,
+    "inherited_original_members": 11,
+    "retained_keep_types": {
+      "baseline": 75,
+      "candidate": 75
+    },
+    "explicit_identity_member_entries": {
+      "baseline": 45,
+      "candidate": 45
+    }
+  },
+  "errors": [],
+  "blockers": [
+    "baseline: compiled app R8 configuration unavailable; source keep hash is not proof of compiled inclusion"
+  ]
+}

@@ -1,0 +1,101 @@
+{
+  "passed": true,
+  "checks": [
+    {
+      "owner": "Lqa/identityprobe/KeptIdentity$Face;",
+      "kind": "methods",
+      "name": "getValue",
+      "descriptor": "()Ljava/lang/Object;",
+      "present_in_original_and_dex": true,
+      "class_identity": true,
+      "member_mapping_omitted": true
+    },
+    {
+      "owner": "Lqa/identityprobe/KeptIdentity$Fields;",
+      "kind": "fields",
+      "name": "INSTANCE",
+      "descriptor": "Lqa/identityprobe/KeptIdentity$Fields;",
+      "present_in_original_and_dex": true,
+      "class_identity": true,
+      "member_mapping_omitted": true
+    },
+    {
+      "owner": "Lqa/identityprobe/KeptIdentity$Fields;",
+      "kind": "fields",
+      "name": "element",
+      "descriptor": "Ljava/lang/Object;",
+      "present_in_original_and_dex": true,
+      "class_identity": true,
+      "member_mapping_omitted": true
+    },
+    {
+      "owner": "Lqa/identityprobe/KeptIdentity$Fields;",
+      "kind": "fields",
+      "name": "receiver",
+      "descriptor": "Ljava/lang/Object;",
+      "present_in_original_and_dex": true,
+      "class_identity": true,
+      "member_mapping_omitted": true
+    }
+  ],
+  "omitted_retained_methods": 1,
+  "omitted_retained_fields": 3,
+  "constructor_position_mapping_emitted": true,
+  "scope": "Tiny independent writer-semantics control only; no original configuration reconstructed, no baseline/app build.",
+  "invocations": [
+    {
+      "command": [
+        "/workspace/android-toolchain/jdk/bin/javac",
+        "-J-XX:-UsePerfData",
+        "-J-Djava.io.tmpdir=/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v7-symbol-review/typed/writer-control/jvm-tmp",
+        "--release",
+        "17",
+        "-g",
+        "-d",
+        "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v7-symbol-review/typed/writer-control/classes",
+        "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v7-symbol-review/typed/writer-control/KeptIdentity.java"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "/workspace/android-toolchain/jdk/bin/java",
+        "-Xmx512m",
+        "-XX:-UsePerfData",
+        "-Djava.io.tmpdir=/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v7-symbol-review/typed/writer-control/jvm-tmp",
+        "-cp",
+        "/home/agent/.gradle/caches/modules-2/files-2.1/com.android.tools.build/builder/9.5.0/a4c80a399819c3b217c52608a7d9efe96a1e937b/builder-9.5.0.jar",
+        "com.android.tools.r8.R8",
+        "--release",
+        "--min-api",
+        "28",
+        "--lib",
+        "/workspace/android-toolchain/sdk/platforms/android-37.0/android.jar",
+        "--pg-conf",
+        "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v7-symbol-review/typed/writer-control/rules.pro",
+        "--pg-map-output",
+        "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v7-symbol-review/typed/writer-control/mapping.txt",
+        "--output",
+        "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v7-symbol-review/typed/writer-control/dex",
+        "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v7-symbol-review/typed/writer-control/input.jar"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    }
+  ],
+  "bindings": {
+    "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v7-symbol-review/typed/writer-control/run.py": "fc63b28b4b073c01729c796d8429a23db266d10ee4ce6a1e7c88f84d8905f94e",
+    "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v7-symbol-review/typed/writer-control/KeptIdentity.java": "74160fb3761aca687eee70238bdf3b01d0b65d48bcb6113509c7d178e70ccd17",
+    "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v7-symbol-review/typed/writer-control/rules.pro": "16f43f6b967117b0878fefa6ec28261ffea2940e03627454d48073ff1dc41e2d",
+    "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v7-symbol-review/typed/writer-control/input.jar": "5cd65eb7309e7f6e2a3d1d2b2190641457283512f29ea828e2c7a5c6566f1e2e",
+    "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v7-symbol-review/typed/writer-control/mapping.txt": "c717f9643f8e2690bad75b2e4f4de3c4e6349c0a062ec87fd3280cdf8eec4ae9",
+    "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v7-symbol-review/typed/writer-control/dex/classes.dex": "0f688f33165fb5fedc2c1bc16b9237e09319b12c0f9d2d8b91e7e1347e13c494",
+    "/home/agent/.gradle/caches/modules-2/files-2.1/com.android.tools.build/builder/9.5.0/a4c80a399819c3b217c52608a7d9efe96a1e937b/builder-9.5.0.jar": "9345243b3461be7aa4778d064689f279d7ec3133d79c98820e6516a4571a099b",
+    "/workspace/android-toolchain/sdk/platforms/android-37.0/android.jar": "bf1b4387cc7ca94fc6ef684f040d9d16fbf16248e181819f020736ea2053f177",
+    "/workspace/control/scripts/qa_shared_abi.py": "e9570ca724a373df5f9e543cbbe51b2db7e82a90ca5968ecc208fba4d1318203",
+    "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v7-symbol-review/typed/typed_review.py": "d11aa59552a7c86b18be58b6dbe5857ad5f47c2b212e1c6cc5d866226c6dd8f9"
+  }
+}

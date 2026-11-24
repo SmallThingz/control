@@ -1,0 +1,11 @@
+{
+  "argv": [
+    "/workspace/android-toolchain/sdk/build-tools/37.0.0/apksigner",
+    "verify",
+    "--verbose",
+    "--print-certs",
+    "/workspace/control/.tmp/control-final-e4/control-uiqa.apk"
+  ],
+  "exit_code": 0,
+  "output_sha256": "ea4cc1e94dd39a339abefdaa43b862fc1538fda413b417d51557a861600c0dbc"
+}
