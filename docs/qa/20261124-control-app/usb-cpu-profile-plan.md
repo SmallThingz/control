@@ -1,5 +1,9 @@
 # USB CPU hot-path capture alongside the unchanged workload
 
+This is the pre-execution plan. The subsequent capture **failed policy
+preservation** and lost samples; see the [actual follow-up and report plan](usb-cpu-profile-followup.md).
+Its restoration receipt does not convert that failure into a pass.
+
 2026-11-24, source review and prospective configuration only. Root owns execution;
 Boole owns frame/clock correlation. No duplicate capture driver is introduced.
 Root's first untraced candidate run stays separate. This later diagnostic uses

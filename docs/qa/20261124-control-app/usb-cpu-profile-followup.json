@@ -1,0 +1,126 @@
+{
+  "schema": "control-usb-cpu-profile-followup-v1",
+  "review_utc": "2026-11-24T22:21:59.048566+00:00",
+  "rd_receipt_root": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124",
+  "observed_named_receipts": [
+    {
+      "rd_relative_path": "profiling-capability-01/simpleperf-record-help.result.json",
+      "bytes": 103,
+      "sha256": "9345f70e7400efec1504c124146a4b5a1d964592184190a49a479dfe11b34a15"
+    },
+    {
+      "rd_relative_path": "profiling-capability-01/simpleperf-report-help.result.json",
+      "bytes": 102,
+      "sha256": "66e3564de5baac4bf9539fb6f37847221fea29796645fbe596c3c18ceea4ad6c"
+    },
+    {
+      "rd_relative_path": "profiling-capability-01/simpleperf-report-help.stdout",
+      "bytes": 4846,
+      "sha256": "bceb66cef6851e2ceaff8d8a34aa1ab86b838a9430f567759334d9b0594e903f"
+    },
+    {
+      "rd_relative_path": "cpu-profile-capture-01/artifact.json",
+      "bytes": 256,
+      "sha256": "24111c3be4757397208158a81e408cb6b91b0675ba76a6e59aa09024f6e4eef2"
+    },
+    {
+      "rd_relative_path": "cpu-profile-capture-01/policy-after.json",
+      "bytes": 85,
+      "sha256": "581368a7ec907d1e3666ff9fc0b796f270592f33d517b08a2cde1bc2ef9bca4d"
+    },
+    {
+      "rd_relative_path": "cpu-profile-capture-01/policy-before.json",
+      "bytes": 87,
+      "sha256": "6524d55c58b82e6b7ddb792c789fb73f14c2f89ef3f8e61b3b8eb81d9386cc7b"
+    },
+    {
+      "rd_relative_path": "cpu-profile-capture-01/policy-restore.terminal.json",
+      "bytes": 53,
+      "sha256": "5faa4490afaa656e1ca4316a15e6c553264d72bdc2fd2615094c3444257a658e"
+    },
+    {
+      "rd_relative_path": "cpu-profile-capture-01/policy-restored.json",
+      "bytes": 87,
+      "sha256": "6524d55c58b82e6b7ddb792c789fb73f14c2f89ef3f8e61b3b8eb81d9386cc7b"
+    },
+    {
+      "rd_relative_path": "cpu-profile-capture-01/preflight-failure-01.json",
+      "bytes": 234,
+      "sha256": "29df363bc6274c05ebafdeda74a2702f0830f5a34fe7b8a2fb4fb774a88a323c"
+    },
+    {
+      "rd_relative_path": "cpu-profile-capture-01/record.stderr",
+      "bytes": 414,
+      "sha256": "7a5f0fe22fd35f1e77639fa975357fa01de4a2498312cc1633c5c4c5ef7bbde6"
+    },
+    {
+      "rd_relative_path": "cpu-profile-capture-01/record.terminal.json",
+      "bytes": 130,
+      "sha256": "74e68a1d04a0034581c42c92c1cbf454cbe5f70d3c36f783882e0273f10849c7"
+    }
+  ],
+  "additional_primary_sources": [
+    {
+      "path": "kernel-core.reference.c",
+      "url": "https://android.googlesource.com/kernel/common/+/dc762851444b32057709cb40e7cdb3054e60b646/kernel/events/core.c",
+      "sha256": "d6d59bf3cf7c274f335d6bcfbb059f2ad0bf5281feef5208e7c20ab3d1d21a1f",
+      "bytes": 361564
+    },
+    {
+      "path": "trace-dev.android16.inc",
+      "url": "https://android.googlesource.com/platform/system/core/+/refs/tags/android-16.0.0_r1/libcutils/trace-dev.inc",
+      "sha256": "d5133b672ff13efbf6e2ac34dae594403a265778d3b9dab1c6329e084cb5ad4c",
+      "bytes": 7241
+    },
+    {
+      "path": "init.android16.rc",
+      "url": "https://android.googlesource.com/platform/system/core/+/refs/tags/android-16.0.0_r1/rootdir/init.rc",
+      "sha256": "133923deca1bb776b83856eba406441849fb1903f8aa2f96940183ae976e205d",
+      "bytes": 58047
+    }
+  ],
+  "actual_capture": {
+    "exit_code": 0,
+    "seconds": 14.983,
+    "recorded_samples": 3317,
+    "lost_kernelspace": 347,
+    "lost_userspace": 0,
+    "atrace_parse_errors": 3,
+    "artifact_bytes": 1621703,
+    "artifact_sha256_from_device_receipt": "2e044cdf1f4f25dfb30e77f99ae318f736411be48b09040f97288a314b5d299c",
+    "binary_fetched_or_rehashed_here": false
+  },
+  "policy": {
+    "before": {
+      "cpu_time_max_percent": "25",
+      "max_sample_rate": "100000",
+      "mlock_kb": "516"
+    },
+    "after": {
+      "cpu_time_max_percent": "25",
+      "max_sample_rate": "5000",
+      "mlock_kb": "516"
+    },
+    "restored": {
+      "cpu_time_max_percent": "25",
+      "max_sample_rate": "100000",
+      "mlock_kb": "516"
+    },
+    "original_preservation_pass": false,
+    "restoration_readback_matches": true,
+    "paranoid_readback_in_these_receipts": false,
+    "cause": "unclassified",
+    "plausible_mechanisms": [
+      "kernel perf sampling-cost feedback",
+      "init perf property action or other writer"
+    ]
+  },
+  "limits": [
+    "Reference source not bound to OEM simpleperf or device kernel",
+    "Sampling loss and 8KiB unwind ceiling prevent completeness/causal percentages",
+    "Full workload and target identity receipts remain separately root-owned"
+  ],
+  "new_device_actions": false,
+  "new_tests_builds_or_profile_runs": false,
+  "production_ready": false
+}
