@@ -9,15 +9,23 @@ the device target. Only the coordinator operates the phone.
 
 ## Current integration
 
-The published corrective build is frozen at app
+The retained tested build is app
 **`10707630765ddbe92544a5a4858d6809295f4015`**, pinning library
 **`e17bec64e38a2d4f1758f993dc1199a57b321a1a`** with **924 source entries**.
-The coordinator reports source peer review clear. Relative to the preceding
+The earlier onboarding source review was clear. Relative to the preceding
 `d3b` pin, the change corrects only the scroll regression fixture's bounds via
 `getDrawingRect` after scrolling; production fix `ae8` is unchanged. Original
 test `cb8` remains in history; corrected `5efa` is integrated through `e17`.
 Publication/source review alone is not runtime acceptance; the bounded new
 results below remain separate from full physical-flow qualification.
+
+**Current open source findings:** Kuhn/Kant fixes and regressions are pending
+for **P2**, an active-catalog installation snapshot captured before tools that
+can be stale after tools return, and **P3**, Settings request codes
+**`0x4000–0x7fff`** overlapping approval codes **`0x6400–0x67ff`**, reached at
+**launch 9,217**. Both findings remain unfixed at this checkpoint. **107/e17 is
+a retained tested artifact, not an accepted final candidate**; library e17 is
+unchanged and no replacement app source freeze is established here.
 
 The [new QA signing/audit packet](qa/20261124-control-app/final-107-qa-signing/README.md)
 binds signed QA **`090166fa97d7ee13b2a8c724ed3e2faa37e99625f55845d52bea5a277e09705a`**,
@@ -30,8 +38,11 @@ the common-v8 observer with no missing entries. Independent review verified
 the 1,475 app and 924 library source hashes and eight shared JAR identities.
 This is symbol/declaration proof; five hidden SDK methods remain unverified,
 and the original baseline compiled configuration remains unavailable.
-Pascal subsequently started release after the headless gate;
-no completed new release result is claimed. Root also reports umask fix
+For the retained 107/e17 release stage, root reports **exit 0**, finished
+**19:29 UTC**, with lint **150 warnings / zero errors**. Reconciliation with
+Pascal's final release receipts and **release signing remain pending**; this
+reported build result does not resolve the open findings or establish release
+acceptance. Root also reports umask fix
 `3d93522`: **67 host tests plus three root CLI integration passes (0.034 s)**,
 adapter unchanged; those host checks are not a physical/performance campaign.
 
