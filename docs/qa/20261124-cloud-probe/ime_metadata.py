@@ -6,25 +6,31 @@ values, field names/options, window titles, external packages, or tracker tags.
 An external request is evidence of origin, not proof of a human or of causality.
 """
 import argparse
+import hashlib
 import json
 import re
 import sys
 
 QA_PACKAGE = "smallthingz.ui.cloudqa"
+FAMILIES = ("show_hide", "start_input", "tracker")
+TARGET_KEYS = ("mCurFocusedWindow", "mImeInputTarget", "mImeLayeringTarget", "mImeControlTarget")
+MAX_OUTPUT_BYTES = 16 * 1024 - 1  # Includes the trailing newline; never fills a 16 KiB recorder slot.
 
 
 def number(text, key):
-    match = re.search(r"\b" + re.escape(key) + r"=(-?\d+)\b", text)
+    match = re.search(r"\b" + re.escape(key) + r"=(-?\d{1,18})\b", text)
     return int(match[1]) if match else None
 
 
 def window(text):
-    # Retain only a process-local WM identity; never emit the title after u<id>.
-    match = re.search(r"\bWindow\{([0-9a-fA-F]+) u(\d+)\b", text)
+    # WindowState.toString(): Window{hash uN title}; getName(): hash title.
+    # Both hashes have the same identity namespace. A bare name does not disclose a user ID.
+    match = re.match(r"^Window\{([0-9a-fA-F]{1,16}) u(\d{1,10})\b", text.strip())
+    bare = re.match(r"^([0-9a-fA-F]{1,16})\s+\S", text.strip()) if match is None else None
     if text.strip() == "null":
         return {"kind": "null"}
-    return {"kind": "window" if match else "unknown",
-            "id": match[1] if match else None,
+    return {"kind": "window" if match or bare else "unknown",
+            "id": (match[1] if match else bare[1]).lower() if match or bare else None,
             "user": int(match[2]) if match else None,
             "qa": bool(re.search(r"(?<![\w.])" + re.escape(QA_PACKAGE) + r"(?=/|\s|\]|\}|$)", text))}
 
@@ -82,7 +88,7 @@ def reduce_metadata(lines):
         if line.startswith(("time=", "reason=")):
             match = re.search(r"\breason=([A-Z][A-Z_0-9]*)\b", line)
             if match:
-                current["reason"] = match[1]
+                current["reason"] = match[1] if len(match[1]) <= 96 else "UNRECOGNIZED_ENUM"
         if line.startswith("requestClient="):
             current["client"] = {key: number(line, source) for key, source in
                                   (("uid", "mUid"), ("pid", "mPid"),
@@ -105,12 +111,25 @@ def interval_evidence(before, after, qa_uid, qa_display, primary_uid):
     """Conservative history delta; never converts absence of records into isolation acceptance."""
     new = {}
     coverage = {}
-    for family in ("show_hide", "start_input", "tracker"):
-        old_rows, rows = before[family], after[family]
+    compact_before = before.get("schema") == 2
+    baseline = before["state"] if compact_before else before
+    for family in FAMILIES:
+        anchor = before["history"][family].get("anchor") if compact_before else None
+        old_rows = ([{"seq": anchor["seq"]}] if anchor else []) if compact_before else before[family]
+        rows = after[family]
         old = {row["seq"] for row in old_rows}
         ids = {row["seq"] for row in rows}
         # Ring reset/wrap, empty baselines, or unrecognized formats remain explicitly unproven.
-        coverage[family] = "overlap" if old and max(old) in ids else "unproven"
+        overlaps = old and max(old) in ids
+        if compact_before:
+            overlaps = overlaps and anchor.get("clock_known", False) and any(row["seq"] == anchor["seq"] and
+                                        anchor_identity(row) == anchor["identity_sha256"] for row in rows)
+        elif old_rows:
+            old_anchor = max(old_rows, key=lambda row: row["seq"])
+            overlaps = overlaps and (old_anchor.get("uptime_ms") is not None or old_anchor.get("wall_time") is not None)
+            overlaps = overlaps and any(row["seq"] == old_anchor["seq"] and
+                                        anchor_identity(row) == anchor_identity(old_anchor) for row in rows)
+        coverage[family] = "overlap" if overlaps else "unproven"
         # Without a recognizable baseline, these records cannot be dated to this probe interval.
         new[family] = [row for row in rows if old and row["seq"] > max(old)]
     qa = False
@@ -122,16 +141,19 @@ def interval_evidence(before, after, qa_uid, qa_display, primary_uid):
         external_primary |= client.get("uid") == primary_uid and client.get("display") == 0
     qa |= any(row.get("target_qa") or row.get("target_display") == qa_display for row in new["start_input"])
     qa |= any(row.get("requestWindowName", {}).get("qa", False) for row in new["tracker"])
-    target_keys = ("mCurFocusedWindow", "mImeInputTarget", "mImeLayeringTarget", "mImeControlTarget")
-    for snapshot in (before, after):
+    target_keys = TARGET_KEYS
+    for snapshot in (baseline, after):
         qa |= any(client.get("uid") == qa_uid or client.get("display") == qa_display
                   for client in snapshot["clients"])
         # Ordinary private-display window focus is expected; it is not itself an IME route.
         qa |= any(value.get("qa", False) for key in target_keys
                   for value in snapshot["windows"].get(key, []))
-    target_changed = any(key in before["windows"] and key in after["windows"]
-                         and before["windows"][key] != after["windows"][key] for key in target_keys)
-    expected_targets = {value["id"] for key in target_keys for value in before["windows"].get(key, [])
+    if compact_before:
+        qa |= bool(before["state_summary"]["qa_relations"])
+    target_changed = any(key in baseline["windows"] and key in after["windows"]
+                         and window_ids(baseline["windows"][key]) != window_ids(after["windows"][key])
+                         for key in target_keys)
+    expected_targets = {value["id"] for key in target_keys for value in baseline["windows"].get(key, [])
                         if value.get("kind") == "window"}
     # A history-observed detour also matters even if endpoints have already returned to normal.
     for row in new["show_hide"]:
@@ -139,16 +161,158 @@ def interval_evidence(before, after, qa_uid, qa_display, primary_uid):
             target = row.get(key, {})
             if expected_targets and target.get("kind") == "window" and target["id"] not in expected_targets:
                 target_changed = True
-    state_changed = before["input_shown"] != after["input_shown"]
+    state_changed = baseline["input_shown"] != after["input_shown"]
     attribution = ("qa_involvement_observed" if qa else
                    "target_change_unattributed" if target_changed else
                    "external_primary_request_observed" if external_primary else "unattributed")
     return {"attribution": attribution, "input_shown_changed": state_changed,
             "external_primary_request_observed": external_primary,
             "target_change_observed": target_changed,
+            "baseline_state_complete": not compact_before or before["state_summary"]["details_complete"],
             "allowed_exogenous": False,
             "history_coverage": coverage, "new_history": new,
             "isolation_acceptance": "not_established"}
+
+
+def window_ids(values):
+    # Missing uN in getName() is not an input-target transition.
+    return [(value.get("kind"), value.get("id"), value.get("qa", False)) for value in values]
+
+
+def digest(value):
+    return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
+def anchor_identity(row):
+    # Tracker status/duration/requestWindow may settle after baseline; identity is stable.
+    return digest({key: row.get(key) for key in ("seq", "uptime_ms", "wall_time", "type")})
+
+
+def bounds(values):
+    values = [value for value in values if value is not None]
+    return [min(values), max(values)] if values else None
+
+
+def qa_roles(row, qa_uid, qa_display):
+    roles = []
+    client = row.get("client", {})
+    if qa_uid is not None and client.get("uid") == qa_uid:
+        roles.append("client_uid")
+    if qa_display is not None and client.get("display") == qa_display:
+        roles.append("client_display")
+    if row.get("target_qa"):
+        roles.append("start_target_package")
+    if qa_display is not None and row.get("target_display") == qa_display:
+        roles.append("start_target_display")
+    for key in ("focusedWindowName", "requestWindowName", "imeControlTargetName",
+                "imeTargetNameFromWm", "imeSurfaceParentName"):
+        if row.get(key, {}).get("qa"):
+            roles.append(key)
+    return roles
+
+
+def relation_summary(rows, qa_uid, qa_display):
+    grouped = {}
+    for row in rows:
+        for role in qa_roles(row, qa_uid, qa_display):
+            grouped.setdefault(role, []).append(row)
+    return {role: {"count": len(items), "seq": bounds(row["seq"] for row in items),
+                   "uptime_ms": bounds(row.get("uptime_ms") for row in items),
+                   "wall_time": bounds(row.get("wall_time") for row in items),
+                   "unknown_uptime": sum(row.get("uptime_ms") is None for row in items)}
+            for role, items in grouped.items()}
+
+
+def summarize_history(rows, qa_uid=None, qa_display=None, probe=None):
+    """Aggregate ALL records before discarding details, including every QA role and interval hit."""
+    seqs = [row["seq"] for row in rows]
+    result = {"count": len(rows), "seq": bounds(seqs), "unique_sequences": len(set(seqs)),
+              "uptime_ms": bounds(row.get("uptime_ms") for row in rows),
+              "unknown_uptime": sum(row.get("uptime_ms") is None for row in rows),
+              "wall_time": bounds(row.get("wall_time") for row in rows),
+              "unknown_windows": sum(value.get("kind") == "unknown" for row in rows
+                                     for value in row.values() if isinstance(value, dict)),
+              "qa_relations": relation_summary(rows, qa_uid, qa_display),
+              "metadata_sha256": digest(rows), "details_retained": False}
+    if rows:
+        anchor = max(rows, key=lambda row: row["seq"])
+        result["anchor"] = {"seq": anchor["seq"], "identity_sha256": anchor_identity(anchor),
+                            "clock_known": anchor.get("uptime_ms") is not None or anchor.get("wall_time") is not None}
+    if probe is not None:
+        start, end = probe
+        inside = [row for row in rows if row.get("uptime_ms") is not None and start <= row["uptime_ms"] <= end]
+        earliest = result["uptime_ms"][0] if result["uptime_ms"] else None
+        result["probe_interval"] = {
+            "uptime_ms": [start, end], "known_uptime_events": len(inside),
+            "retained_events": len(inside) if not result["unknown_uptime"] else None,
+            "qa_relations": relation_summary(inside, qa_uid, qa_display),
+            "unplaced_qa_relations": relation_summary([row for row in rows if row.get("uptime_ms") is None],
+                                                       qa_uid, qa_display),
+            "oldest_retained_at_or_before_start": earliest is not None and earliest <= start,
+            "clock_coverage": "uptime_only" if not result["unknown_uptime"] and rows else "unproven",
+            "capture_after_interval_verified": False,
+        }
+    return result
+
+
+def compact_snapshot(snapshot, qa_uid=None, qa_display=None, probe=None):
+    clients, shown, windows = snapshot["clients"], snapshot["input_shown"], snapshot["windows"]
+    state_roles = {}
+    for role, count in (("client_uid", sum(qa_uid is not None and c.get("uid") == qa_uid for c in clients)),
+                        ("client_display", sum(qa_display is not None and c.get("display") == qa_display for c in clients))):
+        if count:
+            state_roles[role] = count
+    for key in TARGET_KEYS:
+        count = sum(value.get("qa", False) for value in windows.get(key, []))
+        if count:
+            state_roles[key] = count
+    state = {"clients": clients[-4:], "input_shown": shown[-4:],
+             "windows": {key: values[-4:] for key, values in windows.items()}}
+    return {"schema": 2, "qa_uid": qa_uid, "qa_display": qa_display, "state": state,
+            "state_summary": {"client_count": len(clients), "shown_true": shown.count(True),
+                              "shown_false": shown.count(False), "window_counts": {k: len(v) for k, v in windows.items()},
+                              "details_complete": len(clients) <= 4 and len(shown) <= 4 and all(len(v) <= 4 for v in windows.values()),
+                              "primary_focus_present": bool(windows.get("mCurrentFocus")),
+                              "qa_relations": state_roles, "metadata_sha256": digest([clients, shown, windows])},
+            "history": {family: summarize_history(snapshot[family], qa_uid, qa_display, probe) for family in FAMILIES},
+            "uid_display_matching_complete": qa_uid is not None and qa_display is not None}
+
+
+def compact_report(snapshot, before=None, qa_uid=None, qa_display=None, primary_uid=None, probe=None):
+    report = {"snapshot": compact_snapshot(snapshot, qa_uid, qa_display, probe),
+              "allowed_exogenous": False, "isolation_acceptance": "not_established"}
+    if before is not None:
+        interval = interval_evidence(before, snapshot, qa_uid, qa_display, primary_uid)
+        interval["new_history"] = {family: summarize_history(rows, qa_uid, qa_display, probe)
+                                   for family, rows in interval["new_history"].items()}
+        report["interval"] = interval
+    return report
+
+
+def encode_bounded(report):
+    """One complete JSON record, including newline, strictly below 16 KiB. No byte slicing."""
+    report["output"] = {"max_bytes": MAX_OUTPUT_BYTES, "history_details": "aggregated_all_parsed_records"}
+    encoded = json.dumps(report, sort_keys=True, separators=(",", ":")) + "\n"
+    if len(encoded.encode()) > MAX_OUTPUT_BYTES:
+        # Never silently shorten critical evidence. Keep every role/count/time bound, signal failure.
+        snapshot = report["snapshot"]
+        interval = report.get("interval")
+        report = {"error": "compact_output_budget_exceeded", "allowed_exogenous": False,
+                  "isolation_acceptance": "not_established", "timeline_coverage": "unproven",
+                  "state_qa_relations": snapshot["state_summary"]["qa_relations"],
+                  "history": {family: {k: v for k, v in summary.items() if k in
+                              ("count", "seq", "uptime_ms", "unknown_uptime", "qa_relations", "probe_interval")}
+                              for family, summary in snapshot["history"].items()}}
+        if interval:
+            report["interval"] = {"attribution": interval["attribution"],
+                                  "history_coverage": interval["history_coverage"],
+                                  "new_history": {family: {k: v for k, v in summary.items() if k in
+                                                  ("count", "seq", "uptime_ms", "unknown_uptime", "qa_relations", "probe_interval")}
+                                                  for family, summary in interval["new_history"].items()}}
+        encoded = json.dumps(report, sort_keys=True, separators=(",", ":")) + "\n"
+        if len(encoded.encode()) > MAX_OUTPUT_BYTES:
+            raise ValueError("Critical metadata cannot fit the bounded protocol; no snapshot emitted")
+    return encoded
 
 
 def main():
@@ -157,9 +321,16 @@ def main():
     parser.add_argument("--qa-uid", type=int)
     parser.add_argument("--qa-display", type=int)
     parser.add_argument("--primary-uid", type=int)
+    parser.add_argument("--probe-start-ms", type=int, help="Probe start in device uptime, not elapsed/wall time")
+    parser.add_argument("--probe-end-ms", type=int)
     args = parser.parse_args()
     after = reduce_metadata(sys.stdin)
-    output = {"snapshot": after}
+    if (args.probe_start_ms is None) != (args.probe_end_ms is None):
+        parser.error("Both probe uptime boundaries are required")
+    probe = None if args.probe_start_ms is None else (args.probe_start_ms, args.probe_end_ms)
+    if probe and not 0 <= probe[0] <= probe[1]:
+        parser.error("Probe uptime boundaries must be ordered and nonnegative")
+    before = None
     if args.before:
         if args.qa_uid is None or args.qa_display is None or args.primary_uid is None:
             parser.error("Interval comparison requires QA UID/display and primary UID")
@@ -167,9 +338,8 @@ def main():
             parser.error("QA and primary identities must be distinct")
         with open(args.before, encoding="utf-8") as source:
             before = json.load(source)["snapshot"]
-        output["interval"] = interval_evidence(before, after, args.qa_uid, args.qa_display, args.primary_uid)
-    json.dump(output, sys.stdout, sort_keys=True)
-    print()
+    output = compact_report(after, before, args.qa_uid, args.qa_display, args.primary_uid, probe)
+    sys.stdout.write(encode_bounded(output))
 
 
 if __name__ == "__main__":

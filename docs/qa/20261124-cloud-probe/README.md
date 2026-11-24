@@ -48,8 +48,9 @@ First attachment is corroboration, not the point at which policy is installed.
 - Phase receipts contain own IDs/flags and sequence/uptime/elapsed/wall timestamps.
   PixelCopy still reads only the own fixture; the new probe retains dimensions and
   sample count, not an image. There is no global input, shell or device API added.
-- The allowlist remains the single probe or exactly the two wrappers. Hover is
-  excluded. Android 16 is the only qualified platform-source target.
+- The allowlist includes the single probe, the exact two wrappers, and the
+  explicitly gated sensitive-modal / permission-focus selections below. Hover
+  remains excluded. Android 16 is the only qualified platform-source target.
 
 [ImeFocusController](https://raw.githubusercontent.com/aosp-mirror/platform_frameworks_base/android16-release/core/java/android/view/ImeFocusController.java)
 checks window eligibility for IME focus; the relevant
@@ -102,8 +103,10 @@ correlated metadata; do not blindly retry the old probe:
 
 Missing/overwritten histories, unsupported OEM formats, clock ambiguity or an
 unattributed visibility flip remain unresolved. Unchanged endpoints also cannot
-exclude a transient. If metadata is insufficient, arrange an owner-controlled
-quiet interval later; do not add invasive capture or automated retries.
+exclude a transient. An idle phone is not the default prerequisite: preserve
+normal primary-user activity and correlate bounded, separately drained metadata.
+Only choose a controlled quiet interval if a specific remaining ambiguity needs
+that experiment; do not add invasive capture or automated retries.
 
 ## Metadata minimization
 
@@ -122,13 +125,73 @@ It never emits `allowed_exogenous: true`. Current QA targets/clients and histori
 QA routes override external-primary SHOW evidence. Unknown target changes or a
 history-observed target detour remain unattributed even when endpoints recover.
 External-primary SHOW is a requester observation only, never an isolation waiver.
-The parser follows AOSP
+The parser accepts both `Window{hash uN title}` and the `hash title` returned by
+[WindowState.getName](https://raw.githubusercontent.com/aosp-mirror/platform_frameworks_base/android16-release/services/core/java/com/android/server/wm/WindowState.java).
+Only the hash and QA-membership bit survive; the bare form has unknown user ID.
+Matching wrapped/bare hashes does not manufacture a target change. The parser follows AOSP
 [SoftInputShowHideHistory](https://raw.githubusercontent.com/aosp-mirror/platform_frameworks_base/android16-release/services/core/java/com/android/server/inputmethod/SoftInputShowHideHistory.java),
 [StartInputHistory](https://raw.githubusercontent.com/aosp-mirror/platform_frameworks_base/android16-release/services/core/java/com/android/server/inputmethod/StartInputHistory.java)
 and [ImeTrackerService](https://raw.githubusercontent.com/aosp-mirror/platform_frameworks_base/android16-release/services/core/java/com/android/server/inputmethod/ImeTrackerService.java).
 The tracker text dump does not expose its stored requester UID or `fromUser`;
 those fields must not be invented. Metadata collection itself is not implemented
-or executed by this seat; root must validate the reducer against the device format.
+or executed by this seat; root remains the sole device operator.
+
+## Bounded recorder protocol (schema 2)
+
+The CLI now emits one compact JSON line, including its newline **at most 16,383
+UTF-8 bytes**. It never slices serialized JSON. Each history is summarized from
+ALL parsed records before discarding record details: counts, sequence/time bounds,
+unknown-window/time counts, every QA relation's count/sequence/time bounds, digest,
+and a stable clock-qualified watermark. Optional `--probe-start-ms` and
+`--probe-end-ms` add exact known-uptime interval counts and QA relations. Wall-time
+tracker rows are explicitly unplaced (`retained_events: null`), not reported as
+zero probe events. No automatic timezone/clock conversion is performed.
+
+`--before` accepts schema 1 or the new bounded schema 2. Baseline overlap requires
+the same sequence and stable timestamp fingerprint; an absent, truncated or
+rolled baseline does not become valid because a different earlier snapshot exists.
+New-record QA summaries are computed before compaction too. This retains relation
+counts even for an early QA event followed by thousands of external events.
+Individual records are explicitly marked not retained; bounded output does not
+claim complete per-event reconstruction. Oversized state arrays are counted and
+hashed, with `details_complete: false`. A defensive budget fallback emits an
+explicit error while retaining QA counts/time bounds, never a silently clipped
+success. If critical metadata cannot fit, the command fails without a snapshot.
+
+Persist and drain the baseline as a separate completed result before starting
+instrumentation; drain each later snapshot separately too. A per-snapshot bound
+does not make an indefinitely concatenated transport buffer safe. The earlier
+64 KiB overrun is recorded in [ADMISSION_EVIDENCE.md](ADMISSION_EVIDENCE.md).
+Use a window metadata producer that includes primary `mCurrentFocus`; absence is
+reported by `primary_focus_present: false`, not interpreted as unchanged focus.
+The narrower window-only dump used previously omitted it.
+
+## Exact test selections
+
+`cloudqa_mode=probe` accepts only `smallthingz.ui.cloudqa.CloudDisplayProbeTest`.
+`cloudqa_mode=wrappers` accepts the existing exact credential/selector pair.
+Those two historical selections also accept an absent mode for compatibility.
+
+`cloudqa_mode=sensitive_modal` accepts only
+`smallthingz.ui.reverb.ReverbSensitiveModalIntegrationTest` and requires
+`reverb_sensitive_modal_exclude_ime=true`. Its confirmation and interruptor Dialogs
+prepare and assert ALT/ALWAYS_HIDDEN before showing. The request panel is an
+Activity-token `NOT_FOCUSABLE` subwindow, not a focusable Dialog or a global overlay.
+
+`cloudqa_mode=permission_focus` requires `permission_dialog_exclude_ime=true`
+and exactly these three comma-separated `class#method` entries, in this order,
+each prefixed with `smallthingz.ui.components.NativePermissionDialogIntegrationTest#`:
+
+1. `unfocusedPermissionWindowRejectsRetainedActionsAndFocusedActionRespondsOnce`
+2. `activationKeyCannotSurvivePermissionWindowFocusLossOrRestoration`
+3. `trackedEscapeCannotCrossPermissionWindowFocusAndFreshEscapeCancelsOnce`
+
+The entire permission class is not admitted. Its selected fixtures route both
+prompt and interruptor show through the pre-attachment IME helper. Missing/false
+opt-in, arbitrary classes, extra methods, mismatched modes, `testFile` and `package`
+selection sources are rejected. No combined/modal wildcard selection exists.
+These are source-reviewed fixture contracts; root must freeze their actual library
+revision and build the selected APK before runtime qualification.
 
 ## Build handoff and limitations
 

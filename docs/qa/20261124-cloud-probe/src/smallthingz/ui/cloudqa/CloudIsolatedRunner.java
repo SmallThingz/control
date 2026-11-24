@@ -33,12 +33,12 @@ public final class CloudIsolatedRunner extends AndroidJUnitRunner {
 
     @Override public void onCreate(Bundle arguments) {
         String selection = arguments == null ? null : arguments.getString("class");
-        String wrappers = "smallthingz.ui.common.CredentialFieldGroupIntegrationTest,"
-                + "smallthingz.ui.components.ReverbLabeledSegmentedSelectorIntegrationTest";
-        if (!"smallthingz.ui.cloudqa.CloudDisplayProbeTest".equals(selection)
-                && !wrappers.equals(selection)) {
-            throw new IllegalArgumentException("This fixture requires the exact reviewed test selection");
+        if (arguments != null && (arguments.containsKey("testFile") || arguments.containsKey("package"))) {
+            throw new IllegalArgumentException("Additional test selection sources are forbidden");
         }
+        QaTestSelection.requireAllowed(selection, arguments == null ? null : arguments.getString("cloudqa_mode"),
+                arguments == null ? null : arguments.getString("permission_dialog_exclude_ime"),
+                arguments == null ? null : arguments.getString("reverb_sensitive_modal_exclude_ime"));
         super.onCreate(arguments);
     }
 

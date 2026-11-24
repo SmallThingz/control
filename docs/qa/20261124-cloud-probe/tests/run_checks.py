@@ -39,12 +39,13 @@ def main():
         parser.error("Android/test API jar unavailable")
     # All generated files stay inside the bounded harness directory and are deleted afterward.
     with tempfile.TemporaryDirectory(prefix=".host-check-", dir=ROOT) as temp:
-        sources = sorted((ROOT / "src").rglob("*.java")) + [ROOT / "tests/AdmissionRecordTest.java"]
+        sources = sorted((ROOT / "src").rglob("*.java")) + sorted((ROOT / "tests").glob("*Test.java"))
         subprocess.run([str(args.jdk / "bin/javac"), "--release", "17", "-proc:none",
                         "-classpath", os.pathsep.join(map(str, jars)), "-d", temp,
                         *map(str, sources)], check=True)
-        subprocess.run([str(args.jdk / "bin/java"), "-cp", temp,
-                        "smallthingz.ui.cloudqa.AdmissionRecordTest"], check=True)
+        for name in ("AdmissionRecordTest", "QaTestSelectionTest"):
+            subprocess.run([str(args.jdk / "bin/java"), "-cp", temp,
+                            "smallthingz.ui.cloudqa." + name], check=True)
     suite = unittest.defaultTestLoader.discover(str(ROOT / "tests"), pattern="test_*.py")
     result = unittest.TextTestRunner(verbosity=2).run(suite)
     return 0 if result.wasSuccessful() else 1
