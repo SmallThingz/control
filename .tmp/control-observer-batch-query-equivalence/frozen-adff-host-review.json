@@ -1,0 +1,120 @@
+{
+  "schema": "control-frozen-observer-host-equivalence-review-v1",
+  "status": "ACCEPTABLE_FOR_AUTHORIZED_EXACT_OBSERVER_BUILD",
+  "source_commit": "adffb568dc02518e9e5538bf7fd04a9063756d4e",
+  "parent": "dd3080a48a7a317eb1b7935ba13021ab46a8fe1a",
+  "source_sha256": "3d46e187977a15039999dec942a086839ec2e47f38a74f42687a6a216ffd3524",
+  "source_bytes": 47194,
+  "source_git_blob": "087ae2a48e39d6cde1b599cc25c6b9632e04e4a2",
+  "patch_sha256": "8ca0fca9fd5a5f2c06156fb9d3a97381f6f6a1e5d5f7da1ee428ddf8a5304e03",
+  "host_result": {
+    "path": "/workspace/control/.worktree/performance-campaign2-binding/.tmp/control-observer-batched-lookups-v1/host-controls-02/result.json",
+    "bytes": 11967,
+    "sha256": "91943c4ade91d46faab5fd3ea73d540e798a3d1719089d283953d79aafb1fda7"
+  },
+  "fixture": {
+    "path": "/workspace/control/.worktree/performance-campaign2-binding/.tmp/control-observer-batched-lookups-v1/host_fixture.java",
+    "sha256": "c440576ae6230b26f1147239a6611d14822e05ca95fcf7447e0a8c3f7bda6708"
+  },
+  "runner": {
+    "path": "/workspace/control/.worktree/performance-campaign2-binding/.tmp/control-observer-batched-lookups-v1/run_host_controls.py",
+    "sha256": "bff6df1f6283d15b01029e5aca3673c31e980d62e1ee3e118dd6679bf557d0f4"
+  },
+  "review_method": "Read actual source-derived host fixture/generator and retained stdout/stderr; independently rehash39 source/fixture/generated-Java/log bindings, verify result hash and output summaries, frozen parent/one-file delta, exact original/candidate lookup regions and unchanged workload/action prefix and owned/recording suffix. No test suite rerun.",
+  "results": [
+    {
+      "case": "exact-positive",
+      "compile_exit": 0,
+      "run_exit": 0,
+      "passed": 51,
+      "failed": 0,
+      "expected_success": true,
+      "control_passed": true
+    },
+    {
+      "case": "duplicate-guard-negative",
+      "compile_exit": 0,
+      "run_exit": 1,
+      "passed": 44,
+      "failed": 7,
+      "expected_success": false,
+      "control_passed": true
+    },
+    {
+      "case": "view-clickable-negative",
+      "compile_exit": 0,
+      "run_exit": 1,
+      "passed": 50,
+      "failed": 1,
+      "expected_success": false,
+      "control_passed": true
+    },
+    {
+      "case": "editor-hint-negative",
+      "compile_exit": 0,
+      "run_exit": 1,
+      "passed": 41,
+      "failed": 10,
+      "expected_success": false,
+      "control_passed": true
+    },
+    {
+      "case": "null-parent-negative",
+      "compile_exit": 0,
+      "run_exit": 1,
+      "passed": 50,
+      "failed": 1,
+      "expected_success": false,
+      "control_passed": true
+    },
+    {
+      "case": "repeated-home-walk-negative",
+      "compile_exit": 0,
+      "run_exit": 1,
+      "passed": 50,
+      "failed": 1,
+      "expected_success": false,
+      "control_passed": true
+    },
+    {
+      "case": "cross-call-cache-negative",
+      "compile_exit": 0,
+      "run_exit": 1,
+      "passed": 25,
+      "failed": 26,
+      "expected_success": false,
+      "control_passed": true
+    }
+  ],
+  "coverage": [
+    "Exact node/View clickability OR, negative nonclickable labels and parent fallback, text/description equality and identity ambiguity.",
+    "Actual EditText type and exact hint-only matching, negative text/className/labelFor fallbacks and cross-mode collisions.",
+    "Hidden/detached subtree pruning, null-parent descent and offscreen discovery.",
+    "Lazy resource/ambiguity failure ordering, including original eager ID/KEY/APPLY and short-circuited UNDO.",
+    "Enabled, match identity/ambiguity, editor draft/undo and theme state freshness between predicates.",
+    "Preserved fresh selected-node null failure and enabled read after lookup; node getter/create errors propagate and handles recycle.",
+    "Counted fixture node creation: Home3 versus6; emptySettings7 versus19; selectedTheme7 versus15. These include targeted fresh reads and do not predict device speedup.",
+    "Standalone impossible-type pruning preserves descendant discovery."
+  ],
+  "limits": [
+    "Host API doubles and exact extracted Java bodies only; no Android merged accessibility/visibility/window/IME, timing or device claim.",
+    "Action-list, accessibility className and labelFor sentinels are negative lookup fixtures, not full Android API emulations.",
+    "A02/A03 window/target replacement and actual action-rejection paths were not dynamically exercised by this extracted helper suite; their complete original action/ownership regions are independently byte-identical.",
+    "Arbitrary side-effecting/reentrant node providers can distinguish fewer tree reads; no universal callback-count or error-observation equivalence claimed.",
+    "Source gate only: actual new APK/class/mapping/DEX two-app proof, metrics13 byte identity and runtime remain Heisenberg/root lanes. No extra approval gate."
+  ],
+  "supersession": {
+    "source_review": ".tmp/control-observer-batch-query-equivalence/draft-3d46-review.json",
+    "source_review_sha256": "de6d392159bbe074bf98b74af135660e33b0b0695a60117423b1eebf6138e0d6",
+    "change": "Exact source is now frozen at adffb568 and retained host coverage has been reviewed; previous draft receipt remains immutable."
+  },
+  "actions": {
+    "reviewer_test_reruns": 0,
+    "reviewer_builds": 0,
+    "device_actions": 0,
+    "proof_replays": 0,
+    "product_source_changes": 0,
+    "old_evidence_overwrites": 0
+  },
+  "handoff": "Acceptable verdict sent directly to Pascal, Planck, Boole and Heisenberg before archival commit."
+}
