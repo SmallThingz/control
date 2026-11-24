@@ -109,7 +109,7 @@
     <string name="rc_tunnel_guide_chatgpt_key">2. Tạo khóa thực thi có giới hạn trong tổ chức Platform của đường hầm, với quyền Tunnels Read + Use.</string>
     <string name="rc_tunnel_guide_chatgpt_apply">3. Dán ID đường hầm và khóa thực thi vào Control, áp dụng thay đổi rồi bắt đầu phiên.</string>
     <string name="rc_tunnel_guide_cloudflare_tunnel">1. Tạo hoặc chọn đường hầm Cloudflared được quản lý từ xa. Mở Overview, chọn Add a replica rồi sao chép mã thông báo từ lệnh cài đặt.</string>
-    <string name="rc_tunnel_guide_cloudflare_route">2. Trong Routes, thêm tuyến ứng dụng đã xuất bản cho tên máy chủ của bạn trỏ đến http://127.0.0.1:8766.</string>
+    <string name="rc_tunnel_guide_cloudflare_route">2. Trong Routes, thêm tuyến ứng dụng đã xuất bản cho tên máy chủ của bạn trỏ đến %1$s.</string>
     <string name="rc_tunnel_guide_cloudflare_apply">3. Dán mã thông báo trình kết nối vào Control, áp dụng thay đổi rồi bắt đầu phiên.</string>
     <string name="rc_tunnel_guide_cloudflare_client">4. Hiện Mã thông báo máy khách trong Control. Đặt URL máy khách MCP thành https://your-hostname/mcp và dùng Mã thông báo máy khách làm bearer token.</string>
     <string name="rc_tunnel_guide_open_platform_tunnels">Mở cài đặt đường hầm Platform</string>

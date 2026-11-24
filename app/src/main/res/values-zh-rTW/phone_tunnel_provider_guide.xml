@@ -7,7 +7,7 @@
     <string name="rc_tunnel_guide_chatgpt_key">2. 在隧道所屬的 Platform 組織中建立受限執行階段金鑰，授予 Tunnels Read + Use 權限。</string>
     <string name="rc_tunnel_guide_chatgpt_apply">3. 將隧道 ID 和執行階段金鑰貼上到 control，套用變更，然後啟動工作階段。</string>
     <string name="rc_tunnel_guide_cloudflare_tunnel">1. 建立或選擇遠端管理的 Cloudflared 隧道。開啟 Overview，選擇 Add a replica，然後複製安裝指令中的權杖。</string>
-    <string name="rc_tunnel_guide_cloudflare_route">2. 在 Routes 下，為你的主機名稱新增已發布應用程式路由，指向 http://127.0.0.1:8766。</string>
+    <string name="rc_tunnel_guide_cloudflare_route">2. 在 Routes 下，為你的主機名稱新增已發布應用程式路由，指向 %1$s。</string>
     <string name="rc_tunnel_guide_cloudflare_apply">3. 將連接器權杖貼上到 control，套用變更，然後啟動工作階段。</string>
     <string name="rc_tunnel_guide_cloudflare_client">4. 在 control 中顯示用戶端權杖。將 MCP 用戶端 URL 設為 https://your-hostname/mcp，並使用用戶端權杖作為 Bearer 權杖。</string>
     <string name="rc_tunnel_guide_open_platform_tunnels">開啟 Platform 隧道設定</string>

@@ -109,7 +109,7 @@
     <string name="rc_tunnel_guide_chatgpt_key">2. Utwórz ograniczony klucz wykonawczy w organizacji Platform tego tunelu z uprawnieniami Tunnels Read + Use.</string>
     <string name="rc_tunnel_guide_chatgpt_apply">3. Wklej identyfikator tunelu i klucz wykonawczy do control, zastosuj zmiany i rozpocznij sesję.</string>
     <string name="rc_tunnel_guide_cloudflare_tunnel">1. Utwórz lub wybierz zdalnie zarządzany tunel Cloudflared. Otwórz Overview, wybierz Add a replica i skopiuj token z polecenia instalacji.</string>
-    <string name="rc_tunnel_guide_cloudflare_route">2. W sekcji Routes dodaj trasę opublikowanej aplikacji dla swojej nazwy hosta do http://127.0.0.1:8766.</string>
+    <string name="rc_tunnel_guide_cloudflare_route">2. W sekcji Routes dodaj trasę opublikowanej aplikacji dla swojej nazwy hosta do %1$s.</string>
     <string name="rc_tunnel_guide_cloudflare_apply">3. Wklej token łącznika do control, zastosuj zmiany i rozpocznij sesję.</string>
     <string name="rc_tunnel_guide_cloudflare_client">4. Odsłoń token klienta w control. Ustaw adres klienta MCP na https://your-hostname/mcp i użyj tokenu klienta jako tokenu Bearer.</string>
     <string name="rc_tunnel_guide_open_platform_tunnels">Otwórz ustawienia tuneli Platform</string>

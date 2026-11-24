@@ -4,7 +4,7 @@ internal object PhoneBridgeNative {
     init { System.loadLibrary("phone_bridge") }
 
     @JvmStatic external fun start(mcpToken: String, pairToken: String, appFilesDir: String?,
-        topicsBridge: Class<*>): Boolean
+        topicsBridge: Class<*>, mcpPort: Int, pairPort: Int): Boolean
     @JvmStatic external fun withToolDataLock(action: Runnable): Boolean
     @JvmStatic external fun prepareAppStorage()
     @JvmStatic external fun stop()

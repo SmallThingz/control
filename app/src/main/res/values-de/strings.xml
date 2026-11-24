@@ -109,7 +109,7 @@
     <string name="rc_tunnel_guide_chatgpt_key">2. Erstellen Sie in der Platform-Organisation des Tunnels einen eingeschränkten Laufzeitschlüssel mit Tunnels Read + Use-Zugriff.</string>
     <string name="rc_tunnel_guide_chatgpt_apply">3. Fügen Sie Tunnel-ID und Laufzeitschlüssel in control ein, übernehmen Sie die Änderungen und starten Sie eine Sitzung.</string>
     <string name="rc_tunnel_guide_cloudflare_tunnel">1. Erstellen oder wählen Sie einen fernverwalteten Cloudflared-Tunnel. Öffnen Sie Overview, wählen Sie Add a replica und kopieren Sie das Token aus dem Installationsbefehl.</string>
-    <string name="rc_tunnel_guide_cloudflare_route">2. Fügen Sie unter Routes eine veröffentlichte Anwendungsroute für Ihren Hostnamen zu http://127.0.0.1:8766 hinzu.</string>
+    <string name="rc_tunnel_guide_cloudflare_route">2. Fügen Sie unter Routes eine veröffentlichte Anwendungsroute für Ihren Hostnamen zu %1$s hinzu.</string>
     <string name="rc_tunnel_guide_cloudflare_apply">3. Fügen Sie das Connector-Token in control ein, übernehmen Sie die Änderungen und starten Sie eine Sitzung.</string>
     <string name="rc_tunnel_guide_cloudflare_client">4. Zeigen Sie das Client-Token in control an. Setzen Sie die URL Ihres MCP-Clients auf https://your-hostname/mcp und verwenden Sie das Client-Token als Bearer-Token.</string>
     <string name="rc_tunnel_guide_open_platform_tunnels">Platform-Tunneleinstellungen öffnen</string>

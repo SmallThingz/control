@@ -10,7 +10,7 @@ import java.net.URL
 /** Exercises the same authenticated MCP endpoint as an external client, without queuing a device action. */
 internal object PhoneMcpCheck {
     private const val version = "2025-11-25"
-    private val endpoint = URL("http://127.0.0.1:8766/mcp")
+    private val endpoint = URL(PhoneRuntimeEndpoints.current.mcpUrl)
 
     fun check(token: String): String {
         val client = Client(token)

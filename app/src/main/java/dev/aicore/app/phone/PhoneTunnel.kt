@@ -185,7 +185,7 @@ internal object PhoneTunnel {
             val cloudflarePort = if (chatGpt != null) {
                 args += listOf("run", "--control-plane.tunnel-id", chatGpt.tunnelId,
                     "--control-plane.api-key", "env:RC_TUNNEL_API_KEY",
-                    "--mcp.server-url", "http://127.0.0.1:8766/mcp",
+                    "--mcp.server-url", PhoneRuntimeEndpoints.current.mcpUrl,
                     "--mcp.extra-headers", "Authorization: env:RC_TUNNEL_MCP_AUTH",
                     "--mcp.discovery-extra-headers", "Authorization: env:RC_TUNNEL_MCP_AUTH",
                     "--mcp.startup-wait-timeout", "15s", "--health.listen-addr", "127.0.0.1:0",

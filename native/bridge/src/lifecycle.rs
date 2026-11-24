@@ -1,9 +1,28 @@
+/// JNI accepts signed Java ints. Validate before narrowing, and never accept a host address.
+#[cfg(any(target_os = "android", test))]
+fn listener_addresses(
+    mcp_port: i32,
+    pair_port: i32,
+) -> Option<(std::net::SocketAddrV4, std::net::SocketAddrV4)> {
+    use std::net::{Ipv4Addr, SocketAddrV4};
+    if !(1024..=65535).contains(&mcp_port)
+        || !(1024..=65535).contains(&pair_port)
+        || mcp_port == pair_port
+    {
+        return None;
+    }
+    Some((
+        SocketAddrV4::new(Ipv4Addr::LOCALHOST, mcp_port as u16),
+        SocketAddrV4::new(Ipv4Addr::LOCALHOST, pair_port as u16),
+    ))
+}
+
 #[cfg(target_os = "android")]
 mod android {
     use crate::app_tools::{
         AppTools, FileSnapshotAuthority, FileSnapshotRetirement, TopicDispatcher,
     };
-    use jni_sys::{JNIEnv, jboolean, jclass, jstring};
+    use jni_sys::{JNIEnv, jboolean, jclass, jint, jstring};
     use std::{
         path::PathBuf,
         sync::{Arc, Mutex, mpsc},
@@ -77,7 +96,12 @@ mod android {
         pair: jstring,
         files_dir: jstring,
         topics_bridge: jclass,
+        mcp_port: jint,
+        pair_port: jint,
     ) -> jboolean {
+        let Some((mcp_address, pair_address)) = super::listener_addresses(mcp_port, pair_port) else {
+            return 0;
+        };
         let (Some(mcp), Some(pair)) = (unsafe { key(env, mcp) }, unsafe { key(env, pair) }) else {
             return 0;
         };
@@ -131,8 +155,8 @@ mod android {
                 }
                 rt.block_on(async move {
                     let (Ok(m), Ok(p)) = (
-                        TcpListener::bind("127.0.0.1:8766").await,
-                        TcpListener::bind("127.0.0.1:8765").await,
+                        TcpListener::bind(mcp_address).await,
+                        TcpListener::bind(pair_address).await,
                     ) else {
                         return;
                     };
@@ -200,3 +224,38 @@ mod android {
 
 #[cfg(target_os = "android")]
 pub(crate) use android::java_string;
+
+#[cfg(test)]
+mod endpoint_tests {
+    use super::listener_addresses;
+    use std::net::Ipv4Addr;
+
+    #[test]
+    fn production_and_qa_addresses_are_distinct_ipv4_loopback() {
+        let production = listener_addresses(8766, 8765).unwrap();
+        let qa = listener_addresses(18766, 18765).unwrap();
+        assert_eq!((production.0.port(), production.1.port()), (8766, 8765));
+        assert_eq!((qa.0.port(), qa.1.port()), (18766, 18765));
+        for address in [production.0, production.1, qa.0, qa.1] {
+            assert_eq!(address.ip(), &Ipv4Addr::LOCALHOST);
+        }
+    }
+
+    #[test]
+    fn rejects_invalid_java_ports_before_narrowing() {
+        for invalid in [i32::MIN, -1, 0, 1, 1023, 65536, 65536 + 18765, i32::MAX] {
+            assert!(listener_addresses(invalid, 18765).is_none());
+            assert!(listener_addresses(18766, invalid).is_none());
+        }
+        for same in [1024, 8765, 18765, 65535] {
+            assert!(listener_addresses(same, same).is_none());
+        }
+    }
+
+    #[test]
+    fn accepts_both_unprivileged_port_boundaries_without_swapping() {
+        let (mcp, pair) = listener_addresses(1024, 65535).unwrap();
+        assert_eq!(mcp.port(), 1024);
+        assert_eq!(pair.port(), 65535);
+    }
+}

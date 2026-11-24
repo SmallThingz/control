@@ -109,7 +109,7 @@
     <string name="rc_tunnel_guide_chatgpt_key">2. 해당 터널의 Platform 조직에서 Tunnels Read + Use 권한이 있는 제한된 런타임 키를 만드세요.</string>
     <string name="rc_tunnel_guide_chatgpt_apply">3. control에 터널 ID와 런타임 키를 붙여넣고 변경사항을 적용한 다음 세션을 시작하세요.</string>
     <string name="rc_tunnel_guide_cloudflare_tunnel">1. 원격 관리 Cloudflared 터널을 만들거나 선택하세요. Overview에서 Add a replica를 선택하고 설치 명령의 토큰을 복사하세요.</string>
-    <string name="rc_tunnel_guide_cloudflare_route">2. Routes에서 호스트 이름의 공개 애플리케이션 경로를 추가하고 http://127.0.0.1:8766 주소로 연결하세요.</string>
+    <string name="rc_tunnel_guide_cloudflare_route">2. Routes에서 호스트 이름의 공개 애플리케이션 경로를 추가하고 %1$s 주소로 연결하세요.</string>
     <string name="rc_tunnel_guide_cloudflare_apply">3. control에 커넥터 토큰을 붙여넣고 변경사항을 적용한 다음 세션을 시작하세요.</string>
     <string name="rc_tunnel_guide_cloudflare_client">4. control에서 클라이언트 토큰을 표시하세요. MCP 클라이언트 URL을 https://your-hostname/mcp 주소로 설정하고 클라이언트 토큰을 Bearer 토큰으로 사용하세요.</string>
     <string name="rc_tunnel_guide_open_platform_tunnels">Platform 터널 설정 열기</string>

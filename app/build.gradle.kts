@@ -151,6 +151,8 @@ android {
         versionCode = rcVersionCode
         versionName = "0.1.0"
         buildConfigField("boolean", "PRIVATE_CHATGPT_BOOTSTRAP", "false")
+        buildConfigField("int", "PHONE_PAIR_PORT", "8765")
+        buildConfigField("int", "PHONE_MCP_PORT", "8766")
         ndk { abiFilters += "arm64-v8a" }
     }
     buildFeatures {
@@ -166,6 +168,17 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+        // This variant inherits only release; privateQa's generated assets are never a source.
+        create("uiQa") {
+            initWith(getByName("release"))
+            matchingFallbacks += listOf("release")
+            applicationIdSuffix = ".uiqa.cloud"
+            versionNameSuffix = "-uiqa.cloud"
+            isDebuggable = false
+            buildConfigField("boolean", "PRIVATE_CHATGPT_BOOTSTRAP", "false")
+            buildConfigField("int", "PHONE_PAIR_PORT", "18765")
+            buildConfigField("int", "PHONE_MCP_PORT", "18766")
         }
         if (privateChatGptFile != null) create("privateQa") {
             initWith(getByName("release"))
@@ -251,6 +264,16 @@ if (privateChatGptFile != null) {
     androidComponents.onVariants(androidComponents.selector().withBuildType("privateQa")) { variant ->
         variant.sources.assets?.addGeneratedSourceDirectory(privateTunnel) { it.assetDirectory }
     }
+}
+
+// UI QA shares only credential-free production payloads, even when privateQa is also configured.
+androidComponents.onVariants(androidComponents.selector().withBuildType("uiQa")) { variant ->
+    variant.sources.jniLibs?.addGeneratedSourceDirectory(releaseClients) { it.jniDirectory }
+    variant.sources.assets?.addGeneratedSourceDirectory(releaseClients) { it.licenseDirectory }
+    val verifyUiQaTunnelApk = tasks.register<VerifyReleaseTunnelApk>("verifyUiQaTunnelApk") {
+        apkDirectory.set(variant.artifacts.get(SingleArtifact.APK))
+    }
+    tasks.matching { it.name == "assembleUiQa" }.configureEach { dependsOn(verifyUiQaTunnelApk) }
 }
 
 dependencies {

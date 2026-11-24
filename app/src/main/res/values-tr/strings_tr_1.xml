@@ -109,7 +109,7 @@
     <string name="rc_tunnel_guide_chatgpt_key">2. Tünelin Platform kuruluşunda Tunnels Read + Use erişimine sahip kısıtlı bir çalışma zamanı anahtarı oluşturun.</string>
     <string name="rc_tunnel_guide_chatgpt_apply">3. Tünel kimliğini ve çalışma zamanı anahtarını control içine yapıştırın, değişiklikleri uygulayın ve oturum başlatın.</string>
     <string name="rc_tunnel_guide_cloudflare_tunnel">1. Uzaktan yönetilen bir Cloudflared tüneli oluşturun veya seçin. Overview bölümünü açın, Add a replica seçeneğini seçin ve kurulum komutundaki belirteci kopyalayın.</string>
-    <string name="rc_tunnel_guide_cloudflare_route">2. Routes altında, ana makine adınız için http://127.0.0.1:8766 adresine bir yayımlanmış uygulama rotası ekleyin.</string>
+    <string name="rc_tunnel_guide_cloudflare_route">2. Routes altında, ana makine adınız için %1$s adresine bir yayımlanmış uygulama rotası ekleyin.</string>
     <string name="rc_tunnel_guide_cloudflare_apply">3. Bağlayıcı belirtecini control içine yapıştırın, değişiklikleri uygulayın ve oturum başlatın.</string>
     <string name="rc_tunnel_guide_cloudflare_client">4. control içindeki İstemci belirtecini gösterin. MCP istemci adresini https://your-hostname/mcp olarak ayarlayın ve İstemci belirtecini bearer belirteci olarak kullanın.</string>
     <string name="rc_tunnel_guide_open_platform_tunnels">Platform tünel ayarlarını aç</string>

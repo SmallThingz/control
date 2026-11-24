@@ -470,7 +470,7 @@
     <string name="rc_tunnel_guide_chatgpt_tunnel">1. Platform ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਟਨਲ ਬਣਾਓ ਜਾਂ ਚੁਣੋ, ਇਸਨੂੰ ਆਪਣੇ ChatGPT ਵਰਕਸਪੇਸ ਨਾਲ ਜੋੜੋ ਅਤੇ ਇਸਦੀ ਟਨਲ ID ਕਾਪੀ ਕਰੋ।</string>
     <string name="rc_tunnel_guide_cloudflare_apply">3. Control ਵਿੱਚ ਕਨੈਕਟਰ ਟੋਕਨ ਪੇਸਟ ਕਰੋ, ਤਬਦੀਲੀਆਂ ਲਾਗੂ ਕਰੋ ਅਤੇ ਸੈਸ਼ਨ ਸ਼ੁਰੂ ਕਰੋ।</string>
     <string name="rc_tunnel_guide_cloudflare_client">4. Control ਵਿੱਚ ਕਲਾਇੰਟ ਟੋਕਨ ਦਿਖਾਓ। ਆਪਣੇ MCP ਕਲਾਇੰਟ ਦਾ URL https://your-hostname/mcp ਰੱਖੋ ਅਤੇ ਕਲਾਇੰਟ ਟੋਕਨ ਨੂੰ ਇਸਦੇ bearer token ਵਜੋਂ ਵਰਤੋ।</string>
-    <string name="rc_tunnel_guide_cloudflare_route">2. Routes ਵਿੱਚ ਆਪਣੇ ਹੋਸਟਨੇਮ ਲਈ http://127.0.0.1:8766 ਵੱਲ ਪ੍ਰਕਾਸ਼ਿਤ ਐਪਲੀਕੇਸ਼ਨ ਰੂਟ ਜੋੜੋ।</string>
+    <string name="rc_tunnel_guide_cloudflare_route">2. Routes ਵਿੱਚ ਆਪਣੇ ਹੋਸਟਨੇਮ ਲਈ %1$s ਵੱਲ ਪ੍ਰਕਾਸ਼ਿਤ ਐਪਲੀਕੇਸ਼ਨ ਰੂਟ ਜੋੜੋ।</string>
     <string name="rc_tunnel_guide_cloudflare_title">Cloudflare ਟਨਲ ਸੈੱਟਅੱਪ</string>
     <string name="rc_tunnel_guide_cloudflare_tunnel">1. ਦੂਰੋਂ ਪ੍ਰਬੰਧਿਤ Cloudflared ਟਨਲ ਬਣਾਓ ਜਾਂ ਚੁਣੋ। ਇਸਦਾ Overview ਖੋਲ੍ਹੋ, Add a replica ਚੁਣੋ ਅਤੇ ਇੰਸਟਾਲ ਕਮਾਂਡ ਵਿੱਚੋਂ ਟੋਕਨ ਕਾਪੀ ਕਰੋ।</string>
     <string name="rc_tunnel_guide_link_unavailable">ਇਹ ਲਿੰਕ ਨਹੀਂ ਖੁੱਲ੍ਹ ਸਕਿਆ। ਬ੍ਰਾਊਜ਼ਰ ਉਪਲਬਧ ਹੋਣ ਉੱਤੇ ਫਿਰ ਕੋਸ਼ਿਸ਼ ਕਰੋ।</string>

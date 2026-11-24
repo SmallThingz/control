@@ -109,7 +109,7 @@
     <string name="rc_tunnel_guide_chatgpt_key">2. Создайте ограниченный ключ среды выполнения в организации Platform, которой принадлежит туннель, с правами Tunnels Read + Use.</string>
     <string name="rc_tunnel_guide_chatgpt_apply">3. Вставьте ID туннеля и ключ среды выполнения в control, примените изменения и начните сеанс.</string>
     <string name="rc_tunnel_guide_cloudflare_tunnel">1. Создайте или выберите удалённо управляемый туннель Cloudflared. Откройте Overview, выберите Add a replica и скопируйте токен из команды установки.</string>
-    <string name="rc_tunnel_guide_cloudflare_route">2. В разделе Routes добавьте маршрут опубликованного приложения для вашего имени хоста на http://127.0.0.1:8766.</string>
+    <string name="rc_tunnel_guide_cloudflare_route">2. В разделе Routes добавьте маршрут опубликованного приложения для вашего имени хоста на %1$s.</string>
     <string name="rc_tunnel_guide_cloudflare_apply">3. Вставьте токен коннектора в control, примените изменения и начните сеанс.</string>
     <string name="rc_tunnel_guide_cloudflare_client">4. Покажите токен клиента в control. Укажите https://your-hostname/mcp как URL MCP-клиента и используйте токен клиента как bearer-токен.</string>
     <string name="rc_tunnel_guide_open_platform_tunnels">Открыть настройки туннелей Platform</string>

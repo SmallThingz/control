@@ -12,7 +12,7 @@
     <string name="rc_tunnel_guide_chatgpt_key">۲. در سازمان Platform مربوط به تونل، یک کلید زمان اجرا با دسترسی محدود Tunnels Read + Use بسازید.</string>
     <string name="rc_tunnel_guide_chatgpt_apply">۳. شناسهٔ تونل و کلید زمان اجرا را در control وارد کنید، تغییرات را اعمال کنید و یک نشست آغاز کنید.</string>
     <string name="rc_tunnel_guide_cloudflare_tunnel">۱. یک تونل Cloudflared با مدیریت از راه دور بسازید یا انتخاب کنید. بخش Overview را باز کنید، Add a replica را بزنید و توکن را از دستور نصب کپی کنید.</string>
-    <string name="rc_tunnel_guide_cloudflare_route">۲. در بخش Routes، یک مسیر برنامهٔ منتشرشده برای نام میزبان خود به http://127.0.0.1:8766 اضافه کنید.</string>
+    <string name="rc_tunnel_guide_cloudflare_route">۲. در بخش Routes، یک مسیر برنامهٔ منتشرشده برای نام میزبان خود به %1$s اضافه کنید.</string>
     <string name="rc_tunnel_guide_cloudflare_apply">۳. توکن اتصال‌دهنده را در control وارد کنید، تغییرات را اعمال کنید و یک نشست آغاز کنید.</string>
     <string name="rc_tunnel_guide_cloudflare_client">۴. توکن کلاینت را در control نمایش دهید. نشانی کلاینت MCP را روی https://your-hostname/mcp بگذارید و از توکن کلاینت به‌عنوان توکن bearer استفاده کنید.</string>
     <string name="rc_tunnel_guide_open_platform_tunnels">باز کردن تنظیمات تونل Platform</string>

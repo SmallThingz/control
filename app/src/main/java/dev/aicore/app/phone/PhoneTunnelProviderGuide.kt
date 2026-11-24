@@ -40,7 +40,11 @@ internal class PhoneTunnelProviderGuide(
         links.clear()
         error.visibility = View.GONE
         provider.guideSteps.forEachIndexed { index, step ->
-            val instructions = style.text(role = NativeTypographyRole.BODY_MEDIUM).apply { setText(step.instructions) }
+            val instructions = style.text(role = NativeTypographyRole.BODY_MEDIUM).apply {
+                text = if (step.instructions == R.string.rc_tunnel_guide_cloudflare_route) {
+                    context.getString(step.instructions, PhoneRuntimeEndpoints.current.mcpOrigin)
+                } else context.getString(step.instructions)
+            }
             view.addView(instructions, LinearLayout.LayoutParams(-1, -2).apply {
                 if (index > 0) topMargin = style.dp(12)
             })

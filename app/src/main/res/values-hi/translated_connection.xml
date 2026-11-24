@@ -7,7 +7,7 @@
     <string name="rc_tunnel_guide_chatgpt_key">2. टनल के Platform संगठन में Tunnels Read + Use अनुमति वाली सीमित रनटाइम कुंजी बनाएँ।</string>
     <string name="rc_tunnel_guide_chatgpt_apply">3. Control में टनल ID और रनटाइम कुंजी पेस्ट करें, बदलाव लागू करें और सेशन शुरू करें।</string>
     <string name="rc_tunnel_guide_cloudflare_tunnel">1. दूर से प्रबंधित Cloudflared टनल बनाएँ या चुनें। उसका Overview खोलें, Add a replica चुनें और इंस्टॉल कमांड से टोकन कॉपी करें।</string>
-    <string name="rc_tunnel_guide_cloudflare_route">2. Routes में अपने होस्टनेम के लिए http://127.0.0.1:8766 पर जाने वाला प्रकाशित ऐप्लिकेशन रूट जोड़ें।</string>
+    <string name="rc_tunnel_guide_cloudflare_route">2. Routes में अपने होस्टनेम के लिए %1$s पर जाने वाला प्रकाशित ऐप्लिकेशन रूट जोड़ें।</string>
     <string name="rc_tunnel_guide_cloudflare_apply">3. Control में कनेक्टर टोकन पेस्ट करें, बदलाव लागू करें और सेशन शुरू करें।</string>
     <string name="rc_tunnel_guide_cloudflare_client">4. Control में क्लाइंट टोकन दिखाएँ। अपने MCP क्लाइंट का URL https://your-hostname/mcp रखें और क्लाइंट टोकन को उसके bearer token के तौर पर इस्तेमाल करें।</string>
     <string name="rc_tunnel_guide_open_platform_tunnels">Platform की टनल सेटिंग खोलें</string>

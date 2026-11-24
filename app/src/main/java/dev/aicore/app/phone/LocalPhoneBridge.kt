@@ -11,7 +11,9 @@ internal class LocalPhoneBridge(
 ) {
     companion object {
         val shared = LocalPhoneBridge({ bearer, pairingToken ->
-            PhoneBridgeNative.start(bearer, pairingToken, PhoneAppTools.filesDir(), PhoneAppTools::class.java)
+            val endpoints = PhoneRuntimeEndpoints.current
+            PhoneBridgeNative.start(bearer, pairingToken, PhoneAppTools.filesDir(), PhoneAppTools::class.java,
+                endpoints.mcpPort, endpoints.pairPort)
         }, { PhoneBridgeNative.stop() }, { PhoneBridgeNative.isRunning() }, PhoneTunnel::listenerChanged)
     }
 

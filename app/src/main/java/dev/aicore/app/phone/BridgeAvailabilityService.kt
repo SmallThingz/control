@@ -394,7 +394,7 @@ class BridgeAvailabilityService : Service() {
                 updateNotification(R.string.rc_background_targets_unavailable)
                 return@refreshBackgroundTargets
             }
-            val endpoint = "http://127.0.0.1:8765"
+            val endpoint = PhoneRuntimeEndpoints.current.pairOrigin
             val pairing = PhoneActivity.randomToken()
             val session = PhoneSession(applicationContext, PhoneTransport(endpoint, pairing), targets, shizukuUid,
                 execution, requireNotNull(McpBearer.supplied(credential.bearer)), backgroundNotificationsMissing = false,
