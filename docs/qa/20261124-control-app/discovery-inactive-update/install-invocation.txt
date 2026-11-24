@@ -1,0 +1,1 @@
+pm install -r --user 0 /data/local/tmp/control-qa-active-recovery-20261124/control-discovery-uiqa.apk

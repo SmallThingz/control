@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "scope": "All files immediately in this evidence directory except manifest.json itself.",
+  "files": {
+    "README.md": {
+      "kind": "authored_documentation",
+      "bytes": 3787,
+      "sha256": "7f8e95771431fe80ccac3fd60a455ff41b74a70009d64e86cd3a430853894521"
+    },
+    "after.json": {
+      "kind": "coordinator_provided_original_receipt",
+      "bytes": 2056,
+      "sha256": "e22166e63bf9278e994aa4fe92673c1ae9f0301ff921a200bc281ac4e25a254e"
+    },
+    "before.json": {
+      "kind": "coordinator_provided_original_receipt",
+      "bytes": 2056,
+      "sha256": "cae9a999f693e5813b8d5e0694b98ce29df153ae8e657618e0b5c2795b1bb6a6"
+    },
+    "collector-source.json": {
+      "kind": "authored_documentation",
+      "bytes": 883,
+      "sha256": "2fab8d2aac62e34adb82bb8b10b353dc514417b5aa2483d3d9cbba572f1cf943"
+    },
+    "compare.json": {
+      "kind": "coordinator_provided_original_receipt",
+      "bytes": 802,
+      "sha256": "39a225f7946477082fd72ed82fbd992c9767cd52edaa2119ad92337c5a298b4b"
+    },
+    "install-invocation.txt": {
+      "kind": "authored_documentation",
+      "bytes": 102,
+      "sha256": "8857b9e2005a5129140dd62732e5f44e339d85396b242aff7b5bda0a9d885bc3"
+    },
+    "install.json": {
+      "kind": "coordinator_provided_original_receipt",
+      "bytes": 62,
+      "sha256": "f532f6f6b06499a93b842c83a0e4b62782dc34d1604bee154d9ca0478f46f532"
+    }
+  }
+}

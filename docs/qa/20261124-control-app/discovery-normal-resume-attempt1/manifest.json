@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "scope": "All files immediately in this evidence directory except manifest.json itself.",
+  "files": {
+    "README.md": {
+      "kind": "authored_documentation",
+      "bytes": 3878,
+      "sha256": "e53282bdc184d8a94ec7833e1212d271cd0af12a1488d0f50aba887f48a99cee"
+    },
+    "normal-resume-attempt1-result.json": {
+      "kind": "lossless_original_evidence",
+      "source": ".tmp/control-discovery-candidate/device/normal-resume-attempt1-result.json",
+      "source_bytes": 1442,
+      "source_sha256": "1facecc22e0ce8f86fc3e8df8ca0f281100bb9f5a74c7c517d4e566e66c6abfb",
+      "encoding": "identity",
+      "bytes": 1442,
+      "sha256": "1facecc22e0ce8f86fc3e8df8ca0f281100bb9f5a74c7c517d4e566e66c6abfb"
+    },
+    "normal-resume-attempt1.txt.gz": {
+      "kind": "lossless_original_evidence",
+      "source": ".tmp/control-discovery-candidate/device/normal-resume-attempt1.txt",
+      "source_bytes": 21831,
+      "source_sha256": "b3f948d01a87f96b97dc51b1c970c3cc438b6b33de7f45312dca4a1f7fc40813",
+      "encoding": "gzip",
+      "bytes": 1756,
+      "sha256": "26ec15eeb712f34b8b6af31dfab22da4c07881a331ad6a1d17aaaae13c630545"
+    }
+  }
+}

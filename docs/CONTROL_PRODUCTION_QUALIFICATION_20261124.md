@@ -9,7 +9,8 @@ the device target. Only the coordinator operates the phone.
 
 ## Current integration
 
-The latest discovery candidate is **build/static evidence only**. Control
+The latest discovery candidate has **passing build/static and inactive-update
+evidence, followed by a failed private-v4 normal-resume attempt**. Control
 `0948e62` / library `b264272` builds QA, release and physical-test artifacts,
 QA lint and release vital lint with exit 0 and `source_unchanged=true`, completed
 at **15:03:42 UTC**. The discovery fix integrates as `a3aae84`, retaining
@@ -31,7 +32,10 @@ No phone performance improvement has been measured.
   signature-verification receipts and [exact artifact identities](qa/20261124-control-app/discovery-candidate/artifact-identity.json).
   The QA [packaging audit](qa/20261124-control-app/discovery-candidate/app-audit.json)
   passes signature, manifest, credential-asset absence and 16 KiB checks.
-  This audit is not acceptance of a newly signed production release.
+  This QA audit is separate from the completed [production signing qualification](qa/20261124-control-app/discovery-candidate-signing/README.md):
+  release `c2f6adc1…`, certificate `7ec1120a…`, version code 36, arm64-only,
+  non-debuggable/non-profileable, with no bootstrap credential assets. That
+  packaging/signing qualification includes no production installation or runtime pass.
 - The [physical pairing](qa/20261124-control-app/discovery-candidate/candidate-physical-abi.json)
   and [private-v4 pairing](qa/20261124-control-app/discovery-candidate/candidate-private-v4-abi.json)
   each pass bounded symbolic ABI checks with zero missing types, methods or fields;
@@ -45,17 +49,44 @@ No phone performance improvement has been measured.
   also records verified mapping archives. These are preserved build outputs,
   not device execution evidence.
 
-At the coordinator's current phone checkpoint, the app is still the older
-**52e** build. **QA `9beca481…` is not installed; physical observer `cfd85478…`
-has not run.** Its fullscreen-contract conflict must be resolved before use.
-The user's preference is **floating-only**: preserve the live **421 dp width**
-and the current rotation-specific height/bounds. Do not maximize the task,
-substitute fullscreen qualification, or impose a height from another rotation
-to make admission pass. Existing historical b264/52e results below do not
-qualify this new candidate or override that window contract.
+**QA `9beca481…` is now installed** over 52e `34dd5021…` by one reported
+`pm install -r --user 0` invocation. All **12 inactive-update checks pass**:
+QA UID 10709 and all five captured preference files are preserved; production
+APK/process and 8765/8766 listener identities match across the two samples.
+QA service and 18765/18766 listeners are absent in both samples. The
+[update archive](qa/20261124-control-app/discovery-inactive-update/README.md)
+preserves the exact reported command, unchanged receipts, manifest and collector
+hash, explicitly measured **after** the run. This is data-preserving inactive
+replacement evidence, not active transport recovery or continuous isolation.
 
-The coordinator verified restoration of the normal floating reference with one
-normal mini-window tap, preserving **QA task 8787, its window and PID**. At
+The new **private-v4 normal-resume attempt FAILED** on QA `9beca481…` with
+observer `cb2aa0ed…`. The first recreation inherited and verified its window;
+the second reached `Activity creation outside admitted QA display` and
+`Process crashed.` There is no JUnit pass or cleanup receipt. The
+[failed-attempt archive](qa/20261124-control-app/discovery-normal-resume-attempt1/README.md)
+preserves the raw transcript (SHA-256 `b3f948d0…`) and original failed result.
+The coordinator later found display 290 absent from current AM/WM state; this
+does not establish in-run cleanup. Task 8794 was identified as `com.miui.home`
+MAIN/LAUNCHER, flags `0x10200000`, distinct from harness `0x18800000`, and was
+left untouched. **No causal attribution to that task is established.** The
+admission failure remains under investigation. No provider token has been
+entered and no active QA service has been established.
+
+Physical observer `cfd85478…` has not run; its fullscreen contract does not
+qualify the requested floating layout. The new fresh-process floating runner
+is a source candidate, not a device pass. The user's preference is
+**floating-only**, preserving data and the requested **421 dp width** and
+rotation-specific layout, not preserving a PID forever. The coordinator may
+normally close the owned QA window and use a fresh instrumentation process.
+At rotation 3, admit **1220 × 1830 logical px, density 464 dpi** before app-window
+visibility; independently verify the new unobstructed placement and displayed
+scale. Do not mutate other apps/window settings, substitute fullscreen, or
+impose a height from another rotation. The rejected no-restart approach is
+abandoned, with earlier failure evidence retained.
+
+Before the update, the coordinator verified restoration of the normal floating
+reference with one normal mini-window tap, preserving **QA task 8787, its window
+and PID**. At
 rotation **270°**, density **464 dpi**, the logical window is **1220 × 1830 px
 (421 × 631 dp)**. Its displayed bounds are **[1886,130]–[2582,1174]**, or
 **696 × 1044 px** at approximately **0.57 scale**. The inspected screenshot is
@@ -73,8 +104,9 @@ probe with **19 passing offline mocked tests**, as recorded in its commit.
 The [recovery recipe](qa/20261124-control-app/recovery/README.md) and
 [helper tests](../scripts/qa_recovery_edge_test.py) remain distinct from actual
 connector readiness or recovery qualification. **Production readiness remains
-unaccepted**; candidate installation, floating-window runtime, performance and
-recovery evidence are still required.
+unaccepted**; successful floating-window runtime, performance and active recovery
+evidence are still required. Inactive candidate installation is now established
+within the bounded update evidence above.
 
 The preceding b264 candidate at Control `4eb949c` has a completed **11m 51s** app
 build with all 434 captured inputs matching source and an unchanged-source
