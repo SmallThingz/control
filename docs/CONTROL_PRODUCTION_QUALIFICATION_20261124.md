@@ -5,7 +5,9 @@ working, highly performant, production-ready application. The prior cloud
 handoff is historical evidence, not acceptance. This work remains active until
 the application and release candidate are qualified and council objections
 are resolved. Source work/builds are in the authorized cloud checkouts; CM and
-a distinct USB handset are device targets. Only the coordinator operates them.
+a distinct USB handset are device targets. Since the user’s renewed parallel-work
+request at 23:52 UTC, root operates USB and Averroes exclusively operates CM;
+Halley supports CM backend/UI source work. Each phone has one active input owner.
 
 ## Current integration
 
@@ -176,8 +178,15 @@ misattributed task summaries repeated after `ActivityTaskSupervisor state:` to
 the last primary display. A narrow section-boundary fix passed eight new parser
 controls and 22 retained core checks. A fresh placement read observed the CM
 mini-window moved to physical [877,151,1182,639], with IME hidden. Its position
-is preserved. One new guarded normal launch using that fresh context is in
-progress; no launch result or visual fit is yet claimed. An earlier
+is preserved. The second launch held before dispatch on an OEM display-header newline issue.
+An exact null-IME/header normalization passed eight focused controls and 22
+retained core guards. The third launch then correctly held before dispatch when
+the user changed orientation. Later reads observed further user window changes;
+no new QA window or input has been sent by root. Averroes now owns fresh CM
+floating-window fitting and real provider/recovery flows. Root’s read-only
+focus/orientation/context streams are terminal and drained; the third launch’s
+original exit1/closed output is known, but its delayed first empty-EOF receipt
+returned INVALID_ARGUMENT and is not claimed as observed. An earlier
 read-only manual02 request lost its continuation proof during runtime reset; its
 terminal outcome remains unknown and it was not replayed. Hidden task8831 remains
 untouched; fresh prelaunch checks pin the current windows and display profile,
@@ -1179,3 +1188,12 @@ success or by the earlier one-test probe.
   public connector binaries match the existing pins exactly; only those binaries
   and their public notices are being exported for reproducible packaging. No
   credential assets or live-app data are exported by this operation.
+
+At the 23:56 UTC coordination checkpoint, the exact F1 normal Home/Settings
+helper is staged on RD and source-reviewed, with actual visual observation still
+pending. Gallery owns an active USB font/rotation restoration interval, so root
+has sent no QA launch or input into that interval. Composite observer06’s offline
+two-app proof is complete; prospective update and diagnostic bindings proceed
+separately. Root will first measure F1 with unchanged observer9b. New dedicated
+workers cover Android MCP lifecycle and background-session restoration; their
+prospective source work does not change the installed-artifact claims above.
