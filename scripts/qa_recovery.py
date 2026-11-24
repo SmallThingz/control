@@ -34,7 +34,12 @@ def require(ok, code):
 
 def command(*args, empty_ok=False):
     # No shell expansion, overall deadline, CPU cap, retry or background monitor.
-    result = subprocess.run(args, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    # Termux Python needs its own library directory, but Android system commands
+    # must resolve Android's libraries. Keep the interpreter environment intact.
+    android_env = dict(os.environ)
+    android_env.pop("LD_LIBRARY_PATH", None)
+    android_env.pop("LD_PRELOAD", None)
+    result = subprocess.run(args, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env=android_env)
     require(result.returncode == 0 or (empty_ok and result.returncode == 1), "android_command_failed")
     require(len(result.stdout) <= 1024 * 1024, "android_metadata_too_large")
     return result.stdout.decode("utf-8", errors="replace")

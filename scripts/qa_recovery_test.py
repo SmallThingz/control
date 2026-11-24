@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import tempfile
+import subprocess
 import unittest
 from unittest.mock import patch
 
@@ -25,6 +26,20 @@ def snapshot():
 
 
 class SnapshotTests(unittest.TestCase):
+    def test_termux_linker_settings_do_not_break_android_command_or_change_parent(self):
+        def android_process(args, **kwargs):
+            env = kwargs.get("env", os.environ)
+            broken = "LD_LIBRARY_PATH" in env or "LD_PRELOAD" in env
+            return subprocess.CompletedProcess(args, 1 if broken else 0, b"android metadata\n")
+        with patch.dict(os.environ, {"LD_LIBRARY_PATH": "/fixture/termux/lib",
+                                     "LD_PRELOAD": "/fixture/termux/preload.so",
+                                     "QA_ENV_SENTINEL": "preserved"}):
+            with patch.object(qa.subprocess, "run", side_effect=android_process) as run:
+                self.assertEqual(qa.command("/system/bin/cmd", "package", "list"), "android metadata\n")
+                self.assertEqual(run.call_args.kwargs["env"]["QA_ENV_SENTINEL"], "preserved")
+            self.assertEqual(os.environ["LD_LIBRARY_PATH"], "/fixture/termux/lib")
+            self.assertEqual(os.environ["LD_PRELOAD"], "/fixture/termux/preload.so")
+
     def test_exact_package_uid_ignores_suffix_and_rejects_absence(self):
         text = f"package:{qa.QA}.test uid:10800\npackage:{qa.QA} uid:10700\n"
         self.assertEqual(qa.package_uid(text, qa.QA), 10700)

@@ -90,6 +90,13 @@ These helpers do not install APKs or signal processes. They are not watchdogs an
 do not create monitors/background jobs. Every invocation is root-operated and
 must be drained separately. A loopback MCP pass is not external connector proof.
 
+The first actual snapshot failed before installation: Android `cmd` inherited
+Termux Python's `LD_LIBRARY_PATH` and exited 1. A controlled read-only comparison
+exited 0 after removing the linker overrides only from the Android child process.
+`command()` now strips `LD_LIBRARY_PATH`/`LD_PRELOAD` for those children while
+preserving the interpreter's environment. This is a collector repair, not an app
+failure or update pass; the original failed snapshot and diagnostic are retained.
+
 ## Phase A: data-preserving QA replacement (executable now)
 
 1. Root verifies no other QA batch owns the package. Stage both helpers, audited
