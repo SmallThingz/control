@@ -5,6 +5,7 @@ public final class QaTestSelectionTest {
     public static void main(String[] args) {
         allow(QaTestSelection.PROBE, null, null, null);
         allow(QaTestSelection.PROBE, "probe", null, null);
+        allow(QaTestSelection.WRAPPERS, null, null, null);
         allow(QaTestSelection.WRAPPERS, "wrappers", null, null);
         allow(QaTestSelection.PERMISSION_FOCUS, "permission_focus", "true", null);
         allow(QaTestSelection.SENSITIVE_MODAL, "sensitive_modal", null, "true");
@@ -20,7 +21,55 @@ public final class QaTestSelectionTest {
         reject(QaTestSelection.SENSITIVE_MODAL, null, null, "true");
         reject(QaTestSelection.SENSITIVE_MODAL + ",unexpected.Test", "sensitive_modal", null, "true");
         reject(QaTestSelection.PROBE, "permission_focus", "true", null);
+        semanticSelections();
         System.out.println("QaTestSelection: " + checks + " checks passed");
+    }
+
+    private static void semanticSelections() {
+        String[] reviewed = {
+                "smallthingz.ui.components.ReverbApplicationWidgetsIntegrationTest",
+                "smallthingz.ui.reverb.ReverbInformationIntegrationTest",
+                "smallthingz.ui.components.ReverbCommandRecordIntegrationTest",
+                "smallthingz.ui.reverb.ReverbControlScreenIntegrationTest"
+        };
+        for (String selection : reviewed) {
+            allow(selection, "semantic", null, null);
+            // Other modes' opt-ins neither broaden nor replace this exact selection.
+            allow(selection, "semantic", "true", "true");
+            for (String mode : new String[] {null, "", "probe", "wrappers", "permission_focus",
+                    "sensitive_modal", "SEMANTIC", "semantic ", "semantic,probe"}) {
+                reject(selection, mode, "true", "true");
+            }
+            for (String invalid : new String[] {selection + "#anyMethod", selection + "*",
+                    selection + "$Nested", selection + "Extra", selection + ",", "," + selection,
+                    " " + selection, selection + " ", selection + "\n", selection + "\u0000",
+                    selection.substring(selection.lastIndexOf('.') + 1)}) {
+                reject(invalid, "semantic", "true", "true");
+            }
+            for (String other : reviewed) {
+                // Reject duplicates too: a single class is not a multi-class run.
+                reject(selection + "," + other, "semantic", "true", "true");
+            }
+            reject(selection + "," + QaTestSelection.PROBE, "semantic", "true", "true");
+            reject(QaTestSelection.PROBE + "," + selection, "semantic", "true", "true");
+        }
+        for (String excluded : new String[] {
+                "smallthingz.ui.components.ReverbBrowserPanelIntegrationTest",
+                "smallthingz.ui.components.ReverbBrowserChromeIntegrationTest",
+                "smallthingz.ui.components.ReverbAppChoiceIntegrationTest"
+        }) {
+            reject(excluded, "semantic", null, null);
+            reject(excluded, "semantic", "true", "true");
+            reject(excluded + "#anyMethod", "semantic", "true", "true");
+            reject(reviewed[0] + "," + excluded, "semantic", "true", "true");
+        }
+        for (String invalid : new String[] {null, "", "*", "smallthingz.ui.*",
+                "smallthingz.ui.components", "smallthingz.ui.components.*", "smallthingz.ui.reverb.*",
+                "smallthingz.ui.reverb.ReverbFutureIntegrationTest", String.join(",", reviewed),
+                QaTestSelection.PROBE, QaTestSelection.WRAPPERS, QaTestSelection.PERMISSION_FOCUS,
+                QaTestSelection.SENSITIVE_MODAL}) {
+            reject(invalid, "semantic", "true", "true");
+        }
     }
 
     private static void allow(String selection, String mode, String permission, String sensitive) {

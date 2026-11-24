@@ -193,6 +193,62 @@ selection sources are rejected. No combined/modal wildcard selection exists.
 These are source-reviewed fixture contracts; root must freeze their actual library
 revision and build the selected APK before runtime qualification.
 
+`cloudqa_mode=semantic` requires exactly **one whole class per invocation**, chosen
+from this source-reviewed allowlist at Kotlin UI
+`a8f1c7b86e6853b3a7c9abc4ba3adadd04f1fb98`:
+
+| Exact `class` argument | Tests | Reviewed window/input scope |
+| --- | ---: | --- |
+| `smallthingz.ui.components.ReverbApplicationWidgetsIntegrationTest` | 2 | Detached measurement/binding only; creates no Activity or window and never requests input. |
+| `smallthingz.ui.reverb.ReverbInformationIntegrationTest` | 4 | Existing fixture Activity; local link/toggle/permission/transfer callbacks only. No destination launch, actual grant or file transfer. |
+| `smallthingz.ui.components.ReverbCommandRecordIntegrationTest` | 7 | Existing fixture Activity and a windowless full-text body test; owned list traversal, focus and accessibility actions. Command/output strings are synthetic; no commands execute. |
+| `smallthingz.ui.reverb.ReverbControlScreenIntegrationTest` | 4 | Existing fixture Activity; synthetic credential editors disable IME-on-focus. Credential cleanup hides only through the focused fixture's own window token. |
+
+For example, supply `cloudqa_mode=semantic` and
+`class=smallthingz.ui.reverb.ReverbInformationIntegrationTest` to the existing
+isolated runner. Every Activity launch above targets only
+`NativeMenuAccessibilityTestActivity`; the windowless ApplicationWidgets class
+does not allocate a display. All callbacks and input dispatch stay local to the
+owned fixtures. The mode adds no Activity bypass, global input, system permission
+request or external-app launch. It does not change admission, poisoning or cleanup.
+The original four modes and their opt-in requirements remain unchanged.
+
+The semantic mode rejects absent/wrong modes, method suffixes, whitespace,
+duplicates, comma-separated classes (including two allowed classes), packages,
+wildcards and all unlisted classes. The runner's existing rejection of `package`
+and `testFile` arguments remains in force. No IME opt-in expands this allowlist.
+
+The other three reviewed whole classes remain **excluded**, including their
+otherwise local methods, because these methods show an interruptor `Dialog`
+without pre-show IME exclusion:
+
+| Excluded class (`smallthingz.ui.components.` prefix) | Blocking method |
+| --- | --- |
+| `ReverbBrowserPanelIntegrationTest` | `windowFocusLossCancelsPendingKeysAndDirectActions` |
+| `ReverbBrowserChromeIntegrationTest` | `popupFocusLossCancelsPendingKeysBeforeReadmission` |
+| `ReverbAppChoiceIntegrationTest` | `windowFocusLossRejectsDirectActionsAndRetiresThePendingActivationKey` |
+
+The current app-choice implementation is `ReverbAppChoicePicker`. Both it and
+`ReverbBrowserChromePopup` construct focusable `PopupWindow`s and set
+`INPUT_METHOD_NOT_NEEDED` before their first `showAsDropDown`. In
+[Android 16 PopupWindow](https://raw.githubusercontent.com/aosp-mirror/platform_frameworks_base/android16-release/core/java/android/widget/PopupWindow.java),
+`createPopupLayoutParams` calls `computeFlags` before `invokePopup`: this combination
+clears `NOT_FOCUSABLE` and sets `ALT_FOCUSABLE_IM`. Thus
+[WindowManager.LayoutParams.mayUseInputMethod](https://raw.githubusercontent.com/aosp-mirror/platform_frameworks_base/android16-release/core/java/android/view/WindowManager.java)
+returns false; this is an IME eligibility exclusion, not just a resize preference.
+It does not protect a separate Dialog. The Activity hook cannot protect that Dialog
+either, and no post-show flag repair would close its admission gap.
+
+Proposed library follow-up (not implemented or admitted here): a test-only
+`reverb_semantic_exclude_ime=true` opt-in that prepares and asserts
+`ALT_FOCUSABLE_IM`, clear `NOT_FOCUSABLE`, and `STATE_ALWAYS_HIDDEN` on each of
+those interruptor Dialogs **before** `show()`, with pre-show assertions of each
+popup's focusable/`INPUT_METHOD_NOT_NEEDED` policy. Root must coordinate that
+fixture change, freeze/review the new library revision, and require its opt-in
+before adding any of these three classes. An argument cannot retrofit the
+immutable `a8f1c7b` APK. These 17 admitted test methods are source selections,
+not instrumentation results or runtime isolation acceptance.
+
 ## Build handoff and limitations
 
 The init script now uses this maintained `src/`, not the archived `.tmp` copy.
