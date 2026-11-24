@@ -18,7 +18,7 @@ import java.util.concurrent.atomic.AtomicInteger
 internal class PhoneMcpProviderSettings(
     private val activity: Activity,
     private val style: PhoneStyle,
-    private val worker: Executor,
+    private val consentWorker: Executor,
     private val available: () -> Boolean,
     private val canEdit: () -> Boolean,
     private val onChanged: () -> Unit,
@@ -48,14 +48,31 @@ internal class PhoneMcpProviderSettings(
     val view get() = presentation.view
 
     private var discovery = Discovery.INITIAL
-    private var discoveryGeneration = 0L
-    private var discovering = false
     private var attempt: EnableAttempt? = null
     private var notice = 0
     private var closed = false
     private val draft = SettingsIntegrationDraft()
     private var applyFinished: ((Map<String, String?>?) -> Unit)? = null
     private val verified = SettingsIntegrationVerification()
+    private val discoveryRead = run {
+        // A slow package query may outlive this owner. Its worker retains no Activity callback after close.
+        val app = activity.applicationContext
+        val discoveryClient = client
+        val delivery = main
+        PhoneMcpProviderDiscovery(
+            delivery = Executor { delivery.post(it) },
+            read = {
+                check(app.getSystemService(UserManager::class.java)?.isUserUnlocked == true)
+                discoveryClient.providers()
+            },
+            onResult = { result ->
+                val installed = result.getOrNull()
+                discovery = if (installed == null) Discovery.UNAVAILABLE else Discovery.READY
+                if (installed != null) publishProviders(installed)
+                onChanged()
+            },
+        )
+    }
     val busy get() = applyFinished != null
     val hasDraft get() = draft.isDirty
 
@@ -109,22 +126,8 @@ internal class PhoneMcpProviderSettings(
     }
 
     fun refresh(force: Boolean = false) {
-        if (closed || !canEdit() || (discovering && !force)) return
-        discovering = true
-        val generation = ++discoveryGeneration
-        worker.execute {
-            val installed = runCatching {
-                check(activity.applicationContext.getSystemService(UserManager::class.java)?.isUserUnlocked == true)
-                client.providers()
-            }.getOrNull()
-            main.post {
-                if (closed || generation != discoveryGeneration) return@post
-                discovering = false
-                discovery = if (installed == null) Discovery.UNAVAILABLE else Discovery.READY
-                if (installed != null) publishProviders(installed)
-                onChanged()
-            }
-        }
+        if (closed || !canEdit()) return
+        discoveryRead.refresh(force)
     }
 
     fun render() {
@@ -193,7 +196,7 @@ internal class PhoneMcpProviderSettings(
         attempt = next
         notice = 0
         onChanged()
-        worker.execute {
+        consentWorker.execute {
             if (!next.admitted.get()) return@execute
             val result = runCatching { client.prepareEnable(providerId) }
             main.post {
@@ -246,7 +249,7 @@ internal class PhoneMcpProviderSettings(
     private fun completeEnable(current: EnableAttempt) {
         val request = requireNotNull(current.request)
         current.step = EnableStep.COMPLETING
-        worker.execute {
+        consentWorker.execute {
             if (!current.admitted.get()) return@execute
             val result = runCatching { client.verifyEnable(request, current.admitted::get) }
             main.post {
@@ -299,8 +302,7 @@ internal class PhoneMcpProviderSettings(
     }
 
     fun leaveSettings() {
-        ++discoveryGeneration
-        discovering = false
+        discoveryRead.invalidate()
         discardDraft()
         abandonAttempt()
         applyFinished = null
@@ -317,6 +319,7 @@ internal class PhoneMcpProviderSettings(
     override fun close() {
         closed = true
         leaveSettings()
+        discoveryRead.close()
         presentation.close()
     }
 

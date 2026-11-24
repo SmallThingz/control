@@ -335,7 +335,8 @@ class PhoneActivity : Activity() {
             .also(settings::addView)
         val advanced = column().also { normalSettingsSections = it; settings.addView(it) }
         providerSettings = PhoneMcpProviderSettings(
-            this, style, worker, ::providerSettingsAvailable, ::canEditProviderSettings, ::render, ::onSettingsEdited,
+            this, style, consentWorker = worker, available = ::providerSettingsAvailable,
+            canEdit = ::canEditProviderSettings, onChanged = ::render, onDraftEdited = ::onSettingsEdited,
         )
         advanced.addView(screenSections.integrations(getString(R.string.rc_settings_integrations), providerSettings.view))
         val controller = screenSections.controller()
