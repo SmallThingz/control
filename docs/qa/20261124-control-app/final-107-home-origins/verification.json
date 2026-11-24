@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "checks": {
+    "four_exact_activity_records": true,
+    "all_records_are_qa_task_8822": true,
+    "three_added_records_have_launcher_origin_and_main_flags": true,
+    "initial_record_has_root_shell_origin": true,
+    "selected_flags_retained_without_combining": true
+  },
+  "passed": 5,
+  "failed": 0,
+  "scope": "Only new 2090-byte derived origin record parsed; no phone query, raw dump, input, cleanup or old archive sweep."
+}

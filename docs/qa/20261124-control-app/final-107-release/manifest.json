@@ -1,0 +1,142 @@
+{
+  "schema": 1,
+  "scope": "Small public 107 release receipts and handoff; historical, unpublished and undeployed. Original failure retained. Excludes itself; no APK/mapping payload or private signing material.",
+  "files": {
+    "artifacts/control-arm64-v8a-current-audit.json": {
+      "kind": "lossless_public_receipt",
+      "source": "/workspace/control/.tmp/rd-release-1070763-public/artifacts/control-arm64-v8a-current-audit.json",
+      "source_bytes": 12058,
+      "source_sha256": "c6feee01f57f1b2fc6561ebeb27931ceac0e018f5146f95efc01a936e8308202",
+      "encoding": "identity",
+      "bytes": 12058,
+      "sha256": "c6feee01f57f1b2fc6561ebeb27931ceac0e018f5146f95efc01a936e8308202"
+    },
+    "artifacts/control-arm64-v8a-release.json": {
+      "kind": "lossless_public_receipt",
+      "source": "/workspace/control/.tmp/rd-release-1070763-public/artifacts/control-arm64-v8a-release.json",
+      "source_bytes": 12820,
+      "source_sha256": "d2fd45d0cea82e6c52b907fc2769c1ec070d24a26624de03bc0d32b73e319dd2",
+      "encoding": "identity",
+      "bytes": 12820,
+      "sha256": "d2fd45d0cea82e6c52b907fc2769c1ec070d24a26624de03bc0d32b73e319dd2"
+    },
+    "historical-disposition.json": {
+      "kind": "lossless_public_receipt",
+      "source": "/workspace/control/.tmp/rd-release-1070763-public/historical-disposition.json",
+      "source_bytes": 502,
+      "source_sha256": "555071758eff65fb55c124dfdf002ad5c8625424b4cb60135c21b9eb14c45fb7",
+      "encoding": "identity",
+      "bytes": 502,
+      "sha256": "555071758eff65fb55c124dfdf002ad5c8625424b4cb60135c21b9eb14c45fb7"
+    },
+    "logs/public-manifest.log": {
+      "kind": "lossless_public_receipt",
+      "source": "/workspace/control/.tmp/rd-release-1070763-public/logs/public-manifest.log",
+      "source_bytes": 5926,
+      "source_sha256": "f87a5cbc68db541508c2173619490a528b5a644571c1940b8d6c630d51e2ee2c",
+      "encoding": "identity",
+      "bytes": 5926,
+      "sha256": "f87a5cbc68db541508c2173619490a528b5a644571c1940b8d6c630d51e2ee2c"
+    },
+    "logs/public-signer.log": {
+      "kind": "lossless_public_receipt",
+      "source": "/workspace/control/.tmp/rd-release-1070763-public/logs/public-signer.log",
+      "source_bytes": 1207,
+      "source_sha256": "433268d4a0ce17aa8eead669ae8782647d8a67d1a435cf8dd7bf1f753f7a6bda",
+      "encoding": "identity",
+      "bytes": 1207,
+      "sha256": "433268d4a0ce17aa8eead669ae8782647d8a67d1a435cf8dd7bf1f753f7a6bda"
+    },
+    "logs/zipalign.log": {
+      "kind": "lossless_public_receipt",
+      "source": "/workspace/control/.tmp/rd-release-1070763-public/logs/zipalign.log",
+      "source_bytes": 0,
+      "source_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "encoding": "identity",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "release-capture-manifest.json": {
+      "kind": "lossless_public_receipt",
+      "source": "/workspace/control/.tmp/rd-release-1070763-public/release-capture-manifest.json",
+      "source_bytes": 15402,
+      "source_sha256": "299dec8116ffd0661e99347d26e619a29989a1b442d4dbbd694db779a8639d39",
+      "encoding": "identity",
+      "bytes": 15402,
+      "sha256": "299dec8116ffd0661e99347d26e619a29989a1b442d4dbbd694db779a8639d39"
+    },
+    "root-runtime-gate.json": {
+      "kind": "lossless_public_receipt",
+      "source": "/workspace/control/.tmp/rd-release-1070763-public/root-runtime-gate.json",
+      "source_bytes": 685,
+      "source_sha256": "692b6692daa5ffeaf4c2ce26dadf06bac389d6d51a0fa34557a28219e5672016",
+      "encoding": "identity",
+      "bytes": 685,
+      "sha256": "692b6692daa5ffeaf4c2ce26dadf06bac389d6d51a0fa34557a28219e5672016"
+    },
+    "signed-release-source-receipt.json": {
+      "kind": "lossless_public_receipt",
+      "source": "/workspace/control/.tmp/rd-release-1070763-public/signed-release-source-receipt.json",
+      "source_bytes": 3712,
+      "source_sha256": "d4b01b1e0a81a9adfaa54a90b1e93cce5d827ba7fcd7d2f5f86a37e4968090ff",
+      "encoding": "identity",
+      "bytes": 3712,
+      "sha256": "d4b01b1e0a81a9adfaa54a90b1e93cce5d827ba7fcd7d2f5f86a37e4968090ff"
+    },
+    "signing-terminal.json": {
+      "kind": "lossless_public_receipt",
+      "source": "/workspace/control/.tmp/rd-release-1070763-public/signing-terminal.json",
+      "source_bytes": 6096,
+      "source_sha256": "2a6ea7322b4532b98b135c3a3817e954b14003e6529d524bf30147dd85007907",
+      "encoding": "identity",
+      "bytes": 6096,
+      "sha256": "2a6ea7322b4532b98b135c3a3817e954b14003e6529d524bf30147dd85007907"
+    },
+    "terminal.json": {
+      "kind": "lossless_public_receipt",
+      "source": "/workspace/control/.tmp/rd-release-1070763-public/terminal.json",
+      "source_bytes": 1824,
+      "source_sha256": "029de66f1fe1dff8b5b888ad166114be0d9d3567325a752ec0dee2f8ae2efcb5",
+      "encoding": "identity",
+      "bytes": 1824,
+      "sha256": "029de66f1fe1dff8b5b888ad166114be0d9d3567325a752ec0dee2f8ae2efcb5"
+    },
+    "transfer-receipt.json": {
+      "kind": "lossless_public_receipt",
+      "source": "/workspace/control/.tmp/rd-release-1070763-public/transfer-receipt.json",
+      "source_bytes": 3604,
+      "source_sha256": "eb7c3a3bc1c926a62d2d2294b55b0f7b7d1efe038941a37f57564ea70632776d",
+      "encoding": "identity",
+      "bytes": 3604,
+      "sha256": "eb7c3a3bc1c926a62d2d2294b55b0f7b7d1efe038941a37f57564ea70632776d"
+    },
+    "completed-handoff.json": {
+      "kind": "lossless_public_receipt",
+      "source": "/workspace/control/.tmp/rd-release-1070763-completed-handoff.json",
+      "source_bytes": 4365,
+      "source_sha256": "0e272dc091d1933ea7fb5b28f8fcb396a7ce1716e2d0ffe7ae970b5f9a4cab83",
+      "encoding": "identity",
+      "bytes": 4365,
+      "sha256": "0e272dc091d1933ea7fb5b28f8fcb396a7ce1716e2d0ffe7ae970b5f9a4cab83"
+    },
+    "transfer-attempt1.json": {
+      "kind": "lossless_public_receipt",
+      "source": "/workspace/control/.tmp/rd-release-1070763-public-transfer-attempt1.json",
+      "source_bytes": 308,
+      "source_sha256": "5f25e8e3508308adb3b7a3ebfc211ecc0a14a03141c3e59de0da9d71102f7815",
+      "encoding": "identity",
+      "bytes": 308,
+      "sha256": "5f25e8e3508308adb3b7a3ebfc211ecc0a14a03141c3e59de0da9d71102f7815"
+    },
+    "README.md": {
+      "kind": "authored_evidence_account",
+      "bytes": 3950,
+      "sha256": "263dfb4c4293533abc7f3c62ba5963d347643ddcc49b9b8e853ae8baf7816c7c"
+    },
+    "verification.json": {
+      "kind": "authored_evidence_account",
+      "bytes": 2678,
+      "sha256": "89590cea659fe1f5c69105835de8703bea54b0e5e72bf841620ea7359c04cf11"
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "phase": "read-only public receipt transport wrapper",
+  "error": "public receipt read did not complete; wrapper stopped before cloud writes",
+  "large_payloads_requested": false,
+  "cloud_payload_written": false,
+  "build_or_signing_repeated": false,
+  "underlying_terminal_result_unclassified": true
+}

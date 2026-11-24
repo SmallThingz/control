@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "checks": {
+    "eleven_transfer_members_match_sizes_hashes": true,
+    "available_capture_entries_match_local_files": true,
+    "handoff_receipt_capture_disposition_hashes_match": true,
+    "source_receipt_available_artifacts_match": true,
+    "source_pins_agree": true,
+    "build_wrapper_and_gradle_exit_zero": true,
+    "signing_wrapper_and_five_commands_exit_zero": true,
+    "lint_summary_agrees_with_handoff": true,
+    "reported_signed_apk_identity_agrees": true,
+    "reported_unsigned_apk_identity_agrees": true,
+    "both_bounded_audits_pass": true,
+    "audit_package_certificate_version_flags_agree": true,
+    "reported_mapping_hash_size_agree": true,
+    "reported_source_hashes_agree_before_after": true,
+    "reported_payload_pairing_receipt_hash_agrees": true,
+    "public_signer_manifest_zipalign_logs_match_result_hashes": true,
+    "signer_log_reports_v3_expected_certificate": true,
+    "unpublished_undeployed_historical_disposition": true,
+    "all_terminal_exit_zero_matches_handoff": true
+  },
+  "passed": 19,
+  "failed": 0,
+  "transferred_manifest_members_verified": 11,
+  "available_capture_entries_verified": 10,
+  "capture_manifest_total_entries": 50,
+  "rd_reported_payload": {
+    "original_entries": 121,
+    "added_signature_entries": [
+      "META-INF/MANIFEST.MF",
+      "META-INF/RC-PREVI.RSA",
+      "META-INF/RC-PREVI.SF"
+    ],
+    "mapping_id": "9b07129fc8748116f7ee5ef2b85b2664eff24e6677028e66275017c2cd25e144",
+    "payload_pairing_sha256": "8f55eb7d51266af8371a0b256d691d3e286260fa384d2ff910719017464477cc"
+  },
+  "limits": [
+    "Only new small public receipts checked locally. No RD/phone operation, APK/mapping transfer, build/sign/audit rerun or older archive sweep.",
+    "APK, source, mapping, configuration, payload pairing and unavailable capture entry hashes remain RD producer bindings; their payloads were not independently rehashed here.",
+    "150 warnings / zero errors comes from terminal severity summary and completed handoff; full lint XML and release log remain referenced on RD.",
+    "The producer preview audit and current production-mode packaging audit are bounded static checks, not publication, installation or runtime acceptance.",
+    "Historical next-freeze/authorization booleans in original receipts describe their capture checkpoint; see current qualification document for later source freeze."
+  ],
+  "format_check": {
+    "lossless_original_exception": "logs/public-manifest.log",
+    "trailing_whitespace_lines": [
+      114,
+      115
+    ],
+    "original_bytes_preserved": true,
+    "authored_files_check": "git diff --cached --check with only this original log excluded"
+  }
+}

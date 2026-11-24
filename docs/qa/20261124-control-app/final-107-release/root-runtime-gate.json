@@ -1,0 +1,17 @@
+{
+  "authority": "root coordinator explicit release authorization in current thread",
+  "driver_exit_code": 0,
+  "exact_tests": 2,
+  "independently_executed_by_this_worker": false,
+  "instrumentation_code": -1,
+  "library_apk_sha256": "be3acbba8be12487520c9a0fe8d47f7ef906ab0d90f385512c33f15e3d67e8c0",
+  "package_uid": 10719,
+  "production_acceptance": false,
+  "release_build_gate_satisfied": true,
+  "root_reports_focus_qa_production_listener_points_unchanged": true,
+  "root_reports_no_test_activities_windows": true,
+  "stderr_bytes": 0,
+  "stdout_bytes": 1665,
+  "stdout_sha256": "18f6c3424d852f1565a3731ae0566eab856315bf885d8e2abc6019d80e2737e1",
+  "terminal": "OK (2 tests)"
+}

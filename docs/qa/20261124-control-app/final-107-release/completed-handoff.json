@@ -1,0 +1,86 @@
+{
+  "R": "/mnt/downloads/dev/ai/control/.worktree/onboarding-final-rd",
+  "evidence_directory": "/mnt/downloads/dev/ai/control/.worktree/onboarding-final-rd/.tmp/release-build-1070763-20261124",
+  "source_commit": "10707630765ddbe92544a5a4858d6809295f4015",
+  "library_commit": "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+  "signed_apk": {
+    "bytes": 34490539,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/onboarding-final-rd/.tmp/release-build-1070763-20261124/artifacts/control-arm64-v8a.apk",
+    "sha256": "c8febafa695a0a1de2e1717908cdc81a5c116019044c85b01c88251586270ad1",
+    "unchanged_during_read": true
+  },
+  "unsigned_apk": {
+    "bytes": 34471332,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/onboarding-final-rd/app/build/outputs/apk/release/app-release-unsigned.apk",
+    "sha256": "6320d9a013691abf31fdcc2aefc84fbc895a15192f7cab635affd5cbba1f2a8e",
+    "stable": true
+  },
+  "source_before_sha256": "09f5a840c4d8177b5ab0bdd34c1ff04c41ee9dabc68fada12e7bc0e32e1aa67b",
+  "source_after_sha256": "09f5a840c4d8177b5ab0bdd34c1ff04c41ee9dabc68fada12e7bc0e32e1aa67b",
+  "mapping": {
+    "bytes": 1512924,
+    "compression": "gzip-mtime-0",
+    "original_bytes": 18648877,
+    "original_path": "/mnt/downloads/dev/ai/control/.worktree/onboarding-final-rd/app/build/outputs/mapping/release/mapping.txt",
+    "original_sha256": "e1f724c7f1b90b05734617493a63bda8fe743d9e8a03b9cb061df548c896fff8",
+    "sha256": "2e01292e9a2985d7b51d5ae97822212a1da428b86cdf0b8ddac526f11145d034",
+    "source_unchanged_after_copy": true,
+    "stored_path": "/mnt/downloads/dev/ai/control/.worktree/onboarding-final-rd/.tmp/release-build-1070763-20261124/packet/mapping.txt.gz"
+  },
+  "configuration": {
+    "bytes": 6584,
+    "compression": "gzip-mtime-0",
+    "original_bytes": 33693,
+    "original_path": "/mnt/downloads/dev/ai/control/.worktree/onboarding-final-rd/app/build/outputs/mapping/release/configuration.txt",
+    "original_sha256": "8f540f65568753629c16643122e9a3a9974ce29a6e1ef4c0ed7618746ad8c4f7",
+    "sha256": "9191e4f44db6d9c3a6c73188d178875de5318f41f5c0a4c10fbc3eaff1650036",
+    "source_unchanged_after_copy": true,
+    "stored_path": "/mnt/downloads/dev/ai/control/.worktree/onboarding-final-rd/.tmp/release-build-1070763-20261124/packet/configuration.txt.gz"
+  },
+  "mapping_id": "9b07129fc8748116f7ee5ef2b85b2664eff24e6677028e66275017c2cd25e144",
+  "original_payload_entries": 121,
+  "added_signature_entries": [
+    "META-INF/MANIFEST.MF",
+    "META-INF/RC-PREVI.RSA",
+    "META-INF/RC-PREVI.SF"
+  ],
+  "audit": {
+    "path": "/mnt/downloads/dev/ai/control/.worktree/onboarding-final-rd/.tmp/release-build-1070763-20261124/artifacts/control-arm64-v8a-current-audit.json",
+    "sha256": "c6feee01f57f1b2fc6561ebeb27931ceac0e018f5146f95efc01a936e8308202",
+    "result": "pass",
+    "mode": "production",
+    "version_code": 36,
+    "package": "app.smallthingz.control",
+    "certificate_sha256": "7ec1120aabe42899d857c04fe90e24d4586cf3c4201b8a05b5dbcfb4ce49ffea",
+    "shell_profileable": false,
+    "debuggable": false,
+    "test_only": false
+  },
+  "source_receipt": {
+    "path": "/mnt/downloads/dev/ai/control/.worktree/onboarding-final-rd/.tmp/release-build-1070763-20261124/signed-release-source-receipt.json",
+    "bytes": 3712,
+    "sha256": "d4b01b1e0a81a9adfaa54a90b1e93cce5d827ba7fcd7d2f5f86a37e4968090ff"
+  },
+  "capture_manifest": {
+    "path": "/mnt/downloads/dev/ai/control/.worktree/onboarding-final-rd/.tmp/release-build-1070763-20261124/release-capture-manifest.json",
+    "bytes": 15402,
+    "sha256": "299dec8116ffd0661e99347d26e619a29989a1b442d4dbbd694db779a8639d39"
+  },
+  "historical_disposition": {
+    "path": "/mnt/downloads/dev/ai/control/.worktree/onboarding-final-rd/.tmp/release-build-1070763-20261124/historical-disposition.json",
+    "bytes": 502,
+    "sha256": "555071758eff65fb55c124dfdf002ad5c8625424b4cb60135c21b9eb14c45fb7"
+  },
+  "build_session_id": 281474976711200,
+  "signing_session_id": 281474976711222,
+  "all_exit_codes_zero": true,
+  "lint_errors": 0,
+  "lint_warnings": 150,
+  "deployed": false,
+  "next_build_authorized": false,
+  "disposition": "HISTORICAL_107_CANDIDATE_PENDING_NEXT_EXACT_APP_FREEZE",
+  "public_receipt_directory": "/workspace/control/.tmp/rd-release-1070763-public",
+  "large_cloud_artifact_transfer": false,
+  "production_acceptance": false,
+  "rd_checkout_clean": true
+}

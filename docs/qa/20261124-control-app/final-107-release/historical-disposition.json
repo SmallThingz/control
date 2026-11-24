@@ -1,0 +1,13 @@
+{
+  "deployed": false,
+  "library_commit": "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+  "next_build_authorized": false,
+  "next_exact_freeze_supplied": false,
+  "production_acceptance": false,
+  "reason_reported_by_root": [
+    "P2 active-discovery installation race after tools",
+    "P3 overlapping consent request-code ranges"
+  ],
+  "root_instruction": "retain completed 107 release as historical while next app freeze is reviewed",
+  "source_commit": "10707630765ddbe92544a5a4858d6809295f4015"
+}

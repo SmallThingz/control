@@ -9,23 +9,37 @@ the device target. Only the coordinator operates the phone.
 
 ## Current integration
 
-The retained tested build is app
+The new exact app freeze is **`e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9`**,
+with library **`e17bec64e38a2d4f1758f993dc1199a57b321a1a`** unchanged.
+Root reports P3 fixed by **`43c0363`** (separate Settings/provider-consent
+request-code ranges), P2 fixed by **`38c0ac4`** (recheck installations after
+tool collection), and **`e4c20fb`** preserving an empty active catalog without
+rescanning after final admission. Source peer review is clear with that
+correction; **10 focused host discovery tests pass**. The **five request-code
+JUnit cases await the RD full build**. Pascal's new build is authorized; no new
+APK or terminal build result is available in this evidence checkpoint.
+
+The completed **107/e17** artifacts, library ART measurements and manual Home
+observations below remain historical, with their original scopes. They do not
+qualify the new app freeze. Owned fresh onboarding, Settings/IME/input,
+performance, active recovery and final production acceptance remain open.
+
+### Historical 107/e17 artifacts and runtime evidence
+
+The retained tested app is
 **`10707630765ddbe92544a5a4858d6809295f4015`**, pinning library
 **`e17bec64e38a2d4f1758f993dc1199a57b321a1a`** with **924 source entries**.
-The earlier onboarding source review was clear. Relative to the preceding
-`d3b` pin, the change corrects only the scroll regression fixture's bounds via
+Its onboarding source review was clear at that checkpoint. Relative to the
+preceding `d3b` pin, the change corrects only the scroll regression fixture's bounds via
 `getDrawingRect` after scrolling; production fix `ae8` is unchanged. Original
 test `cb8` remains in history; corrected `5efa` is integrated through `e17`.
 Publication/source review alone is not runtime acceptance; the bounded new
 results below remain separate from full physical-flow qualification.
 
-**Current open source findings:** Kuhn/Kant fixes and regressions are pending
-for **P2**, an active-catalog installation snapshot captured before tools that
-can be stale after tools return, and **P3**, Settings request codes
-**`0x4000–0x7fff`** overlapping approval codes **`0x6400–0x67ff`**, reached at
-**launch 9,217**. Both findings remain unfixed at this checkpoint. **107/e17 is
-a retained tested artifact, not an accepted final candidate**; library e17 is
-unchanged and no replacement app source freeze is established here.
+This artifact predates the P2 post-tools installation recheck and P3 request-code
+fixes. Its Settings range **`0x4000–0x7fff`** overlapped approval range
+**`0x6400–0x67ff`** at **launch 9,217**; its installation snapshot could become
+stale during tool collection. The fixes belong to the new source freeze above.
 
 The [new QA signing/audit packet](qa/20261124-control-app/final-107-qa-signing/README.md)
 binds signed QA **`090166fa97d7ee13b2a8c724ed3e2faa37e99625f55845d52bea5a277e09705a`**,
@@ -38,11 +52,16 @@ the common-v8 observer with no missing entries. Independent review verified
 the 1,475 app and 924 library source hashes and eight shared JAR identities.
 This is symbol/declaration proof; five hidden SDK methods remain unverified,
 and the original baseline compiled configuration remains unavailable.
-For the retained 107/e17 release stage, root reports **exit 0**, finished
-**19:29 UTC**, with lint **150 warnings / zero errors**. Reconciliation with
-Pascal's final release receipts and **release signing remain pending**; this
-reported build result does not resolve the open findings or establish release
-acceptance. Root also reports umask fix
+The [completed 107 release packet](qa/20261124-control-app/final-107-release/README.md)
+now records build/signing/audit exit **0**, lint **150 warnings / zero errors**,
+build-wrapper completion **19:29:00 UTC**, signing completion **19:29:56 UTC**.
+Signed RD APK **`c8febafa695a0a1de2e1717908cdc81a5c116019044c85b01c88251586270ad1`**,
+**34,490,539 bytes**, has the **`7ec1120a…`** certificate and passing preview/current
+production-mode packaging audits. RD reports **121 payload entries unchanged**
+and mapping pairing retained. Local checks verify public receipts, not the
+untransferred APK/mapping payloads. This historical release remains **unpublished,
+undeployed and unaccepted**; no APK transfer or deployment is claimed.
+Root also reports umask fix
 `3d93522`: **67 host tests plus three root CLI integration passes (0.034 s)**,
 adapter unchanged; those host checks are not a physical/performance campaign.
 
@@ -84,11 +103,30 @@ state, **not a root-owned Continue, Set up later, Home transition or full fresh
 flow**. The actor/cause of the state/window changes is unknown; root reports no
 QA input. Recording is active (`recording_empty=false`), IME is hidden and an
 unrelated app has focus, so root preserves the user-adjusted window and defers
-input during actual voice use. Images remain phone-only. Physical fit, IME,
-performance and active recovery remain pending; production readiness is
-**unaccepted**. UIDs/tasks are observations, not hardcoded admission guards.
+input during actual voice use. Images remain phone-only. At that checkpoint,
+physical fit, IME, performance and active recovery remained pending;
+production readiness is **unaccepted**. UIDs/tasks are observations, not
+hardcoded admission guards.
 All original `67361ac` / `439…` failures and earlier bounded passes remain below;
 the new evidence does not rewrite their outcomes or establish a complete flow.
+
+The later [normal Home floating launch](qa/20261124-control-app/final-107-home-fit/README.md)
+created separate task **8822**, initially size **1**, UID **10716**, PID **10866**,
+QA focus window **2762020**, physical frame **[0,250]–[854,1616]**. Root visually
+observed **all Home controls readable, unclipped and without overlap on QA
+content**, reporting logical **1220 × 1952 / 464 dpi / rotation 0**, about **0.7**
+physical/logical scale. Image **`18449371…`** remains phone-only; this is bounded
+Home fit, not compositor first-frame proof or full normal-flow acceptance.
+At **19:28:40**, root reports unrelated focus/audio active and no current selected
+snapshot; no root Settings/IME/input followed. Root reports claims released at
+**19:29**, which is not a task-removal receipt. At **19:30:36**, the same task has
+size **4**, retaining original Activity **155216186** plus three others.
+The [19:37:39 caller-origin selection](qa/20261124-control-app/final-107-home-origins/README.md)
+identifies the additions as launched by UID **10158 / `com.miui.home`**, while
+the original came from UID **0 / `com.android.shell`**. Caller origin is now
+established; the initiating human/automation mechanism remains unknown.
+Preserve the task with launcher-started Activities. These observations do not
+establish later ownership, Settings/IME/input, performance or readiness.
 
 ### Historical 67361ac build artifacts
 
