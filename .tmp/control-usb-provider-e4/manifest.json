@@ -1,0 +1,92 @@
+{
+  "schema": "control-usb-provider-root-artifacts-v1",
+  "files": {
+    "PLAN.md": {
+      "bytes": 10768,
+      "sha256": "9c84ae5a3d8ae73a68fe36b92ea314001ddd7676752e294a458417afe8f7ee07"
+    },
+    "STATUS.md": {
+      "bytes": 1701,
+      "sha256": "b6bce2a164a4f5bab58e526cbda6019167088922ec0b7aecefe5091cd65e2623"
+    },
+    "inputs.template.json": {
+      "bytes": 5261,
+      "sha256": "e3aca1165599fb0295310fc893b02c7e6dab004a7cfcc67b0a4efca74dc66003"
+    },
+    "root-backend.pending.json": {
+      "bytes": 994,
+      "sha256": "71f2e9e7eeb474c693766571135ce5b7caec3568cc1f7b658f298fc16b8cf7fc"
+    },
+    "run_provider_root.py": {
+      "bytes": 12463,
+      "sha256": "8581a8f9f395f2a297870872f89bf7135240853d87f5bf42c2603585ae016b8a"
+    },
+    "test_run_provider_root.py": {
+      "bytes": 11532,
+      "sha256": "a242e15bea1132a4976ebb872a5ce95c24c27b17f60a4c19a3d6d18a4f823e9d"
+    },
+    "validation.json": {
+      "bytes": 2134,
+      "sha256": "5b88213516b4ba9875bbc7ad3398e97fb691eabf5ba804a16e00e425109e5c85"
+    },
+    "validation-01.failure.txt": {
+      "bytes": 943,
+      "sha256": "d037f43368f791322b9de05f5db628708e9681ef05f7f95518e8ccf45bc4a9d5"
+    },
+    "focused-tests-01.log": {
+      "bytes": 23335,
+      "sha256": "3eb6a4a445f9ac356360590135e4328cab95060a7e69f1906f48da6de525f173"
+    },
+    "focused-tests-02.log": {
+      "bytes": 2597,
+      "sha256": "9b0d276a29c6c9b057aecd7c0b7dbca22405c7a16013c5619766ceb2a4f25561"
+    },
+    "focused-tests-03-review-repro.log": {
+      "bytes": 1317,
+      "sha256": "1c282f3134714db0f1d0bcd8201048936e27e6e39b8a1575912cbb695b234dbc"
+    },
+    "focused-tests-04.log": {
+      "bytes": 2725,
+      "sha256": "647e14414ab8cae951d07e90ee5b997c0c2d219eb2dda75fe4adcd578d1a7f33"
+    },
+    "focused-tests-01.result.json": {
+      "bytes": 634,
+      "sha256": "1fb43860dbdaf4deb0ac3b68576b249eae11ae7766fc8bde4c1e0fc97bcdba0a"
+    },
+    "focused-tests-02.result.json": {
+      "bytes": 768,
+      "sha256": "3ab240a76927d0da7fec9e719ed0a2e1f84f5492077499aec846fbbee6b25ee6"
+    },
+    "focused-tests-03-review-repro.result.json": {
+      "bytes": 608,
+      "sha256": "31d0c0aff6182ab4acf319931736909e1677d988a18571d63ded950c7443f477"
+    },
+    "focused-tests-04.result.json": {
+      "bytes": 840,
+      "sha256": "0782e5561154033f977dc0fa2156dbe07726588f9a074b1c76024630d4ac38c8"
+    },
+    "history/pre-root-v1/PLAN.md": {
+      "bytes": 8262,
+      "sha256": "5499544a31e4b4d6884a3700d0626da4af80050c0e8cf038a8efb5e9cc73ca34"
+    },
+    "history/pre-root-v1/STATUS.md": {
+      "bytes": 1617,
+      "sha256": "6fd89d2a9ca31eedadce64493f9d7f98b048d58e8f33571b46e0ad1161ff7077"
+    },
+    "history/pre-root-v1/inputs.template.json": {
+      "bytes": 6035,
+      "sha256": "c5ef76888ae2b9ae94d08912b78deaa4189b88c3562520f19cddb563532c31ed"
+    },
+    "history/pre-root-v1/validation-01.failure.txt": {
+      "bytes": 943,
+      "sha256": "d037f43368f791322b9de05f5db628708e9681ef05f7f95518e8ccf45bc4a9d5"
+    },
+    "history/pre-root-v1/validation.json": {
+      "bytes": 1766,
+      "sha256": "e47276780d0d4b90a0d3b2982cf961fb93d4e81aa04d6fd0ff96eedbae12fe59"
+    }
+  },
+  "scope": "Host-only preparation; test-state-* contain synthetic mock artifacts and are not operational inputs. No device/backend/credentials executed.",
+  "review": "/workspace/control/.tmp/control-usb-provider-review/review-8581a8f.json",
+  "review_sha256": "c404bd87950686c43b10faf938d6938b10035bd7e6e55f2ba18d9de352605ebc"
+}

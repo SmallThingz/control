@@ -1,0 +1,37 @@
+{
+  "schema": "control-usb-provider-root-v1",
+  "serial": "MZONCYTO5DW8Y9S8",
+  "source_commit": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9",
+  "library_commit": "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+  "qa_apk_sha256": "f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e",
+  "qa_uid": 11519,
+  "qa_first_install_time": null,
+  "fixture_uid": null,
+  "fixture_first_install_time": null,
+  "transport_id": null,
+  "boot_id": null,
+  "geometry": {
+    "bounds": [
+      40,
+      300,
+      1040,
+      1900
+    ],
+    "width": 1000,
+    "height": 1600,
+    "density_dpi": 421,
+    "rotation": 0,
+    "display_id": 0
+  },
+  "su_path": "/vendor/xbin/su",
+  "python_path": null,
+  "python_sha256": null,
+  "script_dir": null,
+  "state_dir": null,
+  "after_performance": false,
+  "root_capability_receipt_sha256": null,
+  "backend_staging_receipt_sha256": null,
+  "fresh_issuance_receipt_sha256": null,
+  "normal_start_receipt_sha256": null,
+  "fixture_fit_receipt_sha256": null
+}

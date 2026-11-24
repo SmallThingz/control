@@ -1,0 +1,21 @@
+test_truthy_nonobject_retains_failure_receipt (__main__.ProviderRootTests.test_truthy_nonobject_retains_failure_receipt) ... ERROR
+
+======================================================================
+ERROR: test_truthy_nonobject_retains_failure_receipt (__main__.ProviderRootTests.test_truthy_nonobject_retains_failure_receipt)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/control/.worktree/performance-campaign2-binding/.tmp/control-usb-provider-e4/test_run_provider_root.py", line 200, in test_truthy_nonobject_retains_failure_receipt
+    self.stdout=b'[1]';rc,r=self.execute();self.assertEqual(rc,1)
+                            ^^^^^^^^^^^^^^
+  File "/workspace/control/.worktree/performance-campaign2-binding/.tmp/control-usb-provider-e4/test_run_provider_root.py", line 105, in execute
+    else:rc=d.run(args)
+            ^^^^^^^^^^^
+  File "/workspace/control/.worktree/performance-campaign2-binding/.tmp/control-usb-provider-e4/run_provider_root.py", line 199, in run
+    backend_status=payload.get('status') if payload else None,
+                   ^^^^^^^^^^^
+AttributeError: 'list' object has no attribute 'get'
+
+----------------------------------------------------------------------
+Ran 1 test in 0.009s
+
+FAILED (errors=1)

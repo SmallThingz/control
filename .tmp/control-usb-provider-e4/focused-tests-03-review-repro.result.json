@@ -1,0 +1,13 @@
+{
+  "command": [
+    "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+    "-B",
+    "/workspace/control/.worktree/performance-campaign2-binding/.tmp/control-usb-provider-e4/test_run_provider_root.py",
+    "ProviderRootTests.test_truthy_nonobject_retains_failure_receipt"
+  ],
+  "exit_code": 1,
+  "driver_sha256": "686f8bb66eb7cd571ecef385bcfb23af39f0a0e8fa3c7d2c9fe04d3c8b6834a4",
+  "tests_sha256": "a242e15bea1132a4976ebb872a5ce95c24c27b17f60a4c19a3d6d18a4f823e9d",
+  "log_sha256": "1c282f3134714db0f1d0bcd8201048936e27e6e39b8a1575912cbb695b234dbc",
+  "device_executed": false
+}

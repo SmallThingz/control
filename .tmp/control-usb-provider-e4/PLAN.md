@@ -1,59 +1,104 @@
-# USB e4/f233 provider flow — host preparation only
+# USB e4/f233 provider flow — root backend, after performance
 
-Root executes this **after performance**, using the exact identities in
-[`inputs.template.json`](inputs.template.json). No device action, issuance,
-installation, seeding, grant, API call or qualification occurred in this work.
-The pinned `feature_flow.py` and its dependencies are unchanged. The existing
-three scenarios and their phase sequences are retained; performance slots,
-workloads, acceptance gates and retries are untouched.
+Prepared host inputs only. Root alone operates USB MZONCYTO5DW8Y9S8. No device,
+credential issuance, private-data read, install, UI, grant or backend execution
+occurred in this preparation. Source e4 / library e17 / QA f233 and UID11519 are
+exactly pinned in `inputs.template.json`; all three original feature scenarios
+and their phases remain unchanged.
 
-## Resolve the remaining execution inputs
+## Current route and exact files
 
-1. Use USB serial `MZONCYTO5DW8Y9S8`, user 0, QA
-   `app.smallthingz.control.uiqa.cloud`. Reobserve UID **11519** and exact f233
-   installation after performance; do not carry forward an install identity across
-   a reinstall. The client resolves dedicated current UIDs and binds both APK
-   hashes/first-install identities. It has no serial/expected-UID CLI option:
-   root's selected transport and admission must enforce those template fields.
-2. Establish the actual execution route before staging anything. The pinned
-   client requires **Android UID0**, `/system/bin/cmd`, root-owned scripts and
-   direct access to QA's local-controller record under
-   `/data/user_de/0/app.smallthingz.control.uiqa.cloud/no_backup/`. USB shell
-   UID2000 and the new shell floating helper do not supply that capability.
-   Host UID0 is also insufficient. Root capability remains unverified here.
-   If unavailable, a separately reviewed USB adapter is needed; parameterizing
-   `--state` does not waive this requirement. No adapter is implemented here.
-3. Root supplies fresh credential issuance/secret **private references**, then
-   performs the normal QA provider configuration and Start. Last root observation
-   was ChatGPT selected with empty Tunnel ID/Runtime Key; this does not establish
-   an issued credential or active backend. Do not silently switch to the old CM
-   Cloudflare plan, reuse an old credential, seed controller files or substitute
-   a connector/runtime credential for the local MCP bearer. Never print secrets.
-   This flow establishes local endpoint behavior, not external tunnel recovery.
-4. Root verifies the frozen **24,984-byte** fixture APK identity from the JSON;
-   USB installation, fixture UID and first-install identity remain pending.
-   Installation/launch and fixture-dashboard fit use root's approved route.
-   QA Home/Settings fit at `[40,300,1040,1900]`, 1000×1600/421dpi/rotation0/display0
-   does not qualify the fixture or a consent prompt. Observe each actual prompt's
-   readable fit and ownership; no fullscreen, resize or rotation fallback.
-5. Resolve the staged interpreter/script/dependency paths and a fresh canonical
-   **root-owned 0700** state directory in the approved private `.tmp` namespace.
-   Scripts must match the three pinned hashes and be regular single-link,
-   root-owned, not group/other writable files. No `/tmp`. Start output capture
-   with umask **077**, create private files at first write, and keep journals and
-   receipt proofs private. Do not copy old CM journals into this namespace.
+`run_provider_root.py` is a small host launcher using only the frozen f6 USB
+transport (`usb_stage_install.py`). It invokes the **unchanged** Android
+`feature_flow.py` (edd45d...) through `/vendor/xbin/su -c`, with pinned
+`qa_recovery.py` (8cd277...) and `qa_recovery_mcp.py` (4563b...). Full hashes are
+in the inputs. It does not import/run these Android modules on the host, replace
+HTTP or token access, emulate private state, stage files, install or start QA.
 
-The template contains explicit nulls, not executable defaults. Resolve
-`pending_inputs` in a new private run input record; reject unresolved/empty paths,
-literal `${...}` values, wrong serial/UID/hash, or reused state names. Keep public
-`private_runtime_fields` null: the client alone obtains session IDs, pairing
-scope, request keys, receipt proofs and routes and saves them in its journal.
-No runtime identifier should be invented to make this template appear ready.
+Root reported actual UID0 via `/vendor/xbin/su -c /system/bin/id`, followed by
+all eight preservation comparisons passing. Receipt location is root's
+`B/root-capability-01/root-reconciliation.json`; its concrete hash is still a
+placeholder here. This verifies root identity, not Android Python or backend
+readiness. The former shell2000 proposal was never implemented; its status and
+original plan/inputs/validation are preserved byte-for-byte under
+`history/pre-root-v1/`. No shell/root gate was silently relaxed.
+
+## Remaining concrete inputs, in order
+
+1. Root releases performance qualification first. `root-backend.pending.json`
+   deliberately has `after_performance:false`; do not execute it as supplied.
+   Resolve a fresh private copy: actual ADB transport instance, same boot ID,
+   current QA UID11519/first-install time, and fixture UID/first-install time.
+   The launcher rechecks these before each phase and pins the serial/USB transport.
+2. Identify the actual existing Android Python executable and SHA256. No Python
+   path is presumed installed. Root stages the three exact scripts in a new
+   canonical root-owned code directory
+   `/data/local/.tmp/control-usb-provider-e4-20261124/code`, with regular
+   single-link non-symlink files, no group/other write. Root prepares a fresh
+   canonical root-owned **0700** sibling `state` directory. The launcher never
+   stages or fixes permissions. Its read-only preflight verifies script/Python
+   hashes and probes UID0 plus required stdlib imports; the unchanged backend
+   then enforces its original file ownership, state, APK and proc checks.
+3. Root obtains genuinely fresh provider credentials through the normal approved
+   issuer, enters them privately in QA Settings, **Apply changes**, selects
+   Android only and uses normal Home **Start**. Empty ChatGPT fields currently
+   provide no configured route. Source `toggleSession -> start(local=true) ->
+   ensureTunnelConfigured` requires real ChatGPT configuration or a Cloudflare
+   connector token. No credential-free local-only normal Start was found.
+   No storage seeding, direct service start, generated placeholder credentials or
+   artificial grants. Preserve original issuance/connection failures.
+4. Normal Start must create/load the actual QA local-controller bearer. **No MCP
+   bearer export is needed:** the original Android `qa_token` reads only its
+   guarded QA-owned record into memory. Connector/runtime credentials and the
+   local MCP bearer are different. No token belongs in host arguments, inputs,
+   stdout, screenshots or committed receipts.
+5. Root admits/installs the exact fixture APK, SHA256
+   `8bbda04b1b4ac1e9616e6ddd11bb43eb6b4839a881abba88bc27374a69126cbc`,
+   24,984 bytes, using the approved route. No USB fixture install is claimed here.
+   Root qualifies its dashboard and each actual consent prompt independently.
+   QA's measured [40,300,1040,1900], **1000x1600 / 421dpi / rotation0 / display0**
+   is fixed context in the profile, not a substitute for actual visible fit.
+6. Root fills the profile's receipt hashes from actual root capability, staging,
+   fresh issuance, normal Start and fixture fit evidence. These are operator
+   provenance bindings; the launcher does not parse those receipts or infer their
+   truth from their hash format. Fresh authenticated mode and real kernel listener
+   UID checks remain mandatory inside the unchanged backend. Missing capability
+   holds the phase; UID0 alone is insufficient.
+
+## Invoke exactly one phase
+
+Resolve a private **0600** profile in an existing private host directory, verify
+its hash, and use a new host attempt directory for every invocation. From the
+host with the already running, root-selected USB ADB server:
+
+```sh
+python3 -B "$PROVIDER_DRIVER" \
+  --driver-sha256 8581a8f9f395f2a297870872f89bf7135240853d87f5bf42c2603585ae016b8a \
+  --engine "$EXACT_F6_TRANSPORT" \
+  --profile "$PRIVATE_RESOLVED_PROFILE" --profile-sha256 "$PROFILE_SHA256" \
+  --attempt-dir "$FRESH_HOST_ATTEMPT" --scenario "$SCENARIO" --phase "$PHASE"
+```
+
+Use only the scenario/phase choices below. All paths/IDs in the pending profile
+must be resolved by actual observations, not inferred from the mock tests. The
+launcher creates 0700 attempt directories and 0600 metadata/stdout/stderr from
+first write, even with an initial umask022. Original Android journals/locks stay
+root-owned 0600 in the root-owned 0700 device directory. The launcher records an
+unknown dispatch before calling the backend and retains partial raw output and
+terminal metadata on errors. It neither polls nor retries. An interrupted/unknown
+root command may still be executing: root reconciles it before another invocation.
+
+The backend still performs exact installed APK/dedicated UID/first-install checks,
+reads the QA private bearer with its original owner/mode/format checks, reads
+actual device `/proc/net/tcp` and `tcp6`, and requires the sole QA-owned IPv4
+loopback 18766 listener before every HTTP POST and session close. It uses the
+actual Android loopback HTTP client. No host endpoint, inferred listener UID,
+synthetic state or ownership assertion is substituted.
 
 ## Run the original three scenarios, one phase at a time
 
-Use the JSON `argv_template` as an argument vector after resolving its paths and
-selecting one listed run/phase; it is not a shell command or an automatic loop.
+Use the host launcher arguments in `inputs.template.json` after resolving its
+private profile; invoke one listed scenario/phase at a time, never an automatic loop.
 All three runs select `--variant long` explicitly, with their distinct state
 basenames. The normal 120-second approval lifetime and receipt expiry apply.
 
@@ -111,4 +156,4 @@ There is no blanket phone-idle requirement. No broad process scan or inspection
 of RD PID21768 is part of this plan.
 
 Historical CM plan bytes and failures stay unchanged; its path/hash are in the
-JSON. Static preparation validation is recorded separately in `validation.json`.
+JSON. Validation and retained failure pointers are in `validation.json`.

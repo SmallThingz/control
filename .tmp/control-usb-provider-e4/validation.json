@@ -1,31 +1,45 @@
 {
-  "schema": "control-usb-provider-e4-static-validation-v1",
-  "attempt": 2,
-  "scope": "JSON/AST and exact local source hashes only; no script import/execution, host test rerun, credential access, network or device actions.",
+  "schema": "control-usb-provider-root-validation-v2",
   "passed": true,
-  "prior_failure": {
-    "path": "validation-01.failure.txt",
-    "sha256": "d037f43368f791322b9de05f5db628708e9681ef05f7f95518e8ccf45bc4a9d5",
-    "cause": "Wrong assumption that historical root plan also existed in owned worktree; retained, no acceptance change."
+  "driver_sha256": "8581a8f9f395f2a297870872f89bf7135240853d87f5bf42c2603585ae016b8a",
+  "inputs_sha256": "e3aca1165599fb0295310fc893b02c7e6dab004a7cfcc67b0a4efca74dc66003",
+  "pending_profile_sha256": "71f2e9e7eeb474c693766571135ce5b7caec3568cc1f7b658f298fc16b8cf7fc",
+  "plan_sha256": "9c84ae5a3d8ae73a68fe36b92ea314001ddd7676752e294a458417afe8f7ee07",
+  "focused_tests": {
+    "count": 21,
+    "result": "PASS",
+    "log": "focused-tests-04.log",
+    "log_sha256": "647e14414ab8cae951d07e90ee5b997c0c2d219eb2dda75fe4adcd578d1a7f33",
+    "result_file": "focused-tests-04.result.json",
+    "result_sha256": "0782e5561154033f977dc0fa2156dbe07726588f9a074b1c76024630d4ac38c8"
   },
-  "inputs_sha256": "c5ef76888ae2b9ae94d08912b78deaa4189b88c3562520f19cddb563532c31ed",
-  "plan_sha256": "5499544a31e4b4d6884a3700d0626da4af80050c0e8cf038a8efb5e9cc73ca34",
-  "scripts_verified_in_root_and_owned_worktree": {
+  "retained_failures": [
+    "history/pre-root-v1/validation-01.failure.txt",
+    "focused-tests-01.log",
+    "focused-tests-03-review-repro.log"
+  ],
+  "unchanged_original_scripts": {
     "scripts/qa/mcp-provider-fixture/feature_flow.py": "edd45d8106a3e886ae98d2eb4b0ce8c5ba0ec612f7b161d395bf7bc3b53cceef",
     "scripts/qa_recovery.py": "8cd277547dbeb00ca0ee3eb7c9de4a3c44900c72b1736d2657b2c577819ba7e2",
     "scripts/qa_recovery_mcp.py": "4563b022aca5530b4dd76eb19d1117af11a081215f23ac81ed3848173f8887b8"
   },
-  "scenarios": 3,
-  "ordered_phase_entries": 18,
-  "phase_sequences_match_pinned_client": true,
-  "original_long_variant_coverage_preserved": true,
-  "distinct_fresh_state_basenames": 3,
-  "pending_input_fields": 15,
-  "private_runtime_placeholder_fields": 5,
-  "runtime_fields_unseeded": true,
-  "historical_plan_sha256_unchanged": "96e986949827067dd02b3e68f501fa0499cc1c310b65e8c9787143816899c088",
-  "candidate_identity_source": "Root signed/audited f233 handoff; APK not rehashed by this preparation.",
-  "executable_now": false,
-  "unresolved_execution_dependency": "Pinned client requires Android UID0/private QA record; USB shell UID2000 is not sufficient.",
-  "qualification_claim": false
+  "old_cm_plan_sha256": "96e986949827067dd02b3e68f501fa0499cc1c310b65e8c9787143816899c088",
+  "pre_root_plan_history_byte_exact": true,
+  "original_scenarios": 3,
+  "original_phase_entries": 18,
+  "device_executed": false,
+  "android_backend_executed": false,
+  "qualification_claim": false,
+  "independent_review": {
+    "path": "/workspace/control/.tmp/control-usb-provider-review/review-8581a8f.json",
+    "sha256": "c404bd87950686c43b10faf938d6938b10035bd7e6e55f2ba18d9de352605ebc",
+    "verdict": "CLEAR_EXACT_SOURCE_PREPARATION_ONLY",
+    "device_readiness_claim": false
+  },
+  "limits": [
+    "Mocks prove host envelope/control flow only",
+    "Actual Python/private staging/root backend capabilities still pending",
+    "Receipt hashes are operator provenance bindings, not independently parsed proof",
+    "No host bearer/HTTP/private-state surrogate"
+  ]
 }
