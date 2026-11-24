@@ -1,0 +1,21 @@
+{
+  "status": "SOURCE_AND_AST_DERIVATION_CHECKED_NO_EXECUTION",
+  "source": {
+    "sha256": "8d6cd5c3f62178e29d37958fe6a159313879dd4d11b1474e74f6719a947dee69",
+    "bytes": 8534
+  },
+  "rd_path": "/mnt/downloads/dev/ai/control/.tmp/f1-usb-app-update-20261124/settings-close-halley-v3.py",
+  "reader_sha256": "6ef7fbb57aef5e5f12dca093005f137ab4c248c79f94f6c5227021c8c8e1dc71",
+  "original_post_launch_sha256": "f574de491f81aeaad27f43d9ae3138d3338599aafe5e1d5baefaf1d2bea3c587",
+  "derived_post_launch_sha256": "e43e7671454eb4a817fc3a1539ae3eaaa3a79bf90725f2bf51364a27689ebfac",
+  "changed_function_statement_indexes": [
+    7
+  ],
+  "only_heads_selector_changed": true,
+  "raw_passed_unchanged": true,
+  "terminal_streaming_source_review": "Exclusive unbuffered0600 sinks opened before shell; terminal/drained saved only after shell returns. Unknown and partial files survive exceptions.",
+  "supersedes": "source-validation.json and settings_close.superseded-v2.py; original files retained",
+  "tests_run": false,
+  "device_actions": false,
+  "independent_review": "Kant exact v3 delta pending"
+}

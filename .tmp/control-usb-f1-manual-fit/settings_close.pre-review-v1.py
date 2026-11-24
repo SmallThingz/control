@@ -1,0 +1,125 @@
+"""Root-only normal F1 Settings/view/close continuation. Import performs no I/O.
+
+Root supplies the pinned modules and its retained before/guard/owned records.
+No launch, instrumentation, automatic retry, or visual-fit assertion.
+"""
+from pathlib import Path
+import hashlib
+import json
+import os
+
+APP = 'e0477f3824f6d75fea817844c328527701163b0003fe84be5ac483d495b61e53'
+OBSERVER = '9b752d1cc2ad53cd0ec13a736d34eb35631da5462e5b267c3be1a68c88ba6f6f'
+DRIVER = '7db40f891b190b20e2fd9b0522227c2b233aa6493cf4b5542a686b4d21be1797'
+RECT = [40, 300, 1040, 1900]
+
+
+def require(ok, reason):
+    if not ok:
+        raise ValueError(reason)
+
+
+def hash_bytes(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+
+def pinned_context(e, root, expected):
+    """Root supplies exact hashes of its three actual launch records."""
+    require(set(expected) == {'before', 'guard', 'owned'}, 'context_keys')
+    e.private_directory(root)
+    result = {}
+    for name, sha in expected.items():
+        value, actual = e.load_private(root / (name + '.json'))
+        require(actual == sha, 'root_record_hash_' + name)
+        result[name] = value
+    result['record_sha256'] = dict(expected)
+    return result
+
+
+def owned_guard(d, e, m, b, reader, ctx):
+    for mod, sha in ((d, DRIVER), (e, d.ENGINE), (m, d.READER)):
+        require(hash_bytes(Path(mod.__file__).read_bytes()) == sha, 'module_drift')
+    require(d.APP == APP and d.OBSERVER == OBSERVER, 'f1_binding')
+    before, owned = ctx['before'], ctx['owned']
+    require(before['target']['uid'] == 11519 and before['target']['apk']['sha256'] == APP, 'original_target')
+    require(before['observer']['uid'] == 11522 and before['observer']['apk']['sha256'] == OBSERVER, 'original_observer')
+    transport = before['public']['device']['transport']
+    require(b.selected == transport and reader.adb.selected == dict(transport, usb='usb:' + transport['usb']), 'transport_binding')
+    public = e.public_sample(b)
+    require(all(e.unchanged(before['public'], public).values()), 'public_state_changed')
+    require(e.package_identity(b, m.QA) == before['target'], 'target_changed')
+    require(e.package_identity(b, m.QA + '.test') == before['observer'], 'observer_changed')
+    ime = e.checked(b, ['/system/bin/settings', '--user', '0', 'get', 'secure', 'default_input_method']).strip()
+    require(ime == before['ime'], 'selected_ime_changed')
+    raw = m.collect(reader)
+    current = m.post_launch(raw, ctx['guard'], 11519, set())
+    require(current['qa_root'] == owned['qa_root'] and current['current_focus'] == owned['current_focus'], 'owned_task_activity_window_changed')
+    require(list(current['logical_bounds']) == RECT and list(current['physical_frame']) == RECT, 'bounds_changed')
+    require(current['density_dpi'] == 421 and current['rotation_degrees'] == 0 and current['permission_prompt'] is None, 'geometry_or_prompt')
+    m.quiet(raw['audio'], raw['ime'])
+    m.keyguard(raw['policy'])
+    require(not m.instrumentation(raw['processes'])['active_section_present'], 'instrumentation_active')
+    external = sorted(r for r in m.activity_records(raw['activities']) if r[2].split('/')[0] != m.QA)
+    require(hash_bytes(json.dumps(external).encode()) == before['external_activity_sha256'], 'external_activities_changed')
+    return dict(owned=current, projection=m.qa_projection(raw), public=public, ime=ime)
+
+
+def new_step(e, path, ctx, operation):
+    e.no_symlinks(path)
+    path.mkdir(mode=0o700, exist_ok=False)
+    e.private_directory(path)
+    e.save(path, 'context.json', dict(operation=operation, **ctx))
+
+
+def command(e, b, state, name, argv):
+    e.save(state, name + '.unknown.json', dict(argv=argv, outcome='unknown', retry_allowed=False))
+    result = b.shell(argv)
+    for key in ('stdout', 'stderr'):
+        fd = os.open(state / (name + '.' + key), os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+        with os.fdopen(fd, 'wb') as stream:
+            stream.write(result[key])
+    e.save(state, name + '.terminal.json', dict(exit_code=result['exit_code'], drained=True,
+        stdout=dict(bytes=len(result['stdout']), sha256=hash_bytes(result['stdout'])),
+        stderr=dict(bytes=len(result['stderr']), sha256=hash_bytes(result['stderr']))))
+    require(result['exit_code'] == 0 and not result['stderr'], name + '_failed_or_stderr')
+    return result['stdout']
+
+
+def view(d, e, m, b, reader, ctx, state):
+    """Unique new state path. Retains raw hierarchy and PNG; root judges fit."""
+    new_step(e, state, ctx, 'view_only')
+    e.save(state, 'before.json', owned_guard(d, e, m, b, reader, ctx))
+    command(e, b, state, 'hierarchy', ['/system/bin/uiautomator', 'dump', '/dev/tty'])
+    e.save(state, 'pre-png.json', owned_guard(d, e, m, b, reader, ctx))
+    png = command(e, b, state, 'screen', ['/system/bin/screencap', '-p'])
+    require(png[:8] == b'\x89PNG\r\n\x1a\n' and png[12:16] == b'IHDR', 'png_header')
+    e.save(state, 'after.json', owned_guard(d, e, m, b, reader, ctx))
+    e.save(state, 'view.json', dict(png='screen.stdout', manual_visual_fit=False, hierarchy_semantics_reviewed=False))
+
+
+def settings_click(d, e, m, b, reader, ctx, state, x, y, home_png, home_sha256):
+    """One root-selected Settings point from the exact viewed Home PNG."""
+    require(type(x) is int and type(y) is int and 40 < x < 1040 and 300 < y < 1900, 'point_outside_owned_content')
+    require(hash_bytes(home_png.read_bytes()) == home_sha256, 'viewed_home_png_changed')
+    new_step(e, state, ctx, 'root_selected_settings_click')
+    e.save(state, 'selection.json', dict(x=x, y=y, home_png=str(home_png), home_sha256=home_sha256, semantic_target='Settings', selected_by='root'))
+    e.save(state, 'before.json', owned_guard(d, e, m, b, reader, ctx))
+    command(e, b, state, 'input', ['/system/bin/input', '-d', '0', 'tap', str(x), str(y)])
+    e.save(state, 'after.json', owned_guard(d, e, m, b, reader, ctx))
+
+
+def close(d, e, m, b, reader, ctx, state):
+    """One normal removal of the exact owned task; no force-stop or retry."""
+    new_step(e, state, ctx, 'close_exact_owned_task')
+    e.save(state, 'before.json', owned_guard(d, e, m, b, reader, ctx))
+    task = ctx['owned']['qa_root']['task']
+    require(type(task) is int and task > 0, 'task_id')
+    command(e, b, state, 'remove', ['/system/bin/am', 'stack', 'remove', str(task)])
+    e.save(state, 'post-projection.json', m.qa_projection(m.collect(reader)))
+    # STOPPING or any unresolved state holds; root may later collect separately.
+    after = d.observe(e, m, ctx['before']['public']['device']['transport'])
+    e.save(state, 'after.json', after)
+    before = ctx['before']
+    require(all(e.unchanged(before['public'], after['public']).values()), 'closure_public_change')
+    require(all(before[k] == after[k] for k in ('target', 'observer', 'focus', 'ime', 'external_activity_sha256')), 'closure_state_change')
+    e.save(state, 'closed.json', dict(status='owned_task_closed_and_samples_restored', task=task, private_data_preservation_claimed=False, visual_fit_claimed=False))
