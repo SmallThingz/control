@@ -1,0 +1,1 @@
+{"actual_test_build_source_revision":"ce6206d93a65c3150607fbf825df0044e23b64b8","recorded_command_test_source_revision":"babed5deb1cad2d8ae832a43bf00344d220e817f","reason":"Command wrapper read HEAD after a concurrent documentation-only commit. babed5d changes only docs; actual frozen build source is ce6206d. Preserve original command.json without rewriting it."}

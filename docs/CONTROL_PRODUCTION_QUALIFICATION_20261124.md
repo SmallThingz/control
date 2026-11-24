@@ -10,7 +10,9 @@ the device target. Only the coordinator operates the phone.
 ## Current integration
 
 The latest discovery candidate has **passing build/static and inactive-update
-evidence, followed by a failed private-v4 normal-resume attempt**. Control
+evidence, an unresolved private-v4 normal-resume failure, and a later bounded
+private-v5 normal-resume pass**. Physical-v5's non-UI contract suite also passes;
+floating UI and performance acceptance remain open. Control
 `0948e62` / library `b264272` builds QA, release and physical-test artifacts,
 QA lint and release vital lint with exit 0 and `source_unchanged=true`, completed
 at **15:03:42 UTC**. The discovery fix integrates as `a3aae84`, retaining
@@ -72,9 +74,29 @@ left untouched. **No causal attribution to that task is established.** The
 admission failure remains under investigation. No provider token has been
 entered and no active QA service has been established.
 
-Physical observer `cfd85478…` has not run; its fullscreen contract does not
-qualify the requested floating layout. The new fresh-process floating runner
-is a source candidate, not a device pass. The user's preference is
+The later [private-v5 diagnostic run](qa/20261124-control-app/private-v5/README.md)
+passes **one normal-resume test in 6.441 seconds**, all six recorded checks and
+26 ordered phases, with four owned Activities and the runner's display-291
+release receipt. App `9beca481…` remains unchanged; observer `2e323147…` was
+built from **`ce6206d`**, with 537 captured inputs matching that commit and a
+44-second unchanged-source build. The original command record's `babed5d`
+label is retained beside its correction; Git comparison confirms that it is
+a documentation-only descendant of the actual build source. The change adds
+test admission diagnostics, not a production app bugfix. **The preceding v4
+failure is not established as fixed or explained.** Its failed record remains
+intact. Primary metadata checks are point samples, and this bundle contains no
+independent external post-run task/display inventory. This is bounded
+recreation/preferences coverage, not floating UI or performance acceptance.
+
+The [physical-floating-v5 bundle](qa/20261124-control-app/physical-floating-v5/README.md)
+records **11 non-UI contract tests passing in 0.089 seconds**, all nine recorded
+checks, zero owned Activities and zero rejected creations. Observer `00136736…`
+was built from `f39799b`; all 537 source hashes match, and the build/signature,
+candidate/baseline symbolic ABI, generated rules and local compiled evidence
+are retained. This fresh-process contract pass does not establish actual
+floating placement, first visibility, starting-preview fit or performance.
+Earlier physical observer `cfd85478…` has not run; its fullscreen contract does
+not qualify the requested floating layout. The user's preference is
 **floating-only**, preserving data and the requested **421 dp width** and
 rotation-specific layout, not preserving a PID forever. The coordinator may
 normally close the owned QA window and use a fresh instrumentation process.

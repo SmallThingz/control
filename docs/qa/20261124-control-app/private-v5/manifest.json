@@ -1,0 +1,156 @@
+{
+  "schema": 1,
+  "scope": "All recursively archived files except manifest.json itself; local-only artifacts are bound separately.",
+  "files": {
+    "README.md": {
+      "kind": "authored_documentation",
+      "bytes": 7195,
+      "sha256": "e312811b778d1d1c2532868b5de1a41fa2252e207f5fefb358f115729bfecc7f"
+    },
+    "artifact-identity.json": {
+      "kind": "lossless_original_evidence",
+      "source": ".tmp/control-common-private-v5/artifact-identity.json",
+      "source_sha256": "c6e4f4166012465440a787e56ba772cb7b5a675ccb4ab439ed4ac928ae8622bb",
+      "source_bytes": 198,
+      "encoding": "identity",
+      "bytes": 198,
+      "sha256": "c6e4f4166012465440a787e56ba772cb7b5a675ccb4ab439ed4ac928ae8622bb"
+    },
+    "build-result.json": {
+      "kind": "lossless_original_evidence",
+      "source": ".tmp/control-common-private-v5/build-result.json",
+      "source_sha256": "f279e00d8a02a80b37271aaad11987b715f2758083cb08304c1bd57e11beb3ae",
+      "source_bytes": 103,
+      "encoding": "identity",
+      "bytes": 103,
+      "sha256": "f279e00d8a02a80b37271aaad11987b715f2758083cb08304c1bd57e11beb3ae"
+    },
+    "build.log.gz": {
+      "kind": "lossless_original_evidence",
+      "source": ".tmp/control-common-private-v5/build.log",
+      "source_sha256": "3dfe7a417c5af6431855adb76a3223c1a562e4944f6fe62b568f067073b41fc0",
+      "source_bytes": 7058,
+      "encoding": "gzip",
+      "bytes": 1647,
+      "sha256": "73cbc7c4f53fa54f827120bd5a44c341c8b4e32e00531c4d0a2d089a6dafa1dc"
+    },
+    "candidate-abi.json": {
+      "kind": "lossless_original_evidence",
+      "source": ".tmp/control-common-private-v5/candidate-abi.json",
+      "source_sha256": "55a121a843ecaf658cd0151ac7a4f3415c3e81770e8ac52d16fa50c1fc5ccfb1",
+      "source_bytes": 2879,
+      "encoding": "identity",
+      "bytes": 2879,
+      "sha256": "55a121a843ecaf658cd0151ac7a4f3415c3e81770e8ac52d16fa50c1fc5ccfb1"
+    },
+    "device-normal-resume-stdout.txt.gz": {
+      "kind": "lossless_original_evidence",
+      "source": ".tmp/control-common-private-v5/device-normal-resume-stdout.txt",
+      "source_sha256": "f448c99441751de094c4cbe6cbcfed5c0c47b536be105edae0332c67d2220e24",
+      "source_bytes": 38135,
+      "encoding": "gzip",
+      "bytes": 1843,
+      "sha256": "da95f5727b50a3465c5df057820fe3e1981fe6259239f4183336c61f18830ab0"
+    },
+    "device-normal-resume-summary.json": {
+      "kind": "lossless_original_evidence",
+      "source": ".tmp/control-common-private-v5/device-normal-resume-summary.json",
+      "source_sha256": "f80adbcdbae64340a42e6ad39f24e8f0361ddd24476f9db78ace11995a9c99f2",
+      "source_bytes": 527,
+      "encoding": "identity",
+      "bytes": 527,
+      "sha256": "f80adbcdbae64340a42e6ad39f24e8f0361ddd24476f9db78ace11995a9c99f2"
+    },
+    "device-receipts.json": {
+      "kind": "lossless_original_evidence",
+      "source": ".tmp/control-common-private-v5/device-receipts.json",
+      "source_sha256": "5c91620c77d8b377aad332922646bc1ba4e9cb281f743be5b959a82dc426cb4f",
+      "source_bytes": 6626,
+      "encoding": "identity",
+      "bytes": 6626,
+      "sha256": "5c91620c77d8b377aad332922646bc1ba4e9cb281f743be5b959a82dc426cb4f"
+    },
+    "local-artifacts.json": {
+      "kind": "authored_documentation",
+      "bytes": 2138,
+      "sha256": "d81eefed3879c5fb527415eaae3bad267788a398ea079da8eababb852ad55167"
+    },
+    "provenance-correction.json": {
+      "kind": "lossless_original_evidence",
+      "source": ".tmp/control-common-private-v5/provenance-correction.json",
+      "source_sha256": "160867fcbf8e0422fd24bd9e42c01c15bb9a86ae473e0ac12ddf2c259cf48ce8",
+      "source_bytes": 366,
+      "encoding": "identity",
+      "bytes": 366,
+      "sha256": "160867fcbf8e0422fd24bd9e42c01c15bb9a86ae473e0ac12ddf2c259cf48ce8"
+    },
+    "run-private-diagnostic-v5.py.txt": {
+      "kind": "lossless_original_evidence",
+      "source": ".tmp/run-private-diagnostic-v5.py",
+      "source_sha256": "e3a09e2c40cde0f07c59b5488c51a14fb4e0718f40e5626e3286c021ee94f720",
+      "source_bytes": 3826,
+      "encoding": "identity",
+      "bytes": 3826,
+      "sha256": "e3a09e2c40cde0f07c59b5488c51a14fb4e0718f40e5626e3286c021ee94f720"
+    },
+    "shared-abi-generated/inputs.json": {
+      "kind": "lossless_original_evidence",
+      "source": ".tmp/control-common-private-v5/shared-abi-generated/inputs.json",
+      "source_sha256": "a034f8f51bac4b32689c57b9d7e8b9634a263fe041096ddbd4cc52e23fb85db9",
+      "source_bytes": 21056,
+      "encoding": "identity",
+      "bytes": 21056,
+      "sha256": "a034f8f51bac4b32689c57b9d7e8b9634a263fe041096ddbd4cc52e23fb85db9"
+    },
+    "shared-abi-generated/rules.pro": {
+      "kind": "lossless_original_evidence",
+      "source": ".tmp/control-common-private-v5/shared-abi-generated/rules.pro",
+      "source_sha256": "10e2abe6308fb4dc2cf7c2e9420e8cf44a06c779ed31620517313a68ea7515ee",
+      "source_bytes": 10103,
+      "encoding": "identity",
+      "bytes": 10103,
+      "sha256": "10e2abe6308fb4dc2cf7c2e9420e8cf44a06c779ed31620517313a68ea7515ee"
+    },
+    "shared-abi-generated/trace.log": {
+      "kind": "lossless_original_evidence",
+      "source": ".tmp/control-common-private-v5/shared-abi-generated/trace.log",
+      "source_sha256": "b9a9a248d477b32aba9e60b570eb9a8c168431b09653d3bb308c1b99241873b1",
+      "source_bytes": 3862,
+      "encoding": "identity",
+      "bytes": 3862,
+      "sha256": "b9a9a248d477b32aba9e60b570eb9a8c168431b09653d3bb308c1b99241873b1"
+    },
+    "shared-abi-generated/trace.pro": {
+      "kind": "lossless_original_evidence",
+      "source": ".tmp/control-common-private-v5/shared-abi-generated/trace.pro",
+      "source_sha256": "541b681396b52455ec798092d7468d359322a82b4f712cfb964ee6828cee2531",
+      "source_bytes": 9590,
+      "encoding": "identity",
+      "bytes": 9590,
+      "sha256": "541b681396b52455ec798092d7468d359322a82b4f712cfb964ee6828cee2531"
+    },
+    "signer-verification.txt": {
+      "kind": "lossless_original_evidence",
+      "source": ".tmp/control-common-private-v5/signer-verification.txt",
+      "source_sha256": "9ee9a1f5f8bd612e7ef194e18ff80cc39a21d22b72d8185c86e65c2e6d8b5fe4",
+      "source_bytes": 1044,
+      "encoding": "identity",
+      "bytes": 1044,
+      "sha256": "9ee9a1f5f8bd612e7ef194e18ff80cc39a21d22b72d8185c86e65c2e6d8b5fe4"
+    },
+    "source-before.json.gz": {
+      "kind": "lossless_original_evidence",
+      "source": ".tmp/control-common-private-v5/source-before.json",
+      "source_sha256": "87c847ff36d6d763c0c16011e95ebd773ae75c6a4acb4a842de8a855f155ea06",
+      "source_bytes": 71493,
+      "encoding": "gzip",
+      "bytes": 26656,
+      "sha256": "272244fe634b05936d328b704dae0e96934a41033b2b6cb7fa855c9d35b61735"
+    },
+    "verification.json": {
+      "kind": "authored_documentation",
+      "bytes": 8092,
+      "sha256": "01745c8869f960b397ed3d17d12cb61fd9e75439e0df00bf1b499f8059e87aae"
+    }
+  }
+}
