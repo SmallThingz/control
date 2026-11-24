@@ -1,0 +1,494 @@
+{
+  "schema": 1,
+  "created_utc": "2026-11-24T22:13:42.819391+00:00",
+  "status": "READ_ONLY_RELEASE_RUNTIME_GAP_REVIEW_COMPLETE_NO_NEW_ACCEPTANCE",
+  "source_commit": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9",
+  "library_commit": "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+  "scope": "Existing final handoff, frozen source and retained public release/QA evidence only. No RD/CM/device access, build, suite, runtime invocation or ABI replay. Root performance decode is independent and no outcome is assumed.",
+  "headline": "No demonstrated production-only defect was found. Three material release-promotion coverage boundaries remain: distinct optimized output, existing production identity/state recovery, and actual production listener/tunnel configuration.",
+  "artifacts": {
+    "release": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/release-build-e4c20fb-20261124/artifacts/control-arm64-v8a.apk",
+      "sha256": "7243010c02afa6b52d95ebb3fcfb4e38b76f5f7ed248c67db2075e38e62ba11c",
+      "bytes": 34490539,
+      "package": "app.smallthingz.control",
+      "version_name": "0.1.0",
+      "version_code": 36,
+      "certificate_sha256": "7ec1120aabe42899d857c04fe90e24d4586cf3c4201b8a05b5dbcfb4ce49ffea",
+      "certificate_subjects": [
+        "CN=RC Preview, OU=Local Preview, O=SmallThingz"
+      ],
+      "debuggable": false,
+      "test_only": false,
+      "shell_profileable": false
+    },
+    "qa": {
+      "path": "/workspace/control/.tmp/control-final-e4/control-uiqa.apk",
+      "sha256": "f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e",
+      "bytes": 34564441,
+      "package": "app.smallthingz.control.uiqa.cloud",
+      "version_name": "0.1.0-uiqa.cloud",
+      "version_code": 36,
+      "certificate_sha256": "52e99e059ac6720c9e09ff33766dca5eb90d97cead0ffa3566c60f18c7d01654",
+      "certificate_subjects": [
+        "C=US, O=Android, CN=Android Debug"
+      ],
+      "debuggable": false,
+      "test_only": false,
+      "shell_profileable": true
+    },
+    "release_apk_rehashed_locally": false,
+    "release_binding_basis": "Exact retained producer public metadata hashes reverified against its existing public-receipts manifest; release APK and full merged manifest/mapping/config payloads remain RD-only. No new transfer.",
+    "qa_apk_rehashed_locally": true
+  },
+  "prioritized_findings": [
+    {
+      "id": "release_optimized_program",
+      "priority": 1,
+      "classification": "concrete_artifact_difference_and_uncovered_runtime_scope",
+      "finding": "7243 is a different optimized program from f233. release and uiQa both minify/shrink, but uiQa additionally applies the 75-type qa-app-proguard rules; release uses normal optimize rules plus JNI name preservation. R8 DEX/map identity, resource table and baseline optimization profiles differ.",
+      "evidence": [
+        "app/build.gradle.kts:184",
+        "app/build.gradle.kts:197",
+        "app/proguard-rules.pro:1",
+        "app/qa-app-proguard-rules.pro:1",
+        "signed-payload-pairing.json",
+        "r8-observation.json"
+      ],
+      "material_uncovered_behavior": "Ordinary startup/UI/coroutine/service behavior after release-only shrinking/obfuscation and its ART profile are not established by f233 IME/performance results or a78/f233/eae declaration proof. The observed service-resource name changes alone are not diagnosed as broken ServiceLoader wiring.",
+      "release_map_id": "5c501a57ecb34a689e574589141044aedfe196fc5bc3e90ed0821fb8e5abdcdf",
+      "release_mapping_sha256": "765d2f16006700d5bbf4dc42b9ee20c737eb851520b37dd8096a045313c6dbae",
+      "release_configuration_sha256_reported": "ccbe79149811ad8e6071f562e1fa417124dd59cd798c3bca71f0b83e329bc1eb",
+      "qa_mapping_sha256": "6be2636c87b73e5800149e7306b302444cf905db5df6db0e2ac88b6aa6ebcb7b",
+      "qa_configuration_sha256": "47c4215a4bb6baa3e0964926f23a95b15db0d13a351a833d593a267ed3cf97ef",
+      "promotion_implication": "Keep runtime acceptance bound to exact7243. Existing observer registration and QA identity verifier target app.smallthingz.control.uiqa.cloud and the52e signer; no direct promotion of its acceptance or retargeting to production is supported by this proof. No new build or observer is requested here."
+    },
+    {
+      "id": "production_state_and_active_recovery",
+      "priority": 2,
+      "classification": "concrete_identity_and_upgrade_path_not_exercised_by_isolated_qa",
+      "finding": "Release uses app.smallthingz.control/7ec while QA uses app.smallthingz.control.uiqa.cloud/52e. On the live production package, replacement resumes from package-private direct-boot records and current notification/admission state instead of the isolated QA data/grants.",
+      "evidence": [
+        "docs/CONTROL_CLOUD_RESUME_20261124.md:3",
+        "docs/CONTROL_HANDOFF_20261124.md:55",
+        "app/src/main/AndroidManifest.xml:96",
+        "app/src/main/java/dev/aicore/app/phone/BridgeAvailabilityService.kt:591",
+        "app/src/main/java/dev/aicore/app/phone/BridgeAvailabilityService.kt:652",
+        "app/src/main/java/dev/aicore/app/phone/BridgeAvailabilityService.kt:704",
+        "app/src/main/java/dev/aicore/app/phone/BackgroundRunStore.kt:26",
+        "app/src/main/java/dev/aicore/app/phone/ControlStorage.kt:9"
+      ],
+      "mechanism": "MY_PACKAGE_REPLACED/BOOT/STICKY recovery uses stored grant identity, revocation, provider, lastUpdateTime, boot/previous-exit and FLAG_STOPPED checks; service resumption also checks notifications and settings-route recovery. Credentials/configuration reside in app-private device-protected noBackupFilesDir; they are not in either APK.",
+      "material_uncovered_behavior": "Retaining existing production credentials/authorization state and restoring the authenticated live listener after replacement is not proven by fresh USB QA installation, inactive QA update or UI-only diagnostic runs. This is an environment/state distinction, not an assertion that the shared recovery implementation is production-only code or defective.",
+      "promotion_implication": "The existing handoff already requires a verified recovery route before updating the live Control transport and preserving installed data/signer. Preserve that requirement and the existing active-recovery gap; this review adds no owner-confirmation or new generic gate. Historical7ec/code36 metadata is not a fresh installed-device observation."
+    },
+    {
+      "id": "production_listener_and_provider_route",
+      "priority": 3,
+      "classification": "concrete_build_constant_and_external_configuration_boundary",
+      "finding": "Production pairing/MCP ports are8765/8766; uiQa uses18765/18766. The same native bridge consumes the variant constants and binds IPv4 loopback. OpenAI connector receives the variant mcpUrl explicitly. Cloudflared receives its configured token and no local-origin rewrite argument, so the hostname-to-origin route remains externally configured.",
+      "evidence": [
+        "app/build.gradle.kts:170",
+        "app/build.gradle.kts:200",
+        "app/src/main/java/dev/aicore/app/phone/PhoneRuntimeEndpoints.kt:18",
+        "app/src/main/java/dev/aicore/app/phone/LocalPhoneBridge.kt:14",
+        "native/bridge/src/lifecycle.rs:15",
+        "app/src/main/java/dev/aicore/app/phone/PhoneTunnel.kt:188",
+        "app/src/main/java/dev/aicore/app/phone/PhoneTunnelProviderGuide.kt:31",
+        "README.md:6"
+      ],
+      "material_uncovered_behavior": "Side-by-side QA listeners do not prove production8765/8766 rebind, authenticated reconnect using retained credentials or the real Cloudflare hostname routing to127.0.0.1:8766 after replacement. This review did not query the external route or assert it is misconfigured.",
+      "promotion_implication": "Preserve the production port/credential contract and existing configured route during root-owned promotion; do not carry QA18766 endpoint configuration into production. No source-level hardcoded QA-origin leak was found in the inspected endpoint consumers."
+    }
+  ],
+  "configuration_comparison": {
+    "variants": "uiQa is a build type initialized from release with release dependency fallback, not a product flavor. No release source overlay exists at e4; uiQa overlay contains only AndroidManifest.xml.",
+    "shared": {
+      "compile_sdk": 37,
+      "target_sdk": 37,
+      "min_sdk": 28,
+      "abi": "arm64-v8a",
+      "minification": true,
+      "resource_shrinking": true,
+      "debuggable": false,
+      "test_only": false,
+      "private_chatgpt_bootstrap": false,
+      "credential_bootstrap_assets": [],
+      "native_payloads_identical": 15
+    },
+    "source_manifest": {
+      "common_permissions": [
+        "android.permission.INTERNET",
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.CREDENTIAL_MANAGER_SET_ORIGIN",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_SPECIAL_USE",
+        "android.permission.FOREGROUND_SERVICE_DATA_SYNC",
+        "android.permission.WAKE_LOCK",
+        "android.permission.VIBRATE",
+        "android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS",
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.RECEIVE_BOOT_COMPLETED",
+        "com.termux.permission.RUN_COMMAND"
+      ],
+      "uiqa_extra_permissions": [],
+      "production_only_declared_permissions_found": [],
+      "qa_overlay_changes": [
+        "application label Control QA",
+        "profileable shell=true"
+      ],
+      "shared_attributes": [
+        "allowBackup=false",
+        "device dataExtractionRules",
+        "usesCleartextTraffic=false with common networkSecurityConfig",
+        "same service/receiver declarations"
+      ],
+      "package_derived_identities": [
+        "Assistant activity-alias",
+        "Shizuku provider authority",
+        "BuildConfig.APPLICATION_ID-derived ADB setup authority"
+      ],
+      "limit": "Permission comparison is source-overlay analysis. Retained audit reports do not contain complete compiled release/QA permission and component lists; merged-manifest equality is not claimed."
+    },
+    "observability": {
+      "qa_shell_profileable": true,
+      "release_shell_profileable": false,
+      "implication": "QA shell-profile/observer access is not a release tracing capability or exact release performance result. This is intentional configuration, not an extra permission request or a proposed relaxation."
+    },
+    "bootstrap": "PRIVATE_CHATGPT_BOOTSTRAP=false for both; privateQa is separately guarded and not inherited. UI QA and release use the same credential-free generated connector payload task."
+  },
+  "payload_comparison": {
+    "basis": "Hash every local f233 ZIP entry and compare with exact7243 retained signed-payload-pairing original-entry hashes. No release APK copied or rehashed here.",
+    "release_original_entries": 121,
+    "common_entries": 119,
+    "identical_common_entries": 114,
+    "changed_common_entries": [
+      "AndroidManifest.xml",
+      "assets/dexopt/baseline.prof",
+      "assets/dexopt/baseline.profm",
+      "classes.dex",
+      "resources.arsc"
+    ],
+    "release_only_original_entries": [
+      "META-INF/services/q2",
+      "META-INF/services/r2"
+    ],
+    "qa_only_entries_including_qa_signature_records": [
+      "META-INF/ANDROIDD.RSA",
+      "META-INF/ANDROIDD.SF",
+      "META-INF/MANIFEST.MF",
+      "META-INF/kotlin-stdlib.kotlin_module",
+      "META-INF/kotlinx-coroutines-core.kotlin_module",
+      "META-INF/services/k2",
+      "META-INF/services/l2"
+    ],
+    "native_libraries": {
+      "lib/arm64-v8a/libchaquopy_java.so": {
+        "sha256": "a83bc40fd9f23d922b831e31794de7266372a769ef61652c9c10104d7fd7dab1",
+        "bytes": 156744,
+        "matches_qa_bytes": true
+      },
+      "lib/arm64-v8a/libcrypto_chaquopy.so": {
+        "sha256": "766c1744b32da624ca78d3996806b43631f28222576ba80bb5688e5c3041f0be",
+        "bytes": 3784,
+        "matches_qa_bytes": true
+      },
+      "lib/arm64-v8a/libcrypto_python.so": {
+        "sha256": "e13734377377603cda9c2ea6d6171fc4d639d8a0768050a8a22cdaa3b40f0ece",
+        "bytes": 4544368,
+        "matches_qa_bytes": true
+      },
+      "lib/arm64-v8a/libphone_bridge.so": {
+        "sha256": "f9e2b874ae762e131c262bb91edccaffecc78e9fd5fb3bdc23cd912b6ce8f716",
+        "bytes": 4804936,
+        "matches_qa_bytes": true
+      },
+      "lib/arm64-v8a/libpython3.13.so": {
+        "sha256": "70531b7f6f987229e49a9971c1db6540b837e8acb6a39e64b4f3b0dc3af1e112",
+        "bytes": 5419800,
+        "matches_qa_bytes": true
+      },
+      "lib/arm64-v8a/libpython3.so": {
+        "sha256": "da139e5ee55dccb861e227896483a691f5b285ec65074e26393553bd07782188",
+        "bytes": 3736,
+        "matches_qa_bytes": true
+      },
+      "lib/arm64-v8a/librc_cloudflared.so": {
+        "sha256": "be226f356c308a3e66511650185cdc4008e92a81227d7c787a31cec062f29a02",
+        "bytes": 25751080,
+        "matches_qa_bytes": true
+      },
+      "lib/arm64-v8a/librc_files.so": {
+        "sha256": "4ea40df8a9c4736238babbe65a1fa9a498247d5e3c229a10a228ff5d0552baf2",
+        "bytes": 1182528,
+        "matches_qa_bytes": true
+      },
+      "lib/arm64-v8a/librc_openai_tunnel.so": {
+        "sha256": "5f1d01a0ee50afd17608bef2a844f4bd6ff3eecf727c38994523a7c21e1cc9d1",
+        "bytes": 21678952,
+        "matches_qa_bytes": true
+      },
+      "lib/arm64-v8a/librc_run.so": {
+        "sha256": "ca293bcd0b5d75dc0ba55ba04b417731ff02f29f6dbf4f238cfa65d52191971d",
+        "bytes": 985576,
+        "matches_qa_bytes": true
+      },
+      "lib/arm64-v8a/librc_tunnel_launcher.so": {
+        "sha256": "95cc829489d3f828f4f26fa0011684a68704239015c77dddfa810ad5142c9f70",
+        "bytes": 4696,
+        "matches_qa_bytes": true
+      },
+      "lib/arm64-v8a/libsqlite3_chaquopy.so": {
+        "sha256": "1e348dceef9c46754e6be14f2a58e6d34441afb03974b36fa0710f8ee50ebf2d",
+        "bytes": 3784,
+        "matches_qa_bytes": true
+      },
+      "lib/arm64-v8a/libsqlite3_python.so": {
+        "sha256": "e8c9c26012244a175013d17188a65300abedb946bd959b5b59fc19b63dfb92b9",
+        "bytes": 1217120,
+        "matches_qa_bytes": true
+      },
+      "lib/arm64-v8a/libssl_chaquopy.so": {
+        "sha256": "024d7a7696e789443642645df35929994aa8a4a3cb4d46b2fe7415d64f9a2282",
+        "bytes": 3768,
+        "matches_qa_bytes": true
+      },
+      "lib/arm64-v8a/libssl_python.so": {
+        "sha256": "c54e3be0d21c43d908b0891d8c8775785f4045c168d21105b7284f8895383944",
+        "bytes": 963112,
+        "matches_qa_bytes": true
+      }
+    },
+    "inference_limit": "Different obfuscated META-INF/services names are expected to track separate R8 naming, but target provider compatibility is not established from names alone. Shared native/Python/tunnel bytes narrow the delta; they do not establish equivalent end-to-end operation."
+  },
+  "existing_promotion_requirements": {
+    "already_recorded_passes": "Existing release build/sign/production audit are0; exact7243 package/version/7ec signer, non-debuggable/test-only/profileable flags, credential absence, signature and16KiB packaging audit pass in retained receipts. No new audit execution here.",
+    "producer_preview_label": "Original sign-preview metadata remains mode preview/production false/published false; separate current audit is mode production/pass for the same7243. These labels are preserved and are not a signer defect or a release-runtime acceptance.",
+    "publication_and_deployment_at_release_receipt": {
+      "published": false,
+      "deployed": false,
+      "production_acceptance": false
+    },
+    "current_runtime_status_limit": "Root is decoding actual QA performance independently. This review neither consumes nor changes that result and does not infer current release device state from historical checkpoints.",
+    "artifact_to_promote": "Exact retained7243 is the production-package artifact; f233 is a separate signed/package-specific QA artifact. Rebranding or re-signing QA would not preserve the tested or release hashes.",
+    "configuration_to_preserve": "Existing production credentials, selected provider, notification/admission/grant state and intended production endpoints; no bootstrap credentials, grant/reset operations or source/pin changes are proposed."
+  },
+  "evidence": {
+    "public_release_receipts_hash_verified": [
+      {
+        "path": "/workspace/control/docs/qa/20261124-control-app/e4c20fb-rd-release/artifacts/control-arm64-v8a-current-audit.json",
+        "bytes": 12052,
+        "sha256": "d381e7d7760a7b58082e191f47d126e8da335dfcd5e22c4f6df62c8994e0b4ba"
+      },
+      {
+        "path": "/workspace/control/docs/qa/20261124-control-app/e4c20fb-rd-release/artifacts/control-arm64-v8a-release.json",
+        "bytes": 12820,
+        "sha256": "6f4da4a15afeac4ebfaed3475891f9fbc8f9ad80a9bdc59bf5cd9bc82f90409b"
+      },
+      {
+        "path": "/workspace/control/docs/qa/20261124-control-app/e4c20fb-rd-release/lint-summary.json",
+        "bytes": 21,
+        "sha256": "b2c296c3570c5086e12a21dab1c1625ce155a0ddfbcbd1b312f4f4998ec7a2b4"
+      },
+      {
+        "path": "/workspace/control/docs/qa/20261124-control-app/e4c20fb-rd-release/provenance.json",
+        "bytes": 6958,
+        "sha256": "8b440fdc028a3232c4edc1c75a5142aaf3f55691747b61dd548e35c0252a3318"
+      },
+      {
+        "path": "/workspace/control/docs/qa/20261124-control-app/e4c20fb-rd-release/r8-observation.json",
+        "bytes": 2133,
+        "sha256": "21076c2a8af2c77db3efaf10288708f4f1e18253a6f9d7e7052096fb1c40026a"
+      },
+      {
+        "path": "/workspace/control/docs/qa/20261124-control-app/e4c20fb-rd-release/release-capture-manifest.json",
+        "bytes": 23291,
+        "sha256": "81bff9e2e8a8561d72ee6d2931119bcc7a2fc234014fd0bc171d96d91d3b8f12"
+      },
+      {
+        "path": "/workspace/control/docs/qa/20261124-control-app/e4c20fb-rd-release/release-result.json",
+        "bytes": 976,
+        "sha256": "9f94ead4c25df69e9bd3783967e821fa4e4118fca96f2da4802c59f82dcef809"
+      },
+      {
+        "path": "/workspace/control/docs/qa/20261124-control-app/e4c20fb-rd-release/signed-payload-pairing.json",
+        "bytes": 20568,
+        "sha256": "b9e247f289929683526e4db5c6665b5456e07e31f619803af9a3dcd6b0721356"
+      },
+      {
+        "path": "/workspace/control/docs/qa/20261124-control-app/e4c20fb-rd-release/signed-release-source-receipt.json",
+        "bytes": 3683,
+        "sha256": "2e28e98121e8df9cc55fdc986ae2c1fd4a0336afd6895406da62ce0c7157257e"
+      },
+      {
+        "path": "/workspace/control/docs/qa/20261124-control-app/e4c20fb-rd-release/signing-terminal.json",
+        "bytes": 6039,
+        "sha256": "ad81d5c1ba7a8190db612a10340ad13474474ef7aa55e281733d6bbfe6bcc86d"
+      },
+      {
+        "path": "/workspace/control/docs/qa/20261124-control-app/e4c20fb-rd-release/terminal.json",
+        "bytes": 1812,
+        "sha256": "20b22ad05801abf4173e26fbcf9fa446b8a269f327649bae5848a85ea24d8a7f"
+      }
+    ],
+    "qa_audit": {
+      "path": "/workspace/control/.tmp/control-final-e4/app-audit.json",
+      "bytes": 11713,
+      "sha256": "fb3ef6e0b4fc135192da7303705daf1b527df369169f4371cec3a0f3d06658b6"
+    },
+    "qa_signing_receipt": {
+      "path": "/workspace/control/.tmp/control-final-e4/signing-receipt.json",
+      "bytes": 737,
+      "sha256": "d008bd4f005d532d521546c4477c69fb3da7f8ae187e88d5615cdba282256f33"
+    },
+    "accepted_two_app_proof": {
+      "path": "/workspace/control/.tmp/control-usb-observer-e4-20261124/original-symbol-review-usb.json",
+      "bytes": 16786,
+      "sha256": "3746256d50f577dc9795a09156e069e4bdf29d43517a3b11998604ea6b786ce8"
+    },
+    "handoff_documents": [
+      {
+        "path": "/workspace/control/docs/CONTROL_HANDOFF_20261124.md",
+        "bytes": 15151,
+        "sha256": "b39199d0e25bf4974c31fb1fe576920a794c93bdae4982e25d55b3db15623592"
+      },
+      {
+        "path": "/workspace/control/docs/CONTROL_CLOUD_RESUME_20261124.md",
+        "bytes": 11525,
+        "sha256": "f4bc810cc9247a4cc490a01396431eba0242b0387f11dda76912c5bc1aaf02d7"
+      },
+      {
+        "path": "/workspace/control/docs/CONTROL_PRODUCTION_QUALIFICATION_20261124.md",
+        "bytes": 75731,
+        "sha256": "cd9a5b942aaf9be686640506929e359313341ba4598dad95d02abd378534c543"
+      },
+      {
+        "path": "/workspace/control/docs/qa/20261124-control-app/e4c20fb-home-visual/PENDING_GATES.md",
+        "bytes": 3048,
+        "sha256": "8657d3b546123b30194d6f6ea35c2384a8da8256b19c2ee52be9a91fa8dffee3"
+      },
+      {
+        "path": "/workspace/control/README.md",
+        "bytes": 7746,
+        "sha256": "d56fe05c9b025d69068a2c70fcb8d50a26d1b59cb0037553f961d951a7c64a3e"
+      }
+    ],
+    "frozen_source_files": {
+      "app/build.gradle.kts": {
+        "revision": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9",
+        "bytes": 15933,
+        "sha256": "3e5a25144724e55dc7d77affaa6901fbe6e95887489d0653c1b5c148e97ba518",
+        "working_tree_matches_frozen": true
+      },
+      "app/src/main/AndroidManifest.xml": {
+        "revision": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9",
+        "bytes": 7782,
+        "sha256": "82bfe4ee7e6744ef0836e6c1ccaba6f17d13407e9220f00db1068d330258d317",
+        "working_tree_matches_frozen": true
+      },
+      "app/src/uiQa/AndroidManifest.xml": {
+        "revision": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9",
+        "bytes": 272,
+        "sha256": "d77ad604f7d9a8ceab7b1041a6197d287ed2a79973ba4c7ffdab6a4af25b03ad",
+        "working_tree_matches_frozen": true
+      },
+      "app/proguard-rules.pro": {
+        "revision": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9",
+        "bytes": 122,
+        "sha256": "60906f3465e506b62bcdbad7b50510d32da604198091d40e94ef54495a26a22a",
+        "working_tree_matches_frozen": true
+      },
+      "app/qa-app-proguard-rules.pro": {
+        "revision": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9",
+        "bytes": 10103,
+        "sha256": "10e2abe6308fb4dc2cf7c2e9420e8cf44a06c779ed31620517313a68ea7515ee",
+        "working_tree_matches_frozen": true
+      },
+      "app/src/main/java/dev/aicore/app/phone/PhoneRuntimeEndpoints.kt": {
+        "revision": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9",
+        "bytes": 703,
+        "sha256": "3467ec5303cc328c0e82c724aee8e6595813b5b02e564f3cb3e62d2450dcff46",
+        "working_tree_matches_frozen": true
+      },
+      "app/src/main/java/dev/aicore/app/phone/LocalPhoneBridge.kt": {
+        "revision": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9",
+        "bytes": 3714,
+        "sha256": "308fe90757f44f3d1bf847a1ea40749d4c01360906a3c597804d12a1223bfc01",
+        "working_tree_matches_frozen": true
+      },
+      "app/src/main/java/dev/aicore/app/phone/PhoneTunnel.kt": {
+        "revision": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9",
+        "bytes": 13196,
+        "sha256": "12e76d728467596f30b0ebc46169d3a78ba57cdcf8aa973adc1225ebb99845c3",
+        "working_tree_matches_frozen": true
+      },
+      "app/src/main/java/dev/aicore/app/phone/PhoneTunnelProviderGuide.kt": {
+        "revision": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9",
+        "bytes": 4896,
+        "sha256": "451759faf81342102eb3ed7774cf96d47ebf9c6d0b2f04eae46a341099e09c47",
+        "working_tree_matches_frozen": true
+      },
+      "app/src/main/java/dev/aicore/app/phone/BridgeAvailabilityService.kt": {
+        "revision": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9",
+        "bytes": 35173,
+        "sha256": "5953ee1829912cc123e32e1c3c0cdc261b174df01c2edec4736516b6e31410e6",
+        "working_tree_matches_frozen": true
+      },
+      "app/src/main/java/dev/aicore/app/phone/BackgroundRunStore.kt": {
+        "revision": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9",
+        "bytes": 6221,
+        "sha256": "ecd680d363fa413f727d8daa941a37a9ee46e041d8087ff06da1010858fe727a",
+        "working_tree_matches_frozen": true
+      },
+      "app/src/main/java/dev/aicore/app/phone/ControlStorage.kt": {
+        "revision": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9",
+        "bytes": 1922,
+        "sha256": "b6c0c65088374b968927d0b997b07960d4a56785eb4f389fd7662cee3b7e845e",
+        "working_tree_matches_frozen": true
+      },
+      "app/src/main/java/dev/aicore/app/phone/TunnelConfigStore.kt": {
+        "revision": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9",
+        "bytes": 4486,
+        "sha256": "c47a5eb063e9ec99a1f18d6f8bff985fdda89118df03ffdf44d72726f9c85908",
+        "working_tree_matches_frozen": true
+      },
+      "native/bridge/src/lifecycle.rs": {
+        "revision": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9",
+        "bytes": 8894,
+        "sha256": "719d150ab51a8e62e8eb3ad42fa9f149c7776822e8413b378d782a0d707472a8",
+        "working_tree_matches_frozen": true
+      },
+      "scripts/sign-preview.py": {
+        "revision": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9",
+        "bytes": 12213,
+        "sha256": "cb87bd07dc7326a8287bea5a7a7c927d501ce46cc5c138a37410930bc090affa",
+        "working_tree_matches_frozen": true
+      },
+      "scripts/release-audit.py": {
+        "revision": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9",
+        "bytes": 13416,
+        "sha256": "161155170e7fc4cc59e4d717db70fc03efc1614a7a59c44d2ea675ee990d03ca",
+        "working_tree_matches_frozen": true
+      }
+    }
+  },
+  "actions": {
+    "only_output": "/workspace/control/.tmp/control-e4-release-runtime-gap-review.json",
+    "production_source_edits": false,
+    "builds": false,
+    "test_suites_or_proof_reruns": false,
+    "remote_or_device_operations": false,
+    "large_artifact_copies": false,
+    "new_acceptance_claim": false
+  },
+  "limits": [
+    "No demonstrated release defect or automatic blocker beyond the concrete evidence boundaries above.",
+    "Existing a78 symbol proof remains accepted only for f233/eae, with five hidden SDK methods and the original baseline compiled-configuration gap unchanged.",
+    "No production permission, credentials, configuration contents, service status or current signer was queried on any device.",
+    "No additional shared-library repin/owner-confirmation gate is introduced."
+  ]
+}
