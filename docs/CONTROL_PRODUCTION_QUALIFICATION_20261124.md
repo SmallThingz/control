@@ -20,7 +20,7 @@ active recovery and performance remain open; production readiness is **unaccepte
 [CM evidence and pending gates](qa/20261124-control-app/e4c20fb-home-visual/PENDING_GATES.md)
 and [USB installation and pending gates](qa/20261124-control-app/e4c20fb-usb-install-01/README.md).
 
-At the **22:59 UTC** checkpoint, the actual USB app is still exact **f233/e4/e17**.
+At the **23:14 UTC** checkpoint, the actual USB app is still exact **f233/e4/e17**.
 Normal notification Allow and onboarding reached Home, then Settings. The
 [retained visual-fit packet](qa/20261124-control-app/e4c20fb-usb-manual-fit/ROOT_NOTES.md)
 binds the wider, shorter **1000 × 1600 / 421 dpi / rotation 0 / display 0** window
@@ -120,16 +120,41 @@ from the older recording are not controlled evidence of a causal improvement.
 A separately reviewed prospective library fix **a0e6cc74e6a5b16e4a4717e614d08aadab02ba88**,
 based directly on e17, avoids a redundant icon layout request when density is
 unchanged. Six focused host cases pass and four negative variants are rejected.
-An isolated Control candidate is being prepared for a QA build and measurement;
-the installed app and current product freeze remain unchanged. No Android
-performance improvement or release acceptance is claimed for that fix yet.
+The isolated Control candidate **fa370c215c4c441ea05ada59a601b2ed08c8e484**
+changes only the library pin and its required source inventory from e4. Its QA
+build completed with exit0 at **23:08:16 UTC**, including Android test Java
+compilation and assembly; source and prior inputs remained unchanged. Unsigned
+APK **5e3aa6d321b850189a874d20cbed18d1a5ec15bc6ad12edc3002baa3597ed232**
+is **34,547,634 bytes**. Signing, exact new-target proof and device measurement
+remain pending. The installed app and current product freeze remain unchanged.
+No Android performance improvement or release acceptance is claimed for that fix.
+
+A separate full workload with the installed 9b observer completed **2 tests in
+148.022s**, with **15/15 root postchecks** passing. A finite **14.9891s** CPU
+sample recorded 3,013 samples and lost 316 kernel samples. Its bounded report
+still identifies substantial accessibility traversal in the observer, including
+theme-state checks. These overlapping inclusive event weights are not app-only
+causal percentages. The recorder exited0, but the wrapper stopped when the
+sampling-rate limit was 4750 rather than its expected restoration case of 5000.
+Root retained that failure, freshly checked 4750, restored the original 100000
+once, and verified 100000/25/516 again after the full workload. The earlier
+metadata-path preflight failure and file-mode transfer guard failure also remain
+recorded. There is no post-capture process-birth observation. The
+[full-workload and partial-profile archive](qa/20261124-control-app/adffb568-usb-active-lookup-profile-cpu-01/README.md)
+retains these limits and the exact successful transfer of the 1,453,743-byte CPU
+artifact **e27313a097f5b38e9a3885790d956373634f5088f8aadd10c871c0924ff03893**.
+Further observer batching is source work in parallel; candidate measurement will
+keep the installed 9b observer to separate product and observer changes.
 
 CM's root-private provider-test backend is staged and its actual Python runtime
 verified. No provider credential, normal Start, consent or tool call has occurred
 in this stage. The first new-window read-only probe stopped before launch on an
 unrecognized HyperOS dump prefix; its failure is retained. A narrowly corrected
-parser is being checked against the actual device before a new owned floating
-window is opened. Hidden task8831 remains untouched; current rotation and
+parser passed the subsequent core projection, but the optional placement mapper
+stopped on system input rows with empty frames. A direct core launch with
+manually qualified fresh placement is available. The latest actual manual
+placement read stopped on an active IME conflict at **23:13 UTC**; no new window
+or input was dispatched. Hidden task8831 remains untouched; current rotation and
 placement must be freshly qualified rather than copied from the earlier window.
 
 The profiler's max-sampling-rate endpoint changed from 100000 to 5000. Root
