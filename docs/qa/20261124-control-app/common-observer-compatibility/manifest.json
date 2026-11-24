@@ -1,0 +1,133 @@
+{
+  "format": "control-common-observer-static-review-v1",
+  "scope": "Static compatibility only; device function, runtime admission and performance are not certified here.",
+  "apps": {
+    "baseline": {
+      "sha256": "eae025ec3b49f729c2c379504bb19eb20378b7980a0bb61c8dba72f796894c79",
+      "source_revision": "058abc651e8f94963518fcfb81737105f26b9cac",
+      "library_revision": "2ad480784da8e6a7724d1081d09b28a095fd9783"
+    },
+    "b264": {
+      "sha256": "81b4d8f879c189dde86100f1053551a81cc9a61ea417bc42834b17a06c50a5de",
+      "source_revision": "4eb949cbccfe52023bc91bc6baf18a36d39fe23d",
+      "library_revision": "b264272fba049b51ff157d997f3599c96a60fcba"
+    }
+  },
+  "observers": {
+    "private_v4": {
+      "test_sha256": "cb2aa0ed89354fbf7586daf718d7f32cba7b5c21c608ffc697d001bff896511b",
+      "test_bytes": 799521,
+      "runner": "ControlPrivateDisplayRunner",
+      "build_base_revision": "202e6ec268e5a092b7e00044be82fbf5bab67183",
+      "harness_source_revision": "202e6ec268e5a092b7e00044be82fbf5bab67183",
+      "target_provenance": "Each app separately bound by actual APK and source inventory",
+      "certificate_sha256": "52e99e059ac6720c9e09ff33766dca5eb90d97cead0ffa3566c60f18c7d01654"
+    },
+    "physical_v3": {
+      "test_sha256": "360d221fed558d0c79c29c5b504a17b4b89cba3f8993a3143bfdb588021de954",
+      "test_bytes": 799521,
+      "runner": "ControlPhysicalRunner",
+      "build_base_revision": "897b0bca204d70ed4ae4f39bd1fc5c2bbfd3cc0b",
+      "harness_source_revision": "3a937f877848a4c97b677f7c759a9fc0dd59a75e",
+      "target_provenance": "Per-target app hash and library revision supplied and separately archived; build base is not a target-app source assertion.",
+      "certificate_sha256": "52e99e059ac6720c9e09ff33766dca5eb90d97cead0ffa3566c60f18c7d01654"
+    }
+  },
+  "approved_pairings": [
+    "private_v4/baseline",
+    "private_v4/b264",
+    "physical_v3/baseline",
+    "physical_v3/b264"
+  ],
+  "checks_per_pairing": {
+    "duplicate_definitions": 0,
+    "missing_types": 0,
+    "missing_methods": 0,
+    "missing_fields": 0,
+    "original_target_types": 56,
+    "original_member_methods": 52,
+    "original_member_fields": 15,
+    "matching_shared_dependency_jars": 6,
+    "default_package_test_classes": 0
+  },
+  "helpers": {
+    "namespace": "dev.aicore.app.phone.qa.obfuscated",
+    "private_v4": {
+      "relocated": 31,
+      "package_bound": 28
+    },
+    "physical_v3": {
+      "relocated": 31,
+      "package_bound": 26
+    }
+  },
+  "generated_keep_types": 75,
+  "generated_keep_rules_sha256": "10e2abe6308fb4dc2cf7c2e9420e8cf44a06c779ed31620517313a68ea7515ee",
+  "v2_status": "Rejected for 31 cross-APK synthetic class collisions; not rehabilitated by later artifacts.",
+  "runtime_and_performance_acceptance": false,
+  "files": {
+    "private-v4-original-symbol-review.json.gz": {
+      "source": ".tmp/control-common-private-v4/original-symbol-review.json",
+      "uncompressed_sha256": "c79145e7b3f6dbd6ad110c8cce0ccee305cb05bbc1509fdacbf2c8f86a18670b",
+      "archive_sha256": "c6eb5dbe072e02d08eebbde2e4ee84a87d96c0d28243603f8a7cb89fd13d3da1",
+      "uncompressed_bytes": 14401,
+      "archive_bytes": 3243
+    },
+    "physical-v3-baseline-original-symbol-review.json.gz": {
+      "source": ".tmp/control-common-observer-v3/physical/original-symbol-review.json",
+      "uncompressed_sha256": "f15f144a02f81259098076318a8f5b7344063bb78a219c7e5c89a4adfbf16b96",
+      "archive_sha256": "76bee9be4e05ba38a469446f3cda6624677fcfc69fb8d0e4e683f0fd76dbd1f7",
+      "uncompressed_bytes": 21819,
+      "archive_bytes": 3853
+    },
+    "physical-v3-b264-original-symbol-review.json.gz": {
+      "source": ".tmp/control-b264-candidate/common-v3-physical-original-symbol-review.json",
+      "uncompressed_sha256": "68a9a3cb15b93d9f82e5bdac5cd5553e42a5c2f63265d9c83bb718354bd5feeb",
+      "archive_sha256": "1c7173329b40974578c1dde3201b9bb5b5f6b78bd9978b37b6f5a5006df8e80a",
+      "uncompressed_bytes": 14862,
+      "archive_bytes": 3545
+    },
+    "private-v4-baseline-link.json.gz": {
+      "source": ".tmp/control-common-private-v4/baseline-shared-abi-check.json",
+      "uncompressed_sha256": "1f9285634f792d3cdffec0d7d7a1d4f403c1002288587f9dd49c5ceee94dfe0d",
+      "archive_sha256": "ed8a2fc3a77906770de2680614d491892a3572f93235e4d67aadabb0077fab34",
+      "uncompressed_bytes": 2879,
+      "archive_bytes": 843
+    },
+    "private-v4-b264-link.json.gz": {
+      "source": ".tmp/control-common-private-v4/b264-shared-abi-check.json",
+      "uncompressed_sha256": "800b238ac4e3c3d24eecc4b6058bed0a15b106d981e64a2ea7510a5e69232a93",
+      "archive_sha256": "88535d680d2d22703a79892bc77b44461f8996d7bc6afa530ad28499a8ba2566",
+      "uncompressed_bytes": 2879,
+      "archive_bytes": 844
+    },
+    "physical-v3-baseline-link.json.gz": {
+      "source": ".tmp/control-common-observer-v3/physical/baseline-shared-abi-check.json",
+      "uncompressed_sha256": "ba02b145c2e39774a5d5abdb7fc17651d2b3c802a640a26392d22c432e08a687",
+      "archive_sha256": "512d44e9fe618875d021f99e4f8d22465ffcec3f67fe4ff6c6e31c28dd6f384c",
+      "uncompressed_bytes": 2879,
+      "archive_bytes": 839
+    },
+    "physical-v3-b264-link.json.gz": {
+      "source": ".tmp/control-b264-candidate/common-v3-physical-shared-abi-check.json",
+      "uncompressed_sha256": "c50c3489fd2990c0591a5ab487de28de134083674bfb2beb778404263ae7ffe4",
+      "archive_sha256": "7481759f38d8e7c05971ac9da14205fd05873e9e769d0f4ca8de70d983fc935d",
+      "uncompressed_bytes": 2879,
+      "archive_bytes": 841
+    },
+    "private-v4-compiled-abi-inputs.json.gz": {
+      "source": ".tmp/control-common-private-v4/compiled-abi-model/inputs.json",
+      "uncompressed_sha256": "91d4a0072471533fb303f30f84b69574693dc6945bb1e492cb57a3c950383a43",
+      "archive_sha256": "0f52d23cedff398351401a68056cbcf41f394369d2a32c9daa45901c1a81c4b8",
+      "uncompressed_bytes": 20711,
+      "archive_bytes": 7607
+    },
+    "physical-v3-compiled-abi-inputs.json.gz": {
+      "source": ".tmp/control-common-observer-v3/compiled-abi-model/inputs.json",
+      "uncompressed_sha256": "b9d7a4a3a44351488e93a4521564d79291d1082a707a4c5fbadcea74fc0fa380",
+      "archive_sha256": "314113fecbb0b8038bb42fe3a0f499c976c82692c2d2a972f8f3a63a9be94667",
+      "uncompressed_bytes": 20194,
+      "archive_bytes": 7397
+    }
+  }
+}
