@@ -160,14 +160,35 @@ final class ControlUiDriver implements AutoCloseable {
             findNamed("rc_browser_tab_count", Kind.TEXT, expected);
         } else {
             View tabs = find("rc_browser_tabs", Kind.ACTION);
-            await("browser tab count", () -> {
-                requiredActivity();
-                AccessibilityNodeInfo node = tabs.createAccessibilityNodeInfo();
-                if (node == null) return false;
-                try { return node.isVisibleToUser() && expected.contentEquals(
-                        node.getStateDescription() == null ? "" : node.getStateDescription()); }
-                finally { node.recycle(); }
-            });
+            AtomicReference<String> observed = new AtomicReference<>("not_sampled");
+            try {
+                await("browser tab count", () -> {
+                    requiredActivity();
+                    CharSequence viewState = tabs.getStateDescription();
+                    String view = "attached=" + tabs.isAttachedToWindow() + ",shown=" + tabs.isShown()
+                            + ",window_focus=" + tabs.hasWindowFocus()
+                            + ",global_visible_rect=" + tabs.getGlobalVisibleRect(new Rect())
+                            + ",view_state_present=" + (viewState != null)
+                            + ",view_count_matches=" + expected.contentEquals(viewState == null ? "" : viewState);
+                    AccessibilityNodeInfo node = tabs.createAccessibilityNodeInfo();
+                    if (node == null) {
+                        observed.set(view + ",node_present=false");
+                        return false;
+                    }
+                    try {
+                        CharSequence nodeState = node.getStateDescription();
+                        boolean matches = expected.contentEquals(nodeState == null ? "" : nodeState);
+                        observed.set(view + ",node_present=true,node_visible=" + node.isVisibleToUser()
+                                + ",node_enabled=" + node.isEnabled() + ",node_state_present=" + (nodeState != null)
+                                + ",node_count_matches=" + matches);
+                        return node.isVisibleToUser() && matches;
+                    } finally { node.recycle(); }
+                });
+            } catch (AssertionError failure) {
+                // Only bounded semantic metadata from this owned control. Never emit node text,
+                // editor values, addresses, arbitrary state descriptions or a hierarchy dump.
+                throw new AssertionError("Browser tab count failed: expected_count=" + count + "," + observed.get(), failure);
+            }
         }
     }
 
