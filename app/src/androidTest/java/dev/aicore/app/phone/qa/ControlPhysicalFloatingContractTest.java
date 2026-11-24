@@ -86,13 +86,28 @@ public final class ControlPhysicalFloatingContractTest {
     }
 
     @Test public void appCreateExceptionIsNotRelabelledAsGeometrySuccess() {
-        try {
-            ControlPhysicalRunner.guardedCreate(() -> {}, () -> {},
-                    () -> { throw new IllegalStateException("app failed"); },
-                    () -> fail("post-create validation after app exception"),
-                    () -> fail("reveal"), error -> fail("app exception swallowed"));
-            fail("app failure swallowed");
-        } catch (IllegalStateException expected) { assertEquals("app failed", expected.getMessage()); }
+        for (int hideMode = 0; hideMode < 3; hideMode++) {
+            IllegalStateException appFailure = new IllegalStateException("app failed");
+            Throwable hideFailure = hideMode == 1 ? new AssertionError("post-create hide failed")
+                    : hideMode == 2 ? appFailure : null;
+            int[] hides = {0};
+            try {
+                ControlPhysicalRunner.guardedCreate(() -> {
+                    if (++hides[0] == 2 && hideFailure != null) {
+                        if (hideFailure instanceof Error) throw (Error) hideFailure;
+                        throw (RuntimeException) hideFailure;
+                    }
+                }, () -> {}, () -> { throw appFailure; },
+                        () -> fail("post-create validation after app exception"),
+                        () -> fail("reveal"), error -> fail("app exception swallowed"));
+                fail("app failure swallowed");
+            } catch (IllegalStateException actual) {
+                assertSame(appFailure, actual);
+                assertEquals(2, hides[0]);
+                assertEquals(hideMode == 1 ? 1 : 0, actual.getSuppressed().length);
+                if (hideMode == 1) assertSame(hideFailure, actual.getSuppressed()[0]);
+            }
+        }
     }
 
     private JSONObject reference() throws Exception {

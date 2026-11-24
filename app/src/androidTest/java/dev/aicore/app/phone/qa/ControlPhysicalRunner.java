@@ -443,7 +443,15 @@ public final class ControlPhysicalRunner extends AndroidJUnitRunner {
         Throwable admissionFailure = null;
         try { validateBefore.run(); } catch (Throwable failure) { admissionFailure = failure; }
         // performCreate resets mVisibleFromClient. Restore withholding before any post-create checks.
-        try { create.run(); } finally { hide.run(); } // app exceptions remain real app failures
+        try { create.run(); }
+        catch (Throwable appFailure) {
+            try { hide.run(); }
+            catch (Throwable hideFailure) {
+                if (hideFailure != appFailure) appFailure.addSuppressed(hideFailure);
+            }
+            throw appFailure;
+        }
+        hide.run();
         try { validateAfter.run(); } catch (Throwable failure) {
             if (admissionFailure == null) admissionFailure = failure;
             else if (admissionFailure != failure) admissionFailure.addSuppressed(failure);
