@@ -1,0 +1,146 @@
+#!/usr/bin/env python3
+"""Import-only owner hooks for root's existing guarded CM test dispatcher.
+
+No APK/test launch on import or CLI. No PID lookup, signals, pidfd, watchdog,
+retry, campaign recording, or file deletion. See PLAN.txt for the two hooks.
+"""
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import time
+import uuid
+
+PACKAGE = "app.smallthingz.control.uiqa.cloud"
+SELECTION = "dev.aicore.app.phone.qa.ControlPhysicalPerfTest"
+CONFIG = Path(__file__).with_name("frame-correlation.pbtxt")
+PROBE_SHA = "e40f112fc56266f4b5936caa6e8650e78394d00d936ed7e3b0b75bfa6dff284e"
+
+
+def require(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+
+def sha(path):
+    digest = hashlib.sha256()
+    with Path(path).open("rb") as stream:
+        for block in iter(lambda: stream.read(65536), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def check(probe):
+    """Offline availability/scope checks; not a device config-parse test."""
+    require(sha(probe) == PROBE_SHA, "retained probe hash mismatch")
+    available, config = Path(probe).read_text(), CONFIG.read_text()
+    names = re.findall(r'name: "([^"]+)"', config)
+    categories = re.findall(r'atrace_categories: "([^"]+)"', config)
+    require(set(names) == {"android.surfaceflinger.frame",
+                          "android.surfaceflinger.frametimeline", "linux.ftrace"}, "source scope")
+    for name in names:
+        require(re.search(r"(?m)^" + re.escape(name) + r"\s", available), "unprobed source")
+    ftrace = next(line for line in available.splitlines() if line.startswith("linux.ftrace "))
+    require(categories == ["gfx", "view"] and "gfx,input,view," in ftrace, "unprobed category")
+    require(re.findall(r'atrace_apps: "([^"]+)"', config) == [PACKAGE], "app scope")
+    require("duration_ms: 15000" in config and "max_file_size_bytes: 16777216" in config,
+            "trace bounds changed")
+    require("ftrace_events:" not in config and "process_stats" not in config, "unprobed broad scope")
+    return {"probe_sha256": PROBE_SHA, "config_sha256": sha(CONFIG),
+            "sources": names, "categories": categories, "device_executed": False}
+
+
+class OwnedTrace:
+    def __init__(self, output, interface, preflight):
+        """Construct after root's unchanged guard/probe; output must be new.
+
+        interface is a fresh, validated diagnostic run_interface binding, never
+        a campaign slot. preflight must also attest dedicated test-only CM use.
+        Root retains the original guard/probe receipts beside this directory.
+        """
+        p = interface["parameters"]
+        require(interface["planned_attempt_id"].startswith("diagnostic-frame-"), "diagnostic binding required")
+        require(p["class"] == SELECTION and p["controlqa_mode"] == "perf-active"
+                and p["controlqa_contract"] == "control-physical-perf-v2", "exact existing UI test required")
+        require(interface["armed_status"]["qa_target_package"] == PACKAGE, "wrong target")
+        require(preflight.get("onboarding_complete") is True
+                and preflight.get("exclusive_ui_test_scope") is True, "root test-scope admission required")
+        for key, length in (("controlqa_app_sha256", 64), ("controlqa_test_sha256", 64),
+                            ("controlqa_source_revision", 40), ("controlqa_library_revision", 40)):
+            require(re.fullmatch("[0-9a-f]{%d}" % length, p[key]), "full identity required: " + key)
+        self.out = Path(output).absolute()
+        self.out.mkdir(mode=0o700, parents=False, exist_ok=False)
+        self.interface = interface
+        self.key = "control-frame-diagnostic-" + uuid.uuid4().hex
+        self.started, self.closed = False, False
+        self.receipt = {"diagnostic_only": True, "campaign_acceptance": False,
+                        "attempt": interface["planned_attempt_id"], "session_key": self.key,
+                        "identity": {k: v for k, v in p.items() if k.startswith("controlqa_")},
+                        "probe_sha256": PROBE_SHA, "errors": []}
+        with (self.out / "capture.pbtxt").open("x") as stream:
+            stream.write(CONFIG.read_text() + '\nunique_session_name: "' + self.key + '"\n')
+        self.receipt["config_sha256"] = sha(self.out / "capture.pbtxt")
+
+    def _command(self, name, argv):
+        env = dict(os.environ)
+        for key in ("LD_LIBRARY_PATH", "LD_PRELOAD"):
+            env.pop(key, None)
+        with (self.out / (name + ".log")).open("xb") as log:
+            result = subprocess.run(argv, stdout=log, stderr=subprocess.STDOUT, env=env)
+        self.receipt[name + "_exit"] = result.returncode
+        return result.returncode
+
+    def launch(self, argv, existing_launch):
+        """Call ONLY from ArmedLaunch's verified, one-shot launch callback."""
+        require(not self.started and not self.closed, "capture is one-shot")
+        require(argv == self.interface["launch_argv"], "unexpected launch command")
+        require(os.geteuid() == 0 and Path("/system/bin/perfetto").is_file(), "CM root required")
+        self.started = True  # A failed start also consumes this attempt.
+        self.receipt.update(start_wall_ns=time.time_ns(), start_monotonic_ns=time.monotonic_ns())
+        try:
+            code = self._command("start", ["/system/bin/perfetto", "--txt", "-c",
+                                str(self.out / "capture.pbtxt"), "-o", str(self.out / "trace.pftrace"),
+                                "--detach=" + self.key])
+        except Exception as error:
+            self.receipt["errors"].append("start exception: " + type(error).__name__)
+            raise
+        require(code == 0, "trace detach/start failed; preserve attempt, no UI launch")
+        # Detach success is NOT all-data-sources-ready or first-frame proof.
+        self.receipt["launch_dispatched_monotonic_ns"] = time.monotonic_ns()
+        return existing_launch(argv)
+
+    def close(self):
+        """Root calls in finally, before allowing ordinary UI use to resume.
+
+        Stops only this unguessable session key. No overall test timeout. A
+        nonzero stop is retained as unresolved, even after the 15s trace bound.
+        """
+        require(not self.closed, "capture already closed")
+        self.closed = True
+        try:
+            if self.started:
+                code = self._command("stop", ["/system/bin/perfetto", "--attach=" + self.key, "--stop"])
+                self.receipt["stop_confirmed"] = code == 0
+                if code != 0:
+                    self.receipt["errors"].append("stop unconfirmed: expiry or failure; inspect retained trace")
+        except Exception as error:
+            self.receipt["errors"].append("stop exception: " + type(error).__name__)
+        self.receipt.update(finished_wall_ns=time.time_ns(),
+                            finished_monotonic_ns=time.monotonic_ns(), trace_start_attempted=self.started,
+                            trace_detach_acknowledged=self.receipt.get("start_exit") == 0,
+                            requires_trace_validation=True)
+        self.receipt["files"] = {p.name: {"bytes": p.stat().st_size, "sha256": sha(p)}
+                                 for p in self.out.iterdir() if p.is_file()}
+        with (self.out / "capture-receipt.json").open("x") as stream:
+            json.dump(self.receipt, stream, indent=2)
+            stream.write("\n")
+        return self.receipt
+
+
+if __name__ == "__main__":
+    import argparse
+    parser = argparse.ArgumentParser(description="Offline check only; root imports OwnedTrace for execution.")
+    parser.add_argument("--check", type=Path, required=True, help="retained perfetto-query.txt")
+    print(json.dumps(check(parser.parse_args().check), indent=2))

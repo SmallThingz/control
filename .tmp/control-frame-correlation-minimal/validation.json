@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "prepared_utc": "2026-11-24T18:49:08.800471+00:00",
+  "status": "prepared_not_executed_on_device",
+  "files": {
+    "PLAN.txt": {
+      "bytes": 3263,
+      "sha256": "9c0ae04214e934530089e7b3c9f487055086f1580fc6a1a36b250734412bd9a4"
+    },
+    "capture.py": {
+      "bytes": 7740,
+      "sha256": "81bff2a2f7bc3beff0a96cc354f59af5960b3dea77ae5c5357e051f5a82e62f0"
+    },
+    "check_capture.py": {
+      "bytes": 5072,
+      "sha256": "807bd006207e3ac2d2734cb82452e6f469c2ba11b3d6c4e59688e244139a6d78"
+    },
+    "frame-correlation.pbtxt": {
+      "bytes": 881,
+      "sha256": "6af5f671a2d314b48fa3347c1cefb72b58f869231f4c3ba74481d254e4662e4c"
+    }
+  },
+  "retained_probe_sha256": "e40f112fc56266f4b5936caa6e8650e78394d00d936ed7e3b0b75bfa6dff284e",
+  "validation": {
+    "retained_capability_check": "passed",
+    "host_command_mock_tests": {
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "command": "python -B .tmp/control-frame-correlation-minimal/check_capture.py"
+    },
+    "device_config_parse": "not_run",
+    "device_capture": "not_run"
+  },
+  "scope": {
+    "requires_fresh_post_onboarding_binding": true,
+    "root_only_cm_execution": true,
+    "campaign2_started": false,
+    "acceptance_changed": false,
+    "original_failures_preserved": true,
+    "app_source_or_build_changed": false,
+    "trace_duration_ms": 15000,
+    "trace_max_file_bytes": 16777216,
+    "overall_test_timeout": false,
+    "pid_operations": false
+  }
+}

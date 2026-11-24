@@ -1,0 +1,109 @@
+"""Host-only command-mocked ownership/failure checks. No Android commands run."""
+import importlib.util
+import json
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parent
+spec = importlib.util.spec_from_file_location("capture", ROOT / "capture.py")
+capture = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(capture)
+
+
+class CaptureChecks(unittest.TestCase):
+    def setUp(self):
+        self.fixture = tempfile.TemporaryDirectory(prefix="host-check-", dir=ROOT)
+        self.addCleanup(self.fixture.cleanup)
+        self.out = Path(self.fixture.name) / "attempt"
+        self.binding = {
+            "planned_attempt_id": "diagnostic-frame-host-check",
+            "parameters": {"class": capture.SELECTION, "controlqa_mode": "perf-active",
+                           "controlqa_contract": "control-physical-perf-v2",
+                           "controlqa_app_sha256": "1" * 64, "controlqa_test_sha256": "2" * 64,
+                           "controlqa_source_revision": "3" * 40, "controlqa_library_revision": "4" * 40},
+            "armed_status": {"qa_target_package": capture.PACKAGE},
+            "launch_argv": ["synthetic-owned-launch"],
+        }
+        self.guard = dict(onboarding_complete=True, exclusive_ui_test_scope=True)
+        self.commands = []
+        self.codes = [0, 0]
+        self.mock = patch.object(capture.subprocess, "run", side_effect=self.command).start()
+        self.addCleanup(patch.stopall)
+        patch.object(capture.os, "geteuid", return_value=0).start()
+
+    def command(self, argv, **kwargs):
+        self.assertEqual(argv[0], "/system/bin/perfetto")
+        self.assertNotIn("timeout", kwargs)
+        self.assertNotIn("shell", kwargs)
+        self.commands.append(argv)
+        kwargs["stdout"].write(b"synthetic command output\n")
+        return subprocess.CompletedProcess(argv, self.codes.pop(0))
+
+    def launch(self, owner, callback=lambda argv: None):
+        # Only the runtime CM binary existence check is bypassed; no process runs.
+        with patch.object(capture.Path, "is_file", return_value=True):
+            return owner.launch(self.binding["launch_argv"], callback)
+
+    def test_exact_session_start_before_launch_and_stop(self):
+        owner = capture.OwnedTrace(self.out, self.binding, self.guard)
+        self.launch(owner, lambda argv: self.assertEqual(len(self.commands), 1))
+        receipt = owner.close()
+        self.assertIn("--detach=" + owner.key, self.commands[0])
+        self.assertEqual(self.commands[1], ["/system/bin/perfetto", "--attach=" + owner.key, "--stop"])
+        self.assertTrue(receipt["stop_confirmed"])
+        self.assertFalse(receipt["campaign_acceptance"])
+        self.assertTrue(receipt["requires_trace_validation"])
+
+    def test_failed_start_preserves_failure_never_launches(self):
+        self.codes = [1, 2]
+        owner = capture.OwnedTrace(self.out, self.binding, self.guard)
+        with self.assertRaises(ValueError):
+            self.launch(owner, lambda argv: self.fail("UI launch after failed start"))
+        receipt = owner.close()
+        self.assertEqual(receipt["start_exit"], 1)
+        self.assertFalse(receipt["trace_detach_acknowledged"])
+        self.assertTrue(receipt["errors"])
+        self.assertEqual(json.loads((self.out / "capture-receipt.json").read_text()), receipt)
+
+    def test_expired_or_failed_stop_never_assumed_success(self):
+        self.codes = [0, 2]
+        owner = capture.OwnedTrace(self.out, self.binding, self.guard)
+        self.launch(owner)
+        receipt = owner.close()
+        self.assertFalse(receipt["stop_confirmed"])
+        self.assertTrue(receipt["errors"])
+
+    def test_no_arm_no_process_and_no_replay(self):
+        owner = capture.OwnedTrace(self.out, self.binding, self.guard)
+        receipt = owner.close()
+        self.assertFalse(receipt["trace_start_attempted"])
+        self.assertEqual(self.commands, [])
+        with self.assertRaises(FileExistsError):
+            capture.OwnedTrace(self.out, self.binding, self.guard)
+
+    def test_campaign_and_unadmitted_scope_refused(self):
+        self.binding["planned_attempt_id"] = "replacement-01-candidate"
+        with self.assertRaises(ValueError):
+            capture.OwnedTrace(self.out, self.binding, self.guard)
+        self.binding["planned_attempt_id"] = "diagnostic-frame-check"
+        self.guard["exclusive_ui_test_scope"] = False
+        with self.assertRaises(ValueError):
+            capture.OwnedTrace(self.out, self.binding, self.guard)
+        self.assertEqual(self.commands, [])
+
+    def test_exact_launch_and_one_shot(self):
+        owner = capture.OwnedTrace(self.out, self.binding, self.guard)
+        with self.assertRaises(ValueError):
+            owner.launch(["wrong-launch"], lambda argv: self.fail())
+        self.assertEqual(self.commands, [])
+        self.launch(owner)
+        with self.assertRaises(ValueError):
+            self.launch(owner)
+        owner.close()
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

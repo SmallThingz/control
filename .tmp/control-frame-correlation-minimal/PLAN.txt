@@ -1,0 +1,50 @@
+Root-only diagnostic, separately bound after 107/e17 onboarding; NOT campaign2.
+
+Retained capability evidence: ../control-performance-campaign/diagnostic-continuation/perfetto-query.txt
+SHA256 e40f112fc56266f4b5936caa6e8650e78394d00d936ed7e3b0b75bfa6dff284e
+Confirms Perfetto v49, frame + frametimeline + linux.ftrace, and gfx/view.
+No retained scheduler-event inventory: no sched events/process scan requested.
+
+Root stages capture.py + frame-correlation.pbtxt in its owned CM directory.
+Use a FRESH diagnostic-frame-* binding with the final full app/observer hashes,
+source/library revisions, nonce and qualified geometry; never reuse the old
+439/673 binding or consume a campaign slot. Run unchanged perf-active selection
+with the existing run_interface guard, helper hash/probe and ArmedLaunch checks.
+The entire existing UI test runs to its own terminal result: no method filter,
+shortened workload, instrumentation watchdog, automatic retry or force-stop.
+
+Two hooks in root's EXISTING stdout-draining dispatcher (no app/observer edits):
+  capture = OwnedTrace(new_diagnostic_directory, interface, preflight)
+  # preflight includes onboarding_complete=True and exclusive_ui_test_scope=True,
+  # in addition to root's unchanged artifact/geometry/isolation guard receipts.
+  try:
+      # Existing complete transcript drain / ArmedLaunch validation stays intact.
+      # Replace ONLY its launch callback with:
+      dispatcher.feed(line, lambda argv: capture.launch(
+          argv, lambda command: helper(command, "launch.json")))
+      # Continue existing drain, process.wait(), dispatcher.finish(), test cleanup.
+  finally:
+      trace_receipt = capture.close()
+
+Trace starts only after the matching complete launch-armed status. 15s / 16MiB
+limits affect ONLY the trace; test end stops the owned session earlier. Named
+detach/attach avoids pidfd and ALL PID inspections/signals. Detach success is
+not producer-ready evidence: startup coverage must be checked in the trace.
+Keep exclusive test scope through trace closure. Global compositor metadata
+may include other layers; atrace_apps is not a global FrameTimeline PID filter.
+No ordinary user interaction/capture, screenshots, logcat, layer dumps or input
+events are added. Do not resume ordinary UI on an unresolved stop without root
+reconciliation. Preserve nonzero stop/expiry, setup failures and all test errors.
+
+Retain full raw records.jsonl, summary/workload and transcript; hash trace/logs.
+Check producer start, trace/ftrace loss, file limit and overlap before joining
+callbacks to HWUI frameTimelineInfo(frameNumber,vsyncId) and SF layer/token/frame
+events. Same token + distinct frame numbers => distinct submitted frames;
+same native frame + two callbacks => narrow next to native/observer delivery.
+Missing IDs, empty trace, loss or no overlapping duplicate => inconclusive.
+No dedupe, deadline substitution, gate change or predecessor failure erasure.
+
+CLI/source reference (Android 16 AOSP; no device execution performed):
+https://android.googlesource.com/platform/external/perfetto/+/refs/tags/android-16.0.0_r1/src/perfetto_cmd/perfetto_cmd.cc
+OnDetach/OnAttach and trace_config duration_ms/max_file_size_bytes govern this
+trace only. Existing failed pidfd preflight remains untouched.
