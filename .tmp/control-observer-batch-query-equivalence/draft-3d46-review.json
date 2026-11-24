@@ -1,0 +1,62 @@
+{
+  "schema": "control-batch-query-draft-source-review-v1",
+  "status": "SOURCE_SEMANTICS_CLEAR_WITH_LIMITS_TEST_COVERAGE_NOT_YET_REVIEWED",
+  "date_utc": "2026-11-24",
+  "source": {
+    "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/draft-ControlPhysicalPerfTest.java",
+    "sha256": "3d46e187977a15039999dec942a086839ec2e47f38a74f42687a6a216ffd3524",
+    "bytes": 47194,
+    "origin": "Heisenberg captured Planck draft; not frozen or compiled"
+  },
+  "original": {
+    "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/source-review/ControlPhysicalPerfTest.java",
+    "sha256": "f2b48d1f107b6523aabfaad9096222c96394e732fe09141245fce9803837179a"
+  },
+  "design": {
+    "path": "/workspace/control/.tmp/control-observer-batch-query-equivalence/design.json",
+    "sha256": "1331c291705d230b6bd00181bb69a814ed3d9095d58a1a0ce309c1aaa3c9d8c5",
+    "commit": "c6b7db4d82df0b90bada959bdb7d45566371ea9f"
+  },
+  "independent_static_checks": {
+    "exact_hashes": true,
+    "prefix_before_home_identical": true,
+    "suffix_from_owned_identical": true,
+    "tests_executed": 0,
+    "source_mutations": 0,
+    "device_actions": 0,
+    "builds": 0
+  },
+  "findings": [
+    "No source blocker found for matching/query results on a stable main-thread UI tree. This is not a claim of measured speedup, compiled behavior, arbitrary callback equivalence or runtime acceptance.",
+    "Snapshot is local to home, emptySettings or selectedTheme; no field/static cache across action, draw or poll. Resource resolution and ambiguity validation are lazy per reached query; original short-circuit ordering and ID/KEY/APPLY initial lookup order remain intact.",
+    "Actual EditText and exact hint only for editor lookup; noneditor excludes EditText and preserves node.clickable OR View.clickable plus text OR description. One record per View prevents text+description false ambiguity; distinct resource keys can resolve the same localized label.",
+    "Collection prunes detached/not-shown subtrees, still descends when parent semantics are null and does not require visible-to-user/global rect. Copied Strings survive node recycling. Successfully acquired nodes are recycled in finally.",
+    "emptySettings keeps fresh enabled(id), enabled(key), enabled(apply) reads after matching and live editor lengths. selectedTheme keeps the second createAccessibilityNodeInfo, null failure and fresh isSelected read. selected(resource), reveal and action-time fresh admission are unchanged outside the batching adaptation.",
+    "Single-query findIn now skips accessibility-node creation for impossible View types but still searches their children. This preserves possible matches, while deliberately changing callback/error observation count on excluded View types."
+  ],
+  "design_clarifications": {
+    "R02": {
+      "supersedes": "No node recreation in enabled/selected state accessors / one total node creation per View per predicate",
+      "corrected_expectation": "Exactly one tree collection per batched predicate, followed by intentionally fresh selected/ enabled reads for reached matched controls. Count tree traversals separately from these bounded targeted reads. Single-query editor lookup may avoid node creation for non-EditText Views while still descending.",
+      "reason": "Removing those fresh targeted checks would weaken the current draft semantics merely to satisfy an overstrict work-count test."
+    },
+    "B01": {
+      "draft_specific_result": "The reported first-versus-second enabled/selected/null distinction is preserved by this draft, because those fields are NOT cached in SemanticNode. Keep this adversarial fixture as a regression check on that choice.",
+      "remaining_limit": "Labels, presence and clickability across later queries within a predicate are sampled once; reentrant mutation or delegate behavior dependent on repeated node creation can still distinguish the batch from the original multiple scans."
+    },
+    "R03": {
+      "qualification": "Errors on node creation/getters actually performed by the revised path must propagate. Do not claim the revised type-pruned path still invokes a node factory on every impossible-type View, or every repeated scan."
+    }
+  },
+  "review_limits": [
+    "Planck actual fixture source/results not yet supplied to this reviewer; no synthetic case count is represented as executed.",
+    "An arbitrary side-effecting accessibility provider can distinguish single collection from multiple traversals; exact equality is claimed only for stable tree/semantic state during one synchronous predicate.",
+    "New SemanticSnapshot/SemanticNode compiled classes and any fresh references require Heisenberg new-artifact two-app proof. Old67-reference/type inventory is not forced. Metrics13 byte equality remains actual-packet evidence pending."
+  ],
+  "handoff": {
+    "Planck": "Exact draft findings and R02/B01 clarification sent directly before this report",
+    "Boole": "Same source findings and work-count clarification sent directly",
+    "Heisenberg": "RD historical path map and missing RD artifact locations sent; no RD scan or collection",
+    "ownership": "Halley retains equivalence test coverage review. Heisenberg owns upcoming two-app artifact proof. Root alone owns phone."
+  }
+}
