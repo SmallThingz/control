@@ -15,12 +15,12 @@ with library **`e17bec64e38a2d4f1758f993dc1199a57b321a1a`** unchanged.
 The current e4 checkpoint has a **built, signed and audited release, undeployed**;
 **accepted exact-QA offline identity proof**; **signed QA installed on CM and USB**; and
 **CM Home and USB Home/Settings visual fit**, plus **one passing USB private
-normal-resume test**. Physical IME, provider flows, active recovery and performance
-remain open; production readiness is **unaccepted**. See the
+normal-resume test** and **one passing USB physical IME test**. Provider flows,
+active recovery and performance remain open; production readiness is **unaccepted**. See the
 [CM evidence and pending gates](qa/20261124-control-app/e4c20fb-home-visual/PENDING_GATES.md)
 and [USB installation and pending gates](qa/20261124-control-app/e4c20fb-usb-install-01/README.md).
 
-At the **21:52 UTC** checkpoint, the actual USB app is still exact **f233/e4/e17**.
+At the **22:01 UTC** checkpoint, the actual USB app is still exact **f233/e4/e17**.
 Normal notification Allow and onboarding reached Home, then Settings. The
 [retained visual-fit packet](qa/20261124-control-app/e4c20fb-usb-manual-fit/ROOT_NOTES.md)
 binds the wider, shorter **1000 × 1600 / 421 dpi / rotation 0 / display 0** window
@@ -48,10 +48,27 @@ acceptance. Hidden CM task8831 remains untouched.
 
 The separate USB observer source **dd3080a48a7a317eb1b7935ba13021ab46a8fe1a**
 binds protocol **external-floating-fresh-v4** to the measured tuple. Its isolated
-build is in progress; metrics, performance workloads and physical contract are
-unchanged. The shell2000 exact-bounds launcher and host physical-IME driver are
-being built/reviewed in parallel. No current e4 physical IME run, diagnostic
-capture or campaign2 slot has been executed; campaign2 remains **0/12**.
+build/signing and exact candidate/baseline symbol proof passed; 19 protected
+compiled classes, including the metric classes, are unchanged. The
+[observer replacement](qa/20261124-control-app/e4c20fb-usb-physical-observer-update-01/README.md)
+installed signed **a78a1dfa…**, preserving observer UID11522 and target UID11519.
+The [shell launcher](qa/20261124-control-app/e4c20fb-usb-floating-helper/README.md)
+uses normal shell UID2000 and the exact measured bounds.
+
+The actual physical IME test completed **1 test in 1.167s** at 22:01 UTC.
+The existing Futo keyboard served the actual Settings editor and became visible;
+app InputConnection edits and NEXT/DONE actions passed. The runner observed
+1000 × 1600 / 421 dpi / rotation0 / display0 and zero focus losses. It cleaned
+only owned task37082. Root reconciliation passed all **16 checks**, including
+complete raw transport, the named JUnit result, unchanged selected IME, restored
+focus, unchanged external Activity identities and production public samples.
+This verifies keyboard binding/visibility and synthetic app InputConnection
+protocol; it does not claim keyboard-generated typing or performance acceptance.
+Raw evidence is retained on RD in `usb-qa-e4-20261124/physical-ime-01`.
+
+The separate full-workload USB active diagnostic is prepared with 16 passing
+host controls and peer review underway. No current e4 physical performance run,
+diagnostic capture or campaign2 slot has been executed; campaign2 remains **0/12**.
 
 Root reports P3 fixed by **`43c0363`** (separate Settings/provider-consent
 request-code ranges), P2 fixed by **`38c0ac4`** (recheck installations after
