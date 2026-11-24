@@ -15,25 +15,49 @@ ChatGPT editors by their localized semantic hints, and requires both fields to
 be empty and Apply disabled. It focuses the real Tunnel ID editor and requests
 the already-selected enabled IME using public Android APIs.
 
-No replacement Activity/editor/view is installed into the hierarchy. The test
-does not call `onCreateInputConnection`, fabricate `commitText`, set editor
-text, reveal credentials, Apply/Undo, start a connection, or change preferences.
-The current enabled IME is accepted whether system-provided or third-party.
-No IME is installed, enabled, selected or configured.
+No replacement Activity/editor/view is installed into the hierarchy. After the
+binding/visibility observation, the test calls `onCreateInputConnection` on the
+actual QA editors and exercises their app-side protocol with synthetic text.
+Existing nonempty fields fail admission; the test never clears or overwrites
+pre-existing credentials. It does not reveal credentials, invoke Apply/Undo,
+start a tunnel/session, persist the synthetic draft or change preferences. The
+current enabled IME is accepted whether system-provided or third-party. No IME
+is installed, enabled, selected or configured.
 
-The proof is **binding and visibility only**: the admitted Activity is focused
-on display 0, the actual empty editor is focused in that window,
+The first observation is **existing-IME binding and visibility**: the admitted
+Activity is focused on display 0, the actual empty editor is focused in that window,
 `InputMethodManager.isActive(editor)` is true, and that editor's root
 `WindowInsets.isVisible(Type.ime())` is true. The selected enabled IME must be
-unchanged before the request, after the proof, and during final cleanup.
+unchanged before the request, after the binding observation, after the direct
+app protocol and during final cleanup.
 `isAcceptingText()` and the IME bottom inset are recorded as metadata; a floating
 keyboard may legitimately have no bottom inset.
 
-This does not prove composition, key delivery, editor actions, suggestion
-behavior, selection gestures, password reveal, TalkBack, or keyboard latency.
-Those need a later reviewed actual-keyboard interaction flow. The relevant
-public APIs are [IMM.isActive](https://developer.android.com/reference/android/view/inputmethod/InputMethodManager#isActive(android.view.View))
-and [WindowInsets.isVisible](https://developer.android.com/reference/android/view/WindowInsets#isVisible(int)).
+The second observation is **direct app InputConnection behavior**. The test
+obtains a connection from the actual Tunnel ID editor and calls
+`setComposingText`, `finishComposingText`, `setSelection`, `commitText` and
+`deleteSurroundingText`. It checks exact synthetic text, composing-span bounds
+and selection through app rebinding. Apply must become enabled after the edit
+and disabled after the test removes its own synthetic draft. Both credential
+fields must then be empty. A direct NEXT action must move focus to the Runtime
+key editor, whose IME binding is awaited. A connection obtained from that editor
+must advertise DONE; after invoking it, the test requires hidden IME insets and
+an unchanged empty, unapplied draft. Connections are closed in `finally`.
+
+The current DONE assertion checks hidden state after the action; it does not
+require visible IME state immediately before DONE. It therefore does not, by
+itself, distinguish a successful hide from an IME already hidden during NEXT.
+
+Neither observation proves **genuine keyboard-driven composition or action-key
+delivery**: the installed IME supplies the binding/visibility observation, while
+instrumentation originates the composition/edit/action protocol calls directly.
+The direct-protocol receipt explicitly reports
+`physical_real_ime_composition_exercised=false`. Real keystrokes, suggestion
+behavior, selection gestures, password reveal, TalkBack and keyboard latency
+remain outside this smoke. The relevant
+public APIs are [IMM.isActive](https://developer.android.com/reference/android/view/inputmethod/InputMethodManager#isActive(android.view.View)),
+[WindowInsets.isVisible](https://developer.android.com/reference/android/view/WindowInsets#isVisible(int))
+and [InputConnection](https://developer.android.com/reference/android/view/inputmethod/InputConnection).
 
 ## Admission and preservation
 
@@ -134,12 +158,31 @@ phases are `physical_artifacts_verified`, `physical_before_launch`,
 `physical_app_window_ready`, and `physical_actual_settings_editor_ready`.
 No text, node tree, screenshot or external editor contents are emitted.
 
+Also require `physical_app_input_connection_protocol_verified` with scope
+`direct_app_input_connection_protocol`, true composing-replacement,
+selection/commit/delete, NEXT-focus, DONE-hidden-state and empty-draft result
+fields, and `physical_real_ime_composition_exercised=false`. The binding receipt
+alone is insufficient for the complete current smoke. Interpret
+`physical_app_done_hide_verified` with the pre-DONE visibility limitation above.
+Receipts contain observation uptime; a checkpoint is not proof of uninterrupted
+focus between main-thread operations.
+
+The helper waits for laid-out, nonzero geometry before window-ready and reveal.
+It retains the present-tense Activity/window ownership checks and records a
+bounded tail of own lifecycle/focus/attachment events. On an observed operation
+failure, `physical_owned_operation_failed` and final results retain the failing
+operation and pre-cleanup own-window state. The helper prohibits further input;
+it does not refocus or retry through lost ownership. These diagnostics do not
+identify an external focus taker or establish current human activity.
+
 Final results must also contain `physical_cleanup_complete=true`,
 `physical_ime_selection_unchanged=true`, and one owned Activity. Cleanup hides
-the IME only with the still-focused actual QA editor's own window token, then
+the IME only if the helper has not failed and its original editor is still served
+in the focused owned window, using that editor's own window token. It then
 finishes/removes the newly launched QA task. If another window takes focus,
-cleanup does not hide its keyboard, inject Back, or restore an old external
-task. Nothing selects/restores an IME or changes display policy.
+or the helper has failed, cleanup does not issue a hide against that keyboard,
+inject Back, or restore an old external task. Nothing selects/restores an IME
+or changes display policy.
 
 Root should verify that the QA Activity has gone and CM remains usable. Missing
 proof, changed IME selection, failure, interruption or missing cleanup receipts
