@@ -1,0 +1,188 @@
+{
+  "app_commit": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9",
+  "library_commit": "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+  "review_basis": "Exact Git blobs; line references use these revisions. No builds or runtime checks.",
+  "files": [
+    {
+      "repository_local": "/workspace/control",
+      "commit": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9",
+      "path": "app/build.gradle.kts",
+      "bytes": 15933,
+      "sha256": "3e5a25144724e55dc7d77affaa6901fbe6e95887489d0653c1b5c148e97ba518"
+    },
+    {
+      "repository_local": "/workspace/control",
+      "commit": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9",
+      "path": "app/src/main/AndroidManifest.xml",
+      "bytes": 7782,
+      "sha256": "82bfe4ee7e6744ef0836e6c1ccaba6f17d13407e9220f00db1068d330258d317"
+    },
+    {
+      "repository_local": "/workspace/control",
+      "commit": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9",
+      "path": "app/src/uiQa/AndroidManifest.xml",
+      "bytes": 272,
+      "sha256": "d77ad604f7d9a8ceab7b1041a6197d287ed2a79973ba4c7ffdab6a4af25b03ad"
+    },
+    {
+      "repository_local": "/workspace/control",
+      "commit": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9",
+      "path": "app/src/main/java/dev/aicore/app/phone/PhoneActivity.kt",
+      "bytes": 126285,
+      "sha256": "a9b26c841c789aa00be9f31ea333501fb8c60ad7175279b2dc7d59ac29a50774"
+    },
+    {
+      "repository_local": "/workspace/control",
+      "commit": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9",
+      "path": "app/src/main/java/dev/aicore/app/phone/PhonePermissions.kt",
+      "bytes": 3750,
+      "sha256": "4cf28134024274da83250373ed1b82269e471ee8bdaa8778da26bf7fa190decc"
+    },
+    {
+      "repository_local": "/workspace/control",
+      "commit": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9",
+      "path": "app/src/main/java/dev/aicore/app/phone/BridgeAvailabilityService.kt",
+      "bytes": 35173,
+      "sha256": "5953ee1829912cc123e32e1c3c0cdc261b174df01c2edec4736516b6e31410e6"
+    },
+    {
+      "repository_local": "/workspace/control",
+      "commit": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9",
+      "path": "app/src/main/java/dev/aicore/app/phone/BatteryOptimizationAccess.kt",
+      "bytes": 1265,
+      "sha256": "33fb71bcf231795938d256427ab640ddf7efffad39beb2896e25583e19e63290"
+    },
+    {
+      "repository_local": "/workspace/control",
+      "commit": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9",
+      "path": "app/src/main/java/dev/aicore/app/phone/PhoneTunnel.kt",
+      "bytes": 13196,
+      "sha256": "12e76d728467596f30b0ebc46169d3a78ba57cdcf8aa973adc1225ebb99845c3"
+    },
+    {
+      "repository_local": "/workspace/control",
+      "commit": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9",
+      "path": "app/src/main/java/dev/aicore/app/phone/PhoneSettingsConnectionSections.kt",
+      "bytes": 6105,
+      "sha256": "ce9af09202cf66f9b3795a36cfab58ab44c81fb3e67a9242de1481bdfac6f700"
+    },
+    {
+      "repository_local": "/workspace/control",
+      "commit": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9",
+      "path": "app/src/main/java/dev/aicore/app/phone/PhoneTunnelProviderGuide.kt",
+      "bytes": 4896,
+      "sha256": "451759faf81342102eb3ed7774cf96d47ebf9c6d0b2f04eae46a341099e09c47"
+    },
+    {
+      "repository_local": "/workspace/control",
+      "commit": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9",
+      "path": "app/src/main/java/dev/aicore/app/phone/RememberedControllerStore.kt",
+      "bytes": 6007,
+      "sha256": "35846d4a884d3c3f459fa8de382b753dbe93586eedd64905baa11d76a7cc1bd2"
+    },
+    {
+      "repository_local": "/workspace/control",
+      "commit": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9",
+      "path": "app/src/main/java/dev/aicore/app/phone/AgentRequestSettings.kt",
+      "bytes": 3899,
+      "sha256": "82695cbbb30684dc3b47d1620899d41a572c25e64b4292f4cdb3072a54143a13"
+    },
+    {
+      "repository_local": "/workspace/control",
+      "commit": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9",
+      "path": "app/src/main/java/dev/aicore/app/phone/ControlImport.kt",
+      "bytes": 34476,
+      "sha256": "bea1d6712f630ef39cbe166b78f51fbdafb3c6c561fc44784363ddeda17f08b8"
+    },
+    {
+      "repository_local": "/workspace/control",
+      "commit": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9",
+      "path": "app/src/main/java/dev/aicore/app/phone/PhoneStyle.kt",
+      "bytes": 7144,
+      "sha256": "e9039f59d76e11c4ad5ea9d87431972d6ea9e564c7c70920e60d68ea08990208"
+    },
+    {
+      "repository_local": "/workspace/control",
+      "commit": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9",
+      "path": "app/src/main/java/dev/aicore/app/phone/browser/BrowserBackend.kt",
+      "bytes": 3790,
+      "sha256": "fb1bb1751cd52b8f5789adeb710069b8b1d9d2606f55522dcde5818274052889"
+    },
+    {
+      "repository_local": "/workspace/control",
+      "commit": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9",
+      "path": "app/src/main/res/values/strings.xml",
+      "bytes": 16483,
+      "sha256": "eb125b5080967d5f84174aba562d743138dfd570da3d300211b5f72f3ebaacf2"
+    },
+    {
+      "repository_local": "/workspace/control",
+      "commit": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9",
+      "path": "app/src/main/res/values/strings_control_connection_setup.xml",
+      "bytes": 1330,
+      "sha256": "16ee263e9c7e686b3ca3167618ddd8944f2a265a610e7702ad4633c95c7e5d1c"
+    },
+    {
+      "repository_local": "/workspace/control",
+      "commit": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9",
+      "path": "third_party/native-ui/source.json",
+      "bytes": 127295,
+      "sha256": "c3592ad24bb6254470bec30307c339e4717ab0173b237a1e77198a7b5f1115ba"
+    },
+    {
+      "repository_local": "/workspace/kotlin-ui",
+      "commit": "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+      "path": "src/main/kotlin/smallthingz/ui/reverb/ReverbPermissionOnboarding.kt",
+      "bytes": 10696,
+      "sha256": "5cc2746e0dca8cc015b3d06e1aea8b31f10372ce341e81f223d79742c336f292",
+      "matches_app_dependency_manifest": true
+    },
+    {
+      "repository_local": "/workspace/kotlin-ui",
+      "commit": "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+      "path": "src/main/kotlin/smallthingz/ui/reverb/ReverbControlScreenSections.kt",
+      "bytes": 7769,
+      "sha256": "c92ba0d934124a6eb39d955f4e01f8822fba7a4d300c95c880fe5de89b4922bf",
+      "matches_app_dependency_manifest": true
+    },
+    {
+      "repository_local": "/workspace/kotlin-ui",
+      "commit": "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+      "path": "src/main/kotlin/smallthingz/ui/reverb/ReverbInformationInput.kt",
+      "bytes": 1074,
+      "sha256": "b57c02686a696e5fa68398fdc8e594589a275eb3ba1df944abb2e75f0398889f",
+      "matches_app_dependency_manifest": true
+    },
+    {
+      "repository_local": "/workspace/kotlin-ui",
+      "commit": "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+      "path": "src/main/kotlin/smallthingz/ui/reverb/ReverbInformationContent.kt",
+      "bytes": 5254,
+      "sha256": "5b774b3b74c5606e303c3bb45174a26180fd68e28ce7841ae04e7c70302e480d",
+      "matches_app_dependency_manifest": true
+    },
+    {
+      "repository_local": "/workspace/kotlin-ui",
+      "commit": "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+      "path": "src/main/kotlin/smallthingz/ui/reverb/onboarding/ReverbOnboardingScreenLayout.kt",
+      "bytes": 9550,
+      "sha256": "9eaf2046b18a97b22fc203fc7060fc7e3c74cbb4e104f307fcb7428ac8c05376",
+      "matches_app_dependency_manifest": true
+    }
+  ],
+  "local_public_receipts": [
+    {
+      "path": ".tmp/control-final-e4/app-audit.json",
+      "sha256": "fb3ef6e0b4fc135192da7303705daf1b527df369169f4371cec3a0f3d06658b6"
+    },
+    {
+      "path": ".tmp/control-final-e4/signing-receipt.json",
+      "sha256": "d008bd4f005d532d521546c4477c69fb3da7f8ae187e88d5615cdba282256f33"
+    }
+  ],
+  "verification": {
+    "source_blobs": 23,
+    "library_manifest_matches": 5,
+    "new_tests_run": 0
+  }
+}
