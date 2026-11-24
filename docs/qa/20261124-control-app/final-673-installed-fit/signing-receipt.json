@@ -1,0 +1,18 @@
+{
+  "source_revision": "67361ac238073f0810562f89a7963f65b5189846",
+  "library_revision": "b264272fba049b51ff157d997f3599c96a60fcba",
+  "unsigned_sha256": "46a136e80194bde483d7063b94b918fa712a9f7e338649f7be2922f3af63d734",
+  "signed_sha256": "43960d5946cdb8fbf075b6f62ca3d0ebb3fa34d2e2a61f1dce95595416243628",
+  "signed_bytes": 34564441,
+  "certificate_sha256": "52e99e059ac6720c9e09ff33766dca5eb90d97cead0ffa3566c60f18c7d01654",
+  "unsigned_payload_entries_unchanged": true,
+  "added_v1_signature_entries": [
+    "META-INF/ANDROIDD.RSA",
+    "META-INF/ANDROIDD.SF",
+    "META-INF/MANIFEST.MF"
+  ],
+  "zipalign_16k_pass": true,
+  "verification_utc": "2026-11-24T17:35:57.395244+00:00",
+  "initial_complete_zip_equality_assertion": "failed because v1 signing adds exactly the three verified signature entries; no unsigned entry removed or changed",
+  "installed": false
+}

@@ -1,0 +1,25 @@
+import os,re,json,subprocess,hashlib
+from pathlib import Path
+import qa_recovery as q
+base=Path('/data/local/tmp/control-qa-active-recovery-20261124');out=base/'final-673-floating-landscape90-v1'
+env=dict(os.environ);env.pop('LD_LIBRARY_PATH',None);env.pop('LD_PRELOAD',None)
+def cmd(*a):return subprocess.check_output(a,env=env,text=True)
+def save(n,v):(out/n).write_text(json.dumps(v,indent=2)+'\n')
+record=json.loads((out/'new-task.json').read_text());assert record['id']==8810 and record['uid']==10709
+original=record['block'];matches=re.findall(r'^\s*\* Hist #0: ActivityRecord\{([^ }]+)[^\n]*app\.smallthingz\.control\.uiqa\.cloud/',original,re.M);assert len(matches)==1
+raw=cmd('/system/bin/dumpsys','activity','activities');blocks=re.split(r'(?=^\s*\* Task\{)',raw,flags=re.M)
+selected=[b for b in blocks if re.search(r'#8810\b',b.splitlines()[0]) and 'A=10709:app.smallthingz.control.uiqa.cloud' in b.splitlines()[0]]
+assert selected;block=max(selected,key=len)
+current=re.findall(r'^\s*\* Hist #0: ActivityRecord\{([^ }]+)[^\n]*app\.smallthingz\.control\.uiqa\.cloud/',block,re.M)
+assert current==matches and 'launchedFromUid=0 launchedFromPackage=com.android.shell' in block and 'flg=0x18000000' in block and 'mode=freeform' in block.splitlines()[0]
+window=(out/'windows.txt').read_text();wb=[b for b in re.split(r'(?=^\s*Window #\d+)',window,flags=re.M) if 'app.smallthingz.control.uiqa.cloud/dev.aicore.app.phone.PhoneActivity' in b.splitlines()[0]]
+window_details=[s.strip() for b in wb for s in b.splitlines() if any(k in s for k in ['mFrame=','mGlobalScale=','mOwnerUid=','mDisplayId=','mSurfacePosition=','mRequestedWidth=','mHasSurface='])]
+fixture={'schema':1,'profile':'landscape90','reference_manual_attempt':out.name,'reference_image_sha256':'37cbf9c5236b70283c3e6855ca6b6b15c0de097a4572b786d98425e08d111a16','content_width_px':1220,'content_height_px':1830,'density_dpi':464,'rotation':1,'display_id':0,'launch_rect':[1020,80,2240,1910],'expected_screen_visual_rect':[1020,80,1716,1124],'expected_oem_scale':0.57,'helper_sha256':'3a9b37d638a264ad6885de085af092ab3d44b8a0e8ed72ad1729aa64224a98a7','app_source_revision':'67361ac238073f0810562f89a7963f65b5189846','app_sha256':'43960d5946cdb8fbf075b6f62ca3d0ebb3fa34d2e2a61f1dce95595416243628','visual_review':'Root inspected ordinary first observed screenshot: Home controls readable, Settings and Start reachable, complete window visible. No resizing/input. Not a compositor first-frame assertion.'}
+save('fixture.json',fixture)
+p=subprocess.run(['/system/bin/am','stack','remove','8810'],env=env,text=True,capture_output=True)
+remaining=cmd('/system/bin/dumpsys','activity','activities');gone=not any(re.search(r'#8810\b',s) for s in remaining.splitlines() if '* Task{' in s)
+before=json.loads((out/'before.json').read_text());after=q.snapshot(fixture['app_sha256']);save('after.json',after)
+cleanup={'exit_code':p.returncode,'stdout':p.stdout,'stderr':p.stderr,'owned_task_id':8810,'activity_record':matches[0],'gone':gone,'qa_files_equal':before['qa_files']==after['qa_files'],'production_point_samples_equal':before['production']==after['production'],'listener_point_samples_equal':before['listeners']==after['listeners'],'qa_service_absent':not after['qa_service']['present']}
+save('cleanup.json',cleanup)
+receipt={'fixture':fixture,'window_details':window_details,'cleanup':cleanup};save('fit-receipt.json',receipt);print(json.dumps(receipt),flush=True)
+assert p.returncode==0 and gone and all(cleanup[k] for k in ['qa_files_equal','production_point_samples_equal','listener_point_samples_equal','qa_service_absent'])

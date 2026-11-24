@@ -1,0 +1,45 @@
+import os,re,time,json,subprocess,hashlib
+from pathlib import Path
+import qa_recovery as q
+base=Path('/data/local/tmp/control-qa-active-recovery-20261124');out=base/'final-673-floating-landscape90-v1';out.mkdir(mode=0o700)
+env=dict(os.environ);env.pop('LD_LIBRARY_PATH',None);env.pop('LD_PRELOAD',None)
+jar=base/'control-floating-launch-v2.jar';assert hashlib.sha256(jar.read_bytes()).hexdigest()=='3a9b37d638a264ad6885de085af092ab3d44b8a0e8ed72ad1729aa64224a98a7'
+env['CLASSPATH']=str(jar)
+def save(n,v):(out/n).write_text(json.dumps(v,indent=2)+'\n')
+def cmd(*a):return subprocess.check_output(a,env=env,text=True)
+before=q.snapshot('43960d5946cdb8fbf075b6f62ca3d0ebb3fa34d2e2a61f1dce95595416243628');save('before.json',before);assert not before['qa_service']['present']
+uid=before['qa']['uid']
+def tasks():
+ raw=cmd('/system/bin/dumpsys','activity','activities');result={}
+ for b in re.split(r'(?=^\s*\* Task\{)',raw,flags=re.M):
+  head=b.splitlines()[0]
+  if ('A='+str(uid)+':'+q.QA) in head:
+   m=re.search(r'#(\d+)',head)
+   if m and len(b)>len(result.get(m[1],'')):result[m[1]]=b
+ return result
+def guard():
+ a=cmd('/system/bin/dumpsys','audio');current=a.split('RecordActivityMonitor dump time:',1)[1].split('Events log: recording activity received',1)[0]
+ assert not any(s.strip() for s in current.splitlines()[1:]),'Active recording'
+ assert 'mInputShown=true' not in cmd('/system/bin/dumpsys','input_method'),'IME active'
+ w=cmd('/system/bin/dumpsys','window','displays');focus=[s.strip() for s in w.splitlines() if 'mCurrentFocus=' in s]
+ assert len(focus)==1 and 'com.brave.browser/' in focus[0],'Foreground changed'
+ assert 'mDisplayRotation=ROTATION_90' in w,'Rotation changed'
+ return {'focus':focus,'recording_empty':True,'ime_shown':False,'rotation':1}
+old=tasks();assert not old,'QA task inventory changed';save('before-tasks.json',old);save('preflight.json',guard())
+nonce=os.urandom(16).hex();rect=[1020,80,2240,1910];helper=['/system/bin/app_process','/system/bin','ControlFloatingLaunch']
+probe=subprocess.run(helper+['probe',nonce,*map(str,rect)],env=env,text=True,capture_output=True);save('probe.json',{'exit_code':probe.returncode,'stdout':probe.stdout,'stderr':probe.stderr});assert probe.returncode==0
+value=json.loads(probe.stdout);assert value['uid']==0 and not value['launched'] and value['windowing_mode']==5 and value['display']==0
+save('invocation.json',{'argv':helper+['launch',nonce,*map(str,rect)],'helper_sha256':hashlib.sha256(jar.read_bytes()).hexdigest(),'logical_rect':rect,'expected_content_px':[1220,1830],'expected_density_dpi':464,'rotation':1,'app_source_revision':'67361ac238073f0810562f89a7963f65b5189846','scope':'One new disposable QA floating task, no resize or input.'})
+guard();r=subprocess.run(helper+['launch',nonce,*map(str,rect)],env=env,text=True,capture_output=True);save('launch.json',{'exit_code':r.returncode,'stdout':r.stdout,'stderr':r.stderr});assert r.returncode==0
+end=time.monotonic()+5;samples=[]
+while True:
+ seen={k:v for k,v in tasks().items() if k not in old};samples.append({'monotonic':time.monotonic(),'tasks':seen})
+ if seen and any('state=RESUMED' in b and 'mVisibleRequested=true' in b for b in seen.values()):break
+ if time.monotonic()>=end:break
+ time.sleep(.1)
+save('task-samples.json',samples);assert len(seen)==1,'New QA task unresolved'
+task,block=next(iter(seen.items()));save('new-task.json',{'id':int(task),'block':block,'uid':uid})
+for service,args,name in [('window',['windows'],'windows.txt'),('window',['displays'],'displays.txt'),('input',[],'input.txt')]:
+ (out/name).write_text(cmd('/system/bin/dumpsys',service,*args))
+subprocess.run(['/system/bin/screencap','-p',str(out/'first-window.png')],env=env,check=True)
+print(json.dumps({'task_id':int(task),'uid':uid,'launch':json.loads(r.stdout),'observed':[s.strip() for s in block.splitlines() if any(k in s for k in ['Task{','mOverrideConfig=','mLastReportedActivityWindowInfo=','state=','Intent {','launchedFrom'])][:16],'image':str(out/'first-window.png'),'image_sha256':hashlib.sha256((out/'first-window.png').read_bytes()).hexdigest()}),flush=True)

@@ -1,0 +1,486 @@
+{
+  "schema": 1,
+  "kind": "derived_target_qa_device_receipt",
+  "source": {
+    "path": ".tmp/control-final-673/device-install-fit-receipts.json",
+    "bytes": 22333,
+    "sha256": "19d7f6576b0e7c3aca760d440880f538989d586c94243537225da68d88209919"
+  },
+  "install": {
+    "before": {
+      "schema": 1,
+      "sample_wall_ms": 1795541884370,
+      "qa": {
+        "package": "app.smallthingz.control.uiqa.cloud",
+        "uid": 10709,
+        "apk_sha256": "9beca4817e478905cc541a1e2905eee2cf16d45b8aff810d25f121223067b499",
+        "version_code": 36,
+        "stopped": false,
+        "processes": []
+      },
+      "qa_files": {
+        "ce/shared_prefs/AwOriginVisitLoggerPrefs.xml": {
+          "sha256": "5921440b3c1a49142796d8d27ef341f38fe3af46ae7e97aff0f2b627fce65d99",
+          "bytes": 369,
+          "uid": 10709
+        },
+        "ce/shared_prefs/WebViewChromiumPrefs.xml": {
+          "sha256": "da3ad53ea1555dcb1974dec0239520ceb4d15f8bd531dce0c3a97486b3bb144e",
+          "bytes": 361,
+          "uid": 10709
+        },
+        "ce/shared_prefs/control.agent-requests.xml": {
+          "sha256": "f5b7fd1dccf6cf4cd0d424f4fe8eecbe9b19f90b4cf1ba951053b4ab441abb01",
+          "bytes": 159,
+          "uid": 10709
+        },
+        "ce/shared_prefs/phone_browser.xml": {
+          "sha256": "0b2c79490a5e8b52964ae0faa0bbd2f091d95df98a57e3949a45c8a09a79b30c",
+          "bytes": 213,
+          "uid": 10709
+        },
+        "ce/shared_prefs/rc.onboarding.xml": {
+          "sha256": "3ebf4a62206942225c4050d38ea125a12449293585b97404844c6f05f3a815cf",
+          "bytes": 115,
+          "uid": 10709
+        }
+      },
+      "qa_service": {
+        "present": false,
+        "foreground": false,
+        "start_requested": false
+      },
+      "limits": "Point samples; no continuous isolation or transport recovery claim."
+    },
+    "after": {
+      "schema": 1,
+      "sample_wall_ms": 1795541888234,
+      "qa": {
+        "package": "app.smallthingz.control.uiqa.cloud",
+        "uid": 10709,
+        "apk_sha256": "43960d5946cdb8fbf075b6f62ca3d0ebb3fa34d2e2a61f1dce95595416243628",
+        "version_code": 36,
+        "stopped": false,
+        "processes": [
+          {
+            "pid": 17582,
+            "start_ticks": 46126382
+          }
+        ]
+      },
+      "qa_files": {
+        "ce/shared_prefs/AwOriginVisitLoggerPrefs.xml": {
+          "sha256": "5921440b3c1a49142796d8d27ef341f38fe3af46ae7e97aff0f2b627fce65d99",
+          "bytes": 369,
+          "uid": 10709
+        },
+        "ce/shared_prefs/WebViewChromiumPrefs.xml": {
+          "sha256": "da3ad53ea1555dcb1974dec0239520ceb4d15f8bd531dce0c3a97486b3bb144e",
+          "bytes": 361,
+          "uid": 10709
+        },
+        "ce/shared_prefs/control.agent-requests.xml": {
+          "sha256": "f5b7fd1dccf6cf4cd0d424f4fe8eecbe9b19f90b4cf1ba951053b4ab441abb01",
+          "bytes": 159,
+          "uid": 10709
+        },
+        "ce/shared_prefs/phone_browser.xml": {
+          "sha256": "0b2c79490a5e8b52964ae0faa0bbd2f091d95df98a57e3949a45c8a09a79b30c",
+          "bytes": 213,
+          "uid": 10709
+        },
+        "ce/shared_prefs/rc.onboarding.xml": {
+          "sha256": "3ebf4a62206942225c4050d38ea125a12449293585b97404844c6f05f3a815cf",
+          "bytes": 115,
+          "uid": 10709
+        }
+      },
+      "qa_service": {
+        "present": false,
+        "foreground": false,
+        "start_requested": false
+      },
+      "limits": "Point samples; no continuous isolation or transport recovery claim."
+    },
+    "command": {
+      "argv": [
+        "/system/bin/pm",
+        "install",
+        "-r",
+        "--user",
+        "0",
+        "/data/local/tmp/control-qa-active-recovery-20261124/control-final-673-uiqa.apk"
+      ],
+      "expected_sha256": "43960d5946cdb8fbf075b6f62ca3d0ebb3fa34d2e2a61f1dce95595416243628"
+    },
+    "result": {
+      "exit_code": 0,
+      "stdout": "Success\n",
+      "stderr": ""
+    },
+    "comparison": {
+      "schema": 1,
+      "checks": {
+        "same_boot": true,
+        "qa_uid_preserved": true,
+        "qa_uid_isolated": true,
+        "qa_after_hash_expected": true,
+        "onboarding_hash_observed": true,
+        "qa_stable_file_hashes_preserved": true,
+        "production_public_identity_preserved": true,
+        "production_process_samples_equal": true,
+        "production_listener_samples_equal": true,
+        "production_listeners_observed": true,
+        "production_process_observed": true,
+        "inactive_before_and_after": true
+      },
+      "checks_passed": true,
+      "changed_qa_files": [],
+      "same_apk_reinstall": false,
+      "runtime_recovery_established": false,
+      "limits": "File equality is byte equality, not semantic migration acceptance. Active recovery also needs authenticated operations. Production equality covers samples only."
+    },
+    "point_comparison": {
+      "sample_interval_ms": 3864,
+      "qa_files_equal": true,
+      "production_point_samples_equal": true,
+      "listener_point_samples_equal": true,
+      "omitted_comparison_fingerprints": {
+        "production": {
+          "before": {
+            "bytes": 214,
+            "sha256": "e5ba11e6a3c11b916d860d0ae82c062eb969489385944c0a3f6eece83eedf0ac"
+          },
+          "after": {
+            "bytes": 214,
+            "sha256": "e5ba11e6a3c11b916d860d0ae82c062eb969489385944c0a3f6eece83eedf0ac"
+          }
+        },
+        "listeners": {
+          "before": {
+            "bytes": 129,
+            "sha256": "d02a885620370ce9ed7344145746e7d203b6f7247b1b0aca86d124abe093206c"
+          },
+          "after": {
+            "bytes": 129,
+            "sha256": "d02a885620370ce9ed7344145746e7d203b6f7247b1b0aca86d124abe093206c"
+          }
+        }
+      },
+      "fingerprint_encoding": "UTF-8 sorted-key compact JSON, ensure_ascii=false",
+      "limits": "Point comparisons only; production identities and unrelated process/listener rows omitted."
+    }
+  },
+  "fit": {
+    "before": {
+      "schema": 1,
+      "sample_wall_ms": 1795542013735,
+      "qa": {
+        "package": "app.smallthingz.control.uiqa.cloud",
+        "uid": 10709,
+        "apk_sha256": "43960d5946cdb8fbf075b6f62ca3d0ebb3fa34d2e2a61f1dce95595416243628",
+        "version_code": 36,
+        "stopped": false,
+        "processes": [
+          {
+            "pid": 17582,
+            "start_ticks": 46126382
+          }
+        ]
+      },
+      "qa_files": {
+        "ce/shared_prefs/AwOriginVisitLoggerPrefs.xml": {
+          "sha256": "5921440b3c1a49142796d8d27ef341f38fe3af46ae7e97aff0f2b627fce65d99",
+          "bytes": 369,
+          "uid": 10709
+        },
+        "ce/shared_prefs/WebViewChromiumPrefs.xml": {
+          "sha256": "da3ad53ea1555dcb1974dec0239520ceb4d15f8bd531dce0c3a97486b3bb144e",
+          "bytes": 361,
+          "uid": 10709
+        },
+        "ce/shared_prefs/control.agent-requests.xml": {
+          "sha256": "f5b7fd1dccf6cf4cd0d424f4fe8eecbe9b19f90b4cf1ba951053b4ab441abb01",
+          "bytes": 159,
+          "uid": 10709
+        },
+        "ce/shared_prefs/phone_browser.xml": {
+          "sha256": "0b2c79490a5e8b52964ae0faa0bbd2f091d95df98a57e3949a45c8a09a79b30c",
+          "bytes": 213,
+          "uid": 10709
+        },
+        "ce/shared_prefs/rc.onboarding.xml": {
+          "sha256": "3ebf4a62206942225c4050d38ea125a12449293585b97404844c6f05f3a815cf",
+          "bytes": 115,
+          "uid": 10709
+        }
+      },
+      "qa_service": {
+        "present": false,
+        "foreground": false,
+        "start_requested": false
+      },
+      "limits": "Point samples; no continuous isolation or transport recovery claim."
+    },
+    "after_removal_immediate_sample": {
+      "schema": 1,
+      "sample_wall_ms": 1795542218892,
+      "qa": {
+        "package": "app.smallthingz.control.uiqa.cloud",
+        "uid": 10709,
+        "apk_sha256": "43960d5946cdb8fbf075b6f62ca3d0ebb3fa34d2e2a61f1dce95595416243628",
+        "version_code": 36,
+        "stopped": false,
+        "processes": [
+          {
+            "pid": 17582,
+            "start_ticks": 46126382
+          }
+        ]
+      },
+      "qa_files": {
+        "ce/shared_prefs/AwOriginVisitLoggerPrefs.xml": {
+          "sha256": "5921440b3c1a49142796d8d27ef341f38fe3af46ae7e97aff0f2b627fce65d99",
+          "bytes": 369,
+          "uid": 10709
+        },
+        "ce/shared_prefs/WebViewChromiumPrefs.xml": {
+          "sha256": "da3ad53ea1555dcb1974dec0239520ceb4d15f8bd531dce0c3a97486b3bb144e",
+          "bytes": 361,
+          "uid": 10709
+        },
+        "ce/shared_prefs/control.agent-requests.xml": {
+          "sha256": "f5b7fd1dccf6cf4cd0d424f4fe8eecbe9b19f90b4cf1ba951053b4ab441abb01",
+          "bytes": 159,
+          "uid": 10709
+        },
+        "ce/shared_prefs/phone_browser.xml": {
+          "sha256": "0b2c79490a5e8b52964ae0faa0bbd2f091d95df98a57e3949a45c8a09a79b30c",
+          "bytes": 213,
+          "uid": 10709
+        },
+        "ce/shared_prefs/rc.onboarding.xml": {
+          "sha256": "3ebf4a62206942225c4050d38ea125a12449293585b97404844c6f05f3a815cf",
+          "bytes": 115,
+          "uid": 10709
+        }
+      },
+      "qa_service": {
+        "present": false,
+        "foreground": false,
+        "start_requested": false
+      },
+      "limits": "Point samples; no continuous isolation or transport recovery claim."
+    },
+    "point_comparison": {
+      "sample_interval_ms": 205157,
+      "qa_files_equal": true,
+      "production_point_samples_equal": true,
+      "listener_point_samples_equal": true,
+      "omitted_comparison_fingerprints": {
+        "production": {
+          "before": {
+            "bytes": 214,
+            "sha256": "e5ba11e6a3c11b916d860d0ae82c062eb969489385944c0a3f6eece83eedf0ac"
+          },
+          "after": {
+            "bytes": 214,
+            "sha256": "e5ba11e6a3c11b916d860d0ae82c062eb969489385944c0a3f6eece83eedf0ac"
+          }
+        },
+        "listeners": {
+          "before": {
+            "bytes": 129,
+            "sha256": "d02a885620370ce9ed7344145746e7d203b6f7247b1b0aca86d124abe093206c"
+          },
+          "after": {
+            "bytes": 129,
+            "sha256": "d02a885620370ce9ed7344145746e7d203b6f7247b1b0aca86d124abe093206c"
+          }
+        }
+      },
+      "fingerprint_encoding": "UTF-8 sorted-key compact JSON, ensure_ascii=false",
+      "limits": "Point comparisons only; production identities and unrelated process/listener rows omitted."
+    },
+    "invocation": {
+      "argv": [
+        "/system/bin/app_process",
+        "/system/bin",
+        "ControlFloatingLaunch",
+        "launch",
+        "214e4de96a1d75d396a6c9a9ac36d774",
+        "1020",
+        "80",
+        "2240",
+        "1910"
+      ],
+      "helper_sha256": "3a9b37d638a264ad6885de085af092ab3d44b8a0e8ed72ad1729aa64224a98a7",
+      "logical_rect": [
+        1020,
+        80,
+        2240,
+        1910
+      ],
+      "expected_content_px": [
+        1220,
+        1830
+      ],
+      "expected_density_dpi": 464,
+      "rotation": 1,
+      "app_source_revision": "67361ac238073f0810562f89a7963f65b5189846",
+      "scope": "One new disposable QA floating task, no resize or input."
+    },
+    "probe": {
+      "exit_code": 0,
+      "result": {
+        "schema": 1,
+        "mode": "probe",
+        "uid": 0,
+        "bounds": "1020 80 2240 1910",
+        "display": 0,
+        "windowing_mode": 5,
+        "launch_method": "public abstract int android.app.IActivityManager.startActivityAsUserWithFeature(android.app.IApplicationThread,java.lang.String,java.lang.String,android.content.Intent,java.lang.String,android.os.IBinder,java.lang.String,int,int,android.app.ProfilerInfo,android.os.Bundle,int) throws android.os.RemoteException",
+        "nonce": "214e4de96a1d75d396a6c9a9ac36d774",
+        "launched": false
+      },
+      "stderr": ""
+    },
+    "launch": {
+      "exit_code": 0,
+      "result": {
+        "schema": 1,
+        "mode": "launch",
+        "uid": 0,
+        "bounds": "1020 80 2240 1910",
+        "display": 0,
+        "windowing_mode": 5,
+        "launch_method": "public abstract int android.app.IActivityManager.startActivityAsUserWithFeature(android.app.IApplicationThread,java.lang.String,java.lang.String,android.content.Intent,java.lang.String,android.os.IBinder,java.lang.String,int,int,android.app.ProfilerInfo,android.os.Bundle,int) throws android.os.RemoteException",
+        "nonce": "214e4de96a1d75d396a6c9a9ac36d774",
+        "start_result": 0
+      },
+      "stderr": ""
+    },
+    "target": {
+      "task_id": 8810,
+      "uid": 10709,
+      "task_head": "* Task{49ed4f7 #8810 type=standard A=10709:app.smallthingz.control.uiqa.cloud U=0 visible=true visibleRequested=true mode=freeform translucent=false sz=1}",
+      "unique_history_record": "* Hist  #0: ActivityRecord{83616145 u0 app.smallthingz.control.uiqa.cloud/dev.aicore.app.phone.PhoneActivity t8810}",
+      "activity_record": "83616145",
+      "pid": 17582,
+      "provenance": "launchedFromUid=0 launchedFromPackage=com.android.shell launchedFromFeature=null userId=0",
+      "intent": "Intent { flg=0x18000000 xflg=0x4 cmp=app.smallthingz.control.uiqa.cloud/dev.aicore.app.phone.PhoneActivity (has extras) }",
+      "configuration": {
+        "bounds": [
+          1020,
+          80,
+          2240,
+          1910
+        ],
+        "app_bounds": [
+          1020,
+          80,
+          2240,
+          1910
+        ],
+        "logical_px": [
+          1220,
+          1830
+        ],
+        "reported_dp": [
+          421,
+          631
+        ],
+        "density_dpi": 464,
+        "rotation": 1,
+        "display": 0,
+        "windowing_mode": "freeform"
+      },
+      "state": "state=RESUMED delayedResume=false finishing=false",
+      "original_task_block_fingerprint": {
+        "bytes": 5897,
+        "sha256": "7010ec97e7f83fb9cb37dbf34d8142cc8b6765eb13164564808b71a52271b1cf"
+      }
+    },
+    "target_window": {
+      "display_id": 0,
+      "task_id": 8810,
+      "owner_uid": 10709,
+      "has_surface": true,
+      "ready_for_display": true,
+      "window_removal_allowed": false,
+      "original_selected_rows_fingerprint": {
+        "bytes": 274,
+        "sha256": "b9935ecb5bbc7a43d96b43593b49ac3a0e7ff682da2332e06dd2cfa5ba993e06"
+      },
+      "binder_session_tokens_omitted": true
+    },
+    "fixture_file": "floating-fixture.json",
+    "cleanup": {
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "",
+      "owned_task_id": 8810,
+      "activity_record": "83616145",
+      "gone": false,
+      "qa_files_equal": true,
+      "production_point_samples_equal": true,
+      "listener_point_samples_equal": true,
+      "qa_service_absent": true
+    },
+    "cleanup_completion_observed": {
+      "owned_task_id": 8810,
+      "absent_at_followup": true,
+      "observed_utc": "2026-11-24T17:44:35.055407+00:00",
+      "scope": "Read-only follow-up after the single am stack remove exit0. Initial immediate sample retained as gone:false; no second removal."
+    }
+  },
+  "operator_attempts": {
+    "signing_initial_assertion": {
+      "source": "signing-receipt.json",
+      "finding": "failed because v1 signing adds exactly the three verified signature entries; no unsigned entry removed or changed",
+      "classification": "operator full-ZIP equality assertion; signed artifact retained; not an app failure"
+    },
+    "audit_initial_expected_version": {
+      "reported_by": "coordinator",
+      "incorrect_expected": "0.1.0",
+      "correct_expected_and_observed": "0.1.0-uiqa.cloud",
+      "corrected_result": "pass",
+      "raw_initial_error_included": false,
+      "classification": "operator expected-version mismatch; not an app failure"
+    },
+    "cleanup_initial_regex": {
+      "reported_by": "coordinator; independently reproduced against captured task block",
+      "initial_matches": [],
+      "corrected_matches": [
+        "83616145"
+      ],
+      "before_first_external_command_and_removal_in_source": true,
+      "original_error_retention": "root JS store; not supplied as a local raw file for this archive"
+    },
+    "cleanup_v2": {
+      "removal_argv_from_source": [
+        "/system/bin/am",
+        "stack",
+        "remove",
+        "8810"
+      ],
+      "one_removal_reported_by_coordinator": true,
+      "source_removal_call_sites": 1,
+      "immediate_gone": false,
+      "terminal_collector_assertion_satisfied_by_immediate_receipt": false,
+      "numeric_outer_collector_exit_not_supplied": true,
+      "followup_read_only_absence": true,
+      "second_removal_reported": false
+    }
+  },
+  "redactions": [
+    "production identities and process/listener rows",
+    "boot identity",
+    "full task block and locale",
+    "binder/session pointer tokens",
+    "unrelated foreground",
+    "full window/input dumps",
+    "screenshots"
+  ],
+  "limits": "Inactive-service update and manual Home fit only; no continuous isolation, process-death, new-feature consent/call, active-recovery, performance or production-deployment acceptance."
+}

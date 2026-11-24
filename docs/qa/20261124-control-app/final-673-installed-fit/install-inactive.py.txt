@@ -1,0 +1,24 @@
+import os,re,json,hashlib,subprocess
+from pathlib import Path
+base=Path('/data/local/tmp/control-qa-active-recovery-20261124')
+assert hashlib.sha256((base/'qa_recovery.py').read_bytes()).hexdigest()=='8cd277547dbeb00ca0ee3eb7c9de4a3c44900c72b1736d2657b2c577819ba7e2'
+import qa_recovery as q
+app=base/'control-final-673-uiqa.apk';expected='43960d5946cdb8fbf075b6f62ca3d0ebb3fa34d2e2a61f1dce95595416243628'
+assert hashlib.sha256(app.read_bytes()).hexdigest()==expected
+out=base/'final-673-inactive-update-v1';out.mkdir(mode=0o700)
+def save(n,v):(out/n).write_text(json.dumps(v,indent=2)+'\n')
+before=q.snapshot('9beca4817e478905cc541a1e2905eee2cf16d45b8aff810d25f121223067b499');save('before.json',before)
+assert not before['qa_service']['present'] and not q.port_scope(before,{18765,18766})
+raw=q.command('/system/bin/dumpsys','activity','activities')
+tasks=[s for s in raw.splitlines() if '* Task{' in s and ('A='+str(before['qa']['uid'])+':'+q.QA) in s]
+assert not tasks,'Existing QA tasks'
+env=dict(os.environ);env.pop('LD_LIBRARY_PATH',None);env.pop('LD_PRELOAD',None)
+command=['/system/bin/pm','install','-r','--user','0',str(app)]
+save('command.json',{'argv':command,'expected_sha256':expected})
+p=subprocess.run(command,env=env,text=True,capture_output=True)
+save('install-result.json',{'exit_code':p.returncode,'stdout':p.stdout,'stderr':p.stderr})
+assert p.returncode==0 and p.stdout.strip()=='Success'
+after=q.snapshot(expected);save('after.json',after)
+comparison=q.compare(before,after,expected);save('comparison.json',comparison)
+print(json.dumps(comparison),flush=True)
+assert comparison['checks_passed']

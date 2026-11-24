@@ -10,26 +10,55 @@ the device target. Only the coordinator operates the phone.
 ## Current integration
 
 Production inputs are frozen at **`67361ac238073f0810562f89a7963f65b5189846`**
-for the owned RD QA/release build. This includes the post-call unknown-outcome
-fix, native numeric-size normalization and formatting. A fresh hash comparison
-confirms no change to the 477 inputs covered by the 621-test JVM run below.
-The prior native suite passed 194 tests without exclusions after an isolated
-fixture-path correction; the final native run with five new boundary regressions
-is still pending. Later documentation and operator-script commits do not change
-the frozen app inputs.
+for the owned RD QA/release artifacts, including the post-call unknown-outcome
+fix and native numeric-size normalization. The
+[completed QA build](qa/20261124-control-app/final-673-qa-build/README.md)
+passes in **24m 20s**, exit 0; lint XML verifies **150 warnings / zero errors**.
+All **1,263** captured file hashes match both the RD source and exact Git blobs.
+QA provenance/results were preserved before release completion; separate
+production release evidence is retained under
+`.tmp/control-final-673/release-evidence`. This QA packet makes no production
+installation claim.
 
-The signed synthetic provider fixture is installed on CM. Its first visible
-qualification stopped before launch while recording was active. A subsequent
-portrait launch used logical bounds `[0,250,1220,2202]`, density 464, freeform
-mode 5, task 8809 and fixture UID 10714. Ordinary screenshot SHA-256
-`68716e2d4ef60d0686f2d257ea89b5cb2ede1e94bcbd279d67c0d5084a4882e6`
-shows readable controls at the saved scale. The exact owned task was removed;
-QA file hashes, sampled production/listener state and foreground before/after
-cleanup were unchanged. Original receipts remain at
-`.tmp/floating-api-review/fixture-install-and-fit-receipts.json`, with the image
-retained on CM. This qualifies the fixture window, not provider consent or the
-new Control feature flow. The reviewed phased endpoint script is staged on CM;
-actual denial, approval, calls and revocation remain pending.
+The [final native host run](qa/20261124-control-app/native-626cd0c-final/README.md)
+at test revision **`626cd0c`** passes **199 tests**, zero failures/ignored/filters,
+with format and doc checks passing (zero doc cases). All five boundary
+regressions pass; all eight memory writers succeed, with no busy result or retry
+exercised. Its only committed native difference from `67361ac` is the memory
+test; app trees match. Later `46ebcec` commits the disclosed host temporary-path
+fixture correction. The [original native 198/1 failure and later 199-pass recheck](qa/20261124-control-app/native-67361ac-rechecks/README.md)
+remain distinct; the original failure's cause is **unclassified**, not declared
+resolved by the later passes.
+
+Signed QA **`43960d5946cdb8fbf075b6f62ca3d0ebb3fa34d2e2a61f1dce95595416243628`**
+is now actually installed over `9beca481…`:
+[signing, audit, update and fit evidence](qa/20261124-control-app/final-673-installed-fit/README.md).
+The 34,564,441-byte APK has the matching QA **`52e99e…`** certificate, version
+**36 / `0.1.0-uiqa.cloud`**, non-debuggable/profileable packaging, arm64 native
+payload and no bootstrap credential assets. All **12/12** inactive-service
+update checks reproduce: UID **10709**, five QA preference files and sampled
+production/listener state are preserved. QA process **17582** appears after the
+update; service and QA listener endpoints remain absent. This is not active
+transport recovery or complete semantic migration acceptance.
+
+One normal, non-instrumented Home launch fits at rotation **1**, logical
+**1220 × 1830**, density **464**, task **8810**. Root visually reviewed readable
+Home content at approximately **0.57 scale**, with **no resize or input**;
+image **`37cbf9c5…`** stays phone-only and is not a compositor first-frame claim.
+The initial cleanup regex failed before action. The single corrected removal
+returned exit 0 with immediate **`gone:false`**; a read-only follow-up records
+task absence at **17:44:35.055407 UTC**, without another removal. QA files and
+production/listener point samples match. Those operator/collector observations
+are not classified as app failures or rewritten as an immediate cleanup pass.
+
+The [synthetic provider fixture's installation and portrait fit](qa/20261124-control-app/provider-fixture-install-fit/README.md)
+remain separate evidence (task **8809**, subsequently removed). They establish
+no provider grants or calls. New private-v6 offline/network runs on `43960d59…`
+are awaiting their actual result receipts at this cutoff; old `9beca481…` passes
+below do not qualify them. Rotation-1 support for the v8 observer is a separate
+test-source change, with no v8 runtime pass claimed here and no new app source.
+New-feature denial/approval/call/revocation flows, performance and active
+recovery remain open; the coordinator continues qualification.
 
 The latest [JVM v3 snapshot passes 621 tests in 88 suites](qa/20261124-control-app/plugin-candidate-jvm-v3/README.md)
 on **`a758641`** after the post-call fix, zero failures/errors/skips, exit 0 and
@@ -37,8 +66,15 @@ unchanged source. All **477 scoped input hashes** match; per-file summary totals
 reproduce. The log records **54s**, completed **17:02:36 UTC**. All **88 original
 XML files** in the retained 49,806-byte archive now independently match their
 recorded hashes/counts, confirming 621/88/0/0/0 without reading live outputs or
-rerunning tests. Independently changing physical/native source is outside the
-JVM snapshot. Final native validation remains separate.
+rerunning tests. All **477** scoped hashes also match the final `67361ac` build
+inventory. Independently changing physical/native source is outside the JVM
+snapshot and is qualified only by its separate receipts above.
+
+## Historical evidence — prior candidates and attempts
+
+The following records retain their original candidate/source boundaries and
+earlier pending or uninstalled states. Current artifact and qualification status
+is stated above; old runtime passes are not transferred to the new app.
 
 The [QA-only v2 build](qa/20261124-control-app/plugin-candidate-qa-v2/README.md)
 on **`1ac4a80`** passes in **5m 18s**, exit 0, unchanged source; all 545 inputs
@@ -46,9 +82,9 @@ match, including the 476-input 616-test snapshot. QA lint records 151 warnings;
 root reports zero errors. Signed QA **`bd4aea6f…`** (34,560,345 bytes) and observer
 **`2176278e…`** (832,289 bytes) match retained hashes/signer receipts. Their
 symbolic ABI pairing has zero missing types/methods/fields, with five hidden
-framework methods unverified. **This new QA APK is provisional, not accepted or
-installed**, and is to be superseded by the P2 fixes. The later 621-test result
-does not rebuild it; actual v7 device runs still target old **`9beca481…`**.
+framework methods unverified. **That QA APK was provisional and was not accepted
+or installed**; the P2 fixes superseded it. The later 621-test result did not
+rebuild it; the archived v7 device runs target old **`9beca481…`**.
 
 The [JVM v2 run passes 616 tests in 87 suites](qa/20261124-control-app/plugin-candidate-jvm-v2/README.md)
 on **`1ac4a80`**, with zero failures/errors/skips, exit 0 and unchanged source.
@@ -76,14 +112,16 @@ log/result and subsequent three-directory generated-release-copy cleanup receipt
 are retained. The cleanup inventory totals **200,149,176 bytes** and excludes
 Gradle caches, native compiler outputs, canonical runtimes and the QA variant.
 
-New feature code is implemented but **not device-verified**. The 595-test
+At that earlier checkpoint, new feature code was implemented but **not
+device-verified**. The 595-test
 snapshot remains bound to `2a4d310`, before native legacy defaults `9733543`,
 empty-cursor fix `0997ffb` and later budget changes. Root has integrated client
 `ae738da`, PhoneSession `1c79a23` (origin `515e928`) and fixture `1d7e829`
 (origin `3bb9156`). JVM v2 passes on `1ac4a80`, and v3 passes on `a758641` as
 recorded above; the earlier 595-test result is not extended to either later
-source. A final new-feature APK and device qualification remain pending.
-The coordinator is still working; performance and active recovery remain open.
+source. A final new-feature APK and device qualification were then pending;
+the current `43960d59…` update/fit result is recorded above, with functional,
+performance and active-recovery qualification still open.
 
 The [physical-v7 observer build](qa/20261124-control-app/physical-floating-v7/README.md)
 now **passes in 3m 14s**, exit 0 with unchanged source **`7bab758`**; all 543
@@ -114,7 +152,7 @@ records verified RD retention of old APKs before exact cloud duplicate removal;
 these artifacts are retained, not lost. These JVM receipts make no new-feature
 phone or release-artifact claim.
 
-The latest discovery candidate has **passing build/static and inactive-update
+The earlier `9beca481…` discovery candidate has **passing build/static and inactive-update
 evidence, an unresolved private-v4 normal-resume failure, and a later bounded
 private-v5 normal-resume pass**. Physical-v6's non-UI contract suite also passes.
 The private-v5 offline attempt failed its empty-history fixture expectation;
@@ -122,8 +160,8 @@ both later **private-v6 explicit existing-history flows pass** on app `9beca481�
 The later **physical-floating-v6 IME attempt 2 fails before visibility/editor
 admission**, despite process exit 0; its runner reports cleanup and unchanged IME.
 A manual portrait first-layout launch and targeted task cleanup are recorded;
-broader UI, recovery and performance acceptance remain open. New description,
-mode and MCP feature work is ongoing and is not covered by this candidate's
+broader UI, recovery and performance acceptance remain open. Later description,
+mode and MCP feature work is not covered by this candidate's
 evidence. Control
 `0948e62` / library `b264272` builds QA, release and physical-test artifacts,
 QA lint and release vital lint with exit 0 and `source_unchanged=true`, completed

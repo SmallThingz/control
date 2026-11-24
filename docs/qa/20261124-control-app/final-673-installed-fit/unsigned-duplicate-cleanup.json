@@ -1,0 +1,7 @@
+{
+  "removed_cloud_duplicate": ".tmp/control-final-673/control-uiqa-unsigned.apk",
+  "sha256": "46a136e80194bde483d7063b94b918fa712a9f7e338649f7be2922f3af63d734",
+  "bytes": 34547034,
+  "retained_rd_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/app/build/outputs/apk/uiQa/app-uiQa-unsigned.apk",
+  "exact_reconstruction_retained": "transfer-recipe.json + literal.bin.gz + source bd4aea6f signed APK"
+}
