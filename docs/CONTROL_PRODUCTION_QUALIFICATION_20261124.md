@@ -14,10 +14,44 @@ with library **`e17bec64e38a2d4f1758f993dc1199a57b321a1a`** unchanged.
 
 The current e4 checkpoint has a **built, signed and audited release, undeployed**;
 **accepted exact-QA offline identity proof**; **signed QA installed on CM and USB**; and
-**bounded CM Home fit only** as physical evidence. Full flows, IME, active recovery
-and performance remain open; production readiness is **unaccepted**. See the
+**CM Home and USB Home/Settings visual fit**, plus **one passing USB private
+normal-resume test**. Physical IME, provider flows, active recovery and performance
+remain open; production readiness is **unaccepted**. See the
 [CM evidence and pending gates](qa/20261124-control-app/e4c20fb-home-visual/PENDING_GATES.md)
 and [USB installation and pending gates](qa/20261124-control-app/e4c20fb-usb-install-01/README.md).
+
+At the **21:52 UTC** checkpoint, the actual USB app is still exact **f233/e4/e17**.
+Normal notification Allow and onboarding reached Home, then Settings. The
+[retained visual-fit packet](qa/20261124-control-app/e4c20fb-usb-manual-fit/ROOT_NOTES.md)
+binds the wider, shorter **1000 × 1600 / 421 dpi / rotation 0 / display 0** window
+at **[40,300,1040,1900]**. This establishes effective freeform operation on USB;
+the earlier feature/setting discrepancy remains historical. Root read the
+enabled empty editors, disabled Apply and unchecked request setting through
+both the visible UI and its hierarchy. No credentials were entered or applied.
+
+Root closed only its uniquely owned USB task37023 through normal shell task
+removal. The immediate check caught its STOPPING/finishing transition and is
+retained separately; a later read confirmed no QA activity, task or window.
+The [private observer installation](qa/20261124-control-app/e4c20fb-usb-private-observer-install-01/README.md)
+preserves exact observer **2fc8**, QA UID11519 and production public samples.
+The independent whole-class normal-resume run then passed **1 test in 2.447s**:
+draft retention through Activity recreation, preference persistence through
+relaunch, and restoration of the tested preferences. All four owned Activities
+were handled and private display547 was released.
+
+The [root result and follow-up checks](qa/20261124-control-app/e4c20fb-usb-manual-fit/functional-followup.json)
+record all ten checks passing, including no remaining QA windows/tasks or
+instrumentation, unchanged primary Reverb focus, selected/hidden IME, external
+Activity identities, device identity and production public samples. These are
+bounded functional and point-sample results, not physical IME or performance
+acceptance. Hidden CM task8831 remains untouched.
+
+The separate USB observer source **dd3080a48a7a317eb1b7935ba13021ab46a8fe1a**
+binds protocol **external-floating-fresh-v4** to the measured tuple. Its isolated
+build is in progress; metrics, performance workloads and physical contract are
+unchanged. The shell2000 exact-bounds launcher and host physical-IME driver are
+being built/reviewed in parallel. No current e4 physical IME run, diagnostic
+capture or campaign2 slot has been executed; campaign2 remains **0/12**.
 
 Root reports P3 fixed by **`43c0363`** (separate Settings/provider-consent
 request-code ranges), P2 fixed by **`38c0ac4`** (recheck installations after
@@ -120,11 +154,12 @@ inspection and IME remain untested in the current physical flow.
 
 The [device-separation receipt](../.tmp/control-usb-e4/device-separation.json) in
 **`6ac8192`** identifies the physical USB **M2101K7BG** as distinct from CM.
-Coordinator capability observations report **API 36, arm64, 1080 × 2400**, effective
+Initial coordinator capability observations report **API 36, arm64, 1080 × 2400**, effective
 density **421**, and shell UID **2000**. A **`su` → `magisk`** entry exists but was
 **not invoked**; USB root access remains unverified. The global freeform setting
-is **1**, while the package feature reports **false**; **effective freeform support
-is unverified**, not inferred from either observation alone.
+is **1**, while the package feature reports **false**. At that initial checkpoint,
+effective freeform support was unverified; the later actual launch above resolves
+that runtime question. USB root access remains unverified.
 
 The [host-staging receipt](../.tmp/control-usb-e4/host-staging.json) binds exact QA
 **`f23305fa…`**, common-v8 observer **`bf76b282…`** and baseline **`eae025ec…`** in the
@@ -146,8 +181,8 @@ review, the original **false-empty collector failure**, the initial test-file
 syntax failure, **13 passing host tests** and the later **one focused guard pass**
 as separate invocations. Earlier review/compatibility-pending labels remain
 historical. No archivist rerun occurred. The mutable launch helper is excluded.
-Root reports **no USB UI, Android root, grants or Settings actions**. Effective
-freeform and USB root access remain unverified; the existing CM observer is
+At that installation checkpoint, root reported **no USB UI, Android root, grants
+or Settings actions**. Effective freeform was then unverified; the existing CM observer is
 **not qualified for USB geometry**. No CM result transfers into a USB runtime or
 performance pass; both devices' remaining qualification gates stay open.
 
