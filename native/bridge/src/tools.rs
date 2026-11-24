@@ -214,6 +214,14 @@ impl Phone {
         Ok(reply)
     }
 
+    fn discover(&self, hub: &mut Hub, args: JsonObject) -> ToolReply {
+        if args.contains_key("mode") {
+            self.submit(hub, "mcp_get", args)
+        } else {
+            modules::discover(args)
+        }
+    }
+
     fn dispatch_submission(&self, hub: &mut Hub, name: &str, mut args: JsonObject) -> ToolReply {
         if name == "interact" {
             return self.interact(hub, args);
@@ -234,6 +242,9 @@ impl Phone {
             return hub.respond_to_integration(&self.owner, id, accept);
         }
         let mut continuations = continuations(&mut args)?;
+        if name == "mcp_get" {
+            return hub.submit_provider(&self.owner, modules::plugins(args)?, continuations);
+        }
         if name == "requests" {
             let request: UserRequest = serde_json::from_value(Value::Object(args))
                 .map_err(|_| "Invalid user request parameters")?;
@@ -822,7 +833,7 @@ impl ServerHandler for Phone {
                 "cd" | "context" | "exec" | "interact" | "read" | "write" | "patch" => {
                     Some(self.submit(&mut hub, name, args.take().unwrap_or_default()))
                 }
-                "mcp_get" => Some(modules::discover(args.take().unwrap_or_default())),
+                "mcp_get" => Some(self.discover(&mut hub, args.take().unwrap_or_default())),
                 "mcp" => Some(
                     modules::route(args.take().unwrap_or_default())
                         .and_then(|(name, args)| self.submit(&mut hub, name, args)),
@@ -875,6 +886,318 @@ impl ServerHandler for Phone {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::{report::Report, state::AppControlAdmission};
+    use axum::http::StatusCode;
+
+    fn args(value: Value) -> JsonObject {
+        value.as_object().unwrap().clone()
+    }
+
+    fn plugin_phone() -> Phone {
+        let mut hub = Hub::default();
+        hub.connect(
+            vec!["android".into()],
+            AppControlAdmission::Enabled,
+            vec![],
+            0,
+        )
+        .unwrap();
+        Phone::new(Arc::new(Mutex::new(hub)), None)
+    }
+
+    fn plugin_report(value: Value) -> Report {
+        serde_json::from_value(json!({
+            "mcp_result":{"op":"plugins","status":"ok","value":value}
+        }))
+        .unwrap()
+    }
+
+    #[test]
+    fn plugin_discovery_requires_android_but_static_discovery_stays_offline() {
+        let phone = Phone::new(Arc::new(Mutex::new(Hub::default())), None);
+        let mut hub = phone.hub.lock().unwrap();
+        for connected in [false, true] {
+            if connected {
+                hub.connect(
+                    vec!["termux".into()],
+                    AppControlAdmission::Unadmitted,
+                    vec![],
+                    0,
+                )
+                .unwrap();
+            }
+            assert!(phone.discover(&mut hub, args(json!({}))).unwrap()["sources"].is_array());
+            let named = phone.discover(&mut hub, args(json!({"name":"apps/call"}))).unwrap();
+            assert!(named["tool"]["inputSchema"].is_object());
+            for mode in ["active", "inactive"] {
+                assert!(phone.discover(&mut hub, args(json!({"mode":mode}))).is_err());
+            }
+            assert!(hub.poll()["request"].is_null());
+        }
+    }
+
+    #[test]
+    fn plugin_discovery_queues_exact_wire_requests_and_private_typed_receipts() {
+        for (mode, show_tools) in [("active", false), ("active", true), ("inactive", false)] {
+            let phone = plugin_phone();
+            let other = Phone::new(phone.hub.clone(), None);
+            let mut hub = phone.hub.lock().unwrap();
+            let issued = phone
+                .discover(&mut hub, args(json!({"mode":mode,"show_tools":show_tools})))
+                .unwrap();
+            let id = issued["id"].as_str().unwrap();
+            let proof = issued["receipt_proof"].as_str().unwrap();
+            assert_eq!(proof.len(), 64);
+            assert_eq!(issued["outcome"], "queued");
+            assert!(issued.get("providers").is_none());
+            assert!(issued.get("cancel_proof").is_none());
+            let polled = hub.poll();
+            assert_eq!(polled["request"]["id"], id);
+            assert_eq!(polled["request"]["target"], "android");
+            assert_eq!(polled["request"]["action"], "mcp_provider");
+            assert_eq!(
+                polled["request"]["provider_request"],
+                json!({"op":"plugins","mode":mode,"show_tools":show_tools})
+            );
+            assert!(polled.get("integration_offer").is_none());
+
+            let mut provider = json!({
+                "id":"example/Service", "label":"Example", "description":"Provider text"
+            });
+            if mode == "active" {
+                provider["route_ref"] = json!("0123456789abcdef0123456789abcdef");
+            }
+            if show_tools {
+                provider["tools"] = json!({
+                    "tools":[{"name":"status","inputSchema":{"type":"object"}}],
+                    "nextCursor":"next-page"
+                });
+            }
+            let value = json!({"mode":mode,"providers":[provider]});
+            let report = plugin_report(value.clone());
+            assert_eq!(
+                hub.finish(id, "completed", Some(report.clone()), None),
+                Err(StatusCode::CONFLICT)
+            );
+            hub.claim(id).unwrap();
+            assert!(phone.job(&mut hub, args(json!({"id":id,"op":"cancel"}))).is_err());
+            let mismatch = plugin_report(json!({
+                "mode":if mode == "active" { "inactive" } else { "active" }, "providers":[]
+            }));
+            assert_eq!(
+                hub.finish(id, "completed", Some(mismatch), None),
+                Err(StatusCode::BAD_REQUEST)
+            );
+            if !show_tools {
+                let mut unexpected_tools = value.clone();
+                unexpected_tools["providers"][0]["tools"] = json!({"tools":[]});
+                assert_eq!(
+                    hub.finish(id, "completed", Some(plugin_report(unexpected_tools)), None),
+                    Err(StatusCode::BAD_REQUEST)
+                );
+            }
+            if mode == "inactive" {
+                let mut unexpected_route = value.clone();
+                unexpected_route["providers"][0]["route_ref"] = json!("0".repeat(32));
+                assert_eq!(
+                    hub.finish(id, "completed", Some(plugin_report(unexpected_route)), None),
+                    Err(StatusCode::BAD_REQUEST)
+                );
+            }
+            hub.finish(id, "completed", Some(report), None).unwrap();
+
+            assert!(other.job(&mut hub, args(json!({"id":id}))).is_err());
+            assert!(
+                other
+                    .job(&mut hub, args(json!({"id":id,"receipt_proof":"invalid"})))
+                    .is_err()
+            );
+            let receipt = other
+                .job(&mut hub, args(json!({"id":id,"receipt_proof":proof})))
+                .unwrap();
+            assert_eq!(receipt["mcp_result"]["value"], value);
+            assert!(receipt.get("receipt_proof").is_none());
+            assert!(receipt.get("cancel_proof").is_none());
+        }
+    }
+
+    #[test]
+    fn plugin_discovery_keeps_request_key_replay_and_preclaim_cancellation() {
+        let phone = plugin_phone();
+        let other = Phone::new(phone.hub.clone(), None);
+        let mut hub = phone.hub.lock().unwrap();
+        let (scope, time) = hub.request_scope().unwrap();
+        let key = format!("{scope}.{time}.{}", "a".repeat(64));
+        let input = json!({"mode":"active","request_key":key,"cancel_continuation":true});
+        let mut invalid = input.clone();
+        invalid["name"] = json!("apps");
+        assert!(phone.discover(&mut hub, args(invalid)).is_err());
+        let issued = phone.discover(&mut hub, args(input.clone())).unwrap();
+        assert_eq!(phone.discover(&mut hub, args(input.clone())).unwrap(), issued);
+        for changes in [
+            json!({"mode":"inactive"}),
+            json!({"show_tools":true}),
+            json!({"receipt_continuation":false}),
+        ] {
+            let mut changed = args(input.clone());
+            changed.extend(args(changes));
+            assert!(phone.discover(&mut hub, changed).is_err());
+        }
+        let id = issued["id"].as_str().unwrap();
+        hub.poll();
+        assert!(other.job(&mut hub, args(json!({"id":id,"op":"cancel"}))).is_err());
+        let cancelled = other
+            .job(&mut hub, args(json!({
+                "id":id,"op":"cancel","cancel_proof":issued["cancel_proof"]
+            })))
+            .unwrap();
+        assert_eq!(cancelled["outcome"], "cancelled");
+        assert_eq!(hub.claim(id), Err(StatusCode::CONFLICT));
+        assert!(hub.poll()["request"].is_null());
+
+        let private = phone
+            .discover(&mut hub, args(json!({
+                "mode":"inactive","receipt_continuation":false,"cancel_continuation":false
+            })))
+            .unwrap();
+        assert!(private.get("receipt_proof").is_none());
+        assert!(private.get("cancel_proof").is_none());
+    }
+
+    #[test]
+    fn malformed_discovery_never_queues_or_changes_legacy_options() {
+        let phone = plugin_phone();
+        let mut hub = phone.hub.lock().unwrap();
+        for input in [
+            json!({"mode":"unknown"}),
+            json!({"mode":null}),
+            json!({"mode":[]}),
+            json!({"mode":"active","name":"apps"}),
+            json!({"mode":"inactive","show_tools":true}),
+            json!({"mode":"active","show_tools":1}),
+            json!({"mode":"active","op":"request_enable"}),
+            json!({"mode":"active","receipt_continuation":null}),
+            json!({"mode":"inactive","cancel_continuation":"true"}),
+            json!({"mode":"active","request_key":false}),
+            json!({"mode":"active","request_key":"invalid"}),
+            json!({"mode":"active","ref_continuation":true}),
+            json!({"mode":"active","unknown":false}),
+            json!({"receipt_continuation":true}),
+            json!({"cancel_continuation":false}),
+            json!({"request_key":"invalid"}),
+            json!({"name":"apps","mode":"inactive"}),
+        ] {
+            assert!(
+                phone.discover(&mut hub, args(input.clone())).is_err(),
+                "accepted {input}"
+            );
+            assert!(hub.poll()["request"].is_null());
+        }
+    }
+
+    #[test]
+    fn plugin_jobs_and_proofs_cannot_survive_pairing_replacement() {
+        for claimed in [false, true] {
+            let phone = plugin_phone();
+            let mut hub = phone.hub.lock().unwrap();
+            let issued = phone
+                .discover(&mut hub, args(json!({"mode":"active"})))
+                .unwrap();
+            let id = issued["id"].as_str().unwrap();
+            hub.poll();
+            if claimed {
+                hub.claim(id).unwrap();
+            }
+            hub.disconnect();
+            hub.connect(
+                vec!["android".into()],
+                AppControlAdmission::Enabled,
+                vec![],
+                0,
+            )
+            .unwrap();
+            assert!(
+                phone
+                    .job(&mut hub, args(json!({
+                        "id":id,"receipt_proof":issued["receipt_proof"]
+                    })))
+                    .is_err()
+            );
+            assert_eq!(hub.claim(id), Err(StatusCode::CONFLICT));
+            let report = plugin_report(json!({"mode":"active","providers":[]}));
+            assert_eq!(
+                hub.finish(id, "completed", Some(report), None),
+                Err(StatusCode::CONFLICT)
+            );
+            assert!(hub.poll()["request"].is_null());
+        }
+    }
+
+    #[test]
+    fn connection_requests_still_require_visible_approval_and_preserve_denial() {
+        let phone = plugin_phone();
+        let mut hub = phone.hub.lock().unwrap();
+        let (name, parameters) = modules::route(args(json!({
+            "source":"apps","tool":"request_enable","arguments":{"provider":"example/Service"}
+        })))
+        .unwrap();
+        let issued = phone.submit(&mut hub, name, parameters).unwrap();
+        let id = issued["id"].as_str().unwrap();
+        let polled = hub.poll();
+        assert_eq!(
+            polled["integration_offer"]["request"]["provider_request"],
+            json!({"op":"request_enable","provider":"example/Service"})
+        );
+        assert!(polled["request"].is_null());
+        let accept = args(json!({"op":"respond_enable","id":id,"decision":"accept"}));
+        assert!(phone.submit(&mut hub, "apps", accept.clone()).is_err());
+        hub.observe_visible_approval(Some(id));
+        phone
+            .submit(
+                &mut hub,
+                "apps",
+                args(json!({"op":"respond_enable","id":id,"decision":"reject"})),
+            )
+            .unwrap();
+        assert_eq!(hub.poll()["integration_offer"]["agent_accept"], false);
+        assert!(phone.submit(&mut hub, "apps", accept).is_err());
+        hub.finish(id, "denied", None, None).unwrap();
+        assert_eq!(
+            phone.job(&mut hub, args(json!({"id":id}))).unwrap()["outcome"],
+            "denied"
+        );
+        assert_eq!(hub.claim(id), Err(StatusCode::CONFLICT));
+        assert!(hub.poll().get("integration_offer").is_none());
+    }
+
+    #[test]
+    fn apps_calls_forward_routes_and_preserve_provider_rejections() {
+        for error in ["provider_changed", "provider_denied", "provider_disabled"] {
+            let phone = plugin_phone();
+            let mut hub = phone.hub.lock().unwrap();
+            let route_ref = "0123456789abcdef0123456789abcdef";
+            let (name, parameters) = modules::route(args(json!({
+                "source":"apps","tool":"call",
+                "arguments":{"provider":"example/Service","route_ref":route_ref,"tool":"status"}
+            })))
+            .unwrap();
+            let issued = phone.submit(&mut hub, name, parameters).unwrap();
+            let id = issued["id"].as_str().unwrap();
+            assert_eq!(
+                hub.poll()["request"]["provider_request"]["route_ref"],
+                route_ref
+            );
+            hub.claim(id).unwrap();
+            let report = serde_json::from_value(json!({
+                "mcp_result":{"op":"call","status":"error","error":error}
+            }))
+            .unwrap();
+            hub.finish(id, "completed", Some(report), None).unwrap();
+            let receipt = phone.job(&mut hub, args(json!({"id":id}))).unwrap();
+            assert_eq!(receipt["mcp_result"]["error"], error);
+            assert!(hub.poll()["request"].is_null());
+        }
+    }
 
     #[test]
     fn missing_snapshot_identity_is_a_file_error() {
