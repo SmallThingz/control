@@ -1,0 +1,176 @@
+{
+  "collected_utc": "2026-11-24T22:52:02.809616+00:00",
+  "scope": "exact host attempt directories only, top-level inventory; no device calls",
+  "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/semantic-observer-update-01",
+  "files": [
+    {
+      "name": "check.after.json",
+      "bytes": 5685,
+      "sha256": "17214638a365c7eb325f9548721114cc8d694ae737462be3680c08fb33a30d57",
+      "mode": "0o600"
+    },
+    {
+      "name": "check.before.json",
+      "bytes": 5685,
+      "sha256": "da0ace7fc9fff1d465cd028dc87350d5af266c6aa2f1f3e1d70c337e8724c060",
+      "mode": "0o600"
+    },
+    {
+      "name": "check.final.json",
+      "bytes": 3853,
+      "sha256": "c63366c5d28621c409a1ec24cb877f2e6989ca17d50eba7c338c3d90a0c69e4b",
+      "mode": "0o600"
+    },
+    {
+      "name": "check.start.json",
+      "bytes": 2578,
+      "sha256": "cb9ce43cfebbb8c2fd338bf01d4522519b67a2c7554ed75e866014857eda2d4e",
+      "mode": "0o600"
+    },
+    {
+      "name": "install-pm.result.json",
+      "bytes": 2742,
+      "sha256": "ba46bd3480c25ab4b1a8dc897625c7f7f821de1224a6ad1c13678bdedfe0b7da",
+      "mode": "0o600"
+    },
+    {
+      "name": "install-pm.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "mode": "0o600"
+    },
+    {
+      "name": "install-pm.stdout",
+      "bytes": 8,
+      "sha256": "7fc0023a6402c7bd7abd98bb3e580968de4833eed07d88d1cc8d70819d69c7a0",
+      "mode": "0o600"
+    },
+    {
+      "name": "install-pm.unknown.json",
+      "bytes": 2902,
+      "sha256": "b1f60b3711b9eec6a54a0a276455cdb342bbf658d60698634345b6c136b00a60",
+      "mode": "0o600"
+    },
+    {
+      "name": "install.admission.json",
+      "bytes": 5685,
+      "sha256": "955f901955538eacba7e039e89570ace45aa25cbaebbe1cad2aac9607abfc028",
+      "mode": "0o600"
+    },
+    {
+      "name": "install.after.json",
+      "bytes": 5685,
+      "sha256": "a45795f6356fd82ac3317e0eec6944c790d21745a102ff723f180ca3578a0e90",
+      "mode": "0o600"
+    },
+    {
+      "name": "install.before.json",
+      "bytes": 5685,
+      "sha256": "e2779c3243082782f368afb591e4076e3216b78436535ad87f9bfdf5ea03eb50",
+      "mode": "0o600"
+    },
+    {
+      "name": "install.final.json",
+      "bytes": 3950,
+      "sha256": "7c0cc7430bbc3dc3d3003b71f8478dd7cfa9d7f666d70afb26c2938148963119",
+      "mode": "0o600"
+    },
+    {
+      "name": "install.start.json",
+      "bytes": 2580,
+      "sha256": "49cac94a230133a2e6c675d4c354b90123901b0415181f28dbd63d0627225c9b",
+      "mode": "0o600"
+    },
+    {
+      "name": "root-preinstall-inactivity.json",
+      "bytes": 3457,
+      "sha256": "9d8ce39494759e0a65ce266fd0188a8b0765d2c31977f64fefa12ebf639f76a9",
+      "mode": "0o600"
+    },
+    {
+      "name": "stage-chmod.result.json",
+      "bytes": 2742,
+      "sha256": "564642324a1d850529891c7019df3d1cf111030f9e1d55e7b0b2b4a6218fb681",
+      "mode": "0o600"
+    },
+    {
+      "name": "stage-chmod.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "mode": "0o600"
+    },
+    {
+      "name": "stage-chmod.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "mode": "0o600"
+    },
+    {
+      "name": "stage-chmod.unknown.json",
+      "bytes": 2868,
+      "sha256": "d83528efe9a07a03d22590a31c369a50761f06391d8edd0744cfd639134cd544",
+      "mode": "0o600"
+    },
+    {
+      "name": "stage-mkdir.result.json",
+      "bytes": 2742,
+      "sha256": "564642324a1d850529891c7019df3d1cf111030f9e1d55e7b0b2b4a6218fb681",
+      "mode": "0o600"
+    },
+    {
+      "name": "stage-mkdir.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "mode": "0o600"
+    },
+    {
+      "name": "stage-mkdir.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "mode": "0o600"
+    },
+    {
+      "name": "stage-mkdir.unknown.json",
+      "bytes": 2835,
+      "sha256": "0d8ea7e136ba6ba0c2153d6110d379eee9abd396f81f2c75e250fecb485a6cbe",
+      "mode": "0o600"
+    },
+    {
+      "name": "stage-send.result.json",
+      "bytes": 2622,
+      "sha256": "da98cb65ae93b7a04955a2b74de30a6a9fba33f40d07cbed606c2922da89e7fd",
+      "mode": "0o600"
+    },
+    {
+      "name": "stage-send.unknown.json",
+      "bytes": 2763,
+      "sha256": "d6dc5170d93abd732b933a168a0da2cd00dc4edc1bb0b55b5254517f7c101048",
+      "mode": "0o600"
+    },
+    {
+      "name": "stage.after.json",
+      "bytes": 5685,
+      "sha256": "5f6772be26b47699eeb12a332bf934f0f61e37e4770b4e4d5786946c0dfce216",
+      "mode": "0o600"
+    },
+    {
+      "name": "stage.before.json",
+      "bytes": 5685,
+      "sha256": "6b4b06bfd95e3cd073791308e2e1cacf7efa5db45b9c670a8c78246efd7bed72",
+      "mode": "0o600"
+    },
+    {
+      "name": "stage.final.json",
+      "bytes": 3887,
+      "sha256": "845a6ea6035128359539461da028dd174be9ecd0eb45931bba13f5f34c01dfb6",
+      "mode": "0o600"
+    },
+    {
+      "name": "stage.start.json",
+      "bytes": 2578,
+      "sha256": "46d78e945f394b59827f6c023e8ee73fe20d7e8378b9a03098c166fd04a7c87f",
+      "mode": "0o600"
+    }
+  ],
+  "directories": []
+}

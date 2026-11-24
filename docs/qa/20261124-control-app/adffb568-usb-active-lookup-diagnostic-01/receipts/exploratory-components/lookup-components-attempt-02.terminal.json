@@ -1,0 +1,9 @@
+{
+  "schema": "control-retained-tool-terminal-v1",
+  "chunk_id": "chunk-46840",
+  "exit_code": 0,
+  "wall_time_seconds": 0.184547424,
+  "original_token_count": 23810,
+  "output_file": "lookup-01-components.json",
+  "provenance": "Recovered original complete stored RD execution result; JSON parsed whole output and exactly equals original parsed result. No rerun, decode or reconstruction from summary."
+}

@@ -1,0 +1,7 @@
+{
+  "exit_code": 0,
+  "stdout_sha256": "58e5e2457afc97a70dc50e5dc74759d9c1fcdfa4d6a08f781c80d5fd6738b34e",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "decode_invocations": 1,
+  "no_retry": true
+}

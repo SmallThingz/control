@@ -1,0 +1,24 @@
+{
+  "files": [
+    {
+      "bytes": 95240,
+      "relative": "receipts/exploratory-components/lookup-01-components.json",
+      "sha256": "6be6af7a8d14007f89d368f8a691a60f871bd7704d703a4d2def26aa48bd9d1a",
+      "source": "/workspace/control/.tmp/control-usb-frame-diagnostic/lookup-01-components.json"
+    },
+    {
+      "bytes": 406,
+      "relative": "receipts/exploratory-components/lookup-components-attempt-02.terminal.json",
+      "sha256": "043006a1a4b4db8abdd72edf7f723971205ba4d335dd1ea3b0213bcbaf34ecea",
+      "source": "/workspace/control/.tmp/control-usb-frame-diagnostic/lookup-components-attempt-02.terminal.json"
+    },
+    {
+      "bytes": 4811,
+      "relative": "receipts/exploratory-components/lookup-components-recovery-validation.json",
+      "sha256": "7f326f7a6b74a0d127c6804b3fd569220241d347c5e05efd552181b3ceb8fbdd",
+      "source": "/workspace/control/.tmp/control-usb-frame-diagnostic/lookup-components-recovery-validation.json"
+    }
+  ],
+  "scope": "Existing original output recovered by owner; no component calculation rerun",
+  "supersedes_missing_output_status_only": "receipts/exploratory-components/lookup-components-handoff-status.json"
+}

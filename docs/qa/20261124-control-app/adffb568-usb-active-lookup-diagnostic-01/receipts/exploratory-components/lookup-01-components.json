@@ -1,0 +1,3590 @@
+{
+  "counts": {
+    "begin": 8,
+    "end": 8,
+    "event": 1409,
+    "frame": 2793,
+    "header": 1,
+    "snapshot": 301,
+    "window_attach": 1,
+    "window_detach": 1
+  },
+  "global_frame_accounting": {
+    "declared_run_frames": 2791,
+    "original_all_frames_in_runs_assertion": false,
+    "outside_declared_runs": 2,
+    "raw_frames": 2793
+  },
+  "inputs": {
+    "records.jsonl": {
+      "bytes": 1527407,
+      "sha256": "42bf3a6f887c73f6f7332dfb2f43fa8d95218480e29feaacf8066932d178de8d"
+    },
+    "retrieval.json": {
+      "bytes": 2906,
+      "sha256": "408ba17e84ee86ed4f2123c415a38905b0c72828b49b891642a738c33009f4bf"
+    },
+    "summary.json": {
+      "bytes": 6343,
+      "sha256": "77e17c8bc9210d7d8de055713107f706fd82da591ffec69ac3ffc45d3a608b23"
+    },
+    "workload.json": {
+      "bytes": 178188,
+      "sha256": "7f6b6ce5c0482f2b131e6a7ddde87986235200b2ce1003a3dc8357c368681b58"
+    }
+  },
+  "inputs_unchanged_after_analysis": true,
+  "method": {
+    "components": "durations may overlap; not summed into total; p95 components are different frames",
+    "event_correlation": "run-local interval at intended_vsync + unknown_delay (HandleInputStart per reviewed API); action<=t<draw then draw<=t<next_action; not causal ownership",
+    "frame_population": "all frames retained; first_draw_frame nonzero separately counted; active distributions use first_draw_frame==0",
+    "limitations": [
+      "FrameMetrics does not distinguish running/blocking/descheduling within unknown delay",
+      "action/draw_state are observer main-thread markers, not presentation",
+      "same-process instrumentation and PSS overhead are included; no attribution to app alone",
+      "no performance acceptance, trace or device action"
+    ],
+    "quantiles": "nearest rank ceil(p*n)-1, same as unchanged analyzer",
+    "snapshot_overlap": "positive intersection of [intended_vsync, intended_vsync+unknown_delay) and [sample_start_ns,sample_end_ns)"
+  },
+  "outside_declared_runs": [
+    {
+      "at_ns": 918220470254729,
+      "dropped_since_last_callback": 0,
+      "metrics": {
+        "animation_ns": 484307,
+        "command_issue_ns": 2835076,
+        "deadline_ns": 30936996,
+        "draw_ns": 764538,
+        "first_draw_frame": 0,
+        "gpu_ns": 5588616,
+        "input_handling_ns": 308,
+        "intended_vsync_ns": 918220426786454,
+        "layout_measure_ns": 359462,
+        "swap_buffers_ns": 1597924,
+        "sync_ns": 192231,
+        "total_duration_ns": 26392814,
+        "unknown_delay_ns": 317737,
+        "vsync_id": 24650453,
+        "vsync_ns": 918220426786454
+      },
+      "run_id": null,
+      "type": "frame",
+      "window_id": 1
+    },
+    {
+      "at_ns": 918220487556268,
+      "dropped_since_last_callback": 0,
+      "metrics": {
+        "animation_ns": 310847,
+        "command_issue_ns": 6459307,
+        "deadline_ns": 31032012,
+        "draw_ns": 728000,
+        "first_draw_frame": 0,
+        "gpu_ns": 5107462,
+        "input_handling_ns": 538,
+        "intended_vsync_ns": 918220443229232,
+        "layout_measure_ns": 366077,
+        "swap_buffers_ns": 1361231,
+        "sync_ns": 186154,
+        "total_duration_ns": 17756882,
+        "unknown_delay_ns": 1616882,
+        "vsync_id": 24650468,
+        "vsync_ns": 918220443229232
+      },
+      "run_id": null,
+      "type": "frame",
+      "window_id": 1
+    }
+  ],
+  "runs": [
+    {
+      "action_to_draw_state": {},
+      "all_frames": 3,
+      "callback_minus_intended": {
+        "max_ms": 96.228094,
+        "min_ms": 27.412463,
+        "n": 2,
+        "p50_ms": 27.412463,
+        "p95_ms": 96.228094,
+        "p99_ms": 96.228094
+      },
+      "components": {
+        "animation_ns": {
+          "all": {
+            "max_ms": 0.018153,
+            "min_ms": 0.000307,
+            "n": 2,
+            "p50_ms": 0.000307,
+            "p95_ms": 0.018153,
+            "p99_ms": 0.018153
+          },
+          "missed": {
+            "n": 0
+          }
+        },
+        "command_issue_ns": {
+          "all": {
+            "max_ms": 3.046154,
+            "min_ms": 1.908538,
+            "n": 2,
+            "p50_ms": 1.908538,
+            "p95_ms": 3.046154,
+            "p99_ms": 3.046154
+          },
+          "missed": {
+            "n": 0
+          }
+        },
+        "deadline_ns": {
+          "all": {
+            "max_ms": 80.243764,
+            "min_ms": 14.000001,
+            "n": 2,
+            "p50_ms": 14.000001,
+            "p95_ms": 80.243764,
+            "p99_ms": 80.243764
+          },
+          "missed": {
+            "n": 0
+          }
+        },
+        "draw_ns": {
+          "all": {
+            "max_ms": 0.304539,
+            "min_ms": 0.063308,
+            "n": 2,
+            "p50_ms": 0.063308,
+            "p95_ms": 0.304539,
+            "p99_ms": 0.304539
+          },
+          "missed": {
+            "n": 0
+          }
+        },
+        "gpu_ns": {
+          "all": {
+            "max_ms": 5.560538,
+            "min_ms": 4.925231,
+            "n": 2,
+            "p50_ms": 4.925231,
+            "p95_ms": 5.560538,
+            "p99_ms": 5.560538
+          },
+          "missed": {
+            "n": 0
+          }
+        },
+        "input_handling_ns": {
+          "all": {
+            "max_ms": 0.000616,
+            "min_ms": 0.000385,
+            "n": 2,
+            "p50_ms": 0.000385,
+            "p95_ms": 0.000616,
+            "p99_ms": 0.000616
+          },
+          "missed": {
+            "n": 0
+          }
+        },
+        "layout_measure_ns": {
+          "all": {
+            "max_ms": 0.495154,
+            "min_ms": 0.151385,
+            "n": 2,
+            "p50_ms": 0.151385,
+            "p95_ms": 0.495154,
+            "p99_ms": 0.495154
+          },
+          "missed": {
+            "n": 0
+          }
+        },
+        "swap_buffers_ns": {
+          "all": {
+            "max_ms": 2.014769,
+            "min_ms": 0.945,
+            "n": 2,
+            "p50_ms": 0.945,
+            "p95_ms": 2.014769,
+            "p99_ms": 2.014769
+          },
+          "missed": {
+            "n": 0
+          }
+        },
+        "sync_ns": {
+          "all": {
+            "max_ms": 0.121308,
+            "min_ms": 0.089231,
+            "n": 2,
+            "p50_ms": 0.089231,
+            "p95_ms": 0.121308,
+            "p99_ms": 0.121308
+          },
+          "missed": {
+            "n": 0
+          }
+        },
+        "total_duration_ns": {
+          "all": {
+            "max_ms": 63.914556,
+            "min_ms": 12.537001,
+            "n": 2,
+            "p50_ms": 12.537001,
+            "p95_ms": 63.914556,
+            "p99_ms": 63.914556
+          },
+          "missed": {
+            "n": 0
+          }
+        },
+        "unknown_delay_ns": {
+          "all": {
+            "max_ms": 56.682556,
+            "min_ms": 2.918847,
+            "n": 2,
+            "p50_ms": 2.918847,
+            "p95_ms": 56.682556,
+            "p99_ms": 56.682556
+          },
+          "missed": {
+            "n": 0
+          }
+        }
+      },
+      "deadline_top_frequencies": [
+        [
+          80243764,
+          1
+        ],
+        [
+          14000001,
+          1
+        ]
+      ],
+      "first_draw_frames": 1,
+      "frames": 2,
+      "gpu": {
+        "max_ms": 5.560538,
+        "min_ms": 4.925231,
+        "n": 2,
+        "p50_ms": 4.925231,
+        "p95_ms": 5.560538,
+        "p99_ms": 5.560538
+      },
+      "handle_input_start_intervals": {
+        "before_first_action": {
+          "frames": 2,
+          "gpu": {
+            "max_ms": 5.560538,
+            "min_ms": 4.925231,
+            "n": 2,
+            "p50_ms": 4.925231,
+            "p95_ms": 5.560538,
+            "p99_ms": 5.560538
+          },
+          "missed": 0,
+          "overrun": {
+            "max_ms": -1.463,
+            "min_ms": -16.329208,
+            "n": 2,
+            "p50_ms": -16.329208,
+            "p95_ms": -1.463,
+            "p99_ms": -1.463
+          },
+          "unknown_delay": {
+            "max_ms": 56.682556,
+            "min_ms": 2.918847,
+            "n": 2,
+            "p50_ms": 2.918847,
+            "p95_ms": 56.682556,
+            "p99_ms": 56.682556
+          }
+        }
+      },
+      "id": 1,
+      "label": "instrumentation-launch",
+      "missed": 0,
+      "missed_gpu_gt_deadline": 0,
+      "missed_largest_reported_component": {},
+      "missed_unknown_delay_gt_half_total": 0,
+      "overrun": {
+        "max_ms": -1.463,
+        "min_ms": -16.329208,
+        "n": 2,
+        "p50_ms": -16.329208,
+        "p95_ms": -1.463,
+        "p99_ms": -1.463
+      },
+      "process_cpu_ms": 346,
+      "snapshot_duration": {
+        "n": 0
+      },
+      "top_overrun_frames": [
+        {
+          "intended_relative_run_ms": 620.343307,
+          "interval": "before_first_action",
+          "metrics_ms": {
+            "animation_ns": 0.000307,
+            "command_issue_ns": 3.046154,
+            "deadline_ns": 14.000001,
+            "draw_ns": 0.304539,
+            "gpu_ns": 5.560538,
+            "input_handling_ns": 0.000616,
+            "layout_measure_ns": 0.495154,
+            "swap_buffers_ns": 2.014769,
+            "sync_ns": 0.121308,
+            "total_duration_ns": 12.537001,
+            "unknown_delay_ns": 2.918847
+          },
+          "overrun_ms": -1.463,
+          "preceding_action": null,
+          "snapshot_unknown_overlap": [],
+          "vsync_id": 24650311
+        },
+        {
+          "intended_relative_run_ms": 520.526983,
+          "interval": "before_first_action",
+          "metrics_ms": {
+            "animation_ns": 0.018153,
+            "command_issue_ns": 1.908538,
+            "deadline_ns": 80.243764,
+            "draw_ns": 0.063308,
+            "gpu_ns": 4.925231,
+            "input_handling_ns": 0.000385,
+            "layout_measure_ns": 0.151385,
+            "swap_buffers_ns": 0.945,
+            "sync_ns": 0.089231,
+            "total_duration_ns": 63.914556,
+            "unknown_delay_ns": 56.682556
+          },
+          "overrun_ms": -16.329208,
+          "preceding_action": null,
+          "snapshot_unknown_overlap": [],
+          "vsync_id": 24650214
+        }
+      ],
+      "unknown_delay": {
+        "max_ms": 56.682556,
+        "min_ms": 2.918847,
+        "n": 2,
+        "p50_ms": 2.918847,
+        "p95_ms": 56.682556,
+        "p99_ms": 56.682556
+      },
+      "unknown_delay_overlaps_snapshot": {
+        "frames": 0,
+        "gpu": {
+          "n": 0
+        },
+        "missed": 0,
+        "overrun": {
+          "n": 0
+        },
+        "unknown_delay": {
+          "n": 0
+        }
+      },
+      "vsync_minus_intended": {
+        "max_ms": 49.671933,
+        "min_ms": 0.0,
+        "n": 2,
+        "p50_ms": 0.0,
+        "p95_ms": 49.671933,
+        "p99_ms": 49.671933
+      },
+      "wall_seconds": 0.64304677
+    },
+    {
+      "action_to_draw_state": {
+        "admit": {
+          "max_ms": 88.062692,
+          "min_ms": 88.062692,
+          "n": 1,
+          "p50_ms": 88.062692,
+          "p95_ms": 88.062692,
+          "p99_ms": 88.062692
+        }
+      },
+      "all_frames": 4,
+      "callback_minus_intended": {
+        "max_ms": 93.374451,
+        "min_ms": 44.276148,
+        "n": 4,
+        "p50_ms": 59.881983,
+        "p95_ms": 93.374451,
+        "p99_ms": 93.374451
+      },
+      "components": {
+        "animation_ns": {
+          "all": {
+            "max_ms": 1.564307,
+            "min_ms": 1.121769,
+            "n": 4,
+            "p50_ms": 1.539385,
+            "p95_ms": 1.564307,
+            "p99_ms": 1.564307
+          },
+          "missed": {
+            "max_ms": 1.121769,
+            "min_ms": 1.121769,
+            "n": 1,
+            "p50_ms": 1.121769,
+            "p95_ms": 1.121769,
+            "p99_ms": 1.121769
+          }
+        },
+        "command_issue_ns": {
+          "all": {
+            "max_ms": 21.800308,
+            "min_ms": 3.248615,
+            "n": 4,
+            "p50_ms": 4.813539,
+            "p95_ms": 21.800308,
+            "p99_ms": 21.800308
+          },
+          "missed": {
+            "max_ms": 21.800308,
+            "min_ms": 21.800308,
+            "n": 1,
+            "p50_ms": 21.800308,
+            "p95_ms": 21.800308,
+            "p99_ms": 21.800308
+          }
+        },
+        "deadline_ns": {
+          "all": {
+            "max_ms": 63.87918,
+            "min_ms": 14.000001,
+            "n": 4,
+            "p50_ms": 30.793233,
+            "p95_ms": 63.87918,
+            "p99_ms": 63.87918
+          },
+          "missed": {
+            "max_ms": 14.000001,
+            "min_ms": 14.000001,
+            "n": 1,
+            "p50_ms": 14.000001,
+            "p95_ms": 14.000001,
+            "p99_ms": 14.000001
+          }
+        },
+        "draw_ns": {
+          "all": {
+            "max_ms": 10.079923,
+            "min_ms": 1.150539,
+            "n": 4,
+            "p50_ms": 1.184923,
+            "p95_ms": 10.079923,
+            "p99_ms": 10.079923
+          },
+          "missed": {
+            "max_ms": 10.079923,
+            "min_ms": 10.079923,
+            "n": 1,
+            "p50_ms": 10.079923,
+            "p95_ms": 10.079923,
+            "p99_ms": 10.079923
+          }
+        },
+        "gpu_ns": {
+          "all": {
+            "max_ms": 6.948615,
+            "min_ms": 4.897154,
+            "n": 4,
+            "p50_ms": 5.617769,
+            "p95_ms": 6.948615,
+            "p99_ms": 6.948615
+          },
+          "missed": {
+            "max_ms": 5.908923,
+            "min_ms": 5.908923,
+            "n": 1,
+            "p50_ms": 5.908923,
+            "p95_ms": 5.908923,
+            "p99_ms": 5.908923
+          }
+        },
+        "input_handling_ns": {
+          "all": {
+            "max_ms": 0.000847,
+            "min_ms": 0.000616,
+            "n": 4,
+            "p50_ms": 0.000616,
+            "p95_ms": 0.000847,
+            "p99_ms": 0.000847
+          },
+          "missed": {
+            "max_ms": 0.000616,
+            "min_ms": 0.000616,
+            "n": 1,
+            "p50_ms": 0.000616,
+            "p95_ms": 0.000616,
+            "p99_ms": 0.000616
+          }
+        },
+        "layout_measure_ns": {
+          "all": {
+            "max_ms": 14.671461,
+            "min_ms": 0.506153,
+            "n": 4,
+            "p50_ms": 0.664615,
+            "p95_ms": 14.671461,
+            "p99_ms": 14.671461
+          },
+          "missed": {
+            "max_ms": 14.671461,
+            "min_ms": 14.671461,
+            "n": 1,
+            "p50_ms": 14.671461,
+            "p95_ms": 14.671461,
+            "p99_ms": 14.671461
+          }
+        },
+        "swap_buffers_ns": {
+          "all": {
+            "max_ms": 1.802769,
+            "min_ms": 0.838692,
+            "n": 4,
+            "p50_ms": 0.967616,
+            "p95_ms": 1.802769,
+            "p99_ms": 1.802769
+          },
+          "missed": {
+            "max_ms": 0.967616,
+            "min_ms": 0.967616,
+            "n": 1,
+            "p50_ms": 0.967616,
+            "p95_ms": 0.967616,
+            "p99_ms": 0.967616
+          }
+        },
+        "sync_ns": {
+          "all": {
+            "max_ms": 1.084,
+            "min_ms": 0.192693,
+            "n": 4,
+            "p50_ms": 0.707,
+            "p95_ms": 1.084,
+            "p99_ms": 1.084
+          },
+          "missed": {
+            "max_ms": 1.084,
+            "min_ms": 1.084,
+            "n": 1,
+            "p50_ms": 1.084,
+            "p95_ms": 1.084,
+            "p99_ms": 1.084
+          }
+        },
+        "total_duration_ns": {
+          "all": {
+            "max_ms": 74.838143,
+            "min_ms": 21.367532,
+            "n": 4,
+            "p50_ms": 31.768675,
+            "p95_ms": 74.838143,
+            "p99_ms": 74.838143
+          },
+          "missed": {
+            "max_ms": 74.838143,
+            "min_ms": 74.838143,
+            "n": 1,
+            "p50_ms": 74.838143,
+            "p95_ms": 74.838143,
+            "p99_ms": 74.838143
+          }
+        },
+        "unknown_delay_ns": {
+          "all": {
+            "max_ms": 24.539811,
+            "min_ms": 4.946994,
+            "n": 4,
+            "p50_ms": 19.946213,
+            "p95_ms": 24.539811,
+            "p99_ms": 24.539811
+          },
+          "missed": {
+            "max_ms": 20.05722,
+            "min_ms": 20.05722,
+            "n": 1,
+            "p50_ms": 20.05722,
+            "p95_ms": 20.05722,
+            "p99_ms": 20.05722
+          }
+        }
+      },
+      "deadline_top_frequencies": [
+        [
+          14000001,
+          1
+        ],
+        [
+          63879180,
+          1
+        ],
+        [
+          47022835,
+          1
+        ],
+        [
+          30793233,
+          1
+        ]
+      ],
+      "first_draw_frames": 0,
+      "frames": 4,
+      "gpu": {
+        "max_ms": 6.948615,
+        "min_ms": 4.897154,
+        "n": 4,
+        "p50_ms": 5.617769,
+        "p95_ms": 6.948615,
+        "p99_ms": 6.948615
+      },
+      "handle_input_start_intervals": {
+        "action_to_draw.admit": {
+          "frames": 2,
+          "gpu": {
+            "max_ms": 5.908923,
+            "min_ms": 5.617769,
+            "n": 2,
+            "p50_ms": 5.617769,
+            "p95_ms": 5.908923,
+            "p99_ms": 5.908923
+          },
+          "missed": 1,
+          "overrun": {
+            "max_ms": 60.838142,
+            "min_ms": -14.426215,
+            "n": 2,
+            "p50_ms": -14.426215,
+            "p95_ms": 60.838142,
+            "p99_ms": 60.838142
+          },
+          "unknown_delay": {
+            "max_ms": 24.539811,
+            "min_ms": 20.05722,
+            "n": 2,
+            "p50_ms": 20.05722,
+            "p95_ms": 24.539811,
+            "p99_ms": 24.539811
+          }
+        },
+        "after_draw.admit": {
+          "frames": 2,
+          "gpu": {
+            "max_ms": 6.948615,
+            "min_ms": 4.897154,
+            "n": 2,
+            "p50_ms": 4.897154,
+            "p95_ms": 6.948615,
+            "p99_ms": 6.948615
+          },
+          "missed": 0,
+          "overrun": {
+            "max_ms": -9.425701,
+            "min_ms": -15.25416,
+            "n": 2,
+            "p50_ms": -15.25416,
+            "p95_ms": -9.425701,
+            "p99_ms": -9.425701
+          },
+          "unknown_delay": {
+            "max_ms": 19.946213,
+            "min_ms": 4.946994,
+            "n": 2,
+            "p50_ms": 4.946994,
+            "p95_ms": 19.946213,
+            "p99_ms": 19.946213
+          }
+        }
+      },
+      "id": 2,
+      "label": "fixture-admission",
+      "missed": 1,
+      "missed_gpu_gt_deadline": 0,
+      "missed_largest_reported_component": {
+        "command_issue_ns": 1
+      },
+      "missed_unknown_delay_gt_half_total": 0,
+      "overrun": {
+        "max_ms": 60.838142,
+        "min_ms": -15.25416,
+        "n": 4,
+        "p50_ms": -14.426215,
+        "p95_ms": 60.838142,
+        "p99_ms": 60.838142
+      },
+      "process_cpu_ms": 139,
+      "snapshot_duration": {
+        "n": 0
+      },
+      "top_overrun_frames": [
+        {
+          "intended_relative_run_ms": 8.167395,
+          "interval": "action_to_draw.admit",
+          "metrics_ms": {
+            "animation_ns": 1.121769,
+            "command_issue_ns": 21.800308,
+            "deadline_ns": 14.000001,
+            "draw_ns": 10.079923,
+            "gpu_ns": 5.908923,
+            "input_handling_ns": 0.000616,
+            "layout_measure_ns": 14.671461,
+            "swap_buffers_ns": 0.967616,
+            "sync_ns": 1.084,
+            "total_duration_ns": 74.838143,
+            "unknown_delay_ns": 20.05722
+          },
+          "overrun_ms": 60.838142,
+          "preceding_action": "admit.settings",
+          "snapshot_unknown_overlap": [],
+          "vsync_id": 24650348
+        },
+        {
+          "intended_relative_run_ms": 107.385929,
+          "interval": "after_draw.admit",
+          "metrics_ms": {
+            "animation_ns": 1.539385,
+            "command_issue_ns": 4.813539,
+            "deadline_ns": 30.793233,
+            "draw_ns": 1.150539,
+            "gpu_ns": 6.948615,
+            "input_handling_ns": 0.000846,
+            "layout_measure_ns": 0.506153,
+            "swap_buffers_ns": 1.802769,
+            "sync_ns": 0.707,
+            "total_duration_ns": 21.367532,
+            "unknown_delay_ns": 4.946994
+          },
+          "overrun_ms": -9.425701,
+          "preceding_action": "admit.settings",
+          "snapshot_unknown_overlap": [],
+          "vsync_id": 24650438
+        },
+        {
+          "intended_relative_run_ms": 41.152496,
+          "interval": "action_to_draw.admit",
+          "metrics_ms": {
+            "animation_ns": 1.564307,
+            "command_issue_ns": 5.795077,
+            "deadline_ns": 63.87918,
+            "draw_ns": 2.264,
+            "gpu_ns": 5.617769,
+            "input_handling_ns": 0.000847,
+            "layout_measure_ns": 1.558846,
+            "swap_buffers_ns": 1.591077,
+            "sync_ns": 0.983154,
+            "total_duration_ns": 49.452965,
+            "unknown_delay_ns": 24.539811
+          },
+          "overrun_ms": -14.426215,
+          "preceding_action": "admit.settings",
+          "snapshot_unknown_overlap": [],
+          "vsync_id": 24650371
+        },
+        {
+          "intended_relative_run_ms": 74.571248,
+          "interval": "after_draw.admit",
+          "metrics_ms": {
+            "animation_ns": 1.561923,
+            "command_issue_ns": 3.248615,
+            "deadline_ns": 47.022835,
+            "draw_ns": 1.184923,
+            "gpu_ns": 4.897154,
+            "input_handling_ns": 0.000616,
+            "layout_measure_ns": 0.664615,
+            "swap_buffers_ns": 0.838692,
+            "sync_ns": 0.192693,
+            "total_duration_ns": 31.768675,
+            "unknown_delay_ns": 19.946213
+          },
+          "overrun_ms": -15.25416,
+          "preceding_action": "admit.settings",
+          "snapshot_unknown_overlap": [],
+          "vsync_id": 24650408
+        }
+      ],
+      "unknown_delay": {
+        "max_ms": 24.539811,
+        "min_ms": 4.946994,
+        "n": 4,
+        "p50_ms": 19.946213,
+        "p95_ms": 24.539811,
+        "p99_ms": 24.539811
+      },
+      "unknown_delay_overlaps_snapshot": {
+        "frames": 0,
+        "gpu": {
+          "n": 0
+        },
+        "missed": 0,
+        "overrun": {
+          "n": 0
+        },
+        "unknown_delay": {
+          "n": 0
+        }
+      },
+      "vsync_minus_intended": {
+        "max_ms": 16.585079,
+        "min_ms": 0.0,
+        "n": 4,
+        "p50_ms": 16.562407,
+        "p95_ms": 16.585079,
+        "p99_ms": 16.585079
+      },
+      "wall_seconds": 0.112291923
+    },
+    {
+      "action_to_draw_state": {
+        "admit": {
+          "max_ms": 17.022769,
+          "min_ms": 17.022769,
+          "n": 1,
+          "p50_ms": 17.022769,
+          "p95_ms": 17.022769,
+          "p99_ms": 17.022769
+        }
+      },
+      "all_frames": 1,
+      "callback_minus_intended": {
+        "max_ms": 26.282564,
+        "min_ms": 26.282564,
+        "n": 1,
+        "p50_ms": 26.282564,
+        "p95_ms": 26.282564,
+        "p99_ms": 26.282564
+      },
+      "components": {
+        "animation_ns": {
+          "all": {
+            "max_ms": 0.096846,
+            "min_ms": 0.096846,
+            "n": 1,
+            "p50_ms": 0.096846,
+            "p95_ms": 0.096846,
+            "p99_ms": 0.096846
+          },
+          "missed": {
+            "n": 0
+          }
+        },
+        "command_issue_ns": {
+          "all": {
+            "max_ms": 0.908231,
+            "min_ms": 0.908231,
+            "n": 1,
+            "p50_ms": 0.908231,
+            "p95_ms": 0.908231,
+            "p99_ms": 0.908231
+          },
+          "missed": {
+            "n": 0
+          }
+        },
+        "deadline_ns": {
+          "all": {
+            "max_ms": 14.000001,
+            "min_ms": 14.000001,
+            "n": 1,
+            "p50_ms": 14.000001,
+            "p95_ms": 14.000001,
+            "p99_ms": 14.000001
+          },
+          "missed": {
+            "n": 0
+          }
+        },
+        "draw_ns": {
+          "all": {
+            "max_ms": 0.700615,
+            "min_ms": 0.700615,
+            "n": 1,
+            "p50_ms": 0.700615,
+            "p95_ms": 0.700615,
+            "p99_ms": 0.700615
+          },
+          "missed": {
+            "n": 0
+          }
+        },
+        "gpu_ns": {
+          "all": {
+            "max_ms": 4.96,
+            "min_ms": 4.96,
+            "n": 1,
+            "p50_ms": 4.96,
+            "p95_ms": 4.96,
+            "p99_ms": 4.96
+          },
+          "missed": {
+            "n": 0
+          }
+        },
+        "input_handling_ns": {
+          "all": {
+            "max_ms": 0.001,
+            "min_ms": 0.001,
+            "n": 1,
+            "p50_ms": 0.001,
+            "p95_ms": 0.001,
+            "p99_ms": 0.001
+          },
+          "missed": {
+            "n": 0
+          }
+        },
+        "layout_measure_ns": {
+          "all": {
+            "max_ms": 1.346154,
+            "min_ms": 1.346154,
+            "n": 1,
+            "p50_ms": 1.346154,
+            "p95_ms": 1.346154,
+            "p99_ms": 1.346154
+          },
+          "missed": {
+            "n": 0
+          }
+        },
+        "swap_buffers_ns": {
+          "all": {
+            "max_ms": 1.536692,
+            "min_ms": 1.536692,
+            "n": 1,
+            "p50_ms": 1.536692,
+            "p95_ms": 1.536692,
+            "p99_ms": 1.536692
+          },
+          "missed": {
+            "n": 0
+          }
+        },
+        "sync_ns": {
+          "all": {
+            "max_ms": 0.328615,
+            "min_ms": 0.328615,
+            "n": 1,
+            "p50_ms": 0.328615,
+            "p95_ms": 0.328615,
+            "p99_ms": 0.328615
+          },
+          "missed": {
+            "n": 0
+          }
+        },
+        "total_duration_ns": {
+          "all": {
+            "max_ms": 11.069949,
+            "min_ms": 11.069949,
+            "n": 1,
+            "p50_ms": 11.069949,
+            "p95_ms": 11.069949,
+            "p99_ms": 11.069949
+          },
+          "missed": {
+            "n": 0
+          }
+        },
+        "unknown_delay_ns": {
+          "all": {
+            "max_ms": 2.65918,
+            "min_ms": 2.65918,
+            "n": 1,
+            "p50_ms": 2.65918,
+            "p95_ms": 2.65918,
+            "p99_ms": 2.65918
+          },
+          "missed": {
+            "n": 0
+          }
+        }
+      },
+      "deadline_top_frequencies": [
+        [
+          14000001,
+          1
+        ]
+      ],
+      "first_draw_frames": 0,
+      "frames": 1,
+      "gpu": {
+        "max_ms": 4.96,
+        "min_ms": 4.96,
+        "n": 1,
+        "p50_ms": 4.96,
+        "p95_ms": 4.96,
+        "p99_ms": 4.96
+      },
+      "handle_input_start_intervals": {
+        "action_to_draw.admit": {
+          "frames": 1,
+          "gpu": {
+            "max_ms": 4.96,
+            "min_ms": 4.96,
+            "n": 1,
+            "p50_ms": 4.96,
+            "p95_ms": 4.96,
+            "p99_ms": 4.96
+          },
+          "missed": 0,
+          "overrun": {
+            "max_ms": -2.930052,
+            "min_ms": -2.930052,
+            "n": 1,
+            "p50_ms": -2.930052,
+            "p95_ms": -2.930052,
+            "p99_ms": -2.930052
+          },
+          "unknown_delay": {
+            "max_ms": 2.65918,
+            "min_ms": 2.65918,
+            "n": 1,
+            "p50_ms": 2.65918,
+            "p95_ms": 2.65918,
+            "p99_ms": 2.65918
+          }
+        }
+      },
+      "id": 3,
+      "label": "fixture-return",
+      "missed": 0,
+      "missed_gpu_gt_deadline": 0,
+      "missed_largest_reported_component": {},
+      "missed_unknown_delay_gt_half_total": 0,
+      "overrun": {
+        "max_ms": -2.930052,
+        "min_ms": -2.930052,
+        "n": 1,
+        "p50_ms": -2.930052,
+        "p95_ms": -2.930052,
+        "p99_ms": -2.930052
+      },
+      "process_cpu_ms": 43,
+      "snapshot_duration": {
+        "n": 0
+      },
+      "top_overrun_frames": [
+        {
+          "intended_relative_run_ms": 28.520436,
+          "interval": "action_to_draw.admit",
+          "metrics_ms": {
+            "animation_ns": 0.096846,
+            "command_issue_ns": 0.908231,
+            "deadline_ns": 14.000001,
+            "draw_ns": 0.700615,
+            "gpu_ns": 4.96,
+            "input_handling_ns": 0.001,
+            "layout_measure_ns": 1.346154,
+            "swap_buffers_ns": 1.536692,
+            "sync_ns": 0.328615,
+            "total_duration_ns": 11.069949,
+            "unknown_delay_ns": 2.65918
+          },
+          "overrun_ms": -2.930052,
+          "preceding_action": "admit.home",
+          "snapshot_unknown_overlap": [],
+          "vsync_id": 24650558
+        }
+      ],
+      "unknown_delay": {
+        "max_ms": 2.65918,
+        "min_ms": 2.65918,
+        "n": 1,
+        "p50_ms": 2.65918,
+        "p95_ms": 2.65918,
+        "p99_ms": 2.65918
+      },
+      "unknown_delay_overlaps_snapshot": {
+        "frames": 0,
+        "gpu": {
+          "n": 0
+        },
+        "missed": 0,
+        "overrun": {
+          "n": 0
+        },
+        "unknown_delay": {
+          "n": 0
+        }
+      },
+      "vsync_minus_intended": {
+        "max_ms": 0.0,
+        "min_ms": 0.0,
+        "n": 1,
+        "p50_ms": 0.0,
+        "p95_ms": 0.0,
+        "p99_ms": 0.0
+      },
+      "wall_seconds": 0.038918385
+    },
+    {
+      "action_to_draw_state": {
+        "nav.home": {
+          "max_ms": 32.846693,
+          "min_ms": 14.719693,
+          "n": 100,
+          "p50_ms": 20.128,
+          "p95_ms": 30.812616,
+          "p99_ms": 32.432693
+        },
+        "nav.settings": {
+          "max_ms": 100.466462,
+          "min_ms": 42.713308,
+          "n": 100,
+          "p50_ms": 62.120307,
+          "p95_ms": 76.557846,
+          "p99_ms": 91.518385
+        }
+      },
+      "all_frames": 470,
+      "callback_minus_intended": {
+        "max_ms": 94.598351,
+        "min_ms": 24.271683,
+        "n": 470,
+        "p50_ms": 57.348094,
+        "p95_ms": 77.361839,
+        "p99_ms": 78.634993
+      },
+      "components": {
+        "animation_ns": {
+          "all": {
+            "max_ms": 1.739923,
+            "min_ms": 0.000539,
+            "n": 470,
+            "p50_ms": 0.521462,
+            "p95_ms": 1.028,
+            "p99_ms": 1.229308
+          },
+          "missed": {
+            "max_ms": 1.739923,
+            "min_ms": 0.072077,
+            "n": 171,
+            "p50_ms": 0.667,
+            "p95_ms": 1.162077,
+            "p99_ms": 1.498231
+          }
+        },
+        "command_issue_ns": {
+          "all": {
+            "max_ms": 12.401616,
+            "min_ms": 1.163462,
+            "n": 470,
+            "p50_ms": 4.504616,
+            "p95_ms": 10.013846,
+            "p99_ms": 11.697154
+          },
+          "missed": {
+            "max_ms": 12.401616,
+            "min_ms": 1.635,
+            "n": 171,
+            "p50_ms": 7.088077,
+            "p95_ms": 11.415615,
+            "p99_ms": 12.192923
+          }
+        },
+        "deadline_ns": {
+          "all": {
+            "max_ms": 47.530841,
+            "min_ms": 14.000001,
+            "n": 470,
+            "p50_ms": 30.666668,
+            "p95_ms": 47.333335,
+            "p99_ms": 47.333335
+          },
+          "missed": {
+            "max_ms": 47.333335,
+            "min_ms": 14.000001,
+            "n": 171,
+            "p50_ms": 14.000001,
+            "p95_ms": 31.31871,
+            "p99_ms": 47.333335
+          }
+        },
+        "draw_ns": {
+          "all": {
+            "max_ms": 12.179923,
+            "min_ms": 0.050769,
+            "n": 470,
+            "p50_ms": 1.254154,
+            "p95_ms": 6.173538,
+            "p99_ms": 7.337846
+          },
+          "missed": {
+            "max_ms": 12.179923,
+            "min_ms": 0.809846,
+            "n": 171,
+            "p50_ms": 5.374231,
+            "p95_ms": 6.736308,
+            "p99_ms": 7.576923
+          }
+        },
+        "gpu_ns": {
+          "all": {
+            "max_ms": 18.938154,
+            "min_ms": 4.189539,
+            "n": 470,
+            "p50_ms": 5.850154,
+            "p95_ms": 6.613615,
+            "p99_ms": 11.178385
+          },
+          "missed": {
+            "max_ms": 17.427615,
+            "min_ms": 4.523308,
+            "n": 171,
+            "p50_ms": 6.186384,
+            "p95_ms": 6.656923,
+            "p99_ms": 7.586077
+          }
+        },
+        "input_handling_ns": {
+          "all": {
+            "max_ms": 0.044385,
+            "min_ms": 0.000307,
+            "n": 470,
+            "p50_ms": 0.001154,
+            "p95_ms": 0.001923,
+            "p99_ms": 0.002769
+          },
+          "missed": {
+            "max_ms": 0.044385,
+            "min_ms": 0.000538,
+            "n": 171,
+            "p50_ms": 0.001231,
+            "p95_ms": 0.002154,
+            "p99_ms": 0.002538
+          }
+        },
+        "layout_measure_ns": {
+          "all": {
+            "max_ms": 3.862692,
+            "min_ms": 0.131077,
+            "n": 470,
+            "p50_ms": 0.656846,
+            "p95_ms": 2.514692,
+            "p99_ms": 3.187077
+          },
+          "missed": {
+            "max_ms": 3.862692,
+            "min_ms": 0.182693,
+            "n": 171,
+            "p50_ms": 1.912846,
+            "p95_ms": 2.831692,
+            "p99_ms": 3.550539
+          }
+        },
+        "swap_buffers_ns": {
+          "all": {
+            "max_ms": 4.488,
+            "min_ms": 0.525769,
+            "n": 470,
+            "p50_ms": 2.304538,
+            "p95_ms": 3.366154,
+            "p99_ms": 3.868923
+          },
+          "missed": {
+            "max_ms": 3.967154,
+            "min_ms": 0.525769,
+            "n": 171,
+            "p50_ms": 2.466154,
+            "p95_ms": 3.404076,
+            "p99_ms": 3.965153
+          }
+        },
+        "sync_ns": {
+          "all": {
+            "max_ms": 2.408,
+            "min_ms": 0.115769,
+            "n": 470,
+            "p50_ms": 0.521154,
+            "p95_ms": 1.489538,
+            "p99_ms": 1.918462
+          },
+          "missed": {
+            "max_ms": 2.353461,
+            "min_ms": 0.221154,
+            "n": 171,
+            "p50_ms": 0.534077,
+            "p95_ms": 1.6,
+            "p99_ms": 1.918462
+          }
+        },
+        "total_duration_ns": {
+          "all": {
+            "max_ms": 69.680505,
+            "min_ms": 7.666778,
+            "n": 470,
+            "p50_ms": 25.876632,
+            "p95_ms": 51.774372,
+            "p99_ms": 59.913761
+          },
+          "missed": {
+            "max_ms": 69.680505,
+            "min_ms": 14.34235,
+            "n": 171,
+            "p50_ms": 40.131993,
+            "p95_ms": 57.414173,
+            "p99_ms": 68.698582
+          }
+        },
+        "unknown_delay_ns": {
+          "all": {
+            "max_ms": 48.148197,
+            "min_ms": 0.230231,
+            "n": 470,
+            "p50_ms": 11.053196,
+            "p95_ms": 30.014378,
+            "p99_ms": 41.572608
+          },
+          "missed": {
+            "max_ms": 48.148197,
+            "min_ms": 0.463589,
+            "n": 171,
+            "p50_ms": 19.131069,
+            "p95_ms": 36.033223,
+            "p99_ms": 46.87089
+          }
+        }
+      },
+      "deadline_top_frequencies": [
+        [
+          30666668,
+          148
+        ],
+        [
+          14000001,
+          138
+        ],
+        [
+          47333335,
+          51
+        ],
+        [
+          30549253,
+          2
+        ],
+        [
+          32689951,
+          2
+        ]
+      ],
+      "first_draw_frames": 0,
+      "frames": 470,
+      "gpu": {
+        "max_ms": 18.938154,
+        "min_ms": 4.189539,
+        "n": 470,
+        "p50_ms": 5.850154,
+        "p95_ms": 6.613615,
+        "p99_ms": 11.178385
+      },
+      "handle_input_start_intervals": {
+        "action_to_draw.nav.home": {
+          "frames": 100,
+          "gpu": {
+            "max_ms": 18.938154,
+            "min_ms": 4.189539,
+            "n": 100,
+            "p50_ms": 5.339693,
+            "p95_ms": 5.911308,
+            "p99_ms": 17.427615
+          },
+          "missed": 5,
+          "overrun": {
+            "max_ms": 12.679887,
+            "min_ms": -22.42654,
+            "n": 100,
+            "p50_ms": -9.073112,
+            "p95_ms": -0.153138,
+            "p99_ms": 6.334727
+          },
+          "unknown_delay": {
+            "max_ms": 14.047428,
+            "min_ms": 0.230231,
+            "n": 100,
+            "p50_ms": 5.926457,
+            "p95_ms": 12.980618,
+            "p99_ms": 13.70973
+          }
+        },
+        "action_to_draw.nav.settings": {
+          "frames": 111,
+          "gpu": {
+            "max_ms": 7.10677,
+            "min_ms": 4.523308,
+            "n": 111,
+            "p50_ms": 6.230539,
+            "p95_ms": 6.596615,
+            "p99_ms": 6.772615
+          },
+          "missed": 100,
+          "overrun": {
+            "max_ms": 55.680504,
+            "min_ms": -21.979523,
+            "n": 111,
+            "p50_ms": 27.988196,
+            "p95_ms": 43.414172,
+            "p99_ms": 54.698581
+          },
+          "unknown_delay": {
+            "max_ms": 48.148197,
+            "min_ms": 0.675197,
+            "n": 111,
+            "p50_ms": 18.354685,
+            "p95_ms": 32.328737,
+            "p99_ms": 41.572608
+          }
+        },
+        "after_draw.nav.home": {
+          "frames": 17,
+          "gpu": {
+            "max_ms": 5.649539,
+            "min_ms": 5.055154,
+            "n": 17,
+            "p50_ms": 5.32923,
+            "p95_ms": 5.649539,
+            "p99_ms": 5.649539
+          },
+          "missed": 0,
+          "overrun": {
+            "max_ms": -4.233741,
+            "min_ms": -6.333223,
+            "n": 17,
+            "p50_ms": -5.239697,
+            "p95_ms": -4.233741,
+            "p99_ms": -4.233741
+          },
+          "unknown_delay": {
+            "max_ms": 0.678083,
+            "min_ms": 0.375614,
+            "n": 17,
+            "p50_ms": 0.476624,
+            "p95_ms": 0.678083,
+            "p99_ms": 0.678083
+          }
+        },
+        "after_draw.nav.settings": {
+          "frames": 242,
+          "gpu": {
+            "max_ms": 12.097,
+            "min_ms": 4.410077,
+            "n": 242,
+            "p50_ms": 5.963307,
+            "p95_ms": 6.652615,
+            "p99_ms": 10.707462
+          },
+          "missed": 66,
+          "overrun": {
+            "max_ms": 29.247093,
+            "min_ms": -27.76719,
+            "n": 242,
+            "p50_ms": -6.153651,
+            "p95_ms": 9.477428,
+            "p99_ms": 15.839377
+          },
+          "unknown_delay": {
+            "max_ms": 46.87089,
+            "min_ms": 0.296846,
+            "n": 242,
+            "p50_ms": 12.703504,
+            "p95_ms": 31.157736,
+            "p99_ms": 42.496018
+          }
+        }
+      },
+      "id": 4,
+      "label": "navigation-100",
+      "missed": 171,
+      "missed_gpu_gt_deadline": 1,
+      "missed_largest_reported_component": {
+        "command_issue_ns": 5,
+        "draw_ns": 1,
+        "gpu_ns": 9,
+        "unknown_delay_ns": 156
+      },
+      "missed_unknown_delay_gt_half_total": 84,
+      "overrun": {
+        "max_ms": 55.680504,
+        "min_ms": -27.76719,
+        "n": 470,
+        "p50_ms": -4.551285,
+        "p95_ms": 35.696122,
+        "p99_ms": 44.709916
+      },
+      "process_cpu_ms": 23386,
+      "snapshot_duration": {
+        "max_ms": 93.441,
+        "min_ms": 25.839385,
+        "n": 101,
+        "p50_ms": 58.159461,
+        "p95_ms": 85.388384,
+        "p99_ms": 91.646538
+      },
+      "top_overrun_frames": [
+        {
+          "intended_relative_run_ms": 11282.368649,
+          "interval": "action_to_draw.nav.settings",
+          "metrics_ms": {
+            "animation_ns": 1.197231,
+            "command_issue_ns": 5.176308,
+            "deadline_ns": 14.000001,
+            "draw_ns": 6.836308,
+            "gpu_ns": 4.760923,
+            "input_handling_ns": 0.002154,
+            "layout_measure_ns": 2.883077,
+            "swap_buffers_ns": 1.047385,
+            "sync_ns": 0.47323,
+            "total_duration_ns": 69.680505,
+            "unknown_delay_ns": 48.148197
+          },
+          "overrun_ms": 55.680504,
+          "preceding_action": "nav.settings.25",
+          "snapshot_unknown_overlap": [],
+          "vsync_id": 24652352
+        },
+        {
+          "intended_relative_run_ms": 1419.44011,
+          "interval": "action_to_draw.nav.settings",
+          "metrics_ms": {
+            "animation_ns": 1.739923,
+            "command_issue_ns": 5.598461,
+            "deadline_ns": 14.000001,
+            "draw_ns": 12.179923,
+            "gpu_ns": 4.793231,
+            "input_handling_ns": 0.002231,
+            "layout_measure_ns": 3.550539,
+            "swap_buffers_ns": 1.557308,
+            "sync_ns": 0.787308,
+            "total_duration_ns": 68.698582,
+            "unknown_delay_ns": 39.851197
+          },
+          "overrun_ms": 54.698581,
+          "preceding_action": "nav.settings.4",
+          "snapshot_unknown_overlap": [],
+          "vsync_id": 24650942
+        },
+        {
+          "intended_relative_run_ms": 13069.328623,
+          "interval": "action_to_draw.nav.settings",
+          "metrics_ms": {
+            "animation_ns": 1.192615,
+            "command_issue_ns": 4.427769,
+            "deadline_ns": 14.000001,
+            "draw_ns": 7.337846,
+            "gpu_ns": 4.749846,
+            "input_handling_ns": 0.001539,
+            "layout_measure_ns": 2.831692,
+            "swap_buffers_ns": 1.072846,
+            "sync_ns": 0.392308,
+            "total_duration_ns": 62.596608,
+            "unknown_delay_ns": 41.572608
+          },
+          "overrun_ms": 48.596607,
+          "preceding_action": "nav.settings.29",
+          "snapshot_unknown_overlap": [],
+          "vsync_id": 24652602
+        },
+        {
+          "intended_relative_run_ms": 17124.208854,
+          "interval": "action_to_draw.nav.settings",
+          "metrics_ms": {
+            "animation_ns": 1.343692,
+            "command_issue_ns": 3.834769,
+            "deadline_ns": 14.000001,
+            "draw_ns": 7.449,
+            "gpu_ns": 4.771462,
+            "input_handling_ns": 0.002231,
+            "layout_measure_ns": 2.741154,
+            "swap_buffers_ns": 1.000385,
+            "sync_ns": 0.493231,
+            "total_duration_ns": 62.101916,
+            "unknown_delay_ns": 41.248608
+          },
+          "overrun_ms": 48.101915,
+          "preceding_action": "nav.settings.38",
+          "snapshot_unknown_overlap": [],
+          "vsync_id": 24653262
+        },
+        {
+          "intended_relative_run_ms": 7575.340545,
+          "interval": "action_to_draw.nav.settings",
+          "metrics_ms": {
+            "animation_ns": 0.844923,
+            "command_issue_ns": 12.122461,
+            "deadline_ns": 14.000001,
+            "draw_ns": 5.909769,
+            "gpu_ns": 6.331462,
+            "input_handling_ns": 0.001231,
+            "layout_measure_ns": 2.276923,
+            "swap_buffers_ns": 3.151462,
+            "sync_ns": 0.671616,
+            "total_duration_ns": 58.709917,
+            "unknown_delay_ns": 30.322224
+          },
+          "overrun_ms": 44.709916,
+          "preceding_action": "nav.settings.17",
+          "snapshot_unknown_overlap": [],
+          "vsync_id": 24651811
+        }
+      ],
+      "unknown_delay": {
+        "max_ms": 48.148197,
+        "min_ms": 0.230231,
+        "n": 470,
+        "p50_ms": 11.053196,
+        "p95_ms": 30.014378,
+        "p99_ms": 41.572608
+      },
+      "unknown_delay_overlaps_snapshot": {
+        "frames": 2,
+        "gpu": {
+          "max_ms": 5.38,
+          "min_ms": 5.269308,
+          "n": 2,
+          "p50_ms": 5.269308,
+          "p95_ms": 5.38,
+          "p99_ms": 5.38
+        },
+        "missed": 0,
+        "overrun": {
+          "max_ms": -4.368882,
+          "min_ms": -4.731213,
+          "n": 2,
+          "p50_ms": -4.731213,
+          "p95_ms": -4.368882,
+          "p99_ms": -4.368882
+        },
+        "unknown_delay": {
+          "max_ms": 0.598557,
+          "min_ms": 0.543503,
+          "n": 2,
+          "p50_ms": 0.543503,
+          "p95_ms": 0.598557,
+          "p99_ms": 0.598557
+        }
+      },
+      "vsync_minus_intended": {
+        "max_ms": 33.333334,
+        "min_ms": 0.0,
+        "n": 470,
+        "p50_ms": 0.0,
+        "p95_ms": 16.666667,
+        "p99_ms": 33.333334
+      },
+      "wall_seconds": 44.937755925
+    },
+    {
+      "action_to_draw_state": {
+        "settings": {
+          "max_ms": 64.645769,
+          "min_ms": 64.645769,
+          "n": 1,
+          "p50_ms": 64.645769,
+          "p95_ms": 64.645769,
+          "p99_ms": 64.645769
+        }
+      },
+      "all_frames": 2,
+      "callback_minus_intended": {
+        "max_ms": 60.029839,
+        "min_ms": 59.974044,
+        "n": 2,
+        "p50_ms": 59.974044,
+        "p95_ms": 60.029839,
+        "p99_ms": 60.029839
+      },
+      "components": {
+        "animation_ns": {
+          "all": {
+            "max_ms": 0.738769,
+            "min_ms": 0.487,
+            "n": 2,
+            "p50_ms": 0.487,
+            "p95_ms": 0.738769,
+            "p99_ms": 0.738769
+          },
+          "missed": {
+            "max_ms": 0.738769,
+            "min_ms": 0.487,
+            "n": 2,
+            "p50_ms": 0.487,
+            "p95_ms": 0.738769,
+            "p99_ms": 0.738769
+          }
+        },
+        "command_issue_ns": {
+          "all": {
+            "max_ms": 5.281231,
+            "min_ms": 5.165923,
+            "n": 2,
+            "p50_ms": 5.165923,
+            "p95_ms": 5.281231,
+            "p99_ms": 5.281231
+          },
+          "missed": {
+            "max_ms": 5.281231,
+            "min_ms": 5.165923,
+            "n": 2,
+            "p50_ms": 5.165923,
+            "p95_ms": 5.281231,
+            "p99_ms": 5.281231
+          }
+        },
+        "deadline_ns": {
+          "all": {
+            "max_ms": 30.666668,
+            "min_ms": 14.000001,
+            "n": 2,
+            "p50_ms": 14.000001,
+            "p95_ms": 30.666668,
+            "p99_ms": 30.666668
+          },
+          "missed": {
+            "max_ms": 30.666668,
+            "min_ms": 14.000001,
+            "n": 2,
+            "p50_ms": 14.000001,
+            "p95_ms": 30.666668,
+            "p99_ms": 30.666668
+          }
+        },
+        "draw_ns": {
+          "all": {
+            "max_ms": 6.108846,
+            "min_ms": 1.195384,
+            "n": 2,
+            "p50_ms": 1.195384,
+            "p95_ms": 6.108846,
+            "p99_ms": 6.108846
+          },
+          "missed": {
+            "max_ms": 6.108846,
+            "min_ms": 1.195384,
+            "n": 2,
+            "p50_ms": 1.195384,
+            "p95_ms": 6.108846,
+            "p99_ms": 6.108846
+          }
+        },
+        "gpu_ns": {
+          "all": {
+            "max_ms": 5.905846,
+            "min_ms": 4.583384,
+            "n": 2,
+            "p50_ms": 4.583384,
+            "p95_ms": 5.905846,
+            "p99_ms": 5.905846
+          },
+          "missed": {
+            "max_ms": 5.905846,
+            "min_ms": 4.583384,
+            "n": 2,
+            "p50_ms": 4.583384,
+            "p95_ms": 5.905846,
+            "p99_ms": 5.905846
+          }
+        },
+        "input_handling_ns": {
+          "all": {
+            "max_ms": 0.001846,
+            "min_ms": 0.001,
+            "n": 2,
+            "p50_ms": 0.001,
+            "p95_ms": 0.001846,
+            "p99_ms": 0.001846
+          },
+          "missed": {
+            "max_ms": 0.001846,
+            "min_ms": 0.001,
+            "n": 2,
+            "p50_ms": 0.001,
+            "p95_ms": 0.001846,
+            "p99_ms": 0.001846
+          }
+        },
+        "layout_measure_ns": {
+          "all": {
+            "max_ms": 2.479693,
+            "min_ms": 0.237539,
+            "n": 2,
+            "p50_ms": 0.237539,
+            "p95_ms": 2.479693,
+            "p99_ms": 2.479693
+          },
+          "missed": {
+            "max_ms": 2.479693,
+            "min_ms": 0.237539,
+            "n": 2,
+            "p50_ms": 0.237539,
+            "p95_ms": 2.479693,
+            "p99_ms": 2.479693
+          }
+        },
+        "swap_buffers_ns": {
+          "all": {
+            "max_ms": 2.141307,
+            "min_ms": 0.829461,
+            "n": 2,
+            "p50_ms": 0.829461,
+            "p95_ms": 2.141307,
+            "p99_ms": 2.141307
+          },
+          "missed": {
+            "max_ms": 2.141307,
+            "min_ms": 0.829461,
+            "n": 2,
+            "p50_ms": 0.829461,
+            "p95_ms": 2.141307,
+            "p99_ms": 2.141307
+          }
+        },
+        "sync_ns": {
+          "all": {
+            "max_ms": 0.902077,
+            "min_ms": 0.511308,
+            "n": 2,
+            "p50_ms": 0.511308,
+            "p95_ms": 0.902077,
+            "p99_ms": 0.902077
+          },
+          "missed": {
+            "max_ms": 0.902077,
+            "min_ms": 0.511308,
+            "n": 2,
+            "p50_ms": 0.511308,
+            "p95_ms": 0.902077,
+            "p99_ms": 0.902077
+          }
+        },
+        "total_duration_ns": {
+          "all": {
+            "max_ms": 40.548608,
+            "min_ms": 30.95889,
+            "n": 2,
+            "p50_ms": 30.95889,
+            "p95_ms": 40.548608,
+            "p99_ms": 40.548608
+          },
+          "missed": {
+            "max_ms": 40.548608,
+            "min_ms": 30.95889,
+            "n": 2,
+            "p50_ms": 30.95889,
+            "p95_ms": 40.548608,
+            "p99_ms": 40.548608
+          }
+        },
+        "unknown_delay_ns": {
+          "all": {
+            "max_ms": 20.766147,
+            "min_ms": 16.723505,
+            "n": 2,
+            "p50_ms": 16.723505,
+            "p95_ms": 20.766147,
+            "p99_ms": 20.766147
+          },
+          "missed": {
+            "max_ms": 20.766147,
+            "min_ms": 16.723505,
+            "n": 2,
+            "p50_ms": 16.723505,
+            "p95_ms": 20.766147,
+            "p99_ms": 20.766147
+          }
+        }
+      },
+      "deadline_top_frequencies": [
+        [
+          14000001,
+          1
+        ],
+        [
+          30666668,
+          1
+        ]
+      ],
+      "first_draw_frames": 0,
+      "frames": 2,
+      "gpu": {
+        "max_ms": 5.905846,
+        "min_ms": 4.583384,
+        "n": 2,
+        "p50_ms": 4.583384,
+        "p95_ms": 5.905846,
+        "p99_ms": 5.905846
+      },
+      "handle_input_start_intervals": {
+        "action_to_draw.settings": {
+          "frames": 1,
+          "gpu": {
+            "max_ms": 4.583384,
+            "min_ms": 4.583384,
+            "n": 1,
+            "p50_ms": 4.583384,
+            "p95_ms": 4.583384,
+            "p99_ms": 4.583384
+          },
+          "missed": 1,
+          "overrun": {
+            "max_ms": 26.548607,
+            "min_ms": 26.548607,
+            "n": 1,
+            "p50_ms": 26.548607,
+            "p95_ms": 26.548607,
+            "p99_ms": 26.548607
+          },
+          "unknown_delay": {
+            "max_ms": 20.766147,
+            "min_ms": 20.766147,
+            "n": 1,
+            "p50_ms": 20.766147,
+            "p95_ms": 20.766147,
+            "p99_ms": 20.766147
+          }
+        },
+        "after_draw.settings": {
+          "frames": 1,
+          "gpu": {
+            "max_ms": 5.905846,
+            "min_ms": 5.905846,
+            "n": 1,
+            "p50_ms": 5.905846,
+            "p95_ms": 5.905846,
+            "p99_ms": 5.905846
+          },
+          "missed": 1,
+          "overrun": {
+            "max_ms": 0.292222,
+            "min_ms": 0.292222,
+            "n": 1,
+            "p50_ms": 0.292222,
+            "p95_ms": 0.292222,
+            "p99_ms": 0.292222
+          },
+          "unknown_delay": {
+            "max_ms": 16.723505,
+            "min_ms": 16.723505,
+            "n": 1,
+            "p50_ms": 16.723505,
+            "p95_ms": 16.723505,
+            "p99_ms": 16.723505
+          }
+        }
+      },
+      "id": 5,
+      "label": "settings-setup",
+      "missed": 2,
+      "missed_gpu_gt_deadline": 0,
+      "missed_largest_reported_component": {
+        "unknown_delay_ns": 2
+      },
+      "missed_unknown_delay_gt_half_total": 2,
+      "overrun": {
+        "max_ms": 26.548607,
+        "min_ms": 0.292222,
+        "n": 2,
+        "p50_ms": 0.292222,
+        "p95_ms": 26.548607,
+        "p99_ms": 26.548607
+      },
+      "process_cpu_ms": 78,
+      "snapshot_duration": {
+        "n": 0
+      },
+      "top_overrun_frames": [
+        {
+          "intended_relative_run_ms": 23.436007,
+          "interval": "action_to_draw.settings",
+          "metrics_ms": {
+            "animation_ns": 0.738769,
+            "command_issue_ns": 5.165923,
+            "deadline_ns": 14.000001,
+            "draw_ns": 6.108846,
+            "gpu_ns": 4.583384,
+            "input_handling_ns": 0.001846,
+            "layout_measure_ns": 2.479693,
+            "swap_buffers_ns": 0.829461,
+            "sync_ns": 0.511308,
+            "total_duration_ns": 40.548608,
+            "unknown_delay_ns": 20.766147
+          },
+          "overrun_ms": 26.548607,
+          "preceding_action": "settings.open",
+          "snapshot_unknown_overlap": [],
+          "vsync_id": 24657340
+        },
+        {
+          "intended_relative_run_ms": 56.769341,
+          "interval": "after_draw.settings",
+          "metrics_ms": {
+            "animation_ns": 0.487,
+            "command_issue_ns": 5.281231,
+            "deadline_ns": 30.666668,
+            "draw_ns": 1.195384,
+            "gpu_ns": 5.905846,
+            "input_handling_ns": 0.001,
+            "layout_measure_ns": 0.237539,
+            "swap_buffers_ns": 2.141307,
+            "sync_ns": 0.902077,
+            "total_duration_ns": 30.95889,
+            "unknown_delay_ns": 16.723505
+          },
+          "overrun_ms": 0.292222,
+          "preceding_action": "settings.open",
+          "snapshot_unknown_overlap": [],
+          "vsync_id": 24657353
+        }
+      ],
+      "unknown_delay": {
+        "max_ms": 20.766147,
+        "min_ms": 16.723505,
+        "n": 2,
+        "p50_ms": 16.723505,
+        "p95_ms": 20.766147,
+        "p99_ms": 20.766147
+      },
+      "unknown_delay_overlaps_snapshot": {
+        "frames": 0,
+        "gpu": {
+          "n": 0
+        },
+        "missed": 0,
+        "overrun": {
+          "n": 0
+        },
+        "unknown_delay": {
+          "n": 0
+        }
+      },
+      "vsync_minus_intended": {
+        "max_ms": 16.666667,
+        "min_ms": 16.666667,
+        "n": 2,
+        "p50_ms": 16.666667,
+        "p95_ms": 16.666667,
+        "p99_ms": 16.666667
+      },
+      "wall_seconds": 0.076821846
+    },
+    {
+      "action_to_draw_state": {
+        "edit.id": {
+          "max_ms": 39.719384,
+          "min_ms": 12.239154,
+          "n": 100,
+          "p50_ms": 20.476923,
+          "p95_ms": 33.484077,
+          "p99_ms": 36.044923
+        },
+        "edit.key": {
+          "max_ms": 36.067077,
+          "min_ms": 13.083692,
+          "n": 100,
+          "p50_ms": 22.321,
+          "p95_ms": 32.652539,
+          "p99_ms": 34.772
+        },
+        "edit.undo": {
+          "max_ms": 42.231615,
+          "min_ms": 21.263692,
+          "n": 100,
+          "p50_ms": 29.691615,
+          "p95_ms": 34.598077,
+          "p99_ms": 39.917538
+        }
+      },
+      "all_frames": 1152,
+      "callback_minus_intended": {
+        "max_ms": 77.052179,
+        "min_ms": 24.603765,
+        "n": 1152,
+        "p50_ms": 44.127153,
+        "p95_ms": 59.8955,
+        "p99_ms": 62.219671
+      },
+      "components": {
+        "animation_ns": {
+          "all": {
+            "max_ms": 1.992,
+            "min_ms": 0.000615,
+            "n": 1152,
+            "p50_ms": 0.235769,
+            "p95_ms": 0.327692,
+            "p99_ms": 0.387
+          },
+          "missed": {
+            "max_ms": 0.965923,
+            "min_ms": 0.095692,
+            "n": 281,
+            "p50_ms": 0.183308,
+            "p95_ms": 0.307077,
+            "p99_ms": 0.366154
+          }
+        },
+        "command_issue_ns": {
+          "all": {
+            "max_ms": 13.021154,
+            "min_ms": 1.344923,
+            "n": 1152,
+            "p50_ms": 3.40577,
+            "p95_ms": 6.057615,
+            "p99_ms": 7.361538
+          },
+          "missed": {
+            "max_ms": 7.989231,
+            "min_ms": 1.604,
+            "n": 281,
+            "p50_ms": 4.522154,
+            "p95_ms": 6.595693,
+            "p99_ms": 7.361538
+          }
+        },
+        "deadline_ns": {
+          "all": {
+            "max_ms": 49.049114,
+            "min_ms": 14.000001,
+            "n": 1152,
+            "p50_ms": 30.583062,
+            "p95_ms": 32.878034,
+            "p99_ms": 34.222109
+          },
+          "missed": {
+            "max_ms": 32.495282,
+            "min_ms": 14.000001,
+            "n": 281,
+            "p50_ms": 14.000001,
+            "p95_ms": 31.046498,
+            "p99_ms": 32.248987
+          }
+        },
+        "draw_ns": {
+          "all": {
+            "max_ms": 4.969539,
+            "min_ms": 0.089231,
+            "n": 1152,
+            "p50_ms": 0.969923,
+            "p95_ms": 2.181923,
+            "p99_ms": 3.488846
+          },
+          "missed": {
+            "max_ms": 4.729,
+            "min_ms": 0.106461,
+            "n": 281,
+            "p50_ms": 1.146539,
+            "p95_ms": 3.353769,
+            "p99_ms": 3.856231
+          }
+        },
+        "gpu_ns": {
+          "all": {
+            "max_ms": 17.992693,
+            "min_ms": 4.559692,
+            "n": 1152,
+            "p50_ms": 6.174385,
+            "p95_ms": 9.897847,
+            "p99_ms": 10.925923
+          },
+          "missed": {
+            "max_ms": 10.375461,
+            "min_ms": 4.759461,
+            "n": 281,
+            "p50_ms": 6.161538,
+            "p95_ms": 7.040615,
+            "p99_ms": 9.929462
+          }
+        },
+        "input_handling_ns": {
+          "all": {
+            "max_ms": 0.035462,
+            "min_ms": 0.000307,
+            "n": 1152,
+            "p50_ms": 0.001231,
+            "p95_ms": 0.002692,
+            "p99_ms": 0.003462
+          },
+          "missed": {
+            "max_ms": 0.004231,
+            "min_ms": 0.000692,
+            "n": 281,
+            "p50_ms": 0.001231,
+            "p95_ms": 0.003,
+            "p99_ms": 0.003692
+          }
+        },
+        "layout_measure_ns": {
+          "all": {
+            "max_ms": 8.585308,
+            "min_ms": 0.078385,
+            "n": 1152,
+            "p50_ms": 0.13577,
+            "p95_ms": 5.847154,
+            "p99_ms": 6.970154
+          },
+          "missed": {
+            "max_ms": 8.585308,
+            "min_ms": 0.087308,
+            "n": 281,
+            "p50_ms": 2.411692,
+            "p95_ms": 6.637846,
+            "p99_ms": 7.923076
+          }
+        },
+        "swap_buffers_ns": {
+          "all": {
+            "max_ms": 5.098077,
+            "min_ms": 0.720385,
+            "n": 1152,
+            "p50_ms": 2.392308,
+            "p95_ms": 3.563077,
+            "p99_ms": 3.990461
+          },
+          "missed": {
+            "max_ms": 5.098077,
+            "min_ms": 0.881615,
+            "n": 281,
+            "p50_ms": 2.524923,
+            "p95_ms": 3.318461,
+            "p99_ms": 4.409231
+          }
+        },
+        "sync_ns": {
+          "all": {
+            "max_ms": 2.868692,
+            "min_ms": 0.192077,
+            "n": 1152,
+            "p50_ms": 0.506154,
+            "p95_ms": 1.355077,
+            "p99_ms": 2.019923
+          },
+          "missed": {
+            "max_ms": 2.449846,
+            "min_ms": 0.235923,
+            "n": 281,
+            "p50_ms": 0.685,
+            "p95_ms": 1.713154,
+            "p99_ms": 2.335769
+          }
+        },
+        "total_duration_ns": {
+          "all": {
+            "max_ms": 59.834025,
+            "min_ms": 7.983234,
+            "n": 1152,
+            "p50_ms": 15.125603,
+            "p95_ms": 33.915279,
+            "p99_ms": 41.413011
+          },
+          "missed": {
+            "max_ms": 59.834025,
+            "min_ms": 14.01146,
+            "n": 281,
+            "p50_ms": 21.613248,
+            "p95_ms": 40.437759,
+            "p99_ms": 45.50083
+          }
+        },
+        "unknown_delay_ns": {
+          "all": {
+            "max_ms": 50.063256,
+            "min_ms": 0.212538,
+            "n": 1152,
+            "p50_ms": 0.828612,
+            "p95_ms": 20.749023,
+            "p99_ms": 30.058694
+          },
+          "missed": {
+            "max_ms": 50.063256,
+            "min_ms": 0.24623,
+            "n": 281,
+            "p50_ms": 3.56567,
+            "p95_ms": 28.795678,
+            "p99_ms": 35.206108
+          }
+        }
+      },
+      "deadline_top_frequencies": [
+        [
+          14000001,
+          288
+        ],
+        [
+          30666668,
+          100
+        ],
+        [
+          30737876,
+          6
+        ],
+        [
+          31164186,
+          5
+        ],
+        [
+          32204339,
+          5
+        ]
+      ],
+      "first_draw_frames": 0,
+      "frames": 1152,
+      "gpu": {
+        "max_ms": 17.992693,
+        "min_ms": 4.559692,
+        "n": 1152,
+        "p50_ms": 6.174385,
+        "p95_ms": 9.897847,
+        "p99_ms": 10.925923
+      },
+      "handle_input_start_intervals": {
+        "action_to_draw.edit.id": {
+          "frames": 101,
+          "gpu": {
+            "max_ms": 7.040615,
+            "min_ms": 5.540615,
+            "n": 101,
+            "p50_ms": 6.243,
+            "p95_ms": 6.698538,
+            "p99_ms": 6.910846
+          },
+          "missed": 98,
+          "overrun": {
+            "max_ms": 19.583138,
+            "min_ms": -20.912575,
+            "n": 101,
+            "p50_ms": 6.133983,
+            "p95_ms": 12.51937,
+            "p99_ms": 18.156478
+          },
+          "unknown_delay": {
+            "max_ms": 11.611755,
+            "min_ms": 0.402624,
+            "n": 101,
+            "p50_ms": 0.990786,
+            "p95_ms": 4.469023,
+            "p99_ms": 7.262773
+          }
+        },
+        "action_to_draw.edit.key": {
+          "frames": 111,
+          "gpu": {
+            "max_ms": 11.375461,
+            "min_ms": 4.620615,
+            "n": 111,
+            "p50_ms": 5.907924,
+            "p95_ms": 6.393769,
+            "p99_ms": 6.774461
+          },
+          "missed": 27,
+          "overrun": {
+            "max_ms": 16.36953,
+            "min_ms": -23.631642,
+            "n": 111,
+            "p50_ms": -6.058448,
+            "p95_ms": 9.176184,
+            "p99_ms": 14.171493
+          },
+          "unknown_delay": {
+            "max_ms": 19.110524,
+            "min_ms": 0.294072,
+            "n": 111,
+            "p50_ms": 5.943743,
+            "p95_ms": 15.002592,
+            "p99_ms": 18.281657
+          }
+        },
+        "action_to_draw.edit.undo": {
+          "frames": 101,
+          "gpu": {
+            "max_ms": 7.662384,
+            "min_ms": 4.799924,
+            "n": 101,
+            "p50_ms": 5.968693,
+            "p95_ms": 6.43823,
+            "p99_ms": 6.828
+          },
+          "missed": 47,
+          "overrun": {
+            "max_ms": 15.459379,
+            "min_ms": -19.802722,
+            "n": 101,
+            "p50_ms": -0.526771,
+            "p95_ms": 8.715511,
+            "p99_ms": 12.000409
+          },
+          "unknown_delay": {
+            "max_ms": 14.047559,
+            "min_ms": 0.24623,
+            "n": 101,
+            "p50_ms": 3.217022,
+            "p95_ms": 11.783589,
+            "p99_ms": 13.295589
+          }
+        },
+        "after_draw.edit.id": {
+          "frames": 92,
+          "gpu": {
+            "max_ms": 6.846462,
+            "min_ms": 4.743692,
+            "n": 92,
+            "p50_ms": 6.164,
+            "p95_ms": 6.579,
+            "p99_ms": 6.846462
+          },
+          "missed": 1,
+          "overrun": {
+            "max_ms": 0.695104,
+            "min_ms": -33.209787,
+            "n": 92,
+            "p50_ms": -16.003798,
+            "p95_ms": -1.573467,
+            "p99_ms": 0.695104
+          },
+          "unknown_delay": {
+            "max_ms": 6.215334,
+            "min_ms": 0.365867,
+            "n": 92,
+            "p50_ms": 1.761957,
+            "p95_ms": 4.131984,
+            "p99_ms": 6.215334
+          }
+        },
+        "after_draw.edit.key": {
+          "frames": 191,
+          "gpu": {
+            "max_ms": 8.034846,
+            "min_ms": 4.698385,
+            "n": 191,
+            "p50_ms": 6.042461,
+            "p95_ms": 6.584,
+            "p99_ms": 7.851077
+          },
+          "missed": 82,
+          "overrun": {
+            "max_ms": 29.63743,
+            "min_ms": -35.075472,
+            "n": 191,
+            "p50_ms": -2.37123,
+            "p95_ms": 12.629519,
+            "p99_ms": 20.016753
+          },
+          "unknown_delay": {
+            "max_ms": 50.063256,
+            "min_ms": 0.419051,
+            "n": 191,
+            "p50_ms": 14.365025,
+            "p95_ms": 31.830654,
+            "p99_ms": 38.529791
+          }
+        },
+        "after_draw.edit.undo": {
+          "frames": 556,
+          "gpu": {
+            "max_ms": 17.992693,
+            "min_ms": 4.559692,
+            "n": 556,
+            "p50_ms": 6.718538,
+            "p95_ms": 10.375461,
+            "p99_ms": 11.512539
+          },
+          "missed": 26,
+          "overrun": {
+            "max_ms": 3.610485,
+            "min_ms": -23.762296,
+            "n": 556,
+            "p50_ms": -17.37394,
+            "p95_ms": -0.056644,
+            "p99_ms": 2.306793
+          },
+          "unknown_delay": {
+            "max_ms": 17.787307,
+            "min_ms": 0.212538,
+            "n": 556,
+            "p50_ms": 0.481255,
+            "p95_ms": 8.091999,
+            "p99_ms": 13.973306
+          }
+        }
+      },
+      "id": 6,
+      "label": "settings-edit-100",
+      "missed": 281,
+      "missed_gpu_gt_deadline": 0,
+      "missed_largest_reported_component": {
+        "command_issue_ns": 16,
+        "gpu_ns": 128,
+        "layout_measure_ns": 25,
+        "unknown_delay_ns": 112
+      },
+      "missed_unknown_delay_gt_half_total": 76,
+      "overrun": {
+        "max_ms": 29.63743,
+        "min_ms": -35.075472,
+        "n": 1152,
+        "p50_ms": -12.256927,
+        "p95_ms": 9.217706,
+        "p99_ms": 14.240383
+      },
+      "process_cpu_ms": 30408,
+      "snapshot_duration": {
+        "max_ms": 101.202384,
+        "min_ms": 55.069231,
+        "n": 100,
+        "p50_ms": 79.835693,
+        "p95_ms": 96.562154,
+        "p99_ms": 98.260846
+      },
+      "top_overrun_frames": [
+        {
+          "intended_relative_run_ms": 30495.646899,
+          "interval": "after_draw.edit.key",
+          "metrics_ms": {
+            "animation_ns": 0.201231,
+            "command_issue_ns": 2.832307,
+            "deadline_ns": 30.196595,
+            "draw_ns": 0.201539,
+            "gpu_ns": 5.966769,
+            "input_handling_ns": 0.002385,
+            "layout_measure_ns": 0.15723,
+            "swap_buffers_ns": 2.387308,
+            "sync_ns": 0.311462,
+            "total_duration_ns": 59.834025,
+            "unknown_delay_ns": 50.063256
+          },
+          "overrun_ms": 29.63743,
+          "preceding_action": "edit.key.65",
+          "snapshot_unknown_overlap": [],
+          "vsync_id": 24666702
+        },
+        {
+          "intended_relative_run_ms": 45009.193325,
+          "interval": "after_draw.edit.key",
+          "metrics_ms": {
+            "animation_ns": 0.176615,
+            "command_issue_ns": 5.614077,
+            "deadline_ns": 14.000001,
+            "draw_ns": 0.218769,
+            "gpu_ns": 6.301538,
+            "input_handling_ns": 0.001231,
+            "layout_measure_ns": 0.105616,
+            "swap_buffers_ns": 3.045,
+            "sync_ns": 0.870231,
+            "total_duration_ns": 34.016754,
+            "unknown_delay_ns": 20.510908
+          },
+          "overrun_ms": 20.016753,
+          "preceding_action": "edit.key.96",
+          "snapshot_unknown_overlap": [],
+          "vsync_id": 24671101
+        },
+        {
+          "intended_relative_run_ms": 30942.395939,
+          "interval": "action_to_draw.edit.id",
+          "metrics_ms": {
+            "animation_ns": 0.287154,
+            "command_issue_ns": 3.891923,
+            "deadline_ns": 14.000001,
+            "draw_ns": 2.747077,
+            "gpu_ns": 6.511461,
+            "input_handling_ns": 0.002692,
+            "layout_measure_ns": 6.334692,
+            "swap_buffers_ns": 4.645923,
+            "sync_ns": 1.932923,
+            "total_duration_ns": 33.583139,
+            "unknown_delay_ns": 11.611755
+          },
+          "overrun_ms": 19.583138,
+          "preceding_action": "edit.id.66",
+          "snapshot_unknown_overlap": [],
+          "vsync_id": 24666802
+        },
+        {
+          "intended_relative_run_ms": 30411.951445,
+          "interval": "action_to_draw.edit.id",
+          "metrics_ms": {
+            "animation_ns": 0.226462,
+            "command_issue_ns": 6.249231,
+            "deadline_ns": 14.000001,
+            "draw_ns": 4.729,
+            "gpu_ns": 6.857461,
+            "input_handling_ns": 0.002692,
+            "layout_measure_ns": 6.100615,
+            "swap_buffers_ns": 3.198461,
+            "sync_ns": 0.623461,
+            "total_duration_ns": 32.156479,
+            "unknown_delay_ns": 6.986095
+          },
+          "overrun_ms": 18.156478,
+          "preceding_action": "edit.id.65",
+          "snapshot_unknown_overlap": [],
+          "vsync_id": 24666643
+        },
+        {
+          "intended_relative_run_ms": 13730.069902,
+          "interval": "after_draw.edit.key",
+          "metrics_ms": {
+            "animation_ns": 0.142692,
+            "command_issue_ns": 3.136,
+            "deadline_ns": 30.577378,
+            "draw_ns": 0.193307,
+            "gpu_ns": 6.053154,
+            "input_handling_ns": 0.000923,
+            "layout_measure_ns": 0.090462,
+            "swap_buffers_ns": 2.510692,
+            "sync_ns": 0.252923,
+            "total_duration_ns": 48.53956,
+            "unknown_delay_ns": 38.529791
+          },
+          "overrun_ms": 17.962182,
+          "preceding_action": "edit.key.30",
+          "snapshot_unknown_overlap": [],
+          "vsync_id": 24661694
+        }
+      ],
+      "unknown_delay": {
+        "max_ms": 50.063256,
+        "min_ms": 0.212538,
+        "n": 1152,
+        "p50_ms": 0.828612,
+        "p95_ms": 20.749023,
+        "p99_ms": 30.058694
+      },
+      "unknown_delay_overlaps_snapshot": {
+        "frames": 3,
+        "gpu": {
+          "max_ms": 6.454539,
+          "min_ms": 6.134385,
+          "n": 3,
+          "p50_ms": 6.141923,
+          "p95_ms": 6.454539,
+          "p99_ms": 6.454539
+        },
+        "missed": 0,
+        "overrun": {
+          "max_ms": -1.485473,
+          "min_ms": -4.056148,
+          "n": 3,
+          "p50_ms": -1.933408,
+          "p95_ms": -1.485473,
+          "p99_ms": -1.485473
+        },
+        "unknown_delay": {
+          "max_ms": 0.507314,
+          "min_ms": 0.379747,
+          "n": 3,
+          "p50_ms": 0.420066,
+          "p95_ms": 0.507314,
+          "p99_ms": 0.507314
+        }
+      },
+      "vsync_minus_intended": {
+        "max_ms": 50.000001,
+        "min_ms": 0.0,
+        "n": 1152,
+        "p50_ms": 0.0,
+        "p95_ms": 16.601334,
+        "p99_ms": 16.666667
+      },
+      "wall_seconds": 47.362313772
+    },
+    {
+      "action_to_draw_state": {
+        "theme.select": {
+          "max_ms": 86.88,
+          "min_ms": 37.549307,
+          "n": 100,
+          "p50_ms": 64.612385,
+          "p95_ms": 80.233,
+          "p99_ms": 84.936538
+        },
+        "theme.undo": {
+          "max_ms": 79.919692,
+          "min_ms": 53.538154,
+          "n": 100,
+          "p50_ms": 59.771692,
+          "p95_ms": 63.565538,
+          "p99_ms": 79.279385
+        }
+      },
+      "all_frames": 1158,
+      "callback_minus_intended": {
+        "max_ms": 64.081853,
+        "min_ms": 25.458901,
+        "n": 1158,
+        "p50_ms": 44.143487,
+        "p95_ms": 59.998951,
+        "p99_ms": 61.206948
+      },
+      "components": {
+        "animation_ns": {
+          "all": {
+            "max_ms": 2.539384,
+            "min_ms": 0.0,
+            "n": 1158,
+            "p50_ms": 0.283615,
+            "p95_ms": 0.510538,
+            "p99_ms": 0.871616
+          },
+          "missed": {
+            "max_ms": 1.443308,
+            "min_ms": 0.128847,
+            "n": 309,
+            "p50_ms": 0.324231,
+            "p95_ms": 0.724615,
+            "p99_ms": 0.938384
+          }
+        },
+        "command_issue_ns": {
+          "all": {
+            "max_ms": 16.689923,
+            "min_ms": 1.142461,
+            "n": 1158,
+            "p50_ms": 3.322385,
+            "p95_ms": 9.351692,
+            "p99_ms": 11.207385
+          },
+          "missed": {
+            "max_ms": 16.689923,
+            "min_ms": 1.714846,
+            "n": 309,
+            "p50_ms": 5.534847,
+            "p95_ms": 9.99077,
+            "p99_ms": 11.166847
+          }
+        },
+        "deadline_ns": {
+          "all": {
+            "max_ms": 50.041449,
+            "min_ms": 14.000001,
+            "n": 1158,
+            "p50_ms": 30.61911,
+            "p95_ms": 33.477018,
+            "p99_ms": 49.134162
+          },
+          "missed": {
+            "max_ms": 32.505519,
+            "min_ms": 14.000001,
+            "n": 309,
+            "p50_ms": 14.000001,
+            "p95_ms": 30.63501,
+            "p99_ms": 31.394407
+          }
+        },
+        "draw_ns": {
+          "all": {
+            "max_ms": 5.056538,
+            "min_ms": 0.044231,
+            "n": 1158,
+            "p50_ms": 0.827384,
+            "p95_ms": 2.11577,
+            "p99_ms": 3.694231
+          },
+          "missed": {
+            "max_ms": 5.056538,
+            "min_ms": 0.532615,
+            "n": 309,
+            "p50_ms": 1.130462,
+            "p95_ms": 3.504231,
+            "p99_ms": 4.686769
+          }
+        },
+        "gpu_ns": {
+          "all": {
+            "max_ms": 17.589462,
+            "min_ms": 1.322692,
+            "n": 1158,
+            "p50_ms": 5.926461,
+            "p95_ms": 7.447769,
+            "p99_ms": 13.530692
+          },
+          "missed": {
+            "max_ms": 7.683692,
+            "min_ms": 4.61577,
+            "n": 309,
+            "p50_ms": 6.10823,
+            "p95_ms": 6.783692,
+            "p99_ms": 7.290153
+          }
+        },
+        "input_handling_ns": {
+          "all": {
+            "max_ms": 0.004539,
+            "min_ms": 0.0,
+            "n": 1158,
+            "p50_ms": 0.001154,
+            "p95_ms": 0.002231,
+            "p99_ms": 0.003154
+          },
+          "missed": {
+            "max_ms": 0.004539,
+            "min_ms": 0.000616,
+            "n": 309,
+            "p50_ms": 0.001231,
+            "p95_ms": 0.003,
+            "p99_ms": 0.004
+          }
+        },
+        "layout_measure_ns": {
+          "all": {
+            "max_ms": 3.250462,
+            "min_ms": 0.0,
+            "n": 1158,
+            "p50_ms": 0.258384,
+            "p95_ms": 1.237769,
+            "p99_ms": 2.504539
+          },
+          "missed": {
+            "max_ms": 3.250462,
+            "min_ms": 0.178769,
+            "n": 309,
+            "p50_ms": 0.309154,
+            "p95_ms": 2.121616,
+            "p99_ms": 3.199153
+          }
+        },
+        "swap_buffers_ns": {
+          "all": {
+            "max_ms": 4.723616,
+            "min_ms": 0.590769,
+            "n": 1158,
+            "p50_ms": 2.310769,
+            "p95_ms": 3.444538,
+            "p99_ms": 3.990693
+          },
+          "missed": {
+            "max_ms": 4.723616,
+            "min_ms": 0.681,
+            "n": 309,
+            "p50_ms": 2.379384,
+            "p95_ms": 3.495461,
+            "p99_ms": 4.063077
+          }
+        },
+        "sync_ns": {
+          "all": {
+            "max_ms": 2.523693,
+            "min_ms": 0.188308,
+            "n": 1158,
+            "p50_ms": 0.401923,
+            "p95_ms": 1.216385,
+            "p99_ms": 1.749615
+          },
+          "missed": {
+            "max_ms": 2.523693,
+            "min_ms": 0.235385,
+            "n": 309,
+            "p50_ms": 0.496,
+            "p95_ms": 1.275615,
+            "p99_ms": 1.364923
+          }
+        },
+        "total_duration_ns": {
+          "all": {
+            "max_ms": 47.362409,
+            "min_ms": 5.672406,
+            "n": 1158,
+            "p50_ms": 14.702999,
+            "p95_ms": 32.984014,
+            "p99_ms": 40.62013
+          },
+          "missed": {
+            "max_ms": 47.362409,
+            "min_ms": 14.000845,
+            "n": 309,
+            "p50_ms": 18.793133,
+            "p95_ms": 40.019087,
+            "p99_ms": 43.72432
+          }
+        },
+        "unknown_delay_ns": {
+          "all": {
+            "max_ms": 35.365179,
+            "min_ms": 0.0,
+            "n": 1158,
+            "p50_ms": 0.547967,
+            "p95_ms": 16.212098,
+            "p99_ms": 30.402087
+          },
+          "missed": {
+            "max_ms": 35.365179,
+            "min_ms": 0.287255,
+            "n": 309,
+            "p50_ms": 0.973258,
+            "p95_ms": 28.967293,
+            "p99_ms": 33.266859
+          }
+        }
+      },
+      "deadline_top_frequencies": [
+        [
+          14000001,
+          348
+        ],
+        [
+          30666668,
+          99
+        ],
+        [
+          30834306,
+          6
+        ],
+        [
+          47170508,
+          6
+        ],
+        [
+          32012332,
+          6
+        ]
+      ],
+      "first_draw_frames": 0,
+      "frames": 1158,
+      "gpu": {
+        "max_ms": 17.589462,
+        "min_ms": 1.322692,
+        "n": 1158,
+        "p50_ms": 5.926461,
+        "p95_ms": 7.447769,
+        "p99_ms": 13.530692
+      },
+      "handle_input_start_intervals": {
+        "action_to_draw.theme.select": {
+          "frames": 197,
+          "gpu": {
+            "max_ms": 7.255077,
+            "min_ms": 4.549846,
+            "n": 197,
+            "p50_ms": 6.046461,
+            "p95_ms": 6.725923,
+            "p99_ms": 7.035308
+          },
+          "missed": 120,
+          "overrun": {
+            "max_ms": 14.914025,
+            "min_ms": -20.214659,
+            "n": 197,
+            "p50_ms": 0.958693,
+            "p95_ms": 8.103607,
+            "p99_ms": 11.840981
+          },
+          "unknown_delay": {
+            "max_ms": 11.32241,
+            "min_ms": 0.276057,
+            "n": 197,
+            "p50_ms": 0.611864,
+            "p95_ms": 5.430325,
+            "p99_ms": 9.329115
+          }
+        },
+        "action_to_draw.theme.undo": {
+          "frames": 200,
+          "gpu": {
+            "max_ms": 16.799154,
+            "min_ms": 4.564615,
+            "n": 200,
+            "p50_ms": 6.064,
+            "p95_ms": 6.861923,
+            "p99_ms": 10.986692
+          },
+          "missed": 71,
+          "overrun": {
+            "max_ms": 6.92451,
+            "min_ms": -20.83069,
+            "n": 200,
+            "p50_ms": -1.845054,
+            "p95_ms": 3.960202,
+            "p99_ms": 5.417869
+          },
+          "unknown_delay": {
+            "max_ms": 4.597973,
+            "min_ms": 0.242076,
+            "n": 200,
+            "p50_ms": 0.48728,
+            "p95_ms": 0.700281,
+            "p99_ms": 1.071358
+          }
+        },
+        "after_draw.theme.select": {
+          "frames": 352,
+          "gpu": {
+            "max_ms": 15.624,
+            "min_ms": 1.656307,
+            "n": 352,
+            "p50_ms": 5.533924,
+            "p95_ms": 7.120615,
+            "p99_ms": 14.531923
+          },
+          "missed": 79,
+          "overrun": {
+            "max_ms": 33.362408,
+            "min_ms": -36.85158,
+            "n": 352,
+            "p50_ms": -14.810012,
+            "p95_ms": 19.805229,
+            "p99_ms": 29.245853
+          },
+          "unknown_delay": {
+            "max_ms": 35.365179,
+            "min_ms": 0.0,
+            "n": 352,
+            "p50_ms": 0.832692,
+            "p95_ms": 28.606257,
+            "p99_ms": 33.266859
+          }
+        },
+        "after_draw.theme.undo": {
+          "frames": 409,
+          "gpu": {
+            "max_ms": 17.589462,
+            "min_ms": 1.322692,
+            "n": 409,
+            "p50_ms": 5.865846,
+            "p95_ms": 8.049231,
+            "p99_ms": 13.688923
+          },
+          "missed": 39,
+          "overrun": {
+            "max_ms": 19.364894,
+            "min_ms": -34.38585,
+            "n": 409,
+            "p50_ms": -19.359521,
+            "p95_ms": 10.00728,
+            "p99_ms": 16.895587
+          },
+          "unknown_delay": {
+            "max_ms": 20.461741,
+            "min_ms": 0.258056,
+            "n": 409,
+            "p50_ms": 0.510775,
+            "p95_ms": 14.595281,
+            "p99_ms": 16.298318
+          }
+        }
+      },
+      "id": 7,
+      "label": "theme-draft-100",
+      "missed": 309,
+      "missed_gpu_gt_deadline": 0,
+      "missed_largest_reported_component": {
+        "command_issue_ns": 93,
+        "gpu_ns": 100,
+        "unknown_delay_ns": 116
+      },
+      "missed_unknown_delay_gt_half_total": 64,
+      "overrun": {
+        "max_ms": 33.362408,
+        "min_ms": -36.85158,
+        "n": 1158,
+        "p50_ms": -11.316863,
+        "p95_ms": 10.00728,
+        "p99_ms": 23.475171
+      },
+      "process_cpu_ms": 32079,
+      "snapshot_duration": {
+        "max_ms": 113.131384,
+        "min_ms": 55.517153,
+        "n": 100,
+        "p50_ms": 86.010154,
+        "p95_ms": 100.324385,
+        "p99_ms": 109.383769
+      },
+      "top_overrun_frames": [
+        {
+          "intended_relative_run_ms": 12537.050284,
+          "interval": "after_draw.theme.select",
+          "metrics_ms": {
+            "animation_ns": 0.377,
+            "command_issue_ns": 3.908,
+            "deadline_ns": 14.000001,
+            "draw_ns": 1.064923,
+            "gpu_ns": 5.850154,
+            "input_handling_ns": 0.002384,
+            "layout_measure_ns": 0.309154,
+            "swap_buffers_ns": 1.95377,
+            "sync_ns": 0.283461,
+            "total_duration_ns": 47.362409,
+            "unknown_delay_ns": 35.365179
+          },
+          "overrun_ms": 33.362408,
+          "preceding_action": "theme.select.25",
+          "snapshot_unknown_overlap": [],
+          "vsync_id": 24675041
+        },
+        {
+          "intended_relative_run_ms": 7922.079707,
+          "interval": "after_draw.theme.select",
+          "metrics_ms": {
+            "animation_ns": 0.367077,
+            "command_issue_ns": 2.901538,
+            "deadline_ns": 14.000001,
+            "draw_ns": 0.880307,
+            "gpu_ns": 6.742538,
+            "input_handling_ns": 0.002077,
+            "layout_measure_ns": 0.309539,
+            "swap_buffers_ns": 2.874846,
+            "sync_ns": 0.326693,
+            "total_duration_ns": 44.929601,
+            "unknown_delay_ns": 33.313601
+          },
+          "overrun_ms": 30.9296,
+          "preceding_action": "theme.select.16",
+          "snapshot_unknown_overlap": [],
+          "vsync_id": 24673877
+        },
+        {
+          "intended_relative_run_ms": 49923.29476,
+          "interval": "after_draw.theme.select",
+          "metrics_ms": {
+            "animation_ns": 0.416308,
+            "command_issue_ns": 2.071077,
+            "deadline_ns": 14.000001,
+            "draw_ns": 0.717154,
+            "gpu_ns": 5.960923,
+            "input_handling_ns": 0.002153,
+            "layout_measure_ns": 0.456,
+            "swap_buffers_ns": 2.293231,
+            "sync_ns": 0.618769,
+            "total_duration_ns": 43.72432,
+            "unknown_delay_ns": 33.266859
+          },
+          "overrun_ms": 29.724319,
+          "preceding_action": "theme.select.96",
+          "snapshot_unknown_overlap": [],
+          "vsync_id": 24684648
+        },
+        {
+          "intended_relative_run_ms": 40490.028995,
+          "interval": "after_draw.theme.select",
+          "metrics_ms": {
+            "animation_ns": 0.489307,
+            "command_issue_ns": 3.300308,
+            "deadline_ns": 14.000001,
+            "draw_ns": 1.083385,
+            "gpu_ns": 5.831692,
+            "input_handling_ns": 0.002385,
+            "layout_measure_ns": 0.303385,
+            "swap_buffers_ns": 1.919,
+            "sync_ns": 0.291154,
+            "total_duration_ns": 43.245854,
+            "unknown_delay_ns": 31.853546
+          },
+          "overrun_ms": 29.245853,
+          "preceding_action": "theme.select.78",
+          "snapshot_unknown_overlap": [],
+          "vsync_id": 24682172
+        },
+        {
+          "intended_relative_run_ms": 51478.532491,
+          "interval": "after_draw.theme.select",
+          "metrics_ms": {
+            "animation_ns": 0.441538,
+            "command_issue_ns": 2.718769,
+            "deadline_ns": 14.000001,
+            "draw_ns": 1.309231,
+            "gpu_ns": 5.041,
+            "input_handling_ns": 0.002154,
+            "layout_measure_ns": 0.302769,
+            "swap_buffers_ns": 1.486154,
+            "sync_ns": 0.324615,
+            "total_duration_ns": 41.796512,
+            "unknown_delay_ns": 31.448128
+          },
+          "overrun_ms": 27.796511,
+          "preceding_action": "theme.select.99",
+          "snapshot_unknown_overlap": [],
+          "vsync_id": 24685034
+        }
+      ],
+      "unknown_delay": {
+        "max_ms": 35.365179,
+        "min_ms": 0.0,
+        "n": 1158,
+        "p50_ms": 0.547967,
+        "p95_ms": 16.212098,
+        "p99_ms": 30.402087
+      },
+      "unknown_delay_overlaps_snapshot": {
+        "frames": 3,
+        "gpu": {
+          "max_ms": 8.724923,
+          "min_ms": 6.357,
+          "n": 3,
+          "p50_ms": 6.704,
+          "p95_ms": 8.724923,
+          "p99_ms": 8.724923
+        },
+        "missed": 0,
+        "overrun": {
+          "max_ms": -17.748121,
+          "min_ms": -18.196309,
+          "n": 3,
+          "p50_ms": -18.179397,
+          "p95_ms": -17.748121,
+          "p99_ms": -17.748121
+        },
+        "unknown_delay": {
+          "max_ms": 0.644602,
+          "min_ms": 0.601243,
+          "n": 3,
+          "p50_ms": 0.619427,
+          "p95_ms": 0.644602,
+          "p99_ms": 0.644602
+        }
+      },
+      "vsync_minus_intended": {
+        "max_ms": 33.289484,
+        "min_ms": 0.0,
+        "n": 1158,
+        "p50_ms": 0.0,
+        "p95_ms": 0.0,
+        "p99_ms": 16.635009
+      },
+      "wall_seconds": 52.488806157
+    },
+    {
+      "action_to_draw_state": {
+        "finish": {
+          "max_ms": 28.704,
+          "min_ms": 28.704,
+          "n": 1,
+          "p50_ms": 28.704,
+          "p95_ms": 28.704,
+          "p99_ms": 28.704
+        }
+      },
+      "all_frames": 1,
+      "callback_minus_intended": {
+        "max_ms": 43.909145,
+        "min_ms": 43.909145,
+        "n": 1,
+        "p50_ms": 43.909145,
+        "p95_ms": 43.909145,
+        "p99_ms": 43.909145
+      },
+      "components": {
+        "animation_ns": {
+          "all": {
+            "max_ms": 0.199385,
+            "min_ms": 0.199385,
+            "n": 1,
+            "p50_ms": 0.199385,
+            "p95_ms": 0.199385,
+            "p99_ms": 0.199385
+          },
+          "missed": {
+            "max_ms": 0.199385,
+            "min_ms": 0.199385,
+            "n": 1,
+            "p50_ms": 0.199385,
+            "p95_ms": 0.199385,
+            "p99_ms": 0.199385
+          }
+        },
+        "command_issue_ns": {
+          "all": {
+            "max_ms": 3.010769,
+            "min_ms": 3.010769,
+            "n": 1,
+            "p50_ms": 3.010769,
+            "p95_ms": 3.010769,
+            "p99_ms": 3.010769
+          },
+          "missed": {
+            "max_ms": 3.010769,
+            "min_ms": 3.010769,
+            "n": 1,
+            "p50_ms": 3.010769,
+            "p95_ms": 3.010769,
+            "p99_ms": 3.010769
+          }
+        },
+        "deadline_ns": {
+          "all": {
+            "max_ms": 14.000001,
+            "min_ms": 14.000001,
+            "n": 1,
+            "p50_ms": 14.000001,
+            "p95_ms": 14.000001,
+            "p99_ms": 14.000001
+          },
+          "missed": {
+            "max_ms": 14.000001,
+            "min_ms": 14.000001,
+            "n": 1,
+            "p50_ms": 14.000001,
+            "p95_ms": 14.000001,
+            "p99_ms": 14.000001
+          }
+        },
+        "draw_ns": {
+          "all": {
+            "max_ms": 1.986154,
+            "min_ms": 1.986154,
+            "n": 1,
+            "p50_ms": 1.986154,
+            "p95_ms": 1.986154,
+            "p99_ms": 1.986154
+          },
+          "missed": {
+            "max_ms": 1.986154,
+            "min_ms": 1.986154,
+            "n": 1,
+            "p50_ms": 1.986154,
+            "p95_ms": 1.986154,
+            "p99_ms": 1.986154
+          }
+        },
+        "gpu_ns": {
+          "all": {
+            "max_ms": 5.781308,
+            "min_ms": 5.781308,
+            "n": 1,
+            "p50_ms": 5.781308,
+            "p95_ms": 5.781308,
+            "p99_ms": 5.781308
+          },
+          "missed": {
+            "max_ms": 5.781308,
+            "min_ms": 5.781308,
+            "n": 1,
+            "p50_ms": 5.781308,
+            "p95_ms": 5.781308,
+            "p99_ms": 5.781308
+          }
+        },
+        "input_handling_ns": {
+          "all": {
+            "max_ms": 0.002461,
+            "min_ms": 0.002461,
+            "n": 1,
+            "p50_ms": 0.002461,
+            "p95_ms": 0.002461,
+            "p99_ms": 0.002461
+          },
+          "missed": {
+            "max_ms": 0.002461,
+            "min_ms": 0.002461,
+            "n": 1,
+            "p50_ms": 0.002461,
+            "p95_ms": 0.002461,
+            "p99_ms": 0.002461
+          }
+        },
+        "layout_measure_ns": {
+          "all": {
+            "max_ms": 2.191692,
+            "min_ms": 2.191692,
+            "n": 1,
+            "p50_ms": 2.191692,
+            "p95_ms": 2.191692,
+            "p99_ms": 2.191692
+          },
+          "missed": {
+            "max_ms": 2.191692,
+            "min_ms": 2.191692,
+            "n": 1,
+            "p50_ms": 2.191692,
+            "p95_ms": 2.191692,
+            "p99_ms": 2.191692
+          }
+        },
+        "swap_buffers_ns": {
+          "all": {
+            "max_ms": 2.558154,
+            "min_ms": 2.558154,
+            "n": 1,
+            "p50_ms": 2.558154,
+            "p95_ms": 2.558154,
+            "p99_ms": 2.558154
+          },
+          "missed": {
+            "max_ms": 2.558154,
+            "min_ms": 2.558154,
+            "n": 1,
+            "p50_ms": 2.558154,
+            "p95_ms": 2.558154,
+            "p99_ms": 2.558154
+          }
+        },
+        "sync_ns": {
+          "all": {
+            "max_ms": 0.599308,
+            "min_ms": 0.599308,
+            "n": 1,
+            "p50_ms": 0.599308,
+            "p95_ms": 0.599308,
+            "p99_ms": 0.599308
+          },
+          "missed": {
+            "max_ms": 0.599308,
+            "min_ms": 0.599308,
+            "n": 1,
+            "p50_ms": 0.599308,
+            "p95_ms": 0.599308,
+            "p99_ms": 0.599308
+          }
+        },
+        "total_duration_ns": {
+          "all": {
+            "max_ms": 14.84953,
+            "min_ms": 14.84953,
+            "n": 1,
+            "p50_ms": 14.84953,
+            "p95_ms": 14.84953,
+            "p99_ms": 14.84953
+          },
+          "missed": {
+            "max_ms": 14.84953,
+            "min_ms": 14.84953,
+            "n": 1,
+            "p50_ms": 14.84953,
+            "p95_ms": 14.84953,
+            "p99_ms": 14.84953
+          }
+        },
+        "unknown_delay_ns": {
+          "all": {
+            "max_ms": 0.850376,
+            "min_ms": 0.850376,
+            "n": 1,
+            "p50_ms": 0.850376,
+            "p95_ms": 0.850376,
+            "p99_ms": 0.850376
+          },
+          "missed": {
+            "max_ms": 0.850376,
+            "min_ms": 0.850376,
+            "n": 1,
+            "p50_ms": 0.850376,
+            "p95_ms": 0.850376,
+            "p99_ms": 0.850376
+          }
+        }
+      },
+      "deadline_top_frequencies": [
+        [
+          14000001,
+          1
+        ]
+      ],
+      "first_draw_frames": 0,
+      "frames": 1,
+      "gpu": {
+        "max_ms": 5.781308,
+        "min_ms": 5.781308,
+        "n": 1,
+        "p50_ms": 5.781308,
+        "p95_ms": 5.781308,
+        "p99_ms": 5.781308
+      },
+      "handle_input_start_intervals": {
+        "action_to_draw.finish": {
+          "frames": 1,
+          "gpu": {
+            "max_ms": 5.781308,
+            "min_ms": 5.781308,
+            "n": 1,
+            "p50_ms": 5.781308,
+            "p95_ms": 5.781308,
+            "p99_ms": 5.781308
+          },
+          "missed": 1,
+          "overrun": {
+            "max_ms": 0.849529,
+            "min_ms": 0.849529,
+            "n": 1,
+            "p50_ms": 0.849529,
+            "p95_ms": 0.849529,
+            "p99_ms": 0.849529
+          },
+          "unknown_delay": {
+            "max_ms": 0.850376,
+            "min_ms": 0.850376,
+            "n": 1,
+            "p50_ms": 0.850376,
+            "p95_ms": 0.850376,
+            "p99_ms": 0.850376
+          }
+        }
+      },
+      "id": 8,
+      "label": "return-home",
+      "missed": 1,
+      "missed_gpu_gt_deadline": 0,
+      "missed_largest_reported_component": {
+        "gpu_ns": 1
+      },
+      "missed_unknown_delay_gt_half_total": 0,
+      "overrun": {
+        "max_ms": 0.849529,
+        "min_ms": 0.849529,
+        "n": 1,
+        "p50_ms": 0.849529,
+        "p95_ms": 0.849529,
+        "p99_ms": 0.849529
+      },
+      "process_cpu_ms": 56,
+      "snapshot_duration": {
+        "n": 0
+      },
+      "top_overrun_frames": [
+        {
+          "intended_relative_run_ms": 48.226855,
+          "interval": "action_to_draw.finish",
+          "metrics_ms": {
+            "animation_ns": 0.199385,
+            "command_issue_ns": 3.010769,
+            "deadline_ns": 14.000001,
+            "draw_ns": 1.986154,
+            "gpu_ns": 5.781308,
+            "input_handling_ns": 0.002461,
+            "layout_measure_ns": 2.191692,
+            "swap_buffers_ns": 2.558154,
+            "sync_ns": 0.599308,
+            "total_duration_ns": 14.84953,
+            "unknown_delay_ns": 0.850376
+          },
+          "overrun_ms": 0.849529,
+          "preceding_action": "finish.home",
+          "snapshot_unknown_overlap": [],
+          "vsync_id": 24685266
+        }
+      ],
+      "unknown_delay": {
+        "max_ms": 0.850376,
+        "min_ms": 0.850376,
+        "n": 1,
+        "p50_ms": 0.850376,
+        "p95_ms": 0.850376,
+        "p99_ms": 0.850376
+      },
+      "unknown_delay_overlaps_snapshot": {
+        "frames": 0,
+        "gpu": {
+          "n": 0
+        },
+        "missed": 0,
+        "overrun": {
+          "n": 0
+        },
+        "unknown_delay": {
+          "n": 0
+        }
+      },
+      "vsync_minus_intended": {
+        "max_ms": 0.0,
+        "min_ms": 0.0,
+        "n": 1,
+        "p50_ms": 0.0,
+        "p95_ms": 0.0,
+        "p99_ms": 0.0
+      },
+      "wall_seconds": 0.059963462
+    }
+  ],
+  "schema": "control-usb-frame-components-diagnostic-v1",
+  "source_root": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-lookup-diagnostic-01/export-inspection-01/control-perf-export-kqld3xdm"
+}

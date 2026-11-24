@@ -1,0 +1,226 @@
+[
+  {
+    "attempt": "semantic-observer-update-01",
+    "bytes": 5685,
+    "mode": "0o600",
+    "name": "check.after.json",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/semantic-observer-update-01/check.after.json",
+    "sha256": "17214638a365c7eb325f9548721114cc8d694ae737462be3680c08fb33a30d57"
+  },
+  {
+    "attempt": "semantic-observer-update-01",
+    "bytes": 5685,
+    "mode": "0o600",
+    "name": "check.before.json",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/semantic-observer-update-01/check.before.json",
+    "sha256": "da0ace7fc9fff1d465cd028dc87350d5af266c6aa2f1f3e1d70c337e8724c060"
+  },
+  {
+    "attempt": "semantic-observer-update-01",
+    "bytes": 3853,
+    "mode": "0o600",
+    "name": "check.final.json",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/semantic-observer-update-01/check.final.json",
+    "sha256": "c63366c5d28621c409a1ec24cb877f2e6989ca17d50eba7c338c3d90a0c69e4b"
+  },
+  {
+    "attempt": "semantic-observer-update-01",
+    "bytes": 2578,
+    "mode": "0o600",
+    "name": "check.start.json",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/semantic-observer-update-01/check.start.json",
+    "sha256": "cb9ce43cfebbb8c2fd338bf01d4522519b67a2c7554ed75e866014857eda2d4e"
+  },
+  {
+    "attempt": "semantic-observer-update-01",
+    "bytes": 2742,
+    "mode": "0o600",
+    "name": "install-pm.result.json",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/semantic-observer-update-01/install-pm.result.json",
+    "sha256": "ba46bd3480c25ab4b1a8dc897625c7f7f821de1224a6ad1c13678bdedfe0b7da"
+  },
+  {
+    "attempt": "semantic-observer-update-01",
+    "bytes": 0,
+    "mode": "0o600",
+    "name": "install-pm.stderr",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/semantic-observer-update-01/install-pm.stderr",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "attempt": "semantic-observer-update-01",
+    "bytes": 8,
+    "mode": "0o600",
+    "name": "install-pm.stdout",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/semantic-observer-update-01/install-pm.stdout",
+    "sha256": "7fc0023a6402c7bd7abd98bb3e580968de4833eed07d88d1cc8d70819d69c7a0"
+  },
+  {
+    "attempt": "semantic-observer-update-01",
+    "bytes": 2902,
+    "mode": "0o600",
+    "name": "install-pm.unknown.json",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/semantic-observer-update-01/install-pm.unknown.json",
+    "sha256": "b1f60b3711b9eec6a54a0a276455cdb342bbf658d60698634345b6c136b00a60"
+  },
+  {
+    "attempt": "semantic-observer-update-01",
+    "bytes": 5685,
+    "mode": "0o600",
+    "name": "install.admission.json",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/semantic-observer-update-01/install.admission.json",
+    "sha256": "955f901955538eacba7e039e89570ace45aa25cbaebbe1cad2aac9607abfc028"
+  },
+  {
+    "attempt": "semantic-observer-update-01",
+    "bytes": 5685,
+    "mode": "0o600",
+    "name": "install.after.json",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/semantic-observer-update-01/install.after.json",
+    "sha256": "a45795f6356fd82ac3317e0eec6944c790d21745a102ff723f180ca3578a0e90"
+  },
+  {
+    "attempt": "semantic-observer-update-01",
+    "bytes": 5685,
+    "mode": "0o600",
+    "name": "install.before.json",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/semantic-observer-update-01/install.before.json",
+    "sha256": "e2779c3243082782f368afb591e4076e3216b78436535ad87f9bfdf5ea03eb50"
+  },
+  {
+    "attempt": "semantic-observer-update-01",
+    "bytes": 3950,
+    "mode": "0o600",
+    "name": "install.final.json",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/semantic-observer-update-01/install.final.json",
+    "sha256": "7c0cc7430bbc3dc3d3003b71f8478dd7cfa9d7f666d70afb26c2938148963119"
+  },
+  {
+    "attempt": "semantic-observer-update-01",
+    "bytes": 2580,
+    "mode": "0o600",
+    "name": "install.start.json",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/semantic-observer-update-01/install.start.json",
+    "sha256": "49cac94a230133a2e6c675d4c354b90123901b0415181f28dbd63d0627225c9b"
+  },
+  {
+    "attempt": "semantic-observer-update-01",
+    "bytes": 3457,
+    "mode": "0o600",
+    "name": "root-preinstall-inactivity.json",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/semantic-observer-update-01/root-preinstall-inactivity.json",
+    "sha256": "9d8ce39494759e0a65ce266fd0188a8b0765d2c31977f64fefa12ebf639f76a9"
+  },
+  {
+    "attempt": "semantic-observer-update-01",
+    "bytes": 2742,
+    "mode": "0o600",
+    "name": "stage-chmod.result.json",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/semantic-observer-update-01/stage-chmod.result.json",
+    "sha256": "564642324a1d850529891c7019df3d1cf111030f9e1d55e7b0b2b4a6218fb681"
+  },
+  {
+    "attempt": "semantic-observer-update-01",
+    "bytes": 0,
+    "mode": "0o600",
+    "name": "stage-chmod.stderr",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/semantic-observer-update-01/stage-chmod.stderr",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "attempt": "semantic-observer-update-01",
+    "bytes": 0,
+    "mode": "0o600",
+    "name": "stage-chmod.stdout",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/semantic-observer-update-01/stage-chmod.stdout",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "attempt": "semantic-observer-update-01",
+    "bytes": 2868,
+    "mode": "0o600",
+    "name": "stage-chmod.unknown.json",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/semantic-observer-update-01/stage-chmod.unknown.json",
+    "sha256": "d83528efe9a07a03d22590a31c369a50761f06391d8edd0744cfd639134cd544"
+  },
+  {
+    "attempt": "semantic-observer-update-01",
+    "bytes": 2742,
+    "mode": "0o600",
+    "name": "stage-mkdir.result.json",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/semantic-observer-update-01/stage-mkdir.result.json",
+    "sha256": "564642324a1d850529891c7019df3d1cf111030f9e1d55e7b0b2b4a6218fb681"
+  },
+  {
+    "attempt": "semantic-observer-update-01",
+    "bytes": 0,
+    "mode": "0o600",
+    "name": "stage-mkdir.stderr",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/semantic-observer-update-01/stage-mkdir.stderr",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "attempt": "semantic-observer-update-01",
+    "bytes": 0,
+    "mode": "0o600",
+    "name": "stage-mkdir.stdout",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/semantic-observer-update-01/stage-mkdir.stdout",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "attempt": "semantic-observer-update-01",
+    "bytes": 2835,
+    "mode": "0o600",
+    "name": "stage-mkdir.unknown.json",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/semantic-observer-update-01/stage-mkdir.unknown.json",
+    "sha256": "0d8ea7e136ba6ba0c2153d6110d379eee9abd396f81f2c75e250fecb485a6cbe"
+  },
+  {
+    "attempt": "semantic-observer-update-01",
+    "bytes": 2622,
+    "mode": "0o600",
+    "name": "stage-send.result.json",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/semantic-observer-update-01/stage-send.result.json",
+    "sha256": "da98cb65ae93b7a04955a2b74de30a6a9fba33f40d07cbed606c2922da89e7fd"
+  },
+  {
+    "attempt": "semantic-observer-update-01",
+    "bytes": 2763,
+    "mode": "0o600",
+    "name": "stage-send.unknown.json",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/semantic-observer-update-01/stage-send.unknown.json",
+    "sha256": "d6dc5170d93abd732b933a168a0da2cd00dc4edc1bb0b55b5254517f7c101048"
+  },
+  {
+    "attempt": "semantic-observer-update-01",
+    "bytes": 5685,
+    "mode": "0o600",
+    "name": "stage.after.json",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/semantic-observer-update-01/stage.after.json",
+    "sha256": "5f6772be26b47699eeb12a332bf934f0f61e37e4770b4e4d5786946c0dfce216"
+  },
+  {
+    "attempt": "semantic-observer-update-01",
+    "bytes": 5685,
+    "mode": "0o600",
+    "name": "stage.before.json",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/semantic-observer-update-01/stage.before.json",
+    "sha256": "6b4b06bfd95e3cd073791308e2e1cacf7efa5db45b9c670a8c78246efd7bed72"
+  },
+  {
+    "attempt": "semantic-observer-update-01",
+    "bytes": 3887,
+    "mode": "0o600",
+    "name": "stage.final.json",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/semantic-observer-update-01/stage.final.json",
+    "sha256": "845a6ea6035128359539461da028dd174be9ecd0eb45931bba13f5f34c01dfb6"
+  },
+  {
+    "attempt": "semantic-observer-update-01",
+    "bytes": 2578,
+    "mode": "0o600",
+    "name": "stage.start.json",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/semantic-observer-update-01/stage.start.json",
+    "sha256": "46d78e945f394b59827f6c023e8ee73fe20d7e8378b9a03098c166fd04a7c87f"
+  }
+]

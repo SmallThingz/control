@@ -1,0 +1,26 @@
+[
+  {
+    "bytes": 1663,
+    "relative": "receipts/exploratory-components/lookup-components-handoff-status.json",
+    "sha256": "2295fb05480cc7aded5b7f34f4b3f40a1ca2978591e84a2c966178f23b8d94b7",
+    "source": "/workspace/control/.tmp/control-usb-frame-diagnostic/lookup-components-handoff-status.json"
+  },
+  {
+    "bytes": 227,
+    "relative": "receipts/exploratory-components/lookup-components-attempt-01.failure.json",
+    "sha256": "ee2c29b08d398cd3b64714b77d9b4144c220a1f64c246eeb737b6ab2b815babf",
+    "source": "/workspace/control/.tmp/control-usb-frame-diagnostic/lookup-components-attempt-01.failure.json"
+  },
+  {
+    "bytes": 7559,
+    "relative": "receipts/exploratory-components/analyze_lookup_components.py",
+    "sha256": "410ce5c65c217c1f7504de44da4729217cc79429ebb7e0844f2197d97bb94c36",
+    "source": "/workspace/control/.tmp/control-usb-frame-diagnostic/analyze_lookup_components.py"
+  },
+  {
+    "bytes": 8121,
+    "relative": "receipts/exploratory-components/analyze_lookup_components_accounted.py",
+    "sha256": "1de8a43e64742a0277fd2cfb349b88a84e54fbd6e8aceb24d7a703a8c4b53213",
+    "source": "/workspace/control/.tmp/control-usb-frame-diagnostic/analyze_lookup_components_accounted.py"
+  }
+]

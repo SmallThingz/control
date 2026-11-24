@@ -1,0 +1,160 @@
+{
+  "checks": {
+    "all_three_component_functions_unchanged": true,
+    "complete_run_analysis_loop_unchanged": true,
+    "eight_runs": true,
+    "full_accounting": true,
+    "inputs_unchanged_after_analysis": true,
+    "navigation-100_strict_frame_cpu_p95_match": true,
+    "settings-edit-100_strict_frame_cpu_p95_match": true,
+    "theme-draft-100_strict_frame_cpu_p95_match": true,
+    "two_null_run_records_retained": true,
+    "whole_json_parsed": true
+  },
+  "comparison": [
+    {
+      "components_p95_ms": {
+        "command_issue_ns": {
+          "new": 10.013846,
+          "old": 10.317923
+        },
+        "draw_ns": {
+          "new": 6.173538,
+          "old": 6.155077
+        },
+        "gpu_ns": {
+          "new": 6.613615,
+          "old": 6.684384
+        },
+        "layout_measure_ns": {
+          "new": 2.514692,
+          "old": 2.49423
+        },
+        "unknown_delay_ns": {
+          "new": 30.014378,
+          "old": 59.770581
+        }
+      },
+      "label": "navigation-100",
+      "new_cpu_ms": 23386,
+      "new_frames": 470,
+      "new_missed": 171,
+      "new_overrun_p95_ms": 35.696122,
+      "old_cpu_ms": 25590,
+      "old_frames": 430,
+      "old_missed": 217,
+      "old_overrun_p95_ms": 39.831921
+    },
+    {
+      "components_p95_ms": {
+        "command_issue_ns": {
+          "new": 6.057615,
+          "old": 5.561539
+        },
+        "draw_ns": {
+          "new": 2.181923,
+          "old": 1.903769
+        },
+        "gpu_ns": {
+          "new": 9.897847,
+          "old": 9.317231
+        },
+        "layout_measure_ns": {
+          "new": 5.847154,
+          "old": 4.031462
+        },
+        "unknown_delay_ns": {
+          "new": 20.749023,
+          "old": 23.070255
+        }
+      },
+      "label": "settings-edit-100",
+      "new_cpu_ms": 30408,
+      "new_frames": 1152,
+      "new_missed": 281,
+      "new_overrun_p95_ms": 9.217706,
+      "old_cpu_ms": 30879,
+      "old_frames": 1082,
+      "old_missed": 283,
+      "old_overrun_p95_ms": 8.560276
+    },
+    {
+      "components_p95_ms": {
+        "command_issue_ns": {
+          "new": 9.351692,
+          "old": 9.080077
+        },
+        "draw_ns": {
+          "new": 2.11577,
+          "old": 2.348924
+        },
+        "gpu_ns": {
+          "new": 7.447769,
+          "old": 7.029538
+        },
+        "layout_measure_ns": {
+          "new": 1.237769,
+          "old": 1.458384
+        },
+        "unknown_delay_ns": {
+          "new": 16.212098,
+          "old": 38.12828
+        }
+      },
+      "label": "theme-draft-100",
+      "new_cpu_ms": 32079,
+      "new_frames": 1158,
+      "new_missed": 309,
+      "new_overrun_p95_ms": 10.00728,
+      "old_cpu_ms": 32270,
+      "old_frames": 965,
+      "old_missed": 381,
+      "old_overrun_p95_ms": 26.509042
+    }
+  ],
+  "files": {
+    "active-01-components.json": {
+      "bytes": 93932,
+      "sha256": "dbce15c8ff386b77dc3749be01ac2d7ad9d44ab5a47f7c4ec61cc337ad0294e2"
+    },
+    "analyze_existing_components.py": {
+      "bytes": 7552,
+      "sha256": "8a30d4423ca50fe1e69d0c3e33bf32f72af920ef4143184adcfff40bf7437642"
+    },
+    "analyze_lookup_components.py": {
+      "bytes": 7559,
+      "sha256": "410ce5c65c217c1f7504de44da4729217cc79429ebb7e0844f2197d97bb94c36"
+    },
+    "analyze_lookup_components_accounted.py": {
+      "bytes": 8121,
+      "sha256": "1de8a43e64742a0277fd2cfb349b88a84e54fbd6e8aceb24d7a703a8c4b53213"
+    },
+    "lookup-01-components.json": {
+      "bytes": 95240,
+      "sha256": "6be6af7a8d14007f89d368f8a691a60f871bd7704d703a4d2def26aa48bd9d1a"
+    },
+    "lookup-components-attempt-01.failure.json": {
+      "bytes": 227,
+      "sha256": "ee2c29b08d398cd3b64714b77d9b4144c220a1f64c246eeb737b6ab2b815babf"
+    },
+    "lookup-components-attempt-02.terminal.json": {
+      "bytes": 406,
+      "sha256": "043006a1a4b4db8abdd72edf7f723971205ba4d335dd1ea3b0213bcbaf34ecea"
+    },
+    "lookup-components-handoff-status.json": {
+      "bytes": 1663,
+      "sha256": "2295fb05480cc7aded5b7f34f4b3f40a1ca2978591e84a2c966178f23b8d94b7"
+    }
+  },
+  "limitations": [
+    "Original component all-frames-in-runs assertion failed and remains failed; separate accounted variant retains both null-run records.",
+    "Interval membership is descriptive; no isolated gate time, app-only attribution or performance acceptance.",
+    "No paired comparison; observer changed and frame populations differ."
+  ],
+  "schema": "control-lookup-component-recovery-validation-v1",
+  "scope": "Local original-output recovery and source/report consistency only; no RD reanalysis, decode, device, build, collector or gate edit",
+  "strict_result": {
+    "path": "/workspace/control/.tmp/control-usb-physical/active-lookup-analysis-01/result.json",
+    "sha256": "730e9ce7a1882f475fcae81bb01a0c332540a9249f907e76b7e4ec68c03d365d"
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "all_checks_passed": true,
+  "checks": {
+    "after_observation_passed": true,
+    "device_identity_equal": true,
+    "driver_errors_empty": true,
+    "external_activity_sha256_equal": true,
+    "focus_equal": true,
+    "ime_equal": true,
+    "launch_consumed": true,
+    "observer_equal": true,
+    "production_public_samples_equal": true,
+    "raw_stderr_empty": true,
+    "raw_stdout_hash_matches": true,
+    "shell_exit_zero": true,
+    "target_equal": true,
+    "two_junit_tests_passed": true
+  },
+  "junit": [
+    "Time: 147.619",
+    "OK (2 tests)",
+    "INSTRUMENTATION_CODE: -1"
+  ],
+  "observer_sha256": "9b752d1cc2ad53cd0ec13a736d34eb35631da5462e5b267c3be1a68c88ba6f6f",
+  "paired_campaign_slot": false,
+  "performance_accepted": false,
+  "qualified_app_sha256": "f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e",
+  "schema": "control-usb-active-lookup-root-reconciliation-v1",
+  "stdout_bytes": 4261789,
+  "stdout_sha256": "40a5dfa280cd6b02409228ec13c23e3ef1b4290c30587ad889f4208446412ca5"
+}
