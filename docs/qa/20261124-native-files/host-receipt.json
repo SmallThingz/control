@@ -1,0 +1,45 @@
+{
+  "cleanup": {
+    "errors": [],
+    "status": "ok",
+    "unlinked_entries": 18
+  },
+  "comparison": "same_binary_smoke",
+  "created_utc": "2026-11-24T10:17:16.622959+00:00",
+  "gzip_sha256": "fa7730a72f16c5588e266b2213aae0179ec1bb2c82309fb99abd89b0986c1ff0",
+  "helper_sha256": "de0d5a27b695abd2fce62b4e2310f1c7f1811f275b5ada1a8f13fd0a3341ad8e",
+  "host": {
+    "machine": "x86_64",
+    "python": "3.12.14",
+    "release": "6.18.57",
+    "system": "Linux"
+  },
+  "raw_json_sha256": "2b72a18b2204adfd577715f0c5bae3b1992241554d47aaf4c0a2f7ec6003999d",
+  "raw_report_file": "host-smoke.json.gz",
+  "result": {
+    "exit_code": 0,
+    "functional_outcome": "checks_passed",
+    "performance_verdict": "not_assessed"
+  },
+  "root_reported_separate_native_tests": {
+    "executed_by_this_sidecar": false,
+    "failures": 0,
+    "ignored": 0,
+    "suites": 9,
+    "tests": 168
+  },
+  "safety_tests": {
+    "command": "python3 -B -m unittest discover -s docs/qa/20261124-native-files -p 'test_*.py' -v",
+    "failed": 0,
+    "passed": 15
+  },
+  "safety_tests_sha256": "dae356c9e435a6351ac142a57000c11f1784d429c15d4d68d3169a17d9966a30",
+  "scope": "Linux same-binary harness smoke; not Android, installed-baseline, Downloads or performance acceptance",
+  "script_sha256": "41cf540383f20a88e6fc0d33f0c7e610e6213f5c20186462570a7062077016cf",
+  "smoke_counts": {
+    "fail": 0,
+    "pass": 530,
+    "skip": 0
+  },
+  "uid": 1000
+}
