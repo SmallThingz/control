@@ -1,7 +1,7 @@
 # Availability: retained CM Perfetto v49 query, SHA256
 # e40f112fc56266f4b5936caa6e8650e78394d00d936ed7e3b0b75bfa6dff284e
-# Root-exclusive diagnostic UI test only. These compositor sources are global
-# metadata sources, not package-filtered screenshots. No ordinary user UI use.
+# Owned QA-window diagnostic; busy phone/passive background video are allowed.
+# Global compositor metadata stays private; no screenshot/input/UI-text capture.
 buffers { size_kb: 8192 fill_policy: DISCARD }
 buffers { size_kb: 4096 fill_policy: DISCARD }
 data_sources { config {

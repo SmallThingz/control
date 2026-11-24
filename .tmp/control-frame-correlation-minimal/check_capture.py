@@ -27,9 +27,10 @@ class CaptureChecks(unittest.TestCase):
             "armed_status": {"qa_target_package": capture.PACKAGE},
             "launch_argv": ["synthetic-owned-launch"],
         }
-        self.guard = dict(onboarding_complete=True, exclusive_ui_test_scope=True)
+        self.guard = dict(onboarding_complete=True, owned_qa_window_scope=True,
+                          focus_input_conflict_guard_passed=True)
         self.commands = []
-        self.codes = [0, 0]
+        self.codes = [0, 0, 0]
         self.mock = patch.object(capture.subprocess, "run", side_effect=self.command).start()
         self.addCleanup(patch.stopall)
         patch.object(capture.os, "geteuid", return_value=0).start()
@@ -52,7 +53,8 @@ class CaptureChecks(unittest.TestCase):
         self.launch(owner, lambda argv: self.assertEqual(len(self.commands), 1))
         receipt = owner.close()
         self.assertIn("--detach=" + owner.key, self.commands[0])
-        self.assertEqual(self.commands[1], ["/system/bin/perfetto", "--attach=" + owner.key, "--stop"])
+        self.assertEqual(self.commands[1], ["/system/bin/perfetto", "--is_detached=" + owner.key])
+        self.assertEqual(self.commands[2], ["/system/bin/perfetto", "--attach=" + owner.key, "--stop"])
         self.assertTrue(receipt["stop_confirmed"])
         self.assertFalse(receipt["campaign_acceptance"])
         self.assertTrue(receipt["requires_trace_validation"])
@@ -65,15 +67,47 @@ class CaptureChecks(unittest.TestCase):
         receipt = owner.close()
         self.assertEqual(receipt["start_exit"], 1)
         self.assertFalse(receipt["trace_detach_acknowledged"])
-        self.assertTrue(receipt["errors"])
+        self.assertEqual(receipt["session_end_state"], "not_reattachable")
+        self.assertIn("trace detach/start failed", receipt["errors"])
+        self.assertEqual(len(self.commands), 2)
         self.assertEqual(json.loads((self.out / "capture-receipt.json").read_text()), receipt)
 
-    def test_expired_or_failed_stop_never_assumed_success(self):
+    def test_bounded_expiry_skips_stop_without_claiming_trace_success(self):
         self.codes = [0, 2]
         owner = capture.OwnedTrace(self.out, self.binding, self.guard)
         self.launch(owner)
+        owner.receipt["detach_ack_monotonic_ns"] = capture.time.monotonic_ns() - 16_000_000_000
         receipt = owner.close()
-        self.assertFalse(receipt["stop_confirmed"])
+        self.assertEqual(receipt["session_end_state"], "not_reattachable")
+        self.assertTrue(receipt["duration_elapsed_after_detach_ack"])
+        self.assertNotIn("stop_exit", receipt)
+        self.assertFalse(receipt["errors"])
+        self.assertTrue(receipt["requires_trace_validation"])
+
+    def test_status_error_stays_unknown_without_stop(self):
+        self.codes = [0, 1]
+        owner = capture.OwnedTrace(self.out, self.binding, self.guard)
+        self.launch(owner)
+        receipt = owner.close()
+        self.assertEqual(receipt["session_end_state"], "unknown")
+        self.assertNotIn("stop_exit", receipt)
+        self.assertTrue(receipt["errors"])
+
+    def test_expiry_racing_status_is_distinct_from_generic_stop_error(self):
+        self.codes = [0, 0, 2]
+        owner = capture.OwnedTrace(self.out, self.binding, self.guard)
+        self.launch(owner)
+        receipt = owner.close()
+        self.assertEqual(receipt["session_end_state"], "not_reattachable_at_stop")
+        self.assertEqual(receipt["stop_exit"], 2)
+        self.assertFalse(receipt["errors"])
+
+    def test_generic_stop_error_remains_unknown(self):
+        self.codes = [0, 0, 1]
+        owner = capture.OwnedTrace(self.out, self.binding, self.guard)
+        self.launch(owner)
+        receipt = owner.close()
+        self.assertEqual(receipt["session_end_state"], "unknown")
         self.assertTrue(receipt["errors"])
 
     def test_no_arm_no_process_and_no_replay(self):
@@ -89,10 +123,15 @@ class CaptureChecks(unittest.TestCase):
         with self.assertRaises(ValueError):
             capture.OwnedTrace(self.out, self.binding, self.guard)
         self.binding["planned_attempt_id"] = "diagnostic-frame-check"
-        self.guard["exclusive_ui_test_scope"] = False
+        self.guard["focus_input_conflict_guard_passed"] = False
         with self.assertRaises(ValueError):
             capture.OwnedTrace(self.out, self.binding, self.guard)
         self.assertEqual(self.commands, [])
+
+    def test_busy_phone_with_owned_window_is_admitted(self):
+        self.guard.update(phone_idle=False, background_video=True)
+        owner = capture.OwnedTrace(self.out, self.binding, self.guard)
+        self.assertEqual(owner.close()["session_end_state"], "not_started")
 
     def test_exact_launch_and_one_shot(self):
         owner = capture.OwnedTrace(self.out, self.binding, self.guard)

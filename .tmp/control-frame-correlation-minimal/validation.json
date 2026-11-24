@@ -1,36 +1,37 @@
 {
   "schema": 1,
-  "prepared_utc": "2026-11-24T18:49:08.800471+00:00",
+  "prepared_utc": "2026-11-24T18:53:43.978337+00:00",
   "status": "prepared_not_executed_on_device",
   "files": {
     "PLAN.txt": {
-      "bytes": 3263,
-      "sha256": "9c0ae04214e934530089e7b3c9f487055086f1580fc6a1a36b250734412bd9a4"
+      "bytes": 4168,
+      "sha256": "3e4b95e876555fa7bc493322942d6587016807efc46f2eb866a1beaa00eb9911"
     },
     "capture.py": {
-      "bytes": 7740,
-      "sha256": "81bff2a2f7bc3beff0a96cc354f59af5960b3dea77ae5c5357e051f5a82e62f0"
+      "bytes": 9416,
+      "sha256": "ede16a0f4e22471f52b00f5654fd3ab82589d521e9d791ea32d5ee5e61e3a579"
     },
     "check_capture.py": {
-      "bytes": 5072,
-      "sha256": "807bd006207e3ac2d2734cb82452e6f469c2ba11b3d6c4e59688e244139a6d78"
+      "bytes": 7102,
+      "sha256": "6a25a5a66c854d9f9a64e927c3383a49b0b86e63b0989aba5ba06d60f0bb5582"
     },
     "frame-correlation.pbtxt": {
-      "bytes": 881,
-      "sha256": "6af5f671a2d314b48fa3347c1cefb72b58f869231f4c3ba74481d254e4662e4c"
+      "bytes": 884,
+      "sha256": "348286a7aa44a2278ad58d562184f641102513b4fbaae0d0ac42eea990c0cdaf"
     }
   },
   "retained_probe_sha256": "e40f112fc56266f4b5936caa6e8650e78394d00d936ed7e3b0b75bfa6dff284e",
   "validation": {
     "retained_capability_check": "passed",
     "host_command_mock_tests": {
-      "tests": 6,
+      "tests": 10,
       "failures": 0,
       "errors": 0,
       "command": "python -B .tmp/control-frame-correlation-minimal/check_capture.py"
     },
     "device_config_parse": "not_run",
-    "device_capture": "not_run"
+    "device_capture": "not_run",
+    "whitespace_check": "passed"
   },
   "scope": {
     "requires_fresh_post_onboarding_binding": true,
@@ -42,6 +43,43 @@
     "trace_duration_ms": 15000,
     "trace_max_file_bytes": 16777216,
     "overall_test_timeout": false,
-    "pid_operations": false
-  }
+    "pid_operations": false,
+    "whole_phone_idle_required": false,
+    "whole_phone_exclusivity_required": false,
+    "passive_background_video_allowed": true,
+    "owned_qa_window_and_focus_input_conflict_guard_required": true,
+    "global_compositor_metadata_private": true
+  },
+  "amends": {
+    "commit": "d8de678",
+    "validation_sha256": "f30049b4d5e754839f068653e082d9244df23645e52f4a3b8eb27dab5399b60f",
+    "reason": "Owned-window admission and official v49 named-session status handling"
+  },
+  "official_v49_sources": [
+    {
+      "url": "https://github.com/google/perfetto/blob/v49.0/src/perfetto_cmd/perfetto_cmd.cc",
+      "sha256": "8f93c3ed6be8471f2efacd18a91efb24c020993c0d82d3dd37f4d65ef267e8ac",
+      "methods": [
+        "PrintUsage",
+        "OnAttach",
+        "OnDetach"
+      ],
+      "status_option": "--is_detached=<owned-key>",
+      "exit_codes": {
+        "0": "reattachable",
+        "2": "not reattachable",
+        "1": "error"
+      }
+    },
+    {
+      "url": "https://github.com/google/perfetto/blob/v49.0/src/tracing/service/tracing_service_impl.cc",
+      "sha256": "75d83e64f8b7cabdf654388ebafbe1febbe5ef2ddcb20305b36c9038086e9b7f",
+      "methods": [
+        "FlushAndDisableTracing",
+        "AttachConsumer",
+        "GetDetachedSession"
+      ],
+      "limit": "Session absence is not proof of final flush success, termination reason or lossless trace."
+    }
+  ]
 }

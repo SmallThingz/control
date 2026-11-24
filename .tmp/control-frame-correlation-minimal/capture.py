@@ -57,7 +57,8 @@ class OwnedTrace:
         """Construct after root's unchanged guard/probe; output must be new.
 
         interface is a fresh, validated diagnostic run_interface binding, never
-        a campaign slot. preflight must also attest dedicated test-only CM use.
+        a campaign slot. preflight attests the owned QA window and conflict guard;
+        it does not require an idle or exclusively used phone.
         Root retains the original guard/probe receipts beside this directory.
         """
         p = interface["parameters"]
@@ -66,7 +67,9 @@ class OwnedTrace:
                 and p["controlqa_contract"] == "control-physical-perf-v2", "exact existing UI test required")
         require(interface["armed_status"]["qa_target_package"] == PACKAGE, "wrong target")
         require(preflight.get("onboarding_complete") is True
-                and preflight.get("exclusive_ui_test_scope") is True, "root test-scope admission required")
+                and preflight.get("owned_qa_window_scope") is True
+                and preflight.get("focus_input_conflict_guard_passed") is True,
+                "owned-window/conflict admission required")
         for key, length in (("controlqa_app_sha256", 64), ("controlqa_test_sha256", 64),
                             ("controlqa_source_revision", 40), ("controlqa_library_revision", 40)):
             require(re.fullmatch("[0-9a-f]{%d}" % length, p[key]), "full identity required: " + key)
@@ -106,27 +109,50 @@ class OwnedTrace:
         except Exception as error:
             self.receipt["errors"].append("start exception: " + type(error).__name__)
             raise
+        if code != 0:
+            self.receipt["errors"].append("trace detach/start failed")
         require(code == 0, "trace detach/start failed; preserve attempt, no UI launch")
+        self.receipt["detach_ack_monotonic_ns"] = time.monotonic_ns()
         # Detach success is NOT all-data-sources-ready or first-frame proof.
         self.receipt["launch_dispatched_monotonic_ns"] = time.monotonic_ns()
         return existing_launch(argv)
 
     def close(self):
-        """Root calls in finally, before allowing ordinary UI use to resume.
+        """Root calls in the diagnostic test's finally; busy phone is allowed.
 
-        Stops only this unguessable session key. No overall test timeout. A
-        nonzero stop is retained as unresolved, even after the 15s trace bound.
+        v49 --is_detached: 0 reattachable, 2 not reattachable, 1 error. This
+        temporarily attaches/redetaches only our key; it is not a global query.
+        Absence is distinct from status failure, not proof of lossless completion.
         """
         require(not self.closed, "capture already closed")
         self.closed = True
+        self.receipt["session_end_state"] = "not_started"
         try:
             if self.started:
-                code = self._command("stop", ["/system/bin/perfetto", "--attach=" + self.key, "--stop"])
-                self.receipt["stop_confirmed"] = code == 0
-                if code != 0:
-                    self.receipt["errors"].append("stop unconfirmed: expiry or failure; inspect retained trace")
+                self.receipt["session_end_state"] = "unknown"
+                ack = self.receipt.get("detach_ack_monotonic_ns")
+                self.receipt["duration_elapsed_after_detach_ack"] = (
+                    ack is not None and time.monotonic_ns() - ack >= 15_000_000_000)
+                status = self._command("status", ["/system/bin/perfetto", "--is_detached=" + self.key])
+                if status == 2:
+                    self.receipt["session_end_state"] = "not_reattachable"
+                    # Normal after bounded expiry. It does not establish why the
+                    # session ended, whether final flush succeeded, or trace validity.
+                elif status == 0:
+                    code = self._command("stop", ["/system/bin/perfetto", "--attach=" + self.key, "--stop"])
+                    self.receipt["stop_confirmed"] = code == 0
+                    if code == 0:
+                        self.receipt["session_end_state"] = "stopped_owned_session"
+                    elif code == 2:
+                        # Expiry can race the named status check. v49 OnAttach
+                        # reports unavailable as 2, independently of generic errors.
+                        self.receipt["session_end_state"] = "not_reattachable_at_stop"
+                    else:
+                        self.receipt["errors"].append("owned stop failed; status unknown")
+                else:
+                    self.receipt["errors"].append("named status failed; no stop attempted")
         except Exception as error:
-            self.receipt["errors"].append("stop exception: " + type(error).__name__)
+            self.receipt["errors"].append("status/stop exception: " + type(error).__name__)
         self.receipt.update(finished_wall_ns=time.time_ns(),
                             finished_monotonic_ns=time.monotonic_ns(), trace_start_attempted=self.started,
                             trace_detach_acknowledged=self.receipt.get("start_exit") == 0,

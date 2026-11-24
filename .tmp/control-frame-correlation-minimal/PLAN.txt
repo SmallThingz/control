@@ -15,8 +15,8 @@ shortened workload, instrumentation watchdog, automatic retry or force-stop.
 
 Two hooks in root's EXISTING stdout-draining dispatcher (no app/observer edits):
   capture = OwnedTrace(new_diagnostic_directory, interface, preflight)
-  # preflight includes onboarding_complete=True and exclusive_ui_test_scope=True,
-  # in addition to root's unchanged artifact/geometry/isolation guard receipts.
+  # preflight: onboarding_complete=True, owned_qa_window_scope=True,
+  # focus_input_conflict_guard_passed=True, plus unchanged artifact/geometry guards.
   try:
       # Existing complete transcript drain / ArmedLaunch validation stays intact.
       # Replace ONLY its launch callback with:
@@ -30,11 +30,21 @@ Trace starts only after the matching complete launch-armed status. 15s / 16MiB
 limits affect ONLY the trace; test end stops the owned session earlier. Named
 detach/attach avoids pidfd and ALL PID inspections/signals. Detach success is
 not producer-ready evidence: startup coverage must be checked in the trace.
-Keep exclusive test scope through trace closure. Global compositor metadata
-may include other layers; atrace_apps is not a global FrameTimeline PID filter.
-No ordinary user interaction/capture, screenshots, logcat, layer dumps or input
-events are added. Do not resume ordinary UI on an unresolved stop without root
-reconciliation. Preserve nonzero stop/expiry, setup failures and all test errors.
+Owned QA-window scope and the existing focus/input conflict guard are sufficient.
+Busy phone and passive background video are allowed; no whole-phone idle or
+exclusivity requirement. Global compositor metadata may include other layers;
+keep raw traces/logs private in the mode-0700 attempt directory. atrace_apps is
+not a global FrameTimeline PID filter. No screenshots, input events, UI-text
+collection, logcat or layer dumps are added by this diagnostic.
+
+At test end, v49 --is_detached=<owned-key> checks that session only (temporary
+attach/redetach): 0=reattachable, 2=not reattachable, 1=error. On 0, stop once with
+--attach=<same-key> --stop. On 2, record absence without a spurious stop error;
+bounded completion destroys detached sessions. Stop exit 2 after status 0 is
+also retained as not reattachable (expiry may race the check). Other failures
+remain unknown, for root reconciliation of this session only. No PID operations,
+global queries, repeated stops or phone-use restriction. Absence does NOT prove
+successful final flush, the reason for termination, or trace completeness.
 
 Retain full raw records.jsonl, summary/workload and transcript; hash trace/logs.
 Check producer start, trace/ftrace loss, file limit and overlap before joining
@@ -44,7 +54,10 @@ same native frame + two callbacks => narrow next to native/observer delivery.
 Missing IDs, empty trace, loss or no overlapping duplicate => inconclusive.
 No dedupe, deadline substitution, gate change or predecessor failure erasure.
 
-CLI/source reference (Android 16 AOSP; no device execution performed):
-https://android.googlesource.com/platform/external/perfetto/+/refs/tags/android-16.0.0_r1/src/perfetto_cmd/perfetto_cmd.cc
-OnDetach/OnAttach and trace_config duration_ms/max_file_size_bytes govern this
-trace only. Existing failed pidfd preflight remains untouched.
+Official v49 sources (no device execution performed):
+https://github.com/google/perfetto/blob/v49.0/src/perfetto_cmd/perfetto_cmd.cc#L195
+CLI exit contract and OnAttach distinguish non-reattachable from command error.
+https://github.com/google/perfetto/blob/v49.0/src/tracing/service/tracing_service_impl.cc#L2193
+FlushAndDisableTracing frees detached sessions after saving file-mode traces;
+final_flush_outcome can still indicate failure. Inspect trace stats separately.
+Existing failed pidfd preflight and all workload/acceptance failures stay intact.
