@@ -1,0 +1,18 @@
+{
+  "cmdline": "app.smallthingz.control.uiqa.cloud",
+  "device": {
+    "boot_id": "0fb741cc-14ad-4b55-983b-835b55278692",
+    "sdk": "36",
+    "serial": "MZONCYTO5DW8Y9S8",
+    "shell_uid": "2000",
+    "transport": {
+      "serial": "MZONCYTO5DW8Y9S8",
+      "transport_id": 1,
+      "usb": "3-2"
+    },
+    "user": "0"
+  },
+  "pid": 6651,
+  "start_ticks": 91906712,
+  "uid": 11519
+}

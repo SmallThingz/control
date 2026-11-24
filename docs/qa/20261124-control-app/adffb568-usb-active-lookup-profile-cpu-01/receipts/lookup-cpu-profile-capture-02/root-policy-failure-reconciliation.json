@@ -1,0 +1,10 @@
+{
+  "actual_max_sample_rate": "4750",
+  "capture_exit": 0,
+  "capture_seconds_reported": 14.9891,
+  "expected_wrapper_restore_value": "5000",
+  "original_policy_preservation_failed": true,
+  "wrapper_exit": 1,
+  "wrapper_hold": "unexpected_policy_change_no_restore",
+  "writer_unproven": true
+}

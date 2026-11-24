@@ -1,0 +1,11 @@
+{
+  "source_sha256": "721932a110d6f080d4afbbc7bd5be843ecaaaa50b610d0e6f4691adf969fc03c",
+  "exit_code": 1,
+  "error": "public_metadata_command_failed",
+  "phase": "policy-before",
+  "incorrect_path": "/proc/sys/kernel/perf_event_cpu_time_max_percent",
+  "record_dispatched": false,
+  "phone_directory_created": false,
+  "policy_write": false,
+  "original_failure_retained": true
+}

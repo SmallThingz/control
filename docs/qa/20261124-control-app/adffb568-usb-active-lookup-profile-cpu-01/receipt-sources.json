@@ -1,0 +1,282 @@
+[
+  {
+    "bytes": 1402,
+    "mode": "0o600",
+    "name": "admission.json",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-lookup-profile-cpu-01/admission.json",
+    "relative": "receipts/active-lookup-profile-cpu-01/admission.json",
+    "sha256": "8909eff1b6dd7a3cab06a1f94b60515f357888bb510fbf727516cae38703545e"
+  },
+  {
+    "bytes": 3457,
+    "mode": "0o600",
+    "name": "after.json",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-lookup-profile-cpu-01/after.json",
+    "relative": "receipts/active-lookup-profile-cpu-01/after.json",
+    "sha256": "700c8c88fc086b113da86719dee2b60187d2e1017ac52f2082b2bcdb5a31fc13"
+  },
+  {
+    "bytes": 3457,
+    "mode": "0o600",
+    "name": "before.json",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-lookup-profile-cpu-01/before.json",
+    "relative": "receipts/active-lookup-profile-cpu-01/before.json",
+    "sha256": "3e9c81ea8703e3a7a007c569c0998c6a1e0b30dc079cba1bfccb5aba4a96d2f5"
+  },
+  {
+    "bytes": 6212,
+    "mode": "0o600",
+    "name": "fit.json",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-lookup-profile-cpu-01/fit.json",
+    "relative": "receipts/active-lookup-profile-cpu-01/fit.json",
+    "sha256": "b6e65db840347b441a55d56bb77be1115148808fe311a06519f9af387af6287f"
+  },
+  {
+    "bytes": 0,
+    "mode": "0o644",
+    "name": "instrument.stderr",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-lookup-profile-cpu-01/instrument.stderr",
+    "relative": "receipts/active-lookup-profile-cpu-01/instrument.stderr",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "bytes": 1337,
+    "mode": "0o600",
+    "name": "instrument.unknown.json",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-lookup-profile-cpu-01/instrument.unknown.json",
+    "relative": "receipts/active-lookup-profile-cpu-01/instrument.unknown.json",
+    "sha256": "bda5d418386f7ebb56be392eb64752860d37bffdd6f7037bb6e53468d31b2a11"
+  },
+  {
+    "bytes": 4561,
+    "mode": "0o600",
+    "name": "invocation.json",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-lookup-profile-cpu-01/invocation.json",
+    "relative": "receipts/active-lookup-profile-cpu-01/invocation.json",
+    "sha256": "be8580be1289bb3e539cd8fe2e36ee9b70c04ea516fb1c0274247469e075ca5b"
+  },
+  {
+    "bytes": 568,
+    "mode": "0o600",
+    "name": "launch.terminal.json",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-lookup-profile-cpu-01/launch.terminal.json",
+    "relative": "receipts/active-lookup-profile-cpu-01/launch.terminal.json",
+    "sha256": "a18735f59489e86c404fade777eb2e4430eaf57f017db0935d9a133e0f622e16"
+  },
+  {
+    "bytes": 429,
+    "mode": "0o600",
+    "name": "launch.unknown.json",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-lookup-profile-cpu-01/launch.unknown.json",
+    "relative": "receipts/active-lookup-profile-cpu-01/launch.unknown.json",
+    "sha256": "9d5cae0c16581567d3e1e57e3a3d43e5b794a3cc1aa4c81b85f8a5d7a92bc636"
+  },
+  {
+    "bytes": 3457,
+    "mode": "0o600",
+    "name": "pre-dispatch.json",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-lookup-profile-cpu-01/pre-dispatch.json",
+    "relative": "receipts/active-lookup-profile-cpu-01/pre-dispatch.json",
+    "sha256": "8d1c5f4a925c737ff0037ee996a92a83267e31172e370445fb8803b620cff1c1"
+  },
+  {
+    "bytes": 567,
+    "mode": "0o600",
+    "name": "probe.terminal.json",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-lookup-profile-cpu-01/probe.terminal.json",
+    "relative": "receipts/active-lookup-profile-cpu-01/probe.terminal.json",
+    "sha256": "5448202c02b81258fa9e5b0661aba321738b984350358f2f6bcf51f575bcc472"
+  },
+  {
+    "bytes": 428,
+    "mode": "0o600",
+    "name": "probe.unknown.json",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-lookup-profile-cpu-01/probe.unknown.json",
+    "relative": "receipts/active-lookup-profile-cpu-01/probe.unknown.json",
+    "sha256": "10bd31d3ab7f19b301d64e8e698821e1306ba79622a760144505a7f322f9a591"
+  },
+  {
+    "bytes": 960,
+    "mode": "0o600",
+    "name": "profile.json",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-lookup-profile-cpu-01/profile.json",
+    "relative": "receipts/active-lookup-profile-cpu-01/profile.json",
+    "sha256": "66ade9c5f1863c03c11736a74e85d72c84fa9a26a54e1585090e2de4f308bd1f"
+  },
+  {
+    "bytes": 713,
+    "mode": "0o600",
+    "name": "root-reconciliation.json",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-lookup-profile-cpu-01/root-reconciliation.json",
+    "relative": "receipts/active-lookup-profile-cpu-01/root-reconciliation.json",
+    "sha256": "92eb4ef136b544959ed56618a7df92c8c2e2291c15fe6f908d13f1f6e4fc1794"
+  },
+  {
+    "bytes": 440,
+    "mode": "0o600",
+    "name": "terminal.json",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-lookup-profile-cpu-01/terminal.json",
+    "relative": "receipts/active-lookup-profile-cpu-01/terminal.json",
+    "sha256": "1c32397d57aa2b1ca9824c4882e79dbb80b16ee5a289c71b594d6a8e43b7b21a"
+  },
+  {
+    "bytes": 380,
+    "mode": "0o644",
+    "name": "preflight-failure.json",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/lookup-cpu-profile-capture-01/preflight-failure.json",
+    "relative": "receipts/lookup-cpu-profile-capture-01/preflight-failure.json",
+    "sha256": "6ae5bf1012daed0b81f2730c2d3213aee441b0bd82489b8c36a04e7fcc20b553"
+  },
+  {
+    "bytes": 100,
+    "mode": "0o600",
+    "name": "source.json",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/lookup-cpu-profile-capture-01/source.json",
+    "relative": "receipts/lookup-cpu-profile-capture-01/source.json",
+    "sha256": "c0e8b2823273b637860b88fd8e4e5209c657f5aee29f2e1c985408b893b215a5"
+  },
+  {
+    "bytes": 53,
+    "mode": "0o600",
+    "name": "mkdir.terminal.json",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/lookup-cpu-profile-capture-02/mkdir.terminal.json",
+    "relative": "receipts/lookup-cpu-profile-capture-02/mkdir.terminal.json",
+    "sha256": "5faa4490afaa656e1ca4316a15e6c553264d72bdc2fd2615094c3444257a658e"
+  },
+  {
+    "bytes": 101,
+    "mode": "0o600",
+    "name": "mkdir.unknown.json",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/lookup-cpu-profile-capture-02/mkdir.unknown.json",
+    "relative": "receipts/lookup-cpu-profile-capture-02/mkdir.unknown.json",
+    "sha256": "287f372fda80684b6e4cdfc8349a32710cd5f81705f3e80f085b6180dc7701f1"
+  },
+  {
+    "bytes": 85,
+    "mode": "0o600",
+    "name": "policy-after.json",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/lookup-cpu-profile-capture-02/policy-after.json",
+    "relative": "receipts/lookup-cpu-profile-capture-02/policy-after.json",
+    "sha256": "673f74eace9b8865b36dd630bb7608b99b6e33545cfe0f542007e5f78e67f9a6"
+  },
+  {
+    "bytes": 87,
+    "mode": "0o600",
+    "name": "policy-before.json",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/lookup-cpu-profile-capture-02/policy-before.json",
+    "relative": "receipts/lookup-cpu-profile-capture-02/policy-before.json",
+    "sha256": "6524d55c58b82e6b7ddb792c789fb73f14c2f89ef3f8e61b3b8eb81d9386cc7b"
+  },
+  {
+    "bytes": 243,
+    "mode": "0o600",
+    "name": "policy-preservation.json",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/lookup-cpu-profile-capture-02/policy-preservation.json",
+    "relative": "receipts/lookup-cpu-profile-capture-02/policy-preservation.json",
+    "sha256": "05a743415bda6615166557f076e7f86e74012efe25f233c46dc7268ece57e60d"
+  },
+  {
+    "bytes": 415,
+    "mode": "0o600",
+    "name": "record.stderr",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/lookup-cpu-profile-capture-02/record.stderr",
+    "relative": "receipts/lookup-cpu-profile-capture-02/record.stderr",
+    "sha256": "6feefa7e3a53e0bdf380f3c877c2b2811f2e76798305b47de6b7a629365b8594"
+  },
+  {
+    "bytes": 0,
+    "mode": "0o600",
+    "name": "record.stdout",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/lookup-cpu-profile-capture-02/record.stdout",
+    "relative": "receipts/lookup-cpu-profile-capture-02/record.stdout",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "bytes": 65,
+    "mode": "0o600",
+    "name": "record.terminal.json",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/lookup-cpu-profile-capture-02/record.terminal.json",
+    "relative": "receipts/lookup-cpu-profile-capture-02/record.terminal.json",
+    "sha256": "78bb511c0e6f927bf3bf2ec3f662bc6aef855331d46a708e3a29b2ea0cd558fb"
+  },
+  {
+    "bytes": 1509,
+    "mode": "0o600",
+    "name": "record.unknown.json",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/lookup-cpu-profile-capture-02/record.unknown.json",
+    "relative": "receipts/lookup-cpu-profile-capture-02/record.unknown.json",
+    "sha256": "52ca09558c3ce88f5a67b406c8602ae9f257e4a38deac6a10086de32955bd5fb"
+  },
+  {
+    "bytes": 87,
+    "mode": "0o600",
+    "name": "root-policy-after-workload.json",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/lookup-cpu-profile-capture-02/root-policy-after-workload.json",
+    "relative": "receipts/lookup-cpu-profile-capture-02/root-policy-after-workload.json",
+    "sha256": "6524d55c58b82e6b7ddb792c789fb73f14c2f89ef3f8e61b3b8eb81d9386cc7b"
+  },
+  {
+    "bytes": 295,
+    "mode": "0o600",
+    "name": "root-policy-failure-reconciliation.json",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/lookup-cpu-profile-capture-02/root-policy-failure-reconciliation.json",
+    "relative": "receipts/lookup-cpu-profile-capture-02/root-policy-failure-reconciliation.json",
+    "sha256": "8d3fedabe71d536ebcc49814c7d52a8471b774770fb2e1d339a3d48dabdbe7f0"
+  },
+  {
+    "bytes": 85,
+    "mode": "0o600",
+    "name": "root-policy-pre-restore.json",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/lookup-cpu-profile-capture-02/root-policy-pre-restore.json",
+    "relative": "receipts/lookup-cpu-profile-capture-02/root-policy-pre-restore.json",
+    "sha256": "673f74eace9b8865b36dd630bb7608b99b6e33545cfe0f542007e5f78e67f9a6"
+  },
+  {
+    "bytes": 53,
+    "mode": "0o600",
+    "name": "root-policy-restore.terminal.json",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/lookup-cpu-profile-capture-02/root-policy-restore.terminal.json",
+    "relative": "receipts/lookup-cpu-profile-capture-02/root-policy-restore.terminal.json",
+    "sha256": "5faa4490afaa656e1ca4316a15e6c553264d72bdc2fd2615094c3444257a658e"
+  },
+  {
+    "bytes": 590,
+    "mode": "0o600",
+    "name": "root-policy-restore.unknown.json",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/lookup-cpu-profile-capture-02/root-policy-restore.unknown.json",
+    "relative": "receipts/lookup-cpu-profile-capture-02/root-policy-restore.unknown.json",
+    "sha256": "580927f413ff4362b43ea7f9d4de99b59ce356d004bd322c8500603f6efdd254"
+  },
+  {
+    "bytes": 87,
+    "mode": "0o600",
+    "name": "root-policy-restored.json",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/lookup-cpu-profile-capture-02/root-policy-restored.json",
+    "relative": "receipts/lookup-cpu-profile-capture-02/root-policy-restored.json",
+    "sha256": "6524d55c58b82e6b7ddb792c789fb73f14c2f89ef3f8e61b3b8eb81d9386cc7b"
+  },
+  {
+    "bytes": 112,
+    "mode": "0o600",
+    "name": "simpleperf-binary.json",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/lookup-cpu-profile-capture-02/simpleperf-binary.json",
+    "relative": "receipts/lookup-cpu-profile-capture-02/simpleperf-binary.json",
+    "sha256": "f681a3947b5e401d817d19fc0a749a1fc146c8f84dbfe6b669477271e2cc9413"
+  },
+  {
+    "bytes": 100,
+    "mode": "0o600",
+    "name": "source.json",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/lookup-cpu-profile-capture-02/source.json",
+    "relative": "receipts/lookup-cpu-profile-capture-02/source.json",
+    "sha256": "8f4fefa33b7528b7a6cecc37d2dfbfaaea5e7ee16746cd248d7653fd960024b1"
+  },
+  {
+    "bytes": 384,
+    "mode": "0o600",
+    "name": "target-before.json",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/lookup-cpu-profile-capture-02/target-before.json",
+    "relative": "receipts/lookup-cpu-profile-capture-02/target-before.json",
+    "sha256": "b11fef8e6190ec304ade9743e9ccfdc75e82214040108e26d79c8e44c2766a0c"
+  }
+]

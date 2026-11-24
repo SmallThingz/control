@@ -1,0 +1,187 @@
+{
+  "capture_finished": {
+    "fields": {
+      "perf_failures_json": [],
+      "perf_functional_work_complete": true,
+      "perf_idle_status": "not_scheduled",
+      "perf_intended_geometry": "1000x1600@0",
+      "perf_mode": "perf-active",
+      "perf_recorder_closed": true,
+      "perf_tasks_closed": true,
+      "perf_workload_complete": true,
+      "perf_workload_version": "control-physical-workload-v3",
+      "physical_performance_acceptance": false,
+      "qa_phase": "perf_capture_finished"
+    },
+    "first_line": 9599,
+    "status_code": 0,
+    "status_code_line": 9628
+  },
+  "final_result_fields": {
+    "admitted_existing_ime": {
+      "line": 9636,
+      "value": "org.futo.inputmethod.latin.playstore/org.futo.inputmethod.latin.LatinIME"
+    },
+    "controlqa_geometry": {
+      "line": 9637,
+      "value": "1000x1600@0"
+    },
+    "operator_library_revision": {
+      "line": 9638,
+      "value": "e17bec64e38a2d4f1758f993dc1199a57b321a1a"
+    },
+    "operator_source_revision": {
+      "line": 9639,
+      "value": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9"
+    },
+    "physical_cleanup_complete": {
+      "line": 9640,
+      "value": true
+    },
+    "physical_ime_selection_unchanged": {
+      "line": 9642,
+      "value": true
+    },
+    "physical_launch_contract_complete": {
+      "line": 9643,
+      "value": true
+    },
+    "physical_launch_scope": {
+      "line": 9644,
+      "value": "external_new_task_fresh_instrumentation_process"
+    },
+    "physical_owned_activities": {
+      "line": 9645,
+      "value": 1
+    },
+    "physical_owned_task_id": {
+      "line": 9646,
+      "value": 37147
+    },
+    "physical_rejected_creations": {
+      "line": 9647,
+      "value": 0
+    },
+    "physical_window_contract": {
+      "line": 9648,
+      "value": "external-floating-fresh-v4"
+    },
+    "qa_artifact_verifier": {
+      "line": 9649,
+      "value": "control-normal-app-v1"
+    },
+    "qa_contract": {
+      "line": 9650,
+      "value": "control-physical-perf-v2"
+    },
+    "qa_mode": {
+      "line": 9651,
+      "value": "perf-active"
+    },
+    "qa_selection": {
+      "line": 9652,
+      "value": "dev.aicore.app.phone.qa.ControlPhysicalPerfTest"
+    },
+    "qa_target_package": {
+      "line": 9653,
+      "value": "app.smallthingz.control.uiqa.cloud"
+    },
+    "qa_target_uid": {
+      "line": 9654,
+      "value": 11519
+    },
+    "qa_test_package": {
+      "line": 9655,
+      "value": "app.smallthingz.control.uiqa.cloud.test"
+    },
+    "verified_app_sha256": {
+      "line": 9663,
+      "value": "f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e"
+    },
+    "verified_certificate_sha256": {
+      "line": 9664,
+      "value": "52e99e059ac6720c9e09ff33766dca5eb90d97cead0ffa3566c60f18c7d01654"
+    },
+    "verified_test_sha256": {
+      "line": 9665,
+      "value": "9b752d1cc2ad53cd0ec13a736d34eb35631da5462e5b267c3be1a68c88ba6f6f"
+    }
+  },
+  "instrumentation_terminal": [
+    {
+      "line": 9666,
+      "raw_line": "INSTRUMENTATION_CODE: -1",
+      "value": -1
+    }
+  ],
+  "junit_summary": [
+    {
+      "kind": "junit_seconds",
+      "line": 9658,
+      "raw_line": "Time: 148.022",
+      "value": 148.022
+    },
+    {
+      "kind": "junit_ok_count",
+      "line": 9660,
+      "raw_line": "OK (2 tests)",
+      "value": 2
+    }
+  ],
+  "limits": "Typed selection from original stdout, not a reconstructed full transcript or metric acceptance",
+  "metric_chunks_decoded": false,
+  "named_status_blocks": [
+    {
+      "fields": {
+        "class": "dev.aicore.app.phone.qa.ControlPhysicalPerfTest",
+        "current": 1,
+        "numtests": 2,
+        "test": "fixedModesRejectFiltersAndKeepSnapshotAccounting"
+      },
+      "first_line": 25,
+      "status_code": 1,
+      "status_code_line": 32
+    },
+    {
+      "fields": {
+        "class": "dev.aicore.app.phone.qa.ControlPhysicalPerfTest",
+        "current": 1,
+        "numtests": 2,
+        "test": "fixedModesRejectFiltersAndKeepSnapshotAccounting"
+      },
+      "first_line": 33,
+      "status_code": 0,
+      "status_code_line": 39
+    },
+    {
+      "fields": {
+        "class": "dev.aicore.app.phone.qa.ControlPhysicalPerfTest",
+        "current": 2,
+        "numtests": 2,
+        "test": "retainedPhysicalAppWorkloadV3"
+      },
+      "first_line": 40,
+      "status_code": 1,
+      "status_code_line": 46
+    },
+    {
+      "fields": {
+        "class": "dev.aicore.app.phone.qa.ControlPhysicalPerfTest",
+        "current": 2,
+        "numtests": 2,
+        "test": "retainedPhysicalAppWorkloadV3"
+      },
+      "first_line": 9629,
+      "status_code": 0,
+      "status_code_line": 9635
+    }
+  ],
+  "schema": "control-usb-active-diagnostic-typed-junit-v1",
+  "source": {
+    "bytes": 4261257,
+    "full_raw_copied": false,
+    "line_count": 9666,
+    "rd_path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-lookup-profile-cpu-01/instrument.stdout",
+    "sha256": "bbb1d08bb66d25b50031d977ef184e9b7c38874cc039c49461f200950f4a3781"
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "all_passed": true,
+  "checks": {
+    "after_observe_completed": true,
+    "device_identity_equal": true,
+    "errors_empty": true,
+    "external_activity_sha256": true,
+    "focus": true,
+    "ime": true,
+    "launch_consumed": true,
+    "observer": true,
+    "production_public_samples_equal": true,
+    "sampling_policy_restored_after_workload": true,
+    "shell_exit_zero": true,
+    "stderr_empty": true,
+    "stdout_hash": true,
+    "target": true,
+    "two_junit_pass": true
+  },
+  "junit_seconds": [
+    "148.022"
+  ],
+  "junit_tests": [
+    "2"
+  ],
+  "performance_acceptance": false,
+  "stdout_bytes": 4261257,
+  "stdout_sha256": "bbb1d08bb66d25b50031d977ef184e9b7c38874cc039c49461f200950f4a3781"
+}

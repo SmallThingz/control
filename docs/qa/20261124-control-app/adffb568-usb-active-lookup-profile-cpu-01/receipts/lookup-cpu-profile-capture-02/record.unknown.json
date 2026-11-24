@@ -1,0 +1,49 @@
+{
+  "argv": [
+    "/system/bin/simpleperf",
+    "record",
+    "-p",
+    "6651",
+    "-f",
+    "400",
+    "-e",
+    "cpu-cycles:u",
+    "--call-graph",
+    "dwarf,8192",
+    "-m",
+    "8",
+    "--cpu-percent",
+    "25",
+    "--duration",
+    "15",
+    "--no-dump-kernel-symbols",
+    "--no-cut-samples",
+    "--no-callchain-joiner",
+    "-o",
+    "/data/local/tmp/control-usb-lookup-cpu-e4-20261124-02/perf.data"
+  ],
+  "guarded_root_command": "s=$(/system/bin/cat /proc/6651/stat) && r=${s##*) } && set -- $r && shift 19 && test \"$1\" = 91906712 && test \"$(/system/bin/cat /proc/6651/cmdline | /system/bin/tr -d '\\000')\" = app.smallthingz.control.uiqa.cloud && exec /system/bin/simpleperf record -p 6651 -f 400 -e cpu-cycles:u --call-graph dwarf,8192 -m 8 --cpu-percent 25 --duration 15 --no-dump-kernel-symbols --no-cut-samples --no-callchain-joiner -o /data/local/tmp/control-usb-lookup-cpu-e4-20261124-02/perf.data",
+  "host_wall_ns": 1795561469353212254,
+  "performance_acceptance": false,
+  "profile_seconds": 15,
+  "retry_allowed": false,
+  "target": {
+    "cmdline": "app.smallthingz.control.uiqa.cloud",
+    "device": {
+      "boot_id": "0fb741cc-14ad-4b55-983b-835b55278692",
+      "sdk": "36",
+      "serial": "MZONCYTO5DW8Y9S8",
+      "shell_uid": "2000",
+      "transport": {
+        "serial": "MZONCYTO5DW8Y9S8",
+        "transport_id": 1,
+        "usb": "3-2"
+      },
+      "user": "0"
+    },
+    "pid": 6651,
+    "start_ticks": 91906712,
+    "uid": 11519
+  },
+  "test_runtime_cap": null
+}

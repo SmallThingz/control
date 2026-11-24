@@ -1,0 +1,118 @@
+{
+  "collected_utc": "2026-11-24T23:09:18.910734+00:00",
+  "files": [
+    {
+      "bytes": 2294,
+      "mode": "0o644",
+      "name": "completion.json",
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/lookup-cpu-profile-capture-02/host-reports-01/completion.json",
+      "relative": "receipts/cpu-reports/completion.json",
+      "sha256": "19ada3e3571d0e539c9954246efa4507038ae353a6110701a1881db817c0f088"
+    },
+    {
+      "bytes": 963,
+      "mode": "0o644",
+      "name": "main-children.dispatch.json",
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/lookup-cpu-profile-capture-02/host-reports-01/main-children.dispatch.json",
+      "relative": "receipts/cpu-reports/main-children.dispatch.json",
+      "sha256": "15d21378e028807117d9332c71fe9e37c9330f7e78cb37b18190826caf33295c"
+    },
+    {
+      "bytes": 658,
+      "mode": "0o644",
+      "name": "main-children.result.json",
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/lookup-cpu-profile-capture-02/host-reports-01/main-children.result.json",
+      "relative": "receipts/cpu-reports/main-children.result.json",
+      "sha256": "4fc025be9678fafea996d15977494c35fc833c018c91b4d9a3c95d163589809b"
+    },
+    {
+      "bytes": 0,
+      "mode": "0o644",
+      "name": "main-children.stderr",
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/lookup-cpu-profile-capture-02/host-reports-01/main-children.stderr",
+      "relative": "receipts/cpu-reports/main-children.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 36158,
+      "mode": "0o644",
+      "name": "main-children.stdout",
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/lookup-cpu-profile-capture-02/host-reports-01/main-children.stdout",
+      "relative": "receipts/cpu-reports/main-children.stdout",
+      "sha256": "ecb8f65bdb839bf00a56d409b04234f90efa3970f94fdaefb31e391034767212"
+    },
+    {
+      "bytes": 882,
+      "mode": "0o644",
+      "name": "self-symbols.dispatch.json",
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/lookup-cpu-profile-capture-02/host-reports-01/self-symbols.dispatch.json",
+      "relative": "receipts/cpu-reports/self-symbols.dispatch.json",
+      "sha256": "90ae3e868525265d4f265beb19cf78847da5267574796021c891e15acbf876d0"
+    },
+    {
+      "bytes": 617,
+      "mode": "0o644",
+      "name": "self-symbols.result.json",
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/lookup-cpu-profile-capture-02/host-reports-01/self-symbols.result.json",
+      "relative": "receipts/cpu-reports/self-symbols.result.json",
+      "sha256": "56b695b5bac08172b159a0c94653f86168b4b35dbc21167a59746b82b3a72d95"
+    },
+    {
+      "bytes": 0,
+      "mode": "0o644",
+      "name": "self-symbols.stderr",
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/lookup-cpu-profile-capture-02/host-reports-01/self-symbols.stderr",
+      "relative": "receipts/cpu-reports/self-symbols.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 6000,
+      "mode": "0o644",
+      "name": "self-symbols.stdout",
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/lookup-cpu-profile-capture-02/host-reports-01/self-symbols.stdout",
+      "relative": "receipts/cpu-reports/self-symbols.stdout",
+      "sha256": "e933d4131b190c86875b657e73598ded09ab74a3bbb09946d0257b16f76c0b81"
+    },
+    {
+      "bytes": 1661,
+      "mode": "0o644",
+      "name": "source-binding.json",
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/lookup-cpu-profile-capture-02/host-reports-01/source-binding.json",
+      "relative": "receipts/cpu-reports/source-binding.json",
+      "sha256": "d5679e9379cd6a1a9d28fb490a5429188c383cc328ff1e770e43884245b8ea10"
+    },
+    {
+      "bytes": 792,
+      "mode": "0o644",
+      "name": "thread-totals.dispatch.json",
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/lookup-cpu-profile-capture-02/host-reports-01/thread-totals.dispatch.json",
+      "relative": "receipts/cpu-reports/thread-totals.dispatch.json",
+      "sha256": "32e4176f6c569371c97dc1318a2a4bee2a17fe6c6e452479b1ed197e024e0bbb"
+    },
+    {
+      "bytes": 571,
+      "mode": "0o644",
+      "name": "thread-totals.result.json",
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/lookup-cpu-profile-capture-02/host-reports-01/thread-totals.result.json",
+      "relative": "receipts/cpu-reports/thread-totals.result.json",
+      "sha256": "e47b567d6851f0260beb30c69fb857644d46f063a3abad06dabd59c504b0855f"
+    },
+    {
+      "bytes": 0,
+      "mode": "0o644",
+      "name": "thread-totals.stderr",
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/lookup-cpu-profile-capture-02/host-reports-01/thread-totals.stderr",
+      "relative": "receipts/cpu-reports/thread-totals.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 1618,
+      "mode": "0o644",
+      "name": "thread-totals.stdout",
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/lookup-cpu-profile-capture-02/host-reports-01/thread-totals.stdout",
+      "relative": "receipts/cpu-reports/thread-totals.stdout",
+      "sha256": "4aae8457cb81db6dbea6caca2b2ad4879ed89be11913f9968c96b6681c129cd0"
+    }
+  ],
+  "scope": "Existing completed small CPU reports only; no report generation or device action"
+}

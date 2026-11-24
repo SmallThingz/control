@@ -1,0 +1,17 @@
+{
+  "argv": [
+    "/home/a/.android/sdk/ndk/30.0.16248370/simpleperf/bin/linux/x86_64/simpleperf",
+    "report",
+    "-i",
+    "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/lookup-cpu-profile-capture-02/perf.data",
+    "--sort",
+    "comm,tid",
+    "-n"
+  ],
+  "exit_code": 0,
+  "stderr_bytes": 0,
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdout_bytes": 1618,
+  "stdout_sha256": "4aae8457cb81db6dbea6caca2b2ad4879ed89be11913f9968c96b6681c129cd0",
+  "wall_seconds": 0.0266481910366565
+}

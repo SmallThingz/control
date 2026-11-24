@@ -1,0 +1,5 @@
+{
+  "cpu_time_max_percent": "25",
+  "max_sample_rate": "100000",
+  "mlock_kb": "516"
+}

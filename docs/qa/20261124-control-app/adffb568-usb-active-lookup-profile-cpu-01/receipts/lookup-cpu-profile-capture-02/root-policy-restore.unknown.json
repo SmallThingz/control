@@ -1,0 +1,14 @@
+{
+  "command": "test \"$(/system/bin/cat /proc/sys/kernel/perf_event_max_sample_rate)\" = 4750 && test \"$(/system/bin/cat /proc/sys/kernel/perf_cpu_time_max_percent)\" = 25 && test \"$(/system/bin/cat /proc/sys/kernel/perf_event_mlock_kb)\" = 516 && /system/bin/printf \"100000\\n\" > /proc/sys/kernel/perf_event_max_sample_rate",
+  "expected_after": {
+    "cpu_time_max_percent": "25",
+    "max_sample_rate": "100000",
+    "mlock_kb": "516"
+  },
+  "expected_before": {
+    "cpu_time_max_percent": "25",
+    "max_sample_rate": "4750",
+    "mlock_kb": "516"
+  },
+  "retry_allowed": false
+}

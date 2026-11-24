@@ -1,0 +1,9 @@
+{
+  "observed": {
+    "/data/local/tmp/control-usb-lookup-cpu-e4-20261124-02": "0:0:700:2:directory:3452",
+    "/data/local/tmp/control-usb-lookup-cpu-e4-20261124-02/perf.data": "0:0:644:1:regular file:1453743"
+  },
+  "original_guard_exit": 1,
+  "original_guard_expected_file_mode": "600",
+  "transfer_started": false
+}

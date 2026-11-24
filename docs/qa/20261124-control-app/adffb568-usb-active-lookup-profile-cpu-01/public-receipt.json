@@ -1,0 +1,272 @@
+{
+  "campaign_slots": 0,
+  "existing_host_reports": {
+    "all_reports_exit0": true,
+    "completed_ns": 1795561683714798922,
+    "full_workload_metric_reanalysis": false,
+    "input_unchanged": true,
+    "phone_actions": false,
+    "reports": [
+      {
+        "argv": [
+          "/home/a/.android/sdk/ndk/30.0.16248370/simpleperf/bin/linux/x86_64/simpleperf",
+          "report",
+          "-i",
+          "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/lookup-cpu-profile-capture-02/perf.data",
+          "--sort",
+          "comm,tid",
+          "-n"
+        ],
+        "exit_code": 0,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 1618,
+        "stdout_sha256": "4aae8457cb81db6dbea6caca2b2ad4879ed89be11913f9968c96b6681c129cd0",
+        "wall_seconds": 0.0266481910366565
+      },
+      {
+        "argv": [
+          "/home/a/.android/sdk/ndk/30.0.16248370/simpleperf/bin/linux/x86_64/simpleperf",
+          "report",
+          "-i",
+          "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/lookup-cpu-profile-capture-02/perf.data",
+          "--sort",
+          "comm,tid,dso,symbol",
+          "-n",
+          "--percent-limit",
+          "0.5"
+        ],
+        "exit_code": 0,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 6000,
+        "stdout_sha256": "e933d4131b190c86875b657e73598ded09ab74a3bbb09946d0257b16f76c0b81",
+        "wall_seconds": 0.09157024195883423
+      },
+      {
+        "argv": [
+          "/home/a/.android/sdk/ndk/30.0.16248370/simpleperf/bin/linux/x86_64/simpleperf",
+          "report",
+          "-i",
+          "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/lookup-cpu-profile-capture-02/perf.data",
+          "--include-tid",
+          "6651",
+          "--children",
+          "--sort",
+          "dso,symbol",
+          "-n",
+          "--percent-limit",
+          "1"
+        ],
+        "exit_code": 0,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 36158,
+        "stdout_sha256": "ecb8f65bdb839bf00a56d409b04234f90efa3970f94fdaefb31e391034767212",
+        "wall_seconds": 0.27353641390800476
+      }
+    ],
+    "tool_unchanged": true
+  },
+  "limits": [
+    "CPU sampling covers only part of the full workload; sample loss/parse errors retained.",
+    "Recorder exit0 does not erase wrapper exit1 or policy mismatch.",
+    "Later root policy restoration does not rewrite original failure.",
+    "No post-capture process-birth observation inferred from absent receipt.",
+    "No causal app-cost or paired performance verdict."
+  ],
+  "original_preflight_failure": {
+    "error": "public_metadata_command_failed",
+    "exit_code": 1,
+    "incorrect_path": "/proc/sys/kernel/perf_event_cpu_time_max_percent",
+    "original_failure_retained": true,
+    "phase": "policy-before",
+    "phone_directory_created": false,
+    "policy_write": false,
+    "record_dispatched": false,
+    "source_sha256": "721932a110d6f080d4afbbc7bd5be843ecaaaa50b610d0e6f4691adf969fc03c"
+  },
+  "original_transfer_guard": {
+    "observed": {
+      "/data/local/tmp/control-usb-lookup-cpu-e4-20261124-02": "0:0:700:2:directory:3452",
+      "/data/local/tmp/control-usb-lookup-cpu-e4-20261124-02/perf.data": "0:0:644:1:regular file:1453743"
+    },
+    "original_guard_exit": 1,
+    "original_guard_expected_file_mode": "600",
+    "transfer_started": false
+  },
+  "performance_acceptance": false,
+  "policies": {
+    "policy-after": {
+      "cpu_time_max_percent": "25",
+      "max_sample_rate": "4750",
+      "mlock_kb": "516"
+    },
+    "policy-before": {
+      "cpu_time_max_percent": "25",
+      "max_sample_rate": "100000",
+      "mlock_kb": "516"
+    },
+    "policy-preservation": {
+      "observed": {
+        "cpu_time_max_percent": "25",
+        "max_sample_rate": "4750",
+        "mlock_kb": "516"
+      },
+      "original": {
+        "cpu_time_max_percent": "25",
+        "max_sample_rate": "100000",
+        "mlock_kb": "516"
+      },
+      "unchanged": false
+    },
+    "root-policy-after-workload": {
+      "cpu_time_max_percent": "25",
+      "max_sample_rate": "100000",
+      "mlock_kb": "516"
+    },
+    "root-policy-pre-restore": {
+      "cpu_time_max_percent": "25",
+      "max_sample_rate": "4750",
+      "mlock_kb": "516"
+    },
+    "root-policy-restored": {
+      "cpu_time_max_percent": "25",
+      "max_sample_rate": "100000",
+      "mlock_kb": "516"
+    }
+  },
+  "reports_regenerated_for_archive": false,
+  "sampler": {
+    "full_workload_sampled": false,
+    "lost_kernel_samples": 316,
+    "lost_userspace_samples": 0,
+    "record_terminal": {
+      "exit_code": 0,
+      "stderr_bytes": 415,
+      "stdout_bytes": 0
+    },
+    "recorded_samples": 3013,
+    "reported_seconds": 14.9891,
+    "target_before": {
+      "cmdline": "app.smallthingz.control.uiqa.cloud",
+      "device": {
+        "boot_id": "0fb741cc-14ad-4b55-983b-835b55278692",
+        "sdk": "36",
+        "serial": "MZONCYTO5DW8Y9S8",
+        "shell_uid": "2000",
+        "transport": {
+          "serial": "MZONCYTO5DW8Y9S8",
+          "transport_id": 1,
+          "usb": "3-2"
+        },
+        "user": "0"
+      },
+      "pid": 6651,
+      "start_ticks": 91906712,
+      "uid": 11519
+    },
+    "test_runtime_cap": null,
+    "trace_property_parse_errors": 3,
+    "wrapper_reconciliation": {
+      "actual_max_sample_rate": "4750",
+      "capture_exit": 0,
+      "capture_seconds_reported": 14.9891,
+      "expected_wrapper_restore_value": "5000",
+      "original_policy_preservation_failed": true,
+      "wrapper_exit": 1,
+      "wrapper_hold": "unexpected_policy_change_no_restore",
+      "writer_unproven": true
+    }
+  },
+  "schema": "control-usb-lookup-cpu-profile-public-archive-v1",
+  "scope": "Small exact host receipts and typed JUnit extraction only; no raw/binary cloud copy, device operation, profile, decode or reanalysis.",
+  "transfer": {
+    "bytes": 1453743,
+    "exit_code": 0,
+    "phone_path": "/data/local/tmp/control-usb-lookup-cpu-e4-20261124-02/perf.data",
+    "rd_path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/lookup-cpu-profile-capture-02/perf.data",
+    "sha256": "e27313a097f5b38e9a3885790d956373634f5088f8aadd10c871c0924ff03893",
+    "stderr_bytes": 0
+  },
+  "workload": {
+    "cleanup_reported_complete": true,
+    "junit_seconds": 148.022,
+    "junit_tests": 2,
+    "owned_task_id": 37147,
+    "profile": {
+      "app_sha256": "f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e",
+      "dimensions": {
+        "content_height_px": 1600,
+        "content_width_px": 1000,
+        "density_dpi": 421,
+        "display_id": 0,
+        "rotation": 0
+      },
+      "helper_class": "ControlFloatingLaunch",
+      "helper_device_path": "/data/local/tmp/control-usb-physical-e4-20261124/control-floating-launch-usb.jar",
+      "helper_sha256": "8ad24562bf0d4c66a221744b9f6670f56003989783ff20ec0bc580cf32401284",
+      "launch_rect": [
+        40,
+        300,
+        1040,
+        1900
+      ],
+      "library_revision": "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+      "mode": "perf-active",
+      "observer_sha256": "9b752d1cc2ad53cd0ec13a736d34eb35631da5462e5b267c3be1a68c88ba6f6f",
+      "purpose": "candidate-usb-lookup-perf-active-diagnostic",
+      "schema": "control-usb-physical-active-lookup-diagnostic-profile-v1",
+      "source_revision": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9",
+      "window_contract": "external-floating-fresh-v4"
+    },
+    "raw_transcript": {
+      "bytes": 4261257,
+      "full_raw_copied": false,
+      "line_count": 9666,
+      "rd_path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-lookup-profile-cpu-01/instrument.stdout",
+      "sha256": "bbb1d08bb66d25b50031d977ef184e9b7c38874cc039c49461f200950f4a3781"
+    },
+    "root_reconciliation": {
+      "all_passed": true,
+      "checks": {
+        "after_observe_completed": true,
+        "device_identity_equal": true,
+        "errors_empty": true,
+        "external_activity_sha256": true,
+        "focus": true,
+        "ime": true,
+        "launch_consumed": true,
+        "observer": true,
+        "production_public_samples_equal": true,
+        "sampling_policy_restored_after_workload": true,
+        "shell_exit_zero": true,
+        "stderr_empty": true,
+        "stdout_hash": true,
+        "target": true,
+        "two_junit_pass": true
+      },
+      "junit_seconds": [
+        "148.022"
+      ],
+      "junit_tests": [
+        "2"
+      ],
+      "performance_acceptance": false,
+      "stdout_bytes": 4261257,
+      "stdout_sha256": "bbb1d08bb66d25b50031d977ef184e9b7c38874cc039c49461f200950f4a3781"
+    },
+    "terminal": {
+      "diagnostic_only": true,
+      "errors": [],
+      "exit_code": 0,
+      "launch_consumed": true,
+      "outcome": "known_shell_exit",
+      "purpose": "candidate-usb-lookup-perf-active-diagnostic",
+      "retry_allowed": false,
+      "runtime_acceptance": "not_assessed_diagnostic_only",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "bbb1d08bb66d25b50031d977ef184e9b7c38874cc039c49461f200950f4a3781"
+    }
+  }
+}
