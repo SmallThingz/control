@@ -1,0 +1,18 @@
+{
+  "schema": "control-cm-provider-python-readiness-v1",
+  "observed_at_utc": "2026-11-24T22:34:00Z",
+  "operation": "read-only root interpreter/stdlib/child-command probe",
+  "identity": {
+    "uid": 0,
+    "python": "/data/data/com.termux/files/usr/bin/python",
+    "sha256": "3bb14754d30d7ba58b2ab90d7b39799371cf308c493efd80c0f20a105698e055",
+    "version": "3.14.10",
+    "stdlib": true,
+    "child": "0"
+  },
+  "exit_code": 0,
+  "output_bytes": 197,
+  "eof_drained": true,
+  "device_changes": false,
+  "provider_execution": false
+}
