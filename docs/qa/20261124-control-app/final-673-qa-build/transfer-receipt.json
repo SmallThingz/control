@@ -1,0 +1,62 @@
+{
+  "schema": 1,
+  "scope": "Byte-exact transfer of completed QA evidence snapshot; no release-final or signing/install claim.",
+  "rd_archive": "/mnt/downloads/dev/ai/control/.tmp/control-qa-build-evidence-67361ac-20261124.ex6l4mp9",
+  "transfer": "Five bounded base64 chunks read from the owned RD tar; payload passed directly to apply_patch without model output, then decoded and verified locally. No exec URL/relay.",
+  "transfer_tar_bytes": 2211840,
+  "transfer_tar_sha256": "b4918f3dceaeb0b1145c0f4f66451f1450d428d111beaac8084d9fe39cf5625e",
+  "cloud_directory": "/workspace/control/.tmp/control-final-673/build-evidence",
+  "files": {
+    "configuration.txt.gz": {
+      "bytes": 8593,
+      "sha256": "d28ae5406eb89094430ffcd67afefef43aab99ce7e9387d9a3bd61cdad1733ea"
+    },
+    "lint-results-uiQa.xml": {
+      "bytes": 160815,
+      "sha256": "56a1476c945e7a1951159a4a99523dbbcf108b5f5df0dfc54f8d614c3cc75da9"
+    },
+    "mapping.txt.gz": {
+      "bytes": 1538512,
+      "sha256": "28e5a299ed4478ff9b7c90f7aa9b42913b3a6eb79e47e2ff530538341fd30565"
+    },
+    "provenance.json": {
+      "bytes": 2121,
+      "sha256": "3446b884a3144c47b7660f0d561d8108a93ef08703d42210e357e47044fa68b4"
+    },
+    "qa.log": {
+      "bytes": 41635,
+      "sha256": "91c132da0cf44213e62fc3ddb47928e4cd73698d01569305cf63293808885c3b"
+    },
+    "resources.txt.gz": {
+      "bytes": 8921,
+      "sha256": "e88fe38c49177d4b0b69d1cc26844c5927f895c381b27085802d1e538228d706"
+    },
+    "results.json": {
+      "bytes": 1068,
+      "sha256": "272c3fab26c3e85b0b0ffaf411a1f8765866b4392c2de29e561ce5f8ee27e221"
+    },
+    "seeds.txt.gz": {
+      "bytes": 24220,
+      "sha256": "817fa3b35d77a0869ce597ad2c667685758c6aa93468f042f18427354ac45b1d"
+    },
+    "snapshot.json": {
+      "bytes": 6510,
+      "sha256": "ee6ae769bef766413df18e48c9b6090b5c357e0a2ca85ec50f93422a94934e90"
+    },
+    "source-hashes.json": {
+      "bytes": 174104,
+      "sha256": "72faefea6c10e951357653767eb4513c30c3fc732db21247b18bbd9469108794"
+    },
+    "usage.txt.gz": {
+      "bytes": 217803,
+      "sha256": "1e1999c5f770a0f499658d7060a8be237cbcecac59c997fe89272ee4c5e5056b"
+    }
+  },
+  "stored_hashes_verified": true,
+  "decompressed_original_hashes_verified": true,
+  "lint_xml_counts": {
+    "Warning": 150
+  },
+  "source_hash_count": 1263,
+  "qa_exit_code": 0
+}

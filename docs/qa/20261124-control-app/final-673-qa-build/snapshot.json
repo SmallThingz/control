@@ -1,0 +1,138 @@
+{
+  "schema": 1,
+  "scope": "Completed QA snapshot while release continues; producer provenance/results are as observed, not a final release receipt. No build/process action by archivist.",
+  "snapshot_started": "2026-11-24T17:37:08.846517+00:00",
+  "snapshot_finished": "2026-11-24T17:37:11.145793+00:00",
+  "rd_archive": "/mnt/downloads/dev/ai/control/.tmp/control-qa-build-evidence-67361ac-20261124.ex6l4mp9",
+  "source_worktree": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd",
+  "source_commit": "67361ac238073f0810562f89a7963f65b5189846",
+  "source_hashes_verified_against_current_files": 1263,
+  "source_mismatches": [],
+  "producer_source_differences": [],
+  "producer_provenance_has_finish": false,
+  "captured_result_names": [
+    "qa"
+  ],
+  "qa_result": {
+    "name": "qa",
+    "argv": [
+      "./gradlew",
+      "--offline",
+      "--no-daemon",
+      "-Dandroid.builder.sdkDownload=false",
+      "-Pkotlin.compiler.execution.strategy=in-process",
+      "-PrcOpenAiRuntimeBundle=/mnt/downloads/dev/ai/control/.tmp/control-rd-834ad/build.XBw2BS/openai",
+      "-PrcCloudflareRuntimeBundle=/mnt/downloads/dev/ai/control/.tmp/control-rd-834ad/build.XBw2BS/cloudflare",
+      "-PrcUiQaInstrumentation=true",
+      "-PrcUiQaRunner=physical",
+      ":app:lintUiQa",
+      ":app:generateUiQaLintReportModel",
+      ":app:generateUiQaAndroidTestLintModel",
+      ":app:compileUiQaAndroidTestJavaWithJavac",
+      ":app:assembleUiQa"
+    ],
+    "cwd": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd",
+    "started": "2026-11-24T17:10:52.834042+00:00",
+    "log": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/build-67361ac/logs/qa.log",
+    "exit_code": 0,
+    "finished": "2026-11-24T17:35:19.171024+00:00",
+    "log_sha256": "91c132da0cf44213e62fc3ddb47928e4cd73698d01569305cf63293808885c3b"
+  },
+  "qa_build_duration_log": "24m 20s",
+  "lint_issue_severities": {
+    "Warning": 150
+  },
+  "lint_errors": 0,
+  "manifest": {
+    "source-hashes.json": {
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/build-67361ac/source-hashes.json",
+      "original_bytes": 174104,
+      "original_sha256": "72faefea6c10e951357653767eb4513c30c3fc732db21247b18bbd9469108794",
+      "encoding": "identity",
+      "bytes": 174104,
+      "sha256": "72faefea6c10e951357653767eb4513c30c3fc732db21247b18bbd9469108794",
+      "source_unchanged_after_copy": true
+    },
+    "provenance.json": {
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/build-67361ac/provenance.json",
+      "original_bytes": 2121,
+      "original_sha256": "3446b884a3144c47b7660f0d561d8108a93ef08703d42210e357e47044fa68b4",
+      "encoding": "identity",
+      "bytes": 2121,
+      "sha256": "3446b884a3144c47b7660f0d561d8108a93ef08703d42210e357e47044fa68b4",
+      "source_unchanged_after_copy": true
+    },
+    "results.json": {
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/build-67361ac/results.json",
+      "original_bytes": 1068,
+      "original_sha256": "272c3fab26c3e85b0b0ffaf411a1f8765866b4392c2de29e561ce5f8ee27e221",
+      "encoding": "identity",
+      "bytes": 1068,
+      "sha256": "272c3fab26c3e85b0b0ffaf411a1f8765866b4392c2de29e561ce5f8ee27e221",
+      "source_unchanged_after_copy": true
+    },
+    "qa.log": {
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/build-67361ac/logs/qa.log",
+      "original_bytes": 41635,
+      "original_sha256": "91c132da0cf44213e62fc3ddb47928e4cd73698d01569305cf63293808885c3b",
+      "encoding": "identity",
+      "bytes": 41635,
+      "sha256": "91c132da0cf44213e62fc3ddb47928e4cd73698d01569305cf63293808885c3b",
+      "source_unchanged_after_copy": true
+    },
+    "lint-results-uiQa.xml": {
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/app/build/reports/lint-results-uiQa.xml",
+      "original_bytes": 160815,
+      "original_sha256": "56a1476c945e7a1951159a4a99523dbbcf108b5f5df0dfc54f8d614c3cc75da9",
+      "encoding": "identity",
+      "bytes": 160815,
+      "sha256": "56a1476c945e7a1951159a4a99523dbbcf108b5f5df0dfc54f8d614c3cc75da9",
+      "source_unchanged_after_copy": true
+    },
+    "configuration.txt.gz": {
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/app/build/outputs/mapping/uiQa/configuration.txt",
+      "original_bytes": 44030,
+      "original_sha256": "d4ec785f91f6468a45fa8a8bcf0362138dee4c17c6a33eca92f85e854bf0fb24",
+      "encoding": "gzip",
+      "bytes": 8593,
+      "sha256": "d28ae5406eb89094430ffcd67afefef43aab99ce7e9387d9a3bd61cdad1733ea",
+      "source_unchanged_after_copy": true
+    },
+    "mapping.txt.gz": {
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/app/build/outputs/mapping/uiQa/mapping.txt",
+      "original_bytes": 18377315,
+      "original_sha256": "29ca96a8c483e2e8d85185af2ab15d34a5876d80dba472145a685c200a991f41",
+      "encoding": "gzip",
+      "bytes": 1538512,
+      "sha256": "28e5a299ed4478ff9b7c90f7aa9b42913b3a6eb79e47e2ff530538341fd30565",
+      "source_unchanged_after_copy": true
+    },
+    "resources.txt.gz": {
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/app/build/outputs/mapping/uiQa/resources.txt",
+      "original_bytes": 55653,
+      "original_sha256": "bb54e04f6b2cb5c51d19ae92e5a713f95b1daf579f44c0ad83738b1eba77f18b",
+      "encoding": "gzip",
+      "bytes": 8921,
+      "sha256": "e88fe38c49177d4b0b69d1cc26844c5927f895c381b27085802d1e538228d706",
+      "source_unchanged_after_copy": true
+    },
+    "seeds.txt.gz": {
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/app/build/outputs/mapping/uiQa/seeds.txt",
+      "original_bytes": 172969,
+      "original_sha256": "87f5e5d322480641c0cb5170e858e98316ee1fa5feeaf2481c4e1c4ef71e2ce5",
+      "encoding": "gzip",
+      "bytes": 24220,
+      "sha256": "817fa3b35d77a0869ce597ad2c667685758c6aa93468f042f18427354ac45b1d",
+      "source_unchanged_after_copy": true
+    },
+    "usage.txt.gz": {
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/app/build/outputs/mapping/uiQa/usage.txt",
+      "original_bytes": 1784386,
+      "original_sha256": "7021e30c4e4035405d3f515075d238aedda8f8f01338da0b103219075b04cf8b",
+      "encoding": "gzip",
+      "bytes": 217803,
+      "sha256": "1e1999c5f770a0f499658d7060a8be237cbcecac59c997fe89272ee4c5e5056b",
+      "source_unchanged_after_copy": true
+    }
+  }
+}
