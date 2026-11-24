@@ -375,3 +375,26 @@ the actual write still returns `changed`, its cause remains unresolved: root nee
 the actual helper's fixture-scoped metadata/syscall evidence around `read_file`,
 named-stage identity validation and `commit_replacement`, rather than relaxing
 the guard or counting a warmed/retried write as the original case passing.
+
+### Observed Downloads chmod instability and isolated calibration
+
+The actual device diagnostic is retained in
+`device-evidence/chmod-diagnostic.json.gz`. For both helpers, the first read after
+an ignored chmod changed ctime backwards by 4 ms while device, inode, length,
+mtime and exact bytes stayed equal. Plain guarded writes succeeded; writes after
+chmod returned `changed` without modifying the target, regardless of retained or
+fresh directory scanning. A separate native read also returned `changed`, after
+which the independent write succeeded. This is evidence of metadata instability
+and conservative refusal, not justification to weaken the native guard or retry
+an uncertain mutation. Diagnostic cleanup removed all ten owned entries.
+
+The qualifier now probes permission-mode capability on a **separate owned file**.
+It applies the requested mode to the actual replacement target only if the probe
+observed that mode applied. On a filesystem that ignores/rejects it, replacement
+still must preserve the target's actual mode/UID/GID, and the report explicitly
+records `requested_mode_applied=false`. It makes no successful chmod claim.
+No failed helper operation is retried, no delay/cache-warming read is inserted,
+and the original failed reports remain unchanged. The original post-chmod
+behavior is covered by the separate diagnostic; the revised ordinary-write
+case deliberately excludes that unsupported setup operation. New Android
+receipts are required for this revised harness before qualification.

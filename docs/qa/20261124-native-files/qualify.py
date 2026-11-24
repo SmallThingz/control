@@ -177,6 +177,23 @@ class Fixture:
         finally:
             os.close(fd)
 
+    def probe_mode(self, role, mode):
+        # Downloads can ignore chmod while briefly synthesizing a different ctime.
+        # Calibrate on a separate owned file, never on a pending write's target.
+        name = role + ".permission-probe"
+        self.put(name, b"owned permission capability probe\n")
+        error = None
+        try:
+            self.chmod(name, mode)
+        except OSError as exc:
+            if exc.errno not in (errno.EPERM, errno.EOPNOTSUPP, errno.ENOSYS):
+                raise
+            error = issue(exc)
+        observed = self.metadata(name)
+        return {"role": role, "requested_mode": mode, "observed": observed,
+                "chmod_error": error, "separate_probe_file": True,
+                "requested_mode_applied": error is None and observed["mode"] == mode}
+
     def entries(self):
         # A retained/duplicated directory descriptor can share a consumed readdir cursor.
         # Android Downloads returned an empty retained-fd scan while a fresh open saw the
@@ -533,16 +550,11 @@ class Run:
                   dict(op="write", path=path, text="not published", expected_sha256="0" * 64),
                   expected_error="changed", disk=(name, original))
         self.fixture.put(name, original)
-        chmod_error = None
-        try:
+        probe = self.fixture.probe_mode(role, 0o640)
+        self.report.setdefault("permission_probes", []).append(probe)
+        if probe["requested_mode_applied"]:
             self.fixture.chmod(name, 0o640)
-        except OSError as exc:
-            if exc.errno not in (errno.EPERM, errno.EOPNOTSUPP, errno.ENOSYS):
-                raise
-            chmod_error = issue(exc)
         mode = self.fixture.metadata(name)  # Downloads may synthesize/ignore POSIX permission bits.
-        self.report.setdefault("permission_probes", []).append({
-            "role": role, "requested_mode": 0o640, "observed": mode, "chmod_error": chmod_error})
         self.call(role, "guarded_replace", 0,
                   dict(op="write", path=path, text=replaced.decode(), expected_sha256=sha(original)),
                   data=replaced, disk=(name, replaced), mode=mode)

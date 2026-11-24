@@ -78,6 +78,22 @@ class SafetyTests(unittest.TestCase):
         self.assertFalse(f.path.exists())
         self.assertTrue(self.parent.exists())
 
+    def test_ignored_chmod_probe_does_not_mutate_the_guarded_write_target(self):
+        with self.fixture() as f:
+            name = "candidate.functional.txt"
+            f.put(name, b"original")
+            before = os.stat(name, dir_fd=f.fd)
+            with mock.patch.object(qa.os, "fchmod", return_value=None) as ignored:
+                probe = f.probe_mode("candidate", 0o640)
+            after = os.stat(name, dir_fd=f.fd)
+            self.assertEqual(1, ignored.call_count)
+            self.assertFalse(probe["requested_mode_applied"])
+            self.assertTrue(probe["separate_probe_file"])
+            self.assertEqual(0o600, probe["observed"]["mode"])
+            self.assertEqual((before.st_ino, before.st_mtime_ns, before.st_ctime_ns),
+                             (after.st_ino, after.st_mtime_ns, after.st_ctime_ns))
+            self.assertEqual(b"original", f.get(name))
+
     def test_consumed_retained_cursor_cannot_hide_new_stages_or_cleanup_entries(self):
         f = qa.Fixture(self.parent)
         f.put("baseline.first", b"owned")
