@@ -1,0 +1,49 @@
+{
+  "argv": [
+    "/system/bin/simpleperf",
+    "record",
+    "-p",
+    "27678",
+    "-f",
+    "400",
+    "-e",
+    "cpu-cycles:u",
+    "--call-graph",
+    "dwarf,8192",
+    "-m",
+    "8",
+    "--cpu-percent",
+    "25",
+    "--duration",
+    "15",
+    "--no-dump-kernel-symbols",
+    "--no-cut-samples",
+    "--no-callchain-joiner",
+    "-o",
+    "/data/local/tmp/control-usb-cpu-e4-20261124-01/perf.data"
+  ],
+  "host_wall_ns": 1795558718053835303,
+  "performance_acceptance": false,
+  "profile_seconds": 15,
+  "retry_allowed": false,
+  "stack_bytes": 8192,
+  "target": {
+    "cmdline": "app.smallthingz.control.uiqa.cloud",
+    "device": {
+      "boot_id": "0fb741cc-14ad-4b55-983b-835b55278692",
+      "sdk": "36",
+      "serial": "MZONCYTO5DW8Y9S8",
+      "shell_uid": "2000",
+      "transport": {
+        "serial": "MZONCYTO5DW8Y9S8",
+        "transport_id": 1,
+        "usb": "3-2"
+      },
+      "user": "0"
+    },
+    "pid": 27678,
+    "start_ticks": 91636221,
+    "uid": 11519
+  },
+  "test_runtime_cap": null
+}

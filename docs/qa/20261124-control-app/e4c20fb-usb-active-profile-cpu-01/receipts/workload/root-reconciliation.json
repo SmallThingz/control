@@ -1,0 +1,29 @@
+{
+  "checks": {
+    "device_identity_equal": true,
+    "external_activity_sha256_unchanged": true,
+    "focus_unchanged": true,
+    "ime_unchanged": true,
+    "junit_2": true,
+    "observer_unchanged": true,
+    "physical_cleanup_complete": true,
+    "physical_ime_selection_unchanged": true,
+    "physical_launch_contract_complete": true,
+    "production_public_samples_equal": true,
+    "raw_hash": true,
+    "sampling_policy_restored": true,
+    "stderr_empty": true,
+    "target_unchanged": true,
+    "terminal": true
+  },
+  "junit_seconds": [
+    "154.739"
+  ],
+  "performance_acceptance": false,
+  "production_ready": false,
+  "profile_lost_samples": 347,
+  "profile_samples": 3317,
+  "profiled": true,
+  "status": "profiled_workload_complete",
+  "stdout_sha256": "36cb123e7f04ed23c7af2470c9e4efc571c76cd53f0a71246e1ab912082e535f"
+}

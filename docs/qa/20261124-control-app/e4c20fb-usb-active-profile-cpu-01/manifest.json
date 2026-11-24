@@ -1,0 +1,268 @@
+{
+  "schema": "control-usb-active-profile-cpu-compact-manifest-v1",
+  "status": "profiled_workload_complete_partial_cpu_evidence",
+  "indexed_files": 45,
+  "indexed_bytes": 113878,
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 7038,
+      "sha256": "67325d07e1aec210a6e8d5ed647c0bea66c01cef97ba6f1d8631da840a1ecbf3"
+    },
+    {
+      "path": "archive-validation.json",
+      "bytes": 11972,
+      "sha256": "4397feb626b3d816b23bf33b5a00b30d4006b14c6c856c79a271545274c77c12"
+    },
+    {
+      "path": "extract_host_metadata.py",
+      "bytes": 4816,
+      "sha256": "773a035592d99e54babf2ac52d44f712eb140e0a1330b598ac438053dd4be65b"
+    },
+    {
+      "path": "followup-source.json",
+      "bytes": 500,
+      "sha256": "ac407c69308d5e411b2e30979d659ebc83a1aee6321230b917b7b47a8a8032bc"
+    },
+    {
+      "path": "junit-extract.json",
+      "bytes": 4479,
+      "sha256": "c591026171e5f87e7a49a3ca8db14674e635835c22b3117fe6a21afc9df89417"
+    },
+    {
+      "path": "observations.json",
+      "bytes": 2351,
+      "sha256": "10913fa532f08fbe3f31287e0e2a81f8fb127f7ace956dc668aa1e0233bebd6a"
+    },
+    {
+      "path": "public-receipt.json",
+      "bytes": 2631,
+      "sha256": "c3e5e7c77132546af582fca31997ca69b4e7a1995532ad243bf6d95ba73370c6"
+    },
+    {
+      "path": "receipt-sources.json",
+      "bytes": 11359,
+      "sha256": "ebb744a2006526280a00f55e7b484f746924ead57b88db2ad40c4129bfaf1aef"
+    },
+    {
+      "path": "receipts/cpu-profile/artifact.json",
+      "bytes": 256,
+      "sha256": "24111c3be4757397208158a81e408cb6b91b0675ba76a6e59aa09024f6e4eef2"
+    },
+    {
+      "path": "receipts/cpu-profile/directory.json",
+      "bytes": 94,
+      "sha256": "c57ac3fdfd4ef4b1d3d5fad31cc6dede509244140eee04196ace197054675e58"
+    },
+    {
+      "path": "receipts/cpu-profile/host-report-tool.json",
+      "bytes": 189,
+      "sha256": "da622d1a577a528389a110b11b2f28a6bf232780c4c1c09f92f989ec8a54edee"
+    },
+    {
+      "path": "receipts/cpu-profile/identity-preflight-reconcile.json",
+      "bytes": 2133,
+      "sha256": "e48907d9cebbf7de1553bb8bd1cd1e77c3bce89053792754d709361f2739836b"
+    },
+    {
+      "path": "receipts/cpu-profile/main-children.result.json",
+      "bytes": 462,
+      "sha256": "87401ebc2acdc590b30ba3d935be629ca5c30f2c3214176ab3a744002c582573"
+    },
+    {
+      "path": "receipts/cpu-profile/main-children.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "receipts/cpu-profile/main-children.stdout",
+      "bytes": 33450,
+      "sha256": "b29886040024e57da52a9f21c2fc207ddd70dd258665352762d5b09881440699"
+    },
+    {
+      "path": "receipts/cpu-profile/mkdir.terminal.json",
+      "bytes": 53,
+      "sha256": "5faa4490afaa656e1ca4316a15e6c553264d72bdc2fd2615094c3444257a658e"
+    },
+    {
+      "path": "receipts/cpu-profile/mkdir.unknown.json",
+      "bytes": 157,
+      "sha256": "a2ebd13e86b2029cde2af1ed67ba2ce714f5a6b97b97c3c6fc02fa7360864b81"
+    },
+    {
+      "path": "receipts/cpu-profile/pidof-preflight-reconcile.json",
+      "bytes": 60,
+      "sha256": "6f041a6d807fa47a3f9a27ceccd76d39c6f84b9ff11e36726b9fcb673b248b1b"
+    },
+    {
+      "path": "receipts/cpu-profile/policy-after-workload.json",
+      "bytes": 87,
+      "sha256": "6524d55c58b82e6b7ddb792c789fb73f14c2f89ef3f8e61b3b8eb81d9386cc7b"
+    },
+    {
+      "path": "receipts/cpu-profile/policy-after.json",
+      "bytes": 85,
+      "sha256": "581368a7ec907d1e3666ff9fc0b796f270592f33d517b08a2cde1bc2ef9bca4d"
+    },
+    {
+      "path": "receipts/cpu-profile/policy-before.json",
+      "bytes": 87,
+      "sha256": "6524d55c58b82e6b7ddb792c789fb73f14c2f89ef3f8e61b3b8eb81d9386cc7b"
+    },
+    {
+      "path": "receipts/cpu-profile/policy-pre-restore.json",
+      "bytes": 85,
+      "sha256": "581368a7ec907d1e3666ff9fc0b796f270592f33d517b08a2cde1bc2ef9bca4d"
+    },
+    {
+      "path": "receipts/cpu-profile/policy-restore.terminal.json",
+      "bytes": 53,
+      "sha256": "5faa4490afaa656e1ca4316a15e6c553264d72bdc2fd2615094c3444257a658e"
+    },
+    {
+      "path": "receipts/cpu-profile/policy-restore.unknown.json",
+      "bytes": 355,
+      "sha256": "95169ce131711ed8a84e3a2731ab8c5a843c1af8f2045bc644006d74db7d8bb5"
+    },
+    {
+      "path": "receipts/cpu-profile/policy-restored.json",
+      "bytes": 87,
+      "sha256": "6524d55c58b82e6b7ddb792c789fb73f14c2f89ef3f8e61b3b8eb81d9386cc7b"
+    },
+    {
+      "path": "receipts/cpu-profile/preflight-failure-01.json",
+      "bytes": 234,
+      "sha256": "29df363bc6274c05ebafdeda74a2702f0830f5a34fe7b8a2fb4fb774a88a323c"
+    },
+    {
+      "path": "receipts/cpu-profile/record.stderr",
+      "bytes": 414,
+      "sha256": "7a5f0fe22fd35f1e77639fa975357fa01de4a2498312cc1633c5c4c5ef7bbde6"
+    },
+    {
+      "path": "receipts/cpu-profile/record.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "receipts/cpu-profile/record.terminal.json",
+      "bytes": 130,
+      "sha256": "74e68a1d04a0034581c42c92c1cbf454cbe5f70d3c36f783882e0273f10849c7"
+    },
+    {
+      "path": "receipts/cpu-profile/record.unknown.json",
+      "bytes": 1020,
+      "sha256": "3f5c26b270070fc6dd42d0f0bdb4f27c8490467d0ff958fa8a1cf35f22b31f82"
+    },
+    {
+      "path": "receipts/cpu-profile/self-symbols.result.json",
+      "bytes": 432,
+      "sha256": "36c8e6e7d4a44d9bcd01d32310c350fdc7752f0ea19fb392337f2171cfaa397b"
+    },
+    {
+      "path": "receipts/cpu-profile/self-symbols.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "receipts/cpu-profile/self-symbols.stdout",
+      "bytes": 5947,
+      "sha256": "6c044c3a5b33cfca560957ed2d8de44ae5f6c7acaa18be473ad93cd5b81feec7"
+    },
+    {
+      "path": "receipts/cpu-profile/target-after.json",
+      "bytes": 385,
+      "sha256": "5b560fca91fc0bae9e5cfa1997812b77811ffc7f2a90819d1611aea17317329e"
+    },
+    {
+      "path": "receipts/cpu-profile/target-before.json",
+      "bytes": 385,
+      "sha256": "5b560fca91fc0bae9e5cfa1997812b77811ffc7f2a90819d1611aea17317329e"
+    },
+    {
+      "path": "receipts/cpu-profile/thread-totals.result.json",
+      "bytes": 395,
+      "sha256": "20e72ef554c723e8cf08a8f40ff22225963d68bd9bc3bbe589a103280b21f946"
+    },
+    {
+      "path": "receipts/cpu-profile/thread-totals.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "receipts/cpu-profile/thread-totals.stdout",
+      "bytes": 1632,
+      "sha256": "5162b7a1c39e8ea9591b1210b0fd1a1e0b83d8cf4c8399b4287ce07e3494e1ef"
+    },
+    {
+      "path": "receipts/cpu-profile/transfer.json",
+      "bytes": 348,
+      "sha256": "50f1ec02a76764f4f804a59c6be29781607e704ee4b4caaa9cab8f96cab4d7c7"
+    },
+    {
+      "path": "receipts/cpu-profile/transfer.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "receipts/workload/profile.json",
+      "bytes": 946,
+      "sha256": "c0b5af5d4ba540b2e602b842c9bc7477e5892067ee26f6cf502b3df5324876a6"
+    },
+    {
+      "path": "receipts/workload/root-reconciliation.json",
+      "bytes": 839,
+      "sha256": "8f09bc4b5735509c74d437d419f0d1803c72ed240fa1f951a2fbfcf71715ae98"
+    },
+    {
+      "path": "receipts/workload/terminal.json",
+      "bytes": 433,
+      "sha256": "478d19024b5d7cda53f7c95c9ec5d65caa8589051357a2f2ffcb57d923c97ce8"
+    },
+    {
+      "path": "source-inventories.json",
+      "bytes": 9790,
+      "sha256": "5be7c8fd05850d2bf76e7ba40b3e4c62e80245a19eae21ff0ed5b2a19cd84603"
+    },
+    {
+      "path": "verify_archive.py",
+      "bytes": 7709,
+      "sha256": "d5c5717be7ccda0a561721df9eed9cfec4cb4593d55daa0ae617e15141c91d2c"
+    }
+  ],
+  "copied_small_receipts": 35,
+  "copied_small_receipt_bytes": 51233,
+  "initial_receipts": 34,
+  "initial_receipt_bytes": 51146,
+  "separate_followup_receipts": 1,
+  "followup_bytes": 87,
+  "original_source_inventories_unchanged": true,
+  "canonical_raw_stdout": {
+    "bytes": 4230371,
+    "sha256": "36cb123e7f04ed23c7af2470c9e4efc571c76cd53f0a71246e1ab912082e535f",
+    "copied_to_cloud": false
+  },
+  "canonical_perf_data": {
+    "bytes": 1621703,
+    "sha256": "2e044cdf1f4f25dfb30e77f99ae318f736411be48b09040f97288a314b5d299c",
+    "copied_to_cloud": false
+  },
+  "root_reconciliation_checks": 15,
+  "junit_tests": 2,
+  "junit_seconds": 154.739,
+  "profile_recorded_seconds": 14.983,
+  "profile_samples_recorded": 3317,
+  "profile_samples_kernel_lost": 347,
+  "profile_trace_property_parse_errors": 3,
+  "original_identity_failure_preserved": true,
+  "original_after_policy_comparison": false,
+  "fresh_pre_restore_matches_changed_after": true,
+  "restored_and_post_workload_policy_match_original": true,
+  "archive_consistency_checks": 125,
+  "new_recorder_or_analyzer_runs": false,
+  "device_actions": false,
+  "qualification_document_changed": false,
+  "performance_acceptance": false,
+  "causal_performance_verdict": false,
+  "campaign_slot": false
+}

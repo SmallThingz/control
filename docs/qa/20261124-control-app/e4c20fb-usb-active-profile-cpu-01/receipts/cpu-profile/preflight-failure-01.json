@@ -1,0 +1,6 @@
+{
+  "change": "require exact first argument and exclusively NUL padding, no other argument",
+  "outcome": "not_dispatched",
+  "preserved": "identity-preflight-reconcile.json",
+  "reason": "cmdline_has_standard_trailing_nul_padding"
+}

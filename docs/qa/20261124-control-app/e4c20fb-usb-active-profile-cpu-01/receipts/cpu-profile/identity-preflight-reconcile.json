@@ -1,0 +1,17 @@
+{
+  "cmdline": {
+    "exit_code": 0,
+    "stderr": "",
+    "stdout": "app.smallthingz.control.uiqa.cloud\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000"
+  },
+  "stat": {
+    "exit_code": 0,
+    "stderr": "",
+    "stdout": "27678 (trol.uiqa.cloud) S 1001 1001 0 0 -1 1077936448 106165 0 2 0 1504 383 0 0 10 -10 40 0 91636221 18029551616 48293 18446744073709551615 373856604160 373856616336 548736719136 0 0 0 4612 1 1073775864 0 0 0 17 2 0 0 0 0 0 373856620544 373856620568 374163439616 548736723264 548736723363 548736723363 548736729054 0\n"
+  },
+  "status": {
+    "exit_code": 0,
+    "stderr": "",
+    "stdout": "Name:\ttrol.uiqa.cloud\nUmask:\t0077\nState:\tS (sleeping)\nTgid:\t27678\nNgid:\t0\nPid:\t27678\nPPid:\t1001\nTracerPid:\t0\nUid:\t11519\t11519\t11519\t11519\nGid:\t11519\t11519\t11519\t11519\nFDSize:\t256\nGroups:\t3003 9997 21519 51519 \nNStgid:\t27678\nNSpid:\t27678\nNSpgid:\t1001\nNSsid:\t0\nVmPeak:\t18062876 kB\nVmSize:\t17607176 kB\nVmLck:\t       0 kB\nVmPin:\t       0 kB\nVmHWM:\t  210440 kB\nVmRSS:\t  193084 kB\nRssAnon:\t   55416 kB\nRssFile:\t  135588 kB\nRssShmem:\t    2080 kB\nVmData:\t 3074400 kB\nVmStk:\t    8192 kB\nVmExe:\t      12 kB\nVmLib:\t  190232 kB\nVmPTE:\t    1428 kB\nVmSwap:\t   37124 kB\nCoreDumping:\t0\nThreads:\t40\nSigQ:\t0/19597\nSigPnd:\t0000000000000000\nShdPnd:\t0000000000000000\nSigBlk:\t0000000080001204\nSigIgn:\t0000000000000001\nSigCgt:\t0000006e400084f8\nCapInh:\t0000000000000000\nCapPrm:\t0000000000000000\nCapEff:\t0000000000000000\nCapBnd:\t0000000000000000\nCapAmb:\t0000000000000000\nNoNewPrivs:\t0\nSeccomp:\t2\nSpeculation_Store_Bypass:\tthread vulnerable\nCpus_allowed:\tff\nCpus_allowed_list:\t0-7\nMems_allowed:\t1\nMems_allowed_list:\t0\nvoluntary_ctxt_switches:\t1965\nnonvoluntary_ctxt_switches:\t4711\n"
+  }
+}

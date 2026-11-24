@@ -1,0 +1,27 @@
+Cmdline: /system/bin/simpleperf record -p 27678 -f 400 -e cpu-cycles:u --call-graph dwarf,8192 -m 8 --cpu-percent 25 --duration 15 --no-dump-kernel-symbols --no-cut-samples --no-callchain-joiner -o /data/local/tmp/control-usb-cpu-e4-20261124-01/perf.data
+Arch: arm64
+Event: cpu-cycles:u (type 0, config 0x0, config1 0x0, config2: 0x0)
+Samples: 3317
+Event count: 7701311662
+
+Overhead  Sample  Command                             Tid
+64.26%    1599    app.smallthingz.control.uiqa.cloud  27678
+19.02%    489     RenderThread                        27708
+14.59%    766     ControlPerfWrit                     27695
+0.71%     20      HeapTaskDaemon                      27683
+0.30%     34      Jit thread pool                     27682
+0.25%     37      mali-cmar-backe                     27720
+0.23%     41      lPhysicalRunner                     27692
+0.20%     44      ControlPerfFram                     27694
+0.10%     49      mali-mem-purge                      27711
+0.09%     34      binder:27678_4                      27737
+0.08%     31      binder:27678_3                      27689
+0.06%     31      binder:27678_1                      27687
+0.04%     28      ged-swd                             27721
+0.02%     32      hwuiTask1                           27731
+0.02%     31      hwuiTask0                           27730
+0.02%     29      binder:27678_2                      27734
+0.01%     7       ReferenceQueueD                     27684
+0.00%     7       FinalizerDaemon                     27685
+0.00%     5       FinalizerWatchd                     27686
+0.00%     3       Profile Saver                       27690

@@ -1,0 +1,8 @@
+{
+  "argv": [
+    "/vendor/xbin/su",
+    "-c",
+    "/system/bin/mkdir -m 700 /data/local/tmp/control-usb-cpu-e4-20261124-01"
+  ],
+  "retry_allowed": false
+}
