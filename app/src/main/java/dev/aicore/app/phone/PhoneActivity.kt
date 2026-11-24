@@ -17,7 +17,6 @@ import android.os.PersistableBundle
 import android.provider.Settings
 import android.graphics.Rect
 import android.text.InputType
-import android.text.TextUtils
 import android.view.View
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityManager
@@ -46,6 +45,8 @@ import smallthingz.ui.common.CredentialFieldAction
 import smallthingz.ui.common.CredentialFieldGroup
 import smallthingz.ui.common.CredentialFieldState
 import smallthingz.ui.common.SegmentOption
+import smallthingz.ui.reverb.ReverbControlScreenFrame
+import smallthingz.ui.reverb.ReverbControlScreenSections
 import smallthingz.ui.reverb.ReverbDesign
 import smallthingz.ui.reverb.ReverbEnvironment
 import smallthingz.ui.reverb.ReverbHeaderAction
@@ -168,8 +169,9 @@ class PhoneActivity : Activity() {
     private lateinit var themeSelector: NativeThemeSelector
     private val themeChoices by lazy { themeSelector.descendants.filterIsInstance<NativeSegmentedChoice>().firstOrNull() }
     private lateinit var settingsEnvironment: ReverbEnvironment
+    private lateinit var screenFrame: ReverbControlScreenFrame
+    private lateinit var screenSections: ReverbControlScreenSections
     private lateinit var tunnelProviderChoice: ReverbLabeledSegmentedSelector<TunnelProvider>
-    private lateinit var tunnelSettingsGroup: LinearLayout
     private lateinit var chatGptForm: View
     private lateinit var chatGptFields: CredentialFieldGroup<PhoneTunnelCredentialField>
     private lateinit var cloudflareForm: View
@@ -229,7 +231,7 @@ class PhoneActivity : Activity() {
     private lateinit var onboarding: PhonePermissionScreen
     private lateinit var permissionRows: PhonePermissionRows
     private lateinit var rememberControllerChoice: NativeToggleRow
-    private lateinit var controllerSection: LinearLayout
+    private lateinit var controllerSection: View
     private lateinit var controllerContent: LinearLayout
     private lateinit var controllerNote: TextView
     private lateinit var forgetControllerButton: NativeMaterialButtonView
@@ -256,66 +258,31 @@ class PhoneActivity : Activity() {
             isAppearanceLightNavigationBars = resources.getBoolean(R.bool.rc_light_bars)
         }
         title = getString(R.string.app_name)
-        val body = column().apply {
-            background = style.background()
-            if (Build.VERSION.SDK_INT >= 29) isForceDarkAllowed = false
-        }
-        ViewCompat.setOnApplyWindowInsetsListener(body) { view, insets ->
-            val edges = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout() or WindowInsetsCompat.Type.ime())
-            view.setPadding(edges.left, edges.top, edges.right, edges.bottom)
-            insets
-        }
         headerTheme = ReverbDesign.theme(this, style.dark)
         settingsEnvironment = ReverbEnvironment(this, style.dark).forSettings()
+        screenSections = ReverbControlScreenSections(this, settingsEnvironment)
         productHeader = ReverbProductTopBar(this, headerTheme)
         settingsHeader = ReverbSettingsTopBar(this, headerTheme)
-        body.addView(productHeader)
-        body.addView(settingsHeader)
-        val panel = column().apply { setPaddingRelative(dp(16), dp(8), dp(16), dp(16)) }
-        controlsScroll = ControlsScroll(this).apply { addView(panel) }
+        controlsScroll = ControlsScroll(this)
         commandTranscript = PhoneCommandTranscriptView(this, style)
-        commandTranscript.view.apply {
-            visibility = View.GONE
-            setPaddingRelative(panel.paddingStart, panel.paddingTop, panel.paddingEnd, panel.paddingBottom)
-        }
-        browserHost = FrameLayout(this)
+        commandTranscript.view.visibility = View.GONE
         onboarding = PhonePermissionScreen(this, style, ::openNotificationPermission, ::openAccessibilityPermission,
             ::openBatteryOptimizationPermission, ::finishOnboarding)
-        screenContent = FrameLayout(this).apply {
-            addView(browserHost, FrameLayout.LayoutParams(-1, -1))
-            addView(controlsScroll, FrameLayout.LayoutParams(-1, -1))
-            addView(commandTranscript.view, FrameLayout.LayoutParams(-1, -1))
-            addView(onboarding, FrameLayout.LayoutParams(-1, -1))
-        }
-        val viewport = column().apply {
-            addView(screenContent, LinearLayout.LayoutParams(-1, 0, 1f))
-        }
-        body.addView(viewport, LinearLayout.LayoutParams(-1, 0, 1f))
-        setContentView(body)
-        fun group(content: View, index: Int = panel.childCount): View =
-            style.settingsGroup(style.appearance.groupSurfaces.settingsWarning).apply {
-                addRow(content, NativeGroupLayout.LayoutParams(-1, -2))
-                panel.addView(this, index, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
-            }
-        fun block() = column().apply { setPaddingRelative(dp(12), dp(10), dp(12), dp(10)) }
-        val initialStatus = if (showReconnectNotice) getString(R.string.rc_session_reconnect) else ""
-        status = style.text(initialStatus, secondary = true).apply {
-            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
-            maxLines = 2
-            ellipsize = TextUtils.TruncateAt.END
-            visibility = View.GONE
-            setPaddingRelative(panel.paddingStart, 0, panel.paddingEnd, 0)
-        }
-        viewport.addView(status, LinearLayout.LayoutParams(-1, -2))
         startButton = button(getString(R.string.rc_home_start), true, ::toggleSession)
-        body.addView(startButton, LinearLayout.LayoutParams(-1, -2).apply {
-            marginStart = panel.paddingStart
-            marginEnd = panel.paddingEnd
-            bottomMargin = panel.paddingBottom
-        })
+        screenFrame = ReverbControlScreenFrame(this, headerTheme, productHeader, settingsHeader,
+            controlsScroll, commandTranscript.view, onboarding, startButton)
+        ViewCompat.setOnApplyWindowInsetsListener(screenFrame) { _, insets ->
+            val edges = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout() or WindowInsetsCompat.Type.ime())
+            screenFrame.applySafeInsets(edges)
+            insets
+        }
+        browserHost = screenFrame.browserHost
+        screenContent = screenFrame.content
+        status = screenFrame.status
+        status.text = if (showReconnectNotice) getString(R.string.rc_session_reconnect) else ""
+        val panel = screenFrame.controlsContent
+        setContentView(screenFrame)
         setup = column(); panel.addView(setup)
-        val targetRows = style.settingsGroup()
-        setup.addView(targetRows, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
         for ((key, label) in targets) {
             val title = style.text(label)
             targetLabels[key] = title
@@ -350,26 +317,20 @@ class PhoneActivity : Activity() {
                 }
                 render()
             }
-            targetRows.addRow(choice, NativeGroupLayout.LayoutParams(-1, -2).apply {
-                dividerTop = targetChoices.isNotEmpty()
-            })
             targetChoices[key] = choice
         }
         val rootTitle = style.text(getString(R.string.rc_main_root))
         targetLabels["root"] = rootTitle
         rootShellChoice = style.toggle(rootTitle, ::chooseRoot)
-        targetRows.addRow(rootShellChoice, NativeGroupLayout.LayoutParams(-1, -2).apply { dividerTop = true })
+        setup.addView(screenSections.targets(targetChoices.values.toList() + rootShellChoice))
         val settings = column(); settingsPanel = settings; panel.addView(settings)
         val theme = buildThemeSettings()
         permissionRows = PhonePermissionRows(this, style, ::openNotificationPermission, ::openAccessibilityPermission,
             ::openBatteryOptimizationPermission, manageGranted = true)
         val provider = column().also(::buildTunnelSettings)
-        accessSettingsSection = phoneSettingsAccessSection(this, style, theme, permissionRows.view)
+        accessSettingsSection = phoneSettingsAccessSection(this, screenSections, theme, permissionRows.view)
         settings.addView(accessSettingsSection)
-        settings.addView(provider, LinearLayout.LayoutParams(-1, -2).apply {
-            val selectors = style.appearance.settingsSelectors
-            topMargin = dp(selectors.recordingSection.titleTopInsetDp + selectors.retentionSection.trailingInsetDp)
-        })
+        settings.addView(provider)
         buildBrowserAndRequestSettings(settings)
         skipConnectionSetup = button(getString(R.string.rc_onboarding_connection_later)) { backWithinRc() }
             .also(settings::addView)
@@ -377,22 +338,16 @@ class PhoneActivity : Activity() {
         providerSettings = PhoneMcpProviderSettings(
             this, style, worker, ::providerSettingsAvailable, ::canEditProviderSettings, ::render, ::onSettingsEdited,
         )
-        advanced.addView(style.sectionLabel(R.string.rc_settings_integrations))
-        advanced.addView(providerSettings.view, LinearLayout.LayoutParams(-1, -2))
-        controllerSection = column().also { advanced.addView(it, LinearLayout.LayoutParams(-1, -2)) }
-        val state = column().apply { setPaddingRelative(dp(12), 0, dp(12), dp(8)) }
+        advanced.addView(screenSections.integrations(getString(R.string.rc_settings_integrations), providerSettings.view))
+        val controller = screenSections.controller()
+        controllerSection = controller.view.also(advanced::addView)
+        val state = controller.content
         controllerContent = state
-        style.settingsGroup().also { group ->
-            controllerSection.addView(group, LinearLayout.LayoutParams(-1, -2))
-            group.addRow(state, NativeGroupLayout.LayoutParams(-1, -2))
-        }
         shizukuNote = style.text(secondary = true); setup.addView(shizukuNote)
-        val debug = block()
-        debuggingPanel = group(debug, index = 1)
-        debug.addView(style.text(getString(R.string.rc_debug_disclosure)))
         val cancelDebug = button(getString(R.string.rc_main_cancel)) { debugConfirmation = false; render() }
         val cdpButton = button(getString(R.string.rc_main_enable_debugging), true, ::toggleDebugging)
-        debug.addView(style.actionPair(cdpButton, cancelDebug))
+        debuggingPanel = screenSections.debuggingDisclosure(getString(R.string.rc_debug_disclosure),
+            style.actionPair(cdpButton, cancelDebug)).also { panel.addView(it, 1) }
         termuxNote = style.text(secondary = true).apply { accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }
         setup.addView(termuxNote)
         fields = column(); state.addView(fields)
@@ -503,6 +458,7 @@ class PhoneActivity : Activity() {
         super.onConfigurationChanged(newConfig)
         headerTheme = ReverbDesign.theme(this, style.dark)
         settingsEnvironment = ReverbEnvironment(this, style.dark).forSettings()
+        screenFrame.bindTheme(headerTheme)
         onSettingsEdited()
         render()
     }
@@ -817,10 +773,8 @@ class PhoneActivity : Activity() {
 
     private fun column() = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
     private fun dp(value: Int) = style.dp(value)
-    private fun button(value: String, primary: Boolean = false, action: () -> Unit) = style.button(value, primary, action).apply {
-        layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) }
-        filterTouchesWhenObscured = true
-    }
+    private fun button(value: String, primary: Boolean = false, action: () -> Unit) =
+        screenSections.action(value, primary, action).apply { filterTouchesWhenObscured = true }
     private fun setupEditor(password: Boolean) = style.input().apply {
         setSingleLine(); isSaveEnabled = false; importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
         inputType = InputType.TYPE_CLASS_TEXT or (if (password) InputType.TYPE_TEXT_VARIATION_PASSWORD else InputType.TYPE_TEXT_VARIATION_URI)
@@ -899,11 +853,6 @@ class PhoneActivity : Activity() {
         render()
     }
 
-    private fun settingsSection(parent: LinearLayout, label: Int): NativeGroupLayout {
-        parent.addView(style.sectionLabel(label))
-        return style.settingsGroup().also { parent.addView(it, LinearLayout.LayoutParams(-1, -2)) }
-    }
-
     private fun canExport() = foreground && screen == Screen.SETTINGS && !isFinishing && !isDestroyed &&
         PhoneSession.current == null && !CrossAppSessionService.ownsSession &&
         controllerMetadataReady && controllerStart == null && !controllerChanging && !savingTunnelConfig &&
@@ -916,7 +865,9 @@ class PhoneActivity : Activity() {
     private fun canEditProviderSettings() = foreground && hasWindowFocus() && providerSettingsAvailable()
 
     private fun buildExportSettings(parent: LinearLayout) {
-        exports.buildSettings(settingsSection(parent, R.string.rc_settings_exports), style, ::canExport, ::refreshImportedSettings)
+        val section = screenSections.exports(getString(R.string.rc_settings_exports))
+        parent.addView(section.view)
+        exports.buildSettings(section.rows, style, ::canExport, ::refreshImportedSettings)
     }
 
     private fun refreshImportedSettings() {
@@ -999,7 +950,6 @@ class PhoneActivity : Activity() {
     private fun canEditBrowserAndRequests() = foreground && hasWindowFocus() && browserAndRequestSettingsAvailable()
 
     private fun buildBrowserAndRequestSettings(parent: LinearLayout) {
-        val spacing = style.appearance.settingsSelectors.retentionSection
         browserChoices = style.settingsSegments(::canEditBrowserAndRequests).apply {
             filterTouchesWhenObscured = true
             onSelectionRequest = { id ->
@@ -1020,10 +970,6 @@ class PhoneActivity : Activity() {
                 }
             }
         }
-        parent.addView(style.selectorRow(getString(R.string.rc_settings_browser_backend), browserChoices),
-            LinearLayout.LayoutParams(-1, -2).apply {
-                topMargin = dp(style.appearance.settingsSelectors.recordingSection.titleTopInsetDp + spacing.trailingInsetDp)
-            })
         chromiumPackageChoice = PhoneChromiumChoice(this, style, ::showChromiumPicker)
         disableBuiltInChoice = style.toggle(getString(R.string.rc_settings_browser_disable_builtin)) { disabled ->
             if (canEditBrowserAndRequests()) editBrowserSettings { it.copy(disableBuiltIn = disabled) }
@@ -1041,14 +987,11 @@ class PhoneActivity : Activity() {
                 }
             }
         }
-        chromiumSettings = style.settingsGroup().apply {
-            addRow(chromiumPackageChoice, NativeGroupLayout.LayoutParams(-1, -2))
-            addRow(browserAuthorization, NativeGroupLayout.LayoutParams(-1, -2))
-            addRow(disableBuiltInChoice, NativeGroupLayout.LayoutParams(-1, -2).apply { dividerTop = true })
-        }
-        parent.addView(chromiumSettings, LinearLayout.LayoutParams(-1, -2).apply {
-            topMargin = dp(spacing.bodyGapDp)
-        })
+        val browserSection = screenSections.browser(
+            style.selectorRow(getString(R.string.rc_settings_browser_backend), browserChoices),
+            chromiumPackageChoice, browserAuthorization, disableBuiltInChoice)
+        chromiumSettings = browserSection.installedSettings
+        parent.addView(browserSection.view)
         requestChoice = style.toggle(getString(R.string.rc_settings_agent_requests)) { enabled ->
             editRequestSettings { it.copy(enabled = enabled) }
         }
@@ -1068,19 +1011,9 @@ class PhoneActivity : Activity() {
         requestOverlayPermission = button(getString(R.string.rc_settings_agent_overlay_permission)) {
             if (canOpenPermissions()) openPermissionSettings(AgentRequestSettings.overlayPermissionIntent(this))
         }
-        val requestRows = style.settingsGroup().apply {
-            addRow(requestChoice, NativeGroupLayout.LayoutParams(-1, -2))
-            addRow(requestNotificationPermission, NativeGroupLayout.LayoutParams(-1, -2))
-            addRow(requestOverlayChoice, NativeGroupLayout.LayoutParams(-1, -2).apply { dividerTop = true })
-            addRow(requestOverlayPermission, NativeGroupLayout.LayoutParams(-1, -2))
-        }
-        requestSettingsSection = column().apply {
-            addView(style.sectionLabel(R.string.rc_settings_agent_notifications), LinearLayout.LayoutParams(-1, -2))
-            addView(requestRows, LinearLayout.LayoutParams(-1, -2))
-        }
-        parent.addView(requestSettingsSection, LinearLayout.LayoutParams(-1, -2).apply {
-            topMargin = dp(spacing.trailingInsetDp)
-        })
+        requestSettingsSection = screenSections.requests(getString(R.string.rc_settings_agent_notifications),
+            requestChoice, requestNotificationPermission, requestOverlayChoice, requestOverlayPermission)
+        parent.addView(requestSettingsSection)
     }
 
     private fun editBrowserSettings(transform: (PhoneBrowserPreferences) -> PhoneBrowserPreferences) {
@@ -1209,26 +1142,17 @@ class PhoneActivity : Activity() {
                 true
             }
         }.apply { filterTouchesWhenObscured = true }
-        tunnelSettingsGroup = object : LinearLayout(this), NativeInputGate {
-            override val acceptsNativeInput get() = canUseTunnelSettings()
-        }.apply { orientation = LinearLayout.VERTICAL }
-        providerGuide = PhoneTunnelProviderGuide(this, style)
-        parent.addView(phoneSettingsProviderSection(this, style, tunnelProviderChoice, tunnelSettingsGroup,
-            guide = providerGuide), LinearLayout.LayoutParams(-1, -2))
-
         chatGptFields = phoneTunnelCredentialGroup(this, settingsEnvironment.theme.controls,
             TunnelProvider.CHATGPT, ::onCredentialAction, ::onCredentialEdit)
         cloudflareFields = phoneTunnelCredentialGroup(this, settingsEnvironment.theme.controls,
             TunnelProvider.CLOUDFLARE, ::onCredentialAction, ::onCredentialEdit)
         chatGptForm = chatGptFields.view
         cloudflareForm = cloudflareFields.view
-        tunnelSettingsGroup.addView(chatGptForm, LinearLayout.LayoutParams(-1, -2))
-        tunnelSettingsGroup.addView(cloudflareForm, LinearLayout.LayoutParams(-1, -2))
-        tunnelSettingsNote = style.text(secondary = true).apply {
-            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
-            setPaddingRelative(dp(16), dp(8), dp(16), dp(12))
-        }
-        tunnelSettingsGroup.addView(tunnelSettingsNote, LinearLayout.LayoutParams(-1, -2))
+        val connectionBody = screenSections.connectionBody(chatGptForm, cloudflareForm, ::canUseTunnelSettings)
+        tunnelSettingsNote = connectionBody.note
+        providerGuide = PhoneTunnelProviderGuide(this, style)
+        parent.addView(phoneSettingsProviderSection(screenSections, tunnelProviderChoice, connectionBody,
+            guide = providerGuide))
     }
 
     private fun onCredentialEdit(field: PhoneTunnelCredentialField, value: String) {
@@ -1805,7 +1729,7 @@ class PhoneActivity : Activity() {
             controlsScroll.isClickable = browserPrompt
         }
         setup.visibility = visible(inHome && !showTranscript)
-        startButton.visibility = visible(inHome)
+        screenFrame.showPrimaryAction(inHome)
         settingsPanel.visibility = visible(inSettings)
         accessSettingsSection.visibility = visible(!firstConnectionSetup)
         normalSettingsSections.visibility = visible(!firstConnectionSetup)
@@ -2141,8 +2065,8 @@ class PhoneActivity : Activity() {
             if (current != null) status.text = current.label(this)
             else if (previous?.label(this)?.contentEquals(status.text) == true) status.text = ""
         }
-        status.maxLines = if (getString(R.string.rc_settings_discard_warning).contentEquals(status.text)) Int.MAX_VALUE else 2
-        status.visibility = if (visibleScreen && status.text.isNotEmpty()) View.VISIBLE else View.GONE
+        screenFrame.showStatus(visibleScreen,
+            actionRequired = getString(R.string.rc_settings_discard_warning).contentEquals(status.text))
     }
 
     private fun refreshBackgroundPresentation() {

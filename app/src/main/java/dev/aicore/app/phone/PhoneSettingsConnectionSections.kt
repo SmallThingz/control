@@ -2,48 +2,28 @@ package dev.aicore.app.phone
 
 import android.content.Context
 import android.view.View
-import android.widget.LinearLayout
 import dev.aicore.app.R
 import smallthingz.ui.common.ControlTheme
 import smallthingz.ui.common.CredentialActionTarget
 import smallthingz.ui.common.CredentialFieldAction
 import smallthingz.ui.common.CredentialFieldGroup
 import smallthingz.ui.common.CredentialFieldSpec
+import smallthingz.ui.reverb.ReverbControlScreenSections
 import smallthingz.ui.reverb.settings.ReverbLabeledSegmentedSelector
 
 internal fun phoneSettingsAccessSection(
     context: Context,
-    style: PhoneStyle,
+    sections: ReverbControlScreenSections,
     theme: View,
     permissions: View,
-): View = LinearLayout(context).apply {
-    orientation = LinearLayout.VERTICAL
-    addView(theme, LinearLayout.LayoutParams(-1, -2))
-    // The shared theme already contributes its trailing section insets.
-    addView(style.sectionLabel(R.string.rc_settings_access, topInset = false), LinearLayout.LayoutParams(-1, -2))
-    addView(permissions, LinearLayout.LayoutParams(-1, -2))
-}
+): View = sections.access(theme, context.getString(R.string.rc_settings_access), permissions)
 
 internal fun phoneSettingsProviderSection(
-    context: Context,
-    style: PhoneStyle,
+    sections: ReverbControlScreenSections,
     selector: ReverbLabeledSegmentedSelector<TunnelProvider>,
     body: View,
     guide: PhoneTunnelProviderGuide? = null,
-): View = LinearLayout(context).apply {
-    orientation = LinearLayout.VERTICAL
-    addView(selector, LinearLayout.LayoutParams(-1, -2))
-    guide?.let {
-        val inset = style.dp(style.appearance.settingsSelectors.retentionSection.sideInsetDp)
-        addView(it.view, LinearLayout.LayoutParams(-1, -2).apply {
-            marginStart = inset
-            marginEnd = inset
-        })
-    }
-    addView(body, LinearLayout.LayoutParams(-1, -2).apply {
-        topMargin = style.dp(style.appearance.settingsSelectors.retentionSection.bodyGapDp)
-    })
-}
+): View = sections.connection(selector, body, guide?.view)
 
 /** Stable semantic IDs; limits apply to user edits, never to restored saved values. */
 internal enum class PhoneTunnelCredentialField(
