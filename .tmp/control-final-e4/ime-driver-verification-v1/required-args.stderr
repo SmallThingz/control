@@ -1,0 +1,7 @@
+usage: run-ime-v8.py [-h] --private-io PRIVATE_IO --root-wrapper ROOT_WRAPPER
+                     --run-interface RUN_INTERFACE --fixture FIXTURE
+                     --admission ADMISSION --attempt-dir ATTEMPT_DIR
+                     --fixture-sha256 FIXTURE_SHA256 --admission-sha256
+                     ADMISSION_SHA256 --geometry
+                     {1220x1952@0,1220x1830@1,1220x1830@3}
+run-ime-v8.py: error: the following arguments are required: --private-io, --root-wrapper, --run-interface, --fixture, --admission, --attempt-dir, --fixture-sha256, --admission-sha256, --geometry

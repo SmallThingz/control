@@ -1,0 +1,50 @@
+usage: run-ime-v8.py [-h] --private-io PRIVATE_IO --root-wrapper ROOT_WRAPPER
+                     --run-interface RUN_INTERFACE --fixture FIXTURE
+                     --admission ADMISSION --attempt-dir ATTEMPT_DIR
+                     --fixture-sha256 FIXTURE_SHA256 --admission-sha256
+                     ADMISSION_SHA256 --geometry
+                     {1220x1952@0,1220x1830@1,1220x1830@3}
+
+Prospective root-only f233/e4/e17/common-v8 physical IME invocation.
+
+No install, task removal, credential filling, timeout, signal or retry. Root must
+finish normal onboarding/manual fit, then normally close the owned QA task first.
+The test itself requires unused empty QA editors and exercises synthetic app IC
+operations; it neither grants permissions nor applies/persists credentials.
+
+Required CLI paths are private direct children of the established phone staging
+directory. Stage the existing pinned headless driver as --private-io, campaign2
+root_wrapper.py as --root-wrapper and run_interface.py as --run-interface.
+Only their private I/O, observation/admission and complete armed-bundle helpers
+are reused; the performance-only run_slot/make_interface are NOT invoked.
+
+--fixture JSON exact fields: schema=control-e4-ime-fixture-v1, app_sha256,
+source_revision, library_revision, observer_sha256, helper_sha256,
+content_width_px, content_height_px, density_dpi, rotation, display_id,
+launch_rect=[left,top,right,bottom], manual_reference_path,
+manual_reference_sha256. The reference is root's actual new e4 fit evidence.
+--admission JSON exact fields: schema=control-e4-ime-admission-v1, authorized,
+manual_fit_verified, onboarding_complete_verified, empty_editors_verified,
+attempt_name, fixture_sha256, app_sha256, observer_sha256, boot_id,
+foreground_component, selected_ime, rotation, not_before_wall_ms, expires_wall_ms.
+All four approvals must explicitly be true. Admission lasts at most 60 seconds
+and must cover preflight and dispatch; it is NOT an instrumentation time limit.
+No historical geometry, focus, UID or admission is reused. Each nonce is fresh.
+
+Outputs are exclusive0600 in a fresh root-owned0700 attempt directory. Exit0
+means one named JUnit pass plus runner/cleanup/preservation checks; independent
+visual fit and physical-keyboard interaction remain separate qualifications.
+Exit1 is a known failed/incomplete run, 2 is a pre-dispatch hold, 3 is unknown.
+Never replay an unknown attempt; root reconciles it without automated cleanup.
+
+options:
+  -h, --help            show this help message and exit
+  --private-io PRIVATE_IO
+  --root-wrapper ROOT_WRAPPER
+  --run-interface RUN_INTERFACE
+  --fixture FIXTURE
+  --admission ADMISSION
+  --attempt-dir ATTEMPT_DIR
+  --fixture-sha256 FIXTURE_SHA256
+  --admission-sha256 ADMISSION_SHA256
+  --geometry {1220x1952@0,1220x1830@1,1220x1830@3}

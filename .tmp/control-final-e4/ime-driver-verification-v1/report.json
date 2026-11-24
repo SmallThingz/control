@@ -1,0 +1,107 @@
+{
+  "checks": {
+    "actual_wrapper_digest": true,
+    "adapter_and_wrapper_dependencies": true,
+    "armed_ime_and_e4_identity_binding": true,
+    "cli_help": true,
+    "cli_required-args": true,
+    "exact_allowed_pin_schema_doc_changes_only": true,
+    "historical_admission_rejected": true,
+    "historical_apk_rejected": true,
+    "historical_driver_still_unchanged": true,
+    "historical_driver_unchanged": true,
+    "historical_fixture_rejected": true,
+    "ime_selection_and_no_perf_geometry": true,
+    "named_result_accepts_complete_case": true,
+    "named_result_rejects_duplicate_ok": true,
+    "named_result_rejects_missing_terminal": true,
+    "named_result_rejects_nonzero_exit": true,
+    "named_result_rejects_wrong_case": true,
+    "new_e4_fixture_admission_schema": true,
+    "signed_artifact_and_source_binding": true,
+    "signed_package_audit": true,
+    "unapproved_admission_rejected": true,
+    "wrapper_candidate_matches_signed_e4": true
+  },
+  "cli_commands": [
+    {
+      "argv": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "-B",
+        "/workspace/control/.tmp/control-final-e4/run-ime-v8.py",
+        "--help"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "-B",
+        "/workspace/control/.tmp/control-final-e4/run-ime-v8.py"
+      ],
+      "exit_code": 2
+    }
+  ],
+  "command": [
+    "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+    ".tmp/control-final-e4/verify_ime_driver.py",
+    "--wrapper-sha256",
+    "e362e55762d065c4876ad6047c232b71106f2d5b0302753508f1abb71c361694",
+    "--output",
+    ".tmp/control-final-e4/ime-driver-verification-v1"
+  ],
+  "inputs": {
+    ".tmp/control-final-107/run-ime-v8.py": {
+      "bytes": 21630,
+      "path": ".tmp/control-final-107/run-ime-v8.py",
+      "sha256": "885681acfdec4c49657cf5e0d6036e9b03be922326d75468600c3e8e6436e24f"
+    },
+    ".tmp/control-final-e4/app-audit.json": {
+      "bytes": 11713,
+      "path": ".tmp/control-final-e4/app-audit.json",
+      "sha256": "fb3ef6e0b4fc135192da7303705daf1b527df369169f4371cec3a0f3d06658b6"
+    },
+    ".tmp/control-final-e4/control-uiqa.apk": {
+      "bytes": 34564441,
+      "path": ".tmp/control-final-e4/control-uiqa.apk",
+      "sha256": "f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e"
+    },
+    ".tmp/control-final-e4/run-ime-v8.py": {
+      "bytes": 21625,
+      "path": ".tmp/control-final-e4/run-ime-v8.py",
+      "sha256": "aeb6a21f1f27a828650cff3ca6ae710896c15a6c14d3664d2ce74bf47578e32d"
+    },
+    ".tmp/control-final-e4/signing-receipt.json": {
+      "bytes": 737,
+      "path": ".tmp/control-final-e4/signing-receipt.json",
+      "sha256": "d008bd4f005d532d521546c4477c69fb3da7f8ae187e88d5615cdba282256f33"
+    },
+    ".tmp/control-final-e4/verify_ime_driver.py": {
+      "bytes": 10301,
+      "path": ".tmp/control-final-e4/verify_ime_driver.py",
+      "sha256": "a4f5e94e1e9ceddb85784652426a26b0838590235f3cbe383d1f974ddf718610"
+    },
+    ".tmp/onboarding-e17-runtime/run_headless.py": {
+      "bytes": 15302,
+      "path": ".tmp/onboarding-e17-runtime/run_headless.py",
+      "sha256": "5fd25c4ffe6f0b26a42eee06065132639a52a410c586434ac6de55787c384fe5"
+    },
+    "docs/qa/20261124-control-app/performance/campaign2-binding/root_wrapper.py": {
+      "bytes": 22006,
+      "path": "docs/qa/20261124-control-app/performance/campaign2-binding/root_wrapper.py",
+      "sha256": "e362e55762d065c4876ad6047c232b71106f2d5b0302753508f1abb71c361694"
+    },
+    "docs/qa/20261124-control-app/performance/campaign2-binding/run_interface.py": {
+      "bytes": 14932,
+      "path": "docs/qa/20261124-control-app/performance/campaign2-binding/run_interface.py",
+      "sha256": "f07dfda6c5a4a8818d23d78dd5f72c4a27df266fef8dfcfcdd7451e4aecdadad"
+    },
+    "scripts/qa_recovery.py": {
+      "bytes": 13533,
+      "path": "scripts/qa_recovery.py",
+      "sha256": "8cd277547dbeb00ca0ee3eb7c9de4a3c44900c72b1736d2657b2c577819ba7e2"
+    }
+  },
+  "result": "PASS",
+  "scope": "Offline pin-only equivalence, schema, CLI and result parser checks; no runtime acceptance."
+}
