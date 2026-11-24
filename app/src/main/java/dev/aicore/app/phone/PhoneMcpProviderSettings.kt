@@ -4,15 +4,13 @@ import android.app.Activity
 import android.os.Handler
 import android.os.Looper
 import android.os.UserManager
-import android.view.View
-import android.widget.LinearLayout
-import androidx.core.view.ViewCompat
 import dev.aicore.app.R
 import dev.aicore.app.phone.mcp.AndroidMcpClient
 import dev.aicore.app.phone.mcp.AndroidMcpEnableRequest
 import dev.aicore.app.phone.mcp.AndroidMcpException
 import dev.aicore.app.phone.mcp.AndroidMcpProvider
-import smallthingz.ui.components.NativeGroupLayout
+import smallthingz.ui.reverb.ReverbInformationToggle
+import smallthingz.ui.reverb.ReverbInformationToggleList
 import java.util.concurrent.Executor
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
@@ -39,15 +37,15 @@ internal class PhoneMcpProviderSettings(
     private val client = AndroidMcpClient.get(activity.applicationContext)
     private val main = Handler(Looper.getMainLooper())
     private val rows = linkedMapOf<String, ProviderRow>()
-    private val group = style.settingsGroup()
-    private val note = style.text(secondary = true).apply {
-        accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+    private val presentation = ReverbInformationToggleList<String>(activity, style.reverbTheme) { id, enabled ->
+        val provider = rows[id]?.provider
+        if (provider != null && canEdit() && !busy && discovery == Discovery.READY) {
+            if (draft.edit(provider.id, provider.enabled, enabled)) onDraftEdited()
+            notice = 0
+        }
+        onChanged()
     }
-    val view = LinearLayout(activity).apply {
-        orientation = LinearLayout.VERTICAL
-        addView(group, LinearLayout.LayoutParams(-1, -2))
-        addView(note, LinearLayout.LayoutParams(-1, -2))
-    }
+    val view get() = presentation.view
 
     private var discovery = Discovery.INITIAL
     private var discoveryGeneration = 0L
@@ -136,18 +134,18 @@ internal class PhoneMcpProviderSettings(
         val current = attempt
         if (editable && current?.step == EnableStep.CONSENT_RETURNED) completeEnable(current)
         val toggleEnabled = available() && !busy && discovery == Discovery.READY
-        for (entry in rows.values) {
+        val items = rows.values.map { entry ->
             val provider = entry.provider
             val pending = current?.providerId == provider.id
             val checked = draft.displayed(provider.id, provider.enabled)
-            style.bindToggle(entry.view, checked, toggleEnabled)
             val state = when {
                 pending -> R.string.rc_mcp_provider_waiting
-                draft.displayed(provider.id, provider.enabled) != provider.enabled -> R.string.rc_settings_pending
+                checked != provider.enabled -> R.string.rc_settings_pending
                 provider.enabled -> R.string.rc_mcp_provider_enabled_locally
                 else -> 0
             }
-            ViewCompat.setStateDescription(entry.view, if (state == 0) null else activity.getString(state))
+            ReverbInformationToggle(provider.id, entry.label, entry.detail,
+                checked, toggleEnabled, if (state == 0) null else activity.getString(state))
         }
         val message = if (notice != 0) notice else when {
             current != null -> R.string.rc_mcp_provider_waiting
@@ -156,9 +154,7 @@ internal class PhoneMcpProviderSettings(
             rows.isEmpty() -> R.string.rc_mcp_providers_empty
             else -> 0
         }
-        group.visibility = if (rows.isEmpty()) View.GONE else View.VISIBLE
-        note.visibility = if (message == 0) View.GONE else View.VISIBLE
-        if (message != 0) note.setText(message)
+        presentation.bind(items, if (message == 0) null else activity.getString(message))
     }
 
     private fun publishProviders(providers: List<AndroidMcpProvider>) {
@@ -168,35 +164,21 @@ internal class PhoneMcpProviderSettings(
             notice = R.string.rc_mcp_provider_unavailable
             finishVerification(false)
         }
-        val layoutChanged = rows.keys.toList() != providers.map { it.id }
-        val duplicates = providers.groupingBy { it.label to it.packageName }.eachCount()
         val previous = rows.toMap()
-        if (layoutChanged) rows.values.forEach { group.removeRow(it.view) }
+        val duplicates = providers.groupingBy { it.label to it.packageName }.eachCount()
         rows.clear()
-        providers.forEachIndexed { index, provider ->
-            val row = previous[provider.id] ?: ProviderRow(provider)
-            row.provider = provider
-            val label = provider.label.trim().ifEmpty { provider.packageName }
-            val detail = if (duplicates.getValue(provider.label to provider.packageName) > 1) provider.id else provider.packageName
-            if (!label.contentEquals(row.title.text)) row.title.text = label
-            if (!detail.contentEquals(row.detail.text)) row.detail.text = detail
-            rows[provider.id] = row
-            if (layoutChanged) group.addRow(row.view, NativeGroupLayout.LayoutParams(-1, -2).apply {
-                dividerTop = index > 0
-            })
+        providers.forEach { provider ->
+            rows[provider.id] = (previous[provider.id] ?: ProviderRow(provider)).also {
+                it.provider = provider
+                it.label = provider.label.trim().ifEmpty { provider.packageName }
+                it.detail = if (duplicates.getValue(provider.label to provider.packageName) > 1) provider.id else provider.packageName
+            }
         }
     }
 
-    private inner class ProviderRow(var provider: AndroidMcpProvider) {
-        val title = style.text()
-        val detail = style.text(secondary = true)
-        val view = style.toggle(title, detail) { enabled ->
-            if (canEdit() && !busy && discovery == Discovery.READY) {
-                if (draft.edit(provider.id, provider.enabled, enabled)) onDraftEdited()
-                notice = 0
-            }
-            onChanged()
-        }
+    private class ProviderRow(var provider: AndroidMcpProvider) {
+        var label = ""
+        var detail = ""
     }
 
     private fun startEnable(providerId: String) {
@@ -335,6 +317,7 @@ internal class PhoneMcpProviderSettings(
     override fun close() {
         closed = true
         leaveSettings()
+        presentation.close()
     }
 
     private companion object {

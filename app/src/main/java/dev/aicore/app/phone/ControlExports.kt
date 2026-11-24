@@ -11,10 +11,7 @@ import android.os.Looper
 import android.os.UserManager
 import android.provider.DocumentsContract
 import android.view.View
-import android.view.ViewGroup.LayoutParams.MATCH_PARENT
-import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.webkit.CookieManager
-import android.widget.TextView
 import dev.aicore.app.R
 import dev.aicore.app.phone.browser.BrowserAddress
 import dev.aicore.app.phone.browser.BrowserHistory
@@ -22,8 +19,10 @@ import dev.aicore.app.phone.browser.BrowserProtectedMedia
 import org.json.JSONArray
 import org.json.JSONObject
 import smallthingz.ui.reverb.ReverbConfirmationSheet
+import smallthingz.ui.reverb.ReverbTransferAction
+import smallthingz.ui.reverb.ReverbTransferDirection
+import smallthingz.ui.reverb.ReverbTransferSettings
 import smallthingz.ui.components.NativeGroupLayout
-import smallthingz.ui.components.NativeSettingsRow
 import java.io.File
 import java.io.IOException
 import java.lang.ref.WeakReference
@@ -57,13 +56,9 @@ internal class ControlExports(
     private var importReading = false
     @Volatile private var importGeneration = 0
     private var importDraft: ControlImport? = null
-    private val importIcon by lazy { activity.getDrawable(R.drawable.rc_material_file_download)?.mutate() }
-    private val exportIcons by lazy {
-        Kind.entries.associateWith { activity.getDrawable(R.drawable.rc_material_file_upload)?.mutate() }
-    }
-    private lateinit var importRow: NativeSettingsRow
-    private lateinit var exportRows: Map<Kind, NativeSettingsRow>
-    private lateinit var transferStatus: TextView
+    private enum class TransferAction { IMPORT, SETTINGS, BROWSER }
+    private lateinit var transfers: ReverbTransferSettings<TransferAction>
+    private val importRow get() = transfers.anchor(TransferAction.IMPORT)
     private lateinit var stillAllowed: () -> Boolean
     private lateinit var refreshSettings: () -> Unit
     val documentPickerInFlight get() = pending != null || importInPicker
@@ -116,6 +111,7 @@ internal class ControlExports(
 
     fun close() {
         dismissConfirmation()
+        if (::transfers.isInitialized) transfers.close()
         observers.removeAll { it.get() == null || it.get() === this }
     }
 
@@ -127,36 +123,32 @@ internal class ControlExports(
     ) {
         this.stillAllowed = stillAllowed
         this.refreshSettings = refreshSettings
-        fun row(divider: Boolean) = NativeSettingsRow(activity, style.componentPalette).apply {
-            filterTouchesWhenObscured = true
-            group.addRow(this, NativeGroupLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { dividerTop = divider })
+        if (::transfers.isInitialized) transfers.close()
+        transfers = ReverbTransferSettings(group, style.reverbTheme, transferActions(false)) { action ->
+            if (activity.hasWindowFocus()) {
+                if (action == TransferAction.IMPORT) chooseImport()
+                else confirm(transfers.anchor(action), Kind.valueOf(action.name), stillAllowed)
+            }
         }
-        importRow = row(false)
-        exportRows = Kind.entries.associateWith { row(true) }
-        transferStatus = style.text(secondary = true).apply {
-            setPaddingRelative(style.dp(16), style.dp(8), style.dp(16), style.dp(12))
-            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+    }
+
+    private fun transferActions(enabled: Boolean): List<ReverbTransferAction<TransferAction>> = buildList {
+        add(ReverbTransferAction(TransferAction.IMPORT, activity.getString(R.string.rc_transfer_import_backup),
+            activity.getString(R.string.rc_transfer_import_backup_detail), ReverbTransferDirection.IMPORT,
+            enabled && !browserQueued))
+        Kind.entries.forEach { kind ->
+            add(ReverbTransferAction(TransferAction.valueOf(kind.name), activity.getString(kind.title),
+                activity.getString(kind.detail), ReverbTransferDirection.EXPORT,
+                enabled && (kind != Kind.BROWSER || !browserQueued)))
         }
-        group.addRow(transferStatus, NativeGroupLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
     }
 
     fun renderSettings() {
-        if (!::importRow.isInitialized) return
+        if (!::transfers.isInitialized) return
         if (importDraft != null && confirmation == null && activity.hasWindowFocus() &&
             (!stillAllowed() || !isUnlocked(activity))
         ) dismissConfirmation()
-        val enabled = stillAllowed() && !busy
-        importRow.bind(activity.getString(R.string.rc_transfer_import_backup), activity.getString(R.string.rc_transfer_import_backup_detail), icon = importIcon, onClick = if (enabled && !browserQueued) ({
-            if (activity.hasWindowFocus()) chooseImport()
-        }) else null)
-        exportRows.forEach { (kind, row) ->
-            val available = kind != Kind.BROWSER || !browserQueued
-            row.bind(activity.getString(kind.title), activity.getString(kind.detail), icon = exportIcons.getValue(kind), onClick = if (enabled && available) ({
-                if (activity.hasWindowFocus()) confirm(row, kind, stillAllowed)
-            }) else null)
-        }
-        transferStatus.text = status
-        transferStatus.visibility = if (status.isNotEmpty()) View.VISIBLE else View.GONE
+        transfers.bind(transferActions(stillAllowed() && !busy), status)
         if (importDraft != null && confirmation == null && activity.hasWindowFocus()) reviewImport()
     }
 
