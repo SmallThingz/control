@@ -3,15 +3,26 @@ use serde_json::{Map, Value};
 
 const MAX_JSON_BYTES: usize = 16 * 1024;
 const MAX_CURSOR_BYTES: usize = 4096;
+const MAX_PROVIDERS: usize = 32;
+const MAX_LABEL_BYTES: usize = 256;
+const MAX_DESCRIPTION_BYTES: usize = 512;
 
 #[derive(Clone, Copy, Deserialize, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ProviderOperation {
     Providers,
     Discover,
+    Plugins,
     RequestEnable,
     Tools,
     Call,
+}
+
+#[derive(Clone, Copy, Deserialize, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PluginMode {
+    Active,
+    Inactive,
 }
 
 #[derive(Clone, Deserialize, Serialize)]
@@ -19,6 +30,11 @@ pub enum ProviderOperation {
 pub enum ProviderRequest {
     Providers {},
     Discover {},
+    Plugins {
+        mode: PluginMode,
+        #[serde(default)]
+        show_tools: bool,
+    },
     RequestEnable {
         provider: String,
     },
@@ -42,6 +58,7 @@ impl ProviderRequest {
         match self {
             Self::Providers {} => ProviderOperation::Providers,
             Self::Discover {} => ProviderOperation::Discover,
+            Self::Plugins { .. } => ProviderOperation::Plugins,
             Self::RequestEnable { .. } => ProviderOperation::RequestEnable,
             Self::Tools { .. } => ProviderOperation::Tools,
             Self::Call { .. } => ProviderOperation::Call,
@@ -52,6 +69,7 @@ impl ProviderRequest {
         bounded_json(self)
             && match self {
                 Self::Providers {} | Self::Discover {} => true,
+                Self::Plugins { mode, show_tools } => *mode == PluginMode::Active || !show_tools,
                 Self::RequestEnable { provider } => valid_provider(provider),
                 Self::Tools {
                     provider,
@@ -107,6 +125,12 @@ impl ProviderResult {
                 Self::Ok { op, value } if *op == request.operation() => match op {
                     ProviderOperation::Providers => valid_providers(value),
                     ProviderOperation::Discover => valid_catalog(value),
+                    ProviderOperation::Plugins => match request {
+                        ProviderRequest::Plugins { mode, show_tools } => {
+                            valid_plugins(value, *mode, *show_tools)
+                        }
+                        _ => false,
+                    },
                     ProviderOperation::RequestEnable => match request {
                         ProviderRequest::RequestEnable { provider } => {
                             value.len() == 2
@@ -154,6 +178,26 @@ fn valid_cursor(cursor: &str) -> bool {
     (1..=MAX_CURSOR_BYTES).contains(&cursor.len())
 }
 
+fn valid_description(description: &str) -> bool {
+    description.len() <= MAX_DESCRIPTION_BYTES
+        && description.chars().all(|ch| {
+            !ch.is_control() && !matches!(ch, '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
+        })
+}
+
+fn valid_provider_label(provider: &Map<String, Value>) -> bool {
+    provider
+        .get("label")
+        .and_then(Value::as_str)
+        .is_some_and(|label| label.len() <= MAX_LABEL_BYTES)
+}
+
+fn valid_optional_description(provider: &Map<String, Value>) -> bool {
+    provider
+        .get("description")
+        .is_none_or(|description| description.as_str().is_some_and(valid_description))
+}
+
 fn valid_providers(value: &Map<String, Value>) -> bool {
     value.len() == 1
         && value
@@ -162,12 +206,13 @@ fn valid_providers(value: &Map<String, Value>) -> bool {
             .is_some_and(|providers| {
                 providers.iter().all(|entry| {
                     entry.as_object().is_some_and(|provider| {
-                        provider.len() == 3
+                        provider.len() == 3 + usize::from(provider.contains_key("description"))
                             && provider
                                 .get("id")
                                 .and_then(Value::as_str)
                                 .is_some_and(valid_provider)
                             && provider.get("label").is_some_and(Value::is_string)
+                            && valid_optional_description(provider)
                             && provider
                                 .get("route_ref")
                                 .and_then(Value::as_str)
@@ -183,22 +228,71 @@ fn valid_catalog(value: &Map<String, Value>) -> bool {
             .get("providers")
             .and_then(Value::as_array)
             .is_some_and(|providers| {
-                providers.len() <= 32
+                providers.len() <= MAX_PROVIDERS
                     && providers.iter().all(|entry| {
                         entry.as_object().is_some_and(|provider| {
-                            provider.len() == 3
+                            provider.len() == 3 + usize::from(provider.contains_key("description"))
                                 && provider
                                     .get("id")
                                     .and_then(Value::as_str)
                                     .is_some_and(valid_provider)
-                                && provider
-                                    .get("label")
-                                    .and_then(Value::as_str)
-                                    .is_some_and(|label| label.len() <= 256)
+                                && valid_provider_label(provider)
+                                && valid_optional_description(provider)
                                 && provider.get("enabled").is_some_and(Value::is_boolean)
                         })
                     })
             })
+}
+
+fn valid_plugins(value: &Map<String, Value>, mode: PluginMode, show_tools: bool) -> bool {
+    let active = mode == PluginMode::Active;
+    (active || !show_tools)
+        && value.len() == 2
+        && value.get("mode").and_then(Value::as_str)
+            == Some(if active { "active" } else { "inactive" })
+        && value
+            .get("providers")
+            .and_then(Value::as_array)
+            .is_some_and(|providers| {
+                providers.len() <= MAX_PROVIDERS
+                    && providers.iter().all(|entry| {
+                        entry.as_object().is_some_and(|provider| {
+                            provider.len() == 3 + usize::from(active) + usize::from(show_tools)
+                                && provider
+                                    .get("id")
+                                    .and_then(Value::as_str)
+                                    .is_some_and(valid_provider)
+                                && valid_provider_label(provider)
+                                && provider
+                                    .get("description")
+                                    .and_then(Value::as_str)
+                                    .is_some_and(valid_description)
+                                && (!active
+                                    || provider
+                                        .get("route_ref")
+                                        .and_then(Value::as_str)
+                                        .is_some_and(valid_route))
+                                && (!show_tools
+                                    || provider
+                                        .get("tools")
+                                        .and_then(Value::as_object)
+                                        .is_some_and(valid_plugin_tools))
+                        })
+                    })
+            })
+}
+
+fn valid_plugin_tools(value: &Map<String, Value>) -> bool {
+    if !value
+        .keys()
+        .all(|key| matches!(key.as_str(), "tools" | "nextCursor"))
+    {
+        return false;
+    }
+    // Nested tools/list results omit the standalone operation's receipt envelope.
+    let mut complete = value.clone();
+    complete.insert("resultType".into(), Value::String("complete".into()));
+    valid_tools(&complete)
 }
 
 fn valid_tools(value: &Map<String, Value>) -> bool {
@@ -243,20 +337,490 @@ fn valid_call(value: &Map<String, Value>) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::report::Report;
-    use crate::state::{AppControlAdmission, Continuations, Hub, allowed_action};
-    use axum::http::StatusCode;
     use serde_json::json;
 
     const PROVIDER: &str = "example.provider/example.provider.Service";
     const REF: &str = "0123456789abcdef0123456789abcdef";
 
-    fn call(arguments: Value) -> ProviderRequest {
+    pub(super) fn call(arguments: Value) -> ProviderRequest {
         serde_json::from_value(json!({
             "op": "call", "provider": PROVIDER, "route_ref": REF, "tool": "get_status",
             "arguments": arguments
         }))
         .unwrap()
+    }
+
+    fn plugins(mode: PluginMode, show_tools: bool) -> ProviderRequest {
+        ProviderRequest::Plugins { mode, show_tools }
+    }
+
+    pub(super) fn plugin_row(mode: PluginMode, show_tools: bool) -> Value {
+        let mut row = json!({"id": PROVIDER, "label": "Example", "description": ""});
+        if mode == PluginMode::Active {
+            row["route_ref"] = json!(REF);
+        }
+        if show_tools {
+            row["tools"] = json!({"tools": [{"name": "get_status", "inputSchema": {}}]});
+        }
+        row
+    }
+
+    fn plugin_result(mode: PluginMode, rows: Vec<Value>) -> ProviderResult {
+        ProviderResult::Ok {
+            op: ProviderOperation::Plugins,
+            value: json!({"mode": mode, "providers": rows})
+                .as_object()
+                .unwrap()
+                .clone(),
+        }
+    }
+
+    #[test]
+    fn plugin_requests_require_explicit_modes_and_boolean_options() {
+        for mode in [PluginMode::Active, PluginMode::Inactive] {
+            let wire = json!({"op": "plugins", "mode": mode});
+            let request: ProviderRequest = serde_json::from_value(wire).unwrap();
+            assert!(request.valid());
+            assert!(request.operation() == ProviderOperation::Plugins);
+            assert_eq!(
+                serde_json::to_value(request).unwrap(),
+                json!({
+                    "op": "plugins", "mode": mode, "show_tools": false
+                })
+            );
+        }
+        assert!(plugins(PluginMode::Active, true).valid());
+        let inactive_tools: ProviderRequest = serde_json::from_value(json!({
+            "op": "plugins", "mode": "inactive", "show_tools": true
+        }))
+        .unwrap();
+        assert!(!inactive_tools.valid());
+        assert!(!plugin_result(PluginMode::Inactive, vec![]).valid(&inactive_tools));
+
+        for mode in [
+            json!(null),
+            json!(true),
+            json!(0),
+            json!(""),
+            json!("all"),
+            json!("Active"),
+            json!("inactive "),
+        ] {
+            assert!(
+                serde_json::from_value::<ProviderRequest>(json!({
+                    "op": "plugins", "mode": mode
+                }))
+                .is_err()
+            );
+        }
+        assert!(serde_json::from_value::<ProviderRequest>(json!({"op": "plugins"})).is_err());
+        for option in [json!(null), json!(0), json!("false"), json!([]), json!({})] {
+            assert!(
+                serde_json::from_value::<ProviderRequest>(json!({
+                    "op": "plugins", "mode": "active", "show_tools": option
+                }))
+                .is_err()
+            );
+        }
+        for field in [
+            "name",
+            "provider",
+            "route_ref",
+            "tool",
+            "arguments",
+            "cursor",
+            "enabled",
+        ] {
+            let mut wire = json!({"op": "plugins", "mode": "active"});
+            wire[field] = json!("unexpected");
+            assert!(
+                serde_json::from_value::<ProviderRequest>(wire).is_err(),
+                "{field}"
+            );
+        }
+        for op in ["providers", "discover"] {
+            let request: ProviderRequest = serde_json::from_value(json!({"op": op})).unwrap();
+            assert!(request.valid());
+            assert!(
+                serde_json::from_value::<ProviderRequest>(json!({"op": op, "mode": "active"}))
+                    .is_err()
+            );
+        }
+    }
+
+    #[test]
+    fn plugin_receipts_match_the_requested_mode_and_exact_envelope() {
+        for mode in [PluginMode::Active, PluginMode::Inactive] {
+            let request = plugins(mode, false);
+            let other = if mode == PluginMode::Active {
+                PluginMode::Inactive
+            } else {
+                PluginMode::Active
+            };
+            assert!(plugin_result(mode, vec![]).valid(&request));
+            assert!(plugin_result(mode, vec![plugin_row(mode, false)]).valid(&request));
+            assert!(!plugin_result(other, vec![]).valid(&request));
+            for value in [
+                json!({"providers": []}),
+                json!({"mode": null, "providers": []}),
+                json!({"mode": "all", "providers": []}),
+                json!({"mode": mode}),
+                json!({"mode": mode, "providers": {}}),
+                json!({"mode": mode, "providers": [], "route_ref": REF}),
+                json!({"mode": mode, "providers": [], "resultType": "complete"}),
+            ] {
+                let result = ProviderResult::Ok {
+                    op: ProviderOperation::Plugins,
+                    value: value.as_object().unwrap().clone(),
+                };
+                assert!(!result.valid(&request), "{value}");
+            }
+            for row in [json!(null), json!("provider"), json!([]), json!({})] {
+                assert!(!plugin_result(mode, vec![row]).valid(&request));
+            }
+            for op in [
+                ProviderOperation::Providers,
+                ProviderOperation::Discover,
+                ProviderOperation::RequestEnable,
+                ProviderOperation::Tools,
+                ProviderOperation::Call,
+            ] {
+                let result = ProviderResult::Ok {
+                    op,
+                    value: json!({"mode": mode, "providers": []})
+                        .as_object()
+                        .unwrap()
+                        .clone(),
+                };
+                assert!(!result.valid(&request));
+                assert!(
+                    !ProviderResult::Error {
+                        op,
+                        error: ProviderError::ProviderDenied
+                    }
+                    .valid(&request)
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn active_rows_require_routes_and_tools_exactly_when_requested() {
+        for show_tools in [false, true] {
+            let request = plugins(PluginMode::Active, show_tools);
+            let row = plugin_row(PluginMode::Active, show_tools);
+            assert!(plugin_result(PluginMode::Active, vec![row.clone()]).valid(&request));
+            for field in row.as_object().unwrap().keys() {
+                let mut missing = row.clone();
+                missing.as_object_mut().unwrap().remove(field);
+                assert!(
+                    !plugin_result(PluginMode::Active, vec![missing]).valid(&request),
+                    "{field}"
+                );
+            }
+            for route in [
+                json!(null),
+                json!(17),
+                json!(""),
+                json!("0".repeat(31)),
+                json!("0".repeat(33)),
+                json!("A".repeat(32)),
+                json!("g".repeat(32)),
+                json!("é".repeat(16)),
+            ] {
+                let mut invalid = row.clone();
+                invalid["route_ref"] = route;
+                assert!(!plugin_result(PluginMode::Active, vec![invalid]).valid(&request));
+            }
+            for field in ["enabled", "call", "provider", "uid", "_meta"] {
+                let mut extra = row.clone();
+                extra[field] = json!(true);
+                assert!(
+                    !plugin_result(PluginMode::Active, vec![extra]).valid(&request),
+                    "{field}"
+                );
+            }
+            let other_shape = plugin_row(PluginMode::Active, !show_tools);
+            assert!(!plugin_result(PluginMode::Active, vec![other_shape]).valid(&request));
+        }
+    }
+
+    #[test]
+    fn inactive_rows_cannot_publish_capabilities_or_approval_state() {
+        let request = plugins(PluginMode::Inactive, false);
+        let row = plugin_row(PluginMode::Inactive, false);
+        for field in ["id", "label", "description"] {
+            let mut missing = row.clone();
+            missing.as_object_mut().unwrap().remove(field);
+            assert!(!plugin_result(PluginMode::Inactive, vec![missing]).valid(&request));
+        }
+        for (field, capability) in [
+            ("route_ref", json!(REF)),
+            ("tools", json!({"tools": []})),
+            ("call", json!({"tool": "get_status"})),
+            ("enabled", json!(true)),
+            ("request_enable", json!(true)),
+            ("provider", json!(PROVIDER)),
+        ] {
+            let mut extra = row.clone();
+            extra[field] = capability.clone();
+            assert!(
+                !plugin_result(PluginMode::Inactive, vec![extra]).valid(&request),
+                "{field}"
+            );
+            let mut substituted = row.clone();
+            substituted.as_object_mut().unwrap().remove("description");
+            substituted[field] = capability;
+            assert!(
+                !plugin_result(PluginMode::Inactive, vec![substituted]).valid(&request),
+                "{field}"
+            );
+        }
+        assert!(
+            !plugin_result(
+                PluginMode::Inactive,
+                vec![plugin_row(PluginMode::Active, false)]
+            )
+            .valid(&request)
+        );
+    }
+
+    #[test]
+    fn nested_tools_reuse_standalone_schema_validation_without_receipt_metadata() {
+        let request = plugins(PluginMode::Active, true);
+        for tools in [
+            json!({"tools": []}),
+            json!({"tools": [{"name": "get_status", "inputSchema": {}}]}),
+            json!({"tools": [], "nextCursor": "é".repeat(MAX_CURSOR_BYTES / 2)}),
+        ] {
+            let mut row = plugin_row(PluginMode::Active, true);
+            row["tools"] = tools.clone();
+            assert!(plugin_result(PluginMode::Active, vec![row]).valid(&request));
+            let mut standalone = tools.as_object().unwrap().clone();
+            assert!(!valid_tools(&standalone));
+            standalone.insert("resultType".into(), json!("complete"));
+            assert!(valid_tools(&standalone));
+        }
+        for tools in [
+            json!(null),
+            json!([]),
+            json!({}),
+            json!({"tools": {}}),
+            json!({"tools": [], "resultType": "complete"}),
+            json!({"tools": [], "_meta": {}}),
+            json!({"tools": [], "nextCursor": null}),
+            json!({"tools": [], "nextCursor": ""}),
+            json!({"tools": [], "nextCursor": "é".repeat(MAX_CURSOR_BYTES / 2 + 1)}),
+            json!({"tools": [null]}),
+            json!({"tools": [{"name": "bad/name", "inputSchema": {}}]}),
+            json!({"tools": [{"name": "", "inputSchema": {}}]}),
+            json!({"tools": [{"name": "x".repeat(129), "inputSchema": {}}]}),
+            json!({"tools": [{"name": "get_status"}]}),
+            json!({"tools": [{"name": "get_status", "inputSchema": []}]}),
+        ] {
+            let mut row = plugin_row(PluginMode::Active, true);
+            row["tools"] = tools.clone();
+            assert!(
+                !plugin_result(PluginMode::Active, vec![row]).valid(&request),
+                "{tools}"
+            );
+        }
+    }
+
+    #[test]
+    fn descriptions_are_required_plain_text_bounded_in_utf8_bytes() {
+        for mode in [PluginMode::Active, PluginMode::Inactive] {
+            let request = plugins(mode, false);
+            for description in [
+                "".into(),
+                "x".repeat(512),
+                "é".repeat(256),
+                "🦀".repeat(128),
+                "Use https://example.test [link](url) $(command) <tag>".into(),
+            ] {
+                let mut row = plugin_row(mode, false);
+                row["description"] = json!(description);
+                assert!(plugin_result(mode, vec![row]).valid(&request));
+            }
+            for description in [
+                json!(null),
+                json!(42),
+                json!([]),
+                json!("x".repeat(513)),
+                json!("é".repeat(257)),
+                json!("🦀".repeat(129)),
+            ] {
+                let mut row = plugin_row(mode, false);
+                row["description"] = description;
+                assert!(!plugin_result(mode, vec![row]).valid(&request));
+            }
+            for codepoint in (0..=0x1f)
+                .chain(0x7f..=0x9f)
+                .chain(0x202a..=0x202e)
+                .chain(0x2066..=0x2069)
+            {
+                let mut row = plugin_row(mode, false);
+                row["description"] =
+                    json!(format!("before{}after", char::from_u32(codepoint).unwrap()));
+                assert!(
+                    !plugin_result(mode, vec![row]).valid(&request),
+                    "U+{codepoint:04X}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn plugin_ids_and_labels_keep_their_wire_limits() {
+        for mode in [PluginMode::Active, PluginMode::Inactive] {
+            let request = plugins(mode, false);
+            for id in [
+                json!(null),
+                json!(""),
+                json!("package"),
+                json!("/Service"),
+                json!("package/"),
+                json!("package/Service/other"),
+                json!("package/white space"),
+                json!("package/\u{0000}"),
+                json!(format!("package/{}", "x".repeat(505))),
+            ] {
+                let mut row = plugin_row(mode, false);
+                row["id"] = id;
+                assert!(!plugin_result(mode, vec![row]).valid(&request));
+            }
+            for label in ["".into(), "x".repeat(256), "é".repeat(128), "🦀".repeat(64)] {
+                let mut row = plugin_row(mode, false);
+                row["label"] = json!(label);
+                assert!(plugin_result(mode, vec![row]).valid(&request));
+            }
+            for label in [
+                json!(null),
+                json!(true),
+                json!("x".repeat(257)),
+                json!("é".repeat(129)),
+                json!("🦀".repeat(65)),
+            ] {
+                let mut row = plugin_row(mode, false);
+                row["label"] = label;
+                assert!(!plugin_result(mode, vec![row]).valid(&request));
+            }
+        }
+    }
+
+    #[test]
+    fn legacy_lists_accept_missing_descriptions_and_validate_present_descriptions() {
+        for request in [ProviderRequest::Providers {}, ProviderRequest::Discover {}] {
+            let mut row = json!({"id": PROVIDER, "label": "Example"});
+            if matches!(request, ProviderRequest::Providers {}) {
+                row["route_ref"] = json!(REF);
+            } else {
+                row["enabled"] = json!(false);
+            }
+            let valid = |row| {
+                ProviderResult::Ok {
+                    op: request.operation(),
+                    value: json!({"providers": [row]}).as_object().unwrap().clone(),
+                }
+                .valid(&request)
+            };
+            assert!(valid(row.clone()));
+            for description in ["", "Example integration", &"é".repeat(256)] {
+                row["description"] = json!(description);
+                assert!(valid(row.clone()));
+            }
+            for description in [
+                json!(null),
+                json!(42),
+                json!("x".repeat(513)),
+                json!("é".repeat(257)),
+                json!("unsafe\ntext"),
+                json!("unsafe\u{202e}text"),
+            ] {
+                row["description"] = description;
+                assert!(!valid(row.clone()));
+            }
+            row["description"] = json!("");
+            row["tools"] = json!({"tools": []});
+            assert!(!valid(row.clone()));
+            row.as_object_mut().unwrap().remove("description");
+            assert!(!valid(row));
+        }
+    }
+
+    #[test]
+    fn legacy_providers_keep_accepting_labels_and_counts_from_old_clients() {
+        let row = json!({"id": PROVIDER, "label": "x".repeat(257), "route_ref": REF});
+        let result = ProviderResult::Ok {
+            op: ProviderOperation::Providers,
+            value: json!({"providers": vec![row; MAX_PROVIDERS + 1]})
+                .as_object()
+                .unwrap()
+                .clone(),
+        };
+        assert!(result.valid(&ProviderRequest::Providers {}));
+    }
+
+    #[test]
+    fn plugins_enforce_entry_and_serialized_json_limits_including_nested_tools() {
+        for mode in [PluginMode::Active, PluginMode::Inactive] {
+            let request = plugins(mode, false);
+            let row = plugin_row(mode, false);
+            assert!(plugin_result(mode, vec![row.clone(); MAX_PROVIDERS]).valid(&request));
+            assert!(!plugin_result(mode, vec![row.clone(); MAX_PROVIDERS + 1]).valid(&request));
+            for text in ["é".repeat(256), "\"".repeat(512)] {
+                let mut large = row.clone();
+                large["label"] = json!("x".repeat(256));
+                large["description"] = json!(text);
+                assert!(plugin_result(mode, vec![large.clone()]).valid(&request));
+                let report = plugin_result(mode, vec![large; MAX_PROVIDERS]);
+                assert!(serde_json::to_vec(&report).unwrap().len() > MAX_JSON_BYTES);
+                assert!(!report.valid(&request));
+            }
+        }
+        let request = plugins(PluginMode::Active, true);
+        let mut row = plugin_row(PluginMode::Active, true);
+        let overhead = serde_json::to_vec(&plugin_result(PluginMode::Active, vec![row.clone()]))
+            .unwrap()
+            .len();
+        row["tools"]["tools"][0]["description"] = json!("");
+        let empty = serde_json::to_vec(&plugin_result(PluginMode::Active, vec![row.clone()]))
+            .unwrap()
+            .len();
+        assert!(empty > overhead);
+        row["tools"]["tools"][0]["description"] = json!("x".repeat(MAX_JSON_BYTES - empty));
+        let exact = plugin_result(PluginMode::Active, vec![row.clone()]);
+        assert_eq!(serde_json::to_vec(&exact).unwrap().len(), MAX_JSON_BYTES);
+        assert!(exact.valid(&request));
+        row["tools"]["tools"][0]["description"] = json!("x".repeat(MAX_JSON_BYTES - empty + 1));
+        assert!(!plugin_result(PluginMode::Active, vec![row]).valid(&request));
+    }
+
+    #[test]
+    fn stale_and_denied_provider_errors_remain_tied_to_the_requested_operation() {
+        for request in [
+            plugins(PluginMode::Active, true),
+            plugins(PluginMode::Inactive, false),
+            call(json!({})),
+            ProviderRequest::RequestEnable {
+                provider: PROVIDER.into(),
+            },
+        ] {
+            for error in [
+                ProviderError::ProviderChanged,
+                ProviderError::ProviderDenied,
+                ProviderError::ProviderDisabled,
+                ProviderError::ProviderConsentInApp,
+            ] {
+                let result = ProviderResult::Error {
+                    op: request.operation(),
+                    error,
+                };
+                assert!(result.valid(&request));
+                let serialized = serde_json::to_value(result).unwrap();
+                assert!(serialized.get("value").is_none());
+            }
+        }
     }
 
     #[test]
@@ -295,6 +859,194 @@ mod tests {
         }))
         .unwrap();
         assert!(!report.valid(&request));
+    }
+}
+
+#[cfg(test)]
+mod integration_tests {
+    use super::tests::{call, plugin_row};
+    use super::*;
+    use crate::report::Report;
+    use crate::state::{AppControlAdmission, Continuations, Hub, allowed_action};
+    use axum::http::StatusCode;
+    use serde_json::json;
+
+    const PROVIDER: &str = "example.provider/example.provider.Service";
+    const REF: &str = "0123456789abcdef0123456789abcdef";
+
+    #[test]
+    fn plugin_jobs_keep_android_pairing_mode_binding_and_receipt_proofs() {
+        for mode in [PluginMode::Active, PluginMode::Inactive] {
+            let request = ProviderRequest::Plugins {
+                mode,
+                show_tools: false,
+            };
+            let mut hub = Hub::default();
+            assert!(
+                hub.submit_provider("owner", request.clone(), Continuations::default())
+                    .is_err()
+            );
+            hub.connect(
+                vec!["termux".into()],
+                AppControlAdmission::Unadmitted,
+                vec![],
+                0,
+            )
+            .unwrap();
+            assert!(
+                hub.submit_provider("owner", request.clone(), Continuations::default())
+                    .is_err()
+            );
+            hub.add_targets(vec!["android".into()], vec![]).unwrap();
+            assert!(
+                hub.submit_provider(
+                    "owner",
+                    ProviderRequest::Plugins {
+                        mode: PluginMode::Inactive,
+                        show_tools: true
+                    },
+                    Continuations::default()
+                )
+                .is_err()
+            );
+            let submitted = hub
+                .submit_provider(
+                    "owner",
+                    request,
+                    Continuations {
+                        receipt: true,
+                        ..Continuations::default()
+                    },
+                )
+                .unwrap();
+            let id = submitted["id"].as_str().unwrap();
+            let proof = submitted["receipt_proof"].as_str().unwrap();
+            let polled = hub.poll();
+            assert_eq!(polled["request"]["target"], "android");
+            assert_eq!(
+                polled["request"]["provider_request"],
+                json!({
+                    "op": "plugins", "mode": mode, "show_tools": false
+                })
+            );
+            assert!(polled.get("integration_offer").is_none());
+            hub.claim(id).unwrap();
+            let other = if mode == PluginMode::Active {
+                PluginMode::Inactive
+            } else {
+                PluginMode::Active
+            };
+            let mismatch: Report = serde_json::from_value(json!({
+                "mcp_result": {"op": "plugins", "status": "ok", "value": {"mode": other, "providers": []}}
+            })).unwrap();
+            assert_eq!(
+                hub.finish(id, "completed", Some(mismatch), None),
+                Err(StatusCode::BAD_REQUEST)
+            );
+            let row = plugin_row(mode, false);
+            let report: Report = serde_json::from_value(json!({
+                "mcp_result": {"op": "plugins", "status": "ok", "value": {"mode": mode, "providers": [row]}}
+            })).unwrap();
+            hub.finish(id, "completed", Some(report), None).unwrap();
+            assert!(hub.receipt("another owner", id).is_err());
+            assert!(hub.receipt_with_proof(id, "wrong proof").is_err());
+            let receipt = hub.receipt_with_proof(id, proof).unwrap();
+            assert_eq!(receipt["mcp_result"]["value"]["providers"][0], row);
+        }
+    }
+
+    #[test]
+    fn discovery_does_not_turn_request_enable_into_automatic_approval() {
+        let mut hub = Hub::default();
+        hub.connect(
+            vec!["android".into()],
+            AppControlAdmission::Enabled,
+            vec![],
+            0,
+        )
+        .unwrap();
+        let discovery = hub
+            .submit_provider(
+                "owner",
+                ProviderRequest::Plugins {
+                    mode: PluginMode::Inactive,
+                    show_tools: false,
+                },
+                Continuations::default(),
+            )
+            .unwrap();
+        let discovery_id = discovery["id"].as_str().unwrap();
+        assert!(hub.poll().get("integration_offer").is_none());
+        hub.claim(discovery_id).unwrap();
+        let report: Report = serde_json::from_value(json!({
+            "mcp_result": {"op": "plugins", "status": "ok", "value": {
+                "mode": "inactive", "providers": [plugin_row(PluginMode::Inactive, false)]
+            }}
+        }))
+        .unwrap();
+        hub.finish(discovery_id, "completed", Some(report), None)
+            .unwrap();
+        let submitted = hub
+            .submit_provider(
+                "owner",
+                ProviderRequest::RequestEnable {
+                    provider: PROVIDER.into(),
+                },
+                Continuations::default(),
+            )
+            .unwrap();
+        let id = submitted["id"].as_str().unwrap();
+        let polled = hub.poll();
+        assert_eq!(
+            polled["integration_offer"]["request"]["provider_request"]["op"],
+            "request_enable"
+        );
+        assert!(polled["integration_offer"]["agent_accept"].is_null());
+        assert!(hub.respond_to_integration("owner", id, true).is_err());
+        hub.observe_visible_approval(Some("another request"));
+        assert!(hub.respond_to_integration("owner", id, true).is_err());
+        hub.observe_visible_approval(Some(id));
+        assert!(
+            hub.respond_to_integration("another owner", id, true)
+                .is_err()
+        );
+        hub.respond_to_integration("owner", id, false).unwrap();
+        assert_eq!(hub.poll()["integration_offer"]["agent_accept"], false);
+        assert!(hub.respond_to_integration("owner", id, true).is_err());
+        hub.finish(id, "denied", None, None).unwrap();
+        assert_eq!(hub.claim(id), Err(StatusCode::CONFLICT));
+        let receipt = hub.receipt("owner", id).unwrap();
+        assert_eq!(receipt["outcome"], "denied");
+        assert!(receipt.get("mcp_result").is_none());
+    }
+
+    #[test]
+    fn provider_changed_receipts_do_not_grant_a_replacement_route() {
+        let mut hub = Hub::default();
+        hub.connect(
+            vec!["android".into()],
+            AppControlAdmission::Unadmitted,
+            vec![],
+            0,
+        )
+        .unwrap();
+        let submitted = hub
+            .submit_provider("owner", call(json!({})), Continuations::default())
+            .unwrap();
+        let id = submitted["id"].as_str().unwrap();
+        assert_eq!(hub.poll()["request"]["provider_request"]["route_ref"], REF);
+        hub.claim(id).unwrap();
+        let report: Report = serde_json::from_value(json!({
+            "mcp_result": {"op": "call", "status": "error", "error": "provider_changed"}
+        }))
+        .unwrap();
+        hub.finish(id, "completed", Some(report), None).unwrap();
+        assert_eq!(
+            hub.receipt("owner", id).unwrap()["mcp_result"],
+            json!({
+                "op": "call", "status": "error", "error": "provider_changed"
+            })
+        );
     }
 
     #[test]
