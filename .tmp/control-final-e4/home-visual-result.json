@@ -1,0 +1,106 @@
+{
+  "schema": "control-e4-home-visual-v1",
+  "app_sha256": "f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e",
+  "source": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9",
+  "library": "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+  "attempt": "final-e4-visible-home-v2",
+  "exit_code": 0,
+  "drained_empty": true,
+  "owned_activity": {
+    "record_id": "167045163",
+    "user": 0,
+    "component": "app.smallthingz.control.uiqa.cloud/dev.aicore.app.phone.PhoneActivity",
+    "task_id": 8831,
+    "root_of_task": true,
+    "launcher_uid": 0,
+    "launcher_package": "com.android.shell"
+  },
+  "logical": {
+    "display": 0,
+    "rotation": 0,
+    "density_dpi": 464,
+    "bounds": [
+      0,
+      250,
+      1220,
+      2202
+    ],
+    "content": [
+      1220,
+      1952
+    ]
+  },
+  "physical": {
+    "frame": [
+      0,
+      250,
+      854,
+      1616
+    ],
+    "size": [
+      854,
+      1366
+    ],
+    "observed_pid": 17791,
+    "observed_uid": 10716,
+    "focusable": true,
+    "source": "same-attempt matched InputDispatcher record; no forced scale"
+  },
+  "image": {
+    "phone_path": "/data/local/tmp/control-qa-active-recovery-20261124/final-e4-visible-home-v2/first-window.png",
+    "bytes": 1579826,
+    "sha256": "ab169303b0212d2ab0bbf6a740ab3d59b85cd18ee7ac83d292c25d7ce82e31d1",
+    "public_copy": false
+  },
+  "visual_review": {
+    "home_controls_readable": true,
+    "full_app_unclipped": true,
+    "settings_button_visible": true,
+    "owned_window_unobscured": true,
+    "home_reached_with_preserved_onboarding": true,
+    "settings_review": false,
+    "empty_editors_verified": false,
+    "ime_tested": false
+  },
+  "preservation": {
+    "schema": 1,
+    "checks": {
+      "same_boot": true,
+      "qa_uid_preserved": true,
+      "qa_uid_isolated": true,
+      "qa_after_hash_expected": true,
+      "onboarding_hash_observed": true,
+      "qa_stable_file_hashes_preserved": true,
+      "production_public_identity_preserved": true,
+      "production_process_samples_equal": true,
+      "production_listener_samples_equal": true,
+      "production_listeners_observed": true,
+      "production_process_observed": true,
+      "inactive_before_and_after": true
+    },
+    "checks_passed": true,
+    "changed_qa_files": [],
+    "same_apk_reinstall": true,
+    "runtime_recovery_established": false,
+    "limits": "File equality is byte equality, not semantic migration acceptance. Active recovery also needs authenticated operations. Production equality covers samples only."
+  },
+  "preservation_note": "same_apk_reinstall=true is the comparator's equality label; this operation performed no installation.",
+  "later_observation": {
+    "wall": 1795552760.133295,
+    "qa_tasks": [
+      "* Task{e2f2e21 #8831 type=standard A=10716:app.smallthingz.control.uiqa.cloud U=0 visible=false visibleRequested=false mode=fullscreen translucent=true sz=1}",
+      "* Task{e2f2e21 #8831 type=standard A=10716:app.smallthingz.control.uiqa.cloud U=0 visible=false visibleRequested=false mode=fullscreen translucent=true sz=1}"
+    ],
+    "qa_activities": [
+      "* Hist  #0: ActivityRecord{167045163 u0 app.smallthingz.control.uiqa.cloud/dev.aicore.app.phone.PhoneActivity t8831}"
+    ],
+    "qa_input": [],
+    "ime": [
+      "false"
+    ],
+    "recording_active": false
+  },
+  "hidden_cause": "unclassified external change; no root UI action after launch",
+  "semantic_inspection": "selected and active snapshots returned unavailable; cause unclassified; no node action dispatched",
+  "production_ready": false
+}
