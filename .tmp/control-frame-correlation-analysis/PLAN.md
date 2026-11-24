@@ -118,6 +118,10 @@ or two presentations. Multiple native numbers/graphics tracks, missing IDs,
 unobserved producer intervals and incomplete slices remain inconclusive.
 Layer generation cannot be established from a name alone. OEM marker/schema
 differences require review; the Android source is not proof of the device binary.
+The v49 importer also suppresses repeated expected-surface tokens per process
+(`frame_timeline_event_parser.cc`, retained source near line 349). Expected-row
+counts therefore cannot establish callback or buffer multiplicity, even when
+the extracted table and exact-token joins are complete.
 
 `sources.json` binds retained small primary-source snapshots. Key sources:
 [Android HWUI marker](https://github.com/aosp-mirror/platform_frameworks_base/blob/android16-release/libs/hwui/renderthread/CanvasContext.cpp),
