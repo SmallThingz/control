@@ -14,26 +14,40 @@ Latest qualification update (the earlier entries below are chronological evidenc
 
 Newest checkpoint:
 
-- Published library `ad9bb92` now passes 557 JVM tests and all **71 actual-device
-  assertions**. [Exact ad9 receipts](qa/20261124-cloud-probe/AD9_DEVICE_EVIDENCE.md)
-  replace speculation about the previous nine failures with successful reruns.
-  All phase sequences and cleanup are complete. The final modal/permission
-  intervals have changed primary client/window metadata, so their isolation
-  remains unproven. The fixture app/files are removed and its claim released.
-- Reducer `18d4256` fixes an empty-comparison reporting gap and passes 32 tests;
-  [the review](qa/20261124-cloud-probe/AD9_METADATA_REVIEW.md) keeps original
-  evidence and attribution limits intact. Coordination messages `21950` and
-  `21966` ask the other QA operator to reconcile handset ownership and overlap.
-  Actual Control QA package identification is being added before its captures.
-- The integrated minified UI QA app built and passes current-product payload
-  inspection and 16 KiB ZIP alignment. All 549 app JVM tests pass. The test APK
-  initially failed R8 on two AndroidX compile-time annotations. Adding the full
-  annotation library exposed its Java compiler enum dependency; `fb48db8` instead
-  applies AndroidX's exact two test-only rules. The corrected aggregate build,
-  final lint report, signed audits and actual app flows remain in progress.
-- Reverb's device coordination messages show active testing, not cancellation.
-  Shared semantic acceptance is still requested in `consistent-ui` message
-  `21924`; publication and passing fixtures do not substitute for owner review.
+- Control `d65f7d2` pins published library `a39b436` (921 source digests).
+  The immutable library passes **561 JVM tests in 93 suites** and all **nine
+  browser attached tests** on CM, including both owner-requested fixes for
+  throwing retirement and reentrant action admission. [Exact evidence](qa/20261124-cloud-probe/A39_BROWSER_EVIDENCE.md)
+  preserves the unchanged endpoint metadata, new unattributed history events
+  and unproven isolation limits. The QA package/display/files are cleaned.
+- Prior ad9 passes all **71 device component assertions** and 557 JVM tests.
+  [Its receipts](qa/20261124-cloud-probe/AD9_DEVICE_EVIDENCE.md) retain the final
+  modal/permission primary-client changes and attribution limits.
+- Integrated ad9 app build `18d4256` passes **549 JVM tests**, full QA lint
+  (**0 errors, 151 warnings**), minified app/test/release assembly and release
+  vital lint (0 errors/warnings). The signed production candidate passes exact
+  signer/current-product/version/16 KiB audits. [Candidate evidence](qa/20261124-release-artifacts/ad9-candidate/README.md)
+  is artifact acceptance only; the newer a39 pin still needs its final app build.
+- Actual QA startup exposed a stripped shared Trace class. Its focused retention
+  fix rebuilt and passed the signed QA audit, then exposed missing Kotlin Lambda
+  in AndroidX Test startup. [The second failed receipt](qa/20261124-control-app/tracefix-startup-failure/README.md)
+  confirms verified identity, no display allocation and unchanged sampled
+  primary state. A complete shared-runtime ABI repair is in progress. Normal
+  app flows have **not passed** and neither failure is a production app crash.
+- Reducer `58adb8e` passes 41 tests, binds either exact QA package, rejects
+  mismatched baselines and reports unqualified OEM focus rows honestly.
+  [Android 16 IME source review](qa/20261124-control-app/IME_FEASIBILITY.md)
+  establishes that the current no-focus-steal display contract cannot qualify
+  real keyboard input. A dedicated environment is needed for that evidence.
+- Reverb remains active. Owner message `22002` accepts shared modal/request,
+  rich-choice and geometry policy; browser implementation objections are fixed
+  in a39 and the passing rerun was sent in `22054`. Final browser acceptance
+  and the owner's full new library revision/ref remain requested.
+- [Paired performance preparation](qa/20261124-control-app/performance/README.md)
+  supplies concrete workloads, declared budgets and a validated offline
+  analyzer (25 synthetic tests), not runtime measurements. Actual normal flows,
+  whole-app performance, real IME/TalkBack, update/recovery and the final common
+  council ballot remain open. No production/main merge or live CM update occurred.
 
 The next bullets are the preceding checkpoint and retain their original status.
 
