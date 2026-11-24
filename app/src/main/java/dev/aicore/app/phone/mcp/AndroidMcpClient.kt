@@ -350,6 +350,22 @@ internal class AndroidMcpClient private constructor(private val context: Context
 
     fun isCurrent(route: AndroidMcpRoute): Boolean = unlocked() && state.isCurrent(route)
 
+    /** Runs on the provider worker; the UI publication guard performs only local route checks. */
+    fun <T> withFinalInstallationCheck(
+        routes: List<AndroidMcpRoute>,
+        isAllowed: () -> Boolean,
+        collect: () -> T,
+    ): T = completeAndroidMcpDiscovery(
+        routes,
+        isAllowed,
+        installedIdentities = {
+            requireUnlocked()
+            discover().associate { it.id to it.identity }
+        },
+        isCurrent = ::isCurrent,
+        collect = collect,
+    )
+
     fun tools(route: AndroidMcpRoute, cursor: String? = null, isAllowed: () -> Boolean): JSONObject {
         val params = AndroidMcpProtocol.toolsParams(cursor)
         return AndroidMcpProtocol.toolsResult(toolRequest(route, isAllowed, "tools/list", params))

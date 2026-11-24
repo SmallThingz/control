@@ -1163,9 +1163,12 @@ internal class PhoneSession(
                                         .put("route_ref", provider.routeRef))
                                 }
                                 if (request.showTools) {
-                                    phoneMcpPluginTools(value) { index ->
-                                        // client.tools validates the provider's tools/list response on this captured route.
-                                        client.tools(authorized[index].route, null, operationAllowed)
+                                    // A later tools call can outlive an earlier provider's installation.
+                                    client.withFinalInstallationCheck(reportRoutes, operationAllowed) {
+                                        phoneMcpPluginTools(value) { index ->
+                                            // client.tools validates the tools/list response on this captured route.
+                                            client.tools(authorized[index].route, null, operationAllowed)
+                                        }
                                     }
                                 }
                             }
