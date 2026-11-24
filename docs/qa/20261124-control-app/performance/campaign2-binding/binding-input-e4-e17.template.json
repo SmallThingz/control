@@ -1,0 +1,148 @@
+{
+  "schema": "control-perf-campaign2-binding-input-v1",
+  "prepared_campaign": {
+    "path": ".tmp/control-performance-replacement-01/campaign-prepared.json",
+    "sha256": "10bb3278fec8e04b9863de934976479f3afc5ac20e0ef4d1649e0ea2276fefaf"
+  },
+  "observer": {
+    "apk": {
+      "path": ".tmp/control-common-physical-floating-v8/control-physical-floating-test.apk",
+      "sha256": "bf76b282748ace5f28b88cd596ad5b751209fe932db77121308736d45a6561cb"
+    },
+    "source_revision": "3c81366aded68f7e79932c47a6b25445f1391db1",
+    "source_inventory": {
+      "path": ".tmp/control-common-physical-floating-v8/source-before.json",
+      "sha256": "a5527233010f04fecff75fa5e3f7edc08f7889bbe21c05333bccb816f3779665"
+    },
+    "build_result": {
+      "path": ".tmp/control-common-physical-floating-v8/build-result.json",
+      "sha256": "aadf7ea7eb534153f81eba1903ff5fa0f8de374ef335815150b9a811869d16ac"
+    },
+    "signer_verification": {
+      "path": ".tmp/control-common-physical-floating-v8/signer-verification.txt",
+      "sha256": "9ee9a1f5f8bd612e7ef194e18ff80cc39a21d22b72d8185c86e65c2e6d8b5fe4"
+    }
+  },
+  "baseline": {
+    "app": {
+      "path": ".tmp/control-perf-baseline/v1/control-uiqa.apk",
+      "sha256": "eae025ec3b49f729c2c379504bb19eb20378b7980a0bb61c8dba72f796894c79"
+    },
+    "source_revision": "058abc651e8f94963518fcfb81737105f26b9cac",
+    "library_revision": "2ad480784da8e6a7724d1081d09b28a095fd9783",
+    "provenance": {
+      "path": ".tmp/control-performance-campaign/build-receipts/baseline-app-common-v3.json",
+      "sha256": "873ab7a070a8427dbed1288b3b5099227923f3f7a5f6299963ebe25f394e58ea"
+    },
+    "abi_check": {
+      "path": ".tmp/control-common-physical-floating-v8/baseline-abi.json",
+      "sha256": "e4e8d8e350e53f19b185686dee641e0236f409cabe8bfbade2d92f869d77f1bb"
+    }
+  },
+  "candidate": {
+    "app": {
+      "path": null,
+      "sha256": null
+    },
+    "source_revision": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9",
+    "library_revision": "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+    "provenance": {
+      "path": null,
+      "sha256": null
+    },
+    "abi_check": {
+      "path": null,
+      "sha256": null
+    }
+  },
+  "original_symbol_review": {
+    "path": null,
+    "sha256": null
+  },
+  "intended_geometry": null,
+  "geometry_evidence": {
+    "path": null,
+    "sha256": null
+  },
+  "floating_launch": {
+    "reference": {
+      "path": null,
+      "sha256": null
+    },
+    "helper": {
+      "path": ".tmp/floating-api-review/control-floating-launch-v2.jar",
+      "sha256": "3a9b37d638a264ad6885de085af092ab3d44b8a0e8ed72ad1729aa64224a98a7"
+    },
+    "device_helper_path": null
+  },
+  "final_predecessor": {
+    "campaign": {
+      "path": ".tmp/control-performance-campaign/campaign.json",
+      "sha256": "2bac8e52d74b2a3ac6c20ef3b2212d58ba5674ab463e2393dbfdb655153ef152"
+    },
+    "archive_manifest": {
+      "path": "docs/qa/20261124-control-app/performance/attempts-b264/manifest.json",
+      "sha256": "1cedf45ce844917c14017902d2d301765daf329006490fc5ba64906633cce9a9"
+    }
+  },
+  "strict_gate_documents": {
+    "README.md": {
+      "path": "docs/qa/20261124-control-app/performance/README.md",
+      "sha256": "4e1cd9eb881656c761ccae8fd20e46570ee1983c59f1c8ec7c0e31dbde033e96"
+    },
+    "FORMAT.md": {
+      "path": "docs/qa/20261124-control-app/performance/FORMAT.md",
+      "sha256": "efc904f04b1a23b8361aef19466bd35b5bb5c790022937b469696f2c89b064fe"
+    }
+  },
+  "observer_protocol_sources": {
+    "collector_source": {
+      "path": "app/src/androidTest/java/dev/aicore/app/phone/qa/ControlPerfMetrics.java",
+      "sha256": "1a48573b8f0c51318f9b4f3cceeb53e382780e9c160e81525811232322cc851e"
+    },
+    "physical_workload_source": {
+      "path": "app/src/androidTest/java/dev/aicore/app/phone/qa/ControlPhysicalPerfTest.java",
+      "sha256": "f2b48d1f107b6523aabfaad9096222c96394e732fe09141245fce9803837179a"
+    },
+    "physical_contract_source": {
+      "path": "app/src/androidTest/java/dev/aicore/app/phone/qa/ControlPhysicalContract.java",
+      "sha256": "c08a094fdf92d837a14e30a2ac6d6ec03e7c35ae3c879842712520166ff1b536"
+    },
+    "physical_runner_source": {
+      "path": "app/src/androidTest/java/dev/aicore/app/phone/qa/ControlPhysicalRunner.java",
+      "sha256": "e0f87f2d34b904ed651ff7e610b23601449895fe43841bb5a39e2ed3e0019366"
+    },
+    "floating_contract_tests": {
+      "path": "app/src/androidTest/java/dev/aicore/app/phone/qa/ControlPhysicalFloatingContractTest.java",
+      "sha256": "47ddc703b702ee9bd98de9e623a2d609e58021c87f6b5c34d0b952686733c7d7"
+    }
+  },
+  "candidate_status": "Prospective e4/e17 preparation only. Exact source is frozen; actual signed QA APK, completed new-build provenance, candidate-v8 ABI, two-app original-symbol review and root-qualified normal flow/fit/IME remain pending. Candidate APK/path and all unknown qualification inputs stay null. Current root_wrapper still pins historical090/107/e17 and must not change until the actual new signed APK hash is available. No binding, start or capture authorized. Preserve107 evidence, binding01 and all failures; retain only unchanged exact baseline/observer/protocol/helper inputs.",
+  "observer_transition": {
+    "declaration": {
+      "path": "docs/qa/20261124-control-app/performance/campaign2-binding/V8_TRANSITION.md",
+      "sha256": "556a5eac54f5f90f8e8a8c4a6949d55d78c058184d2d248f89a53008f8b6124e"
+    },
+    "previous_observer": {
+      "apk": {
+        "path": ".tmp/control-common-physical-floating-v7/control-physical-floating-test.apk",
+        "sha256": "2176278ef6f70b31a291cde4fc09e2c5439da5aae2b904548be32d6772307796"
+      },
+      "source_revision": "7bab758f27b391598d775cc8bee8c25c12b58bca",
+      "source_inventory": {
+        "path": ".tmp/control-common-physical-floating-v7/source-before.json",
+        "sha256": "45796d907c64e429864d8e0eef5a83d7d4d9058493e0e3a125694cc6bfd02236"
+      },
+      "build_result": {
+        "path": ".tmp/control-common-physical-floating-v7/build-result.json",
+        "sha256": "154da694bc1f5a59c804905cbd03b07485bb1a5a2782a738f16d5a9fd75ecd0f"
+      },
+      "signer_verification": {
+        "path": ".tmp/control-common-physical-floating-v7/signer-verification.txt",
+        "sha256": "9ee9a1f5f8bd612e7ef194e18ff80cc39a21d22b72d8185c86e65c2e6d8b5fe4"
+      }
+    },
+    "reviewed_source_commit": "5bbb0a31ef1ee262f18742442304ab330f4f6399"
+  },
+  "floating_window_contract": "external-floating-fresh-v3"
+}
