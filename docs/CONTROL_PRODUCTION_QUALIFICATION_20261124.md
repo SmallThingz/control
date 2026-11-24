@@ -15,9 +15,10 @@ Root reports P3 fixed by **`43c0363`** (separate Settings/provider-consent
 request-code ranges), P2 fixed by **`38c0ac4`** (recheck installations after
 tool collection), and **`e4c20fb`** preserving an empty active catalog without
 rescanning after final admission. Source peer review is clear with that
-correction; **10 focused host discovery tests pass**. The **five request-code
-JUnit cases await the RD full build**. Pascal's new build is authorized; no new
-APK or terminal build result is available in this evidence checkpoint.
+correction; **10 focused host discovery tests pass**. Root now reports the e4
+RD build **running its JVM stage**; the **five request-code JUnit results remain
+pending**. No new APK or terminal build result is available in this evidence
+checkpoint.
 
 The completed **107/e17** artifacts, library ART measurements and manual Home
 observations below remain historical, with their original scopes. They do not
