@@ -14,7 +14,7 @@ import re
 import stat
 import types
 
-ROOT_SHA = None  # Await actual Planck wrapper SHA; no historical-wrapper fallback.
+ROOT_SHA = "e362e55762d065c4876ad6047c232b71106f2d5b0302753508f1abb71c361694"
 ADAPTER_SHA = "f07dfda6c5a4a8818d23d78dd5f72c4a27df266fef8dfcfcdd7451e4aecdadad"
 CAPTURE_SHA = "0b4054dd9b13296303cf3a80c24cce76761800fe7e2e5ecd0dc511395f33a388"
 CONFIG_SHA = "6bf199cb16b1ea72d63f59ebe20c8336d7cd49b03e0b4c5a498163f25817c94b"

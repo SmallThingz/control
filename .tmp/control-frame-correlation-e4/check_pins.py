@@ -1,4 +1,4 @@
-"""Focused host-only checks for the pending e4 binding; no wrapper/device runs."""
+"""Host-only e4 pin/qualification checks; verified wrapper, no device execution."""
 import contextlib
 import hashlib
 import importlib.util
@@ -16,9 +16,17 @@ spec.loader.exec_module(driver)
 
 
 class PinChecks(unittest.TestCase):
+    def root_host_os(self):
+        real_os = driver.os
+        def rooted_info(info):
+            fields = ("st_dev", "st_ino", "st_mode", "st_uid", "st_gid", "st_size", "st_mtime_ns", "st_ctime_ns")
+            return SimpleNamespace(**dict({k: getattr(info, k) for k in fields}, st_uid=0))
+        return SimpleNamespace(**dict(vars(real_os), geteuid=lambda: 0,
+                                      fstat=lambda fd: rooted_info(real_os.fstat(fd))))
+
     def test_actual_signed_identity_and_capture_bindings(self):
         pins = json.loads((HERE / "pins.json").read_text())
-        for key in ("apk", "signing_receipt", "app_audit"):
+        for key in ("apk", "signing_receipt", "app_audit", "root_wrapper"):
             item = pins[key]
             data = Path(item["path"]).read_bytes()
             self.assertEqual((len(data), hashlib.sha256(data).hexdigest()),
@@ -29,28 +37,51 @@ class PinChecks(unittest.TestCase):
         for name, expected in (("capture.py", driver.CAPTURE_SHA),
                                ("frame-correlation.pbtxt", driver.CONFIG_SHA)):
             self.assertEqual(hashlib.sha256((HERE / name).read_bytes()).hexdigest(), expected)
-        self.assertIsNone(pins["root_wrapper"]["sha256"])
+        self.assertEqual(pins["root_wrapper"]["sha256"], driver.ROOT_SHA)
 
-    def test_pending_wrapper_blocks_before_file_open(self):
-        with patch.object(driver, "open", side_effect=AssertionError("must not read wrapper"), create=True):
+    def test_unset_wrapper_still_blocks_before_file_open(self):
+        with patch.object(driver, "ROOT_SHA", None), patch.object(
+                driver, "open", side_effect=AssertionError("must not read wrapper"), create=True):
             with self.assertRaisesRegex(ValueError, "root_wrapper_pin_pending"):
                 driver.wrapper_module(HERE / "not-supplied-wrapper.py")
 
-    def test_all_cli_modes_hold_without_loading_wrapper(self):
-        args = []
-        for name in ("root-wrapper", "adapter", "qa-recovery", "observer"):
+    def test_historical_wrapper_is_rejected(self):
+        pins = json.loads((HERE / "pins.json").read_text())
+        old = Path(pins["root_wrapper"]["path"]).parent / "history/root_wrapper-107-090.py"
+        with patch.object(driver, "os", self.root_host_os()):
+            with self.assertRaisesRegex(ValueError, "wrapper_hash_mismatch"):
+                driver.wrapper_module(old)
+
+    def test_all_cli_modes_hold_on_actual_pending_qualification(self):
+        pins = json.loads((HERE / "pins.json").read_text())
+        qualification = HERE / "qualification.pending.json"
+        args = ["--root-wrapper", pins["root_wrapper"]["path"], "--qualification", str(qualification),
+                "--qualification-sha256", hashlib.sha256(qualification.read_bytes()).hexdigest()]
+        for name in ("adapter", "qa-recovery", "observer"):
             args += ["--" + name, str(HERE / "not-supplied")]
-        for name in ("interface", "plan", "admission", "qualification"):
+        for name in ("interface", "plan", "admission"):
             args += ["--" + name, str(HERE / "not-supplied"), "--" + name + "-sha256", "0" * 64]
-        private_os = SimpleNamespace(**dict(vars(driver.os), geteuid=lambda: 0))
-        with patch.object(driver, "os", private_os), patch.object(
-                driver, "open", side_effect=AssertionError("must not read wrapper"), create=True):
+        private_os = self.root_host_os()
+        original_loader = driver.wrapper_module
+        reads = []
+        def loader(path):
+            wrapper = original_loader(path)  # Real hash-verified Planck source.
+            self.assertEqual(wrapper.APP_IDENTITIES["candidate"], driver.CANDIDATE)
+            wrapper.os = private_os
+            original_verified = wrapper.verified_bytes
+            def verified(path, digest):
+                reads.append(path)
+                return original_verified(path, digest)
+            wrapper.verified_bytes = verified
+            return wrapper
+        with patch.object(driver, "os", private_os), patch.object(driver, "wrapper_module", loader):
             for mode in ("check", "preflight", "run"):
                 with self.subTest(mode=mode), contextlib.redirect_stdout(io.StringIO()) as output:
                     self.assertEqual(driver.main([mode] + args), 1)
                     result = json.loads(output.getvalue())
                     self.assertEqual((result["status"], result["error_type"]), ("held", "ValueError"))
                     self.assertFalse(result["physical_performance_acceptance"])
+        self.assertEqual(reads, [qualification] * 3)  # No interface/helper/observer load.
 
     def test_actual_pending_qualification_blocks_before_interface_read(self):
         path = HERE / "qualification.pending.json"

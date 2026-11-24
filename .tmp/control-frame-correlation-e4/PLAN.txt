@@ -1,14 +1,16 @@
-E4 DIAGNOSTIC PREPARATION — Planck wrapper and physical qualification PENDING.
+E4 DIAGNOSTIC BINDING FINALIZED — actual physical qualification PENDING.
 Signed APK f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e,
 34,564,441 bytes; source e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9 / library e17bec64e38a2d4f1758f993dc1199a57b321a1a.
 pins.json binds the actual APK and signing/audit receipts. No APK copy or install.
 The historical 107 packet and its nine retained tests remain unchanged.
 
-ROOT_SHA=None deliberately blocks check/preflight/run before wrapper file access.
-Finalize only with Planck's actual wrapper bytes/hash and matching API/bindings;
-there is no fallback to the historical wrapper. Update pins/receipt and run the
-affected host integration at that point. Current checks establish pending holds,
-candidate identity and namespace only, not integration with a future wrapper.
+Planck aa1bb32 integrated as 6070b05; root_wrapper.py SHA256
+e362e55762d065c4876ad6047c232b71106f2d5b0302753508f1abb71c361694.
+The verified wrapper differs from historical107 only in candidate APK/source pins;
+its API, adapter/ArmedLaunch and lifecycle remain unchanged. No historical-wrapper
+fallback. validation-wrapper.json records focused host integration and real pending
+qualification holds. Original validation.json/host-pins-01.* remain predecessor
+preparation evidence. No actual qualification or device execution is claimed.
 
 Root owns all CM operations. Use one fresh diagnostic-frame-<id>, candidate/perf-active,
 and raw_transcript_path .tmp/control-frame-correlation-e4/raw/<id>.txt where <id>

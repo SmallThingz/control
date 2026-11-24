@@ -1,5 +1,5 @@
 {
-  "status": "pending_planck_wrapper_and_physical_qualification",
+  "status": "wrapper_bound_physical_qualification_pending",
   "apk": {
     "path": "/workspace/control/.tmp/control-final-e4/control-uiqa.apk",
     "bytes": 34564441,
@@ -20,9 +20,12 @@
     "sha256": "fb3ef6e0b4fc135192da7303705daf1b527df369169f4371cec3a0f3d06658b6"
   },
   "root_wrapper": {
-    "path": null,
-    "sha256": null,
-    "status": "awaiting_planck"
+    "path": "/workspace/control/docs/qa/20261124-control-app/performance/campaign2-binding/root_wrapper.py",
+    "sha256": "e362e55762d065c4876ad6047c232b71106f2d5b0302753508f1abb71c361694",
+    "bytes": 22006,
+    "status": "verified",
+    "source_commit": "aa1bb32",
+    "integrated_commit": "6070b05"
   },
   "adapter_sha256": "f07dfda6c5a4a8818d23d78dd5f72c4a27df266fef8dfcfcdd7451e4aecdadad",
   "observer_sha256": "bf76b282748ace5f28b88cd596ad5b751209fe932db77121308736d45a6561cb",
