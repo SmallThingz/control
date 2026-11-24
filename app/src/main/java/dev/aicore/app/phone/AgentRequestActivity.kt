@@ -5,13 +5,13 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.PixelFormat
 import android.os.Bundle
-import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
 import android.widget.FrameLayout
-import android.widget.LinearLayout
 import dev.aicore.app.R
 import smallthingz.ui.components.NativePermissionDialog
+import smallthingz.ui.reverb.ReverbRequestWindowPlacement
+import smallthingz.ui.reverb.createReverbRequestPermissionDialog
 
 private class AgentRequestPanel(
     context: Context,
@@ -60,23 +60,15 @@ class AgentRequestActivity : Activity() {
                 requests.respondFromDialog(id, token, response)
                 finish()
             }
-            val scope = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                addView(style.text(item.spec.message), LinearLayout.LayoutParams(-1, -2))
-                addView(style.text(getString(R.string.agent_requests_reply_hint), secondary = true).apply {
-                    setPaddingRelative(0, style.dp(8), 0, 0)
-                }, LinearLayout.LayoutParams(-1, -2))
-            }
-            dialog = NativePermissionDialog(this, style.colors,
-                getDrawable(R.drawable.rc_notifications)?.mutate()?.apply { setTint(style.colors.ink) },
+            dialog = createReverbRequestPermissionDialog(this, style.reverbTheme,
+                getDrawable(R.drawable.rc_notifications),
                 getString(R.string.agent_requests_title), item.spec.title,
+                item.spec.message, getString(R.string.agent_requests_reply_hint),
                 getString(if (item.spec.kind == "approval") R.string.agent_requests_reject else R.string.agent_requests_dismiss),
                 getString(if (item.spec.kind == "approval") R.string.agent_requests_approve else R.string.agent_requests_acknowledge),
-                scope,
                 onDeny = { reply(if (item.spec.kind == "approval") "rejected" else "dismissed") },
                 onAllow = { reply(if (item.spec.kind == "approval") "accepted" else "acknowledged") },
-                onCancel = { reply("dismissed") },
-                appearance = style.appearance).also { it.show() }
+                onCancel = { reply("dismissed") }).also { it.show() }
         }
     }
 
@@ -127,14 +119,14 @@ internal class AgentRequestOverlay(
 
     fun show() {
         check(!attached)
-        val width = (app.resources.displayMetrics.widthPixels * .92f).toInt()
-            .coerceAtMost((360 * app.resources.displayMetrics.density).toInt())
-        val params = WindowManager.LayoutParams(width, WindowManager.LayoutParams.WRAP_CONTENT,
+        val placement = ReverbRequestWindowPlacement.forAvailableWidth(
+            app.resources.displayMetrics.widthPixels, app.resources.displayMetrics.density)
+        val params = WindowManager.LayoutParams(placement.width, placement.height,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
             PixelFormat.TRANSLUCENT).apply {
-            gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-            y = (24 * app.resources.displayMetrics.density).toInt()
+            gravity = placement.gravity
+            y = placement.y
             title = app.getString(R.string.agent_requests_title)
         }
         try {

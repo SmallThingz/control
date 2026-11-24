@@ -7,6 +7,7 @@ import androidx.annotation.StringRes
 import dev.aicore.app.R
 import dev.aicore.app.phone.PhoneStyle
 import smallthingz.ui.components.NativePermissionDialog
+import smallthingz.ui.reverb.createReverbSitePermissionDialog
 
 @StringRes
 internal fun browserPermissionPromptTitle(permissions: Set<BrowserSitePermission>): Int = when {
@@ -30,16 +31,15 @@ internal fun browserPermissionDialog(
     onCancel: () -> Unit,
     block: () -> Unit,
     allow: () -> Unit,
-): NativePermissionDialog = NativePermissionDialog(
+): NativePermissionDialog = createReverbSitePermissionDialog(
     activity = activity,
-    colors = style.colors,
-    icon = activity.getDrawable(R.drawable.rc_material_lock)?.mutate()?.apply { setTint(style.colors.muted) },
-    appName = BidiFormatter.getInstance().unicodeWrap(origin, TextDirectionHeuristics.LTR),
+    theme = style.reverbTheme,
+    icon = activity.getDrawable(R.drawable.rc_material_lock),
+    origin = BidiFormatter.getInstance().unicodeWrap(origin, TextDirectionHeuristics.LTR),
     summary = activity.getString(browserPermissionPromptTitle(permissions)),
     denyLabel = activity.getString(R.string.browser_block),
     allowLabel = activity.getString(R.string.browser_allow),
     onDeny = block,
     onAllow = allow,
     onCancel = onCancel,
-    appearance = style.appearance,
 )
