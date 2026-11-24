@@ -107,8 +107,14 @@ const SOURCES: [Source; 4] = [
                 "scroll_backward",
                 "Scroll a referenced Android app control backward.",
             ),
-            ("set_text", "Replace text in a referenced Android app field."),
-            ("press_enter", "Press Enter in a referenced Android app field that already has input focus."),
+            (
+                "set_text",
+                "Replace text in a referenced Android app field.",
+            ),
+            (
+                "press_enter",
+                "Press Enter in a referenced Android app field that already has input focus.",
+            ),
             (
                 "back",
                 "Use the system Back action from a current snapshot.",
@@ -406,8 +412,9 @@ pub(super) fn plugins(mut args: JsonObject) -> Result<ProviderRequest, &'static 
     if args.contains_key("name") {
         return Err("MCP discovery name and mode cannot be combined");
     }
-    let mode: PluginMode = serde_json::from_value(args.remove("mode").ok_or("Missing plugin mode")?)
-        .map_err(|_| "Invalid plugin mode")?;
+    let mode: PluginMode =
+        serde_json::from_value(args.remove("mode").ok_or("Missing plugin mode")?)
+            .map_err(|_| "Invalid plugin mode")?;
     let show_tools = flag(&mut args, "show_tools", false, "Invalid show_tools option")?;
     if !args.is_empty() {
         return Err("Invalid MCP discovery arguments");
@@ -495,13 +502,17 @@ mod plugin_tests {
         assert!(sources.iter().all(|source| source.get("tools").is_none()));
         let expanded = discover(args(json!({"show_tools":true}))).unwrap();
         assert!(
-            expanded["sources"].as_array().unwrap().iter().all(|source| {
-                source["tools"]
-                    .as_array()
-                    .unwrap()
-                    .iter()
-                    .all(|tool| tool["inputSchema"].is_object())
-            })
+            expanded["sources"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .all(|source| {
+                    source["tools"]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .all(|tool| tool["inputSchema"].is_object())
+                })
         );
         let apps = discover(args(json!({"name":"apps"}))).unwrap();
         let tools = apps["tools"].as_array().unwrap();
@@ -511,7 +522,12 @@ mod plugin_tests {
                 .map(|tool| tool["name"].as_str().unwrap())
                 .collect::<Vec<_>>(),
             [
-                "providers", "discover", "request_enable", "respond_enable", "tools", "call"
+                "providers",
+                "discover",
+                "request_enable",
+                "respond_enable",
+                "tools",
+                "call"
             ]
         );
         assert!(tools.iter().all(|tool| tool.get("inputSchema").is_none()));
@@ -539,7 +555,9 @@ mod plugin_tests {
             let mut filled = args(input);
             for (name, schema) in properties {
                 if let Some(default) = schema.get("default") {
-                    filled.entry(name.clone()).or_insert_with(|| default.clone());
+                    filled
+                        .entry(name.clone())
+                        .or_insert_with(|| default.clone());
                 }
             }
             assert_eq!(discover(filled).unwrap(), expected);

@@ -99,7 +99,8 @@ mod android {
         mcp_port: jint,
         pair_port: jint,
     ) -> jboolean {
-        let Some((mcp_address, pair_address)) = super::listener_addresses(mcp_port, pair_port) else {
+        let Some((mcp_address, pair_address)) = super::listener_addresses(mcp_port, pair_port)
+        else {
             return 0;
         };
         let (Some(mcp), Some(pair)) = (unsafe { key(env, mcp) }, unsafe { key(env, pair) }) else {

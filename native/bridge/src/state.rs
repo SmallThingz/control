@@ -749,7 +749,10 @@ impl Hub {
         // Keep up to 128 expired optional receipts, also bounded to 8 MiB.
         // Never prune live recovery records or output to make a new job fit.
         let mut count = self.jobs.iter().filter(|job| expired(job)).count();
-        let mut bytes: usize = self.jobs.iter().filter(|job| expired(job))
+        let mut bytes: usize = self
+            .jobs
+            .iter()
+            .filter(|job| expired(job))
             .map(Job::charged_bytes)
             .sum();
         self.jobs.retain(|job| {
@@ -1957,11 +1960,8 @@ impl Hub {
         {
             return Err(StatusCode::BAD_REQUEST);
         }
-        if let (
-            Some(request),
-            "completed",
-            Some(Report::McpResult(McpResult::Provider(result))),
-        ) = (&j.action.provider_request, outcome, &mut report)
+        if let (Some(request), "completed", Some(Report::McpResult(McpResult::Provider(result)))) =
+            (&j.action.provider_request, outcome, &mut report)
         {
             result
                 .normalize_for_receipt(request)
@@ -3541,7 +3541,8 @@ mod tests {
         let original = hub.receipt_with_proof(claimed_id, proof).unwrap();
         assert_eq!(original, json!({"id":claimed_id,"outcome":"unknown"}));
         assert_eq!(
-            hub.receipt("owner", unclaimed["id"].as_str().unwrap()).unwrap()["outcome"],
+            hub.receipt("owner", unclaimed["id"].as_str().unwrap())
+                .unwrap()["outcome"],
             "expired"
         );
         assert_eq!(
@@ -3559,7 +3560,10 @@ mod tests {
         );
         assert_eq!(hub.receipt_with_proof(claimed_id, proof).unwrap(), original);
         assert!(submit_termux_read(&mut hub, &retained_run).is_ok());
-        assert_eq!(submit_termux_read(&mut hub, &expired_run), Err("Unknown run"));
+        assert_eq!(
+            submit_termux_read(&mut hub, &expired_run),
+            Err("Unknown run")
+        );
     }
 
     #[test]
@@ -3819,27 +3823,50 @@ mod tests {
     }
 
     fn budget_start(hub: &mut Hub) -> Result<Value, &'static str> {
-        hub.submit_process("owner", "android", ProcessAction::Start(crate::process::ProcessStart {
-            command: ShellCommand { executable: "/system/bin/true".into(), argv: vec![], cwd: "/".into() },
-            yield_ms: 0, limit: 64, agent: None,
-        }), Continuations { receipt: true, ..Continuations::default() }, None)
+        hub.submit_process(
+            "owner",
+            "android",
+            ProcessAction::Start(crate::process::ProcessStart {
+                command: ShellCommand {
+                    executable: "/system/bin/true".into(),
+                    argv: vec![],
+                    cwd: "/".into(),
+                },
+                yield_ms: 0,
+                limit: 64,
+                agent: None,
+            }),
+            Continuations {
+                receipt: true,
+                ..Continuations::default()
+            },
+            None,
+        )
     }
 
     fn budget_job(hub: &mut Hub) -> Result<Value, &'static str> {
-        hub.submit("owner", "android", serde_json::from_value(json!({"action":"show_controls"})).unwrap(),
-            Continuations::default())
+        hub.submit(
+            "owner",
+            "android",
+            serde_json::from_value(json!({"action":"show_controls"})).unwrap(),
+            Continuations::default(),
+        )
     }
 
     fn budget_started(hub: &mut Hub, launch: &Value, text: &str, terminal: bool) -> Report {
         let id = launch["id"].as_str().unwrap();
         assert_eq!(hub.poll()["request"]["id"], id);
         hub.claim(id).unwrap();
-        let report = Report::ProcessResult(serde_json::from_value(json!({
-            "runner_id":id,"uid":10001,"type":"started","text":text,
-            "cursor":0,"next_cursor":text.len(),"lost_before":0,
-            "running":!terminal,"output_closed":terminal,"exit_code":terminal.then_some(0)
-        })).unwrap());
-        hub.finish(id, "completed", Some(report.clone()), Some(0)).unwrap();
+        let report = Report::ProcessResult(
+            serde_json::from_value(json!({
+                "runner_id":id,"uid":10001,"type":"started","text":text,
+                "cursor":0,"next_cursor":text.len(),"lost_before":0,
+                "running":!terminal,"output_closed":terminal,"exit_code":terminal.then_some(0)
+            }))
+            .unwrap(),
+        );
+        hub.finish(id, "completed", Some(report.clone()), Some(0))
+            .unwrap();
         report
     }
 
@@ -3852,21 +3879,56 @@ mod tests {
             budget_job(&mut hub).unwrap();
         }
         let ids: Vec<_> = hub.jobs.iter().map(|job| job.id.clone()).collect();
-        for _ in 0..20 { assert_eq!(budget_job(&mut hub), Err(JOB_CAPACITY_ERROR)); }
-        assert_eq!(ids, hub.jobs.iter().map(|job| job.id.clone()).collect::<Vec<_>>());
+        for _ in 0..20 {
+            assert_eq!(budget_job(&mut hub), Err(JOB_CAPACITY_ERROR));
+        }
+        assert_eq!(
+            ids,
+            hub.jobs
+                .iter()
+                .map(|job| job.id.clone())
+                .collect::<Vec<_>>()
+        );
         for _ in 0..CONTROL_JOBS {
-            hub.interact("owner", run["run"].as_str().unwrap(), ProcessInput::Read { cursor: 0, limit: None },
-                Continuations::default()).unwrap();
+            hub.interact(
+                "owner",
+                run["run"].as_str().unwrap(),
+                ProcessInput::Read {
+                    cursor: 0,
+                    limit: None,
+                },
+                Continuations::default(),
+            )
+            .unwrap();
         }
         assert_eq!(hub.jobs.len(), ACTIVE_JOB_LIMIT + 1);
-        assert_eq!(hub.interact("owner", run["run"].as_str().unwrap(), ProcessInput::Stop,
-            Continuations::default()), Err(JOB_CAPACITY_ERROR));
-        assert_eq!(hub.receipt_with_proof(run["id"].as_str().unwrap(), run["receipt_proof"].as_str().unwrap())
-            .unwrap()["outcome"], "completed");
+        assert_eq!(
+            hub.interact(
+                "owner",
+                run["run"].as_str().unwrap(),
+                ProcessInput::Stop,
+                Continuations::default()
+            ),
+            Err(JOB_CAPACITY_ERROR)
+        );
+        assert_eq!(
+            hub.receipt_with_proof(
+                run["id"].as_str().unwrap(),
+                run["receipt_proof"].as_str().unwrap()
+            )
+            .unwrap()["outcome"],
+            "completed"
+        );
         // Expiry frees active capacity without erasing retained recovery records.
         renew_test_pairing_until(&mut hub, 399);
         assert_eq!(hub.jobs.len(), ACTIVE_JOB_LIMIT + 1);
-        assert!(hub.receipt_with_proof(run["id"].as_str().unwrap(), run["receipt_proof"].as_str().unwrap()).is_ok());
+        assert!(
+            hub.receipt_with_proof(
+                run["id"].as_str().unwrap(),
+                run["receipt_proof"].as_str().unwrap()
+            )
+            .is_ok()
+        );
         assert!(budget_job(&mut hub).is_ok());
         renew_test_pairing_until(&mut hub, 400);
         assert!(hub.jobs.len() <= 129);
@@ -3878,12 +3940,16 @@ mod tests {
         let mut hub = budget_hub();
         let action: Action = serde_json::from_value(json!({"action":"file_op", "file":{
             "op":"write","path":"/fixture","text":"\0".repeat(32768),"expected_sha256":"missing"
-        }})).unwrap();
+        }}))
+        .unwrap();
         let mut accepted = Vec::new();
         loop {
             match hub.submit("owner", "android", action.clone(), Continuations::default()) {
                 Ok(job) => accepted.push(job),
-                Err(error) => { assert_eq!(error, JOB_CAPACITY_ERROR); break; }
+                Err(error) => {
+                    assert_eq!(error, JOB_CAPACITY_ERROR);
+                    break;
+                }
             }
             assert!(accepted.len() < ACTIVE_JOB_LIMIT - CONTROL_JOBS);
         }
@@ -3891,11 +3957,17 @@ mod tests {
         assert!(charged <= JOB_BYTES - CONTROL_BYTES);
         assert!(charged + hub.jobs[0].charged_bytes() > JOB_BYTES - CONTROL_BYTES);
         for job in &accepted {
-            assert_eq!(hub.receipt("owner", job["id"].as_str().unwrap()).unwrap()["outcome"], "queued");
+            assert_eq!(
+                hub.receipt("owner", job["id"].as_str().unwrap()).unwrap()["outcome"],
+                "queued"
+            );
         }
         renew_test_pairing_until(&mut hub, 400);
         assert!(hub.jobs.iter().map(Job::charged_bytes).sum::<usize>() <= EXPIRED_HISTORY_BYTES);
-        assert!(hub.submit("owner", "android", action, Continuations::default()).is_ok());
+        assert!(
+            hub.submit("owner", "android", action, Continuations::default())
+                .is_ok()
+        );
     }
 
     #[test]
@@ -3905,13 +3977,31 @@ mod tests {
         let (scope, time) = hub.request_scope().unwrap();
         let key = format!("{scope}.{time}.{}", "a".repeat(64));
         let args = json!({"mode":"android","executable":"/system/bin/true","argv":[],"cwd":"/"})
-            .as_object().unwrap().clone();
-        let Admission::New(ticket) = hub.submissions().unwrap().check(&key, "exec", &args).unwrap() else { panic!() };
+            .as_object()
+            .unwrap()
+            .clone();
+        let Admission::New(ticket) = hub
+            .submissions()
+            .unwrap()
+            .check(&key, "exec", &args)
+            .unwrap()
+        else {
+            panic!()
+        };
         let launch = budget_start(&mut hub).unwrap();
         hub.submissions().unwrap().remember(ticket, &launch);
         let report = budget_started(&mut hub, &launch, "kept", false);
-        let write = hub.interact("owner", launch["run"].as_str().unwrap(),
-            ProcessInput::Write { seq: 0, text: "once".into() }, Continuations::default()).unwrap();
+        let write = hub
+            .interact(
+                "owner",
+                launch["run"].as_str().unwrap(),
+                ProcessInput::Write {
+                    seq: 0,
+                    text: "once".into(),
+                },
+                Continuations::default(),
+            )
+            .unwrap();
         let write_id = write["id"].as_str().unwrap();
         assert_eq!(hub.poll()["request"]["id"], write_id);
         hub.claim(write_id).unwrap();
@@ -3921,23 +4011,49 @@ mod tests {
         assert_eq!(budget_start(&mut hub), Err(JOB_CAPACITY_ERROR));
         let charged: usize = hub.jobs.iter().map(Job::charged_bytes).sum();
         // This is the real Submissions API used before Tools dispatches to Hub.
-        let Admission::Replay(replay) = hub.submissions().unwrap().check(&key, "exec", &args).unwrap() else { panic!() };
+        let Admission::Replay(replay) = hub
+            .submissions()
+            .unwrap()
+            .check(&key, "exec", &args)
+            .unwrap()
+        else {
+            panic!()
+        };
         assert_eq!(replay, launch);
         let id = launch["id"].as_str().unwrap();
-        for _ in 0..3 { hub.finish(id, "completed", Some(report.clone()), Some(0)).unwrap(); }
-        let ack = Report::ProcessResult(serde_json::from_value(json!({
-            "runner_id":id,"uid":10001,"type":"ack","seq":0
-        })).unwrap());
-        hub.finish(write_id, "completed", Some(ack.clone()), Some(0)).unwrap();
+        for _ in 0..3 {
+            hub.finish(id, "completed", Some(report.clone()), Some(0))
+                .unwrap();
+        }
+        let ack = Report::ProcessResult(
+            serde_json::from_value(json!({
+                "runner_id":id,"uid":10001,"type":"ack","seq":0
+            }))
+            .unwrap(),
+        );
+        hub.finish(write_id, "completed", Some(ack.clone()), Some(0))
+            .unwrap();
         let settled: usize = hub.jobs.iter().map(Job::charged_bytes).sum();
         assert!(settled < charged);
-        for _ in 0..3 { hub.finish(write_id, "completed", Some(ack.clone()), Some(0)).unwrap(); }
+        for _ in 0..3 {
+            hub.finish(write_id, "completed", Some(ack.clone()), Some(0))
+                .unwrap();
+        }
         assert_eq!(hub.claim(id), Err(StatusCode::CONFLICT));
         assert_eq!(hub.claim(write_id), Err(StatusCode::CONFLICT));
-        assert_eq!(hub.jobs.iter().map(Job::charged_bytes).sum::<usize>(), settled);
+        assert_eq!(
+            hub.jobs.iter().map(Job::charged_bytes).sum::<usize>(),
+            settled
+        );
         assert_eq!(hub.session.as_ref().unwrap().runs.len(), 1);
-        assert_eq!(hub.receipt("owner", id).unwrap()["process_result"]["text"], "kept");
-        assert_eq!(hub.receipt("owner", write_id).unwrap()["process_result"]["seq"], 0);
+        assert_eq!(
+            hub.receipt("owner", id).unwrap()["process_result"]["text"],
+            "kept"
+        );
+        assert_eq!(
+            hub.receipt("owner", write_id).unwrap()["process_result"]["seq"],
+            0
+        );
     }
 
     #[test]
@@ -3945,15 +4061,34 @@ mod tests {
         let mut hub = budget_hub();
         let count = RUN_OUTPUT_BYTES / RUN_OUTPUT_RESERVATION;
         assert!(count > 140 && count < RUN_LIMIT);
-        let launches: Vec<_> = (0..count).map(|_| budget_start(&mut hub).unwrap()).collect();
-        for launch in &launches { budget_started(&mut hub, launch, "kept", true); }
+        let launches: Vec<_> = (0..count)
+            .map(|_| budget_start(&mut hub).unwrap())
+            .collect();
+        for launch in &launches {
+            budget_started(&mut hub, launch, "kept", true);
+        }
         assert_eq!(budget_start(&mut hub), Err(RUN_CAPACITY_ERROR));
         let first = &launches[0];
-        hub.observe_processes(0, &[ProcessObservation { id: first["id"].as_str().unwrap().into(),
-            state: ProcessObservationState::Finished }]).unwrap();
+        hub.observe_processes(
+            0,
+            &[ProcessObservation {
+                id: first["id"].as_str().unwrap().into(),
+                state: ProcessObservationState::Finished,
+            }],
+        )
+        .unwrap();
         assert_eq!(budget_start(&mut hub), Err(RUN_CAPACITY_ERROR));
-        let read = hub.interact("owner", first["run"].as_str().unwrap(), ProcessInput::Read { cursor: 4, limit: None },
-            Continuations::default()).unwrap();
+        let read = hub
+            .interact(
+                "owner",
+                first["run"].as_str().unwrap(),
+                ProcessInput::Read {
+                    cursor: 4,
+                    limit: None,
+                },
+                Continuations::default(),
+            )
+            .unwrap();
         let id = read["id"].as_str().unwrap();
         assert_eq!(hub.poll()["request"]["id"], id);
         hub.claim(id).unwrap();
@@ -3963,19 +4098,37 @@ mod tests {
             "runner_id":first["id"],"uid":10001,"type":"read","text":"", "cursor":4,"next_cursor":4,
             "lost_before":0,"running":false,"output_closed":true,"exit_code":0
         })).unwrap());
-        for _ in 0..2 { hub.finish(id, "completed", Some(report.clone()), Some(0)).unwrap(); }
+        for _ in 0..2 {
+            hub.finish(id, "completed", Some(report.clone()), Some(0))
+                .unwrap();
+        }
         assert!(budget_start(&mut hub).is_ok());
         assert_eq!(budget_start(&mut hub), Err(RUN_CAPACITY_ERROR));
-        assert_eq!(hub.receipt("owner", first["id"].as_str().unwrap()).unwrap()["process_result"]["text"], "kept");
-        hub.observe_processes(0, &[ProcessObservation { id: launches[1]["id"].as_str().unwrap().into(),
-            state: ProcessObservationState::Retired }]).unwrap();
+        assert_eq!(
+            hub.receipt("owner", first["id"].as_str().unwrap()).unwrap()["process_result"]["text"],
+            "kept"
+        );
+        hub.observe_processes(
+            0,
+            &[ProcessObservation {
+                id: launches[1]["id"].as_str().unwrap().into(),
+                state: ProcessObservationState::Retired,
+            }],
+        )
+        .unwrap();
         assert!(budget_start(&mut hub).is_ok());
         assert_eq!(budget_start(&mut hub), Err(RUN_CAPACITY_ERROR));
         hub.observe_process_generation(1).unwrap();
         assert!(hub.session.as_ref().unwrap().runs.is_empty());
         assert!(budget_start(&mut hub).is_ok());
         hub.disconnect();
-        hub.connect(vec!["android".into()], Unadmitted, vec!["android".into()], 0).unwrap();
+        hub.connect(
+            vec!["android".into()],
+            Unadmitted,
+            vec!["android".into()],
+            0,
+        )
+        .unwrap();
         assert!(budget_start(&mut hub).is_ok());
     }
 
@@ -3989,10 +4142,19 @@ mod tests {
             first.get_or_insert(run);
         }
         assert_eq!(budget_start(&mut hub), Err(RUN_CAPACITY_ERROR));
-        let stop = hub.interact("owner", first.unwrap()["run"].as_str().unwrap(), ProcessInput::Stop,
-            Continuations::default()).unwrap();
+        let stop = hub
+            .interact(
+                "owner",
+                first.unwrap()["run"].as_str().unwrap(),
+                ProcessInput::Stop,
+                Continuations::default(),
+            )
+            .unwrap();
         assert!(hub.poll()["request"].is_null());
-        assert_eq!(hub.receipt("owner", stop["id"].as_str().unwrap()).unwrap()["process_result"]["type"], "stopped");
+        assert_eq!(
+            hub.receipt("owner", stop["id"].as_str().unwrap()).unwrap()["process_result"]["type"],
+            "stopped"
+        );
         assert!(budget_start(&mut hub).is_ok());
     }
 
@@ -4000,10 +4162,17 @@ mod tests {
     fn admission_budget_cancelled_and_failed_startups_release_only_their_reservations() {
         let mut hub = budget_hub();
         let launches: Vec<_> = (0..RUN_OUTPUT_BYTES / RUN_OUTPUT_RESERVATION)
-            .map(|_| budget_start(&mut hub).unwrap()).collect();
+            .map(|_| budget_start(&mut hub).unwrap())
+            .collect();
         assert_eq!(budget_start(&mut hub), Err(RUN_CAPACITY_ERROR));
-        let cancelled = hub.interact("owner", launches[0]["run"].as_str().unwrap(), ProcessInput::Stop,
-            Continuations::default()).unwrap();
+        let cancelled = hub
+            .interact(
+                "owner",
+                launches[0]["run"].as_str().unwrap(),
+                ProcessInput::Stop,
+                Continuations::default(),
+            )
+            .unwrap();
         assert_eq!(cancelled["outcome"], "cancelled");
         assert!(budget_start(&mut hub).is_ok());
         assert_eq!(budget_start(&mut hub), Err(RUN_CAPACITY_ERROR));
@@ -4011,12 +4180,22 @@ mod tests {
         assert_eq!(hub.poll()["request"]["id"], failed);
         hub.claim(failed).unwrap();
         for _ in 0..2 {
-            hub.finish_report(failed, "unavailable", None, Some(0),
-                Some(ProcessStartFailure::ResourceCapacity), None).unwrap();
+            hub.finish_report(
+                failed,
+                "unavailable",
+                None,
+                Some(0),
+                Some(ProcessStartFailure::ResourceCapacity),
+                None,
+            )
+            .unwrap();
         }
         assert!(budget_start(&mut hub).is_ok());
         assert_eq!(budget_start(&mut hub), Err(RUN_CAPACITY_ERROR));
-        assert_eq!(hub.receipt("owner", failed).unwrap()["process_start_failure"], "resource_capacity");
+        assert_eq!(
+            hub.receipt("owner", failed).unwrap()["process_start_failure"],
+            "resource_capacity"
+        );
     }
 
     #[test]
@@ -4027,16 +4206,29 @@ mod tests {
         let mut first = None;
         while hub.jobs.len() < JOB_LIMIT - CONTROL_JOBS {
             let job = budget_job(&mut hub).unwrap();
-            hub.cancel("owner", job["id"].as_str().unwrap(), None).unwrap();
+            hub.cancel("owner", job["id"].as_str().unwrap(), None)
+                .unwrap();
             first.get_or_insert(job);
         }
         assert!(hub.jobs.iter().all(|job| !job.active()));
         assert_eq!(budget_job(&mut hub), Err(JOB_CAPACITY_ERROR));
         assert!(hub.jobs.iter().map(Job::charged_bytes).sum::<usize>() < JOB_BYTES - CONTROL_BYTES);
         let first = first.unwrap();
-        assert_eq!(hub.receipt("owner", first["id"].as_str().unwrap()).unwrap()["outcome"], "cancelled");
-        let read = hub.interact("owner", run["run"].as_str().unwrap(), ProcessInput::Read { cursor: 0, limit: None },
-            Continuations::default()).unwrap();
+        assert_eq!(
+            hub.receipt("owner", first["id"].as_str().unwrap()).unwrap()["outcome"],
+            "cancelled"
+        );
+        let read = hub
+            .interact(
+                "owner",
+                run["run"].as_str().unwrap(),
+                ProcessInput::Read {
+                    cursor: 0,
+                    limit: None,
+                },
+                Continuations::default(),
+            )
+            .unwrap();
         assert_eq!(read["outcome"], "queued");
         renew_test_pairing_until(&mut hub, 399);
         assert_eq!(budget_job(&mut hub), Err(JOB_CAPACITY_ERROR));

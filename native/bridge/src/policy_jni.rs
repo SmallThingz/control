@@ -1,4 +1,4 @@
-use jni_sys::{jboolean, jclass, JNIEnv, jstring};
+use jni_sys::{JNIEnv, jboolean, jclass, jstring};
 
 // Protocol identifiers are short ASCII names. Leave URLs and user text in the request decoder.
 unsafe fn protocol_name(env: *mut JNIEnv, value: jstring) -> Option<String> {

@@ -927,10 +927,16 @@ mod tests {
                 .unwrap();
             }
             assert!(phone.discover(&mut hub, args(json!({}))).unwrap()["sources"].is_array());
-            let named = phone.discover(&mut hub, args(json!({"name":"apps/call"}))).unwrap();
+            let named = phone
+                .discover(&mut hub, args(json!({"name":"apps/call"})))
+                .unwrap();
             assert!(named["tool"]["inputSchema"].is_object());
             for mode in ["active", "inactive"] {
-                assert!(phone.discover(&mut hub, args(json!({"mode":mode}))).is_err());
+                assert!(
+                    phone
+                        .discover(&mut hub, args(json!({"mode":mode})))
+                        .is_err()
+                );
             }
             assert!(hub.poll()["request"].is_null());
         }
@@ -980,7 +986,11 @@ mod tests {
                 Err(StatusCode::CONFLICT)
             );
             hub.claim(id).unwrap();
-            assert!(phone.job(&mut hub, args(json!({"id":id,"op":"cancel"}))).is_err());
+            assert!(
+                phone
+                    .job(&mut hub, args(json!({"id":id,"op":"cancel"})))
+                    .is_err()
+            );
             let mismatch = plugin_report(json!({
                 "mode":if mode == "active" { "inactive" } else { "active" }, "providers":[]
             }));
@@ -1033,7 +1043,10 @@ mod tests {
         invalid["name"] = json!("apps");
         assert!(phone.discover(&mut hub, args(invalid)).is_err());
         let issued = phone.discover(&mut hub, args(input.clone())).unwrap();
-        assert_eq!(phone.discover(&mut hub, args(input.clone())).unwrap(), issued);
+        assert_eq!(
+            phone.discover(&mut hub, args(input.clone())).unwrap(),
+            issued
+        );
         for changes in [
             json!({"mode":"inactive"}),
             json!({"show_tools":true}),
@@ -1045,20 +1058,30 @@ mod tests {
         }
         let id = issued["id"].as_str().unwrap();
         hub.poll();
-        assert!(other.job(&mut hub, args(json!({"id":id,"op":"cancel"}))).is_err());
+        assert!(
+            other
+                .job(&mut hub, args(json!({"id":id,"op":"cancel"})))
+                .is_err()
+        );
         let cancelled = other
-            .job(&mut hub, args(json!({
-                "id":id,"op":"cancel","cancel_proof":issued["cancel_proof"]
-            })))
+            .job(
+                &mut hub,
+                args(json!({
+                    "id":id,"op":"cancel","cancel_proof":issued["cancel_proof"]
+                })),
+            )
             .unwrap();
         assert_eq!(cancelled["outcome"], "cancelled");
         assert_eq!(hub.claim(id), Err(StatusCode::CONFLICT));
         assert!(hub.poll()["request"].is_null());
 
         let private = phone
-            .discover(&mut hub, args(json!({
-                "mode":"inactive","receipt_continuation":false,"cancel_continuation":false
-            })))
+            .discover(
+                &mut hub,
+                args(json!({
+                    "mode":"inactive","receipt_continuation":false,"cancel_continuation":false
+                })),
+            )
             .unwrap();
         assert!(private.get("receipt_proof").is_none());
         assert!(private.get("cancel_proof").is_none());
@@ -1118,9 +1141,12 @@ mod tests {
             .unwrap();
             assert!(
                 phone
-                    .job(&mut hub, args(json!({
-                        "id":id,"receipt_proof":issued["receipt_proof"]
-                    })))
+                    .job(
+                        &mut hub,
+                        args(json!({
+                            "id":id,"receipt_proof":issued["receipt_proof"]
+                        }))
+                    )
                     .is_err()
             );
             assert_eq!(hub.claim(id), Err(StatusCode::CONFLICT));
