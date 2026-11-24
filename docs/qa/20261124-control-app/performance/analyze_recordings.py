@@ -195,10 +195,14 @@ def v3_environment(proof, terminal, intended, out):
 
 
 def v3_runner(terminal, final, config):
-    """Cross-check v7's final runner receipt without requiring a new capture barrier."""
+    """Cross-check versioned floating receipts without requiring a new capture barrier."""
+    window_contract = terminal.get("physical_window_contract")
+    tuples = {"external-floating-fresh-v2": ((1952, 0), (1830, 3)),
+              "external-floating-fresh-v3": ((1952, 0), (1830, 1), (1830, 3))}
+    require(window_contract in tuples, "unsupported floating window contract")
     expected = {"qa_contract": "control-physical-perf-v2",
                 "qa_selection": "dev.aicore.app.phone.qa.ControlPhysicalPerfTest",
-                "physical_window_contract": "external-floating-fresh-v2",
+                "physical_window_contract": window_contract,
                 "physical_launch_scope": "external_new_task_fresh_instrumentation_process"}
     for key, value in expected.items():
         require(terminal.get(key) == final.get(key) == value, "v3 runner contract mismatch: " + key)
@@ -219,8 +223,8 @@ def v3_runner(terminal, final, config):
                           ("density_dpi", config["density_dpi"]), ("rotation", config["rotation"]), ("display_id", 0)):
         require(number(reference[key], key, integer=True) == observed, "floating reference/config mismatch: " + key)
     require(reference["content_width_px"] == 1220 and reference["density_dpi"] == 464
-            and (reference["content_height_px"], reference["rotation"]) in ((1952, 0), (1830, 3)),
-            "unsupported external-floating-fresh-v2 reference tuple")
+            and (reference["content_height_px"], reference["rotation"]) in tuples[window_contract],
+            "unsupported " + window_contract + " reference tuple")
     require(config["multi_window"] is True and config["picture_in_picture"] is False,
             "v3 floating reference requires multi-window without PiP")
 
@@ -483,6 +487,7 @@ def inspect_attempt(attempt, build, root, data_kind="android_capture", intended_
             require(proof.get("environment_overflow") is False and len(env) <= 4096, "v3 environment overflow/missing disposition")
             config = v3_environment(proof, terminal, intended_geometry, out)
             v3_runner(terminal, final, config)
+            out["floating_window_contract"] = terminal["physical_window_contract"]
         else:
             complete_env = [e for e in env if all(k in e for k in CONFIG)]
             require(complete_env, "actual Window configuration missing")
@@ -756,6 +761,10 @@ def analyze_campaign(data, root):
             slots.setdefault(slot, []).append(attempt)
             result, contexts[attempt["id"]] = inspect_attempt(attempt, data["builds"][attempt["role"]], root,
                                                            data["data_kind"], data.get("intended_geometry"))
+            declared_window = data.get("floating_window_contract")
+            observed_window = result.get("floating_window_contract")
+            if (observed_window == "external-floating-fresh-v3" or declared_window is not None) and observed_window != declared_window:
+                result["issues"].append("campaign/receipt floating window contract mismatch")
             report["attempts"].append(result)
             if result["failures"]:
                 report["failures"].append({"id": attempt["id"], "failures": result["failures"]})
@@ -777,6 +786,9 @@ def analyze_campaign(data, root):
                     issues.append("mixed/missing workload versions in v3 cohort")
                 if data["builds"]["baseline"]["controlqa_test_sha256"] != data["builds"]["candidate"]["controlqa_test_sha256"]:
                     issues.append("v3 cohort requires the same observer APK in both arms")
+                windows = {by_id[a["id"]].get("floating_window_contract") for a in cohort}
+                if len(windows) != 1 or None in windows:
+                    issues.append("mixed/missing floating window contracts in observer cohort")
             configs = [by_id[a["id"]].get("recorded_config") for a in cohort]
             if not configs or not all(configs) or any(c != configs[0] for c in configs):
                 issues.append("unmatched/missing actual recorded configuration")

@@ -15,6 +15,11 @@ import secrets
 
 import run_interface
 
+V7_APK_SHA256 = "2176278ef6f70b31a291cde4fc09e2c5439da5aae2b904548be32d6772307796"
+V7_SOURCE = "7bab758f27b391598d775cc8bee8c25c12b58bca"
+V7_RUNNER_SHA256 = "efa4274b935080281408ee86442eee1e02da8acd8b939a81e79fab9af08ef68f"
+V8_RUNNER_SHA256 = "e0f87f2d34b904ed651ff7e610b23601449895fe43841bb5a39e2ed3e0019366"
+
 
 def require(condition, message):
     if not condition:
@@ -115,6 +120,27 @@ def bind(root, inputs, output):
                 "observer inventory does not bind " + key)
     require(inputs["observer_protocol_sources"]["collector_source"]["sha256"]
             == original["protocol"]["collector_source"]["sha256"], "collector protocol changed")
+    window_contract = inputs.get("floating_window_contract", run_interface.WINDOW)
+    require(window_contract in (run_interface.WINDOW, run_interface.WINDOW_V8), "unsupported observer window contract")
+    generation = "v8" if window_contract == run_interface.WINDOW_V8 else "v7"
+    transition = inputs.get("observer_transition")
+    if generation == "v8":
+        require(isinstance(transition, dict), "v8 requires prospective observer-transition declaration")
+        artifact(root, transition["declaration"])
+        prior = transition["previous_observer"]
+        require(prior["source_revision"] == V7_SOURCE and prior["apk"]["sha256"] == V7_APK_SHA256,
+                "v8 transition must retain frozen v7 identity")
+        for key in ("apk", "source_inventory", "build_result", "signer_verification"):
+            artifact(root, prior[key])
+        prior_inventory = read(artifact(root, prior["source_inventory"]))
+        runner = "app/src/androidTest/java/dev/aicore/app/phone/qa/ControlPhysicalRunner.java"
+        require(prior_inventory["revision"] == V7_SOURCE and prior_inventory["files"][runner] == V7_RUNNER_SHA256,
+                "archived v7 runner source mismatch")
+        require(V8_RUNNER_SHA256 is not None
+                and inputs["observer_protocol_sources"]["physical_runner_source"]["sha256"] == V8_RUNNER_SHA256
+                and inventory["files"].get(runner) == V8_RUNNER_SHA256,
+                "v8 requires reviewed expanded-profile runner in compiled source inventory")
+        require(observer["apk"]["sha256"] != V7_APK_SHA256, "v7 APK cannot be relabeled as v8")
 
     geometry = inputs["intended_geometry"]
     require(isinstance(geometry, str) and re.fullmatch(r"[1-9][0-9]{0,4}x[1-9][0-9]{0,4}@[0-3]", geometry),
@@ -178,7 +204,7 @@ def bind(root, inputs, output):
         nonce = secrets.token_hex(16)
         require(nonce not in nonces, "fresh nonce collision; no output written")
         nonces.add(nonce)
-        interfaces.append(run_interface.make_interface(item, parameters, launch, fixture, nonce))
+        interfaces.append(run_interface.make_interface(item, parameters, launch, fixture, nonce, window_contract))
         # An instrumentation-only command is not a runnable external-floating invocation.
         item.pop("android_shell_argv")
         item.pop("android_shell_command", None)
@@ -207,7 +233,7 @@ def bind(root, inputs, output):
     updated.update(recorded_utc=recorded, predecessor_plan=original["planned_invocations"],
                    root_wrapper_adapter=adapter_ref,
                    scope="Prospective artifact/geometry rebinding; original slots and IDs retained; not executed.")
-    plan_ref = write(root, destination, "planned-invocations-v7.json", updated)
+    plan_ref = write(root, destination, "planned-invocations-" + generation + ".json", updated)
     for role in builds:
         receipt = dict(schema="control-perf-artifact-binding-v1", role=role, identities=builds[role],
                        app=inputs[role], observer=observer, original_symbol_review=inputs["original_symbol_review"],
@@ -219,10 +245,11 @@ def bind(root, inputs, output):
                       strict_gate_documents=frozen["strict_gate_documents"],
                       observer_protocol_sources=frozen["observer_protocol_sources"],
                       floating_launch=launch, root_wrapper_adapter=adapter_ref,
+                      floating_window_contract=window_contract, observer_transition=transition,
                       unchanged_contract=declaration["unchanged_contract"],
-                      changes=["Common observer replaced prospectively with separately source-bound v7.",
+                      changes=["Common observer replaced prospectively with separately source-bound " + generation + ".",
                                "Candidate identity replaced prospectively; baseline unchanged.",
-                               "v7 requires perf-v2 selection plus preregistered observed geometry; workload-v3 receipts."],
+                               "Observer uses perf-v2 selection plus preregistered observed geometry; workload-v3 receipts."],
                       strict_report_limit="Strict recordings adapter supports workload-v2 and workload-v3. Qualification remains insufficient without actual required evidence; no relabeling, loss waiver or whole-app acceptance.",
                       first_frame_proof=False, bound_attempts=0, start_authorized=False,
                       chronology_scope="Prepared files do not attest device history; root records prospective start review.")
@@ -231,6 +258,7 @@ def bind(root, inputs, output):
     campaign.update(prepared_utc=recorded, evidence_root=str(root), original_preparation=inputs["prepared_campaign"],
                     pre_capture_binding=binding_ref, planned_invocations=plan_ref, builds=builds,
                     intended_geometry=geometry, start_review=None, state="bound_pending_root_start_review",
+                    floating_window_contract=window_contract,
                     scope="Campaign2 prospective binding; old failures retained; no qualification or capture authorization.")
     campaign_ref = write(root, destination, "campaign-bound.json", campaign)
     write(root, destination, "files.json", dict(binding=binding_ref, campaign=campaign_ref,

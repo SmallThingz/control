@@ -148,6 +148,99 @@ class BindingTest(unittest.TestCase):
         plan = bind.read(self.root / campaign["planned_invocations"]["path"])
         return bind.read(self.root / plan["invocations"][0]["root_wrapper_run"]["path"])
 
+    def enable_v8(self):
+        """Synthetic source/APK hashes stand in for separately reviewed immutable artifacts."""
+        prior = copy.deepcopy(self.inputs["observer"])
+        runner = "app/src/androidTest/java/dev/aicore/app/phone/qa/ControlPhysicalRunner.java"
+        old_source = self.put("archived-v7-runner.java", "SYNTHETIC old v7 source")
+        old_inventory = bind.read(self.root/prior["source_inventory"]["path"])
+        old_inventory["files"][runner] = old_source["sha256"]
+        prior["source_inventory"] = self.put("archived-v7-inventory.json", old_inventory)
+        new_source = self.put(runner, "SYNTHETIC new v8 source with explicit third profile")
+        self.inputs["observer_protocol_sources"]["physical_runner_source"] = new_source
+        observer = self.inputs["observer"]
+        observer["apk"] = self.put("observer-v8.apk", "SYNTHETIC v8; not an APK")
+        observer["source_revision"] = "8"*40
+        observer["source_inventory"] = self.put("inventory-v8.json", {
+            "revision": observer["source_revision"],
+            "files": {v["path"]: v["sha256"] for v in self.inputs["observer_protocol_sources"].values()}})
+        for role in ("baseline", "candidate"):
+            abi = bind.read(self.root/self.inputs[role]["abi_check"]["path"])
+            abi["test_sha256"] = observer["apk"]["sha256"]
+            self.inputs[role]["abi_check"] = self.put(role+"-v8-abi.json", abi)
+        symbols = bind.read(self.root/self.inputs["original_symbol_review"]["path"])
+        symbols["test_sha256"] = observer["apk"]["sha256"]
+        self.inputs["original_symbol_review"] = self.put("symbols-v8.json", symbols)
+        self.inputs["floating_window_contract"] = ri.WINDOW_V8
+        self.inputs["observer_transition"] = dict(previous_observer=prior,
+            declaration=self.put("v8-transition.md", "SYNTHETIC prospective transition; original gates unchanged"))
+        pins = patch.multiple(bind, V7_APK_SHA256=prior["apk"]["sha256"], V7_SOURCE=prior["source_revision"],
+                              V7_RUNNER_SHA256=old_source["sha256"], V8_RUNNER_SHA256=new_source["sha256"])
+        pins.start()
+        self.addCleanup(pins.stop)
+
+    def test_v8_three_profiles_preserve_v7_archive_and_original_plan(self):
+        self.enable_v8()
+        prior = self.inputs["observer_transition"]["previous_observer"]
+        before = {key: (self.root/prior[key]["path"]).read_bytes()
+                  for key in ("apk", "source_inventory", "build_result", "signer_verification")}
+        for height, rotation in ((1952, 0), (1830, 1), (1830, 3)):
+            self.inputs["intended_geometry"] = f"1220x{height}@{rotation}"
+            fixture = dict(self.fixture, content_height_px=height, rotation=rotation,
+                           launch_rect=[1020, 80, 2240, 80+height])
+            self.inputs["floating_launch"]["reference"] = self.put(f"fixture-v8-{rotation}.json", fixture)
+            result = bind.bind(self.root, self.inputs, f"v8-{rotation}")
+            campaign = bind.read(self.root/result["path"])
+            self.assertEqual(campaign["floating_window_contract"], ri.WINDOW_V8)
+            self.assertTrue(campaign["planned_invocations"]["path"].endswith("planned-invocations-v8.json"))
+            plan = bind.read(self.root/campaign["planned_invocations"]["path"])
+            self.assertEqual(len(plan["invocations"]), 12)
+            for old, new in zip(self.plan["invocations"], plan["invocations"]):
+                for key in ("planned_attempt_id", "planned_sequence", "mode", "pair_index", "role", "raw_transcript_path"):
+                    self.assertEqual(old[key], new[key])
+                interface = bind.read(self.root/new["root_wrapper_run"]["path"])
+                self.assertEqual(interface["floating_reference"]["version"], ri.WINDOW_V8)
+                self.assertEqual(interface["floating_reference"]["rotation"], rotation)
+                self.assertEqual(interface["armed_status"]["physical_window_contract"], ri.WINDOW_V8)
+            supplement = bind.read(self.root/campaign["pre_capture_binding"]["path"])
+            self.assertEqual(supplement["unchanged_contract"], self.contract)
+        for key, data in before.items():
+            self.assertEqual((self.root/prior[key]["path"]).read_bytes(), data)
+
+    def test_v7_cannot_admit_rotation_one_or_be_relabelled_v8(self):
+        self.inputs["intended_geometry"] = "1220x1830@1"
+        self.fixture.update(content_height_px=1830, rotation=1, launch_rect=[1020, 80, 2240, 1910])
+        self.inputs["floating_launch"]["reference"] = self.put("fixture.json", self.fixture)
+        with self.assertRaisesRegex(ValueError, "unsupported floating geometry"):
+            bind.bind(self.root, self.inputs, "held")
+        self.inputs["floating_window_contract"] = ri.WINDOW_V8
+        with self.assertRaisesRegex(ValueError, "transition declaration"):
+            bind.bind(self.root, self.inputs, "held")
+        self.enable_v8()
+        self.inputs["observer"]["apk"] = self.inputs["observer_transition"]["previous_observer"]["apk"]
+        with self.assertRaisesRegex(ValueError, "v7 APK cannot be relabeled"):
+            bind.bind(self.root, self.inputs, "held")
+        self.assertFalse((self.root/"held").exists())
+
+    def test_v8_rejects_cross_profiles_and_unreviewed_runner_source(self):
+        self.enable_v8()
+        self.inputs["intended_geometry"] = "1220x1830@1"
+        for height, rotation, density in ((1830, 3, 464), (1952, 1, 464), (1830, 1, 463)):
+            self.inputs["floating_launch"]["reference"] = self.put("bad-fixture.json", dict(self.fixture,
+                content_height_px=height, rotation=rotation, density_dpi=density, launch_rect=[1020, 80, 2240, 80+height]))
+            with self.assertRaisesRegex(ValueError, "fixture/declared geometry mismatch"):
+                bind.bind(self.root, self.inputs, "held")
+        with patch.object(bind, "V8_RUNNER_SHA256", "f"*64), self.assertRaisesRegex(ValueError, "reviewed expanded-profile runner"):
+            bind.bind(self.root, self.inputs, "held")
+        self.assertFalse((self.root/"held").exists())
+
+    def test_v7_abi_receipt_cannot_qualify_new_v8_observer(self):
+        self.enable_v8()
+        self.inputs["baseline"]["abi_check"] = bind.reference(self.root, self.root/"baseline-abi.json")
+        with self.assertRaisesRegex(ValueError, "exact common-observer ABI check"):
+            bind.bind(self.root, self.inputs, "held")
+        self.assertFalse((self.root/"held").exists())
+
     def status(self, interface, changes=None, code=0):
         row = dict(interface["armed_status"], **(changes or {}))
         return "".join(f"INSTRUMENTATION_STATUS: {k}={v}\n" for k, v in row.items()) + f"INSTRUMENTATION_STATUS_CODE: {code}\n"
@@ -241,6 +334,16 @@ class BindingTest(unittest.TestCase):
         launch.assert_called_once()
 
     def test_root_wrapper_guard_hash_probe_then_armed_launch_and_replay_refusal(self):
+        self.check_wrapper_roundtrip()
+
+    def test_v8_rotation_one_root_wrapper_roundtrip(self):
+        self.enable_v8()
+        self.inputs["intended_geometry"] = "1220x1830@1"
+        self.fixture.update(content_height_px=1830, rotation=1, launch_rect=[1020, 80, 2240, 1910])
+        self.inputs["floating_launch"]["reference"] = self.put("fixture-v8.json", self.fixture)
+        self.check_wrapper_roundtrip()
+
+    def check_wrapper_roundtrip(self):
         interface = self.interface()
         events = []
         def helper(argv, **kwargs):

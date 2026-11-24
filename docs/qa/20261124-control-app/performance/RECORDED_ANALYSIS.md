@@ -19,6 +19,13 @@ block labels, action counts and raw-record format are unchanged. No actual v3
 performance capture was available for this adapter extension; v7 IME receipts
 are not performance workload evidence.
 
+Common-v8 retains workload-v3 and uses the distinct floating reference contract
+`external-floating-fresh-v3`, adding the exact 1220x1830@1 tuple. Old
+`external-floating-fresh-v2` evidence remains restricted to @0/@3. A newly bound
+campaign records `floating_window_contract`; receipts must match it and every
+cohort must use one reference version and the same observer APK in both arms.
+This is a prospective observer transition, not relabeling of v7 receipts.
+
 ## Why a separate raw-record adapter is necessary
 
 `analyze.py` implements the broader `control-performance-v1` qualification schema.
@@ -186,7 +193,9 @@ Checks include:
   density, rotation and display must match the admitted Window configuration.
   The `external-floating-fresh-v2` reference retains its existing source-defined
   tuples: width 1220, density 464, and either height 1952/rotation 0 or height
-  1830/rotation 3, on display 0.
+  1830/rotation 3, on display 0. `external-floating-fresh-v3` adds exactly height
+  1830/rotation 1 with the same width, density and display; cross-profile size,
+  rotation, version or density substitutions still fail.
 - Retain all v3 setup environment rows. Select measured configuration starting
   at the unique `geometry_admitted` row, whose timestamp precedes `admitted_ns`
   in the producer. Admission may occur during fixture setup. Every active block

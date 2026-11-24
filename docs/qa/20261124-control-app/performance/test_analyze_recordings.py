@@ -831,6 +831,68 @@ class V3RecorderAnalysisTest(unittest.TestCase):
             target["physical_floating_reference"] = json.dumps(reference)
         self.assert_issue("unsupported external-floating-fresh-v2 reference tuple")
 
+    def set_floating_profile(self, index, version, height, rotation):
+        source = self.fixture.inputs[index]
+        proof, terminal = source["proof"], source["terminal"]
+        intended = f"1220x{height}@{rotation}"
+        proof["intended_geometry"] = proof["geometry_admission"]["intended"] = intended
+        terminal["perf_intended_geometry"] = intended
+        for row in proof["environment"][2:]:
+            row.update(window_bounds=[0, 0, 1220, height], decor_height=height, rotation=rotation)
+        reference = json.loads(terminal["physical_floating_reference"])
+        reference.update(version=version, content_height_px=height, rotation=rotation)
+        for target in (terminal, source["runner_results"]):
+            target["physical_window_contract"] = version
+            target["physical_floating_reference"] = json.dumps(reference)
+        self.fixture.persist(index)
+
+    def test_v8_third_profile_preserves_strict_cost_and_qualification_limits(self):
+        self.fixture.enable_amendment()
+        version = "external-floating-fresh-v3"
+        self.fixture.data.update(intended_geometry="1220x1830@1", floating_window_contract=version)
+        for i in range(len(self.fixture.inputs)):
+            self.set_floating_profile(i, version, 1830, 1)
+        report = self.report()
+        self.assertEqual("synthetic_test_only", report["status"], [a["issues"] for a in report["attempts"]])
+        cpu = report["comparisons"]["perf-active:"+ar.ACTIVE[0]]["cpu"]
+        self.assertEqual("within", cpu["observed_budget"])
+        self.assertEqual(31/32, cpu["bound"]["coverage"])
+        self.assertFalse(report["physical_performance_acceptance"])
+
+    def test_v7_rejects_rotation_one_and_v8_rejects_cross_profiles(self):
+        for version, height, rotation in (("external-floating-fresh-v2", 1830, 1),
+                                          ("external-floating-fresh-v3", 1952, 1),
+                                          ("external-floating-fresh-v3", 1830, 2)):
+            with self.subTest(version=version, height=height, rotation=rotation):
+                self.fixture.data["intended_geometry"] = f"1220x{height}@{rotation}"
+                self.set_floating_profile(0, version, height, rotation)
+                self.assert_issue("unsupported " + version + " reference tuple")
+
+    def test_v8_profile_and_campaign_receipts_cannot_switch_reference_versions(self):
+        self.fixture.data["floating_window_contract"] = "external-floating-fresh-v3"
+        self.set_floating_profile(0, "external-floating-fresh-v3", 1952, 0)
+        report = self.report()
+        self.assertTrue(any("campaign/receipt floating" in issue for issue in report["attempts"][1]["issues"]))
+        self.assertTrue(any("mixed/missing floating window" in issue
+                            for issue in report["comparisons"]["perf-active:"+ar.ACTIVE[0]]["issues"]))
+
+    def test_v8_requires_explicit_prospective_campaign_contract(self):
+        self.fixture.enable_amendment()
+        self.fixture.data["intended_geometry"] = "1220x1830@1"
+        for i in range(len(self.fixture.inputs)):
+            self.set_floating_profile(i, "external-floating-fresh-v3", 1830, 1)
+        for declared in ("missing", None, "external-floating-fresh-v4"):
+            with self.subTest(declared=declared):
+                self.fixture.data.pop("floating_window_contract", None)
+                if declared != "missing":
+                    self.fixture.data["floating_window_contract"] = declared
+                report = self.report()
+                self.assertNotEqual("synthetic_test_only", report["status"])
+                self.assertTrue(all("campaign/receipt floating window contract mismatch" in a["issues"] for a in report["attempts"]))
+                cpu = report["comparisons"]["perf-active:"+ar.ACTIVE[0]]["cpu"]
+                self.assertEqual("insufficient", cpu["observed_budget"])
+                self.assertIsNone(cpu["bound"])
+
     def test_cycle_environment_joins_actual_draw_and_snapshot(self):
         source = self.fixture.inputs[0]
         row = next(e for e in source["proof"]["environment"] if e["reason"] == "navigation_1")

@@ -1,4 +1,4 @@
-"""Common-v7 root-wrapper interface. Importing/constructing it performs no device action.
+"""Versioned common-observer root wrapper. Construction performs no device action.
 
 Only root calls run_slot on the device, supplying the existing preflight guard.
 There is no install, task cleanup, input, retry, resume or fallback here.
@@ -12,6 +12,7 @@ import subprocess
 
 SCHEMA = "control-perf-floating-run-v1"
 WINDOW = "external-floating-fresh-v2"
+WINDOW_V8 = "external-floating-fresh-v3"
 PACKAGE = "app.smallthingz.control.uiqa.cloud"
 SELECTION = "dev.aicore.app.phone.qa.ControlPhysicalPerfTest"
 RUNNER = PACKAGE + ".test/dev.aicore.app.phone.qa.ControlPhysicalRunner"
@@ -37,16 +38,19 @@ def strict_json(value):
     return json.loads(value, object_pairs_hook=pairs)
 
 
-def floating_tuple(geometry):
-    require(geometry in ("1220x1952@0", "1220x1830@3"), "unsupported v7 floating geometry")
+def floating_tuple(geometry, window_contract=WINDOW):
+    profiles = {WINDOW: ("1220x1952@0", "1220x1830@3"),
+                WINDOW_V8: ("1220x1952@0", "1220x1830@1", "1220x1830@3")}
+    require(window_contract in profiles and geometry in profiles[window_contract],
+            "unsupported floating geometry for " + str(window_contract))
     width, height, rotation = map(int, re.split("[x@]", geometry))
     return dict(content_width_px=width, content_height_px=height, density_dpi=464, rotation=rotation, display_id=0)
 
 
-def make_interface(item, parameters, launch, fixture, nonce):
-    """Use the existing v7 fixture fields; no observed origin or reference is invented."""
+def make_interface(item, parameters, launch, fixture, nonce, window_contract=WINDOW):
+    """Use existing fixture fields; no observed origin or reference is invented."""
     require(isinstance(nonce, str) and re.fullmatch(r"[0-9a-f]{32}", nonce), "invalid fresh nonce")
-    dimensions = floating_tuple(parameters["controlqa_geometry"])
+    dimensions = floating_tuple(parameters["controlqa_geometry"], window_contract)
     require(all(type(fixture.get(k)) is int and fixture[k] == v for k, v in dimensions.items()),
             "floating fixture/declared geometry mismatch")
     rect = fixture.get("launch_rect")
@@ -57,15 +61,15 @@ def make_interface(item, parameters, launch, fixture, nonce):
     device_jar = launch["device_helper_path"]
     require(isinstance(device_jar, str) and device_jar.startswith("/") and ".." not in Path(device_jar).parts
             and not any(ord(c) < 32 for c in device_jar), "exact staged device helper path required")
-    reference = dict(version=WINDOW, nonce=nonce, reference_sha256=launch["reference"]["sha256"], **dimensions)
+    reference = dict(version=window_contract, nonce=nonce, reference_sha256=launch["reference"]["sha256"], **dimensions)
     parameters = dict(parameters, controlqa_floating=json.dumps(reference, separators=(",", ":")))
     require(set(parameters) == {"class", "controlqa_mode", "controlqa_contract", "controlqa_geometry",
                                "controlqa_app_sha256", "controlqa_test_sha256", "controlqa_source_revision",
                                "controlqa_library_revision", "disableAnalytics", "controlqa_floating"},
-            "exact v7 performance arguments required")
+            "exact physical performance arguments required")
     require(parameters["class"] == SELECTION and parameters["controlqa_contract"] == "control-physical-perf-v2"
             and parameters["controlqa_mode"] == item["mode"] and item["mode"] in ("perf-active", "perf-record")
-            and parameters["disableAnalytics"] == "true", "wrong v7 performance selection")
+            and parameters["disableAnalytics"] == "true", "wrong physical performance selection")
     for key, size in (("controlqa_app_sha256", 64), ("controlqa_test_sha256", 64),
                       ("controlqa_source_revision", 40), ("controlqa_library_revision", 40)):
         require(isinstance(parameters[key], str) and re.fullmatch(r"[0-9a-f]{%d}" % size, parameters[key]),
@@ -77,7 +81,7 @@ def make_interface(item, parameters, launch, fixture, nonce):
     helper = ["/system/bin/app_process", "/system/bin", "ControlFloatingLaunch"]
     expected = dict(qa_phase="physical_float_launch_armed", qa_mode=parameters["controlqa_mode"],
                     qa_selection=SELECTION, qa_contract=parameters["controlqa_contract"], qa_target_package=PACKAGE,
-                    controlqa_geometry=parameters["controlqa_geometry"], physical_window_contract=WINDOW,
+                    controlqa_geometry=parameters["controlqa_geometry"], physical_window_contract=window_contract,
                     physical_launch_scope="external_new_task_fresh_instrumentation_process",
                     physical_floating_reference=parameters["controlqa_floating"])
     for argument, receipt in (("controlqa_app_sha256", "verified_app_sha256"),
@@ -146,7 +150,8 @@ def run_slot(interface, output_parent, guard):
     require(callable(guard), "existing root preflight guard required")
     require(interface.get("schema") == SCHEMA and interface.get("requires_root_wrapper") is True, "wrong run interface")
     expected = make_interface(interface, interface["parameters"], interface["floating_launch"],
-                              interface["fixture"], interface["floating_reference"]["nonce"])
+                              interface["fixture"], interface["floating_reference"]["nonce"],
+                              interface["floating_reference"]["version"])
     require(interface == expected, "run interface commands/identity changed")
     attempt = interface["planned_attempt_id"]
     require(isinstance(attempt, str) and re.fullmatch(r"[A-Za-z0-9_-]+", attempt), "invalid attempt directory")
