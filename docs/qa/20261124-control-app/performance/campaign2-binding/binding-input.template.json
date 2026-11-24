@@ -64,6 +64,14 @@
     "path": null,
     "sha256": null
   },
+  "floating_launch": {
+    "reference": {"path": null, "sha256": null},
+    "helper": {
+      "path": ".tmp/floating-api-review/control-floating-launch-v2.jar",
+      "sha256": "3a9b37d638a264ad6885de085af092ab3d44b8a0e8ed72ad1729aa64224a98a7"
+    },
+    "device_helper_path": null
+  },
   "final_predecessor": {
     "campaign": {
       "path": ".tmp/control-performance-campaign/campaign.json",
@@ -98,5 +106,5 @@
       "sha256": "c08a094fdf92d837a14e30a2ac6d6ec03e7c35ae3c879842712520166ff1b536"
     }
   },
-  "candidate_status": "Prospective: 1ac4a80 / bd4aea candidate superseded; final post-call-unknown and native-canonical-budget fixes/artifact pending. Do not bind the superseded candidate."
+  "candidate_status": "Prospective final artifact binding for frozen app inputs 67361ac238073f0810562f89a7963f65b5189846; final signed APK/provenance/ABI pending. Superseded 1ac4a80 / bd4aea is not the final candidate."
 }

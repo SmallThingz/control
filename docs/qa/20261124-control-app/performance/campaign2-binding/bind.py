@@ -11,7 +11,9 @@ import hashlib
 import json
 from pathlib import Path
 import re
-import shlex
+import secrets
+
+import run_interface
 
 
 def require(condition, message):
@@ -118,6 +120,9 @@ def bind(root, inputs, output):
     require(isinstance(geometry, str) and re.fullmatch(r"[1-9][0-9]{0,4}x[1-9][0-9]{0,4}@[0-3]", geometry),
             "fresh observed intended geometry is required")
     artifact(root, inputs["geometry_evidence"])
+    launch = inputs["floating_launch"]
+    artifact(root, launch["helper"])
+    fixture = read(artifact(root, launch["reference"]))
     builds = {}
     for role in ("baseline", "candidate"):
         item = inputs[role]
@@ -152,6 +157,7 @@ def bind(root, inputs, output):
     slots += [("perf-record", 0, "baseline"), ("perf-record", 0, "candidate")]
     require(len(plan["invocations"]) == len(slots), "planned slot count changed")
     updated = copy.deepcopy(plan)
+    interfaces, nonces = [], set()
     for sequence, (item, expected) in enumerate(zip(updated["invocations"], slots)):
         require((item["mode"], item["pair_index"], item["role"]) == expected
                 and item["planned_sequence"] == sequence and item["executed"] is False,
@@ -169,11 +175,14 @@ def bind(root, inputs, output):
                 "app.smallthingz.control.uiqa.cloud.test/dev.aicore.app.phone.qa.ControlPhysicalRunner",
                 "unexpected runner")
         parameters.update(builds[role], controlqa_contract="control-physical-perf-v2", controlqa_geometry=geometry)
-        argv = ["am", "instrument", "-w", "-r"]
-        for key, value in parameters.items():
-            argv.extend(["-e", key, value])
-        argv.append(item["android_shell_argv"][-1])
-        item.update(android_shell_argv=argv, android_shell_command=shlex.join(argv))
+        nonce = secrets.token_hex(16)
+        require(nonce not in nonces, "fresh nonce collision; no output written")
+        nonces.add(nonce)
+        interfaces.append(run_interface.make_interface(item, parameters, launch, fixture, nonce))
+        # An instrumentation-only command is not a runnable external-floating invocation.
+        item.pop("android_shell_argv")
+        item.pop("android_shell_command", None)
+        item["requires_root_wrapper"] = True
 
     # All validation precedes the first write. Preserve partial output on I/O failure.
     destination.mkdir(parents=True, exist_ok=False)
@@ -189,7 +198,14 @@ def bind(root, inputs, output):
                 stream.write(data)
             frozen[category][key] = {**reference(root, path), "original_path": spec["path"]}
     input_ref = write(root, destination, "binding-input.json", inputs)
+    adapter = destination / "run_interface.py"
+    with adapter.open("xb") as stream:
+        stream.write(Path(run_interface.__file__).read_bytes())
+    adapter_ref = reference(root, adapter)
+    for item, interface in zip(updated["invocations"], interfaces):
+        item["root_wrapper_run"] = write(root, destination, f"run-{item['planned_sequence']:02d}.json", interface)
     updated.update(recorded_utc=recorded, predecessor_plan=original["planned_invocations"],
+                   root_wrapper_adapter=adapter_ref,
                    scope="Prospective artifact/geometry rebinding; original slots and IDs retained; not executed.")
     plan_ref = write(root, destination, "planned-invocations-v7.json", updated)
     for role in builds:
@@ -202,11 +218,12 @@ def bind(root, inputs, output):
                       final_predecessor=inputs["final_predecessor"], protocol=original["protocol"],
                       strict_gate_documents=frozen["strict_gate_documents"],
                       observer_protocol_sources=frozen["observer_protocol_sources"],
+                      floating_launch=launch, root_wrapper_adapter=adapter_ref,
                       unchanged_contract=declaration["unchanged_contract"],
                       changes=["Common observer replaced prospectively with separately source-bound v7.",
                                "Candidate identity replaced prospectively; baseline unchanged.",
                                "v7 requires perf-v2 selection plus preregistered observed geometry; workload-v3 receipts."],
-                      strict_report_limit="Existing strict recordings adapter accepts workload-v2 only; no v3 promotion or loss waiver.",
+                      strict_report_limit="Strict recordings adapter supports workload-v2 and workload-v3. Qualification remains insufficient without actual required evidence; no relabeling, loss waiver or whole-app acceptance.",
                       first_frame_proof=False, bound_attempts=0, start_authorized=False,
                       chronology_scope="Prepared files do not attest device history; root records prospective start review.")
     binding_ref = write(root, destination, "binding.json", supplement)

@@ -1,11 +1,15 @@
 """Synthetic binding/integrity tests only; never APK, device or measurement evidence."""
 import copy
+import io
 import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import Mock, patch
+from types import SimpleNamespace
 
 import bind
+import run_interface as ri
 
 
 class BindingTest(unittest.TestCase):
@@ -51,7 +55,12 @@ class BindingTest(unittest.TestCase):
             "candidate_sha256": self.inputs["candidate"]["app"]["sha256"],
             "mapping_identity_and_original_member_signatures": True,
         })
-        self.inputs.update(intended_geometry="100x200@0", geometry_evidence=self.put("geometry.txt", "SYNTHETIC"))
+        self.inputs.update(intended_geometry="1220x1952@0", geometry_evidence=self.put("geometry.txt", "SYNTHETIC"))
+        helper = self.put("helper.jar", "SYNTHETIC not an executable helper")
+        self.fixture = dict(content_width_px=1220, content_height_px=1952, density_dpi=464, rotation=0, display_id=0,
+                            launch_rect=[0, 250, 1220, 2202], helper_sha256=helper["sha256"], data_kind="synthetic_test")
+        self.inputs["floating_launch"] = dict(helper=helper, reference=self.put("fixture.json", self.fixture),
+                                               device_helper_path=str(self.root / "helper.jar"))
         self.inputs["final_predecessor"] = {
             "campaign": self.put("failed.json", {"attempts": [{"failures": ["synthetic failure"]}] * 2}),
             "archive_manifest": self.put("archive.json", {"data_kind": "synthetic_test"}),
@@ -105,15 +114,278 @@ class BindingTest(unittest.TestCase):
         supplement = bind.read(self.root / campaign["pre_capture_binding"]["path"])
         self.assertEqual(supplement["unchanged_contract"], self.contract)
         self.assertFalse(supplement["start_authorized"])
+        self.assertIn("supports workload-v2 and workload-v3", supplement["strict_report_limit"])
         updated = bind.read(self.root / campaign["planned_invocations"]["path"])
+        nonces = set()
         for old, new in zip(self.plan["invocations"], updated["invocations"]):
             for key in ("planned_sequence", "mode", "pair_index", "role", "planned_attempt_id", "raw_transcript_path", "executed"):
                 self.assertEqual(old[key], new[key])
-            values = bind.selection(new["android_shell_argv"])
+            self.assertNotIn("android_shell_argv", new)
+            self.assertNotIn("android_shell_command", new)
+            self.assertTrue(new["requires_root_wrapper"])
+            interface = bind.read(bind.artifact(self.root, new["root_wrapper_run"]))
+            values = interface["parameters"]
             self.assertEqual(values["controlqa_test_sha256"], self.inputs["observer"]["apk"]["sha256"])
             self.assertEqual(values["controlqa_contract"], "control-physical-perf-v2")
-            self.assertEqual(values["controlqa_geometry"], "100x200@0")
-            self.assertEqual(len(values), 9)
+            self.assertEqual(values["controlqa_geometry"], "1220x1952@0")
+            self.assertEqual(len(values), 10)
+            floating = json.loads(values["controlqa_floating"])
+            self.assertRegex(floating["nonce"], r"^[0-9a-f]{32}$")
+            self.assertNotIn(floating["nonce"], nonces)
+            nonces.add(floating["nonce"])
+            self.assertEqual(floating["reference_sha256"], self.inputs["floating_launch"]["reference"]["sha256"])
+            self.assertEqual(interface["launch_argv"], ["/system/bin/app_process", "/system/bin", "ControlFloatingLaunch",
+                                                       "launch", floating["nonce"], "0", "250", "1220", "2202"])
+            self.assertEqual(interface["environment"]["set"], {"CLASSPATH": self.inputs["floating_launch"]["device_helper_path"]})
+            self.assertEqual(interface["instrumentation_argv"][:6], ["/system/bin/am", "instrument", "-w", "-r", "--user", "0"])
+        self.assertEqual(len(nonces), 12)
+        self.assertEqual(bind.digest(bind.artifact(self.root, updated["root_wrapper_adapter"])),
+                         bind.digest(Path(ri.__file__)))
+
+    def interface(self):
+        result = bind.bind(self.root, self.inputs, "bound")
+        campaign = bind.read(self.root / result["path"])
+        plan = bind.read(self.root / campaign["planned_invocations"]["path"])
+        return bind.read(self.root / plan["invocations"][0]["root_wrapper_run"]["path"])
+
+    def status(self, interface, changes=None, code=0):
+        row = dict(interface["armed_status"], **(changes or {}))
+        return "".join(f"INSTRUMENTATION_STATUS: {k}={v}\n" for k, v in row.items()) + f"INSTRUMENTATION_STATUS_CODE: {code}\n"
+
+    def test_invalid_or_unbound_floating_inputs_hold_before_output(self):
+        original = copy.deepcopy(self.inputs)
+        for key, value in (("content_width_px", 900), ("density_dpi", 320), ("rotation", 3),
+                           ("display_id", True), ("launch_rect", [0, 250, 1220, 2201]), ("helper_sha256", "0"*64)):
+            with self.subTest(key=key):
+                changed = copy.deepcopy(original)
+                changed["floating_launch"]["reference"] = self.put("bad-fixture.json", dict(self.fixture, **{key: value}))
+                with self.assertRaises(ValueError):
+                    bind.bind(self.root, changed, "held")
+                self.assertFalse((self.root / "held").exists())
+        changed = copy.deepcopy(original)
+        changed["floating_launch"]["reference"] = {"path": None, "sha256": None}
+        with self.assertRaises(ValueError):
+            bind.bind(self.root, changed, "held")
+        with patch.object(bind.secrets, "token_hex", return_value="a"*32), self.assertRaisesRegex(ValueError, "nonce collision"):
+            bind.bind(self.root, original, "held")
+        self.assertFalse((self.root / "held").exists())
+
+    def test_landscape_profile_binds_without_inventing_origin(self):
+        self.inputs["intended_geometry"] = "1220x1830@3"
+        self.fixture.update(content_height_px=1830, rotation=3, launch_rect=[1020, 80, 2240, 1910])
+        self.inputs["floating_launch"]["reference"] = self.put("fixture.json", self.fixture)
+        interface = self.interface()
+        self.assertEqual(interface["floating_reference"]["rotation"], 3)
+        self.assertEqual(interface["launch_argv"][-4:], ["1020", "80", "2240", "1910"])
+
+    def test_complete_matching_status_only_dispatches_once(self):
+        interface = self.interface()
+        launch = Mock()
+        gate = ri.ArmedLaunch(interface)
+        lines = self.status(interface).splitlines(keepends=True)
+        gate.feed("ordinary text qa_phase=physical_float_launch_armed\n", launch)
+        for line in lines[:-1]:
+            gate.feed(line, launch)
+            launch.assert_not_called()
+        gate.feed(lines[-1], launch)
+        launch.assert_called_once_with(interface["launch_argv"])
+        gate.finish()
+        with self.assertRaisesRegex(ValueError, "duplicate launch"):
+            for line in lines:
+                gate.feed(line, launch)
+        launch.assert_called_once()
+
+    def test_wrong_arm_mode_geometry_or_nonce_never_launches(self):
+        interface = self.interface()
+        wrong_reference = dict(interface["floating_reference"], nonce="0"*32)
+        for key, value in (("verified_app_sha256", "0"*64), ("verified_test_sha256", "0"*64),
+                           ("operator_source_revision", "0"*40), ("qa_mode", "perf-record"),
+                           ("qa_contract", "control-physical-perf-v1"), ("qa_selection", "Other"),
+                           ("controlqa_geometry", "1220x1830@3"),
+                           ("physical_floating_reference", json.dumps(wrong_reference))):
+            with self.subTest(key=key):
+                launch = Mock()
+                gate = ri.ArmedLaunch(interface)
+                with self.assertRaises(ValueError):
+                    for line in self.status(interface, {key: value}).splitlines(keepends=True):
+                        gate.feed(line, launch)
+                launch.assert_not_called()
+                with self.assertRaises(ValueError):
+                    gate.feed("INSTRUMENTATION_STATUS_CODE: 0\n", launch)
+
+    def test_truncated_duplicate_key_and_nonzero_status_do_not_launch(self):
+        interface = self.interface()
+        for text in (self.status(interface).rsplit("INSTRUMENTATION_STATUS_CODE:", 1)[0],
+                     "INSTRUMENTATION_STATUS: qa_mode=bad\n"+self.status(interface),
+                     self.status(interface, code=-2), self.status(interface, code=1)):
+            gate, launch = ri.ArmedLaunch(interface), Mock()
+            with self.assertRaises(ValueError):
+                for line in text.splitlines(keepends=True):
+                    gate.feed(line, launch)
+                gate.finish()
+            launch.assert_not_called()
+
+    def test_helper_failure_consumes_launch_before_callback(self):
+        interface = self.interface()
+        gate = ri.ArmedLaunch(interface)
+        def ambiguous(_):
+            self.assertTrue(gate.consumed)
+            raise OSError("SYNTHETIC ambiguous transport")
+        launch = Mock(side_effect=ambiguous)
+        with self.assertRaises(OSError):
+            for line in self.status(interface).splitlines(keepends=True):
+                gate.feed(line, launch)
+        self.assertTrue(gate.consumed)
+        with self.assertRaisesRegex(ValueError, "retry/resume forbidden"):
+            gate.feed("INSTRUMENTATION_STATUS_CODE: 0\n", launch)
+        launch.assert_called_once()
+
+    def test_root_wrapper_guard_hash_probe_then_armed_launch_and_replay_refusal(self):
+        interface = self.interface()
+        events = []
+        def helper(argv, **kwargs):
+            events.append(argv[3])
+            self.assertNotIn("LD_LIBRARY_PATH", kwargs["env"])
+            self.assertNotIn("LD_PRELOAD", kwargs["env"])
+            self.assertEqual(kwargs["env"]["CLASSPATH"], interface["floating_launch"]["device_helper_path"])
+            data = dict(nonce=interface["floating_reference"]["nonce"], uid=0, mode=argv[3])
+            data.update(display=0, windowing_mode=5, bounds=" ".join(argv[-4:]))
+            data.update(launched=False) if argv[3] == "probe" else data.update(start_result=0)
+            return SimpleNamespace(returncode=0, stdout=json.dumps(data), stderr="")
+        def start(argv, **kwargs):
+            events.append("instrumentation")
+            self.assertEqual(argv, interface["instrumentation_argv"])
+            return SimpleNamespace(stdout=io.StringIO(self.status(interface)+"OK (2 tests)\n"), wait=lambda: 0)
+        def guard(value):
+            self.assertEqual(value, interface)
+            events.append("guard")
+            return {"data_kind": "synthetic_test"}
+        with patch.object(ri.os, "geteuid", return_value=0), patch.object(ri.subprocess, "run", side_effect=helper), \
+                patch.object(ri.subprocess, "Popen", side_effect=start):
+            receipt = ri.run_slot(interface, self.root, guard)
+            self.assertEqual(events, ["guard", "probe", "instrumentation", "launch"])
+            self.assertEqual(receipt["errors"], [])
+            self.assertTrue(receipt["launch_dispatch_consumed"])
+            self.assertFalse(receipt["physical_performance_acceptance"])
+            with self.assertRaises(FileExistsError):
+                ri.run_slot(interface, self.root, guard)
+
+    def test_probe_failure_and_nonroot_never_start_instrumentation(self):
+        interface = self.interface()
+        with patch.object(ri.os, "geteuid", return_value=2000), patch.object(ri.subprocess, "Popen") as start:
+            with self.assertRaisesRegex(ValueError, "UID 0"):
+                ri.run_slot(interface, self.root, lambda _: {})
+            start.assert_not_called()
+        with patch.object(ri.os, "geteuid", return_value=0), patch.object(ri.subprocess, "run", return_value=
+                SimpleNamespace(returncode=1, stdout="", stderr="SYNTHETIC probe failed")), \
+                patch.object(ri.subprocess, "Popen") as start:
+            receipt = ri.run_slot(interface, self.root, lambda _: {"data_kind": "synthetic_test"})
+            self.assertTrue(receipt["errors"])
+            self.assertFalse(receipt["launch_dispatch_consumed"])
+            start.assert_not_called()
+
+    def test_reference_json_duplicate_keys_and_wrong_numeric_types_refused(self):
+        interface = self.interface()
+        original = interface["floating_reference"]
+        for value in (json.dumps(dict(original, display_id=False)),
+                      json.dumps(original)[:-1] + ',"display_id":0}'):
+            gate, launch = ri.ArmedLaunch(interface), Mock()
+            with self.assertRaises(ValueError):
+                for line in self.status(interface, {"physical_floating_reference": value}).splitlines(keepends=True):
+                    gate.feed(line, launch)
+            launch.assert_not_called()
+
+    def test_guard_or_changed_staged_helper_fails_before_probe(self):
+        interface = self.interface()
+        for kind in ("guard", "hash"):
+            parent = self.root / kind
+            parent.mkdir()
+            guard = Mock(side_effect=ValueError("SYNTHETIC failed guard")) if kind == "guard" else Mock(return_value={"synthetic": True})
+            if kind == "hash":
+                (self.root/"helper.jar").write_text("SYNTHETIC changed helper")
+            with patch.object(ri.os, "geteuid", return_value=0), patch.object(ri.subprocess, "run") as helper, \
+                    patch.object(ri.subprocess, "Popen") as start:
+                receipt = ri.run_slot(interface, parent, guard)
+                self.assertTrue(receipt["errors"])
+                helper.assert_not_called()
+                start.assert_not_called()
+
+    def test_ambiguous_launch_preserves_transcript_tail_without_retry(self):
+        interface = self.interface()
+        calls = []
+        def helper(argv, **_):
+            calls.append(argv[3])
+            if argv[3] == "launch":
+                raise OSError("SYNTHETIC ambiguous launch transport")
+            return SimpleNamespace(returncode=0, stderr="", stdout=json.dumps(dict(
+                nonce=interface["floating_reference"]["nonce"], uid=0, mode="probe", launched=False,
+                display=0, windowing_mode=5, bounds=" ".join(argv[-4:]))))
+        raw = self.status(interface)+self.status(interface)+"SYNTHETIC failed transcript tail\n"
+        process = SimpleNamespace(stdout=io.StringIO(raw), wait=lambda: 1)
+        with patch.object(ri.os, "geteuid", return_value=0), patch.object(ri.subprocess, "run", side_effect=helper), \
+                patch.object(ri.subprocess, "Popen", return_value=process):
+            receipt = ri.run_slot(interface, self.root, lambda _: {"synthetic": True})
+        self.assertEqual(calls, ["probe", "launch"])
+        self.assertTrue(receipt["errors"])
+        self.assertTrue(receipt["launch_dispatch_consumed"])
+        self.assertEqual((self.root/interface["planned_attempt_id"]/"stdout.txt").read_text(), raw)
+
+    def test_post_launch_stream_failure_retains_consumed_and_terminal_unknown(self):
+        interface = self.interface()
+        def stream():
+            yield from self.status(interface).splitlines(keepends=True)
+            raise OSError("SYNTHETIC post-launch read failure")
+        process = SimpleNamespace(stdout=stream(), wait=Mock(return_value=0), poll=Mock(return_value=None))
+        calls = []
+        def helper(argv, **_):
+            calls.append(argv[3])
+            return SimpleNamespace(returncode=0, stderr="", stdout=json.dumps(dict(
+                nonce=interface["floating_reference"]["nonce"], uid=0, mode=argv[3], launched=False, start_result=0,
+                display=0, windowing_mode=5, bounds=" ".join(argv[-4:]))))
+        with patch.object(ri.os, "geteuid", return_value=0), patch.object(ri.subprocess, "run", side_effect=helper), \
+                patch.object(ri.subprocess, "Popen", return_value=process):
+            receipt = ri.run_slot(interface, self.root, lambda _: {"synthetic": True})
+        self.assertEqual(calls, ["probe", "launch"])
+        self.assertTrue(receipt["launch_dispatch_consumed"])
+        self.assertEqual(receipt["terminal_status"], "unknown")
+        self.assertTrue(receipt["requires_root_reconciliation"])
+        self.assertFalse(receipt["transcript_complete"])
+        self.assertTrue(receipt["errors"])
+        process.wait.assert_not_called()  # Never block on an undrained, possibly full pipe.
+        process.poll.assert_called_once()
+
+    def test_post_launch_write_failure_stops_dispatch_drains_and_waits(self):
+        interface = self.interface()
+        text = self.status(interface)+"SYNTHETIC write failure\n"+self.status(interface)+"SYNTHETIC tail\n"
+        process = SimpleNamespace(stdout=io.StringIO(text), wait=Mock(return_value=0), poll=Mock(return_value=0))
+        original_open, calls = Path.open, []
+        class FailingWriter:
+            def __init__(self, file): self.file = file
+            def __enter__(self): return self
+            def __exit__(self, *args): self.file.close()
+            def write(self, line):
+                if line == "SYNTHETIC write failure\n": raise OSError("SYNTHETIC disk full")
+                return self.file.write(line)
+            def flush(self): self.file.flush()
+        def opened(path, *args, **kwargs):
+            file = original_open(path, *args, **kwargs)
+            return FailingWriter(file) if path.name == "stdout.txt" and args == ("x",) else file
+        def helper(argv, **_):
+            calls.append(argv[3])
+            return SimpleNamespace(returncode=0, stderr="", stdout=json.dumps(dict(
+                nonce=interface["floating_reference"]["nonce"], uid=0, mode=argv[3], launched=False, start_result=0,
+                display=0, windowing_mode=5, bounds=" ".join(argv[-4:]))))
+        with patch.object(ri.os, "geteuid", return_value=0), patch.object(ri.subprocess, "run", side_effect=helper), \
+                patch.object(ri.subprocess, "Popen", return_value=process), patch.object(Path, "open", opened):
+            receipt = ri.run_slot(interface, self.root, lambda _: {"synthetic": True})
+        self.assertEqual(calls, ["probe", "launch"])
+        self.assertTrue(receipt["launch_dispatch_consumed"])
+        self.assertEqual(receipt["terminal_status"], "known_exit")
+        self.assertFalse(receipt["transcript_complete"])
+        self.assertTrue(receipt["transcript_retention_failed"])
+        self.assertGreater(receipt["retention_bytes_at_risk"], 0)
+        self.assertTrue(receipt["requires_root_reconciliation"])
+        process.wait.assert_called_once()
 
     def test_missing_evidence_and_wrong_app_abi_fail_before_output(self):
         for key in ("app", "abi_check", "provenance"):

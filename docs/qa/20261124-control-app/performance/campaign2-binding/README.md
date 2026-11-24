@@ -69,8 +69,8 @@ pooling of full-mode prefixes, noise allowance, loss waiver or subtraction.
    app or change orientation to manufacture a match. Recheck the predecessor's
    final two-attempt archive before start; hash mismatch holds binding for review.
 
-   The existing `bind.py` input schema needs these exact values; no new input
-   schema or measurement gate is introduced:
+   `bind.py` needs these exact artifact and existing v7 launch-reference values;
+   measurement gates and the original campaign plan are unchanged:
 
    | Input field | Required retained value |
    | --- | --- |
@@ -80,13 +80,19 @@ pooling of full-mode prefixes, noise allowance, loss waiver or subtraction.
    | `candidate.abi_check` | `{path,sha256}` for JSON with `app_sha256` equal to the final candidate, `test_sha256` equal to common-v7, `passed:true`, and empty `missing_types`, `missing_methods`, `missing_fields` arrays. |
    | `original_symbol_review` | `{path,sha256}` for the two-app review JSON: exact `test_sha256`, `baseline_sha256`, `candidate_sha256` and `mapping_identity_and_original_member_signatures:true`. Retain both original mappings, compiled keep configurations and ABI input/jar receipts supporting it. |
    | `intended_geometry`, `geometry_evidence` | The reviewed geometry string and `{path,sha256}` for its actual evidence. Manual observed Home fit can qualify geometry; no first-frame capture is required. Fixture-window qualification alone does not prove the final Control candidate's fit. |
+   | `floating_launch.reference` | `{path,sha256}` for root's existing v7-style fixture JSON. It binds `content_width_px`, `content_height_px`, `density_dpi`, `rotation`, `display_id`, logical `launch_rect:[L,T,R,B]`, and `helper_sha256`, plus retained visual/reference provenance. |
+   | `floating_launch.helper`, `floating_launch.device_helper_path` | Host `{path,sha256}` for the qualified helper JAR and its exact absolute staged device path. The reference's helper hash must match. The template pins the existing v2 JAR; no helper build or transfer occurs here. |
 
    Keep the existing prepared campaign, baseline, common-v7 observer/source/build/
    signer, predecessor archive, strict-document and collector/workload/contract
    bindings. The final candidate build's test APK does not replace common-v7.
    All artifact descriptors use contained, non-symlink paths and exact hashes.
-   The template's `candidate_status` text is historical context, not evidence
-   that the final build or its identity checks have completed.
+   The template's candidate status is prospective, not evidence that the final
+   build or its identity checks have completed. The reference selects one existing
+   tuple: 1220x1952/464dpi/rotation 0, or 1220x1830/464dpi/rotation 3, display 0.
+   Root supplies the current approved origin; the binder never derives it from
+   an old screenshot, scaled coordinates, or a previous task. Additional reference
+   provenance fields are retained. No first-frame proof field is required.
 
    ```sh
    qa_inputs="$qa_stage/binding-input.json"
@@ -100,8 +106,10 @@ pooling of full-mode prefixes, noise allowance, loss waiver or subtraction.
    The binder verifies referenced bytes, observer/source inventory, both exact
    ABI pairings, original-symbol review and original selections. It copies only
    small source/gate snapshots, not APKs. It writes `binding.json`, both arm binding
-   receipts, `planned-invocations-v7.json`, `campaign-bound.json`, input snapshot
-   and `files.json`, exclusively into a new directory. Existing output or a
+   receipts, `planned-invocations-v7.json`, `campaign-bound.json`, input snapshot,
+   twelve `run-NN.json` interfaces, a hash-bound copy of `run_interface.py`,
+   and `files.json`, exclusively into a new directory. Each slot receives a fresh
+   `secrets.token_hex(16)` nonce; duplicates fail before any output. Existing output or a
    planned raw transcript causes refusal. Partial output is retained on I/O error.
    The output is **bound_pending_root_start_review**, with no attempted captures.
 
@@ -117,7 +125,7 @@ pooling of full-mode prefixes, noise allowance, loss waiver or subtraction.
    and exclusive-create `campaign-at-start.json` before the first attempt.
    Keep the original preparation and bound manifest untouched.
 
-   For each slot, inspect the bound command; this performs no phone action:
+   For each slot, inspect its bound run interface; this performs no phone action:
 
    ```sh
    qa_binding="$qa_root/.tmp/control-performance-replacement-01/binding-common-v7-next-01"
@@ -127,24 +135,60 @@ pooling of full-mode prefixes, noise allowance, loss waiver or subtraction.
    item = json.load(open(sys.argv[1]))['invocations'][int(sys.argv[2])]
    print(item['planned_attempt_id'])
    print(item['raw_transcript_path'])
-   print(item['android_shell_command'])
+   print(json.dumps(item['root_wrapper_run'], indent=2))
    PY
    ```
 
-   v7's exact existing selection is `control-physical-perf-v2` with the ninth
-   string argument `controlqa_geometry`; its receipts are workload-v3. Root
+   v7's exact existing selection is `control-physical-perf-v2`, with
+   `controlqa_geometry` and the runner's `controlqa_floating` JSON; its receipts
+   are workload-v3. Each run interface has the complete fresh instrumentation,
+   helper probe and helper launch argv, its own nonce/reference, sanitized child
+   environment and expected complete armed status. Root
    verifies the installed app/observer hash, signer, package, process birth,
    admission and environment for **each** arm. Do not rebuild/rebind between
    arms, replace the baseline native payload, add filters or adjust counts.
 
-   **Existing binder limitation:** its generated argv does not yet include the
-   runner-required `controlqa_floating` JSON. The runner also waits for root's
-   existing externally launched floating task. Generated commands alone are
-   therefore not ready for submission. The existing [floating runner contract](../FLOATING_RUNNER.md)
-   requires `version`, a fresh per-invocation `nonce`, `reference_sha256`,
-   `content_width_px`, `content_height_px`, `density_dpi`, `rotation`, and
-   `display_id`; these are invocation/reference facts, not final-APK fields.
-   This documentation patch does not alter the binder or that launch contract.
+   The plan marks each slot `requires_root_wrapper:true` and supplies a hashed
+   `root_wrapper_run` file instead of a misleading standalone shell command.
+   Root stages/verifies that file and the plan's `root_wrapper_adapter` through
+   its existing transfer path. Import the bound `run_interface.py` into the
+   existing device wrapper and call:
+
+   ```python
+   # Root device wrapper only. These values come from its existing reviewed
+   # staging and preflight; this example does not install or launch anything here.
+   import json
+   from run_interface import run_slot, sha
+   assert sha(staged_run_json) == planned_slot['root_wrapper_run']['sha256']
+   run = json.loads(staged_run_json.read_text())
+   receipt = run_slot(run, owned_device_attempt_parent, guard=existing_root_guard)
+   ```
+
+   The existing guard accepts the interface, checks admission/recording/foreground/
+   IME, installed identities and selected reference, and returns its nonempty
+   evidence object or raises on failure. Root keeps its existing before/after
+   snapshots, task ownership reconciliation and visual qualification outside this
+   adapter. No new capture barrier is introduced. The output parent must already
+   exist; the slot directory is exclusive-create and never resumed or reused.
+
+   `run_slot` requires UID 0, invokes the guard, verifies the staged JAR hash and
+   runs the existing non-launch probe **before** instrumentation. It strips
+   `LD_LIBRARY_PATH`/`LD_PRELOAD` and binds `CLASSPATH` to that JAR. It dispatches
+   the one helper launch only after a complete `INSTRUMENTATION_STATUS_CODE: 0`
+   bundle matches the exact arm/observer/source/mode/selection/contract/geometry
+   and floating reference including nonce. It consumes the dispatch before
+   invoking the helper, so errors or ambiguous transport cannot cause a retry.
+   The armed path adds no probe or guard delay to the existing 15-second creation
+   rendezvous. There is no watchdog, kill, resize, fallback, task cleanup or input.
+
+   Preserve `run-interface.json`, `preflight.json`, `probe.json`, `launch.json`
+   when available, `stdout.txt` and `orchestration.json`, including failed/partial
+   files. Write failures stop dispatch but continue draining and waiting;
+   unrecoverable stream failures retain consumed state and report unknown terminal
+   status when necessary, requiring root reconciliation. Orchestration is not
+   JUnit/workload success. Root transfers the exact transcript to the original
+   slot's `raw_transcript_path`, verifying the receipt's bytes/hash. Never submit
+   the instrumentation argv separately from this [existing floating workflow](../FLOATING_RUNNER.md).
 
 4. **Retain every attempted receipt and immutable manifest version.** Before
    submission, append the slot ID/actual sequence/mode/pair/role, actual submission
@@ -181,10 +225,10 @@ pooling of full-mode prefixes, noise allowance, loss waiver or subtraction.
    Campaign2 remains unrun in this scaffold. Final artifact identity, capture
    evidence and broader qualification remain outstanding. The retained template
    field `strict_v3_reporting_limitation_acknowledged` refers to those remaining
-   qualification limits, not unavailable v3 parser support. `bind.py` still emits
-   historical v2-only text in `binding.json.strict_report_limit`; that string is
-   stale and is superseded by this integrated-adapter status. Preserve any
-   already written binding bytes. No presentation/first-frame proof is supplied.
+   qualification limits, not unavailable v3 parser support. New bindings report
+   both supported workload versions and retain qualification insufficiency.
+   Preserve any already written binding bytes. No presentation/first-frame proof
+   is supplied.
    The actual v7 IME pass on **9bec…** is separate functional evidence: its delayed
    `before_visible` snapshot already showed IME, so it is not first-frame evidence
    and does not qualify the new candidate.
