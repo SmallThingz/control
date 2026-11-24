@@ -1,0 +1,33 @@
+{
+  "builder_jar": {
+    "after": [
+      66310,
+      2442819785,
+      17901541,
+      1793337931353754563,
+      1795540113325352569
+    ],
+    "before": [
+      66310,
+      2442819785,
+      17901541,
+      1793337931353754563,
+      1795540113325352569
+    ],
+    "bytes": 17901541,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/com.android.tools.build/builder/9.5.0/a4c80a399819c3b217c52608a7d9efe96a1e937b/builder-9.5.0.jar",
+    "sha256": "9345243b3461be7aa4778d064689f279d7ec3133d79c98820e6516a4571a099b",
+    "unchanged_during_capture": true
+  },
+  "expected_previous_builder_sha256": "9345243b3461be7aa4778d064689f279d7ec3133d79c98820e6516a4571a099b",
+  "mapping_header": {
+    "compiler": "R8",
+    "compiler_version": "9.5.28",
+    "min_api": "28",
+    "pg_map_hash": "SHA-256 02f0fc82afa75f447479bb7a2ce69bce3f527ad88f94655ccb1e2d352f8fbac5",
+    "pg_map_id": "02f0fc82afa75f447479bb7a2ce69bce3f527ad88f94655ccb1e2d352f8fbac5",
+    "{\"id\"": "\"sourceFile\",\"fileName\":\"CoroutineDebugging.kt\"}"
+  },
+  "matches_previous_qualified_builder": true,
+  "version_output": "Picked up JAVA_TOOL_OPTIONS: -Djava.io.tmpdir=/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/qa-build-e4c20fb-20261124-recovery1/scratch\nR8 9.5.28 (build 97ed571c957ff206409ad11f06f4e35ed4cc0208 from go/r8bot (luci-r8-custom-ci-jammy-c3d-us-central1-b-0-96ko))\n"
+}

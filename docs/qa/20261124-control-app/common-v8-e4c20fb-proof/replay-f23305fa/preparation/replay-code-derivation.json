@@ -1,0 +1,104 @@
+{
+  "scope": "Exact e4 identity/output/provenance adaptations; immutable audited historical scripts retained",
+  "files": [
+    {
+      "source": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v8-1070763-proof/prepare.py",
+        "sha256": "8363e68075edb300f46b2f477799821d551fedfbe195ad71372a84e8c276302a"
+      },
+      "derived": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v8-e4c20fb-proof/prepare.py",
+        "sha256": "03418de25b3181f5b4b434fcfda9044d0e2d13f42b40364cefa8e22f7545b0a3"
+      },
+      "substitutions": [
+        {
+          "before": "common-v8-1070763-proof",
+          "after": "common-v8-e4c20fb-proof",
+          "occurrences": 1
+        },
+        {
+          "before": "10707630765ddbe92544a5a4858d6809295f4015",
+          "after": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9",
+          "occurrences": 1
+        },
+        {
+          "before": "/mnt/downloads/dev/ai/control/.worktree/onboarding-final-rd",
+          "after": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd",
+          "occurrences": 1
+        },
+        {
+          "before": "/.tmp/qa-build-1070763-20261124",
+          "after": "/.tmp/qa-build-e4c20fb-20261124-recovery1",
+          "occurrences": 1
+        },
+        {
+          "before": "New 1070763/e17bec6 candidate",
+          "after": "New e4c20fb/e17bec6 candidate",
+          "occurrences": 1
+        },
+        {
+          "before": "    require(digest(apk.get('sha256')) not in (OLD_APK, BASELINE, OBSERVER), 'Stale/wrong candidate APK')",
+          "after": "    require(digest(apk.get('sha256')) == 'f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e', 'Wrong exact signed e4 candidate APK')",
+          "occurrences": 1
+        }
+      ]
+    },
+    {
+      "source": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v8-1070763-proof/normalize_actual_090_v2.py",
+        "sha256": "402361734344f9f0362bf619329c84445d259dc7953287f1c73262ff61eb17ed"
+      },
+      "derived": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v8-e4c20fb-proof/normalize_actual_e4.py",
+        "sha256": "9a3dee0a83d7ebb76d6af5586b40bb3dc1f5695f051e2ec33a9dd401d350643b"
+      },
+      "substitutions": [
+        {
+          "before": "actual 107 raw capture",
+          "after": "actual e4 recovery1 raw capture",
+          "occurrences": 1
+        },
+        {
+          "before": "control-final-107/build-evidence",
+          "after": "control-final-e4/build-evidence",
+          "occurrences": 1
+        },
+        {
+          "before": "proof-input-adapter-090166fa",
+          "after": "proof-input-adapter-f23305fa",
+          "occurrences": 1
+        },
+        {
+          "before": "e12aa11286fca5378f2ab1701d5ecb9d267867e30bd50c8e3bee761731fbafa5",
+          "after": "53ed4f71796aced8deda05cdf04354043ef17e85b8086730a551eafb3e8b0441",
+          "occurrences": 1
+        },
+        {
+          "before": "15d4547823d5d4600ac6c7400a70ce176a7d7df0e27246acc81ecb28771bdf81",
+          "after": "5627261c99cda771e8bc0f653a6f4e1a1be8fab6c8493ac69fc4aaa36a51e6d5",
+          "occurrences": 1
+        },
+        {
+          "before": "03d5ea5a39a277ed6724c6c7b0f7c910fc8c4a474d62a648c19458d0e38b4633",
+          "after": "aec7ec76988365d0120f62453cf53bb3b5f82828e67401d2d43d7769b739c69d",
+          "occurrences": 1
+        },
+        {
+          "before": "090166fa97d7ee13b2a8c724ed3e2faa37e99625f55845d52bea5a277e09705a",
+          "after": "f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e",
+          "occurrences": 1
+        },
+        {
+          "before": "    require(p.sha(RAW / 'native-ui-release-runtime.jar') == native_row['sha256'] and (RAW / 'native-ui-release-runtime.jar').stat().st_size == native_row['bytes'], 'NativeUI runtime bytes differ')",
+          "after": "    retained_native = p.ROOT / '.tmp/control-final-107/build-evidence/native-ui-release-runtime.jar'\n    require(native['retained_payload']['sha256'] == native_row['sha256'] and native['retained_payload']['bytes'] == native_row['bytes'], 'Raw retained/native capture differs')\n    require(native['retained_payload']['unchanged_during_capture'] is True and native['retained_payload']['before'] == native['retained_payload']['after'], 'Retained native capture changed')\n    p.verify_file(dict(path=str(retained_native), sha256=native_row['sha256'], bytes=native_row['bytes']))",
+          "occurrences": 1
+        },
+        {
+          "before": "native_ui_runtime=p.pin(RAW / 'native-ui-release-runtime.jar'),",
+          "after": "native_ui_runtime=p.pin(retained_native), native_ui_actual_capture=native,\n                  native_ui_reuse='Actual e4 runtime capture hash/size independently matches retained original bytes; no old app acceptance inherited',",
+          "occurrences": 1
+        }
+      ]
+    }
+  ]
+}

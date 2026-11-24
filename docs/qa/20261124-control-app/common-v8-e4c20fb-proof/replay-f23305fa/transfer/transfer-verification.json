@@ -1,0 +1,68 @@
+{
+  "status": "EXACT_RAW_PACKET_TRANSFER_VERIFIED",
+  "archive": {
+    "path": "/workspace/control/.tmp/control-final-e4/packet-transfer.tar.gz",
+    "bytes": 2056809,
+    "sha256": "53ed4f71796aced8deda05cdf04354043ef17e85b8086730a551eafb3e8b0441",
+    "device": 27,
+    "inode": 338983
+  },
+  "raw_manifest": {
+    "path": "/workspace/control/.tmp/control-final-e4/build-evidence/transfer-manifest.json",
+    "bytes": 44484,
+    "sha256": "aec7ec76988365d0120f62453cf53bb3b5f82828e67401d2d43d7769b739c69d",
+    "device": 27,
+    "inode": 339031
+  },
+  "snapshot": {
+    "path": "/workspace/control/.tmp/control-final-e4/build-evidence/snapshot.json",
+    "bytes": 184826,
+    "sha256": "5627261c99cda771e8bc0f653a6f4e1a1be8fab6c8493ac69fc4aaa36a51e6d5",
+    "device": 27,
+    "inode": 339025
+  },
+  "members": 231,
+  "extracted_bytes": 3456435,
+  "all_raw_member_hashes_match": true,
+  "raw_names_preserved": true,
+  "chunks": [
+    {
+      "path": "/workspace/control/.tmp/control-final-e4/abi-owned-transfer/packet-0.b64",
+      "bytes": 699053,
+      "sha256": "64b525e91f994739ffb0a628c81fffdc5f6a306982f6a10505d645cf715667d4",
+      "device": 27,
+      "inode": 338810,
+      "index": 0,
+      "decoded_bytes": 524288
+    },
+    {
+      "path": "/workspace/control/.tmp/control-final-e4/abi-owned-transfer/packet-1.b64",
+      "bytes": 699053,
+      "sha256": "8fddd37098ee8fcf0ede4c5e1894464e0ae606db18fc8179c69672a115493770",
+      "device": 27,
+      "inode": 338817,
+      "index": 1,
+      "decoded_bytes": 524288
+    },
+    {
+      "path": "/workspace/control/.tmp/control-final-e4/abi-owned-transfer/packet-2.b64",
+      "bytes": 699053,
+      "sha256": "f21758d9facce8b01c19ad7a877a50063c4b9c9bd6c75e8b910823961a0680b5",
+      "device": 27,
+      "inode": 338833,
+      "index": 2,
+      "decoded_bytes": 524288
+    },
+    {
+      "path": "/workspace/control/.tmp/control-final-e4/abi-owned-transfer/packet-3.b64",
+      "bytes": 645261,
+      "sha256": "a835a31d3e6299a37ebff5827f55ec0703f25862473c0713db63ea46dd517389",
+      "device": 27,
+      "inode": 338871,
+      "index": 3,
+      "decoded_bytes": 483945
+    }
+  ],
+  "remote_scope": "Read-only receipt and four exact archive byte ranges in owned e4 recovery directory; no process/cache/mutation operation",
+  "new_candidate_acceptance": false
+}

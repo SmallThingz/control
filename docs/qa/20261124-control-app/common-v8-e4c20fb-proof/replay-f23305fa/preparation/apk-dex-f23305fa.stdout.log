@@ -1,0 +1,54 @@
+{"missing_fields": 0, "missing_methods": 0, "missing_types": 0}
+{"missing_fields": 0, "missing_methods": 0, "missing_types": 0}
+{
+  "receipt": {
+    "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v8-e4c20fb-proof/apk-dex-f23305fa/receipt.json",
+    "sha256": "172991892bec971049f4658696a6d654717ce4afe5a542be91712d88417eb7dd",
+    "bytes": 7072
+  },
+  "passed_in_this_scope": true,
+  "symbolic_linkage": {
+    "baseline": {
+      "exit_code": 0,
+      "passed": true,
+      "receipt": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v8-e4c20fb-proof/apk-dex-f23305fa/baseline-link.json",
+        "sha256": "e4e8d8e350e53f19b185686dee641e0236f409cabe8bfbade2d92f869d77f1bb",
+        "bytes": 2879
+      },
+      "missing": {
+        "missing_types": 0,
+        "missing_methods": 0,
+        "missing_fields": 0
+      },
+      "hidden_sdk_methods_unverified": 5
+    },
+    "candidate": {
+      "exit_code": 0,
+      "passed": true,
+      "receipt": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v8-e4c20fb-proof/apk-dex-f23305fa/candidate-link.json",
+        "sha256": "e61699b60b85d024ea2c077543df1c4cb103d4f72db5b531805743cf28fda765",
+        "bytes": 2879
+      },
+      "missing": {
+        "missing_types": 0,
+        "missing_methods": 0,
+        "missing_fields": 0
+      },
+      "hidden_sdk_methods_unverified": 5
+    }
+  },
+  "dex_mapping_ids": {
+    "baseline": [
+      "26866c16007b3aa13275cc7c828b7314d7b5fd79bc722ab9323d850d31bf559b"
+    ],
+    "candidate": [
+      "02f0fc82afa75f447479bb7a2ce69bce3f527ad88f94655ccb1e2d352f8fbac5"
+    ],
+    "observer": [
+      "bf53c6d19eaf3439593ba14aeb7191c38d367002da36e0bb859ae18904b66674"
+    ]
+  },
+  "acceptance": false
+}

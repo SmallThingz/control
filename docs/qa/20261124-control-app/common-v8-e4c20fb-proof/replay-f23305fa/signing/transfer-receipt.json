@@ -1,0 +1,405 @@
+{
+  "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/app/build/outputs/apk/uiQa/app-uiQa-unsigned.apk",
+  "bytes": 34547602,
+  "sha256": "682d85334e5d0caf58b237028896f1fbd805cd67915c1761f5d2e9097a038341",
+  "chunks": [
+    {
+      "index": 0,
+      "path": "/workspace/control/.tmp/control-final-e4/control-uiqa-unsigned.apk.part-000.b64",
+      "bytes": 524288,
+      "base64_sha256": "c7909544a89df406634ae2a9c8b661e396857aa97190041cfd5531f6f0b2815a"
+    },
+    {
+      "index": 1,
+      "path": "/workspace/control/.tmp/control-final-e4/control-uiqa-unsigned.apk.part-001.b64",
+      "bytes": 524288,
+      "base64_sha256": "83bb60cc66ca27ba882ea88859934e1b563b0494e020c455c5590596f541a421"
+    },
+    {
+      "index": 2,
+      "path": "/workspace/control/.tmp/control-final-e4/control-uiqa-unsigned.apk.part-002.b64",
+      "bytes": 524288,
+      "base64_sha256": "d4d43d5b7723a925d97830184f6d377114f8ba8e732d8a4790b94d3f177ceed8"
+    },
+    {
+      "index": 3,
+      "path": "/workspace/control/.tmp/control-final-e4/control-uiqa-unsigned.apk.part-003.b64",
+      "bytes": 524288,
+      "base64_sha256": "a1dd9ac2c8d15eeb30773e149c0cabc1fb7d15c57fc918ea761ec74f9ec5f130"
+    },
+    {
+      "index": 4,
+      "path": "/workspace/control/.tmp/control-final-e4/control-uiqa-unsigned.apk.part-004.b64",
+      "bytes": 524288,
+      "base64_sha256": "c4c26685da7d9fabcc1d869009afddb128fb8cc17fdfce3ff1a7644de4a25b79"
+    },
+    {
+      "index": 5,
+      "path": "/workspace/control/.tmp/control-final-e4/control-uiqa-unsigned.apk.part-005.b64",
+      "bytes": 524288,
+      "base64_sha256": "2ee1e4ce1666571a52a01149586544699cdccfbd36409ac8218b9eb34ec013f1"
+    },
+    {
+      "index": 6,
+      "path": "/workspace/control/.tmp/control-final-e4/control-uiqa-unsigned.apk.part-006.b64",
+      "bytes": 524288,
+      "base64_sha256": "26b1259c1235c0d2861c7a3d8a1c49599da59f1007d49870e563317dca017e88"
+    },
+    {
+      "index": 7,
+      "path": "/workspace/control/.tmp/control-final-e4/control-uiqa-unsigned.apk.part-007.b64",
+      "bytes": 524288,
+      "base64_sha256": "168897360bfcce814a3f007666e3da56db17f0e73989b029d888de79e048f5ca"
+    },
+    {
+      "index": 8,
+      "path": "/workspace/control/.tmp/control-final-e4/control-uiqa-unsigned.apk.part-008.b64",
+      "bytes": 524288,
+      "base64_sha256": "34557888aae571658e61f8b1fc5a717c6b054169dbae85cca7ead424b583a1aa"
+    },
+    {
+      "index": 9,
+      "path": "/workspace/control/.tmp/control-final-e4/control-uiqa-unsigned.apk.part-009.b64",
+      "bytes": 524288,
+      "base64_sha256": "a529f787d84b2a066021d1230b9c38601be2d212f2f9e1e55fd2655d84cbc73f"
+    },
+    {
+      "index": 10,
+      "path": "/workspace/control/.tmp/control-final-e4/control-uiqa-unsigned.apk.part-010.b64",
+      "bytes": 524288,
+      "base64_sha256": "357fadb5ea58d622d9f362ec3dfe0b9bbb4c1eb72244de2f2883eb1cfcae5760"
+    },
+    {
+      "index": 11,
+      "path": "/workspace/control/.tmp/control-final-e4/control-uiqa-unsigned.apk.part-011.b64",
+      "bytes": 524288,
+      "base64_sha256": "327c5832008e24113517b62d8c88e4a5a626068a9400b84b952f8adb82d4bdf8"
+    },
+    {
+      "index": 12,
+      "path": "/workspace/control/.tmp/control-final-e4/control-uiqa-unsigned.apk.part-012.b64",
+      "bytes": 524288,
+      "base64_sha256": "b8d5de980c82a6d9ba6e579c7fa59625ae29c942cc3b6590d5c4ca8bbeba2cb0"
+    },
+    {
+      "index": 13,
+      "path": "/workspace/control/.tmp/control-final-e4/control-uiqa-unsigned.apk.part-013.b64",
+      "bytes": 524288,
+      "base64_sha256": "3f9c96a023033560f88c282eaf78262ea7b438d8c11f3f15cf0c3c291beb9738"
+    },
+    {
+      "index": 14,
+      "path": "/workspace/control/.tmp/control-final-e4/control-uiqa-unsigned.apk.part-014.b64",
+      "bytes": 524288,
+      "base64_sha256": "d127fcb65ee610addf1183c6581385737eb61809e56c5051a97927d9fce15bc0"
+    },
+    {
+      "index": 15,
+      "path": "/workspace/control/.tmp/control-final-e4/control-uiqa-unsigned.apk.part-015.b64",
+      "bytes": 524288,
+      "base64_sha256": "e5aa10b56d994a162c68c7c2ca8dc926fc720521f6502c1c94d1f4dbeb5def83"
+    },
+    {
+      "index": 16,
+      "path": "/workspace/control/.tmp/control-final-e4/control-uiqa-unsigned.apk.part-016.b64",
+      "bytes": 524288,
+      "base64_sha256": "70b49aafd832d0f42badbfe80ac73f0b643a82c75d5c61956a0e849a25ef8168"
+    },
+    {
+      "index": 17,
+      "path": "/workspace/control/.tmp/control-final-e4/control-uiqa-unsigned.apk.part-017.b64",
+      "bytes": 524288,
+      "base64_sha256": "9b88100315d77ef3711b6ba438079d07e0165317df269a804c6968cc30577f62"
+    },
+    {
+      "index": 18,
+      "path": "/workspace/control/.tmp/control-final-e4/control-uiqa-unsigned.apk.part-018.b64",
+      "bytes": 524288,
+      "base64_sha256": "1e7160a06501530bfc3cb88e4215809003cf0ca9bfdb47feb165f22476fb8bdd"
+    },
+    {
+      "index": 19,
+      "path": "/workspace/control/.tmp/control-final-e4/control-uiqa-unsigned.apk.part-019.b64",
+      "bytes": 524288,
+      "base64_sha256": "6611246259293dbcbef055e3567770982ba19c57464fbcc08ac5ea3f622af164"
+    },
+    {
+      "index": 20,
+      "path": "/workspace/control/.tmp/control-final-e4/control-uiqa-unsigned.apk.part-020.b64",
+      "bytes": 524288,
+      "base64_sha256": "41167bd477381704f80c10d54d0f3691e89af9f6deadc4a7a7de17e15a1536c4"
+    },
+    {
+      "index": 21,
+      "path": "/workspace/control/.tmp/control-final-e4/control-uiqa-unsigned.apk.part-021.b64",
+      "bytes": 524288,
+      "base64_sha256": "49705cc3872390b31832fcf59485c4fdb85c28a5e2ae92cfab14405fcb736fda"
+    },
+    {
+      "index": 22,
+      "path": "/workspace/control/.tmp/control-final-e4/control-uiqa-unsigned.apk.part-022.b64",
+      "bytes": 524288,
+      "base64_sha256": "3d0971761a031001f92a356bbbff0505956cd6289782bd5fdbb81a03475aaf85"
+    },
+    {
+      "index": 23,
+      "path": "/workspace/control/.tmp/control-final-e4/control-uiqa-unsigned.apk.part-023.b64",
+      "bytes": 524288,
+      "base64_sha256": "5e71dc6ffb8811f3c26523ec852c217e4cecd90905c339a7207f5c472c689aaf"
+    },
+    {
+      "index": 24,
+      "path": "/workspace/control/.tmp/control-final-e4/control-uiqa-unsigned.apk.part-024.b64",
+      "bytes": 524288,
+      "base64_sha256": "1810695d5a0f098c6c0c0a6fd8e1f01877d3576f36f2ad94e31060eb30735b94"
+    },
+    {
+      "index": 25,
+      "path": "/workspace/control/.tmp/control-final-e4/control-uiqa-unsigned.apk.part-025.b64",
+      "bytes": 524288,
+      "base64_sha256": "b48cec67eb9ba3f06ce7e49c5843d8d67434c4f625381bfd5b905e880fe27254"
+    },
+    {
+      "index": 26,
+      "path": "/workspace/control/.tmp/control-final-e4/control-uiqa-unsigned.apk.part-026.b64",
+      "bytes": 524288,
+      "base64_sha256": "285cde73107f3f844967cc92f80adabe8d2e593469b13b0241839661d97dfd32"
+    },
+    {
+      "index": 27,
+      "path": "/workspace/control/.tmp/control-final-e4/control-uiqa-unsigned.apk.part-027.b64",
+      "bytes": 524288,
+      "base64_sha256": "f69663197123cbb80b4f1cad55cb69534cc564a02ed0d4b59d1a23edea271524"
+    },
+    {
+      "index": 28,
+      "path": "/workspace/control/.tmp/control-final-e4/control-uiqa-unsigned.apk.part-028.b64",
+      "bytes": 524288,
+      "base64_sha256": "b281c1eb092518b814b28dd6df03ad10cbb3ea36ffbaddb89626443bfa7af65b"
+    },
+    {
+      "index": 29,
+      "path": "/workspace/control/.tmp/control-final-e4/control-uiqa-unsigned.apk.part-029.b64",
+      "bytes": 524288,
+      "base64_sha256": "e22878981bc603d5e521c72a9d0f081c4c34df1cf41ff1058ace8641e8b70239"
+    },
+    {
+      "index": 30,
+      "path": "/workspace/control/.tmp/control-final-e4/control-uiqa-unsigned.apk.part-030.b64",
+      "bytes": 524288,
+      "base64_sha256": "fde619586289f4a23e157bb0078eeb027bcd5a7a31a734704ff03e0af64c4d81"
+    },
+    {
+      "index": 31,
+      "path": "/workspace/control/.tmp/control-final-e4/control-uiqa-unsigned.apk.part-031.b64",
+      "bytes": 524288,
+      "base64_sha256": "7ca206feb0255cabb72efc597e1343311a18f48491be52944acc48a58376c77c"
+    },
+    {
+      "index": 32,
+      "path": "/workspace/control/.tmp/control-final-e4/control-uiqa-unsigned.apk.part-032.b64",
+      "bytes": 524288,
+      "base64_sha256": "147ccb8bcf3745168f19d01fb1262d88ecea58a6201a076c3b1f08435ded2fcd"
+    },
+    {
+      "index": 33,
+      "path": "/workspace/control/.tmp/control-final-e4/control-uiqa-unsigned.apk.part-033.b64",
+      "bytes": 524288,
+      "base64_sha256": "2f5e6dec078d8ce9c8d26eb430d749eeeb9c05c049b8c33410e2e1d992a0f349"
+    },
+    {
+      "index": 34,
+      "path": "/workspace/control/.tmp/control-final-e4/control-uiqa-unsigned.apk.part-034.b64",
+      "bytes": 524288,
+      "base64_sha256": "cbc21ea87a5eb9a1cb652821b4124891bbf4d793276ce7b43c7de3e0906ad2a6"
+    },
+    {
+      "index": 35,
+      "path": "/workspace/control/.tmp/control-final-e4/control-uiqa-unsigned.apk.part-035.b64",
+      "bytes": 524288,
+      "base64_sha256": "dfb0720d0f626b438c5efa43fb64b0cc0c46cd6614d55985afdb40018af3ac4c"
+    },
+    {
+      "index": 36,
+      "path": "/workspace/control/.tmp/control-final-e4/control-uiqa-unsigned.apk.part-036.b64",
+      "bytes": 524288,
+      "base64_sha256": "bdba4bfd220f57071bddc5ccf257af077e5e46dc3fd33e55de57fa1f5b0ddf47"
+    },
+    {
+      "index": 37,
+      "path": "/workspace/control/.tmp/control-final-e4/control-uiqa-unsigned.apk.part-037.b64",
+      "bytes": 524288,
+      "base64_sha256": "cd52f3bd5a4bb3589efc777a301f0ca561bf645e68e1ebd44748bdb7f86ffd17"
+    },
+    {
+      "index": 38,
+      "path": "/workspace/control/.tmp/control-final-e4/control-uiqa-unsigned.apk.part-038.b64",
+      "bytes": 524288,
+      "base64_sha256": "ea555a8c7fe0e826d3406e242b12cd324aad3eb838fff15e8df85d205d60dfae"
+    },
+    {
+      "index": 39,
+      "path": "/workspace/control/.tmp/control-final-e4/control-uiqa-unsigned.apk.part-039.b64",
+      "bytes": 524288,
+      "base64_sha256": "c45b2a7291084220937c6b3771d927fec7e9a5b4bb6a56f37f88e895e7f8f46a"
+    },
+    {
+      "index": 40,
+      "path": "/workspace/control/.tmp/control-final-e4/control-uiqa-unsigned.apk.part-040.b64",
+      "bytes": 524288,
+      "base64_sha256": "343090f3dde5ec635499ec4f136e4a327da202d1bae4cd5b50f1f7e8c34a4aa3"
+    },
+    {
+      "index": 41,
+      "path": "/workspace/control/.tmp/control-final-e4/control-uiqa-unsigned.apk.part-041.b64",
+      "bytes": 524288,
+      "base64_sha256": "7bbe9cf3c46841c2c7c2bad2d186828fbf08fb202c44f9cd3d62374c1cad3b50"
+    },
+    {
+      "index": 42,
+      "path": "/workspace/control/.tmp/control-final-e4/control-uiqa-unsigned.apk.part-042.b64",
+      "bytes": 524288,
+      "base64_sha256": "6a0aec141defed361dc1b9e0cb3e224a7572b7297fbabed08693f8fb473e5d7a"
+    },
+    {
+      "index": 43,
+      "path": "/workspace/control/.tmp/control-final-e4/control-uiqa-unsigned.apk.part-043.b64",
+      "bytes": 524288,
+      "base64_sha256": "0f304364906b873302ed0aff11c5545ec8a6b69d181efc4befd0b1a5ca25c1f7"
+    },
+    {
+      "index": 44,
+      "path": "/workspace/control/.tmp/control-final-e4/control-uiqa-unsigned.apk.part-044.b64",
+      "bytes": 524288,
+      "base64_sha256": "6f82e230fc020c1317f1b2835fb52f87daf55f8c659c6df0a473a35b4175b4ae"
+    },
+    {
+      "index": 45,
+      "path": "/workspace/control/.tmp/control-final-e4/control-uiqa-unsigned.apk.part-045.b64",
+      "bytes": 524288,
+      "base64_sha256": "fa8c6064367727626df826890fc398fa69ffb4b6f8a294986843428957796cdf"
+    },
+    {
+      "index": 46,
+      "path": "/workspace/control/.tmp/control-final-e4/control-uiqa-unsigned.apk.part-046.b64",
+      "bytes": 524288,
+      "base64_sha256": "3f167fbdba014105e9db8b432fde732e12c29db65c3cd77ae21fe379de21f45d"
+    },
+    {
+      "index": 47,
+      "path": "/workspace/control/.tmp/control-final-e4/control-uiqa-unsigned.apk.part-047.b64",
+      "bytes": 524288,
+      "base64_sha256": "fbdc79a3b5789b6acd658d9c85b8471da715ebe4393d292d76df01ee34d4e85c"
+    },
+    {
+      "index": 48,
+      "path": "/workspace/control/.tmp/control-final-e4/control-uiqa-unsigned.apk.part-048.b64",
+      "bytes": 524288,
+      "base64_sha256": "8260c4ba1a728cf4615bea3b16c7d69add36534822aa5a1229ea7922ed94e0c4"
+    },
+    {
+      "index": 49,
+      "path": "/workspace/control/.tmp/control-final-e4/control-uiqa-unsigned.apk.part-049.b64",
+      "bytes": 524288,
+      "base64_sha256": "72c97010f566b9822e51dd4fc68113d525f8f9ef446a61093d5810af3ede2db4"
+    },
+    {
+      "index": 50,
+      "path": "/workspace/control/.tmp/control-final-e4/control-uiqa-unsigned.apk.part-050.b64",
+      "bytes": 524288,
+      "base64_sha256": "68056f9cf267bbcaf5e5e4a4bf4d8ce34dba692c8ef2b72474faf1a0b2062b6e"
+    },
+    {
+      "index": 51,
+      "path": "/workspace/control/.tmp/control-final-e4/control-uiqa-unsigned.apk.part-051.b64",
+      "bytes": 524288,
+      "base64_sha256": "3d0baa38aaa790f24d41092bcc422553233b3a3b44d27084cc39059dddcc6fcd"
+    },
+    {
+      "index": 52,
+      "path": "/workspace/control/.tmp/control-final-e4/control-uiqa-unsigned.apk.part-052.b64",
+      "bytes": 524288,
+      "base64_sha256": "aa84a2bb760fb94c320137ab14055f5e98538da4b5d8289b120bba2bf02c2fca"
+    },
+    {
+      "index": 53,
+      "path": "/workspace/control/.tmp/control-final-e4/control-uiqa-unsigned.apk.part-053.b64",
+      "bytes": 524288,
+      "base64_sha256": "b590eb8e504f270f2859b4bad1d5c74e8364c45ce7dc89c6c1cee13640612c45"
+    },
+    {
+      "index": 54,
+      "path": "/workspace/control/.tmp/control-final-e4/control-uiqa-unsigned.apk.part-054.b64",
+      "bytes": 524288,
+      "base64_sha256": "fe6d80c836ab74b291140831c1797325c04c82221fc056f35bb94484f0cbd7fa"
+    },
+    {
+      "index": 55,
+      "path": "/workspace/control/.tmp/control-final-e4/control-uiqa-unsigned.apk.part-055.b64",
+      "bytes": 524288,
+      "base64_sha256": "fafe07719c141b93f3da29e33a234427ce621a9d498434d565cd76904532daea"
+    },
+    {
+      "index": 56,
+      "path": "/workspace/control/.tmp/control-final-e4/control-uiqa-unsigned.apk.part-056.b64",
+      "bytes": 524288,
+      "base64_sha256": "c277e1775bf8a5396f8b9f2fc5749f24fcb4e74e242b8a0a105424874fa2823f"
+    },
+    {
+      "index": 57,
+      "path": "/workspace/control/.tmp/control-final-e4/control-uiqa-unsigned.apk.part-057.b64",
+      "bytes": 524288,
+      "base64_sha256": "fd30f04219223fb4cd0b112d7a08d6adfc24b50c7545722d863d2c77d68db7ed"
+    },
+    {
+      "index": 58,
+      "path": "/workspace/control/.tmp/control-final-e4/control-uiqa-unsigned.apk.part-058.b64",
+      "bytes": 524288,
+      "base64_sha256": "5d7de63f525cf03ed09e238285c21b9b501495074c8e0d68800a07538599e210"
+    },
+    {
+      "index": 59,
+      "path": "/workspace/control/.tmp/control-final-e4/control-uiqa-unsigned.apk.part-059.b64",
+      "bytes": 524288,
+      "base64_sha256": "b89421560d6d12f144f6ba14535b9f16753d70be8e9708673723ea03c0e1d784"
+    },
+    {
+      "index": 60,
+      "path": "/workspace/control/.tmp/control-final-e4/control-uiqa-unsigned.apk.part-060.b64",
+      "bytes": 524288,
+      "base64_sha256": "32f65bf4e9ce7e5862d7622d0f1527be8f2b456078baa7f11a2d1428fb3ea98e"
+    },
+    {
+      "index": 61,
+      "path": "/workspace/control/.tmp/control-final-e4/control-uiqa-unsigned.apk.part-061.b64",
+      "bytes": 524288,
+      "base64_sha256": "24c6d526a78daeb71a87f8936fcc5ca4ec87a7aae0f33f0dfaadd9f51f8d6ed7"
+    },
+    {
+      "index": 62,
+      "path": "/workspace/control/.tmp/control-final-e4/control-uiqa-unsigned.apk.part-062.b64",
+      "bytes": 524288,
+      "base64_sha256": "7519d3e7f9e38e53741b873dd0e2b002f106c7f0ba903638407ec795f54d5a2b"
+    },
+    {
+      "index": 63,
+      "path": "/workspace/control/.tmp/control-final-e4/control-uiqa-unsigned.apk.part-063.b64",
+      "bytes": 524288,
+      "base64_sha256": "2faacee5e8bfeef5392b92a1077c3b377f761c3537f34be578675c68b8327e25"
+    },
+    {
+      "index": 64,
+      "path": "/workspace/control/.tmp/control-final-e4/control-uiqa-unsigned.apk.part-064.b64",
+      "bytes": 524288,
+      "base64_sha256": "bfcfd906026e67cce9bae49c215ee104c90de3dd48b284926d469fb5947242a8"
+    },
+    {
+      "index": 65,
+      "path": "/workspace/control/.tmp/control-final-e4/control-uiqa-unsigned.apk.part-065.b64",
+      "bytes": 468882,
+      "base64_sha256": "52fda9b387c08e9e9f047a768c7eaa0b92804db699240a6ac01fc8f7a80fe9de"
+    }
+  ],
+  "verified_utc": "2026-11-24T20:23:40.935200+00:00",
+  "generated_base64_chunks_removed_after_verification": false
+}

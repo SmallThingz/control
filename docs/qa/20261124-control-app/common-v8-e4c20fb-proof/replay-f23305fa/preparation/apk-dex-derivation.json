@@ -1,0 +1,46 @@
+{
+  "purpose": "Actual f233 e4 APK/DEX pairing only; full new captured association pending",
+  "historical_script": {
+    "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v8-1070763-proof/run_apk_dex_090166fa.py",
+    "sha256": "2daf5366e94329b97ad94af603bb39ba6adb44719d40016bdb77f8aba92f88db"
+  },
+  "derived_script": {
+    "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v8-e4c20fb-proof/run_apk_dex_f23305fa.py",
+    "sha256": "1053901d1b503c529b11f785bf3a9ccbcbe8dfca0458f7c00b9b1edb16b55f81"
+  },
+  "exact_substitutions": [
+    {
+      "before": "apk-dex-090166fa",
+      "after": "apk-dex-f23305fa"
+    },
+    {
+      "before": "control-final-107",
+      "after": "control-final-e4"
+    },
+    {
+      "before": "090166fa97d7ee13b2a8c724ed3e2faa37e99625f55845d52bea5a277e09705a",
+      "after": "f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e"
+    },
+    {
+      "before": "d9bde0dafa3b12f2f98dad1e1a76f822096eba5d85a5556b02465641d49e1496",
+      "after": "682d85334e5d0caf58b237028896f1fbd805cd67915c1761f5d2e9097a038341"
+    },
+    {
+      "before": "34547178",
+      "after": "34547602"
+    },
+    {
+      "before": "10707630765ddbe92544a5a4858d6809295f4015",
+      "after": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9"
+    },
+    {
+      "before": "HERE / 'procedure-lock.json'",
+      "after": "ROOT / 'docs/qa/20261124-control-app/common-v8-1070763-proof/procedure-lock.json'"
+    },
+    {
+      "before": "'provenance-start.json', 'transfer-receipt.json'",
+      "after": "'transfer-spec.json', 'transfer-receipt.json', 'transfer-resumed-recovery1.json', 'transfer-paused-qa-failure.json'"
+    }
+  ],
+  "no_historical_result_reused": true
+}

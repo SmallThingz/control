@@ -1,0 +1,93 @@
+{
+  "created_utc": "2026-11-24T20:28:50.872762+00:00",
+  "exit_code": 0,
+  "original_receipt": {
+    "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v8-e4c20fb-proof/attempt-f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e/final-v8/accepted.json",
+    "sha256": "9237d51f4e7c1baceca9a4d18556bac18bd717d91066f48d6efee269db938b81"
+  },
+  "candidate_input_packet": {
+    "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v8-e4c20fb-proof/attempt-f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e/packet.json",
+    "sha256": "8b5c79cb9684058b91f27002306d5f4d495c511cda007980677fa8bae8286dab"
+  },
+  "adapter": {
+    "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v8-e4c20fb-proof/attempt-f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e/final-v8/binder-compatible.json",
+    "sha256": "9c83102aed341c347d9b85b62700c02859ae87d5a23794a79c4f2895dba46541"
+  },
+  "actual_artifact_sha256": {
+    "test_sha256": "bf76b282748ace5f28b88cd596ad5b751209fe932db77121308736d45a6561cb",
+    "baseline_sha256": "eae025ec3b49f729c2c379504bb19eb20378b7980a0bb61c8dba72f796894c79",
+    "candidate_sha256": "f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e"
+  },
+  "source_bindings": {
+    "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v8-e4c20fb-proof/attempt-f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e/make_binder_adapter.py": "c89e9638109aba0cef6b1f3ddcfcad1bb541fed0f102ba23b6dfa1c26b35d4de",
+    "/workspace/control/docs/qa/20261124-control-app/performance/campaign2-binding/bind.py": "71833f2b5e2a7ac8ae1734f7117c993bf3b02d2c9fbffe9cee76868db4d3c52d",
+    "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v8-e4c20fb-proof/attempt-f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e/assemble_acceptance.py": "808463c98ca8e80a7eb7998fb53a8ef09df83afd841e0bb72f75a7b8035122d4"
+  },
+  "actual_binder_validation": {
+    "reader": "bind.read",
+    "predicate_source_line": 175,
+    "positive_passed": true,
+    "negative_controls_rejected": {
+      "test_sha256": true,
+      "baseline_sha256": true,
+      "candidate_sha256": true,
+      "mapping_identity_and_original_member_signatures": true
+    },
+    "full_campaign_binder_invoked": false,
+    "campaign_outputs_written": false
+  },
+  "retained_identity": {
+    "baseline": {
+      "reference_records": 67,
+      "explicit_typed_inverse": 45,
+      "omitted_combined": 22,
+      "omitted_methods": 7,
+      "omitted_fields": 15,
+      "combined_identity_supported": true
+    },
+    "candidate": {
+      "reference_records": 67,
+      "explicit_typed_inverse": 45,
+      "omitted_combined": 22,
+      "omitted_methods": 7,
+      "omitted_fields": 15,
+      "combined_identity_supported": true
+    }
+  },
+  "retained_proof_references": {
+    "base_review": {
+      "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v8-e4c20fb-proof/attempt-f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e/final-v8/review.json",
+      "sha256": "f6b009e84887dd3d72a66fe5396cb618a096a12c43ccfbee27517e277848e639"
+    },
+    "typed_review": {
+      "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v8-e4c20fb-proof/attempt-f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e/typed/final-v8/typed-review.json.gz",
+      "sha256": "9652972994c399e4381e13c2198f488c15ed680987ef10b93d1665cc7647500a"
+    },
+    "combined_identity": {
+      "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v8-e4c20fb-proof/attempt-f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e/typed/final-v8/combined-identity.json",
+      "sha256": "225c54b175df107d1528b2eebae04d2b866fc3f5c11e484e49e3e9523ef6f72a"
+    },
+    "controls": {
+      "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v8-e4c20fb-proof/attempt-f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e/typed/final-v8/controls/validation.json",
+      "sha256": "8fa3100d264a951ebc6d8f0023a32c70a48552b96e0a3b3db45ebdb4e8cdceb8"
+    },
+    "final_build_provenance": {
+      "path": "/workspace/control/.tmp/control-final-e4/proof-input-adapter-f23305fa/provenance.json",
+      "sha256": "a0cfee821cea4e798b7bba70e9dfbf291b82975cfc49b5d40f14c9febc82654c"
+    },
+    "final_build_source_hashes": {
+      "path": "/workspace/control/.tmp/control-final-e4/proof-input-adapter-f23305fa/source-hashes.json",
+      "sha256": "b3f6d47212e9adb8b6800fac11b518a4c5d894408ad6e9a033a7dce2ee7394a4"
+    },
+    "dependency_adapter": {
+      "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v8-e4c20fb-proof/attempt-f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e/final-dependencies.json",
+      "sha256": "e267cac8c0ad835da6b8b8cecf4421cf35d04b53bdeaeca44031ea1abd016c45"
+    }
+  },
+  "final_campaign_acceptance": false,
+  "invocation": [
+    "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+    "-B",
+    "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v8-e4c20fb-proof/attempt-f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e/make_binder_adapter.py"
+  ]
+}

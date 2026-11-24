@@ -1,0 +1,30 @@
+{
+  "argv": [
+    "/home/a/.gradle/jdks/jetbrains_s_r_o_-21-amd64-linux.2/bin/java",
+    "-cp",
+    "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/com.android.tools.build/builder/9.5.0/a4c80a399819c3b217c52608a7d9efe96a1e937b/builder-9.5.0.jar",
+    "com.android.tools.r8.R8",
+    "--version"
+  ],
+  "exit_code": 0,
+  "output": {
+    "after": [
+      66310,
+      1127091768,
+      276,
+      1795551634980800615,
+      1795551634980800615
+    ],
+    "before": [
+      66310,
+      1127091768,
+      276,
+      1795551634980800615,
+      1795551634980800615
+    ],
+    "bytes": 276,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/qa-build-e4c20fb-20261124-recovery1/packet/r8-version.txt",
+    "sha256": "a7129c01a32971a7813c8cac971d2f09d261c46b9f1df07b71bb0332cc24f6fd",
+    "unchanged_during_capture": true
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "command": [
+    "python3",
+    "-B",
+    "run_apk_dex_f23305fa.py"
+  ],
+  "exit_code": 0,
+  "receipt_sha256": "172991892bec971049f4658696a6d654717ce4afe5a542be91712d88417eb7dd"
+}

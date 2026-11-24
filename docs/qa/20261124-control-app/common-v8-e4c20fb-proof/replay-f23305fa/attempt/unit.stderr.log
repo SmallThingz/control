@@ -1,0 +1,34 @@
+test_broad_keep_cannot_replace_exact_surface (test_review.ReviewTests.test_broad_keep_cannot_replace_exact_surface) ... ok
+test_changed_keep_signature_is_not_equivalent (test_review.ReviewTests.test_changed_keep_signature_is_not_equivalent) ... ok
+test_class_collision_is_rejected (test_review.ReviewTests.test_class_collision_is_rejected) ... ok
+test_complete_descriptors (test_review.ReviewTests.test_complete_descriptors) ... ok
+test_inherited_resolution_is_descriptor_sensitive (test_review.ReviewTests.test_inherited_resolution_is_descriptor_sensitive) ... ok
+test_inline_constructor_is_not_a_rename (test_review.ReviewTests.test_inline_constructor_is_not_a_rename) ... ok
+test_member_rename_is_rejected (test_review.ReviewTests.test_member_rename_is_rejected) ... ok
+test_omitted_identity_is_explicitly_conditional (test_review.ReviewTests.test_omitted_identity_is_explicitly_conditional) ... ok
+test_changed_jar_rejected (test_acceptance.DependencyControls.test_changed_jar_rejected) ... ok
+test_changed_model_rejected (test_acceptance.DependencyControls.test_changed_model_rejected) ... ok
+test_compile_only_jar_rejected (test_acceptance.DependencyControls.test_compile_only_jar_rejected) ... ok
+test_resolved_root_matches (test_acceptance.DependencyControls.test_resolved_root_matches) ... ok
+test_stale_mapping_rejected (test_acceptance.DependencyControls.test_stale_mapping_rejected) ... ok
+test_stale_source_rejected (test_acceptance.DependencyControls.test_stale_source_rejected) ... ok
+test_wrong_checkout_rejected (test_acceptance.DependencyControls.test_wrong_checkout_rejected) ... ok
+test_typed_review (unittest.loader._FailedTest.test_typed_review) ... ERROR
+
+======================================================================
+ERROR: test_typed_review (unittest.loader._FailedTest.test_typed_review)
+----------------------------------------------------------------------
+ImportError: Failed to import test module: test_typed_review
+Traceback (most recent call last):
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/unittest/loader.py", line 137, in loadTestsFromName
+    module = __import__(module_name)
+             ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v8-e4c20fb-proof/attempt-f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e/typed/test_typed_review.py", line 7, in <module>
+    import typed_review as t
+ModuleNotFoundError: No module named 'typed_review'
+
+
+----------------------------------------------------------------------
+Ran 16 tests in 0.021s
+
+FAILED (errors=1)

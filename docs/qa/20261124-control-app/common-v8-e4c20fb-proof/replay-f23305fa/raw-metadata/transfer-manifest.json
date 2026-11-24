@@ -1,0 +1,939 @@
+{
+  "R": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd",
+  "actual_transfer_performed": false,
+  "files": {
+    "app-test-models-classes.tar.gz": {
+      "bytes": 140228,
+      "sha256": "86e88a8bad71a923ff9bd8b07c8bfe9311b846bccc702b4234b3327289485f28"
+    },
+    "app-test-models-classes.tar.gz.members.json": {
+      "bytes": 34213,
+      "sha256": "40fcd59e17675c0bd06b59d1e5bf87c4ed232c413d7dc551c9bf249d4e0a3b36"
+    },
+    "capture-build.py": {
+      "bytes": 17774,
+      "sha256": "348c4ccd3e83a05e54916464e8265d2b323cc38aa666cc46a62716f54d779f0b"
+    },
+    "capture-qa-ready.py": {
+      "bytes": 2651,
+      "sha256": "52b63274877f0224ca4ea411d74856dc9cc1f7d197a4c004dcaa17dbf530147f"
+    },
+    "capture-start.json": {
+      "bytes": 246,
+      "sha256": "3007379a6e4d31c583db4f5fe6eb93d8837a65f378d9f12d33aec90ee21c9313"
+    },
+    "configuration.txt.gz": {
+      "bytes": 8576,
+      "sha256": "5119ebf7bf53f687ab9c5cf5efc14b08e60333513b2874f610041aba6b07a4ce"
+    },
+    "library-source-hashes.json": {
+      "bytes": 125290,
+      "sha256": "5439d96f62198101f79cb959e812f8d6db9a2fe208992ae6e27e194bcd4ad2c2"
+    },
+    "lint-results-uiQa.xml": {
+      "bytes": 160965,
+      "sha256": "fb0e2c14bf4dab78ac575a3b871c7c08284ca38c2ba789dae2d09d98746e2a2d"
+    },
+    "lint-summary.json": {
+      "bytes": 68,
+      "sha256": "1b14a09d2a12240898b0059506467b0b6b76a1a1d4a2137caf7c5025dfc30659"
+    },
+    "logs/qa.log.gz": {
+      "bytes": 1870,
+      "sha256": "85b8cdfc7488a9a9bcb91026e5a09c49ed642bcd364879f404e2234be30725fc"
+    },
+    "mapping.txt.gz": {
+      "bytes": 1496454,
+      "sha256": "e164bfcecebfa7f25c64bc04174400d6509217c9f12688c1c7dd99f8bc7e62e6"
+    },
+    "memory-events-after.json": {
+      "bytes": 264,
+      "sha256": "a3baeba2b93af7e247505e64826b7a02cf6e9a0b7309375d18fe41177304bad6"
+    },
+    "memory-events-before.json": {
+      "bytes": 264,
+      "sha256": "d9ccf26a91d7516813b43d7a44a3f0a322ce5f19dc58b6471e30a66f624a3a26"
+    },
+    "native-ui-source.json": {
+      "bytes": 127295,
+      "sha256": "c3592ad24bb6254470bec30307c339e4717ab0173b237a1e77198a7b5f1115ba"
+    },
+    "original-failure-reference.json": {
+      "bytes": 1221,
+      "sha256": "048439982ee06d00b31c946f9d4b2491058604e782df2ba02c03d28883a81ba4"
+    },
+    "pin-preparer-verification.json": {
+      "bytes": 586,
+      "sha256": "0a91800a8f0ecd3be492edcc5cfb3b39e1b61e4f1c5f644d06e53dc5a350dd5f"
+    },
+    "protected-failure-inputs.json": {
+      "bytes": 55272,
+      "sha256": "69f32cbbc6cf7c65bd1a7c2d6f338f179144c4f1ab3da8e079ec9efed78e8cf8"
+    },
+    "provenance-start.json": {
+      "bytes": 5711,
+      "sha256": "88aee44787cad653113c12812ed29f9694b935f61d409bddf37a032080cc43d7"
+    },
+    "provenance.json": {
+      "bytes": 7082,
+      "sha256": "169f1d23327f3d2e17d37e01d4e6bb1ef6e56c3fd8f26723ee3cd8593ed6f934"
+    },
+    "qa-app-proguard-rules.pro": {
+      "bytes": 10103,
+      "sha256": "10e2abe6308fb4dc2cf7c2e9420e8cf44a06c779ed31620517313a68ea7515ee"
+    },
+    "qa-result.json": {
+      "bytes": 1165,
+      "sha256": "2d3b0083415f3aed121737f40e9df5a15a9306346441fbd3508ff893fde0bfdc"
+    },
+    "r8-tool.json": {
+      "bytes": 1436,
+      "sha256": "70da7f36d9257e0abe2a8ba9496b8fe66977c8273deb58816cd6735eb9e562c1"
+    },
+    "r8-version.json": {
+      "bytes": 897,
+      "sha256": "96d8df59e18beac20210d49191f7eb3738ab8808c9a6c751032bef35967b8a01"
+    },
+    "r8-version.txt": {
+      "bytes": 276,
+      "sha256": "a7129c01a32971a7813c8cac971d2f09d261c46b9f1df07b71bb0332cc24f6fd"
+    },
+    "resolved-model/final-shared-jar-proof.json": {
+      "bytes": 120423,
+      "sha256": "2e31db0635a2e0536afbff76493ea6db8d73603eaca4282c8ccb25926bf8a91f"
+    },
+    "resolved-model/module.xml": {
+      "bytes": 665,
+      "sha256": "b03377ae2705381d787267407a042cca64c392e4b1b5180822ec667fcfe63f42"
+    },
+    "resolved-model/transfer-receipt.json": {
+      "bytes": 3842,
+      "sha256": "319defe618721bac92fabdd5044d6ab934f8aa078dfcb8b4bab7f21a75c05e30"
+    },
+    "resolved-model/uiQa-artifact-dependencies.xml": {
+      "bytes": 17140,
+      "sha256": "30fac78616ead9bd075c508babc280d77d05ced7e15e5731c62bfe8e1f123cd9"
+    },
+    "resolved-model/uiQa-artifact-libraries.xml": {
+      "bytes": 30790,
+      "sha256": "d151c10bc5d8f766aafdb9bf76a022bbf9872e461b5927a49d47a776e4379d96"
+    },
+    "resolved-model/uiQa.xml": {
+      "bytes": 1854,
+      "sha256": "e42c411bf5d19732caa6eb7814c2d851bf3a03adaccb0290d3cf053048b93f62"
+    },
+    "retained-final-shared-jar-request.json": {
+      "bytes": 6977,
+      "sha256": "1224f3060fcf0f3948b1c9e14eb25d44f52b47f459bb9efec0c091672a6e36bf"
+    },
+    "retained-jvm-results.json": {
+      "bytes": 2529,
+      "sha256": "0479b211ddba4d641c48a45e334446eb98a2c2e4b1edb606cbff3f05a9f97b20"
+    },
+    "retained-jvm/jvm-result.json": {
+      "bytes": 1043,
+      "sha256": "c8693557692b677365051a5d31132dfd721874f1968710670739b05de8ea58da"
+    },
+    "retained-jvm/jvm.log.gz": {
+      "bytes": 2237,
+      "sha256": "e2c6f57326980cd5c15bc585c67737fea47959db5091d33bade01ac243d631f0"
+    },
+    "retained-jvm/unit-test-summary.json": {
+      "bytes": 219,
+      "sha256": "d93d6b65e31a0090e687c5b771e806f0ad2c91dcf25c44d5f75e96a38062750d"
+    },
+    "retained-library-test-reference.json": {
+      "bytes": 889,
+      "sha256": "0a5dd36f0ee38d413859c581cbcf6d66ecfaf2d9bb9cc5090d64654614490ae1"
+    },
+    "run-build.py": {
+      "bytes": 12429,
+      "sha256": "edaed8f0c75f6f836606594038e81343d5ca7389172c5b4a6bf5c87aefa07f58"
+    },
+    "snapshot.json": {
+      "bytes": 184826,
+      "sha256": "5627261c99cda771e8bc0f653a6f4e1a1be8fab6c8493ac69fc4aaa36a51e6d5"
+    },
+    "source-hashes-end.json": {
+      "bytes": 233370,
+      "sha256": "b3f6d47212e9adb8b6800fac11b518a4c5d894408ad6e9a033a7dce2ee7394a4"
+    },
+    "source-hashes.json": {
+      "bytes": 233370,
+      "sha256": "b3f6d47212e9adb8b6800fac11b518a4c5d894408ad6e9a033a7dce2ee7394a4"
+    },
+    "source-setup-receipt.json": {
+      "bytes": 5221,
+      "sha256": "82163aca104ce3cc79e78dc274d4620f71534041940b619c97225f0f85025e2d"
+    },
+    "terminal.json": {
+      "bytes": 4679,
+      "sha256": "32c3b64c908f6d88cc87d0d15943fc9d504d9719fa4927f924f438f4c6d3df1d"
+    },
+    "toolchains.json": {
+      "bytes": 3431,
+      "sha256": "77c7cda7fcc2639d1388fb591af7afb5aeaf39b733bfbb22d51aa717e6a8b82c"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.AdbSetupOffersTest.xml": {
+      "bytes": 698,
+      "sha256": "24e73ff02f1e97c57693be3f84faa62f55410748feccd13f7269f0afc87c77ef"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.AgentRequestStoreTest.xml": {
+      "bytes": 2620,
+      "sha256": "123ab73153a0b47ff8ac11a004b4acd4d49cd421448e562dfd4fd4b596c695c5"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.AppControlRecoveryTest.xml": {
+      "bytes": 2812,
+      "sha256": "8e157f8dc7ca4ed1cb294adc8d4937658062d206994e31a5a3562cedec318993"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.AppControlSettingsVisitTest.xml": {
+      "bytes": 947,
+      "sha256": "a7f5b67649bdb028040c4bd74d30e14480cf9c7ce319f410618ef28c9c269317"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.BackgroundControllerAdmissionTest.xml": {
+      "bytes": 2021,
+      "sha256": "c75f672cccae1f14bfd69abe7a2b5b85b46302729ce80cee501a37058a2c4bf1"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.BackgroundDozeRenewalTest.xml": {
+      "bytes": 1064,
+      "sha256": "12a15b57619200ce2163090c30179e4fc02f459dc0e5d9a07b349039525529f2"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.BackgroundRunGrantTest.xml": {
+      "bytes": 2721,
+      "sha256": "5b04926de68af3cf76e7f0997100960fb6c68d06bc81f22b37e099e13d71975c"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.BackgroundSessionProtectionTest.xml": {
+      "bytes": 1099,
+      "sha256": "68de0814662e9b92df3307f3312b01931e9beddc70907ebde232940f0041c8de"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.BackgroundTargetRecoveryTest.xml": {
+      "bytes": 1258,
+      "sha256": "116ca35e99de4a1d8964a41310d5d85467d521292a4f11a74f4dd11163f86d69"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.BatteryOptimizationAccessTest.xml": {
+      "bytes": 946,
+      "sha256": "41ef8e3653ae672384e40af42bf26909444408ab1e1caed115739bcc3ee5fd90"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.BrowserContentBackupTest.xml": {
+      "bytes": 738,
+      "sha256": "a9e567dc6b640ba0f1f133c4a1c6aa0fae62b4ad49ffd05d8db3e5096a6b71df"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.BrowserExportOriginsTest.xml": {
+      "bytes": 900,
+      "sha256": "e022741e9ec583a2f8ad49d0b12b315f0c7e999268dce955d0487d22ad4d388c"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.ChatGptTunnelConfigTest.xml": {
+      "bytes": 1365,
+      "sha256": "8a737178bedd88f8d59a52127bd6732c74383b921035049e288ec09dcff70ba2"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.ControlBrowserArchiveTest.xml": {
+      "bytes": 2057,
+      "sha256": "00d83529a3a44f64d18e6ee9972992f7b6927b7add46e3d0fbc0d243ba416019"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.ControlExportArchiveTest.xml": {
+      "bytes": 1033,
+      "sha256": "c225b6a4fc261f260bf559cda933948ec037e94761b501b01d210173d258470c"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.ControlSettingsImportTest.xml": {
+      "bytes": 2506,
+      "sha256": "b26d4a213856d275975890e25f2d28c39157b1bf1b7d0124b5a9094528ecfd1c"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.ControlToolDataArchiveTest.xml": {
+      "bytes": 1455,
+      "sha256": "bffaf173977122162a93c0c29c82d3fa563560a9c2034d94ed79072549732d40"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.DirectRootDozeProtocolTest.xml": {
+      "bytes": 881,
+      "sha256": "144318802dcdbb6209ae56a57e212b04e17d6c7589ec3833a49d60c0e2366ec5"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.ExternalChildEnvironmentTest.xml": {
+      "bytes": 613,
+      "sha256": "7d7c0a10a2dabbb0164494739f75e4003e56318ca487bba9afd294944ac21616"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.LocalPhoneBridgeTest.xml": {
+      "bytes": 1195,
+      "sha256": "22fdaa1c2d490b6f7402eb38d9f1a8375ae7ad692831e0a092e8bff03e29ca61"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.McpBearerTest.xml": {
+      "bytes": 574,
+      "sha256": "dbfba00e7adc6fb9b9db422748f771745134be59c5569e66e16ff5a896d1c790"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.PhoneAppearanceRecreationTest.xml": {
+      "bytes": 650,
+      "sha256": "7207758de7bc01feb9e1ef89d667ccbce7f8858ed7461ad63ddea57a5212e9a4"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.PhoneBrowserPreferencesTest.xml": {
+      "bytes": 951,
+      "sha256": "1b62c60e72659b9e7a0452082239915a60048e91554fef982ea642fc69e58993"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.PhoneCommandTranscriptTest.xml": {
+      "bytes": 4070,
+      "sha256": "eb84676c7b6815c47c24c46d2b0372e3a237c31249a82ba6de3ceef7b58dd0c5"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.PhoneCommandTranscriptViewTest.xml": {
+      "bytes": 2383,
+      "sha256": "fda31d630f1e00f28970356e6ef0cb01e8d70cdc2ea0b8e5cbd0ec94ec446461"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.PhoneIntegrationApprovalTest.xml": {
+      "bytes": 936,
+      "sha256": "460d6e2230bc33a4da1ce657763bfa8b40cfebf31de38c4266d904c19dfb990f"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.PhoneIntegrationDescriptionTest.xml": {
+      "bytes": 1428,
+      "sha256": "dceaf31af78f0096cd6abb69c71e1361e2ddb1021e9a3536fb15e78f2aa6f6be"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.PhoneMcpCheckTest.xml": {
+      "bytes": 823,
+      "sha256": "9b6ca5f5abd8f924342f89cd1fec9d4cf3fd4b8978cd05233ebfe6aae8814a32"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.PhoneMcpProviderBudgetTest.xml": {
+      "bytes": 1174,
+      "sha256": "93e0ebed139d2de8562777179a7af6674573753d15f8bc8eabc2529e7c066aa6"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.PhoneMcpProviderDiscoveryTest.xml": {
+      "bytes": 953,
+      "sha256": "7722fd35954db2044289dfb8c2f413149c4931882d529f07adbadfd895437653"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.PhoneMcpProviderRequestTest.xml": {
+      "bytes": 2045,
+      "sha256": "c1d677fbff8e8cf67a9835774b19402b75591657280c7c6f02ffa1b5d9c85a49"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.PhoneProcessesTest.xml": {
+      "bytes": 4760,
+      "sha256": "40064a1c8f0896aab169858cd2508f197130d93c4e3a2e5ab21538def0daeb71"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.PhoneProviderConsentRequestCodesTest.xml": {
+      "bytes": 1148,
+      "sha256": "3784424e8f1b8feef0922c0d4e4525088f71ef69695c1d04f627bb218a95dab9"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.PhoneResultDeliveryTest.xml": {
+      "bytes": 909,
+      "sha256": "25ef15fe228b285649a6f36f761172d0ecdd458e1ba6300d431839db2e6cfbb5"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.PhoneRuntimeEndpointsTest.xml": {
+      "bytes": 745,
+      "sha256": "a8d8e7078b304403f434cb02cbfcf5d9c678720dac0b45c14d9226f918563837"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.PhoneSessionOwnershipTest.xml": {
+      "bytes": 1406,
+      "sha256": "e23b4ef5ac2be9fb32b50efc750c3f6443d147068bfdc9312ead4729243b654b"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.PhoneSessionRequestsTest.xml": {
+      "bytes": 623,
+      "sha256": "d19d6788afb61a24232d5c4b3c9a5f86302f4182a45c65403763e0be5c73fcd0"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.PhoneSessionTranscriptTest.xml": {
+      "bytes": 1387,
+      "sha256": "866109f75a43f8615e0564e0b815f9f27805cc9971c891253824a9a90415acb3"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.PhoneSessionTransportRecoveryTest.xml": {
+      "bytes": 1616,
+      "sha256": "8c52f0ed18a964e282817f9649c11edb19febba00f24bb448dcf16e8de1ec25b"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.PhoneSettingsApplicationStateTest.xml": {
+      "bytes": 2010,
+      "sha256": "579f117c09c4bf63c624cc32dd46f540a9986cd1d896136993a4298e5cae7480"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.PhoneSettingsDraftTest.xml": {
+      "bytes": 3345,
+      "sha256": "88961abb7d989ebdd794876240624b0f7b8d744a6b8ef6d6a3d5f2d365618df7"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.PhoneSnapshotReservationTest.xml": {
+      "bytes": 778,
+      "sha256": "3af2efb7d32127819d8c5157178aea5b7ec475178ac135ecc276fa29e085b689"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.PhoneTargetDisplayTest.xml": {
+      "bytes": 756,
+      "sha256": "4445819f84dad3166f04d4d1d67ec0b3a4689a2a6922aa4261ae1cc29cde575e"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.PhoneTransferHttpTest.xml": {
+      "bytes": 604,
+      "sha256": "f21e881dbaef326330b991e7425823411cbf219289eaf3a8ce5a7862940d74b7"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.PhoneTransferQueueTest.xml": {
+      "bytes": 468,
+      "sha256": "417ccb0912651e9d6cb056e30ecd614de7bd676f88761a05361fabbc6ebe6d19"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.RememberedControllerTest.xml": {
+      "bytes": 880,
+      "sha256": "c61451dc5d6f1acce769646511c2150006e16b0f7d832f1a80d52171c6c20441"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.RootShellTest.xml": {
+      "bytes": 1009,
+      "sha256": "110cc874760bb6284def7c080d01af6304f1d9ff092441ec82311c6554256090"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.ShellCommandTest.xml": {
+      "bytes": 855,
+      "sha256": "e2a84741832d114237a4354b5d4566532b9263f3e9b60b192ee7361878112d3e"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.TargetAvailabilityTest.xml": {
+      "bytes": 2351,
+      "sha256": "a2735b2520b4ebe01e94500a5bd8842e10e1180841786b325b69516b37dafe55"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.TermuxReadinessPhaseTest.xml": {
+      "bytes": 1058,
+      "sha256": "50f37850fe56f5a549761cee779602aa4e238a3cf6402b781a6fc03830575f5d"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.TranscriptTailFollowTest.xml": {
+      "bytes": 1060,
+      "sha256": "30dc3fb76998e3a59b9950e102ba76224e2247dea2ad00ab3e03c7487ded1e64"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.TunnelPollMetricsTest.xml": {
+      "bytes": 983,
+      "sha256": "45c5e6b278543852e5e56afa19492b912b76c65e4b2e7532dcc07e3f1c6e4087"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.browser.BrowserActionDispatchTest.xml": {
+      "bytes": 1416,
+      "sha256": "ded27d9fcb954b5e6bf742d689733dc7c2d7bf00ca37da6ed1c03b02def5f955"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.browser.BrowserAddressTest.xml": {
+      "bytes": 2493,
+      "sha256": "1c3cb7401280a697af77dd7cf57f23c09aa0d1ddb470d37267f2e7cdea245614"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.browser.BrowserContentSettingsTest.xml": {
+      "bytes": 972,
+      "sha256": "51802b572e442071d5b59aa03d9df1fcdbba9a5c1bef6edc04ea93e5ac294c4b"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.browser.BrowserDocumentReadinessTest.xml": {
+      "bytes": 1131,
+      "sha256": "4ea2be12f557904b7cd429bb8552faaa493767768eaab40174d6f20911a05585"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.browser.BrowserDownloadCancellationTest.xml": {
+      "bytes": 6035,
+      "sha256": "68b3ba583eff78be7b148b665c0fab6f0c79d4e5676374f8529e3603316ef09d"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.browser.BrowserDownloadConfirmationDocumentTest.xml": {
+      "bytes": 719,
+      "sha256": "b9e790510a078d887af316af4827c39ccf7349281774cbcf76b583ed4f60a74a"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.browser.BrowserDownloadFeedbackTest.xml": {
+      "bytes": 955,
+      "sha256": "6aa223550d1b9936213ac51c968e84c7b72f4bc165e17cfe63812eb1915d5643"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.browser.BrowserDownloadProvenanceTest.xml": {
+      "bytes": 1077,
+      "sha256": "ee5a6d488c85260f007b472a17904a546da2f3176f974c39e06228c12414fd55"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.browser.BrowserDownloadTransferTest.xml": {
+      "bytes": 1930,
+      "sha256": "266d50701d7499e925125c285b5380d70aa2c0aa89e6555ceb6ad6bd279b849a"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.browser.BrowserExternalNavigationTest.xml": {
+      "bytes": 1271,
+      "sha256": "5bf193c8c3689b3b9a32e9438c0da6466c0563800daa1aa7d27630eb8c27dece"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.browser.BrowserFilePickerTest.xml": {
+      "bytes": 939,
+      "sha256": "17a2237c34526aad9ac7bd74a8d49f4f49f405edac81f3c522c601045090f852"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.browser.BrowserFullscreenSessionTest.xml": {
+      "bytes": 1012,
+      "sha256": "32368f50202b395b4ffec184cfb6d9758d472df1cf29e679f8b054ba4fcf218d"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.browser.BrowserLoadingProgressTest.xml": {
+      "bytes": 2059,
+      "sha256": "208b1aa6cc04789de98cac00303feab3711a933e72aa6021cecb31e4aff4d5ff"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.browser.BrowserPermissionPromptSessionTest.xml": {
+      "bytes": 1393,
+      "sha256": "d7addc147da2b75f3d9e9eeecde3571362e477fed8ddc76a0639f2811faa4b22"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.browser.BrowserPopupProvenanceTest.xml": {
+      "bytes": 667,
+      "sha256": "526b0db979c8768223edf9476cc05b4717d439c3f681343d5dd182495e04a0c7"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.browser.BrowserProtectedMediaTest.xml": {
+      "bytes": 631,
+      "sha256": "e53abe816b47b693c347585ad0030c0189767b8d730301b2c965a1936e508dae"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.browser.BrowserSiteIdentityTest.xml": {
+      "bytes": 495,
+      "sha256": "720198c2f4fb4a1ed114041229cfef816417f339efae9b3232a6b495a69fc553"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.browser.BrowserSitePermissionTest.xml": {
+      "bytes": 1847,
+      "sha256": "b318f8b7f1b9f4d369b2d2fc05a18da82280bb00ae49a23f9bccdd6f8063272e"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.browser.BrowserTabOverviewTest.xml": {
+      "bytes": 892,
+      "sha256": "4b20140452b877bc232509de65ba92e4fd4848acb877c5a563cc94913e93dac6"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.browser.BrowserTabSwipeTest.xml": {
+      "bytes": 1494,
+      "sha256": "f338b6ccaca4e3731d7cf8d96033bc7050d22babdc7f1d9a846d6ba19964c3f6"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.browser.ClosedBrowserTabTest.xml": {
+      "bytes": 620,
+      "sha256": "04851dffbc295a16d884755744bd4df7f3d0e31afce62c0835d7681ef23e4706"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.browser.InstalledCdpEndpointTest.xml": {
+      "bytes": 1582,
+      "sha256": "47bb1059cc3cb875603f615886016808d2ccd0ffefd75589de57864c4459f9ec"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.browser.OwnedCdpActionTest.xml": {
+      "bytes": 610,
+      "sha256": "8cacfdf2778d4622ffdecb99d781f260519386aca9de6640acc920e64b9c88ba"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.browser.cdp.CdpAccessStateTest.xml": {
+      "bytes": 1336,
+      "sha256": "3e943c0715bd8898c10b3e141353a3cccf1c84be38bb69f48024b1d568af081c"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.browser.cdp.CdpPipeIoTest.xml": {
+      "bytes": 1305,
+      "sha256": "e0b8f77658407ae6d0597b53f8259801a2fcd9b5498bf9b9c7337de00c8e7372"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.browser.cdp.DirectCdpTransportTest.xml": {
+      "bytes": 1122,
+      "sha256": "304fe66a163770a3c00d372ad490eae01df20b272e5a380b8e7b85e212694c2e"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.crossapp.CrossAppActionObservationTest.xml": {
+      "bytes": 1639,
+      "sha256": "5dc149dc64c9dda7bc27c60c7f0812eb2ac1f014533e770b608eb9b18c37ebe1"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.crossapp.CrossAppReferencesTest.xml": {
+      "bytes": 1898,
+      "sha256": "fb5ba7bd3d0ba72fe509036970ab32fe24bec0a3e43d2f330949bc0ac4e1f64a"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.crossapp.CrossAppTextControlsTest.xml": {
+      "bytes": 985,
+      "sha256": "86039095dbd46e60fcb6b007b323fb3e700ffa9da67c7cf9a363b0b3acae3243"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.crossapp.SessionCrossAppTransportTest.xml": {
+      "bytes": 1573,
+      "sha256": "82dce1ae13767a6ae811f992c8b5499c6f6f0e84d4d06a40be69d3c9a95e86c9"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.mcp.AndroidMcpBinderTest.xml": {
+      "bytes": 1013,
+      "sha256": "baaab7ed0695fafce486c67991ea6f022cf535291121b88987421e82212d0d59"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.mcp.AndroidMcpDescriptionTest.xml": {
+      "bytes": 2137,
+      "sha256": "08670ba1e5e887e97ff64217628e4539dbdafa9a673336188201d0f3c7d891e9"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.mcp.AndroidMcpDiscoveryAdmissionTest.xml": {
+      "bytes": 1992,
+      "sha256": "c03a0821fea58b290e2cfc3a9450dbb446de46be9f8c555388b85c6eb3b0b30f"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.mcp.AndroidMcpPluginContractTest.xml": {
+      "bytes": 2299,
+      "sha256": "c3845804fc33e087d3d2c91ee8f98da6eb873a6c312860bb5ede02e0bd0c012d"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.mcp.AndroidMcpPluginQueryBudgetTest.xml": {
+      "bytes": 2493,
+      "sha256": "6188dd6539977b29ae26d5596f0cbeac1afa479a320a7916fc5a47856b1a2c52"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.mcp.AndroidMcpPostCallAdmissionTest.xml": {
+      "bytes": 1166,
+      "sha256": "9664b777ffbe3f4818d50b59e8b9916d8336edf657acc2747da70cac96a3b818"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.mcp.AndroidMcpProtocolTest.xml": {
+      "bytes": 1877,
+      "sha256": "e82a3b158dd850d00b21d15e9700baf67367bbde7d3e6d618599ab21fb82475b"
+    },
+    "unit-results/app/TEST-dev.aicore.app.phone.mcp.AndroidMcpStateTest.xml": {
+      "bytes": 1403,
+      "sha256": "fd008a75e5c55988c10eb4a1c957e6925061cd640ed4b82b752bfaaf4464b9f2"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.animation.AnimatedValueTest.xml": {
+      "bytes": 992,
+      "sha256": "5dc5175cbd5a8f113b327c2cb27715825b75c6bdf761396eeb3763aa9193108f"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.animation.AnimationScaleReaderTest.xml": {
+      "bytes": 1376,
+      "sha256": "e4ea2db4e3d57f4c0f6654a9f7e2c49d9de12a4a90f10e0ed4ce1663b6171b4d"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.animation.AnimationTimestampStorageTest.xml": {
+      "bytes": 1117,
+      "sha256": "86b93756db3b815f0726400ca176acc4002f7220e17568114e8366887dad934a"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.animation.AttachedFrameLoopTest.xml": {
+      "bytes": 916,
+      "sha256": "89670eb5cc4a75bac4a91e05deb8d531a024bacc8224f1715fc9547d36edbd44"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.animation.ColorTransitionTest.xml": {
+      "bytes": 1322,
+      "sha256": "c9bf521fc2ee64bd2e57a33fae206460524ecda050f1cc88d3e841c567505f50"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.animation.FlingZeroDurationTest.xml": {
+      "bytes": 743,
+      "sha256": "c689a5eae8505fdd467ca868a7ecc326ed938b882540adf487d0f4ac43bd0a3e"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.animation.SmoothProgressTest.xml": {
+      "bytes": 764,
+      "sha256": "5e2df9ce1f1e3d368d5de3a2e6819a517c21509e216cc55fb5cad1250956f014"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.animation.UpdatableScrollAnimationTest.xml": {
+      "bytes": 1592,
+      "sha256": "187d85dd97d89e2d625842c93a329307f24863f95b5a64e178c1657c158faa1a"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.animation.UpdatableScrollCancellationTest.xml": {
+      "bytes": 1235,
+      "sha256": "b34e916d8fbbe34d81a5fa8e23c3ef203400cc6e4de7fc7484ec8f8c37546f7a"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.animation.core.AnimationFailureCleanupTest.xml": {
+      "bytes": 2023,
+      "sha256": "4cba4b47662086d085cafab9716eb429d7272c98838e0fc25361efc10f5684e3"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.animation.core.AnimationNumericContractsTest.xml": {
+      "bytes": 1415,
+      "sha256": "2f2a25a39c47e91559935309dd7b1437db217eab9998111781b37837211f6b96"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.animation.core.AnimationStateStorageTest.xml": {
+      "bytes": 945,
+      "sha256": "1fabfe22032fe4ba041717fb99360619b47dcd1115c6cc77c6e9591dbe34f3ee"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.animation.core.FloatTweenDelayTest.xml": {
+      "bytes": 1249,
+      "sha256": "013bd0b6849c71fb4df87641ec8f2c927673c09edd8009227cf8c2262d185464"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.animation.core.SpringStiffnessTest.xml": {
+      "bytes": 613,
+      "sha256": "e5b23bed3d7b0eae31ea8dfa62ae46d89d21eb8f0017c097fd1a59771c5b70f6"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.components.CachedPathIconFitTest.xml": {
+      "bytes": 748,
+      "sha256": "0563de175edf40b26c7624768867fdc4e2f873e0c9df2a863fff3b2a5eda4dbe"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.components.CalibrationDialGestureTest.xml": {
+      "bytes": 1060,
+      "sha256": "5558167799ab297648e94ab82ca82ae1f5c65da9d2729af5ecd1b6df68493373"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.components.ClearProgressMotionTest.xml": {
+      "bytes": 1119,
+      "sha256": "fc1ebc518e7fc30521fcd072bdc1ebedc03c6290aaa36d71b44eb49046345414"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.components.JoinedGroupGeometryTest.xml": {
+      "bytes": 917,
+      "sha256": "ca66dd9859068238215ff20b7015558ab4328d7b90a5fbab69ed3f1ec22fab06"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.components.NativeActionSheetGeometryTest.xml": {
+      "bytes": 1178,
+      "sha256": "9ada4fad0aaa0a1f7cd323c0b16bc6f8c5cbcb5228df5964c24a79f00d13243b"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.components.NativeActionSheetStateTest.xml": {
+      "bytes": 3007,
+      "sha256": "715ad79de435c6ebe10a275d08d7b37c0d58bd6dd6065207c7fd9f3b3428e8ae"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.components.NativeAnchoredDropdownPlanTest.xml": {
+      "bytes": 931,
+      "sha256": "298f787f98059e6aef81cc1975a14f71749a889e3832115233e417f182e122fc"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.components.NativeButtonRecipeTest.xml": {
+      "bytes": 935,
+      "sha256": "09582990a8e9a17a432a41e38e9c62c833915e112c5943bbdb74de1c555a8a6d"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.components.NativeCaptureControlsStyleTest.xml": {
+      "bytes": 670,
+      "sha256": "b724d37d7261399f1ea296760e1e8a6a7559eaf4cc10249ce55d5f5d7a235276"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.components.NativeCenteredStatusStyleTest.xml": {
+      "bytes": 630,
+      "sha256": "9395eef1561594e0fc8e9da620c91ccf7edc73d5a90d611f6172d4ce0f66bf10"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.components.NativeCenteredTopBarGeometryTest.xml": {
+      "bytes": 1012,
+      "sha256": "6a5482eed68b2cbfe103b02907ab0f17b04240ac8c2b20c72dcc13351c6070a8"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.components.NativeChromeRecipesTest.xml": {
+      "bytes": 1532,
+      "sha256": "289812070a09564cbd4327dbc77f1cbf5b0ad2513997149d7e4edb76e2a23774"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.components.NativeDiscreteSliderModelTest.xml": {
+      "bytes": 1266,
+      "sha256": "a7be4681e4fbd471835d5db4741f7c82a2386fc0f773742ed5c4f4034005ff87"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.components.NativeDurationWheelInputPolicyTest.xml": {
+      "bytes": 798,
+      "sha256": "7bdc68eb7be6452340d5b49498fd48cad7b8d524f3ab748b1546bbb4258bb5a1"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.components.NativeDurationWheelMathTest.xml": {
+      "bytes": 2287,
+      "sha256": "891f9561e3a94bfab36d07e5f3b9411e00d6891a9be94d71f16f635e2e3ab4db"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.components.NativeFloatingDialogMotionTest.xml": {
+      "bytes": 2522,
+      "sha256": "5282b764be92bd831749f3da17a2663ca58eb8e61a59057baad7b13bfd8962ce"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.components.NativeGroupGeometryTest.xml": {
+      "bytes": 1685,
+      "sha256": "dba342fcfb33328bbebe17eb86f11a875ba351ff1ee8beae23f7d5645e99dca6"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.components.NativeGroupSurfaceRecipesTest.xml": {
+      "bytes": 975,
+      "sha256": "b41645e4c9ef56c8a626ad26e7a382fb0db70fe203a5f1ade17703ecf6e97fbd"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.components.NativeIndeterminateLinearMotionTest.xml": {
+      "bytes": 1458,
+      "sha256": "b569f0054d9a6d4404ed6b121ee746a2afb11f6340fb6cc41c7e67ad9cc77b67"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.components.NativeListDecorationsTest.xml": {
+      "bytes": 636,
+      "sha256": "c3090577216aae50a4044e0c127ce723b9c80a7460e0d73ba63dcfb2cae580de"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.components.NativeSpringFineSeekColorPaletteTest.xml": {
+      "bytes": 672,
+      "sha256": "e908d37d1c9ea671f65212bfab48b9495c876d94aa86aaf256109c3af5267b15"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.components.NativeStyleBoundaryTest.xml": {
+      "bytes": 1230,
+      "sha256": "d6104de7806ab28c9524b2b9fc4612dc538f503f799a90f4002ad31a912784fb"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.components.NativeTooltipReleaseLifetimeTest.xml": {
+      "bytes": 971,
+      "sha256": "cef191c515229640dd7a63625f4e9199ad8b1400c9b1224d64847bf74c28dc99"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.components.NativeTopBarHitTest.xml": {
+      "bytes": 986,
+      "sha256": "d0e889b0fa6472783f9122cf395e40a09b96d73249d03c2e099ab475654e8419"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.components.NativeUiAppearanceTypographyTest.xml": {
+      "bytes": 974,
+      "sha256": "79960024865d7ce5772a6b574f88919f8f7841f217f6ab1839cc67a44ca00174"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.components.RangeSliderGridTest.xml": {
+      "bytes": 1460,
+      "sha256": "97416ff80aebb08aac1ef9a637044ede242df4b9c1c5bcfad4c09deabfbce3e1"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.components.SettingsCalibrationMotionTest.xml": {
+      "bytes": 634,
+      "sha256": "82e0d10a96fd81e7090a934371de2abec7023e19b67cdbae99d0f9c193a360a2"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.components.SettingsCalibrationProgressTest.xml": {
+      "bytes": 804,
+      "sha256": "c1e989af861041f390df698db7d9ae1c9fb013e0173004ba71ef25e885d65f22"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.components.SettingsExpansionFramesTest.xml": {
+      "bytes": 945,
+      "sha256": "70b2b688d787f84b692478e0c44d3e9ea362746d0879a209c71034a0b8146dd0"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.components.SettingsExpansionMotionTest.xml": {
+      "bytes": 1087,
+      "sha256": "14a760e53d571ff317fdff5780ccd7670b08fbdbaf37b5ab4afc05c37c733332"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.components.SettingsMenuGeometryTest.xml": {
+      "bytes": 866,
+      "sha256": "fa2038392a214c24385d3c3c9fb9202ed03a55dd16265503df13e6fab3bff545"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.components.SettingsMenuTransitionTest.xml": {
+      "bytes": 1073,
+      "sha256": "9d482032cadbcdc7ed0f34e834e534b9ea862098cefe5a25aaf7d52fdb2be929"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.components.SrgbLuminanceTest.xml": {
+      "bytes": 737,
+      "sha256": "e53cabd64bad7b834edd0d7f12551c82bd1532dbeda15860931aec15d6750556"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.components.blob.AudioBlobMaterialTest.xml": {
+      "bytes": 2213,
+      "sha256": "5151d8b7a43adc96c26af71444b5826fc004366fcd633ed28fc338a869d06d03"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.components.blob.AudioBlobMotionTest.xml": {
+      "bytes": 627,
+      "sha256": "877f1e703a45dc392564f5a78db42fecde6485a4f3300a7e0233890116a2aa00"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.components.blob.AudioBlobSilenceTest.xml": {
+      "bytes": 1079,
+      "sha256": "4263f82b31ae84d36b66083815d1f0972bfa0f5aa854d4f3e940b2a35f850d73"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.components.input.NativeEditableConnectionActionsTest.xml": {
+      "bytes": 1038,
+      "sha256": "d9b797c06956757929a36d1f705987bbef72869b5cfab34663a35b4d0b586642"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.components.waveform.ProgressiveWaveformContourCacheTest.xml": {
+      "bytes": 1338,
+      "sha256": "c064b70c8761988ae35b4c9160619a76098962ef7350a977b26e27a270662718"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.components.waveform.ProgressiveWaveformGeometryTest.xml": {
+      "bytes": 1206,
+      "sha256": "5287de69fa4d165753bbae12a3dca0e7a0aa8a8499bfacb250bbe49170991d16"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.controls.SelectionContrastTest.xml": {
+      "bytes": 1398,
+      "sha256": "1ce4639961731b65d86483a25a39cc46170976d297e803230c991fe3ac062529"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.controls.TextSurfaceContrastTest.xml": {
+      "bytes": 911,
+      "sha256": "48da9c5095a5773dedf02178c10cc1231b318ffcbd596ddf27c032d460d3b1df"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.foundation.MutatorMutexCancellationTest.xml": {
+      "bytes": 943,
+      "sha256": "a4ef34ed3168d0a3dd30fb20c48f8905f27c03e081b6c81599e68edb0937c24b"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.geometry.RectMidpointTest.xml": {
+      "bytes": 1863,
+      "sha256": "11546da41829ee7a9fcf50b0f988f1993ab88b98a4a505676bf80ea56ac0245f"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.geometry.RectOverlapTest.xml": {
+      "bytes": 2156,
+      "sha256": "34d34dd026179bfd3e6dabef80fd3d78fe5cde896ad097ddb96efe9164d0f693"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.graphics.HalfFloatBoundaryTest.xml": {
+      "bytes": 904,
+      "sha256": "3905a89e5b91de524dca253fb399b8be185dac8e9838c747912bca676dbf66d7"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.graphics.MatrixRectMappingTest.xml": {
+      "bytes": 762,
+      "sha256": "a3abc4dfb0037d3dd9626369196c6b7fc68fe02f9675696c17c7ea2b297f3d2d"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.graphics.NativeColorEncodingTest.xml": {
+      "bytes": 1251,
+      "sha256": "c698567780ee65f4954b6d3d8e6159c59cd8e08189e1ab70540564386467c4d9"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.graphics.ProceduralNoiseTest.xml": {
+      "bytes": 1321,
+      "sha256": "d672b8f166483935f23c0f135e7cd970e560e5501f736e1a1fd1fd18924e913a"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.graphics.ShadowEqualityTest.xml": {
+      "bytes": 718,
+      "sha256": "e8a694e5ad90dd1b2851a2c5b4fc776211bec2198460e96d71b95e03b277c0dc"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.graphics.colorspace.ConnectorPrimitiveTransformTest.xml": {
+      "bytes": 680,
+      "sha256": "9d3b709a4dc589a3d3eca219581f3d7bbd60715f9b695b7caf83b7dd2e85daf7"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.input.NativeAndroidInteropRequestsTest.xml": {
+      "bytes": 643,
+      "sha256": "76b56169348469d49ecc38787a83523bb94944d49e91834d4bfa898a260d2e44"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.input.phase.NativeAndroidInteropDispatchTest.xml": {
+      "bytes": 1487,
+      "sha256": "f4be94de82be63f422551b8f23a1b91d213c32fb28595febe661989a04688903"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.input.phase.NativeDragMovementPredicateTest.xml": {
+      "bytes": 497,
+      "sha256": "1804445006c3ffff0dbe743a44e270b9ad47521b1b779a85ec6e1e10b155a700"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.input.phase.NativeMotionEventSubsetTest.xml": {
+      "bytes": 1055,
+      "sha256": "557c88d520cea7d126a32387bca6c900e75f032016fba9727a180df5117bbdd9"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.input.phase.NativePointerHitTestTest.xml": {
+      "bytes": 2064,
+      "sha256": "c2f3653b3d5e7daaf16896f3c1052fee2be503919345b9dd0312c4abc5cdfdb3"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.input.phase.NativePointerMovementConsumptionTest.xml": {
+      "bytes": 860,
+      "sha256": "34ada7e3a61af205ea879be68ae944d83d90601563f4ca5d87b4742ad34c1da9"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.input.phase.NativePointerPhaseTreeTest.xml": {
+      "bytes": 1196,
+      "sha256": "4b69b2782f3b220121f7af1711824dbbc601ab9892c7eacd9df6e196772282e2"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.input.phase.NativePointerProjectionTest.xml": {
+      "bytes": 812,
+      "sha256": "274785c93581ec9a2bebd1a8f2f88b8e6c36f9e15b3fa7febf65cee24e776acf"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.input.phase.NativePressedPointerAdmissionTest.xml": {
+      "bytes": 1311,
+      "sha256": "14434857cca1987c8212b3e527fcfe60c77aad6d7396a970e49f26a5d979e374"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.input.pointer.util.VelocityTrackerStorageTest.xml": {
+      "bytes": 1305,
+      "sha256": "4e541694350ffa6cc22b25303cf5e46fb87fd2745a67674ca7b1ea47b67883f7"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.interaction.view.CachedAnimatorDurationScaleTest.xml": {
+      "bytes": 1669,
+      "sha256": "92800da124b1b2ca0c2ecf3d41485b919bc061655efab83172cee82da3c6193b"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.reverb.ReverbBrowserChromeResponseTest.xml": {
+      "bytes": 1581,
+      "sha256": "1369dec2f32da18abb8e1fc0071dcc80eb86f95784b2927ed5252c7991134825"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.reverb.ReverbBrowserPanelSwipeTest.xml": {
+      "bytes": 893,
+      "sha256": "b63843796fd993617f75c477d523a6343bea2fb2652a235a05fffbfbab95154b"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.reverb.ReverbInformationActionsTest.xml": {
+      "bytes": 905,
+      "sha256": "f1f1bf3a4f6cfe862cf0b1dd5b23f4f3427888635306fe4538bfce0a8aae26e8"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.reverb.ReverbRequestWindowPlacementTest.xml": {
+      "bytes": 956,
+      "sha256": "a389a1b6819547822ea487b57125ad945f364c262b3919ca98efa496adffda5a"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.runtime.PausableNativeClockTest.xml": {
+      "bytes": 758,
+      "sha256": "4b7ee4108f2388a1e14d34d415ab96d3e3c043a19f1a47fa8f7a9080e8e2f9f9"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.scroll.NativeBringIntoViewRequestQueueTest.xml": {
+      "bytes": 1933,
+      "sha256": "567f629f81093cee08d6cae93e84d2c58bac7c227c80c305c60a45e74bb968e3"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.scroll.NativeContentInViewOwnerTest.xml": {
+      "bytes": 2511,
+      "sha256": "5bf2f3061d0c4e95be914928cca94517d776c73116d9f940c2495d19775af2a9"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.scroll.NativeVerticalAccessibilityTest.xml": {
+      "bytes": 778,
+      "sha256": "067cf40de598478ce30995831bc72a1a5230f89c32d95afca094d8ffa287a2ac"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.scroll.NativeVerticalScrollEngineTest.xml": {
+      "bytes": 2061,
+      "sha256": "ecc8e875ebbca85e644af2d98b2be5eac84df2de5df2b33d941c7d6d62560666"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.scroll.NativeVerticalScrollOwnerTest.xml": {
+      "bytes": 2077,
+      "sha256": "8dc079a92a4a35e9ef63a8b2f93a6b6fb85f68a0b6b620b353baa920244a5227"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.text.NativeEllipsisOffsetsTest.xml": {
+      "bytes": 1631,
+      "sha256": "8236320061727db76735f31caf8206216af4d67d839ce995c971b2ee482e95b2"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.text.TextStyleLayoutTest.xml": {
+      "bytes": 1285,
+      "sha256": "381daabfca30c0e419d8132217d63aca98c31e56f6b900abcbb3fc03f6ed7d01"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.text.input.EditProcessorTest.xml": {
+      "bytes": 3313,
+      "sha256": "3b5008fd5d809182ae1227ae68099034d3124b3bad354e8bbc6cfa8c50ae067c"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.text.view.NativePlainTextGeometryTest.xml": {
+      "bytes": 2933,
+      "sha256": "887f337e3ccd3910936bcfb218b21d6f5c3cd2d7922a7deffd414bbb028f2738"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.text.view.NativeTextCharacterLocationRequestTest.xml": {
+      "bytes": 968,
+      "sha256": "2e99b4e3f131184150d30ff0970b0b163f70480f257d262360bdf77e89c71fe8"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.text.view.ParagraphRelayoutTest.xml": {
+      "bytes": 1178,
+      "sha256": "81e84026007e06faa805d64a8a58a030ec8f1b0a48e7eb650443ba4a1c31d463"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.text.view.TextSubstitutionStateTest.xml": {
+      "bytes": 1079,
+      "sha256": "9867716908910107f6ba10323b3a982d66749d893e464a9f62851ef0d4ac77c3"
+    },
+    "unit-results/native-ui/TEST-smallthingz.ui.util.IntegerLerpTest.xml": {
+      "bytes": 1391,
+      "sha256": "987230a74419f5162728d037af1011ae15bbdadd9850c2c857bc31fc17f2b9f5"
+    },
+    "unit-test-summary.json": {
+      "bytes": 72214,
+      "sha256": "ef24b1293843bc5bf77450b6ba5e9f566480a739fe84498fd0674f94c92a68fe"
+    },
+    "unsigned-qa-apk.json": {
+      "bytes": 21111,
+      "sha256": "064ea5d18c7cbd6282dd1338e54d2c9b7d8c00e2cbc25308bd45242351113cba"
+    },
+    "unsigned-qa-manifest.json": {
+      "bytes": 769,
+      "sha256": "0e2d4acfe86c10665899c0073c3be3050233af84043d280f563d4beb3b0eb941"
+    },
+    "unsigned-qa-manifest.txt": {
+      "bytes": 6226,
+      "sha256": "4f1ead571790a692f2d8cc97f55a42ab0eeb71f35dbf8c42fa7f8e6db4829b3a"
+    }
+  },
+  "library_commit": "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+  "run_binding": {
+    "build_session_id": 281474976710657,
+    "completed_qa_result_sha256": "2d3b0083415f3aed121737f40e9df5a15a9306346441fbd3508ff893fde0bfdc",
+    "configuration_sha256": "47c4215a4bb6baa3e0964926f23a95b15db0d13a351a833d593a267ed3cf97ef",
+    "mapping_sha256": "6be2636c87b73e5800149e7306b302444cf905db5df6db0e2ac88b6aa6ebcb7b",
+    "run_directory": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/qa-build-e4c20fb-20261124-recovery1",
+    "source_after_sha256": "b3f6d47212e9adb8b6800fac11b518a4c5d894408ad6e9a033a7dce2ee7394a4",
+    "source_before_sha256": "b3f6d47212e9adb8b6800fac11b518a4c5d894408ad6e9a033a7dce2ee7394a4",
+    "source_pin_sha256": "c3592ad24bb6254470bec30307c339e4717ab0173b237a1e77198a7b5f1115ba"
+  },
+  "schema": 1,
+  "source_commit": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9"
+}

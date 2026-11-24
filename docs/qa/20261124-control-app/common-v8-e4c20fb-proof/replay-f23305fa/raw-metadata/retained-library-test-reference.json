@@ -1,0 +1,14 @@
+{
+  "apk_sha256": "be3acbba8be12487520c9a0fe8d47f7ef906ab0d90f385512c33f15e3d67e8c0",
+  "library_commit": "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+  "new_library_runtime_run": false,
+  "new_library_self_target_build": false,
+  "original_app_build_source": "10707630765ddbe92544a5a4858d6809295f4015",
+  "original_receipt_path": "/mnt/downloads/dev/ai/control/.worktree/onboarding-final-rd/.tmp/qa-build-1070763-20261124/packet/library-test-apks.json",
+  "original_receipt_sha256": "3078fa0a3fee692225772bb6e1b7d984b70950005fa1f72e1a1f794421c035ae",
+  "root_reported_art_driver_exit": 0,
+  "root_reported_art_instrumentation_code": -1,
+  "root_reported_art_stdout_sha256": "18f6c3424d852f1565a3731ae0566eab856315bf885d8e2abc6019d80e2737e1",
+  "root_reported_art_tests": 2,
+  "scope": "retained unchanged e17 library-only build and root-reported ART result; not an e4 app runtime claim"
+}

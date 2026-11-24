@@ -1,0 +1,7 @@
+{
+  "source": "/workspace/control/docs/qa/20261124-control-app/common-v8-1070763-proof/replay-090166fa/attempt/test_acceptance.py",
+  "source_sha256": "84b533a780a2b1ddb79306c67570611d48b43f4943785e4756439bfcb74c9515",
+  "before": "/mnt/downloads/dev/ai/control/.worktree/onboarding-final-rd",
+  "after": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd",
+  "derived_sha256": "8e2960db6acbbeca31841ebbe59219029260ef4a0dfe3ac79583b620caecf69d"
+}

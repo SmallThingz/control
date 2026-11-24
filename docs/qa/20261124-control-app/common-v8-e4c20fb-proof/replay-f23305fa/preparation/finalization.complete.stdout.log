@@ -1,0 +1,19 @@
+{
+  "result": {
+    "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-e4c20fb-proof/replay-f23305fa/result.json",
+    "bytes": 93864,
+    "sha256": "be68e407bd8a53c63767f68f7dd6face1e8031e042f848efac3cc0c9598b287b"
+  },
+  "accepted": {
+    "path": "/workspace/control/.tmp/control-final-e4/original-symbol-review-v8.json",
+    "bytes": 16208,
+    "sha256": "9237d51f4e7c1baceca9a4d18556bac18bd717d91066f48d6efee269db938b81"
+  },
+  "binder": {
+    "path": "/workspace/control/.tmp/control-final-e4/original-symbol-review-v8-binder.json",
+    "bytes": 17966,
+    "sha256": "9c83102aed341c347d9b85b62700c02859ae87d5a23794a79c4f2895dba46541"
+  },
+  "retained_files": 129,
+  "metadata_bytes": 2335694
+}

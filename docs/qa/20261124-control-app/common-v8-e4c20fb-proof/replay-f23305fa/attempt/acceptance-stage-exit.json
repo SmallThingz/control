@@ -1,0 +1,20 @@
+{
+  "command": [
+    "python3",
+    "-B",
+    "assemble_acceptance.py",
+    "--base-review",
+    "final-v8/review.json",
+    "--typed-directory",
+    "typed/final-v8",
+    "--observer-sha256",
+    "bf76b282748ace5f28b88cd596ad5b751209fe932db77121308736d45a6561cb",
+    "--dependencies",
+    "final-dependencies.json",
+    "--output",
+    "final-v8/accepted.json"
+  ],
+  "cwd": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v8-e4c20fb-proof/attempt-f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e",
+  "exit_code": 0,
+  "outcome": "terminal_observed"
+}
