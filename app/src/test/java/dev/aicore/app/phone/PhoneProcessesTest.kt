@@ -116,10 +116,11 @@ class PhoneProcessesTest {
     }
 
     private fun withBooleanLauncher(
-        now: () -> Long, launch: (String, Int, ByteArray, () -> Boolean) -> Boolean,
-    ) = PhoneProcesses(now) { target, uid, config, active ->
+        now: () -> Long, limits: PhoneProcesses.ResourceLimits = PhoneProcesses.ResourceLimits(),
+        launch: (String, Int, ByteArray, () -> Boolean) -> Boolean,
+    ) = PhoneProcesses(now, { target, uid, config, active ->
         ProcessStartFailure.WORKER_LAUNCH_REJECTED.takeUnless { launch(target, uid, config, active) }
-    }
+    }, limits)
 
     @Test fun routesOnlyToTheAuthenticatedSessionWorker() {
         val remainedLive = CountDownLatch(1)
@@ -851,16 +852,113 @@ class PhoneProcessesTest {
             assertEquals(65536L, cursor)
         }
 
+    @Test fun resourceBudgetsRejectBeforeLaunchAndReleaseFailedHandshakeReservations() {
+        val unit = PhoneProcesses.ResourceLimits.outputReservationBytes
+        // Exercise the count and byte gates independently, while a launch is pending.
+        for (limits in listOf(PhoneProcesses.ResourceLimits(1, 2 * unit), PhoneProcesses.ResourceLimits(2, unit))) {
+            val entered = CountDownLatch(1)
+            val release = CountDownLatch(1)
+            val launches = java.util.concurrent.atomic.AtomicInteger()
+            val outcome = AtomicReference<PhoneProcesses.Result>()
+            PhoneProcesses(::now, { _, _, _, _ ->
+                launches.incrementAndGet()
+                entered.countDown()
+                check(release.await(2, TimeUnit.SECONDS))
+                ProcessStartFailure.WORKER_LAUNCH_REJECTED
+            }, limits).use { manager ->
+                val running = thread(isDaemon = true) {
+                    outcome.set(manager.run(id, "android", 11316, start(), now() + 5000, manager.admission()))
+                }
+                try {
+                    assertTrue(entered.await(1, TimeUnit.SECONDS))
+                    repeat(10) {
+                        val refused = manager.run("f".repeat(32), "android", 11316, start(), now() + 1000, manager.admission())
+                        assertEquals("unavailable", refused.outcome)
+                        assertEquals(ProcessStartFailure.RESOURCE_CAPACITY, refused.startFailure)
+                    }
+                    assertEquals(1, launches.get())
+                } finally {
+                    release.countDown()
+                    running.join(2000)
+                }
+                assertFalse(running.isAlive)
+                assertEquals(ProcessStartFailure.WORKER_LAUNCH_REJECTED, outcome.get()?.startFailure)
+                repeat(3) {
+                    val failed = manager.run("f".repeat(32), "android", 11316, start(), now() + 1000, manager.admission())
+                    assertEquals(ProcessStartFailure.WORKER_LAUNCH_REJECTED, failed.startFailure)
+                }
+                assertEquals(4, launches.get())
+            }
+        }
+    }
+
+    @Test fun outputHandoffStaysChargedUntilDrainAcknowledgementAndDuplicateAckDoesNotReleaseTwice() =
+        withFinishedWorker(text = "kept", widths = "", lostBefore = 0,
+            limits = PhoneProcesses.ResourceLimits(2, PhoneProcesses.ResourceLimits.outputReservationBytes)) { manager ->
+            fun launch() = manager.run("f".repeat(32), "android", 11316, start(), now() + 3000, manager.admission())
+            fun read(cursor: Int) = manager.run(id, "android", 11316,
+                io(JSONObject().put("op", "read").put("cursor", cursor)), now() + 1000, manager.admission())
+
+            assertEquals(ProcessStartFailure.RESOURCE_CAPACITY, launch().startFailure)
+            val kept = read(0)
+            assertEquals("kept", kept.report?.getString("text"))
+            manager.acceptTerminal(id, kept.report, 0)
+            val drain = read(4)
+            assertEquals("", drain.report?.getString("text"))
+            // The receipt has not been acknowledged. Pressure must neither discard
+            // output nor replay a launch; the same terminal read remains available.
+            repeat(3) {
+                assertEquals(ProcessStartFailure.RESOURCE_CAPACITY, launch().startFailure)
+                assertTrue(drain.reportAuthorized())
+                assertEquals(drain.report.toString(), read(4).report.toString())
+            }
+            manager.acceptTerminal(id, drain.report, 4)
+            manager.acceptTerminal(id, drain.report, 4)
+            val replacement = launch()
+            assertEquals("completed", replacement.outcome)
+            assertTrue(replacement.reportAuthorized())
+            // The duplicate old acknowledgement did not mint another reservation.
+            val excess = manager.run("e".repeat(32), "android", 11316, start(), now() + 1000, manager.admission())
+            assertEquals(ProcessStartFailure.RESOURCE_CAPACITY, excess.startFailure)
+            manager.revokeRuns()
+            assertFalse(replacement.reportAuthorized())
+            assertEquals("completed", launch().outcome)
+        }
+
+    @Test fun retiredOutputReleasesBytesButKeepsItsHandleUntilObservationAcceptance() {
+        for (handleLimit in 1..2) {
+            val allowed = AtomicBoolean(true)
+            withFinishedWorker(text = "kept", widths = "", lostBefore = 0,
+                limits = PhoneProcesses.ResourceLimits(handleLimit, PhoneProcesses.ResourceLimits.outputReservationBytes),
+                authorized = allowed::get) { manager ->
+                allowed.set(false)
+                manager.revokeUnauthorized()
+                fun launch() = manager.run("f".repeat(32), "android", 11316, start(), now() + 3000, manager.admission())
+                if (handleLimit == 1) assertEquals(ProcessStartFailure.RESOURCE_CAPACITY, launch().startFailure)
+                else assertEquals("completed", launch().outcome)
+                val retired = manager.observations()
+                assertTrue(retired.retired.containsKey(id))
+                manager.acceptObservations(retired)
+                manager.acceptObservations(retired)
+                if (handleLimit == 1) assertEquals("completed", launch().outcome)
+                val excess = manager.run("e".repeat(32), "android", 11316, start(), now() + 1000, manager.admission())
+                assertEquals(ProcessStartFailure.RESOURCE_CAPACITY, excess.startFailure)
+            }
+        }
+    }
+
     private fun withFinishedWorker(
         text: String = "\ufffd\ufffd\ufffd😀\u0000z",
         widths: String = "123",
         lostBefore: Int = 12,
+        limits: PhoneProcesses.ResourceLimits = PhoneProcesses.ResourceLimits(),
+        authorized: () -> Boolean = { true },
         test: (PhoneProcesses) -> Unit,
     ) {
         val finish = CountDownLatch(1)
         val disconnected = CountDownLatch(1)
         val caught = AtomicReference<Throwable?>()
-        withBooleanLauncher(::now) { _, uid, config, _ ->
+        withBooleanLauncher(::now, limits) { _, uid, config, _ ->
             val boot = JSONObject(config.toString(Charsets.UTF_8))
             val port = boot.getInt("port")
             val nonce = boot.getString("nonce")
@@ -901,7 +999,7 @@ class PhoneProcessesTest {
             }
             true
         }.use { manager ->
-            val started = manager.run(id, "android", 11316, start(), now() + 3000, manager.admission())
+            val started = manager.run(id, "android", 11316, start(), now() + 3000, manager.admission(), authorized)
             assertEquals("completed", started.outcome)
             manager.acceptTerminal(id, started.report)
             finish.countDown()

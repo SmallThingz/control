@@ -24,6 +24,35 @@ const LEASE: Duration = Duration::from_secs(45);
 const REQUEST_LIFE: Duration = Duration::from_secs(120);
 const CONTINUATION_LIFE: Duration = Duration::from_secs(300);
 const DIRECTORY_LIMIT: usize = 128;
+// Phone admission budgets, independent of individual request limits. Each job
+// reserves its encoded action, owner, 2 KiB for metadata/recovery and the full
+// 32 KiB result envelope *before* acceptance. Settlement replaces that reserve
+// with the actual receipt size. Completion never needs more quota. Distinct
+// active/retained limits allow normal polling throughout the 5-minute recovery
+// window without reserving a full envelope for every tiny completed receipt.
+// These are retained-payload budgets, not a claim about total process RSS.
+const ACTIVE_JOB_LIMIT: usize = 512;
+const JOB_LIMIT: usize = 4096;
+const JOB_BYTES: usize = 32 * 1024 * 1024;
+const JOB_METADATA_BYTES: usize = 2 * 1024;
+const JOB_RESULT_BYTES: usize = 32 * 1024;
+const EXPIRED_HISTORY_BYTES: usize = 8 * 1024 * 1024;
+// New work cannot consume the last 64 jobs / 4 MiB needed for read/stop progress.
+// Control traffic is still bounded and may backpressure until receipts expire.
+const CONTROL_JOBS: usize = 64;
+const CONTROL_BYTES: usize = 4 * 1024 * 1024;
+const JOB_CAPACITY_ERROR: &str =
+    "Phone request capacity reached; retry after requests settle or retained receipts expire";
+// Match PhoneProcesses: 256 handles, 48 MiB of reserved output (192 workers).
+// A 64 KiB raw ring can require 256 KiB for UTF-16 text + replacement widths.
+// Reserve the maximum even for a quiet worker. An exit alone does not release
+// it: only a confirmed drain/stop or retirement does. Drained handles retain
+// their small terminal receipt until explicitly stopped or the pairing ends.
+const RUN_LIMIT: usize = 256;
+const RUN_OUTPUT_BYTES: usize = 48 * 1024 * 1024;
+const RUN_OUTPUT_RESERVATION: usize = 256 * 1024;
+const RUN_CAPACITY_ERROR: &str =
+    "Phone process capacity reached; drain or stop existing runs before retrying";
 #[derive(Default)]
 pub struct Continuations {
     pub receipt: bool,
@@ -500,6 +529,7 @@ pub enum ProcessStartFailure {
     AfterClaimBeforeStart,
     ExecutionIdentityUnavailable,
     ExecutionAuthorizationUnavailable,
+    ResourceCapacity,
     LocalWorkerSetup,
     WorkerLaunchRejected,
     WorkerHandshakeUnavailable,
@@ -579,8 +609,22 @@ struct Job {
     expected_uid: Option<u32>,
     directory_token: Option<String>,
     process_generation: Option<u64>,
+    payload_bytes: usize,
+    result_bytes: usize,
+    // Keep even proof-less receipts through the request-key recovery window.
+    // None means the originating pairing has ended and its keys are revoked.
+    retain_until: Option<Duration>,
 }
 impl Job {
+    fn charged_bytes(&self) -> usize {
+        self.payload_bytes
+            + if self.active() {
+                JOB_RESULT_BYTES
+            } else {
+                self.result_bytes
+            }
+    }
+
     fn active(&self) -> bool {
         matches!(
             self.stage.as_str(),
@@ -691,6 +735,31 @@ impl Hub {
                 run.uid.is_some() || self.jobs.iter().any(|job| job.id == run.id && job.active())
             });
         }
+        self.prune_history(now);
+    }
+
+    fn prune_history(&mut self, now: Duration) {
+        let last_snapshot = self.last_snapshot.as_ref();
+        let expired = |job: &Job| {
+            !job.active()
+                && job.retain_until.is_none_or(|until| now >= until)
+                && !job.proof_expires_at.is_some_and(|until| now < until)
+                && last_snapshot != Some(&job.id)
+        };
+        // Keep up to 128 expired optional receipts, also bounded to 8 MiB.
+        // Never prune live recovery records or output to make a new job fit.
+        let mut count = self.jobs.iter().filter(|job| expired(job)).count();
+        let mut bytes: usize = self.jobs.iter().filter(|job| expired(job))
+            .map(Job::charged_bytes)
+            .sum();
+        self.jobs.retain(|job| {
+            if (count <= 128 && bytes <= EXPIRED_HISTORY_BYTES) || !expired(job) {
+                return true;
+            }
+            count -= 1;
+            bytes -= job.charged_bytes();
+            false
+        });
     }
     pub fn connected(&self) -> bool {
         self.session.is_some()
@@ -1074,6 +1143,7 @@ impl Hub {
         self.lease_expired_session = None;
         self.last_snapshot = None;
         for j in &mut self.jobs {
+            j.retain_until = None;
             j.proof_expires_at = None;
             j.receipt_proof = None;
             j.cancel_proof = None;
@@ -1472,6 +1542,10 @@ impl Hub {
         let now = self
             .pairing_elapsed()
             .ok_or("Phone session clock is unavailable")?;
+        self.sweep_at(Some(now));
+        if !self.connected() {
+            return Err("Phone session is disconnected");
+        }
         let deadline = now
             .checked_add(REQUEST_LIFE)
             .ok_or("Phone session clock is unavailable")?;
@@ -1500,34 +1574,53 @@ impl Hub {
                 });
             }
         }
+        let retain_until = now
+            .checked_add(CONTINUATION_LIFE)
+            .ok_or("Continuation proof clock is unavailable")?;
         let proof_expires_at =
             if continuations.receipt || continuations.cancel || continuations.issue_reference {
-                Some(
-                    now.checked_add(CONTINUATION_LIFE)
-                        .ok_or("Continuation proof clock is unavailable")?,
-                )
+                Some(retain_until)
             } else {
                 None
             };
-        let run_token =
-            matches!(&action.process, Some(ProcessAction::Start(_))).then(random_hex::<32>);
-        // Keep optional receipt history bounded while active jobs and live proofs remain valid.
-        let last_snapshot = self.last_snapshot.as_ref();
-        let can_prune = |job: &Job| {
-            let has_receipt = job.receipt_proof.is_some()
-                && job.proof_expires_at.is_some_and(|expires| now < expires);
-            !job.active() && !has_receipt && last_snapshot != Some(&job.id)
-        };
-        let mut settled = self.jobs.iter().filter(|job| can_prune(job)).count();
-        if settled >= 128 {
-            self.jobs.retain(|job| {
-                if settled < 128 || !can_prune(job) {
-                    return true;
-                }
-                settled -= 1;
-                false
-            });
+        // Tools checks an existing request_key replay before reaching this gate;
+        // provider/startup coalescing also returns the existing job first.
+        let control = matches!(
+            &action.process,
+            Some(ProcessAction::Io(ProcessIo {
+                input: ProcessInput::Read { .. } | ProcessInput::Stop,
+                ..
+            }))
+        );
+        let count_limit = JOB_LIMIT - if control { 0 } else { CONTROL_JOBS };
+        let active_limit = ACTIVE_JOB_LIMIT - if control { 0 } else { CONTROL_JOBS };
+        let byte_limit = JOB_BYTES - if control { 0 } else { CONTROL_BYTES };
+        let payload_bytes = serde_json::to_vec(&action)
+            .map_err(|_| "Invalid action encoding")?
+            .len()
+            .saturating_add(owner.len())
+            .saturating_add(target.len())
+            .saturating_add(JOB_METADATA_BYTES);
+        let reserved_bytes = payload_bytes.saturating_add(JOB_RESULT_BYTES);
+        let used_bytes: usize = self.jobs.iter().map(Job::charged_bytes).sum();
+        if self.jobs.len() >= count_limit
+            || self.jobs.iter().filter(|job| job.active()).count() >= active_limit
+            || reserved_bytes > byte_limit.saturating_sub(used_bytes)
+        {
+            return Err(JOB_CAPACITY_ERROR);
         }
+        let starting = matches!(&action.process, Some(ProcessAction::Start(_)));
+        if starting {
+            let runs = &self.session.as_ref().unwrap().runs;
+            let output_bytes =
+                runs.iter().filter(|run| run.drained.is_none()).count() * RUN_OUTPUT_RESERVATION;
+            if runs.len() >= RUN_LIMIT
+                || RUN_OUTPUT_RESERVATION > RUN_OUTPUT_BYTES.saturating_sub(output_bytes)
+            {
+                return Err(RUN_CAPACITY_ERROR);
+            }
+        }
+        let run_token = starting.then(random_hex::<32>);
         let directory_token =
             matches!(&action.file, Some(FileRequest::Cd { .. })).then(random_hex::<32>);
         let process_generation = action
@@ -1559,6 +1652,9 @@ impl Hub {
             expected_uid,
             directory_token,
             process_generation,
+            payload_bytes,
+            result_bytes: 0,
+            retain_until: Some(retain_until),
         };
         let mut result = job.receipt();
         if let Some(proof) = &job.receipt_proof {
@@ -1676,6 +1772,7 @@ impl Hub {
             uid,
             frame,
         }));
+        job.result_bytes = serde_json::to_vec(&job.report).unwrap().len();
         true
     }
 
@@ -1817,6 +1914,16 @@ impl Hub {
         process_start_failure: Option<ProcessStartFailure>,
         process_io_failure: Option<ProcessIoFailure>,
     ) -> Reply {
+        // The device route already caps the complete envelope at 32 KiB. Keep
+        // the same bound here so direct callers cannot exceed their reservation.
+        let result_bytes = report.as_ref()
+            .map_or(Ok(0), |report| {
+                serde_json::to_vec(report).map(|encoded| encoded.len())
+            })
+            .map_err(|_| StatusCode::BAD_REQUEST)?;
+        if result_bytes > JOB_RESULT_BYTES {
+            return Err(StatusCode::BAD_REQUEST);
+        }
         let j = self
             .jobs
             .iter_mut()
@@ -2054,6 +2161,7 @@ impl Hub {
             self.last_snapshot = Some(j.id.clone());
         }
         j.report = report;
+        j.result_bytes = result_bytes;
         Ok(json!({"ok":true}))
     }
 }
@@ -3691,5 +3799,239 @@ mod tests {
         assert!(hub.connected());
         assert_eq!(hub.receipt("owner", id).unwrap()["outcome"], "expired");
         assert_eq!(hub.receipt("other", id), Err("Unknown request"));
+    }
+
+    fn budget_hub() -> Hub {
+        let mut hub = paired_with_test_clock();
+        hub.session.as_mut().unwrap().process_modes = vec!["android".into()];
+        hub
+    }
+
+    fn budget_start(hub: &mut Hub) -> Result<Value, &'static str> {
+        hub.submit_process("owner", "android", ProcessAction::Start(crate::process::ProcessStart {
+            command: ShellCommand { executable: "/system/bin/true".into(), argv: vec![], cwd: "/".into() },
+            yield_ms: 0, limit: 64, agent: None,
+        }), Continuations { receipt: true, ..Continuations::default() }, None)
+    }
+
+    fn budget_job(hub: &mut Hub) -> Result<Value, &'static str> {
+        hub.submit("owner", "android", serde_json::from_value(json!({"action":"show_controls"})).unwrap(),
+            Continuations::default())
+    }
+
+    fn budget_started(hub: &mut Hub, launch: &Value, text: &str, terminal: bool) -> Report {
+        let id = launch["id"].as_str().unwrap();
+        assert_eq!(hub.poll()["request"]["id"], id);
+        hub.claim(id).unwrap();
+        let report = Report::ProcessResult(serde_json::from_value(json!({
+            "runner_id":id,"uid":10001,"type":"started","text":text,
+            "cursor":0,"next_cursor":text.len(),"lost_before":0,
+            "running":!terminal,"output_closed":terminal,"exit_code":terminal.then_some(0)
+        })).unwrap());
+        hub.finish(id, "completed", Some(report.clone()), Some(0)).unwrap();
+        report
+    }
+
+    #[test]
+    fn admission_budget_stalled_dispatch_preserves_jobs_and_reserves_bounded_control_capacity() {
+        let mut hub = budget_hub();
+        let run = budget_start(&mut hub).unwrap();
+        budget_started(&mut hub, &run, "", false);
+        while hub.jobs.iter().filter(|job| job.active()).count() < ACTIVE_JOB_LIMIT - CONTROL_JOBS {
+            budget_job(&mut hub).unwrap();
+        }
+        let ids: Vec<_> = hub.jobs.iter().map(|job| job.id.clone()).collect();
+        for _ in 0..20 { assert_eq!(budget_job(&mut hub), Err(JOB_CAPACITY_ERROR)); }
+        assert_eq!(ids, hub.jobs.iter().map(|job| job.id.clone()).collect::<Vec<_>>());
+        for _ in 0..CONTROL_JOBS {
+            hub.interact("owner", run["run"].as_str().unwrap(), ProcessInput::Read { cursor: 0, limit: None },
+                Continuations::default()).unwrap();
+        }
+        assert_eq!(hub.jobs.len(), ACTIVE_JOB_LIMIT + 1);
+        assert_eq!(hub.interact("owner", run["run"].as_str().unwrap(), ProcessInput::Stop,
+            Continuations::default()), Err(JOB_CAPACITY_ERROR));
+        assert_eq!(hub.receipt_with_proof(run["id"].as_str().unwrap(), run["receipt_proof"].as_str().unwrap())
+            .unwrap()["outcome"], "completed");
+        // Expiry frees active capacity without erasing retained recovery records.
+        renew_test_pairing_until(&mut hub, 399);
+        assert_eq!(hub.jobs.len(), ACTIVE_JOB_LIMIT + 1);
+        assert!(hub.receipt_with_proof(run["id"].as_str().unwrap(), run["receipt_proof"].as_str().unwrap()).is_ok());
+        assert!(budget_job(&mut hub).is_ok());
+        renew_test_pairing_until(&mut hub, 400);
+        assert!(hub.jobs.len() <= 129);
+        assert!(budget_job(&mut hub).is_ok());
+    }
+
+    #[test]
+    fn admission_budget_stalled_large_files_hit_bytes_before_count_and_recover_after_expiry() {
+        let mut hub = budget_hub();
+        let action: Action = serde_json::from_value(json!({"action":"file_op", "file":{
+            "op":"write","path":"/fixture","text":"\0".repeat(32768),"expected_sha256":"missing"
+        }})).unwrap();
+        let mut accepted = Vec::new();
+        loop {
+            match hub.submit("owner", "android", action.clone(), Continuations::default()) {
+                Ok(job) => accepted.push(job),
+                Err(error) => { assert_eq!(error, JOB_CAPACITY_ERROR); break; }
+            }
+            assert!(accepted.len() < ACTIVE_JOB_LIMIT - CONTROL_JOBS);
+        }
+        let charged: usize = hub.jobs.iter().map(Job::charged_bytes).sum();
+        assert!(charged <= JOB_BYTES - CONTROL_BYTES);
+        assert!(charged + hub.jobs[0].charged_bytes() > JOB_BYTES - CONTROL_BYTES);
+        for job in &accepted {
+            assert_eq!(hub.receipt("owner", job["id"].as_str().unwrap()).unwrap()["outcome"], "queued");
+        }
+        renew_test_pairing_until(&mut hub, 400);
+        assert!(hub.jobs.iter().map(Job::charged_bytes).sum::<usize>() <= EXPIRED_HISTORY_BYTES);
+        assert!(hub.submit("owner", "android", action, Continuations::default()).is_ok());
+    }
+
+    #[test]
+    fn admission_budget_full_queue_preserves_submission_replay_and_lost_result_ack() {
+        use crate::submissions::Admission;
+        let mut hub = budget_hub();
+        let (scope, time) = hub.request_scope().unwrap();
+        let key = format!("{scope}.{time}.{}", "a".repeat(64));
+        let args = json!({"mode":"android","executable":"/system/bin/true","argv":[],"cwd":"/"})
+            .as_object().unwrap().clone();
+        let Admission::New(ticket) = hub.submissions().unwrap().check(&key, "exec", &args).unwrap() else { panic!() };
+        let launch = budget_start(&mut hub).unwrap();
+        hub.submissions().unwrap().remember(ticket, &launch);
+        let report = budget_started(&mut hub, &launch, "kept", false);
+        let write = hub.interact("owner", launch["run"].as_str().unwrap(),
+            ProcessInput::Write { seq: 0, text: "once".into() }, Continuations::default()).unwrap();
+        let write_id = write["id"].as_str().unwrap();
+        assert_eq!(hub.poll()["request"]["id"], write_id);
+        hub.claim(write_id).unwrap();
+        while hub.jobs.iter().filter(|job| job.active()).count() < ACTIVE_JOB_LIMIT - CONTROL_JOBS {
+            budget_job(&mut hub).unwrap();
+        }
+        assert_eq!(budget_start(&mut hub), Err(JOB_CAPACITY_ERROR));
+        let charged: usize = hub.jobs.iter().map(Job::charged_bytes).sum();
+        // This is the real Submissions API used before Tools dispatches to Hub.
+        let Admission::Replay(replay) = hub.submissions().unwrap().check(&key, "exec", &args).unwrap() else { panic!() };
+        assert_eq!(replay, launch);
+        let id = launch["id"].as_str().unwrap();
+        for _ in 0..3 { hub.finish(id, "completed", Some(report.clone()), Some(0)).unwrap(); }
+        let ack = Report::ProcessResult(serde_json::from_value(json!({
+            "runner_id":id,"uid":10001,"type":"ack","seq":0
+        })).unwrap());
+        hub.finish(write_id, "completed", Some(ack.clone()), Some(0)).unwrap();
+        let settled: usize = hub.jobs.iter().map(Job::charged_bytes).sum();
+        assert!(settled < charged);
+        for _ in 0..3 { hub.finish(write_id, "completed", Some(ack.clone()), Some(0)).unwrap(); }
+        assert_eq!(hub.claim(id), Err(StatusCode::CONFLICT));
+        assert_eq!(hub.claim(write_id), Err(StatusCode::CONFLICT));
+        assert_eq!(hub.jobs.iter().map(Job::charged_bytes).sum::<usize>(), settled);
+        assert_eq!(hub.session.as_ref().unwrap().runs.len(), 1);
+        assert_eq!(hub.receipt("owner", id).unwrap()["process_result"]["text"], "kept");
+        assert_eq!(hub.receipt("owner", write_id).unwrap()["process_result"]["seq"], 0);
+    }
+
+    #[test]
+    fn admission_budget_output_exit_is_not_drain_and_accepted_drain_restores_admission_once() {
+        let mut hub = budget_hub();
+        let count = RUN_OUTPUT_BYTES / RUN_OUTPUT_RESERVATION;
+        assert!(count > 140 && count < RUN_LIMIT);
+        let launches: Vec<_> = (0..count).map(|_| budget_start(&mut hub).unwrap()).collect();
+        for launch in &launches { budget_started(&mut hub, launch, "kept", true); }
+        assert_eq!(budget_start(&mut hub), Err(RUN_CAPACITY_ERROR));
+        let first = &launches[0];
+        hub.observe_processes(0, &[ProcessObservation { id: first["id"].as_str().unwrap().into(),
+            state: ProcessObservationState::Finished }]).unwrap();
+        assert_eq!(budget_start(&mut hub), Err(RUN_CAPACITY_ERROR));
+        let read = hub.interact("owner", first["run"].as_str().unwrap(), ProcessInput::Read { cursor: 4, limit: None },
+            Continuations::default()).unwrap();
+        let id = read["id"].as_str().unwrap();
+        assert_eq!(hub.poll()["request"]["id"], id);
+        hub.claim(id).unwrap();
+        // Merely issuing the drain does not free unread output.
+        assert_eq!(budget_start(&mut hub), Err(RUN_CAPACITY_ERROR));
+        let report = Report::ProcessResult(serde_json::from_value(json!({
+            "runner_id":first["id"],"uid":10001,"type":"read","text":"", "cursor":4,"next_cursor":4,
+            "lost_before":0,"running":false,"output_closed":true,"exit_code":0
+        })).unwrap());
+        for _ in 0..2 { hub.finish(id, "completed", Some(report.clone()), Some(0)).unwrap(); }
+        assert!(budget_start(&mut hub).is_ok());
+        assert_eq!(budget_start(&mut hub), Err(RUN_CAPACITY_ERROR));
+        assert_eq!(hub.receipt("owner", first["id"].as_str().unwrap()).unwrap()["process_result"]["text"], "kept");
+        hub.observe_processes(0, &[ProcessObservation { id: launches[1]["id"].as_str().unwrap().into(),
+            state: ProcessObservationState::Retired }]).unwrap();
+        assert!(budget_start(&mut hub).is_ok());
+        assert_eq!(budget_start(&mut hub), Err(RUN_CAPACITY_ERROR));
+        hub.observe_process_generation(1).unwrap();
+        assert!(hub.session.as_ref().unwrap().runs.is_empty());
+        assert!(budget_start(&mut hub).is_ok());
+        hub.disconnect();
+        hub.connect(vec!["android".into()], Unadmitted, vec!["android".into()], 0).unwrap();
+        assert!(budget_start(&mut hub).is_ok());
+    }
+
+    #[test]
+    fn admission_budget_drained_handles_remain_bounded_and_stop_frees_a_handle() {
+        let mut hub = budget_hub();
+        let mut first = None;
+        for _ in 0..RUN_LIMIT {
+            let run = budget_start(&mut hub).unwrap();
+            budget_started(&mut hub, &run, "", true);
+            first.get_or_insert(run);
+        }
+        assert_eq!(budget_start(&mut hub), Err(RUN_CAPACITY_ERROR));
+        let stop = hub.interact("owner", first.unwrap()["run"].as_str().unwrap(), ProcessInput::Stop,
+            Continuations::default()).unwrap();
+        assert!(hub.poll()["request"].is_null());
+        assert_eq!(hub.receipt("owner", stop["id"].as_str().unwrap()).unwrap()["process_result"]["type"], "stopped");
+        assert!(budget_start(&mut hub).is_ok());
+    }
+
+    #[test]
+    fn admission_budget_cancelled_and_failed_startups_release_only_their_reservations() {
+        let mut hub = budget_hub();
+        let launches: Vec<_> = (0..RUN_OUTPUT_BYTES / RUN_OUTPUT_RESERVATION)
+            .map(|_| budget_start(&mut hub).unwrap()).collect();
+        assert_eq!(budget_start(&mut hub), Err(RUN_CAPACITY_ERROR));
+        let cancelled = hub.interact("owner", launches[0]["run"].as_str().unwrap(), ProcessInput::Stop,
+            Continuations::default()).unwrap();
+        assert_eq!(cancelled["outcome"], "cancelled");
+        assert!(budget_start(&mut hub).is_ok());
+        assert_eq!(budget_start(&mut hub), Err(RUN_CAPACITY_ERROR));
+        let failed = launches[1]["id"].as_str().unwrap();
+        assert_eq!(hub.poll()["request"]["id"], failed);
+        hub.claim(failed).unwrap();
+        for _ in 0..2 {
+            hub.finish_report(failed, "unavailable", None, Some(0),
+                Some(ProcessStartFailure::ResourceCapacity), None).unwrap();
+        }
+        assert!(budget_start(&mut hub).is_ok());
+        assert_eq!(budget_start(&mut hub), Err(RUN_CAPACITY_ERROR));
+        assert_eq!(hub.receipt("owner", failed).unwrap()["process_start_failure"], "resource_capacity");
+    }
+
+    #[test]
+    fn admission_budget_settled_receipts_have_a_separate_bound_and_are_not_evicted_early() {
+        let mut hub = budget_hub();
+        let run = budget_start(&mut hub).unwrap();
+        budget_started(&mut hub, &run, "", false);
+        let mut first = None;
+        while hub.jobs.len() < JOB_LIMIT - CONTROL_JOBS {
+            let job = budget_job(&mut hub).unwrap();
+            hub.cancel("owner", job["id"].as_str().unwrap(), None).unwrap();
+            first.get_or_insert(job);
+        }
+        assert!(hub.jobs.iter().all(|job| !job.active()));
+        assert_eq!(budget_job(&mut hub), Err(JOB_CAPACITY_ERROR));
+        assert!(hub.jobs.iter().map(Job::charged_bytes).sum::<usize>() < JOB_BYTES - CONTROL_BYTES);
+        let first = first.unwrap();
+        assert_eq!(hub.receipt("owner", first["id"].as_str().unwrap()).unwrap()["outcome"], "cancelled");
+        let read = hub.interact("owner", run["run"].as_str().unwrap(), ProcessInput::Read { cursor: 0, limit: None },
+            Continuations::default()).unwrap();
+        assert_eq!(read["outcome"], "queued");
+        renew_test_pairing_until(&mut hub, 399);
+        assert_eq!(budget_job(&mut hub), Err(JOB_CAPACITY_ERROR));
+        assert!(hub.receipt("owner", first["id"].as_str().unwrap()).is_ok());
+        renew_test_pairing_until(&mut hub, 400);
+        assert!(hub.jobs.len() <= 128);
+        assert!(budget_job(&mut hub).is_ok());
     }
 }

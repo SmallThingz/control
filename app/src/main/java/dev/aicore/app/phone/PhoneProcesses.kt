@@ -26,6 +26,7 @@ import org.json.JSONObject
 internal enum class ProcessStartFailure {
     EXECUTION_IDENTITY_UNAVAILABLE,
     EXECUTION_AUTHORIZATION_UNAVAILABLE,
+    RESOURCE_CAPACITY,
     LOCAL_WORKER_SETUP,
     WORKER_LAUNCH_REJECTED,
     WORKER_HANDSHAKE_UNAVAILABLE,
@@ -87,7 +88,27 @@ internal fun processIoFailureCause(
 }
 
 /** Owns the phone-local workers for a single admitted bridge session. */
-internal class PhoneProcesses(private val now: () -> Long, private val launcher: Launcher) : Closeable {
+internal class PhoneProcesses(
+    private val now: () -> Long,
+    private val launcher: Launcher,
+    private val limits: ResourceLimits,
+) : Closeable {
+    constructor(now: () -> Long, launcher: Launcher) : this(now, launcher, ResourceLimits())
+
+    // Match the bridge's admission reservation. Each worker may retain 64 KiB
+    // of raw output, which can occupy 256 KiB as UTF-16 text + replacement widths.
+    // Reserve that worst case before launch, including for silent workers. The
+    // reservation survives exit/output handoff and is released only on accepted
+    // drain/stop, failed launch, or revocation. Retiring workers retain a count
+    // slot until their terminal observation is accepted, but no output quota.
+    // Smaller limits permit bounded host fixtures without launching 192 workers.
+    internal data class ResourceLimits(val runners: Int = 256, val outputBytes: Long = 48L * 1024 * 1024) {
+        init {
+            require(runners in 1..256 && outputBytes in outputReservationBytes..48L * 1024 * 1024)
+        }
+
+        companion object { const val outputReservationBytes = 256L * 1024 }
+    }
     fun interface Launcher {
         // Null means the backend accepted launch. Validate the worker handshake separately.
         fun launch(target: String, uid: Int, configuration: ByteArray, active: () -> Boolean): ProcessStartFailure?
@@ -138,6 +159,10 @@ internal class PhoneProcesses(private val now: () -> Long, private val launcher:
         val runner = synchronized(lock) {
             if (closed || generation != admitted) return Result("cancelled")
             if (id in runs || id in retiring) return Result("unavailable")
+            if (runs.size + retiring.size >= limits.runners ||
+                (runs.size.toLong() + 1) * ResourceLimits.outputReservationBytes > limits.outputBytes) {
+                return Result("unavailable", startFailure = ProcessStartFailure.RESOURCE_CAPACITY)
+            }
             Runner(target, uid, authorized).also { runs[id] = it }
         }
         var started = false
