@@ -1,0 +1,85 @@
+{
+  "schema": "control-perf-campaign2-start-review-v1",
+  "state": "draft_pending_new_onboarding_qualified_geometry_binding_and_root_start_authorization",
+  "reviewed_by": "Codex independent offline review; Control/root authorization pending",
+  "recorded_utc": "2026-11-24T18:21:09.298073+00:00",
+  "binding": {
+    "path": null,
+    "sha256": null
+  },
+  "final_predecessor_archive_review": {
+    "path": ".tmp/control-performance-replacement-01/final-artifact-review/predecessor-review.json",
+    "sha256": "a8dd280a94f714d21c4afa51eceda590f784cfc361651f7a69b5141627d3878e"
+  },
+  "app_observer_source_signer_and_material_change_review": {
+    "path": ".tmp/control-campaign2-start-review-notes.md",
+    "sha256": "659524158ebb52f655e46690b054d80adf1c9a8a9a7019b0344a41e745e581b6"
+  },
+  "fresh_capture_window_admission": {
+    "path": null,
+    "sha256": null
+  },
+  "pair_independence_and_environment_evidence": {
+    "path": null,
+    "sha256": null
+  },
+  "candidate_source_freeze": "67361ac238073f0810562f89a7963f65b5189846",
+  "strict_reporting_context": "Root 2dce88a9f346f7c8647cc4d91df7c2b51cfcbbb9 supports workload-v3 and preserves v2; 118 offline Python tests passed and Aquinas accepted source review. This is not physical performance evidence or final artifact identity proof.",
+  "strict_v3_reporting_limitation_acknowledged": true,
+  "strict_v3_reporting_limitation_scope": "Remaining identity/capture/qualification gaps, not missing v3 parser support. Campaign2 is unrun in this template; no first-frame proof is supplied or newly required for manual observed Home-fit qualification. Existing strict gates and failures remain unchanged.",
+  "start_authorized": false,
+  "physical_performance_acceptance": false,
+  "whole_app_acceptance": false,
+  "first_frame_proof": false,
+  "scope": "Populated independent review draft only. Root reports fresh normal QA439 install at18:19 with UID10716 and empty data; onboarding is pending. New manual floating attempt1 failed before launch on an actual rotation change. No campaign2 performance capture has executed. Root requires a new binding after normal onboarding and fresh qualified geometry, retaining binding01 and both prior guard/preflight failures. Complete actual admission and pair/environment evidence, review the material state change and authorize/register start prospectively; no gate, workload or retry change.",
+  "root_reported_observations": [
+    {
+      "reported_utc": "2026-11-24T18:17:00+00:00",
+      "precision": "minute as reported by root",
+      "source": "Root message in this review session; not independently observed by reviewer",
+      "rotation": 1,
+      "ime_visible": false,
+      "recording": false,
+      "foreground_use": "video app with two unrelated mini floats on right",
+      "placement": "Existing final439 logical rectangle [1020,80,2240,1910] avoids unrelated floating controls per root; no blanket idle-phone hold"
+    },
+    {
+      "reported_utc": "2026-11-24T18:18:00+00:00",
+      "precision": "minute as reported by root",
+      "source": "Root message in this review session; not independently observed by reviewer",
+      "qa_package_present": false,
+      "test_package_uid": 10710,
+      "ime_attempt1": "Guard failed; no launch occurred",
+      "performance_captures": 0,
+      "root_action": "Investigating installation and preserved data; not yet reinstalling",
+      "cause": "unclassified",
+      "data_preservation": "not established by this observation"
+    },
+    {
+      "reported_utc": "2026-11-24T18:19:00+00:00",
+      "precision": "minute as reported by root",
+      "source": "Root message in this review session; not independently observed by reviewer",
+      "qa_install": "Fresh normal final439 installation complete",
+      "qa_uid": 10716,
+      "qa_data": "empty",
+      "normal_onboarding": "pending",
+      "manual_floating_attempt": "final-673-new-install-floating-v1",
+      "manual_floating_result": "Failed BEFORE launch because actual phone rotated from1 during preflight",
+      "test_capture": false,
+      "performance_captures": 0,
+      "required_next_binding": "New prospective binding after new onboarding and qualified current geometry; retain original binding01"
+    }
+  ],
+  "pending_root_completion": [
+    "Bind the actual fresh-install receipt (final439, UID10716, empty data) and preserve the preceding absence investigation, IME attempt1 guard failure, and final-673-new-install-floating-v1 preflight failure. Do not claim prior data continuity.",
+    "Complete normal onboarding and actual current floating fit/geometry qualification without rotating the phone or falling back during admission. New binding is required by root; preserve binding01 and original protocol/slots.",
+    "Fill binding from the new reviewed binding.json. Update the material-change review to include actual new-state/provenance/normal-flow/geometry evidence and root comparability decision.",
+    "Bind fresh_capture_window_admission from actual post-onboarding/fit/IME-terminal evidence. Historical18:17 rotation1 cannot stand in for current geometry after the observed rotation change; no blanket idle-phone hold.",
+    "Bind pair_independence_and_environment_evidence to actual recorded device/boot/configuration/preparation/thermal/cooldown evidence and disclose qualification gaps.",
+    "Root supplies final reviewer/time/state, explicitly authorizes only when existing start requirements are met, then registers immutable start before submission."
+  ],
+  "superseded_binding": {
+    "path": ".tmp/control-performance-replacement-01/binding-common-v8-01/binding.json",
+    "sha256": "a0cdb43ae5adfa782657357a5d9bed06a0b0f966d2096737a1dab647daaec4e3"
+  }
+}
