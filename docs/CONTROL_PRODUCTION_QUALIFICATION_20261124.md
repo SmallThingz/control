@@ -20,7 +20,7 @@ active recovery and performance remain open; production readiness is **unaccepte
 [CM evidence and pending gates](qa/20261124-control-app/e4c20fb-home-visual/PENDING_GATES.md)
 and [USB installation and pending gates](qa/20261124-control-app/e4c20fb-usb-install-01/README.md).
 
-At the **22:22 UTC** checkpoint, the actual USB app is still exact **f233/e4/e17**.
+At the **22:31 UTC** checkpoint, the actual USB app is still exact **f233/e4/e17**.
 Normal notification Allow and onboarding reached Home, then Settings. The
 [retained visual-fit packet](qa/20261124-control-app/e4c20fb-usb-manual-fit/ROOT_NOTES.md)
 binds the wider, shorter **1000 × 1600 / 421 dpi / rotation 0 / display 0** window
@@ -99,11 +99,18 @@ concrete observer overhead; it does not establish whole-workload causal shares
 or an app-only performance defect. A separate observer change is being prepared
 to batch read-only semantic lookups while preserving actions, state checks,
 cycles, snapshots, metric collection and gates. Product e4/e17 is unchanged.
+The draft lookup source has an independent clear review with limits; focused
+equivalence tests and its exact observer build are pending. This review does not
+establish a performance improvement.
 
 The profiler's max-sampling-rate endpoint changed from 100000 to 5000. Root
 retained that failed preservation assertion, freshly checked 5000, then restored
 100000 once and verified readback; CPU percent25 and locked-memory516 remained
 unchanged. Original untraced data remains separate from profiling evidence.
+The fresh post-workload read also matches the original sampling policy. The
+[profile evidence archive](qa/20261124-control-app/e4c20fb-usb-active-profile-cpu-01/README.md)
+retains the original policy-preservation failure, restoration and partial-sample
+limitations alongside the successful workload and cleanup checks.
 USB root identity was verified through one `/vendor/xbin/su -c /system/bin/id`
 probe with eight passing postchecks; this granted no app permission or runtime
 acceptance. Campaign2 remains **0/12**; provider flows, active recovery and

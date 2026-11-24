@@ -5,8 +5,9 @@
 The user subsequently requested completion and production qualification, not a
 handoff-only stop. The authoritative current status and exact evidence links are
 in [production qualification](CONTROL_PRODUCTION_QUALIFICATION_20261124.md).
-The current Control branch is `codex/resume-control-ui`; published shared-library
-integration is `codex/control-owner-main-integration` at `b264272`. Reverb
+The current Control branch is `codex/resume-control-ui`; the current product
+freeze is `e4c20fb` with shared-library pin `e17bec6`. Earlier owner checkpoints
+below are historical. Reverb
 coordination remains active. Source, test infrastructure and qualification work
 continue; the historical completion language below does not qualify a release.
 

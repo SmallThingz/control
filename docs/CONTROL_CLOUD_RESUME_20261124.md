@@ -1,5 +1,11 @@
 # Control cloud resumption — 24 November 2026
 
+This is a historical resumption checkpoint. Current source, actual phone results,
+remaining failures and ongoing parallel work are recorded in
+[production qualification](CONTROL_PRODUCTION_QUALIFICATION_20261124.md).
+The current product freeze is `e4c20fb` with library `e17bec6`; production
+readiness remains unaccepted while runtime and performance work continues.
+
 This handoff continues [the published checkpoint](CONTROL_HANDOFF_20261124.md).
 The user authorized source work in this cloud environment, CM device QA, QA APK
 transfers and live app updates. Control carries the CM connection, so an update
