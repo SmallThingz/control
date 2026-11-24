@@ -1,0 +1,259 @@
+{
+  "schema": 1,
+  "kind": "derived_native_host_review",
+  "scope": "67361ac initial failure and unchanged-source rechecks only; not final 626cd0c acceptance",
+  "source_commit": "67361ac238073f0810562f89a7963f65b5189846",
+  "production_src_tree_recorded": "e3ebeb52d50282470167da785cd2fb6f7d5ff532",
+  "recorded_environment": {
+    "RUSTFLAGS": null,
+    "CARGO_BUILD_JOBS": null,
+    "RUST_TEST_THREADS": null
+  },
+  "permission_prefix": [
+    "setpriv",
+    "--ambient-caps=-all"
+  ],
+  "fixture_adaptation": {
+    "base_commit": "7bab758f27b391598d775cc8bee8c25c12b58bca",
+    "file": "native/bridge/tests/phone_run.rs",
+    "before_sha256": "209406eb148dc1432fc7ee18fb5b04b46110ccee3d46e7e29dc46e68d2126f83",
+    "patch_sha256": "4c5746a8c94463bf0ba3d2d7dcb91d66a74fcccc5d2e31f8d0f714db03c39ecf",
+    "after_sha256": "8e1a13c9609ddec4f5b734203fa0bfce88cb971d734f154054d558e8ef7ece15"
+  },
+  "reviewed_tracked_status": "M native/bridge/tests/phone_run.rs",
+  "files": {
+    "final/results.json": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/rust-host-67361ac/.tmp/host-qa/final/results.json",
+      "bytes": 2879,
+      "sha256": "7336941d162ae92a80ea41198fe22dea0afa6bd9241ea90fd8c7286d0454d36f"
+    },
+    "final/provenance.json": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/rust-host-67361ac/.tmp/host-qa/final/provenance.json",
+      "bytes": 5288,
+      "sha256": "38243512fdb4a82202a9adc1feacbf0369b7579c82670f33d5d4b9c5ea08bd63"
+    },
+    "final/fixture-provenance.json": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/rust-host-67361ac/.tmp/host-qa/final/fixture-provenance.json",
+      "bytes": 3774,
+      "sha256": "a174a2e295f296f90dbb0385cc4f4ae234c83916daa31af0bd5d0ceea0acb233"
+    },
+    "final/qualification-summary.json": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/rust-host-67361ac/.tmp/host-qa/final/qualification-summary.json",
+      "bytes": 7227,
+      "sha256": "a274fee0c16e540ab4aa95cc0fd1e54a368aa66a172e2c0bed01d6609b4a832f"
+    },
+    "final/logs/all-targets.log": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/rust-host-67361ac/.tmp/host-qa/final/logs/all-targets.log",
+      "bytes": 21932,
+      "sha256": "203cb976c061a696f6ef213bdcb539676630c3a2b4d1ce63dea1a47565f20145"
+    },
+    "final/logs/doc.log": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/rust-host-67361ac/.tmp/host-qa/final/logs/doc.log",
+      "bytes": 1797,
+      "sha256": "560a7da4183e6601d9e10ed3fda04a9fb5b16c5cc9f4e2d9dc24b53963f128ab"
+    },
+    "final/logs/fmt.log": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/rust-host-67361ac/.tmp/host-qa/final/logs/fmt.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "final-recheck/results.json": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/rust-host-67361ac/.tmp/host-qa/final-recheck/results.json",
+      "bytes": 1120,
+      "sha256": "c318317e8aa07cf27c4219bbfbf110753fb8044f6e5acbb90a958d41213b59a8"
+    },
+    "final-recheck/all-targets.log": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/rust-host-67361ac/.tmp/host-qa/final-recheck/all-targets.log",
+      "bytes": 20780,
+      "sha256": "18214dd21898244e8ec63a873f341ae30dc2d30d8ea23e04df9f21de1bd523ad"
+    },
+    "final-recheck/memory-concurrency.log": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/rust-host-67361ac/.tmp/host-qa/final-recheck/memory-concurrency.log",
+      "bytes": 426,
+      "sha256": "561080697554ae3cbd26d31ce0246f9f838c2d9f2ed03d1ceb8ff0e920c22cbd"
+    }
+  },
+  "initial_commands": [
+    {
+      "name": "fmt",
+      "argv": [
+        "cargo",
+        "fmt",
+        "--manifest-path",
+        "native/bridge/Cargo.toml",
+        "--check"
+      ],
+      "cwd": "/mnt/downloads/dev/ai/control/.worktree/rust-host-67361ac",
+      "started": "2026-11-24T17:08:55.723083+00:00",
+      "log": "/mnt/downloads/dev/ai/control/.worktree/rust-host-67361ac/.tmp/host-qa/final/logs/fmt.log",
+      "exit_code": 0,
+      "finished": "2026-11-24T17:08:59.450812+00:00",
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "test_results": []
+    },
+    {
+      "name": "all-targets",
+      "argv": [
+        "setpriv",
+        "--ambient-caps=-all",
+        "cargo",
+        "test",
+        "--locked",
+        "--offline",
+        "--release",
+        "--manifest-path",
+        "native/bridge/Cargo.toml",
+        "--all-targets",
+        "--no-fail-fast"
+      ],
+      "cwd": "/mnt/downloads/dev/ai/control/.worktree/rust-host-67361ac",
+      "started": "2026-11-24T17:08:59.461895+00:00",
+      "log": "/mnt/downloads/dev/ai/control/.worktree/rust-host-67361ac/.tmp/host-qa/final/logs/all-targets.log",
+      "exit_code": 101,
+      "finished": "2026-11-24T17:11:21.667101+00:00",
+      "log_sha256": "203cb976c061a696f6ef213bdcb539676630c3a2b4d1ce63dea1a47565f20145",
+      "test_results": [
+        "test result: FAILED. 165 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.03s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s",
+        "test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 36.24s",
+        "test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.90s",
+        "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.21s"
+      ]
+    },
+    {
+      "name": "doc",
+      "argv": [
+        "setpriv",
+        "--ambient-caps=-all",
+        "cargo",
+        "test",
+        "--locked",
+        "--offline",
+        "--release",
+        "--manifest-path",
+        "native/bridge/Cargo.toml",
+        "--doc"
+      ],
+      "cwd": "/mnt/downloads/dev/ai/control/.worktree/rust-host-67361ac",
+      "started": "2026-11-24T17:11:21.684495+00:00",
+      "log": "/mnt/downloads/dev/ai/control/.worktree/rust-host-67361ac/.tmp/host-qa/final/logs/doc.log",
+      "exit_code": 0,
+      "finished": "2026-11-24T17:11:32.220775+00:00",
+      "log_sha256": "560a7da4183e6601d9e10ed3fda04a9fb5b16c5cc9f4e2d9dc24b53963f128ab",
+      "test_results": [
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+      ]
+    }
+  ],
+  "rechecks": [
+    {
+      "name": "memory-concurrency",
+      "argv": [
+        "setpriv",
+        "--ambient-caps=-all",
+        "cargo",
+        "test",
+        "--locked",
+        "--offline",
+        "--release",
+        "--manifest-path",
+        "native/bridge/Cargo.toml",
+        "--lib",
+        "memory::tests::concurrent_writers_keep_distinct_notes_and_remove_temporary_files",
+        "--",
+        "--exact",
+        "--nocapture"
+      ],
+      "started": "2026-11-24T17:11:52.918242+00:00",
+      "exit_code": 0,
+      "log_sha256": "561080697554ae3cbd26d31ce0246f9f838c2d9f2ed03d1ceb8ff0e920c22cbd",
+      "finished": "2026-11-24T17:11:58.232252+00:00"
+    },
+    {
+      "name": "all-targets",
+      "argv": [
+        "setpriv",
+        "--ambient-caps=-all",
+        "cargo",
+        "test",
+        "--locked",
+        "--offline",
+        "--release",
+        "--manifest-path",
+        "native/bridge/Cargo.toml",
+        "--all-targets",
+        "--no-fail-fast"
+      ],
+      "started": "2026-11-24T17:11:58.232714+00:00",
+      "exit_code": 0,
+      "log_sha256": "18214dd21898244e8ec63a873f341ae30dc2d30d8ea23e04df9f21de1bd523ad",
+      "finished": "2026-11-24T17:12:46.026127+00:00"
+    }
+  ],
+  "totals": {
+    "final/logs/all-targets.log": {
+      "summary_lines": 8,
+      "passed": 198,
+      "failed": 1,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    "final/logs/doc.log": {
+      "summary_lines": 1,
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    "final-recheck/all-targets.log": {
+      "summary_lines": 8,
+      "passed": 199,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    "final-recheck/memory-concurrency.log": {
+      "summary_lines": 1,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 165
+    }
+  },
+  "initial_failure_excerpts": [
+    {
+      "line": 167,
+      "text": "test memory::tests::concurrent_writers_keep_distinct_notes_and_remove_temporary_files ... FAILED"
+    },
+    {
+      "line": 225,
+      "text": "---- memory::tests::concurrent_writers_keep_distinct_notes_and_remove_temporary_files stdout ----"
+    },
+    {
+      "line": 228,
+      "text": "assertion failed: remember(directory, &key, \"v\", NOW).ok"
+    },
+    {
+      "line": 232,
+      "text": "assertion failed: remember(directory, &key, \"v\", NOW).ok"
+    },
+    {
+      "line": 235,
+      "text": "assertion failed: remember(directory, &key, \"v\", NOW).ok"
+    },
+    {
+      "line": 238,
+      "text": "assertion failed: remember(directory, &key, \"v\", NOW).ok"
+    }
+  ],
+  "log_hashes_match_result_receipts": true,
+  "original_failure_cause": "unclassified: the assertion did not retain the remember result message",
+  "all_logs_remain_on_rd": true
+}

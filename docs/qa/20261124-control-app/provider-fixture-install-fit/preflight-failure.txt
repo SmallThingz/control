@@ -1,0 +1,7 @@
+Traceback (most recent call last):
+  File "<string>", line 39, in <module>
+    preflight=guard();save('preflight.json',preflight)
+  File "<string>", line 28, in guard
+    assert not current.split('\n',1)[1].strip(), 'Active recording state'
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Active recording state

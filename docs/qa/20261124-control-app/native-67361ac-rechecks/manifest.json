@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "scope": "Small public documentation packet; manifest excludes itself. Derived records are not byte-exact originals.",
+  "files": {
+    "README.md": {
+      "bytes": 4906,
+      "sha256": "0bc664e201a55d23f0645773539bb06193a35c53154ca0e0279668d67f3e8df0",
+      "kind": "authored_documentation"
+    },
+    "review.json": {
+      "bytes": 9491,
+      "sha256": "ced3488fdcda3404d8d3039e5a102a802150a334d3851f4bcd543c48dce4d059",
+      "kind": "derived_native_host_review",
+      "source_files": "Ten exact RD paths, original sizes and hashes are retained inside review.json."
+    }
+  }
+}

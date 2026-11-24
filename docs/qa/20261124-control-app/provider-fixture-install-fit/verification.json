@@ -1,0 +1,58 @@
+{
+  "schema": 1,
+  "source": {
+    "path": ".tmp/floating-api-review/fixture-install-and-fit-receipts.json",
+    "bytes": 27071,
+    "sha256": "51724c6919610a43f05f22139f10cb91ca695d16fb343a4551d09525948e02c2"
+  },
+  "archive_checks": {
+    "install_exit_success": true,
+    "five_original_install_checks_true": true,
+    "install_comparisons_reproduced_except_installed_apk_hash_requery": true,
+    "preflight_traceback_matches_both_collector_lines_28_and_39": true,
+    "preflight_precedes_probe_and_launch": true,
+    "portrait_nonce_bounds_uid_and_launch_result_match": true,
+    "unique_target_hist_record": true,
+    "flag_bits_all_present": true,
+    "single_sample_matches_target_block": true,
+    "cleanup_exit_zero_and_target_absent": true,
+    "qa_identity_five_preferences_and_service_equal_at_each_pair": true,
+    "production_listener_and_boot_comparisons_equal_at_each_pair": true,
+    "cleanup_foreground_fingerprints_equal": true
+  },
+  "original_collector_sources_local_only": {
+    "qualify-fixture-landscape-launch.py": {
+      "source": ".tmp/floating-api-review/qualify-fixture-landscape-launch.py",
+      "bytes": 4840,
+      "sha256": "e27096e46dbbb6736d2390aae1159a7b0e73fc2e0bb3f683b0b6f5f91a8373f2"
+    },
+    "qualify-fixture-portrait-launch.py": {
+      "source": ".tmp/floating-api-review/qualify-fixture-portrait-launch.py",
+      "bytes": 4833,
+      "sha256": "20aeee113ff7aec1a41f9b7ba132ac37e97057c2a05c67113def1bf3c2e476f1"
+    }
+  },
+  "preflight_failure_source": {
+    "path": ".tmp/floating-api-review/fixture-fit-attempt1-preflight-failure.txt",
+    "bytes": 328,
+    "sha256": "231c5fcc8d470897e54a7a41903fd98b4df7b2b79b7dfc3d38314ca090daa5ba"
+  },
+  "source_review": {
+    "scripts/qa/mcp-provider-fixture/AndroidManifest.xml": {
+      "bytes": 1929,
+      "sha256": "01a5377ebb568f9e45b4de95011b44df4ca804384041c8cf0ae01a3ef44dbaa6"
+    },
+    "scripts/qa/mcp-provider-fixture/FixtureFloatingLaunch.java": {
+      "bytes": 3018,
+      "sha256": "3ef46bdb57e0ad5c5ff8c1b012ebbb9497a058cb7d01ec06c367a6a1d475a293"
+    }
+  },
+  "source_review_binding": "Both source files match Git 1d7e829 (verified separately); no APK/DEX decompilation in this archive.",
+  "limits": [
+    "No phone/build or recorded collector execution during archiving.",
+    "No exact installer or corrected cleanup collector source supplied; no independent review of those guards.",
+    "Initial cleanup parser failure is coordinator-reported, not a supplied raw file.",
+    "Screenshot readability/scale is coordinator-reported, not independently re-inspected.",
+    "Point samples do not prove continuous isolation or process death."
+  ]
+}
