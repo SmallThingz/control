@@ -42,7 +42,96 @@ def compare(before, after):
     return metadata.interval_evidence(snapshot(before), snapshot(after), 10703, 234, 10308)
 
 
+def state(uid=10349, pid=645, focus="d53ef6a"):
+    return (f"mCurClient=ClientState{{abc mUid={uid} mPid={pid} mSelfReportedDisplayId=0}}\n"
+            "mInputShown=false\n"
+            f"mCurrentFocus=Window{{{focus} u0 external.fixture/SECRET_TITLE}}\n")
+
+
 class MetadataTest(unittest.TestCase):
+    def test_ad9_shaped_primary_drift_is_separate_from_missing_ime_targets_and_cause(self):
+        for qa_display in (260, 261):
+            with self.subTest(qa_display=qa_display):
+                before = metadata.compact_snapshot(snapshot(state()), 10708)
+                after = snapshot(state(uid=10605, pid=7232, focus="249743e"))
+                result = metadata.interval_evidence(before, after, 10708, qa_display, 10349)
+                self.assertTrue(result["endpoint_state_change_observed"])
+                self.assertEqual(result["state_comparison"], {
+                    "primary_client": "changed", "current_focus": "changed", "input_shown": "unchanged",
+                    "ime_targets": {key: "unproven" for key in metadata.TARGET_KEYS}})
+                self.assertFalse(result["target_change_observed"])
+                self.assertFalse(result["target_comparison_complete"])
+                self.assertFalse(result["input_shown_changed"])
+                self.assertEqual(result["attribution"], "unattributed")
+                self.assertFalse(result["allowed_exogenous"])
+                self.assertEqual(result["isolation_acceptance"], "not_established")
+                # Archived compact endpoints are sufficient for this comparison, not history replay.
+                compact_after = metadata.compact_snapshot(after, 10708, qa_display)
+                self.assertEqual(metadata.compare_endpoint_state(before, compact_after),
+                                 metadata.compare_endpoint_state(before, after))
+                encoded = metadata.encode_bounded(metadata.compact_report(after, before, 10708, qa_display, 10349))
+                self.assertNotIn("SECRET", encoded)
+                self.assertNotIn("external.fixture", encoded)
+
+    def test_pid_only_and_focus_only_changes_have_distinct_diagnostics(self):
+        for after, changed, unchanged in ((state(pid=7232), "primary_client", "current_focus"),
+                                           (state(focus="249743e"), "current_focus", "primary_client")):
+            result = compare(state(), after)
+            self.assertTrue(result["endpoint_state_change_observed"])
+            self.assertEqual(result["state_comparison"][changed], "changed")
+            self.assertEqual(result["state_comparison"][unchanged], "unchanged")
+            self.assertEqual(result["attribution"], "unattributed")
+
+    def test_primary_identity_membership_ignores_order_duplicates_and_non_primary_clients(self):
+        extra = "mCurClient=ClientState{abc mUid=10308 mPid=12 mSelfReportedDisplayId=0}\n"
+        qa = "mCurClient=ClientState{abc mUid=10703 mPid=13 mSelfReportedDisplayId=234}\n"
+        before = state() + extra
+        result = compare(before, extra + state() + extra + qa)
+        self.assertEqual(result["state_comparison"]["primary_client"], "unchanged")
+        self.assertFalse(result["endpoint_state_change_observed"])
+        self.assertEqual(result["attribution"], "qa_involvement_observed")
+        self.assertFalse(result["allowed_exogenous"])
+
+    def test_complete_target_comparison_distinguishes_unchanged_changed_and_null(self):
+        targets = "".join(f"{key}=Window{{abcd u0 external.fixture/SECRET}}\n" for key in metadata.TARGET_KEYS)
+        before = state() + targets
+        result = compare(before, before)
+        self.assertTrue(result["target_comparison_complete"])
+        self.assertFalse(result["endpoint_state_change_observed"])
+        for replacement in ("Window{def0 u0 external.fixture/SECRET}", "null"):
+            after = before.replace("mImeInputTarget=Window{abcd u0 external.fixture/SECRET}",
+                                   "mImeInputTarget=" + replacement)
+            result = compare(before, after)
+            self.assertTrue(result["target_comparison_complete"])
+            self.assertTrue(result["target_change_observed"])
+            self.assertTrue(result["endpoint_state_change_observed"])
+            self.assertEqual(result["state_comparison"]["ime_targets"]["mImeInputTarget"], "changed")
+
+    def test_only_non_primary_clients_do_not_establish_primary_endpoint_stability(self):
+        raw = "mCurClient=ClientState{abc mUid=10703 mPid=13 mSelfReportedDisplayId=234}\n"
+        result = compare(raw, raw)
+        self.assertEqual(result["state_comparison"]["primary_client"], "unproven")
+        self.assertEqual(result["attribution"], "qa_involvement_observed")
+
+    def test_missing_unknown_and_unlabelled_state_are_unproven_not_unchanged(self):
+        unknown = ("mCurClient=null\nmInputShown=false\nmInputShown=true\n"
+                   "mCurrentFocus=OEM_SECRET\nmImeInputTarget=OEM_SECRET\n")
+        result = compare(unknown, unknown)
+        self.assertFalse(result["endpoint_state_change_observed"])
+        self.assertFalse(result["target_comparison_complete"])
+        for key in ("primary_client", "current_focus", "input_shown"):
+            self.assertEqual(result["state_comparison"][key], "unproven")
+        self.assertEqual(result["state_comparison"]["ime_targets"]["mImeInputTarget"], "unproven")
+
+    def test_truncated_compact_endpoint_does_not_become_a_complete_comparison(self):
+        complete = metadata.compact_snapshot(snapshot(state()))
+        truncated = metadata.compact_snapshot(snapshot(state() * 5))
+        for before, after in ((complete, truncated), (truncated, complete)):
+            result = metadata.compare_endpoint_state(before, after)
+            self.assertFalse(result["endpoint_state_change_observed"])
+            self.assertFalse(result["target_comparison_complete"])
+            self.assertEqual(result["state_comparison"]["primary_client"], "unproven")
+
     def test_bare_aosp_name_shares_wrapped_identity_without_exposing_title(self):
         bare = metadata.window("aBc123 external.primary/SECRET_TITLE")
         wrapped = metadata.window("Window{abc123 u0 external.primary/SECRET_TITLE}")
@@ -80,6 +169,8 @@ mCurrentFocus=Window{abcd u0 external.primary/SecretTitle}
         state = "mCurClient=ClientState{abc mUid=10308 mPid=123 mSelfReportedDisplayId=0}\n"
         result = compare(state + "mInputShown=false\n", state + "mInputShown=true\n")
         self.assertTrue(result["input_shown_changed"])
+        self.assertTrue(result["endpoint_state_change_observed"])
+        self.assertEqual(result["state_comparison"]["input_shown"], "changed")
         self.assertEqual(result["attribution"], "unattributed")
         self.assertEqual(result["isolation_acceptance"], "not_established")
 
@@ -117,6 +208,7 @@ mCurrentFocus=Window{abcd u0 external.primary/SecretTitle}
         detour = show(2).replace("focusedWindowName=Window{abcd", "focusedWindowName=Window{9999")
         result = compare(baseline + show(1), baseline + show(1) + detour)
         self.assertTrue(result["target_change_observed"])
+        self.assertFalse(result["endpoint_state_change_observed"])
         self.assertEqual(result["attribution"], "target_change_unattributed")
         self.assertFalse(result["allowed_exogenous"])
 
@@ -224,8 +316,9 @@ mCurrentFocus=Window{abcd u0 external.primary/SecretTitle}
         self.assertFalse(data["allowed_exogenous"])
 
     def test_budget_fallback_reports_failure_and_keeps_new_qa_counts_and_timeline(self):
-        before = snapshot(show(1, timestamp=1))
-        after = snapshot(show(1, timestamp=1) + show(2, uid=10703, timestamp=10))
+        before = snapshot(state() + show(1, timestamp=1))
+        after = snapshot(state(uid=10605, pid=7232, focus="249743e") + show(1, timestamp=1) +
+                         show(2, uid=10703, timestamp=10))
         report = metadata.compact_report(after, before, 10703, 234, 10308, (5, 15))
         report["unexpected_large_detail"] = "x" * 20000
         encoded = metadata.encode_bounded(report)
@@ -233,6 +326,12 @@ mCurrentFocus=Window{abcd u0 external.primary/SecretTitle}
         data = json.loads(encoded)
         self.assertEqual(data["error"], "compact_output_budget_exceeded")
         self.assertEqual(data["timeline_coverage"], "unproven")
+        self.assertTrue(data["interval"]["endpoint_state_change_observed"])
+        self.assertFalse(data["interval"]["target_comparison_complete"])
+        self.assertEqual(data["interval"]["state_comparison"]["primary_client"], "changed")
+        self.assertEqual(data["interval"]["attribution"], "qa_involvement_observed")
+        self.assertFalse(data["interval"]["allowed_exogenous"])
+        self.assertEqual(data["interval"]["isolation_acceptance"], "not_established")
         delta = data["interval"]["new_history"]["show_hide"]
         self.assertEqual(delta["qa_relations"]["client_uid"]["count"], 1)
         self.assertEqual(delta["probe_interval"]["retained_events"], 1)

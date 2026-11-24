@@ -125,6 +125,33 @@ It never emits `allowed_exogenous: true`. Current QA targets/clients and histori
 QA routes override external-primary SHOW evidence. Unknown target changes or a
 history-observed target detour remain unattributed even when endpoints recover.
 External-primary SHOW is a requester observation only, never an isolation waiver.
+
+Endpoint comparisons are separate from attribution. `endpoint_state_change_observed`
+reports a detected change among the compared endpoint groups. `state_comparison`
+reports `changed`, `unchanged`, or `unproven` for recognized display-0 client
+UID/PID/display identity membership, `mCurrentFocus` window membership, shown
+state, and each of the four IME-target keys. Missing/unrecognized observations,
+truncated compact state, or unlabelled multiple shown-state rows remain unproven.
+Enumeration order and duplicate identities do not manufacture a change. Focus
+identities are not themselves display-qualified: the collection source must
+establish that a focus entry belongs to the primary display.
+
+`target_change_observed` retains its narrower meaning: a current IME-target
+comparison or a history-observed target detour. It does not compare current
+clients or ordinary `mCurrentFocus`. Its false value means no such change was
+observed, not that the targets were unchanged. `target_comparison_complete` is
+false if any expected IME-target comparison is unproven. None of these fields
+changes attribution, grants exogenous activity permission, or establishes
+isolation. The error fallback preserves these diagnostics too.
+
+These fields add no collection: they compare the already minimized identifiers
+and emit fixed keys/statuses/booleans, without repeating window names, components,
+package names or editor data. `compare_endpoint_state(before, after)` accepts raw
+reductions or compact `snapshot` objects for offline endpoint-only review of
+archived receipts. It cannot reconstruct discarded history or date a state
+transition within a test. Preserve original receipts and label any later derived
+analysis separately; see [ad9 metadata review](AD9_METADATA_REVIEW.md).
+
 The parser accepts both `Window{hash uN title}` and the `hash title` returned by
 [WindowState.getName](https://raw.githubusercontent.com/aosp-mirror/platform_frameworks_base/android16-release/services/core/java/com/android/server/wm/WindowState.java).
 Only the hash and QA-membership bit survive; the bare form has unknown user ID.

@@ -107,6 +107,69 @@ def reduce_metadata(lines):
     return result
 
 
+def compare_endpoint_state(before, after):
+    """Compare only retained endpoint identities; never infer a cause or a transient route.
+
+    Accept raw reductions or compact snapshots so archived, already minimized state can be
+    examined without reconstructing discarded histories or rewriting its original receipt.
+    Missing, unrecognized or truncated observations are unproven, not unchanged.
+    """
+    def unpack(snapshot):
+        if snapshot.get("schema") == 2:
+            return snapshot["state"], snapshot["state_summary"]["details_complete"]
+        return snapshot, True
+
+    left, left_complete = unpack(before)
+    right, right_complete = unpack(after)
+    complete = left_complete and right_complete
+
+    def compare(values, next_values, identity, include=lambda value: True):
+        if not complete or not values or not next_values:
+            return "unproven"
+        old = [identity(value) for value in values]
+        new = [identity(value) for value in next_values]
+        if None in old or None in new:
+            return "unproven"
+        # Dumps may enumerate identical observations in a different order. Without per-user /
+        # per-display association, compare identity membership, not an invented positional pairing.
+        old_ids = {value for value in old if include(value)}
+        new_ids = {value for value in new if include(value)}
+        if not old_ids and not new_ids:
+            return "unproven"
+        return "unchanged" if old_ids == new_ids else "changed"
+
+    def client_identity(client):
+        identity = tuple(client.get(key) for key in ("uid", "pid", "display"))
+        if any(type(value) is not int for value in identity):
+            return None
+        return identity
+
+    def window_identity(value):
+        if value.get("kind") == "null":
+            return ("null",)
+        if value.get("kind") != "window" or not value.get("id"):
+            return None
+        return tuple(window_ids([value])[0])
+
+    def windows(key):
+        return compare(left["windows"].get(key, []), right["windows"].get(key, []), window_identity)
+
+    # Unlabelled multi-user visibility rows cannot be paired reliably.
+    shown = (compare(left["input_shown"], right["input_shown"],
+                     lambda value: value if isinstance(value, bool) else None)
+             if len(left["input_shown"]) == len(right["input_shown"]) == 1 else "unproven")
+    targets = {key: windows(key) for key in TARGET_KEYS}
+    states = {"primary_client": compare(left["clients"], right["clients"], client_identity,
+                                        include=lambda value: value[2] == 0),
+              # This key is not inherently display-qualified; do not label a private-display
+              # focus change an IME route or assert primary focus from an unqualified producer.
+              "current_focus": windows("mCurrentFocus"), "input_shown": shown, "ime_targets": targets}
+    return {"endpoint_state_change_observed": "changed" in
+            [states["primary_client"], states["current_focus"], shown, *targets.values()],
+            "target_comparison_complete": all(value != "unproven" for value in targets.values()),
+            "state_comparison": states}
+
+
 def interval_evidence(before, after, qa_uid, qa_display, primary_uid):
     """Conservative history delta; never converts absence of records into isolation acceptance."""
     new = {}
@@ -171,7 +234,7 @@ def interval_evidence(before, after, qa_uid, qa_display, primary_uid):
             "baseline_state_complete": not compact_before or before["state_summary"]["details_complete"],
             "allowed_exogenous": False,
             "history_coverage": coverage, "new_history": new,
-            "isolation_acceptance": "not_established"}
+            "isolation_acceptance": "not_established", **compare_endpoint_state(before, after)}
 
 
 def window_ids(values):
@@ -304,11 +367,15 @@ def encode_bounded(report):
                               ("count", "seq", "uptime_ms", "unknown_uptime", "qa_relations", "probe_interval")}
                               for family, summary in snapshot["history"].items()}}
         if interval:
-            report["interval"] = {"attribution": interval["attribution"],
-                                  "history_coverage": interval["history_coverage"],
-                                  "new_history": {family: {k: v for k, v in summary.items() if k in
+            # Endpoint changes and missing target coverage must survive the error fallback too.
+            observations = ("attribution", "input_shown_changed", "external_primary_request_observed",
+                            "target_change_observed", "baseline_state_complete", "allowed_exogenous",
+                            "isolation_acceptance", "history_coverage", "endpoint_state_change_observed",
+                            "target_comparison_complete", "state_comparison")
+            report["interval"] = {key: value for key, value in interval.items() if key in observations}
+            report["interval"]["new_history"] = {family: {k: v for k, v in summary.items() if k in
                                                   ("count", "seq", "uptime_ms", "unknown_uptime", "qa_relations", "probe_interval")}
-                                                  for family, summary in interval["new_history"].items()}}
+                                                  for family, summary in interval["new_history"].items()}
         encoded = json.dumps(report, sort_keys=True, separators=(",", ":")) + "\n"
         if len(encoded.encode()) > MAX_OUTPUT_BYTES:
             raise ValueError("Critical metadata cannot fit the bounded protocol; no snapshot emitted")
