@@ -1,5 +1,5 @@
 {
-  "base_commit": "b264272fba049b51ff157d997f3599c96a60fcba",
+  "base_commit": "d3b0473b2ec7e329c43b22192d22bb4710e8bf36",
   "files": {
     "build.gradle": "4147c79c063f84801655405ddf01c2b223bcbb3a996266be972fba8ae46477ec",
     "gradle.properties": "b6675914bd7206b986e5d1a2418ac8500d3a806757afe64e9c57ce3f1dee4b7b",
@@ -31,6 +31,7 @@
     "src/androidTest/java/smallthingz/ui/components/ReverbBrowserPanelIntegrationTest.kt": "ea61e695cc05bf3a350c363e2ea2cc0263ed9279be1ce9a49157e235bf040245",
     "src/androidTest/java/smallthingz/ui/components/ReverbCommandRecordIntegrationTest.kt": "06f83ff0e439c9771d56d7ba6e504f20c83f54bf2890d6ae3ddcb802a36f1cf4",
     "src/androidTest/java/smallthingz/ui/components/ReverbLabeledSegmentedSelectorIntegrationTest.kt": "f9bab02df09f28939429762cc4febf4f4f7ba52013504811df8185363a118ada",
+    "src/androidTest/java/smallthingz/ui/components/ReverbPermissionOnboardingLayoutIntegrationTest.kt": "0fff2660de3db250322d86a2d139f900db4e46e0c34ab5d2e994a2749f683f08",
     "src/androidTest/java/smallthingz/ui/components/input/NativeEditableStateIntegrationTest.kt": "07ecff39356f1f33f12410e7000dd2cc04e1598b8629294fb0bd0f5ff899d785",
     "src/androidTest/java/smallthingz/ui/reverb/ReverbControlScreenIntegrationTest.kt": "ca1d160decdbf64dfdad72d80fbda7003dfa6d12922b674d22140210f6da81c3",
     "src/androidTest/java/smallthingz/ui/reverb/ReverbInformationIntegrationTest.kt": "5ea0bc38f7c57f5945b94634ffe55b7d95094001926e1832abed9ad53918f8ed",
@@ -370,7 +371,7 @@
     "src/main/kotlin/smallthingz/ui/reverb/ReverbMainLayout.kt": "32146fe4f588fa06d86560eff66b00675cdb3caabdc9e900f6fbd17c5a0482c4",
     "src/main/kotlin/smallthingz/ui/reverb/ReverbMenuPresentation.kt": "0d17d9843e1bbecaf5e3d092785dbf50c788672556bddcf3d546a415b764ad3a",
     "src/main/kotlin/smallthingz/ui/reverb/ReverbPermissionDeniedSheet.kt": "e099628443e5d4aa8cdf4c1b4ebbc517288da1fe1f8710e88560acdc39038663",
-    "src/main/kotlin/smallthingz/ui/reverb/ReverbPermissionOnboarding.kt": "7e67bf9184aaa7565e2aa7ecaa487b17a111c1732170604d7349618d2147415c",
+    "src/main/kotlin/smallthingz/ui/reverb/ReverbPermissionOnboarding.kt": "5cc2746e0dca8cc015b3d06e1aea8b31f10372ce341e81f223d79742c336f292",
     "src/main/kotlin/smallthingz/ui/reverb/ReverbPermissionOnboardingGlyphs.kt": "a8fe2c3b4611e5e9e6c66dcb4cc610cacac9935be54b33a3084e350fa089c752",
     "src/main/kotlin/smallthingz/ui/reverb/ReverbPlayerLabels.kt": "c186d03ef8455adf0cf92c5c8be43c2039d015c1411cf91f19f3b53a850385ef",
     "src/main/kotlin/smallthingz/ui/reverb/ReverbProductIdentity.kt": "9eb2500a0b11444cee211b402da1bb14662c91ae19cf19a8c5f638cf57ae7bcf",
