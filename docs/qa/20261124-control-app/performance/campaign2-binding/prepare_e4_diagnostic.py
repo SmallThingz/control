@@ -13,7 +13,7 @@ HERE = Path(__file__).resolve().parent
 ROOT_SHA = "e362e55762d065c4876ad6047c232b71106f2d5b0302753508f1abb71c361694"
 ADAPTER_SHA = "f07dfda6c5a4a8818d23d78dd5f72c4a27df266fef8dfcfcdd7451e4aecdadad"
 HELPER_SHA = "3a9b37d638a264ad6885de085af092ab3d44b8a0e8ed72ad1729aa64224a98a7"
-NAMESPACE = ".tmp/control-frame-correlation-e4-f233"
+NAMESPACE = ".tmp/control-frame-correlation-e4"
 ATTEMPT = "diagnostic-frame-e4-f233-01"
 PROOF = {
     "identity": {

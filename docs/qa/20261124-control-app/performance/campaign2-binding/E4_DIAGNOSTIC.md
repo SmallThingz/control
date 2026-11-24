@@ -7,11 +7,11 @@ The wrapper supplies exact f233/e4/e17 and common-v8 identities. Halley's accept
 offline proof is commit `93551f2`; the two canonical receipt hashes in the
 generator were independently rechecked. This does not qualify physical UI/IME.
 
-Through root, coordinate these names with Averroes and Kuhn:
+Use the existing reviewed Averroes driver and these names for Kuhn's handoff:
 
-- New driver/capture namespace: `.tmp/control-frame-correlation-e4-f233`.
+- Canonical driver/capture namespace: `.tmp/control-frame-correlation-e4`.
 - Attempt: `diagnostic-frame-e4-f233-01`.
-- Raw transcript: `.tmp/control-frame-correlation-e4-f233/raw/diagnostic-frame-e4-f233-01.txt`.
+- Raw transcript: `.tmp/control-frame-correlation-e4/raw/diagnostic-frame-e4-f233-01.txt`.
 - Prepared inputs: `inputs-01/{plan,interface,preparation}.json`,
   `inputs-01/{qualification,admission}.pending.json` under that namespace.
 - Distinct device output paths: `attempts/diagnostic-frame-e4-f233-01`,
@@ -33,7 +33,7 @@ Through root, coordinate these names with Averroes and Kuhn:
    python3 -B docs/qa/20261124-control-app/performance/campaign2-binding/prepare_e4_diagnostic.py \
      --fixture "$fixture" --fixture-sha256 "$fixture_sha256" \
      --geometry "$qualified_geometry" --device-helper-path "$staged_helper" \
-     --output-dir /workspace/control/.tmp/control-frame-correlation-e4-f233/inputs-01
+     --output-dir /workspace/control/.tmp/control-frame-correlation-e4/inputs-01
    ```
 
    This makes exactly one candidate `perf-active` interface using the existing
@@ -44,10 +44,10 @@ Through root, coordinate these names with Averroes and Kuhn:
    hashes to the diagnostic driver's CLI. Cloud preparation is unprivileged;
    device staging still requires the original root-owned files/directories.
 
-2. Averroes rebounds a separate driver to this exact wrapper, candidate and raw
-   namespace, preserving the old107 driver and current reviewed capture/config.
-   The old `.tmp/control-frame-correlation-minimal/diagnostic_driver.py` rejects
-   this preparation. Root completes a **new** qualification copy with actual
+2. Use `.tmp/control-frame-correlation-e4/diagnostic_driver.py`, SHA256
+   `c348dd65927e0647079a52d4ec3875e309fb1456a5271f17a590c6ff9b602e7e`.
+   It already pins this exact wrapper, candidate and raw namespace; no additional
+   driver copy/rebinding is needed. Root completes a **new** qualification copy with actual
    boot, current UID, and nonempty retained onboarding/geometry/IME evidence;
    status/checks have no true defaults. Complete a separate fresh admission
    copy with actual boot/focus, authorization and the existing at-most60s window.
@@ -60,15 +60,32 @@ Through root, coordinate these names with Averroes and Kuhn:
    wrapper; busy/passive video is allowed. Preserve the current task until root
    resolves ownership—this generator closes nothing. Use the unchanged transfer
    allowlist/CLI failure retention and Kuhn's six-input reader contract from
-   `control-frame-correlation-minimal/NEXT-CAPTURE.txt`, substituting the new
+   `control-frame-correlation-minimal/NEXT-CAPTURE.txt`, using this canonical
    namespace. Diagnostic trace/reader outcomes do not consume the12 campaign
    slots, relax strict gates, or establish performance acceptance.
 
-Host validation: `python3 -B -m unittest discover -s
-docs/qa/20261124-control-app/performance/campaign2-binding -p
-'test_prepare_e4_diagnostic.py' -v` passes **6 tests**, including all three
+Host validation (from the owned worktree):
+
+```sh
+CONTROL_E4_DIAGNOSTIC_DRIVER=/workspace/control/.tmp/control-frame-correlation-e4/diagnostic_driver.py \
+  python3 -B -m unittest discover \
+  -s docs/qa/20261124-control-app/performance/campaign2-binding \
+  -p 'test_prepare_e4_diagnostic.py' -v
+```
+
+**7 tests pass**, including all three
 geometry CLI outputs consumed by the real adapter/wrapper plan matcher, pending
 facts, umask022 output modes, invalid inputs, campaign IDs and overwrite refusal.
+The exact reviewed driver rejects every generated pending qualification before
+loader/device operations. A separate synthetic negative control advances through
+the identity/namespace joins but still fails onboarding; no qualification is
+accepted. The previous namespace fails the real driver's raw-path predicate for
+all three rotations. Generated originals remain unchanged. The new regression
+failed against the old generator, then passed after the one-line namespace fix;
+logs remain in `.tmp/e4-diagnostic-namespace-{regression-before,tests}.log`.
+When the canonical driver is absent, set the environment path above to run this
+integration test; the original six tests remain independent of that checkout.
+
 The initial draft failed five assertions because it applied device UID0 checks
 to cloud UID1000 preparation; the separate local preparation correction above
 leaves device validation unchanged. Initial result and passing log remain in the

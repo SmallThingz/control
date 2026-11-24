@@ -7,12 +7,17 @@ import stat
 import subprocess
 import sys
 import tempfile
-from types import SimpleNamespace
+from types import ModuleType, SimpleNamespace
 import unittest
+from unittest.mock import Mock
 
 import prepare_e4_diagnostic as prep
 import root_wrapper as rw
 import run_interface as adapter
+
+DRIVER_PATH = Path(os.environ.get("CONTROL_E4_DIAGNOSTIC_DRIVER", str(
+    prep.HERE.parents[4] / ".tmp/control-frame-correlation-e4/diagnostic_driver.py")))
+DRIVER_SHA = "c348dd65927e0647079a52d4ec3875e309fb1456a5271f17a590c6ff9b602e7e"
 
 
 class DiagnosticPreparationTest(unittest.TestCase):
@@ -73,7 +78,7 @@ class DiagnosticPreparationTest(unittest.TestCase):
                 self.assertFalse(plan["campaign_acceptance"])
                 self.assertFalse(plan["invocations"][0]["executed"])
                 self.assertEqual(interface["raw_transcript_path"],
-                                 ".tmp/control-frame-correlation-e4-f233/raw/diagnostic-frame-e4-f233-01.txt")
+                                 ".tmp/control-frame-correlation-e4/raw/diagnostic-frame-e4-f233-01.txt")
                 qualification = files["qualification.pending.json"]
                 self.assertEqual(qualification["status"], "pending")
                 self.assertIsNone(qualification["qa_uid"])
@@ -91,6 +96,63 @@ class DiagnosticPreparationTest(unittest.TestCase):
                 self.assertEqual(stat.S_IMODE(output.stat().st_mode), 0o700)
                 for path in output.iterdir():
                     self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o600)
+
+    @unittest.skipUnless(DRIVER_PATH.is_file(), "supply CONTROL_E4_DIAGNOSTIC_DRIVER for real-driver integration")
+    def test_canonical_driver_joins_generated_inputs_and_retains_pending_holds(self):
+        raw = DRIVER_PATH.read_bytes()
+        self.assertEqual(hashlib.sha256(raw).hexdigest(), DRIVER_SHA)
+        driver = ModuleType("synthetic_host_canonical_driver")
+        driver.__file__ = str(DRIVER_PATH)
+        exec(compile(raw, str(DRIVER_PATH), "exec"), driver.__dict__)
+        # Only emulate ownership for private host modules, as in check_driver.py.
+        # Real file bytes/hashes and all driver predicates remain unchanged.
+        def rooted_info(fd):
+            info = os.fstat(fd)
+            fields = ("st_dev", "st_ino", "st_mode", "st_gid", "st_size", "st_mtime_ns", "st_ctime_ns")
+            return SimpleNamespace(st_uid=0, **{k: getattr(info, k) for k in fields})
+        root_os = SimpleNamespace(**dict(vars(os), geteuid=lambda: 0, fstat=rooted_info))
+        driver.os = root_os
+        bound = driver.wrapper_module(prep.HERE / "root_wrapper.py")
+        bound.os = root_os
+        driver.wrapper_module = Mock(return_value=bound)
+        bound.load = Mock(side_effect=AssertionError("pending input reached loader"))
+        driver.operate_verified = Mock(side_effect=AssertionError("device operation forbidden"))
+        for geometry in ("1220x1952@0", "1220x1830@1", "1220x1830@3"):
+            with self.subTest(geometry=geometry):
+                result, output = self.invoke(geometry)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                args = SimpleNamespace(mode="check", root_wrapper=prep.HERE / "root_wrapper.py")
+                for key, name in (("qualification", "qualification.pending.json"),
+                                  ("interface", "interface.json"), ("plan", "plan.json")):
+                    path = output / name
+                    setattr(args, key, path)
+                    setattr(args, key + "_sha256", hashlib.sha256(path.read_bytes()).hexdigest())
+                originals = {p.name: p.read_bytes() for p in output.iterdir()}
+                with self.assertRaisesRegex(ValueError, "^qualification_pending_or_unrecognized$"):
+                    driver.run(args)
+                # A separate, explicitly synthetic negative control reaches the
+                # downstream binding checks. Onboarding stays false: no accepted
+                # qualification or authorized admission is ever created here.
+                control = json.loads(args.qualification.read_bytes())
+                control.update(status="ready", qa_uid=12345, boot_id="synthetic-host-boot")
+                control["checks"]["onboarding"]["passed"] = False
+                args.qualification = self.base / "synthetic-rejected-qualification.json"
+                args.qualification.write_bytes(prep.encode(control))
+                args.qualification_sha256 = hashlib.sha256(args.qualification.read_bytes()).hexdigest()
+                with self.assertRaisesRegex(ValueError, "^qualification_pending_onboarding$"):
+                    driver.diagnostic_inputs(bound, args)
+                # The previous generator namespace must fail the real predicate.
+                wrong = json.loads(args.interface.read_bytes())
+                wrong["raw_transcript_path"] = wrong["raw_transcript_path"].replace(
+                    "control-frame-correlation-e4/", "control-frame-correlation-e4-f233/")
+                args.interface = self.base / "synthetic-wrong-namespace.json"
+                args.interface.write_bytes(prep.encode(wrong))
+                args.interface_sha256 = hashlib.sha256(args.interface.read_bytes()).hexdigest()
+                with self.assertRaisesRegex(ValueError, "^diagnostic_transcript_path_required$"):
+                    driver.diagnostic_inputs(bound, args)
+                self.assertEqual(originals, {p.name: p.read_bytes() for p in output.iterdir()})
+        bound.load.assert_not_called()
+        driver.operate_verified.assert_not_called()
 
     def test_unqualified_or_mismatched_fixture_has_no_output(self):
         for changes in ({"rotation": None}, {"rotation": 1}, {"launch_rect": None},
