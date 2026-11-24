@@ -1152,22 +1152,21 @@ internal class PhoneSession(
                     }
                     is PhoneMcpProviderRequest.Plugins -> {
                         val providers = JSONArray()
+                        val value = JSONObject().put("mode", request.mode.wireValue).put("providers", providers)
                         when (request.mode) {
                             PhoneMcpProviderRequest.PluginMode.ACTIVE -> {
                                 val authorized = client.authorizedProviders(operationAllowed).take(32)
                                 // Capture every published route before fetching tools; publication rechecks them all.
                                 reportRoutes = authorized.map { it.route }
                                 authorized.forEach { provider ->
-                                    val row = phoneMcpProviderMetadata(provider.id, provider.label, provider.description)
-                                        .put("route_ref", provider.routeRef)
-                                    if (request.showTools) {
+                                    providers.put(phoneMcpProviderMetadata(provider.id, provider.label, provider.description)
+                                        .put("route_ref", provider.routeRef))
+                                }
+                                if (request.showTools) {
+                                    phoneMcpPluginTools(value) { index ->
                                         // client.tools validates the provider's tools/list response on this captured route.
-                                        val tools = client.tools(provider.route, null, operationAllowed)
-                                        row.put("tools", JSONObject().put("tools", tools.getJSONArray("tools")).apply {
-                                            if (tools.has("nextCursor")) put("nextCursor", tools.getString("nextCursor"))
-                                        })
+                                        client.tools(authorized[index].route, null, operationAllowed)
                                     }
-                                    providers.put(row)
                                 }
                             }
                             PhoneMcpProviderRequest.PluginMode.INACTIVE -> {
@@ -1176,7 +1175,7 @@ internal class PhoneSession(
                                 }
                             }
                         }
-                        JSONObject().put("mode", request.mode.wireValue).put("providers", providers)
+                        value
                     }
                     is PhoneMcpProviderRequest.Routed -> {
                         val route = checkNotNull(capturedRoute).getOrThrow()
@@ -1187,10 +1186,7 @@ internal class PhoneSession(
                         }
                     }
                 }
-                JSONObject().put("op", request.op).put("status", "ok").put("value", value).let {
-                    if (it.toString().toByteArray(Charsets.UTF_8).size <= PhoneMcpProviderRequest.maxJsonBytes) it
-                    else errorResult("provider_result_too_large")
-                }
+                phoneMcpProviderReport(request.op, value)
             } catch (failure: AndroidMcpException) {
                 if (failure.code == "provider_outcome_unknown") null else errorResult(failure.code)
             } catch (_: Exception) {
@@ -1441,6 +1437,28 @@ internal class PhoneSession(
             private set
         private val worker = Executors.newSingleThreadExecutor()
         private val connectionChecks = Executors.newSingleThreadExecutor()
+    }
+}
+
+/** Check the complete wire envelope, including JSON escaping and UTF-8 expansion. */
+internal fun phoneMcpProviderReport(op: String, value: JSONObject): JSONObject {
+    val report = JSONObject().put("op", op).put("status", "ok").put("value", value)
+    if (report.toString().toByteArray(Charsets.UTF_8).size > PhoneMcpProviderRequest.maxJsonBytes) {
+        throw AndroidMcpException("provider_result_too_large")
+    }
+    return report
+}
+
+/** Populate tools only while all metadata and the accumulated tools fit the same receipt budget. */
+internal fun phoneMcpPluginTools(value: JSONObject, loadTools: (Int) -> JSONObject) {
+    phoneMcpProviderReport("plugins", value)
+    val providers = value.getJSONArray("providers")
+    for (index in 0 until providers.length()) {
+        val tools = loadTools(index)
+        providers.getJSONObject(index).put("tools", JSONObject().put("tools", tools.getJSONArray("tools")).apply {
+            if (tools.has("nextCursor")) put("nextCursor", tools.getString("nextCursor"))
+        })
+        phoneMcpProviderReport("plugins", value)
     }
 }
 
