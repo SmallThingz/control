@@ -16,6 +16,8 @@ final class ControlPhysicalContract {
     static final String CONTRACT = "control-physical-ime-v1";
     static final String RUNNER = "dev.aicore.app.phone.qa.ControlPhysicalRunner";
     static final String SELECTION = "dev.aicore.app.phone.qa.ControlPhysicalImeSmokeTest";
+    static final String PERF_CONTRACT = "control-physical-perf-v1";
+    static final String PERF_SELECTION = "dev.aicore.app.phone.qa.ControlPhysicalPerfTest";
     private static final Set<String> KEYS = new HashSet<>(Arrays.asList(
             "class", "controlqa_mode", "controlqa_contract", "controlqa_app_sha256", "controlqa_test_sha256",
             "controlqa_source_revision", "controlqa_library_revision", "disableAnalytics"));
@@ -23,11 +25,16 @@ final class ControlPhysicalContract {
     static Bundle verify(Instrumentation runner, Bundle arguments) throws Exception {
         require(arguments != null && arguments.keySet().equals(KEYS), "Exact physical QA argument set required");
         for (String key : KEYS) require(arguments.get(key) instanceof String, "Physical arguments must be strings");
-        require(CONTRACT.equals(arguments.getString("controlqa_contract")) &&
+        boolean ime = CONTRACT.equals(arguments.getString("controlqa_contract")) &&
                 "ime-smoke".equals(arguments.getString("controlqa_mode")) &&
-                SELECTION.equals(arguments.getString("class")), "Only the reviewed physical IME smoke is admitted");
+                SELECTION.equals(arguments.getString("class"));
+        boolean perf = PERF_CONTRACT.equals(arguments.getString("controlqa_contract")) &&
+                "perf-record".equals(arguments.getString("controlqa_mode")) &&
+                PERF_SELECTION.equals(arguments.getString("class"));
+        require(ime || perf, "Exact reviewed physical IME or performance selection required");
         require(RUNNER.equals(runner.getComponentName().getClassName()), "Wrong physical instrumentation component");
         require(Build.VERSION.SDK_INT >= 30, "Physical IME visibility evidence requires API 30 or newer");
+        require(!perf || Build.VERSION.SDK_INT >= 36, "Performance v1 requires public frame timeline IDs (API 36+)");
 
         // This mapped copy is used ONLY inside the existing identity verifier.
         // It is never submitted to AndroidJUnitRunner or emitted as the physical
@@ -37,8 +44,9 @@ final class ControlPhysicalContract {
         artifactArguments.putString("class", "dev.aicore.app.phone.qa.ControlAdmissionSmokeTest");
         artifactArguments.putString("controlqa_contract", ControlQaContract.CONTRACT);
         Bundle receipt = ControlQaContract.verify(runner, artifactArguments);
-        receipt.putString("qa_contract", CONTRACT);
-        receipt.putString("qa_selection", SELECTION);
+        receipt.putString("qa_contract", arguments.getString("controlqa_contract"));
+        receipt.putString("qa_selection", arguments.getString("class"));
+        receipt.putString("qa_mode", arguments.getString("controlqa_mode"));
         receipt.putString("qa_artifact_verifier", ControlQaContract.CONTRACT);
         receipt.putString("admitted_existing_ime", currentEnabledIme(runner.getTargetContext()));
         return receipt;

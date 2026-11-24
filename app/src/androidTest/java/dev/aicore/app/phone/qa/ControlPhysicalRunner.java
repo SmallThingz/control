@@ -6,6 +6,7 @@ import android.app.UiAutomation;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.os.Bundle;
+import android.os.Looper;
 import android.os.SystemClock;
 import android.view.Display;
 import android.view.View;
@@ -13,6 +14,8 @@ import android.view.WindowManager;
 import android.view.inspector.WindowInspector;
 import androidx.test.runner.AndroidJUnitRunner;
 import java.util.List;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicLong;
 
@@ -25,6 +28,10 @@ public final class ControlPhysicalRunner extends AndroidJUnitRunner {
     private boolean launched;
     private boolean finished;
     private Bundle identity;
+    private volatile ControlPerfMetrics perfMetrics;
+    private ControlPerfMetrics.Attachment perfAttachment; // main-thread only; weak Window token
+    private final ArrayDeque<String> lifecycle = new ArrayDeque<>(); // main-thread only, bounded
+    private long lifecycleSequence;
 
     @Override public void onCreate(Bundle arguments) {
         String stage = "physical_contract_verification";
@@ -65,9 +72,26 @@ public final class ControlPhysicalRunner extends AndroidJUnitRunner {
     @Override public void callActivityOnCreate(Activity activity, Bundle state) {
         requireActivity(activity);
         owned.add(activity);
+        lifecycle("create_enter", activity);
         verifyWindow(activity);
         super.callActivityOnCreate(activity, state);
         verifyWindow(activity);
+        if (perfMetrics != null) {
+            if (perfAttachment != null || owned.size() != 1)
+                throw new IllegalStateException("Performance v1 admits one retained Activity/window only");
+            perfAttachment = perfMetrics.attach(activity.getWindow(), "actual-app");
+        }
+        lifecycle("create_exit", activity);
+    }
+
+    @Override public void callActivityOnStart(Activity activity) {
+        super.callActivityOnStart(activity);
+        lifecycle("start_exit", activity);
+    }
+
+    @Override public void callActivityOnStop(Activity activity) {
+        lifecycle("stop_enter", activity);
+        super.callActivityOnStop(activity);
     }
 
     @Override public void callActivityOnResume(Activity activity) {
@@ -75,16 +99,72 @@ public final class ControlPhysicalRunner extends AndroidJUnitRunner {
         super.callActivityOnResume(activity);
         verifyWindow(activity);
         resumed = activity;
+        lifecycle("resume_exit", activity);
     }
 
     @Override public void callActivityOnPause(Activity activity) {
+        lifecycle("pause_enter", activity);
         if (resumed == activity) resumed = null;
         super.callActivityOnPause(activity);
     }
 
     @Override public void callActivityOnDestroy(Activity activity) {
+        lifecycle("destroy_enter", activity);
+        if (perfAttachment != null) { perfAttachment.close(); perfAttachment = null; }
         if (resumed == activity) resumed = null;
         super.callActivityOnDestroy(activity);
+        lifecycle("destroy_exit", activity);
+    }
+
+    /** Install from the instrumentation thread before the single launch; no Activity is retained here. */
+    void installPerfMetrics(ControlPerfMetrics recorder) {
+        if (identity == null || !"perf-record".equals(identity.getString("qa_mode"))
+                || launched || perfMetrics != null || recorder == null)
+            throw new IllegalStateException("Recorder installation requires admitted unlaunched perf mode");
+        perfMetrics = recorder;
+    }
+
+    /** Main thread. Called before recorder close, also safe after Activity destruction. */
+    void releasePerfMetrics() {
+        requireMain();
+        if (perfAttachment != null) { perfAttachment.close(); perfAttachment = null; }
+        perfMetrics = null;
+    }
+
+    /** Public-to-this-package diagnostics of OWN lifecycle only; no external task queries or input. */
+    Bundle ownLifecycleDiagnostics() {
+        requireMain();
+        Bundle result = new Bundle();
+        result.putLong("physical_diagnostic_ns", System.nanoTime());
+        result.putStringArrayList("physical_lifecycle_tail", new ArrayList<>(lifecycle));
+        result.putInt("physical_owned_count", owned.size());
+        result.putBoolean("physical_has_resumed_owner", resumed != null);
+        result.putBoolean("physical_poisoned", poisoned);
+        for (int i = 0; i < owned.size(); i++) {
+            Activity a = owned.get(i);
+            View d = a.getWindow().peekDecorView();
+            String p = "physical_owner_" + i + "_";
+            result.putBoolean(p + "resumed", resumed == a);
+            result.putBoolean(p + "focused", a.hasWindowFocus());
+            result.putBoolean(p + "finishing", a.isFinishing());
+            result.putBoolean(p + "destroyed", a.isDestroyed());
+            result.putBoolean(p + "attached", d != null && d.isAttachedToWindow());
+            result.putBoolean(p + "shown", d != null && d.isShown());
+            result.putInt(p + "visibility", d == null ? -1 : d.getWindowVisibility());
+            result.putInt(p + "display", a.getDisplay() == null ? -1 : a.getDisplay().getDisplayId());
+        }
+        return result;
+    }
+
+    private void lifecycle(String event, Activity activity) {
+        requireMain();
+        if (lifecycle.size() == 32) lifecycle.removeFirst();
+        lifecycle.addLast((++lifecycleSequence) + ":" + System.nanoTime() + ":" + event
+                + ":owner=" + owned.indexOf(activity) + ":focus=" + activity.hasWindowFocus());
+    }
+
+    private static void requireMain() {
+        if (Looper.myLooper() != Looper.getMainLooper()) throw new IllegalStateException("Main thread required");
     }
 
     Activity launch() {
