@@ -168,6 +168,7 @@ internal class PhoneBrowserView(
     private val sitePermissionRequests = ArrayDeque<SitePermissionRequest>()
     private val sitePermissionRequest get() = sitePermissionRequests.firstOrNull()
     private var permissionDialog: NativePermissionDialog? = null
+    private var permissionPrompt: BrowserPermissionPromptSession? = null
 
     private class FileSelection(
         val web: WebView,
@@ -1469,12 +1470,16 @@ internal class PhoneBrowserView(
             finishSitePermissionRequest(allowed = false)
             return
         }
-        val dialog = browserPermissionDialog(activity, style, request.origin, request.permissions,
+        val prompt = BrowserPermissionPromptSession(
+            ownsRequest = { sitePermissionRequest === request && !request.confirmed },
+            canAnswer = { canAnswerSitePermission(request) },
+            onDecision = { allow -> decideSitePermission(request, allow) },
             onCancel = {
                 if (sitePermissionRequest === request && !request.confirmed) finishSitePermissionRequest(allowed = false)
-            },
-            block = { decideSitePermission(request, allow = false) },
-            allow = { decideSitePermission(request, allow = true) })
+            })
+        permissionPrompt = prompt
+        val dialog = browserPermissionDialog(activity, style, request.origin, request.permissions,
+            onCancel = prompt::cancel, block = prompt::block, allow = prompt::allow)
         permissionDialog = dialog
         try {
             dialog.showAtEdge(NativeDialogEdge.BOTTOM)
@@ -1595,6 +1600,8 @@ internal class PhoneBrowserView(
     }
 
     private fun dismissPermissionDialog() {
+        permissionPrompt?.close()
+        permissionPrompt = null
         val dialog = permissionDialog ?: return
         permissionDialog = null
         dialog.dismiss()
