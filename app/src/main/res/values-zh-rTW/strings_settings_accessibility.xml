@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_tunnel_show_field">顯示%1$s</string>
+    <string name="rc_tunnel_hide_field">隱藏%1$s</string>
+    <string name="rc_settings_discard_warning">有尚未儲存的變更。再次按返回鍵即可捨棄這些變更並離開。</string>
+    <string name="rc_tunnel_read_failed_retained">無法讀取已儲存的隧道認證資料。待套用的變更仍保留。請切換到其他應用程式後返回重試。</string>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_tunnel_show_field">Pokaż %1$s</string>
+    <string name="rc_tunnel_hide_field">Ukryj %1$s</string>
+    <string name="rc_settings_discard_warning">Niezapisane zmiany. Naciśnij ponownie Wstecz, aby je odrzucić i wyjść.</string>
+    <string name="rc_tunnel_read_failed_retained">Nie udało się odczytać zapisanych danych uwierzytelniających tunelu. Oczekujące zmiany są zachowane. Przełącz się do innej aplikacji i wróć, aby spróbować ponownie.</string>
+</resources>

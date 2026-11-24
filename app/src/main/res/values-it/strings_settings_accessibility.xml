@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_tunnel_show_field">Mostra %1$s</string>
+    <string name="rc_tunnel_hide_field">Nascondi %1$s</string>
+    <string name="rc_settings_discard_warning">Modifiche non salvate. Premi di nuovo Indietro per scartarle e uscire.</string>
+    <string name="rc_tunnel_read_failed_retained">Impossibile leggere le credenziali del tunnel salvate. Le modifiche in sospeso vengono mantenute. Passa a un’altra app e torna per riprovare.</string>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_tunnel_show_field">%1$s 표시</string>
+    <string name="rc_tunnel_hide_field">%1$s 숨기기</string>
+    <string name="rc_settings_discard_warning">저장하지 않은 변경사항이 있습니다. 변경사항을 버리고 나가려면 뒤로를 다시 누르세요.</string>
+    <string name="rc_tunnel_read_failed_retained">저장된 터널 인증 정보를 읽을 수 없습니다. 보류 중인 변경사항은 유지됩니다. 다른 앱으로 전환한 후 돌아와 다시 시도하세요.</string>
+</resources>

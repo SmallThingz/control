@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_tunnel_show_field">Show %1$s</string>
+    <string name="rc_tunnel_hide_field">Hide %1$s</string>
+    <string name="rc_settings_discard_warning">Unsaved changes. Press Back again to discard them and leave.</string>
+    <string name="rc_tunnel_read_failed_retained">Could not read saved tunnel credentials. Pending changes are kept. Switch to another app and return to retry.</string>
+</resources>

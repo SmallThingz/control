@@ -175,15 +175,16 @@ class PhoneActivity : Activity() {
     private lateinit var cloudflareForm: View
     private lateinit var tunnelSettingsNote: TextView
     private var savingTunnelConfig = false
-    private val settingsBackConfirmation = PhoneSettingsBackConfirmation()
+    private val settingsBackConfirmation = PhoneSettingsDiscardConfirmation()
     private val themeDraft = SettingsThemeDraft<NativeThemeMode>()
     private var renderedTheme: NativeThemeMode? = null
     private lateinit var activityTheme: NativeThemeMode
-    private var retainedSettings: RetainedPhoneSettingsDraft? = null
+    private val tunnelRestoration = PhoneTunnelDraftRestoration()
     private var settingsApplyOperation: SettingsApplyOperation? = null
     private var savedTunnelInputs: Map<TunnelProvider, List<String>>? = null
-    private var tunnelReadRevision = 0
     private val tunnelValues = PhoneTunnelCredentialValues()
+    private var tunnelValidation: PhoneTunnelValidationFailure? = null
+    private var validationProvider: TunnelProvider? = null
     private val revealedTunnelFields = mutableSetOf<PhoneTunnelCredentialField>()
     private val tunnelKeysVisible get() = revealedTunnelFields.isNotEmpty()
     private val tunnelDraft = TunnelSettingsDraft(
@@ -449,7 +450,8 @@ class PhoneActivity : Activity() {
         }
         readController()
         if (screen == Screen.SETTINGS) {
-            retainedSettings = lastNonConfigurationInstance as? RetainedPhoneSettingsDraft
+            val retainedSettings = lastNonConfigurationInstance as? RetainedPhoneSettingsDraft
+            retainedSettings?.let { tunnelRestoration.restore(it.provider, it.credentials) }
             settingsApplyOperation = retainedSettings?.applyOperation ?: inFlightSettingsApply
             savingTunnelConfig = settingsApplyOperation != null
             themeDraft.restore(retainedSettings?.theme, PhoneTheme.mode(this))
@@ -480,14 +482,14 @@ class PhoneActivity : Activity() {
             return browser?.takeIf { screen == Screen.BROWSER && !protectWhilePaused && pairing == null }
                 ?.captureForRecreation()
         }
-        val edits = if (savedTunnelInputs == null) retainedSettings?.credentials.orEmpty() else {
+        val edits = if (savedTunnelInputs == null) tunnelRestoration.pending?.credentials.orEmpty() else {
             TunnelProvider.entries.filter(::hasTunnelEdits).associateWith { provider ->
                 tunnelValues.snapshot(provider)
             }
         }
         return RetainedPhoneSettingsDraft(
             themeDraft.selected,
-            selectedTunnelProvider().takeIf { tunnelDraft.hasProviderChange } ?: retainedSettings?.provider,
+            selectedTunnelProvider().takeIf { tunnelDraft.hasProviderChange } ?: tunnelRestoration.pending?.provider,
             edits,
             providerSettings.retainDraft(),
             settingsApplyOperation,
@@ -510,8 +512,9 @@ class PhoneActivity : Activity() {
         if (screen == Screen.HOME) return pairing?.backgroundProfile != null && moveTaskToBack(true)
         if (screen == Screen.SETTINGS) {
             if (savingTunnelConfig) return true
-            if (hasSettingsDraft() && !settingsBackConfirmation.confirm(SystemClock.uptimeMillis())) {
+            if (hasSettingsDraft() && !settingsBackConfirmation.confirm()) {
                 settingsHeader.showPendingCue()
+                status.setText(R.string.rc_settings_discard_warning)
                 render()
             } else {
                 showScreen(Screen.HOME)
@@ -1193,7 +1196,9 @@ class PhoneActivity : Activity() {
             inputAllowed = ::canUseTunnelSettings,
         ) { provider ->
             if (!canSelectTunnelProvider()) false else {
-                if (tunnelDraft.select(provider, PhoneTunnel.provider(this))) {
+                val changed = tunnelDraft.select(provider, PhoneTunnel.provider(this))
+                if (changed || validationProvider != null) {
+                    clearTunnelValidation()
                     onSettingsEdited()
                     dismissTunnelKeyboard()
                     hideTunnelCredentials()
@@ -1227,8 +1232,9 @@ class PhoneActivity : Activity() {
     }
 
     private fun onCredentialEdit(field: PhoneTunnelCredentialField, value: String) {
-        if (!field.editable || field.provider != selectedTunnelProvider() || !canEditTunnelSettings()) return
+        if (!field.editable || !tunnelProviderVisible(field.provider) || !canEditTunnelSettings()) return
         tunnelValues.edit(field, value)
+        if (tunnelValidation?.provider == field.provider) clearTunnelValidation(keepProviderVisible = true)
         onSettingsEdited()
         updateWindowProtection()
         renderThemeSettings()
@@ -1253,12 +1259,12 @@ class PhoneActivity : Activity() {
     }
 
     private fun canRevealTunnelCredential(field: PhoneTunnelCredentialField) =
-        field.editable && canUseTunnelSettings() && field.provider == selectedTunnelProvider() &&
+        field.editable && canUseTunnelSettings() && tunnelProviderVisible(field.provider) &&
             tunnelValues[field].isNotEmpty()
 
     private fun bindTunnelCredentials(provider: TunnelProvider) {
         val group = if (provider == TunnelProvider.CHATGPT) chatGptFields else cloudflareFields
-        val canEdit = canEditTunnelSettings() && selectedTunnelProvider() == provider
+        val canEdit = canEditTunnelSettings() && tunnelProviderVisible(provider)
         val clientValue = visibleClientToken()
         val clientRevealed = clientTokenVisible && clientValue != null
         val placeholder = getString(when (savedClientToken) {
@@ -1272,7 +1278,8 @@ class PhoneActivity : Activity() {
                 maskedClientTokenText(clientValue, clientRevealed),
                 revealed = clientRevealed, placeholder = placeholder)
             else CredentialFieldState(field, tunnelValues[field], enabled = canEdit,
-                revealed = field in revealedTunnelFields)
+                revealed = field in revealedTunnelFields,
+                error = tunnelValidation?.errorFor(field)?.let { getString(it) })
         }
         val actions = fields.flatMap { field ->
             fun action(kind: CredentialFieldAction, label: Int, enabled: Boolean) =
@@ -1288,9 +1295,11 @@ class PhoneActivity : Activity() {
             } else if (tunnelValues[field].isNotEmpty()) {
                 val revealed = field in revealedTunnelFields
                 val label = if (field == PhoneTunnelCredentialField.CLOUDFLARE_CONNECTOR) {
-                    if (revealed) R.string.rc_cloudflare_connector_hide else R.string.rc_cloudflare_connector_show
-                } else if (revealed) R.string.rc_tunnel_hide_values else R.string.rc_tunnel_show_values
-                listOf(action(CredentialFieldAction.REVEAL, label, canRevealTunnelCredential(field)))
+                    getString(if (revealed) R.string.rc_cloudflare_connector_hide else R.string.rc_cloudflare_connector_show)
+                } else getString(if (revealed) R.string.rc_tunnel_hide_field else R.string.rc_tunnel_show_field,
+                    getString(field.label))
+                listOf(CredentialActionState(CredentialActionTarget(field, CredentialFieldAction.REVEAL),
+                    label, canRevealTunnelCredential(field)))
             } else emptyList()
         }
         group.bindTheme(settingsEnvironment.theme.controls)
@@ -1308,11 +1317,11 @@ class PhoneActivity : Activity() {
     }
 
     private fun clearTunnelInputs() {
-        tunnelReadRevision++
+        tunnelRestoration.discard()
+        clearTunnelValidation()
         hideTunnelCredentials()
         savedTunnelInputs = null
         savedClientToken = null
-        retainedSettings = null
         clientTokenDraft.discard()
         hideClientToken()
         tunnelDraft.discard()
@@ -1320,7 +1329,7 @@ class PhoneActivity : Activity() {
     }
 
     private fun readTunnelInputs() {
-        val revision = ++tunnelReadRevision
+        val revision = tunnelRestoration.beginRead()
         val app = applicationContext
         worker.execute {
             val values = runCatching {
@@ -1333,14 +1342,16 @@ class PhoneActivity : Activity() {
             }.getOrNull()
             val client = controllerStore.readLocalClientCredential()
             handler.post {
-                if (isDestroyed || !foreground || screen != Screen.SETTINGS || revision != tunnelReadRevision) return@post
+                if (isDestroyed || !foreground || screen != Screen.SETTINGS || !tunnelRestoration.accepts(revision)) return@post
                 savedClientToken = client
                 savedTunnelInputs = values
-                if (values == null) tunnelSettingsNote.setText(R.string.rc_tunnel_read_failed)
+                val retained = tunnelRestoration.reconcile(revision, succeeded = values != null)
+                if (values == null) tunnelSettingsNote.setText(if (tunnelRestoration.awaitingStorage)
+                    R.string.rc_tunnel_read_failed_retained else R.string.rc_tunnel_read_failed)
                 else {
+                    if (listOf(R.string.rc_tunnel_read_failed, R.string.rc_tunnel_read_failed_retained)
+                            .any { getString(it).contentEquals(tunnelSettingsNote.text) }) tunnelSettingsNote.text = ""
                     TunnelProvider.entries.forEach(::restoreTunnelInputs)
-                    val retained = retainedSettings
-                    retainedSettings = null
                     retained?.provider?.let { tunnelDraft.select(it, PhoneTunnel.provider(this)) }
                     retained?.credentials?.forEach { (provider, fields) ->
                         tunnelValues.restore(provider, fields)
@@ -1361,10 +1372,11 @@ class PhoneActivity : Activity() {
 
     private fun hasTunnelInput() = tunnelDraft.containsCredentials()
 
-    private fun hasSettingsDraft() = tunnelDraft.isDirty() || themeDraft.isDirty || providerSettings.hasDraft ||
+    private fun hasSettingsDraft() = tunnelRestoration.hasDraft || tunnelDraft.isDirty() || themeDraft.isDirty || providerSettings.hasDraft ||
         clientTokenDraft.rotation != null || browserDraft.isDirty || requestDraft.isDirty
 
     private fun settingsApplyAvailable() = hasSettingsDraft() && screen == Screen.SETTINGS &&
+        !tunnelRestoration.awaitingStorage &&
         !savingTunnelConfig && !exports.busy && !providerSettings.busy &&
         (!tunnelDraft.isDirty() || tunnelSettingsAvailable()) &&
         (!themeDraft.isDirty || themeSettingsAvailable()) &&
@@ -1384,6 +1396,7 @@ class PhoneActivity : Activity() {
     private fun onSettingsEdited() {
         settingsBackConfirmation.reset()
         settingsHeader.clearPendingCue()
+        if (getString(R.string.rc_settings_discard_warning).contentEquals(status.text)) status.text = ""
     }
 
     private fun dismissTunnelKeyboard() {
@@ -1396,7 +1409,8 @@ class PhoneActivity : Activity() {
         onSettingsEdited()
         dismissTunnelKeyboard()
         hideTunnelCredentials()
-        retainedSettings = null
+        tunnelRestoration.discard()
+        clearTunnelValidation()
         tunnelDraft.discard()
         themeDraft.discard()
         browserDraft.discard()
@@ -1405,7 +1419,41 @@ class PhoneActivity : Activity() {
         clientTokenDraft.discard()
         hideClientToken()
         tunnelSettingsNote.text = ""
+        if (savedTunnelInputs == null) readTunnelInputs()
         if (activityTheme != PhoneTheme.mode(this)) recreate() else render()
+    }
+
+    private fun tunnelProviderVisible(provider: TunnelProvider) =
+        provider == selectedTunnelProvider() || provider == validationProvider
+
+    private fun clearTunnelValidation(keepProviderVisible: Boolean = false) {
+        val previous = tunnelValidation
+        tunnelValidation = null
+        if (!keepProviderVisible) validationProvider = null
+        if (previous != null && getString(previous.message).contentEquals(tunnelSettingsNote.text)) {
+            tunnelSettingsNote.text = ""
+        }
+    }
+
+    private fun showTunnelValidation(failure: PhoneTunnelValidationFailure) {
+        onSettingsEdited()
+        dismissTunnelKeyboard()
+        hideTunnelCredentials()
+        hideClientToken()
+        tunnelValidation = failure
+        // Expose the invalid pair without replacing the user's pending provider selection.
+        validationProvider = failure.provider
+        tunnelSettingsNote.setText(failure.message)
+        render()
+        val form = if (failure.provider == TunnelProvider.CHATGPT) chatGptForm else cloudflareForm
+        val focus = focusGeneration
+        form.doOnLayout {
+            if (tunnelValidation !== failure || focusGeneration != focus ||
+                !canEditTunnelSettings() || !form.isShown) return@doOnLayout
+            form.requestFocus(View.FOCUS_FORWARD)
+            form.requestRectangleOnScreen(Rect(0, 0, form.width, minOf(form.height, dp(48))), true)
+            form.announceForAccessibility(getString(failure.message))
+        }
     }
 
     private fun applyTunnelSettings() {
@@ -1418,19 +1466,16 @@ class PhoneActivity : Activity() {
         val edited = TunnelProvider.entries.filter(::hasTunnelEdits).associateWith { kind ->
             tunnelValues.snapshot(kind).map(String::trim)
         }
-        val chatGpt = edited[TunnelProvider.CHATGPT]?.let { (id, key) ->
-            ChatGptTunnelConfig.fromFields(id, key, null) ?: run {
-                tunnelSettingsNote.setText(R.string.rc_tunnel_chatgpt_invalid)
-                render()
-                return
-            }
-        }
-        val cloudflare = edited[TunnelProvider.CLOUDFLARE]?.single()
-        if (cloudflare != null && !TunnelConfigStore.validCloudflareToken(cloudflare)) {
-            tunnelSettingsNote.setText(R.string.rc_tunnel_cloudflare_empty)
-            render()
+        val invalid = phoneTunnelValidationFailure(edited)
+        if (invalid != null) {
+            showTunnelValidation(invalid)
             return
         }
+        val chatGpt = edited[TunnelProvider.CHATGPT]?.let { (id, key) ->
+            checkNotNull(ChatGptTunnelConfig.fromFields(id, key, null))
+        }
+        val cloudflare = edited[TunnelProvider.CLOUDFLARE]?.single()
+        clearTunnelValidation()
         onSettingsEdited()
         dismissTunnelKeyboard()
         tunnelSettingsNote.text = ""
@@ -1557,8 +1602,8 @@ class PhoneActivity : Activity() {
         tunnelProviderChoice.bind(getString(R.string.rc_settings_tunnel), tunnelChoices, provider, available,
             settingsEnvironment, disabledReason = if (!available && savedTunnelInputs == null && savedClientToken == null)
                 getString(R.string.rc_client_token_loading) else null)
-        chatGptForm.visibility = if (provider == TunnelProvider.CHATGPT) View.VISIBLE else View.GONE
-        cloudflareForm.visibility = if (provider == TunnelProvider.CLOUDFLARE) View.VISIBLE else View.GONE
+        chatGptForm.visibility = if (tunnelProviderVisible(TunnelProvider.CHATGPT)) View.VISIBLE else View.GONE
+        cloudflareForm.visibility = if (tunnelProviderVisible(TunnelProvider.CLOUDFLARE)) View.VISIBLE else View.GONE
         bindTunnelCredentials(TunnelProvider.CHATGPT)
         renderClientToken()
         val showingRotation = clientTokenDraft.rotation != null
@@ -2096,6 +2141,7 @@ class PhoneActivity : Activity() {
             if (current != null) status.text = current.label(this)
             else if (previous?.label(this)?.contentEquals(status.text) == true) status.text = ""
         }
+        status.maxLines = if (getString(R.string.rc_settings_discard_warning).contentEquals(status.text)) Int.MAX_VALUE else 2
         status.visibility = if (visibleScreen && status.text.isNotEmpty()) View.VISIBLE else View.GONE
     }
 
@@ -2453,6 +2499,7 @@ class PhoneActivity : Activity() {
         settingsApplyOperation?.detach(this)
         settingsBackConfirmation.reset()
         settingsHeader.clearPendingCue()
+        if (getString(R.string.rc_settings_discard_warning).contentEquals(status.text)) status.text = ""
         providerSettings.onPause()
         exports.dismissConfirmation()
         browser?.setBrowserForeground(false)
@@ -2503,7 +2550,7 @@ class PhoneActivity : Activity() {
         clientTokenDraft.discard()
         savedTunnelInputs = null
         savedClientToken = null
-        retainedSettings = null
+        tunnelRestoration.discard()
         browserChoices.close()
         chromiumPackageChoice.close()
         clearPreparation()

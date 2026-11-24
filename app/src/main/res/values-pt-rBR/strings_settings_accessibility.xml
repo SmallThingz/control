@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_tunnel_show_field">Mostrar %1$s</string>
+    <string name="rc_tunnel_hide_field">Ocultar %1$s</string>
+    <string name="rc_settings_discard_warning">Alterações não salvas. Pressione Voltar novamente para descartá-las e sair.</string>
+    <string name="rc_tunnel_read_failed_retained">Não foi possível ler as credenciais salvas do túnel. As alterações pendentes são mantidas. Mude para outro app e retorne para tentar novamente.</string>
+</resources>
