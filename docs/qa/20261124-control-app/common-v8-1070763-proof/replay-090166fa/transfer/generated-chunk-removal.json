@@ -1,0 +1,46 @@
+{
+  "only_new_generated_base64_chunks_removed": true,
+  "verified_archive_retained": "/workspace/control/.tmp/control-final-107/packet-transfer.tar.gz",
+  "removed": [
+    {
+      "path": "/workspace/control/.tmp/control-final-107/abi-owned-transfer/chunk-000.b64",
+      "sha256": "79eb6695c8ab79170804125f214745f6f1bf86d0c4f3fb3ed3d6ee60bf8a3f83"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-final-107/abi-owned-transfer/chunk-001.b64",
+      "sha256": "4cfa667185ddea85334d020fdaf12fcfc52c2a059092866ec85fc482bbb6822f"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-final-107/abi-owned-transfer/chunk-002.b64",
+      "sha256": "6531c09a4c7171825c93c687f738d04d20286b33c84f12f7162a327b701c0165"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-final-107/abi-owned-transfer/chunk-003.b64",
+      "sha256": "7bfbccb7fcd2613ca36bf0fa746387732858189f50f8b0365b37c5acf284ed5b"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-final-107/abi-owned-transfer/chunk-004.b64",
+      "sha256": "45dedd5d3101e4c3bc572cff70b2723d814e3c74941d3ca52045b6c42f6354cd"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-final-107/abi-owned-transfer/chunk-005.b64",
+      "sha256": "81381d4251377bc6fa2ae3a9d8ddcceced5e1b58ac481cb8762e80df005e92a6"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-final-107/abi-owned-transfer/chunk-006.b64",
+      "sha256": "f7c37b6cd8cb7b07d14dcd650d86609d5dd0ac73a5bbb9d73a389958b8d8df2b"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-final-107/abi-owned-transfer/chunk-007.b64",
+      "sha256": "f0dd7ed04a2399be62a6056f96e04bf1a1e355a0cc9b94f6d9fdd89494b6a42e"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-final-107/abi-owned-transfer/chunk-008.b64",
+      "sha256": "79f4f1b6ad3c0934bd3fd79bace45db638c53ff40d9efd7e1c1c6fa1a40bc102"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-final-107/abi-owned-transfer/chunk-009.b64",
+      "sha256": "33fcb3ef5ba66d86d4d6fa120a94b258263b75491d2e6c46a73d87d1ec9228ae"
+    }
+  ]
+}

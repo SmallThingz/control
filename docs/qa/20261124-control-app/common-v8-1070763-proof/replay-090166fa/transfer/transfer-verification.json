@@ -1,0 +1,82 @@
+{
+  "archive": "/workspace/control/.tmp/control-final-107/packet-transfer.tar.gz",
+  "bytes": 5241443,
+  "sha256": "e12aa11286fca5378f2ab1701d5ecb9d267867e30bd50c8e3bee761731fbafa5",
+  "members": 232,
+  "expanded_bytes": 13991088,
+  "hazard_checks_passed": true,
+  "chunks": [
+    {
+      "index": 0,
+      "path": "/workspace/control/.tmp/control-final-107/abi-owned-transfer/chunk-000.b64",
+      "bytes": 524288,
+      "base64_file_sha256": "79eb6695c8ab79170804125f214745f6f1bf86d0c4f3fb3ed3d6ee60bf8a3f83",
+      "decoded_sha256": "af559df784d3e4c4f52083e693842ddeb44f43ccfb319bb84266eb7eac41eb7a"
+    },
+    {
+      "index": 1,
+      "path": "/workspace/control/.tmp/control-final-107/abi-owned-transfer/chunk-001.b64",
+      "bytes": 524288,
+      "base64_file_sha256": "4cfa667185ddea85334d020fdaf12fcfc52c2a059092866ec85fc482bbb6822f",
+      "decoded_sha256": "b2844a7f01036c10592f2541f80c8394baa8182e613f6121fde1995b8b9dd23f"
+    },
+    {
+      "index": 2,
+      "path": "/workspace/control/.tmp/control-final-107/abi-owned-transfer/chunk-002.b64",
+      "bytes": 524288,
+      "base64_file_sha256": "6531c09a4c7171825c93c687f738d04d20286b33c84f12f7162a327b701c0165",
+      "decoded_sha256": "fc74a5160213b18907d46b7d9a8201016cca64ced1d798c88dd2f72b7d8e9d28"
+    },
+    {
+      "index": 3,
+      "path": "/workspace/control/.tmp/control-final-107/abi-owned-transfer/chunk-003.b64",
+      "bytes": 524288,
+      "base64_file_sha256": "7bfbccb7fcd2613ca36bf0fa746387732858189f50f8b0365b37c5acf284ed5b",
+      "decoded_sha256": "6e35e4a4f580c5ca8ec988397be86b0ce0eccf2e064be9ecf97563a77eee4162"
+    },
+    {
+      "index": 4,
+      "path": "/workspace/control/.tmp/control-final-107/abi-owned-transfer/chunk-004.b64",
+      "bytes": 524288,
+      "base64_file_sha256": "45dedd5d3101e4c3bc572cff70b2723d814e3c74941d3ca52045b6c42f6354cd",
+      "decoded_sha256": "f4116c3dda47f18d2c99d25d1e3fbbff270b45c6cae58377b98ec7de1f8b03ab"
+    },
+    {
+      "index": 5,
+      "path": "/workspace/control/.tmp/control-final-107/abi-owned-transfer/chunk-005.b64",
+      "bytes": 524288,
+      "base64_file_sha256": "81381d4251377bc6fa2ae3a9d8ddcceced5e1b58ac481cb8762e80df005e92a6",
+      "decoded_sha256": "dc8348a23136991c6f9ddcf420df38002ae2df14994bf58d75ada8fff89ce4f1"
+    },
+    {
+      "index": 6,
+      "path": "/workspace/control/.tmp/control-final-107/abi-owned-transfer/chunk-006.b64",
+      "bytes": 524288,
+      "base64_file_sha256": "f7c37b6cd8cb7b07d14dcd650d86609d5dd0ac73a5bbb9d73a389958b8d8df2b",
+      "decoded_sha256": "fbc59b434fe407475bca8583dcb613b9eb7aab101bc102acd05404f630142733"
+    },
+    {
+      "index": 7,
+      "path": "/workspace/control/.tmp/control-final-107/abi-owned-transfer/chunk-007.b64",
+      "bytes": 524288,
+      "base64_file_sha256": "f0dd7ed04a2399be62a6056f96e04bf1a1e355a0cc9b94f6d9fdd89494b6a42e",
+      "decoded_sha256": "9aed3e22fd007207894963106b1fde79cd2b1c5730a60a32bde7d047e3da5014"
+    },
+    {
+      "index": 8,
+      "path": "/workspace/control/.tmp/control-final-107/abi-owned-transfer/chunk-008.b64",
+      "bytes": 524288,
+      "base64_file_sha256": "79f4f1b6ad3c0934bd3fd79bace45db638c53ff40d9efd7e1c1c6fa1a40bc102",
+      "decoded_sha256": "4820704c0c85467515d3c77c7b02abc538548445c5e4cb1de0ffb5174c457568"
+    },
+    {
+      "index": 9,
+      "path": "/workspace/control/.tmp/control-final-107/abi-owned-transfer/chunk-009.b64",
+      "bytes": 522851,
+      "base64_file_sha256": "33fcb3ef5ba66d86d4d6fa120a94b258263b75491d2e6c46a73d87d1ec9228ae",
+      "decoded_sha256": "22f47705a9a4036b845872238102724be59de75c537c92ba2ed5f44ee0f98734"
+    }
+  ],
+  "source_archive": "/mnt/downloads/dev/ai/control/.worktree/onboarding-final-rd/.tmp/qa-build-1070763-20261124/packet-transfer.tar.gz",
+  "scope": "Read-only exact archive chunks; no other RD reads, process inspection or mutation."
+}

@@ -1,0 +1,44 @@
+{
+  "all_member_identities_proven": false,
+  "summaries": {
+    "baseline": {
+      "references": 67,
+      "parser": {
+        "class_blocks": 2390,
+        "direct_groups_scanned": 73233,
+        "retained_groups": 843,
+        "retained_inline_frames": 712,
+        "retained_residual_signatures": 36
+      },
+      "proven": 45,
+      "omitted_entry_gaps": 22,
+      "other_gaps": 0,
+      "typed_unknown": 15,
+      "typed_empty": 22,
+      "typed_ambiguous": 0,
+      "inverse_collisions": 0
+    },
+    "candidate": {
+      "references": 67,
+      "parser": {
+        "class_blocks": 2580,
+        "direct_groups_scanned": 80659,
+        "retained_groups": 843,
+        "retained_inline_frames": 712,
+        "retained_residual_signatures": 36
+      },
+      "proven": 45,
+      "omitted_entry_gaps": 22,
+      "other_gaps": 0,
+      "typed_unknown": 15,
+      "typed_empty": 22,
+      "typed_ambiguous": 0,
+      "inverse_collisions": 0
+    }
+  },
+  "proof_gap_records": 44,
+  "receipt": {
+    "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v8-1070763-proof/attempt-090166fa97d7ee13b2a8c724ed3e2faa37e99625f55845d52bea5a277e09705a/typed/final-v8/typed-review.json.gz",
+    "sha256": "7e357ea68cd393faf3d6091405214530792945bd556ded9135e64f25e3a5cace"
+  }
+}

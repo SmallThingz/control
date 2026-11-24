@@ -1,0 +1,10 @@
+Traceback (most recent call last):
+  File "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v8-1070763-proof/normalize_actual_090.py", line 174, in <module>
+    main()
+  File "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v8-1070763-proof/normalize_actual_090.py", line 88, in main
+    require(p.sha(RAW / 'logs/qa.log') == qa['log_sha256'], 'QA log changed')
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v8-1070763-proof/prepare.py", line 47, in sha
+    with open(path, 'rb') as stream:
+         ^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/workspace/control/.tmp/control-final-107/build-evidence/logs/qa.log'

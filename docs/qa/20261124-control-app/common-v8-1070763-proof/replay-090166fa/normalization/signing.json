@@ -1,0 +1,50 @@
+{
+  "signed_apk_sha256": "090166fa97d7ee13b2a8c724ed3e2faa37e99625f55845d52bea5a277e09705a",
+  "verified": true,
+  "certificate_sha256": "52e99e059ac6720c9e09ff33766dca5eb90d97cead0ffa3566c60f18c7d01654",
+  "adapter_provenance": {
+    "raw_snapshot": {
+      "path": "/workspace/control/.tmp/control-final-107/build-evidence/snapshot.json",
+      "sha256": "15d4547823d5d4600ac6c7400a70ce176a7d7df0e27246acc81ecb28771bdf81",
+      "bytes": 181448
+    },
+    "raw_manifest": {
+      "path": "/workspace/control/.tmp/control-final-107/build-evidence/transfer-manifest.json",
+      "sha256": "03d5ea5a39a277ed6724c6c7b0f7c910fc8c4a474d62a648c19458d0e38b4633",
+      "bytes": 44529
+    },
+    "transport": {
+      "path": "/workspace/control/.tmp/control-final-107/abi-owned-transfer/transfer-verification.json",
+      "sha256": "721c93c5cf75f8919f1dd67a1be24a4248d766d0acb8099ea90126c2e56b3d54",
+      "bytes": 3846
+    },
+    "normalizer": {
+      "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v8-1070763-proof/normalize_actual_090_v2.py",
+      "sha256": "402361734344f9f0362bf619329c84445d259dc7953287f1c73262ff61eb17ed",
+      "bytes": 14851
+    },
+    "created_utc": "2026-11-24T19:15:41.130406+00:00",
+    "description": "Explicit schema adapter of actual captured values; raw names, hashes, signing-pending and acceptance flags remain unchanged.",
+    "raw_signing_receipt": {
+      "path": "/workspace/control/.tmp/control-final-107/signing-receipt.json",
+      "sha256": "5fbdb0b80ea5e9bf92a215f6a65c12cce643ea772f069ff7eff0eb9e617f66ff",
+      "bytes": 737
+    },
+    "raw_signer_verification": {
+      "path": "/workspace/control/.tmp/control-final-107/signer-verification.txt",
+      "sha256": "9ee9a1f5f8bd612e7ef194e18ff80cc39a21d22b72d8185c86e65c2e6d8b5fe4",
+      "bytes": 1044
+    },
+    "raw_signing_exit": {
+      "path": "/workspace/control/.tmp/control-final-107/signing-exit.json",
+      "sha256": "81868a6e94ffc0178bf833deb1c9013d9fab4ee95ddb876a5e8ec4f1d26376d2",
+      "bytes": 21
+    },
+    "raw_app_audit": {
+      "path": "/workspace/control/.tmp/control-final-107/app-audit.json",
+      "sha256": "b185a1b8dae8ca707d9729a10f8748c1d3ccdc0026fbc76217c4d5039b7cc020",
+      "bytes": 11714
+    }
+  },
+  "verification_scope": "Root captured signer verification, checked exit0 and public certificate; no new signer tool invocation by this adapter."
+}

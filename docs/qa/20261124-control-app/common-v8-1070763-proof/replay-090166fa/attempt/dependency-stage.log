@@ -1,0 +1,11 @@
+{
+  "adapter": {
+    "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v8-1070763-proof/attempt-090166fa97d7ee13b2a8c724ed3e2faa37e99625f55845d52bea5a277e09705a/final-dependencies.json",
+    "sha256": "0316f4bdd4d7e611175eff44b8e1b9345ea8b33aec99c76f3e10fc56664ea49e"
+  },
+  "matched_jars": 8,
+  "runtime_libraries_with_jars": 47,
+  "runtime_jar_paths": 48,
+  "exact_model_files": 4,
+  "source_commit": "10707630765ddbe92544a5a4858d6809295f4015"
+}

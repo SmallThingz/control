@@ -1,0 +1,125 @@
+{
+  "schema": 1,
+  "capture_receipt": {
+    "path": "/workspace/control/.tmp/control-final-107/proof-input-adapter-090166fa/resolved-model/final-shared-jar-proof.json",
+    "sha256": "31c98ceac85acbe75eff72803d12a9a4141365b4edccba11fc6a9cccc0e0eaa6"
+  },
+  "transfer_receipt": {
+    "path": "/workspace/control/.tmp/control-final-107/proof-input-adapter-090166fa/resolved-model/transfer-receipt.json",
+    "sha256": "ce6daa129fbabafed600d46723187b91c0a7136712d1e790f0c004fdae66af3f"
+  },
+  "source_commit": "10707630765ddbe92544a5a4858d6809295f4015",
+  "source_worktree": "/mnt/downloads/dev/ai/control/.worktree/onboarding-final-rd",
+  "source_hashes_sha256": "09f5a840c4d8177b5ab0bdd34c1ff04c41ee9dabc68fada12e7bc0e32e1aa67b",
+  "mapping_sha256": "7b4830c5f844e8c8ed8a8004e50bb4c8f2f5f5587187f0b91b05016ff189c12e",
+  "models": {
+    "module.xml": {
+      "path": "/workspace/control/.tmp/control-final-107/proof-input-adapter-090166fa/resolved-model/module.xml",
+      "sha256": "d93583c248f3a60e46fb97aecf1f938977645fb75e0205c08d0651a9e0b093fd",
+      "rd_path": "/mnt/downloads/dev/ai/control/.worktree/onboarding-final-rd/app/build/intermediates/lint_report_lint_model/uiQa/generateUiQaLintReportModel/module.xml"
+    },
+    "uiQa.xml": {
+      "path": "/workspace/control/.tmp/control-final-107/proof-input-adapter-090166fa/resolved-model/uiQa.xml",
+      "sha256": "e42c411bf5d19732caa6eb7814c2d851bf3a03adaccb0290d3cf053048b93f62",
+      "rd_path": "/mnt/downloads/dev/ai/control/.worktree/onboarding-final-rd/app/build/intermediates/lint_report_lint_model/uiQa/generateUiQaLintReportModel/uiQa.xml"
+    },
+    "uiQa-artifact-libraries.xml": {
+      "path": "/workspace/control/.tmp/control-final-107/proof-input-adapter-090166fa/resolved-model/uiQa-artifact-libraries.xml",
+      "sha256": "d151c10bc5d8f766aafdb9bf76a022bbf9872e461b5927a49d47a776e4379d96",
+      "rd_path": "/mnt/downloads/dev/ai/control/.worktree/onboarding-final-rd/app/build/intermediates/lint_report_lint_model/uiQa/generateUiQaLintReportModel/uiQa-artifact-libraries.xml"
+    },
+    "uiQa-artifact-dependencies.xml": {
+      "path": "/workspace/control/.tmp/control-final-107/proof-input-adapter-090166fa/resolved-model/uiQa-artifact-dependencies.xml",
+      "sha256": "30fac78616ead9bd075c508babc280d77d05ced7e15e5731c62bfe8e1f123cd9",
+      "rd_path": "/mnt/downloads/dev/ai/control/.worktree/onboarding-final-rd/app/build/intermediates/lint_report_lint_model/uiQa/generateUiQaLintReportModel/uiQa-artifact-dependencies.xml"
+    }
+  },
+  "runtime_jars": {
+    "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/07081a68a147c97674259ae0fd9bc408/transformed/tracing-1.2.0/jars/classes.jar": "ba2884d7e9f4e315fe99de295592280a8846a4c8bb4b7eefa5ed1aa52d6b468b",
+    "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/androidx.annotation/annotation-jvm/1.10.0/388cfaa79001d0f024d28f6a13d5a3dfc2f0e18f/annotation-jvm-1.10.0.jar": "ddd072ddbb553178e205517ce777b2f05aa9e412982d9ecb4eedc74f1212f697",
+    "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/androidx.concurrent/concurrent-futures/1.1.0/50b7fb98350d5f42a4e49704b03278542293ba48/concurrent-futures-1.1.0.jar": "0ce067c514a0d1049d1bebdf709e344ed3266fe9744275682937cdcb13334e9e",
+    "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/androidx.lifecycle/lifecycle-common-jvm/2.10.0/2b7a92c746f3339efc533a2da0024e596760f816/lifecycle-common-jvm-2.10.0.jar": "15943082d87bcd78830398fa377f2c8b12643de290d0906ed8e49a2d335ddb54",
+    "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/com.google.guava/listenablefuture/1.0/c949a840a6acbc5268d088e47b04177bf90b3cad/listenablefuture-1.0.jar": "e4ad7607e5c0477c6f890ef26a49cb8d1bb4dffb650bab4502afee64644e3069",
+    "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.4.21/c343e135bd1e7dd94b7ed76b4159068d888d09db/kotlin-stdlib-2.4.21.jar": "bd8250210584cb659847dce9cda660f8e9906e5def7fbebcea93dc6dcb6a88a3",
+    "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/org.jetbrains.kotlinx/kotlinx-coroutines-core-jvm/1.9.0/9beade4c1c1569e4f36cbd2c37e02e3e41502601/kotlinx-coroutines-core-jvm-1.9.0.jar": "ad89c2892235e670f222d819cb3d81188143cb19a05b59df9889ae4269f5c70a",
+    "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/org.jetbrains/annotations/23.0.0/8cc20c07506ec18e0834947b84a864bfc094484e/annotations-23.0.0.jar": "7b0f19724082cbfcbc66e5abea2b9bc92cf08a1ea11e191933ed43801eb3cd05"
+  },
+  "checked_jars": [
+    {
+      "library": "androidx.tracing:tracing:1.2.0@aar",
+      "original_path": "/home/agent/.gradle/caches/9.8.2/transforms/07081a68a147c97674259ae0fd9bc408/transformed/tracing-1.2.0/jars/classes.jar",
+      "final_runtime_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/07081a68a147c97674259ae0fd9bc408/transformed/tracing-1.2.0/jars/classes.jar",
+      "sha256": "ba2884d7e9f4e315fe99de295592280a8846a4c8bb4b7eefa5ed1aa52d6b468b",
+      "requested_types": 1
+    },
+    {
+      "library": "androidx.annotation:annotation-jvm:1.10.0@jar",
+      "original_path": "/home/agent/.gradle/caches/modules-2/files-2.1/androidx.annotation/annotation-jvm/1.10.0/388cfaa79001d0f024d28f6a13d5a3dfc2f0e18f/annotation-jvm-1.10.0.jar",
+      "final_runtime_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/androidx.annotation/annotation-jvm/1.10.0/388cfaa79001d0f024d28f6a13d5a3dfc2f0e18f/annotation-jvm-1.10.0.jar",
+      "sha256": "ddd072ddbb553178e205517ce777b2f05aa9e412982d9ecb4eedc74f1212f697",
+      "requested_types": 8
+    },
+    {
+      "library": "androidx.concurrent:concurrent-futures:1.1.0@jar",
+      "original_path": "/home/agent/.gradle/caches/modules-2/files-2.1/androidx.concurrent/concurrent-futures/1.1.0/50b7fb98350d5f42a4e49704b03278542293ba48/concurrent-futures-1.1.0.jar",
+      "final_runtime_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/androidx.concurrent/concurrent-futures/1.1.0/50b7fb98350d5f42a4e49704b03278542293ba48/concurrent-futures-1.1.0.jar",
+      "sha256": "0ce067c514a0d1049d1bebdf709e344ed3266fe9744275682937cdcb13334e9e",
+      "requested_types": 6
+    },
+    {
+      "library": "androidx.lifecycle:lifecycle-common-jvm:2.10.0@jar",
+      "original_path": "/home/agent/.gradle/caches/modules-2/files-2.1/androidx.lifecycle/lifecycle-common-jvm/2.10.0/2b7a92c746f3339efc533a2da0024e596760f816/lifecycle-common-jvm-2.10.0.jar",
+      "final_runtime_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/androidx.lifecycle/lifecycle-common-jvm/2.10.0/2b7a92c746f3339efc533a2da0024e596760f816/lifecycle-common-jvm-2.10.0.jar",
+      "sha256": "15943082d87bcd78830398fa377f2c8b12643de290d0906ed8e49a2d335ddb54",
+      "requested_types": 2
+    },
+    {
+      "library": "com.google.guava:listenablefuture:1.0@jar",
+      "original_path": "/home/agent/.gradle/caches/modules-2/files-2.1/com.google.guava/listenablefuture/1.0/c949a840a6acbc5268d088e47b04177bf90b3cad/listenablefuture-1.0.jar",
+      "final_runtime_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/com.google.guava/listenablefuture/1.0/c949a840a6acbc5268d088e47b04177bf90b3cad/listenablefuture-1.0.jar",
+      "sha256": "e4ad7607e5c0477c6f890ef26a49cb8d1bb4dffb650bab4502afee64644e3069",
+      "requested_types": 1
+    },
+    {
+      "library": "org.jetbrains.kotlin:kotlin-stdlib:2.4.21@jar",
+      "original_path": "/home/agent/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.4.21/c343e135bd1e7dd94b7ed76b4159068d888d09db/kotlin-stdlib-2.4.21.jar",
+      "final_runtime_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.4.21/c343e135bd1e7dd94b7ed76b4159068d888d09db/kotlin-stdlib-2.4.21.jar",
+      "sha256": "bd8250210584cb659847dce9cda660f8e9906e5def7fbebcea93dc6dcb6a88a3",
+      "requested_types": 41
+    },
+    {
+      "library": "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.9.0@jar",
+      "original_path": "/home/agent/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlinx/kotlinx-coroutines-core-jvm/1.9.0/9beade4c1c1569e4f36cbd2c37e02e3e41502601/kotlinx-coroutines-core-jvm-1.9.0.jar",
+      "final_runtime_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/org.jetbrains.kotlinx/kotlinx-coroutines-core-jvm/1.9.0/9beade4c1c1569e4f36cbd2c37e02e3e41502601/kotlinx-coroutines-core-jvm-1.9.0.jar",
+      "sha256": "ad89c2892235e670f222d819cb3d81188143cb19a05b59df9889ae4269f5c70a",
+      "requested_types": 14
+    },
+    {
+      "library": "org.jetbrains:annotations:23.0.0@jar",
+      "original_path": "/home/agent/.gradle/caches/modules-2/files-2.1/org.jetbrains/annotations/23.0.0/8cc20c07506ec18e0834947b84a864bfc094484e/annotations-23.0.0.jar",
+      "final_runtime_path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/org.jetbrains/annotations/23.0.0/8cc20c07506ec18e0834947b84a864bfc094484e/annotations-23.0.0.jar",
+      "sha256": "7b0f19724082cbfcbc66e5abea2b9bc92cf08a1ea11e191933ed43801eb3cd05",
+      "requested_types": 2
+    }
+  ],
+  "final_package_dependencies": 48,
+  "final_runtime_libraries_with_jars": 47,
+  "final_runtime_jar_paths": 48,
+  "build_source_binding": {
+    "snapshot": {
+      "path": "/workspace/control/.tmp/control-final-107/proof-input-adapter-090166fa/snapshot.json",
+      "sha256": "e81d6fc3f4359c878cdfe109ee886b71eb219f8728e7d6418e7a12ef83e2c4b0"
+    },
+    "provenance": {
+      "path": "/workspace/control/.tmp/control-final-107/proof-input-adapter-090166fa/provenance.json",
+      "sha256": "2c75804b5a7ccfa52ca02c5ac30dc72eb6bc392c7f5f5b99675958f73094a3b0"
+    }
+  },
+  "derivation": "Schema adapter from actual final RD capture; captured actual_sha256 values, never expected/cloud hashes, populate runtime_jars. Mapping association is via the same source commit/worktree and earlier immutable completed-QA snapshot.",
+  "observation_boundary": "This adapter verifies the supplied new capture, XML, retained original jars and bound provenance. Capture authorship is recorded in the input packet; this adapter performs no RD observations.",
+  "source_bindings": {
+    "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v8-1070763-proof/attempt-090166fa97d7ee13b2a8c724ed3e2faa37e99625f55845d52bea5a277e09705a/prepare_final_dependencies.py": "675483982454e8340e3ab1ea3b09ec268241fd0496ef7613142228ed891a74ff",
+    "/workspace/control/scripts/qa_shared_abi.py": "e9570ca724a373df5f9e543cbbe51b2db7e82a90ca5968ecc208fba4d1318203",
+    "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v8-1070763-proof/attempt-090166fa97d7ee13b2a8c724ed3e2faa37e99625f55845d52bea5a277e09705a/typed/final-shared-jar-request.json": "1224f3060fcf0f3948b1c9e14eb25d44f52b47f459bb9efec0c091672a6e36bf"
+  }
+}

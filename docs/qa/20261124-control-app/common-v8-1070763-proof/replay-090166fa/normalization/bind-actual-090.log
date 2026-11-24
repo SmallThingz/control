@@ -1,0 +1,12 @@
+{
+  "status": "BOUND_NOT_REPLAYED",
+  "attempt": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v8-1070763-proof/attempt-090166fa97d7ee13b2a8c724ed3e2faa37e99625f55845d52bea5a277e09705a",
+  "bindings": {
+    "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v8-1070763-proof/attempt-090166fa97d7ee13b2a8c724ed3e2faa37e99625f55845d52bea5a277e09705a/bindings.json",
+    "sha256": "3b91b802d18aceb9aef7a0bcbbfcb59b7122e6c86a0d0a921f6927c196cf94c3",
+    "bytes": 5779
+  },
+  "replay_executed": false,
+  "new_candidate_acceptance": false,
+  "final_campaign_acceptance": false
+}
