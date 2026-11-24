@@ -148,6 +148,14 @@ internal sealed interface PhoneMcpProviderRequest {
         override val op = "discover"
     }
 
+    enum class PluginMode(val wireValue: String) {
+        ACTIVE("active"), INACTIVE("inactive")
+    }
+
+    data class Plugins(val mode: PluginMode, val showTools: Boolean = false) : PhoneMcpProviderRequest {
+        override val op = "plugins"
+    }
+
     data class RequestEnable(val provider: String) : PhoneMcpProviderRequest {
         override val op = "request_enable"
     }
@@ -178,6 +186,17 @@ internal sealed interface PhoneMcpProviderRequest {
             if (op == "providers" || op == "discover") {
                 require(keys == setOf("op"))
                 return if (op == "providers") Providers else Discover
+            }
+            if (op == "plugins") {
+                require(keys == setOf("op", "mode") || keys == setOf("op", "mode", "show_tools"))
+                val mode = PluginMode.entries.firstOrNull { it.wireValue == body.opt("mode") }
+                    ?: throw IllegalArgumentException("Invalid plugin mode")
+                val showTools = if (body.has("show_tools")) {
+                    body.opt("show_tools") as? Boolean
+                        ?: throw IllegalArgumentException("Invalid plugin tools option")
+                } else false
+                require(mode == PluginMode.ACTIVE || !showTools)
+                return Plugins(mode, showTools)
             }
             val provider = body.opt("provider") as? String
                 ?: throw IllegalArgumentException("Invalid provider ID")

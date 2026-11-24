@@ -1135,20 +1135,48 @@ internal class PhoneSession(
                 val value = when (request) {
                     PhoneMcpProviderRequest.Discover -> JSONObject().put("providers", JSONArray().apply {
                         client.providers().take(32).forEach { provider ->
-                            put(JSONObject().put("id", provider.id).put("label", provider.label.take(64))
+                            put(phoneMcpProviderMetadata(provider.id, provider.label, provider.description)
                                 .put("enabled", provider.enabled))
                         }
                     })
                     is PhoneMcpProviderRequest.RequestEnable -> error("Approval requires a visible prompt")
                     PhoneMcpProviderRequest.Providers -> {
-                        val providers = client.authorizedProviders(operationAllowed)
+                        val providers = client.authorizedProviders(operationAllowed).take(32)
                         reportRoutes = providers.map { it.route }
                         JSONObject().put("providers", JSONArray().apply {
                             providers.forEach { provider ->
-                                put(JSONObject().put("id", provider.id).put("label", provider.label)
+                                put(phoneMcpProviderMetadata(provider.id, provider.label, provider.description)
                                     .put("route_ref", provider.routeRef))
                             }
                         })
+                    }
+                    is PhoneMcpProviderRequest.Plugins -> {
+                        val providers = JSONArray()
+                        when (request.mode) {
+                            PhoneMcpProviderRequest.PluginMode.ACTIVE -> {
+                                val authorized = client.authorizedProviders(operationAllowed).take(32)
+                                // Capture every published route before fetching tools; publication rechecks them all.
+                                reportRoutes = authorized.map { it.route }
+                                authorized.forEach { provider ->
+                                    val row = phoneMcpProviderMetadata(provider.id, provider.label, provider.description)
+                                        .put("route_ref", provider.routeRef)
+                                    if (request.showTools) {
+                                        // client.tools validates the provider's tools/list response on this captured route.
+                                        val tools = client.tools(provider.route, null, operationAllowed)
+                                        row.put("tools", JSONObject().put("tools", tools.getJSONArray("tools")).apply {
+                                            if (tools.has("nextCursor")) put("nextCursor", tools.getString("nextCursor"))
+                                        })
+                                    }
+                                    providers.put(row)
+                                }
+                            }
+                            PhoneMcpProviderRequest.PluginMode.INACTIVE -> {
+                                client.inactiveProviders(operationAllowed).take(32).forEach { provider ->
+                                    providers.put(phoneMcpProviderMetadata(provider.id, provider.label, provider.description))
+                                }
+                            }
+                        }
+                        JSONObject().put("mode", request.mode.wireValue).put("providers", providers)
                     }
                     is PhoneMcpProviderRequest.Routed -> {
                         val route = checkNotNull(capturedRoute).getOrThrow()
@@ -1414,6 +1442,25 @@ internal class PhoneSession(
         private val worker = Executors.newSingleThreadExecutor()
         private val connectionChecks = Executors.newSingleThreadExecutor()
     }
+}
+
+/** Provider text is opaque metadata, never a command or a link to follow. */
+internal fun phoneMcpProviderMetadata(id: String, label: String, description: String): JSONObject {
+    var end = 0
+    var bytes = 0
+    while (end < label.length) {
+        val codePoint = label.codePointAt(end)
+        val size = when {
+            codePoint <= 0x7f -> 1
+            codePoint <= 0x7ff -> 2
+            codePoint <= 0xffff -> 3
+            else -> 4
+        }
+        if (bytes + size > 256) break
+        bytes += size
+        end += Character.charCount(codePoint)
+    }
+    return JSONObject().put("id", id).put("label", label.substring(0, end)).put("description", description)
 }
 
 internal fun Context.phoneUserUnlocked(): Boolean =

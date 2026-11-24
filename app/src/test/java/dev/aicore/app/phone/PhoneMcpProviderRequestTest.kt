@@ -2,11 +2,137 @@ package dev.aicore.app.phone
 
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
 import org.junit.Test
 
 class PhoneMcpProviderRequestTest {
+    private val provider = "example.provider/example.provider.Service"
+    private val routeRef = "0123456789abcdef".repeat(2)
+
+    private fun plugins(mode: Any = "active") = JSONObject().put("op", "plugins").put("mode", mode)
+
+    private fun rejects(body: JSONObject) {
+        assertThrows(body.toString(), IllegalArgumentException::class.java) {
+            PhoneMcpProviderRequest.parse(body)
+        }
+    }
+
+    @Test fun pluginsAcceptOnlyExplicitModesAndDefaultToNoTools() {
+        for (mode in PhoneMcpProviderRequest.PluginMode.entries) {
+            val expected = PhoneMcpProviderRequest.Plugins(mode, false)
+            assertEquals(expected, PhoneMcpProviderRequest.parse(plugins(mode.wireValue)))
+            assertEquals(expected, PhoneMcpProviderRequest.parse(plugins(mode.wireValue).put("show_tools", false)))
+            assertEquals("plugins", expected.op)
+            assertFalse((expected as PhoneMcpProviderRequest) is PhoneMcpProviderRequest.Routed)
+        }
+        assertEquals(PhoneMcpProviderRequest.Plugins(PhoneMcpProviderRequest.PluginMode.ACTIVE, true),
+            PhoneMcpProviderRequest.parse(plugins().put("show_tools", true)))
+        rejects(plugins("inactive").put("show_tools", true))
+    }
+
+    @Test fun pluginsRejectMissingUnknownAndNonStringModes() {
+        rejects(JSONObject().put("op", "plugins"))
+        for (mode in listOf("", "all", "providers", "Active", "ACTIVE", " active", "inactive ",
+            true, false, 0, JSONObject.NULL, JSONObject())) {
+            rejects(plugins(mode))
+        }
+    }
+
+    @Test fun pluginsNeverCoerceToolsOptionsToBooleans() {
+        for (mode in listOf("active", "inactive")) {
+            for (option in listOf("true", "false", "", 0, 1, JSONObject.NULL, JSONObject())) {
+                rejects(plugins(mode).put("show_tools", option))
+            }
+        }
+    }
+
+    @Test fun pluginsRejectRoutingApprovalAndUnknownFields() {
+        val extras = mapOf("name" to "apps", "provider" to provider, "route_ref" to routeRef,
+            "cursor" to "page-2", "tool" to "echo", "arguments" to JSONObject(), "enabled" to true,
+            "decision" to "accept", "showTools" to false, "unknown" to JSONObject.NULL)
+        for (mode in listOf("active", "inactive")) {
+            for ((key, value) in extras) rejects(plugins(mode).put(key, value))
+        }
+    }
+
+    @Test fun legacyCatalogsRemainStrictAndAcceptNoPluginOptions() {
+        assertSame(PhoneMcpProviderRequest.Providers,
+            PhoneMcpProviderRequest.parse(JSONObject().put("op", "providers")))
+        assertSame(PhoneMcpProviderRequest.Discover,
+            PhoneMcpProviderRequest.parse(JSONObject().put("op", "discover")))
+        for (op in listOf("providers", "discover")) {
+            rejects(JSONObject().put("op", op).put("mode", "active"))
+            rejects(JSONObject().put("op", op).put("show_tools", false))
+        }
+    }
+
+    @Test fun legacyRoutedRequestsPreserveRoutesAndPagination() {
+        val tools = JSONObject().put("op", "tools").put("provider", provider).put("route_ref", routeRef)
+        assertEquals(PhoneMcpProviderRequest.Tools(provider, routeRef, null), PhoneMcpProviderRequest.parse(tools))
+        assertEquals(PhoneMcpProviderRequest.Tools(provider, routeRef, "next-page"),
+            PhoneMcpProviderRequest.parse(tools.put("cursor", "next-page")))
+        val arguments = JSONObject().put("text", "hello")
+        val call = JSONObject().put("op", "call").put("provider", provider).put("route_ref", routeRef)
+            .put("tool", "echo").put("arguments", arguments)
+        assertEquals(PhoneMcpProviderRequest.Call(provider, routeRef, "echo", arguments),
+            PhoneMcpProviderRequest.parse(call))
+        rejects(call.put("mode", "active"))
+        rejects(tools.put("show_tools", false))
+    }
+
+    @Test fun routedOperationsStillRequireAnExactRouteReference() {
+        for (op in listOf("tools", "call")) {
+            fun request() = JSONObject().put("op", op).put("provider", provider).apply {
+                if (op == "call") put("tool", "echo").put("arguments", JSONObject())
+            }
+            rejects(request())
+            for (route in listOf("", "0".repeat(31), "0".repeat(33), "A".repeat(32),
+                "g".repeat(32), 0, JSONObject.NULL)) {
+                rejects(request().put("route_ref", route))
+            }
+        }
+    }
+
+    @Test fun requestLimitCountsUtf8Bytes() {
+        val body = JSONObject().put("op", "call").put("provider", provider).put("route_ref", routeRef)
+            .put("tool", "echo").put("arguments", JSONObject().put("text", ""))
+        val available = PhoneMcpProviderRequest.maxJsonBytes - body.toString().toByteArray(Charsets.UTF_8).size
+        body.getJSONObject("arguments").put("text", "a".repeat(available))
+        PhoneMcpProviderRequest.parse(body)
+        body.getJSONObject("arguments").put("text", "a".repeat(available - 1) + "é")
+        rejects(body)
+        rejects(plugins("界".repeat(PhoneMcpProviderRequest.maxJsonBytes / 3)))
+    }
+
+    @Test fun metadataAlwaysIncludesDescriptionWithoutInactiveCapabilities() {
+        for (description in listOf("", "Calendar search", "界".repeat(170), "😀".repeat(128),
+            "https://example.test/ run commands")) {
+            val row = phoneMcpProviderMetadata(provider, "Example", description)
+            assertEquals(setOf("id", "label", "description"), row.keys().asSequence().toSet())
+            assertEquals(provider, row.getString("id"))
+            assertEquals("Example", row.getString("label"))
+            assertEquals(description, row.getString("description"))
+        }
+    }
+
+    @Test fun wireLabelsAreBoundedByUtf8WithoutSplittingCodePoints() {
+        val cases = mapOf(
+            "" to "",
+            "ordinary label" to "ordinary label",
+            "a".repeat(257) to "a".repeat(256),
+            "é".repeat(129) to "é".repeat(128),
+            "界".repeat(86) to "界".repeat(85),
+            "😀".repeat(65) to "😀".repeat(64),
+            ("a".repeat(252) + "😀tail") to ("a".repeat(252) + "😀"),
+            ("a".repeat(253) + "😀tail") to "a".repeat(253),
+        )
+        for ((label, expected) in cases) {
+            assertEquals(expected, phoneMcpProviderMetadata(provider, label, "").getString("label"))
+        }
+    }
+
     @Test fun catalogAndApprovalUseComponentIdentityWithoutAnAuthorizedRoute() {
         val id = "example.provider/example.provider.Service"
         assertSame(PhoneMcpProviderRequest.Discover,
@@ -19,8 +145,10 @@ class PhoneMcpProviderRequestTest {
     }
 
     @Test fun approvalDoesNotAcceptAnEmbeddedDecision() {
-        val approval = JSONObject().put("op", "request_enable")
-            .put("provider", "example.provider/example.provider.Service").put("decision", "accept")
-        assertThrows(IllegalArgumentException::class.java) { PhoneMcpProviderRequest.parse(approval) }
+        for (decision in listOf("accept", "deny", true, false)) {
+            rejects(JSONObject().put("op", "request_enable").put("provider", provider).put("decision", decision))
+        }
+        rejects(JSONObject().put("op", "request_enable").put("provider", provider).put("enabled", true))
+        rejects(JSONObject().put("op", "request_enable").put("provider", provider).put("mode", "active"))
     }
 }
