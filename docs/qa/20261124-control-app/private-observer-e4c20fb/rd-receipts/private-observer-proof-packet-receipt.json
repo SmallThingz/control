@@ -1,0 +1,37 @@
+{
+  "R": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd",
+  "class_count": 42,
+  "library_commit": "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+  "manifest": {
+    "bytes": 22447,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/.tmp/private-observer-e4c20fb-20261124/proof-packet/transfer-manifest.json",
+    "sha256": "243cc0460074262cf802a5eff6b5a50c1635bdebf42ae3d8e035da40ea2ac807",
+    "stable_during_hash": true
+  },
+  "model_count": 8,
+  "model_origin": "Retained exact successful e4 QA models; no model-generation task requested",
+  "no_device_actions": true,
+  "observed_jar_rows": 101,
+  "packet": {
+    "bytes": 2540264,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/.tmp/private-observer-e4c20fb-20261124/private-observer-proof-packet.tar.gz",
+    "sha256": "dee54dcd5014a349b3c7b97710a4bb50ed824a7f3255ba75a9b6986f0c7f8804",
+    "stable_during_hash": true
+  },
+  "raw_apk": {
+    "bytes": 823929,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/app/build/outputs/apk/androidTest/uiQa/app-uiQa-androidTest.apk",
+    "sha256": "68d27d8d465244969ef6cc16608421a490197c0b7182c92a49104a294a9d3190",
+    "stable_during_hash": true
+  },
+  "runtime_or_abi_acceptance": false,
+  "signed_observer_pending": true,
+  "snapshot": {
+    "bytes": 28312,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/.tmp/private-observer-e4c20fb-20261124/proof-packet/snapshot.json",
+    "sha256": "b3596399402c64a4c8bc39312d292c5e88e38adb99972681aaa6acb7de01776c",
+    "stable_during_hash": true
+  },
+  "source_commit": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9",
+  "target_qa_sha256": "f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e"
+}

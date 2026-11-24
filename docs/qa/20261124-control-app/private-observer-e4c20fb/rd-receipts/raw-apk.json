@@ -1,0 +1,17 @@
+{
+  "library_commit": "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+  "raw": {
+    "bytes": 823929,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/app/build/outputs/apk/androidTest/uiQa/app-uiQa-androidTest.apk",
+    "sha256": "68d27d8d465244969ef6cc16608421a490197c0b7182c92a49104a294a9d3190",
+    "stable_during_hash": true
+  },
+  "retained": {
+    "bytes": 823929,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/private-observer-e4c20fb-rd/.tmp/private-observer-e4c20fb-20261124/artifacts/control-private-observer-gradle.apk",
+    "sha256": "68d27d8d465244969ef6cc16608421a490197c0b7182c92a49104a294a9d3190",
+    "stable_during_hash": true
+  },
+  "runner": "private",
+  "source_commit": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9"
+}
