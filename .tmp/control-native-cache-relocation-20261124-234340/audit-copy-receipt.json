@@ -1,0 +1,63 @@
+{
+  "schema": "cache-relocation-public-audit-copy-v1",
+  "created_utc": "2026-11-24T23:45:08.490337+00:00",
+  "relocation_receipt_sha256": "0ef508ff4d835c50c2b9e000f0b44fb490bc39eafa85a6169bea64b0825c02d2",
+  "files": [
+    {
+      "original": "/dev/shm/control-native-cache-relocation-20261124-234340/.tmp/host-release-build-before.json",
+      "retained": "/workspace/control/.tmp/control-native-cache-relocation-20261124-234340/host-release-build-before.json",
+      "bytes": 122232,
+      "sha256": "ef6bc64d1b76e0c48a728be4dd97e5f7122953bb713a57316af4fbdd5a9d715e"
+    },
+    {
+      "original": "/dev/shm/control-native-cache-relocation-20261124-234340/.tmp/arm64-release-rmcp-before.json",
+      "retained": "/workspace/control/.tmp/control-native-cache-relocation-20261124-234340/arm64-release-rmcp-before.json",
+      "bytes": 5397,
+      "sha256": "e9c22f366756a3367d33dc94f25128a4484089e991731c524fa0e331afe87d79"
+    },
+    {
+      "original": "/dev/shm/control-native-cache-relocation-20261124-234340/.tmp/host-release-build-copy-verified.json",
+      "retained": "/workspace/control/.tmp/control-native-cache-relocation-20261124-234340/host-release-build-copy-verified.json",
+      "bytes": 622,
+      "sha256": "ca1e8a97010ca8376a85411621e99230c99492840e6cac70606c569eb42a4d02"
+    },
+    {
+      "original": "/dev/shm/control-native-cache-relocation-20261124-234340/.tmp/host-release-build-exchange-verified.json",
+      "retained": "/workspace/control/.tmp/control-native-cache-relocation-20261124-234340/host-release-build-exchange-verified.json",
+      "bytes": 508,
+      "sha256": "a86d7cb89a65ac454f1f06417429ed22b7bd86ba47f45fb3aadbc22197017b95"
+    },
+    {
+      "original": "/dev/shm/control-native-cache-relocation-20261124-234340/.tmp/host-release-build-complete.json",
+      "retained": "/workspace/control/.tmp/control-native-cache-relocation-20261124-234340/host-release-build-complete.json",
+      "bytes": 770,
+      "sha256": "f0d9aecb689cbd349e5b5e23ce0068d7905305df3fe1520f50f5ae3e8b1a5234"
+    },
+    {
+      "original": "/dev/shm/control-native-cache-relocation-20261124-234340/.tmp/arm64-release-rmcp-copy-verified.json",
+      "retained": "/workspace/control/.tmp/control-native-cache-relocation-20261124-234340/arm64-release-rmcp-copy-verified.json",
+      "bytes": 649,
+      "sha256": "792280acfe0cdc940846f1fecbe38a31461322ed9e12124bbfa459a1e617d697"
+    },
+    {
+      "original": "/dev/shm/control-native-cache-relocation-20261124-234340/.tmp/arm64-release-rmcp-exchange-verified.json",
+      "retained": "/workspace/control/.tmp/control-native-cache-relocation-20261124-234340/arm64-release-rmcp-exchange-verified.json",
+      "bytes": 562,
+      "sha256": "0885f18d746d214e7aa520ad6d038f99d8d2ae6ce9d2447262b9852b6847e981"
+    },
+    {
+      "original": "/dev/shm/control-native-cache-relocation-20261124-234340/.tmp/arm64-release-rmcp-complete.json",
+      "retained": "/workspace/control/.tmp/control-native-cache-relocation-20261124-234340/arm64-release-rmcp-complete.json",
+      "bytes": 793,
+      "sha256": "a85ee08d6b7095e3b9d4832b37811f731d82f907df7ec9194458c33d06e83834"
+    },
+    {
+      "original": "/dev/shm/control-native-cache-relocation-20261124-234340/.tmp/relocate.py",
+      "retained": "/workspace/control/.tmp/control-native-cache-relocation-20261124-234340/relocate.py",
+      "bytes": 6811,
+      "sha256": "9ec501d1a9dcef283ad3ee5ef1acf101d8c58b51d1f8d4d1f63eda429bb3c702"
+    }
+  ],
+  "final_original_symlink_resolutions_verified": true,
+  "overlay_free_after_small_audit_copies": 141385728
+}

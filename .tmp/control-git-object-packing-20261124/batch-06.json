@@ -1,0 +1,106 @@
+{
+  "cat_file_stdout_sha256": "05c3e34ecffff0b338ffaae2bb2cfb44349ce850424a2115669086e0505c139d",
+  "completed_ns": 1795563266431449433,
+  "free_after": 1654784,
+  "free_before": 479232,
+  "head_after": "74f5fa7978e682a8c3bbb487544dddd5d8350bd1",
+  "head_before": "74f5fa7978e682a8c3bbb487544dddd5d8350bd1",
+  "head_unchanged": true,
+  "index_after_sha256": "335f5db0c53752d0ddc784d438a74fbe5db0c395aef677011450ea32bfa78033",
+  "index_before_sha256": "335f5db0c53752d0ddc784d438a74fbe5db0c395aef677011450ea32bfa78033",
+  "index_bytes": 6476,
+  "index_sha256": "f669bb358703344697729012435bde4535906db122d30831cccbff5964cd48e7",
+  "index_unchanged": true,
+  "inventory": {
+    "path": "/workspace/control/.tmp/control-git-object-packing-20261124/batch-06.objects.json",
+    "sha256": "b198544cfb78d5828bcc45de1ccab622f638ab4b88d9363d4779f475033e519f"
+  },
+  "loose_allocated_bytes": 1007616,
+  "loose_compressed_bytes": 408578,
+  "object_ids_sha256": "8ab946f15f38deac5ca6fa66f0cdce113bf57440bc5f2c2662d16b038cdf4a6d",
+  "object_readback_exit_code": 0,
+  "objects": 193,
+  "objects_full_content_readback_sha1_verified": 193,
+  "old_pack_files": {
+    "multi-pack-index": {
+      "bytes": 396600,
+      "sha256": "a8e009fece45f65d6137252d7bcc9ff4148a0bf5d05bc5277e8b1c48b1066391"
+    },
+    "pack-0d55c7027e0698a56595b7b51d5603da1927a5eb.idx": {
+      "bytes": 14120,
+      "sha256": "694554823dcff177a87779f999ac92e4cec5b5c308b69e93af224250ae25f87a"
+    },
+    "pack-0d55c7027e0698a56595b7b51d5603da1927a5eb.pack": {
+      "bytes": 1030676,
+      "sha256": "9358fda93b8ed2b29899483892f2b9731df55e76919f7da117cdddac4e178bea"
+    },
+    "pack-0d55c7027e0698a56595b7b51d5603da1927a5eb.rev": {
+      "bytes": 1916,
+      "sha256": "5e0ec170c91be06a48999cf2857a731da7194944c01e8870b8a19eda9df5a1c0"
+    },
+    "pack-12cb2af2c4cc24117684d19909d09316d010c3e6.idx": {
+      "bytes": 381424,
+      "sha256": "2d018750099a2d0be46a0b85eac43bcabeb2edbc50fc0a9a38a630194e349f41"
+    },
+    "pack-12cb2af2c4cc24117684d19909d09316d010c3e6.pack": {
+      "bytes": 24191004,
+      "sha256": "6f5e92911b6cc1c307550b5b7e5b128217606175b5be37cb7cbedbd5c8a23030"
+    },
+    "pack-12cb2af2c4cc24117684d19909d09316d010c3e6.rev": {
+      "bytes": 54388,
+      "sha256": "1c483713c23f0b1f72575e5ba8fe6fc42cdca26073f9a1e3f3afd66f8a23766e"
+    },
+    "pack-e56ec8281e96828f37b964441aabdbf0442fdf26.idx": {
+      "bytes": 3004,
+      "sha256": "d073f6c68a242ea4666c4ef09c5633e1abd8088b9f236648e5c7390410c84932"
+    },
+    "pack-e56ec8281e96828f37b964441aabdbf0442fdf26.mtimes": {
+      "bytes": 328,
+      "sha256": "9beee201c7e36bbcd2e89b01fa09f0dfae53e14f499bc8952d9bd3cbac9ebd02"
+    },
+    "pack-e56ec8281e96828f37b964441aabdbf0442fdf26.pack": {
+      "bytes": 118691,
+      "sha256": "26f584f0881299714846e55f825fb183dbb95c1d1fc8379316354b9075183801"
+    },
+    "pack-e56ec8281e96828f37b964441aabdbf0442fdf26.rev": {
+      "bytes": 328,
+      "sha256": "2008413348779914cf1381f44409e383f1e718ff03b78052c8176fe3373fb3c0"
+    }
+  },
+  "original_loose_copies_remaining": 0,
+  "pack_bytes": 291933,
+  "pack_command": [
+    "git",
+    "pack-objects",
+    "--threads=1",
+    "--compression=9",
+    "--window=10",
+    "--depth=50",
+    "/workspace/control/.git/objects/pack/pack"
+  ],
+  "pack_contains_exact_inventory": true,
+  "pack_exit_code": 0,
+  "pack_hash": "97aef1d178d772259595fa1cfc31373acd61bea9",
+  "pack_sha256": "53ca9a27f194347eb1802bfa22a2cf6e7dcc254b4c6efd46cbc75159e46e84d2",
+  "pack_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "prior_pack_files_unchanged_after": true,
+  "prior_pack_files_unchanged_before_prune": true,
+  "prune_packed_command": [
+    "git",
+    "prune-packed"
+  ],
+  "prune_packed_exit_code": 0,
+  "prune_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "prune_stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "refs_after_sha256": "555866b5a6af6065e298c147520ea75ca218db8ee59731c5470917ab4ae3bf18",
+  "refs_before_sha256": "555866b5a6af6065e298c147520ea75ca218db8ee59731c5470917ab4ae3bf18",
+  "refs_unchanged": true,
+  "repo": "/workspace/control",
+  "schema": "control-explicit-loose-object-pack-v1",
+  "scope": "No gc, unreachable prune, history/ref/index rewrite, cache or canonical artifact removal. Standard prune-packed removes redundant loose copies only after pack verification.",
+  "space_gained_bytes": 1175552,
+  "status": "PACK_VERIFIED_REDUNDANT_LOOSE_PRUNED_ALL_ORIGINAL_CONTENT_READBACK",
+  "verify_exit_code": 0,
+  "verify_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "verify_stdout_sha256": "21d184fa4047c99652fb1ea1804feeae6ebe1821166f91bea4600d2216b98a40"
+}

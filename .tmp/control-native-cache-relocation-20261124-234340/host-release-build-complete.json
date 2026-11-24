@@ -1,0 +1,14 @@
+{
+  "RAM_destination": "/dev/shm/control-native-cache-relocation-20261124-234340/.tmp/host-release-build",
+  "finished_utc": "2026-11-24T23:44:47.467278+00:00",
+  "full_sha256_permissions_ownership_mtime_xattrs_verified": true,
+  "last_cloud_writer_check_utc": "2026-11-24T23:44:46.956312+00:00",
+  "logical_file_bytes": 102252287,
+  "manifest_path": "/dev/shm/control-native-cache-relocation-20261124-234340/.tmp/host-release-build-before.json",
+  "manifest_sha256": "ef6bc64d1b76e0c48a728be4dd97e5f7122953bb713a57316af4fbdd5a9d715e",
+  "only_verified_original_cache_copy_removed": true,
+  "original_is_symlink": true,
+  "original_path": "/workspace/control/app/build/native/phone-bridge/release/build",
+  "verified_directories": 166,
+  "verified_regular_files": 301
+}

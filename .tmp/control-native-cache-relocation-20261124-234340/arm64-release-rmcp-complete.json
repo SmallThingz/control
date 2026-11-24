@@ -1,0 +1,14 @@
+{
+  "RAM_destination": "/dev/shm/control-native-cache-relocation-20261124-234340/.tmp/arm64-release-rmcp",
+  "finished_utc": "2026-11-24T23:44:47.890794+00:00",
+  "full_sha256_permissions_ownership_mtime_xattrs_verified": true,
+  "last_cloud_writer_check_utc": "2026-11-24T23:44:47.720292+00:00",
+  "logical_file_bytes": 37774666,
+  "manifest_path": "/dev/shm/control-native-cache-relocation-20261124-234340/.tmp/arm64-release-rmcp-before.json",
+  "manifest_sha256": "e9c22f366756a3367d33dc94f25128a4484089e991731c524fa0e331afe87d79",
+  "only_verified_original_cache_copy_removed": true,
+  "original_is_symlink": true,
+  "original_path": "/workspace/control/app/build/native/phone-bridge/aarch64-linux-android/release/build/rmcp",
+  "verified_directories": 8,
+  "verified_regular_files": 14
+}

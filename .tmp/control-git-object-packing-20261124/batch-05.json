@@ -1,0 +1,13 @@
+{
+  "repo": "/workspace/control",
+  "objects": 269,
+  "loose_compressed_bytes": 438767,
+  "pack_hash": "8f7fcc4da34af306f5873d21578a7937ad626854",
+  "pack_bytes": 294023,
+  "verify_exit_code": 0,
+  "prune_packed_exit_code": 0,
+  "object_readback_exit_code": 0,
+  "free_before": 1994752,
+  "free_after": 3604480,
+  "scope": "Git object repacking only; no refs, commits, worktree files, APKs, caches or evidence files removed"
+}
