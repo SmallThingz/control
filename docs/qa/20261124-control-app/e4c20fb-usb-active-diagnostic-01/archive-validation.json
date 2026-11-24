@@ -1,0 +1,213 @@
+{
+  "schema": "control-usb-active-diagnostic-archive-validation-v1",
+  "status": "PASS",
+  "checks_passed": 50,
+  "checks_failed": 0,
+  "checks": [
+    {
+      "name": "exact_four_small_receipts_19792bytes",
+      "pass": true
+    },
+    {
+      "name": "exact_receipt:terminal.json",
+      "pass": true
+    },
+    {
+      "name": "exact_receipt:root-reconciliation.json",
+      "pass": true
+    },
+    {
+      "name": "exact_receipt:retrieval.json",
+      "pass": true
+    },
+    {
+      "name": "exact_receipt:diagnostic-report.json",
+      "pass": true
+    },
+    {
+      "name": "json_parse:junit-extract.json",
+      "pass": true
+    },
+    {
+      "name": "json_parse:source-inventory.json",
+      "pass": true
+    },
+    {
+      "name": "json_parse:receipt-sources.json",
+      "pass": true
+    },
+    {
+      "name": "json_parse:public-receipt.json",
+      "pass": true
+    },
+    {
+      "name": "json_parse:receipts/root-reconciliation.json",
+      "pass": true
+    },
+    {
+      "name": "json_parse:receipts/diagnostic-report.json",
+      "pass": true
+    },
+    {
+      "name": "json_parse:receipts/terminal.json",
+      "pass": true
+    },
+    {
+      "name": "json_parse:receipts/retrieval.json",
+      "pass": true
+    },
+    {
+      "name": "raw_canonical_size_hash",
+      "pass": true
+    },
+    {
+      "name": "no_full_raw_or_exports_copied",
+      "pass": true
+    },
+    {
+      "name": "original_top_level_inventory",
+      "pass": true
+    },
+    {
+      "name": "empty_stderr_binding",
+      "pass": true
+    },
+    {
+      "name": "known_diagnostic_terminal",
+      "pass": true
+    },
+    {
+      "name": "root_19of19",
+      "pass": true
+    },
+    {
+      "name": "two_exact_junit_start_pass_pairs",
+      "pass": true
+    },
+    {
+      "name": "whole_perf_class",
+      "pass": true
+    },
+    {
+      "name": "junit_summary_153668_2",
+      "pass": true
+    },
+    {
+      "name": "instrumentation_terminal_minus1",
+      "pass": true
+    },
+    {
+      "name": "task37084_cleanup",
+      "pass": true
+    },
+    {
+      "name": "complete_active_capture_no_idle",
+      "pass": true
+    },
+    {
+      "name": "bound_app_observer_geometry",
+      "pass": true
+    },
+    {
+      "name": "driver_binding",
+      "pass": true
+    },
+    {
+      "name": "existing_retrieval_five_exports",
+      "pass": true
+    },
+    {
+      "name": "legacy_strict_issue_preserved",
+      "pass": true
+    },
+    {
+      "name": "legacy_full_file_remains_rd",
+      "pass": true
+    },
+    {
+      "name": "existing_report_eight_clean_blocks",
+      "pass": true
+    },
+    {
+      "name": "existing_report_9_accounting_checks",
+      "pass": true
+    },
+    {
+      "name": "existing_report_environment_components",
+      "pass": true
+    },
+    {
+      "name": "existing_report_fixed100each",
+      "pass": true
+    },
+    {
+      "name": "existing_report_301snapshots",
+      "pass": true
+    },
+    {
+      "name": "existing_report_frame_identity",
+      "pass": true
+    },
+    {
+      "name": "no_campaign_or_performance_acceptance",
+      "pass": true
+    },
+    {
+      "name": "extraction_source_syntax_only",
+      "pass": true
+    },
+    {
+      "name": "readme_link:source-inventory.json",
+      "pass": true
+    },
+    {
+      "name": "readme_link:receipts/terminal.json",
+      "pass": true
+    },
+    {
+      "name": "readme_link:receipts/root-reconciliation.json",
+      "pass": true
+    },
+    {
+      "name": "readme_link:receipts/retrieval.json",
+      "pass": true
+    },
+    {
+      "name": "readme_link:receipts/diagnostic-report.json",
+      "pass": true
+    },
+    {
+      "name": "readme_link:receipt-sources.json",
+      "pass": true
+    },
+    {
+      "name": "readme_link:public-receipt.json",
+      "pass": true
+    },
+    {
+      "name": "readme_link:junit-extract.json",
+      "pass": true
+    },
+    {
+      "name": "readme_link:extract_host_metadata.py",
+      "pass": true
+    },
+    {
+      "name": "readme_link:../e4c20fb-usb-physical-ime-01/README.md",
+      "pass": true
+    },
+    {
+      "name": "readme_link:../common-v8-usb-dd3080-proof/README.md",
+      "pass": true
+    },
+    {
+      "name": "readme_link:../e4c20fb-usb-physical-observer-update-01/README.md",
+      "pass": true
+    }
+  ],
+  "scope": "Existing receipt/typed-extract consistency only; no metrics decode/analyzer/runtime rerun",
+  "raw_stdout_copied": false,
+  "device_actions": false,
+  "performance_acceptance": false,
+  "campaign_slot": false
+}

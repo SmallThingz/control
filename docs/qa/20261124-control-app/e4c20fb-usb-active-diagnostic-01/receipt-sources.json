@@ -1,0 +1,26 @@
+[
+  {
+    "name": "terminal.json",
+    "rd_path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-diagnostic-01/terminal.json",
+    "bytes": 433,
+    "sha256": "3e11c6ca52e03ff3d6c655bb200b860a7d5e88855c170c49f2b1301a83f1a088"
+  },
+  {
+    "name": "root-reconciliation.json",
+    "rd_path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-diagnostic-01/root-reconciliation.json",
+    "bytes": 1074,
+    "sha256": "f509a3f2e2721cf990b47fa670a45dc12c85251e7afdcbb72aa1d2e43489c118"
+  },
+  {
+    "name": "retrieval.json",
+    "rd_path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-diagnostic-01/export-inspection-01/control-perf-export-ztlabr98/retrieval.json",
+    "bytes": 2906,
+    "sha256": "2d56dc8eca04e0d5b117a75f43b53f813188497d3561fa06306aeeb4686506c6"
+  },
+  {
+    "name": "diagnostic-report.json",
+    "rd_path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-diagnostic-01/export-inspection-01/diagnostic-report.json",
+    "bytes": 15379,
+    "sha256": "22a6ee4600b25a08a963840ea354f3e4d526d81477ce790c9be4a7f7792d7951"
+  }
+]
