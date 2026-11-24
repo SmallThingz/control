@@ -300,6 +300,8 @@ dependencies {
     implementation("com.squareup.okhttp3:okhttp:5.5.1")
     androidTestImplementation("androidx.test:runner:1.7.0")
     androidTestImplementation("androidx.test.ext:junit:1.3.0")
+    // AndroidX Test references these annotations; the minified QA test APK needs them on R8's input path.
+    androidTestImplementation("com.google.errorprone:error_prone_annotations:2.36.0")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20250517")
 }
