@@ -1,0 +1,12 @@
+{
+  "file_result": {
+    "bytes": 34564441,
+    "name": "control-final-e4-uiqa.apk",
+    "op": "upload",
+    "sha256": "f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e",
+    "status": "ok",
+    "uid": 0
+  },
+  "path": "/data/local/tmp/control-qa-active-recovery-20261124/control-final-e4-uiqa.apk",
+  "installed": false
+}

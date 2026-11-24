@@ -56,6 +56,21 @@ no signed QA or device action. Signing/install/release outcomes are outside this
 packet; physical flow, IME, performance, active recovery and production acceptance
 remain open.
 
+The later [signed e4 QA and inactive-update packet](qa/20261124-control-app/e4c20fb-qa-installed/README.md)
+records signed **`f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e`**,
+**34,564,441 bytes**, matching QA **`52e99e…`** certificate, signing/audit exit
+**0**, and successful phone upload with the expected hash. The normal inactive
+update completes **exit 0, output closed**, around **20:28 UTC** by coordinator
+report: **12/12 collector comparisons pass**, including preserved QA UID/stable
+file hashes, onboarding hash observed, inactive before/after and equal production
+identity/process/listener endpoint samples. This establishes the reported e4 QA
+installation; the public summary does not include raw before/after snapshots.
+Byte equality is not semantic migration acceptance; sample equality is not
+continuous isolation. **`runtime_recovery_established:false`** and
+**`production_ready:false`** remain explicit. Root reports two launcher guard gaps
+fixed but **not yet executed**. No owned physical-flow, IME or performance pass
+is established by the update or those launcher fixes.
+
 The completed **107/e17** artifacts, library ART measurements and manual Home
 observations below remain historical, with their original scopes. They do not
 qualify the new app freeze. Owned fresh onboarding, Settings/IME/input,
