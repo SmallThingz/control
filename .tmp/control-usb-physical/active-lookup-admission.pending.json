@@ -1,0 +1,24 @@
+{
+  "schema": "control-usb-physical-active-lookup-diagnostic-admission-v1",
+  "purpose": "candidate-usb-lookup-perf-active-diagnostic",
+  "mode": "perf-active",
+  "allowed": false,
+  "checks": {
+    "manual_home_settings_fit": null,
+    "onboarding_complete": null,
+    "unused_empty_editors": null,
+    "notification_normal_choice": null,
+    "observer_audit_and_symbol_proof": null,
+    "helper_reviewed": null,
+    "no_external_change": null,
+    "no_conflicting_input_or_recording": null
+  },
+  "profile_sha256": "b5ccd780d5d43a647031fbebb08d1cb5053b514c0d47a5ea19391c4651581105",
+  "fit_sha256": null,
+  "driver_sha256": "f27a08a5fc2344ba3c1846d7dca9b9dc1e23ddee40f8d15c7889ae29a774cd22",
+  "attempt_id": null,
+  "selected_ime": null,
+  "device": null,
+  "focus": null,
+  "not_after_host_wall_ns": null
+}

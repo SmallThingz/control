@@ -1,0 +1,56 @@
+{
+  "schema": "control-usb-active-lookup-driver-validation-v1",
+  "scope": "source_and_host_controls_only_proof_analyzer_pending",
+  "execution_authorized": false,
+  "device_actions": false,
+  "host_tests": 20,
+  "host_test_seconds": 0.493,
+  "host_test_exit_code": 0,
+  "review_sha256": "95d361a07a54bf6733c1232b85ed4406aac0cae47aa67b3f54cb51d1352b0a16",
+  "files": {
+    ".tmp/control-usb-physical/run_active_lookup_diagnostic.py": {
+      "sha256": "f27a08a5fc2344ba3c1846d7dca9b9dc1e23ddee40f8d15c7889ae29a774cd22",
+      "bytes": 13884
+    },
+    ".tmp/control-usb-physical/test_run_active_lookup_diagnostic.py": {
+      "sha256": "41b7b9978165cce7baefe84e1c38f6f5ac8ff1660cf5a5bbf15d90c421bfffac",
+      "bytes": 3397
+    },
+    ".tmp/control-usb-physical/active-lookup-profile.json": {
+      "sha256": "b5ccd780d5d43a647031fbebb08d1cb5053b514c0d47a5ea19391c4651581105",
+      "bytes": 960
+    },
+    ".tmp/control-usb-physical/active-lookup-admission.pending.json": {
+      "sha256": "429d272c2faacf701aea7ba87306085d407d5379b8f114ba92945c08576b33df",
+      "bytes": 810
+    },
+    ".tmp/control-usb-physical/active-lookup-binding.pending.json": {
+      "sha256": "e2134eef743f8a1a69fbad4da905014bd92a25074352ac24147114a17746668f",
+      "bytes": 3381
+    },
+    ".tmp/control-usb-physical/active-lookup-status.json": {
+      "sha256": "67b476aeabf1e37b5a078af0e3711c4094b3a38cb520d1d475edc06e3b4568ad",
+      "bytes": 4217
+    },
+    ".tmp/control-usb-physical/ACTIVE_LOOKUP_PREPARATION.md": {
+      "sha256": "48f7b1f0d774764fe939d7cf35c45ad16daa064e7f74281451ae724dea12ba5d",
+      "bytes": 3079
+    },
+    ".tmp/control-usb-physical/ACTIVE_LOOKUP_DIAGNOSTIC.md": {
+      "sha256": "83f1fbefd7ae41e8c136d71a3bd172f4adeb8a89e3d4f3a6e078884b29566241",
+      "bytes": 3018
+    },
+    ".tmp/control-usb-physical/active-lookup-tests-01.stdout": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    ".tmp/control-usb-physical/active-lookup-tests-01.stderr": {
+      "sha256": "943686b1f4019cba2d9dad498cd4433a7f7582d3aa868fd252a9a847f10b41ae",
+      "bytes": 3355
+    },
+    ".tmp/control-usb-physical/active-lookup-tests-01.result.json": {
+      "sha256": "0afef8ce9e37bd56d1e6a4d18ce7f62c002d0ae6a39b977f197d9c800f520683",
+      "bytes": 696
+    }
+  }
+}

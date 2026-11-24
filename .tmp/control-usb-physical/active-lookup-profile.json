@@ -1,0 +1,26 @@
+{
+  "schema": "control-usb-physical-active-lookup-diagnostic-profile-v1",
+  "app_sha256": "f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e",
+  "source_revision": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9",
+  "library_revision": "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+  "observer_sha256": "9b752d1cc2ad53cd0ec13a736d34eb35631da5462e5b267c3be1a68c88ba6f6f",
+  "helper_sha256": "8ad24562bf0d4c66a221744b9f6670f56003989783ff20ec0bc580cf32401284",
+  "helper_device_path": "/data/local/tmp/control-usb-physical-e4-20261124/control-floating-launch-usb.jar",
+  "helper_class": "ControlFloatingLaunch",
+  "window_contract": "external-floating-fresh-v4",
+  "dimensions": {
+    "content_width_px": 1000,
+    "content_height_px": 1600,
+    "density_dpi": 421,
+    "rotation": 0,
+    "display_id": 0
+  },
+  "launch_rect": [
+    40,
+    300,
+    1040,
+    1900
+  ],
+  "purpose": "candidate-usb-lookup-perf-active-diagnostic",
+  "mode": "perf-active"
+}
