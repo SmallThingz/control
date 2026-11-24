@@ -22,6 +22,7 @@ internal class OwnedCdpSession(
     private val currentBackend: () -> String = { BrowserBackend.BUILT_IN },
     private val onDetached: () -> Unit,
 ) {
+    private val ownershipToken = Any()
     private var connection: Attachment? = null
     private var remote: IBinder? = null
     private var view: PhoneBrowserView? = null
@@ -39,7 +40,7 @@ internal class OwnedCdpSession(
 
     fun enable(view: PhoneBrowserView, onResult: (Boolean) -> Unit) {
         val shizukuBinder = Shizuku.getBinder()
-        if (currentBackend() != BrowserBackend.BUILT_IN || active != null || !visible(view) || shizukuBinder == null || !canAuthorize()) {
+        if (currentBackend() != BrowserBackend.BUILT_IN || activeToken != null || !visible(view) || shizukuBinder == null || !canAuthorize()) {
             onResult(false)
             return
         }
@@ -55,7 +56,7 @@ internal class OwnedCdpSession(
             onResult(false)
             return
         }
-        active = this
+        activeToken = ownershipToken
         this.view = view
         connection = opening
         Shizuku.addBinderDeadListener(opening.dead)
@@ -67,22 +68,35 @@ internal class OwnedCdpSession(
     fun disable() {
         val old = connection ?: return
         val wasReady = remote != null
+        val oldView = view
         connection = null
-        old.cancelled = true
-        if (active === this) {
-            WebView.setWebContentsDebuggingEnabled(false)
-            active = null
-        }
-        view?.releaseCdpPage()
         view = null
         remote = null
-        main.removeCallbacks(old.timeout)
-        main.removeCallbacks(old.checkGrant)
-        Shizuku.removeBinderDeadListener(old.dead)
+        old.cancelled = true
+        var failure: Throwable? = null
+        fun retire(action: () -> Unit) {
+            try { action() } catch (error: Throwable) {
+                val first = failure
+                if (first == null) failure = error
+                else if (first !== error) first.addSuppressed(error)
+            }
+        }
+        retire {
+            if (activeToken === ownershipToken) {
+                WebView.setWebContentsDebuggingEnabled(false)
+                // Failed shutdown keeps exclusivity closed without retaining an Activity.
+                activeToken = null
+            }
+        }
+        retire { oldView?.releaseCdpPage() }
+        retire { main.removeCallbacks(old.timeout) }
+        retire { main.removeCallbacks(old.checkGrant) }
+        retire { Shizuku.removeBinderDeadListener(old.dead) }
         runCatching { Shizuku.unbindUserService(args, old, true) }
         runCatching { Shizuku.unbindUserService(args, old, false) }
-        old.finish(false)
-        if (wasReady) onDetached()
+        retire { old.finish(false) }
+        if (wasReady) retire(onDetached)
+        failure?.let { throw it }
     }
 
     fun execute(action: String, url: String, onResult: (String, JSONObject?) -> Unit) {
@@ -196,6 +210,7 @@ internal class OwnedCdpSession(
 
     companion object {
         private val worker = Executors.newSingleThreadExecutor()
-        private var active: OwnedCdpSession? = null
+        // Process-wide exclusivity needs identity only, never the Activity-owning session.
+        private var activeToken: Any? = null
     }
 }

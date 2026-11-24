@@ -607,7 +607,11 @@ internal class PhoneBrowserView(
         tab.page = null
         tab.documentReadiness.clear()
         tab.navigationListener?.let { listener ->
-            runCatching { WebViewCompat.removeNavigationListener(web, listener) }
+            runCatching {
+                if (WebViewFeature.isFeatureSupported(WebViewFeature.NAVIGATION_LISTENER)) {
+                    WebViewCompat.removeNavigationListener(web, listener)
+                }
+            }
         }
         tab.navigationListener = null
         tab.permissionGrants.clear()
@@ -634,7 +638,7 @@ internal class PhoneBrowserView(
     private fun invalidateCdpPage() {
         val callback = cdpInvalidation ?: return
         releaseCdpPage()
-        WebView.setWebContentsDebuggingEnabled(false)
+        // The CDP owner shuts debugging down and retires its attachment even if shutdown throws.
         callback()
     }
 
