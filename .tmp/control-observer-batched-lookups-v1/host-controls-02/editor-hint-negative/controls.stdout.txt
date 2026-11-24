@@ -1,0 +1,52 @@
+PASS M01 node-clickable
+PASS M02 view-clickable-description
+PASS M03 action-list-is-not-clickability
+PASS M04 no-clickable-parent-fallback
+PASS M05 description-fallback
+PASS M06 text-plus-description-counts-once
+PASS M07 deep-duplicate
+PASS M08 exact-text-apply
+PASS M08 exact-text-Apply now
+PASS M08 exact-text-Apply 
+PASS M08 CharSequence-content
+PASS M09 aliased-resource-labels
+PASS M10 first-missing-resource-zero-nodes
+FAIL E01 actual-editor-hint java.lang.AssertionError: candidate expected e got null
+FAIL E02 no-editor-text-fallback java.lang.AssertionError: candidate expected null got e
+PASS E03 no-accessibility-class-fallback
+PASS E04 no-labelFor-fallback
+PASS E05 same-label-editor-discrimination
+FAIL E06 duplicate-editors java.lang.AssertionError: candidate expected AssertionError:Ambiguous semantic control: account got null
+PASS V01 hidden-detached-ancestor-prunes
+PASS V02 null-parent-still-descends
+PASS V03 offscreen-not-pruned
+PASS P01 home-shortcircuit-missing-resource
+PASS P01 home-shortcircuit-ambiguity
+PASS P02 reached-home-ambiguity
+FAIL P03 eager-key-ambiguity-despite-missing-id java.lang.AssertionError: candidate expected AssertionError:Ambiguous semantic control: rc_tunnel_chatgpt_key got false
+PASS P03 eager-apply-resource-despite-missing-id
+PASS P04 unused-undo-ambiguity
+FAIL P05 empty-settings-ready java.lang.AssertionError: candidate expected true got false
+PASS P05 missing-required-apply
+PASS P05 false-id-disabled
+PASS P05 false-key-disabled
+PASS P05 false-id-nonempty
+PASS P05 false-key-nonempty
+PASS P05 false-apply-enabled
+FAIL P05 false-undo java.lang.AssertionError: query order changed
+FAIL P05 reached-undo-ambiguity java.lang.AssertionError: candidate expected AssertionError:Ambiguous semantic control: rc_settings_undo got false
+PASS P06 selected-theme
+PASS P06 no-selected-theme
+PASS P06 two-selected-stop-before-missing-third
+PASS P06 duplicate-theme
+PASS B01 intentional-second-theme-node-null
+FAIL D01 enabled-fresh-between-predicates java.lang.AssertionError: candidate expected false,true got false,false
+PASS D02 matches-duplicates-replacement-hidden
+FAIL D03 edit-undo-between-state-calls java.lang.AssertionError: candidate expected true,false,true got false,false,false
+PASS D04 same-views-theme-changes
+PASS A01 fresh-enabled-read-after-state-lookup
+PASS R01 getter-error-recycles
+PASS R03 creation-error-propagates
+FAIL R02 one-collection-plus-fresh-read-bounds java.lang.AssertionError: settings expected N=4 +3 fresh
+PASS T01 standalone-type-pruning-preserves-descendants
+RESULT passed=41 failed=10

@@ -1,0 +1,161 @@
+{
+  "schema": "control-observer-source-differential-v1",
+  "baseline_sha256": "f2b48d1f107b6523aabfaad9096222c96394e732fe09141245fce9803837179a",
+  "candidate_sha256": "3d46e187977a15039999dec942a086839ec2e47f38a74f42687a6a216ffd3524",
+  "fixture_source_sha256": "c440576ae6230b26f1147239a6611d14822e05ca95fcf7447e0a8c3f7bda6708",
+  "harness_sha256": "f75fd5d4db97a1f23686d673b140aaacb4bc2a19e263db66acf0329c4bac9882",
+  "cases": [
+    {
+      "name": "exact-positive",
+      "candidate_sha256": "3d46e187977a15039999dec942a086839ec2e47f38a74f42687a6a216ffd3524",
+      "fixture_java_sha256": "23acb79d2fe744a2e4ad8e8ae0bddb6b585f5bf0c0ee49750045ad3b0c941b1c",
+      "expected_success": true,
+      "compile": {
+        "argv": [
+          "/workspace/android-toolchain/jdk/bin/javac",
+          "-encoding",
+          "UTF-8",
+          "-d",
+          "/workspace/control/.worktree/performance-campaign2-binding/.tmp/control-observer-batched-lookups-v1/host-controls-01/exact-positive/classes",
+          "/workspace/control/.worktree/performance-campaign2-binding/.tmp/control-observer-batched-lookups-v1/host-controls-01/exact-positive/LookupControls.java"
+        ],
+        "exit_code": 1,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "345ed8f30de5ce0847a84091a5747528543252095f476a24123d5cea0e74ad5d"
+      },
+      "summary": null,
+      "control_passed": false
+    },
+    {
+      "name": "duplicate-guard-negative",
+      "candidate_sha256": "f68ed311d21c3e5281a91bfb702fd376efd1e7d02d67dcd6fe0960c5695da872",
+      "fixture_java_sha256": "dd2f723f2f95dd25cbf7f994d0483727adc2bd3f8db4716abaa56a6e24e0eeba",
+      "expected_success": false,
+      "compile": {
+        "argv": [
+          "/workspace/android-toolchain/jdk/bin/javac",
+          "-encoding",
+          "UTF-8",
+          "-d",
+          "/workspace/control/.worktree/performance-campaign2-binding/.tmp/control-observer-batched-lookups-v1/host-controls-01/duplicate-guard-negative/classes",
+          "/workspace/control/.worktree/performance-campaign2-binding/.tmp/control-observer-batched-lookups-v1/host-controls-01/duplicate-guard-negative/LookupControls.java"
+        ],
+        "exit_code": 1,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "94dd685f6ed050854e4ca1d8137ec73298e9171885827d7b0d316c662bb265b0"
+      },
+      "summary": null,
+      "control_passed": false
+    },
+    {
+      "name": "view-clickable-negative",
+      "candidate_sha256": "c0380dc7c9329270a1ceb9c2e7c1d4f06f91434d248c490891d20c0954c4f9d8",
+      "fixture_java_sha256": "b4aa186d91f0440435e2bd9f43452549421499216e8e137c0bff1bc1d41b0445",
+      "expected_success": false,
+      "compile": {
+        "argv": [
+          "/workspace/android-toolchain/jdk/bin/javac",
+          "-encoding",
+          "UTF-8",
+          "-d",
+          "/workspace/control/.worktree/performance-campaign2-binding/.tmp/control-observer-batched-lookups-v1/host-controls-01/view-clickable-negative/classes",
+          "/workspace/control/.worktree/performance-campaign2-binding/.tmp/control-observer-batched-lookups-v1/host-controls-01/view-clickable-negative/LookupControls.java"
+        ],
+        "exit_code": 1,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "905213e275652b7cb2e0a848077afbcc65435e1712236a95e2e13a7953ec8a5f"
+      },
+      "summary": null,
+      "control_passed": false
+    },
+    {
+      "name": "editor-hint-negative",
+      "candidate_sha256": "ea0c5fab8105e13286d5ac3fbc093bfcdc40ea91307f36113834c2cb9d6c9d59",
+      "fixture_java_sha256": "f8cee337e6a5606153cbc5fbd9b657839fa0e9bd144037d2cd75e8ef9df987fa",
+      "expected_success": false,
+      "compile": {
+        "argv": [
+          "/workspace/android-toolchain/jdk/bin/javac",
+          "-encoding",
+          "UTF-8",
+          "-d",
+          "/workspace/control/.worktree/performance-campaign2-binding/.tmp/control-observer-batched-lookups-v1/host-controls-01/editor-hint-negative/classes",
+          "/workspace/control/.worktree/performance-campaign2-binding/.tmp/control-observer-batched-lookups-v1/host-controls-01/editor-hint-negative/LookupControls.java"
+        ],
+        "exit_code": 1,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "83e5b03b4eb7eda04d353e93c123e0e89013517dc16d4009f74253511337d961"
+      },
+      "summary": null,
+      "control_passed": false
+    },
+    {
+      "name": "null-parent-negative",
+      "candidate_sha256": "2b68ae4f10e4a2bf7a54fe6306016d00b36ddc0373c842a2a36cdfae02137a91",
+      "fixture_java_sha256": "25a4ed9790facf4b2e8c10f34d1ac546c6cc32f547893b606265604813b67512",
+      "expected_success": false,
+      "compile": {
+        "argv": [
+          "/workspace/android-toolchain/jdk/bin/javac",
+          "-encoding",
+          "UTF-8",
+          "-d",
+          "/workspace/control/.worktree/performance-campaign2-binding/.tmp/control-observer-batched-lookups-v1/host-controls-01/null-parent-negative/classes",
+          "/workspace/control/.worktree/performance-campaign2-binding/.tmp/control-observer-batched-lookups-v1/host-controls-01/null-parent-negative/LookupControls.java"
+        ],
+        "exit_code": 1,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "5a62e91969ccb821ac985ef58ac5b7c2ad63c255b879fc17a42a33320cd0a21f"
+      },
+      "summary": null,
+      "control_passed": false
+    },
+    {
+      "name": "repeated-home-walk-negative",
+      "candidate_sha256": "a81f470dd62ed1cd52b2a31d409d5762cc433a5eb34639aba61570bab42b23a1",
+      "fixture_java_sha256": "73e770469ee7172dd245daf4c18d13a558e932a4ad79ae8f8296ffb83c746e18",
+      "expected_success": false,
+      "compile": {
+        "argv": [
+          "/workspace/android-toolchain/jdk/bin/javac",
+          "-encoding",
+          "UTF-8",
+          "-d",
+          "/workspace/control/.worktree/performance-campaign2-binding/.tmp/control-observer-batched-lookups-v1/host-controls-01/repeated-home-walk-negative/classes",
+          "/workspace/control/.worktree/performance-campaign2-binding/.tmp/control-observer-batched-lookups-v1/host-controls-01/repeated-home-walk-negative/LookupControls.java"
+        ],
+        "exit_code": 1,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "b5e2a5be033ccf6d102054b9d40712e7d66f6d0f28bd924431099f464ae0a272"
+      },
+      "summary": null,
+      "control_passed": false
+    },
+    {
+      "name": "cross-call-cache-negative",
+      "candidate_sha256": "727b530cc94dd36cd1545de2050816fb2894e712d6098bcc3d5e431b05badc58",
+      "fixture_java_sha256": "2a8892a35f8c1d8037aa4fafca14ed94958d29cbd7a707ff9f2a11368eee07c2",
+      "expected_success": false,
+      "compile": {
+        "argv": [
+          "/workspace/android-toolchain/jdk/bin/javac",
+          "-encoding",
+          "UTF-8",
+          "-d",
+          "/workspace/control/.worktree/performance-campaign2-binding/.tmp/control-observer-batched-lookups-v1/host-controls-01/cross-call-cache-negative/classes",
+          "/workspace/control/.worktree/performance-campaign2-binding/.tmp/control-observer-batched-lookups-v1/host-controls-01/cross-call-cache-negative/LookupControls.java"
+        ],
+        "exit_code": 1,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "ca6489b89eebbca5be1b18ac4dbca6d6894f45f5bdf2906951c2bf049ddf7b24"
+      },
+      "summary": null,
+      "control_passed": false
+    }
+  ],
+  "all_controls_passed": false,
+  "workload_prefix_and_ownership_metrics_suffix_byte_identical": true,
+  "device_executed": false,
+  "android_build_executed": false,
+  "limits": "Counted host API doubles execute actual extracted Java bodies. No Android semantics, timing, ABI or universal side-effecting-provider equivalence claim."
+}

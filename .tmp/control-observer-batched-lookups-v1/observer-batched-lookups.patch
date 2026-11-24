@@ -1,0 +1,112 @@
+--- a/app/src/androidTest/java/dev/aicore/app/phone/qa/ControlPhysicalPerfTest.java
++++ b/app/src/androidTest/java/dev/aicore/app/phone/qa/ControlPhysicalPerfTest.java
+@@ -356,16 +356,29 @@
+         return view;
+     }
+ 
+-    private boolean home() { return find("rc_settings_title", false) != null && find("rc_home_start", false) != null; }
++    private boolean home() {
++        SemanticSnapshot snapshot = new SemanticSnapshot();
++        return snapshot.find("rc_settings_title", false) != null && snapshot.find("rc_home_start", false) != null;
++    }
+     private boolean emptySettings() {
+-        View id = find(ID, true), key = find(KEY, true), apply = find(APPLY, false);
++        SemanticSnapshot snapshot = new SemanticSnapshot();
++        View id = snapshot.find(ID, true), key = snapshot.find(KEY, true), apply = snapshot.find(APPLY, false);
+         return id != null && key != null && apply != null && enabled(id) && enabled(key)
+                 && ((EditText) id).length() == 0 && ((EditText) key).length() == 0 && !enabled(apply)
+-                && find(UNDO, false) == null;
++                && snapshot.find(UNDO, false) == null;
+     }
+     private String selectedTheme() {
++        SemanticSnapshot snapshot = new SemanticSnapshot();
+         String selected = null;
+-        for (String label : THEMES) if (selected(label)) { check(selected == null, "Ambiguous theme selection"); selected = label; }
++        for (String label : THEMES) {
++            View view = snapshot.find(label, false);
++            if (view == null) continue;
++            AccessibilityNodeInfo node = view.createAccessibilityNodeInfo();
++            check(node != null, "Missing theme semantics");
++            boolean current;
++            try { current = node.isSelected(); } finally { node.recycle(); }
++            if (current) { check(selected == null, "Ambiguous theme selection"); selected = label; }
++        }
+         check(selected != null, "No selected theme semantics");
+         return selected;
+     }
+@@ -387,15 +400,69 @@
+     }
+     private void findIn(View view, String label, boolean editor, List<View> matches) {
+         if (!view.isAttachedToWindow() || !view.isShown()) return;
+-        AccessibilityNodeInfo node = view.createAccessibilityNodeInfo();
+-        if (node != null) try {
+-            if (editor ? view instanceof EditText && same(label, node.getHintText())
+-                    : !(view instanceof EditText) && (node.isClickable() || view.isClickable())
+-                    && (same(label, node.getText()) || same(label, node.getContentDescription()))) matches.add(view);
+-        } finally { node.recycle(); }
++        // An impossible View type cannot match, but its children still must be searched.
++        if (editor == (view instanceof EditText)) {
++            AccessibilityNodeInfo node = view.createAccessibilityNodeInfo();
++            if (node != null) try {
++                if (editor ? view instanceof EditText && same(label, node.getHintText())
++                        : !(view instanceof EditText) && (node.isClickable() || view.isClickable())
++                        && (same(label, node.getText()) || same(label, node.getContentDescription()))) matches.add(view);
++            } finally { node.recycle(); }
++        }
+         if (view instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) view).getChildCount(); i++)
+             findIn(((ViewGroup) view).getChildAt(i), label, editor, matches);
+     }
++    /** One read-only main-turn predicate only; never retained across an action, draw or poll. */
++    private final class SemanticSnapshot {
++        private List<SemanticNode> nodes;
++
++        View find(String resource, boolean editor) {
++            // Resolve and validate only the query actually reached by the original predicate.
++            int id = activity.getResources().getIdentifier(resource, "string", ControlQaContract.APP_PACKAGE);
++            check(id != 0, "Actual app resource missing: " + resource);
++            String label = activity.getString(id);
++            if (nodes == null) {
++                nodes = new ArrayList<>();
++                collect(activity.getWindow().getDecorView());
++            }
++            View found = null;
++            for (SemanticNode node : nodes) {
++                if (editor ? node.view instanceof EditText && same(label, node.hint)
++                        : !(node.view instanceof EditText) && node.clickable
++                        && (same(label, node.text) || same(label, node.description))) {
++                    check(found == null, "Ambiguous semantic control: " + resource);
++                    found = node.view;
++                }
++            }
++            return found;
++        }
++
++        private void collect(View view) {
++            if (!view.isAttachedToWindow() || !view.isShown()) return;
++            AccessibilityNodeInfo node = view.createAccessibilityNodeInfo();
++            if (node != null) try { nodes.add(new SemanticNode(view, node)); }
++            finally { node.recycle(); }
++            // Null semantics do not hide descendants; no visible-rect or clickability pruning.
++            if (view instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) view).getChildCount(); i++)
++                collect(((ViewGroup) view).getChildAt(i));
++        }
++    }
++
++    private static final class SemanticNode {
++        final View view;
++        final String hint, text, description;
++        final boolean clickable;
++        SemanticNode(View view, AccessibilityNodeInfo node) {
++            this.view = view;
++            boolean editor = view instanceof EditText;
++            hint = editor ? copy(node.getHintText()) : null;
++            clickable = !editor && (node.isClickable() || view.isClickable());
++            text = clickable ? copy(node.getText()) : null;
++            description = clickable ? copy(node.getContentDescription()) : null;
++        }
++        private static String copy(CharSequence value) { return value == null ? null : value.toString(); }
++    }
++
+     private void owned() {
+         check(activity != null && runner.readyActivity() == activity, "Owned Activity lost focus/lifecycle");
+         runner.assertOnlyBaseWindow(activity);

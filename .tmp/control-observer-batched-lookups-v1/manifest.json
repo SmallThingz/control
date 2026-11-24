@@ -1,0 +1,282 @@
+{
+  "schema": "control-usb-batched-observer-packet-v1",
+  "source_commit": "adffb568dc02518e9e5538bf7fd04a9063756d4e",
+  "parent": "dd3080a48a7a317eb1b7935ba13021ab46a8fe1a",
+  "files": {
+    "README.md": {
+      "bytes": 5571,
+      "sha256": "c488b2f9716c9c326aa06b4dc861115b1531420102e69b8ce0f48cedb716ce6c"
+    },
+    "baseline-ControlPhysicalPerfTest.java": {
+      "bytes": 43895,
+      "sha256": "f2b48d1f107b6523aabfaad9096222c96394e732fe09141245fce9803837179a"
+    },
+    "host-controls-01/cross-call-cache-negative/LookupControls.java": {
+      "bytes": 29645,
+      "sha256": "2a8892a35f8c1d8037aa4fafca14ed94958d29cbd7a707ff9f2a11368eee07c2"
+    },
+    "host-controls-01/cross-call-cache-negative/compile.stderr.txt": {
+      "bytes": 749,
+      "sha256": "ca6489b89eebbca5be1b18ac4dbca6d6894f45f5bdf2906951c2bf049ddf7b24"
+    },
+    "host-controls-01/cross-call-cache-negative/compile.stdout.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "host-controls-01/duplicate-guard-negative/LookupControls.java": {
+      "bytes": 29616,
+      "sha256": "dd2f723f2f95dd25cbf7f994d0483727adc2bd3f8db4716abaa56a6e24e0eeba"
+    },
+    "host-controls-01/duplicate-guard-negative/compile.stderr.txt": {
+      "bytes": 747,
+      "sha256": "94dd685f6ed050854e4ca1d8137ec73298e9171885827d7b0d316c662bb265b0"
+    },
+    "host-controls-01/duplicate-guard-negative/compile.stdout.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "host-controls-01/editor-hint-negative/LookupControls.java": {
+      "bytes": 29634,
+      "sha256": "f8cee337e6a5606153cbc5fbd9b657839fa0e9bd144037d2cd75e8ef9df987fa"
+    },
+    "host-controls-01/editor-hint-negative/compile.stderr.txt": {
+      "bytes": 739,
+      "sha256": "83e5b03b4eb7eda04d353e93c123e0e89013517dc16d4009f74253511337d961"
+    },
+    "host-controls-01/editor-hint-negative/compile.stdout.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "host-controls-01/exact-positive/LookupControls.java": {
+      "bytes": 29638,
+      "sha256": "23acb79d2fe744a2e4ad8e8ae0bddb6b585f5bf0c0ee49750045ad3b0c941b1c"
+    },
+    "host-controls-01/exact-positive/compile.stderr.txt": {
+      "bytes": 727,
+      "sha256": "345ed8f30de5ce0847a84091a5747528543252095f476a24123d5cea0e74ad5d"
+    },
+    "host-controls-01/exact-positive/compile.stdout.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "host-controls-01/null-parent-negative/LookupControls.java": {
+      "bytes": 29676,
+      "sha256": "25a4ed9790facf4b2e8c10f34d1ac546c6cc32f547893b606265604813b67512"
+    },
+    "host-controls-01/null-parent-negative/compile.stderr.txt": {
+      "bytes": 739,
+      "sha256": "5a62e91969ccb821ac985ef58ac5b7c2ad63c255b879fc17a42a33320cd0a21f"
+    },
+    "host-controls-01/null-parent-negative/compile.stdout.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "host-controls-01/original_harness.py": {
+      "bytes": 7273,
+      "sha256": "f75fd5d4db97a1f23686d673b140aaacb4bc2a19e263db66acf0329c4bac9882"
+    },
+    "host-controls-01/repeated-home-walk-negative/LookupControls.java": {
+      "bytes": 29620,
+      "sha256": "73e770469ee7172dd245daf4c18d13a558e932a4ad79ae8f8296ffb83c746e18"
+    },
+    "host-controls-01/repeated-home-walk-negative/compile.stderr.txt": {
+      "bytes": 753,
+      "sha256": "b5e2a5be033ccf6d102054b9d40712e7d66f6d0f28bd924431099f464ae0a272"
+    },
+    "host-controls-01/repeated-home-walk-negative/compile.stdout.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "host-controls-01/result.json": {
+      "bytes": 8068,
+      "sha256": "f4689ba3e0f4cb43b935bdfe30c8a2a16b90f8985026a0f50bf25bcc4692e608"
+    },
+    "host-controls-01/view-clickable-negative/LookupControls.java": {
+      "bytes": 29614,
+      "sha256": "b4aa186d91f0440435e2bd9f43452549421499216e8e137c0bff1bc1d41b0445"
+    },
+    "host-controls-01/view-clickable-negative/compile.stderr.txt": {
+      "bytes": 745,
+      "sha256": "905213e275652b7cb2e0a848077afbcc65435e1712236a95e2e13a7953ec8a5f"
+    },
+    "host-controls-01/view-clickable-negative/compile.stdout.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "host-controls-02/cross-call-cache-negative/LookupControls.java": {
+      "bytes": 29867,
+      "sha256": "d1fd5f3e86a5a02d3eaabe8b4741a274e8e725914a8241e7a184f4ed4388120b"
+    },
+    "host-controls-02/cross-call-cache-negative/compile.stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "host-controls-02/cross-call-cache-negative/compile.stdout.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "host-controls-02/cross-call-cache-negative/controls.stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "host-controls-02/cross-call-cache-negative/controls.stdout.txt": {
+      "bytes": 4112,
+      "sha256": "7aa319d342c44a027ebaa284d95f18ddc00a1990dd77127a9d1ad29461e9fb27"
+    },
+    "host-controls-02/duplicate-guard-negative/LookupControls.java": {
+      "bytes": 29838,
+      "sha256": "c0326b12a1cd8d984fa1cfbe49d1e28f198c501a55fdf5eb90120cff786387c4"
+    },
+    "host-controls-02/duplicate-guard-negative/compile.stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "host-controls-02/duplicate-guard-negative/compile.stdout.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "host-controls-02/duplicate-guard-negative/controls.stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "host-controls-02/duplicate-guard-negative/controls.stdout.txt": {
+      "bytes": 2651,
+      "sha256": "0d5a05d8750da4abcb24e33cc7850f735595a9aa2eebdb0a939bf1c6686bcb38"
+    },
+    "host-controls-02/editor-hint-negative/LookupControls.java": {
+      "bytes": 29856,
+      "sha256": "dd4c1bddc1af46046971813aaa9146007b606d89ede92b1c1a95de920121f466"
+    },
+    "host-controls-02/editor-hint-negative/compile.stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "host-controls-02/editor-hint-negative/compile.stdout.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "host-controls-02/editor-hint-negative/controls.stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "host-controls-02/editor-hint-negative/controls.stdout.txt": {
+      "bytes": 2569,
+      "sha256": "fd02698c93c593c6b194745f270199a609eea381692324c37c517031217c6931"
+    },
+    "host-controls-02/exact-positive/LookupControls.java": {
+      "bytes": 29860,
+      "sha256": "b71d6f507c90a442f0f413d53c41e721f36683a36cc6f4918a1fb7d9d9e1946a"
+    },
+    "host-controls-02/exact-positive/compile.stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "host-controls-02/exact-positive/compile.stdout.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "host-controls-02/exact-positive/controls.stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "host-controls-02/exact-positive/controls.stdout.txt": {
+      "bytes": 1798,
+      "sha256": "45d00f3ca72e513475707d8e11b40ec5f785364a1e6d6d4617c080aa069bf03b"
+    },
+    "host-controls-02/null-parent-negative/LookupControls.java": {
+      "bytes": 29898,
+      "sha256": "e24053e6a596b6139bd5e9fdcd2e11d6b57783b9403bad5ef988e0d6d406dd93"
+    },
+    "host-controls-02/null-parent-negative/compile.stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "host-controls-02/null-parent-negative/compile.stdout.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "host-controls-02/null-parent-negative/controls.stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "host-controls-02/null-parent-negative/controls.stdout.txt": {
+      "bytes": 1854,
+      "sha256": "fbb7c28194d67be047b12d24031c34b290a039ef8bf8050f531b6613b08d97b0"
+    },
+    "host-controls-02/repeated-home-walk-negative/LookupControls.java": {
+      "bytes": 29842,
+      "sha256": "9ad5fee130c180779fba8c1a854433a554aa7c3ff945c24a75bea7d7a46b9e9c"
+    },
+    "host-controls-02/repeated-home-walk-negative/compile.stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "host-controls-02/repeated-home-walk-negative/compile.stdout.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "host-controls-02/repeated-home-walk-negative/controls.stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "host-controls-02/repeated-home-walk-negative/controls.stdout.txt": {
+      "bytes": 1842,
+      "sha256": "e7cce2990b041057137a83499debe4e02bd1dfb879b9a4724d9fd7a52467d50e"
+    },
+    "host-controls-02/result.json": {
+      "bytes": 11967,
+      "sha256": "91943c4ade91d46faab5fd3ea73d540e798a3d1719089d283953d79aafb1fda7"
+    },
+    "host-controls-02/view-clickable-negative/LookupControls.java": {
+      "bytes": 29836,
+      "sha256": "a2aca49f647f411ca8d583c4b2d4edb619b20268f1d4fb86f9fc20e1fafd4dd7"
+    },
+    "host-controls-02/view-clickable-negative/compile.stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "host-controls-02/view-clickable-negative/compile.stdout.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "host-controls-02/view-clickable-negative/controls.stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "host-controls-02/view-clickable-negative/controls.stdout.txt": {
+      "bytes": 1854,
+      "sha256": "3967b5a08d389f158984da15f9b8d167a0c19892261f6d397663073eae7a4c2e"
+    },
+    "host_fixture.java": {
+      "bytes": 18795,
+      "sha256": "c440576ae6230b26f1147239a6611d14822e05ca95fcf7447e0a8c3f7bda6708"
+    },
+    "observer-batched-lookups.patch": {
+      "bytes": 6226,
+      "sha256": "8ca0fca9fd5a5f2c06156fb9d3a97381f6f6a1e5d5f7da1ee428ddf8a5304e03"
+    },
+    "review-links.json": {
+      "bytes": 541,
+      "sha256": "0c4263108f76d02b36d707ef27790fc3198250f57448ce8490c9059751d74d5d"
+    },
+    "run_host_controls.py": {
+      "bytes": 7559,
+      "sha256": "bff6df1f6283d15b01029e5aca3673c31e980d62e1ee3e118dd6679bf557d0f4"
+    },
+    "source/app/src/androidTest/java/dev/aicore/app/phone/qa/ControlPhysicalPerfTest.java": {
+      "bytes": 47194,
+      "sha256": "3d46e187977a15039999dec942a086839ec2e47f38a74f42687a6a216ffd3524"
+    },
+    "source-commit-message.txt": {
+      "bytes": 602,
+      "sha256": "940d4172b661963152de65ff8c227ac7c1dac3e8d71c7a27c13dcece90b1e982"
+    },
+    "source-commit.json": {
+      "bytes": 2916,
+      "sha256": "c6e115dcf50318085b29708212ec7e9dc86cfbc6fa64c92892ad39a3f4650497"
+    }
+  },
+  "excluded": "Compiled host .class files and isolated Git index remain local; no APK/JAR copied.",
+  "validation": "All source/generated Java/log hashes checked; original failed extraction preserved, host02 all controls passed. No rerun/device/build.",
+  "diff_whitespace": "Code/docs/metadata checked clean. Exact raw logs retain the intentional trailing-space test label; raw unified patch retains its blank context prefix. These evidence bytes are not normalized."
+}

@@ -1,0 +1,52 @@
+PASS M01 node-clickable
+PASS M02 view-clickable-description
+FAIL M03 action-list-is-not-clickability java.lang.AssertionError: candidate expected null got v
+FAIL M04 no-clickable-parent-fallback java.lang.AssertionError: candidate expected null got v
+PASS M05 description-fallback
+PASS M06 text-plus-description-counts-once
+FAIL M07 deep-duplicate java.lang.AssertionError: candidate expected AssertionError:Ambiguous semantic control: apply got v
+FAIL M08 exact-text-apply java.lang.AssertionError: candidate expected null got v
+FAIL M08 exact-text-Apply now java.lang.AssertionError: candidate expected null got v
+FAIL M08 exact-text-Apply  java.lang.AssertionError: candidate expected null got v
+PASS M08 CharSequence-content
+PASS M09 aliased-resource-labels
+PASS M10 first-missing-resource-zero-nodes
+FAIL E01 actual-editor-hint java.lang.AssertionError: candidate expected e got null
+PASS E02 no-editor-text-fallback
+PASS E03 no-accessibility-class-fallback
+PASS E04 no-labelFor-fallback
+FAIL E05 same-label-editor-discrimination java.lang.AssertionError: candidate expected [e, v] got [null, null]
+FAIL E06 duplicate-editors java.lang.AssertionError: candidate expected AssertionError:Ambiguous semantic control: account got null
+FAIL V01 hidden-detached-ancestor-prunes java.lang.AssertionError: candidate expected null got v
+PASS V02 null-parent-still-descends
+PASS V03 offscreen-not-pruned
+PASS P01 home-shortcircuit-missing-resource
+PASS P01 home-shortcircuit-ambiguity
+FAIL P02 reached-home-ambiguity java.lang.AssertionError: candidate expected AssertionError:Ambiguous semantic control: rc_home_start got false
+FAIL P03 eager-key-ambiguity-despite-missing-id java.lang.AssertionError: candidate expected AssertionError:Ambiguous semantic control: rc_tunnel_chatgpt_key got false
+PASS P03 eager-apply-resource-despite-missing-id
+PASS P04 unused-undo-ambiguity
+FAIL P05 empty-settings-ready java.lang.AssertionError: candidate expected true got false
+PASS P05 missing-required-apply
+PASS P05 false-id-disabled
+PASS P05 false-key-disabled
+PASS P05 false-id-nonempty
+PASS P05 false-key-nonempty
+PASS P05 false-apply-enabled
+FAIL P05 false-undo java.lang.AssertionError: query order changed
+FAIL P05 reached-undo-ambiguity java.lang.AssertionError: candidate expected AssertionError:Ambiguous semantic control: rc_settings_undo got false
+FAIL P06 selected-theme java.lang.AssertionError: candidate expected native_theme_system got AssertionError:No selected theme semantics
+PASS P06 no-selected-theme
+FAIL P06 two-selected-stop-before-missing-third java.lang.AssertionError: candidate expected AssertionError:Ambiguous theme selection got AssertionError:Actual app resource missing: native_theme_dark
+FAIL P06 duplicate-theme java.lang.AssertionError: candidate expected AssertionError:Ambiguous semantic control: native_theme_system got AssertionError:No selected theme semantics
+FAIL B01 intentional-second-theme-node-null java.lang.AssertionError: candidate expected AssertionError:Missing theme semantics got AssertionError:No selected theme semantics
+FAIL D01 enabled-fresh-between-predicates java.lang.AssertionError: candidate expected false,true got false,false
+FAIL D02 matches-duplicates-replacement-hidden java.lang.AssertionError: candidate expected v|AssertionError:Ambiguous semantic control: apply|replacement|null got v|v|v|v
+FAIL D03 edit-undo-between-state-calls java.lang.AssertionError: candidate expected true,false,true got false,false,false
+FAIL D04 same-views-theme-changes java.lang.AssertionError: candidate expected native_theme_system,native_theme_dark,native_theme_system got AssertionError:No selected theme semantics
+PASS A01 fresh-enabled-read-after-state-lookup
+FAIL R01 getter-error-recycles java.lang.AssertionError: candidate expected IllegalStateException:getter:text got v
+FAIL R03 creation-error-propagates java.lang.AssertionError: candidate expected IllegalStateException:node-create got v
+FAIL R02 one-collection-plus-fresh-read-bounds java.lang.AssertionError: home expected N=3
+PASS T01 standalone-type-pruning-preserves-descendants
+RESULT passed=25 failed=26
