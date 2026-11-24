@@ -1,0 +1,20 @@
+{
+  "uiqa-raw": {
+    "path": "app/build/outputs/apk/uiQa/app-uiQa-unsigned.apk",
+    "sha256": "00960cae9c25ae6e9486c3440231524936d8fadb8c6eef42a86f9394f76a8825",
+    "bytes": 34543358
+  },
+  "control-uiqa.apk": {
+    "sha256": "bd4aea6f84c0489c247a40a68051582fb92f2a5747acdef266be011c7ed63979",
+    "bytes": 34560345
+  },
+  "physical-test-raw": {
+    "path": "app/build/outputs/apk/androidTest/uiQa/app-uiQa-androidTest.apk",
+    "sha256": "7f7a2a6298bb4c849e7ab8e26a4085fc251d9f77c5e12a7928fa5d1079ae5e37",
+    "bytes": 823373
+  },
+  "control-physical-test.apk": {
+    "sha256": "2176278ef6f70b31a291cde4fc09e2c5439da5aae2b904548be32d6772307796",
+    "bytes": 832289
+  }
+}

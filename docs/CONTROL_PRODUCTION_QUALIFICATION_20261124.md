@@ -9,6 +9,23 @@ the device target. Only the coordinator operates the phone.
 
 ## Current integration
 
+The latest [JVM v3 snapshot passes 621 tests in 88 suites](qa/20261124-control-app/plugin-candidate-jvm-v3/README.md)
+on **`a758641`** after the post-call fix, zero failures/errors/skips, exit 0 and
+unchanged source. All **477 scoped input hashes** match; per-file summary totals
+reproduce. The log records **54s**, completed **17:02:36 UTC**. Raw v3 XML is
+not yet included/reparsed; independently changing physical/native source is
+outside the JVM snapshot. Pending numeric-budget native changes remain separate.
+
+The [QA-only v2 build](qa/20261124-control-app/plugin-candidate-qa-v2/README.md)
+on **`1ac4a80`** passes in **5m 18s**, exit 0, unchanged source; all 545 inputs
+match, including the 476-input 616-test snapshot. QA lint records 151 warnings;
+root reports zero errors. Signed QA **`bd4aea6f…`** (34,560,345 bytes) and observer
+**`2176278e…`** (832,289 bytes) match retained hashes/signer receipts. Their
+symbolic ABI pairing has zero missing types/methods/fields, with five hidden
+framework methods unverified. **This new QA APK is provisional, not accepted or
+installed**, and is to be superseded by the P2 fixes. The later 621-test result
+does not rebuild it; actual v7 device runs still target old **`9beca481…`**.
+
 The [JVM v2 run passes 616 tests in 87 suites](qa/20261124-control-app/plugin-candidate-jvm-v2/README.md)
 on **`1ac4a80`**, with zero failures/errors/skips, exit 0 and unchanged source.
 All **476 captured main/JVM/build-configuration hashes** match that commit;
@@ -39,9 +56,9 @@ New feature code is implemented but **not device-verified**. The 595-test
 snapshot remains bound to `2a4d310`, before native legacy defaults `9733543`,
 empty-cursor fix `0997ffb` and later budget changes. Root has integrated client
 `ae738da`, PhoneSession `1c79a23` (origin `515e928`) and fixture `1d7e829`
-(origin `3bb9156`). JVM v2 now passes on `1ac4a80` as recorded above; the earlier
-595-test result is not extended to that later source. A final new-feature APK
-and device qualification remain pending.
+(origin `3bb9156`). JVM v2 passes on `1ac4a80`, and v3 passes on `a758641` as
+recorded above; the earlier 595-test result is not extended to either later
+source. A final new-feature APK and device qualification remain pending.
 The coordinator is still working; performance and active recovery remain open.
 
 The [physical-v7 observer build](qa/20261124-control-app/physical-floating-v7/README.md)

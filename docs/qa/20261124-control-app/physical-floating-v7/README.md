@@ -168,8 +168,11 @@ The [595-test JVM pass](../plugin-candidate-jvm/README.md) remains bound to
 **`2a4d310`**, before subsequent fixes. Root has since integrated client budget
 change **`ae738da`**, PhoneSession **`1c79a23`** (origin `515e928`) and fixture
 **`1d7e829`** (origin `3bb9156`). The later [JVM v2 run](../plugin-candidate-jvm-v2/README.md)
-passes **616 tests in 87 suites** on `1ac4a80`, separately archived. No final
-new-feature APK is supplied by these observer or JVM receipts. The preceding
+passes **616 tests in 87 suites** on `1ac4a80`, separately archived; subsequent
+[JVM v3](../plugin-candidate-jvm-v3/README.md) passes **621 / 88** on `a758641`.
+The [new QA-only v2 APK](../plugin-candidate-qa-v2/README.md) is provisional and
+uninstalled; its ABI pairing must not be confused with these old-app executions.
+No final new-feature acceptance follows from these receipts. The preceding
 [combined app build failure](../plugin-candidate-build-attempt1/README.md) remains
 preserved, with no accepted APK or device install from that attempt.
 

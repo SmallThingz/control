@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "scope": "Read-only retained receipts and Git source matching; no test/build invocation or live-output inspection.",
+  "source_revision": "a758641ebf5b6fbd88d5f0d5a0e8a3d5a04691ff",
+  "captured_inputs_matched_to_commit": 477,
+  "source_scope": "main and JVM test sources plus build configuration; physical harness is independently changing",
+  "result": {
+    "exit_code": 0,
+    "source_unchanged": true,
+    "finished_utc": "2026-11-24T17:02:36.819941+00:00"
+  },
+  "suite_totals_recomputed": {
+    "tests": 621,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "suites": 88
+  },
+  "distinct_suites": 88,
+  "original_xml_hashes_present": 88,
+  "individual_xml_files_archived_or_reparsed": false,
+  "log_duration": "54s",
+  "limits": [
+    "Per-file summary counts reproduce the total; individual XML hashes have not been compared against a retained v3 XML archive in this packet.",
+    "Main/JVM/build configuration is the recorded source scope, excluding independently changing physical harness and native work.",
+    "No new-feature APK installation, device flow, performance or active-recovery acceptance follows from JVM success."
+  ]
+}
