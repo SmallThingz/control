@@ -12,9 +12,11 @@ the device target. Only the coordinator operates the phone.
 The latest [JVM v3 snapshot passes 621 tests in 88 suites](qa/20261124-control-app/plugin-candidate-jvm-v3/README.md)
 on **`a758641`** after the post-call fix, zero failures/errors/skips, exit 0 and
 unchanged source. All **477 scoped input hashes** match; per-file summary totals
-reproduce. The log records **54s**, completed **17:02:36 UTC**. Raw v3 XML is
-not yet included/reparsed; independently changing physical/native source is
-outside the JVM snapshot. Pending numeric-budget native changes remain separate.
+reproduce. The log records **54s**, completed **17:02:36 UTC**. All **88 original
+XML files** in the retained 49,806-byte archive now independently match their
+recorded hashes/counts, confirming 621/88/0/0/0 without reading live outputs or
+rerunning tests. Independently changing physical/native source is outside the
+JVM snapshot. Pending numeric-budget native changes remain separate.
 
 The [QA-only v2 build](qa/20261124-control-app/plugin-candidate-qa-v2/README.md)
 on **`1ac4a80`** passes in **5m 18s**, exit 0, unchanged source; all 545 inputs

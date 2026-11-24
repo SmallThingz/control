@@ -13,11 +13,17 @@ argv is not supplied and is not reconstructed.
 
 [The original summary](unit-test-summary.json) uses 88 per-file records rather
 than v2's nested suite schema. Their counts independently sum to **621/0/0/0**.
-All original XML hashes are preserved. Root plans to retain raw XML before
-future overwrite, but no v3 XML archive is included or reparsed in this packet;
-the check is summary arithmetic, not a fresh XML parse or test run.
+All original XML hashes are preserved. The subsequently retained
+`.tmp/control-plugin-candidate-v3/unit-test-results.tar.gz` has now been
+independently parsed: all **88 XML files** match their original per-file hashes
+and counts, reproducing **621 tests / 88 suites / zero failures, errors or skips**.
+The archive is **49,806 bytes**, SHA-256
+`666919efc2547e642f8692be6e75fb81d7aa9a68bb2fe3f173a236a0fea2d8fa`.
+It remains local with its 88 XML files and two Gradle binary result files;
+no binary archive was copied. The retained snapshot was read, not live build
+outputs, and no tests were rerun.
 
-[verification.json](verification.json) records that boundary. The source scope
+[verification.json](verification.json) records every XML hash and that boundary. The source scope
 excludes independently changing physical harness and native work. Pending native
 numeric-budget changes are not qualified by this JVM pass. The earlier
 [595-test](../plugin-candidate-jvm/README.md) and
