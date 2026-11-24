@@ -36,13 +36,39 @@ public final class ControlPrivateDisplayRunner extends AndroidJUnitRunner {
     private Bundle identity;
 
     @Override public void onCreate(Bundle arguments) {
+        String stage = "contract_verification";
         try {
             identity = ControlQaContract.verify(this, arguments);
-        } catch (Exception failure) {
-            throw new IllegalStateException("Control QA artifact/selection admission failed", failure);
+            // AndroidJUnitRunner.onCreate starts the test thread and can fail while linking
+            // shared dependencies. Report the verified identity before either can happen.
+            stage = "verified_identity_status";
+            Bundle receipt = new Bundle(identity);
+            receipt.putString("qa_phase", "artifact_identity_verified");
+            sendStatus(0, receipt);
+            stage = "androidx_on_create";
+            super.onCreate(arguments);
+        } catch (Throwable failure) {
+            poisoned = true;
+            reportStartupFailure(stage, failure);
+            if (failure instanceof Error) throw (Error) failure;
+            throw new IllegalStateException("Control QA startup failed at " + stage, failure);
         }
-        super.onCreate(arguments);
-        sendStatus(0, new Bundle(identity));
+    }
+
+    private void reportStartupFailure(String stage, Throwable failure) {
+        // No arguments, exception messages, stack traces or app contents in this receipt.
+        Bundle receipt = new Bundle();
+        receipt.putString("qa_phase", "startup_failed");
+        receipt.putString("qa_startup_stage", stage);
+        receipt.putString("qa_failure_class", failure.getClass().getName());
+        receipt.putBoolean("qa_identity_verified", identity != null);
+        receipt.putInt("owned_display", display.id());
+        // Platform Instrumentation.addResults does not call AndroidX Trace. Save the
+        // diagnostic before attempting AndroidJUnitRunner.sendStatus, which does.
+        try { addResults(receipt); }
+        catch (Throwable diagnosticFailure) { failure.addSuppressed(diagnosticFailure); }
+        try { sendStatus(-1, receipt); }
+        catch (Throwable diagnosticFailure) { failure.addSuppressed(diagnosticFailure); }
     }
 
     @Override public UiAutomation getUiAutomation() {

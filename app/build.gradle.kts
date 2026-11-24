@@ -185,6 +185,7 @@ android {
             applicationIdSuffix = ".uiqa.cloud"
             versionNameSuffix = "-uiqa.cloud"
             isDebuggable = false
+            proguardFiles("qa-app-proguard-rules.pro")
             testProguardFiles("qa-test-proguard-rules.pro")
             buildConfigField("boolean", "PRIVATE_CHATGPT_BOOTSTRAP", "false")
             buildConfigField("int", "PHONE_PAIR_PORT", "18765")
