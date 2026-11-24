@@ -95,6 +95,29 @@ class AndroidMcpProtocolTest {
         assertFalse(result.has("cacheScope"))
     }
 
+    @Test fun toolListsAllowAbsentCursorOrOneTo4096Utf8Bytes() {
+        val list = JSONObject().put("tools", JSONArray()).put("ttlMs", 0).put("cacheScope", "private")
+        assertFalse(AndroidMcpProtocol.toolsResult(list).has("nextCursor"))
+
+        for (cursor in listOf("x", "x".repeat(4096), "é".repeat(2048),
+            "界".repeat(1365) + "a", "😀".repeat(1024))) {
+            val result = AndroidMcpProtocol.toolsResult(list.put("nextCursor", cursor))
+            assertEquals(cursor, result.getString("nextCursor"))
+            assertEquals(0, result.getJSONArray("tools").length())
+        }
+    }
+
+    @Test fun toolListsRejectEmptyOrOversizedCursorAsProviderProtocolError() {
+        val list = JSONObject().put("tools", JSONArray()).put("ttlMs", 0).put("cacheScope", "private")
+        for (cursor in listOf("", "x".repeat(4097), "é".repeat(2048) + "a",
+            "界".repeat(1365) + "é", "😀".repeat(1024) + "a")) {
+            val failure = assertThrows(AndroidMcpException::class.java) {
+                AndroidMcpProtocol.toolsResult(list.put("nextCursor", cursor))
+            }
+            assertEquals("provider_protocol_error", failure.code)
+        }
+    }
+
     @Test fun jsonRpcErrorsRequireIntegerCodes() {
         for (code in listOf("-32602", "-32602.000", "-3.2602e4")) {
             val signedInteger = assertThrows(AndroidMcpException::class.java) {

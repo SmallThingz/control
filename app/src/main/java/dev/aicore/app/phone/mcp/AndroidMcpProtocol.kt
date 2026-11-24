@@ -99,7 +99,7 @@ internal object AndroidMcpProtocol {
         return JSONObject().put("resultType", "complete").put("tools", tools).apply {
             if (result.has("nextCursor")) {
                 val cursor = result.opt("nextCursor") as? String ?: malformed()
-                if (!fits(cursor, CURSOR_BYTES)) malformed()
+                if (cursor.isEmpty() || !fits(cursor, CURSOR_BYTES)) malformed()
                 put("nextCursor", cursor)
             }
         }
