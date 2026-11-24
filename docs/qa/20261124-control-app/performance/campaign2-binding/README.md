@@ -86,8 +86,10 @@ pooling of full-mode prefixes, noise allowance, loss waiver or subtraction.
    `start-review.json` from `start-review.template.json`, referencing the binding,
    completed failure-archive/material-change review and fresh uninterrupted
    capture-window admission. Root records the actual review/authorization and
-   time. Do not launch while the scheduled **17:00 UTC CM recording** is active;
-   root establishes the next available window. Preserve the completed review,
+   time. Root observed an active-recording preflight at approximately 17:00 UTC
+   and reported the recording ended at 17:01, with portrait fixture Window
+   qualification complete. Establish a fresh recording guard and capture window
+   before any launch. Preserve the completed review,
    hash it into a copy of `campaign-bound.json` as `start_review:{path,sha256}`,
    and exclusive-create `campaign-at-start.json` before the first attempt.
    Keep the original preparation and bound manifest untouched.
