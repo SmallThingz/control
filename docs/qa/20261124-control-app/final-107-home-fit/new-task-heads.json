@@ -1,0 +1,17 @@
+{
+  "tasks": [
+    {
+      "task_token": "9482348",
+      "task_id": 8822,
+      "type": "standard",
+      "uid": 10716,
+      "package": "app.smallthingz.control.uiqa.cloud",
+      "user": 0,
+      "visible": true,
+      "visible_requested": true,
+      "mode": "freeform",
+      "translucent": false,
+      "size": 1
+    }
+  ]
+}

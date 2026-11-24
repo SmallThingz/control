@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "checks": {
+    "eight_transport_payloads_match_source_hash_size_and_local_bytes": true,
+    "derived_selected_window_matches_envelope_fields": true,
+    "qa_identity_matches_before_and_current": true,
+    "launch_and_probe_exit_zero": true,
+    "probe_did_not_launch": true,
+    "launch_start_result_zero": true,
+    "nonces_and_requested_bounds_agree": true,
+    "new_task_distinct_from_old": true,
+    "initial_size_one_current_size_four": true,
+    "same_qa_task_window_process_binding": true,
+    "initial_record_retained_plus_three": true,
+    "two_headers_one_task": true
+  },
+  "passed": 12,
+  "failed": 0,
+  "scope": "New Home transfer and reduced-record consistency only; no phone, build, image viewing or older archive sweep. No Settings/IME/input, actor attribution, after-files/production/listeners, performance, cleanup or readiness proof."
+}

@@ -1,0 +1,17 @@
+{
+  "logical_rect": [
+    0,
+    250,
+    1220,
+    2202
+  ],
+  "app_source": "10707630765ddbe92544a5a4858d6809295f4015",
+  "library_source": "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+  "old_task_ids": [
+    "8821"
+  ],
+  "scope": "One new normal QA floating task; existing externally adjusted task retained.",
+  "launcher": "ControlFloatingLaunch",
+  "mode": "launch",
+  "nonce": "2a8a80ef7c95b43b2e2e6dc3d6c34101"
+}
