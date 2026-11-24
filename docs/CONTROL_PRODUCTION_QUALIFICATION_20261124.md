@@ -20,7 +20,7 @@ active recovery and performance remain open; production readiness is **unaccepte
 [CM evidence and pending gates](qa/20261124-control-app/e4c20fb-home-visual/PENDING_GATES.md)
 and [USB installation and pending gates](qa/20261124-control-app/e4c20fb-usb-install-01/README.md).
 
-At the **22:10 UTC** checkpoint, the actual USB app is still exact **f233/e4/e17**.
+At the **22:22 UTC** checkpoint, the actual USB app is still exact **f233/e4/e17**.
 Normal notification Allow and onboarding reached Home, then Settings. The
 [retained visual-fit packet](qa/20261124-control-app/e4c20fb-usb-manual-fit/ROOT_NOTES.md)
 binds the wider, shorter **1000 × 1600 / 421 dpi / rotation 0 / display 0** window
@@ -78,10 +78,36 @@ retained on RD in `usb-qa-e4-20261124/active-diagnostic-01`; stderr is empty.
 
 The exact d52cda78 driver had 16 passing host controls and an independent clear
 source review before this run. This first USB diagnostic used no trace and no
-idle block. Export decoding and strict frame/resource eligibility analysis are
-pending. Workload completion does not establish measurement eligibility or
-performance acceptance, and it consumes no campaign slot. Campaign2 remains
-**0/12**; provider flows, active recovery and production readiness remain open.
+idle block. All five exports decoded and matched their original hashes. The original
+strict report retains its unsupported USB-v4 contract result; the independently
+reviewed source-bound v4 analyzer extension is separate. Existing component
+checks found **2,488 frames / 301 snapshots / 4,217 rows**, zero recorder losses,
+errors, duplicate/unknown timeline IDs or unattributed frames, and no block or
+environment/cycle issues. However, candidate p95 frame overruns were **39.83ms
+navigation / 8.56ms editing / 26.51ms theme**, exceeding the existing zero-overrun
+target. This diagnostic grants no performance acceptance or campaign slot.
+The [compact retained result](qa/20261124-control-app/e4c20fb-usb-active-diagnostic-01/README.md)
+keeps the original failures and evidence boundaries.
+
+A separate CPU-profiled full workload passed **2 tests / 154.739s**. Root's
+15 postchecks passed, including QA cleanup, focus/IME and device/production
+preservation. A 14.983s userspace profile captured **3,317 samples with 347 kernel
+samples lost**, with 8KiB stacks and no callchain joining. Its partial sample
+report attributes much captured main-thread CPU to the test's repeated
+`ControlPhysicalPerfTest.find/findIn` accessibility traversal. This identifies
+concrete observer overhead; it does not establish whole-workload causal shares
+or an app-only performance defect. A separate observer change is being prepared
+to batch read-only semantic lookups while preserving actions, state checks,
+cycles, snapshots, metric collection and gates. Product e4/e17 is unchanged.
+
+The profiler's max-sampling-rate endpoint changed from 100000 to 5000. Root
+retained that failed preservation assertion, freshly checked 5000, then restored
+100000 once and verified readback; CPU percent25 and locked-memory516 remained
+unchanged. Original untraced data remains separate from profiling evidence.
+USB root identity was verified through one `/vendor/xbin/su -c /system/bin/id`
+probe with eight passing postchecks; this granted no app permission or runtime
+acceptance. Campaign2 remains **0/12**; provider flows, active recovery and
+production readiness remain open.
 
 Root reports P3 fixed by **`43c0363`** (separate Settings/provider-consent
 request-code ranges), P2 fixed by **`38c0ac4`** (recheck installations after
@@ -186,10 +212,10 @@ The [device-separation receipt](../.tmp/control-usb-e4/device-separation.json) i
 **`6ac8192`** identifies the physical USB **M2101K7BG** as distinct from CM.
 Initial coordinator capability observations report **API 36, arm64, 1080 × 2400**, effective
 density **421**, and shell UID **2000**. A **`su` → `magisk`** entry exists but was
-**not invoked**; USB root access remains unverified. The global freeform setting
+**not invoked**; USB root access was unverified at that earlier checkpoint; the later identity-only probe above records its actual availability. The global freeform setting
 is **1**, while the package feature reports **false**. At that initial checkpoint,
 effective freeform support was unverified; the later actual launch above resolves
-that runtime question. USB root access remains unverified.
+that runtime question. USB root access was unverified at that earlier checkpoint; the later identity-only probe above records its actual availability.
 
 The [host-staging receipt](../.tmp/control-usb-e4/host-staging.json) binds exact QA
 **`f23305fa…`**, common-v8 observer **`bf76b282…`** and baseline **`eae025ec…`** in the
