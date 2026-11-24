@@ -1,0 +1,38 @@
+{
+  "phone_directory": "/data/local/tmp/control-qa-active-recovery-20261124",
+  "files": [
+    {
+      "bytes": 21625,
+      "name": "run-ime-e4-v8-v1.py",
+      "op": "upload",
+      "sha256": "aeb6a21f1f27a828650cff3ca6ae710896c15a6c14d3664d2ce74bf47578e32d",
+      "status": "ok",
+      "uid": 0
+    },
+    {
+      "bytes": 22006,
+      "name": "root-wrapper-e4-v1.py",
+      "op": "upload",
+      "sha256": "e362e55762d065c4876ad6047c232b71106f2d5b0302753508f1abb71c361694",
+      "status": "ok",
+      "uid": 0
+    },
+    {
+      "bytes": 14932,
+      "name": "run-interface-e4-v1.py",
+      "op": "upload",
+      "sha256": "f07dfda6c5a4a8818d23d78dd5f72c4a27df266fef8dfcfcdd7451e4aecdadad",
+      "status": "ok",
+      "uid": 0
+    },
+    {
+      "bytes": 1480,
+      "name": "launch-current-e4-v1.py",
+      "op": "upload",
+      "sha256": "d555aabedc6a8592b20324fcdaa6a4c0d32402b1c283ea20dec2934ee5c3a6af",
+      "status": "ok",
+      "uid": 0
+    }
+  ],
+  "executed": false
+}
