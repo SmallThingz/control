@@ -11,6 +11,40 @@ the device target. Only the coordinator operates the phone.
 
 Latest qualification update (the earlier entries below are chronological evidence):
 
+
+Newest checkpoint:
+
+- Control `8aa311b` pins published library `ad9bb92` (921 digests). Real-device
+  fixes include source-alpha preservation, reentrant transcript ownership,
+  lossless long-address binding and corrected attached/focused fixture readiness.
+  Immutable ad9 library build and corrected device runs are in progress.
+- The prior immutable 4dc library passed 557 JVM tests and its Android test APK
+  built. Actual 54-case device qualification produced 45 passes and 9 failures,
+  retained in [4dc evidence](qa/20261124-cloud-probe/4DC_DEVICE_EVIDENCE.md).
+  All QA artifacts were removed, complete phase sequences preserved and lease
+  released. The nine failures are not yet counted as fixed device passes.
+- [Actual file-helper results](qa/20261124-native-files/DEVICE_RESULTS.md) now
+  include 530 POSIX passes and 524 supported Downloads passes with six explicit
+  unsupported symlink skips, clean fixture teardown and raw paired timings.
+  Original post-chmod refusals and the metadata diagnostic remain preserved.
+- CDP teardown `b914d5e` guarantees listener/callback retirement after shutdown
+  failure and removes static Activity retention. App instrumentation `8ae2c92`
+  and opt-in configuration `8d0d1d1` target only the separate minified UI QA
+  package. Seven QA Java files compile against cached Android APIs; this is not
+  an app APK or runtime pass. All 35 release script tests still pass.
+- The initial minified build was canceled after its 1.5 GiB Kotlin compiler spent
+  over 300 seconds in full GC. A 4 GiB in-process serialized build avoids that observed
+  thrashing. The first retry failed during task selection when instrumentation
+  changed the test build type; explicit QA opt-in and matching task names now
+  preserve normal debug builds. Final compile/lint/R8/audit remain pending.
+- [Public connector provenance](qa/20261124-release-artifacts/README.md) records
+  exact recovered canonical binaries/notices. Original production signing
+  material remains on RD; its public certificate matches the installed signer.
+  No private signing material was copied and no live update occurred.
+
+The next older checkpoint below remains historical, not a claim that later
+source or device results have already passed.
+
 - Control now delegates main/settings frames, browser panels/chrome, common
   widgets, request presentation, transcript, permission/provider/transfer content,
   window geometry and system-bar policy to shared components. Adapter `f711787`
