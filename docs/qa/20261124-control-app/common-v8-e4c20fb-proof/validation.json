@@ -1,0 +1,21 @@
+{
+  "status": "PREPARATION_REFERENCES_VERIFIED_ONLY",
+  "recorded_utc": "2026-11-24T19:43:25.732433+00:00",
+  "bindings": {
+    "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-e4c20fb-proof/bindings.pending.json",
+    "sha256": "4823c80240fb8738417a875053efed2a7e4430f269aa903f7986cf67a5dbac54",
+    "bytes": 6293
+  },
+  "source_pin_git_blob_match": true,
+  "library_pin_matches_e17": true,
+  "retained_original_jars_rehashed": 8,
+  "historical_lock_files_rehashed_unchanged": 29,
+  "baseline_and_observer_rehashed": true,
+  "protected_090_results_rehashed_unchanged": true,
+  "new_artifacts_supplied": false,
+  "replay_executed": false,
+  "new_candidate_acceptance": false,
+  "final_campaign_acceptance": false,
+  "large_artifact_copies": 0,
+  "namespace_created_empty": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v8-e4c20fb-proof"
+}
