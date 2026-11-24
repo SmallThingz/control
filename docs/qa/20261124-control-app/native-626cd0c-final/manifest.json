@@ -1,0 +1,88 @@
+{
+  "schema": 1,
+  "scope": "Completed 626cd0c native host evidence and source-only verification; manifest excludes itself.",
+  "files": {
+    "qualification-summary.json": {
+      "kind": "lossless_original_evidence",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/rust-host-626cd0c/.tmp/host-qa/qualification-summary.json",
+      "source_bytes": 5629,
+      "source_sha256": "d086fcceb4a927acba693887573709c5cf7d6b3855e6800a0809c932f2ad65d6",
+      "encoding": "identity",
+      "bytes": 5629,
+      "sha256": "d086fcceb4a927acba693887573709c5cf7d6b3855e6800a0809c932f2ad65d6"
+    },
+    "results.json": {
+      "kind": "lossless_original_evidence",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/rust-host-626cd0c/.tmp/host-qa/results.json",
+      "source_bytes": 2925,
+      "source_sha256": "add46b0edb6d179554113169366c465d86fe73dadf34f94c190c447ec377117c",
+      "encoding": "identity",
+      "bytes": 2925,
+      "sha256": "add46b0edb6d179554113169366c465d86fe73dadf34f94c190c447ec377117c"
+    },
+    "provenance.json": {
+      "kind": "lossless_original_evidence",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/rust-host-626cd0c/.tmp/host-qa/provenance.json",
+      "source_bytes": 5369,
+      "source_sha256": "9205937acc38b8f5e5460dfc753d8055ff00b910987c641e5191e2b46aa5bc03",
+      "encoding": "identity",
+      "bytes": 5369,
+      "sha256": "9205937acc38b8f5e5460dfc753d8055ff00b910987c641e5191e2b46aa5bc03"
+    },
+    "fixture-provenance.json": {
+      "kind": "lossless_original_evidence",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/rust-host-626cd0c/.tmp/host-qa/fixture-provenance.json",
+      "source_bytes": 3774,
+      "source_sha256": "a174a2e295f296f90dbb0385cc4f4ae234c83916daa31af0bd5d0ceea0acb233",
+      "encoding": "identity",
+      "bytes": 3774,
+      "sha256": "a174a2e295f296f90dbb0385cc4f4ae234c83916daa31af0bd5d0ceea0acb233"
+    },
+    "logs/all-targets.log.gz": {
+      "kind": "lossless_original_evidence",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/rust-host-626cd0c/.tmp/host-qa/logs/all-targets.log",
+      "source_bytes": 37377,
+      "source_sha256": "e8042d9cd00c5a50e8412ae6042ce2259bc65f1967b7871d4db017f07c7794c2",
+      "encoding": "gzip",
+      "bytes": 7448,
+      "sha256": "e8921d30fd4038cff6407d720b1f83bf25735aef4d4f9e00d34b27e4c17cfecf"
+    },
+    "logs/doc.log.gz": {
+      "kind": "lossless_original_evidence",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/rust-host-626cd0c/.tmp/host-qa/logs/doc.log",
+      "source_bytes": 1821,
+      "source_sha256": "f8d8060ecf82a70d3ecf3a5414147662dc232238ff94a7cf18e0e0f7b3c03070",
+      "encoding": "gzip",
+      "bytes": 772,
+      "sha256": "eae31a8b2bba8b7886d10094dd32f1b7720c2b121b0dea70725bd80b187cb4b2"
+    },
+    "logs/fmt.log.gz": {
+      "kind": "lossless_original_evidence",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/rust-host-626cd0c/.tmp/host-qa/logs/fmt.log",
+      "source_bytes": 0,
+      "source_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "encoding": "gzip",
+      "bytes": 20,
+      "sha256": "f61f27bd17de546264aa58f40f3aafaac7021e0ef69c17f6b1b4cd7664a037ec"
+    },
+    "transfer-snapshot.json": {
+      "kind": "archive_capture_record",
+      "source": "/workspace/control/.tmp/control-native-626-evidence/transfer-snapshot.json",
+      "source_bytes": 2869,
+      "source_sha256": "0ddf3d2e9b35c4408c281b7435076f7c020c91f647682c1e84410a1a067dd98f",
+      "encoding": "identity",
+      "bytes": 2869,
+      "sha256": "0ddf3d2e9b35c4408c281b7435076f7c020c91f647682c1e84410a1a067dd98f"
+    },
+    "README.md": {
+      "kind": "authored_documentation",
+      "bytes": 5541,
+      "sha256": "ed52e331be3e90e89ff4a9aef3d33bf8249a1395e59fc5cd2153ac1e577bf0f6"
+    },
+    "verification.json": {
+      "kind": "authored_documentation",
+      "bytes": 1813,
+      "sha256": "8948cf9744185cb3ae9146b9bd6d33933d24f8c65339c2cc923b7b313166c116"
+    }
+  }
+}

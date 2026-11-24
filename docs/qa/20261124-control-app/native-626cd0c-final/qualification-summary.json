@@ -1,0 +1,33 @@
+{
+  "commit": "626cd0ca685553fd45e46ca76723d54c4a4600f5",
+  "counts": {
+    "passed": 199,
+    "failed": 0,
+    "ignored": 0,
+    "measured": 0,
+    "filtered": 0
+  },
+  "fmt": "pass",
+  "doc": "pass (0 cases)",
+  "memory_outcomes": "Concurrent memory fixture outcomes: [(\"k0\", RememberResult { ok: true, message: \"Remembered \\\"k0\\\" (3/16384 bytes used).\" }, 123.409926ms), (\"k1\", RememberResult { ok: true, message: \"Remembered \\\"k1\\\" (18/16384 bytes used).\" }, 1.280250999s), (\"k2\", RememberResult { ok: true, message: \"Remembered \\\"k2\\\" (6/16384 bytes used).\" }, 447.83405ms), (\"k3\", RememberResult { ok: true, message: \"Remembered \\\"k3\\\" (24/16384 bytes used).\" }, 1.464982667s), (\"k4\", RememberResult { ok: true, message: \"Remembered \\\"k4\\\" (12/16384 bytes used).\" }, 854.427842ms), (\"k5\", RememberResult { ok: true, message: \"Remembered \\\"k5\\\" (15/16384 bytes used).\" }, 999.662685ms), (\"k6\", RememberResult { ok: true, message: \"Remembered \\\"k6\\\" (9/16384 bytes used).\" }, 637.801167ms), (\"k7\", RememberResult { ok: true, message: \"Remembered \\\"k7\\\" (21/16384 bytes used).\" }, 1.374742962s)]",
+  "memory_successful_writers": 8,
+  "memory_busy_writers": 0,
+  "serial_retries": 0,
+  "original_673_failure": "unclassified; preserved without attributing cause",
+  "original_failure_log": "/mnt/downloads/dev/ai/control/.worktree/rust-host-67361ac/.tmp/host-qa/final/logs/all-targets.log",
+  "source_differences": {
+    "base_commit": "7bab758f27b391598d775cc8bee8c25c12b58bca",
+    "file": "native/bridge/tests/phone_run.rs",
+    "before_sha256": "209406eb148dc1432fc7ee18fb5b04b46110ccee3d46e7e29dc46e68d2126f83",
+    "patch_sha256": "4c5746a8c94463bf0ba3d2d7dcb91d66a74fcccc5d2e31f8d0f714db03c39ecf",
+    "after_sha256": "8e1a13c9609ddec4f5b734203fa0bfce88cb971d734f154054d558e8ef7ece15",
+    "source_diff": "diff --git a/native/bridge/tests/phone_run.rs b/native/bridge/tests/phone_run.rs\nindex b346b71..f3ab516 100644\n--- a/native/bridge/tests/phone_run.rs\n+++ b/native/bridge/tests/phone_run.rs\n@@ -7,6 +7,15 @@ use std::time::{Duration, Instant};\n \n const NONCE: &str = \"SyntheticOnly_12345678901234567890\";\n \n+fn temporary_cwd() -> String {\n+    std::env::temp_dir()\n+        .canonicalize()\n+        .unwrap()\n+        .to_str()\n+        .unwrap()\n+        .to_owned()\n+}\n+\n fn send(mut stream: impl Write, value: Value) {\n     let bytes = serde_json::to_vec(&value).unwrap();\n     stream\n@@ -215,16 +224,16 @@ fn missing_terminal_listener_leaves_control_output_available() {\n \n #[test]\n fn requires_start_before_spawning_and_propagates_nonzero_exit() {\n-    let (mut unstarted, mut socket) = worker(\"/tmp\", \"exit 17\");\n+    let (mut unstarted, mut socket) = worker(&temporary_cwd(), \"exit 17\");\n     send(&mut socket, json!({\"op\":\"stop\"}));\n     let mut byte = [0];\n     assert_eq!(socket.read(&mut byte).unwrap(), 0);\n     assert!(!unstarted.finish());\n \n-    let (mut child, mut socket) = worker(\"/tmp\", \"pwd; printf err >&2; exit 17\");\n+    let (mut child, mut socket) = worker(&temporary_cwd(), \"pwd; printf err >&2; exit 17\");\n     start(&mut socket);\n     let (output, page) = drain(&mut socket);\n-    assert_eq!(output, \"/tmp\\nerr\");\n+    assert_eq!(output, format!(\"{}\\nerr\", temporary_cwd()));\n     assert_eq!(page[\"exit_code\"], 17);\n     assert_eq!(page[\"signal\"], Value::Null);\n     assert_eq!(\n@@ -236,7 +245,7 @@ fn requires_start_before_spawning_and_propagates_nonzero_exit() {\n \n #[test]\n fn stdin_is_ordered_and_duplicate_payload_is_not_replayed() {\n-    let (mut child, mut socket) = worker(\"/tmp\", \"cat\");\n+    let (mut child, mut socket) = worker(&temporary_cwd(), \"cat\");\n     start(&mut socket);\n     let write = json!({\"op\":\"write\",\"seq\":0,\"text\":\"line \u96ea\\0\\n\"});\n     let ack = json!({\"type\":\"ack\",\"seq\":0});\n@@ -273,7 +282,7 @@ fn stdin_is_ordered_and_duplicate_payload_is_not_replayed() {\n #[test]\n fn escaped_output_is_paged_and_old_cursor_reports_loss() {\n     let (mut child, mut socket) = worker(\n-        \"/tmp\",\n+        &temporary_cwd(),\n         \"head -c 70000 /dev/zero; printf '\\\\342'; sleep 0.05; printf '\\\\230\\\\203'; printf '\\\\377'\",\n     );\n     start(&mut socket);\n@@ -321,7 +330,7 @@ fn replacement_characters_keep_their_source_width_across_read_pages() {\n \n #[test]\n fn disconnect_stops_active_child_even_with_backpressured_stdin() {\n-    let (mut child, mut socket) = worker(\"/tmp\", \"printf '%s' \\\"$$\\\"; exec sleep 60\");\n+    let (mut child, mut socket) = worker(&temporary_cwd(), \"printf '%s' \\\"$$\\\"; exec sleep 60\");\n     start(&mut socket);\n     let deadline = Instant::now() + Duration::from_secs(5);\n     let pid = loop {\n@@ -351,7 +360,8 @@ fn disconnect_stops_active_child_even_with_backpressured_stdin() {\n \n #[test]\n fn failed_stdin_delivery_is_visible_after_ack() {\n-    let (mut child, mut socket) = worker(\"/tmp\", \"exec 0<&-; printf ready; exec sleep 60\");\n+    let (mut child, mut socket) =\n+        worker(&temporary_cwd(), \"exec 0<&-; printf ready; exec sleep 60\");\n     start(&mut socket);\n     let deadline = Instant::now() + Duration::from_secs(5);\n     loop {\n"
+  },
+  "native_committed_difference_from_673": [
+    "native/bridge/src/memory/tests.rs"
+  ],
+  "app_tree_matches_673": true,
+  "provenance_sha256": "9205937acc38b8f5e5460dfc753d8055ff00b910987c641e5191e2b46aa5bc03",
+  "all_targets_log_sha256": "e8042d9cd00c5a50e8412ae6042ce2259bc65f1967b7871d4db017f07c7794c2",
+  "timestamp": "2026-11-24T17:28:20.834625+00:00"
+}

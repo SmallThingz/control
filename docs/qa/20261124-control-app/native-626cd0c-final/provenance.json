@@ -1,0 +1,31 @@
+{
+  "commit": "626cd0ca685553fd45e46ca76723d54c4a4600f5",
+  "started": "2026-11-24T17:24:12.399136+00:00",
+  "native_tree": "583221211435749ea0ee5e7cf575f385646ee20f",
+  "app_tree": "f14426748635046e665972926fc5ab7a7a23fe6b",
+  "native_differences_from_673": [
+    "native/bridge/src/memory/tests.rs"
+  ],
+  "source_differences": {
+    "base_commit": "7bab758f27b391598d775cc8bee8c25c12b58bca",
+    "file": "native/bridge/tests/phone_run.rs",
+    "before_sha256": "209406eb148dc1432fc7ee18fb5b04b46110ccee3d46e7e29dc46e68d2126f83",
+    "patch_sha256": "4c5746a8c94463bf0ba3d2d7dcb91d66a74fcccc5d2e31f8d0f714db03c39ecf",
+    "after_sha256": "8e1a13c9609ddec4f5b734203fa0bfce88cb971d734f154054d558e8ef7ece15",
+    "source_diff": "diff --git a/native/bridge/tests/phone_run.rs b/native/bridge/tests/phone_run.rs\nindex b346b71..f3ab516 100644\n--- a/native/bridge/tests/phone_run.rs\n+++ b/native/bridge/tests/phone_run.rs\n@@ -7,6 +7,15 @@ use std::time::{Duration, Instant};\n \n const NONCE: &str = \"SyntheticOnly_12345678901234567890\";\n \n+fn temporary_cwd() -> String {\n+    std::env::temp_dir()\n+        .canonicalize()\n+        .unwrap()\n+        .to_str()\n+        .unwrap()\n+        .to_owned()\n+}\n+\n fn send(mut stream: impl Write, value: Value) {\n     let bytes = serde_json::to_vec(&value).unwrap();\n     stream\n@@ -215,16 +224,16 @@ fn missing_terminal_listener_leaves_control_output_available() {\n \n #[test]\n fn requires_start_before_spawning_and_propagates_nonzero_exit() {\n-    let (mut unstarted, mut socket) = worker(\"/tmp\", \"exit 17\");\n+    let (mut unstarted, mut socket) = worker(&temporary_cwd(), \"exit 17\");\n     send(&mut socket, json!({\"op\":\"stop\"}));\n     let mut byte = [0];\n     assert_eq!(socket.read(&mut byte).unwrap(), 0);\n     assert!(!unstarted.finish());\n \n-    let (mut child, mut socket) = worker(\"/tmp\", \"pwd; printf err >&2; exit 17\");\n+    let (mut child, mut socket) = worker(&temporary_cwd(), \"pwd; printf err >&2; exit 17\");\n     start(&mut socket);\n     let (output, page) = drain(&mut socket);\n-    assert_eq!(output, \"/tmp\\nerr\");\n+    assert_eq!(output, format!(\"{}\\nerr\", temporary_cwd()));\n     assert_eq!(page[\"exit_code\"], 17);\n     assert_eq!(page[\"signal\"], Value::Null);\n     assert_eq!(\n@@ -236,7 +245,7 @@ fn requires_start_before_spawning_and_propagates_nonzero_exit() {\n \n #[test]\n fn stdin_is_ordered_and_duplicate_payload_is_not_replayed() {\n-    let (mut child, mut socket) = worker(\"/tmp\", \"cat\");\n+    let (mut child, mut socket) = worker(&temporary_cwd(), \"cat\");\n     start(&mut socket);\n     let write = json!({\"op\":\"write\",\"seq\":0,\"text\":\"line \u96ea\\0\\n\"});\n     let ack = json!({\"type\":\"ack\",\"seq\":0});\n@@ -273,7 +282,7 @@ fn stdin_is_ordered_and_duplicate_payload_is_not_replayed() {\n #[test]\n fn escaped_output_is_paged_and_old_cursor_reports_loss() {\n     let (mut child, mut socket) = worker(\n-        \"/tmp\",\n+        &temporary_cwd(),\n         \"head -c 70000 /dev/zero; printf '\\\\342'; sleep 0.05; printf '\\\\230\\\\203'; printf '\\\\377'\",\n     );\n     start(&mut socket);\n@@ -321,7 +330,7 @@ fn replacement_characters_keep_their_source_width_across_read_pages() {\n \n #[test]\n fn disconnect_stops_active_child_even_with_backpressured_stdin() {\n-    let (mut child, mut socket) = worker(\"/tmp\", \"printf '%s' \\\"$$\\\"; exec sleep 60\");\n+    let (mut child, mut socket) = worker(&temporary_cwd(), \"printf '%s' \\\"$$\\\"; exec sleep 60\");\n     start(&mut socket);\n     let deadline = Instant::now() + Duration::from_secs(5);\n     let pid = loop {\n@@ -351,7 +360,8 @@ fn disconnect_stops_active_child_even_with_backpressured_stdin() {\n \n #[test]\n fn failed_stdin_delivery_is_visible_after_ack() {\n-    let (mut child, mut socket) = worker(\"/tmp\", \"exec 0<&-; printf ready; exec sleep 60\");\n+    let (mut child, mut socket) =\n+        worker(&temporary_cwd(), \"exec 0<&-; printf ready; exec sleep 60\");\n     start(&mut socket);\n     let deadline = Instant::now() + Duration::from_secs(5);\n     loop {\n"
+  },
+  "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)\nbinary: rustc\ncommit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67\ncommit-date: 2026-10-13\nhost: x86_64-unknown-linux-gnu\nrelease: 1.99.1\nLLVM version: 23.1.1",
+  "cargo": "cargo 1.99.1 (5f94df478 2026-08-27)\nrelease: 1.99.1\ncommit-hash: 5f94df4789f005f9a352888e8355ffc645b7ed0e\ncommit-date: 2026-08-27\nhost: x86_64-unknown-linux-gnu\nlibgit2: 1.9.6 (sys:0.21.0 vendored)\nlibcurl: 8.21.0-DEV (sys:0.4.90+curl-8.21.0 vendored ssl:OpenSSL/3.6.3)\nssl: OpenSSL 3.6.3 9 Jun 2026\nos: Arch Linux [64-bit]",
+  "environment": {
+    "CARGO_TARGET_DIR": "/mnt/downloads/dev/ai/control/.worktree/rust-host-f77842c/.tmp/host-qa/target",
+    "TMPDIR": "/mnt/downloads/dev/ai/.tmp/control-rust-host-626cd0c",
+    "TMP": "/mnt/downloads/dev/ai/.tmp/control-rust-host-626cd0c",
+    "TEMP": "/mnt/downloads/dev/ai/.tmp/control-rust-host-626cd0c",
+    "RUSTFLAGS": null,
+    "CARGO_BUILD_JOBS": null,
+    "RUST_TEST_THREADS": null
+  },
+  "lock_sha256": "a8eda104b18f53b3d5289b9fd2c8e48a852a71ced300fc3d0edce4c66184aee6",
+  "prior_failure_evidence": "/mnt/downloads/dev/ai/control/.worktree/rust-host-67361ac/.tmp/host-qa/final/qualification-summary.json",
+  "finished": "2026-11-24T17:27:56.127466+00:00"
+}

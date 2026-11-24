@@ -1,0 +1,46 @@
+{
+  "schema": 1,
+  "source_commit": "626cd0ca685553fd45e46ca76723d54c4a4600f5",
+  "source_native_difference_from_673": [
+    "native/bridge/src/memory/tests.rs"
+  ],
+  "memory_test_module_is_cfg_test": true,
+  "app_tree_matches_673": true,
+  "app_tree": "f14426748635046e665972926fc5ab7a7a23fe6b",
+  "result_log_hashes_verified": 3,
+  "full_run_summary_lines": 8,
+  "totals": {
+    "passed": 199,
+    "failed": 0,
+    "ignored": 0,
+    "measured": 0,
+    "filtered": 0
+  },
+  "individual_passing_test_lines": 199,
+  "individual_passing_test_names_unique": true,
+  "individual_passing_test_names_sha256": "4f561e8521d575c3b4e1229bd0cd3f94c8a5ca34c962244357a132a4376b260a",
+  "boundary_tests": {
+    "receipt_normalization_uses_actual_native_bytes_for_all_numeric_spellings": true,
+    "java_limit_reports_expand_to_bounded_native_size_errors": true,
+    "oversized_malformed_or_mismatched_reports_are_never_normalized": true,
+    "java_boundary_receipts_keep_pairing_proofs_and_idempotent_delivery": true,
+    "oversized_malformed_phone_receipt_remains_rejected_and_uncommitted": true
+  },
+  "memory_successful_writers": 8,
+  "memory_busy_writers": 0,
+  "memory_serial_retries": 0,
+  "busy_branch_exercised_in_this_run": false,
+  "format_pass": true,
+  "doc_pass": true,
+  "doc_test_cases": 0,
+  "original_673_failure": "unclassified; preserved, not declared resolved",
+  "transfer_tar": {
+    "bytes": 71680,
+    "sha256": "ecfe969bddd2ef6a728b203638493d1cc9036175c15786dc396a543e59a5ef5f"
+  },
+  "limits": [
+    "Actual existing host-run evidence; archive work ran no compiler or tests.",
+    "Synthetic memory keys and diagnostic durations are test fixture data, not app memory or performance acceptance.",
+    "No Android device, signer, APK equivalence, active recovery or production acceptance claim."
+  ]
+}
