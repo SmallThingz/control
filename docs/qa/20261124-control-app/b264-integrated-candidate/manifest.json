@@ -135,6 +135,38 @@
     "stored_bytes": 2061,
     "stored_sha256": "ff09245da8daf8af4df0cfec351f160d57292e23a120c5c6b183a122c9b2e6a4"
   },
+  "device-physical-after.json.gz": {
+    "source_bytes": 3347,
+    "source_encoding": "identity",
+    "source_path": ".tmp/control-b264-candidate/device/physical-after.json",
+    "source_sha256": "daa7515b8f6898bea5b577a75e52e6666009f02cb522bdcc5017f2fabaa6e119",
+    "stored_bytes": 1204,
+    "stored_sha256": "a6f1d132419b0299feb5bf3761955007d1affcf91c419de6675cd213f961d305"
+  },
+  "device-physical-before.json.gz": {
+    "source_bytes": 2351,
+    "source_encoding": "identity",
+    "source_path": ".tmp/control-b264-candidate/device/physical-before.json",
+    "source_sha256": "a3d85eafdedd3ba7991b4b25fe42a11d0e65d59c77457231be7708f659fa5185",
+    "stored_bytes": 1054,
+    "stored_sha256": "2307675d536df7cee905b4f39502c61726646b1d5b915af9d5c602a18c850c14"
+  },
+  "device-physical-summary.json.gz": {
+    "source_bytes": 7820,
+    "source_encoding": "identity",
+    "source_path": ".tmp/control-b264-candidate/device/physical-summary.json",
+    "source_sha256": "ecf2e40cd6fa290fab880140867a39fe0fcbd85693e359e1a3d471962b8e1ce1",
+    "stored_bytes": 1709,
+    "stored_sha256": "10510d051bd633fbc1e2310df0bae42369258b5f6a5fe066bb33be6d6156bb2c"
+  },
+  "device-physical-tests.txt.gz": {
+    "source_bytes": 13778,
+    "source_encoding": "identity",
+    "source_path": ".tmp/control-b264-candidate/device/physical-tests.txt",
+    "source_sha256": "2e45881618bc7c3cc7f0d0a78bc9bdd900a5a934c0ef2c9db82bbdcfe1206da7",
+    "stored_bytes": 1732,
+    "stored_sha256": "a0124c9e748997e33082caa498720a0b8b401b92779dc3b805d0e4d5bb201533"
+  },
   "jvm-summary.json.gz": {
     "source_bytes": 83,
     "source_encoding": "identity",
@@ -257,11 +289,11 @@
   },
   "verification.json.gz": {
     "kind": "derived independent hash/source/receipt review with attributed original-symbol analysis",
-    "source_bytes": 12666,
+    "source_bytes": 15017,
     "source_encoding": "identity",
     "source_path": null,
-    "source_sha256": "1ce3244eaa5820e182dd96a4323c758b2a5cc7ae51fc090d3ad358b973d0aaa6",
-    "stored_bytes": 3264,
-    "stored_sha256": "8aa49f96c556b2fa3dbec199f749bd300a29158a98666771d0a7c162f704f1b4"
+    "source_sha256": "97a2cec0347ce062c621e607cb15ca8de8f473f3ba969882c94bdeafbf336942",
+    "stored_bytes": 3679,
+    "stored_sha256": "d49db6e1b8dda5609cb5625d292661b1148124a74c95545742b10d0a0d3f46b7"
   }
 }

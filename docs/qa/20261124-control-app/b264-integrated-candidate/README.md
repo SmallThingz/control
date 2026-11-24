@@ -1,8 +1,9 @@
 # b264 integrated candidate: artifacts and bounded runtime evidence
 
 The b264 app has a completed build, passing signed packaging audits, bounded
-common-v3 compatibility reviews and a normal-resume functional pass. Its
-offline run **failed**. Production readiness and performance remain unqualified.
+common-v3 compatibility reviews, a normal-resume functional pass and a bounded
+physical IME pass. Its offline run **failed**. Production readiness and
+performance remain unqualified.
 
 ## Build and signed artifacts
 
@@ -60,13 +61,15 @@ The invalid v2 observer remains invalid; these results do not rehabilitate it.
 
 ## Actual CM results
 
-Both runs below use this signed QA app and the exact **v3 private** observer.
-The terminal streams verify app/test hashes, certificate and target source.
+All runs below use this signed QA app. Normal/offline use the exact **v3 private**
+observer; physical IME uses the **v3 physical** observer. The terminal streams
+verify app/test hashes, certificate and target source.
 
 | Selection | Result | Phases | Cleanup |
 | --- | --- | ---: | --- |
 | Normal resume | 1 pass, 4.768 seconds | 26 | Four Activities; display 286 released |
 | Offline | 1 test / 1 failure, 4.615 seconds | 12 | One Activity; display 287 released |
+| Physical IME binding/direct protocol | 1 pass, 2.681 seconds | 6 | One Activity; owned cleanup; selected IME unchanged |
 
 Normal resume is an explicit post-onboarding fixture: synthetic draft retention
 across Activity recreation, Undo, and preference Apply persistence/restoration
@@ -84,13 +87,20 @@ harness pass is included. Its endpoint samples are unchanged, with no external
 primary request reported; isolation still remains unproven. Command exit 0 does
 not override the explicit JUnit failure.
 
-Network, final-app physical IME, paired performance and active recovery evidence
-are not included at this checkpoint. Test durations are not performance results.
+Physical IME runs on display 0 and verifies actual editor binding/visibility,
+then direct app InputConnection composing replacement, selection/commit/delete,
+NEXT focus and DONE hide. It restores the synthetic draft to empty. All six
+phases are present, with owned cleanup and unchanged selected IME. The receipt
+explicitly records **keyboard-origin composition was not exercised**. Before/after
+metadata contains point samples only; no interval isolation is established.
+
+Network, keyboard-origin composition, paired performance and active recovery
+evidence are not included at this checkpoint. Test durations are not performance results.
 Prior 52e/a39 failures remain in their original archives.
 
 ## Receipt integrity and retained inputs
 
-[manifest.json](manifest.json) binds **33 compressed receipts** to source paths,
+[manifest.json](manifest.json) binds **37 compressed receipts** to source paths,
 sizes and SHA-256 hashes, including complete runtime streams and before/after
 reductions. `verification.json.gz` contains derived checks and explicit limits.
 Raw evidence, signed/unsigned APKs and full mappings remain in the coordinator's

@@ -24,13 +24,18 @@ preserves full source, signing, audit and compatibility provenance.
 - **Offline fails one CM test** at `Ambiguous semantic ACTION:
   rc_browser_new_tab`, with all 12 phases and display 287 cleanup. A harness
   repair is in progress; no repaired-harness result is accepted here.
+- **Physical IME binding/direct protocol passes one CM test**, 2.681 seconds,
+  six phases, owned cleanup and unchanged selected IME, using common-v3 physical
+  observer `360d221f…`. Binding/visibility and direct InputConnection composing,
+  selection/delete, NEXT and DONE passed; **keyboard-origin composition was
+  not exercised**. Metadata is limited to point samples.
 - Library b264 separately passes **561 JVM / 75 CM component tests**, including
   the toolbar state-description regression. All 444 phases and owned cleanup
   are verified; the QA package-absence marker and task-file removal receipt
   are archived in the [library evidence](qa/20261124-cloud-probe/evidence-b264/README.md).
 
 Primary isolation remains **not established** for these app and library runs.
-Final-app physical IME, network, paired performance and active recovery remain
+Keyboard-origin composition, network, paired performance and active recovery remain
 separate qualifications. The production candidate's installation is not
 established here; **production readiness is not accepted**.
 
