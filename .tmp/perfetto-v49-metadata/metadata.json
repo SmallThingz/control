@@ -1,0 +1,134 @@
+{
+  "artifact": {
+    "arch": "linux-amd64",
+    "file_name": "trace_processor_shell",
+    "file_size": 10935344,
+    "machine": [
+      "x86_64"
+    ],
+    "platform": "linux",
+    "sha256": "6af6f87e6521eec186e74c68c0c6eeeeb557556e368d0e4f563be5ce5d9d936b",
+    "url": "https://commondatastorage.googleapis.com/perfetto-luci-artifacts/v49.0/linux-amd64/trace_processor_shell"
+  },
+  "artifact_publication_head": {
+    "headers": {
+      "accept-ranges": "bytes",
+      "access-control-allow-origin": "*",
+      "access-control-expose-headers": "Content-Type",
+      "alt-svc": "h3=\":443\"; ma=2592000,h3-29=\":443\"; ma=2592000",
+      "cache-control": "public, max-age=3600",
+      "connection": "close",
+      "content-length": "10935344",
+      "content-type": "application/octet-stream",
+      "date": "Tue, 24 Nov 2026 19:52:05 GMT",
+      "etag": "\"8e71806a7389a0a26b1656a5bbc6727c\"",
+      "expires": "Tue, 24 Nov 2026 20:52:05 GMT",
+      "last-modified": "Mon, 06 Jan 2025 18:08:59 GMT",
+      "server": "envoy",
+      "x-envoy-upstream-service-time": "156",
+      "x-goog-generation": "1736186939947968",
+      "x-goog-hash": "md5=jnGAanOJoKJrFlalu8ZyfA==",
+      "x-goog-metageneration": "1",
+      "x-goog-storage-class": "STANDARD",
+      "x-goog-stored-content-encoding": "identity",
+      "x-goog-stored-content-length": "10935344",
+      "x-guploader-uploadid": "AFy3sg2w9pnwi9uemJaCTIbaBW4UAe1zRiMJ3iOv-r01gN3WGjB_LMd6lgkoeOFeDJdb7G9U"
+    },
+    "method": "HEAD",
+    "response_body_bytes_read": 0,
+    "status": 200,
+    "url": "https://commondatastorage.googleapis.com/perfetto-luci-artifacts/v49.0/linux-amd64/trace_processor_shell"
+  },
+  "binary_sha256_status": "Declared by official immutable prebuilt manifest; not independently computed because binary was not downloaded.",
+  "later_download_gate": "Download the exact artifact URL on separately authorized RD work; require exact 10935344-byte length and SHA-256 6af6f87e6521eec186e74c68c0c6eeeeb557556e368d0e4f563be5ce5d9d936b before executing; retain --version output separately. No runtime/version-output claim here.",
+  "metadata_fetches": {
+    "release_v49": {
+      "bytes": 20116,
+      "method": "GET",
+      "sha256": "b1591bf27d91a517856e8341d855ac1feafec495ce88f8afc2f5dd33e6a2ae07",
+      "status": 200,
+      "url": "https://api.github.com/repos/google/perfetto/releases/tags/v49.0"
+    },
+    "roll_commit": {
+      "bytes": 1168,
+      "method": "GET",
+      "sha256": "b4be55bed77ff5b17042842b9e285aa69df23135449ec40713a81132531156f5",
+      "status": 200,
+      "url": "https://api.github.com/repos/google/perfetto/git/commits/4a4cedaaf93cbcb9660038703958c775d4844680"
+    },
+    "roll_manifest": {
+      "bytes": 3888,
+      "method": "GET",
+      "sha256": "d4808e5b722a0e72047dc9a79e31a93b933d627ffcaffcf59aaba78180aed719",
+      "status": 200,
+      "url": "https://raw.githubusercontent.com/google/perfetto/4a4cedaaf93cbcb9660038703958c775d4844680/python/perfetto/prebuilts/manifests/trace_processor_shell.py"
+    },
+    "source_v49_manifest": {
+      "bytes": 3883,
+      "method": "GET",
+      "sha256": "487886fcda537ee5203f00b1c964afa1048cb10f8e90d7a244441293c96a1eb2",
+      "status": 200,
+      "url": "https://raw.githubusercontent.com/google/perfetto/v49.0/python/perfetto/prebuilts/manifests/trace_processor_shell.py"
+    },
+    "source_v50_manifest": {
+      "bytes": 3888,
+      "method": "GET",
+      "sha256": "d4808e5b722a0e72047dc9a79e31a93b933d627ffcaffcf59aaba78180aed719",
+      "status": 200,
+      "url": "https://raw.githubusercontent.com/google/perfetto/v50.0/python/perfetto/prebuilts/manifests/trace_processor_shell.py"
+    }
+  },
+  "provenance": {
+    "manifest_url": "https://raw.githubusercontent.com/google/perfetto/4a4cedaaf93cbcb9660038703958c775d4844680/python/perfetto/prebuilts/manifests/trace_processor_shell.py",
+    "release": {
+      "draft": false,
+      "html_url": "https://github.com/google/perfetto/releases/tag/v49.0",
+      "id": 193358180,
+      "name": "Perfetto v49.0",
+      "prerelease": false,
+      "published_at": "2025-01-07T15:27:33Z",
+      "tag_name": "v49.0"
+    },
+    "release_linux_zip_is_a_different_container_not_the_selected_binary": {
+      "browser_download_url": "https://github.com/google/perfetto/releases/download/v49.0/linux-amd64.zip",
+      "digest": null,
+      "name": "linux-amd64.zip",
+      "size": 9449454
+    },
+    "roll_commit": "4a4cedaaf93cbcb9660038703958c775d4844680",
+    "roll_commit_date": "2025-01-06T18:23:38Z",
+    "roll_commit_message": "Roll prebuilts for v49.0\n\nChange-Id: I3d8746bc6da39d64b033566de531b19b43e89457",
+    "roll_commit_parents": [
+      "6533b84406eee1552b1d2221b7e490a2124297e0"
+    ],
+    "roll_commit_url": "https://github.com/google/perfetto/commit/4a4cedaaf93cbcb9660038703958c775d4844680",
+    "source_tag_v49_linux_amd64_entry_do_not_use_for_v49": {
+      "arch": "linux-amd64",
+      "file_name": "trace_processor_shell",
+      "file_size": 10142800,
+      "machine": [
+        "x86_64"
+      ],
+      "platform": "linux",
+      "sha256": "18c8730b52f8ee1d9e202031527435b6b2e3149fbd9b1046b2e77d18f06aa337",
+      "url": "https://commondatastorage.googleapis.com/perfetto-luci-artifacts/v48.1/linux-amd64/trace_processor_shell"
+    },
+    "source_tag_v49_manifest_pins": "v48.1",
+    "source_tag_v49_manifest_url": "https://raw.githubusercontent.com/google/perfetto/v49.0/python/perfetto/prebuilts/manifests/trace_processor_shell.py",
+    "source_tag_v50_manifest_byte_identical_to_roll": true,
+    "source_tag_v50_manifest_url": "https://raw.githubusercontent.com/google/perfetto/v50.0/python/perfetto/prebuilts/manifests/trace_processor_shell.py"
+  },
+  "reviewed_at_utc": "2026-11-24T19:52:05.896649+00:00",
+  "schema": 1,
+  "scope": "Metadata only; no binary GET, download, execution, CM/RD action or build.",
+  "validation": {
+    "binary_bytes_read": 0,
+    "binary_hash_verified_locally": false,
+    "exact_one_linux_amd64_entry": true,
+    "head_200_and_content_length_matches": true,
+    "manifest_parsed_with_ast_literal_eval_not_executed": true,
+    "official_roll_version_is_v49_0": true,
+    "v49_source_manifest_old_version_preserved": true,
+    "v50_source_manifest_equals_immutable_roll_manifest": true
+  }
+}
