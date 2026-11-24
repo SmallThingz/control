@@ -42,14 +42,4 @@ internal fun browserPermissionDialog(
     onAllow = allow,
     onCancel = onCancel,
     appearance = style.appearance,
-    showDragHandle = true,
-    recipe = style.appearance.modals.permissionDialog.copy(
-        contentInsetDp = 16,
-        iconSizeDp = 20,
-        identityGapDp = 8,
-        requestGapDp = 12,
-        scopeGapDp = 12,
-        actionMinimumHeightDp = 48,
-        dimAmount = 0.18f,
-    ),
 )

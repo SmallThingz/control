@@ -66,7 +66,6 @@ import smallthingz.ui.components.NativeAnchoredMenuPanel
 import smallthingz.ui.components.NativeButtonTouchTarget
 import smallthingz.ui.components.NativeDeterminateLinearProgress
 import smallthingz.ui.components.NativeGroupLayout
-import smallthingz.ui.components.NativeDialogEdge
 import smallthingz.ui.components.NativePermissionDialog
 import smallthingz.ui.components.NativeSettingsRow
 import smallthingz.ui.components.NativeTextField
@@ -301,8 +300,8 @@ internal class PhoneBrowserView(
                 addRow(address, NativeGroupLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
             }
             addView(omnibox, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(2) })
-            addView(NativeButtonTouchTarget(tabSelector, NativeButtonTouchTarget.HorizontalAlignment.END))
-            addView(NativeButtonTouchTarget(menu, NativeButtonTouchTarget.HorizontalAlignment.START),
+            addView(NativeButtonTouchTarget(tabSelector))
+            addView(NativeButtonTouchTarget(menu),
                 LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { marginStart = dp(2) })
         }, FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
         addView(browserToolbar, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
@@ -1482,7 +1481,7 @@ internal class PhoneBrowserView(
             onCancel = prompt::cancel, block = prompt::block, allow = prompt::allow)
         permissionDialog = dialog
         try {
-            dialog.showAtEdge(NativeDialogEdge.BOTTOM)
+            dialog.show()
         } catch (_: WindowManager.BadTokenException) {
             finishSitePermissionRequest(allowed = false)
         }
