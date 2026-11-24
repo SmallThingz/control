@@ -50,3 +50,10 @@ physical test source manifests preserve their independently compiled snapshots.
 Signed APKs and R8 maps remain in the owned `.tmp/control-a39-candidate`
 and `.tmp/control-a39-physical` artifact directories. No production update,
 whole-app performance pass, accessibility pass or production acceptance occurred.
+
+Subsequent cleanup retired the two superseded failed QA app bodies, a39 unsigned
+app bodies, and redundant/noncanonical tunnel build binaries. The exact paths,
+hashes and sizes are retained in `obsolete-app-runtime-retirement.json.gz`.
+Signed a39 QA/production artifacts, the signed production rollback, canonical
+runtime bundles, source and failure receipts remain. Exact replay from the
+retired local unsigned/failed binaries is no longer claimed.
