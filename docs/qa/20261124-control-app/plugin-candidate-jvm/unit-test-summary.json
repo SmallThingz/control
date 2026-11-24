@@ -1,0 +1,691 @@
+{
+  "summary": {
+    "tests": 595,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "suites": 85
+  },
+  "suite_results": [
+    {
+      "suite": "dev.aicore.app.phone.AdbSetupOffersTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "f223b86bd214cedddf9f2c1827b4a8338f751e7b079a0ef824e84d8680d6ec85"
+    },
+    {
+      "suite": "dev.aicore.app.phone.AgentRequestStoreTest",
+      "tests": 17,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "059d74c39a6dc7c5b6e30e2eab572da8a6115d90cdaa15c99b634222231541b3"
+    },
+    {
+      "suite": "dev.aicore.app.phone.AppControlRecoveryTest",
+      "tests": 17,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "11b2d3f428d59c33a2a17d1657e52cadbc48e4b70918885e76c1ec0d94a76bde"
+    },
+    {
+      "suite": "dev.aicore.app.phone.AppControlSettingsVisitTest",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "54d2a975a532a8e31c60ba9a3337ba94df71d151d1e45494e13adee1e535056c"
+    },
+    {
+      "suite": "dev.aicore.app.phone.BackgroundControllerAdmissionTest",
+      "tests": 11,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "b5b182b873d99260969926d6996bf77c26ee237d73b025a4039349e81dd5806c"
+    },
+    {
+      "suite": "dev.aicore.app.phone.BackgroundDozeRenewalTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "5c71b4bde9e81d1b645a76779a76234b79eafa1f3f036910084f27581cc3f9c2"
+    },
+    {
+      "suite": "dev.aicore.app.phone.BackgroundRunGrantTest",
+      "tests": 16,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "934781b4d4815e39ea5b59e46d926764e90cc7777559f6889c7e3b1fcdc65324"
+    },
+    {
+      "suite": "dev.aicore.app.phone.BackgroundSessionProtectionTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "d27cc5028ddd7a23b6881064c91b28334e1169562a0c1cc65142ba7ee1a1a4d2"
+    },
+    {
+      "suite": "dev.aicore.app.phone.BackgroundTargetRecoveryTest",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "d7b26a3f857668e481e0f1a3a5974561166b18ed8f1ee957c776e30f339e92b8"
+    },
+    {
+      "suite": "dev.aicore.app.phone.BatteryOptimizationAccessTest",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "ab5c084ee04870933cbf845df4e3ad40f9f0045f1b625ec5f41251af9c6b577f"
+    },
+    {
+      "suite": "dev.aicore.app.phone.BrowserContentBackupTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "7967df53909637ef9ea614395e007148f6ed55c5a9705b3d0c27459411743507"
+    },
+    {
+      "suite": "dev.aicore.app.phone.BrowserExportOriginsTest",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "cfe4e41ade2bc112d95b59014454a52af0cf5081a77567b49d8940186e41fb92"
+    },
+    {
+      "suite": "dev.aicore.app.phone.ChatGptTunnelConfigTest",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "56fefba58e18c21fb1c1f54e8bb3ad82a691193294d02067c5667db4d8a59016"
+    },
+    {
+      "suite": "dev.aicore.app.phone.ControlBrowserArchiveTest",
+      "tests": 12,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "ceaa4f6abf4780c4bebf2c56bf7a1fee43305a9217e708ea3e4c1ca10adaa3b2"
+    },
+    {
+      "suite": "dev.aicore.app.phone.ControlExportArchiveTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "d4b8728ec2026ee3f5bc57915c6530be7a2bb228d30a7e9d144c5ee1ccee1871"
+    },
+    {
+      "suite": "dev.aicore.app.phone.ControlSettingsImportTest",
+      "tests": 15,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "30506f075841e345c6e03be5f46c4b388f8fe315c3ceb91136f5388f24263d8e"
+    },
+    {
+      "suite": "dev.aicore.app.phone.ControlToolDataArchiveTest",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "5d948bb1e770aa6a3842395aa94df87fe564caeb030d2d616ab07b7ab3cfaa49"
+    },
+    {
+      "suite": "dev.aicore.app.phone.DirectRootDozeProtocolTest",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "35b3e706a289bac341a0617af7be8ca2400e7aff13cf475d1936afc1b103d457"
+    },
+    {
+      "suite": "dev.aicore.app.phone.ExternalChildEnvironmentTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "6ff499fb4a108da6c301d99c2cfedc319351535301ba5e369400619ca4d1b2b0"
+    },
+    {
+      "suite": "dev.aicore.app.phone.LocalPhoneBridgeTest",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "8699366ecb1057157c69364288be7d2c5f04be7134bc56aaff029c24437bcce3"
+    },
+    {
+      "suite": "dev.aicore.app.phone.McpBearerTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "f079f078cd68380af98c185e4700205910d3b457de9b97453bd8dee0b9f4141e"
+    },
+    {
+      "suite": "dev.aicore.app.phone.PhoneAppearanceRecreationTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "1b7ad1a65c92e83ab7b1c005c2bed549704f3f7fd7f52ce7a344e3c2a34d36b7"
+    },
+    {
+      "suite": "dev.aicore.app.phone.PhoneBrowserPreferencesTest",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "44de85ac301bcf8e0d7cc06b5deb0ffd3c4959a8c376d646d5e5aae3b14edce0"
+    },
+    {
+      "suite": "dev.aicore.app.phone.PhoneCommandTranscriptTest",
+      "tests": 24,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "dfb2e283d8cd0496fc95781d0a241b09e9dfca2a2b3e00312969be32735c90b2"
+    },
+    {
+      "suite": "dev.aicore.app.phone.PhoneCommandTranscriptViewTest",
+      "tests": 14,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "87672b7469c924fd055e47c052cd41c5a21dab3facf9aa544ab0e323fa9f2880"
+    },
+    {
+      "suite": "dev.aicore.app.phone.PhoneIntegrationApprovalTest",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "09771b76a0a6f3cbefcbac48a636caeac37769c10be6646f734c6f2ac057b9d4"
+    },
+    {
+      "suite": "dev.aicore.app.phone.PhoneIntegrationDescriptionTest",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "9b61e18545c59ad2bebe16a34dd5f21c1b2b17c2a43631b0776b830cbae38935"
+    },
+    {
+      "suite": "dev.aicore.app.phone.PhoneMcpCheckTest",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "c513bf7c0e73138191e4895dc7f1b9b9e0105e215eb6fd44da1eb18094701e94"
+    },
+    {
+      "suite": "dev.aicore.app.phone.PhoneMcpProviderDiscoveryTest",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "b951e494ed10c0e6104126b43cac76bf38863d3fd9796b0c2db301c0eb1f9a12"
+    },
+    {
+      "suite": "dev.aicore.app.phone.PhoneMcpProviderRequestTest",
+      "tests": 12,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "c2e524405adf047dee86d188f6f297c7cf51699e58b767fba2a999f519e85c4b"
+    },
+    {
+      "suite": "dev.aicore.app.phone.PhoneProcessesTest",
+      "tests": 31,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "1d0072ee7e07132c4f7ae4d1883ea9dfdeb3cdb1fa91a2a2764473e488a1372c"
+    },
+    {
+      "suite": "dev.aicore.app.phone.PhoneResultDeliveryTest",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "93edcca6326637fbcc69723d62b663e214dba1da0507965872f14476f08382af"
+    },
+    {
+      "suite": "dev.aicore.app.phone.PhoneRuntimeEndpointsTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "89e4742c1f8e660f2713597cb92e56de1daef508801a6c801aaa86849faee511"
+    },
+    {
+      "suite": "dev.aicore.app.phone.PhoneSessionOwnershipTest",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "3d68b3a5b9d1eec0f9e8698ab3a50ec336823ab9196f8b74d814cdc463d08d8e"
+    },
+    {
+      "suite": "dev.aicore.app.phone.PhoneSessionRequestsTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "e67da07a5564169b1bc4cbc759333f5f0475798f0c66964e9057a8ab21766b76"
+    },
+    {
+      "suite": "dev.aicore.app.phone.PhoneSessionTranscriptTest",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "3b1b068fb46027b6c43cd7ab16373b673be9aa94d4ca0de538ea5e482d3592ba"
+    },
+    {
+      "suite": "dev.aicore.app.phone.PhoneSessionTransportRecoveryTest",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "7b0ba081fc5c7b10e8f2b8fe2b243eacbd36ceff6ca2df1d9f434046aba6ef80"
+    },
+    {
+      "suite": "dev.aicore.app.phone.PhoneSettingsApplicationStateTest",
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "9f5d9e096ad8238cb6e90aecac51936d0776eabd533ecaafe8a74a43ec7947cb"
+    },
+    {
+      "suite": "dev.aicore.app.phone.PhoneSettingsDraftTest",
+      "tests": 21,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "89471330b2fdc7ddf142c78d5f8a2449875249f5ffe13cf75d52eaacead438e8"
+    },
+    {
+      "suite": "dev.aicore.app.phone.PhoneSnapshotReservationTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "f8a78bd7d427122c9d4f422e3af7fed0757e7b5d659be12817b9c8eea252843f"
+    },
+    {
+      "suite": "dev.aicore.app.phone.PhoneTargetDisplayTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "0c546e2f6eff556ad004515a4a77ecbfebe989655150d6daec6edba813867945"
+    },
+    {
+      "suite": "dev.aicore.app.phone.PhoneTransferHttpTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "3b252a6f257b23c01687f5ddfe1aff636b63d6b53502269c36e89d014e801531"
+    },
+    {
+      "suite": "dev.aicore.app.phone.PhoneTransferQueueTest",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "aea9b335241b6c9e806e0239312ce7e6dc35244251c58d6ce0a810ecf0735752"
+    },
+    {
+      "suite": "dev.aicore.app.phone.RememberedControllerTest",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "7a44e717a29370eea06e798e733df22926d3e4dae4c9bdc0f7824422aac99b57"
+    },
+    {
+      "suite": "dev.aicore.app.phone.RootShellTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "7aa48014a3889fe16ce16d0428ccd4ee1965e22340d45acb9d1361fe84e91c9f"
+    },
+    {
+      "suite": "dev.aicore.app.phone.ShellCommandTest",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "752f268db3cfea33ac0191e1467d1300245e7ee6a2692d03b545763a74f9dc54"
+    },
+    {
+      "suite": "dev.aicore.app.phone.TargetAvailabilityTest",
+      "tests": 14,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "df7655b5d49a2bcd19eeee423cdb67a389f4bf77d11dfde9ccc93e9df61f9152"
+    },
+    {
+      "suite": "dev.aicore.app.phone.TermuxReadinessPhaseTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "462afff3d323ae23eec3f05c4891bf286c3acb7edee56f617bda2922dcd17bcf"
+    },
+    {
+      "suite": "dev.aicore.app.phone.TranscriptTailFollowTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "a623e7f5da682043c7525940e0244110e6b66c47a6f59242c0621dd9d8a3d678"
+    },
+    {
+      "suite": "dev.aicore.app.phone.TunnelPollMetricsTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "4c14dc85b89ec2c896bb885fced2c3232b80a38629f55cf2563246a48985c6b5"
+    },
+    {
+      "suite": "dev.aicore.app.phone.browser.BrowserActionDispatchTest",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "f7bf360a1c67972241406f4887e98a3b70ba7f85d864d9d4fccd26f82ccb97f4"
+    },
+    {
+      "suite": "dev.aicore.app.phone.browser.BrowserAddressTest",
+      "tests": 15,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "7df7c4ecdf932a36719ac2e135ab9b40907f5bb137392df70c8df3eafc6be176"
+    },
+    {
+      "suite": "dev.aicore.app.phone.browser.BrowserContentSettingsTest",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "955dd75ddb2449ac55bd474e6266dd21ac9add79e88cb873362b7f9ebaf8b93f"
+    },
+    {
+      "suite": "dev.aicore.app.phone.browser.BrowserDocumentReadinessTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "2f9989dd71222684afce0df99e8c7362f1c9b0cb9c465f07f54dfaecbb6311df"
+    },
+    {
+      "suite": "dev.aicore.app.phone.browser.BrowserDownloadCancellationTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "52b38e28a46466f839d35815356a9ee6f03594381e33b3a7177be5189d6672be"
+    },
+    {
+      "suite": "dev.aicore.app.phone.browser.BrowserDownloadConfirmationDocumentTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "6ec1bbf62927bd97acc38e86d2c6b2e42cfc1e8986c949bfa012bb6b63fe34d7"
+    },
+    {
+      "suite": "dev.aicore.app.phone.browser.BrowserDownloadFeedbackTest",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "1bcd6c6d56c66db208a275562e9dca9cc06d2949788987ea22f91e24c2afb38d"
+    },
+    {
+      "suite": "dev.aicore.app.phone.browser.BrowserDownloadProvenanceTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "6b2d0d64957ccf12922214104ac1873674ef79e3fd66e8200adae82b645ffead"
+    },
+    {
+      "suite": "dev.aicore.app.phone.browser.BrowserDownloadTransferTest",
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "cbf3f424a93f23006718032ed9c620448f0c9a708d6a8483af9f286d6fcb018b"
+    },
+    {
+      "suite": "dev.aicore.app.phone.browser.BrowserExternalNavigationTest",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "e0f3d43f7716da2162cdc900e971530cddc8fca432831a635fd09a35a2c0b404"
+    },
+    {
+      "suite": "dev.aicore.app.phone.browser.BrowserFilePickerTest",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "704a834e2a806a14f8c5f60959853be6d573e92f8bc00cb38bba62efa5380379"
+    },
+    {
+      "suite": "dev.aicore.app.phone.browser.BrowserFullscreenSessionTest",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "f7cf301434cfe581cc78af6dd5663c16f7d7d2b978b8e58a0cd641cf1b046ad5"
+    },
+    {
+      "suite": "dev.aicore.app.phone.browser.BrowserLoadingProgressTest",
+      "tests": 11,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "a2ccc273766c39e29ac4e65ee71ed1c1718ff95a2090c031c53b7f779cba3e51"
+    },
+    {
+      "suite": "dev.aicore.app.phone.browser.BrowserPermissionPromptSessionTest",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "21f6f9d99719bcdf3ab73ab20886847fc553967a9b9cd3d34ddcaab87893a10f"
+    },
+    {
+      "suite": "dev.aicore.app.phone.browser.BrowserPopupProvenanceTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "2d5772869d23a64b8cbb2458e859d395e55c2b4a5117b3d879ff603f4fb9c617"
+    },
+    {
+      "suite": "dev.aicore.app.phone.browser.BrowserProtectedMediaTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "946fd579649bb17286d493f997172e176f19f023d807cd4fd56e044a09ec7b59"
+    },
+    {
+      "suite": "dev.aicore.app.phone.browser.BrowserSiteIdentityTest",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "05ddb12c73f8302a3d9dc05f3cfe3b0ef1ef95bb0da0e957b9f41768ffddf56c"
+    },
+    {
+      "suite": "dev.aicore.app.phone.browser.BrowserSitePermissionTest",
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "16bbd96a5ae9463c126d7e5cb7a83c721b353accc8a7ce0419cba0270b2821d7"
+    },
+    {
+      "suite": "dev.aicore.app.phone.browser.BrowserTabOverviewTest",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "53a7c684599f60d5886e7064470bed8837b2b1a05ac32e0704b97ee1f0e723c3"
+    },
+    {
+      "suite": "dev.aicore.app.phone.browser.BrowserTabSwipeTest",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "5b23e1c5131ad6a1d5bcb5858b3bbc5f15ea4bbdcafcb61d78385931dfc0c3bc"
+    },
+    {
+      "suite": "dev.aicore.app.phone.browser.ClosedBrowserTabTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "0c265d8cfb14782d86f7c442354a1dd881364be5a7686d520d292c0f275c2a2c"
+    },
+    {
+      "suite": "dev.aicore.app.phone.browser.InstalledCdpEndpointTest",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "3ee5725779f2425ed70168d69574db44bab83bde3fd566c000019b44ca5153cf"
+    },
+    {
+      "suite": "dev.aicore.app.phone.browser.OwnedCdpActionTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "3e45ae3c9849e1f892adb115435604aeb3d1be9af46cca4c102dd489fe09097d"
+    },
+    {
+      "suite": "dev.aicore.app.phone.browser.cdp.CdpAccessStateTest",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "276dc9bbca37ab296df2923019777a84aa9a009b1c4b2b79da84dc89decbac46"
+    },
+    {
+      "suite": "dev.aicore.app.phone.browser.cdp.CdpPipeIoTest",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "28ad5e9aca234002e9300b70bcb9808daa5b47efaefd20d6574b202a3cbde4ac"
+    },
+    {
+      "suite": "dev.aicore.app.phone.browser.cdp.DirectCdpTransportTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "217b77f495f2ede832c265c3234022ad921f262ac52cffe561eb64bc5c168266"
+    },
+    {
+      "suite": "dev.aicore.app.phone.crossapp.CrossAppActionObservationTest",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "85488b5c12b6ce83693b02f976d1e35748e0e119f27d76450535fcfcefab6338"
+    },
+    {
+      "suite": "dev.aicore.app.phone.crossapp.CrossAppReferencesTest",
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "84599f2fd1dd585effafcd1e79ea928cd0680420ec5b90571c7a3afed499f84f"
+    },
+    {
+      "suite": "dev.aicore.app.phone.crossapp.CrossAppTextControlsTest",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "9a3a71d40af4c9281b1e7c0bd575456741941dbb9718f572730a2beff5d1ace9"
+    },
+    {
+      "suite": "dev.aicore.app.phone.crossapp.SessionCrossAppTransportTest",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "38e78ae822f5792da008100e9d6bcd05e659434955337c7fa6929312decfb755"
+    },
+    {
+      "suite": "dev.aicore.app.phone.mcp.AndroidMcpBinderTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "faa4d2ac88a6db32cff83c9bc456e305d3d453337b93b82c2d912b88aab0e48e"
+    },
+    {
+      "suite": "dev.aicore.app.phone.mcp.AndroidMcpDescriptionTest",
+      "tests": 13,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "8c57bca293b4ea6796f5a9f39c1a3332ea644f90f80d93454671d3aa03b00aa3"
+    },
+    {
+      "suite": "dev.aicore.app.phone.mcp.AndroidMcpPluginContractTest",
+      "tests": 12,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "a2a42387cd05f5441a0d02af0074ebfb2c1fe3530898b88cb4d0e134a8c8dadc"
+    },
+    {
+      "suite": "dev.aicore.app.phone.mcp.AndroidMcpProtocolTest",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "5fd06cb43df626e82a5af1880ad1932081ba806476ff826dfb2f389504d74806"
+    },
+    {
+      "suite": "dev.aicore.app.phone.mcp.AndroidMcpStateTest",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "54b90c7fb30b308ccdb46fbfdbcbc56945b9886f5731b4a858c92bdb9d8fcfdc"
+    }
+  ]
+}

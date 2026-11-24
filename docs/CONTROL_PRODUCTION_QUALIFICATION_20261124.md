@@ -9,6 +9,16 @@ the device target. Only the coordinator operates the phone.
 
 ## Current integration
 
+The newly integrated description/mode/MCP work has a separate
+[595-test JVM pass in 85 suites](qa/20261124-control-app/plugin-candidate-jvm/README.md)
+on **`2a4d310`**, zero failures/errors/skips, exit 0 and unchanged source.
+All 474 captured main/JVM/build-configuration hashes match that commit; suite
+summary arithmetic reproduces the totals. The physical harness is outside that
+source snapshot, and individual XML files were not re-read during archive work.
+The log records **1m 35s**, completed **16:34:24 UTC**. The subsequent full
+app/release/test/lint build from `01719e0` was still running at this handoff;
+these JVM receipts make no new-feature phone or release-artifact claim.
+
 The latest discovery candidate has **passing build/static and inactive-update
 evidence, an unresolved private-v4 normal-resume failure, and a later bounded
 private-v5 normal-resume pass**. Physical-v6's non-UI contract suite also passes.
