@@ -24,10 +24,20 @@ RD workspace after the RD connector timed out; no build restart occurred.
 The coordinator's e4 live-status observation records the
 **full JVM stage passing**, exit **0**, completed **19:54:06 UTC**: **636 app tests
 across 90 suites** and **561 library tests across 93 suites**, with **zero failures,
-errors or skips** in both groups. The QA stage began **19:54:10 UTC** and remained
-running at the **19:56:55 UTC** observation. QA/Android compilation completion,
-a new APK and device qualification remain pending; this is not a terminal QA or
-full-build pass. The completed build packet is still awaited for archival.
+errors or skips** in both groups. Those JVM results remain unchanged.
+
+The QA stage began **19:54:10 UTC** and **failed**, terminal **20:06:08 UTC**,
+exit **1** (`stage_failed:qa:1`). The coordinator reports that the Gradle daemon
+disappeared after assemble; the underlying cause remains **pending diagnosis**.
+Pascal is preserving the failed run and diagnosing it; **no restart has occurred**.
+This is not a QA or full-build pass. The provisional output does not establish
+completion of all QA/Android build gates or device qualification.
+
+Provisional unsigned QA APK
+**`682d85334e5d0caf58b237028896f1fbd805cd67915c1761f5d2e9097a038341`**,
+**34,547,602 bytes**, has its transfer **paused before completion**. It remains
+unqualified: **no e4 signing, installation or release** has occurred. Source
+e4/e17 is unchanged; the preserved failure/build packet is awaited for archival.
 
 The completed **107/e17** artifacts, library ART measurements and manual Home
 observations below remain historical, with their original scopes. They do not
