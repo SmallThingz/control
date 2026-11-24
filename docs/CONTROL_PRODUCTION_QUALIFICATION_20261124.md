@@ -13,8 +13,8 @@ The new exact app freeze is **`e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9`**,
 with library **`e17bec64e38a2d4f1758f993dc1199a57b321a1a`** unchanged.
 
 The current e4 checkpoint has a **built, signed and audited release, undeployed**;
-**accepted exact-QA offline identity proof**; **signed QA installed**; and
-**bounded Home fit only** as physical evidence. Full flows, IME, active recovery
+**accepted exact-QA offline identity proof**; **signed QA installed on CM**; and
+**bounded CM Home fit only** as physical evidence. Full flows, IME, active recovery
 and performance remain open; production readiness is **unaccepted**. See the
 [current evidence and pending gates](qa/20261124-control-app/e4c20fb-home-visual/PENDING_GATES.md).
 
@@ -86,7 +86,7 @@ update completes **exit 0, output closed**, around **20:28 UTC** by coordinator
 report: **12/12 collector comparisons pass**, including preserved QA UID/stable
 file hashes, onboarding hash observed, inactive before/after and equal production
 identity/process/listener endpoint samples. This establishes the reported e4 QA
-installation; the public summary does not include raw before/after snapshots.
+installation on CM; the public summary does not include raw before/after snapshots.
 Byte equality is not semantic migration acceptance; sample equality is not
 continuous isolation. **`runtime_recovery_established:false`** and
 **`production_ready:false`** remain explicit. At that update checkpoint, root
@@ -112,6 +112,25 @@ without establishing a QA defect or identifying an actor. Root preserves the
 hidden state without relaunch and coordinated for other-owner context. This later state does
 not expand the initial Home fit into Settings, IME, full-flow or performance
 qualification.
+
+The coordinator reports the prepared **Settings click guard review clear, but
+not executed**. This is guard-review status; Settings navigation, editor/credential
+inspection and IME remain untested in the current physical flow.
+
+The [device-separation receipt](../.tmp/control-usb-e4/device-separation.json) in
+**`6ac8192`** identifies the physical USB **M2101K7BG** as distinct from CM.
+Coordinator capability observations report **API 36, arm64, 1080 × 2400**, effective
+density **421**, and shell UID **2000**. A **`su` → `magisk`** entry exists but was
+**not invoked**; USB root access remains unverified. The global freeform setting
+is **1**, while the package feature reports **false**; **effective freeform support
+is unverified**, not inferred from either observation alone.
+
+The [host-staging receipt](../.tmp/control-usb-e4/host-staging.json) binds exact QA
+**`f23305fa…`**, common-v8 observer **`bf76b282…`** and baseline **`eae025ec…`** in the
+RD host's `.tmp/usb-qa-e4-20261124` namespace. This is **host staging only: no USB
+installation, UI action or runtime execution**. The existing CM observer is
+**not qualified for USB geometry**. No CM result transfers into a USB runtime or
+performance pass; both devices' remaining qualification gates stay open.
 
 The completed **107/e17** artifacts, library ART measurements and manual Home
 observations below remain historical, with their original scopes. They do not
