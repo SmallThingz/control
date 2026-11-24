@@ -1,7 +1,7 @@
 # Android 16 real-IME feasibility for the owned QA display
 
 Source review, 2026-11-24. **Real IME qualification is not supported by the
-current no-primary-interruption display contract on the reviewed AOSP builds.**
+current protected private-display contract on the reviewed AOSP builds.**
 The decisive restriction is top-focus admission, not just keyboard placement.
 Setting the owned display to `DISPLAY_IME_POLICY_LOCAL` does not override it.
 This document proposes future work only: no device commands, setting changes,
@@ -132,51 +132,52 @@ Three concrete counterexamples bound the claim:
   and field focus are not real-keyboard evidence.
 - Remove the no-top-focus-steal flag and admit the QA editor with local policy:
   keyboard placement can be correct while the primary user's old client is
-  deactivated. This violates the current contract even if the keyboard never
-  paints on display 0.
+  deactivated. This violates the protected private-display contract even if the
+  keyboard never paints on display 0.
 - Observe identical before/after primary state after a short QA connection:
   a transient client switch/rebind can have occurred between snapshots. A later
   unrelated primary SHOW or restored endpoint does not make that interruption
   exogenous. Existing mixed `mFocusedWindow` rows and missing IME-target fields
   remain unproven; this review does not retroactively qualify archived receipts.
 
-**Smallest reviewable experiment proposal.** Do not run a real-IME probe on the
-shared phone under the current contract. The source-level admission check is the
-cheapest decisive negative test. To exercise the behavior, use a disposable API
-36 emulator or dedicated QA device with its already enabled stock IME, no
-personal primary session, and a separately reviewed test-only helper. This is
-an alternative environment, not permission to change the phone's contract.
+**Next viable route: an owned foreground session on the actual physical phone.**
+Emulators are forbidden. The user explicitly authorizes CM testing; root should
+use the actual CM backend under current ownership coordination. No renewed user
+confirmation is required for this authorized foreground work. Presume the phone
+inactive unless fresh, direct evidence shows actual human, automation or recording
+activity. Stale focus, PIDs or reservations alone do not block testing. Fresh
+conflicting activity requires coordination through root, not an invented blanket
+requirement for a dedicated device or an idle-phone confirmation.
 
-1. Use only `app.smallthingz.control.uiqa.cloud` and its audited test APK. Establish
-   one synthetic editor in an owned fixture on display 0 as the controlled
-   baseline. Keep text/composition inside that fixture; report only lifecycle
-   counts and comparison booleans. Do not select/install an IME or change global
-   per-display-focus configuration, accessibility, hardware-keyboard, desktop,
-   or secure settings.
-2. Create exactly one nonce-named private trusted display with the current two
-   focus flags. Before launching its editor, verify the held handle, capture its
-   policy, set/read back local using the bounded API path above, and drop the
-   temporary permission. Admit a new, explicit IME-eligible fixture from its
-   first window attachment; do not repurpose the protected normal-app harness.
-3. Make one owned editor focus/show request and wait at most three seconds for
-   correlated connection/visibility evidence. No retry, global input injection,
-   broad dump capture or keyboard screenshots. Expect no accepted IME route while
-   top focus remains on display 0. If the OEM accepts one, report a deviation and
-   all observed client changes; do not infer isolation. Release that handle.
-4. Only in the disposable environment, a separate positive-control display may
-   omit the no-top-focus-steal flag while retaining private/trusted/own-focus and
-   local policy. This deliberately permits top-focus/IME-client change. Record
-   whether the existing IME binds to that owned display and becomes visible,
-   together with the controlled baseline editor's deactivation. This tests the
-   counterexample, not safe concurrency on the phone. Bound the complete A/B run
-   to 30 seconds with an independent 60-second timeout and exact QA-only cleanup.
+The private-display source conclusion remains unchanged. Foreground testing is
+a separate execution path: keep the protected harness's flags, admission rules
+and IME exclusion intact. Do not remove its no-top-focus-steal flag, change its
+IME policy, or relabel a foreground result as private-display isolation evidence.
 
-Minimum future evidence is user-qualified numeric client/display IDs, top-focus
+1. Root checks current ownership and fresh activity, then opens the audited
+   `app.smallthingz.control.uiqa.cloud` app in the physical phone's foreground on
+   display 0. Use synthetic owned fields with the already enabled real keyboard;
+   no custom IME installation, primary setting changes or unrelated app actions.
+2. Exercise one bounded show/edit/selection/action/hide case through actual CM
+   keyboard interaction. Direct set-text, paste or node actions alone do not
+   qualify IME composition or action-key delivery. Keep synthetic values local;
+   report observed callback/selection outcomes without field contents. Foreground
+   focus and IME-client changes are expected and must be attributed to this QA
+   session, not called exogenous or evidence of concurrent isolation.
+3. Bound the initial case to 30 seconds with an independent 60-second timeout.
+   Stop targeted input if fresh conflicting activity appears or ownership of the
+   foreground target is lost. Finish only owned QA Activities and clean up only
+   exact QA artifacts through root; do not kill the IME, reset another package,
+   or manipulate unrelated windows to manufacture restored state.
+
+For a separate routing/isolation claim, evidence would include user-qualified
+numeric client/display IDs, top-focus
 display, section-qualified opaque window/token identities, binding sequence and
 IME token display (`mCurTokenDisplayId` / `mDisplayIdToShowIme`), visibility bits,
 own editor connection callbacks, and correlated start/show/hide uptime events.
-The current reducer does not collect all of these: any collector extension needs
-separate review, fixed-key minimization and bounded output before such a run.
+The current reducer does not collect all of these. That limits routing/isolation
+claims; it does not block the authorized foreground session. Any later collector
+extension must preserve fixed-key minimization and bounded output.
 No external package/component/title, editor contents, predictions, clipboard,
 keyboard pixels or broad traces are needed. Missing sections, history gaps and
 unplaced events must remain explicit. Own-window IME insets plus accepted binding
@@ -184,18 +185,12 @@ and IME visibility metadata can qualify show/hide behavior; an `InputConnection`
 creation callback or successful `show()` invocation alone cannot. This is still
 not proof of real keystrokes, composition, selection, action delivery or TalkBack.
 
-Finish only owned Activities, restore only a still-owned display's captured
-policy if safely addressable, release its exact handle, drop permission in
-`finally`, and verify QA roots/display disappearance. Do not repair external
-focus, hide a primary IME, stop its service, or reset another package. Cleanup
-cannot promise to undo a shared client interruption; that is why the proposed
-positive control belongs on a disposable environment.
-
-Full composition and action-key qualification needs a later dedicated-device
-session using the existing real keyboard and synthetic owned fields. TalkBack
-likewise needs a separate controlled accessibility session; node actions do not
-substitute for it. Automotive concurrent-user infrastructure is a distinct
-platform/configuration, not a cheap phone workaround. Until such evidence exists,
-continue the IME-excluded normal-flow work and preserve the real-IME/accessibility
-limitations. Neither this review nor a successful placement experiment establishes
-production readiness or changes the archived isolation outcomes.
+The foreground route requires no virtual-display allocation or display-policy
+mutation. Existing private-display runs retain their exact-handle cleanup contract.
+Full composition and action-key qualification can proceed in the authorized CM
+foreground session once the app starts successfully. TalkBack remains a separate
+accessibility exercise; node actions do not substitute for it. Automotive
+concurrent-user infrastructure is not needed for this foreground route. Until
+actual evidence exists, retain the real-IME/accessibility limitations. Neither
+this correction nor a proposed run establishes production readiness or changes
+the archived isolation outcomes.
