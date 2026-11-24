@@ -1,11 +1,16 @@
 # Root-only active recovery plan — 2026-11-24
 
-Prepared read-only at `/workspace/control`, HEAD `19f5704480499448bdf982d28c81045e5875b923`.
-Production app source remains frozen at `67361ac238073f0810562f89a7963f65b5189846`.
+Originally prepared read-only at `/workspace/control`, HEAD `19f5704480499448bdf982d28c81045e5875b923`,
+against historical app source `67361ac238073f0810562f89a7963f65b5189846`.
+The next prospective candidate is Control `10707630765ddbe92544a5a4858d6809295f4015`
+with library `e17bec64e38a2d4f1758f993dc1199a57b321a1a`; its signed QA APK
+SHA-256 and artifact path are **PENDING**. No historical APK hash is a default.
 This is an unexecuted operational plan, not active recovery or production acceptance.
 No phone/RD interaction, credentials read, source edits, builds, cache deletion, or
-new worktree occurred. Only this file is added. All commands below are for root's
+new worktree occurred. Only this plan is updated. All commands below are for root's
 later, exclusive CM session; execute each phase separately, never as a blind batch.
+Pending candidate bindings gate only a new execution, not reading or retaining old
+records. Preserve existing directories, receipts and private issuance state; no reset.
 
 ## Critical root update — 18:18 UTC, supersedes installed-state assumptions
 
@@ -15,9 +20,9 @@ reports no root uninstall; cause is UNKNOWN. These are root-reported observation
 not a fresh probe by this plan's author. Preserve the disappearance as a separate
 unresolved event; earlier inactive-update receipts remain historical evidence.
 
-Old QA UID 10709 is no longer an installed-package authority. Root owns the already
-authorized fresh install of exact final439 from the preserved phone artifact and
-normal UI onboarding. This is a FIRST INSTALL for continuity purposes, not a
+Old QA UID 10709 is no longer an installed-package authority. Root's then-authorized
+fresh install of exact final439 and normal UI onboarding belong to that historical
+attempt. Such a reinstall is a FIRST INSTALL for continuity purposes, not a
 data-preserving update: do not claim preserved UID, preferences, onboarding,
 credentials or grants. Resolve the new QA UID from exact package metadata after
 installation, and re-resolve it on every snapshot. Even numeric UID reuse would
@@ -25,23 +30,31 @@ not establish continuity. Never adopt test/fixture UIDs or use historical PIDs.
 
 ## Evidence and unresolved prerequisites
 
-- Final439's previous installation has been superseded by the absence above.
-  After root's new install/onboarding, old52 can be staged while inactive using
-  `-r`, checking continuity ONLY against the new baseline. Both audited APKs are
+- Final439's previous installation was superseded by the absence above. For the
+  next run, root must first bind and audit the signed 107/e17 candidate, install
+  and complete normal onboarding as needed, then capture its current baseline.
+  Old52 can then be staged while inactive using `-r`, checking continuity ONLY
+  against that baseline. The retained old52 and historical439 audited APKs are
   version 36 / `0.1.0-uiqa.cloud`,
   certificate `52e99e059ac6720c9e09ff33766dca5eb90d97cead0ffa3566c60f18c7d01654`,
   non-debuggable, non-test-only, shell-profileable, with no bootstrap credentials.
-  Equal versions/signers do NOT establish old-code compatibility with newer data.
+  These audit facts do not transfer to the pending 107/e17 APK; verify its signer,
+  version and packaging separately before use. Equal versions/signers do NOT
+  establish old-code compatibility with newer data.
   If restoration or normal old52 semantics fail, stop: no `-d`, uninstall, reset,
-  preference rewrite, or relabeling a final439 reinstall as old52→final439.
+  preference rewrite, or relabeling a same-APK reinstall as old52→candidate.
 - `.tmp/control-qa-provider-issued-receipt.json` records one HTTP-200 allocation at
   14:48:28 UTC, `issued_unverified`, connection/recovery false, no external ingress.
-  Its private `token.txt`/`response.json` location and current validity are NOT
-  established by local evidence. Root must locate the already-owned private
-  issuance directory, verify owner/modes and receipt hashes privately, and admit
-  that same QA-only token through the normal masked Settings editor. Do not print
-  it, place it in arguments/environment/receipts/screenshots, or read production
-  credentials. Do not rerun provisioning to hide expiry or an unknown allocation.
+  Retain this already-issued token's receipt and private files as historical
+  evidence; their location/current validity are not established by this review.
+  Do not reset, overwrite, discard or reuse that record as a new issuance claim.
+  A new token for the prospective recovery run requires a SEPARATE genuine normal
+  issuance by root AFTER performance work, with its own private directory/receipts.
+  Root verifies that new issuance privately and enters it only through the normal
+  masked QA Settings editor. Do not print it, place it in arguments/environment/
+  receipts/screenshots, or read production credentials. Keep that same newly
+  admitted token throughout upgrade/process recovery; do not issue replacements
+  to hide expiry, failed recovery or an unknown allocation outcome.
 - Root must release the QA measurement/observer window, verify exact package
   identity, and qualify current floating geometry/focus before UI entry. The
   separate portrait/IME hold and v8 `primary_samples_equal=false` remain unresolved;
@@ -59,18 +72,25 @@ not establish continuity. Never adopt test/fixture UIDs or use historical PIDs.
   or unavailable private token block the relevant phase. Do not sweep processes,
   inspect environment files, scan ports/hosts, or query/inspect/signal RD PID 21768.
 
-## Exact inputs (SHA-256 freshly recomputed locally)
+## Exact retained inputs and pending prospective candidate
 
-Stage these existing files via root's established artifact-transfer route into a
-new root-owned, non-symlink, mode-0700 CM directory
-`/data/local/.tmp/control-active-recovery-final-20261124`; do not create another
-tunnel. Transfer only the listed APKs/helpers, not private issuance files. Verify
-the bytes again on CM before use. No `/tmp` workspace or bulk copy is required.
+Use the EXISTING established CM base
+`/data/local/tmp/control-qa-active-recovery-20261124`, with a dedicated new recovery
+subattempt directory under it, e.g. `recovery-subattempt-01`, for new receipts.
+Do not recreate, clear or rename the base or existing attempts. Root verifies base
+ownership/mode/non-symlink status and uses the established artifact-transfer route;
+do not create another transfer tunnel. Reuse already-staged exact bytes where
+verified; never overwrite historical inputs/receipts. Stage only needed APKs/helpers,
+not private issuance files. Verify bytes again on CM before use. The established
+`/data/local/tmp` path is intentional; no new `/tmp` workspace or bulk copy is needed.
+The retained hashes below were recorded by the earlier review, not rehashed by this
+plan-only correction. No prospective artifact path or hash is invented here.
 
 | Local input | CM basename | Bytes | SHA-256 |
 | --- | --- | ---: | --- |
 | `.tmp/control-52e-candidate/control-uiqa.apk` | `old52-uiqa.apk` | 34548057 | `34dd5021e819eacdceee5deafc0ba760018063d9764b266a09fbc77b938c53f8` |
-| `.tmp/control-final-673/control-uiqa.apk` | `final439-uiqa.apk` | 34564441 | `43960d5946cdb8fbf075b6f62ca3d0ebb3fa34d2e2a61f1dce95595416243628` |
+| `.tmp/control-final-673/control-uiqa.apk` (historical only) | established `control-final-673-uiqa.apk` (historical only) | 34564441 | `43960d5946cdb8fbf075b6f62ca3d0ebb3fa34d2e2a61f1dce95595416243628` |
+| Signed 107/e17 candidate: PENDING | root must bind `QA_RECOVERY_CANDIDATE_APK` under the established base | PENDING | PENDING; root must bind `QA_RECOVERY_CANDIDATE_SHA256` after audit |
 | `scripts/qa_recovery.py` | `qa_recovery.py` | — | `8cd277547dbeb00ca0ee3eb7c9de4a3c44900c72b1736d2657b2c577819ba7e2` |
 | `scripts/qa_recovery_mcp.py` | `qa_recovery_mcp.py` | — | `4563b022aca5530b4dd76eb19d1117af11a081215f23ac81ed3848173f8887b8` |
 | `scripts/qa_recovery_edge.py` | `qa_recovery_edge.py` | — | `8edc14858a0e26e55bd1ce5fb9230288c9429d4741a6f99f8645496159cb9228` |
@@ -100,11 +120,17 @@ attempt directories or automatically retry any command. Root must drain each
 invocation. No command here should run on RD/cloud against live processes.
 
 ```sh
-S=/data/local/.tmp/control-active-recovery-final-20261124
-E="$S/attempt-01"
+S=/data/local/tmp/control-qa-active-recovery-20261124
+E="$S/recovery-subattempt-01"
 PY=/data/data/com.termux/files/usr/bin/python
 OLD=34dd5021e819eacdceee5deafc0ba760018063d9764b266a09fbc77b938c53f8
-FINAL=43960d5946cdb8fbf075b6f62ca3d0ebb3fa34d2e2a61f1dce95595416243628
+: "${QA_RECOVERY_CANDIDATE_SHA256:?PENDING: root must supply the audited signed 107/e17 QA APK SHA-256}"
+: "${QA_RECOVERY_CANDIDATE_APK:?PENDING: root must supply its verified staged APK path}"
+FINAL="$QA_RECOVERY_CANDIDATE_SHA256"
+FINAL_APK="$QA_RECOVERY_CANDIDATE_APK"
+case "$FINAL" in ''|*[!0-9a-f]*) exit 1 ;; esac
+[ "${#FINAL}" -eq 64 ] || exit 1
+case "$FINAL_APK" in "$S/"*.apk) ;; *) exit 1 ;; esac
 umask 077
 set -C
 cd "$S" || exit 1
@@ -155,36 +181,46 @@ PY
 
 `compare`'s fourth argument must be absent for inactive or exactly `active` below.
 Before importing staged helpers, root verifies all four helper hashes, directory
-ownership/mode and APK hashes from the table using the existing trusted transfer
+ownership/mode, old52's exact hash and the new candidate's independently audited
+hash/path using the existing trusted transfer
 verifier. Failed/unknown install output is retained even if its post-snapshot later
 finds the intended APK; do not repeat an ambiguous install.
+`FINAL` means the root-bound prospective 107/e17 artifact, never historical439.
+Do not fill a missing binding from old records. The dedicated subattempt name must
+be unused; if occupied, retain it and select a different new recovery subattempt
+name under the SAME established base. Do not delete/reset it to make `mkdir` pass.
 
-## 0 — root's fresh final439 installation and new baseline
+## 0 — root's next candidate admission and new baseline
 
-The preserved phone input is
+Historical439's preserved phone input was
 `/data/local/tmp/control-qa-active-recovery-20261124/control-final-673-uiqa.apk`,
 SHA-256 `43960d5946cdb8fbf075b6f62ca3d0ebb3fa34d2e2a61f1dce95595416243628`.
-This existing artifact path is not a new `/tmp` workspace. Root independently
-verifies its bytes and runs its already-owned normal installation once:
+Retain that exact record/artifact; it is not the prospective upgrade target.
+After the PENDING 107/e17 artifact has been independently audited, staged and bound
+in the definitions above, root consumes its existing installation receipt if one
+already exists. Only if an installation is still required, root verifies the
+current package state and staged bytes and performs its separately owned normal
+installation once:
 
 ```sh
-/system/bin/pm install -r --user 0 /data/local/tmp/control-qa-active-recovery-20261124/control-final-673-uiqa.apk
+/system/bin/pm install -r --user 0 "$FINAL_APK"
 ```
 
 Use root's Android shell with no inherited Termux linker overrides. Retain the
-pre-install exact-package absence evidence, command, exit/stdout/stderr, and
-post-install public package/hash/UID receipt. If root has already completed this,
+pre-install exact-package presence/absence evidence, command, exit/stdout/stderr,
+and post-install public package/hash/UID receipt. If root has already completed this,
 consume its receipt; do NOT issue a duplicate install. Unknown outcomes require
 read-only reconciliation. Do not use `replace` here: its existing-package guard
-deliberately fails on absence. Do not run `compare` against the old UID10709
+deliberately fails on absence. An absent-package installation cannot count as an
+update. Do not run `compare` against the old UID10709
 receipts or treat the new CE files as preserved data.
 
 Root next performs normal package-locked onboarding, with fresh floating/focus
 admission, retaining completed onboarding/nonsecret settings as the NEW baseline.
 Fresh QA permissions and controller/provider admission cannot be inherited from
 the vanished installation. Keep the service inactive until A's normal Start.
-After staging/definitions, `record fresh-final snap "$FINAL"` must establish exact
-final439, the dynamically resolved QA UID distinct from production, new owned
+After staging/definitions, `record fresh-final snap "$FINAL"` must establish the
+exact newly audited 107/e17 APK, dynamically resolved QA UID distinct from production, owned
 CE/DE directories, observed onboarding, and no QA service/listeners. No literal
 QA UID is an input to any command here. Missing fresh baseline blocks A–D.
 
@@ -217,10 +253,10 @@ production samples, MCP exit 0 with exec UID/read/write verified, and edge exit 
 with HTTP 200 / positive readyConnections. Review all changes across the bracket;
 do not assume an open socket or a token being saved establishes admission.
 
-## B — actual old52→final439 active upgrade
+## B — prospective old52→107/e17 candidate active upgrade
 
 ```sh
-record upgrade-install replace "$OLD" "$S/final439-uiqa.apk" "$FINAL"
+record upgrade-install replace "$OLD" "$FINAL_APK" "$FINAL"
 record upgrade-after snap "$FINAL"
 record upgrade-after-time stamp
 record upgrade-compare compare upgrade-before-close upgrade-after "$FINAL" active
@@ -243,7 +279,7 @@ or permission-change exit. Normal UI must separately verify persisted semantics.
 
 ## C — exactly one SIGKILL through a held pidfd
 
-Only after B passes and fresh final439 MCP/edge admission, run this once, from S.
+Only after B passes and fresh candidate MCP/edge admission, run this once, from S.
 It captures a fresh baseline, rejects ambiguity/protected PID through the helpers,
 opens one fd, rechecks package/UID/start ticks and production samples, and signals
 only that held descriptor. No numeric-PID fallback, timer, sweep or retry.
@@ -251,7 +287,7 @@ only that held descriptor. No numeric-PID fallback, timer, sweep or retry.
 ```sh
 record kill-admission-mcp mcp "$FINAL"
 record kill-admission-edge edge "$FINAL"
-"$PY" -B - "$E" <<'PY' > "$E/kill-signal.json"
+"$PY" -B - "$E" "$FINAL" <<'PY' > "$E/kill-signal.json"
 import json,os,select,signal,sys
 from pathlib import Path
 import qa_pidfd as p
@@ -260,7 +296,7 @@ submitted=False
 receipt={'qa_signal_submitted':False,'signal':'SIGKILL','through_held_pidfd':True}
 try:
     p.require_available()
-    state=q.snapshot('43960d5946cdb8fbf075b6f62ca3d0ebb3fa34d2e2a61f1dce95595416243628')
+    state=q.snapshot(sys.argv[2])
     target=state['qa']
     baseline=json.loads((Path(sys.argv[1])/'fresh-final.json').read_text())
     admitted=json.loads((Path(sys.argv[1])/'upgrade-after-close.json').read_text())
@@ -337,7 +373,7 @@ As a separate negative case after successful Stop, reinstall the identical final
 APK once and observe without Start:
 
 ```sh
-record stopped-install replace "$FINAL" "$S/final439-uiqa.apk" "$FINAL"
+record stopped-install replace "$FINAL" "$FINAL_APK" "$FINAL"
 record stopped-after snap "$FINAL"
 record stopped-compare compare stop-after stopped-after "$FINAL"
 record stopped-mcp-refusal mcp "$FINAL"
@@ -348,7 +384,8 @@ absent, and the exact MCP prerequisite refusal again. Do not claim this is anoth
 cross-revision update. Retain each exact `qa-recovery-<nonce>.txt` synthetic file
 and digest as evidence (27 bytes each); reconcile only those named files if a
 mutation response was lost. No broad file/cache cleanup, data clear, credential
-rotation or permission change is proposed. Leave final439 installed and stopped.
+rotation or permission change is proposed during recovery. Leave the admitted
+107/e17 candidate installed and stopped; historical439 is not substituted.
 
 ## Guard review and validation limits
 
@@ -371,7 +408,7 @@ per-thread children interface can omit a connector: absence blocks, never warran
 a broad scan. Edge readiness and authenticated local MCP are separate gates;
 neither proves external ingress. No public URL is probed by this plan.
 
-Fresh host validation: **31 selected tests passed, 0 failures/errors/skips**:
+Historical host validation of the earlier plan: **31 selected tests passed, 0 failures/errors/skips**:
 16 recovery parser/comparison/mock-protocol cases, 12 mocked pidfd cases, and three
 pure edge cases (metrics arguments, response validation, exception redaction).
 The edge cases bypassed their filesystem-only setUp; filesystem fixture tests
@@ -379,7 +416,7 @@ were deliberately not run, respecting this task's one-file write scope. All four
 helper ASTs parse. No actual socket, process signal, device call or compiler ran.
 The preserved full 19-test edge run remains historical evidence, not a new run.
 
-After the 18:18 root update, all seven shell blocks passed `bash -n` and all three
+After the 18:18 root update, the then-current seven shell blocks passed `bash -n` and all three
 embedded Python blocks passed AST parsing. Seventeen additional in-memory checks
 passed: 13 signal-path cases and four replacement-path cases, including a changed
 fresh-baseline UID, changed admitted process, protected PID, identity/package/
@@ -387,9 +424,16 @@ production changes, unavailable pidfd, signal failure and post-signal error.
 Mocks used a newly resolved synthetic UID 10999; no command block contains the
 old UID10709. Successful signaling called SIGKILL once through fd 41; no rejection
 case signaled, and post-signal failure retained `qa_signal_submitted=true`.
-These are mock validations of the exact plan snippets, not CM execution evidence.
+These were mock validations of those earlier exact snippets, not CM execution
+evidence or a rerun against the current pending-candidate parameterization.
 
-The local audits were inspected and the actual APK bytes rehashed; signing and
+Current plan-only correction: all seven shell blocks pass `bash -n`, and all
+three embedded Python blocks pass AST parsing. Static checks confirm the existing
+base/dedicated subattempt path, required candidate hash/path bindings, exact old52
+hash, and absence of historical439's hash/basename from executable blocks. No plan
+command, helper, device operation or historical artifact audit was executed again.
+
+In that earlier review, the local audits were inspected and the actual APK bytes rehashed; signing and
 packaging audits were not rerun. Original native failure, private-v4 failure,
 empty-history failure, physical-v6 failure, v8 primary mismatch, and the earlier
 inactive collector failure remain unchanged and cannot be overridden by this plan.
