@@ -19,15 +19,17 @@ class Fixture:
     def __init__(self):
         self.db = sqlite3.connect(':memory:')
         integers = {'id', 'ts', 'dur', 'track_id', 'arg_set_id', 'upid', 'utid', 'pid', 'start_ts',
-                    'int_value', 'idx', 'value', 'clock_id', 'clock_value', 'start_ts', 'end_ts'}
+                    'int_value', 'idx', 'value', 'clock_id', 'clock_value', 'start_ts', 'end_ts',
+                    'snapshot_id', 'machine_id'}
         for table, columns in a.SCHEMA.items():
             fields = ','.join(f'"{c}" {"INTEGER" if c in integers else "TEXT"}' for c in columns)
             self.db.execute(f'CREATE TABLE "{table}" ({fields})')
-        self.put('process', upid=10, pid=42, name='synthetic.qa', start_ts=1)
+        self.put('process', upid=10, pid=42, name='synthetic.qa', start_ts=1, machine_id=None)
         self.put('thread', utid=20, upid=10)
         self.put('trace_bounds', start_ts=1000, end_ts=2000)
-        self.put('clock_snapshot', ts=1000, clock_id=3, clock_value=100)
-        self.put('clock_snapshot', ts=2000, clock_id=3, clock_value=1100)
+        self.snapshot(1, 100, 1000)
+        self.snapshot(2, 1100, 2000)
+        self.put('metadata', name='trace_time_clock_id', int_value=6, str_value=None)
         self.put('stats', name='traced_final_flush_succeeded', idx=None, severity='info', source='trace', value=1)
         self.event(1, 'thread_execution', 'frameTimelineInfo(frameNumber=8, vsyncId=17, inputEventId=0x0)', 10, {})
         self.event(2, 'android_actual_frame_timeline', '17', 10,
@@ -58,6 +60,13 @@ class Fixture:
         for k, v in args.items():
             self.put('args', arg_set_id=id, key=k, int_value=v if type(v) is int else None,
                      string_value=v if type(v) is str else None)
+
+    def snapshot(self, snapshot_id, mono, trace, machine_id=None, target_value=None):
+        self.put('clock_snapshot', ts=trace, clock_id=3, clock_name='MONOTONIC', clock_value=mono,
+                 snapshot_id=snapshot_id, machine_id=machine_id)
+        self.put('clock_snapshot', ts=trace, clock_id=6, clock_name='BOOTTIME',
+                 clock_value=trace if target_value is None else target_value,
+                 snapshot_id=snapshot_id, machine_id=machine_id)
 
     def query(self, label, sql, columns):
         result = self.db.execute(a.encoded_sql(sql, columns))
@@ -110,6 +119,10 @@ class Tests(unittest.TestCase):
         self.assertFalse(result['performance_pass'])
         self.assertFalse(result['campaign_acceptance'])
         self.assertEqual(result['classification'], 'inconclusive')
+        self.assertFalse(result['owned_causality'])
+        for row in result['correlations']:
+            self.assertFalse(row['owned_causality'])
+            self.assertIn('not temporally qualified', row['candidate_basis'])
         self.assertTrue(any('startup/continuity' in s for s in result['issues']))
 
     def test_one_to_many_native_frames_and_argument_values_preserved(self):
@@ -128,6 +141,8 @@ class Tests(unittest.TestCase):
         result = self.f.report()
         self.assertEqual(result['raw_callback_count'], 3)
         self.assertEqual(result['selected_callback_count'], 2)
+        self.assertEqual(result['unselected_callbacks'][0]['callback'], other)
+        self.assertEqual(result['unselected_callbacks'][0]['record_line'], 4)
         self.assertEqual(len(result['correlations'][0]['sf_surface_candidates']), 1)
 
     def test_process_birth_and_ownership_missing_do_not_join(self):
@@ -141,18 +156,172 @@ class Tests(unittest.TestCase):
         self.f.summary['uid'] = 456
         self.assertFalse(self.f.report()['correlations'][0]['hwui_candidates'])
 
-    def test_missing_and_changing_clocks_do_not_guess_offset(self):
+    def test_missing_clock_coverage_preserves_unqualified_exact_id_candidates(self):
         self.f.db.execute('DELETE FROM clock_snapshot WHERE ts=2000')
-        self.assertFalse(self.f.report()['correlations'][0]['hwui_candidates'])
-        self.f.put('clock_snapshot', ts=2000, clock_id=3, clock_value=1000)
-        self.assertFalse(self.f.report()['correlations'][0]['hwui_candidates'])
+        row = self.f.report()['correlations'][0]
+        self.assertEqual(len(row['hwui_candidates']), 1)
+        self.assertIsNone(row['clock_projections']['intended_vsync_ns']['projected_trace_ns'])
+        self.assertFalse(row['owned_causality'])
 
-    def test_outside_trace_or_clock_bracket_does_not_join(self):
+    def test_outside_trace_or_clock_bracket_does_not_erase_exact_ids(self):
         self.f.records[1]['metrics']['intended_vsync_ns'] = 2000
-        self.assertFalse(self.f.report()['correlations'][0]['hwui_candidates'])
+        row = self.f.report()['correlations'][0]
+        self.assertEqual(len(row['hwui_candidates']), 1)
+        self.assertIsNone(row['clock_projections']['intended_vsync_ns']['projected_trace_ns'])
         self.f.records[1]['metrics']['intended_vsync_ns'] = 500
         self.f.db.execute('UPDATE trace_bounds SET start_ts=1900')
-        self.assertFalse(self.f.report()['correlations'][0]['hwui_candidates'])
+        row = self.f.report()['correlations'][0]
+        self.assertEqual(len(row['hwui_candidates']), 1)
+        projection = row['clock_projections']['intended_vsync_ns']
+        self.assertEqual(projection['projected_trace_ns'], 1400)
+        self.assertFalse(projection['within_trace_bounds'])
+
+    def test_differing_offsets_project_from_preceding_anchor_without_interpolation(self):
+        self.f.db.execute('UPDATE clock_snapshot SET clock_value=1000 WHERE snapshot_id=2 AND clock_id=3')
+        result = self.f.report()
+        row = result['correlations'][0]
+        projection = row['clock_projections']['intended_vsync_ns']
+        self.assertEqual(projection['projected_trace_ns'], 1400)
+        self.assertEqual((projection['lower_offset_ns'], projection['upper_offset_ns'], projection['offset_change_ns']),
+                         (900, 1000, 100))
+        self.assertEqual(projection['lower_anchor']['snapshot_id'], 1)
+        self.assertEqual(projection['upper_anchor']['snapshot_id'], 2)
+        self.assertEqual(row['clock_projections']['callback_at_ns']['projected_trace_ns'], 1500)
+        self.assertEqual(projection['temporal_qualification'], 'inconclusive')
+        self.assertIsNone(projection['projection_error_bound_ns'])
+        self.assertEqual(len(row['hwui_candidates']), 1)
+        self.assertFalse(result['performance_pass'])
+
+    def test_adjacent_anchor_selection_uses_source_time_and_not_query_row_order(self):
+        self.f.db.execute('DELETE FROM clock_snapshot')
+        self.f.snapshot(3, 1100, 2300)
+        self.f.snapshot(1, 100, 1000)
+        self.f.snapshot(2, 600, 1700)
+        for stamp, expected in ((600, 1700), (700, 1800)):
+            self.f.records[1]['metrics']['intended_vsync_ns'] = stamp
+            projection = self.f.report()['correlations'][0]['clock_projections']['intended_vsync_ns']
+            self.assertEqual(projection['projected_trace_ns'], expected)
+            self.assertEqual(projection['lower_anchor']['snapshot_id'], 2)
+            self.assertEqual(projection['upper_anchor']['snapshot_id'], 3)
+
+    def test_no_extrapolation_before_first_or_at_or_after_last_anchor(self):
+        for stamp in (99, 1100, 1101):
+            with self.subTest(stamp=stamp):
+                self.f.records[1]['metrics']['intended_vsync_ns'] = stamp
+                row = self.f.report()['correlations'][0]
+                self.assertIsNone(row['clock_projections']['intended_vsync_ns']['projected_trace_ns'])
+                self.assertEqual(len(row['sf_surface_candidates']), 1)
+                self.assertFalse(row['owned_causality'])
+
+    def test_actual_process_machine_selects_pairs_and_retains_other_machines(self):
+        self.f.snapshot(1, 100, 10000, machine_id=7, target_value=20000)
+        self.f.snapshot(2, 1100, 11000, machine_id=7, target_value=21000)
+        host = self.f.report()
+        self.assertIsNone(host['clock_mapping']['selected_machine_id'])
+        self.assertEqual(host['correlations'][0]['clock_projections']['intended_vsync_ns']['projected_trace_ns'], 1400)
+        self.f.db.execute('UPDATE process SET machine_id=7 WHERE upid=10')
+        self.f.selection['machine_id'] = 99  # Never substitute a caller-supplied machine or assume the host.
+        remote = self.f.report()
+        self.assertEqual(remote['clock_mapping']['selected_machine_id'], 7)
+        self.assertEqual(len(remote['clock_mapping']['snapshot_sets']), 4)
+        projection = remote['correlations'][0]['clock_projections']['intended_vsync_ns']
+        self.assertEqual(projection['projected_trace_ns'], 10400)  # Converted trace ts, not raw BOOTTIME 20400.
+        self.assertEqual(projection['lower_anchor']['target_clock_value_ns'], 20000)
+        self.assertFalse(projection['within_trace_bounds'])
+
+    def test_process_machine_column_missing_has_no_host_fallback(self):
+        self.f.db.execute('ALTER TABLE process RENAME COLUMN machine_id TO unsupported_machine')
+        result = self.f.report()
+        self.assertIn('schema unavailable: process machine_id', result['issues'])
+        self.assertFalse(result['clock_mapping']['machine_identity_available'])
+        self.assertFalse(result['correlations'][0]['hwui_candidates'])
+
+    def test_target_clock_cannot_pair_across_snapshot_or_machine(self):
+        for change in ('snapshot_id=snapshot_id+10', 'machine_id=9'):
+            with self.subTest(change=change):
+                self.f.db.execute('SAVEPOINT mismatch')
+                self.f.db.execute('UPDATE clock_snapshot SET '+change+' WHERE clock_id=6')
+                result = self.f.report()
+                self.assertEqual(result['clock_mapping']['anchors'], [])
+                self.assertIsNone(result['correlations'][0]['clock_projections']['intended_vsync_ns']['projected_trace_ns'])
+                self.assertEqual(len(result['correlations'][0]['hwui_candidates']), 1)
+                self.f.db.execute('ROLLBACK TO mismatch')
+                self.f.db.execute('RELEASE mismatch')
+
+    def test_complete_snapshot_sets_and_clock_names_are_extracted(self):
+        for snapshot, ts, value in ((1, 1000, 80), (2, 2000, 1080)):
+            self.f.put('clock_snapshot', ts=ts, clock_id=5, clock_name='MONOTONIC_RAW', clock_value=value,
+                       snapshot_id=snapshot, machine_id=None)
+        trace = a.extract(self.f.query)
+        self.assertEqual(len(trace['clock_snapshot']), 6)
+        self.assertEqual(trace['metadata'][0]['int_value'], '6')
+        model = self.f.report()['clock_mapping']
+        self.assertEqual([g['clock_ids'] for g in model['snapshot_sets']], [[3, 5, 6], [3, 5, 6]])
+        self.assertEqual([len(g['rows']) for g in model['snapshot_sets']], [3, 3])
+        self.assertFalse(model['issues'])
+
+    def test_missing_duplicate_or_unsupported_clock_metadata_never_defaults_to_boottime(self):
+        for values in ([], [(1, None)], [(None, '6')], [(6, None), (6, None)], [(None, None)]):
+            with self.subTest(values=values):
+                self.f.db.execute('DELETE FROM metadata')
+                for value, text in values:
+                    self.f.put('metadata', name='trace_time_clock_id', int_value=value, str_value=text)
+                result = self.f.report()
+                self.assertIsNone(result['clock_mapping']['trace_clock_id'])
+                self.assertEqual(len(result['clock_mapping']['trace_clock_metadata_rows']), len(values))
+                self.assertEqual(len(result['correlations'][0]['hwui_candidates']), 1)
+                self.assertIsNone(result['correlations'][0]['clock_projections']['intended_vsync_ns']['projected_trace_ns'])
+
+    def test_explicit_monotonic_trace_clock_uses_same_clock_anchors(self):
+        self.f.db.execute('UPDATE metadata SET int_value=3')
+        self.f.db.execute('DELETE FROM clock_snapshot WHERE clock_id=6')
+        self.f.db.execute('UPDATE clock_snapshot SET ts=clock_value')
+        projection = self.f.report()['correlations'][0]['clock_projections']['intended_vsync_ns']
+        self.assertEqual(projection['projected_trace_ns'], 500)
+        self.assertEqual(projection['offset_change_ns'], 0)
+        self.assertIsNone(projection['projection_error_bound_ns'])
+
+    def test_duplicate_clock_rows_are_retained_and_not_selected(self):
+        self.f.put('clock_snapshot', ts=1000, clock_id=3, clock_name='MONOTONIC', clock_value=101,
+                   snapshot_id=1, machine_id=None)
+        result = self.f.report()
+        self.assertEqual(len(result['clock_mapping']['snapshot_sets'][0]['rows']), 3)
+        self.assertTrue(any('duplicate clock' in issue for issue in result['clock_mapping']['issues']))
+        self.assertIsNone(result['correlations'][0]['clock_projections']['intended_vsync_ns']['projected_trace_ns'])
+
+    def test_duplicate_and_backward_anchor_times_are_not_reordered_or_deduplicated(self):
+        for value in (100, 99):
+            with self.subTest(value=value):
+                self.f.db.execute('UPDATE clock_snapshot SET clock_value=? WHERE snapshot_id=2 AND clock_id=3', (value,))
+                result = self.f.report()
+                self.assertEqual(len(result['clock_mapping']['anchors']), 2)
+                self.assertTrue(any('nonincreasing' in issue for issue in result['clock_mapping']['issues']))
+                self.assertIsNone(result['correlations'][0]['clock_projections']['intended_vsync_ns']['projected_trace_ns'])
+
+    def test_inconsistent_trace_anchor_and_mixed_clock_sets_are_unqualified(self):
+        for change in ('trace_timestamp', 'clock_set'):
+            with self.subTest(change=change):
+                self.f.db.execute('SAVEPOINT ambiguous')
+                if change == 'trace_timestamp':
+                    self.f.db.execute('UPDATE clock_snapshot SET ts=1001 WHERE snapshot_id=1 AND clock_id=3')
+                else:
+                    self.f.put('clock_snapshot', ts=1000, clock_id=1, clock_name='REALTIME', clock_value=9999,
+                               snapshot_id=1, machine_id=None)
+                result = self.f.report()
+                self.assertTrue(result['clock_mapping']['issues'])
+                self.assertIsNone(result['correlations'][0]['clock_projections']['intended_vsync_ns']['projected_trace_ns'])
+                self.f.db.execute('ROLLBACK TO ambiguous')
+                self.f.db.execute('RELEASE ambiguous')
+
+    def test_large_offset_jump_is_not_interpolated_or_classified_as_suspend_or_jitter(self):
+        self.f.db.execute('UPDATE clock_snapshot SET ts=1000000000 WHERE snapshot_id=2')
+        self.f.db.execute('UPDATE clock_snapshot SET clock_value=1000000000 WHERE snapshot_id=2 AND clock_id=6')
+        projection = self.f.report()['correlations'][0]['clock_projections']['intended_vsync_ns']
+        self.assertEqual(projection['projected_trace_ns'], 1400)
+        self.assertEqual(projection['offset_change_ns'], 999998000)
+        self.assertEqual(projection['temporal_qualification'], 'inconclusive')
+        self.assertIsNone(projection['projection_error_bound_ns'])
+        self.assertTrue(any('cause unclassified' in issue for issue in projection['issues']))
 
     def test_nonpositive_token_does_not_join(self):
         self.f.records[1]['metrics']['vsync_id'] = -1

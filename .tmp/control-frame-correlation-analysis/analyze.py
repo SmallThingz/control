@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Bounded offline v49 query reader. Diagnostic candidates only; never a pass."""
 import argparse
+from bisect import bisect_right
 from collections import Counter, defaultdict
 import csv
 import hashlib
@@ -18,10 +19,10 @@ SCHEMA = {
     'slice': ['id', 'ts', 'dur', 'track_id', 'name', 'arg_set_id'],
     '__intrinsic_track': ['id', 'type', 'name', 'upid', 'utid'],
     'thread': ['utid', 'upid'],
-    'process': ['upid', 'pid', 'name', 'start_ts'],
+    'process': ['upid', 'pid', 'name', 'start_ts', 'machine_id'],
     'args': ['arg_set_id', 'key', 'int_value', 'string_value'],
     'stats': ['name', 'idx', 'severity', 'source', 'value'],
-    'clock_snapshot': ['ts', 'clock_id', 'clock_value'],
+    'clock_snapshot': ['ts', 'clock_id', 'clock_name', 'clock_value', 'snapshot_id', 'machine_id'],
     'trace_bounds': ['start_ts', 'end_ts'],
     'metadata': ['name', 'int_value', 'str_value'],
 }
@@ -145,6 +146,98 @@ def extract(query):
     return result
 
 
+def clock_mapping(trace, process):
+    """Retain all snapshot sets; admit only an unambiguous direct clock-pair profile."""
+    metadata = [r for r in trace['metadata'] if r['name'] == 'trace_time_clock_id']
+    model = dict(method='preceding_paired_anchor_post_import', source_clock_id=3,
+                 trace_clock_id=None, trace_clock_metadata_rows=metadata,
+                 selected_process_upid=None, selected_machine_id=None,
+                 machine_identity_available=False, snapshot_sets=[], anchors=[], issues=[])
+    if process is None or 'machine_id' not in process:
+        model['issues'].append('selected process machine identity unavailable; no host-machine default')
+    else:
+        model.update(selected_process_upid=integer(process['upid']),
+                     selected_machine_id=integer(process['machine_id']), machine_identity_available=True)
+    try:
+        if len(metadata) != 1 or metadata[0]['str_value'] is not None:
+            raise ValueError()
+        target = integer(metadata[0]['int_value'])
+        if target not in (3, 6):
+            raise ValueError()
+        model['trace_clock_id'] = target
+    except ValueError:
+        model['issues'].append('missing/ambiguous/unsupported trace_time_clock_id; only explicit 3 or 6 supported')
+    groups = defaultdict(list)
+    for row in trace['clock_snapshot']:
+        groups[(integer(row['machine_id']), integer(row['snapshot_id']))].append(row)
+    for (machine, snapshot), rows in groups.items():
+        clock_ids = sorted(integer(r['clock_id']) for r in rows)
+        group = dict(machine_id=machine, snapshot_id=snapshot, clock_ids=clock_ids, rows=rows, issues=[])
+        model['snapshot_sets'].append(group)
+        if not model['machine_identity_available'] or machine != model['selected_machine_id'] or 3 not in clock_ids:
+            continue
+        if model['trace_clock_id'] is None:
+            continue
+        source = [r for r in rows if integer(r['clock_id']) == 3]
+        target = [r for r in rows if integer(r['clock_id']) == model['trace_clock_id']]
+        if snapshot is None or snapshot < 0 or len(clock_ids) != len(set(clock_ids)) or len(source) != 1 or len(target) != 1:
+            group['issues'].append('missing/duplicate clock in same-machine snapshot pair')
+        elif any(integer(r['ts']) != integer(target[0]['ts']) for r in rows):
+            group['issues'].append('snapshot clocks disagree on trace timestamp')
+        elif source[0]['clock_value'] is None or target[0]['clock_value'] is None or target[0]['ts'] is None:
+            group['issues'].append('snapshot pair has a missing timestamp')
+        else:
+            mono, trace_ns = integer(source[0]['clock_value']), integer(target[0]['ts'])
+            model['anchors'].append(dict(machine_id=machine, snapshot_id=snapshot,
+                                         clock_ids=clock_ids, monotonic_ns=mono, trace_ns=trace_ns,
+                                         target_clock_value_ns=integer(target[0]['clock_value']),
+                                         offset_ns=trace_ns - mono))
+        model['issues'].extend(f'snapshot {snapshot}: {issue}' for issue in group['issues'])
+    # Snapshot IDs preserve import ordering. Sorting timestamps first would hide regressions.
+    model['anchors'].sort(key=lambda anchor: anchor['snapshot_id'])
+    anchors = model['anchors']
+    if len(anchors) < 2:
+        model['issues'].append('fewer than two complete same-machine paired anchors')
+    if len({tuple(a['clock_ids']) for a in anchors}) > 1:
+        model['issues'].append('multiple paired snapshot clock sets; ClockTracker path selection not reconstructed')
+    if any(b['monotonic_ns'] <= a['monotonic_ns'] or b['trace_ns'] <= a['trace_ns']
+           for a, b in zip(anchors, anchors[1:])):
+        model['issues'].append('duplicate/nonincreasing anchor timestamps; no tie selection or sorting repair')
+    return model
+
+
+def project_clock(stamp, model, bounds):
+    """A post-import diagnostic projection, not a true offset or a temporal qualification."""
+    result = dict(method=model['method'], source_timestamp_ns=stamp, projection_status='unavailable',
+                  projected_trace_ns=None, lower_anchor=None, upper_anchor=None,
+                  lower_offset_ns=None, upper_offset_ns=None, offset_change_ns=None,
+                  projection_error_bound_ns=None, temporal_qualification='inconclusive',
+                  bracketed=False, within_trace_bounds=False, issues=list(model['issues']))
+    if type(stamp) is not int:
+        result['issues'].append('missing/noninteger source timestamp')
+    if result['issues']:
+        return result
+    anchors = model['anchors']
+    index = bisect_right([a['monotonic_ns'] for a in anchors], stamp) - 1
+    if index < 0 or index + 1 >= len(anchors):
+        result['issues'].append('no adjacent lower/strictly-later upper anchor; no extrapolation')
+        return result
+    lower, upper = anchors[index:index + 2]
+    projected = stamp - lower['monotonic_ns'] + lower['trace_ns']
+    result.update(projection_status='diagnostic_projection_only', projected_trace_ns=projected,
+                  lower_anchor=lower, upper_anchor=upper, bracketed=True,
+                  lower_offset_ns=lower['offset_ns'], upper_offset_ns=upper['offset_ns'],
+                  offset_change_ns=upper['offset_ns'] - lower['offset_ns'])
+    if len(bounds) == 1 and bounds[0]['start_ts'] is not None and bounds[0]['end_ts'] is not None:
+        result['within_trace_bounds'] = integer(bounds[0]['start_ts']) <= projected <= integer(bounds[0]['end_ts'])
+    if not result['within_trace_bounds']:
+        result['issues'].append('projected timestamp lacks trace-bounds overlap')
+    result['issues'].append('sampling error bound and suspend continuity unqualified; no interpolation')
+    if result['offset_change_ns']:
+        result['issues'].append('observed offset change retained; cause unclassified, not a jitter tolerance')
+    return result
+
+
 def correlate(records, summary, trace, selection, capture, trace_bytes):
     issues = list(trace['issues'])
     headers = [r for r in records if r.get('type') == 'header']
@@ -198,11 +291,9 @@ def correlate(records, summary, trace, selection, capture, trace_bytes):
         issues.append('successful final flush not evidenced; detach/expiry is insufficient')
     # Nonempty rows prove producer observation, not complete startup or continuity.
     issues.append('producer startup/continuity requires review of retained metadata, stats and receipt')
-    clocks = [r for r in trace['clock_snapshot'] if integer(r['clock_id']) == 3]
-    offsets = {integer(r['ts']) - integer(r['clock_value']) for r in clocks}
-    offset = next(iter(offsets)) if len(offsets) == 1 and len(clocks) >= 2 else None
-    if offset is None:
-        issues.append('monotonic-to-trace mapping missing/changing; no guessed offset')
+    mapping = clock_mapping(trace, process_rows[0] if identity_ok and len(process_rows) == 1 else None)
+    issues.extend(mapping['issues'])
+    issues.append('temporal qualification remains inconclusive; diagnostic projections have no measured error bound')
     args = defaultdict(lambda: defaultdict(list))
     for row in trace['args']:
         args[row['arg_set_id']][row['key']].append(row['int_value'] if row['int_value'] is not None else row['string_value'])
@@ -232,20 +323,21 @@ def correlate(records, summary, trace, selection, capture, trace_bytes):
     for index, frame in selected:
         metric = frame['metrics'];token = metric.get('vsync_id');stamp = metric.get('intended_vsync_ns')
         reasons = []
-        valid_time = (offset is not None and type(stamp) is int and
-                      min(integer(c['clock_value']) for c in clocks) <= stamp <= max(integer(c['clock_value']) for c in clocks)
-                      and len(bounds) == 1 and integer(bounds[0]['start_ts']) <= stamp + offset <= integer(bounds[0]['end_ts']))
-        if not valid_time:reasons.append('no bracketed clock/trace overlap')
+        projections = dict(intended_vsync_ns=project_clock(stamp, mapping, bounds),
+                           callback_at_ns=project_clock(frame.get('at_ns'), mapping, bounds))
+        if not projections['intended_vsync_ns']['within_trace_bounds']:
+            reasons.append('no bracketed diagnostic clock/trace overlap; exact-ID candidates remain unqualified')
+        reasons.append('exact-ID candidates are independent of temporal qualification and prove no owned causality')
         valid_token = type(token) is int and token > 0
         if not valid_token:reasons.append('missing/nonpositive timeline ID')
         owned = identity_ok and selection.get('ownership_evidence_verified') and upid is not None and bool(selection.get('layer_name'))
         if not owned:reasons.append('owned process/layer mapping missing')
-        hw = [e for e in families['hwui'] if valid_time and owned and valid_token
+        hw = [e for e in families['hwui'] if owned and valid_token
               and e['vsync_id'] == token and integer(e['upid']) == upid]
-        sf = [e for e in families['android_actual_frame_timeline'] if valid_time and owned and valid_token
+        sf = [e for e in families['android_actual_frame_timeline'] if owned and valid_token
               and integer(e['upid']) == upid and str(token) in values(e, 'Surface frame token')
               and selection['layer_name'] in values(e, 'Layer name')]
-        expected = [e for e in families['android_expected_frame_timeline'] if valid_time and owned and valid_token
+        expected = [e for e in families['android_expected_frame_timeline'] if owned and valid_token
                     and integer(e['upid']) == upid and str(token) in values(e, 'Surface frame token')
                     and selection['layer_name'] in values(e, 'Layer name')]
         graphics = [e for e in families['graphics_frame_event'] if owned and selection['layer_name'] in values(e, 'layer_name')
@@ -260,17 +352,22 @@ def correlate(records, summary, trace, selection, capture, trace_bytes):
         if any(len(v) > 1 for e in hw + sf + graphics + display + expected for v in e['arguments'].values()):
             reasons.append('multiple values for an argument key retained')
         if any(integer(e['dur']) < 0 for e in hw + sf + graphics + display):reasons.append('incomplete trace slice retained')
-        rows.append(dict(record_line=index, callback=frame, hwui_candidates=hw, sf_surface_candidates=sf,
+        rows.append(dict(record_line=index, callback=frame, clock_projections=projections,
+                         candidate_basis='exact identifiers under existing process/window/layer identity guards; not temporally qualified',
+                         identity_guards_satisfied=bool(owned), owned_causality=False,
+                         hwui_candidates=hw, sf_surface_candidates=sf,
                          sf_expected_candidates=expected, graphics_candidates=graphics, sf_display_candidates=display, issues=reasons,
                          classification='inconclusive; public callback has no native buffer identity'))
     if not selected:issues.append('no callbacks for selected owned window')
-    if not any(not any('overlap' in reason for reason in row['issues']) for row in rows):
-        issues.append('no qualified callback/trace overlap')
+    if not any(row['clock_projections']['intended_vsync_ns']['within_trace_bounds'] for row in rows):
+        issues.append('no bracketed diagnostic callback/trace overlap')
     return dict(status='INCONCLUSIVE_DIAGNOSTIC_CANDIDATES', classification='inconclusive',
-                campaign_acceptance=False, performance_pass=False, issues=issues,
+                campaign_acceptance=False, performance_pass=False, owned_causality=False, issues=issues,
                 producer_observation=coverage, nonzero_stats=nonzero_stats, suspicious_stats=suspicious,
                 recorder_summary=summary, trace_bounds=bounds,
-                observed_clock_offset_ns=offset, raw_callback_count=len(frames), selected_callback_count=len(rows),
+                clock_mapping=mapping, raw_callback_count=len(frames), selected_callback_count=len(rows),
+                unselected_callbacks=[dict(record_line=i, callback=f, reason='window not selected; no candidate join')
+                                      for i, f in frames if f.get('window_id') != selection.get('window_id')],
                 repeated_timeline_groups=sum(n > 1 for n in repeats.values()), correlations=rows,
                 limits=['No deduplication, deadline choice, nearest-time matching or gate relaxation.',
                         'Layer names and native frame numbers are not globally unique; ownership/generation must be reviewed.',

@@ -1,0 +1,198 @@
+{
+  "status": "CORRECTED_PREPARATION_ONLY",
+  "recorded_utc": "2026-11-24T20:09:14.754276+00:00",
+  "scope": "Offline reader clock projection correction; root owns staging and commit",
+  "changes": [
+    {
+      "before": {
+        "bytes": 19609,
+        "sha256": "a616101186ceda45ab323b6fded4eb9af4021626b2ad8d8fcb697519416fb9a3"
+      },
+      "after": {
+        "path": "/workspace/control/.tmp/control-frame-correlation-analysis/analyze.py",
+        "bytes": 26164,
+        "sha256": "03e9eee26ee5746f6f685f9cfa59fe0c892cb42867200abc9019738e54a0ae31"
+      }
+    },
+    {
+      "before": {
+        "bytes": 14133,
+        "sha256": "a6c36061861636cd8a894c5ac902b8c5903fd5cf61865309a9fd09065bcf14b6"
+      },
+      "after": {
+        "path": "/workspace/control/.tmp/control-frame-correlation-analysis/test_analyze.py",
+        "bytes": 25238,
+        "sha256": "49a3ae096e871f67effe12307959ca2a63ee1f7fd36a1f95d1368ee54721e718"
+      }
+    },
+    {
+      "before": {
+        "bytes": 9434,
+        "sha256": "dc22c9a6f44c6ec91ec0f056b2c10560961e68a48a8c8a13405904ffb8ce18b1"
+      },
+      "after": {
+        "path": "/workspace/control/.tmp/control-frame-correlation-analysis/PLAN.md",
+        "bytes": 14412,
+        "sha256": "04060eba0a69b61b2cb0a24ae50c7b129a49de60550c7afdcfbe4592c547862e"
+      }
+    }
+  ],
+  "source_manifest": {
+    "path": "/workspace/control/.tmp/control-frame-correlation-analysis/sources-clock-mapping-v49.json",
+    "bytes": 2651,
+    "sha256": "f4615e1d6e8b2b938220bbd86782241db57b09faff7a3d4df08ee755af76739e"
+  },
+  "schema_evidence": {
+    "file": {
+      "path": "/workspace/control/.tmp/control-frame-correlation-analysis/sources/metadata_tables.py",
+      "bytes": 17822,
+      "sha256": "9e75a33a2e563bfb2aa870716efcf428e1e9efceb14d8dedf350d7cfd8be7b38"
+    },
+    "process_machine": "__intrinsic_process.machine_id wraps into process; nullable host-machine identity; no inferred field/default",
+    "clock_snapshot": "ts, clock_id, clock_name, clock_value, snapshot_id, machine_id",
+    "trace_clock": "unique explicit metadata trace_time_clock_id; direct 3 or 6 only"
+  },
+  "semantics": [
+    "Pair by actual selected process machine and snapshot ID; retain every extracted snapshot set",
+    "Preceding-anchor post-import projection with adjacent source-time bracket; no extrapolation or interpolation",
+    "Expose lower/upper anchors, offsets and signed change; unknown error bound remains null; temporal qualification inconclusive",
+    "Exact-ID candidates independent of timing; existing process/window/layer guards retained; unselected callbacks also retained",
+    "No clock-set/timestamp tie repair, silent deduplication, jitter tolerance, owned-causality or performance pass"
+  ],
+  "fixture_tests": {
+    "count": 31,
+    "exit_code": 0,
+    "log": {
+      "path": "/workspace/control/.tmp/control-frame-correlation-analysis/fixture-tests-clock-projection-01.log",
+      "bytes": 4547,
+      "sha256": "4e4a02b20b441f1b92d2cfa0a157d642cd499ccee04cc596af8a3ee77d71db36"
+    },
+    "result": {
+      "path": "/workspace/control/.tmp/control-frame-correlation-analysis/fixture-tests-clock-projection-01.result.json",
+      "bytes": 111,
+      "sha256": "aad35cba125f71bee9ce82480091369f633bbaa59456b1252f4ac6c2b32c7904"
+    },
+    "coverage": "Real SQLite fixture queries; offset differences, adjacent anchors, machine/snapshot pairing, process schema, unsupported metadata, out-of-coverage/ambiguity, callback conflicts and existing no-timeout/identity/loss guards",
+    "scope": "Synthetic fixtures and mocked processor calls only; no actual v49 processor or trace analysis"
+  },
+  "preserved_original_artifacts": [
+    {
+      "path": "/workspace/control/.tmp/control-frame-correlation-analysis/fixture-tests-final.log",
+      "bytes": 2055,
+      "sha256": "fa95d1ebcca2e14a533e3412b3d9f7b3a97f51427ba8ec8f3dfe0859ed4eaafb"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-frame-correlation-analysis/fixture-tests-no-watchdog.log",
+      "bytes": 2445,
+      "sha256": "c16088ec7be31c987323aac527abaab2c1f6e5558a0f72e011afbe8405489804"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-frame-correlation-analysis/fixture-tests.log",
+      "bytes": 2055,
+      "sha256": "92b007f9fcf1ea7196c124832b6a762c3ae792035190c9c21ae1d0835084a406"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-frame-correlation-analysis/inputs.pending.json",
+      "bytes": 588,
+      "sha256": "ff169966be8efeaf28ad5d42dfd7e2032911c216d7e3dd522b834acb5372092d"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-frame-correlation-analysis/ownership.pending.json",
+      "bytes": 364,
+      "sha256": "94d5151fe2fb680e41a4bc3defaaac26102147994879a43a988342c9a0acf32b"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-frame-correlation-analysis/pending-check/report.json",
+      "bytes": 384,
+      "sha256": "92e3e54b6fd749a613df70f3613e9e57863cbfec577aa7feb78cf07d304b2743"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-frame-correlation-analysis/sources.json",
+      "bytes": 3190,
+      "sha256": "ec078ea2a0b889b7ee172b112e84deb8dd235366e82adf52d33f743cf6b1a5e0"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-frame-correlation-analysis/sources/CanvasContext.cpp",
+      "bytes": 44641,
+      "sha256": "194cd8cce839d841888ac96e85b20cba9bf4cc141b94b702ce634b5feabdd10c"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-frame-correlation-analysis/sources/builtin_clock.proto",
+      "bytes": 1018,
+      "sha256": "52659c59a11dc888842a7a06fe56675cc3246776107f91a5f47424f90b4396f0"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-frame-correlation-analysis/sources/frame_timeline_event.proto",
+      "bytes": 7477,
+      "sha256": "f280327d71598671b58f221585de92a3b7c484485ddbd1fc0494e0b5abbacfd6"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-frame-correlation-analysis/sources/frame_timeline_event_parser.cc",
+      "bytes": 23770,
+      "sha256": "c045b178e9073a45dc7d3e0c112eabc0e953951acbb8be4f6633230b646003e1"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-frame-correlation-analysis/sources/graphics_frame_event_parser.cc",
+      "bytes": 15670,
+      "sha256": "40e0c03a6978579334d8731cd6ebef1c6dcc3ceabe38c26535a3e8363867f4f0"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-frame-correlation-analysis/sources/metadata_tables.py",
+      "bytes": 17822,
+      "sha256": "9e75a33a2e563bfb2aa870716efcf428e1e9efceb14d8dedf350d7cfd8be7b38"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-frame-correlation-analysis/sources/shell.cc",
+      "bytes": 64857,
+      "sha256": "741acfb3f764f87f33c0eb2a1bb6f458bd08a635e697d8d2578ac2fedf843101"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-frame-correlation-analysis/sources/slice_tables.py",
+      "bytes": 8262,
+      "sha256": "96a3b337e50b01953f72eec143b0697e79414eae424d2dc5a6b38488b9b3a6f5"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-frame-correlation-analysis/sources/stats.h",
+      "bytes": 38761,
+      "sha256": "53081e211e861f40690b13eef87d4691d0bb3f2bbb7e1298e5183c7fe9d208ae"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-frame-correlation-analysis/sources/trace_stats.proto",
+      "bytes": 9724,
+      "sha256": "890cfaf6b9c2ac5ca4e294b78b99c541f19d50e04276b6d0aa58a16bc52d4a4e"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-frame-correlation-analysis/sources/track_tables.py",
+      "bytes": 2241,
+      "sha256": "2053259051dd8650fba43f6f680b57c2c7a15be33e9d04cbf5994a1e23f0e3de"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-frame-correlation-analysis/sources/views.sql",
+      "bytes": 9936,
+      "sha256": "412e18db45b952bdabcf38db13ac5fa08015b3f0be0352a32e21be10f775947d"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-frame-correlation-analysis/validation-no-watchdog.json",
+      "bytes": 2496,
+      "sha256": "b5ba90da906639e263c255c67d328136ca151232433f21cd6326cf446969f370"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-frame-correlation-analysis/validation.json",
+      "bytes": 3307,
+      "sha256": "d314cf5c914eba92569f3461ed520657b9f911a6aef41ee4599b499e2c854652"
+    }
+  ],
+  "actual_trace_analysis": false,
+  "device_or_rd_access": false,
+  "app_changes": false,
+  "timeout_or_watchdog_added": false,
+  "staged_or_committed_by_this_agent": false,
+  "owned_causality": false,
+  "performance_pass": false,
+  "campaign_acceptance": false,
+  "limitations": [
+    "Projection does not reconstruct import-time snapshot availability or multi-hop ClockTracker paths",
+    "Snapshot offset spread/spacing is not a measured error bound or suspend-continuity proof",
+    "Actual capture, process-birth/ownership evidence and v49 processor execution remain separate qualification"
+  ]
+}

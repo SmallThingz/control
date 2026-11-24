@@ -83,14 +83,77 @@ This is an offline reader, not a capture driver or acceptance validator.
    review item in every report. Review raw metadata/receipt, producer first/last
    rows and actual startup/stop/flush evidence before drawing a causal conclusion.
 3. Report per-family observed row counts and first/last timestamps, not a coverage
-   percentage. Require at least two MONOTONIC (clock ID 3) snapshots with a common
-   trace-time offset, a bracketed callback intended-vsync timestamp and trace
-   bounds overlap. Changing/missing offsets are inconclusive; no interpolation
-   across suspend or extrapolation. The 15-second capture starts before helper/
-   instrumentation, so there may be no overlap with duplicated workload frames.
-4. Enumerate exact-ID candidate joins below, retaining complete callback metrics
-   and original JSONL line numbers. No candidate row is itself a classification.
+   percentage. Retain all clock snapshot sets and explicit trace-clock metadata.
+   Derive the machine from the actual selected process row, never a supplied
+   default. Use same-machine, same-snapshot paired anchors for the explicit
+   post-import projection described below. Different observed offsets do not
+   prevent this diagnostic arithmetic or establish suspend/jitter. Temporal
+   qualification remains inconclusive, even when a projected point falls within
+   trace bounds. No interpolation, extrapolation or invented uncertainty bound.
+4. Enumerate exact-ID candidate joins below independently of clock qualification,
+   retaining the existing process-birth/window/layer identity guards, complete
+   callback metrics and original JSONL line numbers. Unselected-window callbacks
+   are also retained separately. No candidate row establishes owned causality.
    Global producer loss is reported even if candidate rows happen to join.
+
+## Clock projection profile and uncertainty
+
+The v49 `process` view wraps `__intrinsic_process` and exposes nullable
+`machine_id`; NULL identifies the trace's host machine. Its presence is checked
+via `pragma_table_info`, just like the other required fields. A missing column,
+ambiguous selected process, or failed existing identity guard supplies no machine
+for mapping. The external selection cannot override the process row's machine.
+`clock_snapshot` extraction includes `ts`, `clock_id`, `clock_name`, `clock_value`,
+`snapshot_id`, and `machine_id` for every row within the existing visible query
+cap. The importer has already normalized `clock_value` to nanoseconds.
+
+`clock_mapping.snapshot_sets` retains all rows, including other machines and
+duplicate clocks. Pair source clock 3 with the explicit `trace_time_clock_id`
+from metadata, using `(machine_id, snapshot_id)` with NULL-safe machine identity.
+This reader supports explicit trace clocks 3 and 6 only. Missing, duplicate,
+string-valued or other metadata is unsupported; there is no BOOTTIME default.
+The target row's `ts` is the converted trace anchor, while its raw normalized
+`clock_value` is retained separately, including for a remote process's machine.
+
+Require one clock of each needed type and a common trace `ts` within the snapshot.
+Duplicate clock rows, inconsistent trace timestamps, multiple paired clock-set
+signatures, or nonincreasing source/trace anchors leave the mapping unavailable.
+Snapshot IDs establish ordering; timestamp sorting must not repair a backward
+clock or select among ties. No multi-hop ClockTracker path is reconstructed.
+Unrelated clock sets remain in the report, and ambiguous relevant sets are not
+silently discarded to manufacture a usable interval.
+
+For each selected callback, independently project its `at_ns` and
+`metrics.intended_vsync_ns`. A projection requires adjacent anchors with
+`M_lower <= timestamp < M_upper`, including a strictly later upper anchor. A
+timestamp at the final anchor therefore has no admitted bracket. With source
+timestamp `x`, calculate only `x - M_lower + T_lower`. Retain both complete
+anchors, both offsets `T - M`, and their signed change. There is no averaging,
+linear interpolation, nearest-frame join, or endpoint extrapolation. Trace-bounds
+overlap describes this diagnostic point, not the unknown true timestamp range.
+
+This is labeled `preceding_paired_anchor_post_import`, not a stock Trace Processor
+SQL conversion or a reconstruction of the precise snapshot availability during
+event import. v49's internal `ClockTracker::ToTraceTime(3, x)` uses a preceding
+source anchor for each chosen clock path; it also permits endpoint extrapolation,
+which this reader forbids. SQL `TO_MONOTONIC(trace_ts)` runs in the reverse
+direction through `ClockConverter`, can clamp/extrapolate, and is not invertible.
+
+v49 samples the clocks sequentially. Neither periodic snapshot spacing nor the
+observed offset spread measures the read error or proves continuity through
+suspend. `projection_error_bound_ns` stays NULL and `temporal_qualification`
+stays `inconclusive`, including for equal offsets. An offset change's cause is
+unclassified; no numeric jitter tolerance is introduced. This reader does not
+claim to derive a measurement bound from a period of one second or from the
+absence of a suspend marker. Independently measured ordered clock-read brackets
+and qualified suspend continuity would need separate reviewed evidence before
+any stronger temporal statement; they are not inferred here.
+
+Candidate arrays retain exact-ID matches even when projection is unavailable,
+outside trace bounds, or temporally inconclusive. Their explicit `candidate_basis`
+states this distinction; `owned_causality`, `performance_pass`, and
+`campaign_acceptance` remain false. A projection never relaxes identity or loss
+guards, selects a conflicting deadline, or removes a repeated callback.
 
 ## Audited v49 query profile
 
@@ -144,3 +207,14 @@ The no-watchdog correction is recorded separately in
 `validation-no-watchdog.json`. Original `validation.json`, test logs and
 `pending-check/report.json` remain immutable evidence for the initial reader
 revision; their reader hash is superseded for use by the correction receipt.
+
+The clock-mapping correction is recorded separately in
+`validation-clock-projection.json`, with its new synthetic test log and hashes.
+All preceding receipts, logs, pending-check output and `sources.json` remain
+unchanged. `sources-clock-mapping-v49.json` pins the additional official v49
+ClockTracker, ClockConverter, SQL clock functions, clock capture, clock proto and
+snapshot importer sources; it reuses the existing pinned metadata schema and
+clock constants rather than downloading duplicate snapshots. Those sources
+establish API/schema semantics, not compatibility with a running processor or
+the contents of an actual device trace. No new timeout/watchdog, device action,
+application edit, staging operation or commit is part of this correction.
