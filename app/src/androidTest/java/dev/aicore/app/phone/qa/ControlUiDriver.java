@@ -7,6 +7,7 @@ import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityNodeInfo;
+import android.view.inputmethod.EditorInfo;
 import android.widget.EditText;
 import android.widget.ScrollView;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -60,7 +61,10 @@ final class ControlUiDriver implements AutoCloseable {
     }
 
     void click(String resource) {
-        View action = find(resource, Kind.ACTION);
+        click(resource, find(resource, Kind.ACTION));
+    }
+
+    private void click(String resource, View action) {
         await("enabled action " + resource, () -> nodeHasEnabled(action, true));
         main(() -> {
             requiredActivity();
@@ -98,6 +102,127 @@ final class ControlUiDriver implements AutoCloseable {
     void expectEnabled(String resource, boolean enabled) {
         View action = find(resource, Kind.ACTION);
         await("action admission " + resource, () -> nodeHasEnabled(action, enabled));
+    }
+
+    void expectText(String resource) { find(resource, Kind.TEXT); }
+
+    void expectSelected(String resource, boolean selected) {
+        View choice = find(resource, Kind.ACTION);
+        await("selected choice " + resource, () -> {
+            requiredActivity();
+            AccessibilityNodeInfo node = choice.createAccessibilityNodeInfo();
+            if (node == null) return false;
+            try { return node.isVisibleToUser() && node.isSelected() == selected; }
+            finally { node.recycle(); }
+        });
+    }
+
+    /** Checks the whole shown hierarchy, including fields below the scroll viewport. */
+    void expectEditorHidden(String resource) {
+        main(() -> {
+            String expected = label(resource);
+            for (View view : views(requiredActivity().getWindow().getDecorView())) {
+                if (!(view instanceof EditText) || !view.isShown()) continue;
+                AccessibilityNodeInfo node = view.createAccessibilityNodeInfo();
+                if (node == null) continue;
+                try { require(!expected.contentEquals(node.getHintText() == null ? "" : node.getHintText()),
+                        "Inactive provider editor is still shown: " + resource); }
+                finally { node.recycle(); }
+            }
+            return null;
+        });
+    }
+
+    /** Calls the existing editor listener locally; this is not keyboard/IME delivery evidence. */
+    void submitAddress() {
+        EditText address = editor("rc_browser_address_hint");
+        main(() -> {
+            requiredActivity();
+            require(address.isAttachedToWindow() && address.hasWindowFocus(), "Address lost its admitted window");
+            require((address.getImeOptions() & EditorInfo.IME_MASK_ACTION) == EditorInfo.IME_ACTION_GO,
+                    "Address has no Go editor action");
+            address.onEditorAction(EditorInfo.IME_ACTION_GO);
+            return null;
+        });
+        nextFrame();
+    }
+
+    void expectBrowserTabs(int count, boolean overview) {
+        String expected = main(() -> {
+            Activity activity = requiredActivity();
+            int id = activity.getResources().getIdentifier("rc_browser_tab_count", "plurals", ControlQaContract.APP_PACKAGE);
+            require(id != 0, "Tab-count plural resource missing");
+            return activity.getResources().getQuantityString(id, count, count);
+        });
+        if (overview) {
+            findNamed("rc_browser_tab_count", Kind.TEXT, expected);
+        } else {
+            View tabs = find("rc_browser_tabs", Kind.ACTION);
+            await("browser tab count", () -> {
+                requiredActivity();
+                AccessibilityNodeInfo node = tabs.createAccessibilityNodeInfo();
+                if (node == null) return false;
+                try { return node.isVisibleToUser() && expected.contentEquals(
+                        node.getStateDescription() == null ? "" : node.getStateDescription()); }
+                finally { node.recycle(); }
+            });
+        }
+    }
+
+    void closeBlankTab(int ordinal) {
+        String expected = main(() -> {
+            Activity activity = requiredActivity();
+            int id = activity.getResources().getIdentifier("rc_browser_close_tab_description", "string", ControlQaContract.APP_PACKAGE);
+            require(id != 0, "Tab close resource missing");
+            return activity.getString(id, ordinal, label("rc_browser_new_tab"));
+        });
+        click("rc_browser_close_tab_description", findNamed("rc_browser_close_tab_description", Kind.ACTION, expected));
+    }
+
+    /** Observe actual local discovery. Never enable a provider or contact its service. */
+    boolean expectIntegrationDiscovery() {
+        View heading = find("rc_settings_integrations", Kind.TEXT);
+        View section = main(() -> {
+            require(heading.isAccessibilityHeading() && heading.getParent() instanceof ViewGroup,
+                    "Integrations section lost its heading/group semantics");
+            return (View) heading.getParent();
+        });
+        AtomicReference<View> evidence = new AtomicReference<>();
+        AtomicReference<Boolean> empty = new AtomicReference<>();
+        await("successful local integration discovery", () -> {
+            requiredActivity();
+            require(section.isAttachedToWindow() && section.isShown(), "Integrations section detached");
+            View emptyNote = null, firstChoice = null;
+            for (View view : views(section)) {
+                if (!view.isShown()) continue;
+                AccessibilityNodeInfo node = view.createAccessibilityNodeInfo();
+                if (node == null) continue;
+                try {
+                    CharSequence text = node.getText() == null ? "" : node.getText();
+                    require(!label("rc_mcp_providers_unavailable").contentEquals(text), "Integration discovery unavailable");
+                    if (label("rc_mcp_providers_loading").contentEquals(text)) return false;
+                    if (label("rc_mcp_providers_empty").contentEquals(text)) {
+                        require(node.getLiveRegion() == View.ACCESSIBILITY_LIVE_REGION_POLITE,
+                                "Empty integration result lost its live-region semantics");
+                        emptyNote = view;
+                    }
+                    if (node.isCheckable() && (node.isClickable() || view.isClickable())) {
+                        require(node.isEnabled() && !node.isChecked(), "Fresh integration must be available and opted out");
+                        if (firstChoice == null) firstChoice = view;
+                    }
+                } finally { node.recycle(); }
+            }
+            require(emptyNote == null || firstChoice == null, "Empty integration result contradicts provider rows");
+            if (emptyNote == null && firstChoice == null) return false;
+            evidence.set(emptyNote != null ? emptyNote : firstChoice);
+            empty.set(emptyNote != null);
+            return true;
+        });
+        // A result merely present below the viewport is not a visible UI assertion.
+        main(() -> { View view = evidence.get(); view.requestRectangleOnScreen(new Rect(0, 0, view.getWidth(), view.getHeight()), true); return null; });
+        nextFrame();
+        await("visible integration discovery result", () -> nodeHasEnabled(evidence.get(), true));
+        return empty.get();
     }
 
     boolean checked(String resource) {
@@ -154,7 +279,12 @@ final class ControlUiDriver implements AutoCloseable {
     /** Scroll only owned Android ScrollViews, with viewport-derived steps and an explicit bound. */
     private View find(String resource, Kind kind) {
         ready();
-        View found = main(() -> match(resource, kind));
+        return findNamed(resource, kind, main(() -> label(resource)));
+    }
+
+    private View findNamed(String resource, Kind kind, String expected) {
+        ready();
+        View found = main(() -> matchNamed(resource, kind, expected));
         if (found != null) return found;
         main(() -> {
             for (ScrollView scroll : scrolls()) scroll.scrollTo(0, 0);
@@ -162,7 +292,7 @@ final class ControlUiDriver implements AutoCloseable {
         });
         nextFrame();
         for (int page = 0; page < 48; page++) {
-            found = main(() -> match(resource, kind));
+            found = main(() -> matchNamed(resource, kind, expected));
             if (found != null) return found;
             boolean moved = main(() -> {
                 boolean changed = false;
@@ -180,7 +310,10 @@ final class ControlUiDriver implements AutoCloseable {
     }
 
     private View match(String resource, Kind kind) {
-        String expected = label(resource);
+        return matchNamed(resource, kind, label(resource));
+    }
+
+    private View matchNamed(String resource, Kind kind, String expected) {
         View result = null;
         for (View view : views(requiredActivity().getWindow().getDecorView())) {
             if (!view.isShown()) continue;

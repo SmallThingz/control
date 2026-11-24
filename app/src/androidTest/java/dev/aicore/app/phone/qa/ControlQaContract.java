@@ -33,7 +33,8 @@ final class ControlQaContract {
         String mode = args.getString("controlqa_mode");
         String selection = args.getString("class");
         require(("smoke".equals(mode) && (PREFIX + "ControlAdmissionSmokeTest").equals(selection)) ||
-                ("normal".equals(mode) && (PREFIX + "ControlNormalAppFlowTest").equals(selection)),
+                ("normal".equals(mode) && (PREFIX + "ControlNormalAppFlowTest").equals(selection)) ||
+                ("offline".equals(mode) && (PREFIX + "ControlOfflineAppFlowTest").equals(selection)),
                 "Only one exact reviewed whole test class is admitted");
         require(CONTRACT.equals(args.getString("controlqa_contract")), "Wrong QA contract marker");
         require("true".equals(args.getString("disableAnalytics")), "Test analytics must be disabled");
