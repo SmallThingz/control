@@ -1,0 +1,45 @@
+{
+  "armed_adapter_sha256": "f07dfda6c5a4a8818d23d78dd5f72c4a27df266fef8dfcfcdd7451e4aecdadad",
+  "builds": false,
+  "command": [
+    "python3",
+    "-B",
+    ".tmp/control-usb-physical/test_run_ime.py"
+  ],
+  "device_actions": false,
+  "driver_or_test_source_changed": false,
+  "engine_sha256": "f6f85f45fe94c493c2634990c8f60b4331051532acd99c1421e4c8607eb542e6",
+  "log": {
+    "bytes": 2659,
+    "capture": "verbatim merged output text from retained exec_command tool result; includes subsequent sha256sum and wc output",
+    "path": "ime-driver-tests-01.log",
+    "sha256": "03613b0df73181cc90c62c70a1a6a05958ad04b0f086e6bf790a891477066a6f"
+  },
+  "network_guard": "socket.socket construction and socket.create_connection raise AssertionError; device I/O mocked. Real f07 dispatcher and f6 parser/service use synthetic wire bytes.",
+  "no_network": true,
+  "provenance": {
+    "original_stderr_sha256": null,
+    "original_stdout_sha256": null,
+    "standalone_test_exit_code": null,
+    "standalone_test_exit_code_limit": "The original shell command ended with wc. Its exit0 is recorded, while the separate unittest process status was not captured. Successful unittest OK/15-test output is retained.",
+    "stdout_stderr_separation_available": false,
+    "tool_chunk_id": "368ea0",
+    "tool_exit_code": 0,
+    "tool_original_command": "python3 -B .tmp/control-usb-physical/test_run_ime.py\nsha256sum .tmp/control-usb-physical/test_run_ime.py .tmp/control-usb-physical/run_ime.py\nwc -l .tmp/control-usb-physical/test_run_ime.py",
+    "tool_wall_time_seconds": 0.298291482
+  },
+  "reader_sha256": "6ef7fbb57aef5e5f12dca093005f137ab4c248c79f94f6c5227021c8c8e1dc71",
+  "schema": "control-usb-ime-driver-host-test-receipt-v1",
+  "scope": "Host mock integration controls only; no actual observer/helper/Android qualification.",
+  "source_sha256": {
+    "run_ime.py": "10197bb97a55c608bade4c76a2e4e6e39998065ab9ad2c99f58a47192160ac90",
+    "test_run_ime.py": "065e989a25f13cf6e67c83310aea0df08e367af7a420b208929270a7cc2bb666"
+  },
+  "staging": false,
+  "status": "passed",
+  "test_commit": "06a48f8d44402f833e7d595f0397ea842d4750f7",
+  "test_count": 15,
+  "tests_rerun_for_this_receipt": false,
+  "unittest_reported_seconds": 0.315,
+  "unittest_summary": "OK"
+}
