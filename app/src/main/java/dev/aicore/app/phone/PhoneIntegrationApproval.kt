@@ -134,7 +134,7 @@ internal class PhoneIntegrationApproval(private val activity: Activity, private 
                 val consent = request.consent
                 if (consent == null) verify(current)
                 else {
-                    val code = CONSENT_REQUEST_PREFIX or (nextConsentCode++ and CONSENT_REQUEST_MASK)
+                    val code = PhoneProviderConsentRequestCodes.approval(nextConsentCode++)
                     current.consentCode = code
                     current.waiting = true
                     holdForConsent()
@@ -146,7 +146,7 @@ internal class PhoneIntegrationApproval(private val activity: Activity, private 
     }
 
     fun onActivityResult(requestCode: Int, resultCode: Int): Boolean {
-        if ((requestCode and CONSENT_REQUEST_MASK.inv()) != CONSENT_REQUEST_PREFIX) return false
+        if (!PhoneProviderConsentRequestCodes.isApproval(requestCode)) return false
         val current = attempt?.takeIf { it.waiting && it.consentCode == requestCode } ?: return true
         current.waiting = false
         if (resultCode != Activity.RESULT_OK) finish(current, "provider_denied")
@@ -210,8 +210,6 @@ internal class PhoneIntegrationApproval(private val activity: Activity, private 
     private fun error(failure: Throwable?) = (failure as? AndroidMcpException)?.code ?: "provider_unavailable"
 
     companion object {
-        private const val CONSENT_REQUEST_PREFIX = 0x6400
-        private const val CONSENT_REQUEST_MASK = 0x03ff
         private var nextConsentCode = 0
     }
 }

@@ -222,7 +222,7 @@ internal class PhoneMcpProviderSettings(
                 if (consent == null) {
                     completeEnable(next)
                 } else {
-                    val requestCode = CONSENT_REQUEST_PREFIX or (nextRequest.getAndIncrement() and CONSENT_REQUEST_MASK)
+                    val requestCode = PhoneProviderConsentRequestCodes.settings(nextRequest.getAndIncrement())
                     next.requestCode = requestCode
                     next.step = EnableStep.WAITING_FOR_CONSENT
                     runCatching { activity.startIntentSenderForResult(consent.intentSender, requestCode, null, 0, 0, 0) }
@@ -233,7 +233,7 @@ internal class PhoneMcpProviderSettings(
     }
 
     fun onActivityResult(requestCode: Int, resultCode: Int): Boolean {
-        if ((requestCode and CONSENT_REQUEST_MASK.inv()) != CONSENT_REQUEST_PREFIX) return false
+        if (!PhoneProviderConsentRequestCodes.isSettings(requestCode)) return false
         val current = attempt ?: return true
         if (closed) return true
         when (settingsConsentResult(current.requestCode, requestCode,
@@ -327,8 +327,6 @@ internal class PhoneMcpProviderSettings(
     }
 
     private companion object {
-        const val CONSENT_REQUEST_PREFIX = 0x4000
-        const val CONSENT_REQUEST_MASK = 0x3fff
         val nextRequest = AtomicInteger()
     }
 }
