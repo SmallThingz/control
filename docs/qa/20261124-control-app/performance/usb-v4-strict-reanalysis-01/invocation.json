@@ -1,0 +1,50 @@
+{
+  "argv": [
+    "run.py"
+  ],
+  "attempt": {
+    "failures": [],
+    "id": "active-diagnostic-01",
+    "mode": "perf-active",
+    "retrieval": {
+      "path": "export-inspection-01/control-perf-export-ztlabr98/retrieval.json",
+      "sha256": "2d56dc8eca04e0d5b117a75f43b53f813188497d3561fa06306aeeb4686506c6"
+    },
+    "transcript": {
+      "path": "instrument.stdout",
+      "sha256": "814280c82b54a79aebfced6c6e907913ac82d9e01ef0c97c6e05dd6a0ff9a503"
+    }
+  },
+  "code_manifest": {
+    "bytes": 779,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-diagnostic-01/strict-reanalysis-usb-v4-19c9-01/code-manifest.json",
+    "sha256": "15160533b18c4d594356b8710cd5dfdee858fc68a51c10ef34fb46caeb3837b9",
+    "stable_during_hash": true
+  },
+  "cwd": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-diagnostic-01/strict-reanalysis-usb-v4-19c9-01",
+  "data_kind": "android_capture",
+  "evidence_root": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-diagnostic-01",
+  "executable": "/usr/bin/python3",
+  "expected_invocation_count": 1,
+  "expected_target_build": {
+    "controlqa_app_sha256": "f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e",
+    "controlqa_library_revision": "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+    "controlqa_source_revision": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9",
+    "controlqa_test_sha256": "a78a1dfa20f36fe1a28a1cf936b2b5cad0a246265db1aebc7f25ca314bfa3be6"
+  },
+  "function": "analyze_recordings.inspect_attempt",
+  "intended_geometry": "1000x1600@0",
+  "no_new_campaign_fields": true,
+  "observer_profile": {
+    "path": "strict-reanalysis-usb-v4-19c9-01/usb-v4-observer-profile.json",
+    "sha256": "20da871436c9941e5e9d7678c68aa65d065b48481b13908dd6f1e729d9f32f61"
+  },
+  "runner": {
+    "bytes": 5192,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-diagnostic-01/strict-reanalysis-usb-v4-19c9-01/run.py",
+    "sha256": "d0008089bf810fb361c4be733d04ab5dcd835e1498dd2e9f99217db7671039ba",
+    "stable_during_hash": true
+  },
+  "source_commit": "19c9ca43449233bd70f0f43b301c5589364ca438",
+  "started": "2026-11-24T22:22:48.787751+00:00"
+}

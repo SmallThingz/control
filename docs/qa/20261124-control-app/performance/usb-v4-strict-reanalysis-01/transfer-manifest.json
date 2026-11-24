@@ -1,0 +1,47 @@
+{
+  "files": [
+    {
+      "name": "result.json",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-diagnostic-01/strict-reanalysis-usb-v4-19c9-01/result.json",
+      "bytes": 11080,
+      "sha256": "0328ae8f91f56aad52e98f299e2004ea246cfd02bbf7c358e1338e42bc4c05e5"
+    },
+    {
+      "name": "invocation.json",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-diagnostic-01/strict-reanalysis-usb-v4-19c9-01/invocation.json",
+      "bytes": 2282,
+      "sha256": "48d8f363858e213800587001157fae637302675e308984a06358fe9275a12b39"
+    },
+    {
+      "name": "invocation.stdout",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-diagnostic-01/strict-reanalysis-usb-v4-19c9-01/invocation.stdout",
+      "bytes": 727,
+      "sha256": "0cf6ef7aca4f7984201b3b7265b98e21ea16626e323078c1492b538b5640b92f"
+    },
+    {
+      "name": "invocation.stderr",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-diagnostic-01/strict-reanalysis-usb-v4-19c9-01/invocation.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "inputs-before.json",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-diagnostic-01/strict-reanalysis-usb-v4-19c9-01/inputs-before.json",
+      "bytes": 4981,
+      "sha256": "da21ef08382ed316076cfaa4cfb5ef0d7f5573d4ccce4664b22e0483e6323ea5"
+    },
+    {
+      "name": "inputs-after.json",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-diagnostic-01/strict-reanalysis-usb-v4-19c9-01/inputs-after.json",
+      "bytes": 4981,
+      "sha256": "da21ef08382ed316076cfaa4cfb5ef0d7f5573d4ccce4664b22e0483e6323ea5"
+    },
+    {
+      "name": "code-manifest.json",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-diagnostic-01/strict-reanalysis-usb-v4-19c9-01/code-manifest.json",
+      "bytes": 779,
+      "sha256": "15160533b18c4d594356b8710cd5dfdee858fc68a51c10ef34fb46caeb3837b9"
+    }
+  ],
+  "full_strict_report_or_raw_payloads_copied": false
+}

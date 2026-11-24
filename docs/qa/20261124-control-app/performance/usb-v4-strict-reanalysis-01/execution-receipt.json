@@ -1,0 +1,14 @@
+{
+  "transport": "DC",
+  "selected_pc": "dc-box",
+  "invocation": "python3 -B -u run.py > invocation.stdout 2> invocation.stderr",
+  "noclobber": true,
+  "tool_receipt": {
+    "chunk_id": "chunk-3964",
+    "exit_code": 0,
+    "original_token_count": 0,
+    "output": "",
+    "wall_time_seconds": 0.626569029
+  },
+  "source_commit": "19c9ca43449233bd70f0f43b301c5589364ca438"
+}

@@ -1,0 +1,98 @@
+[
+  {
+    "bytes": 283533,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-diagnostic-01/export-inspection-01/strict-attempt.json",
+    "sha256": "53eef60794ec0b9b017d1f3e74310857f8e08e50bc2c78e3651ec4b6319f9b74",
+    "stable_during_hash": true
+  },
+  {
+    "bytes": 4228059,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-diagnostic-01/instrument.stdout",
+    "sha256": "814280c82b54a79aebfced6c6e907913ac82d9e01ef0c97c6e05dd6a0ff9a503",
+    "stable_during_hash": true
+  },
+  {
+    "bytes": 2906,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-diagnostic-01/export-inspection-01/control-perf-export-ztlabr98/retrieval.json",
+    "sha256": "2d56dc8eca04e0d5b117a75f43b53f813188497d3561fa06306aeeb4686506c6",
+    "stable_during_hash": true
+  },
+  {
+    "bytes": 15379,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-diagnostic-01/export-inspection-01/diagnostic-report.json",
+    "sha256": "22a6ee4600b25a08a963840ea354f3e4d526d81477ce790c9be4a7f7792d7951",
+    "stable_during_hash": true
+  },
+  {
+    "bytes": 1383149,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-diagnostic-01/export-inspection-01/control-perf-export-ztlabr98/records.jsonl",
+    "sha256": "9a70b5edafb8730afe2d94d10e4deb40429a371852738eb7198dd9f6afa76aea",
+    "stable_during_hash": true
+  },
+  {
+    "bytes": 6342,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-diagnostic-01/export-inspection-01/control-perf-export-ztlabr98/summary.json",
+    "sha256": "d1fdad0c4734e668913ef803304c7772221363ccf8cdfaf64a6d1d24c4340ca0",
+    "stable_during_hash": true
+  },
+  {
+    "bytes": 178188,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-diagnostic-01/export-inspection-01/control-perf-export-ztlabr98/workload.json",
+    "sha256": "23fbf0ed8d133826e52b827f9b1d29625f3305a5e0407951b0ddd90f7b922d0e",
+    "stable_during_hash": true
+  },
+  {
+    "bytes": 1354457,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-diagnostic-01/export-inspection-01/control-perf-export-ztlabr98/home.png",
+    "sha256": "a6d55886de8a3ed92053a34ace98a403d50db9b8c2acb1c01eda643e506073be",
+    "stable_during_hash": true
+  },
+  {
+    "bytes": 1053677,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-diagnostic-01/export-inspection-01/control-perf-export-ztlabr98/settings.png",
+    "sha256": "c0ef0c8a753cc5997d0796c69c8688127251c042081d44b66d5aefc194b93862",
+    "stable_during_hash": true
+  },
+  {
+    "bytes": 58161,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-diagnostic-01/strict-reanalysis-usb-v4-19c9-01/analyze_recordings.py",
+    "sha256": "50eeafa21f13d55cbf0795f64a662895c6e88a42da9c8eeb4dc872135ae7648b",
+    "stable_during_hash": true
+  },
+  {
+    "bytes": 34834,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-diagnostic-01/strict-reanalysis-usb-v4-19c9-01/analyze.py",
+    "sha256": "9d798ee95e3f42ba11f73a49899861149af24fa085a4fac55dacb649ffa995ae",
+    "stable_during_hash": true
+  },
+  {
+    "bytes": 7201,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-diagnostic-01/strict-reanalysis-usb-v4-19c9-01/retrieve.py",
+    "sha256": "af2bfc3e045e2ac68c73017be064dfc40906234254a55840aa34345aa43738d0",
+    "stable_during_hash": true
+  },
+  {
+    "bytes": 1914,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-diagnostic-01/strict-reanalysis-usb-v4-19c9-01/floating_profiles.py",
+    "sha256": "85943a1ff0d86ffa5d5e110e9179cdacfee653892bcb4e941b8a6dd97d988768",
+    "stable_during_hash": true
+  },
+  {
+    "bytes": 762,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-diagnostic-01/strict-reanalysis-usb-v4-19c9-01/usb-v4-observer-profile.json",
+    "sha256": "20da871436c9941e5e9d7678c68aa65d065b48481b13908dd6f1e729d9f32f61",
+    "stable_during_hash": true
+  },
+  {
+    "bytes": 779,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-diagnostic-01/strict-reanalysis-usb-v4-19c9-01/code-manifest.json",
+    "sha256": "15160533b18c4d594356b8710cd5dfdee858fc68a51c10ef34fb46caeb3837b9",
+    "stable_during_hash": true
+  },
+  {
+    "bytes": 5192,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-diagnostic-01/strict-reanalysis-usb-v4-19c9-01/run.py",
+    "sha256": "d0008089bf810fb361c4be733d04ab5dcd835e1498dd2e9f99217db7671039ba",
+    "stable_during_hash": true
+  }
+]

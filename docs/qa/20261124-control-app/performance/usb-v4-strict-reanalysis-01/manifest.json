@@ -1,0 +1,60 @@
+{
+  "files": [
+    {
+      "path": "code-manifest.json",
+      "cloud_source": "/workspace/control/.tmp/usb-strict19c9-reanalysis-stage/public/code-manifest.json",
+      "bytes": 779,
+      "sha256": "15160533b18c4d594356b8710cd5dfdee858fc68a51c10ef34fb46caeb3837b9"
+    },
+    {
+      "path": "inputs-after.json",
+      "cloud_source": "/workspace/control/.tmp/usb-strict19c9-reanalysis-stage/public/inputs-after.json",
+      "bytes": 4981,
+      "sha256": "da21ef08382ed316076cfaa4cfb5ef0d7f5573d4ccce4664b22e0483e6323ea5"
+    },
+    {
+      "path": "inputs-before.json",
+      "cloud_source": "/workspace/control/.tmp/usb-strict19c9-reanalysis-stage/public/inputs-before.json",
+      "bytes": 4981,
+      "sha256": "da21ef08382ed316076cfaa4cfb5ef0d7f5573d4ccce4664b22e0483e6323ea5"
+    },
+    {
+      "path": "invocation.json",
+      "cloud_source": "/workspace/control/.tmp/usb-strict19c9-reanalysis-stage/public/invocation.json",
+      "bytes": 2282,
+      "sha256": "48d8f363858e213800587001157fae637302675e308984a06358fe9275a12b39"
+    },
+    {
+      "path": "invocation.stderr",
+      "cloud_source": "/workspace/control/.tmp/usb-strict19c9-reanalysis-stage/public/invocation.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "invocation.stdout",
+      "cloud_source": "/workspace/control/.tmp/usb-strict19c9-reanalysis-stage/public/invocation.stdout",
+      "bytes": 727,
+      "sha256": "0cf6ef7aca4f7984201b3b7265b98e21ea16626e323078c1492b538b5640b92f"
+    },
+    {
+      "path": "result.json",
+      "cloud_source": "/workspace/control/.tmp/usb-strict19c9-reanalysis-stage/public/result.json",
+      "bytes": 11080,
+      "sha256": "0328ae8f91f56aad52e98f299e2004ea246cfd02bbf7c358e1338e42bc4c05e5"
+    },
+    {
+      "path": "transfer-manifest.json",
+      "cloud_source": "/workspace/control/.tmp/usb-strict19c9-reanalysis-stage/public/transfer-manifest.json",
+      "bytes": 2375,
+      "sha256": "92170da170551c76581c07010b750616fd5acac55de0fefed46ac83b6f9ed5a1"
+    },
+    {
+      "path": "run.py",
+      "cloud_source": "/workspace/control/.tmp/usb-strict19c9-reanalysis-stage/run.py",
+      "bytes": 5192,
+      "sha256": "d0008089bf810fb361c4be733d04ab5dcd835e1498dd2e9f99217db7671039ba"
+    }
+  ],
+  "full_strict_report_and_raw_payloads_remain_rd": true,
+  "no_build_or_device": true
+}
