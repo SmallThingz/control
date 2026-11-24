@@ -16,6 +16,14 @@ minified-app flows have not yet passed; root is resolving startup tracing.
 See the [current local contract](README.md) and AOSP
 [window IME eligibility](https://android.googlesource.com/platform/frameworks/base/+/99b01a65cc4c104933788b3143285ab6bae65827/core/java/android/view/WindowManager.java#2973).
 
+The hidden soft-input policy above belongs to the **QA window**. It does not
+require the primary keyboard to be hidden. The accepted
+[known-baseline functional procedure](README.md#known-primary-ime-baselines-for-private-functional-runs)
+permits known shown or hidden primary state while retaining all private-window
+guards, browser hide-request analysis and routing metadata requirements. It
+does not establish isolation or admit real-IME qualification on that display;
+the three earlier hidden-only admission rejections retain their dispositions.
+
 The sources below are pinned, not floating documentation claims. The inspected
 `frameworks/base` branch heads resolved to:
 

@@ -184,6 +184,48 @@ one base Activity window only; the public in-process `WindowInspector` rejects a
 roots at checkpoints. That is a detection check, not a pre-show admission hook
 for arbitrary dialogs, which this batch never invokes.
 
+### Known primary-IME baselines for private functional runs
+
+The operator's former hidden-only gate was conservative orchestration policy,
+not an Android requirement or an invariant of this private harness. The accepted
+bounded functional procedure permits either a **known shown or known hidden**
+primary IME baseline. The QA window still requires its own `ALWAYS_HIDDEN` and
+`ALT_FOCUSABLE_IM` policy, independent focus and disabled top-focus stealing.
+All app/package, exact-selection, fixture, display/window, recreation and cleanup
+guards remain in force. This does not admit physical input or real IME testing
+on the private display.
+
+Pinned AOSP Android 16 checks concern [window IME eligibility](https://android.googlesource.com/platform/frameworks/base/+/99b01a65cc4c104933788b3143285ab6bae65827/core/java/android/view/ImeFocusController.java#87),
+[top-focus exclusion](https://android.googlesource.com/platform/frameworks/base/+/99b01a65cc4c104933788b3143285ab6bae65827/core/java/android/view/Display.java#374)
+and [client/display focus ownership](https://android.googlesource.com/platform/frameworks/base/+/99b01a65cc4c104933788b3143285ab6bae65827/services/core/java/com/android/server/wm/WindowManagerService.java#8223).
+They do not require the unrelated primary keyboard to be hidden. This source
+contract is not proof of every OEM routing path.
+
+For each bounded `offline`/`network` run, retain a fresh, correctly selected
+no-launch control/baseline and before/during/after-cleanup metadata: display-0
+focus and window identities; primary client UID/PID/display; selected IME,
+token/display, shown/requested state and input/control/layer targets where
+observable; show/hide/start-input sequence watermarks, outcomes and coverage.
+Correlate runner phases using the correct uptime versus wall-time clocks. Follow
+the [metadata procedure](../20261124-cloud-probe/README.md#metadata-minimization);
+retain no primary text or screenshots. Unknown/mixed fields and incomplete
+histories stay unproven. Equal endpoints cannot exclude a transient client
+switch, and new primary events do not establish human causation or an exogenous
+cause. No primary IME manipulation may manufacture a baseline or restoration.
+
+Browser flows still call `PhoneBrowserView.hideAddressKeyboard()`, including
+`WindowInsetsController.hide(ime())`. Do not erase these requests from analysis:
+AOSP's [session/token check](https://android.googlesource.com/platform/frameworks/base/+/99b01a65cc4c104933788b3143285ab6bae65827/core/java/android/view/inputmethod/InputMethodManager.java#3983)
+and [server hide admission](https://android.googlesource.com/platform/frameworks/base/+/99b01a65cc4c104933788b3143285ab6bae65827/services/core/java/com/android/server/inputmethod/InputMethodManagerService.java#3605)
+do not substitute for observing actual request outcomes and routing. Report the
+functional result, cleanup and routing limitations separately; this procedure
+does **not** establish isolation success or production readiness.
+
+The [archived 52e attempts 1–3](52e-integrated-candidate/README.md#offline-admission-attempts-and-open-work)
+remain **not admitted**, with no offline instrumentation or JUnit invocation.
+This prospective clarification does not relabel those dispositions, erase later
+failures, or authorize retrying the current failed fixture.
+
 Keep the established no-launch control interval and before/during/after primary
 focus and IME identity/state/history metadata. Reuse the cloud probe's
 `ime_metadata.py` procedure without retaining primary text or screenshots. Never
