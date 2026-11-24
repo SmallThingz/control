@@ -6,16 +6,21 @@ Root froze Control **`e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9`** with unchanged
 NativeUI **`e17bec64e38a2d4f1758f993dc1199a57b321a1a`**. The exact Git source pin
 still has924 entries and SHA-256
 `c3592ad24bb6254470bec30307c339e4717ab0173b237a1e77198a7b5f1115ba`.
-The actual new signed QA APK is pending Pascal's build. A source freeze does not
-predict its hash, size, audit result or physical behavior.
+The actual signed QA APK is now `.tmp/control-final-e4/control-uiqa.apk`,
+**34,564,441 bytes**, SHA-256
+`f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e`.
+Its local size/hash and root's `signing-receipt.json` / passing `app-audit.json`
+were reviewed. The signing receipt pairs unsigned
+`682d85334e5d0caf58b237028896f1fbd805cd67915c1761f5d2e9097a038341`, e4/e17 and
+the52e99e QA certificate. This establishes no physical behavior or campaign pass.
 
-Only this document and the new template are added. Keep the107 namespace,
+Keep the107 namespace,
 its templates/proofs/QA and release history, binding01, original preparation and
 all failures immutable. No new artifact directory, binding, interface, admission
-or start review is generated. No production source, executable pin or gate is
-changed by this preparation.
+or start review is generated. The subsequent exact-APK wrapper pin update is
+documented below; production sources and all gates remain unchanged.
 
-## Required unknowns:14 null leaves, all intentional
+## Required unknowns:12 null leaves, all intentional
 
 Every row below remains unset. Fill a separate operator input from actual
 retained evidence later; do not substitute090, an unsigned APK, a guessed path,
@@ -24,7 +29,6 @@ evidence root, with the exact file's SHA-256.
 
 | Placeholder | Required fact before binding |
 | --- | --- |
-| `candidate.app.path`, `.sha256` | Actual new signed QA APK, paired with the e4 build and public signing/alignment/payload/audit evidence |
 | `candidate.provenance.path`, `.sha256` | Reviewed completed e4/e17 build/source inventory/native payload/mapping/configuration/signing/audit provenance; recompute source counts |
 | `candidate.abi_check.path`, `.sha256` | New app/bf76 receipt: exact hashes, `passed:true`, all missing type/method/field arrays empty |
 | `original_symbol_review.path`, `.sha256` | New binder-compatible two-app proof naming the actual new candidate, unchanged baseline and bf76; mapping/member-identity claim supported by retained typed/combined/dependency evidence |
@@ -39,6 +43,8 @@ and staged helper path. `candidate_status` is explanatory text, not an admission
 gate. The binder does not attest source-to-APK provenance or physical success:
 root must review those facts rather than filling syntactically valid placeholders.
 Do not invoke the binder with this pending template.
+The two `candidate.app` fields are the only placeholders resolved by the APK pin
+update; all qualification/provenance descriptors above remain unset.
 
 ## Exact unchanged inputs and historical limits
 
@@ -57,7 +63,7 @@ scope. They do not establish e4 visible onboarding, fit or actual IME behavior.
 Retain the baseline compiled-configuration gap, hidden-SDK limitations and all
 prior failed stages; no acceptance claim expands through this supplement.
 
-## Later activation: only after the actual signed APK is known
+## Later activation: qualification and binding remain separate
 
 1. Complete the new artifact proof and all fields above. Root qualifies actual
    e4 normal flow, safe fit and IME, reconciles tasks and verifies baseline
@@ -65,9 +71,10 @@ prior failed stages; no acceptance claim expands through this supplement.
    Historical107 `complete=true`/Settings with unknown actor is retained history,
    not a substitute for e4 qualification. No forced rotation or fallback after
    admission; no blanket idle-phone hold.
-2. Then review the exact candidate triple update in `root_wrapper.py` and its
-   tests/docs. **Do not change it now:** it still pins090/107/e17, SHA-256
-   `3d9d79bfdad22577d50716e648bc742840449b39b971c4028695b306729b6264`.
+2. The active `root_wrapper.py` now pins exactf233/e4/e17, SHA-256
+   `e362e55762d065c4876ad6047c232b71106f2d5b0302753508f1abb71c361694`.
+   The exact old090/107 wrapper is preserved at `history/root_wrapper-107-090.py`,
+   SHA-256 `3d9d79bfdad22577d50716e648bc742840449b39b971c4028695b306729b6264`.
    Keep baseline/observer/recovery pins and adapter
    `f07dfda6c5a4a8818d23d78dd5f72c4a27df266fef8dfcfcdd7451e4aecdadad` unchanged.
 3. Carry the new wrapper digest into prospective IME `WRAPPER_SHA` and frame
@@ -83,7 +90,9 @@ prior failed stages; no acceptance claim expands through this supplement.
    full AB),100 cycles/case,600000ms full idle, strict gates and no retry selection.
    Fresh per-slot admission remains at most60000ms; staged outputs remain private.
 
-The validation for this preparation is limited to JSON/document consistency,
+The original pending-template validation was limited to JSON/document consistency,
 exact source/library pin, enumerated nulls, unchanged inherited descriptors and
-unchanged wrapper/adapter/history bytes. No host suite, app build, proof replay,
-CM/RD operation or campaign binder is run.
+unchanged wrapper/adapter/history bytes. It ran no host suite, app build, proof
+replay, CM/RD operation or campaign binder. The later exact-APK pin update passes
+69 host tests as recorded in [ROOT_WRAPPER.md](ROOT_WRAPPER.md); it performs no
+physical operation and does not generate a binding.

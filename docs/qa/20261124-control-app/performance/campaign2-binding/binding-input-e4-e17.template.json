@@ -41,8 +41,8 @@
   },
   "candidate": {
     "app": {
-      "path": null,
-      "sha256": null
+      "path": ".tmp/control-final-e4/control-uiqa.apk",
+      "sha256": "f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e"
     },
     "source_revision": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9",
     "library_revision": "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
@@ -117,7 +117,7 @@
       "sha256": "47ddc703b702ee9bd98de9e623a2d609e58021c87f6b5c34d0b952686733c7d7"
     }
   },
-  "candidate_status": "Prospective e4/e17 preparation only. Exact source is frozen; actual signed QA APK, completed new-build provenance, candidate-v8 ABI, two-app original-symbol review and root-qualified normal flow/fit/IME remain pending. Candidate APK/path and all unknown qualification inputs stay null. Current root_wrapper still pins historical090/107/e17 and must not change until the actual new signed APK hash is available. No binding, start or capture authorized. Preserve107 evidence, binding01 and all failures; retain only unchanged exact baseline/observer/protocol/helper inputs.",
+  "candidate_status": "Prospective e4/e17 inputs only. Actual signedf233 QA APK size/hash verified locally against root signing/audit receipts; exact active wrapper candidate pin updated. Completed provenance descriptor, candidate-v8 ABI, two-app original-symbol review and root-qualified normal flow/fit/IME remain unfilled, with12 null leaves. No binding, start or capture authorized. Preserve107 evidence and exact historical wrapper, binding01 and all failures; retain only unchanged exact baseline/observer/protocol/helper inputs.",
   "observer_transition": {
     "declaration": {
       "path": "docs/qa/20261124-control-app/performance/campaign2-binding/V8_TRANSITION.md",

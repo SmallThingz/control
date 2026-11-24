@@ -21,9 +21,12 @@ BOOT = '12345678-1234-1234-1234-123456789abc'
 FOCUS = 'app.morphe.android.youtube/app.morphe.android.youtube.morphe_play_black_1'
 AUDIO = 'RecordActivityMonitor dump time: synthetic\n\nEvents log: recording activity received\nold event'
 TASKS = 'ACTIVITY MANAGER ACTIVITIES (dumpsys activity activities)\n  * Task{abc #77 A=10123:other.app}\n'
-NEW_CANDIDATE = ('090166fa97d7ee13b2a8c724ed3e2faa37e99625f55845d52bea5a277e09705a',
-                 '10707630765ddbe92544a5a4858d6809295f4015',
+NEW_CANDIDATE = ('f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e',
+                 'e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9',
                  'e17bec64e38a2d4f1758f993dc1199a57b321a1a')
+PREVIOUS_CANDIDATE = ('090166fa97d7ee13b2a8c724ed3e2faa37e99625f55845d52bea5a277e09705a',
+                      '10707630765ddbe92544a5a4858d6809295f4015',
+                      'e17bec64e38a2d4f1758f993dc1199a57b321a1a')
 OLD_CANDIDATE = ('43960d5946cdb8fbf075b6f62ca3d0ebb3fa34d2e2a61f1dce95595416243628',
                  '67361ac238073f0810562f89a7963f65b5189846',
                  'b264272fba049b51ff157d997f3599c96a60fcba')
@@ -276,7 +279,7 @@ class WrapperTest(unittest.TestCase):
         self.rebind()
         self.stage()  # Internally valid interface, plan and admission cannot override the exact app pin.
 
-    def test_cli_preflight_accepts_exact_090107e17_candidate(self):
+    def test_cli_preflight_accepts_exact_f233e4e17_candidate(self):
         self.stage_candidate_identity(NEW_CANDIDATE)
         self.snap['qa']['apk_sha256'] = NEW_CANDIDATE[0]
         paths = sorted(self.root.rglob('*'))
@@ -289,11 +292,13 @@ class WrapperTest(unittest.TestCase):
         self.process.assert_not_called()
 
     def test_cli_run_rejects_old_and_mixed_candidate_identities_before_observation(self):
-        identities = [OLD_CANDIDATE]
-        for index in range(3):
-            mixed = list(NEW_CANDIDATE)
-            mixed[index] = OLD_CANDIDATE[index]
-            identities.append(tuple(mixed))
+        identities = [OLD_CANDIDATE, PREVIOUS_CANDIDATE]
+        for prior in (OLD_CANDIDATE, PREVIOUS_CANDIDATE):
+            for index in range(3):
+                mixed = list(NEW_CANDIDATE)
+                mixed[index] = prior[index]
+                if tuple(mixed) != NEW_CANDIDATE:
+                    identities.append(tuple(mixed))
         for identity in identities:
             with self.subTest(identity=identity):
                 self.stage_candidate_identity(identity)

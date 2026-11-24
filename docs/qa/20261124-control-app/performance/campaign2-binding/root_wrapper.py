@@ -19,8 +19,8 @@ ADAPTER_SHA = "f07dfda6c5a4a8818d23d78dd5f72c4a27df266fef8dfcfcdd7451e4aecdadad"
 OBSERVER_SHA = "bf76b282748ace5f28b88cd596ad5b751209fe932db77121308736d45a6561cb"
 PACKAGE = "app.smallthingz.control.uiqa.cloud"
 APP_IDENTITIES = {
-    "candidate": ("090166fa97d7ee13b2a8c724ed3e2faa37e99625f55845d52bea5a277e09705a",
-                  "10707630765ddbe92544a5a4858d6809295f4015",
+    "candidate": ("f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e",
+                  "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9",
                   "e17bec64e38a2d4f1758f993dc1199a57b321a1a"),
     "baseline": ("eae025ec3b49f729c2c379504bb19eb20378b7980a0bb61c8dba72f796894c79",
                  "058abc651e8f94963518fcfb81737105f26b9cac",

@@ -8,8 +8,8 @@ No install, input, task cleanup, normalization retry, orientation change,
 authentication or relay operation is provided by this wrapper.
 
 The wrapper accepts only final candidate
-`090166fa97d7ee13b2a8c724ed3e2faa37e99625f55845d52bea5a277e09705a`
-from source `10707630765ddbe92544a5a4858d6809295f4015`, library
+`f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e`
+from source `e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9`, library
 `e17bec64e38a2d4f1758f993dc1199a57b321a1a`,
 or baseline
 `eae025ec3b49f729c2c379504bb19eb20378b7980a0bb61c8dba72f796894c79`,
@@ -22,18 +22,27 @@ invocation; no old preference hashes or old UID are imported. A missing CE area,
 onboarding metadata file or installed QA APK holds preflight; the wrapper does
 not create, normalize or repair it. File presence/hash consistency does not
 establish completed, usable onboarding. Root must separately qualify normal
-flow; the reported giant-Continue onboarding defect remains a performance hold.
+flow, fit and actual IME for this candidate; historical failures remain visible.
 
 Root authorized this exact candidate after signing, 16K alignment, unchanged
 unsigned payload and full current Control QA audit passed. The local
-`.tmp/control-final-107/control-uiqa.apk` was independently rehashed here:
-**34,564,441 bytes**, SHA-256 matching090166fa above. The retained signing receipt
-binds107/e17 and certificate
+`.tmp/control-final-e4/control-uiqa.apk` was independently rehashed here:
+**34,564,441 bytes**, SHA-256 matchingf23305fa above. The retained signing receipt
+binds e4/e17, unsigned APK
+`682d85334e5d0caf58b237028896f1fbd805cd67915c1761f5d2e9097a038341`, and certificate
 `52e99e059ac6720c9e09ff33766dca5eb90d97cead0ffa3566c60f18c7d01654`.
-Old439 and mixed old/new candidate triples are rejected. This identity update
+Old090, old439 and mixed old/new candidate triples are rejected. This identity update
 does not establish ABI, actual fit/IME or normal-flow acceptance and creates no
 binding02. Wrapper SHA-256 after the update:
+`e362e55762d065c4876ad6047c232b71106f2d5b0302753508f1abb71c361694`.
+
+The exact22,006-byte historical107 wrapper is preserved in
+[`history/root_wrapper-107-090.py`](history/root_wrapper-107-090.py), SHA-256
 `3d9d79bfdad22577d50716e648bc742840449b39b971c4028695b306729b6264`.
+It remains historical090/107/e17 code, not the e4 entry point. Existing107
+templates, proofs and binding01 are unchanged. Root relays the new active digest
+to Kant for prospective IME `WRAPPER_SHA` and Averroes for diagnostic `ROOT_SHA`;
+their driver/staging changes are separate owned work, with no campaign start.
 
 The recovery module is pinned to `scripts/qa_recovery.py` SHA-256
 `8cd277547dbeb00ca0ee3eb7c9de4a3c44900c72b1736d2657b2c577819ba7e2`.
@@ -255,3 +264,12 @@ all are held before device observation, helper/instrumentation or output writes.
 Existing baseline/all-three-geometries, freshness and starting-umask022 tests
 also pass. Log: `.tmp/root-wrapper-090107-tests.log`. Device observations and
 subprocesses remain mocked; this is no physical campaign result.
+
+For the f233/e4/e17 update, the exact-candidate CLI preflight regression first
+failed against the old090 wrapper (exit1 instead of0). After changing only the
+candidate APK/source literals, **69 host tests pass** (45 wrapper,24 binding/adapter),
+**0.687 s**, exit0. Identity refusal now covers both historical090/107 and439/673
+triples plus every distinct one-field old/new mixture. They fail before device
+observation or output writes; unchanged baseline/geometries, dispatch freshness
+and private-output checks also pass. Log: `.tmp/root-wrapper-f233-e4-tests.log`.
+The historical107 wrapper and f07 adapter hashes remain unchanged.
