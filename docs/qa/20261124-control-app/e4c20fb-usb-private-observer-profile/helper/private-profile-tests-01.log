@@ -1,0 +1,14 @@
+test_actual_audit_manifest_and_fixed_profile (__main__.ProfileChecks.test_actual_audit_manifest_and_fixed_profile) ... ok
+test_corrupt_engine_rejected_before_execution (__main__.ProfileChecks.test_corrupt_engine_rejected_before_execution) ... ok
+test_old_f233_state_rejected_before_reservation (__main__.ProfileChecks.test_old_f233_state_rejected_before_reservation) ... ok
+test_real_engine_install_hooks_verify_before_admission_after_and_private_runner (__main__.ProfileChecks.test_real_engine_install_hooks_verify_before_admission_after_and_private_runner) ... ok
+test_target_changed_after_install_holds_without_retry (__main__.ProfileChecks.test_target_changed_after_install_holds_without_retry) ... ok
+test_target_changed_at_dispatch_blocks_install (__main__.ProfileChecks.test_target_changed_at_dispatch_blocks_install) ... ok
+test_wrong_installed_runner_holds_and_keeps_mismatch (__main__.ProfileChecks.test_wrong_installed_runner_holds_and_keeps_mismatch) ... ok
+test_wrong_instrumentation_target_holds (__main__.ProfileChecks.test_wrong_instrumentation_target_holds) ... ok
+test_wrong_target_before_blocks_install_and_retains_observation (__main__.ProfileChecks.test_wrong_target_before_blocks_install_and_retains_observation) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.137s
+
+OK

@@ -1,0 +1,42 @@
+{
+  "audited_test_only": false,
+  "device_actions": false,
+  "exit_code": 0,
+  "files": {
+    "PRIVATE-OBSERVER-USAGE.txt": {
+      "bytes": 3092,
+      "sha256": "033b569b45927e16549891013b08e7f411fb1ff1fc706f9df43dec4d051c418f"
+    },
+    "private-profile-tests-01.log": {
+      "bytes": 1340,
+      "sha256": "a4ff75772bf6a228b296a0189c45d6cc651d6bce1eb9fb38b7225a5e8dd25b52"
+    },
+    "private-profile-tests-01.result.json": {
+      "bytes": 114,
+      "sha256": "db6bad53d77c68be65186b272aef3d1c39b198e03bbf3f9cc99b29fd4d758f92"
+    },
+    "test_usb_private_observer.py": {
+      "bytes": 9192,
+      "sha256": "fc0452b96ce1cad000ea26c539befade5130a8c3ed55304c9961f99d8dbfc3d6"
+    },
+    "usb_private_observer.py": {
+      "bytes": 7128,
+      "sha256": "91e84342ef83a7318d4862ef57f155e01fbba0583d364e26dea850c948a715ac"
+    }
+  },
+  "immutable_engine_sha256": "f6f85f45fe94c493c2634990c8f60b4331051532acd99c1421e4c8607eb542e6",
+  "install_flags": [
+    "-R",
+    "--user",
+    "0"
+  ],
+  "observer_bytes": 832289,
+  "observer_sha256": "2fc8d4c993514f9ad04879a3e6c22752b85c75997812d1c027c0d99a726ce3a1",
+  "runtime_acceptance": false,
+  "schema": "control-usb-private-observer-profile-validation-v1",
+  "seconds": 0.137,
+  "source_edits_or_builds": false,
+  "status": "host_profile_checks_passed_peer_review_requested",
+  "target_uid": 11519,
+  "tests": 9
+}

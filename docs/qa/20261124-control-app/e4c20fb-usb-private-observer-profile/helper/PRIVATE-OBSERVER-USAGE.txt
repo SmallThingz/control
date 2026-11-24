@@ -1,0 +1,45 @@
+Fixed private-observer install preparation; root alone selects each operation.
+
+usb_private_observer.py SHA256
+91e84342ef83a7318d4862ef57f155e01fbba0583d364e26dea850c948a715ac
+Requires the unchanged usb_stage_install.py SHA256
+f6f85f45fe94c493c2634990c8f60b4331051532acd99c1421e4c8607eb542e6
+Keep both beside each other, or supply --engine /absolute/path/usb_stage_install.py.
+The wrapper verifies engine bytes before executing two isolated module instances;
+the existing engine file and all former states remain unchanged.
+
+Root native-copies exact signed observer 2fc8d4c993514f9ad04879a3e6c22752b85c75997812d1c027c0d99a726ce3a1,
+832289 bytes, from .tmp/control-private-observer-e4-20261124/control-private-observer.apk to:
+/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/control-private-observer-2fc8.apk
+Fresh remote directory: /data/local/tmp/control-usb-private-e4-20261124
+Remote file: control-private-observer-2fc8.apk. Nothing is replaced or cleared.
+
+Use a NEW private host state, e.g. the existing RD USB base/private-observer-state-01.
+Each is a separate root-selected command; none has been run here:
+  python3 -B /absolute/usb_private_observer.py check --state-dir /absolute/private-observer-state-01
+  python3 -B /absolute/usb_private_observer.py stage --state-dir /absolute/private-observer-state-01
+  python3 -B /absolute/usb_private_observer.py install --state-dir /absolute/private-observer-state-01
+Existing f233 install states cannot be used: profile identity is checked before
+state reservation. All original transport, fresh-absence, unknown-receipt,
+one-shot, output-drain, public-production preservation and no-retry rules remain.
+
+Audited manifest declares testOnly=false (attribute absent), private runner
+dev.aicore.app.phone.qa.ControlPrivateDisplayRunner targeting
+app.smallthingz.control.uiqa.cloud. Consequently the sole command is:
+  pm install -R --user 0 /data/local/tmp/control-usb-private-e4-20261124/control-private-observer-2fc8.apk
+No -t, -g, grants, uninstall, clear, su or UI. Signed audit SHA
+97358ada7fdb739c7de2c258e9f026de4fda8a21c7c642e15e482ee64f852bce.
+
+Each before/after public sample independently verifies already-installed user0
+target f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e,
+34564441 bytes, UID11519. It is checked again immediately before install dispatch.
+After installation, exact private runner registration and target are required.
+Legacy engine receipt keys named qa now refer to the OBSERVER; the independent
+target field and phase-specific profile-target receipts bind the original app.
+All profile receipts explicitly bind observer, target, runner and audit identities.
+
+Nine focused offline tests PASS; private-profile-tests-01.log retained. Actual
+manifest/audit/APK hashes checked; all device boundaries are mocked/network blocked.
+Boole review requested directly. Actual check/stage/install pending. No private
+instrumentation or normal-resume execution is provided. Proof and UI-fixture
+qualification remain separate pending work; no runtime/production acceptance.

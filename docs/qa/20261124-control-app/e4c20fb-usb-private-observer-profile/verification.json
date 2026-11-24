@@ -1,0 +1,12 @@
+{
+  "archived_engine_matches_committed_HEAD": true,
+  "archived_engine_sha256": "f6f85f45fe94c493c2634990c8f60b4331051532acd99c1421e4c8607eb542e6",
+  "device_actions": false,
+  "preparation_manifest_bindings_verified": true,
+  "root_readonly_status_provenance": "reported function outcome only; actual function summary/check.final.json capture pending",
+  "runtime_acceptance": false,
+  "schema": "control-usb-private-observer-profile-archive-verification-v1",
+  "static_profile_files_copied_exactly": 6,
+  "status": "pass",
+  "test_rerun": false
+}
