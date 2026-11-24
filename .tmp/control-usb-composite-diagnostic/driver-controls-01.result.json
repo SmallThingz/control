@@ -1,0 +1,275 @@
+{
+  "schema": "control-composite-f1-focused-controls-v1",
+  "argv": [
+    "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+    "-B",
+    "-c",
+    "import socket,sys,unittest;from unittest.mock import patch;guard=patch.object(socket,'socket',side_effect=AssertionError('network forbidden'));guard.start();suite=unittest.defaultTestLoader.loadTestsFromName('test_run_active_composite_f1_diagnostic.CompositeF1DiagnosticControls');result=unittest.TextTestRunner(verbosity=2).run(suite);sys.exit(0 if result.wasSuccessful() else 1)"
+  ],
+  "cwd": "/workspace/control/.tmp/control-usb-composite-diagnostic",
+  "pythonpath": [
+    "/workspace/control/.tmp/control-usb-composite-diagnostic/analyzer",
+    "/workspace/control/docs/qa/20261124-control-app/performance"
+  ],
+  "started_wall_ns": 1795564414472196956,
+  "finished_wall_ns": 1795564415185543057,
+  "exit_code": 0,
+  "network_forbidden": true,
+  "device_actions": false,
+  "retained_capture_replay": false,
+  "before": [
+    {
+      "path": "/workspace/control/.tmp/control-usb-composite-diagnostic/run_active_composite_f1_diagnostic.py",
+      "bytes": 13901,
+      "sha256": "3c495b205734d644ac2f0335f8facde54627e28f3e0e94eb34c988570c0b7cb8"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-usb-composite-diagnostic/active-composite-f1-profile.json",
+      "bytes": 972,
+      "sha256": "7143695d37806d833411d96ed081049ebcb1239a370a8c97400abed5d38cd53a"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-usb-composite-diagnostic/test_run_active_composite_f1_diagnostic.py",
+      "bytes": 7219,
+      "sha256": "8234f01e7d175a67923f575ef35f9253f15c039c3327684be76bd555b6ef0c89"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-usb-composite-diagnostic/test_usb_composite_f1_profile.py",
+      "bytes": 8951,
+      "sha256": "f37db9f901927ea4b006b01071483a82e61097bfd3df803af6bc68ae920f9b70"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-usb-composite-diagnostic/proof-input-binding.json",
+      "bytes": 4420,
+      "sha256": "f36b306a3f0b1d192f589a2fff974b5ffe0b0e88247405f678aabed881886e7f"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-usb-composite-diagnostic/analyzer/analyze.py",
+      "bytes": 34834,
+      "sha256": "9d798ee95e3f42ba11f73a49899861149af24fa085a4fac55dacb649ffa995ae"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-usb-composite-diagnostic/analyzer/analyze_metric_eligibility.py",
+      "bytes": 19342,
+      "sha256": "26d92e389d2fc5d43da85e0e84183d2a9d76f8678d158027ea0355ac43df32be"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-usb-composite-diagnostic/analyzer/analyze_recordings.py",
+      "bytes": 59815,
+      "sha256": "8b5d1b5526003b27f0ce197f54ac78dd7bc4227ffaed122af11f99b4b001218f"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-usb-composite-diagnostic/analyzer/check_floating_runner.py",
+      "bytes": 6526,
+      "sha256": "a5dc7a8632a701a75c715e9d7086b9ec2e27a5da4847f3e986afb21a461df282"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-usb-composite-diagnostic/analyzer/floating_profiles.py",
+      "bytes": 4493,
+      "sha256": "aaef1fc9365602a573317e4de21d3039c9be8a6136ab3f3183f6ef5703b2fb3d"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-usb-composite-diagnostic/analyzer/retrieve.py",
+      "bytes": 7201,
+      "sha256": "af2bfc3e045e2ac68c73017be064dfc40906234254a55840aa34345aa43738d0"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-usb-composite-diagnostic/analyzer/usb-v4-composite-f1-observer-profile.json",
+      "bytes": 786,
+      "sha256": "82ab41f2d8545acfc651d9b9a4022dfe6f7f0ca14301bad4145fa01647fbe273"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-usb-composite-diagnostic/analyzer/usb_campaign_order.py",
+      "bytes": 629,
+      "sha256": "7b4be89b1cbd2c4d142b5b00e1e227b978290f43e0e431d2448685113f865f8f"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-usb-f1-diagnostic/run_active_f1_diagnostic.py",
+      "bytes": 13877,
+      "sha256": "7db40f891b190b20e2fd9b0522227c2b233aa6493cf4b5542a686b4d21be1797"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-usb-f1-diagnostic/active-f1-profile.json",
+      "bytes": 952,
+      "sha256": "f749bb42c7fe55100d10d72194812612d327d0f52a7f0b05f2dc033c40001105"
+    },
+    {
+      "path": "/workspace/control/docs/qa/20261124-control-app/performance/floating_profiles.py",
+      "bytes": 3593,
+      "sha256": "2aa1ffaadcdaf7f503b31c08f562ff60a80e716d30a39bfceb39dd022a85786d"
+    },
+    {
+      "path": "/workspace/control/docs/qa/20261124-control-app/performance/usb-v4-f1-observer-profile.json",
+      "bytes": 762,
+      "sha256": "308e4dee297d50ecf97226dd3fc43fb08bafc9f1140385a3fdeb31ac4a792d06"
+    },
+    {
+      "path": "/workspace/control/docs/qa/20261124-control-app/performance/usb-v4-observer-profile.json",
+      "bytes": 762,
+      "sha256": "20da871436c9941e5e9d7678c68aa65d065b48481b13908dd6f1e729d9f32f61"
+    },
+    {
+      "path": "/workspace/control/docs/qa/20261124-control-app/performance/usb-v4-lookup-observer-profile.json",
+      "bytes": 762,
+      "sha256": "9777227e47da035701cab6d056b33a9cf9e2400aa5358f16f98c1b10d8ec5a9d"
+    },
+    {
+      "path": "/workspace/control/docs/qa/20261124-control-app/performance/test_usb_v4_profile.py",
+      "bytes": 11619,
+      "sha256": "48e3a11da46aec65344b36bb4853700611033679975a6b4891716a512eaa9bc2"
+    },
+    {
+      "path": "/workspace/control/docs/qa/20261124-control-app/performance/test_analyze_recordings.py",
+      "bytes": 56528,
+      "sha256": "06168e570a96d999ab07f043921a82bf598aa585c572a293e36ad92d80fda301"
+    },
+    {
+      "path": "/workspace/control/docs/qa/20261124-control-app/performance/test_floating_runner.py",
+      "bytes": 11936,
+      "sha256": "8cca3b1eb7d95d2d14605e30a79d2281834ed8b386ccf07e7b3a8a78ea99c475"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-usb-physical/test_run_active_diagnostic.py",
+      "bytes": 8413,
+      "sha256": "1b34dc894dc22db153ab3ff255c7707be1b21643ef44baaca3f43031345d51b6"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-usb-physical/test_run_ime.py",
+      "bytes": 20259,
+      "sha256": "065e989a25f13cf6e67c83310aea0df08e367af7a420b208929270a7cc2bb666"
+    }
+  ],
+  "after": [
+    {
+      "path": "/workspace/control/.tmp/control-usb-composite-diagnostic/run_active_composite_f1_diagnostic.py",
+      "bytes": 13901,
+      "sha256": "3c495b205734d644ac2f0335f8facde54627e28f3e0e94eb34c988570c0b7cb8"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-usb-composite-diagnostic/active-composite-f1-profile.json",
+      "bytes": 972,
+      "sha256": "7143695d37806d833411d96ed081049ebcb1239a370a8c97400abed5d38cd53a"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-usb-composite-diagnostic/test_run_active_composite_f1_diagnostic.py",
+      "bytes": 7219,
+      "sha256": "8234f01e7d175a67923f575ef35f9253f15c039c3327684be76bd555b6ef0c89"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-usb-composite-diagnostic/test_usb_composite_f1_profile.py",
+      "bytes": 8951,
+      "sha256": "f37db9f901927ea4b006b01071483a82e61097bfd3df803af6bc68ae920f9b70"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-usb-composite-diagnostic/proof-input-binding.json",
+      "bytes": 4420,
+      "sha256": "f36b306a3f0b1d192f589a2fff974b5ffe0b0e88247405f678aabed881886e7f"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-usb-composite-diagnostic/analyzer/analyze.py",
+      "bytes": 34834,
+      "sha256": "9d798ee95e3f42ba11f73a49899861149af24fa085a4fac55dacb649ffa995ae"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-usb-composite-diagnostic/analyzer/analyze_metric_eligibility.py",
+      "bytes": 19342,
+      "sha256": "26d92e389d2fc5d43da85e0e84183d2a9d76f8678d158027ea0355ac43df32be"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-usb-composite-diagnostic/analyzer/analyze_recordings.py",
+      "bytes": 59815,
+      "sha256": "8b5d1b5526003b27f0ce197f54ac78dd7bc4227ffaed122af11f99b4b001218f"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-usb-composite-diagnostic/analyzer/check_floating_runner.py",
+      "bytes": 6526,
+      "sha256": "a5dc7a8632a701a75c715e9d7086b9ec2e27a5da4847f3e986afb21a461df282"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-usb-composite-diagnostic/analyzer/floating_profiles.py",
+      "bytes": 4493,
+      "sha256": "aaef1fc9365602a573317e4de21d3039c9be8a6136ab3f3183f6ef5703b2fb3d"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-usb-composite-diagnostic/analyzer/retrieve.py",
+      "bytes": 7201,
+      "sha256": "af2bfc3e045e2ac68c73017be064dfc40906234254a55840aa34345aa43738d0"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-usb-composite-diagnostic/analyzer/usb-v4-composite-f1-observer-profile.json",
+      "bytes": 786,
+      "sha256": "82ab41f2d8545acfc651d9b9a4022dfe6f7f0ca14301bad4145fa01647fbe273"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-usb-composite-diagnostic/analyzer/usb_campaign_order.py",
+      "bytes": 629,
+      "sha256": "7b4be89b1cbd2c4d142b5b00e1e227b978290f43e0e431d2448685113f865f8f"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-usb-f1-diagnostic/run_active_f1_diagnostic.py",
+      "bytes": 13877,
+      "sha256": "7db40f891b190b20e2fd9b0522227c2b233aa6493cf4b5542a686b4d21be1797"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-usb-f1-diagnostic/active-f1-profile.json",
+      "bytes": 952,
+      "sha256": "f749bb42c7fe55100d10d72194812612d327d0f52a7f0b05f2dc033c40001105"
+    },
+    {
+      "path": "/workspace/control/docs/qa/20261124-control-app/performance/floating_profiles.py",
+      "bytes": 3593,
+      "sha256": "2aa1ffaadcdaf7f503b31c08f562ff60a80e716d30a39bfceb39dd022a85786d"
+    },
+    {
+      "path": "/workspace/control/docs/qa/20261124-control-app/performance/usb-v4-f1-observer-profile.json",
+      "bytes": 762,
+      "sha256": "308e4dee297d50ecf97226dd3fc43fb08bafc9f1140385a3fdeb31ac4a792d06"
+    },
+    {
+      "path": "/workspace/control/docs/qa/20261124-control-app/performance/usb-v4-observer-profile.json",
+      "bytes": 762,
+      "sha256": "20da871436c9941e5e9d7678c68aa65d065b48481b13908dd6f1e729d9f32f61"
+    },
+    {
+      "path": "/workspace/control/docs/qa/20261124-control-app/performance/usb-v4-lookup-observer-profile.json",
+      "bytes": 762,
+      "sha256": "9777227e47da035701cab6d056b33a9cf9e2400aa5358f16f98c1b10d8ec5a9d"
+    },
+    {
+      "path": "/workspace/control/docs/qa/20261124-control-app/performance/test_usb_v4_profile.py",
+      "bytes": 11619,
+      "sha256": "48e3a11da46aec65344b36bb4853700611033679975a6b4891716a512eaa9bc2"
+    },
+    {
+      "path": "/workspace/control/docs/qa/20261124-control-app/performance/test_analyze_recordings.py",
+      "bytes": 56528,
+      "sha256": "06168e570a96d999ab07f043921a82bf598aa585c572a293e36ad92d80fda301"
+    },
+    {
+      "path": "/workspace/control/docs/qa/20261124-control-app/performance/test_floating_runner.py",
+      "bytes": 11936,
+      "sha256": "8cca3b1eb7d95d2d14605e30a79d2281834ed8b386ccf07e7b3a8a78ea99c475"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-usb-physical/test_run_active_diagnostic.py",
+      "bytes": 8413,
+      "sha256": "1b34dc894dc22db153ab3ff255c7707be1b21643ef44baaca3f43031345d51b6"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-usb-physical/test_run_ime.py",
+      "bytes": 20259,
+      "sha256": "065e989a25f13cf6e67c83310aea0df08e367af7a420b208929270a7cc2bb666"
+    }
+  ],
+  "sources_unchanged": true,
+  "stdout": {
+    "path": "/workspace/control/.tmp/control-usb-composite-diagnostic/driver-controls-01.stdout",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "stderr": {
+    "path": "/workspace/control/.tmp/control-usb-composite-diagnostic/driver-controls-01.stderr",
+    "bytes": 5325,
+    "sha256": "504924515485c20fb2c5f79fe6ad154b23e442ad52d4e902edd710fde0357382"
+  }
+}

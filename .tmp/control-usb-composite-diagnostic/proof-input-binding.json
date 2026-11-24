@@ -1,0 +1,73 @@
+{
+  "schema": "control-composite-f1-proof-input-binding-v1",
+  "status": "CANONICAL_INPUTS_VERIFIED_ONLY",
+  "files": {
+    "baseline-composite-f1-link.json": {
+      "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/composite-3d8c-f1-two-app-proof/canonical/baseline-composite-f1-link.json",
+      "rd_path": "/mnt/downloads/dev/ai/control/.tmp/composite-3d8c-f1-proof-heis/canonical/baseline-composite-f1-link.json",
+      "sha256": "85c038600860b4aa2f413e53f7967643f10ca18258a8f67a88c5d6b0e86be48d",
+      "bytes": 2843
+    },
+    "candidate-composite-f1-link.json": {
+      "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/composite-3d8c-f1-two-app-proof/canonical/candidate-composite-f1-link.json",
+      "rd_path": "/mnt/downloads/dev/ai/control/.tmp/composite-3d8c-f1-proof-heis/canonical/candidate-composite-f1-link.json",
+      "sha256": "afa24f9824a9e4252c3bc35f7c71856cda6675a4824a71c65de70f798dd08f20",
+      "bytes": 2843
+    },
+    "original-symbol-review-composite-f1-binder.json": {
+      "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/composite-3d8c-f1-two-app-proof/canonical/original-symbol-review-composite-f1-binder.json",
+      "rd_path": "/mnt/downloads/dev/ai/control/.tmp/composite-3d8c-f1-proof-heis/canonical/original-symbol-review-composite-f1-binder.json",
+      "sha256": "c1fc69ee2085b4dc1a4ed7765bfe019ce7ba459f28844ef95a370ad9d84c2250",
+      "bytes": 19144
+    },
+    "original-symbol-review-composite-f1.json": {
+      "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/composite-3d8c-f1-two-app-proof/canonical/original-symbol-review-composite-f1.json",
+      "rd_path": "/mnt/downloads/dev/ai/control/.tmp/composite-3d8c-f1-proof-heis/canonical/original-symbol-review-composite-f1.json",
+      "sha256": "b18b48d0c1ec85bf45553485b54c1735479c7de25b5bf81703ba6afab4f257e1",
+      "bytes": 17599
+    },
+    "proof-result.json": {
+      "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/composite-3d8c-f1-two-app-proof/canonical/proof-result.json",
+      "rd_path": "/mnt/downloads/dev/ai/control/.tmp/composite-3d8c-f1-proof-heis/canonical/proof-result.json",
+      "sha256": "f9ce68e8ae436bdd43ae2eb55311b87b9c32ba3dba79de223f177f7584ebaa10",
+      "bytes": 6668
+    }
+  },
+  "target_source_commit": "fa370c215c4c441ea05ada59a601b2ed08c8e484",
+  "target_library_commit": "a0e6cc74e6a5b16e4a4717e614d08aadab02ba88",
+  "observer_source_commit": "3d8c0c57e83ab33636f6cac4164e55d814f6aa90",
+  "observer_library_commit": "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+  "observer": {
+    "path": "/mnt/downloads/dev/ai/control/.worktree/usb-composite-observer-rd/.tmp/usb-composite-observer-20261124/artifacts/control-usb-observer-signed.apk",
+    "sha256": "06fcdc3421bffbac24b8e434a33c5d3f2c23f0bec83feb21c8e4d9c8d869c03c",
+    "bytes": 836385
+  },
+  "apps": {
+    "baseline": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/control-baseline-eae.apk",
+      "sha256": "eae025ec3b49f729c2c379504bb19eb20378b7980a0bb61c8dba72f796894c79",
+      "bytes": 34339701
+    },
+    "candidate": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/f1-icon-density-qa-rd/.tmp/qa-build-f1-icon-density-20261124/artifacts/control-uiqa-signed.apk",
+      "sha256": "e0477f3824f6d75fea817844c328527701163b0003fe84be5ac483d495b61e53",
+      "bytes": 34564441
+    }
+  },
+  "current_f1_9b_files_unchanged": {
+    "/workspace/control/.tmp/control-usb-f1-diagnostic/run_active_f1_diagnostic.py": "7db40f891b190b20e2fd9b0522227c2b233aa6493cf4b5542a686b4d21be1797",
+    "/workspace/control/.tmp/control-usb-f1-diagnostic/active-f1-profile.json": "f749bb42c7fe55100d10d72194812612d327d0f52a7f0b05f2dc033c40001105"
+  },
+  "device_actions": false,
+  "build_actions": false,
+  "proof_replay": false,
+  "tests_rerun": false,
+  "runtime_authorized": false,
+  "profile_or_driver_changed": false,
+  "limits": [
+    "Input hashes and declared identities checked locally; this does not replay the proof or audit the APK.",
+    "No composite updater, diagnostic driver, analyzer profile or fresh device admission is implied.",
+    "Observer producer build target e4/f233/e17 is distinct from F1 proof target fa370c/e047/a0.",
+    "Five hidden SDK methods and original baseline configuration gap remain; no runtime or performance acceptance."
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "schema": "control-composite-f1-final-source-validation-v1",
+  "analyzer_literal_and_fourth_union_only": true,
+  "profile_equals_literal": true,
+  "artifact_local_hashes": [
+    {
+      "path": "/workspace/control/.tmp/control-usb-composite-observer-20261124/control-usb-observer.apk",
+      "bytes": 836385,
+      "sha256": "06fcdc3421bffbac24b8e434a33c5d3f2c23f0bec83feb21c8e4d9c8d869c03c"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-usb-composite-observer-20261124/signed-observer-audit.json",
+      "bytes": 2193,
+      "sha256": "e966d913d321e1081d343df491a2e364a6cc8b2f4cdcb7ffd968f017722b2f8a"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-usb-composite-observer-20261124/manifest.txt",
+      "bytes": 3523,
+      "sha256": "277e501b9c9e0a80c583d9ce7adbb9fb12a1ea871c0aac7193eac1e972bdbe1b"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-usb-composite-observer-20261124/signer-verification.txt",
+      "bytes": 1162,
+      "sha256": "47a91e2fb985d3623de084607cc9c41fa52306f3bf8f5418f8f596df5c20c71c"
+    }
+  ],
+  "driver_controls": {
+    "path": "/workspace/control/.tmp/control-usb-composite-diagnostic/driver-controls-01.result.json",
+    "bytes": 12059,
+    "sha256": "4961745b4d3ed878daf844493c7c57e038a5f97b222e966c01b2e920abc8a466"
+  },
+  "analyzer_controls": {
+    "path": "/workspace/control/.tmp/control-usb-composite-diagnostic/analyzer-controls-01.result.json",
+    "bytes": 12050,
+    "sha256": "45820e5fa1774c45365ce410d71f874c7187b2de46acbddd23ea214592712b2f"
+  },
+  "all_before_after_bindings_rehashed": true,
+  "protected_9b_packet_unchanged": true,
+  "device_actions": false,
+  "proof_replay": false,
+  "capture_reanalysis": false,
+  "qualification": false
+}

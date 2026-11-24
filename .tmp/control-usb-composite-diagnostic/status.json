@@ -1,0 +1,45 @@
+{
+  "schema": "control-composite-f1-diagnostic-preparation-v1",
+  "status": "HOST_CONTROLS_PASS_INDEPENDENT_REVIEW_PENDING",
+  "source_delta": {
+    "path": "/workspace/control/.tmp/control-usb-composite-diagnostic/source-delta.json",
+    "sha256": "307b60611dc47bce73305fb3456a686c49ab522ecd2cdfe2b1cf3ded66d7bb2d",
+    "bytes": 3533
+  },
+  "runtime_authorized": false,
+  "admission_allowed": false,
+  "current_9b_packet_unchanged": true,
+  "source_validation": {
+    "path": "/workspace/control/.tmp/control-usb-composite-diagnostic/source-validation.json",
+    "sha256": "4c00b8871954ec332ee98a24d21c191258b8525c3cade9961c10ad9ad357d382",
+    "bytes": 1730
+  },
+  "driver_controls": {
+    "tests": 26,
+    "seconds": 0.561,
+    "result": {
+      "path": "/workspace/control/.tmp/control-usb-composite-diagnostic/driver-controls-01.result.json",
+      "sha256": "4961745b4d3ed878daf844493c7c57e038a5f97b222e966c01b2e920abc8a466",
+      "bytes": 12059
+    }
+  },
+  "analyzer_controls": {
+    "tests": 9,
+    "seconds": 2.077,
+    "result": {
+      "path": "/workspace/control/.tmp/control-usb-composite-diagnostic/analyzer-controls-01.result.json",
+      "sha256": "45820e5fa1774c45365ce410d71f874c7187b2de46acbddd23ea214592712b2f",
+      "bytes": 12050
+    }
+  },
+  "protected_source_bindings_per_run": 24,
+  "rd_staged": false,
+  "device_actions": false,
+  "proof_replayed": false,
+  "independent_review": null,
+  "binding": {
+    "path": "/workspace/control/.tmp/control-usb-composite-diagnostic/binding.json",
+    "bytes": 7814,
+    "sha256": "eb57df5133c15a438ddfdcf3cde7593e43fd5d1abde444edb01dfb180ba5d86a"
+  }
+}
