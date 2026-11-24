@@ -46,6 +46,8 @@ import smallthingz.ui.common.CredentialFieldGroup
 import smallthingz.ui.common.CredentialFieldState
 import smallthingz.ui.common.SegmentOption
 import smallthingz.ui.reverb.ReverbControlScreenFrame
+import smallthingz.ui.reverb.ReverbBrowserChromeControlsScroll
+import smallthingz.ui.reverb.ReverbBrowserChromeUndoNotice
 import smallthingz.ui.reverb.ReverbControlScreenSections
 import smallthingz.ui.reverb.ReverbDesign
 import smallthingz.ui.reverb.ReverbEnvironment
@@ -96,8 +98,7 @@ class PhoneActivity : Activity() {
     private var showReconnectNotice = false
     private var browser: PhoneBrowserView? = null
     private val closedBrowserTab = ClosedBrowserTab<Bundle>()
-    private var tabUndoNotice: View? = null
-    private var tabUndoButton: NativeMaterialButtonView? = null
+    private var tabUndoNotice: ReverbBrowserChromeUndoNotice? = null
     private val dismissTabUndo = Runnable { hideTabUndo() }
     private var browserPermissionResult: ((Set<String>) -> Unit)? = null
     private var browserFilePicker: Pair<Int, (Int, Intent?) -> Unit>? = null
@@ -129,7 +130,7 @@ class PhoneActivity : Activity() {
     private val requestingShizuku get() = requestingShizukuUid != null
     private val targetVerificationPending get() = verifyingRoot || verifyingTermux || requestingShizuku
     private lateinit var rootShellChoice: NativeToggleRow
-    private lateinit var controlsScroll: ControlsScroll
+    private lateinit var controlsScroll: ReverbBrowserChromeControlsScroll
     private lateinit var commandTranscript: PhoneCommandTranscriptView
     private lateinit var productHeader: ReverbProductTopBar
     private lateinit var settingsHeader: ReverbSettingsTopBar
@@ -263,7 +264,7 @@ class PhoneActivity : Activity() {
         screenSections = ReverbControlScreenSections(this, settingsEnvironment)
         productHeader = ReverbProductTopBar(this, headerTheme)
         settingsHeader = ReverbSettingsTopBar(this, headerTheme)
-        controlsScroll = ControlsScroll(this)
+        controlsScroll = ReverbBrowserChromeControlsScroll(this, headerTheme)
         commandTranscript = PhoneCommandTranscriptView(this, style)
         commandTranscript.view.visibility = View.GONE
         onboarding = PhonePermissionScreen(this, style, ::openNotificationPermission, ::openAccessibilityPermission,
@@ -1722,12 +1723,7 @@ class PhoneActivity : Activity() {
         val browserPrompt = inBrowser && debugConfirmation
         controlsScroll.visibility = visible((!inBrowser && !inOnboarding && !showTranscript) || browserPrompt)
         commandTranscript.setShown(showTranscript)
-        if (controlsScroll.limited != browserPrompt) {
-            controlsScroll.limited = browserPrompt
-            controlsScroll.layoutParams = FrameLayout.LayoutParams(-1, if (browserPrompt) -2 else -1)
-            controlsScroll.setBackgroundColor(if (browserPrompt) style.componentPalette.surface else android.graphics.Color.TRANSPARENT)
-            controlsScroll.isClickable = browserPrompt
-        }
+        controlsScroll.showBrowserDisclosure(browserPrompt)
         setup.visibility = visible(inHome && !showTranscript)
         screenFrame.showPrimaryAction(inHome)
         settingsPanel.visibility = visible(inSettings)
@@ -1832,17 +1828,6 @@ class PhoneActivity : Activity() {
             (screen == Screen.SETTINGS && (hasTunnelInput() || (pairing == null && externalBridge)))) {
             window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         } else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
-    }
-
-    private class ControlsScroll(context: android.content.Context) : ScrollView(context) {
-        var limited = false
-        override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-            val available = MeasureSpec.getSize(heightMeasureSpec)
-            val height = if (limited && MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.AT_MOST) {
-                MeasureSpec.makeMeasureSpec(available * 2 / 3, MeasureSpec.AT_MOST)
-            } else heightMeasureSpec
-            super.onMeasure(widthMeasureSpec, height)
-        }
     }
 
     private fun effectiveTargets(): Set<String> = availability().sessionTargets(allowed, rootShellOptIn, selectedShizukuUid)
@@ -2202,7 +2187,7 @@ class PhoneActivity : Activity() {
         ).also {
             browser = it
             it.setBrowserForeground(foreground)
-            browserHost.addView(it, FrameLayout.LayoutParams(-1, -1))
+            it.attachToBrowserHost(browserHost)
         }
         showScreen(Screen.BROWSER)
         return view
@@ -2211,26 +2196,10 @@ class PhoneActivity : Activity() {
     private fun showTabUndo() {
         hideTabUndo()
         if (!foreground || !closedBrowserTab.available) return
-        val undo = style.button(getString(R.string.browser_undo_close_tab), action = ::reopenClosedTab).apply {
-            filterTouchesWhenObscured = true
-        }
-        val notice = style.settingsGroup().apply {
-            val message = style.text(getString(R.string.browser_tab_closed)).apply {
-                accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
-                gravity = android.view.Gravity.CENTER_VERTICAL
-                setPaddingRelative(dp(12), dp(4), dp(4), dp(4))
-            }
-            addRow(LinearLayout(context).apply {
-                gravity = android.view.Gravity.CENTER_VERTICAL
-                addView(message, LinearLayout.LayoutParams(0, -2, 1f))
-                addView(NativeButtonTouchTarget(undo))
-            }, NativeGroupLayout.LayoutParams(-1, -2))
-        }
+        val notice = ReverbBrowserChromeUndoNotice(this, headerTheme, getString(R.string.browser_tab_closed),
+            getString(R.string.browser_undo_close_tab), ::reopenClosedTab)
         tabUndoNotice = notice
-        tabUndoButton = undo
-        screenContent.addView(notice, FrameLayout.LayoutParams(-1, -2, android.view.Gravity.BOTTOM).apply {
-            setMargins(dp(12), 0, dp(12), dp(12) + (browser?.tabUndoBottomInset ?: 0))
-        })
+        notice.attachToContentHost(screenContent, browser?.tabUndoBottomInset ?: 0)
         val accessibility = getSystemService(AccessibilityManager::class.java)
         val timeout = if (Build.VERSION.SDK_INT >= 29 && accessibility != null) {
             accessibility.getRecommendedTimeoutMillis(5000,
@@ -2241,14 +2210,13 @@ class PhoneActivity : Activity() {
 
     private fun hideTabUndo() {
         handler.removeCallbacks(dismissTabUndo)
-        tabUndoNotice?.let { screenContent.removeView(it) }
+        val notice = tabUndoNotice
         tabUndoNotice = null
-        tabUndoButton?.close()
-        tabUndoButton = null
+        notice?.close()
     }
 
     private fun reopenClosedTab() {
-        if (!foreground || !closedBrowserTab.available || ControlExports.browserBusy || !builtInBrowserAvailable() ||
+        if (!foreground || !hasWindowFocus() || !closedBrowserTab.available || ControlExports.browserBusy || !builtInBrowserAvailable() ||
             (screen != Screen.HOME && screen != Screen.BROWSER)) return
         hideTabUndo()
         openBrowser()?.reopenClosedTab()

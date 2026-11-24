@@ -20,7 +20,6 @@ import android.provider.Settings
 import android.text.InputType
 import android.text.TextUtils
 import android.util.LruCache
-import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
 import android.view.WindowInsets
@@ -41,11 +40,6 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import android.widget.FrameLayout
-import android.widget.LinearLayout
-import android.widget.PopupWindow
-import android.widget.ScrollView
-import androidx.core.view.ViewCompat
 import androidx.core.view.doOnLayout
 import androidx.webkit.Navigation
 import androidx.webkit.NavigationListener
@@ -59,17 +53,13 @@ import dev.aicore.app.phone.putBrowserContentSettings
 import dev.aicore.app.phone.readCommittedBrowserContentPreferences
 import dev.aicore.app.phone.PhoneActivity
 import dev.aicore.app.phone.PhoneStyle
+import dev.aicore.app.phone.phoneActionUnlocked
 import dev.aicore.app.phone.browserAdExceptionsAfterChange
 import java.io.ByteArrayInputStream
 import org.json.JSONObject
-import smallthingz.ui.components.NativeAnchoredMenuPanel
-import smallthingz.ui.components.NativeButtonTouchTarget
-import smallthingz.ui.components.NativeDeterminateLinearProgress
-import smallthingz.ui.components.NativeGroupLayout
 import smallthingz.ui.components.NativePermissionDialog
 import smallthingz.ui.components.NativeSettingsRow
-import smallthingz.ui.components.NativeTextField
-import smallthingz.ui.text.NativeTypographyRole
+import smallthingz.ui.reverb.*
 import kotlin.math.roundToInt
 
 private const val MAX_PENDING_SITE_PERMISSIONS = 8
@@ -83,10 +73,10 @@ internal class PhoneBrowserView(
     private val onReopenClosedTab: () -> Unit,
     private val dismissTabUndo: () -> Unit,
     private val onTabCountChanged: () -> Unit = {},
-) : LinearLayout(context) {
-    private val colors = style.colors
-    private val controls = colors.pageControls
-    private val density = style.textDensity.density
+) : ReverbBrowserChrome(context, style.reverbTheme, context.getString(R.string.rc_browser_address_hint),
+    ReverbBrowserChromeAction("site", context.getString(R.string.browser_site_information), BrowserSymbol.WEB.chromeIcon()),
+    ReverbBrowserChromeAction("tabs", context.getString(R.string.rc_browser_tabs), BrowserSymbol.TABS.chromeIcon()),
+    ReverbBrowserChromeAction("menu", context.getString(R.string.rc_browser_menu), BrowserSymbol.MENU.chromeIcon())) {
     private val preferences = browserContentPreferences(context)
     private val rules = BrowserAdRules()
     private val localHistory = BrowserHistory(preferences)
@@ -138,16 +128,15 @@ internal class PhoneBrowserView(
     private var activeTab = initialTab
     private val tabs = mutableListOf(activeTab)
     private val page get() = activeTab.page
-    private class BrowserPopup(val window: PopupWindow, val content: NativeAnchoredMenuPanel) {
-        var afterDismiss: (() -> Unit)? = null
-    }
-
     private class SettingsPresentation(val screen: BrowserSettings, val opener: View?) {
         var reloadOnReturn = false
         var contentDraft: BrowserContentDraft? = null
     }
 
-    private var popup: BrowserPopup? = null
+    private var popup: ReverbBrowserChromePopup? = null
+    private var confirmation: ReverbConfirmationSheet? = null
+    private var pendingModalAction: (() -> Unit)? = null
+    private val chromeModalShowing get() = popup != null || confirmation != null || pendingModalAction != null
     private class SitePermissionRequest(
         val tab: Tab,
         val web: WebView,
@@ -196,22 +185,14 @@ internal class PhoneBrowserView(
     private var browserForeground = false
     private var resumedPage: WebView? = null
     var onBrowserDebugging: (() -> Unit)? = null
-    private val pageContainer = FrameLayout(context)
+    private val pageContainer = pageHost
     private val fullscreen = BrowserFullscreen(pageContainer, ::renderFullscreenChrome)
-    private var startPage: View? = null
-    private val tabSelector = compactToolbarIcon(BrowserSymbol.TABS, context.getString(R.string.rc_browser_tabs), ::showTabs)
-    private val menu = compactToolbarIcon(BrowserSymbol.MENU, context.getString(R.string.rc_browser_menu), ::showNavigationMenu)
-    private val siteButton = icon(BrowserSymbol.WEB, context.getString(R.string.browser_site_information)) { showSiteIdentity() }
-    private val browserToolbar = BrowserTabSwipeLayout(
-        context,
-        swipeDistance = { dp(56).toFloat() },
-        canSwipe = ::canSwipeTabs,
-        onSwipe = ::switchTabFromToolbar,
-    )
-    private val compactFieldStyle = style.appearance.compactField.style
-    private val address = NativeTextField(context, controls, compactFieldStyle.copy(
-        filled = false, startPaddingDp = 0f,
-    )).apply {
+    private var startPage: ReverbBrowserChromeStartPage? = null
+    private val tabSelector = tabsAction
+    private val menu = menuAction
+    private val siteButton = siteAction
+    private val browserToolbar = chromeToolbar
+    private val address = addressEditor.apply {
         hint = context.getString(R.string.rc_browser_address_hint)
         inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
         setSingleLine(true)
@@ -240,23 +221,13 @@ internal class PhoneBrowserView(
             true
         }
     }
-    private val progress = NativeDeterminateLinearProgress(context, colors.primary, controls.outline, density).apply {
-        visibility = View.INVISIBLE
-        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-    }
-    private val status = style.text().apply {
-        setPadding(dp(16), dp(8), dp(16), dp(8))
-        setBackgroundColor(controls.raised)
-        accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
-        visibility = View.GONE
-    }
     private var debugFeedback: String? = null
     private var cdpInvalidation: (() -> Unit)? = null
     private lateinit var formControls: BrowserControls
     private val downloads = (context as? Activity)?.let(::BrowserDownloads)
     private val sharing = BrowserSharing(
         { page?.takeIf {
-            activeTab.pageReady && canPresentPage() && !fullscreen.isShowing && popup == null &&
+            activeTab.pageReady && canPresentPage() && !fullscreen.isShowing && !chromeModalShowing &&
                 sitePermissionRequest == null && fileSelection == null && !address.hasFocus() &&
                 !activeTab.addressBinding.isDraft(address.text, activeTab.restoredDraft)
         } },
@@ -265,7 +236,7 @@ internal class PhoneBrowserView(
 
     init {
         formControls = BrowserControls({ page?.takeIf {
-            activeTab.pageReady && canPresentPage() && !fullscreen.isShowing && popup == null &&
+            activeTab.pageReady && canPresentPage() && !fullscreen.isShowing && !chromeModalShowing &&
                 sitePermissionRequest == null && fileSelection == null && !address.hasFocus() &&
                 !activeTab.addressBinding.isDraft(address.text, activeTab.restoredDraft)
         } })
@@ -286,28 +257,17 @@ internal class PhoneBrowserView(
     )
 
     init {
-        orientation = VERTICAL
-        setBackgroundColor(controls.surface)
-        isFocusableInTouchMode = true
-        browserToolbar.addView(toolbar().apply {
-            background = style.background(topBar = true)
-            val sidePadding = (style.appearance.toolbars.centeredPaddingDp * density).roundToInt()
-            setPaddingRelative(sidePadding, 0, sidePadding, 0)
-            val omnibox = NativeGroupLayout(context, cornerRadiusDp = compactFieldStyle.radiusDp).apply {
-                setRowOrientation(HORIZONTAL)
-                setPaletteImmediately(controls.raised, Color.TRANSPARENT)
-                addRow(siteButton, NativeGroupLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
-                addRow(address, NativeGroupLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
+        chromeInputAllowed = { canPresentPage() && !fullscreen.isShowing && !chromeModalShowing &&
+            sitePermissionRequest == null && fileSelection == null }
+        onChromeAction = { id ->
+            when (id) {
+                "site" -> showSiteIdentity()
+                "tabs" -> showTabs()
+                "menu" -> showNavigationMenu()
             }
-            addView(omnibox, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(2) })
-            addView(NativeButtonTouchTarget(tabSelector))
-            addView(NativeButtonTouchTarget(menu),
-                LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { marginStart = dp(2) })
-        }, FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
-        addView(browserToolbar, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
-        addView(progress, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
-        addView(status, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
-        addView(pageContainer, LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f))
+        }
+        canSwipeToolbar = ::canSwipeTabs
+        onToolbarSwipe = ::switchTabFromToolbar
         renderStartPage()
         updateTabSelector()
         updateAddressGlyph()
@@ -355,6 +315,7 @@ internal class PhoneBrowserView(
     private fun showTab(tab: Tab) {
         fullscreen.dismiss()
         if (tab !== activeTab) {
+            dismissBrowserModal()
             activeTab.externalNavigation.clear()
             cancelSitePermissionRequests()
             cancelFileSelection()
@@ -389,7 +350,7 @@ internal class PhoneBrowserView(
 
     private fun canSwipeTabs() =
         tabs.size > 1 && !address.hasFocus() && hasWindowFocus() && !fullscreen.isShowing &&
-            popup == null && sitePermissionRequest == null && fileSelection == null && canPresentPage()
+            !chromeModalShowing && sitePermissionRequest == null && fileSelection == null && canPresentPage()
 
     private fun switchTabFromToolbar(direction: Int) {
         if (!canSwipeTabs()) return
@@ -442,7 +403,7 @@ internal class PhoneBrowserView(
 
     fun reopenClosedTab() {
         if (!canPresentBrowserUi() || browserSettings != null || fullscreen.isShowing ||
-            popup != null || sitePermissionRequest != null || fileSelection != null) return
+            chromeModalShowing || sitePermissionRequest != null || fileSelection != null) return
         val saved = closedTab.take() ?: return
         if (tabOverview == null) saveAddress()
         invalidateCdpPage()
@@ -534,6 +495,8 @@ internal class PhoneBrowserView(
     }
 
     private fun submitOmnibox(input: String) {
+        if (!canPresentPage() || !hasWindowFocus() || chromeModalShowing || fullscreen.isShowing ||
+            !browserActionOwnerPresent(address) || sitePermissionRequest != null || fileSelection != null) return
         val url = BrowserAddress.fromOmnibox(input, contentSettings.searchEngine)
         if (url == null) showStatus(invalidAddressNotice) else openUrl(url)
     }
@@ -616,7 +579,7 @@ internal class PhoneBrowserView(
 
     fun dispose() {
         fullscreen.dismiss()
-        dismissPopup()
+        dismissBrowserModal()
         removeBrowserSettings()
         removeTabOverview()
         cancelSitePermissionRequests()
@@ -627,7 +590,7 @@ internal class PhoneBrowserView(
         invalidateCdpPage()
         tabs.forEach(::destroyPage)
         removeStartPage()
-        for (button in listOf(tabSelector, menu, siteButton)) button.close()
+        super.close()
     }
 
     private fun destroyPage(tab: Tab) {
@@ -716,6 +679,9 @@ internal class PhoneBrowserView(
     override fun onWindowFocusChanged(hasWindowFocus: Boolean) {
         super.onWindowFocusChanged(hasWindowFocus)
         if (hasWindowFocus) {
+            val pending = pendingModalAction
+            pendingModalAction = null
+            pending?.invoke()
             applyAddressKeyboardHideWhenFocused()
             resolveSitePermissionWhenVisible()
             resolveFileSelectionWhenVisible()
@@ -780,7 +746,7 @@ internal class PhoneBrowserView(
         if (sitePermissionRequest?.confirmed != true) cancelSitePermissionRequests()
         addressKeyboardHidePending = false
         openDebuggingOnFocus = false
-        dismissPopup()
+        dismissBrowserModal()
         invalidateCdpPage()
         invalidateSharedPage()
         pauseVisiblePage()
@@ -788,51 +754,34 @@ internal class PhoneBrowserView(
 
     private fun updateTabSelector() {
         val count = tabs.size
-        ViewCompat.setStateDescription(tabSelector, resources.getQuantityString(R.plurals.rc_browser_tab_count, count, count))
+        bindTabCount(resources.getQuantityString(R.plurals.rc_browser_tab_count, count, count))
     }
 
     private fun showNavigationMenu() {
         val tab = activeTab
         val externalAddress = tab.pageAddress?.takeIf { verifiedSiteOrigin() != null }
-        val navigation = listOf(
-            menuIcon(BrowserSymbol.BACK, context.getString(R.string.rc_browser_back), page?.canGoBack() == true) { goBack() },
-            menuIcon(BrowserSymbol.FORWARD, context.getString(R.string.rc_browser_forward), page?.canGoForward() == true) { goForward() },
-            menuIcon(BrowserSymbol.REFRESH, context.getString(R.string.rc_browser_reload), activeTab.pageAddress != null) { reload() },
-            menuIcon(BrowserSymbol.CLOSE, context.getString(R.string.rc_browser_close_current_tab), true) { closeTab(activeTab) },
-        )
-        showPanel(menu, context.getString(R.string.rc_browser_menu), { navigation.forEach { it.close() } }, maxWidthDp = 248) {
-            addPanelRow(toolbar().apply {
-                for (button in navigation) addView(button, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
-            })
-            addPanelRow(panelAction(context.getString(R.string.rc_browser_new_tab), BrowserSymbol.ADD, action = ::newTab), divider = true)
-            if (closedTab.available) {
-                addPanelRow(panelAction(context.getString(R.string.browser_reopen_closed_tab), BrowserSymbol.UNDO,
-                    action = onReopenClosedTab))
-            }
-            addPanelRow(panelAction(context.getString(R.string.rc_browser_history), BrowserSymbol.HISTORY, action = ::showHistory))
-            if (externalAddress != null) {
-                addPanelRow(panelAction(context.getString(R.string.browser_open_in_another_browser), BrowserSymbol.WEB) {
-                    if (tab === activeTab && tab.pageAddress == externalAddress && verifiedSiteOrigin() != null &&
-                        !openInExternalBrowser(context, externalAddress)) {
-                        showStatus(context.getString(R.string.browser_external_browser_unavailable), tab)
-                    }
-                })
-            }
-            addPanelRow(panelAction(context.getString(R.string.browser_settings), BrowserSymbol.SETTINGS,
-                action = ::showBrowserSettings))
-            downloads?.takeIf { it.isActive }?.let { manager ->
-                addPanelRow(panelAction(context.getString(R.string.browser_download_cancel), action = manager::cancel))
-            }
-            if (onBrowserDebugging != null) {
-                addPanelRow(panelAction(context.getString(R.string.rc_browser_debugging), enabled = canEnableCdp) {
-                    if (hasWindowFocus()) onBrowserDebugging?.invoke() else openDebuggingOnFocus = true
-                })
-            }
+        val model = BrowserMenuModel(ReverbBrowserChromeMenuKind.NAVIGATION, context.getString(R.string.rc_browser_menu))
+        model.navigation(BrowserSymbol.BACK, context.getString(R.string.rc_browser_back), page?.canGoBack() == true) { goBack() }
+        model.navigation(BrowserSymbol.FORWARD, context.getString(R.string.rc_browser_forward), page?.canGoForward() == true) { goForward() }
+        model.navigation(BrowserSymbol.REFRESH, context.getString(R.string.rc_browser_reload), tab.pageAddress != null) { reload() }
+        model.navigation(BrowserSymbol.CLOSE, context.getString(R.string.rc_browser_close_current_tab), true) { closeTab(tab) }
+        model.row(context.getString(R.string.rc_browser_new_tab), symbol = BrowserSymbol.ADD, action = ::newTab)
+        if (closedTab.available) model.row(context.getString(R.string.browser_reopen_closed_tab), symbol = BrowserSymbol.UNDO,
+            action = onReopenClosedTab)
+        model.row(context.getString(R.string.rc_browser_history), symbol = BrowserSymbol.HISTORY, action = ::showHistory)
+        if (externalAddress != null) model.row(context.getString(R.string.browser_open_in_another_browser), symbol = BrowserSymbol.WEB) {
+            if (tab === activeTab && tab.pageAddress == externalAddress && verifiedSiteOrigin() != null &&
+                !openInExternalBrowser(context, externalAddress)) showStatus(context.getString(R.string.browser_external_browser_unavailable), tab)
         }
+        model.row(context.getString(R.string.browser_settings), symbol = BrowserSymbol.SETTINGS, action = ::showBrowserSettings)
+        downloads?.takeIf { it.isActive }?.let { manager ->
+            model.row(context.getString(R.string.browser_download_cancel), action = manager::cancel)
+        }
+        if (onBrowserDebugging != null) model.row(context.getString(R.string.rc_browser_debugging), enabled = canEnableCdp) {
+            if (hasWindowFocus()) onBrowserDebugging?.invoke() else openDebuggingOnFocus = true
+        }
+        showPanel(menu, model)
     }
-
-    private fun menuIcon(symbol: BrowserSymbol, label: String, enabled: Boolean, action: () -> Unit) =
-        icon(symbol, label) { runPanelAction(action) }.apply { style.bindButton(this, enabled, label = "") }
 
     private fun showTabs() {
         if (!canPresentPage() || !hasWindowFocus()) return
@@ -841,7 +790,7 @@ internal class PhoneBrowserView(
         fullscreen.dismiss()
         cancelSitePermissionRequests()
         cancelFileSelection()
-        dismissPopup()
+        dismissBrowserModal()
         tabSelectorHadFocus = tabSelector.hasFocus()
         saveAddress()
         invalidateCdpPage()
@@ -856,7 +805,7 @@ internal class PhoneBrowserView(
         renderStatus()
         renderLoadingProgress()
         syncPageLifecycle()
-        addView(overview, LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f))
+        attachBrowserPanel(overview)
         bindTabOverview()
         overview.restoreScrollPosition(tabOverviewScrollY)
         overview.focusBackAction()
@@ -942,30 +891,21 @@ internal class PhoneBrowserView(
 
     private fun showHistory() {
         val entries = localHistory.recent()
-        val clear = panelAction(context.getString(R.string.rc_browser_clear_history), action = {
-            confirmBrowserAction(menu, context.getString(R.string.rc_browser_clear_history_title), context.getString(R.string.rc_browser_clear_history_message), context.getString(R.string.rc_browser_clear_history)) {
-                localHistory.clear()
-                closedTab.clear()
-                dismissTabUndo()
-                renderStartPage()
-                showHistory()
+        val title = context.getString(R.string.rc_browser_history)
+        val model = BrowserMenuModel(ReverbBrowserChromeMenuKind.HISTORY, title).apply { heading = title }
+        if (entries.isEmpty()) model.detail = context.getString(R.string.rc_browser_history_empty)
+        else {
+            model.row(context.getString(R.string.rc_browser_clear_history)) {
+                confirmBrowserAction(menu, context.getString(R.string.rc_browser_clear_history_title),
+                    context.getString(R.string.rc_browser_clear_history_message), context.getString(R.string.rc_browser_clear_history)) {
+                    localHistory.clear(); closedTab.clear(); dismissTabUndo(); renderStartPage(); showHistory()
+                }
             }
-        })
-        showPanel(menu, context.getString(R.string.rc_browser_history)) {
-            addPanelRow(panelHeading(context.getString(R.string.rc_browser_history)))
-            if (entries.isEmpty()) {
-                addPanelRow(panelDetail(context.getString(R.string.rc_browser_history_empty)))
-            } else {
-                addPanelRow(clear)
-                addPanelRow(browserList {
-                    entries.forEachIndexed { index, entry ->
-                        addPanelRow(historyEntry(entry) {
-                            runPanelAction { openUrl(entry.url) }
-                        }, divider = index > 0)
-                    }
-                }, inset = 4)
-            }
+            entries.forEach { entry -> model.row(entry.label, entry.origin.takeUnless { it == entry.label }, BrowserSymbol.HISTORY) {
+                openUrl(entry.url)
+            } }
         }
+        showPanel(menu, model)
     }
 
     private fun blocksAds(origin: String?): Boolean = blocking && (origin == null || origin !in unblockedOrigins)
@@ -974,12 +914,15 @@ internal class PhoneBrowserView(
         if (!canPresentPage()) return
         val tab = activeTab
         val identity = BrowserSiteIdentity(tab.origin, verifiedSiteOrigin())
-        showPanel(siteButton, context.getString(R.string.browser_site_information), maxWidthDp = 312) {
-            addPanelRow(browserSiteIdentityRow(context, style, identity))
-            addPanelRow(panelAction(context.getString(R.string.browser_site_settings), BrowserSymbol.SETTINGS) {
-                if (activeTab === tab && tab.origin == identity.origin) showSiteSettings()
-            }, divider = true)
+        val model = BrowserMenuModel(ReverbBrowserChromeMenuKind.SITE, context.getString(R.string.browser_site_information))
+        val verified = identity.verifiedOrigin != null
+        model.site = ReverbBrowserChromeSite(identity.origin ?: context.getString(R.string.browser_no_site),
+            identity.origin?.let { context.getString(if (verified) R.string.browser_secure_connection else R.string.browser_unverified_connection) },
+            (if (verified) BrowserSymbol.LOCK else BrowserSymbol.WEB).chromeIcon())
+        model.row(context.getString(R.string.browser_site_settings), symbol = BrowserSymbol.SETTINGS) {
+            if (activeTab === tab && tab.origin == identity.origin) showSiteSettings()
         }
+        showPanel(siteButton, model)
     }
 
     private fun showBrowserSettings() {
@@ -1130,7 +1073,7 @@ internal class PhoneBrowserView(
         dismissTabUndo()
         activeTab.externalNavigation.clear()
         fullscreen.dismiss()
-        dismissPopup()
+        dismissBrowserModal()
         cancelSitePermissionRequests()
         cancelFileSelection()
         invalidateSharedPage()
@@ -1145,7 +1088,7 @@ internal class PhoneBrowserView(
         renderStatus()
         renderLoadingProgress()
         syncPageLifecycle()
-        addView(screen, LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f))
+        attachBrowserPanel(screen)
         screen.focusBackAction()
         return settings
     }
@@ -1159,7 +1102,7 @@ internal class PhoneBrowserView(
 
     private fun removeBrowserSettings(): SettingsPresentation? {
         val settings = browserSettings ?: return null
-        dismissPopup()
+        dismissBrowserModal()
         browserSettings = null
         settings.contentDraft?.discard()
         removeView(settings.screen)
@@ -1233,91 +1176,67 @@ internal class PhoneBrowserView(
     private fun confirmBrowserAction(
         anchor: View, title: String, detail: String, label: String, inSettings: Boolean = false, action: () -> Unit,
     ) {
-        val cancel = panelAction(context.getString(R.string.rc_browser_cancel)) {}
-        val confirm = panelAction(label, action = action).apply { filterTouchesWhenObscured = true }
-        showPanel(anchor, title, inSettings = inSettings) {
-            addPanelRow(panelHeading(title))
-            addPanelRow(panelDetail(detail))
-            addPanelRow(cancel, divider = true)
-            addPanelRow(confirm, divider = true)
+        val settings = browserSettings
+        val tab = activeTab
+        val web = tab.page
+        val document = tab.pageAddress
+        val operation = tab.loadingOperation
+        fun ownerVisible() = canPresentBrowserUi() && activeTab === tab && tab.page === web &&
+            tab.pageAddress == document && tab.loadingOperation == operation &&
+            context.phoneActionUnlocked() && browserActionOwnerPresent(anchor) &&
+            sitePermissionRequest == null && fileSelection == null &&
+            (if (inSettings) settings != null && settings === browserSettings else canPresentPage())
+        dismissBrowserModal()
+        if (!ownerVisible() || !hasWindowFocus() || !anchor.isAttachedToWindow || !anchor.isShown) return
+        invalidateSharedPage()
+        lateinit var sheet: ReverbConfirmationSheet
+        sheet = ReverbConfirmationSheet(anchor, style.reverbTheme, title, detail,
+            context.getString(R.string.rc_browser_cancel), label,
+            onCancel = { if (confirmation === sheet) confirmation = null },
+            onConfirm = {
+                if (confirmation === sheet) {
+                    confirmation = null
+                    if (ownerVisible()) {
+                        if (hasWindowFocus()) action()
+                        else pendingModalAction = { if (ownerVisible() && hasWindowFocus()) action() }
+                    }
+                }
+            })
+        confirmation = sheet
+        try { sheet.show() } catch (_: WindowManager.BadTokenException) {
+            if (confirmation === sheet) confirmation = null
+            sheet.close()
         }
     }
-
-    private fun panelHeading(title: String) = style.text(title, heading = true).apply {
-        setPaddingRelative(dp(16), dp(14), dp(16), dp(4))
-    }
-
-    private fun panelDetail(detail: String) = style.text(detail, secondary = true).apply {
-        setPaddingRelative(dp(16), dp(4), dp(16), dp(10))
-    }
-
-    private fun panelAction(
-        label: String,
-        symbol: BrowserSymbol? = null,
-        enabled: Boolean = true,
-        action: () -> Unit,
-    ) = browserEntry(label, null, symbol) { runPanelAction(action) }.apply { isEnabled = enabled }
-
-    private fun NativeGroupLayout.addPanelRow(
-        row: View, divider: Boolean = false, inset: Int = 0, width: Int = LayoutParams.MATCH_PARENT,
-    ) {
-        addRow(row, NativeGroupLayout.LayoutParams(width, LayoutParams.WRAP_CONTENT).apply {
-            dividerTop = divider
-            setMargins(dp(inset), dp(inset), dp(inset), dp(inset))
-        })
-    }
-
-    private fun browserList(fill: NativeGroupLayout.() -> Unit) = style.settingsGroup().apply(fill)
-
-    private fun browserEntry(title: String, detail: String?, symbol: BrowserSymbol?, action: () -> Unit) =
-        NativeSettingsRow(context, style.settingsSelectionPalette).apply {
-            bind(title, detail, symbol?.let { context.getDrawable(it.drawable) }, onClick = action)
-            titleView.maxLines = 2
-            titleView.ellipsize = TextUtils.TruncateAt.END
-            detailView.maxLines = 1
-            detailView.ellipsize = TextUtils.TruncateAt.END
-        }
 
     private fun renderStartPage() {
         removeStartPage()
         if (activeTab.page != null || activeTab.pageAddress != null) return
+        val tab = activeTab
         val recent = localHistory.recent(4)
-        val column = LinearLayout(context).apply {
-            orientation = VERTICAL
-            setPaddingRelative(dp(16), dp(36), dp(16), dp(24))
-            addView(style.text(context.getString(R.string.rc_browser_new_tab), heading = true, role = NativeTypographyRole.DISPLAY_SMALL).apply {
-                setPaddingRelative(dp(16), 0, dp(16), dp(8))
-            })
-            if (recent.isNotEmpty()) {
-                addView(panelHeading(context.getString(R.string.rc_browser_recent_visits)), LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply {
-                    topMargin = dp(12)
-                })
-            }
-            addView(browserList {
-                recent.forEachIndexed { index, entry ->
-                    addPanelRow(historyEntry(entry) { openUrl(entry.url) }, divider = index > 0)
-                }
-                val history = if (recent.isEmpty()) browserEntry(context.getString(R.string.rc_browser_history), context.getString(R.string.rc_browser_history_empty), BrowserSymbol.HISTORY, ::showHistory)
-                    else browserEntry(context.getString(R.string.rc_browser_all_history), null, BrowserSymbol.HISTORY, ::showHistory)
-                addPanelRow(history, divider = recent.isNotEmpty())
-            }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply {
-                if (recent.isEmpty()) topMargin = dp(12)
-            })
-        }
-        val scroll = ScrollView(context).apply {
-            background = style.background()
-            addView(column, FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
-        }
-        startPage = scroll
-        pageContainer.addView(scroll, FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        val callbacks = linkedMapOf<String, () -> Unit>()
+        val rows = recent.mapIndexed { index, entry ->
+            val id = "recent:$index"
+            callbacks[id] = { openUrl(entry.url) }
+            ReverbBrowserChromeRow(id, entry.label, entry.origin.takeUnless { it == entry.label }, BrowserSymbol.HISTORY.chromeIcon())
+        } + ReverbBrowserChromeRow("history", context.getString(if (recent.isEmpty()) R.string.rc_browser_history else R.string.rc_browser_all_history),
+            context.getString(R.string.rc_browser_history_empty).takeIf { recent.isEmpty() }, BrowserSymbol.HISTORY.chromeIcon())
+        callbacks["history"] = ::showHistory
+        lateinit var content: ReverbBrowserChromeStartPage
+        content = ReverbBrowserChromeStartPage(context, style.reverbTheme, context.getString(R.string.rc_browser_new_tab),
+            context.getString(R.string.rc_browser_recent_visits).takeIf { recent.isNotEmpty() }, rows,
+            inputAllowed = { startPage === content && activeTab === tab && tab.page == null && tab.pageAddress == null &&
+                canPresentPage() && !chromeModalShowing && sitePermissionRequest == null && fileSelection == null },
+            onAction = { id -> callbacks[id]?.invoke() })
+        startPage = content
+        attachStartPage(content)
     }
 
-    private fun historyEntry(entry: BrowserHistory.Entry, action: () -> Unit) =
-        browserEntry(entry.label, entry.origin.takeUnless { it == entry.label }, BrowserSymbol.HISTORY, action)
-
     private fun removeStartPage() {
-        startPage?.let(pageContainer::removeView)
+        val previous = startPage ?: return
         startPage = null
+        pageContainer.removeView(previous)
+        previous.close()
     }
 
     @Suppress("DEPRECATION")
@@ -1330,111 +1249,65 @@ internal class PhoneBrowserView(
         val secure = !address.hasFocus() &&
             !activeTab.addressBinding.isDraft(address.text, activeTab.restoredDraft) && verifiedSiteOrigin() != null
         val icon = if (secure) BrowserSymbol.LOCK else BrowserSymbol.WEB
-        if (siteButton.tag != icon) {
-            siteButton.tag = icon
-            siteButton.setLeadingIcon(context.getDrawable(icon.drawable))
-        }
         val description = when {
             secure -> context.getString(R.string.rc_browser_connection_secure)
             activeTab.pageAddress == null -> context.getString(R.string.rc_browser_no_site)
             else -> context.getString(R.string.rc_browser_connection_unverified)
         }
-        ViewCompat.setStateDescription(siteButton, description)
+        bindSiteAction(ReverbBrowserChromeAction("site", context.getString(R.string.browser_site_information), icon.chromeIcon()), description)
     }
 
-    private fun runPanelAction(action: () -> Unit) {
-        val owner = popup ?: return
-        if (owner.afterDismiss != null) return
-        owner.afterDismiss = action
-        owner.content.expanded(false) { owner.window.dismiss() }
-    }
-
-    private fun dismissPopup() {
-        popup?.apply {
-            afterDismiss = null
-            window.dismiss()
+    /** Content and callback registry only; the shared popup owns its entire presentation and input session. */
+    private class BrowserMenuModel(val kind: ReverbBrowserChromeMenuKind, val title: String) {
+        var heading: String? = null
+        var detail: String? = null
+        var site: ReverbBrowserChromeSite? = null
+        private val navigation = mutableListOf<ReverbBrowserChromeAction>()
+        private val rows = mutableListOf<ReverbBrowserChromeRow>()
+        private val callbacks = linkedMapOf<String, () -> Unit>()
+        private fun register(callback: () -> Unit): String = callbacks.size.toString().also { callbacks[it] = callback }
+        fun navigation(symbol: BrowserSymbol, label: String, enabled: Boolean, callback: () -> Unit) {
+            navigation.add(ReverbBrowserChromeAction(register(callback), label, symbol.chromeIcon(), enabled))
         }
+        fun row(label: String, detail: String? = null, symbol: BrowserSymbol? = null, enabled: Boolean = true, action: () -> Unit) {
+            rows.add(ReverbBrowserChromeRow(register(action), label, detail, symbol?.chromeIcon(), enabled))
+        }
+        fun content() = ReverbBrowserChromeMenuContent(title, heading, detail, navigation.toList(), site, rows.toList())
+        fun dispatch(id: String) { callbacks[id]?.invoke() }
     }
 
-    private fun showPanel(
-        anchor: View, title: String, dispose: () -> Unit = {}, maxWidthDp: Int = 344, inSettings: Boolean = false,
-        fill: NativeGroupLayout.() -> Unit,
-    ) {
-        val settings = browserSettings
-        fun ownerVisible() = if (inSettings) settings != null && settings === browserSettings && canPresentBrowserUi()
-            else canPresentPage() && sitePermissionRequest == null && fileSelection == null
-        dismissPopup()
-        if (!ownerVisible() || !anchor.isAttachedToWindow || !anchor.isShown) {
-            dispose()
-            return
-        }
+    private fun dismissBrowserModal() {
+        pendingModalAction = null
+        val oldPopup = popup
+        popup = null
+        oldPopup?.close()
+        val oldConfirmation = confirmation
+        confirmation = null
+        oldConfirmation?.close()
+    }
+
+    private fun showPanel(anchor: View, model: BrowserMenuModel, ownerAdmission: () -> Boolean = { true }) {
+        val tab = activeTab
+        val web = tab.page
+        val document = tab.pageAddress
+        val operation = tab.loadingOperation
+        fun ownerVisible() = canPresentPage() && sitePermissionRequest == null && fileSelection == null &&
+            activeTab === tab && tab.page === web && tab.pageAddress == document && tab.loadingOperation == operation && ownerAdmission()
+        dismissBrowserModal()
+        if (!ownerVisible() || !hasWindowFocus() || !anchor.isAttachedToWindow || !anchor.isShown) return
         invalidateSharedPage()
-        val group = NativeGroupLayout(context, cornerRadiusDp = 0f).apply {
-            setPaletteImmediately(Color.TRANSPARENT, Color.TRANSPARENT)
-            fill()
-        }
-        val scroll = ScrollView(context).apply {
-            ViewCompat.setAccessibilityPaneTitle(this, title)
-            addView(group, FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
-        }
-        val content = style.appearance.modals.anchoredPanel.createPanel(scroll, style.textDensity, colors)
-        val panelWidth = minOf((width - dp(16)).coerceAtLeast(1), dp(maxWidthDp))
-        val panel = PopupWindow(content, panelWidth, LayoutParams.WRAP_CONTENT, true).apply {
-            content.applyWindowStyle(this)
-            isOutsideTouchable = true
-            inputMethodMode = PopupWindow.INPUT_METHOD_NOT_NEEDED
-        }
-        val owner = BrowserPopup(panel, content)
-        panel.setOnDismissListener {
-            val action = if (popup === owner) {
-                popup = null
-                owner.afterDismiss
-            } else null
-            owner.afterDismiss = null
-            dispose()
-            if (ownerVisible()) action?.invoke()
-        }
+        lateinit var owner: ReverbBrowserChromePopup
+        owner = ReverbBrowserChromePopup(anchor, style.reverbTheme, model.kind, model.content(),
+            canUse = { popup === owner && ownerVisible() },
+            onAction = { id ->
+                if (popup === owner) {
+                    popup = null
+                    if (ownerVisible()) model.dispatch(id)
+                }
+            }, onRetired = { if (popup === owner) popup = null })
         popup = owner
-        val alignStart = anchor === siteButton
-        val rtl = anchor.layoutDirection == View.LAYOUT_DIRECTION_RTL
-        val alignRight = rtl == alignStart
-        content.setAnimationPivot(if (alignRight) 1f else 0f, 0f)
-        content.expanded(true)
-        try {
-            val inset = if (alignRight) -dp(8) else dp(8)
-            panel.showAsDropDown(anchor, inset, dp(4), if (alignStart) Gravity.START else Gravity.END)
-        } catch (_: WindowManager.BadTokenException) {
-            if (popup === owner) {
-                popup = null
-                panel.setOnDismissListener(null)
-                panel.dismiss()
-                dispose()
-            }
-        }
+        owner.show()
     }
-
-    private fun toolbar() = LinearLayout(context).apply {
-        orientation = HORIZONTAL
-        gravity = Gravity.CENTER_VERTICAL
-        setPaddingRelative(dp(4), 0, dp(4), 0)
-    }
-
-    private fun icon(symbol: BrowserSymbol, label: String, action: () -> Unit) =
-        style.icon(symbol.drawable, label, action)
-
-    private fun compactToolbarIcon(symbol: BrowserSymbol, label: String, action: () -> Unit) =
-        style.appearance.buttons.raisedIcon.let { recipe ->
-            style.button("", recipe.copy(surface = recipe.surface.copy(
-                minimumWidthDp = 40, minimumHeightDp = 40,
-            )), action).apply {
-                setLeadingIcon(context.getDrawable(symbol.drawable)?.mutate())
-                contentDescription = label
-                tooltipText = label
-                filterTouchesWhenObscured = true
-            }
-        }
-
-    private fun dp(value: Int) = style.dp(value)
 
     private fun beginSitePermissionRequest(
         tab: Tab,
@@ -1449,7 +1322,7 @@ internal class PhoneBrowserView(
         val origin = browserPermissionOrigin(document, requestedOrigin)
         if (document == null || origin == null || sitePermissionRequests.size >= MAX_PENDING_SITE_PERMISSIONS ||
             fileSelection != null || (!hasWindowFocus() && sitePermissionRequest == null) ||
-            !canPresentPage() || popup != null || cdpInvalidation != null ||
+            !canPresentPage() || chromeModalShowing || cdpInvalidation != null ||
             tab !== activeTab || web !== tab.page || document != tab.pageAddress || tab.loadingFailed ||
             permissions.any { !supportsSitePermission(it) || sitePermissions.choice(origin, it) == BrowserPermissionChoice.BLOCK }) {
             respond(false)
@@ -1497,7 +1370,7 @@ internal class PhoneBrowserView(
 
     @Suppress("DEPRECATION")
     private fun canActOnDocument(tab: Tab, web: WebView, document: String) =
-        tab === activeTab && web === page && canPresentPage() && popup == null && cdpInvalidation == null &&
+        tab === activeTab && web === page && canPresentPage() && !chromeModalShowing && cdpInvalidation == null &&
             document == tab.pageAddress && document == web.url && BrowserAddress.httpsOrigin(document) != null &&
             !tab.loadingFailed && web.certificate != null && (tab.pageReady || document == tab.committedPermissionUrl)
 
@@ -1536,7 +1409,7 @@ internal class PhoneBrowserView(
     private fun resolveSitePermissionWhenVisible() {
         val request = sitePermissionRequest ?: return
         if (request.awaitingAndroid || !canPresentBrowserUi() || !hasWindowFocus()) return
-        if (!ownsSitePermissionDocument(request) || !canPresentPage() || popup != null || cdpInvalidation != null ||
+        if (!ownsSitePermissionDocument(request) || !canPresentPage() || chromeModalShowing || cdpInvalidation != null ||
             request.tab.permissionDenials.blocks(request.permissions) ||
             request.permissions.any { sitePermissions.choice(request.origin, it) == BrowserPermissionChoice.BLOCK }) {
             finishSitePermissionRequest(allowed = false)
@@ -1694,7 +1567,7 @@ internal class PhoneBrowserView(
         settleAttachmentNavigation(tab, web, url)
 
         val manager = downloads ?: return
-        if (tab !== activeTab || !canPresentPage() || !hasWindowFocus() || popup != null ||
+        if (tab !== activeTab || !canPresentPage() || !hasWindowFocus() || chromeModalShowing ||
             cdpInvalidation != null || sitePermissionRequest != null || fileSelection != null) return
         val request = get?.let { BrowserDownloadRequest.from(url, userAgent, disposition, mime, it.cookieOrigin) }
         if (request == null) {
@@ -1714,7 +1587,7 @@ internal class PhoneBrowserView(
 
         fullscreen.dismiss(web)
         browserToolbar.doOnLayout {
-            if (!canConfirm() || !hasWindowFocus() || popup != null || sitePermissionRequest != null ||
+            if (!canConfirm() || !hasWindowFocus() || chromeModalShowing || sitePermissionRequest != null ||
                 fileSelection != null || !menu.isAttachedToWindow || !menu.isShown) return@doOnLayout
             confirmBrowserAction(menu, context.getString(R.string.browser_confirm_download),
                 context.getString(R.string.browser_download_description, request.name, request.sourceOrigin),
@@ -1885,7 +1758,7 @@ internal class PhoneBrowserView(
 
     private fun attachPage(web: WebView) {
         removeStartPage()
-        pageContainer.addView(web, FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        attachRenderer(web)
     }
 
     private fun startLoading(
@@ -1899,7 +1772,7 @@ internal class PhoneBrowserView(
         if (sitePermissionRequest?.tab === tab) cancelSitePermissionRequests()
         if (fileSelection?.web === tab.page) cancelFileSelection()
         tab.page?.let { fullscreen.dismiss(it) }
-        if (tab === activeTab) invalidateSharedPage()
+        if (tab === activeTab) { dismissBrowserModal(); invalidateSharedPage() }
         tab.permissionDenials.clear()
         tab.locationWarning = false
         tab.pageReady = false
@@ -1927,13 +1800,8 @@ internal class PhoneBrowserView(
 
     private fun renderLoadingProgress() {
         val loadingProgress = activeTab.loadingProgress
-        progress.visibility = when {
-            fullscreen.isShowing || tabOverview != null || browserSettings != null -> View.GONE
-            loadingProgress.isLoading -> View.VISIBLE
-            else -> View.INVISIBLE
-        }
-        progress.bind(loadingProgress.value / 100f, colors.primary, controls.outline, density,
-            operationId = activeTab.loadingOperation, terminal = !loadingProgress.isLoading)
+        bindLoading(loadingProgress.value / 100f, activeTab.loadingOperation, loadingProgress.isLoading,
+            !fullscreen.isShowing && tabOverview == null && browserSettings == null)
     }
 
     private fun observeDocumentReadiness(tab: Tab, web: WebView) {
@@ -2012,9 +1880,7 @@ internal class PhoneBrowserView(
             null
         }
         val message = listOfNotNull(locationWarning, activeTab.status, debugFeedback).joinToString("\n")
-        status.text = message
-        status.visibility = if (message.isEmpty() || fullscreen.isShowing || tabOverview != null || browserSettings != null)
-            View.GONE else View.VISIBLE
+        bindBrowserStatus(message, !fullscreen.isShowing && tabOverview == null && browserSettings == null)
     }
 
     private fun failLoading(tab: Tab, message: String) {
@@ -2094,37 +1960,34 @@ internal class PhoneBrowserView(
         fun current() = generation == tab.externalNavigation.generation && canOfferExternalLink(tab, view) &&
             runCatching { view.copyBackForwardList().currentItem?.url }.getOrNull() == source
         post {
-            if (!current() || !hasWindowFocus() || popup != null) return@post
+            if (!current() || !hasWindowFocus() || chromeModalShowing) return@post
             val title = context.getString(R.string.browser_external_link_title)
-            showPanel(menu, title) {
-                addPanelRow(panelHeading(title))
-                addPanelRow(panelDetail(origin))
-                link.target?.let { target ->
-                    addPanelRow(panelAction(context.getString(R.string.browser_external_link_open_app, target.label)) {
-                        post {
-                            if (current() && hasWindowFocus()) {
-                                tab.externalNavigation.clear()
-                                if (!openExternalLink(context, target)) {
-                                    showStatus(context.getString(R.string.browser_external_link_no_app), tab)
-                                    link.fallback?.let { offerExternalLink(tab, view, source, BrowserExternalLink(null, it)) }
-                                }
-                            }
-                        }
-                    }.apply { filterTouchesWhenObscured = true }, divider = true)
-                }
-                link.fallback?.let { fallback ->
-                    addPanelRow(panelAction(context.getString(R.string.browser_external_link_open_site,
-                        BrowserAddress.httpsOrigin(fallback))) {
-                        post {
-                            if (current() && hasWindowFocus()) {
-                                tab.externalNavigation.clear()
-                                openUrl(fallback)
-                            }
-                        }
-                    }.apply { filterTouchesWhenObscured = true }, divider = true)
-                }
-                addPanelRow(panelAction(context.getString(android.R.string.cancel)) {}, divider = true)
+            val model = BrowserMenuModel(ReverbBrowserChromeMenuKind.EXTERNAL_LINK, title).apply {
+                heading = title
+                detail = origin
             }
+            link.target?.let { target ->
+                model.row(context.getString(R.string.browser_external_link_open_app, target.label)) {
+                    post {
+                        if (current() && hasWindowFocus()) {
+                            tab.externalNavigation.clear()
+                            if (!openExternalLink(context, target)) {
+                                showStatus(context.getString(R.string.browser_external_link_no_app), tab)
+                                link.fallback?.let { offerExternalLink(tab, view, source, BrowserExternalLink(null, it)) }
+                            }
+                        }
+                    }
+                }
+            }
+            link.fallback?.let { fallback ->
+                model.row(context.getString(R.string.browser_external_link_open_site, BrowserAddress.httpsOrigin(fallback))) {
+                    post {
+                        if (current() && hasWindowFocus()) { tab.externalNavigation.clear(); openUrl(fallback) }
+                    }
+                }
+            }
+            model.row(context.getString(android.R.string.cancel)) {}
+            showPanel(menu, model, ::current)
         }
     }
 
@@ -2140,7 +2003,7 @@ internal class PhoneBrowserView(
             }
             if (unsupported) {
                 val document = tab.externalNavigation.intercept(address, source, request.isRedirect, now)
-                val link = document?.takeIf { canOfferExternalLink(tab, view) && hasWindowFocus() && popup == null }
+                val link = document?.takeIf { canOfferExternalLink(tab, view) && hasWindowFocus() && !chromeModalShowing }
                     ?.let { browserExternalLink(address) }
                 if (link == null || document == null) {
                     showStatus(context.getString(R.string.browser_external_link_blocked), tab)
@@ -2317,4 +2180,16 @@ internal class BrowserLoadingProgress {
     }
 
     fun end() { isLoading = false }
+}
+
+/** Map existing browser content to canonical shared glyphs; retain resources only for missing glyphs. */
+private fun BrowserSymbol.chromeIcon(): ReverbBrowserChromeIcon = when (this) {
+    BrowserSymbol.BACK -> ReverbBrowserChromeIcon.Shared(ReverbIcon.Back)
+    BrowserSymbol.REFRESH -> ReverbBrowserChromeIcon.Shared(ReverbIcon.Reset)
+    BrowserSymbol.UNDO -> ReverbBrowserChromeIcon.Shared(ReverbIcon.Undo)
+    BrowserSymbol.CLOSE -> ReverbBrowserChromeIcon.Shared(ReverbIcon.Close)
+    BrowserSymbol.ADD -> ReverbBrowserChromeIcon.Shared(ReverbIcon.Add)
+    BrowserSymbol.WEB -> ReverbBrowserChromeIcon.Shared(ReverbIcon.Browser)
+    BrowserSymbol.SETTINGS -> ReverbBrowserChromeIcon.Shared(ReverbIcon.Settings)
+    else -> ReverbBrowserChromeIcon.Resource(drawable)
 }
