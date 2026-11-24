@@ -71,6 +71,14 @@
     "stored_bytes": 842,
     "stored_sha256": "15f11fed19ca001fb07dc9e1c503d8e26ffe372026df485aaa4d8131f7d52d46"
   },
+  "device-install.txt.gz": {
+    "source_bytes": 388,
+    "source_encoding": "identity",
+    "source_path": ".tmp/control-b264-candidate/device/install.txt",
+    "source_sha256": "b616fbd600b1df29b33a6559ba7d9fe35d5612e25c8e88f1b268cc45f2b0c49d",
+    "stored_bytes": 267,
+    "stored_sha256": "0f99768605e62196da1b7a1f89ec7d8a7fffecff1744d32244198d9bb58ec4f1"
+  },
   "device-normal-resume-after.json.gz": {
     "source_bytes": 5673,
     "source_encoding": "identity",
@@ -166,6 +174,78 @@
     "source_sha256": "2e45881618bc7c3cc7f0d0a78bc9bdd900a5a934c0ef2c9db82bbdcfe1206da7",
     "stored_bytes": 1732,
     "stored_sha256": "a0124c9e748997e33082caa498720a0b8b401b92779dc3b805d0e4d5bb201533"
+  },
+  "device-v4-install.txt.gz": {
+    "source_bytes": 125,
+    "source_encoding": "identity",
+    "source_path": ".tmp/control-b264-candidate/device-v4/install.txt",
+    "source_sha256": "b7b8ebf052370bd70d7a9791b53f560755da5162d7664ba65cc40ebd6e8ae905",
+    "stored_bytes": 125,
+    "stored_sha256": "59f972950b249ff6f94492614d9d8b5e61940002ea6d0c7aa5c4427328dcde2f"
+  },
+  "device-v4-network-after.json.gz": {
+    "source_bytes": 6403,
+    "source_encoding": "identity",
+    "source_path": ".tmp/control-b264-candidate/device-v4/network-after.json",
+    "source_sha256": "1e43457d42c526672df4985289a55d8280df39a947c4a19ec2cd9f5aed36134f",
+    "stored_bytes": 1659,
+    "stored_sha256": "2c45e7a892a520b79f85eea582a6869e7c2c3e6ece170ea59689278d277fcd64"
+  },
+  "device-v4-network-before.json.gz": {
+    "source_bytes": 3072,
+    "source_encoding": "identity",
+    "source_path": ".tmp/control-b264-candidate/device-v4/network-before.json",
+    "source_sha256": "c4b8271b141b2eb84906e6bdc10da0769c767f9f1fec51884fc38c6e4a7ce387",
+    "stored_bytes": 1159,
+    "stored_sha256": "dfd7efa25aa584d23a23309250e6c41d4199f80b10673c2f61d550b4e6477430"
+  },
+  "device-v4-network-summary.json.gz": {
+    "source_bytes": 11637,
+    "source_encoding": "identity",
+    "source_path": ".tmp/control-b264-candidate/device-v4/network-summary.json",
+    "source_sha256": "75d12ac38a788fcc4368d383e9a8dc52cf5ce7be93124c752a0303e023c19c1e",
+    "stored_bytes": 2223,
+    "stored_sha256": "4e12468017dbe992ff1805e8091ea5025f4f7e7711687be3054f6aec5ed0bebe"
+  },
+  "device-v4-network-tests.txt.gz": {
+    "source_bytes": 23415,
+    "source_encoding": "identity",
+    "source_path": ".tmp/control-b264-candidate/device-v4/network-tests.txt",
+    "source_sha256": "619755be28795afab673398ab64789661a41c7540dc69e4dfeba7a3247f6a63f",
+    "stored_bytes": 1480,
+    "stored_sha256": "75b02e8e72af004e801d811db11b6db1f2f6f2320b7f4ee1e2dad5ab6240405d"
+  },
+  "device-v4-offline-after.json.gz": {
+    "source_bytes": 6397,
+    "source_encoding": "identity",
+    "source_path": ".tmp/control-b264-candidate/device-v4/offline-after.json",
+    "source_sha256": "1d420de330d6a17a89e806b20dad926cfdf26e45a6db15182a89b3a21a430ead",
+    "stored_bytes": 1690,
+    "stored_sha256": "788bdbab05303befa7e4c845d70b8bcfbbadac3299b8444ba3a458becbe696a5"
+  },
+  "device-v4-offline-before.json.gz": {
+    "source_bytes": 3223,
+    "source_encoding": "identity",
+    "source_path": ".tmp/control-b264-candidate/device-v4/offline-before.json",
+    "source_sha256": "a9cdeba6d491634739c441873e211a0d8e0291c720d4783e25b79dca805cbac5",
+    "stored_bytes": 1179,
+    "stored_sha256": "224daa15b38b2778761f5c1b7bf56eeeb592f4666142b48462490cadad4619d1"
+  },
+  "device-v4-offline-summary.json.gz": {
+    "source_bytes": 11631,
+    "source_encoding": "identity",
+    "source_path": ".tmp/control-b264-candidate/device-v4/offline-summary.json",
+    "source_sha256": "0c7a2c0a992d6085e61b1ed3fa4779988d06113c62a699d060a58fa870b009ee",
+    "stored_bytes": 2302,
+    "stored_sha256": "40fde86943fdca2e244838ecfd57057f8911d8b2a13b7964a78915419ffbf71a"
+  },
+  "device-v4-offline-tests.txt.gz": {
+    "source_bytes": 23335,
+    "source_encoding": "identity",
+    "source_path": ".tmp/control-b264-candidate/device-v4/offline-tests.txt",
+    "source_sha256": "b2bcbfffe7c6726ce0ffde70a62969768d0166040f50685ad9278cac6e9ab7f9",
+    "stored_bytes": 1493,
+    "stored_sha256": "4866912b7532272e16da9558e7e8a1d84a7254bc1660fcb35f36c0a1560176f6"
   },
   "jvm-summary.json.gz": {
     "source_bytes": 83,
@@ -289,11 +369,11 @@
   },
   "verification.json.gz": {
     "kind": "derived independent hash/source/receipt review with attributed original-symbol analysis",
-    "source_bytes": 15017,
+    "source_bytes": 26462,
     "source_encoding": "identity",
     "source_path": null,
-    "source_sha256": "97a2cec0347ce062c621e607cb15ca8de8f473f3ba969882c94bdeafbf336942",
-    "stored_bytes": 3679,
-    "stored_sha256": "d49db6e1b8dda5609cb5625d292661b1148124a74c95545742b10d0a0d3f46b7"
+    "source_sha256": "b2310e568b059913883642eb9b906a0a0d1631730b600230f1b8607944185335",
+    "stored_bytes": 5970,
+    "stored_sha256": "a6e589261c3b5a3be3804aba45efcd9b7ea9c816019b190a21a2ee82c6182eeb"
   }
 }

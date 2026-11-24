@@ -1,9 +1,9 @@
 # b264 integrated candidate: artifacts and bounded runtime evidence
 
 The b264 app has a completed build, passing signed packaging audits, bounded
-common-v3 compatibility reviews, a normal-resume functional pass and a bounded
-physical IME pass. Its offline run **failed**. Production readiness and
-performance remain unqualified.
+observer compatibility reviews, and normal-resume, offline, public-network and
+physical IME functional passes within the scopes below. The earlier v3 offline
+failure remains preserved. Production readiness and performance remain unqualified.
 
 ## Build and signed artifacts
 
@@ -37,7 +37,7 @@ were independently matched. Its signing-location and key-custody statements
 remain coordinator provenance, not facts proven by a signature. This archive
 does not establish installation of the production candidate.
 
-## Common-v3 observer compatibility
+## Observer compatibility
 
 Private observer `06c271ba8a985b04c7e646585c80901e232c9263b831467edd23af435b05159d`
 and physical observer `360d221fed558d0c79c29c5b504a17b4b89cba3f8993a3143bfdb588021de954`
@@ -59,17 +59,36 @@ on `app/build`. These static checks do not establish access, invocation kind,
 reflection, body equivalence, runtime admission, IME, rendering or performance.
 The invalid v2 observer remains invalid; these results do not rehabilitate it.
 
+The later **private v4** observer is
+`cb2aa0ed89354fbf7586daf718d7f32cba7b5c21c608ffc697d001bff896511b`, with
+harness source and build base `202e6ec268e5a092b7e00044be82fbf5bab67183`.
+Its test-only change selects the New tab create action within the visible Tabs
+pane, outside the scrollable tab list. The signed app remains `81b4d8f8…` at
+source `4eb949c` with library b264. The [final static packet](../common-observer-compatibility/README.md),
+committed as `fc4f7bd`, binds v4 to this app with zero duplicate/missing symbols,
+the same 56-type/52-method/15-field original-identity review and five unverified
+hidden framework methods. All nine packet hashes and the exact v4 runtime
+bindings were checked for this archive; static analysis was not rerun.
+
+`device-install.txt.gz` preserves the initial app/v3-private installation
+hashes and success records. `device-v4-install.txt.gz` preserves the later
+v4-private test APK hash and successful installation. These are QA installs,
+not evidence that the production candidate was installed.
+
 ## Actual CM results
 
-All runs below use this signed QA app. Normal/offline use the exact **v3 private**
-observer; physical IME uses the **v3 physical** observer. The terminal streams
-verify app/test hashes, certificate and target source.
+All runs below use the same signed QA app. Each terminal stream verifies its
+actual app/test hashes, certificate and target source. Observer generations
+remain explicit; the passing normal-resume test was not rerun after a test-only
+selector repair.
 
-| Selection | Result | Phases | Cleanup |
-| --- | --- | ---: | --- |
-| Normal resume | 1 pass, 4.768 seconds | 26 | Four Activities; display 286 released |
-| Offline | 1 test / 1 failure, 4.615 seconds | 12 | One Activity; display 287 released |
-| Physical IME binding/direct protocol | 1 pass, 2.681 seconds | 6 | One Activity; owned cleanup; selected IME unchanged |
+| Selection | Observer | Result | Phases | Cleanup |
+| --- | --- | --- | ---: | --- |
+| Normal resume | Private v3 | 1 pass, 4.768 seconds | 26 | Four Activities; display 286 released |
+| Offline, historical failure | Private v3 | 1 test / 1 failure, 4.615 seconds | 12 | One Activity; display 287 released |
+| Physical IME binding/direct protocol | Physical v3 | 1 pass, 2.681 seconds | 6 | One Activity; owned cleanup; selected IME unchanged |
+| Offline | Private v4 | 1 pass, 6.348 seconds | 15 | One Activity; display 288 released |
+| Public network | Private v4 | 1 pass, 3.868 seconds | 15 | One Activity; display 289 released |
 
 Normal resume is an explicit post-onboarding fixture: synthetic draft retention
 across Activity recreation, Undo, and preference Apply persistence/restoration
@@ -78,14 +97,31 @@ process-death recovery. Its phase interval is uptime `396688718..396693448`.
 Primary endpoints changed; its metadata does not report an external primary
 request, but **isolation remains not established**.
 
-Offline completed the provider-draft Undo, request dependency/Undo, opted-out
+The historical v3 offline run completed provider-draft Undo, request dependency/Undo, opted-out
 integration and rejected-navigation/empty-history milestones, then failed with
-`Ambiguous semantic ACTION: rc_browser_new_tab`. This is an observed test failure;
-the coordinator reports a harness repair in progress. The selector ambiguity
-does not independently establish an app action/security defect, and no repaired
-harness pass is included. Its endpoint samples are unchanged, with no external
-primary request reported; isolation still remains unproven. Command exit 0 does
-not override the explicit JUnit failure.
+`Ambiguous semantic ACTION: rc_browser_new_tab`. Its complete failure receipt
+remains unchanged; the later v4 pass does not turn that invocation into a pass.
+The selector ambiguity did not independently establish an app action/security
+defect. Command exit 0 does not override its explicit JUnit failure.
+
+The v4 offline run additionally completes new-tab creation, closing the current
+tab while restoring the preceding draft, and closing the last tab/returning Home.
+It verifies provider switching and hidden-draft Undo, request/overlay preference
+dependency and Undo, opted-out integrations, and rejected HTTP navigation with
+empty start-page history. It does not exercise sessions, external navigation,
+provider grants, permission screens or the History popup. All 15 phases are
+present, uptime `397167062..397173397`, with owned cleanup. Endpoint samples
+changed without a reported external primary request; isolation remains unproven.
+
+The v4 network run completes one public HTTPS document (`https://example.com/`),
+observed title/address/security state, same-document fragment history, app Back,
+tab switching/removal and renderer/history restoration. It observes the saved
+visit on the start page, closes tabs and returns Home, leaving one public saved
+visit in QA data. **Forward uses the real renderer's public history API**;
+this does not qualify the Forward UI popup/action, History popup, cross-document
+navigation or redirects. All 15 phases are present, uptime
+`397238142..397241900`, with owned cleanup. Endpoint samples are unchanged and
+no external primary request is reported; isolation still remains not established.
 
 Physical IME runs on display 0 and verifies actual editor binding/visibility,
 then direct app InputConnection composing replacement, selection/commit/delete,
@@ -94,13 +130,14 @@ phases are present, with owned cleanup and unchanged selected IME. The receipt
 explicitly records **keyboard-origin composition was not exercised**. Before/after
 metadata contains point samples only; no interval isolation is established.
 
-Network, keyboard-origin composition, paired performance and active recovery
-evidence are not included at this checkpoint. Test durations are not performance results.
+Keyboard-origin composition, broader browser UI/cross-document coverage, paired
+performance and active recovery remain unqualified. Root owns the performance
+measurements; no conclusion is inferred from an in-flight capture or these test durations.
 Prior 52e/a39 failures remain in their original archives.
 
 ## Receipt integrity and retained inputs
 
-[manifest.json](manifest.json) binds **37 compressed receipts** to source paths,
+[manifest.json](manifest.json) binds **47 compressed receipts** to source paths,
 sizes and SHA-256 hashes, including complete runtime streams and before/after
 reductions. `verification.json.gz` contains derived checks and explicit limits.
 Raw evidence, signed/unsigned APKs and full mappings remain in the coordinator's

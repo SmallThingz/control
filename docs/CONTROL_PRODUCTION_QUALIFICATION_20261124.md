@@ -13,17 +13,23 @@ The b264 candidate at Control `4eb949c` now has a completed **11m 51s** app
 build with all 434 captured inputs matching source and an unchanged-source
 receipt. Archived XML confirms **549 JVM passes in 81 suites**, QA lint
 **0 errors / 151 warnings**. Signed QA `81b4d8f8…` and production candidate
-`e0b94b3f…` pass saved signature/packaging audits. Both exact common-v3 observer
-pairings pass bounded symbolic/original-identity checks; five hidden framework
-methods remain unverified per runner. [Current b264 app evidence](qa/20261124-control-app/b264-integrated-candidate/README.md)
+`e0b94b3f…` pass saved signature/packaging audits. Exact private-v4 and physical-v3
+observer pairings pass [bounded static checks](qa/20261124-control-app/common-observer-compatibility/README.md);
+five hidden framework methods remain unverified per runner. [Current b264 app evidence](qa/20261124-control-app/b264-integrated-candidate/README.md)
 preserves full source, signing, audit and compatibility provenance.
 
 - **Normal resume passes one CM test**, 4.768 seconds, all 26 phases and
   display 286 cleanup. This covers post-onboarding draft recreation/Undo and
   preference persistence/restoration, not full fresh onboarding or process death.
-- **Offline fails one CM test** at `Ambiguous semantic ACTION:
-  rc_browser_new_tab`, with all 12 phases and display 287 cleanup. A harness
-  repair is in progress; no repaired-harness result is accepted here.
+- **Offline passes one CM test with private v4**, 6.348 seconds, all 15 phases
+  and display 288 cleanup. Observer `cb2aa0ed…` uses harness/build source
+  `202e6ec`; signed app `81b4d8f8…`, app source `4eb949c` and library b264 are
+  unchanged. The earlier v3 ambiguous-New-tab failure remains archived intact.
+- **Public network passes one CM test with the same private v4**, 3.868 seconds,
+  all 15 phases and display 289 cleanup. Coverage includes one public HTTPS
+  page, same-document history, app Back and tab restoration. Forward uses the
+  renderer API; the Forward UI popup, History popup, cross-document navigation
+  and redirects remain outside this result.
 - **Physical IME binding/direct protocol passes one CM test**, 2.681 seconds,
   six phases, owned cleanup and unchanged selected IME, using common-v3 physical
   observer `360d221f…`. Binding/visibility and direct InputConnection composing,
@@ -35,9 +41,10 @@ preserves full source, signing, audit and compatibility provenance.
   are archived in the [library evidence](qa/20261124-cloud-probe/evidence-b264/README.md).
 
 Primary isolation remains **not established** for these app and library runs.
-Keyboard-origin composition, network, paired performance and active recovery remain
-separate qualifications. The production candidate's installation is not
-established here; **production readiness is not accepted**.
+Keyboard-origin composition, broader browser UI/cross-document coverage, paired
+performance and active recovery remain separate qualifications. No performance
+conclusion follows from the coordinator's in-flight capture. The production
+candidate's installation is not established here; **production readiness is not accepted**.
 
 [Baseline/common-observer artifacts](qa/20261124-control-app/performance/baseline-artifacts/README.md)
 retain the baseline build, v2 collision failure and earlier bounded v3 checks.
