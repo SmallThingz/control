@@ -98,6 +98,23 @@ internal fun <Installed, Result : Any> queryRemoteAndroidMcpProviders(
     return results
 }
 
+/** A completed mutating call cannot become a pre-dispatch failure when final admission is lost. */
+internal fun <T> completeAndroidMcpRouteOperation(
+    unknownOnFinalAdmissionFailure: Boolean,
+    operation: () -> T,
+    finalAdmission: () -> Unit,
+): T {
+    // Access, discovery, and RPC failures retain their existing classification.
+    val result = operation()
+    try {
+        finalAdmission()
+    } catch (failure: Exception) {
+        if (unknownOnFinalAdmissionFailure) throw AndroidMcpException("provider_outcome_unknown")
+        throw failure
+    }
+    return result
+}
+
 internal class AndroidMcpEnableRequest internal constructor(
     internal val selection: AndroidMcpSelection,
     val consent: PendingIntent?,
@@ -351,7 +368,7 @@ internal class AndroidMcpClient private constructor(private val context: Context
     ): JSONObject {
         val id = UUID.randomUUID().toString()
         val message = AndroidMcpProtocol.request(method, id, BuildConfig.VERSION_NAME, params)
-        return withRoute(route, isAllowed) { binding, admit ->
+        return withRoute(route, isAllowed, unknownOnFinalAdmissionFailure = method == "tools/call") { binding, admit ->
             if (!binding.access(admit)) denied()
             val discoverId = UUID.randomUUID().toString()
             val discovery = AndroidMcpProtocol.request("server/discover", discoverId, BuildConfig.VERSION_NAME, JSONObject())
@@ -364,6 +381,7 @@ internal class AndroidMcpClient private constructor(private val context: Context
     private fun <T> withRoute(
         route: AndroidMcpRoute,
         isAllowed: () -> Boolean,
+        unknownOnFinalAdmissionFailure: Boolean = false,
         operation: (AndroidMcpBinder, (() -> Unit) -> Unit) -> T,
     ): T {
         requireUnlocked()
@@ -379,9 +397,11 @@ internal class AndroidMcpClient private constructor(private val context: Context
                     send()
                 }
             }
-            val result = operation(binding, admit)
-            admit {}
-            result
+            completeAndroidMcpRouteOperation(
+                unknownOnFinalAdmissionFailure,
+                operation = { operation(binding, admit) },
+                finalAdmission = { admit {} },
+            )
         }
     }
 
