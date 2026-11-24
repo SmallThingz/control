@@ -60,6 +60,12 @@ they do not establish a fix for the preserved IME failure. Client and
 PhoneSession query-budget work and test reruns remain in progress. The
 coordinator continues qualification, with performance and active recovery open.
 
+That handoff is historical. The later [physical-v7 observer build](../physical-floating-v7/README.md)
+passes on source `7bab758`, with device execution still pending at its handoff.
+Client/PhoneSession budget and fixture integrations have advanced, and JVM v2
+is starting. Neither later stage changes this failed build result or extends
+the earlier 595-test pass to untested source.
+
 [verification.json](verification.json) separates reproduced hashes/counts from
 coordinator reports. [manifest.json](manifest.json) binds exact source and
 archived bytes; gzip members are lossless. No APK, large compiled output, source

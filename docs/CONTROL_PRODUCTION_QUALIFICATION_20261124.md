@@ -26,11 +26,24 @@ log/result and subsequent three-directory generated-release-copy cleanup receipt
 are retained. The cleanup inventory totals **200,149,176 bytes** and excludes
 Gradle caches, native compiler outputs, canonical runtimes and the QA variant.
 
-At root's **`7bab758`** handoff, new feature code is implemented but **not
-device-verified**. The 595-test snapshot predates native legacy defaults
-`9733543` and empty-cursor fix `0997ffb`; physical changes `d33a909` / `7bab758`
-remain unbuilt. Client/PhoneSession query-budget work and test reruns are pending.
+New feature code is implemented but **not device-verified**. The 595-test
+snapshot remains bound to `2a4d310`, before native legacy defaults `9733543`,
+empty-cursor fix `0997ffb` and later budget changes. Root has integrated client
+`ae738da`, PhoneSession `1c79a23` (origin `515e928`) and fixture `1d7e829`
+(origin `3bb9156`). JVM v2 is starting in `.tmp/control-plugin-candidate-v2`;
+no result is included yet, and the new main build is planned after it passes.
 The coordinator is still working; performance and active recovery remain open.
+
+The [physical-v7 observer build](qa/20261124-control-app/physical-floating-v7/README.md)
+now **passes in 3m 14s**, exit 0 with unchanged source **`7bab758`**; all 543
+captured input hashes match. Signed observer **`2176278e…`**, **832,289 bytes**,
+has a reverified matching QA signature and a symbolic ABI pass against old
+app **`9beca481…`**, with zero missing types/methods/fields and five hidden
+framework methods still unverified. Root reports upload and phone-hash
+verification, **not installation or execution yet**. Shared-ABI trace generation
+was still in progress and is not archived as completed. This establishes build
+status for the physical source changes, not a fix for the preserved v6 failure
+or any new-feature device, performance or recovery qualification.
 The [four-artifact relocation receipt](qa/20261124-control-app/discovery-candidate-signing/artifact-relocation-fourth.json)
 records verified RD retention of old APKs before exact cloud duplicate removal;
 these artifacts are retained, not lost. These JVM receipts make no new-feature

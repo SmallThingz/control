@@ -1,0 +1,57 @@
+{
+  "schema": 1,
+  "scope": "Retained local v7 artifacts; none copied into Git. Hashes identify these files, not completed shared-ABI trace verification.",
+  "files": {
+    "control-physical-floating-test.apk": {
+      "bytes": 832289,
+      "sha256": "2176278ef6f70b31a291cde4fc09e2c5439da5aae2b904548be32d6772307796",
+      "path": ".tmp/control-common-physical-floating-v7/control-physical-floating-test.apk"
+    },
+    "control-physical-floating-test.apk.idsig": {
+      "bytes": 13699,
+      "sha256": "79f55152a196352d71d25d2f43921c1a44cba5a9b1ac8ab4b41edde408dcc8ee",
+      "path": ".tmp/control-common-physical-floating-v7/control-physical-floating-test.apk.idsig"
+    },
+    "compiled-models.tar.gz": {
+      "bytes": 144636,
+      "sha256": "1a77e6ffcdfc316f7278582bc9c1d2db4fa2498e0cd9e54947823e0c60297988",
+      "path": ".tmp/control-common-physical-floating-v7/compiled-models.tar.gz"
+    },
+    "mapping.txt.gz": {
+      "bytes": 179914,
+      "sha256": "5cd1e3e76e452736b4c6f0e830766b17baac3f5403d41ab10c2f7ca40420d591",
+      "path": ".tmp/control-common-physical-floating-v7/mapping.txt.gz",
+      "decoded": {
+        "bytes": 1494616,
+        "sha256": "ac14180494c893cb0ec6e4bcd1ab0bc9881ae3a304f7badca50b8d08cfcf4c36"
+      }
+    },
+    "configuration.txt.gz": {
+      "bytes": 1279,
+      "sha256": "4763c0a0a7df83e9957ce982831830324aeaf2f0120d1cc28590e6ccd1103836",
+      "path": ".tmp/control-common-physical-floating-v7/configuration.txt.gz",
+      "decoded": {
+        "bytes": 3776,
+        "sha256": "60c848674b90bae39766af9b3d7d8e665e9910085e898f128d63163b6ae79807"
+      }
+    },
+    "seeds.txt.gz": {
+      "bytes": 93975,
+      "sha256": "3ad5e9dd76c714bc889bbface61d3c2fc0a9bc988b720cf51b1b7b426f04e1c2",
+      "path": ".tmp/control-common-physical-floating-v7/seeds.txt.gz",
+      "decoded": {
+        "bytes": 658519,
+        "sha256": "c32b7e32469cbeca35b449efe0529051fc754f4fe032892d66052a0131cb55f5"
+      }
+    },
+    "usage.txt.gz": {
+      "bytes": 251,
+      "sha256": "36e26f12c11a5b887dacd876319d74995ab4821ed75274518daa7e2719a27833",
+      "path": ".tmp/control-common-physical-floating-v7/usage.txt.gz",
+      "decoded": {
+        "bytes": 751,
+        "sha256": "ed9359c57d2af350a74eee3f483ff874c206c90495fbb7e96a19b9988405d459"
+      }
+    }
+  }
+}

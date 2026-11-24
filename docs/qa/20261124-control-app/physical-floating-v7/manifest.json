@@ -1,0 +1,75 @@
+{
+  "schema": 1,
+  "scope": "Completed build and symbolic ABI receipts only; shared-ABI trace and device execution not included. Excludes manifest itself.",
+  "files": {
+    "artifact-identity.json": {
+      "bytes": 198,
+      "sha256": "224bef25c918ef1e1d4915efb70ab61bd90b8a43399fe9503e59bbcde9832aed",
+      "kind": "lossless_original_evidence",
+      "source": ".tmp/control-common-physical-floating-v7/artifact-identity.json",
+      "source_bytes": 198,
+      "source_sha256": "224bef25c918ef1e1d4915efb70ab61bd90b8a43399fe9503e59bbcde9832aed",
+      "encoding": "identity"
+    },
+    "build-result.json": {
+      "bytes": 103,
+      "sha256": "154da694bc1f5a59c804905cbd03b07485bb1a5a2782a738f16d5a9fd75ecd0f",
+      "kind": "lossless_original_evidence",
+      "source": ".tmp/control-common-physical-floating-v7/build-result.json",
+      "source_bytes": 103,
+      "source_sha256": "154da694bc1f5a59c804905cbd03b07485bb1a5a2782a738f16d5a9fd75ecd0f",
+      "encoding": "identity"
+    },
+    "signer-verification.txt": {
+      "bytes": 1044,
+      "sha256": "9ee9a1f5f8bd612e7ef194e18ff80cc39a21d22b72d8185c86e65c2e6d8b5fe4",
+      "kind": "lossless_original_evidence",
+      "source": ".tmp/control-common-physical-floating-v7/signer-verification.txt",
+      "source_bytes": 1044,
+      "source_sha256": "9ee9a1f5f8bd612e7ef194e18ff80cc39a21d22b72d8185c86e65c2e6d8b5fe4",
+      "encoding": "identity"
+    },
+    "candidate-abi.json": {
+      "bytes": 2879,
+      "sha256": "5091a4ee7c0008a4be13edf661a01c675a18161e6228f3590791d1df9c3be530",
+      "kind": "lossless_original_evidence",
+      "source": ".tmp/control-common-physical-floating-v7/candidate-abi.json",
+      "source_bytes": 2879,
+      "source_sha256": "5091a4ee7c0008a4be13edf661a01c675a18161e6228f3590791d1df9c3be530",
+      "encoding": "identity"
+    },
+    "source-before.json.gz": {
+      "bytes": 26957,
+      "sha256": "73a8494bc078fd2828a06b9cf38713fe134b56259337b935a535e091630f9ac4",
+      "kind": "lossless_original_evidence",
+      "source": ".tmp/control-common-physical-floating-v7/source-before.json",
+      "source_bytes": 72423,
+      "source_sha256": "45796d907c64e429864d8e0eef5a83d7d4d9058493e0e3a125694cc6bfd02236",
+      "encoding": "gzip"
+    },
+    "build.log.gz": {
+      "bytes": 1833,
+      "sha256": "c3384f9cacf366566b37a1b7ea216d62a6649d1595cd436fc89746edd65e5b3c",
+      "kind": "lossless_original_evidence",
+      "source": ".tmp/control-common-physical-floating-v7/build.log",
+      "source_bytes": 7523,
+      "source_sha256": "547ff1395d83b63fa296dc01f1aa66bf87b0ae8be25dd3bb76b0c0145c2be7b9",
+      "encoding": "gzip"
+    },
+    "local-artifacts.json": {
+      "bytes": 2297,
+      "sha256": "31847efb0ef534c8c85ab6cb2193309851bcc6f76cc63f0765a07b9fd6785827",
+      "kind": "authored_documentation"
+    },
+    "verification.json": {
+      "bytes": 2462,
+      "sha256": "226c55c23d64d1e64f41cbd41bd0840988804b4cd649c7ebb0600da0696f3719",
+      "kind": "authored_documentation"
+    },
+    "README.md": {
+      "kind": "authored_documentation",
+      "bytes": 4250,
+      "sha256": "83b911e23da31dc0a1cb6df546f662d092840ca75847ffcf2ea66ac49c29ffae"
+    }
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "schema": 1,
+  "scope": "Read-only retained evidence, Git input matching and APK signature verification. No build/compiler/device action or test rerun.",
+  "source_revision": "7bab758f27b391598d775cc8bee8c25c12b58bca",
+  "captured_inputs_matched_to_commit": 543,
+  "build_result": {
+    "exit_code": 0,
+    "source_unchanged": true,
+    "finished_utc": "2026-11-24T16:46:15.100884+00:00"
+  },
+  "log_duration": "3m 14s",
+  "signed_test_apk": {
+    "bytes": 832289,
+    "sha256": "2176278ef6f70b31a291cde4fc09e2c5439da5aae2b904548be32d6772307796"
+  },
+  "raw_apk_independently_rehashed": false,
+  "signature_reverified": {
+    "exit_code": 0,
+    "certificate_sha256": "52e99e059ac6720c9e09ff33766dca5eb90d97cead0ffa3566c60f18c7d01654",
+    "apksigner_jar_sha256": "2defad215d7ff52968a409cde528cdaef7918b115e276b8e3378ca7a178e4180"
+  },
+  "candidate_abi_pairing": {
+    "app_sha256": "9beca4817e478905cc541a1e2905eee2cf16d45b8aff810d25f121223067b499",
+    "test_sha256": "2176278ef6f70b31a291cde4fc09e2c5439da5aae2b904548be32d6772307796",
+    "passed": true,
+    "missing_types": 0,
+    "missing_methods": 0,
+    "missing_fields": 0,
+    "hidden_framework_methods_unverified": 5,
+    "scope": "DEX symbolic type/member presence with superclass/interface lookup; not access, invocation kind, reflection or execution"
+  },
+  "compiled_archive_inventory": {
+    "members": 59,
+    "regular_files": 50,
+    "classfiles": 42,
+    "xml_models": 8
+  },
+  "shared_abi_trace_verification_included": false,
+  "shared_abi_trace_scope": "Coordinator reported trace generation still in progress. No shared-abi-generated file copied or completion inferred.",
+  "device_stage": {
+    "source": "Coordinator report at this archive handoff",
+    "uploaded_and_phone_hash_verified": true,
+    "installed": false,
+    "executed": false,
+    "device_receipt_file_supplied": false
+  },
+  "feature_stage": {
+    "client_budget_integrated": "ae738da",
+    "phone_session_integrated": "1c79a23 (origin 515e928)",
+    "fixture_integrated": "1d7e829 (origin 3bb9156)",
+    "jvm_v2": "started; no result included",
+    "main_app_build": "planned after JVM v2 passes"
+  },
+  "qualification": {
+    "observer_build": "passed",
+    "symbolic_abi_against_old_app": "passed_with_limits",
+    "prior_physical_ime_failure_fixed": "not_established",
+    "new_feature_device_qualification": "not_established",
+    "performance": "not_established",
+    "active_recovery": "not_established"
+  }
+}
