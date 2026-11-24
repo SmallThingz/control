@@ -121,12 +121,10 @@ internal class AgentRequestOverlay(
         check(!attached)
         val placement = ReverbRequestWindowPlacement.forAvailableWidth(
             app.resources.displayMetrics.widthPixels, app.resources.displayMetrics.density)
-        val params = WindowManager.LayoutParams(placement.width, placement.height,
+        val params = placement.windowParameters(
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
             PixelFormat.TRANSLUCENT).apply {
-            gravity = placement.gravity
-            y = placement.y
             title = app.getString(R.string.agent_requests_title)
         }
         try {
