@@ -121,8 +121,9 @@ reuse the manual task or freeze its observed origin/scale as future defaults.
    delayed launch pending. Recheck actual initial placement, scale and fit for the
    instrumented route; the manual result is not an instrumented pass.
 4. The runner withholds the app window before real `onCreate`, checks physical
-   display, public multi-window (not PiP), **the one selected tuple**, delivers
-   app `onCreate` exactly once, checks again, attaches the recorder, emits
+   display, focusability flags and **the one selected tuple**, delivers app
+   `onCreate` exactly once, reasserts withholding, then checks the same geometry
+   and the now-initialized public multi-window/not-PiP flags. It attaches the recorder, emits
    `physical_float_before_visible`, and permits app-window visibility. The
    individual creation rendezvous is 15 seconds, not an overall test timeout.
    Origin is observed, not forced. All input still requires current owned focus;
@@ -147,6 +148,32 @@ the bare command is unqualified for the required usable geometry and is neither
 the preferred route nor a fallback when the explicit-bounds launch fails.
 
 ## Precise remaining limits
+
+The original physical-v6 IME attempt failed before reveal; preserve its 18,927-byte
+raw transcript SHA-256 `f33cbb6af5d4193919df81d06960348522e79118c1a16f4c924111a9c179e92b`.
+It did not record actual geometry, so the historical bounds cannot be inferred.
+A source-backed harness defect is sufficient to reject an otherwise valid launch:
+[Instrumentation.callActivityOnCreate](https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-16.0.0_r1/core/java/android/app/Instrumentation.java#1519)
+calls `Activity.performCreate`, which initializes cached multi-window/PiP flags
+before app `onCreate` and resets client visibility afterward
+([Activity source](https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-16.0.0_r1/core/java/android/app/Activity.java#9142)).
+The runner's old pre-super check read those flags too early. The prospective fix
+checks them after framework initialization and before reveal; exact geometry,
+display and focusability checks remain both before and after creation. A failed
+pre-check remains failed even if post-create observations match.
+
+`physical_float_window_observed` now records pre/post-create stage, task, bounds,
+pixel dimensions, configuration density/dp dimensions, display/rotation, window
+flags, multi-window and PiP values, including after a failed pre-check when app
+creation returns normally. The first rejection is retained in final results and
+in `physical_float_validation_failed`; its exception includes observed values.
+There is no public numeric windowing-mode getter used here; external mode-5 proof
+is still required. [WindowMetricsController](https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-16.0.0_r1/core/java/android/window/WindowMetricsController.java#81)
+reads bounds/density from the associated context configuration, independently of
+the cached Activity mode flags. Those metrics are configuration evidence, not
+presentation proof; the new receipts must establish actual OEM pre/post values.
+The unchanged 11-method non-UI suite adds staged-mode and failed-pre-check
+regressions. This revised Java has not been compiled or run by this worker.
 
 `Activity.setVisible(false)` withholds the app's main window, not necessarily the
 system/OEM starting preview. The instrumented helper route still requires actual

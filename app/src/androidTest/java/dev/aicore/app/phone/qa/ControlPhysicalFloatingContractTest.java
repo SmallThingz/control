@@ -49,29 +49,47 @@ public final class ControlPhysicalFloatingContractTest {
         List<String> calls = new ArrayList<>();
         ControlPhysicalRunner.guardedCreate(() -> calls.add("hide"),
                 () -> { calls.add("validate"); throw new IllegalStateException("wrong layout"); },
-                () -> calls.add("create"), () -> calls.add("reveal"), error -> calls.add("dispose"));
-        assertEquals(Arrays.asList("hide", "validate", "create", "dispose"), calls);
+                () -> calls.add("create"), () -> calls.add("observe_after"),
+                () -> calls.add("reveal"), error -> {
+                    assertEquals("wrong layout", error.getMessage()); calls.add("dispose");
+                });
+        assertEquals(Arrays.asList("hide", "validate", "create", "hide", "observe_after", "dispose"), calls);
     }
 
-    @Test public void geometryChangedByCreateCannotReveal() {
-        List<String> calls = new ArrayList<>(); int[] validations = {0};
-        ControlPhysicalRunner.guardedCreate(() -> calls.add("hide"), () -> {
-            calls.add("validate"); if (++validations[0] == 2) throw new IllegalStateException("changed");
-        }, () -> calls.add("create"), () -> calls.add("reveal"), error -> calls.add("dispose"));
-        assertEquals(Arrays.asList("hide", "validate", "create", "validate", "dispose"), calls);
+    @Test public void geometryChangedByCreateCannotReveal() throws Exception {
+        ControlPhysicalRunner.FloatingReference ref = ControlPhysicalRunner.FloatingReference.parse(reference().toString());
+        for (int[] observed : new int[][] {{1831, 1, 0}, {1830, 0, 0}, {1830, 1, 1}}) {
+            List<String> calls = new ArrayList<>();
+            ControlPhysicalRunner.guardedCreate(() -> calls.add("hide"), () -> {
+                assertTrue(ref.matchesWindow(1220, 1830, 464, 3, false, false, false)); calls.add("validate_before");
+            }, () -> calls.add("create"), () -> {
+                calls.add("validate_after");
+                if (!ref.matchesWindow(1220, observed[0], 464, 3, true, observed[1] == 1, observed[2] == 1))
+                    throw new IllegalStateException("changed geometry or invalid initialized mode");
+            }, () -> fail("reveal"), error -> calls.add("dispose"));
+            assertEquals(Arrays.asList("hide", "validate_before", "create", "hide", "validate_after", "dispose"), calls);
+        }
     }
 
-    @Test public void successfulCreateRevealsOnlyAfterBothValidations() {
+    @Test public void successfulCreateRevealsOnlyAfterBothValidations() throws Exception {
         List<String> calls = new ArrayList<>();
-        ControlPhysicalRunner.guardedCreate(() -> calls.add("hide"), () -> calls.add("validate"),
-                () -> calls.add("create"), () -> calls.add("reveal"), error -> fail("Unexpected rejection"));
-        assertEquals(Arrays.asList("hide", "validate", "create", "validate", "reveal"), calls);
+        ControlPhysicalRunner.FloatingReference ref = ControlPhysicalRunner.FloatingReference.parse(reference().toString());
+        boolean[] cachedMultiWindow = {false}; // AOSP initializes this inside performCreate, not before Instrumentation's hook.
+        assertFalse(ref.matchesWindow(1220, 1830, 464, 3, true, cachedMultiWindow[0], false)); // v6's early gate rejects
+        assertFalse(ref.matchesWindow(1220, 1831, 464, 3, false, false, false)); // pre-create size is still strict
+        ControlPhysicalRunner.guardedCreate(() -> calls.add("hide"), () -> {
+            assertTrue(ref.matchesWindow(1220, 1830, 464, 3, false, cachedMultiWindow[0], false)); calls.add("validate_before");
+        }, () -> { calls.add("create"); cachedMultiWindow[0] = true; }, () -> {
+            assertTrue(ref.matchesWindow(1220, 1830, 464, 3, true, cachedMultiWindow[0], false)); calls.add("validate_after");
+        }, () -> calls.add("reveal"), error -> fail("Unexpected rejection"));
+        assertEquals(Arrays.asList("hide", "validate_before", "create", "hide", "validate_after", "reveal"), calls);
     }
 
     @Test public void appCreateExceptionIsNotRelabelledAsGeometrySuccess() {
         try {
             ControlPhysicalRunner.guardedCreate(() -> {}, () -> {},
                     () -> { throw new IllegalStateException("app failed"); },
+                    () -> fail("post-create validation after app exception"),
                     () -> fail("reveal"), error -> fail("app exception swallowed"));
             fail("app failure swallowed");
         } catch (IllegalStateException expected) { assertEquals("app failed", expected.getMessage()); }

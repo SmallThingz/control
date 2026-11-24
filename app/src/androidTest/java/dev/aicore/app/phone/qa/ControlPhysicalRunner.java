@@ -50,6 +50,7 @@ public final class ControlPhysicalRunner extends AndroidJUnitRunner {
     private Activity primary; // main writes; published by created latch
     private int primaryTaskId = -1; // retained identity after Android destroys the Activity
     private int rejectedCreations;
+    private boolean windowFailureRecorded;
 
     @Override public void onCreate(Bundle arguments) {
         String stage = "physical_contract_verification";
@@ -125,8 +126,8 @@ public final class ControlPhysicalRunner extends AndroidJUnitRunner {
         try {
             guardedCreate(() -> activity.setVisible(false), () -> {
                 if (!admitted) throw new IllegalStateException("Unarmed, late, duplicate or untagged QA creation");
-                verifyWindow(activity);
-            }, () -> super.callActivityOnCreate(activity, state), () -> {
+                verifyWindow(activity, "pre_create");
+            }, () -> super.callActivityOnCreate(activity, state), () -> verifyWindow(activity, "post_create"), () -> {
                 primary = activity;
                 primaryTaskId = activity.getTaskId();
                 if (perfMetrics != null) {
@@ -293,22 +294,46 @@ public final class ControlPhysicalRunner extends AndroidJUnitRunner {
     }
 
     private void verifyWindow(Activity activity) {
+        verifyWindow(activity, "runtime");
+    }
+
+    private void verifyWindow(Activity activity, String stage) {
         requireActivity(activity);
-        int flags = activity.getWindow().getAttributes().flags;
-        if (poisoned || activity.getDisplay() == null || !activity.getDisplay().isValid()
-                || activity.getDisplay().getDisplayId() != Display.DEFAULT_DISPLAY
-                || (flags & (WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
-                    | WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM)) != 0) {
+        Bundle observed = floatingState(activity);
+        boolean modesInitialized = !"pre_create".equals(stage);
+        observed.putString("physical_validation_stage", stage);
+        observed.putBoolean("physical_observed_modes_initialized", modesInitialized);
+        if (!"runtime".equals(stage)) phase("physical_float_window_observed", observed);
+        int flags = observed.getInt("physical_observed_window_flags");
+        boolean eligible = !poisoned && observed.getBoolean("physical_observed_display_valid")
+                && observed.getInt("physical_observed_display_id") == Display.DEFAULT_DISPLAY
+                && (flags & (WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                    | WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM)) == 0;
+        // Activity.performCreate initializes the public mode flags. Before it, exact
+        // geometry/display/flags are required; initialized modes are required before reveal.
+        boolean matches = floating.matchesWindow(observed.getInt("physical_observed_width_px"),
+                observed.getInt("physical_observed_height_px"), observed.getInt("physical_observed_density_dpi"),
+                observed.getInt("physical_observed_rotation"), modesInitialized,
+                observed.getBoolean("physical_observed_multi_window"), observed.getBoolean("physical_observed_pip"));
+        if (!eligible || !matches) {
             poisoned = true;
-            throw new IllegalStateException("QA Activity is not an eligible physical IME window");
-        }
-        android.graphics.Rect bounds = activity.getWindowManager().getCurrentWindowMetrics().getBounds();
-        if (!activity.isInMultiWindowMode() || activity.isInPictureInPictureMode()
-                || !floating.matchesGeometry(bounds.width(), bounds.height(),
-                    activity.getResources().getConfiguration().densityDpi, activity.getDisplay().getRotation())) {
-            poisoned = true;
-            throw new IllegalStateException("Floating content differs from selected reference "
-                    + floating.geometry() + " at " + floating.densityDpi + "dpi");
+            IllegalStateException failure = new IllegalStateException("Floating window rejected at " + stage
+                    + "; expected=" + floating.geometry() + "/" + floating.densityDpi + "dpi"
+                    + "; actualBounds=" + observed.getString("physical_observed_logical_bounds")
+                    + "; density=" + observed.getInt("physical_observed_density_dpi")
+                    + "; rotation=" + observed.getInt("physical_observed_rotation")
+                    + "; multiWindow=" + observed.getBoolean("physical_observed_multi_window")
+                    + "; pip=" + observed.getBoolean("physical_observed_pip")
+                    + "; modesInitialized=" + modesInitialized
+                    + "; display=" + observed.getInt("physical_observed_display_id")
+                    + "; displayValid=" + observed.getBoolean("physical_observed_display_valid")
+                    + "; flags=" + flags + "; eligible=" + eligible);
+            if (!windowFailureRecorded) {
+                windowFailureRecorded = true;
+                try { addResults(observed); phase("physical_float_validation_failed", observed); }
+                catch (Throwable diagnostic) { failure.addSuppressed(diagnostic); }
+            }
+            throw failure;
         }
         // Origin and OEM scale require independent qualified-fixture evidence; no resize/flag repair.
     }
@@ -377,12 +402,25 @@ public final class ControlPhysicalRunner extends AndroidJUnitRunner {
 
     private Bundle floatingState(Activity activity) {
         Bundle result = new Bundle();
+        android.graphics.Rect bounds = activity.getWindowManager().getCurrentWindowMetrics().getBounds();
+        android.content.res.Configuration config = activity.getResources().getConfiguration();
+        Display display = activity.getDisplay();
         result.putInt("physical_owned_task_id", activity.getTaskId());
-        result.putString("physical_observed_logical_bounds",
-                activity.getWindowManager().getCurrentWindowMetrics().getBounds().flattenToString());
-        result.putInt("physical_observed_density_dpi", activity.getResources().getConfiguration().densityDpi);
-        result.putInt("physical_observed_rotation", activity.getDisplay().getRotation());
+        result.putInt("physical_observed_task_id", activity.getTaskId());
+        result.putString("physical_observed_logical_bounds", bounds.flattenToString());
+        result.putInt("physical_observed_width_px", bounds.width());
+        result.putInt("physical_observed_height_px", bounds.height());
+        result.putInt("physical_observed_density_dpi", config.densityDpi);
+        result.putInt("physical_observed_config_width_dp", config.screenWidthDp);
+        result.putInt("physical_observed_config_height_dp", config.screenHeightDp);
+        result.putInt("physical_observed_rotation", display == null ? -1 : display.getRotation());
+        result.putInt("physical_observed_display_id", display == null ? -1 : display.getDisplayId());
+        result.putBoolean("physical_observed_display_valid", display != null && display.isValid());
+        result.putInt("physical_observed_window_flags", activity.getWindow().getAttributes().flags);
+        result.putBoolean("physical_observed_poisoned", poisoned);
         result.putBoolean("physical_observed_multi_window", activity.isInMultiWindowMode());
+        result.putBoolean("physical_observed_pip", activity.isInPictureInPictureMode());
+        result.putBoolean("physical_observed_numeric_windowing_mode_available", false); // No public numeric-mode getter.
         result.putBoolean("physical_visual_scale_independently_verified", false);
         return result;
     }
@@ -399,15 +437,20 @@ public final class ControlPhysicalRunner extends AndroidJUnitRunner {
     }
 
     /** Never skip real onCreate on a guard failure: ActivityThread checks the Activity's super call. */
-    static void guardedCreate(Runnable hide, Runnable validate, Runnable create, Runnable reveal,
+    static void guardedCreate(Runnable hide, Runnable validateBefore, Runnable create, Runnable validateAfter, Runnable reveal,
                               java.util.function.Consumer<Throwable> reject) {
         hide.run();
         Throwable admissionFailure = null;
-        try { validate.run(); } catch (Throwable failure) { admissionFailure = failure; }
-        create.run(); // app exceptions remain real app failures
+        try { validateBefore.run(); } catch (Throwable failure) { admissionFailure = failure; }
+        // performCreate resets mVisibleFromClient. Restore withholding before any post-create checks.
+        try { create.run(); } finally { hide.run(); } // app exceptions remain real app failures
+        try { validateAfter.run(); } catch (Throwable failure) {
+            if (admissionFailure == null) admissionFailure = failure;
+            else if (admissionFailure != failure) admissionFailure.addSuppressed(failure);
+        }
         try {
             if (admissionFailure != null) throw admissionFailure;
-            validate.run(); reveal.run();
+            reveal.run();
         } catch (Throwable failure) { reject.accept(failure); }
     }
 
@@ -430,6 +473,11 @@ public final class ControlPhysicalRunner extends AndroidJUnitRunner {
         String geometry() { return widthPx + "x" + heightPx + "@" + rotation; }
         boolean matchesGeometry(int width, int height, int density, int observedRotation) {
             return width == widthPx && height == heightPx && density == densityDpi && observedRotation == rotation;
+        }
+        boolean matchesWindow(int width, int height, int density, int observedRotation,
+                boolean modesInitialized, boolean multiWindow, boolean pip) {
+            return matchesGeometry(width, height, density, observedRotation)
+                    && (!modesInitialized || (multiWindow && !pip));
         }
         static FloatingReference parse(String raw) throws Exception {
             check(raw != null && raw.length() <= 4096, "Floating reference bound");
