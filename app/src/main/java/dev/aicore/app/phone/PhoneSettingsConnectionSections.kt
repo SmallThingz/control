@@ -1,17 +1,15 @@
 package dev.aicore.app.phone
 
 import android.content.Context
-import android.graphics.Color
-import android.text.InputType
-import android.text.method.PasswordTransformationMethod
-import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
 import dev.aicore.app.R
-import smallthingz.ui.components.NativeGroupLayout
-import smallthingz.ui.components.NativeSegmentedControl
-import smallthingz.ui.components.NativeTextField
-import smallthingz.ui.components.NativeTopBarAction
+import smallthingz.ui.common.ControlTheme
+import smallthingz.ui.common.CredentialActionTarget
+import smallthingz.ui.common.CredentialFieldAction
+import smallthingz.ui.common.CredentialFieldGroup
+import smallthingz.ui.common.CredentialFieldSpec
+import smallthingz.ui.reverb.settings.ReverbLabeledSegmentedSelector
 
 internal fun phoneSettingsAccessSection(
     context: Context,
@@ -29,17 +27,12 @@ internal fun phoneSettingsAccessSection(
 internal fun phoneSettingsProviderSection(
     context: Context,
     style: PhoneStyle,
-    selector: NativeSegmentedControl,
+    selector: ReverbLabeledSegmentedSelector<TunnelProvider>,
     body: View,
-    provider: () -> TunnelProvider = { PhoneTunnel.provider(context) },
     guide: PhoneTunnelProviderGuide? = null,
 ): View = LinearLayout(context).apply {
     orientation = LinearLayout.VERTICAL
-    lateinit var help: NativeTopBarAction
-    help = style.toolbarIcon(R.drawable.rc_material_help_outline, context.getString(R.string.rc_tunnel_provider_help)) {
-        showPhoneTunnelProviderHelp(help, provider())
-    }.apply { setSurfacePaletteImmediately(Color.TRANSPARENT, Color.TRANSPARENT) }
-    addView(style.selectorRow(context.getString(R.string.rc_settings_tunnel), selector, help), LinearLayout.LayoutParams(-1, -2))
+    addView(selector, LinearLayout.LayoutParams(-1, -2))
     guide?.let {
         val inset = style.dp(style.appearance.settingsSelectors.retentionSection.sideInsetDp)
         addView(it.view, LinearLayout.LayoutParams(-1, -2).apply {
@@ -52,79 +45,61 @@ internal fun phoneSettingsProviderSection(
     })
 }
 
-internal class CloudflareSettingsFields(
-    private val context: Context,
-    private val style: PhoneStyle,
-    connectorEditor: NativeTextField,
-    private val onReveal: () -> Unit = {},
-    private val onCopy: () -> Unit = {},
-    private val onRegenerate: () -> Unit = {},
+/** Stable semantic IDs; limits apply to user edits, never to restored saved values. */
+internal enum class PhoneTunnelCredentialField(
+    val provider: TunnelProvider,
+    val label: Int,
+    val maxInputLength: Int? = null,
+    val editable: Boolean = true,
 ) {
-    private val clientEditor = style.input().apply {
-        setSingleLine()
-        inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
-        keyListener = null
-        transformationMethod = PasswordTransformationMethod.getInstance()
-        isCursorVisible = false
-        isSaveEnabled = false
-        setFreezesText(false)
-        importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
-            importantForContentCapture = View.IMPORTANT_FOR_CONTENT_CAPTURE_NO
-        }
-    }
-    private val reveal = style.toolbarIcon(R.drawable.rc_material_visibility, context.getString(R.string.rc_client_token_show), onReveal)
-    private val copy = style.toolbarIcon(R.drawable.rc_material_content_copy, context.getString(R.string.rc_token_copy), onCopy)
-    private val regenerate = style.toolbarIcon(R.drawable.rc_material_refresh, context.getString(R.string.rc_client_token_regenerate), onRegenerate)
-    val view: NativeGroupLayout = style.appearance.joinedFields.let { recipe ->
-        val connector = recipe.createField(context, style.colors, context.getString(R.string.rc_tunnel_cloudflare_token), connectorEditor)
-        val client = recipe.createField(context, style.colors, context.getString(R.string.rc_client_token), clientEditor)
-        recipe.createGroup(context, style.colors, connector, client).view.apply {
-            val actions = LinearLayout(context).apply {
-                gravity = Gravity.END
-                setPaddingRelative(style.dp(8), 0, style.dp(8), style.dp(4))
-                addView(reveal, LinearLayout.LayoutParams(-2, -2))
-                addView(copy, LinearLayout.LayoutParams(-2, -2))
-                addView(regenerate, LinearLayout.LayoutParams(-2, -2))
-            }
-            addRow(actions, NativeGroupLayout.LayoutParams(-1, -2))
-        }
-    }
-
-    fun bindClientToken(
-        value: String?, visible: Boolean, placeholder: String,
-        canReveal: Boolean = true, canRegenerate: Boolean = true,
-    ) {
-        val display = visible && value != null
-        val transformation = if (display) null else PasswordTransformationMethod.getInstance()
-        if (clientEditor.transformationMethod !== transformation) clientEditor.transformationMethod = transformation
-        val maskedValue = maskedClientTokenText(value, display)
-        if (!maskedValue.contentEquals(clientEditor.text)) clientEditor.setText(maskedValue)
-        if (clientEditor.hint?.toString() != placeholder) clientEditor.hint = placeholder
-
-        val revealLabel = context.getString(if (display) R.string.rc_client_token_hide else R.string.rc_client_token_show)
-        reveal.setDescription(revealLabel)
-        reveal.accessibilityAction.tooltipText = revealLabel
-        val glyph = if (display) R.drawable.rc_material_visibility_off else R.drawable.rc_material_visibility
-        if (glyph != revealGlyph) {
-            revealGlyph = glyph
-            val drawable = requireNotNull(context.getDrawable(glyph)).mutate().apply { setTint(style.colors.muted) }
-            reveal.setGlyph(drawable, style.colors.muted)
-        }
-        val regenerateLabel = context.getString(
-            if (value == null) R.string.rc_client_token_generate else R.string.rc_client_token_regenerate,
-        )
-        regenerate.setDescription(regenerateLabel)
-        regenerate.accessibilityAction.tooltipText = regenerateLabel
-        style.bindToolbarIcon(reveal, canReveal && value != null, onReveal)
-        copy.visibility = if (display) View.VISIBLE else View.GONE
-        style.bindToolbarIcon(copy, display && canReveal, onCopy)
-        style.bindToolbarIcon(regenerate, canRegenerate, onRegenerate)
-    }
-
-    private var revealGlyph = R.drawable.rc_material_visibility
+    CHATGPT_ID(TunnelProvider.CHATGPT, R.string.rc_tunnel_chatgpt_id, 248),
+    CHATGPT_KEY(TunnelProvider.CHATGPT, R.string.rc_tunnel_chatgpt_key, 4097),
+    CLOUDFLARE_CONNECTOR(TunnelProvider.CLOUDFLARE, R.string.rc_tunnel_cloudflare_token, 8193),
+    CLIENT_TOKEN(TunnelProvider.CLOUDFLARE, R.string.rc_client_token, editable = false),
 }
 
+internal fun phoneTunnelCredentialGroup(
+    context: Context,
+    theme: ControlTheme,
+    provider: TunnelProvider,
+    onAction: (CredentialActionTarget<PhoneTunnelCredentialField>) -> Unit,
+    onEdit: (PhoneTunnelCredentialField, String) -> Unit,
+): CredentialFieldGroup<PhoneTunnelCredentialField> {
+    val fields = PhoneTunnelCredentialField.entries.filter { it.provider == provider }
+    return CredentialFieldGroup(context, theme,
+        fields.map { CredentialFieldSpec(it, context.getString(it.label),
+            editable = it.editable, maxInputLength = it.maxInputLength) },
+        actions = fields.flatMap { field ->
+            val actions = if (field == PhoneTunnelCredentialField.CLIENT_TOKEN) CredentialFieldAction.entries
+                else listOf(CredentialFieldAction.REVEAL)
+            actions.map { CredentialActionTarget(field, it) }
+        }.toSet(), onAction = onAction, onEdit = onEdit)
+}
+
+/** Main-thread draft storage, separate from editor lifetime and never serialized into a Bundle. */
+internal class PhoneTunnelCredentialValues {
+    private val values = mutableMapOf<PhoneTunnelCredentialField, String>()
+
+    operator fun get(field: PhoneTunnelCredentialField): String = values[field].orEmpty()
+
+    fun edit(field: PhoneTunnelCredentialField, value: String) {
+        require(field.editable)
+        values[field] = value
+    }
+
+    fun snapshot(provider: TunnelProvider): List<String> = fields(provider).map { get(it) }
+
+    fun restore(provider: TunnelProvider, saved: List<String>?) {
+        val fields = fields(provider)
+        require(saved == null || saved.size == fields.size)
+        fields.forEachIndexed { index, field -> edit(field, saved?.get(index).orEmpty()) }
+    }
+
+    fun clear() = values.clear()
+
+    private fun fields(provider: TunnelProvider) =
+        PhoneTunnelCredentialField.entries.filter { it.provider == provider && it.editable }
+}
 
 internal fun maskedClientTokenText(value: String?, revealed: Boolean): String = when {
     value == null -> ""
