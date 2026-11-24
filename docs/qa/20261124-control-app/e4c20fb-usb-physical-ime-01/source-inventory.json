@@ -1,0 +1,103 @@
+{
+  "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/physical-ime-01",
+  "file_count": 16,
+  "total_bytes": 55115,
+  "files": [
+    {
+      "path": "admission.json",
+      "bytes": 1544,
+      "sha256": "a3fa9e3a244ba6dc367b5e2ab4af158fed45a4ef37baab035daf59b6882e0029",
+      "mode": "0o600"
+    },
+    {
+      "path": "after.json",
+      "bytes": 3457,
+      "sha256": "c8884b4f4afacf9b41e430ebf3775d41da63fd3e1ae63c3a81662d4067eb9252",
+      "mode": "0o600"
+    },
+    {
+      "path": "before.json",
+      "bytes": 3457,
+      "sha256": "e63b469d1d02c300742a5ba67aeef84e7cd6ee1d76fafd646a7b83cce0660fb5",
+      "mode": "0o600"
+    },
+    {
+      "path": "fit.json",
+      "bytes": 6212,
+      "sha256": "b6e65db840347b441a55d56bb77be1115148808fe311a06519f9af387af6287f",
+      "mode": "0o600"
+    },
+    {
+      "path": "instrument.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "mode": "0o600"
+    },
+    {
+      "path": "instrument.stdout",
+      "bytes": 26485,
+      "sha256": "507fc598e6c41948b3b89eb2ef2834923fb21a8c5f2a7d40c83c2aa932df69c4",
+      "mode": "0o600"
+    },
+    {
+      "path": "instrument.unknown.json",
+      "bytes": 1223,
+      "sha256": "d78fa9553dd6dc0b3a1024d202cb027c26978e9c7d8d34dea8906ccf000c043e",
+      "mode": "0o600"
+    },
+    {
+      "path": "invocation.json",
+      "bytes": 4367,
+      "sha256": "6bcdd7eadd59383683279180c4efe5443740a9372db52fb1901dba191cd44b19",
+      "mode": "0o600"
+    },
+    {
+      "path": "launch.terminal.json",
+      "bytes": 568,
+      "sha256": "84b40f27d15373cd82204dd80ae87ec6d6e4934831bf9e8e303c7ca89caec1d1",
+      "mode": "0o600"
+    },
+    {
+      "path": "launch.unknown.json",
+      "bytes": 429,
+      "sha256": "97fbf279f01d2ddd25bf84ea56965a92c99d50c276d8f9d92a91c1dd2f3d13fe",
+      "mode": "0o600"
+    },
+    {
+      "path": "pre-dispatch.json",
+      "bytes": 3457,
+      "sha256": "ae6db9df2551695e1c94d123bd4c2b7f16d555f92198ee41fc245963b544f27c",
+      "mode": "0o600"
+    },
+    {
+      "path": "probe.terminal.json",
+      "bytes": 567,
+      "sha256": "1b51a546d2eafcaea7b0a724c08c55a2f4bae52b6468c84ed93e1902e798aa0e",
+      "mode": "0o600"
+    },
+    {
+      "path": "probe.unknown.json",
+      "bytes": 428,
+      "sha256": "a1441f81da93922a506273516358b0feea5c14e03ac906eaf6f6467f5e763d31",
+      "mode": "0o600"
+    },
+    {
+      "path": "profile.json",
+      "bytes": 854,
+      "sha256": "1c1b3c131d28aff54f4b87dec4129110ad24bcde8f6aca8ebe061f6b00549de2",
+      "mode": "0o600"
+    },
+    {
+      "path": "root-reconciliation.json",
+      "bytes": 1670,
+      "sha256": "272ad16830e86a8279e6a669308e1c4d653b11c4073919609cea694ceefa1ef2",
+      "mode": "0o600"
+    },
+    {
+      "path": "terminal.json",
+      "bytes": 397,
+      "sha256": "b748b32e20ccf46d5ef3e5871377c5e426100838eecd481204198a7c514455a2",
+      "mode": "0o600"
+    }
+  ]
+}

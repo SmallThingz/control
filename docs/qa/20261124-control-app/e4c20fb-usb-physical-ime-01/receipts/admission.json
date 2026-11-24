@@ -1,0 +1,43 @@
+{
+  "allowed": true,
+  "attempt_id": "physical-ime-01",
+  "checks": {
+    "helper_reviewed": true,
+    "manual_home_settings_fit": true,
+    "no_conflicting_input_or_recording": true,
+    "no_external_change": true,
+    "notification_normal_choice": true,
+    "observer_audit_and_symbol_proof": true,
+    "onboarding_complete": true,
+    "unused_empty_editors": true
+  },
+  "device": {
+    "boot_id": "0fb741cc-14ad-4b55-983b-835b55278692",
+    "sdk": "36",
+    "serial": "MZONCYTO5DW8Y9S8",
+    "shell_uid": "2000",
+    "transport": {
+      "serial": "MZONCYTO5DW8Y9S8",
+      "transport_id": 1,
+      "usb": "3-2"
+    },
+    "user": "0"
+  },
+  "driver_sha256": "10197bb97a55c608bade4c76a2e4e6e39998065ab9ad2c99f58a47192160ac90",
+  "fit_sha256": "825c9057143ff12efabbdf976b8d6f0a9bf16568a2923242a4796ffdd272e24f",
+  "focus": {
+    "activity": "56745564",
+    "component": "app.smallthingz.reverb/app.smallthingz.reverb.MainActivity",
+    "task": 36490,
+    "user": 0,
+    "window": "a694aec"
+  },
+  "limits": "point admission; no runtime/performance verdict",
+  "not_after_host_wall_ns": 1795557765095089033,
+  "observer_source_commit": "dd3080a48a7a317eb1b7935ba13021ab46a8fe1a",
+  "offline_proof_sha256": "3746256d50f577dc9795a09156e069e4bdf29d43517a3b11998604ea6b786ce8",
+  "profile_sha256": "c91be6b135a2a50f11afbc34baae70b04fe5864e7d7c326ddd4aadde572bb6d8",
+  "root_host_tests_passed": 15,
+  "schema": "control-usb-physical-ime-admission-v1",
+  "selected_ime": "org.futo.inputmethod.latin.playstore/org.futo.inputmethod.latin.LatinIME"
+}

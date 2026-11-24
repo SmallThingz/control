@@ -1,0 +1,361 @@
+{
+  "schema": "control-usb-physical-ime-archive-validation-v1",
+  "status": "PASS",
+  "checks_passed": 87,
+  "checks_failed": 0,
+  "checks": [
+    {
+      "name": "exact16_source_files_55115bytes",
+      "pass": true
+    },
+    {
+      "name": "no_missing_or_extra_raw_receipts",
+      "pass": true
+    },
+    {
+      "name": "raw_hash_size:admission.json",
+      "pass": true
+    },
+    {
+      "name": "raw_hash_size:after.json",
+      "pass": true
+    },
+    {
+      "name": "raw_hash_size:before.json",
+      "pass": true
+    },
+    {
+      "name": "raw_hash_size:fit.json",
+      "pass": true
+    },
+    {
+      "name": "raw_hash_size:instrument.stderr",
+      "pass": true
+    },
+    {
+      "name": "raw_hash_size:instrument.stdout",
+      "pass": true
+    },
+    {
+      "name": "raw_hash_size:instrument.unknown.json",
+      "pass": true
+    },
+    {
+      "name": "raw_hash_size:invocation.json",
+      "pass": true
+    },
+    {
+      "name": "raw_hash_size:launch.terminal.json",
+      "pass": true
+    },
+    {
+      "name": "raw_hash_size:launch.unknown.json",
+      "pass": true
+    },
+    {
+      "name": "raw_hash_size:pre-dispatch.json",
+      "pass": true
+    },
+    {
+      "name": "raw_hash_size:probe.terminal.json",
+      "pass": true
+    },
+    {
+      "name": "raw_hash_size:probe.unknown.json",
+      "pass": true
+    },
+    {
+      "name": "raw_hash_size:profile.json",
+      "pass": true
+    },
+    {
+      "name": "raw_hash_size:root-reconciliation.json",
+      "pass": true
+    },
+    {
+      "name": "raw_hash_size:terminal.json",
+      "pass": true
+    },
+    {
+      "name": "json_parse:receipts/admission.json",
+      "pass": true
+    },
+    {
+      "name": "json_parse:receipts/after.json",
+      "pass": true
+    },
+    {
+      "name": "json_parse:receipts/before.json",
+      "pass": true
+    },
+    {
+      "name": "json_parse:receipts/fit.json",
+      "pass": true
+    },
+    {
+      "name": "json_parse:receipts/instrument.unknown.json",
+      "pass": true
+    },
+    {
+      "name": "json_parse:receipts/invocation.json",
+      "pass": true
+    },
+    {
+      "name": "json_parse:receipts/launch.terminal.json",
+      "pass": true
+    },
+    {
+      "name": "json_parse:receipts/launch.unknown.json",
+      "pass": true
+    },
+    {
+      "name": "json_parse:receipts/pre-dispatch.json",
+      "pass": true
+    },
+    {
+      "name": "json_parse:receipts/probe.terminal.json",
+      "pass": true
+    },
+    {
+      "name": "json_parse:receipts/probe.unknown.json",
+      "pass": true
+    },
+    {
+      "name": "json_parse:receipts/profile.json",
+      "pass": true
+    },
+    {
+      "name": "json_parse:receipts/root-reconciliation.json",
+      "pass": true
+    },
+    {
+      "name": "json_parse:receipts/terminal.json",
+      "pass": true
+    },
+    {
+      "name": "json_parse:source-inventory.json",
+      "pass": true
+    },
+    {
+      "name": "json_parse:sources/manual-fit-original-input.json",
+      "pass": true
+    },
+    {
+      "name": "complete_host_terminal",
+      "pass": true
+    },
+    {
+      "name": "raw_stream_terminal_and_reconciliation_bindings",
+      "pass": true
+    },
+    {
+      "name": "original_pending_terminal_preserved",
+      "pass": true
+    },
+    {
+      "name": "later_root_bounded_pass_16of16",
+      "pass": true
+    },
+    {
+      "name": "one_exact_named_junit_start_and_pass",
+      "pass": true
+    },
+    {
+      "name": "junit_summary_and_terminal",
+      "pass": true
+    },
+    {
+      "name": "root_junit_duration_count",
+      "pass": true
+    },
+    {
+      "name": "actual_existing_ime_bound_visible",
+      "pass": true
+    },
+    {
+      "name": "synthetic_input_connection_scope",
+      "pass": true
+    },
+    {
+      "name": "owned_task_cleanup_and_launch_complete",
+      "pass": true
+    },
+    {
+      "name": "actual_app_observer_signer_binding",
+      "pass": true
+    },
+    {
+      "name": "separate_observer_target_library_revisions",
+      "pass": true
+    },
+    {
+      "name": "geometry_fixed_usb_tuple",
+      "pass": true
+    },
+    {
+      "name": "probe_terminal_identity",
+      "pass": true
+    },
+    {
+      "name": "probe_mode_result",
+      "pass": true
+    },
+    {
+      "name": "launch_terminal_identity",
+      "pass": true
+    },
+    {
+      "name": "launch_mode_result",
+      "pass": true
+    },
+    {
+      "name": "unknown_receipt_preserved:probe",
+      "pass": true
+    },
+    {
+      "name": "unknown_receipt_preserved:launch",
+      "pass": true
+    },
+    {
+      "name": "unknown_receipt_preserved:instrument",
+      "pass": true
+    },
+    {
+      "name": "three_endpoint_equality:target",
+      "pass": true
+    },
+    {
+      "name": "three_endpoint_equality:observer",
+      "pass": true
+    },
+    {
+      "name": "three_endpoint_equality:focus",
+      "pass": true
+    },
+    {
+      "name": "three_endpoint_equality:ime",
+      "pass": true
+    },
+    {
+      "name": "three_endpoint_equality:external_activity_sha256",
+      "pass": true
+    },
+    {
+      "name": "three_public_endpoint_equality:device",
+      "pass": true
+    },
+    {
+      "name": "three_public_endpoint_equality:production",
+      "pass": true
+    },
+    {
+      "name": "existing_ime_binding_not_selection",
+      "pass": true
+    },
+    {
+      "name": "exact_driver_source",
+      "pass": true
+    },
+    {
+      "name": "exact_driver_peer_review",
+      "pass": true
+    },
+    {
+      "name": "original_fit_binding_and_snapshot_semantics",
+      "pass": true
+    },
+    {
+      "name": "no_broader_acceptance",
+      "pass": true
+    },
+    {
+      "name": "no_binary_or_image_payloads",
+      "pass": true
+    },
+    {
+      "name": "readme_link:receipts/instrument.stdout",
+      "pass": true
+    },
+    {
+      "name": "readme_link:receipts/instrument.stderr",
+      "pass": true
+    },
+    {
+      "name": "readme_link:receipts/terminal.json",
+      "pass": true
+    },
+    {
+      "name": "readme_link:receipts/root-reconciliation.json",
+      "pass": true
+    },
+    {
+      "name": "readme_link:receipts/profile.json",
+      "pass": true
+    },
+    {
+      "name": "readme_link:receipts/admission.json",
+      "pass": true
+    },
+    {
+      "name": "readme_link:receipts/invocation.json",
+      "pass": true
+    },
+    {
+      "name": "readme_link:receipts/probe.terminal.json",
+      "pass": true
+    },
+    {
+      "name": "readme_link:receipts/launch.terminal.json",
+      "pass": true
+    },
+    {
+      "name": "readme_link:receipts/before.json",
+      "pass": true
+    },
+    {
+      "name": "readme_link:receipts/pre-dispatch.json",
+      "pass": true
+    },
+    {
+      "name": "readme_link:receipts/after.json",
+      "pass": true
+    },
+    {
+      "name": "readme_link:receipts/",
+      "pass": true
+    },
+    {
+      "name": "readme_link:source-inventory.json",
+      "pass": true
+    },
+    {
+      "name": "readme_link:sources/run_ime.py",
+      "pass": true
+    },
+    {
+      "name": "readme_link:sources/run-ime-peer-review.md",
+      "pass": true
+    },
+    {
+      "name": "readme_link:sources/manual-fit-original-input.json",
+      "pass": true
+    },
+    {
+      "name": "readme_link:../e4c20fb-usb-physical-observer-update-01/README.md",
+      "pass": true
+    },
+    {
+      "name": "readme_link:../common-v8-usb-dd3080-proof/README.md",
+      "pass": true
+    },
+    {
+      "name": "readme_link:../e4c20fb-usb-floating-helper/README.md",
+      "pass": true
+    }
+  ],
+  "scope": "Archive byte/JSON/result consistency only; no device/helper/test/build reruns",
+  "source_files": 16,
+  "source_bytes": 55115,
+  "device_actions": false,
+  "runtime_reruns": false
+}

@@ -1,0 +1,93 @@
+{
+  "external_activity_sha256": "3fb3323b4e86acacc2c449b7ddf8f70e281fd4fdd227c1ee23c47a18da1e8061",
+  "focus": {
+    "activity": "56745564",
+    "component": "app.smallthingz.reverb/app.smallthingz.reverb.MainActivity",
+    "task": 36490,
+    "user": 0,
+    "window": "a694aec"
+  },
+  "ime": "org.futo.inputmethod.latin.playstore/org.futo.inputmethod.latin.LatinIME",
+  "observer": {
+    "apk": {
+      "bytes": 832289,
+      "path": "/data/app/~~d8lmcMVTp6mBByq5IUh8FA==/app.smallthingz.control.uiqa.cloud.test-vWDtSBjsJQRKb9EbwU4lBg==/base.apk",
+      "sha256": "a78a1dfa20f36fe1a28a1cf936b2b5cad0a246265db1aebc7f25ca314bfa3be6"
+    },
+    "package": "app.smallthingz.control.uiqa.cloud.test",
+    "uid": 11522
+  },
+  "public": {
+    "collection": {
+      "processes": {
+        "completion_boundary": "mForceBackgroundCheck",
+        "discarded_lines": 34642,
+        "raw_dump_saved": false,
+        "raw_stdout_bytes": 2274468,
+        "scope": "only exact production primary records retained; unrelated output may be present and is discarded; service boundary covers active ServiceRecords, not dead connections"
+      },
+      "services": {
+        "completion_boundary": "Connection bindings to services:",
+        "discarded_lines": 33,
+        "raw_dump_saved": false,
+        "raw_stdout_bytes": 3257,
+        "scope": "only exact production primary records retained; unrelated output may be present and is discarded; service boundary covers active ServiceRecords, not dead connections"
+      }
+    },
+    "device": {
+      "boot_id": "0fb741cc-14ad-4b55-983b-835b55278692",
+      "sdk": "36",
+      "serial": "MZONCYTO5DW8Y9S8",
+      "shell_uid": "2000",
+      "transport": {
+        "serial": "MZONCYTO5DW8Y9S8",
+        "transport_id": 1,
+        "usb": "3-2"
+      },
+      "user": "0"
+    },
+    "finished_host_wall_ns": 1795557679184489855,
+    "limits": {
+      "physical_qualification": "pending; no UI launch or common-v8 geometry admission",
+      "private_app_data": "inaccessible; not read, preserved, or migration-qualified by this helper",
+      "production_sample": "shell-readable package/APK, AM process records and service metadata; point samples, not continuous isolation or kernel process-birth proof"
+    },
+    "production": {
+      "apk": {
+        "bytes": 20256593,
+        "path": "/data/app/~~NQ8hzprGhcyM8pwUBdtSiA==/app.smallthingz.control-GdZz7TL2ipUE1OdY0uXdrg==/base.apk",
+        "sha256": "2576b069e52866556480bfe0989f3457a2c2bcffed2934a4da12ed888b54edce"
+      },
+      "package": "app.smallthingz.control",
+      "processes": [],
+      "services": [],
+      "uid": 11316
+    },
+    "qa": {
+      "0_including_retained": [
+        {
+          "package": "app.smallthingz.control.uiqa.cloud",
+          "uid": 11519
+        }
+      ],
+      "0_installed": [
+        {
+          "package": "app.smallthingz.control.uiqa.cloud",
+          "uid": 11519
+        }
+      ],
+      "global_registry": "present",
+      "global_registry_stdout_sha256": "dfe6570978d61f097f3092d576a50fd2f560442cfe759dad4e1f503ef1d1a8ad"
+    },
+    "started_host_wall_ns": 1795557678776848953
+  },
+  "target": {
+    "apk": {
+      "bytes": 34564441,
+      "path": "/data/app/~~61lA2Ky_kj_Jg6dZP7guvw==/app.smallthingz.control.uiqa.cloud-ElkQEtr3oxgkhpseRPOBnQ==/base.apk",
+      "sha256": "f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e"
+    },
+    "package": "app.smallthingz.control.uiqa.cloud",
+    "uid": 11519
+  }
+}
