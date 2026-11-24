@@ -71,28 +71,55 @@ this worker.** Python receipt tests are separate synthetic tests, not that claim
 
 ## Root's actual UI execution sequence
 
+The preferred external launch is now the root-operated
+[explicit-bounds helper](../../../../scripts/qa/ControlFloatingLaunch.md), whose
+source is installed at `scripts/qa/ControlFloatingLaunch.java` without behavior
+changes. The qualified v2 JAR SHA-256 is
+`3a9b37d638a264ad6885de085af092ab3d44b8a0e8ed72ad1729aa64224a98a7`.
+Its build/probe/staging instructions and official API/source references are in
+that guide. This uses build-specific privileged APIs, including a hidden mode
+setter; it is not a public-SDK-only launcher.
+
+Root manually qualified a first-attempt normal-QA portrait launch on 2026-11-24:
+logical `[0,250,1220,2202]`, 464 dpi, rotation 0, freeform; observed physical
+`[0,250,854,1616]`, scale 0.7, normal focusable window, hidden IME. Root visually
+verified readable content without clipping, before any input or correction.
+These observations establish that manual first-layout result only. They do not
+qualify an instrumented v6 launch, landscape, cleanup, or performance. Do not
+reuse the manual task or freeze its observed origin/scale as future defaults.
+
 1. Compile/audit the new test APK and bind it to the actual QA app; run the non-UI
    suite first (still 11 tests; both tuples are exercised within that suite).
    Preserve the root preflight of saved data and unrelated apps. For a portrait
    preflight, bind the saved 1220x1952/464dpi/rotation-0 reference shown above;
    do not rotate the device to satisfy the landscape reference. A changed
    orientation after binding fails this attempt instead of selecting a fallback.
+   Before starting instrumentation, bind the helper digest, selected profile,
+   current approved origin and screen-coordinate rectangle in the external fixture
+   artifact covered by `reference_sha256`. Keep the strict `controlqa_floating`
+   argument schema as shown above. Complete the helper's non-launch probe first.
 2. Start ordinary fresh physical instrumentation with the existing whole
    `ime-smoke` or `perf-active`/`perf-record` selection, verified artifact arguments,
    and `controlqa_floating`. Add geometry only for performance. Record all output.
-3. An operator observing **`physical_float_launch_armed`** submits exactly one
-   guide-qualified new-task launch, using the same nonce. The command shape is:
+3. Use the prebound rectangle. For origin `(L,T)`,
+   the rectangle is `(L,T,L+1220,T+selectedHeight)`; never substitute scaled
+   physical/mini coordinates. Observe **`physical_float_launch_armed`** for this
+   exact run, then submit exactly one helper launch using the same nonce:
 
-   ```text
-   am start-activity --display 0 --windowingMode 5 -f 0x18000000
-     -n app.smallthingz.control.uiqa.cloud/dev.aicore.app.phone.PhoneActivity
-     --es controlqa_floating_nonce THE_SAME_NONCE
+   ```sh
+   env -u LD_LIBRARY_PATH -u LD_PRELOAD CLASSPATH="$QA_DEVICE_JAR" \
+     /system/bin/app_process /system/bin ControlFloatingLaunch launch \
+     "$QA_NONCE" "$QA_LEFT" "$QA_TOP" "$QA_RIGHT" "$QA_BOTTOM"
    ```
 
-   This is a shape, not a fabricated bounds option or a qualified placement
-   recipe. `0x18000000` is NEW_TASK|MULTIPLE_TASK. Do not launch before arming,
-   launch twice, retry after timeout/failure, or leave a delayed launch pending.
-   Root must qualify actual mode/initial placement/scale with the saved guide.
+   The helper fixes the QA component, user/display 0, mode 5 and flags
+   `0x18000000` (NEW_TASK|MULTIPLE_TASK), passing launch bounds in ActivityOptions.
+   It does not verify rotation/density/profile pairing or focus: external
+   preflight and the runner's exact guards retain those checks. Save the helper's
+   stdout/stderr, exit code and `start_result`; positively identify the new task.
+   Do not launch before arming, launch twice, retry after failure, or leave a
+   delayed launch pending. Recheck actual initial placement, scale and fit for the
+   instrumented route; the manual result is not an instrumented pass.
 4. The runner withholds the app window before real `onCreate`, checks physical
    display, public multi-window (not PiP), **the one selected tuple**, delivers
    app `onCreate` exactly once, checks again, attaches the recorder, emits
@@ -113,13 +140,19 @@ and remains a failed final launch-contract receipt. No new task is created by th
 runner, and no fallback launch/resize occurs. The original IME/performance
 functional checks and numerical budgets remain unchanged.
 
+Legacy `am start-activity --display 0 --windowingMode 5 -f 0x18000000` requests
+freeform but exposes no launch-bounds argument on the inspected device. Prior bare
+mode-5 geometry was unusable for this contract (375x934px). Keep that evidence;
+the bare command is unqualified for the required usable geometry and is neither
+the preferred route nor a fallback when the explicit-bounds launch fails.
+
 ## Precise remaining limits
 
 `Activity.setVisible(false)` withholds the app's main window, not necessarily the
-system/OEM starting preview. The shell's mode-5 route and first-preview fit require
-actual root qualification; public `isInMultiWindowMode()` alone cannot establish
-freeform rather than split-screen. `am task resize` being listed in help does not
-qualify a previsibility correction path. **No resize loop is implemented.** An
+system/OEM starting preview. The instrumented helper route still requires actual
+first-window/preview verification; public `isInMultiWindowMode()` alone cannot
+establish freeform rather than split-screen. `am task resize` being listed in help
+does not qualify a previsibility correction path. **No resize loop is implemented.** An
 initial size mismatch fails instead of showing an incorrectly sized app window.
 If the guide route cannot establish the right initial size, further fixture work
 is required before a performance campaign. No production appearance is patched.
