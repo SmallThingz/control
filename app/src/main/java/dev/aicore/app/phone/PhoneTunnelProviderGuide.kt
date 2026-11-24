@@ -127,18 +127,8 @@ internal fun showPhoneTunnelProviderHelp(anchor: View, provider: TunnelProvider)
     if (!anchor.isAttachedToWindow || !anchor.isShown || !anchor.hasWindowFocus()) return
     val style = PhoneStyle(anchor.context)
     val title = anchor.resources.getString(provider.guideTitle)
-    val modals = style.appearance.modals
-    val sheetStyle = modals.actionSheetStyle(style.textDensity, style.fontResolver, style.colors).let {
-        it.copy(recipe = it.recipe.copy(actionsGapDp = 0f))
-    }
     lateinit var dialog: NativeActionSheet
-    dialog = NativeActionSheet(
-        anchor = anchor,
-        initialStyle = sheetStyle,
-        title = title,
-        onDismiss = { dialog.dismiss() },
-        statusBarProtection = modals.statusBar.copy(darkIcons = !style.dark).create(style.colors),
-    )
+    dialog = style.informationalSheet(anchor, title) { dialog.dismiss() }
     val guide = PhoneTunnelProviderGuide(dialog.context, PhoneStyle(dialog.context), dialog.contentContext)
     guide.bind(provider)
     dialog.setContent(guide.view, View(dialog.context), guide.hitLayouts(dialog.contentContext), scrollable = true)

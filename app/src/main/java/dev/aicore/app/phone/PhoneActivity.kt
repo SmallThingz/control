@@ -2039,7 +2039,7 @@ class PhoneActivity : Activity() {
             return
         }
         val local = mcp != null
-        val endpoint = address ?: "http://127.0.0.1:8765"
+        val endpoint = address ?: PhoneRuntimeEndpoints.current.pairOrigin
         val token = if (local) randomToken() else requireNotNull(bridgeBearer)
         val api = try { PhoneTransport(endpoint, token) }
             catch (e: IllegalArgumentException) { status.text = e.localizedMessage; render(); return }

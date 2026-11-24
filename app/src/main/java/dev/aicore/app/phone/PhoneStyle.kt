@@ -14,6 +14,8 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import dev.aicore.app.R
 import smallthingz.ui.components.*
+import smallthingz.ui.reverb.ReverbDesign
+import smallthingz.ui.reverb.createReverbActionSheet
 import smallthingz.ui.graphics.NoiseDrawable
 import smallthingz.ui.text.NativeTypographyRole
 import smallthingz.ui.text.TextStyle
@@ -22,13 +24,14 @@ import smallthingz.ui.unit.Density
 import kotlin.math.roundToInt
 
 internal class PhoneStyle(private val context: Context) {
-    val appearance = NativeUiAppearance.Default
+    val appearance = ReverbDesign.appearance
     val dark = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
     val colors = appearance.resolveColorScheme(context, dark)
     val componentPalette get() = colors.pageControls
     val settingsSelectionPalette get() = colors.settingsControls
     val textDensity = Density(context)
     val fontResolver by lazy { createFontFamilyResolver(context) }
+    val reverbTheme by lazy { ReverbDesign.windowTheme(textDensity, fontResolver, colors) }
 
     fun dp(value: Int) = dp(value.toFloat())
     fun dp(value: Float) = (value * textDensity.density).roundToInt()
@@ -37,27 +40,8 @@ internal class PhoneStyle(private val context: Context) {
         NoiseDrawable(appearance.toolbars.backgroundColor(colors), appearance.toolbars.grainSeed)
     else appearance.backdrops.pageBackground(colors)
 
-    fun informationalSheet(
-        anchor: View,
-        title: String,
-        entryEdge: NativeDialogEdge,
-        onDismiss: () -> Unit,
-    ): NativeActionSheet {
-        val modals = appearance.modals
-        val sheetStyle = modals.actionSheetStyle(textDensity, fontResolver, colors)
-        return NativeActionSheet(
-            anchor = anchor,
-            initialStyle = sheetStyle.copy(recipe = sheetStyle.recipe.copy(
-                actionsGapDp = 0f,
-                // Keep top-edge titles clear of fallback glyph overhang.
-                topPaddingDp = if (entryEdge == NativeDialogEdge.TOP) 4f else 0f,
-            )),
-            title = title,
-            onDismiss = onDismiss,
-            statusBarProtection = modals.statusBar.copy(darkIcons = !dark).create(colors),
-            entryEdge = entryEdge,
-        )
-    }
+    fun informationalSheet(anchor: View, title: String, onDismiss: () -> Unit): NativeActionSheet =
+        createReverbActionSheet(anchor, reverbTheme, title, onDismiss)
 
     fun floatingPanel(body: View): NativeFloatingPanelSurface {
         val panel = appearance.modals.floating

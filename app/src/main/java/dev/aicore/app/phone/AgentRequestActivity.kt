@@ -5,96 +5,29 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.PixelFormat
 import android.os.Bundle
-import android.os.Build
 import android.view.Gravity
-import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.LinearLayout
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import dev.aicore.app.R
-import smallthingz.ui.components.NativeDialogEdge
 import smallthingz.ui.components.NativePermissionDialog
-import smallthingz.ui.components.NativeFloatingPanelSurface
-import smallthingz.ui.components.NativeRequestContent
-import smallthingz.ui.components.NativeModalWindowRuntime
-import smallthingz.ui.components.createNativeDialogDragHandle
 
 private class AgentRequestPanel(
     context: Context,
     item: AgentRequestSnapshot,
     respond: (String) -> Unit,
 ) : AutoCloseable {
-    private val style = PhoneStyle(context)
-    private val panel = style.appearance.modals.floating
-    private val handleRuntime = NativeModalWindowRuntime(context)
-    private val handle = createNativeDialogDragHandle(context, style.colors, style.appearance, handleRuntime) {
-        respond("dismissed")
-    }
-    private val first = style.button(context.getString(if (item.spec.kind == "approval")
-        R.string.agent_requests_reject else R.string.agent_requests_acknowledge)) {
-        respond(if (item.spec.kind == "approval") "rejected" else "acknowledged")
-    }.apply { filterTouchesWhenObscured = true }
-    private val accept = if (item.spec.kind == "approval")
-        style.button(context.getString(R.string.agent_requests_approve), primary = true) { respond("accepted") }
-            .apply { filterTouchesWhenObscured = true } else null
-
-    private val content = NativeRequestContent(
-        context = context,
-        colors = style.colors,
-        title = item.spec.title,
-        body = item.spec.message,
-        footer = accept?.let { style.actionPair(first, it) } ?: first,
-        header = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            addView(handle, LinearLayout.LayoutParams(-2, -2).apply { gravity = Gravity.CENTER_HORIZONTAL })
-            addView(style.text(context.getString(R.string.agent_requests_title), secondary = true),
-                LinearLayout.LayoutParams(-1, -2))
-        },
-        hint = context.getString(R.string.agent_requests_reply_hint),
-        appearance = style.appearance,
-        dispose = {
-            first.close()
-            accept?.close()
-        },
-    )
-
-    private val contentViewport = FrameLayout(context).apply {
-        setPaddingRelative(style.dp(panel.horizontalPaddingDp), 0,
-            style.dp(panel.horizontalPaddingDp), style.dp(panel.bottomPaddingDp))
-        addView(content.view, FrameLayout.LayoutParams(-1, -2))
-    }
-
-    val surface: View = object : NativeFloatingPanelSurface(context, style.textDensity.density, panel, style.colors) {
-        private var blockedGesture = false
-        init { setPanelViewport(contentViewport) }
-        override fun dispatchTouchEvent(event: MotionEvent): Boolean {
-            if (event.actionMasked == MotionEvent.ACTION_DOWN) blockedGesture = false
-            val obscured = event.flags and MotionEvent.FLAG_WINDOW_IS_OBSCURED != 0 ||
-                (Build.VERSION.SDK_INT >= 29 && event.flags and MotionEvent.FLAG_WINDOW_IS_PARTIALLY_OBSCURED != 0)
-            if (obscured) {
-                blockedGesture = true
-                first.cancelInput()
-                accept?.cancelInput()
-            }
-            return if (blockedGesture) true else super.dispatchTouchEvent(event)
-        }
-    }.apply {
-        addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
-            override fun onViewAttachedToWindow(view: View) = handleRuntime.setStarted(true)
-            override fun onViewDetachedFromWindow(view: View) = handleRuntime.setStarted(false)
-        })
-        ViewCompat.setAccessibilityPaneTitle(this, context.getString(R.string.agent_requests_title))
-        ViewCompat.setOnApplyWindowInsetsListener(this) { _, insets ->
-            val edges = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-            setContentInsets(edges.left, edges.top, edges.right, edges.bottom)
-            insets
-        }
-    }
-
-    override fun close() = handleRuntime.use { content.close() }
+    private val approval = item.spec.kind == "approval"
+    private val panel = smallthingz.ui.reverb.ReverbRequestPanel(context, PhoneStyle(context).reverbTheme,
+        context.getString(R.string.agent_requests_title), item.spec.title, item.spec.message,
+        context.getString(R.string.agent_requests_reply_hint),
+        context.getString(if (approval) R.string.agent_requests_reject else R.string.agent_requests_acknowledge),
+        if (approval) context.getString(R.string.agent_requests_approve) else null,
+        onDismiss = { respond(if (approval) "rejected" else "acknowledged") },
+        onConfirm = { respond("accepted") })
+    val surface: View get() = panel.view
+    override fun close() = panel.close()
 }
 
 /** Opened only by the user's notification tap; remote requests never launch an Activity. */
@@ -143,8 +76,7 @@ class AgentRequestActivity : Activity() {
                 onDeny = { reply(if (item.spec.kind == "approval") "rejected" else "dismissed") },
                 onAllow = { reply(if (item.spec.kind == "approval") "accepted" else "acknowledged") },
                 onCancel = { reply("dismissed") },
-                appearance = style.appearance,
-                showDragHandle = true).also { it.showAtEdge(NativeDialogEdge.BOTTOM) }
+                appearance = style.appearance).also { it.show() }
         }
     }
 

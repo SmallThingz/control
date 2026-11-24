@@ -4,21 +4,12 @@ import android.app.Activity
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
-import android.view.ViewGroup.LayoutParams.MATCH_PARENT
-import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
-import android.view.WindowManager
-import android.widget.LinearLayout
-import androidx.core.view.ViewCompat
 import dev.aicore.app.R
 import dev.aicore.app.phone.mcp.AndroidMcpClient
 import dev.aicore.app.phone.mcp.AndroidMcpEnableRequest
 import dev.aicore.app.phone.mcp.AndroidMcpException
 import dev.aicore.app.phone.mcp.AndroidMcpIntegration
-import smallthingz.ui.components.NativeDialogEdge
-import smallthingz.ui.components.NativeFloatingDialog
-import smallthingz.ui.components.createNativeDialogDragHandle
-import smallthingz.ui.components.NativeFloatingDialogContent
-import smallthingz.ui.components.NativeMaterialButtonView
+import smallthingz.ui.reverb.ReverbConfirmationSheet
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -42,9 +33,7 @@ internal class PhoneIntegrationApproval(private val activity: Activity, private 
     private val main = Handler(Looper.getMainLooper())
     private val worker = Executors.newSingleThreadExecutor()
     private val client = AndroidMcpClient.get(activity)
-    private var dialog: NativeFloatingDialog? = null
-    private var acceptButton: NativeMaterialButtonView? = null
-    private var rejectButton: NativeMaterialButtonView? = null
+    private var dialog: ReverbConfirmationSheet? = null
     private var displayed: PhoneIntegrationOffer? = null
     private var attempt: Attempt? = null
 
@@ -84,44 +73,14 @@ internal class PhoneIntegrationApproval(private val activity: Activity, private 
             // Session clears its offer before dismissing the window, so focus cannot reopen it.
             if (dialog === prompt) dismiss()
         }
-        var shown = false
         runCatching {
             displayed = offer
-            val prompt = NativeFloatingDialog(
-                anchor, anchor.resources.displayMetrics.density, { respond(false) }, NativeDialogEdge.BOTTOM,
-            ) { context, runtime, dismiss ->
-                val style = PhoneStyle(context)
-                val panel = style.appearance.modals.floating
-                val reject = style.button(context.getString(R.string.rc_mcp_approval_reject)) { respond(false) }
-                val accept = style.button(context.getString(R.string.rc_mcp_approval_accept), primary = true) {
-                    respond(true)
-                }.apply { filterTouchesWhenObscured = true }
-                rejectButton = reject
-                acceptButton = accept
-                val content = LinearLayout(context).apply {
-                    orientation = LinearLayout.VERTICAL
-                    val horizontal = style.dp(panel.horizontalPaddingDp)
-                    setPaddingRelative(horizontal, 0, horizontal, style.dp(panel.bottomPaddingDp))
-                    addView(
-                        createNativeDialogDragHandle(context, style.colors, style.appearance, runtime, dismiss),
-                        LinearLayout.LayoutParams(-2, -2).apply { gravity = android.view.Gravity.CENTER_HORIZONTAL },
-                    )
-                    addView(style.text(title, heading = true, role = panel.titleRole))
-                    addView(style.text(message).apply { setPadding(0, style.dp(8), 0, style.dp(12)) })
-                    addView(style.actionPair(reject, accept), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-                }
-                val surface = style.floatingPanel(content)
-                NativeFloatingDialogContent(surface, surface, {
-                    ViewCompat.setAccessibilityPaneTitle(surface, title)
-                }, { reject.close(); accept.close() })
-            }
+            val prompt = ReverbConfirmationSheet(anchor, PhoneStyle(activity).reverbTheme,
+                title, message, activity.getString(R.string.rc_mcp_approval_reject),
+                activity.getString(R.string.rc_mcp_approval_accept),
+                onCancel = { respond(false) }, onConfirm = { respond(true) })
             dialog = prompt
-            prompt.setTitle(title)
-            prompt.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-            prompt.setCanceledOnTouchOutside(false)
-            prompt.setOnDismissListener { if (shown && dialog === prompt) respond(false) }
             prompt.show()
-            shown = true
         }.onFailure {
             session.integrationPromptUnavailable(offer)
             if (displayed === offer) dismiss()
@@ -129,14 +88,10 @@ internal class PhoneIntegrationApproval(private val activity: Activity, private 
     }
 
     fun canRespondAsAgent(offer: PhoneIntegrationOffer): Boolean =
-        displayed === offer && visible() && activity.phoneActionUnlocked() &&
-            dialog?.window?.decorView?.hasWindowFocus() == true && acceptButton?.isShown == true && rejectButton?.isShown == true
+        displayed === offer && visible() && activity.phoneActionUnlocked() && dialog?.canRespond == true
 
-    fun respondAsAgent(offer: PhoneIntegrationOffer, accept: Boolean): Boolean {
-        if (!canRespondAsAgent(offer)) return false
-        val button = if (accept) acceptButton else rejectButton
-        return button?.performClick() == true
-    }
+    fun respondAsAgent(offer: PhoneIntegrationOffer, accept: Boolean): Boolean =
+        canRespondAsAgent(offer) && dialog?.respond(accept) == true
 
     private fun prepare(offer: PhoneIntegrationOffer, allowed: () -> Boolean,
         holdForConsent: () -> Unit, done: (String?) -> Unit) {
@@ -237,9 +192,7 @@ internal class PhoneIntegrationApproval(private val activity: Activity, private 
         val previous = dialog
         dialog = null
         displayed = null
-        acceptButton = null
-        rejectButton = null
-        if (previous != null) runCatching(previous::dismiss)
+        if (previous != null) runCatching(previous::close)
     }
 
     private fun finish(current: Attempt, error: String?) {

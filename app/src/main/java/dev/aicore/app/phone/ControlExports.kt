@@ -10,26 +10,18 @@ import android.os.Handler
 import android.os.Looper
 import android.os.UserManager
 import android.provider.DocumentsContract
-import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
-import android.view.WindowManager
 import android.webkit.CookieManager
-import android.widget.LinearLayout
 import android.widget.TextView
-import androidx.activity.OnBackPressedCallback
-import androidx.core.view.ViewCompat
 import dev.aicore.app.R
 import dev.aicore.app.phone.browser.BrowserAddress
 import dev.aicore.app.phone.browser.BrowserHistory
 import dev.aicore.app.phone.browser.BrowserProtectedMedia
 import org.json.JSONArray
 import org.json.JSONObject
-import smallthingz.ui.components.NativeDialogEdge
-import smallthingz.ui.components.NativeFloatingDialog
-import smallthingz.ui.components.createNativeDialogDragHandle
-import smallthingz.ui.components.NativeFloatingDialogContent
+import smallthingz.ui.reverb.ReverbConfirmationSheet
 import smallthingz.ui.components.NativeGroupLayout
 import smallthingz.ui.components.NativeSettingsRow
 import java.io.File
@@ -53,7 +45,7 @@ internal class ControlExports(
         BROWSER(R.string.rc_transfer_export_browser, R.string.rc_transfer_export_browser_detail, "control-browser.zip", "application/zip", R.string.rc_transfer_export_browser_warning),
     }
 
-    private var confirmation: NativeFloatingDialog? = null
+    private var confirmation: ReverbConfirmationSheet? = null
     private var pending = Kind.entries.firstOrNull { it.name == savedState?.getString(pendingKey) }
     private var pendingPreparedBearer = pending != null && pending != Kind.BROWSER && savedState?.getBoolean(preparedKey) == true
     // Keep resource IDs across recreation so a system-language change also updates transfer feedback.
@@ -106,7 +98,7 @@ internal class ControlExports(
     private fun dismissDialog() {
         val current = confirmation
         confirmation = null
-        current?.dismiss()
+        current?.close()
     }
 
     fun dismissConfirmation() {
@@ -171,69 +163,32 @@ internal class ControlExports(
     fun confirm(anchor: View, kind: Kind, stillAllowed: () -> Boolean) {
         if (confirmation != null || busy || !stillAllowed() || !isUnlocked(activity)) return
         showConfirmation(anchor, activity.getString(kind.title), activity.getString(kind.disclosure), activity.getString(R.string.rc_transfer_choose_location),
-            entryEdge = NativeDialogEdge.fromTrigger(anchor), onCancel = {}) {
+            onCancel = {}) {
             if (!busy && stillAllowed() && isUnlocked(activity)) chooseDocument(kind)
         }
     }
 
     private fun showConfirmation(anchor: View, title: String, message: String, action: String,
-                                 entryEdge: NativeDialogEdge = NativeDialogEdge.BOTTOM,
                                  onCancel: () -> Unit, onConfirm: () -> Unit) {
-        lateinit var dialog: NativeFloatingDialog
-        fun cancel() {
-            if (confirmation !== dialog) return
-            dismissDialog()
-            onCancel()
-        }
-        dialog = NativeFloatingDialog(anchor, anchor.resources.displayMetrics.density, ::cancel, entryEdge) { context, runtime, dismiss ->
-            val style = PhoneStyle(context)
-            val panel = style.appearance.modals.floating
-            val cancel = style.button(context.getString(R.string.rc_transfer_cancel), action = ::cancel)
-            val next = style.button(action, primary = true) {
-                if (confirmation === dialog) {
-                    dismissDialog()
+        lateinit var sheet: ReverbConfirmationSheet
+        sheet = ReverbConfirmationSheet(anchor, PhoneStyle(anchor.context).reverbTheme,
+            title, message, activity.getString(R.string.rc_transfer_cancel), action,
+            onCancel = {
+                if (confirmation === sheet) {
+                    confirmation = null
+                    onCancel()
+                }
+            }, onConfirm = {
+                if (confirmation === sheet) {
+                    confirmation = null
                     onConfirm()
                 }
-            }.apply { filterTouchesWhenObscured = true }
-            val disclosure = LinearLayout(context).apply {
-                orientation = LinearLayout.VERTICAL
-                val horizontal = style.dp(panel.horizontalPaddingDp)
-                setPaddingRelative(horizontal, 0, horizontal, style.dp(panel.bottomPaddingDp))
-                addView(
-                    createNativeDialogDragHandle(context, style.colors, style.appearance, runtime, dismiss),
-                    LinearLayout.LayoutParams(-2, -2).apply { gravity = android.view.Gravity.CENTER_HORIZONTAL },
-                )
-                addView(style.text(title, heading = true, role = panel.titleRole))
-                addView(style.text(message).apply { setPadding(0, style.dp(8), 0, style.dp(12)) })
-                addView(style.actionPair(cancel, next), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-            }
-            val surface = style.floatingPanel(disclosure)
-            NativeFloatingDialogContent(surface, surface, {
-                ViewCompat.setAccessibilityPaneTitle(surface, title)
-            }, { cancel.close(); next.close() })
+            })
+        confirmation = sheet
+        try { sheet.show() } catch (failure: RuntimeException) {
+            dismissDialog()
+            throw failure
         }
-        confirmation = dialog
-        dialog.setTitle(title)
-        dialog.window?.apply {
-            addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-            setLayout(MATCH_PARENT, MATCH_PARENT)
-        }
-        dialog.setCanceledOnTouchOutside(false)
-        dialog.onBackPressedDispatcher.addCallback(dialog, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() = cancel()
-        })
-        dialog.setOnKeyListener { _, key, event ->
-            if (key != KeyEvent.KEYCODE_ESCAPE) return@setOnKeyListener false
-            if (event.action == KeyEvent.ACTION_UP && !event.isCanceled) cancel()
-            true
-        }
-        dialog.setOnDismissListener {
-            if (confirmation === dialog) {
-                confirmation = null
-                onCancel()
-            }
-        }
-        dialog.show()
     }
 
     @Suppress("DEPRECATION")

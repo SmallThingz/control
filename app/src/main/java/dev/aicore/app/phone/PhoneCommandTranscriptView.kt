@@ -29,7 +29,6 @@ import dev.aicore.app.R
 import smallthingz.ui.components.NativeActionSheet
 import smallthingz.ui.components.NativeExpansionContent
 import smallthingz.ui.components.NativeExpansionView
-import smallthingz.ui.components.NativeDialogEdge
 import smallthingz.ui.components.NativeGroupEdges
 import smallthingz.ui.components.NativeGroupLayout
 import smallthingz.ui.components.NativeModalWindowRuntime
@@ -784,7 +783,7 @@ internal class PhoneCommandTranscriptView(
         val fields = transcriptFields(entry)
         val title = context.getString(R.string.rc_command_title_full)
         lateinit var dialog: NativeActionSheet
-        dialog = style.informationalSheet(view, title, NativeDialogEdge.fromTrigger(trigger)) {
+        dialog = style.informationalSheet(view, title) {
             if (commandDialog?.second === dialog) closeCommandDialog()
         }
         val dialogContext = dialog.context
