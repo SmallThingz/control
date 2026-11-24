@@ -48,11 +48,10 @@ On success, `mcp_result` has `op: "plugins"`, `status: "ok"`, and a `value` with
 }
 ```
 
-An active row has exactly `id`, `label`, `description`, and `route_ref`, plus `tools` when requested with `show_tools: true`. `tools` is the existing validated tools/list result object, not a bare array, a JSON-RPC envelope, or a new routing namespace. At the base implementation, that validator requires `resultType: "complete"`; retain that marker along with `tools` and optional `nextCursor`:
+An active row has exactly `id`, `label`, `description`, and `route_ref`, plus `tools` when requested with `show_tools: true`. The nested `tools` object has exactly `tools` and optional `nextCursor`. It must omit `resultType`; it is not a bare array, a JSON-RPC envelope, or a new routing namespace:
 
 ```json
 {
-  "resultType": "complete",
   "tools": [
     {
       "name": "get_note_count",
@@ -69,7 +68,7 @@ An active row has exactly `id`, `label`, `description`, and `route_ref`, plus `t
 }
 ```
 
-The shorthand `{tools:[...], nextCursor?:...}` must not cause an implementation to drop fields required by the existing tools validator. Each tool has a valid existing tool name and an object `inputSchema`. A continuation cursor, if present, is a nonempty string of at most 4,096 UTF-8 bytes. Follow it through `apps/tools` using the same provider and a current route; `mcp_get` does not take a tools cursor.
+The bridge first rejects any nested keys other than `tools` and `nextCursor`, then adds `resultType: "complete"` to an internal copy before applying the existing tools validator. Standalone `apps/tools` results retain `resultType: "complete"` on the wire. Each tool has a valid existing tool name and an object `inputSchema`. A continuation cursor, if present, is a nonempty string of at most 4,096 UTF-8 bytes. Follow it through `apps/tools` using the same provider and a current route; `mcp_get` does not take a tools cursor.
 
 An inactive result has the same outer shape and only descriptive row fields:
 
@@ -142,7 +141,7 @@ Its `res/values/strings.xml` includes:
 
 Set the application's existing label to `@string/app_name` if appropriate. Control's existing label behavior uses the application label; a service description does not replace it. The provider ID is the full `ComponentName.flattenToString()` value, here `com.example.notebook/com.example.notebook.McpProviderService`. Use the returned ID verbatim.
 
-Control obtains the description with `ServiceInfo.loadDescription(pm)`. An absent description becomes `""`; there is no fallback to provider RPC, a URL, or a custom manifest metadata key. The service still must implement the existing [Binder interface and consent profile](ANDROID_MCP.md#binder-interface), run with an eligible dedicated application UID, check its caller, and enforce approved scopes on every request. Declaring this resource neither enables the integration nor grants access.
+SDK 37 does not expose `ServiceInfo.loadDescription`. Control reads `service.descriptionRes`; when it is nonzero, it obtains the text with `packageManager.getText(service.packageName, service.descriptionRes, service.applicationInfo)`. A zero resource ID or null returned text becomes `""` before normalization. There is no fallback to provider RPC, a URL, or a custom manifest metadata key. The service still must implement the existing [Binder interface and consent profile](ANDROID_MCP.md#binder-interface), run with an eligible dedicated application UID, check its caller, and enforce approved scopes on every request. Declaring this resource neither enables the integration nor grants access.
 
 Normalize the resource as plain text:
 
@@ -222,7 +221,7 @@ For older Android clients, the updated Rust bridge accepts missing descriptions 
 
 At base `44ee6c4`, [`plugins/rc/.codex-plugin/plugin.json`](../plugins/rc/.codex-plugin/plugin.json) contains plugin identity, version, descriptive interface metadata, and the `./.mcp.json` reference. [`plugins/rc/.mcp.json`](../plugins/rc/.mcp.json) contains only the HTTP MCP server connection at `http://127.0.0.1:8766/mcp` and the `RC_MCP_TOKEN` environment-variable name. Neither file bundles a tool input schema. The local marketplace entry points to this plugin directory.
 
-No RC connection manifest change is required for this contract. The native bridge's live `tools/list` schema and descriptions must advertise `mcp_get.mode`, the boolean `show_tools` rules, receipt workflow, `apps/call`, and the consent-based `apps/request_enable` route. A host or separately maintained connector with a pinned tool schema must refresh it to include those options and rejection rules before it can submit them. A separately maintained external description should also explain active versus inactive discovery and connection consent. Such external schemas are not present in `plugins/rc`, and this repository inspection does not verify any deployed connector or network endpoint.
+No RC connection manifest change is required for this contract. The native bridge's live `tools/list` schema and descriptions must advertise `mcp_get.mode`, the boolean `show_tools` rules, receipt workflow, `apps/call`, and the consent-based `apps/request_enable` route. The owner of a host or separately maintained connector with a pinned tool schema must explicitly update or refresh it to include those options and rejection rules before it can submit them. Updating this repository or the live bridge does not establish that an external pinned schema refreshed automatically. A separately maintained external description should also explain active versus inactive discovery and connection consent. Such external schemas are not present in `plugins/rc`, and this repository inspection does not verify any deployed connector or network endpoint.
 
 ## Executable examples and implementation coverage
 

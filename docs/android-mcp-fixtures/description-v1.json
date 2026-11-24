@@ -1,6 +1,6 @@
 {
   "fixture_version": 1,
-  "notice": "Literal normalizer test vectors, not results from an Android run. null input models absent ServiceInfo.loadDescription and is converted to an empty string before calling normalizeAndroidMcpDescription. Byte counts apply to decoded UTF-8 text, not escaped JSON.",
+  "notice": "Literal normalizer test vectors, not results from an Android run. null input models an absent service.descriptionRes resource or null PackageManager.getText result and is converted to an empty string before calling normalizeAndroidMcpDescription. Byte counts apply to decoded UTF-8 text, not escaped JSON.",
   "max_utf8_bytes": 512,
   "cases": [
     {

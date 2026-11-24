@@ -1,6 +1,6 @@
 {
   "fixture_version": 1,
-  "notice": "Synthetic contract examples, not captured runtime evidence. Replace example routes, job IDs and receipt proofs before live use. Feed negative cases only to parser tests. The required existing tools validator marker resultType=complete is retained.",
+  "notice": "Synthetic contract examples, not captured runtime evidence. Replace example routes, job IDs and receipt proofs before live use. Feed negative cases only to parser tests. Nested plugin tools omit resultType; standalone apps/tools results require resultType=complete.",
   "valid_discovery": [
     {
       "case": "active-default",
@@ -102,7 +102,6 @@
               "description": "Read note counts from notebooks you choose to share.",
               "route_ref": "0123456789abcdef0123456789abcdef",
               "tools": {
-                "resultType": "complete",
                 "tools": [
                   {
                     "name": "get_note_count",
@@ -161,7 +160,6 @@
               "description": "Read note counts from notebooks you choose to share.",
               "route_ref": "0123456789abcdef0123456789abcdef",
               "tools": {
-                "resultType": "complete",
                 "tools": [
                   {
                     "name": "get_note_count",
@@ -221,7 +219,6 @@
               "description": "Read note counts from notebooks you choose to share.",
               "route_ref": "0123456789abcdef0123456789abcdef",
               "tools": {
-                "resultType": "complete",
                 "tools": []
               }
             }
@@ -886,7 +883,6 @@
               "label": "Notebook",
               "description": "Read note counts from notebooks you choose to share.",
               "tools": {
-                "resultType": "complete",
                 "tools": [
                   {
                     "name": "get_note_count",
@@ -958,7 +954,6 @@
               "description": "Read note counts from notebooks you choose to share.",
               "route_ref": "0123456789abcdef0123456789abcdef",
               "tools": {
-                "resultType": "complete",
                 "tools": [
                   {
                     "name": "get_note_count",
@@ -1033,7 +1028,7 @@
       "expected": "reject"
     },
     {
-      "case": "missing-tools-result-marker",
+      "case": "forbidden-nested-result-marker",
       "provider_request": {
         "op": "plugins",
         "mode": "active",
@@ -1071,7 +1066,8 @@
                       "readOnlyHint": true
                     }
                   }
-                ]
+                ],
+                "resultType": "complete"
               }
             }
           ]
@@ -1080,7 +1076,7 @@
       "expected": "reject"
     },
     {
-      "case": "invalid-tools-result-marker",
+      "case": "forbidden-nested-partial-marker",
       "provider_request": {
         "op": "plugins",
         "mode": "active",
@@ -1098,7 +1094,6 @@
               "description": "Read note counts from notebooks you choose to share.",
               "route_ref": "0123456789abcdef0123456789abcdef",
               "tools": {
-                "resultType": "partial",
                 "tools": [
                   {
                     "name": "get_note_count",
@@ -1119,7 +1114,8 @@
                       "readOnlyHint": true
                     }
                   }
-                ]
+                ],
+                "resultType": "partial"
               }
             }
           ]
@@ -1146,7 +1142,6 @@
               "description": "Read note counts from notebooks you choose to share.",
               "route_ref": "0123456789abcdef0123456789abcdef",
               "tools": {
-                "resultType": "complete",
                 "tools": [
                   {
                     "name": "not a tool name",
@@ -1179,7 +1174,6 @@
               "description": "Read note counts from notebooks you choose to share.",
               "route_ref": "0123456789abcdef0123456789abcdef",
               "tools": {
-                "resultType": "complete",
                 "tools": [
                   {
                     "name": "get_note_count",
@@ -1212,7 +1206,6 @@
               "description": "Read note counts from notebooks you choose to share.",
               "route_ref": "0123456789abcdef0123456789abcdef",
               "tools": {
-                "resultType": "complete",
                 "tools": [
                   {
                     "name": "get_note_count",
@@ -2023,6 +2016,118 @@
       "case": "receipt-proof-expired",
       "event": "Read a job from another MCP session after its receipt proof expires.",
       "required_behavior": "Reject proof access; the proof cannot authorize a provider call or approval."
+    }
+  ],
+  "standalone_tools_results": [
+    {
+      "case": "standalone-complete-marker",
+      "provider_request": {
+        "op": "tools",
+        "provider": "com.example.notebook/com.example.notebook.McpProviderService",
+        "route_ref": "0123456789abcdef0123456789abcdef"
+      },
+      "mcp_result": {
+        "op": "tools",
+        "status": "ok",
+        "value": {
+          "resultType": "complete",
+          "tools": [
+            {
+              "name": "get_note_count",
+              "description": "Count notes in an approved notebook.",
+              "inputSchema": {
+                "type": "object",
+                "properties": {
+                  "notebook": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "notebook"
+                ],
+                "additionalProperties": false
+              },
+              "annotations": {
+                "readOnlyHint": true
+              }
+            }
+          ]
+        }
+      },
+      "expected": "accept"
+    },
+    {
+      "case": "standalone-missing-marker",
+      "provider_request": {
+        "op": "tools",
+        "provider": "com.example.notebook/com.example.notebook.McpProviderService",
+        "route_ref": "0123456789abcdef0123456789abcdef"
+      },
+      "mcp_result": {
+        "op": "tools",
+        "status": "ok",
+        "value": {
+          "tools": [
+            {
+              "name": "get_note_count",
+              "description": "Count notes in an approved notebook.",
+              "inputSchema": {
+                "type": "object",
+                "properties": {
+                  "notebook": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "notebook"
+                ],
+                "additionalProperties": false
+              },
+              "annotations": {
+                "readOnlyHint": true
+              }
+            }
+          ]
+        }
+      },
+      "expected": "reject"
+    },
+    {
+      "case": "standalone-invalid-marker",
+      "provider_request": {
+        "op": "tools",
+        "provider": "com.example.notebook/com.example.notebook.McpProviderService",
+        "route_ref": "0123456789abcdef0123456789abcdef"
+      },
+      "mcp_result": {
+        "op": "tools",
+        "status": "ok",
+        "value": {
+          "resultType": "partial",
+          "tools": [
+            {
+              "name": "get_note_count",
+              "description": "Count notes in an approved notebook.",
+              "inputSchema": {
+                "type": "object",
+                "properties": {
+                  "notebook": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "notebook"
+                ],
+                "additionalProperties": false
+              },
+              "annotations": {
+                "readOnlyHint": true
+              }
+            }
+          ]
+        }
+      },
+      "expected": "reject"
     }
   ]
 }
