@@ -1,0 +1,23 @@
+[
+  {
+    "path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/com.android.tools.build/builder/9.5.0/a4c80a399819c3b217c52608a7d9efe96a1e937b/builder-9.5.0.jar",
+    "exists": true,
+    "bytes": 17901541,
+    "sha256": "9345243b3461be7aa4778d064689f279d7ec3133d79c98820e6516a4571a099b",
+    "stable": true
+  },
+  {
+    "path": "/home/a/.gradle/jdks/jetbrains_s_r_o_-21-amd64-linux.2/bin/java",
+    "exists": true,
+    "bytes": 23456,
+    "sha256": "4f2f0066d49b352d05a39a87221a5292f741e9aff59627b5f25ca364570a7d2d",
+    "stable": true
+  },
+  {
+    "path": "/home/a/.android/sdk/platforms/android-37.0/android.jar",
+    "exists": true,
+    "bytes": 43044472,
+    "sha256": "bf1b4387cc7ca94fc6ef684f040d9d16fbf16248e181819f020736ea2053f177",
+    "stable": true
+  }
+]

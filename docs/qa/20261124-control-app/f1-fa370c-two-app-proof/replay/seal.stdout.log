@@ -1,0 +1,28 @@
+{
+  "canonical": {
+    "original-symbol-review-f1.json": {
+      "path": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/canonical/original-symbol-review-f1.json",
+      "sha256": "9c378e6b6122a814995687f59ab493d4062d1774a7fc1a19376b6bba6b3f2b52",
+      "bytes": 17446
+    },
+    "original-symbol-review-f1-binder.json": {
+      "path": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/canonical/original-symbol-review-f1-binder.json",
+      "sha256": "aaf996a87502b1ec0447cfcbbabff5cac113376a1a564583590332f45b789e3d",
+      "bytes": 18974
+    },
+    "candidate-f1-link.json": {
+      "path": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/canonical/candidate-f1-link.json",
+      "sha256": "4dc7f4e29bc764df3c5a61d8eb07135bfd750395d1b71ed58528f3335cb95144",
+      "bytes": 2843
+    },
+    "baseline-f1-link.json": {
+      "path": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/canonical/baseline-f1-link.json",
+      "sha256": "0fd7ddf15937381c32a6d6f5aee3792d8a2e40062b99e6ad1479ddf3fae04390",
+      "bytes": 2843
+    }
+  },
+  "result": {
+    "path": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/canonical/proof-result.json",
+    "sha256": "ca314ff08545a26e32c28854c82bd5f8c78ef339ee8432c6f4e6aaaedd1830e1"
+  }
+}

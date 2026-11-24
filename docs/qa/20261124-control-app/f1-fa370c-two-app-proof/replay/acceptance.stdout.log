@@ -1,0 +1,10 @@
+{
+  "status": "accepted_offline_artifact_identity",
+  "receipt": {
+    "path": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/replay-v1/final-f1/accepted.json",
+    "sha256": "9c378e6b6122a814995687f59ab493d4062d1774a7fc1a19376b6bba6b3f2b52"
+  },
+  "candidate": "e0477f3824f6d75fea817844c328527701163b0003fe84be5ac483d495b61e53",
+  "observer": "9b752d1cc2ad53cd0ec13a736d34eb35631da5462e5b267c3be1a68c88ba6f6f",
+  "remaining": []
+}

@@ -1,0 +1,24 @@
+{
+  "source_sha256": "a3d9371961e97d214e8ef402face22041e9818a44e01eb6ec380ec59dbd895ef",
+  "original_controls": {
+    "path": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/replay-v1/typed/final-f1/controls/validation.json",
+    "sha256": "fd55006e23df8aef24a8d9120ce10212fdaf38d2228a179d111b2c0f8aaf6803",
+    "bytes": 6800
+  },
+  "classes": [
+    {
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/retained/api/8-TypedRetrace$1.class",
+      "name": "TypedRetrace$1.class",
+      "sha256": "29693a099ba06f05e957c4d3012491c511d5bc1e19c298069660e819644ea67e",
+      "bytes": 1402
+    },
+    {
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/retained/api/9-TypedRetrace.class",
+      "name": "TypedRetrace.class",
+      "sha256": "a1bb18db2d2676aefbf86e6e76d26b457f080f53684c31837b60222cfba153a5",
+      "bytes": 9085
+    }
+  ],
+  "recompiled": false,
+  "controls_rerun": false
+}

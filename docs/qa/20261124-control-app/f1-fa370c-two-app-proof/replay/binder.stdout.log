@@ -1,0 +1,19 @@
+{
+  "adapter": {
+    "path": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/replay-v1/final-f1/binder-compatible.json",
+    "sha256": "aaf996a87502b1ec0447cfcbbabff5cac113376a1a564583590332f45b789e3d"
+  },
+  "validation": {
+    "path": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/replay-v1/final-f1/binder-adapter-validation.json",
+    "sha256": "eb5c74fc05560a5ad78ae35de78a1ee9217431d566b6f0ac069f5a88a5391d19"
+  },
+  "flat_fields": {
+    "test_sha256": "9b752d1cc2ad53cd0ec13a736d34eb35631da5462e5b267c3be1a68c88ba6f6f",
+    "baseline_sha256": "eae025ec3b49f729c2c379504bb19eb20378b7980a0bb61c8dba72f796894c79",
+    "candidate_sha256": "e0477f3824f6d75fea817844c328527701163b0003fe84be5ac483d495b61e53",
+    "mapping_identity_and_original_member_signatures": true
+  },
+  "actual_binder_predicate_passed": true,
+  "negative_controls_rejected": 4,
+  "original_preserved": true
+}

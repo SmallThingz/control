@@ -1,0 +1,37 @@
+{
+  "source": {
+    "path": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/bind_candidate.py",
+    "sha256": "70deee1e1433198f291ee6ee40df1c153978e5d718674339a39a9edbe797a449",
+    "bytes": 7827
+  },
+  "candidate_constants": {
+    "path": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/replay-v1/candidate_inputs.py",
+    "sha256": "96fef75aff1f96a7fa30c45c784b6502400d2af27286d5376b5fa3a9cda9aa41",
+    "bytes": 671
+  },
+  "assembler": {
+    "original": {
+      "path": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/original-code/assemble_acceptance.py",
+      "sha256": "be64c86492100e1c9caff175a85a58d778466498c6f2c4576b414f55884baa34",
+      "bytes": 10746
+    },
+    "derived": {
+      "path": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/replay-v1/assemble_acceptance.py",
+      "sha256": "1f75572d6fef8bed8e998948d47bf305b8202284687e643c2c5caee4a0655141",
+      "bytes": 10897
+    }
+  },
+  "binder": {
+    "original": {
+      "path": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/original-code/make_binder_adapter.py",
+      "sha256": "34bed93097392299b3adb0e81c8a2f7df2ff8fbc56d0778ab95b03b6c21bdf66",
+      "bytes": 9021
+    },
+    "derived": {
+      "path": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/replay-v1/make_binder_adapter.py",
+      "sha256": "9d4e2702703d0e45a3b0e4c1c2d07c6c1eb0395a89454e4448ba3deb784a623e",
+      "bytes": 8916
+    }
+  },
+  "proof_executed": false
+}

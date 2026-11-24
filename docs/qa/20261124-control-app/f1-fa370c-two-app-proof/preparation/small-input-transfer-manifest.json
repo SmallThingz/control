@@ -1,0 +1,202 @@
+{
+  "inputs/observer-abi-inputs.json": {
+    "origin": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/generated/inputs.json",
+    "sha256": "b4b588397d7fc55231c4dd761f384ede908333fa545ce054885d23d0c6a9789c",
+    "bytes": 22081
+  },
+  "inputs/observer-rules.pro": {
+    "origin": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/generated/rules.pro",
+    "sha256": "10e2abe6308fb4dc2cf7c2e9420e8cf44a06c779ed31620517313a68ea7515ee",
+    "bytes": 10103
+  },
+  "inputs/observer-compiled-models.tar.gz": {
+    "origin": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/adapted-compiled-models.tar.gz",
+    "sha256": "4a3f8972be44507e1665d3029ecabf5d190a7bb32392af43ddb7b7320d858036",
+    "bytes": 147809
+  },
+  "inputs/observer-source-snapshot.json": {
+    "origin": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/observer-source-snapshot.json",
+    "sha256": "cccd289c7c62eae5e47e53ee41d8e73ba90ebf321a44989d4b59c0624cafcb83",
+    "bytes": 238190
+  },
+  "inputs/observer-model-path-adapter.json": {
+    "origin": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/model-path-adapter.json",
+    "sha256": "35b2a048b44c367c8d1a967609c38503ccd1fcb2bd72532a2367b539a1419b54",
+    "bytes": 100378
+  },
+  "inputs/observer-export-receipt.json": {
+    "origin": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/export-receipt.json",
+    "sha256": "6edce5ccfcc03662fbdc679c8c3f42d45bfdf0c7964bbf82454a7caf8b68f663",
+    "bytes": 11478
+  },
+  "inputs/observer-bindings.json": {
+    "origin": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/bindings.json",
+    "sha256": "a62ae09432f7a801d0a63f5fafce13bf28460393e261c227500173b6e75ed09f",
+    "bytes": 6102
+  },
+  "inputs/observer-capture-verification.json": {
+    "origin": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/capture-verification.json",
+    "sha256": "76d573447dfaedd889c974b878fd3a9aaec288e84b61cca427a3f88f48445c83",
+    "bytes": 14681
+  },
+  "inputs/observer-old-candidate-link.json": {
+    "origin": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/final-semantic/candidate-link.json",
+    "sha256": "77d841f3db7877c952ef65da08b0dad144937f05dc2741a098aa32103531b9c4",
+    "bytes": 2879
+  },
+  "inputs/procedure.md": {
+    "origin": "/workspace/control/docs/qa/20261124-control-app/performance/COMMON_OBSERVER.md",
+    "sha256": "7edc5efcf3bc65fa0bda3245c9af4b999e81e02e896b8d9094b2bf829923523f",
+    "bytes": 7672
+  },
+  "inputs/qa_shared_abi.py": {
+    "origin": "/workspace/control/scripts/qa_shared_abi.py",
+    "sha256": "e9570ca724a373df5f9e543cbbe51b2db7e82a90ca5968ecc208fba4d1318203",
+    "bytes": 18449
+  },
+  "inputs/binder.py": {
+    "origin": "/workspace/control/docs/qa/20261124-control-app/performance/campaign2-binding/bind.py",
+    "sha256": "71833f2b5e2a7ac8ae1734f7117c993bf3b02d2c9fbffe9cee76868db4d3c52d",
+    "bytes": 16169
+  },
+  "inputs/source-freeze.json": {
+    "origin": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/f1-fa370c-two-app-proof/source-freeze.json",
+    "sha256": "1d52145f5456a06f4d63602d7a2200ce2867399305fe6d3d8b70a502181beef9",
+    "bytes": 1260
+  },
+  "original-code/review.py": {
+    "origin": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/review.py",
+    "sha256": "5cac4d25d3a7af2b6d075852f3e9b4d161fe4c2f1a26eac444a0d63ee2ef4411",
+    "bytes": 21437
+  },
+  "original-code/assemble_acceptance.py": {
+    "origin": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/assemble_acceptance.py",
+    "sha256": "be64c86492100e1c9caff175a85a58d778466498c6f2c4576b414f55884baa34",
+    "bytes": 10746
+  },
+  "original-code/make_binder_adapter.py": {
+    "origin": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/make_binder_adapter.py",
+    "sha256": "34bed93097392299b3adb0e81c8a2f7df2ff8fbc56d0778ab95b03b6c21bdf66",
+    "bytes": 9021
+  },
+  "original-code/run_stage.py": {
+    "origin": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/run_stage.py",
+    "sha256": "622c595a828eb16dff566b6be1d9964bd9880ac703d02e77375af99de76c55c0",
+    "bytes": 1117
+  },
+  "original-code/typed/typed_review.py": {
+    "origin": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/typed/typed_review.py",
+    "sha256": "3345a7adf55f1e24d6e6dd21e6f9a62dc54ba3fc27074934834f2eb3254d6442",
+    "bytes": 19152
+  },
+  "original-code/typed/omission_structure.py": {
+    "origin": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/typed/omission_structure.py",
+    "sha256": "e01acfde2e553e699d1eb3bc69c29e0fc8d31769e2053762ca5dd8321a129d89",
+    "bytes": 12873
+  },
+  "original-code/typed/TypedRetrace.java": {
+    "origin": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/typed/TypedRetrace.java",
+    "sha256": "a3d9371961e97d214e8ef402face22041e9818a44e01eb6ec380ec59dbd895ef",
+    "bytes": 4444
+  },
+  "original-code/typed/retained-reader.json": {
+    "origin": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/typed/retained-reader.json",
+    "sha256": "9bf4bd866a16494e7c2cafa1b887cf57baf6ecacb3f7a8ee3cd6ca0bebc6881e",
+    "bytes": 1128
+  },
+  "original-code/typed/writer-control/validation.json": {
+    "origin": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/typed/writer-control/validation.json",
+    "sha256": "310336a0fcfaca200fa2f7e36320a3bdd505cbd7658602321aca37b3c96d093e",
+    "bytes": 5146
+  },
+  "original-code/typed/final-semantic/controls/validation.json": {
+    "origin": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/typed/final-semantic/controls/validation.json",
+    "sha256": "8fa3100d264a951ebc6d8f0023a32c70a48552b96e0a3b3db45ebdb4e8cdceb8",
+    "bytes": 7636
+  },
+  "retained/api/0-run_controls.py": {
+    "origin": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v8-e4c20fb-proof/attempt-f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e/typed/run_controls.py",
+    "sha256": "1d8f99d1be829d12f4e3432ebc52c691511dd8f22656576b2c7d125d1e0681e1",
+    "bytes": 3754
+  },
+  "retained/api/1-test_typed_review.py": {
+    "origin": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v8-e4c20fb-proof/attempt-f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e/typed/test_typed_review.py",
+    "sha256": "808c110677d42fc87e5f099bf8b35fe3b5c1f43dfd38553ef41c1fbf9cd2d342",
+    "bytes": 3788
+  },
+  "retained/api/2-typed_review.py": {
+    "origin": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v8-e4c20fb-proof/attempt-f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e/typed/typed_review.py",
+    "sha256": "d11aa59552a7c86b18be58b6dbe5857ad5f47c2b212e1c6cc5d866226c6dd8f9",
+    "bytes": 17882
+  },
+  "retained/api/3-TypedRetrace.java": {
+    "origin": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v8-e4c20fb-proof/attempt-f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e/typed/TypedRetrace.java",
+    "sha256": "a3d9371961e97d214e8ef402face22041e9818a44e01eb6ec380ec59dbd895ef",
+    "bytes": 4444
+  },
+  "retained/api/5-mapping.txt": {
+    "origin": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v8-e4c20fb-proof/attempt-f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e/typed/final-v8/controls/mapping.txt",
+    "sha256": "87b5be62366f783a9a897729f8c56535051d940cf7464612b4d235ec0ffd2247",
+    "bytes": 482
+  },
+  "retained/api/6-queries.tsv": {
+    "origin": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v8-e4c20fb-proof/attempt-f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e/typed/final-v8/controls/queries.tsv",
+    "sha256": "bffa0966a20408cbe99e70467d1df71eed445c4369a8799c40211be09fba8ee9",
+    "bytes": 421
+  },
+  "retained/api/7-results.jsonl": {
+    "origin": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v8-e4c20fb-proof/attempt-f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e/typed/final-v8/controls/results.jsonl",
+    "sha256": "302f6f7703c040aa7e5636f72ff8e3aad1ebaf02d541bd6f26e388c61ef2daa8",
+    "bytes": 1915
+  },
+  "retained/api/8-TypedRetrace$1.class": {
+    "origin": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v8-e4c20fb-proof/attempt-f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e/typed/classes/TypedRetrace$1.class",
+    "sha256": "29693a099ba06f05e957c4d3012491c511d5bc1e19c298069660e819644ea67e",
+    "bytes": 1402
+  },
+  "retained/api/9-TypedRetrace.class": {
+    "origin": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v8-e4c20fb-proof/attempt-f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e/typed/classes/TypedRetrace.class",
+    "sha256": "a1bb18db2d2676aefbf86e6e76d26b457f080f53684c31837b60222cfba153a5",
+    "bytes": 9085
+  },
+  "retained/writer/0-run.py": {
+    "origin": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v7-symbol-review/typed/writer-control/run.py",
+    "sha256": "fc63b28b4b073c01729c796d8429a23db266d10ee4ce6a1e7c88f84d8905f94e",
+    "bytes": 3913
+  },
+  "retained/writer/1-KeptIdentity.java": {
+    "origin": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v7-symbol-review/typed/writer-control/KeptIdentity.java",
+    "sha256": "74160fb3761aca687eee70238bdf3b01d0b65d48bcb6113509c7d178e70ccd17",
+    "bytes": 311
+  },
+  "retained/writer/2-rules.pro": {
+    "origin": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v7-symbol-review/typed/writer-control/rules.pro",
+    "sha256": "16f43f6b967117b0878fefa6ec28261ffea2940e03627454d48073ff1dc41e2d",
+    "bytes": 304
+  },
+  "retained/writer/3-input.jar": {
+    "origin": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v7-symbol-review/typed/writer-control/input.jar",
+    "sha256": "5cd65eb7309e7f6e2a3d1d2b2190641457283512f29ea828e2c7a5c6566f1e2e",
+    "bytes": 1773
+  },
+  "retained/writer/4-mapping.txt": {
+    "origin": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v7-symbol-review/typed/writer-control/mapping.txt",
+    "sha256": "c717f9643f8e2690bad75b2e4f4de3c4e6349c0a062ec87fd3280cdf8eec4ae9",
+    "bytes": 635
+  },
+  "retained/writer/5-classes.dex": {
+    "origin": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v7-symbol-review/typed/writer-control/dex/classes.dex",
+    "sha256": "0f688f33165fb5fedc2c1bc16b9237e09319b12c0f9d2d8b91e7e1347e13c494",
+    "bytes": 1048
+  },
+  "retained/writer/8-qa_shared_abi.py": {
+    "origin": "/workspace/control/scripts/qa_shared_abi.py",
+    "sha256": "e9570ca724a373df5f9e543cbbe51b2db7e82a90ca5968ecc208fba4d1318203",
+    "bytes": 18449
+  },
+  "retained/writer/9-typed_review.py": {
+    "origin": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v7-symbol-review/typed/typed_review.py",
+    "sha256": "d11aa59552a7c86b18be58b6dbe5857ad5f47c2b212e1c6cc5d866226c6dd8f9",
+    "bytes": 17882
+  }
+}

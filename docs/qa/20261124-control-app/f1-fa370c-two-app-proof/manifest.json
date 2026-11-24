@@ -1,0 +1,647 @@
+{
+  "schema": "f1-fa370c-two-app-public-proof-archive-v1",
+  "root": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis",
+  "files": {
+    "canonical/baseline-f1-link.json": {
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/canonical/baseline-f1-link.json",
+      "original_sha256": "0fd7ddf15937381c32a6d6f5aee3792d8a2e40062b99e6ad1479ddf3fae04390",
+      "original_bytes": 2843,
+      "sha256": "0fd7ddf15937381c32a6d6f5aee3792d8a2e40062b99e6ad1479ddf3fae04390",
+      "bytes": 2843,
+      "compression": null
+    },
+    "canonical/candidate-f1-link.json": {
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/canonical/candidate-f1-link.json",
+      "original_sha256": "4dc7f4e29bc764df3c5a61d8eb07135bfd750395d1b71ed58528f3335cb95144",
+      "original_bytes": 2843,
+      "sha256": "4dc7f4e29bc764df3c5a61d8eb07135bfd750395d1b71ed58528f3335cb95144",
+      "bytes": 2843,
+      "compression": null
+    },
+    "canonical/original-symbol-review-f1-binder.json": {
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/canonical/original-symbol-review-f1-binder.json",
+      "original_sha256": "aaf996a87502b1ec0447cfcbbabff5cac113376a1a564583590332f45b789e3d",
+      "original_bytes": 18974,
+      "sha256": "aaf996a87502b1ec0447cfcbbabff5cac113376a1a564583590332f45b789e3d",
+      "bytes": 18974,
+      "compression": null
+    },
+    "canonical/original-symbol-review-f1.json": {
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/canonical/original-symbol-review-f1.json",
+      "original_sha256": "9c378e6b6122a814995687f59ab493d4062d1774a7fc1a19376b6bba6b3f2b52",
+      "original_bytes": 17446,
+      "sha256": "9c378e6b6122a814995687f59ab493d4062d1774a7fc1a19376b6bba6b3f2b52",
+      "bytes": 17446,
+      "compression": null
+    },
+    "canonical/proof-result.json": {
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/canonical/proof-result.json",
+      "original_sha256": "ca314ff08545a26e32c28854c82bd5f8c78ef339ee8432c6f4e6aaaedd1830e1",
+      "original_bytes": 5844,
+      "sha256": "ca314ff08545a26e32c28854c82bd5f8c78ef339ee8432c6f4e6aaaedd1830e1",
+      "bytes": 5844,
+      "compression": null
+    },
+    "replay/acceptance-stage-exit.json": {
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/replay-v1/acceptance-stage-exit.json",
+      "original_sha256": "42bea84c83b29ca209d49572b010d25a980062121076f2429f779ccea8b9dc23",
+      "original_bytes": 621,
+      "sha256": "42bea84c83b29ca209d49572b010d25a980062121076f2429f779ccea8b9dc23",
+      "bytes": 621,
+      "compression": null
+    },
+    "replay/acceptance.stderr.log": {
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/replay-v1/acceptance.stderr.log",
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "original_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "compression": null
+    },
+    "replay/acceptance.stdout.log": {
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/replay-v1/acceptance.stdout.log",
+      "original_sha256": "7b5a51333adbea349029a01d9f10be55e838bdcc781433eb0718ac16185aa14a",
+      "original_bytes": 442,
+      "sha256": "7b5a51333adbea349029a01d9f10be55e838bdcc781433eb0718ac16185aa14a",
+      "bytes": 442,
+      "compression": null
+    },
+    "replay/assemble_acceptance.py": {
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/replay-v1/assemble_acceptance.py",
+      "original_sha256": "1f75572d6fef8bed8e998948d47bf305b8202284687e643c2c5caee4a0655141",
+      "original_bytes": 10897,
+      "sha256": "1f75572d6fef8bed8e998948d47bf305b8202284687e643c2c5caee4a0655141",
+      "bytes": 10897,
+      "compression": null
+    },
+    "replay/base-stage-exit.json": {
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/replay-v1/base-stage-exit.json",
+      "original_sha256": "50de32d96fe47cbd39e6e2bdc2f67d310595db1c76fa8fe54b952630819a1d75",
+      "original_bytes": 372,
+      "sha256": "50de32d96fe47cbd39e6e2bdc2f67d310595db1c76fa8fe54b952630819a1d75",
+      "bytes": 372,
+      "compression": null
+    },
+    "replay/base.stderr.log": {
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/replay-v1/base.stderr.log",
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "original_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "compression": null
+    },
+    "replay/base.stdout.log": {
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/replay-v1/base.stdout.log",
+      "original_sha256": "4c337981b37682f0481a9bcc7993aae17f9c23f9c71b60f2205b753f47341eda",
+      "original_bytes": 684,
+      "sha256": "4c337981b37682f0481a9bcc7993aae17f9c23f9c71b60f2205b753f47341eda",
+      "bytes": 684,
+      "compression": null
+    },
+    "replay/binder-stage-exit.json": {
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/replay-v1/binder-stage-exit.json",
+      "original_sha256": "cc0520040a4053a076e6d866b9877ee5f70d5feca2270c8555d6630836678de7",
+      "original_bytes": 411,
+      "sha256": "cc0520040a4053a076e6d866b9877ee5f70d5feca2270c8555d6630836678de7",
+      "bytes": 411,
+      "compression": null
+    },
+    "replay/binder.stderr.log": {
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/replay-v1/binder.stderr.log",
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "original_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "compression": null
+    },
+    "replay/binder.stdout.log": {
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/replay-v1/binder.stdout.log",
+      "original_sha256": "fa2c09ea2ac4e0a6ce9bfccc560257115174e377632ccf1062bb7ddf6e6404d5",
+      "original_bytes": 903,
+      "sha256": "fa2c09ea2ac4e0a6ce9bfccc560257115174e377632ccf1062bb7ddf6e6404d5",
+      "bytes": 903,
+      "compression": null
+    },
+    "replay/bindings.json": {
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/replay-v1/bindings.json",
+      "original_sha256": "2c69f23726857b201474d6155f8b5215bbd588ae2186b460bf56623d9024e8ea",
+      "original_bytes": 6688,
+      "sha256": "2c69f23726857b201474d6155f8b5215bbd588ae2186b460bf56623d9024e8ea",
+      "bytes": 6688,
+      "compression": null
+    },
+    "replay/candidate_inputs.py": {
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/replay-v1/candidate_inputs.py",
+      "original_sha256": "96fef75aff1f96a7fa30c45c784b6502400d2af27286d5376b5fa3a9cda9aa41",
+      "original_bytes": 671,
+      "sha256": "96fef75aff1f96a7fa30c45c784b6502400d2af27286d5376b5fa3a9cda9aa41",
+      "bytes": 671,
+      "compression": null
+    },
+    "replay/combined-stage-exit.json": {
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/replay-v1/combined-stage-exit.json",
+      "original_sha256": "db7ad8848476de46931608f712a65e0d81ae2e7cfb579d11f28174c5dcf43a43",
+      "original_bytes": 445,
+      "sha256": "db7ad8848476de46931608f712a65e0d81ae2e7cfb579d11f28174c5dcf43a43",
+      "bytes": 445,
+      "compression": null
+    },
+    "replay/combined.stderr.log": {
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/replay-v1/combined.stderr.log",
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "original_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "compression": null
+    },
+    "replay/combined.stdout.log": {
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/replay-v1/combined.stdout.log",
+      "original_sha256": "0be850b95195f165bde5f3297f263b63bd1c513c642388f1f2c92f1d77a2454c",
+      "original_bytes": 520,
+      "sha256": "0be850b95195f165bde5f3297f263b63bd1c513c642388f1f2c92f1d77a2454c",
+      "bytes": 520,
+      "compression": null
+    },
+    "replay/make_binder_adapter.py": {
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/replay-v1/make_binder_adapter.py",
+      "original_sha256": "9d4e2702703d0e45a3b0e4c1c2d07c6c1eb0395a89454e4448ba3deb784a623e",
+      "original_bytes": 8916,
+      "sha256": "9d4e2702703d0e45a3b0e4c1c2d07c6c1eb0395a89454e4448ba3deb784a623e",
+      "bytes": 8916,
+      "compression": null
+    },
+    "replay/proof-input-binding.json": {
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/replay-v1/proof-input-binding.json",
+      "original_sha256": "de410347e4d1649ab28f79503f01f4dbc9159c672d79aec232257e44ba414ec8",
+      "original_bytes": 17825,
+      "sha256": "de410347e4d1649ab28f79503f01f4dbc9159c672d79aec232257e44ba414ec8",
+      "bytes": 17825,
+      "compression": null
+    },
+    "replay/proof-tool-path-adapter.json": {
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/replay-v1/proof-tool-path-adapter.json",
+      "original_sha256": "79a1250f92a9c16befd4d72593d91d45e1788f2ae3a4c809e6b13d9eadb666d2",
+      "original_bytes": 19054,
+      "sha256": "79a1250f92a9c16befd4d72593d91d45e1788f2ae3a4c809e6b13d9eadb666d2",
+      "bytes": 19054,
+      "compression": null
+    },
+    "replay/review.py": {
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/replay-v1/review.py",
+      "original_sha256": "5cac4d25d3a7af2b6d075852f3e9b4d161fe4c2f1a26eac444a0d63ee2ef4411",
+      "original_bytes": 21437,
+      "sha256": "5cac4d25d3a7af2b6d075852f3e9b4d161fe4c2f1a26eac444a0d63ee2ef4411",
+      "bytes": 21437,
+      "compression": null
+    },
+    "replay/run_stage.py": {
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/replay-v1/run_stage.py",
+      "original_sha256": "622c595a828eb16dff566b6be1d9964bd9880ac703d02e77375af99de76c55c0",
+      "original_bytes": 1117,
+      "sha256": "622c595a828eb16dff566b6be1d9964bd9880ac703d02e77375af99de76c55c0",
+      "bytes": 1117,
+      "compression": null
+    },
+    "replay/seal-stage-exit.json": {
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/replay-v1/seal-stage-exit.json",
+      "original_sha256": "91a4025fbcc27157ce0be398ae16a787a706e8b46153ff6862bb99649f268c1d",
+      "original_bytes": 302,
+      "sha256": "91a4025fbcc27157ce0be398ae16a787a706e8b46153ff6862bb99649f268c1d",
+      "bytes": 302,
+      "compression": null
+    },
+    "replay/seal.stderr.log": {
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/replay-v1/seal.stderr.log",
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "original_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "compression": null
+    },
+    "replay/seal.stdout.log": {
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/replay-v1/seal.stdout.log",
+      "original_sha256": "6484bb68b7aba5fd8de42f5716099f2c17f30b09d484b8028ef29f080e21070d",
+      "original_bytes": 1265,
+      "sha256": "6484bb68b7aba5fd8de42f5716099f2c17f30b09d484b8028ef29f080e21070d",
+      "bytes": 1265,
+      "compression": null
+    },
+    "replay/seal_f1.py": {
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/replay-v1/seal_f1.py",
+      "original_sha256": "f7d3126dbd154e49d53221fff5411586fe424a0829f10e4ed841fad536d31fa8",
+      "original_bytes": 6289,
+      "sha256": "f7d3126dbd154e49d53221fff5411586fe424a0829f10e4ed841fad536d31fa8",
+      "bytes": 6289,
+      "compression": null
+    },
+    "replay/target-adapter-source.json": {
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/replay-v1/target-adapter-source.json",
+      "original_sha256": "c0928f0d59c39841f889a2639cf44b2976d2ab813c0ca8290c2d7407c4045f8a",
+      "original_bytes": 1457,
+      "sha256": "c0928f0d59c39841f889a2639cf44b2976d2ab813c0ca8290c2d7407c4045f8a",
+      "bytes": 1457,
+      "compression": null
+    },
+    "replay/typed-stage-exit.json": {
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/replay-v1/typed-stage-exit.json",
+      "original_sha256": "5e26c1350d710ea460618354703f443022a8c12b81fe6336063b0e42ffdebbf5",
+      "original_bytes": 439,
+      "sha256": "5e26c1350d710ea460618354703f443022a8c12b81fe6336063b0e42ffdebbf5",
+      "bytes": 439,
+      "compression": null
+    },
+    "replay/typed.stderr.log": {
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/replay-v1/typed.stderr.log",
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "original_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "compression": null
+    },
+    "replay/typed.stdout.log": {
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/replay-v1/typed.stdout.log",
+      "original_sha256": "97a111c16b16452c6c2b7eb1971b04302ed5f8ac142a2a331b7e2c49c78cd0d5",
+      "original_bytes": 1201,
+      "sha256": "97a111c16b16452c6c2b7eb1971b04302ed5f8ac142a2a331b7e2c49c78cd0d5",
+      "bytes": 1201,
+      "compression": null
+    },
+    "replay/final-f1/review.json.gz": {
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/replay-v1/final-f1/review.json",
+      "original_sha256": "40f1a1d116cde81261c0eb2d67fba61baee4fa27c69e3075793041e09347c995",
+      "original_bytes": 233798,
+      "sha256": "db8083e96037195a6dbe685d47df07589d013af02d4967a79b8a7d9846ba144c",
+      "bytes": 11759,
+      "compression": "gzip-mtime0"
+    },
+    "replay/final-f1/binder-adapter-validation.json": {
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/replay-v1/final-f1/binder-adapter-validation.json",
+      "original_sha256": "eb5c74fc05560a5ad78ae35de78a1ee9217431d566b6f0ac069f5a88a5391d19",
+      "original_bytes": 5051,
+      "sha256": "eb5c74fc05560a5ad78ae35de78a1ee9217431d566b6f0ac069f5a88a5391d19",
+      "bytes": 5051,
+      "compression": null
+    },
+    "replay/typed/final-f1/typed-review.json.gz": {
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/replay-v1/typed/final-f1/typed-review.json.gz",
+      "original_sha256": "f8fc44344f1b53c8fd9e5a4369444e29096d8fd411a24326bd2edb668013d6f1",
+      "original_bytes": 55606,
+      "sha256": "f8fc44344f1b53c8fd9e5a4369444e29096d8fd411a24326bd2edb668013d6f1",
+      "bytes": 55606,
+      "compression": null
+    },
+    "replay/typed/final-f1/typed-summary.json": {
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/replay-v1/typed/final-f1/typed-summary.json",
+      "original_sha256": "97a111c16b16452c6c2b7eb1971b04302ed5f8ac142a2a331b7e2c49c78cd0d5",
+      "original_bytes": 1201,
+      "sha256": "97a111c16b16452c6c2b7eb1971b04302ed5f8ac142a2a331b7e2c49c78cd0d5",
+      "bytes": 1201,
+      "compression": null
+    },
+    "replay/typed/final-f1/combined-identity.json.gz": {
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/replay-v1/typed/final-f1/combined-identity.json",
+      "original_sha256": "ac5d2023f7490762f4a59493bca0b3e72dfa25b05c9ac8d58ebde157c1e6357b",
+      "original_bytes": 77380,
+      "sha256": "0b5606269c36d3611aca0dbe2c08db1ada36cb5ca40c5ea19d3a1e9bbcd2c467",
+      "bytes": 4405,
+      "compression": "gzip-mtime0"
+    },
+    "replay/typed/final-f1/queries.tsv": {
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/replay-v1/typed/final-f1/queries.tsv",
+      "original_sha256": "920a1e4284fdbf41d22af7bf26351da2f507acc46863f68ef2abb28ee0762f87",
+      "original_bytes": 6755,
+      "sha256": "920a1e4284fdbf41d22af7bf26351da2f507acc46863f68ef2abb28ee0762f87",
+      "bytes": 6755,
+      "compression": null
+    },
+    "replay/typed/final-f1/baseline-typed.jsonl.gz": {
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/replay-v1/typed/final-f1/baseline-typed.jsonl",
+      "original_sha256": "003d01eff14dfc126fc1ff57f0159a36a187784308310b40e54946f929dccf89",
+      "original_bytes": 13213,
+      "sha256": "f22b1fa09a540e4ebcbd63cb1502cacd70ab51e2a71bcb052312adb6f0f5f29b",
+      "bytes": 1691,
+      "compression": "gzip-mtime0"
+    },
+    "replay/typed/final-f1/candidate-typed.jsonl.gz": {
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/replay-v1/typed/final-f1/candidate-typed.jsonl",
+      "original_sha256": "003d01eff14dfc126fc1ff57f0159a36a187784308310b40e54946f929dccf89",
+      "original_bytes": 13213,
+      "sha256": "f22b1fa09a540e4ebcbd63cb1502cacd70ab51e2a71bcb052312adb6f0f5f29b",
+      "bytes": 1691,
+      "compression": "gzip-mtime0"
+    },
+    "replay/typed/final-f1/baseline-typed.stderr": {
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/replay-v1/typed/final-f1/baseline-typed.stderr",
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "original_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "compression": null
+    },
+    "replay/typed/final-f1/candidate-typed.stderr": {
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/replay-v1/typed/final-f1/candidate-typed.stderr",
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "original_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "compression": null
+    },
+    "replay/typed/typed_review.py": {
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/replay-v1/typed/typed_review.py",
+      "original_sha256": "ef8f1622ec1bdd4d8872152dc2c84283e840ef5507f61b6149c78e9065c97fd5",
+      "original_bytes": 19227,
+      "sha256": "ef8f1622ec1bdd4d8872152dc2c84283e840ef5507f61b6149c78e9065c97fd5",
+      "bytes": 19227,
+      "compression": null
+    },
+    "replay/typed/omission_structure.py": {
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/replay-v1/typed/omission_structure.py",
+      "original_sha256": "e01acfde2e553e699d1eb3bc69c29e0fc8d31769e2053762ca5dd8321a129d89",
+      "original_bytes": 12873,
+      "sha256": "e01acfde2e553e699d1eb3bc69c29e0fc8d31769e2053762ca5dd8321a129d89",
+      "bytes": 12873,
+      "compression": null
+    },
+    "replay/typed/TypedRetrace.java": {
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/replay-v1/typed/TypedRetrace.java",
+      "original_sha256": "a3d9371961e97d214e8ef402face22041e9818a44e01eb6ec380ec59dbd895ef",
+      "original_bytes": 4444,
+      "sha256": "a3d9371961e97d214e8ef402face22041e9818a44e01eb6ec380ec59dbd895ef",
+      "bytes": 4444,
+      "compression": null
+    },
+    "replay/typed/retained-reader.json": {
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/replay-v1/typed/retained-reader.json",
+      "original_sha256": "f246b9290a7a350faab1e3ef4d4b8872d8de2153a9f86c51c15b8c33a7a54e6a",
+      "original_bytes": 938,
+      "sha256": "f246b9290a7a350faab1e3ef4d4b8872d8de2153a9f86c51c15b8c33a7a54e6a",
+      "bytes": 938,
+      "compression": null
+    },
+    "replay/typed/writer-control/validation.json": {
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/replay-v1/typed/writer-control/validation.json",
+      "original_sha256": "93bc42880047759a5a8fc87433e02cbafa47fbd2930bc2a18f1a03a553c4f9d9",
+      "original_bytes": 5024,
+      "sha256": "93bc42880047759a5a8fc87433e02cbafa47fbd2930bc2a18f1a03a553c4f9d9",
+      "bytes": 5024,
+      "compression": null
+    },
+    "replay/typed/final-f1/controls/validation.json": {
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/replay-v1/typed/final-f1/controls/validation.json",
+      "original_sha256": "fd55006e23df8aef24a8d9120ce10212fdaf38d2228a179d111b2c0f8aaf6803",
+      "original_bytes": 6800,
+      "sha256": "fd55006e23df8aef24a8d9120ce10212fdaf38d2228a179d111b2c0f8aaf6803",
+      "bytes": 6800,
+      "compression": null
+    },
+    "prepared/capture-verification.json.gz": {
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/prepared-v2/capture-verification.json",
+      "original_sha256": "b3de65a52139379ec8118d26818494284dc7c7f3a48452a6b54aa3fd3b5a3dac",
+      "original_bytes": 14393,
+      "sha256": "7909b07cec476c3ac2cc6cb197dce8b8dcffc96e269f573a5c4e51c9345d2a2d",
+      "bytes": 3394,
+      "compression": "gzip-mtime0"
+    },
+    "prepared/path-adapter.json.gz": {
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/prepared-v2/path-adapter.json",
+      "original_sha256": "fa8a413f8292368e39795ee081969867e1923c46192b9ec1a719930ba4285d8f",
+      "original_bytes": 88640,
+      "sha256": "4d171ef6794ef3db1d18f4eb30a0d0903dad6df4649eea5fc3ff2d261403d65f",
+      "bytes": 7658,
+      "compression": "gzip-mtime0"
+    },
+    "prepared/final-dependencies.json.gz": {
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/prepared-v2/final-dependencies.json",
+      "original_sha256": "c50fa85eccedaff8e35009bfdad4c430990397572450c2419ad55bffd2c8fb91",
+      "original_bytes": 15229,
+      "sha256": "848daffe1198d673d57c214b097b16481a56619539ca63dd9d804ee7ea597c32",
+      "bytes": 4593,
+      "compression": "gzip-mtime0"
+    },
+    "prepared/candidate-abi-inputs.json.gz": {
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/prepared-v2/candidate-abi-inputs.json",
+      "original_sha256": "f9585df40e57b6f375303e6bcbf19190c3494164c0be162dadde65023af6bbd2",
+      "original_bytes": 23175,
+      "sha256": "8221d0e06a7e2e97d07fb34903e8115d1467471f4c0c4842c7a94c44212d6495",
+      "bytes": 7672,
+      "compression": "gzip-mtime0"
+    },
+    "prepared/baseline-abi-inputs.json.gz": {
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/prepared-v2/baseline-abi-inputs.json",
+      "original_sha256": "73c093ba3fa22f5252ff597929a791a7162c52138ee767eeb2dd40ffbeba2b92",
+      "original_bytes": 22967,
+      "sha256": "f427f37752fe8dd920efb4363c39d1f74ba755a28f334dd0f97d7d17f6bb021b",
+      "bytes": 7474,
+      "compression": "gzip-mtime0"
+    },
+    "prepared/observer-abi-inputs.json.gz": {
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/prepared-v2/observer-abi-inputs.json",
+      "original_sha256": "d46ad10ea2215d6d07a394f1d2cbdce298f4e00de70fa072cbaddcf7bc219c1c",
+      "original_bytes": 25013,
+      "sha256": "8b16cbb42d22562db5405b84930dfb04874b4fd8dd3e56242e61628504a262fd",
+      "bytes": 8111,
+      "compression": "gzip-mtime0"
+    },
+    "preparation/prepare_rd_inputs.py": {
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/prepare_rd_inputs.py",
+      "original_sha256": "c5ab026ab3531e68604f1e6362ed172026627b54b38ee80aed9c621e72cacabe",
+      "original_bytes": 12200,
+      "sha256": "c5ab026ab3531e68604f1e6362ed172026627b54b38ee80aed9c621e72cacabe",
+      "bytes": 12200,
+      "compression": null
+    },
+    "preparation/prepare_rd_inputs_v2.py": {
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/prepare_rd_inputs_v2.py",
+      "original_sha256": "b15fafa5f108a79b0fe12a23a919f1c66d120e61e28a618489dcb0f5558d4be8",
+      "original_bytes": 12888,
+      "sha256": "b15fafa5f108a79b0fe12a23a919f1c66d120e61e28a618489dcb0f5558d4be8",
+      "bytes": 12888,
+      "compression": null
+    },
+    "preparation/prepare_proof_tools.py": {
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/prepare_proof_tools.py",
+      "original_sha256": "8a14a6b932b79d7316b521fbcd539bd5d2b84da98758ccffde26b245c35b649f",
+      "original_bytes": 6064,
+      "sha256": "8a14a6b932b79d7316b521fbcd539bd5d2b84da98758ccffde26b245c35b649f",
+      "bytes": 6064,
+      "compression": null
+    },
+    "preparation/bind_candidate.py": {
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/bind_candidate.py",
+      "original_sha256": "70deee1e1433198f291ee6ee40df1c153978e5d718674339a39a9edbe797a449",
+      "original_bytes": 7827,
+      "sha256": "70deee1e1433198f291ee6ee40df1c153978e5d718674339a39a9edbe797a449",
+      "bytes": 7827,
+      "compression": null
+    },
+    "preparation/tool-observations.json": {
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/tool-observations.json",
+      "original_sha256": "6c75aea75991e767a099437410667aed5117c69f4a9ae46ea090fd95b686b29f",
+      "original_bytes": 821,
+      "sha256": "6c75aea75991e767a099437410667aed5117c69f4a9ae46ea090fd95b686b29f",
+      "bytes": 821,
+      "compression": null
+    },
+    "preparation/baseline-transfer-receipt.json": {
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/baseline-transfer-receipt.json",
+      "original_sha256": "88b3c836515c401301cac7f1b6b715fff44600b7157404b648a7a72ab2e53efe",
+      "original_bytes": 1907,
+      "sha256": "88b3c836515c401301cac7f1b6b715fff44600b7157404b648a7a72ab2e53efe",
+      "bytes": 1907,
+      "compression": null
+    },
+    "preparation/small-input-transfer-manifest.json": {
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/small-input-transfer-manifest.json",
+      "original_sha256": "611016ebf783c69f5019abaecc02c9a2977c62b8fc5596a60dc67d427534821a",
+      "original_bytes": 11781,
+      "sha256": "611016ebf783c69f5019abaecc02c9a2977c62b8fc5596a60dc67d427534821a",
+      "bytes": 11781,
+      "compression": null
+    },
+    "preparation/stages/bind-candidate-stage-exit.json": {
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/original-code/bind-candidate-stage-exit.json",
+      "original_sha256": "a57a0551150848f1d861a5ab921155ffecf94ca607ee4765d47ccc3f28bdcc2c",
+      "original_bytes": 369,
+      "sha256": "a57a0551150848f1d861a5ab921155ffecf94ca607ee4765d47ccc3f28bdcc2c",
+      "bytes": 369,
+      "compression": null
+    },
+    "preparation/stages/prepare-inputs-corrected-stage-exit.json": {
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/original-code/prepare-inputs-corrected-stage-exit.json",
+      "original_sha256": "b21d105d24c450f76d1a5a6c6ea78ca698f5604c15851c7ec7358bea3bf4950c",
+      "original_bytes": 372,
+      "sha256": "b21d105d24c450f76d1a5a6c6ea78ca698f5604c15851c7ec7358bea3bf4950c",
+      "bytes": 372,
+      "compression": null
+    },
+    "preparation/stages/prepare-inputs-stage-exit.json": {
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/original-code/prepare-inputs-stage-exit.json",
+      "original_sha256": "5991195c89bc271c582b811b62fbfd9caab27d3e5065cc1fe40d96ca9df4a4af",
+      "original_bytes": 340,
+      "sha256": "5991195c89bc271c582b811b62fbfd9caab27d3e5065cc1fe40d96ca9df4a4af",
+      "bytes": 340,
+      "compression": null
+    },
+    "preparation/stages/prepare-inputs-v2-stage-exit.json": {
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/original-code/prepare-inputs-v2-stage-exit.json",
+      "original_sha256": "1a8721629395430795e6cd72ff5cc6e477e350188be6e98db8cb483b8f5ace4d",
+      "original_bytes": 375,
+      "sha256": "1a8721629395430795e6cd72ff5cc6e477e350188be6e98db8cb483b8f5ace4d",
+      "bytes": 375,
+      "compression": null
+    },
+    "preparation/stages/prepare-tools-stage-exit.json": {
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/original-code/prepare-tools-stage-exit.json",
+      "original_sha256": "08e10489783ef90cdd449ae34b54277b9c5da7b42149c61f7ff5de205ff544fd",
+      "original_bytes": 374,
+      "sha256": "08e10489783ef90cdd449ae34b54277b9c5da7b42149c61f7ff5de205ff544fd",
+      "bytes": 374,
+      "compression": null
+    },
+    "preparation/stages/bind-candidate.stderr.log": {
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/original-code/bind-candidate.stderr.log",
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "original_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "compression": null
+    },
+    "preparation/stages/bind-candidate.stdout.log": {
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/original-code/bind-candidate.stdout.log",
+      "original_sha256": "f0fef2ca0b6b46985c88ddc27ea798777cb9a66dd82fab83281113a477dc1f40",
+      "original_bytes": 491,
+      "sha256": "f0fef2ca0b6b46985c88ddc27ea798777cb9a66dd82fab83281113a477dc1f40",
+      "bytes": 491,
+      "compression": null
+    },
+    "preparation/stages/prepare-inputs-corrected.stderr.log": {
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/original-code/prepare-inputs-corrected.stderr.log",
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "original_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "compression": null
+    },
+    "preparation/stages/prepare-inputs-corrected.stdout.log": {
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/original-code/prepare-inputs-corrected.stdout.log",
+      "original_sha256": "cb56810b69b78424cd03efeae0d0073ed5f67108fb69b39cc7cd495feb02ae3f",
+      "original_bytes": 163,
+      "sha256": "cb56810b69b78424cd03efeae0d0073ed5f67108fb69b39cc7cd495feb02ae3f",
+      "bytes": 163,
+      "compression": null
+    },
+    "preparation/stages/prepare-inputs-v2.stderr.log": {
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/original-code/prepare-inputs-v2.stderr.log",
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "original_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "compression": null
+    },
+    "preparation/stages/prepare-inputs-v2.stdout.log": {
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/original-code/prepare-inputs-v2.stdout.log",
+      "original_sha256": "973c55debaefbd443710b48cd1cdfaa973835bc37b8744e9210a86bc784e964f",
+      "original_bytes": 163,
+      "sha256": "973c55debaefbd443710b48cd1cdfaa973835bc37b8744e9210a86bc784e964f",
+      "bytes": 163,
+      "compression": null
+    },
+    "preparation/stages/prepare-inputs.stderr.log": {
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/original-code/prepare-inputs.stderr.log",
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "original_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "compression": null
+    },
+    "preparation/stages/prepare-inputs.stdout.log": {
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/original-code/prepare-inputs.stdout.log",
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "original_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "compression": null
+    },
+    "preparation/stages/prepare-tools.stderr.log": {
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/original-code/prepare-tools.stderr.log",
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "original_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "compression": null
+    },
+    "preparation/stages/prepare-tools.stdout.log": {
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/original-code/prepare-tools.stdout.log",
+      "original_sha256": "350fe85223d946bd98cd0063cb85f67ced63122705e745bcf60fda51dd23f4b6",
+      "original_bytes": 518,
+      "sha256": "350fe85223d946bd98cd0063cb85f67ced63122705e745bcf60fda51dd23f4b6",
+      "bytes": 518,
+      "compression": null
+    },
+    "retained/observer-export-receipt.json": {
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/inputs/observer-export-receipt.json",
+      "original_sha256": "6edce5ccfcc03662fbdc679c8c3f42d45bfdf0c7964bbf82454a7caf8b68f663",
+      "original_bytes": 11478,
+      "sha256": "6edce5ccfcc03662fbdc679c8c3f42d45bfdf0c7964bbf82454a7caf8b68f663",
+      "bytes": 11478,
+      "compression": null
+    },
+    "retained/retained-reference-inventory-9b.json": {
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/inputs/retained-reference-inventory-9b.json",
+      "original_sha256": "4b291e9d5b6930ae91fbb39e9e8dc22519a2ac9242639d199160c511d7dca34a",
+      "original_bytes": 17390,
+      "sha256": "4b291e9d5b6930ae91fbb39e9e8dc22519a2ac9242639d199160c511d7dca34a",
+      "bytes": 17390,
+      "compression": null
+    },
+    "retained/observer-old-candidate-link.json": {
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/inputs/observer-old-candidate-link.json",
+      "original_sha256": "77d841f3db7877c952ef65da08b0dad144937f05dc2741a098aa32103531b9c4",
+      "original_bytes": 2879,
+      "sha256": "77d841f3db7877c952ef65da08b0dad144937f05dc2741a098aa32103531b9c4",
+      "bytes": 2879,
+      "compression": null
+    }
+  },
+  "no_apk_jar_class_or_private_device_payload": true
+}

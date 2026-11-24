@@ -1,0 +1,32 @@
+{
+  "status": "CLEAR_FOR_INPUT_TOOL_PREPARATION_ONLY",
+  "input_adapter": {
+    "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/f1-fa370c-two-app-proof/prepare_rd_inputs_v2.py",
+    "sha256": "b15fafa5f108a79b0fe12a23a919f1c66d120e61e28a618489dcb0f5558d4be8"
+  },
+  "tool_adapter": {
+    "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/f1-fa370c-two-app-proof/prepare_proof_tools.py",
+    "sha256": "8a14a6b932b79d7316b521fbcd539bd5d2b84da98758ccffde26b245c35b649f"
+  },
+  "original_gap": {
+    "input_source_sha256": "c5ab026ab3531e68604f1e6362ed172026627b54b38ee80aed9c621e72cacabe",
+    "finding": "Retained ABI/export were self-hashed after use; original review import lacked expected digest",
+    "resolution": "v2 validates ABI JSON bytes before parsing, checks retained export identity before derived writes, verifies review source before import, and pins origin receipt digests again; distinct output namespace preserves v1"
+  },
+  "checks": [
+    "Retained ABI only sources/targets/platform_jars keys remapped to freshly hashed equal RD originals; other fields and value multiplicity asserted unchanged",
+    "Raw historical model bytes and compiled archives are retained; no observer TraceReferences call",
+    "Fresh target inventories read captured model/class payload and actual runtime JARs; native-family delta independently recomputed by preparer code",
+    "Tool transfer archive has fixed expected digest; every extracted manifest member checked before using control/reader origins",
+    "Historical controls change only bindings/compiled_reader paths; outcome and argv equality asserted",
+    "Typed reader changes only JAR/JAVA/retained-manifest constants through exact single replacements; every function/class AST compared",
+    "Exact retained two reader classes and source remain hash-checked by unchanged typed reader at use"
+  ],
+  "limits": [
+    "Source-only independent review; did not run either preparer, proof, compilation or controls",
+    "Actual RD artifact/tool hash observations remain producer/preparer evidence, not a fresh measurement by this review",
+    "Java launcher is explicitly different from historical cloud launcher; new RD launcher hash is pinned, exact R8 and reader classes retained",
+    "This is not acceptance of a new target, runtime, invocation, reflection, performance or production readiness"
+  ],
+  "proof_owner": "Heisenberg"
+}

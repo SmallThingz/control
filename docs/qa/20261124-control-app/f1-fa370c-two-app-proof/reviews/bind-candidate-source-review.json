@@ -1,0 +1,32 @@
+{
+  "status": "CLEAR_SOURCE_DERIVATION_ONLY",
+  "source": {
+    "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/f1-fa370c-two-app-proof/bind_candidate.py",
+    "sha256": "70deee1e1433198f291ee6ee40df1c153978e5d718674339a39a9edbe797a449"
+  },
+  "known_originals": {
+    "assembler_sha256": "be64c86492100e1c9caff175a85a58d778466498c6f2c4576b414f55884baa34",
+    "binder_sha256": "34bed93097392299b3adb0e81c8a2f7df2ff8fbc56d0778ab95b03b6c21bdf66"
+  },
+  "expected_derived_source_hashes": {
+    "assembler": "1f75572d6fef8bed8e998948d47bf305b8202284687e643c2c5caee4a0655141",
+    "binder": "9d4e2702703d0e45a3b0e4c1c2d07c6c1eb0395a89454e4448ba3deb784a623e"
+  },
+  "identity_and_dependency_predicates_preserved": true,
+  "assembler_require_calls": 30,
+  "binder_require_calls": 19,
+  "changes": [
+    "Exact new target checkout replaces e4 checkout condition",
+    "Provenance descriptor names point at actual F1 input/tool adapters",
+    "Truthful RD-host limit and explicit target/observer library provenance",
+    "Binder output namespace and reviewed binder/current packet paths only"
+  ],
+  "actual_artifact_bindings": "Source pins exact e047/5e3/94c/55f/fa370/a0, retained9b/adff/e17 and baselineeae; raw/signed ZIP payload hash comparison is actual preparation behavior, not rerun by this review",
+  "limits": [
+    "No bind/base/typed/combined/acceptance execution or imports by this review",
+    "Expected derived hashes calculated in memory from the retained source; actual emitted RD files should match these and be retained by owner",
+    "Prior exact source/manifest/tool-input verification is a prerequisite; this review does not replace those receipts",
+    "No invocation/reflection/runtime/performance/production acceptance"
+  ],
+  "proof_owner": "Heisenberg"
+}
