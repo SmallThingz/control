@@ -1,9 +1,19 @@
-# Prospective common-v8 proof for 1070763 / e17bec6
+# Common-v8 proof for 1070763 / e17bec6
 
-**Prepared, not replayed or accepted.** Root reports the RD build active at
-`/mnt/downloads/dev/ai/control/.worktree/onboarding-final-rd/.tmp/qa-build-1070763-20261124`.
-This is root-reported build status, not a local artifact observation. The new
-signed APK hash, completed build and actual model/JAR packet remain deferred.
+**Accepted offline artifact identity for signed090, 2026-11-24.** The completed
+replay covers candidate
+`090166fa97d7ee13b2a8c724ed3e2faa37e99625f55845d52bea5a277e09705a`,
+the unchanged baseline and common-v8 observer. The actual completed-build,
+source, mapping/configuration and model/JAR packet is retained. See the
+[replay result](replay-090166fa/result.json),
+[accepted receipt](replay-090166fa/attempt/final-v8/accepted.json) and
+[binder-compatible receipt](replay-090166fa/attempt/final-v8/binder-compatible.json).
+This accepts symbol/declaration identity only; physical UI/IME, workload,
+performance, recovery and production acceptance remain outside this proof.
+
+The [independent review v1](INDEPENDENT_REVIEW_090166FA_V1.md) records exact
+receipt hashes, verified scope, retained limitations and root's later actor-unknown
+onboarding-preference observation. No binding02 or capture is authorized here.
 
 The hard binding is Control `10707630765ddbe92544a5a4858d6809295f4015`, NativeUI
 `e17bec64e38a2d4f1758f993dc1199a57b321a1a`, source-pin SHA-256
@@ -30,9 +40,10 @@ The full collection request remains
 [`new-candidate-common-v8-replay-requirements.md`](../new-candidate-common-v8-replay-requirements.md).
 The exact new input template is
 `/workspace/control/docs/qa/20261124-control-app/common-v8-1070763-proof/packet-template.json`.
-Its `actual: null` is intentional. No dummy hash or synthetic successful packet
-may replace it. Once the real signed APK and completed QA packet are available,
-write a separate completed manifest; retain the original template and captures.
+Its `actual: null` is intentional. The separate actual090 manifest is retained at
+[normalization/packet.json](replay-090166fa/normalization/packet.json).
+Keep the original template and raw captures unchanged; dummy hashes and synthetic
+successful packets cannot substitute for actual evidence.
 
 `actual` must contain:
 
@@ -49,11 +60,11 @@ Required names are `mapping.txt.gz`, `configuration.txt.gz`, `source-hashes.json
 `resolved-model/`: `module.xml`, `uiQa.xml`, `uiQa-artifact-libraries.xml`,
 `uiQa-artifact-dependencies.xml`.
 
-These are a **prospective normalized adapter contract**, not claims about the
-collector's actual filenames/schema. Preserve Pascal's raw captures unchanged.
-If they differ, first review them, then create separate labeled metadata
-adapters with hashes of their raw sources. Do not invent successful exit,
-signing, source stability or JAR capture fields to satisfy this contract.
+These names define the **normalized adapter contract**. The actual090 replay
+retains Pascal's original filenames/schema separately from its labeled metadata
+adapters, with hashes of their raw sources. Preserve that distinction. Do not
+invent successful exit, signing, source stability or JAR capture fields to
+satisfy the contract.
 
 The metadata contract is deliberately explicit:
 
@@ -89,7 +100,7 @@ A changed compiler requires a new typed-reader/writer qualification. Metadata
 validation is not source-to-binary attestation; raw completed-build and source
 inventory review remain necessary before using adapters for acceptance.
 
-## Audited replay preparation
+## Audited replay procedure
 
 `procedure-lock.json` pins the historical sources and receipts. Initialization
 and binding rehash them. Generic `review.py`, typed inverse review, Java reader,
@@ -107,9 +118,11 @@ inventory; the new actual RD model/dependency capture is mandatory. Fresh base
 review recomputes both APK pairings and validates the retained class/model
 archives, JAR bytes, keep surface and compiled candidate configuration.
 
-After real input review, the operator sequence below is prospective. It has
-**not** been executed. Set `A` to the new attempt path printed by `--bind`, never
-the old common-v7 review directory. All temporary/helper outputs remain there.
+The sequence below documents the procedure executed for actual090; retained
+per-stage exit receipts are under `replay-090166fa/attempt/`. It is not a request
+to rerun or overwrite that attempt. Any separately authorized future replay
+uses its own reviewed packet and fresh `A` path printed by `--bind`, never the
+old common-v7 review directory. All temporary/helper outputs remain there.
 
 ```sh
 python3 -B prepare.py --check-inputs /absolute/path/to/completed-packet.json
@@ -128,10 +141,12 @@ python3 -B "$A/make_binder_adapter.py" --accepted-sha256 ACTUAL_NEW_ACCEPTED_REC
 This is an inspected sequence, not a shell launcher that silently continues
 after failures. Base/typed exit 2 can represent a retained gap; inspect receipts
 and preserve it. Other failures stop. The assembler must still reject every
-blocker except its explicitly retained baseline configuration gap. Typed review
-compiles its small Java reader on a later real replay; no helper compilation has
-occurred during preparation. The old writer control remains hash-bound and
-rechecked, not presented as a new execution.
+blocker except its explicitly retained baseline configuration gap. Actual090
+typed review compiled its small Java reader. The original preparation compiled
+none. The old writer control remains hash-bound and rechecked, not presented as
+a new execution. Normalization attempt1 failed on the compressed-log filename;
+that failure and the base/typed exit2 stages remain retained alongside the later
+combined proof and accepted result.
 
 The historical baseline has **67 reference records: 52 methods and 15 fields**.
 Future counts are computed, not seeded from that result. No fallback is identity
@@ -147,5 +162,8 @@ symlinks, raw/compressed binding, wrong checkout, unfinished/failed build,
 changed source inventory, wrong source pin/signing association, existing-output
 refusal and exact historical code gates. Fixtures are labeled synthetic and
 produce no candidate result. See `validation.json` for the actual test count,
-script hashes, pending-template exit and preserved historical hashes. No app,
-Gradle, native or Java helper build, CM/RD operation or process scan occurred.
+script hashes, pending-template exit and preserved historical hashes. That
+preparation performed no app, Gradle, native or Java helper build, CM/RD operation
+or process scan. The later actual090 replay's separate actions and limits are
+recorded in `replay-090166fa/result.json`; its offline acceptance does not promote
+the preparation tests or any runtime observation into performance acceptance.
