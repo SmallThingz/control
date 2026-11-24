@@ -83,10 +83,56 @@ am instrument -w -r \
 
 For normal, replace only the class with
 `dev.aicore.app.phone.qa.ControlNormalAppFlowTest` and mode with `normal`.
-Supply an external timeout (suggested: smoke 90 seconds, normal 300 seconds).
 There is no orchestrator, global input injection or accessibility UI service.
 The runner's only UiAutomation use is temporary `ADD_TRUSTED_DISPLAY` identity
 with both no-accessibility-service flags. It never executes a shell command.
+
+## Shared runtime ABI before device admission
+
+`qa-app-proguard-rules.pro` preserves the exact shared dependency surface used
+by compiled tests and their retained support classes. It is attached only to
+`uiQa`; release shrinking is unchanged. Generate from the **existing compiled**
+test snapshot and resolved runtime models, without Gradle (from repository root):
+
+```sh
+python3 -B scripts/qa_shared_abi.py generate \
+  --app-model app/build/intermediates/lint_report_lint_model/uiQa/generateUiQaLintReportModel \
+  --test-model app/build/intermediates/android_test_lint_model/uiQa/generateUiQaAndroidTestLintModel \
+  --test-classes app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes \
+  --trace-jar /workspace/android-toolchain/sdk/build-tools/37.0.0/lib/d8.jar \
+  --java /workspace/android-toolchain/jdk/bin/java \
+  --android-jar /workspace/android-toolchain/sdk/platforms/android-37.0/android.jar \
+  --output .tmp/control-qa-shared-abi-final
+diff -u app/qa-app-proguard-rules.pro .tmp/control-qa-shared-abi-final/rules.pro
+```
+
+Review any rule delta, copy the generated `rules.pro` to the QA rules file,
+then rebuild **both** QA APKs. Repeat generation after new test classes (including
+physical tests) are compiled; an uncompiled source file is not in this snapshot.
+`inputs.json` records hashes of the tool, SDK, models, dependency jars, compiled
+test-class archive and rules. Preserve it and `trace.log` with build receipts.
+The initial receipt is `.tmp/control-qa-shared-abi-final/inputs.json` (75 types).
+
+Check the actual final APK pair, substituting its audited paths:
+
+```sh
+python3 -B scripts/qa_shared_abi.py check \
+  --app-apk "$qa_app_apk" --test-apk "$qa_test_apk" \
+  --android-jar /workspace/android-toolchain/sdk/platforms/android-37.0/android.jar \
+  --output .tmp/control-qa-shared-abi-check.json
+```
+
+Require exit 0, `passed: true`, and zero missing types/methods/fields. This checks
+all test DEX tables against actual app/test definitions and SDK stubs, with
+inheritance and complete descriptors; references alone are never definitions.
+It covers all compiled test classes regardless of runner selection. It does not
+prove access/invocation-kind compatibility, reflection, service loading, Android
+hidden API behavior or app flow. Five AndroidX hidden framework delegation
+overloads and enumerated VM metadata annotations are reported separately. The
+generator accepts only those SDK-stub gaps, three compile-only Error Prone
+annotations and javac's desugared string-concat bootstrap; other missing runtime
+dependencies fail generation. No runtime `dontwarn` or blanket app keep is added.
+Actual smoke and normal-flow gates remain required after this static check.
 
 ## Admission and cleanup evidence
 
