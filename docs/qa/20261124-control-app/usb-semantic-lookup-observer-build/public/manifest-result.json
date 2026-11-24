@@ -1,0 +1,11 @@
+{
+  "argv": [
+    "/workspace/android-toolchain/sdk/build-tools/37.0.0/aapt",
+    "dump",
+    "xmltree",
+    "/workspace/control/.tmp/control-usb-lookup-observer-20261124/control-usb-observer.apk",
+    "AndroidManifest.xml"
+  ],
+  "exit_code": 0,
+  "output_sha256": "277e501b9c9e0a80c583d9ce7adbb9fb12a1ea871c0aac7193eac1e972bdbe1b"
+}

@@ -1,0 +1,41 @@
+{
+  "after": {
+    "bytes": 1365,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/metrics-compiled-classes-after.json",
+    "sha256": "84c0e7a895152e4dd102a2bacbd41b2249cf3a0e6dc50124ea21d40dffaa529b",
+    "stable_during_hash": true
+  },
+  "before": {
+    "bytes": 1365,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/metrics-compiled-classes-before.json",
+    "sha256": "84c0e7a895152e4dd102a2bacbd41b2249cf3a0e6dc50124ea21d40dffaa529b",
+    "stable_during_hash": true
+  },
+  "changed_selected_classes": {
+    "ControlPhysicalPerfTest$1Gate.class": {
+      "observer_sha256": "d07ffef5e334a0d3770fee4762095629da97b80b3fe2bfc0c4b36c58162b1d19",
+      "parent_sha256": "3b6165b746d1563864a83f8aec19e2e38151a68056fab04f2732e7c27df553c1"
+    },
+    "ControlPhysicalPerfTest$ChunkOutput.class": {
+      "observer_sha256": "ff4ec74b241b69d0684215f63b8af9a72544c7dfcf8c8fa2cc4f494e9401b0af",
+      "parent_sha256": "d8fcb5133b264fde8f6552e76b10b1c56065df9d35d4bef14a5cae306a18da85"
+    },
+    "ControlPhysicalPerfTest$SemanticNode.class": {
+      "observer_sha256": "e034fbdb8e376b7802874b835eac176397269e4e3ac556ec41c6ac7efc1b6cd2",
+      "parent_sha256": null
+    },
+    "ControlPhysicalPerfTest$SemanticSnapshot.class": {
+      "observer_sha256": "3be294ad0e8ddfb6c3e47130205a1ce63b099cc4599c83bf75750d7ff2dcfd93",
+      "parent_sha256": null
+    },
+    "ControlPhysicalPerfTest.class": {
+      "observer_sha256": "f4b4d395aef7de39d4c2755384cf3d1af8f11f5190f8a32187719347ec5b54ee",
+      "parent_sha256": "026ede04273e26021d984272302c8f80116e853cc5c32756f5bc97ce9dc39809"
+    }
+  },
+  "intentional_PerfTest_changes_permitted": true,
+  "metrics_classes": 13,
+  "metrics_classes_identical": true,
+  "metrics_source_sha256": "1a48573b8f0c51318f9b4f3cceeb53e382780e9c160e81525811232322cc851e",
+  "old_canonical_class_evidence_preserved_separately": true
+}

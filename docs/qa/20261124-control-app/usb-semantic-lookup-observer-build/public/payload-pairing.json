@@ -1,0 +1,35 @@
+{
+  "added_entries": [
+    "META-INF/ANDROIDD.RSA",
+    "META-INF/ANDROIDD.SF",
+    "META-INF/MANIFEST.MF"
+  ],
+  "non_signature_entries_unchanged": true,
+  "non_signature_entry_count": 8,
+  "raw_entries": {
+    "AndroidManifest.xml": "45c402cec104d4f9421cbbbcf0c932c9a219153dc63127b79366f37b16819c45",
+    "LICENSE-junit.txt": "9648bb2891b9813970bddb68d4be8a5e6ec8280d0180a53dfb29236b579c55bb",
+    "META-INF/concurrent-futures-ktx.kotlin_module": "578d333184f0aab50db068fb1ec63d6351773fb4ae2093262f651744e684d27c",
+    "META-INF/core_java_androidx_test_core-core_kt.kotlin_module": "bb631688f74cff6b40b4e1f1d3c809c2f7fe72aa94dc6d6ec1cc9e88bffd8492",
+    "classes.dex": "1997217b6d95f8760ff9a2c407031b185cb3ab02ba7569ae418b1bdad9a66ed4",
+    "junit/runner/logo.gif": "345b5e2207a524e0019779d13f0f8ae51359f894a230479467761331e3d1ca16",
+    "junit/runner/smalllogo.gif": "b4819008f181bf3e0b47254f72149c62a556a56fc0358d3143e405b191de2081",
+    "resources.arsc": "df6e827a4eff3f33f7604f3b14f0b20061b8ef724a366c9e143c38a788fc57ac"
+  },
+  "raw_sha256": "b9ccd98b2a9ea546feffe871b1e54dab1d036089c630d91b845492a5d054cee5",
+  "removed_entries": [],
+  "signed_entries": {
+    "AndroidManifest.xml": "45c402cec104d4f9421cbbbcf0c932c9a219153dc63127b79366f37b16819c45",
+    "LICENSE-junit.txt": "9648bb2891b9813970bddb68d4be8a5e6ec8280d0180a53dfb29236b579c55bb",
+    "META-INF/ANDROIDD.RSA": "079474af6d9b913c5e58bbaf49a52cd135bd147abd048de7bf9875b3a4271c69",
+    "META-INF/ANDROIDD.SF": "15c45c4f777dda934935709800b61c01be4604e06c5bf227c6a7dec7507b77e4",
+    "META-INF/MANIFEST.MF": "a53e058d85cd8918762328b51f26b1eef01cf9904a100f1f4e9223301dc59987",
+    "META-INF/concurrent-futures-ktx.kotlin_module": "578d333184f0aab50db068fb1ec63d6351773fb4ae2093262f651744e684d27c",
+    "META-INF/core_java_androidx_test_core-core_kt.kotlin_module": "bb631688f74cff6b40b4e1f1d3c809c2f7fe72aa94dc6d6ec1cc9e88bffd8492",
+    "classes.dex": "1997217b6d95f8760ff9a2c407031b185cb3ab02ba7569ae418b1bdad9a66ed4",
+    "junit/runner/logo.gif": "345b5e2207a524e0019779d13f0f8ae51359f894a230479467761331e3d1ca16",
+    "junit/runner/smalllogo.gif": "b4819008f181bf3e0b47254f72149c62a556a56fc0358d3143e405b191de2081",
+    "resources.arsc": "df6e827a4eff3f33f7604f3b14f0b20061b8ef724a366c9e143c38a788fc57ac"
+  },
+  "signed_sha256": "9b752d1cc2ad53cd0ec13a736d34eb35631da5462e5b267c3be1a68c88ba6f6f"
+}

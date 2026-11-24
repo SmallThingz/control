@@ -1,0 +1,25 @@
+{
+  "geometry": {
+    "content_height_px": 1600,
+    "content_width_px": 1000,
+    "density_dpi": 421,
+    "display_id": 0,
+    "rotation": 0
+  },
+  "library_commit": "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+  "raw": {
+    "bytes": 825325,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/app/build/outputs/apk/androidTest/uiQa/app-uiQa-androidTest.apk",
+    "sha256": "b9ccd98b2a9ea546feffe871b1e54dab1d036089c630d91b845492a5d054cee5",
+    "stable_during_hash": true
+  },
+  "retained": {
+    "bytes": 825325,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/artifacts/control-usb-observer-gradle.apk",
+    "sha256": "b9ccd98b2a9ea546feffe871b1e54dab1d036089c630d91b845492a5d054cee5",
+    "stable_during_hash": true
+  },
+  "runner": "physical",
+  "source_commit": "adffb568dc02518e9e5538bf7fd04a9063756d4e",
+  "target_source_commit": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9"
+}

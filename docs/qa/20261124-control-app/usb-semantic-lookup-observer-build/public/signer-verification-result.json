@@ -1,0 +1,11 @@
+{
+  "argv": [
+    "/workspace/android-toolchain/sdk/build-tools/37.0.0/apksigner",
+    "verify",
+    "--verbose",
+    "--print-certs",
+    "/workspace/control/.tmp/control-usb-lookup-observer-20261124/control-usb-observer.apk"
+  ],
+  "exit_code": 0,
+  "output_sha256": "26cfd44f4ae050e394bd8a175da44dfcf6dc94d58f041a02993f3c3c06b7dfa4"
+}

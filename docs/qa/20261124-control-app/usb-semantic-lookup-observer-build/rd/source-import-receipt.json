@@ -1,0 +1,14 @@
+{
+  "R": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd",
+  "HEAD": "adffb568dc02518e9e5538bf7fd04a9063756d4e",
+  "parent_commit": "dd3080a48a7a317eb1b7935ba13021ab46a8fe1a",
+  "target_source_commit": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9",
+  "cherry_pick": false,
+  "pack_sha256": "7d95d981d40a2cccbef2ad56e39fe66f01aac729925d19d2b8dd28f032bf7c4d",
+  "launch_pack_sha256": "4dd02b4ecd2abb0593a0d2092e430e60a5a5c9c4c2bb2430815299537c37a7c8",
+  "index_pack_exit": 0,
+  "index_pack_output": "pack\t6769a77ae602055414f1dc9aa0c8743f3f5edc60\n",
+  "checkout_exit": 0,
+  "checkout_output": "Previous HEAD position was dd3080a test(qa): bind USB floating observer to measured1000x1600 at421dpi\nHEAD is now at adffb56 test(qa): batch read-only physical observer semantic lookups\n",
+  "clean": true
+}
