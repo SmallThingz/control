@@ -1,0 +1,12 @@
+{
+  "schema": "control-usb-physical-observer-update-operator-report-v1",
+  "source": "Root user report in this conversation, distinct from archived host receipt bytes",
+  "reported_completed_utc_minute": "2026-11-24T21:59Z",
+  "helper_terminal_exit_codes": {"check": 0, "stage": 0, "install": 0},
+  "reported_status": "replacement_verified",
+  "executed_updater_sha256": "bdd16867b46461355e5f3d4fd5c348b1226f49cf022a5d7ecab02b56521ce655",
+  "root_only_phone": true,
+  "archivist_device_actions": false,
+  "runtime_acceptance": false,
+  "production_ready": false
+}

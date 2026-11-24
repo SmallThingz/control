@@ -1,0 +1,118 @@
+{
+  "schema": "control-usb-observer-replacement-bound-validation-v1",
+  "status": "bound_source_frozen_final_kant_delta_review_pending",
+  "source_sha256": "bdd16867b46461355e5f3d4fd5c348b1226f49cf022a5d7ecab02b56521ce655",
+  "engine_sha256": "f6f85f45fe94c493c2634990c8f60b4331051532acd99c1421e4c8607eb542e6",
+  "engine_unchanged": true,
+  "observer_source_commit": "dd3080a48a7a317eb1b7935ba13021ab46a8fe1a",
+  "target_source_commit": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9",
+  "library_commit": "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+  "candidate_bound": true,
+  "candidate_apk": {
+    "bytes": 832289,
+    "path": "/workspace/control/.tmp/control-usb-observer-e4-20261124/control-usb-observer.apk",
+    "sha256": "a78a1dfa20f36fe1a28a1cf936b2b5cad0a246265db1aebc7f25ca314bfa3be6"
+  },
+  "runner": "dev.aicore.app.phone.qa.ControlPhysicalRunner",
+  "certificate_sha256": "52e99e059ac6720c9e09ff33766dca5eb90d97cead0ffa3566c60f18c7d01654",
+  "geometry_from_audit_not_runtime": {
+    "content_height_px": 1600,
+    "content_width_px": 1000,
+    "density_dpi": 421,
+    "display_id": 0,
+    "rotation": 0
+  },
+  "actual_local_inputs": [
+    {
+      "path": ".tmp/control-usb-observer-e4-20261124/control-usb-observer.apk",
+      "bytes": 832289,
+      "sha256": "a78a1dfa20f36fe1a28a1cf936b2b5cad0a246265db1aebc7f25ca314bfa3be6"
+    },
+    {
+      "path": ".tmp/control-usb-observer-e4-20261124/signed-observer-audit.json",
+      "bytes": 2172,
+      "sha256": "2a981122915728486a4f47af7acddca74e0e27da72b24efcbeca556b63d2d389"
+    },
+    {
+      "path": ".tmp/control-usb-observer-e4-20261124/manifest.txt",
+      "bytes": 3523,
+      "sha256": "277e501b9c9e0a80c583d9ce7adbb9fb12a1ea871c0aac7193eac1e972bdbe1b"
+    },
+    {
+      "path": ".tmp/control-usb-observer-e4-20261124/signer-verification.txt",
+      "bytes": 1155,
+      "sha256": "f3c6f9577e26bfca63f89a11e3fddd051755741c80f558f074ee505f297f8f04"
+    }
+  ],
+  "tests": {
+    "original_preparation": {
+      "source_sha256": "6b8825bc0389e6b754ff834e836c7a999dc62e69cf3d0751c7fdfe2ef439d502",
+      "commit": "c2facd84cec32aa20acf22a768e88bd785e96dee",
+      "passed": 10,
+      "elapsed_seconds": 0.234,
+      "receipt": "observer-update-tests-01.result.json",
+      "unchanged": true
+    },
+    "focused_binding_delta": {
+      "passed": 4,
+      "failed": 0,
+      "elapsed_seconds": 0.02,
+      "receipt": "observer-update-delta-tests-02.result.json"
+    },
+    "final_requested_focused_suite": {
+      "passed": 12,
+      "failed": 0,
+      "elapsed_seconds": 0.311,
+      "receipt": "observer-update-bound-tests-03.result.json"
+    },
+    "no_test_count_aggregation": true
+  },
+  "review": {
+    "prepared_source": "Kant clear on 6b8825 only",
+    "bound_source": "final exact-source Kant review requested separately; not yet claimed here"
+  },
+  "device_actions": false,
+  "build_or_signing_rerun": false,
+  "actual_readonly_compatibility": "pending root",
+  "actual_stage": "pending root",
+  "actual_replacement": "pending root",
+  "runtime_acceptance": false,
+  "production_ready": false,
+  "files": [
+    {
+      "path": "observer-update.py",
+      "bytes": 14302,
+      "sha256": "bdd16867b46461355e5f3d4fd5c348b1226f49cf022a5d7ecab02b56521ce655"
+    },
+    {
+      "path": "test_observer_update.py",
+      "bytes": 13717,
+      "sha256": "b2b3c11814e4b255b458bbe7409882d378b2ef23a8ce5f2c4afd9b0117ae1813"
+    },
+    {
+      "path": "OBSERVER-UPDATE.txt",
+      "bytes": 3655,
+      "sha256": "5cc2617ba371eacc39f1d01201916984bcae6b7108d265fb203912fafc9b4c70"
+    },
+    {
+      "path": "observer-update-delta-tests-02.log",
+      "bytes": 734,
+      "sha256": "9f23ecd8ebc3968a4807a24fcc2130d15444fac9c0ea25f67e0f278f6ee0386b"
+    },
+    {
+      "path": "observer-update-delta-tests-02.result.json",
+      "bytes": 1018,
+      "sha256": "b89705054e664dba3495e81d85fe9fedb7e3d5ca1968a1d5e25936b2660d85c8"
+    },
+    {
+      "path": "observer-update-bound-tests-03.log",
+      "bytes": 2057,
+      "sha256": "e9d3198a953491aaf08b176101fc620f847681659b7cfa85d11dbae90136e7f9"
+    },
+    {
+      "path": "observer-update-bound-tests-03.result.json",
+      "bytes": 696,
+      "sha256": "5e77c6090bf9d7acbcca19da23745b3c7f00b2330cfaa0c0b27b78caa6b4451c"
+    }
+  ]
+}

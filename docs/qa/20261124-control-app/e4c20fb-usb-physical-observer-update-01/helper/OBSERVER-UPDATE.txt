@@ -1,0 +1,54 @@
+Bound a78a observer replacement -- final Kant delta review pending
+
+observer-update.py is separate from root's USB physical IME driver. It reuses
+unchanged f6f85f45 transport/staging/public collectors; no copied installer engine.
+CANDIDATE is bound to actual local signed APK a78a1dfa... / 832289 bytes,
+audit2a981122..., manifest277e501b..., signerf3c6f957... and ControlPhysicalRunner.
+Each supplied file was independently hashed; no build/signature/runtime rerun.
+
+Actual local source directory: /workspace/control/.tmp/control-usb-observer-e4-20261124
+It contains control-usb-observer.apk, signed-observer-audit.json, manifest.txt and
+signer-verification.txt. The three audit files keep their exact names/bytes in
+root's chosen absolute RD audit directory; --audit-dir selects that directory.
+The audit source_commit is observer dd3080a48a7a317eb1b7935ba13021ab46a8fe1a;
+target_source_commit is e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9; library is
+e17bec64e38a2d4f1758f993dc1199a57b321a1a. Validator and receipts preserve all three.
+Required: same package/certificate52e99e, targetf233, non-testOnly and identical
+versionCode/versionCodeMajor attributes to 2fc8 (both absent in the audited old
+manifest). Geometry1000x1600/421/r0/d0 is audit metadata, not runtime qualification.
+
+After final delta review ONLY, root copies the exact APK to existing host B as
+control-physical-observer-a78a1dfa20f3.apk. B is:
+/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124
+Root chooses a new absolute state child (parent exists); never reuse a failed
+phase. Run separate check, stage, install operations, each only after reviewing
+the preceding receipt. Invocation shape (root supplies actual absolute paths):
+python3 observer-update.py PHASE --engine /ABS/usb_stage_install.py \
+  --audit-dir /ABS/actual-reviewed-audit --state-dir /ABS/fresh-update-state
+
+Phone staging directory is new /data/local/tmp/control-usb-physical-observer-a78a1dfa20f3,
+with exact SHA-named APK. Stage does plain mkdir 700, single SEND, chmod 600 and
+hash/size verification. Sole package mutation: pm install -r --user 0 EXACT_APK.
+No -R/-d/-t/-g, grants, clear, uninstall, data reset, UI or instrumentation command.
+
+Installed predecessor must be exact 2fc8 / 832289 / user0 UID11522, private runner;
+target independently f233 / 34564441 / UID11519. Before and immediately before
+replacement these and production public metadata must agree; after replacement
+new observer hash/size/runner and stable UID, target and production are checked.
+No whole-phone-idle requirement; root serializes its owned observer use. Private
+app data is inaccessible; endpoint equality is not continuous preservation.
+
+Unknown-before-mutation and separate terminal receipts remain. No retries,
+cleanup, deadlines or watchdogs. -r is an explicit replacement command, not an
+atomic conditional old-hash transaction; root owns serialization. Any uncertainty
+holds for root reconciliation. A replacement pass is not runtime qualification.
+
+Frozen bound source SHA256:
+bdd16867b46461355e5f3d4fd5c348b1226f49cf022a5d7ecab02b56521ce655
+Original 10 host passes remain in observer-update-tests-01.log/.result.json,
+bound to preparation6b8825/c2facd8; original validation remains historical.
+Four focused binding/provenance checks are retained in delta-tests-02 receipts.
+Final 12 focused host tests are retained in observer-update-bound-tests-03
+log/result; see observer-update-bound-validation.json for exact hashes and limits.
+Tests use synthetic device boundaries; the actual candidate case reads only
+local files. Actual compatibility/stage/replacement/runtime remain root-owned.

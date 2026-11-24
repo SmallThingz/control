@@ -1,0 +1,27 @@
+{
+  "operation": "install",
+  "outcome": "not_dispatched",
+  "retry_allowed": false,
+  "update_profile": {
+    "candidate": {
+      "apk_bytes": 832289,
+      "apk_sha256": "a78a1dfa20f36fe1a28a1cf936b2b5cad0a246265db1aebc7f25ca314bfa3be6",
+      "audit_sha256": "2a981122915728486a4f47af7acddca74e0e27da72b24efcbeca556b63d2d389",
+      "manifest_sha256": "277e501b9c9e0a80c583d9ce7adbb9fb12a1ea871c0aac7193eac1e972bdbe1b",
+      "runner": "dev.aicore.app.phone.qa.ControlPhysicalRunner",
+      "signer_sha256": "f3c6f9577e26bfca63f89a11e3fddd051755741c80f558f074ee505f297f8f04"
+    },
+    "certificate_sha256": "52e99e059ac6720c9e09ff33766dca5eb90d97cead0ffa3566c60f18c7d01654",
+    "engine_sha256": "f6f85f45fe94c493c2634990c8f60b4331051532acd99c1421e4c8607eb542e6",
+    "library_commit": "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+    "observer_source_commit": "dd3080a48a7a317eb1b7935ba13021ab46a8fe1a",
+    "observer_uid": 11522,
+    "old_bytes": 832289,
+    "old_sha256": "2fc8d4c993514f9ad04879a3e6c22752b85c75997812d1c027c0d99a726ce3a1",
+    "package": "app.smallthingz.control.uiqa.cloud.test",
+    "schema": "control-usb-observer-replacement-v1",
+    "target_sha256": "f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e",
+    "target_source_commit": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9",
+    "target_uid": 11519
+  }
+}

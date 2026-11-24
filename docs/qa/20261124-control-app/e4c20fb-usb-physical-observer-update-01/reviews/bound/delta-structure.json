@@ -1,0 +1,21 @@
+{
+  "old_source_commit": "c2facd84cec32aa20acf22a768e88bd785e96dee",
+  "old_source_sha256": "6b8825bc0389e6b754ff834e836c7a999dc62e69cf3d0751c7fdfe2ef439d502",
+  "reviewed_source_sha256": "bdd16867b46461355e5f3d4fd5c348b1226f49cf022a5d7ecab02b56521ce655",
+  "changed_functions": [
+    "candidate",
+    "configure"
+  ],
+  "unchanged_functions": [
+    "require",
+    "verified_bytes",
+    "engines",
+    "observe",
+    "exact_sample",
+    "comparisons",
+    "execute",
+    "main"
+  ],
+  "statement": "AST comparison strips line metadata only. Candidate/configure changes reviewed manually; execution/observation/transport loader/receipt/error path and main unchanged.",
+  "owner_freeze_and_test_receipt_pending": true
+}

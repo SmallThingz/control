@@ -1,0 +1,21 @@
+{
+  "argv": [
+    "python3",
+    "-m",
+    "unittest",
+    "discover",
+    "-s",
+    ".tmp/control-usb-physical",
+    "-p",
+    "test_observer_update.py",
+    "-v"
+  ],
+  "exit_code": 0,
+  "started_host_wall_ns": 1795557426491734911,
+  "finished_host_wall_ns": 1795557426948167671,
+  "scope": "Final 12 focused updater host tests requested for independent final review; no device, signature or build execution",
+  "device_actions": false,
+  "log_sha256": "e9d3198a953491aaf08b176101fc620f847681659b7cfa85d11dbae90136e7f9",
+  "source_sha256": "bdd16867b46461355e5f3d4fd5c348b1226f49cf022a5d7ecab02b56521ce655",
+  "test_sha256": "b2b3c11814e4b255b458bbe7409882d378b2ef23a8ce5f2c4afd9b0117ae1813"
+}

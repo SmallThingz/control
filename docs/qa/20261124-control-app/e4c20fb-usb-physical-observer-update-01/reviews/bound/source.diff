@@ -1,0 +1,58 @@
+--- c2facd84/observer-update.py
++++ bdd16867/observer-update.py
+@@ -22,14 +22,20 @@
+ TARGET = "app.smallthingz.control.uiqa.cloud"
+ TARGET_SHA = "f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e"
+ TARGET_BYTES, TARGET_UID = 34564441, 11519
+-SOURCE = "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9"
++OBSERVER_SOURCE = "dd3080a48a7a317eb1b7935ba13021ab46a8fe1a"
++TARGET_SOURCE = "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9"
+ LIBRARY = "e17bec64e38a2d4f1758f993dc1199a57b321a1a"
+ # Actual 2fc8 manifest has neither root versionCode nor versionCodeMajor.
+ # A replacement must have the identical two-field representation, not a guessed value.
+ OLD_VERSION_ATTRIBUTES = (None, None)
+-# Replace only after the actual signed APK, manifest and signer audit are reviewed.
+-# No CLI override or synthesized/default candidate is accepted.
+-CANDIDATE = None
++# Actual signed files independently rehashed locally; no CLI pin override.
++CANDIDATE = dict(
++    apk_sha256="a78a1dfa20f36fe1a28a1cf936b2b5cad0a246265db1aebc7f25ca314bfa3be6",
++    apk_bytes=832289,
++    audit_sha256="2a981122915728486a4f47af7acddca74e0e27da72b24efcbeca556b63d2d389",
++    manifest_sha256="277e501b9c9e0a80c583d9ce7adbb9fb12a1ea871c0aac7193eac1e972bdbe1b",
++    signer_sha256="f3c6f9577e26bfca63f89a11e3fddd051755741c80f558f074ee505f297f8f04",
++    runner="dev.aicore.app.phone.qa.ControlPhysicalRunner")
+ 
+ 
+ def require(ok, reason):
+@@ -54,7 +60,7 @@
+ def candidate(audit_dir):
+     c = CANDIDATE
+     require(isinstance(c, dict), "actual_signed_candidate_audit_pending")
+-    for key in ("apk_sha256", "audit_sha256", "manifest_sha256"):
++    for key in ("apk_sha256", "audit_sha256", "manifest_sha256", "signer_sha256"):
+         require(isinstance(c.get(key), str) and re.fullmatch(r"[0-9a-f]{64}", c[key]), "candidate_binding_incomplete")
+     require(type(c.get("apk_bytes")) is int and c["apk_bytes"] > 0 and c["apk_sha256"] != OLD_SHA,
+             "new_candidate_identity_required")
+@@ -63,7 +69,9 @@
+     require(audit.get("artifact_audit_pass") is True and audit.get("test_only_flag") is False,
+             "passing_non_testonly_audit_required")
+     expected = dict(package=OBSERVER, target_package=TARGET, runner=c["runner"], certificate_sha256=CERT,
+-                    source_commit=SOURCE, library_commit=LIBRARY, manifest_sha256=c["manifest_sha256"])
++                    source_commit=OBSERVER_SOURCE, target_source_commit=TARGET_SOURCE,
++                    library_commit=LIBRARY, manifest_sha256=c["manifest_sha256"],
++                    certificate_verification_sha256=c["signer_sha256"])
+     require(all(audit.get(k) == v for k, v in expected.items()), "candidate_audit_identity_mismatch")
+     require(audit["signed_apk"]["sha256"] == c["apk_sha256"] and audit["signed_apk"]["bytes"] == c["apk_bytes"]
+             and audit["target_apk"]["sha256"] == TARGET_SHA and audit["target_apk"]["unchanged"] is True,
+@@ -102,7 +110,9 @@
+     engine.LIMITS = dict(engine.LIMITS, physical_qualification="pending; replacement only, no UI/instrumentation execution")
+     profile = dict(schema="control-usb-observer-replacement-v1", engine_sha256=ENGINE_SHA, candidate=c,
+                    package=OBSERVER, old_sha256=OLD_SHA, old_bytes=OLD_BYTES, observer_uid=OBSERVER_UID,
+-                   certificate_sha256=CERT, target_sha256=TARGET_SHA, target_uid=TARGET_UID)
++                   certificate_sha256=CERT, target_sha256=TARGET_SHA, target_uid=TARGET_UID,
++                   observer_source_commit=OBSERVER_SOURCE, target_source_commit=TARGET_SOURCE,
++                   library_commit=LIBRARY)
+     save = engine.save
+     engine.save = lambda state, name, value: save(state, name, dict(value, update_profile=profile))
+     return profile

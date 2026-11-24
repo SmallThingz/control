@@ -1,0 +1,78 @@
+{
+  "schema": "control-usb-observer-update-bound-kant-final-review-v1",
+  "reviewer": "Kant",
+  "verdict": "CLEAR_EXACT_BOUND_SOURCE_FOR_ROOT_CONTROLLED_REPLACEMENT",
+  "code_blockers": [],
+  "source_commit": "1c6939419f9f879be3717443dd6e035841b7152b",
+  "source_path": "/workspace/control/.tmp/control-usb-physical/observer-update.py",
+  "source_sha256": "bdd16867b46461355e5f3d4fd5c348b1226f49cf022a5d7ecab02b56521ce655",
+  "source_bytes": 14302,
+  "owner_and_root_freeze_confirmed": true,
+  "scope": "Final narrow pre-install source/artifact delta review; no new device or runtime verification by Kant",
+  "delta_findings": [
+    "Actual candidate a78a/832289 and exact audit,manifest,signer hashes are bound without rewriting producer audit.",
+    "OBSERVER_SOURCE dd3080a and TARGET_SOURCE e4c20fb are validated independently against source_commit and target_source_commit; librarye17 remains distinct. Profiles persist both source revisions and library.",
+    "Signer receipt hash is explicitly candidate-bound and agrees with actual audit. Existing same52e99e certificate, package/runner/target and version representation checks remain.",
+    "AST comparison against preparationc2fac confirms only candidate/configure functions changed. execute,observe,exact_sample,comparisons,engines,verified_bytes,require,main are unchanged.",
+    "Frozen enginef6 remains byte-identical; transport pinning, prior phase/device/boot binding, exclusive private evidence, unknown-before-dispatch, no retry and exact replacement-only command are preserved.",
+    "Final usage matches bound source/artifact names and separate provenance. Original10 preparation evidence and separate4 delta results remain historical."
+  ],
+  "candidate": {
+    "apk_sha256": "a78a1dfa20f36fe1a28a1cf936b2b5cad0a246265db1aebc7f25ca314bfa3be6",
+    "apk_bytes": 832289,
+    "audit_sha256": "2a981122915728486a4f47af7acddca74e0e27da72b24efcbeca556b63d2d389",
+    "manifest_sha256": "277e501b9c9e0a80c583d9ce7adbb9fb12a1ea871c0aac7193eac1e972bdbe1b",
+    "signer_receipt_sha256": "f3c6f9577e26bfca63f89a11e3fddd051755741c80f558f074ee505f297f8f04",
+    "observer_source_commit": "dd3080a48a7a317eb1b7935ba13021ab46a8fe1a",
+    "target_source_commit": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9",
+    "library_commit": "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+    "runner": "dev.aicore.app.phone.qa.ControlPhysicalRunner",
+    "target_apk_sha256": "f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e"
+  },
+  "retained_final_host_results": {
+    "passed": 12,
+    "failed": 0,
+    "elapsed_seconds": 0.311,
+    "exit_code": 0,
+    "result_sha256": "5e77c6090bf9d7acbcca19da23745b3c7f00b2330cfaa0c0b27b78caa6b4451c",
+    "log_sha256": "e9d3198a953491aaf08b176101fc620f847681659b7cfa85d11dbae90136e7f9",
+    "test_source_sha256": "b2b3c11814e4b255b458bbe7409882d378b2ef23a8ce5f2c4afd9b0117ae1813",
+    "independently_hash_checked": true,
+    "rerun_by_kant": false,
+    "includes_actual_local_candidate_and_wrong_or_missing_provenance_cases": true
+  },
+  "root_reported_runtime_phase_status": {
+    "check": "terminal0 readonly_compatible",
+    "stage": "terminal0 staged",
+    "comparisons": "all true",
+    "state_directory": "B/physical-observer-update-01",
+    "independently_reread_by_kant": false,
+    "replacement_completed": false
+  },
+  "remaining_dispatch_conditions": [
+    "Root fresh owned-observer inactivity check",
+    "Existing updater guards and reviewed successful check/stage receipts must continue to pass; no replay after unknown or failure"
+  ],
+  "clearance_limits": [
+    "Exact frozen bytes only; changed source/artifact/audit requires delta review",
+    "This source verdict does not establish installed replacement, physical observer/IME runtime, ABI, performance or production acceptance",
+    "No whole-phone-idle requirement or assumption",
+    "pm install-r remains non-atomic old-hash replacement; root serializes owned use"
+  ],
+  "evidence": {
+    "preparation_review_sha256": "4891af71e134d7c639ed28a4b95ef24106f2f76096a7a5bbbdf27083e70294d0",
+    "actual_artifact_review_sha256": "a422d764bc0ccbb706dc2cd46c3071028936e01ae40cdba39a5c1c9209c41dac",
+    "delta_diff_sha256": "12c98aa9df5648de2029e7aeaaa89c595710210b4e8e0bb0b7ce4c02ae84125d",
+    "delta_structure_sha256": "f2e2122948b5f807ab186daddc307244f3d5868ee93d7963cd5a1013b5401bc1",
+    "bound_validation_sha256": "7ab30d8dace89da13cb351e8c22ac441b698d90e5d116bd4a28cbcd87b11a511",
+    "usage_sha256": "5cc2617ba371eacc39f1d01201916984bcae6b7108d265fb203912fafc9b4c70",
+    "engine_sha256": "f6f85f45fe94c493c2634990c8f60b4331051532acd99c1421e4c8607eb542e6"
+  },
+  "new_test_runs": 0,
+  "device_actions": false,
+  "rd_actions": false,
+  "source_edits": false,
+  "builds": false,
+  "runtime_acceptance": false,
+  "production_ready": false
+}
