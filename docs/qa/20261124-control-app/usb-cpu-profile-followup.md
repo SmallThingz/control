@@ -30,6 +30,13 @@ retained. [Receipt/source index](usb-cpu-profile-followup.json).
   identity receipts and the full d52 workload result remain separately owned;
   the partial profile cannot supply their acceptance.
 
+The coordinator subsequently reports **15/15 post-cleanup comparisons true**,
+full diagnostic JUnit time **154.739 seconds**, and three **NDK30 host simpleperf
+reports**, each exit0/empty stderr. These later observations are coordinator
+handoffs here, not an independent re-read of those reports. They do not repair
+the lost samples or original policy-preservation failure. No additional capture
+is requested. Report contents remain available for separate bounded analysis.
+
 ## Policy mechanism: plausible, not attributed
 
 The earlier review covered simpleperf's explicit `CheckPerfEventLimit` and
@@ -69,9 +76,10 @@ reference source exhaustively explains the device executable.
 
 The actual device `simpleperf report` help is 4,846 bytes, SHA256
 `bceb66cef6851e2ceaff8d8a34aa1ab86b838a9430f567759334d9b0594e903f`,
-with terminal0/empty stderr. It supports every option below. Root generates
-reports from the completed file using the same device binary; these commands
-read the recording, not a live process. Keep output private and record terminal,
+with terminal0/empty stderr. It supports every option below. The original plan
+used that device binary; root subsequently chose the NDK30 host reporter as noted
+above. Keep the actual reporter identity distinct from the recording binary.
+These templates read the recording, not a live process. Keep output private and record terminal,
 size/hash and the source perf-data hash. New filenames must be absent.
 
 ```text

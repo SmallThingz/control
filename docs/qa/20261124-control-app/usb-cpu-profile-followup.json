@@ -122,5 +122,13 @@
   ],
   "new_device_actions": false,
   "new_tests_builds_or_profile_runs": false,
-  "production_ready": false
+  "production_ready": false,
+  "subsequent_coordinator_handoff": {
+    "postcleanup_comparisons_true": 15,
+    "junit_seconds": 154.739,
+    "reporter": "NDK30 host simpleperf",
+    "reports_terminal_zero_empty_stderr": 3,
+    "independently_reread_here": false,
+    "does_not_repair_original_policy_failure": true
+  }
 }

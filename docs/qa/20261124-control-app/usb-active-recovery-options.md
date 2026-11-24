@@ -22,8 +22,14 @@ active recovery and production acceptance remain open.
 Heisenberg owns this review in `physical-ime-attempt2-evidence`; root owns the
 current qualification/handoff documents. Planck implements only the provider
 launcher at `.worktree/performance-campaign2-binding/.tmp/control-usb-provider-e4/run_provider_root.py`;
-Averroes independently reviews it. No final launcher freeze was supplied at this
-checkpoint. Their durable status files are that directory's `STATUS.md` and
+Averroes independently reviews it. The subsequent final handoff is commit
+`7ba55489ac2fff73eac47587e09d0f607d32bf24`, launcher SHA256
+`8581a8f9f395f2a297870872f89bf7135240853d87f5bf42c2603585ae016b8a`.
+This reviewer verified those local launcher bytes and review SHA256
+`c404bd87950686c43b10faf938d6938b10035bd7e6e55f2ba18d9de352605ebc`:
+**CLEAR_EXACT_SOURCE_PREPARATION_ONLY**, 21 retained mock checks, no rerun here.
+Actual interpreter/staging, provider Start and fixture identities remain pending.
+Their durable status files are that directory's `STATUS.md` and
 root `.tmp/control-usb-provider-review/status.json` / `source-findings.md`.
 The earlier provider plan is commit `9b9e6d76a165188a5b844c05b309ef9a0190695e`;
 its original unverified-root statements remain historical.
@@ -62,6 +68,9 @@ The [original CM recipe](recovery/README.md) and its failures remain unchanged.
    feature-flow lane. Choose an explicit pre-update checkpoint with an existing
    normally approved fixture still active; record which feature-flow phases have
    actually completed. The recovery client must not create that grant itself.
+   The complete positive feature-flow scenario ends **revoked**: finishing that
+   scenario does not leave an active recovery fixture. A distinct normal active
+   admission must precede the replacement case; never reset/regrant afterward.
 4. **Take an active-before snapshot and real operations.** Run the original strict
    snapshot, authenticated Android exec/file exercise and an authenticated fixture
    status call. Keep the synthetic filename/hash for post-update readback. Require

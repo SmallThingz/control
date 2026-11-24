@@ -116,6 +116,18 @@
     "path": "scripts/qa/mcp-provider-fixture/feature_flow.py",
     "sha256": "edd45d8106a3e886ae98d2eb4b0ce8c5ba0ec612f7b161d395bf7bc3b53cceef",
     "planck_plan_commit": "9b9e6d76a165188a5b844c05b309ef9a0190695e",
-    "final_driver_frozen": false
+    "final_driver_frozen": true
+  },
+  "provider_final_handoff": {
+    "commit": "7ba55489ac2fff73eac47587e09d0f607d32bf24",
+    "launcher_sha256": "8581a8f9f395f2a297870872f89bf7135240853d87f5bf42c2603585ae016b8a",
+    "launcher_bytes": 12463,
+    "independent_review_sha256": "c404bd87950686c43b10faf938d6938b10035bd7e6e55f2ba18d9de352605ebc",
+    "review_bytes": 6881,
+    "verdict": "CLEAR_EXACT_SOURCE_PREPARATION_ONLY",
+    "retained_mock_checks": 21,
+    "source_and_review_bytes_verified_here": true,
+    "tests_rerun_here": false,
+    "actual_runtime_inputs_pending": true
   }
 }
