@@ -1,0 +1,23 @@
+{
+  "schema": "control-retained-typed-reader-source-review-v1",
+  "status": "CLEAR_SOURCE_AND_RETAINED_INPUT_BINDING_ONLY",
+  "adapter": {
+    "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/typed/typed_review.py",
+    "sha256": "3345a7adf55f1e24d6e6dd21e6f9a62dc54ba3fc27074934834f2eb3254d6442"
+  },
+  "historical_sha256": "d11aa59552a7c86b18be58b6dbe5857ad5f47c2b212e1c6cc5d866226c6dd8f9",
+  "review": [
+    "Exact diff replaces unconditional tiny Java reader compilation with retained manifest/source/control/class hash checks. Adds manifest source binding and truthful reuse/no-build invocation and limit wording.",
+    "AST unchanged for project, parse_mapping, record_identity, record_output, classify, run_typed. Main export/classification/acceptance calculations otherwise unchanged by textual diff.",
+    "Retained manifest SHA9bf4bd866a16494e7c2cafa1b887cf57baf6ecacb3f7a8ee3cd6ca0bebc6881e verified.",
+    "TypedRetrace.java SHAa3d9371961e97d214e8ef402face22041e9818a44e01eb6ec380ec59dbd895ef verified.",
+    "Original control receipt8fa3100d264a951ebc6d8f0023a32c70a48552b96e0a3b3db45ebdb4e8cdceb8 verified with passed=true/failures=0. Manifest origin hashes exactly equal controls compiled_reader map.",
+    "Exact two root class names verified, with byte sizes and hashes of both retained original and copied classfiles: TypedRetrace$1.class29693a099ba06f05e957c4d3012491c511d5bc1e19c298069660e819644ea67e; TypedRetrace.classa1bb18db2d2676aefbf86e6e76d26b457f080f53684c31837b60222cfba153a5."
+  ],
+  "limits": [
+    "No import/execution of adapter, reader compilation, proof replay, new artifact assessment or device action.",
+    "Absolute class/control/JAR/JVM paths remain cloud-bound. Moving execution to RD requires explicit actual path/tool binding and equivalent input verification.",
+    "New observer/source/reference inventory freshness, two-app acceptance, five hidden SDK limitations and original baseline configuration gap remain unchanged. No extra approval gate."
+  ],
+  "ownership": "Heisenberg retains sole new proof preparation/replay lane; direct clear handoff already sent."
+}
