@@ -1,5 +1,18 @@
 # Cloud disk reclaim review — no deletion
 
+**Later execution and attribution correction:** the
+[original deletion receipt](deletion-receipt.json) records the subsequent
+99-file reclaim. Its `authorization` and `active_build_status` fields incorrectly
+attribute root-coordinator statements to the direct user. Those two fields are
+**superseded** by the explicit
+[attribution correction](deletion-receipt-attribution-correction.json): root
+authorized the reclaim within the user's existing task scope and reported that
+no cloud/RD build was active at authorization time. The original receipt remains
+byte-for-byte unchanged, SHA-256
+`d8447fb27f83d7d4db5ee27d8f7f6db6a6045588afc82a4256dbf48b6bbd0371`.
+No action or payload verification was reexecuted for this correction. The
+review-only text below describes the earlier assessment.
+
 Read-only assessment at root **`19f5704480499448bdf982d28c81045e5875b923`**
 identifies **99 exact duplicate files**, totaling **209,726,514 logical bytes
 (200.01 MiB)** and **209,944,576 allocated bytes (200.22 MiB)**.
