@@ -40,13 +40,12 @@ obtains a connection from the actual Tunnel ID editor and calls
 and selection through app rebinding. Apply must become enabled after the edit
 and disabled after the test removes its own synthetic draft. Both credential
 fields must then be empty. A direct NEXT action must move focus to the Runtime
-key editor, whose IME binding is awaited. A connection obtained from that editor
-must advertise DONE; after invoking it, the test requires hidden IME insets and
-an unchanged empty, unapplied draft. Connections are closed in `finally`.
-
-The current DONE assertion checks hidden state after the action; it does not
-require visible IME state immediately before DONE. It therefore does not, by
-itself, distinguish a successful hide from an IME already hidden during NEXT.
+key editor, whose IME binding and visible IME insets are awaited. A connection
+obtained from that editor must advertise DONE. Immediately before invoking DONE,
+the test rechecks editor/window focus, active IME binding and visible IME insets;
+afterward it requires hidden IME insets and an unchanged empty, unapplied draft.
+An already-hidden IME cannot satisfy this transition check. Connections are closed
+in `finally`.
 
 Neither observation proves **genuine keyboard-driven composition or action-key
 delivery**: the installed IME supplies the binding/visibility observation, while
@@ -162,12 +161,14 @@ Also require `physical_app_input_connection_protocol_verified` with scope
 `direct_app_input_connection_protocol`, true composing-replacement,
 selection/commit/delete, NEXT-focus, DONE-hidden-state and empty-draft result
 fields, and `physical_real_ime_composition_exercised=false`. The binding receipt
-alone is insufficient for the complete current smoke. Interpret
-`physical_app_done_hide_verified` with the pre-DONE visibility limitation above.
+alone is insufficient for the complete current smoke. The DONE result requires
+visible IME immediately before the direct action and hidden IME afterward;
+it does not establish keyboard-originated action delivery.
 Receipts contain observation uptime; a checkpoint is not proof of uninterrupted
 focus between main-thread operations.
 
 The helper waits for laid-out, nonzero geometry before window-ready and reveal.
+It rechecks editor/window focus immediately before each public IME show request.
 It retains the present-tense Activity/window ownership checks and records a
 bounded tail of own lifecycle/focus/attachment events. On an observed operation
 failure, `physical_owned_operation_failed` and final results retain the failing

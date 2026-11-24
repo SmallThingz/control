@@ -98,13 +98,14 @@ final class ControlPhysicalUi implements AutoCloseable {
             return editor.hasFocus() && editor.hasWindowFocus();
         });
         onMain("request_ime", () -> {
-            ownedView(editor);
             InputMethodManager manager = activity.getSystemService(InputMethodManager.class);
             require(manager != null, "InputMethodManager unavailable");
             // This is the real editor's public IME request. A returned boolean
             // is not accepted as visibility or binding evidence.
+            focusedEditable(editor);
             manager.showSoftInput(editor, InputMethodManager.SHOW_IMPLICIT);
             require(editor.getWindowInsetsController() != null, "Owned window insets controller unavailable");
+            focusedEditable(editor);
             editor.getWindowInsetsController().show(WindowInsets.Type.ime());
             return null;
         });
@@ -166,10 +167,7 @@ final class ControlPhysicalUi implements AutoCloseable {
             } finally { connection.closeConnection(); }
             return null;
         });
-        awaitOwned("next_editor_binding", () -> {
-            focusedEditable(nextEditor);
-            return activity.getSystemService(InputMethodManager.class).isActive(nextEditor);
-        });
+        awaitOwned("next_editor_binding_visibility", () -> imeBoundAndVisible(nextEditor));
         onMain("app_input_connection_done", () -> {
             focusedEditable(nextEditor);
             require(editor.length() == 0 && nextEditor.length() == 0 && !enabled(apply),
@@ -180,6 +178,8 @@ final class ControlPhysicalUi implements AutoCloseable {
             try {
                 require((info.imeOptions & EditorInfo.IME_MASK_ACTION) == EditorInfo.IME_ACTION_DONE,
                         "Last actual credential editor did not advertise DONE");
+                // Recheck on this turn: an earlier visible sample cannot prove DONE hid the IME.
+                require(imeBoundAndVisible(nextEditor), "Next actual QA editor lost IME binding or visibility before DONE");
                 focusedEditable(nextEditor);
                 require(connection.performEditorAction(EditorInfo.IME_ACTION_DONE), "App DONE action rejected");
             } finally { connection.closeConnection(); }
@@ -220,7 +220,15 @@ final class ControlPhysicalUi implements AutoCloseable {
     private void focusedEditable(EditText view) {
         ownedView(view);
         require(view.hasFocus() && view.hasWindowFocus() && enabled(view) && view.getKeyListener() != null,
-                "Actual QA editor is not admitted for direct InputConnection input");
+                "Actual QA editor is not admitted for focused input");
+    }
+
+    private boolean imeBoundAndVisible(EditText view) {
+        focusedEditable(view);
+        InputMethodManager manager = activity.getSystemService(InputMethodManager.class);
+        require(manager != null, "InputMethodManager unavailable");
+        WindowInsets insets = view.getRootWindowInsets();
+        return manager.isActive(view) && insets != null && insets.isVisible(WindowInsets.Type.ime());
     }
 
     private void assertEditorState(String synthetic, int start, int end, int composingStart, int composingEnd) {
