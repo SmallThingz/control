@@ -11,7 +11,7 @@ import shutil
 import subprocess
 import tempfile
 
-DEFAULT_REF = "01719e0"
+DEFAULT_REF = "b92f82f761bf0555a9b7cb08c3a4f69f20652142"
 RUST_PATHS = {
     "provider": "native/bridge/src/mcp_provider.rs",
     "modules": "native/bridge/src/tools/modules.rs",
@@ -20,6 +20,8 @@ RUST_PATHS = {
 KOTLIN_PATHS = {
     "normalizer": "app/src/main/java/dev/aicore/app/phone/mcp/AndroidMcpDescription.kt",
     "parser": "app/src/main/java/dev/aicore/app/phone/PhoneAction.kt",
+    "report_budget": "app/src/main/java/dev/aicore/app/phone/PhoneSession.kt",
+    "exception": "app/src/main/java/dev/aicore/app/phone/mcp/AndroidMcpException.kt",
 }
 
 RUST_DRIVER = r'''
@@ -83,11 +85,59 @@ fn main() {
         }
     }
     counts.insert("workflow_requests".into(), json!(data["workflow_requests"].as_object().unwrap().len()));
-    let request = request(&data["valid_discovery"][0]["expected_provider_request"]).unwrap();
+    let receipt_request = request(&data["valid_discovery"][0]["expected_provider_request"]).unwrap();
     for key in ["completed_body", "completed_error_body"] {
-        assert!(accepts(&data["receipt_examples"][key]["mcp_result"], &request));
+        assert!(accepts(&data["receipt_examples"][key]["mcp_result"], &receipt_request));
     }
     counts.insert("receipt_mcp_results".into(), json!(2));
+    let numeric_path = std::env::args().nth(2).expect("JVM numeric report path");
+    let cases: Value = serde_json::from_str(&std::fs::read_to_string(numeric_path).unwrap()).unwrap();
+    let mut measurements = Vec::new();
+    for case in cases.as_array().unwrap() {
+        let request = request(&case["provider_request"]).expect("numeric fixture request");
+        let wire = case["wire"].as_str().unwrap();
+        assert_eq!(wire.len(), case["java_bytes"].as_u64().unwrap() as usize);
+        let mut result: ProviderResult = serde_json::from_str(wire).expect("numeric result envelope");
+        let native_bytes = serde_json::to_vec(&result).unwrap().len();
+        assert_eq!(native_bytes, case["native_bytes"].as_u64().unwrap() as usize, "{}", case["case"]);
+        let original = result.clone();
+        let normalized = result.normalize_for_receipt(&request);
+        let expected = case["native_receipt"].as_str().unwrap();
+        let stored_bytes = match expected {
+            "ok" => {
+                assert_eq!(normalized, Ok(()), "{}", case["case"]);
+                assert!(result.valid(&request));
+                assert!(result == original);
+                assert_eq!(native_bytes, 16_384);
+                Some(serde_json::to_vec(&result).unwrap().len())
+            }
+            "size_error" => {
+                assert!(!original.valid(&request));
+                assert_eq!(normalized, Ok(()), "{}", case["case"]);
+                assert!(result.valid(&request));
+                assert_eq!(serde_json::to_value(&result).unwrap(), json!({
+                    "op":case["provider_request"]["op"], "status":"error", "error":"provider_result_too_large"
+                }));
+                let size = serde_json::to_vec(&result).unwrap().len();
+                assert!(size <= 16_384);
+                Some(size)
+            }
+            "reject" => {
+                assert_eq!(normalized, Err(()), "{}", case["case"]);
+                assert!(result == original);
+                assert!(!result.valid(&request));
+                None
+            }
+            _ => panic!("Unknown numeric fixture disposition"),
+        };
+        measurements.push(json!({
+            "case":case["case"], "java_utf8_bytes":wire.len(), "native_utf8_bytes":native_bytes,
+            "android_helper":case["android_helper"], "native_disposition":expected,
+            "accepted_result_utf8_bytes":stored_bytes
+        }));
+    }
+    std::fs::write(std::env::args().nth(3).expect("numeric measurement path"), serde_json::to_vec_pretty(&measurements).unwrap()).unwrap();
+    counts.insert("numeric_receipt_boundaries".into(), json!(measurements.len()));
     println!("{}", Value::Object(counts));
 }
 '''
@@ -97,6 +147,8 @@ package dev.aicore.app.phone
 import dev.aicore.app.phone.mcp.normalizeAndroidMcpDescription
 import java.io.File
 import org.json.JSONObject
+import org.json.JSONArray
+import dev.aicore.app.phone.mcp.AndroidMcpException
 
 fun main(args: Array<String>) {
     val descriptions = JSONObject(File(args[0]).readText()).getJSONArray("cases")
@@ -136,11 +188,59 @@ fun main(args: Array<String>) {
             routed++
         }
     }
+    val numeric = JSONObject(File(args[2]).readText())
+    val boundaryCases = numeric.getJSONArray("cases")
+    val wireCases = JSONArray()
+    for (i in 0 until boundaryCases.length()) {
+        val case = boundaryCases.getJSONObject(i)
+        val report = JSONObject(numeric.getJSONObject("report_template").toString())
+        val tool = report.getJSONObject("value").getJSONArray("providers").getJSONObject(0)
+            .getJSONObject("tools").getJSONArray("tools").getJSONObject(0)
+        tool.getJSONObject("inputSchema").getJSONObject("properties").getJSONObject("n")
+            .put("maximum", numeric.getString("number_as_java_double").toDouble())
+        if (case.has("mutation")) {
+            val mutation = case.getJSONObject("mutation")
+            val path = mutation.getJSONArray("path")
+            var parent: Any = report
+            for (part in 0 until path.length() - 1) {
+                parent = when (val value = parent) {
+                    is JSONObject -> value.get(path.getString(part))
+                    is JSONArray -> value.get(path.getInt(part))
+                    else -> error("Invalid fixture mutation path")
+                }
+            }
+            (parent as JSONObject).put(path.getString(path.length() - 1), mutation.get("value"))
+        }
+        val emptySize = report.toString().toByteArray(Charsets.UTF_8).size
+        val padding = case.getInt("java_bytes") - emptySize
+        check(padding >= 0)
+        tool.put("description", "x".repeat(padding))
+        val wire = report.toString()
+        check(wire.toByteArray(Charsets.UTF_8).size == case.getInt("java_bytes"))
+        check(wire.contains(numeric.getString("number_as_java_double")))
+        val outcome = try {
+            val checked = phoneMcpProviderReport(report.getString("op"), report.getJSONObject("value"))
+            check(checked.toString() == wire)
+            "ok"
+        } catch (failure: AndroidMcpException) {
+            check(failure.code == "provider_result_too_large")
+            "size_error"
+        }
+        check(outcome == case.getString("android_helper")) { case.getString("case") }
+        wireCases.put(JSONObject().put("case", case.getString("case"))
+            .put("provider_request", case.optJSONObject("request") ?: numeric.getJSONObject("provider_request"))
+            .put("wire", wire).put("java_bytes", case.getInt("java_bytes"))
+            .put("native_bytes", case.getInt("native_bytes"))
+            .put("native_receipt", case.getString("native_receipt"))
+            .put("android_helper", outcome))
+    }
+    File(args[3]).writeText(wireCases.toString())
     println(JSONObject()
         .put("descriptions", descriptions.length())
         .put("valid_plugin_requests", valid.length())
         .put("invalid_provider_requests", invalid.length())
-        .put("routed_workflow_requests", routed))
+        .put("routed_workflow_requests", routed)
+        .put("numeric_report_budget", boundaryCases.length()))
 }
 '''
 
@@ -199,7 +299,7 @@ def main():
         "status": "prepared",
         "source_ref": source_ref,
         "runner_sha256": digest(Path(__file__)),
-        "fixtures": {name: {"sha256": digest(fixtures / name)} for name in ["plugin-discovery-v1.json", "description-v1.json"]},
+        "fixtures": {name: {"sha256": digest(fixtures / name)} for name in ["plugin-discovery-v1.json", "description-v1.json", "numeric-boundaries-v1.json"]},
         "source_bindings": {},
         "commands": [],
         "scope": "Host production-source fixture checks only. No full bridge/app build, Gradle invocation, Android runtime, network, UI, transport or stateful authorization QA.",
@@ -246,6 +346,9 @@ incremental = false
     (kotlin / "AndroidMcpDescription.kt").write_text(source(KOTLIN_PATHS["normalizer"]))
     request_type = top_level_block(source(KOTLIN_PATHS["parser"]), r"^internal sealed interface PhoneMcpProviderRequest \{")
     (kotlin / "PhoneMcpProviderRequest.kt").write_text("package dev.aicore.app.phone\nimport org.json.JSONObject\n\n" + request_type + "\n")
+    (kotlin / "AndroidMcpException.kt").write_text(source(KOTLIN_PATHS["exception"]))
+    report_helper = top_level_block(source(KOTLIN_PATHS["report_budget"]), r"^internal fun phoneMcpProviderReport\b")
+    (kotlin / "PhoneMcpReportBudget.kt").write_text("package dev.aicore.app.phone\nimport org.json.JSONObject\nimport dev.aicore.app.phone.mcp.AndroidMcpException\n\n" + report_helper + "\n")
     (kotlin / "FixtureMain.kt").write_text(KOTLIN_DRIVER)
     cache = args.gradle_cache.expanduser().resolve()
     stdlib = cached_jar(cache, "org.jetbrains.kotlin", "kotlin-stdlib", "2.4.21")
@@ -264,23 +367,24 @@ incremental = false
     env["PATH"] = str(Path(cargo).parent) + os.pathsep + env.get("PATH", "")
     report["environment_overrides"] = {key: env[key] for key in ["TMPDIR", "CARGO_TARGET_DIR", "CARGO_INCREMENTAL"]}
     java = [args.java, "-Xmx256m", "-XX:-UsePerfData", f"-Djava.io.tmpdir={output}"]
-    rust_command = [cargo, "run", "--offline", "--quiet", "--jobs", "1", "--manifest-path", str(rust / "Cargo.toml"), "--", str(fixtures / "plugin-discovery-v1.json")]
-    compile_command = java + ["-cp", os.pathsep.join(compiler_cp), "org.jetbrains.kotlin.cli.jvm.K2JVMCompiler", "-no-stdlib", "-no-reflect", "-classpath", os.pathsep.join([stdlib, annotations, jsonjar]), "-d", str(classes)] + [str(kotlin / name) for name in ["AndroidMcpDescription.kt", "PhoneMcpProviderRequest.kt", "FixtureMain.kt"]]
-    kotlin_command = java + ["-cp", os.pathsep.join([str(classes), stdlib, jsonjar]), "dev.aicore.app.phone.FixtureMainKt", str(fixtures / "description-v1.json"), str(fixtures / "plugin-discovery-v1.json")]
-    report["commands"] = [rust_command, compile_command, kotlin_command]
+    rust_command = [cargo, "run", "--offline", "--quiet", "--jobs", "1", "--manifest-path", str(rust / "Cargo.toml"), "--", str(fixtures / "plugin-discovery-v1.json"), str(output / "numeric-reports.json"), str(output / "numeric-boundary-results.json")]
+    compile_command = java + ["-cp", os.pathsep.join(compiler_cp), "org.jetbrains.kotlin.cli.jvm.K2JVMCompiler", "-no-stdlib", "-no-reflect", "-classpath", os.pathsep.join([stdlib, annotations, jsonjar]), "-d", str(classes)] + [str(kotlin / name) for name in ["AndroidMcpDescription.kt", "PhoneMcpProviderRequest.kt", "FixtureMain.kt", "AndroidMcpException.kt", "PhoneMcpReportBudget.kt"]]
+    kotlin_command = java + ["-cp", os.pathsep.join([str(classes), stdlib, jsonjar]), "dev.aicore.app.phone.FixtureMainKt", str(fixtures / "description-v1.json"), str(fixtures / "plugin-discovery-v1.json"), str(fixtures / "numeric-boundaries-v1.json"), str(output / "numeric-reports.json")]
+    report["commands"] = [compile_command, kotlin_command, rust_command]
     record = output / "validation.json"
     record.write_text(json.dumps(report, indent=2) + "\n")
     if args.prepare_only:
         print(f"Prepared commands only; no validation run. See {record}")
         return
     try:
-        rust_run = subprocess.run(rust_command, env=env, cwd=root, text=True, stdout=subprocess.PIPE, check=True)
-        report["rust_counts"] = json.loads(rust_run.stdout)
-        print(f"Rust fixture evaluations: {sum(report['rust_counts'].values())}", flush=True)
         subprocess.run(compile_command, env=env, cwd=root, check=True)
         kotlin_run = subprocess.run(kotlin_command, env=env, cwd=root, text=True, stdout=subprocess.PIPE, check=True)
         report["kotlin_counts"] = json.loads(kotlin_run.stdout)
         print(f"Kotlin fixture evaluations: {sum(report['kotlin_counts'].values())}", flush=True)
+        rust_run = subprocess.run(rust_command, env=env, cwd=root, text=True, stdout=subprocess.PIPE, check=True)
+        report["rust_counts"] = json.loads(rust_run.stdout)
+        report["numeric_boundary_results"] = json.loads((output / "numeric-boundary-results.json").read_text())
+        print(f"Rust fixture evaluations: {sum(report['rust_counts'].values())}", flush=True)
         report["status"] = "passed"
         # Retain a small rerunnable binary and the bound sources, not compiler output.
         shutil.copy2(rust / "target/debug/control-doc-fixture-validator", rust / "validate-fixtures")
