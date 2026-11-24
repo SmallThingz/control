@@ -74,8 +74,24 @@ the inactive comparison are preserved separately. No active recovery is inferred
 
 ## Offline admission attempts and open work
 
-Three offline attempts were **not admitted**, with **no offline instrumentation
-or JUnit invocation**. Every saved admission capture reports the primary IME
+**Offline attempt 4 was admitted and failed:** one actual CM test, 19.325 seconds,
+with `AssertionError: Timed out: browser tab count`. The terminal stream binds
+the same QA/private APK hashes above. All 11 numbered phases are present, from
+uptime `394473976` through `394493306`; one owned Activity was tracked and
+display 275 was released. The stream records provider-switch/hidden-draft Undo,
+request-dependency Undo and opted-out integration milestones before the browser
+failure. This is not an offline-flow pass. Cause remains under investigation;
+the receipt does not establish whether the timeout is a fixture or production defect.
+
+The attempt-4 endpoint comparisons report unchanged sampled primary state,
+but full isolation remains **not established** and the interval reduction
+reports `external_primary_request_observed=true`. Cleanup success and unchanged
+endpoints do not erase the failed assertion or establish continuous isolation.
+Raw before/after captures, the terminal test stream and summary are preserved
+as `offline-attempt4-*`. The separate normal-resume pass remains unchanged.
+
+The first three offline attempts were **not admitted**, with **no instrumentation
+or JUnit invocation**. Those admission captures report the primary IME
 shown. Attempts 1 and 2 have recovered explicit `offline-attemptN-before.json.gz`
 records; attempt 3 additionally has a terminal gate stream ending
 `QA_ADMISSION=primary_ime_not_hidden` and a summary with `admitted=false`.
@@ -84,7 +100,8 @@ That summary's `passed=false` is an admission disposition, not a failed app test
 The coordinator reported a filename collision during attempt 2 and recovered
 both earlier captures from their operation records. The original
 `offline-before.json.gz` is retained and is byte-identical, after decompression,
-to recovered attempt 2. It is not a fourth attempt. No network-flow terminal
+to recovered attempt 2. It is a duplicate capture, not another launch attempt.
+No network-flow terminal
 receipt is included at this checkpoint. Later admitted offline/network or
 physical runs must be archived with their own exact artifacts and terminal
 receipts before changing these statuses. No IME/composition, accessibility,

@@ -22,6 +22,28 @@
       394000350
     ]
   },
+  "offline_attempt4": {
+    "admitted": true,
+    "app_sha256": "34dd5021e819eacdceee5deafc0ba760018063d9764b266a09fbc77b938c53f8",
+    "cause": "Under investigation; no fixture or production attribution established by this receipt.",
+    "cleanup": true,
+    "display": 275,
+    "endpoint_state_change_observed": false,
+    "external_primary_request_observed": true,
+    "failure": "Timed out: browser tab count",
+    "failures": 1,
+    "isolation_acceptance": "not_established",
+    "owned_activities": 1,
+    "passed": false,
+    "receipt_validation_revision": "61632a7288a10b001515e02b73f38387538c9c77",
+    "sequenced_phases": 11,
+    "test_sha256": "af45caff1a0a375a7152c9d793cca5842ad1efcd391f16da3ad21f7deaccc591",
+    "tests": 1,
+    "uptime_ms": [
+      394473976,
+      394493306
+    ]
+  },
   "offline_preflight": {
     "offline-attempt1-before.json": {
       "basis": "Coordinator reports no app invocation; saved capture records primary IME shown.",

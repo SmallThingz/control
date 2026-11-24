@@ -34,10 +34,13 @@ Current 52e app artifacts and bounded CM results:
   samples match. The comparison passes but explicitly leaves
   `runtime_recovery_established=false`. The initial collector failure remains
   archived; environment fix `b4edea0` passes 17 synthetic host tests.
-- Three offline preflights were **not admitted** because the primary IME was
-  shown; no offline instrumentation ran. Recovered attempt captures and the
-  attempt-3 gate rejection are preserved as admission dispositions, not failed
-  app tests. Network-flow terminal evidence, physical IME/accessibility, paired
+- **Offline attempt 4 was admitted and failed one CM test** with `Timed out:
+  browser tab count`. All 11 sequenced phases are present; display 275 cleanup
+  passed. Sampled primary endpoints are unchanged, but an external primary
+  request is recorded and full isolation remains unproven. The cause is under
+  investigation; this is not an offline-flow pass. The first three attempts
+  remain blocked preflights with no instrumentation, and normal-resume remains
+  passed. Network-flow terminal evidence, physical IME/accessibility, paired
   performance and active update/recovery qualification remain pending.
 - Library 52e's 561 JVM and 74 CM component passes remain [separate component evidence](qa/20261124-cloud-probe/52E_DEVICE_EVIDENCE.md).
   Prior a39 failures are retained below and in their archive. Production is

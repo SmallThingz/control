@@ -135,6 +135,38 @@
     "stored_bytes": 1091,
     "stored_sha256": "44f6a81ea61310364f75d43c6924daead63a887e57e28289791b892e57ed44c3"
   },
+  "offline-attempt4-after.json.gz": {
+    "source_bytes": 5860,
+    "source_encoding": "identity",
+    "source_path": ".tmp/control-52e-candidate/offline-attempt4-after.json",
+    "source_sha256": "c7ed717dc4b81342b798c8b2eaed17481b732552841e4699ffdcb096a10de5b6",
+    "stored_bytes": 1600,
+    "stored_sha256": "b656d2b37e77b32b6fa0b9d6201f4ded645bb87bec981f619310d5fa722d9a2b"
+  },
+  "offline-attempt4-before.json.gz": {
+    "source_bytes": 2351,
+    "source_encoding": "identity",
+    "source_path": ".tmp/control-52e-candidate/offline-attempt4-before.json",
+    "source_sha256": "575832b9998a207fe8bd4f1d3783eaadc4756e6cb4f3177124828fb813a05239",
+    "stored_bytes": 1054,
+    "stored_sha256": "356910bce4322d43506407210694a5978d224a1083fa4ba86a2e3e1dc29d1c84"
+  },
+  "offline-attempt4-summary.json.gz": {
+    "source_bytes": 11502,
+    "source_encoding": "identity",
+    "source_path": ".tmp/control-52e-candidate/offline-attempt4-summary.json",
+    "source_sha256": "370256e6338b5fda1229c3b06fb26fbf1e7a2a03825d873b18ebef0bb17882d2",
+    "stored_bytes": 2307,
+    "stored_sha256": "d6feb7fdbac40b843e2f5e8277e165aecbcc14401ca5a26fcd504ecc2c1c4a79"
+  },
+  "offline-attempt4-tests.txt.gz": {
+    "source_bytes": 22027,
+    "source_encoding": "identity",
+    "source_path": ".tmp/control-52e-candidate/offline-attempt4-tests.txt",
+    "source_sha256": "936fff4498c803269e9295a792b0660ba8421786835fde47fca6403f98ad3a45",
+    "stored_bytes": 2549,
+    "stored_sha256": "f2cf6e3bb7b80c5f958fcfe242d9e766ef694168fec773da33947c2d5771278f"
+  },
   "offline-before.json.gz": {
     "source_bytes": 2350,
     "source_encoding": "identity",
@@ -298,11 +330,11 @@
   },
   "verification.json": {
     "kind": "derived local verification receipt",
-    "source_bytes": 10554,
+    "source_bytes": 11356,
     "source_encoding": "identity",
     "source_path": null,
-    "source_sha256": "b45df194a9bde0457cec82ecec5ea9845d387917b2ba6f5e23a45f6f73aad9d1",
-    "stored_bytes": 10554,
-    "stored_sha256": "b45df194a9bde0457cec82ecec5ea9845d387917b2ba6f5e23a45f6f73aad9d1"
+    "source_sha256": "7fdbebf7ae6a842887f1d9ccfe6d1f184b2170326575145acc83267045b6c9c1",
+    "stored_bytes": 11356,
+    "stored_sha256": "7fdbebf7ae6a842887f1d9ccfe6d1f184b2170326575145acc83267045b6c9c1"
   }
 }
