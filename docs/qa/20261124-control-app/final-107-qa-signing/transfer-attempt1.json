@@ -1,0 +1,8 @@
+{
+  "scope": "Read-only artifact transfer",
+  "chunk_bytes": 1048576,
+  "result": "rejected_chunk_size_or_encoding",
+  "file_written": false,
+  "cause": "not classified; subsequent 524288-byte read was complete",
+  "apk_acceptance": false
+}

@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "attribution": "Coordinator update during this archive task; final producer build packet pending.",
+  "source_revision": "10707630765ddbe92544a5a4858d6809295f4015",
+  "library_revision": "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+  "qa_stage": {
+    "reported_result": "pass",
+    "reported_build_duration": "8m 49s"
+  },
+  "app_jvm": {
+    "reported_tests": 621,
+    "reported_failures": 0
+  },
+  "library_jvm": {
+    "reported_tests": 561,
+    "reported_failures": 0
+  },
+  "library_android_test_build": "still building at coordinator checkpoint",
+  "final_build_packet": "pending Pascal",
+  "installed": false,
+  "art_execution_established": false,
+  "production_release_result_established": false,
+  "production_ready": false,
+  "historical_673_fresh_onboarding_failure": "preserved; no runtime fix pass inferred"
+}
