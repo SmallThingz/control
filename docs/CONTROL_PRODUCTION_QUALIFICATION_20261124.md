@@ -9,6 +9,28 @@ the device target. Only the coordinator operates the phone.
 
 ## Current integration
 
+Production inputs are frozen at **`67361ac238073f0810562f89a7963f65b5189846`**
+for the owned RD QA/release build. This includes the post-call unknown-outcome
+fix, native numeric-size normalization and formatting. A fresh hash comparison
+confirms no change to the 477 inputs covered by the 621-test JVM run below.
+The prior native suite passed 194 tests without exclusions after an isolated
+fixture-path correction; the final native run with five new boundary regressions
+is still pending. Later documentation and operator-script commits do not change
+the frozen app inputs.
+
+The signed synthetic provider fixture is installed on CM. Its first visible
+qualification stopped before launch while recording was active. A subsequent
+portrait launch used logical bounds `[0,250,1220,2202]`, density 464, freeform
+mode 5, task 8809 and fixture UID 10714. Ordinary screenshot SHA-256
+`68716e2d4ef60d0686f2d257ea89b5cb2ede1e94bcbd279d67c0d5084a4882e6`
+shows readable controls at the saved scale. The exact owned task was removed;
+QA file hashes, sampled production/listener state and foreground before/after
+cleanup were unchanged. Original receipts remain at
+`.tmp/floating-api-review/fixture-install-and-fit-receipts.json`, with the image
+retained on CM. This qualifies the fixture window, not provider consent or the
+new Control feature flow. The reviewed phased endpoint script is staged on CM;
+actual denial, approval, calls and revocation remain pending.
+
 The latest [JVM v3 snapshot passes 621 tests in 88 suites](qa/20261124-control-app/plugin-candidate-jvm-v3/README.md)
 on **`a758641`** after the post-call fix, zero failures/errors/skips, exit 0 and
 unchanged source. All **477 scoped input hashes** match; per-file summary totals
@@ -16,7 +38,7 @@ reproduce. The log records **54s**, completed **17:02:36 UTC**. All **88 origina
 XML files** in the retained 49,806-byte archive now independently match their
 recorded hashes/counts, confirming 621/88/0/0/0 without reading live outputs or
 rerunning tests. Independently changing physical/native source is outside the
-JVM snapshot. Pending numeric-budget native changes remain separate.
+JVM snapshot. Final native validation remains separate.
 
 The [QA-only v2 build](qa/20261124-control-app/plugin-candidate-qa-v2/README.md)
 on **`1ac4a80`** passes in **5m 18s**, exit 0, unchanged source; all 545 inputs
