@@ -1,12 +1,8 @@
 package dev.aicore.app.phone
 
 import android.content.Context
-import android.graphics.text.LineBreaker
 import android.os.Build
 import android.os.Bundle
-import android.text.Layout
-import android.text.TextUtils
-import android.view.Gravity
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
@@ -15,31 +11,21 @@ import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.AbsListView
 import android.widget.BaseAdapter
-import android.widget.ImageView
-import android.widget.FrameLayout
-import android.widget.LinearLayout
-import android.widget.ListView
 import androidx.core.text.BidiFormatter
 import androidx.core.text.TextDirectionHeuristicsCompat
 import androidx.core.view.ViewCompat
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.findViewTreeLifecycleOwner
 import dev.aicore.app.R
 import smallthingz.ui.components.NativeActionSheet
-import smallthingz.ui.components.NativeExpansionContent
-import smallthingz.ui.components.NativeExpansionView
-import smallthingz.ui.components.NativeGroupEdges
-import smallthingz.ui.components.NativeGroupLayout
-import smallthingz.ui.components.NativeModalWindowRuntime
-import smallthingz.ui.components.NativeSettingsRow
-import smallthingz.ui.components.NativeSettingsRowStyle
-import smallthingz.ui.components.NativeText
-import smallthingz.ui.components.NativeTextRole
-import smallthingz.ui.interaction.view.readCachedAnimatorDurationScale
-import smallthingz.ui.text.NativeTypographyRole
+import smallthingz.ui.reverb.ReverbCommandFullText
+import smallthingz.ui.reverb.ReverbCommandFullTextBody
+import smallthingz.ui.reverb.ReverbCommandNotice
+import smallthingz.ui.reverb.ReverbCommandRecord
+import smallthingz.ui.reverb.ReverbCommandRecordLabels
+import smallthingz.ui.reverb.ReverbCommandRecordView
+import smallthingz.ui.reverb.ReverbCommandTranscriptFrame
+import smallthingz.ui.reverb.ReverbCommandTranscriptList
 
-/** Recycles the shared settings row. Only visible commands allocate or measure Android views. */
+/** Owns command presentation data and reader position; shared Reverb components own the visuals. */
 internal class PhoneCommandTranscriptView(
     private val context: Context,
     private val style: PhoneStyle,
@@ -48,14 +34,11 @@ internal class PhoneCommandTranscriptView(
     // Isolate technical values only in display labels; never rewrite retained commands or outputs.
     private fun technicalLabel(value: String): String = bidi.unicodeWrap(value, TextDirectionHeuristicsCompat.LTR) ?: value
 
-    private val cardSurface = style.appearance.groupSurfaces.recordingRow.surface
-    private val cardPalette = style.componentPalette.copy(surface = cardSurface.fillColor(style.colors))
-    private val rowStyle = NativeSettingsRowStyle(
-        minHeightDp = 48f,
-        verticalPaddingDp = 8f,
-        minTextWidthDp = 92f,
-        trailingGapDp = 8f,
-        titleTextStyle = style.nativeTextStyle(NativeTypographyRole.TITLE_MEDIUM),
+    private val rowLabels = ReverbCommandRecordLabels(
+        readFull = context.getString(R.string.rc_command_view_full),
+        outputHeading = context.getString(R.string.rc_command_output_heading),
+        expanded = context.getString(R.string.rc_command_expanded),
+        collapsed = context.getString(R.string.rc_command_collapsed),
     )
     private var snapshot = PhoneCommandSnapshot(emptyList(), 0L)
     private var positions = TranscriptListPositions(0, 0)
@@ -77,12 +60,7 @@ internal class PhoneCommandTranscriptView(
     private var pendingOmissionTop: Int? = null
     private data class OpeningRow(val id: Long, val originalTop: Int)
     private var openingRow: OpeningRow? = null
-    private var expansionRuntime: NativeModalWindowRuntime? = null
-    private var expansionLifecycle: Lifecycle? = null
-    private val expansionLifecycleObserver = LifecycleEventObserver { _, _ -> syncExpansionRuntime() }
     private var commandDialog: Pair<Long, NativeActionSheet>? = null
-
-    private val empty = style.text(context.getString(R.string.rc_command_transcript_empty), secondary = true)
 
     private var omissionLabel = ""
 
@@ -100,10 +78,9 @@ internal class PhoneCommandTranscriptView(
         override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
             val entry = getItem(position)
             if (entry == null) {
-                val notice = convertView as? NativeText ?: style.text(secondary = true).apply {
-                    setPaddingRelative(0, 0, 0, style.dp(8))
-                }
-                notice.text = omissionLabel
+                val notice = convertView as? ReverbCommandNotice
+                    ?: ReverbCommandNotice(context, style.reverbTheme, omission = true)
+                notice.bind(omissionLabel)
                 return notice
             }
             val row = convertView as? TranscriptRow ?: TranscriptRow()
@@ -112,7 +89,9 @@ internal class PhoneCommandTranscriptView(
             return row
         }
     }
-    private val list: ListView = object : ListView(context) {
+    private val list: ReverbCommandTranscriptList = object : ReverbCommandTranscriptList(context,
+        beforeViewportLayout = ::beforeTranscriptLayout, afterViewportLayout = ::afterTranscriptLayout,
+    ) {
         override fun dispatchTouchEvent(event: MotionEvent): Boolean {
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
@@ -168,28 +147,9 @@ internal class PhoneCommandTranscriptView(
                 layingOutList = false
             }
         }
-
-        override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
-            pendingOmissionTop?.let(::restoreOmissionAnchor)
-            super.onLayout(changed, left, top, right, bottom)
-            if (pendingOmissionTop == null && childCount > 0) pendingAnchor = null
-            userNavigationAnchor?.let {
-                userNavigationAnchor = null
-                recordUserScroll(it)
-            }
-            if (gestureAnchor != null) gestureAnchor = scrollPosition()
-            if (openingRow != null) revealOpeningRow()
-            else scheduleTailAlignment()
-            scheduleDeferredBind()
-        }
     }.apply {
-        divider = null
-        dividerHeight = 0
-        cacheColorHint = android.graphics.Color.TRANSPARENT
         isSaveEnabled = false
-        itemsCanFocus = true
-        selector = android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT)
-        setRecyclerListener { (it as? TranscriptRow)?.recycle() }
+        setRecyclerListener { (it as? TranscriptRow)?.recycleEntry() }
         adapter = this@PhoneCommandTranscriptView.adapter
     }
 
@@ -217,19 +177,28 @@ internal class PhoneCommandTranscriptView(
         })
     }
 
-    val view: View = object : LinearLayout(context) {
+    private fun beforeTranscriptLayout() {
+        pendingOmissionTop?.let(::restoreOmissionAnchor)
+    }
+
+    private fun afterTranscriptLayout() {
+        if (pendingOmissionTop == null && list.childCount > 0) pendingAnchor = null
+        userNavigationAnchor?.let {
+            userNavigationAnchor = null
+            recordUserScroll(it)
+        }
+        if (gestureAnchor != null) gestureAnchor = scrollPosition()
+        if (openingRow != null) revealOpeningRow()
+        else scheduleTailAlignment()
+        scheduleDeferredBind()
+    }
+
+    val view: ReverbCommandTranscriptFrame = object : ReverbCommandTranscriptFrame(
+        context, style.reverbTheme, list, context.getString(R.string.rc_command_transcript_empty),
+    ) {
         override fun onAttachedToWindow() {
             super.onAttachedToWindow()
-            expansionLifecycle = findViewTreeLifecycleOwner()?.lifecycle
-            expansionLifecycle?.addObserver(expansionLifecycleObserver)
-            visibleRow(expandedId)?.restoreDisclosure()
-            syncExpansionRuntime()
             scheduleDeferredBind()
-        }
-
-        override fun onVisibilityAggregated(isVisible: Boolean) {
-            super.onVisibilityAggregated(isVisible)
-            syncExpansionRuntime()
         }
 
         override fun onDetachedFromWindow() {
@@ -243,22 +212,10 @@ internal class PhoneCommandTranscriptView(
             gestureAnchor = null
             tailSelection = null
             closeCommandDialog()
-            expansionLifecycle?.removeObserver(expansionLifecycleObserver)
-            expansionLifecycle = null
-            for (index in 0 until list.childCount) {
-                (list.getChildAt(index) as? TranscriptRow)?.discardExpansion()
-            }
-            expansionRuntime?.close()
-            expansionRuntime = null
             super.onDetachedFromWindow()
         }
     }.apply {
-        orientation = LinearLayout.VERTICAL
         ViewCompat.setAccessibilityPaneTitle(this, context.getString(R.string.rc_command_transcript_title))
-        addView(FrameLayout(context).apply {
-            addView(list, FrameLayout.LayoutParams(-1, -1))
-            addView(empty, FrameLayout.LayoutParams(-1, -2))
-        }, LinearLayout.LayoutParams(-1, 0, 1f))
     }
 
     fun setShown(shown: Boolean) {
@@ -332,9 +289,9 @@ internal class PhoneCommandTranscriptView(
             omissionLabel = context.resources.getQuantityString(
                 R.plurals.rc_command_earlier_omitted, count.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), count,
             )
-            val visibleNotice = list.getChildAt(0) as? NativeText
+            val visibleNotice = list.getChildAt(0) as? ReverbCommandNotice
             if (visibleNotice != null && !omissionLabel.contentEquals(visibleNotice.text)) {
-                visibleNotice.text = omissionLabel
+                visibleNotice.bind(omissionLabel)
             }
         }
         if (sameRows) {
@@ -372,7 +329,7 @@ internal class PhoneCommandTranscriptView(
         }
         if (entries.isEmpty()) tail.restore(true)
         else if (followUpdate) scheduleTailAlignment()
-        empty.visibility = if (positions.count == 0) View.VISIBLE else View.GONE
+        view.showEmpty(positions.count == 0)
     }
 
     private fun restoreOmissionAnchor(top: Int) {
@@ -398,7 +355,7 @@ internal class PhoneCommandTranscriptView(
 
     private fun rowId(row: View?): Long? =
         when (row) {
-            is NativeText -> TRANSCRIPT_OMISSION_ID
+            is ReverbCommandNotice -> TRANSCRIPT_OMISSION_ID
             is TranscriptRow -> row.entry?.id
             else -> null
         }
@@ -468,17 +425,6 @@ internal class PhoneCommandTranscriptView(
         else list.setSelectionFromTop(lastPosition, bottom - list.paddingTop - last.height)
     }
 
-    private fun syncExpansionRuntime() {
-        val started = expansionLifecycle?.currentState?.isAtLeast(Lifecycle.State.STARTED) != false
-        expansionRuntime?.setStarted(started && view.isAttachedToWindow && view.isShown && view.windowVisibility == View.VISIBLE)
-    }
-
-    private fun windowExpansionRuntime(): NativeModalWindowRuntime =
-        expansionRuntime ?: NativeModalWindowRuntime(context).also {
-            expansionRuntime = it
-            syncExpansionRuntime()
-        }
-
     private fun visibleRow(id: Long?): TranscriptRow? {
         if (id == null) return null
         for (index in 0 until list.childCount) {
@@ -502,129 +448,15 @@ internal class PhoneCommandTranscriptView(
         if (!resizing) openingRow = null
     }
 
-    private inner class TranscriptRow : FrameLayout(context) {
-        private val card = style.settingsGroup(cardSurface).apply {
-            setJoinedSeparatorColor(cardSurface.borderColor(style.colors))
-        }
-        private val caret = ImageView(context).apply {
-            importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
-            setImageResource(R.drawable.rc_material_expand_more)
-        }
-        private val header = object : NativeSettingsRow(context, cardPalette, rowStyle) {
-            override fun onInitializeAccessibilityNodeInfo(info: AccessibilityNodeInfo) {
-                super.onInitializeAccessibilityNodeInfo(info)
-                info.addAction(if (expanded) AccessibilityNodeInfo.AccessibilityAction.ACTION_COLLAPSE
-                    else AccessibilityNodeInfo.AccessibilityAction.ACTION_EXPAND)
-            }
-
-            override fun performAccessibilityAction(action: Int, arguments: Bundle?): Boolean {
-                val expand = AccessibilityNodeInfo.AccessibilityAction.ACTION_EXPAND.id
-                val collapse = AccessibilityNodeInfo.AccessibilityAction.ACTION_COLLAPSE.id
-                if (action == expand && !expanded || action == collapse && expanded) return performClick()
-                return super.performAccessibilityAction(action, arguments)
-            }
-        }.apply {
-            titleView.maxLines = 2
-            titleView.ellipsize = TextUtils.TruncateAt.END
-            setAccessory(caret, null) { caret.setColorFilter(it) }
-        }
-        private val subtitle = cardText(NativeTextRole.MUTED).apply {
-            textDirection = TEXT_DIRECTION_LTR
-            textAlignment = TEXT_ALIGNMENT_TEXT_START
-            ellipsize = TextUtils.TruncateAt.END
-            maxLines = 2
-            importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
-        }
-        private val statusLabel = NativeText(
-            context, cardPalette, style.nativeTextStyle(NativeTypographyRole.LABEL_MEDIUM), NativeTextRole.CONTENT,
-        ).apply {
-            setSingleLine(true)
-            ellipsize = TextUtils.TruncateAt.END
-            maxWidth = style.dp(128)
-            importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
-        }
-        private val subtitleBand = LinearLayout(context).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.END or Gravity.CENTER_VERTICAL
-            isBaselineAligned = false
-            setPaddingRelative(header.paddingStart, 0, header.paddingEnd, style.dp(12))
-            addView(subtitle, LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
-            addView(statusLabel, LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
-                marginStart = style.dp(8)
-            })
-            setOnClickListener { header.performClick() }
-            isFocusable = false
-            importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
-        }
-        private val readFull = style.button(context.getString(R.string.rc_command_view_full), action = ::openFullCommand)
-            .apply { visibility = GONE }
-
-        private fun openFullCommand() {
-            entry?.let { showCommandDialog(it, readFull) }
-        }
-        private val details = cardText(NativeTextRole.CONTENT).apply {
-            setPaddingRelative(header.paddingStart, 0, header.paddingEnd, style.dp(12))
-            visibility = GONE
-        }
-        private val outputText = cardText(NativeTextRole.CONTENT).apply {
-            textDirection = TEXT_DIRECTION_LTR
-            textAlignment = TEXT_ALIGNMENT_TEXT_START
-        }
-        private val outputBlock = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            setPaddingRelative(header.paddingStart, 0, header.paddingEnd, style.dp(12))
-            addView(cardText(NativeTextRole.CONTENT).apply {
-                text = context.getString(R.string.rc_command_output_heading)
-            })
-            addView(outputText, LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
-            visibility = GONE
-        }
-        private val outputOmission = cardText(NativeTextRole.CONTENT).apply {
-            text = context.getString(R.string.rc_command_output_omitted)
-            setPaddingRelative(header.paddingStart, 0, header.paddingEnd, style.dp(12))
-            visibility = GONE
-        }
-        private val disclosure = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            addView(readFull, LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
-            addView(details, LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
-            addView(outputBlock, LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
-            addView(outputOmission, LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
-        }
-        private var expansion: NativeExpansionView? = null
-        private var fullCommandAvailable = false
-
-        private fun cardText(role: NativeTextRole) =
-            NativeText(context, cardPalette, style.nativeTextStyle(NativeTypographyRole.BODY_MEDIUM), role).apply {
-                breakStrategy = LineBreaker.BREAK_STRATEGY_SIMPLE
-                hyphenationFrequency = Layout.HYPHENATION_FREQUENCY_NONE
-            }
+    private inner class TranscriptRow : ReverbCommandRecordView(context, style.reverbTheme, view, rowLabels) {
         var entry: PhoneCommandEntry? = null
             private set
         private var expanded = false
 
-        init {
-            card.addRow(header, rowParams())
-            card.addRow(subtitleBand, rowParams())
-            addView(card, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
-        }
-
-        private fun rowParams() = NativeGroupLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT)
-
-        fun setGroupEdges(first: Boolean, last: Boolean) {
-            card.setJoinedEdges(NativeGroupEdges(first, last))
-        }
-
         fun show(next: PhoneCommandEntry, animateExpansion: Boolean = false) {
             val isExpanded = expandedId == next.id
             if (entry == next && expanded == isExpanded) return
-            val previous = entry
-            val rebound = previous?.id != next.id
-            val wasExpanded = expanded && !rebound
-            if (rebound) {
-                if (previous?.id == accessibilityFocusedRow) accessibilityFocusedRow = null
-                discardExpansion()
-            }
+            if (entry?.id != next.id && entry?.id == accessibilityFocusedRow) accessibilityFocusedRow = null
             entry = next
             expanded = isExpanded
             val fields = transcriptFields(next)
@@ -640,106 +472,31 @@ internal class PhoneCommandTranscriptView(
                 PhoneCommandPhase.UNKNOWN -> context.getString(R.string.rc_command_unknown_short)
                 else -> status
             }
-            if (header.titleView.text.toString() != title || previous == null) {
-                header.bind(title = title, onClick = ::toggle)
-            }
             val displayCommand = transcriptCommandText(next, fields.command) { context.getString(it) }
-            subtitle.textDirection = if (next.summaryNotice == null) TEXT_DIRECTION_LTR else TEXT_DIRECTION_LOCALE
             val preview = displayCommand?.let(::compactTranscriptCommand)
-            val description = listOfNotNull(title, status, preview).joinToString(", ")
-            if (!description.contentEquals(header.contentDescription ?: "")) header.contentDescription = description
-            if (!preview.orEmpty().contentEquals(subtitle.text)) subtitle.text = preview.orEmpty()
-            subtitle.visibility = if (preview.isNullOrEmpty()) GONE else VISIBLE
-            if (!compactStatus.orEmpty().contentEquals(statusLabel.text)) statusLabel.text = compactStatus.orEmpty()
-            statusLabel.visibility = if (compactStatus == null) GONE else VISIBLE
-            subtitleBand.visibility = if (preview.isNullOrEmpty() && compactStatus == null) GONE else VISIBLE
-            fullCommandAvailable = displayCommand != preview || fields.folder != null && fields.folder != folder
-            when {
-                expanded != wasExpanded -> showDisclosure(animateExpansion && !rebound)
-                expanded -> updateExpansion()
-            }
-            caret.rotation = if (expanded) 180f else 0f
-            val state = context.getString(if (expanded) R.string.rc_command_expanded else R.string.rc_command_collapsed)
-            if (ViewCompat.getStateDescription(header) != state) ViewCompat.setStateDescription(header, state)
+            val details = if (isExpanded) expandedText(next, null) else ""
+            bind(ReverbCommandRecord(
+                key = next.id,
+                title = title,
+                preview = preview,
+                technicalPreview = next.summaryNotice == null,
+                status = compactStatus,
+                accessibilityDescription = listOfNotNull(title, status, preview).joinToString(", "),
+                details = details,
+                detailsWhenStatusClipped = if (isExpanded && status != null) expandedText(next, status) else details,
+                output = if (isExpanded) next.output.orEmpty() else "",
+                outputOmission = if (isExpanded && next.outputOmitted) context.getString(R.string.rc_command_output_omitted) else null,
+                fullCommandAvailable = displayCommand != preview || fields.folder != null && fields.folder != folder,
+                expanded = isExpanded,
+            ), onToggle = ::toggle, onReadFull = { trigger -> entry?.let { showCommandDialog(it, trigger) } },
+                animateExpansion = animateExpansion)
         }
 
-        fun recycle() {
+        fun recycleEntry() {
             if (entry?.id == accessibilityFocusedRow) accessibilityFocusedRow = null
             entry = null
             expanded = false
-            discardExpansion()
-            header.bind(title = "")
-            subtitle.text = ""
-            statusLabel.text = ""
-            subtitleBand.visibility = GONE
-            fullCommandAvailable = false
-        }
-
-        override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
-            super.onLayout(changed, left, top, right, bottom)
-            updateExpansion()
-        }
-
-        private fun showDisclosure(animate: Boolean) {
-            if (!animate) discardExpansion()
-            disclosure.importantForAccessibility = if (expanded) IMPORTANT_FOR_ACCESSIBILITY_NO
-                else IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
-            if (!expanded) {
-                expansion?.visible(false)
-                return
-            }
-            updateExpansion()
-            val effect = expansion ?: NativeExpansionView(context, !animate, windowExpansionRuntime().scope) {
-                object : NativeExpansionContent {
-                    override val view: View get() = disclosure
-                    override fun close() {
-                        readFull.visibility = GONE
-                        details.text = ""
-                        details.visibility = GONE
-                        outputText.text = ""
-                        outputBlock.visibility = GONE
-                        outputOmission.visibility = GONE
-                    }
-                }
-            }.also {
-                expansion = it
-                card.addRow(it, rowParams())
-            }
-            effect.visible(true)
-        }
-
-        fun restoreDisclosure() {
-            if (expanded && expansion == null) showDisclosure(animate = false)
-        }
-
-        fun discardExpansion() {
-            val previous = expansion ?: return
-            expansion = null
-            previous.close()
-            card.removeRow(previous)
-        }
-
-        fun expansionResizing(): Boolean {
-            val effect = expansion ?: return false
-            val content = effect.content?.view ?: return false
-            return !expanded || effect.isLayoutRequested || content.isLayoutRequested || effect.height != content.measuredHeight
-        }
-
-        private fun updateExpansion() {
-            if (!expanded) return
-            readFull.visibility = if (fullCommandAvailable || subtitle.isClipped()) VISIBLE else GONE
-            val body = entry?.let { expandedText(it, phase(it).takeIf { statusLabel.isClipped() }) }.orEmpty()
-            if (!body.contentEquals(details.text)) details.text = body
-            details.visibility = if (body.isEmpty()) GONE else VISIBLE
-            val output = entry?.output.orEmpty()
-            if (!output.contentEquals(outputText.text)) outputText.text = output
-            outputBlock.visibility = if (output.isEmpty()) GONE else VISIBLE
-            outputOmission.visibility = if (entry?.outputOmitted == true) VISIBLE else GONE
-        }
-
-        private fun NativeText.isClipped(): Boolean {
-            val layout = layout ?: return false
-            return visibility == VISIBLE && (0 until layout.lineCount).any { layout.getEllipsisCount(it) > 0 }
+            recycle()
         }
 
         private fun toggle() {
@@ -748,11 +505,10 @@ internal class PhoneCommandTranscriptView(
             expandedId = if (expanded) null else next.id
             if (expandedId != null) tail.commandOpened(isLatest = next.id == snapshot.lastOrNull()?.id)
             openingRow = expandedId?.let { OpeningRow(it, top) }
-            val animate = isAttachedToWindow && readCachedAnimatorDurationScale(context) > 0f
             for (index in 0 until list.childCount) {
                 val row = list.getChildAt(index) as? TranscriptRow ?: continue
                 val visible = row.entry ?: continue
-                if (visible.id == previouslyExpanded || visible.id == next.id) row.show(visible, animate)
+                if (visible.id == previouslyExpanded || visible.id == next.id) row.show(visible, animateExpansion = true)
             }
             list.requestLayout()
         }
@@ -787,23 +543,14 @@ internal class PhoneCommandTranscriptView(
             if (commandDialog?.second === dialog) closeCommandDialog()
         }
         val dialogContext = dialog.context
-        val dialogStyle = PhoneStyle(dialogContext)
-        val body = LinearLayout(dialogContext).apply {
-            orientation = LinearLayout.VERTICAL
-            fields.folder?.let {
-                addView(dialogStyle.text(dialogContext.getString(R.string.rc_log_folder, technicalLabel(it)), secondary = true))
-            }
-            transcriptCommandText(entry, fields.command) { dialogContext.getString(it) }?.let {
-                addView(dialogStyle.text(it).apply {
-                    textDirection = if (entry.summaryNotice == null) View.TEXT_DIRECTION_LTR else View.TEXT_DIRECTION_LOCALE
-                    textAlignment = View.TEXT_ALIGNMENT_TEXT_START
-                    breakStrategy = LineBreaker.BREAK_STRATEGY_SIMPLE
-                    hyphenationFrequency = Layout.HYPHENATION_FREQUENCY_NONE
-                })
-            }
-        }
+        val body = ReverbCommandFullTextBody(dialogContext, PhoneStyle(dialogContext).reverbTheme,
+            ReverbCommandFullText(
+                folderLabel = fields.folder?.let { dialogContext.getString(R.string.rc_log_folder, technicalLabel(it)) },
+                command = transcriptCommandText(entry, fields.command) { dialogContext.getString(it) },
+                technical = entry.summaryNotice == null,
+            ))
         ViewCompat.setAccessibilityPaneTitle(dialog.contentView, title)
-        dialog.setContent(body, View(dialogContext), emptyList(), scrollable = true)
+        body.installIn(dialog)
         commandDialog = entry.id to dialog
         dialog.setOnDismissListener { if (commandDialog?.second === dialog) commandDialog = null }
         dialog.show()
