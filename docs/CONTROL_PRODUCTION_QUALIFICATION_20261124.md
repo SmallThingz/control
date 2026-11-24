@@ -29,7 +29,11 @@ errors or skips** in both groups. Those JVM results remain unchanged.
 The QA stage began **19:54:10 UTC** and **failed**, terminal **20:06:08 UTC**,
 exit **1** (`stage_failed:qa:1`). The coordinator reports that the Gradle daemon
 disappeared after assemble; the underlying cause remains **pending diagnosis**.
-Pascal is preserving the failed run and diagnosing it; **no restart has occurred**.
+The [failed run and diagnostic packet](qa/20261124-control-app/e4c20fb-rd-build-attempt1/README.md)
+are preserved. The named daemon is absent; no fatal diagnostic was found, and
+cumulative OOM counters do not establish a cause. An unchanged QA-only recovery
+has been authorized in a separate evidence namespace, retaining the passing JVM
+results; its outcome remains pending.
 This is not a QA or full-build pass. The provisional output does not establish
 completion of all QA/Android build gates or device qualification.
 
@@ -37,7 +41,7 @@ Provisional unsigned QA APK
 **`682d85334e5d0caf58b237028896f1fbd805cd67915c1761f5d2e9097a038341`**,
 **34,547,602 bytes**, has its transfer **paused before completion**. It remains
 unqualified: **no e4 signing, installation or release** has occurred. Source
-e4/e17 is unchanged; the preserved failure/build packet is awaited for archival.
+e4/e17 is unchanged; the failure packet is archived at the link above.
 
 The completed **107/e17** artifacts, library ART measurements and manual Home
 observations below remain historical, with their original scopes. They do not

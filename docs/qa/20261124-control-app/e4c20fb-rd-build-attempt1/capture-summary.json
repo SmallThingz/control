@@ -1,0 +1,28 @@
+{
+  "map_config": {
+    "configuration.txt.gz": {
+      "bytes": 8576,
+      "compression": "gzip-mtime-0",
+      "original_bytes": 44038,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/app/build/outputs/mapping/uiQa/configuration.txt",
+      "original_sha256": "47c4215a4bb6baa3e0964926f23a95b15db0d13a351a833d593a267ed3cf97ef",
+      "sha256": "5119ebf7bf53f687ab9c5cf5efc14b08e60333513b2874f610041aba6b07a4ce",
+      "stored_path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/qa-build-e4c20fb-20261124/failure-packet/configuration.txt.gz",
+      "unchanged_during_capture": true
+    },
+    "mapping.txt.gz": {
+      "bytes": 1496454,
+      "compression": "gzip-mtime-0",
+      "original_bytes": 18396504,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/app/build/outputs/mapping/uiQa/mapping.txt",
+      "original_sha256": "6be2636c87b73e5800149e7306b302444cf905db5df6db0e2ac88b6aa6ebcb7b",
+      "sha256": "e164bfcecebfa7f25c64bc04174400d6509217c9f12688c1c7dd99f8bc7e62e6",
+      "stored_path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/qa-build-e4c20fb-20261124/failure-packet/mapping.txt.gz",
+      "unchanged_during_capture": true
+    }
+  },
+  "packet": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/qa-build-e4c20fb-20261124/failure-packet",
+  "snapshot_sha256": "c07b4e7ad36c07c41deaf576403e94bafff005ea8e4376b3d2d8cdc088ec9e4a",
+  "test_model_class_files": 46,
+  "transfer_manifest_sha256": "69bfe91e33c30bfb9dd561b4f29ad4bd78b2accbe752bc3c5fec98e95487d554"
+}

@@ -1,0 +1,16 @@
+{
+  "app": {
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0,
+    "suites": 90,
+    "tests": 636
+  },
+  "native-ui": {
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0,
+    "suites": 93,
+    "tests": 561
+  }
+}

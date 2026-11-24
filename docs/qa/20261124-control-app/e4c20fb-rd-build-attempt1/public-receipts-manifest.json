@@ -1,0 +1,36 @@
+{
+  "files": {
+    "failed-apk-preservation.json": {
+      "bytes": 719,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/qa-build-e4c20fb-20261124/failed-apk-preservation.json",
+      "sha256": "e821842e74d07b2f29972173d919533955fdc1ddf8597880152b4f6dcdf8b3a1"
+    },
+    "failure-diagnostics.json": {
+      "bytes": 4216,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/qa-build-e4c20fb-20261124/failure-diagnostics.json",
+      "sha256": "9dd1c408a91911e964bdac473cb1d47acc46864a94b35eef3d430429ae85d2aa"
+    },
+    "failure-packet/failure-source-verification.json": {
+      "bytes": 652,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/qa-build-e4c20fb-20261124/failure-packet/failure-source-verification.json",
+      "sha256": "46082cc6113b7a57fd4c4c1e1884531e0134830c2a144f74482d8e5a8dc7fd12"
+    },
+    "failure-packet/unit-test-summary.json": {
+      "bytes": 219,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/qa-build-e4c20fb-20261124/failure-packet/unit-test-summary.json",
+      "sha256": "d93d6b65e31a0090e687c5b771e806f0ad2c91dcf25c44d5f75e96a38062750d"
+    },
+    "qa-result.json": {
+      "bytes": 1155,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/qa-build-e4c20fb-20261124/qa-result.json",
+      "sha256": "542464c9d060956e2b1e725bf0af69d86309f209c3e4d8fd22acde76605b1a8b"
+    },
+    "terminal.json": {
+      "bytes": 1896,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/qa-build-e4c20fb-20261124/terminal.json",
+      "sha256": "277f49bf3dc21ac3c2bff51316f567fa0af35a807ab36aa83bdef25143c6d9cb"
+    }
+  },
+  "schema": 1,
+  "transport": "DC named-file read; exact UTF-8 bytes verified locally"
+}

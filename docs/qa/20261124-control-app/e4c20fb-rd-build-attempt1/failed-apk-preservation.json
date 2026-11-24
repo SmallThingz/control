@@ -1,0 +1,15 @@
+{
+  "R": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd",
+  "bytes": 34547602,
+  "independent_inode": true,
+  "library_commit": "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+  "no_rerun": true,
+  "original_path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/app/build/outputs/apk/uiQa/app-uiQa-unsigned.apk",
+  "original_unchanged": true,
+  "qa_stage_exit_code": 1,
+  "qualified": false,
+  "retained_path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/qa-build-e4c20fb-20261124/failure-artifacts/app-uiQa-unsigned.apk",
+  "schema": 1,
+  "sha256": "682d85334e5d0caf58b237028896f1fbd805cd67915c1761f5d2e9097a038341",
+  "source_commit": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9"
+}
