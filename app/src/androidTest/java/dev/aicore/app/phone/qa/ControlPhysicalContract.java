@@ -18,6 +18,27 @@ final class ControlPhysicalContract {
     static final String SELECTION = "dev.aicore.app.phone.qa.ControlPhysicalImeSmokeTest";
     static final String PERF_CONTRACT = "control-physical-perf-v1";
     static final String PERF_SELECTION = "dev.aicore.app.phone.qa.ControlPhysicalPerfTest";
+    /** Fixed whole-workload presets only; no caller duration, cycle count or case filter. */
+    enum PerfMode {
+        FULL("perf-record", 600_000L), ACTIVE("perf-active", 0L);
+        static final int CYCLES = 100;
+        final String argument;
+        final long idleDurationMs;
+        PerfMode(String argument, long idleDurationMs) {
+            this.argument = argument; this.idleDurationMs = idleDurationMs;
+        }
+        boolean includesIdle() { return this == FULL; }
+        long expectedSnapshots(int idleSamples) {
+            if (idleSamples < 0 || (!includesIdle() && idleSamples != 0))
+                throw new IllegalArgumentException("Idle samples outside the fixed workload mode");
+            // Navigation cycle 0 + 100 returns, 100 edit, 100 theme; full adds idle.0 and periodic samples.
+            return 1L + 3L * CYCLES + (includesIdle() ? 1L + idleSamples : 0L);
+        }
+        static PerfMode fromArgument(String argument) {
+            for (PerfMode mode : values()) if (mode.argument.equals(argument)) return mode;
+            return null;
+        }
+    }
     private static final Set<String> KEYS = new HashSet<>(Arrays.asList(
             "class", "controlqa_mode", "controlqa_contract", "controlqa_app_sha256", "controlqa_test_sha256",
             "controlqa_source_revision", "controlqa_library_revision", "disableAnalytics"));
@@ -29,7 +50,7 @@ final class ControlPhysicalContract {
                 "ime-smoke".equals(arguments.getString("controlqa_mode")) &&
                 SELECTION.equals(arguments.getString("class"));
         boolean perf = PERF_CONTRACT.equals(arguments.getString("controlqa_contract")) &&
-                "perf-record".equals(arguments.getString("controlqa_mode")) &&
+                PerfMode.fromArgument(arguments.getString("controlqa_mode")) != null &&
                 PERF_SELECTION.equals(arguments.getString("class"));
         require(ime || perf, "Exact reviewed physical IME or performance selection required");
         require(RUNNER.equals(runner.getComponentName().getClassName()), "Wrong physical instrumentation component");

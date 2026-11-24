@@ -47,9 +47,9 @@ import org.junit.runner.RunWith;
 /** Actual retained app UI, public actions and raw metrics. This test issues no performance verdict. */
 @RunWith(AndroidJUnit4.class)
 public final class ControlPhysicalPerfTest {
-    private static final String VERSION = "control-physical-workload-v1";
-    private static final int CYCLES = 100;
-    private static final long IDLE_MS = 600_000, SAMPLE_MS = 5_000;
+    private static final String VERSION = "control-physical-workload-v2";
+    private static final int CYCLES = ControlPhysicalContract.PerfMode.CYCLES;
+    private static final long SAMPLE_MS = 5_000;
     // Individual UI synchronization only, never an overall instrumentation watchdog.
     private static final long CONDITION_MS = 15_000;
     private static final String ID = "rc_tunnel_chatgpt_id", KEY = "rc_tunnel_chatgpt_key";
@@ -63,6 +63,7 @@ public final class ControlPhysicalPerfTest {
     private final List<JSONObject> pictures = new ArrayList<>(); // instrumentation thread
     private final List<JSONObject> failures = new ArrayList<>();
     private ControlPhysicalRunner runner;
+    private ControlPhysicalContract.PerfMode mode;
     private ControlPerfMetrics metrics;
     private Activity activity;
     private View decor;
@@ -79,9 +80,34 @@ public final class ControlPhysicalPerfTest {
     };
     private final PowerManager.OnThermalStatusChangedListener thermalListener = status -> sampleEnvironment("thermal_changed");
 
-    @Test public void retainedPhysicalAppWorkloadV1() throws Exception {
+    @Test public void fixedModesRejectFiltersAndKeepSnapshotAccounting() {
+        ControlPhysicalContract.PerfMode full = ControlPhysicalContract.PerfMode.FULL;
+        ControlPhysicalContract.PerfMode active = ControlPhysicalContract.PerfMode.ACTIVE;
+        check(ControlPhysicalContract.PerfMode.values().length == 2, "Only the two documented perf presets are admitted");
+        check(ControlPhysicalContract.PerfMode.fromArgument("perf-record") == full
+                && ControlPhysicalContract.PerfMode.fromArgument("perf-active") == active, "Exact preset admission");
+        for (String rejected : new String[] {null, "", "ime-smoke", "perf", "PERF-ACTIVE", "perf-active ",
+                "perf-idle", "perf-active:20", "perf-record#navigation"})
+            check(ControlPhysicalContract.PerfMode.fromArgument(rejected) == null, "Unexpected preset alias/filter");
+        check(CYCLES == 100 && full.includesIdle() && full.idleDurationMs == 600_000
+                && !active.includesIdle() && active.idleDurationMs == 0, "Fixed preset workload changed");
+        check(active.expectedSnapshots(0) == 301 && full.expectedSnapshots(0) == 302
+                && full.expectedSnapshots(120) == 422, "Active/full snapshot accounting changed");
+        for (ControlPhysicalContract.PerfMode selected : ControlPhysicalContract.PerfMode.values()) {
+            boolean rejected = false;
+            try { selected.expectedSnapshots(-1); } catch (IllegalArgumentException expected) { rejected = true; }
+            check(rejected, "Negative sample counts admitted");
+        }
+        boolean rejected = false;
+        try { active.expectedSnapshots(1); } catch (IllegalArgumentException expected) { rejected = true; }
+        check(rejected, "Active mode must reject any idle samples");
+    }
+
+    @Test public void retainedPhysicalAppWorkloadV2() throws Exception {
         check(InstrumentationRegistry.getInstrumentation() instanceof ControlPhysicalRunner, "Physical runner required");
         runner = (ControlPhysicalRunner) InstrumentationRegistry.getInstrumentation();
+        mode = ControlPhysicalContract.PerfMode.fromArgument(InstrumentationRegistry.getArguments().getString("controlqa_mode"));
+        check(mode != null, "Exact fixed performance mode required");
         Throwable failed = null;
         boolean recorderClosed = false, tasksClosed = false;
         try {
@@ -162,24 +188,26 @@ public final class ControlPhysicalPerfTest {
                 themeCycles = i;
             }
             end();
-            begin("idle-setup");
-            click("rc_back_to_control", "idle.home", this::home);
+            begin("return-home");
+            click("rc_back_to_control", "finish.home", this::home);
             end();
 
-            begin("idle-no-session-ui-10min");
-            long started = SystemClock.uptimeMillis();
-            metrics.snapshot(activeRun, "idle.0");
-            while (SystemClock.uptimeMillis() - started < IDLE_MS) {
-                // Workload duration/cadence only. No wake lock, keep-screen-on flag or policy repair.
-                SystemClock.sleep(Math.max(0, Math.min(SAMPLE_MS, IDLE_MS - (SystemClock.uptimeMillis() - started))));
-                assertHome();
-                runner.assertImeUnchanged();
-                sample("idle_" + (++idleSamples));
-                metrics.snapshot(activeRun, "idle." + idleSamples);
+            if (mode.includesIdle()) {
+                begin("idle-no-session-ui-10min");
+                long started = SystemClock.uptimeMillis();
+                metrics.snapshot(activeRun, "idle.0");
+                while (SystemClock.uptimeMillis() - started < mode.idleDurationMs) {
+                    // Workload duration/cadence only. No wake lock, keep-screen-on flag or policy repair.
+                    SystemClock.sleep(Math.max(0, Math.min(SAMPLE_MS, mode.idleDurationMs - (SystemClock.uptimeMillis() - started))));
+                    assertHome();
+                    runner.assertImeUnchanged();
+                    sample("idle_" + (++idleSamples));
+                    metrics.snapshot(activeRun, "idle." + idleSamples);
+                }
+                idleCompleted = true;
+                marker("idle.logical_complete");
+                end();
             }
-            idleCompleted = true;
-            marker("idle.logical_complete");
-            end();
             check(navigationCycles == CYCLES && editCycles == CYCLES && themeCycles == CYCLES,
                     "Incomplete workload counts");
             check(!environmentOverflow, "Environment metadata buffer overflow");
@@ -220,6 +248,8 @@ public final class ControlPhysicalPerfTest {
                     else runner.phase("perf_file_absent", bundle("perf_file", name));
                 } catch (Throwable error) { failed = merge(failed, "export_" + name, error); }
                 Bundle result = bundle("perf_workload_version", VERSION);
+                result.putString("perf_mode", mode.argument);
+                result.putString("perf_idle_status", idleStatus());
                 result.putBoolean("perf_workload_complete", failed == null);
                 result.putBoolean("perf_recorder_closed", recorderClosed);
                 result.putBoolean("perf_tasks_closed", tasksClosed);
@@ -454,11 +484,13 @@ public final class ControlPhysicalPerfTest {
 
     private void writeProof(boolean complete, boolean closed, boolean tasksClosed) throws Exception {
         JSONObject proof = json("format", VERSION, "data_kind", "android_capture", "workload_complete", complete,
+                "mode", mode.argument, "idle_scheduled", mode.includesIdle(), "idle_status", idleStatus(),
                 "recorder_closed", closed, "tasks_closed", tasksClosed, "physical_display_id", 0,
                 "launch_scope", "instrumentation_activity_launch_existing_process", "input_scope", "owned_public_accessibility_actions",
                 "theme_scope", "unapplied_draft_and_undo", "navigation_cycles", navigationCycles, "edit_cycles", editCycles,
                 "theme_cycles", themeCycles, "idle_samples", idleSamples, "idle_completed", idleCompleted,
-                "idle_requested_ms", IDLE_MS, "environment_overflow", environmentOverflow,
+                "idle_requested_ms", mode.idleDurationMs, "expected_snapshots_on_completion", mode.expectedSnapshots(idleSamples),
+                "environment_overflow", environmentOverflow,
                 "environment", main(() -> new JSONArray(environment)), "pictures", new JSONArray(pictures), "failures", new JSONArray(failures),
                 "presentation_proof", false, "cold_start_proof", false, "retired_owner_proof", false,
                 "connected_idle_proof", false, "physical_performance_acceptance", false);
@@ -473,6 +505,10 @@ public final class ControlPhysicalPerfTest {
         }
     }
 
+    private String idleStatus() {
+        return !mode.includesIdle() ? "not_scheduled" : idleCompleted ? "completed" : "incomplete";
+    }
+
     private void validateCaptureCounts() throws Exception {
         File file = new File(metrics.outputDirectory(), "summary.json");
         check(file.length() <= 1024 * 1024, "Unexpected summary size");
@@ -483,8 +519,14 @@ public final class ControlPhysicalPerfTest {
         JSONObject counts = summary.getJSONObject("counts");
         check(counts.getLong("windows_attached") == 1 && counts.getLong("windows_detached") == 1,
                 "Expected exactly one retained Window attachment");
-        check(counts.getLong("snapshots_completed") == 302L + idleSamples, "Snapshot count mismatch");
+        check(idleCompleted == mode.includesIdle() && (!mode.includesIdle() || idleSamples > 0),
+                "Idle completion does not match the admitted preset");
+        check(counts.getLong("snapshots_completed") == mode.expectedSnapshots(idleSamples), "Snapshot count mismatch");
         JSONArray runs = summary.getJSONArray("runs");
+        int idleRuns = 0;
+        for (int i = 0; i < runs.length(); i++)
+            if ("idle-no-session-ui-10min".equals(runs.getJSONObject(i).getString("label"))) idleRuns++;
+        check(idleRuns == (mode.includesIdle() ? 1 : 0), "Unexpected/missing idle block for preset");
         for (String name : new String[] {"navigation-100", "settings-edit-100", "theme-draft-100"}) {
             JSONObject found = null;
             for (int i = 0; i < runs.length(); i++) if (name.equals(runs.getJSONObject(i).getString("label"))) {

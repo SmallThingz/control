@@ -118,7 +118,7 @@ public final class ControlPhysicalRunner extends AndroidJUnitRunner {
 
     /** Install from the instrumentation thread before the single launch; no Activity is retained here. */
     void installPerfMetrics(ControlPerfMetrics recorder) {
-        if (identity == null || !"perf-record".equals(identity.getString("qa_mode"))
+        if (identity == null || ControlPhysicalContract.PerfMode.fromArgument(identity.getString("qa_mode")) == null
                 || launched || perfMetrics != null || recorder == null)
             throw new IllegalStateException("Recorder installation requires admitted unlaunched perf mode");
         perfMetrics = recorder;
