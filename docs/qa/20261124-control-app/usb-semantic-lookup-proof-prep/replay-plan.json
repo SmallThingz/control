@@ -1,6 +1,6 @@
 {
   "schema": "control-semantic-observer-replay-plan-v1",
-  "state": "PREPARATION_ONLY_NO_STAGE_EXECUTED",
+  "state": "FROZEN_SOURCE_AND_HOST_CONTROLS_BOUND_AWAIT_ACTUAL_COMPILED_SIGNED_PACKET",
   "owner": "Heisenberg: physical-ime-attempt2-evidence",
   "independent_semantic_review_owner": "Halley; no competing proof packet/replay",
   "producer_owner": "Pascal",
@@ -206,5 +206,49 @@
   },
   "historical_codes_are_not_generic_pass_rules": true,
   "no_build_device_old_proof_replay_in_preparation": true,
-  "new_observer_accepted": false
+  "new_observer_accepted": false,
+  "frozen_source_commit": "adffb568dc02518e9e5538bf7fd04a9063756d4e",
+  "focused_host_result": {
+    "path": "/workspace/control/.worktree/performance-campaign2-binding/.tmp/control-observer-batched-lookups-v1/host-controls-02/result.json",
+    "sha256": "91943c4ade91d46faab5fd3ea73d540e798a3d1719089d283953d79aafb1fda7",
+    "bytes": 11967,
+    "positive_passed": 51,
+    "negative_controls": 6,
+    "negative_compile_exits": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "negative_detected_failures": [
+      7,
+      1,
+      10,
+      1,
+      1,
+      26
+    ],
+    "read_verified_not_rerun": true
+  },
+  "frozen_host_review": {
+    "commit": "c5a8043",
+    "path": "/workspace/control/.tmp/control-observer-batch-query-equivalence/frozen-adff-host-review.json",
+    "sha256": "406652fed5bea3ce0f75ddb33c30ef4311d3f3f2ce8dc71d78bce353206f4781",
+    "bytes": 5508,
+    "status": "ACCEPTABLE_FOR_AUTHORIZED_EXACT_OBSERVER_BUILD",
+    "scope": "Host doubles only; no Android/ABI/runtime/performance acceptance",
+    "bytes_verified_here": true
+  },
+  "source_gate_satisfied": true,
+  "producer_dispatch_coordinator_observation": {
+    "session": 281474976710657,
+    "gradle_started_utc": "2026-11-24T22:34:36Z",
+    "requested_tasks": [
+      ":app:assembleUiQaAndroidTest"
+    ],
+    "runner": "physical",
+    "terminal_observed_by_reviewer": false
+  }
 }

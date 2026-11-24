@@ -1,0 +1,65 @@
+{
+  "review_status": "ACCEPTABLE_OFFLINE_REFERENCE_DELTA",
+  "observer_source_commit": "adffb568dc02518e9e5538bf7fd04a9063756d4e",
+  "target_source_commit": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9",
+  "new_review": {
+    "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/final-semantic/review.json",
+    "sha256": "cd5b8e6b747a51bd3a7390f42f0bb58707453db9ff35993d600c4ca68ea984d7",
+    "bytes": 232475
+  },
+  "new_export": {
+    "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/generated/inputs.json",
+    "sha256": "b4b588397d7fc55231c4dd761f384ede908333fa545ce054885d23d0c6a9789c",
+    "bytes": 22081
+  },
+  "historical_reference": {
+    "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v8-e4c20fb-proof/attempt-f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e/final-v8/review.json",
+    "sha256": "f6b009e84887dd3d72a66fe5396cb618a096a12c43ccfbee27517e277848e639",
+    "bytes": 232555
+  },
+  "parent_export": {
+    "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/generated/inputs.json",
+    "sha256": "e3e55b174883b48f866825c6c55bcd3762beb8731267e2f7047c6ac3dc174cd9",
+    "bytes": 21685
+  },
+  "reference_members": {
+    "added": [],
+    "removed": []
+  },
+  "target_types": {
+    "added": [],
+    "removed": []
+  },
+  "class_count": 44,
+  "changed_or_new_classes": {
+    "dev/aicore/app/phone/qa/ControlPhysicalPerfTest$1Gate.class": {
+      "parent": "3b6165b746d1563864a83f8aec19e2e38151a68056fab04f2732e7c27df553c1",
+      "new": "d07ffef5e334a0d3770fee4762095629da97b80b3fe2bfc0c4b36c58162b1d19"
+    },
+    "dev/aicore/app/phone/qa/ControlPhysicalPerfTest$ChunkOutput.class": {
+      "parent": "d8fcb5133b264fde8f6552e76b10b1c56065df9d35d4bef14a5cae306a18da85",
+      "new": "ff4ec74b241b69d0684215f63b8af9a72544c7dfcf8c8fa2cc4f494e9401b0af"
+    },
+    "dev/aicore/app/phone/qa/ControlPhysicalPerfTest$SemanticNode.class": {
+      "parent": null,
+      "new": "e034fbdb8e376b7802874b835eac176397269e4e3ac556ec41c6ac7efc1b6cd2"
+    },
+    "dev/aicore/app/phone/qa/ControlPhysicalPerfTest$SemanticSnapshot.class": {
+      "parent": null,
+      "new": "3be294ad0e8ddfb6c3e47130205a1ce63b099cc4599c83bf75750d7ff2dcfd93"
+    },
+    "dev/aicore/app/phone/qa/ControlPhysicalPerfTest.class": {
+      "parent": "026ede04273e26021d984272302c8f80116e853cc5c32756f5bc97ce9dc39809",
+      "new": "f4b4d395aef7de39d4c2755384cf3d1af8f11f5190f8a32187719347ec5b54ee"
+    }
+  },
+  "removed_classes": [],
+  "metrics13_equal": true,
+  "interpretation": "Fresh compiled/source-bound export independently yields unchanged external reference set; count was observed, not forced. Changes confined to source-reviewed PerfTest family including two new semantic helpers. All new refs still require fresh typed/combined and both APK/DEX linkage checks.",
+  "frozen_source_review": {
+    "path": "/workspace/control/.tmp/control-observer-batch-query-equivalence/frozen-adff-host-review.json",
+    "sha256": "406652fed5bea3ce0f75ddb33c30ef4311d3f3f2ce8dc71d78bce353206f4781",
+    "bytes": 5508
+  },
+  "no_runtime_claim": true
+}

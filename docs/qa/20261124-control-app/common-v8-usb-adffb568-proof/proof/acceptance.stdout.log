@@ -1,0 +1,10 @@
+{
+  "status": "accepted_offline_artifact_identity",
+  "receipt": {
+    "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/final-semantic/accepted.json",
+    "sha256": "ab0bd91252b8a5c144d38a38edd130a5fa537ba162247aba030e6cc475044fb3"
+  },
+  "candidate": "f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e",
+  "observer": "9b752d1cc2ad53cd0ec13a736d34eb35631da5462e5b267c3be1a68c88ba6f6f",
+  "remaining": []
+}

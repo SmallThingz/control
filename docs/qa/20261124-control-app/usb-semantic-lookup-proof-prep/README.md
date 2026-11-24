@@ -1,8 +1,17 @@
 # Semantic-lookup observer: exact two-app proof preparation
 
-**Preparation only. No new proof, build or device execution.** The producer is
-held for the final Planck source commit and focused test result; source commit,
-session, new signed observer and capture are unresolved. Heisenberg exclusively
+**Replay completed:** see the [actual adff/9b two-app proof](../common-v8-usb-adffb568-proof/README.md).
+The preparation below records the pre-artifact state; its unresolved template
+is historical and must not be used as executable bindings. Actual acceptance
+and all retained limits are in the linked packet.
+
+**Source and host controls bound; no new ABI proof or device execution.** Exact
+observer commit `adffb568dc02518e9e5538bf7fd04a9063756d4e`, parent dd3080, changes
+only PerfTest and matches reviewed source3d46. This reviewer verified the Git
+parent/delta/source and retained host-result bytes without rerunning tests.
+Root reports Pascal's physical observer build started at **22:34:36 UTC**;
+the new signed observer, compiled capture and terminal result remain pending.
+No build was run by this proof lane. Heisenberg exclusively
 owns this preparation and the subsequent actual replay. Halley owns independent
 batch-equivalence/test-coverage review; Pascal owns build/sign/audit/capture;
 Kuhn owns the new diagnostic/profile bindings. No peer added an approval gate.
@@ -42,7 +51,7 @@ large artifact rehashed for this preparation.
 
 ## Source and compiled-class review
 
-The captured **draft**, not a frozen commit, is PerfTest SHA256
+The initially captured draft, now matched to frozen **adffb568**, is PerfTest SHA256
 `3d46e187977a15039999dec942a086839ec2e47f38a74f42687a6a216ffd3524`
 (47,194 bytes), versus original
 `f2b48d1f107b6523aabfaad9096222c96394e732fe09141245fce9803837179a`.
@@ -66,9 +75,15 @@ Halley's exact-draft review `9bfdab1`, receipt SHA256
 One tree collection retains deliberate fresh enabled/selected matched-node reads;
 do not remove those checks to satisfy an overstrict call-count fixture. The
 review assumes a stable main-turn tree and makes no universal side-effecting
-node-factory claim. Later source bytes require delta review. Focused fixture
-coverage, final source freeze and Boole's exact-source build admission must be
-bound before the producer runs; this packet does not invent those results.
+node-factory claim. Later source bytes require delta review. The subsequent exact
+frozen host review **c5a8043**, receipt
+`406652fed5bea3ce0f75ddb33c30ef4311d3f3f2ce8dc71d78bce353206f4781`
+(5,508 bytes), accepts the source for its authorized build. Retained host result
+`91943c4ade91d46faab5fd3ea73d540e798a3d1719089d283953d79aafb1fda7`
+(11,967 bytes) records **51 positive passes** and six compiling mutation controls
+rejected with **7/1/10/1/1/26** failures. These two small receipts were hashed here;
+the suite was not rerun. This supersedes only the earlier freeze/test-coverage
+pending status, and establishes no Android, compiled ABI or performance result.
 
 ## Replay once actual evidence arrives
 

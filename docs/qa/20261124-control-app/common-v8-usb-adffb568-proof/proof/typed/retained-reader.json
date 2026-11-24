@@ -1,0 +1,23 @@
+{
+  "source_sha256": "a3d9371961e97d214e8ef402face22041e9818a44e01eb6ec380ec59dbd895ef",
+  "original_controls": {
+    "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/typed/final-usb/controls/validation.json",
+    "sha256": "8fa3100d264a951ebc6d8f0023a32c70a48552b96e0a3b3db45ebdb4e8cdceb8"
+  },
+  "classes": [
+    {
+      "origin": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v8-e4c20fb-proof/attempt-f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e/typed/classes/TypedRetrace$1.class",
+      "name": "TypedRetrace$1.class",
+      "sha256": "29693a099ba06f05e957c4d3012491c511d5bc1e19c298069660e819644ea67e",
+      "bytes": 1402
+    },
+    {
+      "origin": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v8-e4c20fb-proof/attempt-f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e/typed/classes/TypedRetrace.class",
+      "name": "TypedRetrace.class",
+      "sha256": "a1bb18db2d2676aefbf86e6e76d26b457f080f53684c31837b60222cfba153a5",
+      "bytes": 9085
+    }
+  ],
+  "recompiled": false,
+  "controls_rerun": false
+}

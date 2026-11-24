@@ -1,0 +1,55 @@
+{
+  "state": "ACTUAL_BUILD_SIGN_AUDIT_PACKET_BOUND_PROOF_PENDING",
+  "source_commit": "adffb568dc02518e9e5538bf7fd04a9063756d4e",
+  "source_parent": "dd3080a48a7a317eb1b7935ba13021ab46a8fe1a",
+  "target_source_commit": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9",
+  "library_commit": "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+  "target_signed_sha256": "f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e",
+  "baseline_signed_sha256": "eae025ec3b49f729c2c379504bb19eb20378b7980a0bb61c8dba72f796894c79",
+  "signed_observer": null,
+  "packet": null,
+  "source_blob_sha256": {
+    "app/src/androidTest/java/dev/aicore/app/phone/qa/ControlPhysicalRunner.java": "28a805da2fbb877a97d6f72669e8a6e54c3dbf389336a903212132e51d1ea852",
+    "app/src/androidTest/java/dev/aicore/app/phone/qa/ControlPhysicalFloatingContractTest.java": "755b37cfc733128752ee3e865e14a279edb5fd5821acd8664b04a267d8dfe2d8",
+    "app/src/androidTest/java/dev/aicore/app/phone/qa/ControlPerfMetrics.java": "1a48573b8f0c51318f9b4f3cceeb53e382780e9c160e81525811232322cc851e",
+    "app/src/androidTest/java/dev/aicore/app/phone/qa/ControlPhysicalContract.java": "c08a094fdf92d837a14e30a2ac6d6ec03e7c35ae3c879842712520166ff1b536",
+    "app/src/androidTest/java/dev/aicore/app/phone/qa/ControlPhysicalPerfTest.java": "3d46e187977a15039999dec942a086839ec2e47f38a74f42687a6a216ffd3524"
+  },
+  "geometry": {
+    "window_contract": "external-floating-fresh-v4",
+    "content_width_px": 1000,
+    "content_height_px": 1600,
+    "density_dpi": 421,
+    "rotation": 0,
+    "display_id": 0
+  },
+  "audited_procedure_references": {
+    "verify_capture_v2.py": {
+      "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/private-e4-2fc8d4c9-proof/verify_capture_v2.py",
+      "bytes": 8310,
+      "sha256": "06159689747327f1ea8262d5a6d4daa55377741d2e83eabbfda41c59a742a068"
+    },
+    "prepare_export.py": {
+      "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/private-e4-2fc8d4c9-proof/prepare_export.py",
+      "bytes": 11575,
+      "sha256": "d17771db04b69c830ff9e9c0614fbb130d9532e1cdc4f1a144f139d135f62c8d"
+    },
+    "run_stage.py": {
+      "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/private-e4-2fc8d4c9-proof/run_stage.py",
+      "bytes": 1117,
+      "sha256": "622c595a828eb16dff566b6be1d9964bd9880ac703d02e77375af99de76c55c0"
+    },
+    "finalize_private.py": {
+      "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/private-e4-2fc8d4c9-proof/finalize_private.py",
+      "bytes": 13865,
+      "sha256": "ffe6b309108ed27235b20f6a4bfc361c3c7d34160abac94f19265e283e74054b"
+    }
+  },
+  "stage_runner_copied_unchanged": {
+    "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/private-e4-2fc8d4c9-proof/run_stage.py",
+    "bytes": 1117,
+    "sha256": "622c595a828eb16dff566b6be1d9964bd9880ac703d02e77375af99de76c55c0"
+  },
+  "models": "Retained successful e4 QA model bytes; verify actual captured provenance; do not regenerate or duplicate JARs.",
+  "helper_scope": "Separate root-owned launcher artifact; not an ABI runtime dependency."
+}

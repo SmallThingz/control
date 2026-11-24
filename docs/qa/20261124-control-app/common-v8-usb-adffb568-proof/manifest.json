@@ -1,0 +1,1997 @@
+{
+  "schema": 1,
+  "files": {
+    "proof/acceptance-stage-exit.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/acceptance-stage-exit.json",
+        "sha256": "f63e813b5ec30ecf4aa61ed89ff3d1c2ce061b9b06f21012387200b98dd6672b",
+        "bytes": 817
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/proof/acceptance-stage-exit.json",
+        "sha256": "f63e813b5ec30ecf4aa61ed89ff3d1c2ce061b9b06f21012387200b98dd6672b",
+        "bytes": 817
+      },
+      "encoding": "identity"
+    },
+    "proof/acceptance.stderr.log": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/acceptance.stderr.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/proof/acceptance.stderr.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "encoding": "identity"
+    },
+    "proof/acceptance.stdout.log": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/acceptance.stdout.log",
+        "sha256": "33a4c9b0d272a8503ddffd5d1e73d15ce2ec6188bc7f74811f0e60fde723ac36",
+        "bytes": 485
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/proof/acceptance.stdout.log",
+        "sha256": "33a4c9b0d272a8503ddffd5d1e73d15ce2ec6188bc7f74811f0e60fde723ac36",
+        "bytes": 485
+      },
+      "encoding": "identity"
+    },
+    "proof/additional-provenance-verification.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/additional-provenance-verification.json",
+        "sha256": "bb71e52f2d4b536c17c698c3bb864f7b2b8ebaac2563b601f754792c9ac99fbf",
+        "bytes": 16548
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/proof/additional-provenance-verification.json",
+        "sha256": "bb71e52f2d4b536c17c698c3bb864f7b2b8ebaac2563b601f754792c9ac99fbf",
+        "bytes": 16548
+      },
+      "encoding": "identity"
+    },
+    "proof/archive_current.py": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/archive_current.py",
+        "sha256": "5d2b4884dbc3d3a83ea22dc60da156b40b9832338c504a7cc5e94f684c82dd31",
+        "bytes": 2663
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/proof/archive_current.py",
+        "sha256": "5d2b4884dbc3d3a83ea22dc60da156b40b9832338c504a7cc5e94f684c82dd31",
+        "bytes": 2663
+      },
+      "encoding": "identity"
+    },
+    "proof/assemble_acceptance.py": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/assemble_acceptance.py",
+        "sha256": "be64c86492100e1c9caff175a85a58d778466498c6f2c4576b414f55884baa34",
+        "bytes": 10746
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/proof/assemble_acceptance.py",
+        "sha256": "be64c86492100e1c9caff175a85a58d778466498c6f2c4576b414f55884baa34",
+        "bytes": 10746
+      },
+      "encoding": "identity"
+    },
+    "proof/base-stage-exit.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/base-stage-exit.json",
+        "sha256": "9843fa891a1ba244e79bca036d9be63bcdc19879cc2e5be6c4c57a75a2db8b9c",
+        "bytes": 415
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/proof/base-stage-exit.json",
+        "sha256": "9843fa891a1ba244e79bca036d9be63bcdc19879cc2e5be6c4c57a75a2db8b9c",
+        "bytes": 415
+      },
+      "encoding": "identity"
+    },
+    "proof/base.stderr.log": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/base.stderr.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/proof/base.stderr.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "encoding": "identity"
+    },
+    "proof/base.stdout.log": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/base.stdout.log",
+        "sha256": "4c337981b37682f0481a9bcc7993aae17f9c23f9c71b60f2205b753f47341eda",
+        "bytes": 684
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/proof/base.stdout.log",
+        "sha256": "4c337981b37682f0481a9bcc7993aae17f9c23f9c71b60f2205b753f47341eda",
+        "bytes": 684
+      },
+      "encoding": "identity"
+    },
+    "proof/binder-stage-exit.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/binder-stage-exit.json",
+        "sha256": "8e873443db083e04683718e79fd9dad7f5f9ef0f58d61728774cdabfe3455bcd",
+        "bytes": 448
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/proof/binder-stage-exit.json",
+        "sha256": "8e873443db083e04683718e79fd9dad7f5f9ef0f58d61728774cdabfe3455bcd",
+        "bytes": 448
+      },
+      "encoding": "identity"
+    },
+    "proof/binder.stderr.log": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/binder.stderr.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/proof/binder.stderr.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "encoding": "identity"
+    },
+    "proof/binder.stdout.log": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/binder.stdout.log",
+        "sha256": "6196db513a37b6732b5dfcf1e0742c0efb50307627bb084a1d89bc06505b40ef",
+        "bytes": 989
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/proof/binder.stdout.log",
+        "sha256": "6196db513a37b6732b5dfcf1e0742c0efb50307627bb084a1d89bc06505b40ef",
+        "bytes": 989
+      },
+      "encoding": "identity"
+    },
+    "proof/bindings.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/bindings.json",
+        "sha256": "a62ae09432f7a801d0a63f5fafce13bf28460393e261c227500173b6e75ed09f",
+        "bytes": 6102
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/proof/bindings.json",
+        "sha256": "a62ae09432f7a801d0a63f5fafce13bf28460393e261c227500173b6e75ed09f",
+        "bytes": 6102
+      },
+      "encoding": "identity"
+    },
+    "proof/candidate_inputs.py": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/candidate_inputs.py",
+        "sha256": "8e0574e16e8fe6b97ec1dbda7b2afb54744dca136f7bc1da13249b0737e53bb1",
+        "bytes": 850
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/proof/candidate_inputs.py",
+        "sha256": "8e0574e16e8fe6b97ec1dbda7b2afb54744dca136f7bc1da13249b0737e53bb1",
+        "bytes": 850
+      },
+      "encoding": "identity"
+    },
+    "proof/capture-stage-exit.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/capture-stage-exit.json",
+        "sha256": "6a4913d3cdd0d2abad4d754073a5c296f1d0a4b5765c0e0457d6a4af616f4a19",
+        "bytes": 346
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/proof/capture-stage-exit.json",
+        "sha256": "6a4913d3cdd0d2abad4d754073a5c296f1d0a4b5765c0e0457d6a4af616f4a19",
+        "bytes": 346
+      },
+      "encoding": "identity"
+    },
+    "proof/capture-verification.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/capture-verification.json",
+        "sha256": "76d573447dfaedd889c974b878fd3a9aaec288e84b61cca427a3f88f48445c83",
+        "bytes": 14681
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/proof/capture-verification.json",
+        "sha256": "76d573447dfaedd889c974b878fd3a9aaec288e84b61cca427a3f88f48445c83",
+        "bytes": 14681
+      },
+      "encoding": "identity"
+    },
+    "proof/capture.stderr.log": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/capture.stderr.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/proof/capture.stderr.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "encoding": "identity"
+    },
+    "proof/capture.stdout.log": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/capture.stdout.log",
+        "sha256": "e7d7e937f0cc38563583f6f68a55f88afff125be1ba4639b54554bffbb046bd4",
+        "bytes": 313
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/proof/capture.stdout.log",
+        "sha256": "e7d7e937f0cc38563583f6f68a55f88afff125be1ba4639b54554bffbb046bd4",
+        "bytes": 313
+      },
+      "encoding": "identity"
+    },
+    "proof/combined-stage-exit.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/combined-stage-exit.json",
+        "sha256": "81cfd435c852ea13117fb06c8b0eba71f159eaa4abef58aa2c82a6302dfd3854",
+        "bytes": 494
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/proof/combined-stage-exit.json",
+        "sha256": "81cfd435c852ea13117fb06c8b0eba71f159eaa4abef58aa2c82a6302dfd3854",
+        "bytes": 494
+      },
+      "encoding": "identity"
+    },
+    "proof/combined.stderr.log": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/combined.stderr.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/proof/combined.stderr.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "encoding": "identity"
+    },
+    "proof/combined.stdout.log": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/combined.stdout.log",
+        "sha256": "0be850b95195f165bde5f3297f263b63bd1c513c642388f1f2c92f1d77a2454c",
+        "bytes": 520
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/proof/combined.stdout.log",
+        "sha256": "0be850b95195f165bde5f3297f263b63bd1c513c642388f1f2c92f1d77a2454c",
+        "bytes": 520
+      },
+      "encoding": "identity"
+    },
+    "proof/derive_current.py": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/derive_current.py",
+        "sha256": "26d91d259f6e270ff0260bc7d7b773f0f091345f8a5820633bd02418531af087",
+        "bytes": 4180
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/proof/derive_current.py",
+        "sha256": "26d91d259f6e270ff0260bc7d7b773f0f091345f8a5820633bd02418531af087",
+        "bytes": 4180
+      },
+      "encoding": "identity"
+    },
+    "proof/expected.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/expected.json",
+        "sha256": "5b8fd4e953d8a8c41121c275e0639033529829707870f6fd7d856cf7a8fcc938",
+        "bytes": 3107
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/proof/expected.json",
+        "sha256": "5b8fd4e953d8a8c41121c275e0639033529829707870f6fd7d856cf7a8fcc938",
+        "bytes": 3107
+      },
+      "encoding": "identity"
+    },
+    "proof/export-receipt.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/export-receipt.json",
+        "sha256": "6edce5ccfcc03662fbdc679c8c3f42d45bfdf0c7964bbf82454a7caf8b68f663",
+        "bytes": 11478
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/proof/export-receipt.json",
+        "sha256": "6edce5ccfcc03662fbdc679c8c3f42d45bfdf0c7964bbf82454a7caf8b68f663",
+        "bytes": 11478
+      },
+      "encoding": "identity"
+    },
+    "proof/export-stage-exit.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/export-stage-exit.json",
+        "sha256": "0179ff73a26b7ff3a5c1213856c1521e9eab22bf381665a29a354a21ea663e6d",
+        "bytes": 346
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/proof/export-stage-exit.json",
+        "sha256": "0179ff73a26b7ff3a5c1213856c1521e9eab22bf381665a29a354a21ea663e6d",
+        "bytes": 346
+      },
+      "encoding": "identity"
+    },
+    "proof/export.stderr.log": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/export.stderr.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/proof/export.stderr.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "encoding": "identity"
+    },
+    "proof/export.stdout.log": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/export.stdout.log",
+        "sha256": "0a944ec159558a871794b74d747cf301139080fe38a3c333e5d2b522f1f1ade0",
+        "bytes": 195
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/proof/export.stdout.log",
+        "sha256": "0a944ec159558a871794b74d747cf301139080fe38a3c333e5d2b522f1f1ade0",
+        "bytes": 195
+      },
+      "encoding": "identity"
+    },
+    "proof/make_binder_adapter.py": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/make_binder_adapter.py",
+        "sha256": "34bed93097392299b3adb0e81c8a2f7df2ff8fbc56d0778ab95b03b6c21bdf66",
+        "bytes": 9021
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/proof/make_binder_adapter.py",
+        "sha256": "34bed93097392299b3adb0e81c8a2f7df2ff8fbc56d0778ab95b03b6c21bdf66",
+        "bytes": 9021
+      },
+      "encoding": "identity"
+    },
+    "proof/model-path-adapter.json.gz": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/model-path-adapter.json",
+        "sha256": "35b2a048b44c367c8d1a967609c38503ccd1fcb2bd72532a2367b539a1419b54",
+        "bytes": 100378
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/proof/model-path-adapter.json.gz",
+        "sha256": "2c8b77e42584084d330992820cd9fa33b7aba8719fefc294fe38c64e093e15b4",
+        "bytes": 9246
+      },
+      "encoding": "gzip"
+    },
+    "proof/observer-source-snapshot.json.gz": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/observer-source-snapshot.json",
+        "sha256": "cccd289c7c62eae5e47e53ee41d8e73ba90ebf321a44989d4b59c0624cafcb83",
+        "bytes": 238190
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/proof/observer-source-snapshot.json.gz",
+        "sha256": "df39ab61bb71a6c908858c5b68b0967171c307d565b58d66e9a6923d773b6b8f",
+        "bytes": 77760
+      },
+      "encoding": "gzip"
+    },
+    "proof/prepare_export.py": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/prepare_export.py",
+        "sha256": "d7a54c6d933190d4882b3f2d60de02c1f396e6b5308ea8047545800f92ab6d8f",
+        "bytes": 11905
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/proof/prepare_export.py",
+        "sha256": "d7a54c6d933190d4882b3f2d60de02c1f396e6b5308ea8047545800f92ab6d8f",
+        "bytes": 11905
+      },
+      "encoding": "identity"
+    },
+    "proof/procedure-derivation.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/procedure-derivation.json",
+        "sha256": "14fa3c775dd7b6500aac17b48b16916ddd98aa4c8232d63be832c7409030259c",
+        "bytes": 3064
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/proof/procedure-derivation.json",
+        "sha256": "14fa3c775dd7b6500aac17b48b16916ddd98aa4c8232d63be832c7409030259c",
+        "bytes": 3064
+      },
+      "encoding": "identity"
+    },
+    "proof/reference-delta-review.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/reference-delta-review.json",
+        "sha256": "c35f0b91cee9d65a6fd5645b5775afa66dbd32d38a37d59a255c0bbfedaae1d7",
+        "bytes": 3213
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/proof/reference-delta-review.json",
+        "sha256": "c35f0b91cee9d65a6fd5645b5775afa66dbd32d38a37d59a255c0bbfedaae1d7",
+        "bytes": 3213
+      },
+      "encoding": "identity"
+    },
+    "proof/review.py": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/review.py",
+        "sha256": "5cac4d25d3a7af2b6d075852f3e9b4d161fe4c2f1a26eac444a0d63ee2ef4411",
+        "bytes": 21437
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/proof/review.py",
+        "sha256": "5cac4d25d3a7af2b6d075852f3e9b4d161fe4c2f1a26eac444a0d63ee2ef4411",
+        "bytes": 21437
+      },
+      "encoding": "identity"
+    },
+    "proof/run_stage.py": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/run_stage.py",
+        "sha256": "622c595a828eb16dff566b6be1d9964bd9880ac703d02e77375af99de76c55c0",
+        "bytes": 1117
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/proof/run_stage.py",
+        "sha256": "622c595a828eb16dff566b6be1d9964bd9880ac703d02e77375af99de76c55c0",
+        "bytes": 1117
+      },
+      "encoding": "identity"
+    },
+    "proof/seal-stage-exit.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/seal-stage-exit.json",
+        "sha256": "7f3519911d8392fda581f326bd3532e4e0e1da644e8c521630dbca947e3442ff",
+        "bytes": 342
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/proof/seal-stage-exit.json",
+        "sha256": "7f3519911d8392fda581f326bd3532e4e0e1da644e8c521630dbca947e3442ff",
+        "bytes": 342
+      },
+      "encoding": "identity"
+    },
+    "proof/seal.stderr.log": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/seal.stderr.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/proof/seal.stderr.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "encoding": "identity"
+    },
+    "proof/seal.stdout.log": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/seal.stdout.log",
+        "sha256": "27904dd7f09e50b4f2532da54e645d41b856db312c8251580949c9862e3ca8a1",
+        "bytes": 5221
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/proof/seal.stdout.log",
+        "sha256": "27904dd7f09e50b4f2532da54e645d41b856db312c8251580949c9862e3ca8a1",
+        "bytes": 5221
+      },
+      "encoding": "identity"
+    },
+    "proof/seal_proof.py": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/seal_proof.py",
+        "sha256": "cd307fafb94ba6c96fbea57def27b01c2f9c61f2dd9950251d58f9b83dd998e0",
+        "bytes": 9193
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/proof/seal_proof.py",
+        "sha256": "cd307fafb94ba6c96fbea57def27b01c2f9c61f2dd9950251d58f9b83dd998e0",
+        "bytes": 9193
+      },
+      "encoding": "identity"
+    },
+    "proof/transfer-stage-exit.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/transfer-stage-exit.json",
+        "sha256": "788f5c70a5842d0ba6ee06477b79ab4896b86a63cd857c659d4507372566320d",
+        "bytes": 194
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/proof/transfer-stage-exit.json",
+        "sha256": "788f5c70a5842d0ba6ee06477b79ab4896b86a63cd857c659d4507372566320d",
+        "bytes": 194
+      },
+      "encoding": "identity"
+    },
+    "proof/typed-stage-exit.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/typed-stage-exit.json",
+        "sha256": "abe6761bd3ac8b66b9bd56d449e65ddd119c74d539b5c60e20c24d376e528349",
+        "bytes": 488
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/proof/typed-stage-exit.json",
+        "sha256": "abe6761bd3ac8b66b9bd56d449e65ddd119c74d539b5c60e20c24d376e528349",
+        "bytes": 488
+      },
+      "encoding": "identity"
+    },
+    "proof/typed.stderr.log": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/typed.stderr.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/proof/typed.stderr.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "encoding": "identity"
+    },
+    "proof/typed.stdout.log": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/typed.stdout.log",
+        "sha256": "85411175975b8b6dc562937d784e845959ec53e12297fad1d3672e8151d6208a",
+        "bytes": 1244
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/proof/typed.stdout.log",
+        "sha256": "85411175975b8b6dc562937d784e845959ec53e12297fad1d3672e8151d6208a",
+        "bytes": 1244
+      },
+      "encoding": "identity"
+    },
+    "proof/verify_capture.py": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/verify_capture.py",
+        "sha256": "234871a4c5c90d43996e0afbe259a775b14d395534c8c0952392eafc33ed8a78",
+        "bytes": 8591
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/proof/verify_capture.py",
+        "sha256": "234871a4c5c90d43996e0afbe259a775b14d395534c8c0952392eafc33ed8a78",
+        "bytes": 8591
+      },
+      "encoding": "identity"
+    },
+    "proof/final-semantic/accepted.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/final-semantic/accepted.json",
+        "sha256": "ab0bd91252b8a5c144d38a38edd130a5fa537ba162247aba030e6cc475044fb3",
+        "bytes": 17151
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/proof/final-semantic/accepted.json",
+        "sha256": "ab0bd91252b8a5c144d38a38edd130a5fa537ba162247aba030e6cc475044fb3",
+        "bytes": 17151
+      },
+      "encoding": "identity"
+    },
+    "proof/final-semantic/baseline-link.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/final-semantic/baseline-link.json",
+        "sha256": "5e54182b55457c9a3bc8563f01de3837226648cc057330b265791a5f7d8c2381",
+        "bytes": 2879
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/proof/final-semantic/baseline-link.json",
+        "sha256": "5e54182b55457c9a3bc8563f01de3837226648cc057330b265791a5f7d8c2381",
+        "bytes": 2879
+      },
+      "encoding": "identity"
+    },
+    "proof/final-semantic/binder-adapter-validation.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/final-semantic/binder-adapter-validation.json",
+        "sha256": "d94fb85285bc740a84439bc1ae273574910345a36e84f04d12560202429e1eee",
+        "bytes": 5905
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/proof/final-semantic/binder-adapter-validation.json",
+        "sha256": "d94fb85285bc740a84439bc1ae273574910345a36e84f04d12560202429e1eee",
+        "bytes": 5905
+      },
+      "encoding": "identity"
+    },
+    "proof/final-semantic/binder-compatible.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/final-semantic/binder-compatible.json",
+        "sha256": "ccfd6c7e9d10b91538a91276b2a6d0bcdd0a6d1a970027def6d93d420358bfbe",
+        "bytes": 18809
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/proof/final-semantic/binder-compatible.json",
+        "sha256": "ccfd6c7e9d10b91538a91276b2a6d0bcdd0a6d1a970027def6d93d420358bfbe",
+        "bytes": 18809
+      },
+      "encoding": "identity"
+    },
+    "proof/final-semantic/candidate-link.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/final-semantic/candidate-link.json",
+        "sha256": "77d841f3db7877c952ef65da08b0dad144937f05dc2741a098aa32103531b9c4",
+        "bytes": 2879
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/proof/final-semantic/candidate-link.json",
+        "sha256": "77d841f3db7877c952ef65da08b0dad144937f05dc2741a098aa32103531b9c4",
+        "bytes": 2879
+      },
+      "encoding": "identity"
+    },
+    "proof/final-semantic/review.json.gz": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/final-semantic/review.json",
+        "sha256": "cd5b8e6b747a51bd3a7390f42f0bb58707453db9ff35993d600c4ca68ea984d7",
+        "bytes": 232475
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/proof/final-semantic/review.json.gz",
+        "sha256": "69e890f1d091465cd0cd71e35aa346024265509489b7c1745629e0a01e6cee6a",
+        "bytes": 11843
+      },
+      "encoding": "gzip"
+    },
+    "proof/typed/final-semantic/baseline-typed.jsonl": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/typed/final-semantic/baseline-typed.jsonl",
+        "sha256": "003d01eff14dfc126fc1ff57f0159a36a187784308310b40e54946f929dccf89",
+        "bytes": 13213
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/proof/typed/final-semantic/baseline-typed.jsonl",
+        "sha256": "003d01eff14dfc126fc1ff57f0159a36a187784308310b40e54946f929dccf89",
+        "bytes": 13213
+      },
+      "encoding": "identity"
+    },
+    "proof/typed/final-semantic/baseline-typed.stderr": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/typed/final-semantic/baseline-typed.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/proof/typed/final-semantic/baseline-typed.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "encoding": "identity"
+    },
+    "proof/typed/final-semantic/candidate-typed.jsonl": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/typed/final-semantic/candidate-typed.jsonl",
+        "sha256": "003d01eff14dfc126fc1ff57f0159a36a187784308310b40e54946f929dccf89",
+        "bytes": 13213
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/proof/typed/final-semantic/candidate-typed.jsonl",
+        "sha256": "003d01eff14dfc126fc1ff57f0159a36a187784308310b40e54946f929dccf89",
+        "bytes": 13213
+      },
+      "encoding": "identity"
+    },
+    "proof/typed/final-semantic/candidate-typed.stderr": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/typed/final-semantic/candidate-typed.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/proof/typed/final-semantic/candidate-typed.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "encoding": "identity"
+    },
+    "proof/typed/final-semantic/combined-identity.json.gz": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/typed/final-semantic/combined-identity.json",
+        "sha256": "57161386d833313f92846b2903f80086bafa23f333af0b99ec0caad776a1ab28",
+        "bytes": 75315
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/proof/typed/final-semantic/combined-identity.json.gz",
+        "sha256": "bd7926b32b9df01ff9a27cae8516a7a8c3ec040a840296a6eceaca8a742bfd4c",
+        "bytes": 4419
+      },
+      "encoding": "gzip"
+    },
+    "proof/typed/final-semantic/controls/validation.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/typed/final-semantic/controls/validation.json",
+        "sha256": "8fa3100d264a951ebc6d8f0023a32c70a48552b96e0a3b3db45ebdb4e8cdceb8",
+        "bytes": 7636
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/proof/typed/final-semantic/controls/validation.json",
+        "sha256": "8fa3100d264a951ebc6d8f0023a32c70a48552b96e0a3b3db45ebdb4e8cdceb8",
+        "bytes": 7636
+      },
+      "encoding": "identity"
+    },
+    "proof/typed/final-semantic/queries.tsv": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/typed/final-semantic/queries.tsv",
+        "sha256": "920a1e4284fdbf41d22af7bf26351da2f507acc46863f68ef2abb28ee0762f87",
+        "bytes": 6755
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/proof/typed/final-semantic/queries.tsv",
+        "sha256": "920a1e4284fdbf41d22af7bf26351da2f507acc46863f68ef2abb28ee0762f87",
+        "bytes": 6755
+      },
+      "encoding": "identity"
+    },
+    "proof/typed/final-semantic/typed-review.json.gz": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/typed/final-semantic/typed-review.json.gz",
+        "sha256": "53acddb1a8a000da8768f6e9dacf8dab621372c74816d4dd404b9ecd9601372f",
+        "bytes": 55605
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/proof/typed/final-semantic/typed-review.json.gz",
+        "sha256": "53acddb1a8a000da8768f6e9dacf8dab621372c74816d4dd404b9ecd9601372f",
+        "bytes": 55605
+      },
+      "encoding": "identity"
+    },
+    "proof/typed/final-semantic/typed-summary.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/typed/final-semantic/typed-summary.json",
+        "sha256": "85411175975b8b6dc562937d784e845959ec53e12297fad1d3672e8151d6208a",
+        "bytes": 1244
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/proof/typed/final-semantic/typed-summary.json",
+        "sha256": "85411175975b8b6dc562937d784e845959ec53e12297fad1d3672e8151d6208a",
+        "bytes": 1244
+      },
+      "encoding": "identity"
+    },
+    "proof/generated/inputs.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/generated/inputs.json",
+        "sha256": "b4b588397d7fc55231c4dd761f384ede908333fa545ce054885d23d0c6a9789c",
+        "bytes": 22081
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/proof/generated/inputs.json",
+        "sha256": "b4b588397d7fc55231c4dd761f384ede908333fa545ce054885d23d0c6a9789c",
+        "bytes": 22081
+      },
+      "encoding": "identity"
+    },
+    "proof/generated/rules.pro": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/generated/rules.pro",
+        "sha256": "10e2abe6308fb4dc2cf7c2e9420e8cf44a06c779ed31620517313a68ea7515ee",
+        "bytes": 10103
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/proof/generated/rules.pro",
+        "sha256": "10e2abe6308fb4dc2cf7c2e9420e8cf44a06c779ed31620517313a68ea7515ee",
+        "bytes": 10103
+      },
+      "encoding": "identity"
+    },
+    "proof/generated/trace.log": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/generated/trace.log",
+        "sha256": "b9a9a248d477b32aba9e60b570eb9a8c168431b09653d3bb308c1b99241873b1",
+        "bytes": 3862
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/proof/generated/trace.log",
+        "sha256": "b9a9a248d477b32aba9e60b570eb9a8c168431b09653d3bb308c1b99241873b1",
+        "bytes": 3862
+      },
+      "encoding": "identity"
+    },
+    "proof/generated/trace.pro": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/generated/trace.pro",
+        "sha256": "541b681396b52455ec798092d7468d359322a82b4f712cfb964ee6828cee2531",
+        "bytes": 9590
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/proof/generated/trace.pro",
+        "sha256": "541b681396b52455ec798092d7468d359322a82b4f712cfb964ee6828cee2531",
+        "bytes": 9590
+      },
+      "encoding": "identity"
+    },
+    "proof/transfer/completed.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/transfer/completed.json",
+        "sha256": "8f25defead0e79d0ac696a805fc4c421832a844a37a1b799c8e98f42a3d567c5",
+        "bytes": 2856
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/proof/transfer/completed.json",
+        "sha256": "8f25defead0e79d0ac696a805fc4c421832a844a37a1b799c8e98f42a3d567c5",
+        "bytes": 2856
+      },
+      "encoding": "identity"
+    },
+    "proof/transfer/request.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/transfer/request.json",
+        "sha256": "b853d960d36e13895c6226b1cf414c83077c830c88f46d6396e30a6f102632ec",
+        "bytes": 267
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/proof/transfer/request.json",
+        "sha256": "b853d960d36e13895c6226b1cf414c83077c830c88f46d6396e30a6f102632ec",
+        "bytes": 267
+      },
+      "encoding": "identity"
+    },
+    "proof/typed/typed_review.py": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/typed/typed_review.py",
+        "sha256": "3345a7adf55f1e24d6e6dd21e6f9a62dc54ba3fc27074934834f2eb3254d6442",
+        "bytes": 19152
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/proof/typed/typed_review.py",
+        "sha256": "3345a7adf55f1e24d6e6dd21e6f9a62dc54ba3fc27074934834f2eb3254d6442",
+        "bytes": 19152
+      },
+      "encoding": "identity"
+    },
+    "proof/typed/TypedRetrace.java": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/typed/TypedRetrace.java",
+        "sha256": "a3d9371961e97d214e8ef402face22041e9818a44e01eb6ec380ec59dbd895ef",
+        "bytes": 4444
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/proof/typed/TypedRetrace.java",
+        "sha256": "a3d9371961e97d214e8ef402face22041e9818a44e01eb6ec380ec59dbd895ef",
+        "bytes": 4444
+      },
+      "encoding": "identity"
+    },
+    "proof/typed/omission_structure.py": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/typed/omission_structure.py",
+        "sha256": "e01acfde2e553e699d1eb3bc69c29e0fc8d31769e2053762ca5dd8321a129d89",
+        "bytes": 12873
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/proof/typed/omission_structure.py",
+        "sha256": "e01acfde2e553e699d1eb3bc69c29e0fc8d31769e2053762ca5dd8321a129d89",
+        "bytes": 12873
+      },
+      "encoding": "identity"
+    },
+    "proof/typed/retained-reader.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/typed/retained-reader.json",
+        "sha256": "9bf4bd866a16494e7c2cafa1b887cf57baf6ecacb3f7a8ee3cd6ca0bebc6881e",
+        "bytes": 1128
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/proof/typed/retained-reader.json",
+        "sha256": "9bf4bd866a16494e7c2cafa1b887cf57baf6ecacb3f7a8ee3cd6ca0bebc6881e",
+        "bytes": 1128
+      },
+      "encoding": "identity"
+    },
+    "proof/typed/writer-control/validation.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/typed/writer-control/validation.json",
+        "sha256": "310336a0fcfaca200fa2f7e36320a3bdd505cbd7658602321aca37b3c96d093e",
+        "bytes": 5146
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/proof/typed/writer-control/validation.json",
+        "sha256": "310336a0fcfaca200fa2f7e36320a3bdd505cbd7658602321aca37b3c96d093e",
+        "bytes": 5146
+      },
+      "encoding": "identity"
+    },
+    "producer/badging-result.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/raw/badging-result.json",
+        "sha256": "ac59f64e3af668de429222251df062f75eeda7b92dfc0496fa838b74f673fe4e",
+        "bytes": 542
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/producer/badging-result.json",
+        "sha256": "ac59f64e3af668de429222251df062f75eeda7b92dfc0496fa838b74f673fe4e",
+        "bytes": 542
+      },
+      "encoding": "identity"
+    },
+    "producer/build-command.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/raw/build-command.json",
+        "sha256": "e06d52dbd28718bd3008e09e6feec0cdbee134a5e1e11ac2a70d9a0be24e2c38",
+        "bytes": 744
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/producer/build-command.json",
+        "sha256": "e06d52dbd28718bd3008e09e6feec0cdbee134a5e1e11ac2a70d9a0be24e2c38",
+        "bytes": 744
+      },
+      "encoding": "identity"
+    },
+    "producer/build-result.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/raw/build-result.json",
+        "sha256": "4ff196e810c405d137ce8202c214571cd69b4c92207d10734cedfd06b13fe3e3",
+        "bytes": 896
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/producer/build-result.json",
+        "sha256": "4ff196e810c405d137ce8202c214571cd69b4c92207d10734cedfd06b13fe3e3",
+        "bytes": 896
+      },
+      "encoding": "identity"
+    },
+    "producer/compiled-class-inventory.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/raw/compiled-class-inventory.json",
+        "sha256": "141410c9f17c834aa12677dac82bb9439ef4fa45473626571cb03c9c353d776a",
+        "bytes": 23564
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/producer/compiled-class-inventory.json",
+        "sha256": "141410c9f17c834aa12677dac82bb9439ef4fa45473626571cb03c9c353d776a",
+        "bytes": 23564
+      },
+      "encoding": "identity"
+    },
+    "producer/compiled-metrics-preservation.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/raw/compiled-metrics-preservation.json",
+        "sha256": "567d7756f809f4371e8823401891d33b3bfad8e87edf541ad24c8a06ee7a688b",
+        "bytes": 1974
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/producer/compiled-metrics-preservation.json",
+        "sha256": "567d7756f809f4371e8823401891d33b3bfad8e87edf541ad24c8a06ee7a688b",
+        "bytes": 1974
+      },
+      "encoding": "identity"
+    },
+    "producer/compiled-models.members.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/raw/compiled-models.members.json",
+        "sha256": "bcfe28e4c287d417e1d7201fd0bea2bacc08b04b106a634506a8eaccf765f548",
+        "bytes": 27138
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/producer/compiled-models.members.json",
+        "sha256": "bcfe28e4c287d417e1d7201fd0bea2bacc08b04b106a634506a8eaccf765f548",
+        "bytes": 27138
+      },
+      "encoding": "identity"
+    },
+    "producer/dex-map-pairing.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/raw/dex-map-pairing.json",
+        "sha256": "b5cf4a80480309a2bbb1acc44921a489fd38e9a24bd8fc024db13afe54b72c6c",
+        "bytes": 1118
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/producer/dex-map-pairing.json",
+        "sha256": "b5cf4a80480309a2bbb1acc44921a489fd38e9a24bd8fc024db13afe54b72c6c",
+        "bytes": 1118
+      },
+      "encoding": "identity"
+    },
+    "producer/executed-task-lines.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/raw/executed-task-lines.json",
+        "sha256": "559ac30b481ea3b00163a174f8775b77395b71483f9adb7073d814e11887d0ac",
+        "bytes": 5171
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/producer/executed-task-lines.json",
+        "sha256": "559ac30b481ea3b00163a174f8775b77395b71483f9adb7073d814e11887d0ac",
+        "bytes": 5171
+      },
+      "encoding": "identity"
+    },
+    "producer/generated/app/build/intermediates/aapt_proguard_file/uiQa/processUiQaResources/aapt_rules.txt": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/raw/generated/app/build/intermediates/aapt_proguard_file/uiQa/processUiQaResources/aapt_rules.txt",
+        "sha256": "c4b0ff1bdbd488e38d2e19834e69f86e916f9345a9cb898f05f2f785ebfe415d",
+        "bytes": 919
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/producer/generated/app/build/intermediates/aapt_proguard_file/uiQa/processUiQaResources/aapt_rules.txt",
+        "sha256": "c4b0ff1bdbd488e38d2e19834e69f86e916f9345a9cb898f05f2f785ebfe415d",
+        "bytes": 919
+      },
+      "encoding": "identity"
+    },
+    "producer/generated/app/build/intermediates/aapt_proguard_file/uiQaAndroidTest/processUiQaAndroidTestResources/aapt_rules.txt": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/raw/generated/app/build/intermediates/aapt_proguard_file/uiQaAndroidTest/processUiQaAndroidTestResources/aapt_rules.txt",
+        "sha256": "3b182990db467e46e817da7c32544c7a8e5413ba20db64bab69155b64dc30956",
+        "bytes": 366
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/producer/generated/app/build/intermediates/aapt_proguard_file/uiQaAndroidTest/processUiQaAndroidTestResources/aapt_rules.txt",
+        "sha256": "3b182990db467e46e817da7c32544c7a8e5413ba20db64bab69155b64dc30956",
+        "bytes": 366
+      },
+      "encoding": "identity"
+    },
+    "producer/generated/app/build/intermediates/merged_manifest/uiQaAndroidTest/mergeUiQaAndroidTestManifest/AndroidManifest.xml": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/raw/generated/app/build/intermediates/merged_manifest/uiQaAndroidTest/mergeUiQaAndroidTestManifest/AndroidManifest.xml",
+        "sha256": "be42511e2c5b8572fde5a683b1df0dbf96c6e5a27d594a856de68583cef397ed",
+        "bytes": 2130
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/producer/generated/app/build/intermediates/merged_manifest/uiQaAndroidTest/mergeUiQaAndroidTestManifest/AndroidManifest.xml",
+        "sha256": "be42511e2c5b8572fde5a683b1df0dbf96c6e5a27d594a856de68583cef397ed",
+        "bytes": 2130
+      },
+      "encoding": "identity"
+    },
+    "producer/generated-inputs-observations.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/raw/generated-inputs-observations.json",
+        "sha256": "5c716b15cb792ca98eb16e28be70ddc4a16d578944ed141d26505f2c25edb830",
+        "bytes": 1224
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/producer/generated-inputs-observations.json",
+        "sha256": "5c716b15cb792ca98eb16e28be70ddc4a16d578944ed141d26505f2c25edb830",
+        "bytes": 1224
+      },
+      "encoding": "identity"
+    },
+    "producer/host-controls-result.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/raw/host-controls-result.json",
+        "sha256": "91943c4ade91d46faab5fd3ea73d540e798a3d1719089d283953d79aafb1fda7",
+        "bytes": 11967
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/producer/host-controls-result.json",
+        "sha256": "91943c4ade91d46faab5fd3ea73d540e798a3d1719089d283953d79aafb1fda7",
+        "bytes": 11967
+      },
+      "encoding": "identity"
+    },
+    "producer/library-source-hashes.json.gz": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/raw/library-source-hashes.json",
+        "sha256": "5439d96f62198101f79cb959e812f8d6db9a2fe208992ae6e27e194bcd4ad2c2",
+        "bytes": 125290
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/producer/library-source-hashes.json.gz",
+        "sha256": "3d9f37d23f18479bd4a4538f3bca53551bb72a26bb4941a8adc9d6dce6fd05a6",
+        "bytes": 45318
+      },
+      "encoding": "gzip"
+    },
+    "producer/logs/badging.txt.gz": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/raw/logs/badging.txt.gz",
+        "sha256": "2b12bbb8f6e940c24091379329f1b80ddada683ed1b1f7d4def794f97cb8a004",
+        "bytes": 343
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/producer/logs/badging.txt.gz",
+        "sha256": "2b12bbb8f6e940c24091379329f1b80ddada683ed1b1f7d4def794f97cb8a004",
+        "bytes": 343
+      },
+      "encoding": "identity"
+    },
+    "producer/logs/manifest.txt.gz": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/raw/logs/manifest.txt.gz",
+        "sha256": "0ce1c681098ab1d02ff3269edfe5ba3d37c115c4d5988f908b86d1206acfad50",
+        "bytes": 762
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/producer/logs/manifest.txt.gz",
+        "sha256": "0ce1c681098ab1d02ff3269edfe5ba3d37c115c4d5988f908b86d1206acfad50",
+        "bytes": 762
+      },
+      "encoding": "identity"
+    },
+    "producer/logs/observer-build.log.gz": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/raw/logs/observer-build.log.gz",
+        "sha256": "3f933342699f9f960a48dba751435c634504c76b02352e4ed66f6420274416aa",
+        "bytes": 1747
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/producer/logs/observer-build.log.gz",
+        "sha256": "3f933342699f9f960a48dba751435c634504c76b02352e4ed66f6420274416aa",
+        "bytes": 1747
+      },
+      "encoding": "identity"
+    },
+    "producer/logs/raw-signature.txt.gz": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/raw/logs/raw-signature.txt.gz",
+        "sha256": "c959b3fc8d92147c329098e0cf66e563efec15071603e4c8004b73012d5d7fb0",
+        "bytes": 185
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/producer/logs/raw-signature.txt.gz",
+        "sha256": "c959b3fc8d92147c329098e0cf66e563efec15071603e4c8004b73012d5d7fb0",
+        "bytes": 185
+      },
+      "encoding": "identity"
+    },
+    "producer/manifest-result.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/raw/manifest-result.json",
+        "sha256": "55c987c6a35637ac09bbf8791900e32f3a7dfc5d168bc825252a411a7ac0fe13",
+        "bytes": 585
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/producer/manifest-result.json",
+        "sha256": "55c987c6a35637ac09bbf8791900e32f3a7dfc5d168bc825252a411a7ac0fe13",
+        "bytes": 585
+      },
+      "encoding": "identity"
+    },
+    "producer/mapping/uiQaAndroidTest/configuration.txt.gz": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/raw/mapping/uiQaAndroidTest/configuration.txt.gz",
+        "sha256": "880af2a4a699f0f611835a613bb4433dba5f2ae6db041cf32c54f0d24b06fb59",
+        "bytes": 1322
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/producer/mapping/uiQaAndroidTest/configuration.txt.gz",
+        "sha256": "880af2a4a699f0f611835a613bb4433dba5f2ae6db041cf32c54f0d24b06fb59",
+        "bytes": 1322
+      },
+      "encoding": "identity"
+    },
+    "producer/mapping/uiQaAndroidTest/mapping.txt.gz": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/raw/mapping/uiQaAndroidTest/mapping.txt.gz",
+        "sha256": "bd7d6d480f6aecd9f9d46c9faa4613b956f32c75d778a6086af3f973333207ce",
+        "bytes": 180423
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/producer/mapping/uiQaAndroidTest/mapping.txt.gz",
+        "sha256": "bd7d6d480f6aecd9f9d46c9faa4613b956f32c75d778a6086af3f973333207ce",
+        "bytes": 180423
+      },
+      "encoding": "identity"
+    },
+    "producer/mapping/uiQaAndroidTest/seeds.txt.gz": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/raw/mapping/uiQaAndroidTest/seeds.txt.gz",
+        "sha256": "3bd03876c686858f577598bb558905b6e9a18518be2cd9edeb168c4bb41fe72d",
+        "bytes": 94026
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/producer/mapping/uiQaAndroidTest/seeds.txt.gz",
+        "sha256": "3bd03876c686858f577598bb558905b6e9a18518be2cd9edeb168c4bb41fe72d",
+        "bytes": 94026
+      },
+      "encoding": "identity"
+    },
+    "producer/mapping/uiQaAndroidTest/usage.txt.gz": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/raw/mapping/uiQaAndroidTest/usage.txt.gz",
+        "sha256": "9100ce78840b58da3938f112fca333c87f9ea9580f97b3bb496fafc584dce7ab",
+        "bytes": 251
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/producer/mapping/uiQaAndroidTest/usage.txt.gz",
+        "sha256": "9100ce78840b58da3938f112fca333c87f9ea9580f97b3bb496fafc584dce7ab",
+        "bytes": 251
+      },
+      "encoding": "identity"
+    },
+    "producer/mapping-observations.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/raw/mapping-observations.json",
+        "sha256": "24d32136e64eb318f121bd8531ed4e626b5ec0821dc2b00a7e9a9faa6362c4cc",
+        "bytes": 2877
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/producer/mapping-observations.json",
+        "sha256": "24d32136e64eb318f121bd8531ed4e626b5ec0821dc2b00a7e9a9faa6362c4cc",
+        "bytes": 2877
+      },
+      "encoding": "identity"
+    },
+    "producer/metrics-compiled-classes-after.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/raw/metrics-compiled-classes-after.json",
+        "sha256": "84c0e7a895152e4dd102a2bacbd41b2249cf3a0e6dc50124ea21d40dffaa529b",
+        "bytes": 1365
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/producer/metrics-compiled-classes-after.json",
+        "sha256": "84c0e7a895152e4dd102a2bacbd41b2249cf3a0e6dc50124ea21d40dffaa529b",
+        "bytes": 1365
+      },
+      "encoding": "identity"
+    },
+    "producer/metrics-compiled-classes-before.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/raw/metrics-compiled-classes-before.json",
+        "sha256": "84c0e7a895152e4dd102a2bacbd41b2249cf3a0e6dc50124ea21d40dffaa529b",
+        "bytes": 1365
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/producer/metrics-compiled-classes-before.json",
+        "sha256": "84c0e7a895152e4dd102a2bacbd41b2249cf3a0e6dc50124ea21d40dffaa529b",
+        "bytes": 1365
+      },
+      "encoding": "identity"
+    },
+    "producer/model-origin.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/raw/model-origin.json",
+        "sha256": "fad1443faf7bec653cc3d893a6c1f24e987778e279fdd524168a3380e4e61ec6",
+        "bytes": 7653
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/producer/model-origin.json",
+        "sha256": "fad1443faf7bec653cc3d893a6c1f24e987778e279fdd524168a3380e4e61ec6",
+        "bytes": 7653
+      },
+      "encoding": "identity"
+    },
+    "producer/models/app/module.xml": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/raw/models/app/module.xml",
+        "sha256": "b03377ae2705381d787267407a042cca64c392e4b1b5180822ec667fcfe63f42",
+        "bytes": 665
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/producer/models/app/module.xml",
+        "sha256": "b03377ae2705381d787267407a042cca64c392e4b1b5180822ec667fcfe63f42",
+        "bytes": 665
+      },
+      "encoding": "identity"
+    },
+    "producer/models/app/uiQa-artifact-dependencies.xml": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/raw/models/app/uiQa-artifact-dependencies.xml",
+        "sha256": "30fac78616ead9bd075c508babc280d77d05ced7e15e5731c62bfe8e1f123cd9",
+        "bytes": 17140
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/producer/models/app/uiQa-artifact-dependencies.xml",
+        "sha256": "30fac78616ead9bd075c508babc280d77d05ced7e15e5731c62bfe8e1f123cd9",
+        "bytes": 17140
+      },
+      "encoding": "identity"
+    },
+    "producer/models/app/uiQa-artifact-libraries.xml": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/raw/models/app/uiQa-artifact-libraries.xml",
+        "sha256": "d151c10bc5d8f766aafdb9bf76a022bbf9872e461b5927a49d47a776e4379d96",
+        "bytes": 30790
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/producer/models/app/uiQa-artifact-libraries.xml",
+        "sha256": "d151c10bc5d8f766aafdb9bf76a022bbf9872e461b5927a49d47a776e4379d96",
+        "bytes": 30790
+      },
+      "encoding": "identity"
+    },
+    "producer/models/app/uiQa.xml": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/raw/models/app/uiQa.xml",
+        "sha256": "e42c411bf5d19732caa6eb7814c2d851bf3a03adaccb0290d3cf053048b93f62",
+        "bytes": 1854
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/producer/models/app/uiQa.xml",
+        "sha256": "e42c411bf5d19732caa6eb7814c2d851bf3a03adaccb0290d3cf053048b93f62",
+        "bytes": 1854
+      },
+      "encoding": "identity"
+    },
+    "producer/models/test/module.xml": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/raw/models/test/module.xml",
+        "sha256": "b03377ae2705381d787267407a042cca64c392e4b1b5180822ec667fcfe63f42",
+        "bytes": 665
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/producer/models/test/module.xml",
+        "sha256": "b03377ae2705381d787267407a042cca64c392e4b1b5180822ec667fcfe63f42",
+        "bytes": 665
+      },
+      "encoding": "identity"
+    },
+    "producer/models/test/uiQa-artifact-dependencies.xml": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/raw/models/test/uiQa-artifact-dependencies.xml",
+        "sha256": "3f5184101a65cc47f19493d8efbd8c79f9fef6ee60d51b6646b1b36ee956ad66",
+        "bytes": 12212
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/producer/models/test/uiQa-artifact-dependencies.xml",
+        "sha256": "3f5184101a65cc47f19493d8efbd8c79f9fef6ee60d51b6646b1b36ee956ad66",
+        "bytes": 12212
+      },
+      "encoding": "identity"
+    },
+    "producer/models/test/uiQa-artifact-libraries.xml": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/raw/models/test/uiQa-artifact-libraries.xml",
+        "sha256": "cfb711772af41a1d4119d08cab6986bac143b7cd9d09079e3bc83c8c0c09fd8b",
+        "bytes": 32140
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/producer/models/test/uiQa-artifact-libraries.xml",
+        "sha256": "cfb711772af41a1d4119d08cab6986bac143b7cd9d09079e3bc83c8c0c09fd8b",
+        "bytes": 32140
+      },
+      "encoding": "identity"
+    },
+    "producer/models/test/uiQa.xml": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/raw/models/test/uiQa.xml",
+        "sha256": "0cb75457f09136c769d7c7d2b3552894cbdcdedf459364cc43db16725c59a7ef",
+        "bytes": 1398
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/producer/models/test/uiQa.xml",
+        "sha256": "0cb75457f09136c769d7c7d2b3552894cbdcdedf459364cc43db16725c59a7ef",
+        "bytes": 1398
+      },
+      "encoding": "identity"
+    },
+    "producer/observed-model-jar-hashes.json.gz": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/raw/observed-model-jar-hashes.json",
+        "sha256": "a1526024f165f1748f9816bab53263a0db4a280787c1966473cd3ce8cee27df8",
+        "bytes": 81509
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/producer/observed-model-jar-hashes.json.gz",
+        "sha256": "96548de7e3e1a92fff2bf0833e4dee69b4d7aa6a6130328ab9bd8e7f9d564a10",
+        "bytes": 10916
+      },
+      "encoding": "gzip"
+    },
+    "producer/observer-freeze.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/raw/observer-freeze.json",
+        "sha256": "e306d45f386b2e11fb2dc31ee0e37df0bebada6a361547dad1b1f237b3e032ab",
+        "bytes": 1579
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/producer/observer-freeze.json",
+        "sha256": "e306d45f386b2e11fb2dc31ee0e37df0bebada6a361547dad1b1f237b3e032ab",
+        "bytes": 1579
+      },
+      "encoding": "identity"
+    },
+    "producer/observer-source.patch": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/raw/observer-source.patch",
+        "sha256": "8ca0fca9fd5a5f2c06156fb9d3a97381f6f6a1e5d5f7da1ee428ddf8a5304e03",
+        "bytes": 6226
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/producer/observer-source.patch",
+        "sha256": "8ca0fca9fd5a5f2c06156fb9d3a97381f6f6a1e5d5f7da1ee428ddf8a5304e03",
+        "bytes": 6226
+      },
+      "encoding": "identity"
+    },
+    "producer/pin-preparer-verification.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/raw/pin-preparer-verification.json",
+        "sha256": "59fb1c3613125c0e2ab211217b0e500a4d4315ad39674a6022204960d2835a21",
+        "bytes": 250
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/producer/pin-preparer-verification.json",
+        "sha256": "59fb1c3613125c0e2ab211217b0e500a4d4315ad39674a6022204960d2835a21",
+        "bytes": 250
+      },
+      "encoding": "identity"
+    },
+    "producer/preexisting-test-outputs.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/raw/preexisting-test-outputs.json",
+        "sha256": "276e5b94288271ed52a4ffabe6613fdd17bb50486032885dc001f625707c82d8",
+        "bytes": 6031
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/producer/preexisting-test-outputs.json",
+        "sha256": "276e5b94288271ed52a4ffabe6613fdd17bb50486032885dc001f625707c82d8",
+        "bytes": 6031
+      },
+      "encoding": "identity"
+    },
+    "producer/preservation-check.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/raw/preservation-check.json",
+        "sha256": "b43a2928d5f5244a1c8d1c0ac3d9d2dbc60de55327b29d76d5761a82a80660dd",
+        "bytes": 277
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/producer/preservation-check.json",
+        "sha256": "b43a2928d5f5244a1c8d1c0ac3d9d2dbc60de55327b29d76d5761a82a80660dd",
+        "bytes": 277
+      },
+      "encoding": "identity"
+    },
+    "producer/project-jar-observations.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/raw/project-jar-observations.json",
+        "sha256": "bfd2b7026511a160ab57ad696e0df3c2435f16d0e3f3cc038dac054b7847e78a",
+        "bytes": 2373
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/producer/project-jar-observations.json",
+        "sha256": "bfd2b7026511a160ab57ad696e0df3c2435f16d0e3f3cc038dac054b7847e78a",
+        "bytes": 2373
+      },
+      "encoding": "identity"
+    },
+    "producer/protected-compiled-classes-after.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/raw/protected-compiled-classes-after.json",
+        "sha256": "ab2bb6f961395875abc0d6b304c873c9c6411684536ade51e451e7b6b230968c",
+        "bytes": 2248
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/producer/protected-compiled-classes-after.json",
+        "sha256": "ab2bb6f961395875abc0d6b304c873c9c6411684536ade51e451e7b6b230968c",
+        "bytes": 2248
+      },
+      "encoding": "identity"
+    },
+    "producer/protected-compiled-classes-before.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/raw/protected-compiled-classes-before.json",
+        "sha256": "05a223cf05988ee3669ccbceb8ba4b79001c095908a7670d3fa13eb2101f8404",
+        "bytes": 2012
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/producer/protected-compiled-classes-before.json",
+        "sha256": "05a223cf05988ee3669ccbceb8ba4b79001c095908a7670d3fa13eb2101f8404",
+        "bytes": 2012
+      },
+      "encoding": "identity"
+    },
+    "producer/protected-old-inputs-after.json.gz": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/raw/protected-old-inputs-after.json",
+        "sha256": "e0bb40afe0e7d2de0e314061ed07f5b3689b41fa047488a77d206655c68fd7fd",
+        "bytes": 358506
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/producer/protected-old-inputs-after.json.gz",
+        "sha256": "d922b3a4acb9fbc221edc0a915c7ebac110162ef4159260a48fe515f850c4f04",
+        "bytes": 43985
+      },
+      "encoding": "gzip"
+    },
+    "producer/protected-old-inputs-before.json.gz": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/raw/protected-old-inputs-before.json",
+        "sha256": "e0bb40afe0e7d2de0e314061ed07f5b3689b41fa047488a77d206655c68fd7fd",
+        "bytes": 358506
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/producer/protected-old-inputs-before.json.gz",
+        "sha256": "d922b3a4acb9fbc221edc0a915c7ebac110162ef4159260a48fe515f850c4f04",
+        "bytes": 43985
+      },
+      "encoding": "gzip"
+    },
+    "producer/provenance-start.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/raw/provenance-start.json",
+        "sha256": "7e00ada3dcc004230f0b23d755ad6923d77042bdaa7cd839e02c2a033d0997fb",
+        "bytes": 4216
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/producer/provenance-start.json",
+        "sha256": "7e00ada3dcc004230f0b23d755ad6923d77042bdaa7cd839e02c2a033d0997fb",
+        "bytes": 4216
+      },
+      "encoding": "identity"
+    },
+    "producer/provenance.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/raw/provenance.json",
+        "sha256": "e47b4f7c65ab3e28959e54eb7c457931a24d98a68b0d82031a4e70a8fc61bef1",
+        "bytes": 6023
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/producer/provenance.json",
+        "sha256": "e47b4f7c65ab3e28959e54eb7c457931a24d98a68b0d82031a4e70a8fc61bef1",
+        "bytes": 6023
+      },
+      "encoding": "identity"
+    },
+    "producer/raw-apk.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/raw/raw-apk.json",
+        "sha256": "4209280070d10ed53bd9e138ac24029b66415d2b30f5b8260691c04dd5a294f1",
+        "bytes": 970
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/producer/raw-apk.json",
+        "sha256": "4209280070d10ed53bd9e138ac24029b66415d2b30f5b8260691c04dd5a294f1",
+        "bytes": 970
+      },
+      "encoding": "identity"
+    },
+    "producer/raw-capture-manifest.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/raw/raw-capture-manifest.json",
+        "sha256": "5100b38479b887a9a34bb017b88f47ed13403e3a8f4742ad6cc18602883821ea",
+        "bytes": 4590
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/producer/raw-capture-manifest.json",
+        "sha256": "5100b38479b887a9a34bb017b88f47ed13403e3a8f4742ad6cc18602883821ea",
+        "bytes": 4590
+      },
+      "encoding": "identity"
+    },
+    "producer/raw-signature-result.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/raw/raw-signature-result.json",
+        "sha256": "91e68d9d41bd412eee75cbf04fc95de3222c46506008f829f910e95d692c91d2",
+        "bytes": 577
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/producer/raw-signature-result.json",
+        "sha256": "91e68d9d41bd412eee75cbf04fc95de3222c46506008f829f910e95d692c91d2",
+        "bytes": 577
+      },
+      "encoding": "identity"
+    },
+    "producer/retained-e4-final-shared-jar-proof.json.gz": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/raw/retained-e4-final-shared-jar-proof.json",
+        "sha256": "2e31db0635a2e0536afbff76493ea6db8d73603eaca4282c8ccb25926bf8a91f",
+        "bytes": 120423
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/producer/retained-e4-final-shared-jar-proof.json.gz",
+        "sha256": "d3da9da23cbd80813b50e777286fa6da8850e9db1aadfbe583e35b9dc926927e",
+        "bytes": 11740
+      },
+      "encoding": "gzip"
+    },
+    "producer/run-observer.py": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/raw/run-observer.py",
+        "sha256": "1dbc2638598c8772ce132e288358af310f9bc21f3df474a06f2405318d86da04",
+        "bytes": 14327
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/producer/run-observer.py",
+        "sha256": "1dbc2638598c8772ce132e288358af310f9bc21f3df474a06f2405318d86da04",
+        "bytes": 14327
+      },
+      "encoding": "identity"
+    },
+    "producer/setup-receipt.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/raw/setup-receipt.json",
+        "sha256": "c60f4ed8db20213f95bdad86251233ece00de904067ddcffd4a5b1789428b3a2",
+        "bytes": 1693
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/producer/setup-receipt.json",
+        "sha256": "c60f4ed8db20213f95bdad86251233ece00de904067ddcffd4a5b1789428b3a2",
+        "bytes": 1693
+      },
+      "encoding": "identity"
+    },
+    "producer/snapshot.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/raw/snapshot.json",
+        "sha256": "ecf232ebf26a4f890459ab5bd26dee508631e727ab4d465b98c55029220d3092",
+        "bytes": 33094
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/producer/snapshot.json",
+        "sha256": "ecf232ebf26a4f890459ab5bd26dee508631e727ab4d465b98c55029220d3092",
+        "bytes": 33094
+      },
+      "encoding": "identity"
+    },
+    "producer/source/app/build.gradle.kts": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/raw/source/app/build.gradle.kts",
+        "sha256": "3e5a25144724e55dc7d77affaa6901fbe6e95887489d0653c1b5c148e97ba518",
+        "bytes": 15933
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/producer/source/app/build.gradle.kts",
+        "sha256": "3e5a25144724e55dc7d77affaa6901fbe6e95887489d0653c1b5c148e97ba518",
+        "bytes": 15933
+      },
+      "encoding": "identity"
+    },
+    "producer/source/app/qa-app-proguard-rules.pro": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/raw/source/app/qa-app-proguard-rules.pro",
+        "sha256": "10e2abe6308fb4dc2cf7c2e9420e8cf44a06c779ed31620517313a68ea7515ee",
+        "bytes": 10103
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/producer/source/app/qa-app-proguard-rules.pro",
+        "sha256": "10e2abe6308fb4dc2cf7c2e9420e8cf44a06c779ed31620517313a68ea7515ee",
+        "bytes": 10103
+      },
+      "encoding": "identity"
+    },
+    "producer/source/app/qa-test-proguard-rules.pro": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/raw/source/app/qa-test-proguard-rules.pro",
+        "sha256": "c0f2e1063f7d17ee80efb58c5de02466a457ecf2490632ba747070b30397962c",
+        "bytes": 1064
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/producer/source/app/qa-test-proguard-rules.pro",
+        "sha256": "c0f2e1063f7d17ee80efb58c5de02466a457ecf2490632ba747070b30397962c",
+        "bytes": 1064
+      },
+      "encoding": "identity"
+    },
+    "producer/source/build.gradle.kts": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/raw/source/build.gradle.kts",
+        "sha256": "ab23031ea711c527aa8af0d223ed94699ae64808d5647eaec846ced437d8b19a",
+        "bytes": 461
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/producer/source/build.gradle.kts",
+        "sha256": "ab23031ea711c527aa8af0d223ed94699ae64808d5647eaec846ced437d8b19a",
+        "bytes": 461
+      },
+      "encoding": "identity"
+    },
+    "producer/source/third_party/native-ui/source.json.gz": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/raw/source/third_party/native-ui/source.json",
+        "sha256": "c3592ad24bb6254470bec30307c339e4717ab0173b237a1e77198a7b5f1115ba",
+        "bytes": 127295
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/producer/source/third_party/native-ui/source.json.gz",
+        "sha256": "51ec0a84b25ef98a13666afed87f70f04eda6ca6f72fb766ab206d39dcc116b1",
+        "bytes": 45459
+      },
+      "encoding": "gzip"
+    },
+    "producer/source-after.json.gz": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/raw/source-after.json",
+        "sha256": "9a860db1bf9c40d175bcc4069a22071c24021470b09b6bb126dd8298bd10f5b8",
+        "bytes": 233370
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/producer/source-after.json.gz",
+        "sha256": "e288fb9e7d90ab425072fd5a49ce3b92a3bddfe0b5240f7f8ebaf666115fa311",
+        "bytes": 77053
+      },
+      "encoding": "gzip"
+    },
+    "producer/source-before.json.gz": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/raw/source-before.json",
+        "sha256": "9a860db1bf9c40d175bcc4069a22071c24021470b09b6bb126dd8298bd10f5b8",
+        "bytes": 233370
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/producer/source-before.json.gz",
+        "sha256": "e288fb9e7d90ab425072fd5a49ce3b92a3bddfe0b5240f7f8ebaf666115fa311",
+        "bytes": 77053
+      },
+      "encoding": "gzip"
+    },
+    "producer/source-delta-vs-parent.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/raw/source-delta-vs-parent.json",
+        "sha256": "2bf67f7ee122681ec377ea41f278ffb5bafbebc11ee3e9e2f7fbbe23b1a66016",
+        "bytes": 1381
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/producer/source-delta-vs-parent.json",
+        "sha256": "2bf67f7ee122681ec377ea41f278ffb5bafbebc11ee3e9e2f7fbbe23b1a66016",
+        "bytes": 1381
+      },
+      "encoding": "identity"
+    },
+    "producer/source-import-receipt.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/raw/source-import-receipt.json",
+        "sha256": "d5ece8157322f11ff648601ad425050cab79b0d9985e45996a46024d3517cf11",
+        "bytes": 815
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/producer/source-import-receipt.json",
+        "sha256": "d5ece8157322f11ff648601ad425050cab79b0d9985e45996a46024d3517cf11",
+        "bytes": 815
+      },
+      "encoding": "identity"
+    },
+    "producer/source-peer-review.md": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/raw/source-peer-review.md",
+        "sha256": "efe4f73c293733756cf1607e9b56d8f9efa0ba24aa87adaa8ee21e699f03d7ee",
+        "bytes": 4295
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/producer/source-peer-review.md",
+        "sha256": "efe4f73c293733756cf1607e9b56d8f9efa0ba24aa87adaa8ee21e699f03d7ee",
+        "bytes": 4295
+      },
+      "encoding": "identity"
+    },
+    "producer/terminal.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/raw/terminal.json",
+        "sha256": "1dc4c7e41101df8f739c53d90bd3b853418963d258bbf7c810b8d16ffd232f9c",
+        "bytes": 3362
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/producer/terminal.json",
+        "sha256": "1dc4c7e41101df8f739c53d90bd3b853418963d258bbf7c810b8d16ffd232f9c",
+        "bytes": 3362
+      },
+      "encoding": "identity"
+    },
+    "producer/toolchains.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/raw/toolchains.json",
+        "sha256": "77c7cda7fcc2639d1388fb591af7afb5aeaf39b733bfbb22d51aa717e6a8b82c",
+        "bytes": 3431
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/producer/toolchains.json",
+        "sha256": "77c7cda7fcc2639d1388fb591af7afb5aeaf39b733bfbb22d51aa717e6a8b82c",
+        "bytes": 3431
+      },
+      "encoding": "identity"
+    },
+    "producer/transfer-manifest.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/raw/transfer-manifest.json",
+        "sha256": "ee1c8f2c573acf80cd7f885b1b61e3c799b3ef607236493e709fbbbd9f8f6a1b",
+        "bytes": 25000
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/producer/transfer-manifest.json",
+        "sha256": "ee1c8f2c573acf80cd7f885b1b61e3c799b3ef607236493e709fbbbd9f8f6a1b",
+        "bytes": 25000
+      },
+      "encoding": "identity"
+    },
+    "audit/signed-observer-audit.json": {
+      "original": {
+        "path": "/workspace/control/.tmp/control-usb-lookup-observer-20261124/signed-observer-audit.json",
+        "sha256": "3a8e694093670b1ef0f23102c8ef05e16bd375aa095b62c3c625147792ed2838",
+        "bytes": 2184
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/audit/signed-observer-audit.json",
+        "sha256": "3a8e694093670b1ef0f23102c8ef05e16bd375aa095b62c3c625147792ed2838",
+        "bytes": 2184
+      },
+      "encoding": "identity"
+    },
+    "audit/manifest.txt": {
+      "original": {
+        "path": "/workspace/control/.tmp/control-usb-lookup-observer-20261124/manifest.txt",
+        "sha256": "277e501b9c9e0a80c583d9ce7adbb9fb12a1ea871c0aac7193eac1e972bdbe1b",
+        "bytes": 3523
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/audit/manifest.txt",
+        "sha256": "277e501b9c9e0a80c583d9ce7adbb9fb12a1ea871c0aac7193eac1e972bdbe1b",
+        "bytes": 3523
+      },
+      "encoding": "identity"
+    },
+    "audit/signer-verification.txt": {
+      "original": {
+        "path": "/workspace/control/.tmp/control-usb-lookup-observer-20261124/signer-verification.txt",
+        "sha256": "26cfd44f4ae050e394bd8a175da44dfcf6dc94d58f041a02993f3c3c06b7dfa4",
+        "bytes": 1159
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/audit/signer-verification.txt",
+        "sha256": "26cfd44f4ae050e394bd8a175da44dfcf6dc94d58f041a02993f3c3c06b7dfa4",
+        "bytes": 1159
+      },
+      "encoding": "identity"
+    },
+    "audit/payload-pairing.json": {
+      "original": {
+        "path": "/workspace/control/.tmp/control-usb-lookup-observer-20261124/payload-pairing.json",
+        "sha256": "b7fc5e4932a4fd00c09548565a93018e202ca362fadc050dea190d5a7baeb6be",
+        "bytes": 2364
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/audit/payload-pairing.json",
+        "sha256": "b7fc5e4932a4fd00c09548565a93018e202ca362fadc050dea190d5a7baeb6be",
+        "bytes": 2364
+      },
+      "encoding": "identity"
+    },
+    "audit/signing-exit.json": {
+      "original": {
+        "path": "/workspace/control/.tmp/control-usb-lookup-observer-20261124/signing-exit.json",
+        "sha256": "81868a6e94ffc0178bf833deb1c9013d9fab4ee95ddb876a5e8ec4f1d26376d2",
+        "bytes": 21
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/audit/signing-exit.json",
+        "sha256": "81868a6e94ffc0178bf833deb1c9013d9fab4ee95ddb876a5e8ec4f1d26376d2",
+        "bytes": 21
+      },
+      "encoding": "identity"
+    },
+    "audit/zipalign-verification-result.json": {
+      "original": {
+        "path": "/workspace/control/.tmp/control-usb-lookup-observer-20261124/zipalign-verification-result.json",
+        "sha256": "316187bd38fcf248562c00a09b523dee116cfd7613e8bcd2e3f9d4f2fb380aba",
+        "bytes": 324
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/audit/zipalign-verification-result.json",
+        "sha256": "316187bd38fcf248562c00a09b523dee116cfd7613e8bcd2e3f9d4f2fb380aba",
+        "bytes": 324
+      },
+      "encoding": "identity"
+    },
+    "audit/r8-map-pairing.json": {
+      "original": {
+        "path": "/workspace/control/.tmp/control-usb-lookup-observer-20261124/r8-map-pairing.json",
+        "sha256": "8042909f8a3e9ccb212eae81efab1af5a991bc378702a8e10083ec09a89b01f5",
+        "bytes": 2167
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/audit/r8-map-pairing.json",
+        "sha256": "8042909f8a3e9ccb212eae81efab1af5a991bc378702a8e10083ec09a89b01f5",
+        "bytes": 2167
+      },
+      "encoding": "identity"
+    },
+    "canonical/original-symbol-review-lookup.json": {
+      "original": {
+        "path": "/workspace/control/.tmp/control-usb-lookup-observer-20261124/original-symbol-review-lookup.json",
+        "sha256": "ab0bd91252b8a5c144d38a38edd130a5fa537ba162247aba030e6cc475044fb3",
+        "bytes": 17151
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/canonical/original-symbol-review-lookup.json",
+        "sha256": "ab0bd91252b8a5c144d38a38edd130a5fa537ba162247aba030e6cc475044fb3",
+        "bytes": 17151
+      },
+      "encoding": "identity"
+    },
+    "canonical/original-symbol-review-lookup-binder.json": {
+      "original": {
+        "path": "/workspace/control/.tmp/control-usb-lookup-observer-20261124/original-symbol-review-lookup-binder.json",
+        "sha256": "ccfd6c7e9d10b91538a91276b2a6d0bcdd0a6d1a970027def6d93d420358bfbe",
+        "bytes": 18809
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/canonical/original-symbol-review-lookup-binder.json",
+        "sha256": "ccfd6c7e9d10b91538a91276b2a6d0bcdd0a6d1a970027def6d93d420358bfbe",
+        "bytes": 18809
+      },
+      "encoding": "identity"
+    },
+    "canonical/candidate-lookup-link.json": {
+      "original": {
+        "path": "/workspace/control/.tmp/control-usb-lookup-observer-20261124/candidate-lookup-link.json",
+        "sha256": "77d841f3db7877c952ef65da08b0dad144937f05dc2741a098aa32103531b9c4",
+        "bytes": 2879
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/canonical/candidate-lookup-link.json",
+        "sha256": "77d841f3db7877c952ef65da08b0dad144937f05dc2741a098aa32103531b9c4",
+        "bytes": 2879
+      },
+      "encoding": "identity"
+    },
+    "canonical/baseline-lookup-link.json": {
+      "original": {
+        "path": "/workspace/control/.tmp/control-usb-lookup-observer-20261124/baseline-lookup-link.json",
+        "sha256": "5e54182b55457c9a3bc8563f01de3837226648cc057330b265791a5f7d8c2381",
+        "bytes": 2879
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/canonical/baseline-lookup-link.json",
+        "sha256": "5e54182b55457c9a3bc8563f01de3837226648cc057330b265791a5f7d8c2381",
+        "bytes": 2879
+      },
+      "encoding": "identity"
+    },
+    "reviews/frozen-adff-host-review.json": {
+      "original": {
+        "path": "/workspace/control/.tmp/control-observer-batch-query-equivalence/frozen-adff-host-review.json",
+        "sha256": "406652fed5bea3ce0f75ddb33c30ef4311d3f3f2ce8dc71d78bce353206f4781",
+        "bytes": 5508
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/reviews/frozen-adff-host-review.json",
+        "sha256": "406652fed5bea3ce0f75ddb33c30ef4311d3f3f2ce8dc71d78bce353206f4781",
+        "bytes": 5508
+      },
+      "encoding": "identity"
+    },
+    "reviews/typed-reader-adapter-review.json": {
+      "original": {
+        "path": "/workspace/control/.tmp/control-observer-batch-query-equivalence/typed-reader-adapter-review.json",
+        "sha256": "a6e7f822c365616a560852f5401389e318d389598bd07161e4f792ac937f3eae",
+        "bytes": 2174
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/reviews/typed-reader-adapter-review.json",
+        "sha256": "a6e7f822c365616a560852f5401389e318d389598bd07161e4f792ac937f3eae",
+        "bytes": 2174
+      },
+      "encoding": "identity"
+    },
+    "result.json": {
+      "original": {
+        "path": "/workspace/control/.tmp/control-usb-lookup-observer-20261124/proof-result.json",
+        "sha256": "27904dd7f09e50b4f2532da54e645d41b856db312c8251580949c9862e3ca8a1",
+        "bytes": 5221
+      },
+      "stored": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/result.json",
+        "sha256": "27904dd7f09e50b4f2532da54e645d41b856db312c8251580949c9862e3ca8a1",
+        "bytes": 5221
+      },
+      "encoding": "identity"
+    }
+  },
+  "result": {
+    "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/docs/qa/20261124-control-app/common-v8-usb-adffb568-proof/result.json",
+    "sha256": "27904dd7f09e50b4f2532da54e645d41b856db312c8251580949c9862e3ca8a1",
+    "bytes": 5221
+  },
+  "local_only_raw_packet": {
+    "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/usb-observer-proof-packet.tar.gz",
+    "sha256": "0be96b6a886b2898f7ba15e0272e1cb9c3534f649e56cd3f39dc85e5ef63d56e",
+    "bytes": 2575044
+  },
+  "manifest_excludes_itself_and_readme": true,
+  "excluded_index_files": [
+    "manifest.json",
+    "README.md",
+    "archive-validation.json"
+  ]
+}

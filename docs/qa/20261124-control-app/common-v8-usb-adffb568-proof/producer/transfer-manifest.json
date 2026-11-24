@@ -1,0 +1,441 @@
+{
+  "R": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd",
+  "files": {
+    "badging-result.json": {
+      "bytes": 542,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/proof-packet/badging-result.json",
+      "sha256": "ac59f64e3af668de429222251df062f75eeda7b92dfc0496fa838b74f673fe4e",
+      "stable_during_hash": true
+    },
+    "build-command.json": {
+      "bytes": 744,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/proof-packet/build-command.json",
+      "sha256": "e06d52dbd28718bd3008e09e6feec0cdbee134a5e1e11ac2a70d9a0be24e2c38",
+      "stable_during_hash": true
+    },
+    "build-result.json": {
+      "bytes": 896,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/proof-packet/build-result.json",
+      "sha256": "4ff196e810c405d137ce8202c214571cd69b4c92207d10734cedfd06b13fe3e3",
+      "stable_during_hash": true
+    },
+    "compiled-class-inventory.json": {
+      "bytes": 23564,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/proof-packet/compiled-class-inventory.json",
+      "sha256": "141410c9f17c834aa12677dac82bb9439ef4fa45473626571cb03c9c353d776a",
+      "stable_during_hash": true
+    },
+    "compiled-metrics-preservation.json": {
+      "bytes": 1974,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/proof-packet/compiled-metrics-preservation.json",
+      "sha256": "567d7756f809f4371e8823401891d33b3bfad8e87edf541ad24c8a06ee7a688b",
+      "stable_during_hash": true
+    },
+    "compiled-models.members.json": {
+      "bytes": 27138,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/proof-packet/compiled-models.members.json",
+      "sha256": "bcfe28e4c287d417e1d7201fd0bea2bacc08b04b106a634506a8eaccf765f548",
+      "stable_during_hash": true
+    },
+    "compiled-models.tar.gz": {
+      "bytes": 148094,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/proof-packet/compiled-models.tar.gz",
+      "sha256": "3b381507143ec6e644874826f50451131b5929a053f2b13977df55f554eac31b",
+      "stable_during_hash": true
+    },
+    "dex-map-pairing.json": {
+      "bytes": 1118,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/proof-packet/dex-map-pairing.json",
+      "sha256": "b5cf4a80480309a2bbb1acc44921a489fd38e9a24bd8fc024db13afe54b72c6c",
+      "stable_during_hash": true
+    },
+    "executed-task-lines.json": {
+      "bytes": 5171,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/proof-packet/executed-task-lines.json",
+      "sha256": "559ac30b481ea3b00163a174f8775b77395b71483f9adb7073d814e11887d0ac",
+      "stable_during_hash": true
+    },
+    "generated-inputs-observations.json": {
+      "bytes": 1224,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/proof-packet/generated-inputs-observations.json",
+      "sha256": "5c716b15cb792ca98eb16e28be70ddc4a16d578944ed141d26505f2c25edb830",
+      "stable_during_hash": true
+    },
+    "generated/app/build/intermediates/aapt_proguard_file/uiQa/processUiQaResources/aapt_rules.txt": {
+      "bytes": 919,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/proof-packet/generated/app/build/intermediates/aapt_proguard_file/uiQa/processUiQaResources/aapt_rules.txt",
+      "sha256": "c4b0ff1bdbd488e38d2e19834e69f86e916f9345a9cb898f05f2f785ebfe415d",
+      "stable_during_hash": true
+    },
+    "generated/app/build/intermediates/aapt_proguard_file/uiQaAndroidTest/processUiQaAndroidTestResources/aapt_rules.txt": {
+      "bytes": 366,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/proof-packet/generated/app/build/intermediates/aapt_proguard_file/uiQaAndroidTest/processUiQaAndroidTestResources/aapt_rules.txt",
+      "sha256": "3b182990db467e46e817da7c32544c7a8e5413ba20db64bab69155b64dc30956",
+      "stable_during_hash": true
+    },
+    "generated/app/build/intermediates/merged_manifest/uiQaAndroidTest/mergeUiQaAndroidTestManifest/AndroidManifest.xml": {
+      "bytes": 2130,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/proof-packet/generated/app/build/intermediates/merged_manifest/uiQaAndroidTest/mergeUiQaAndroidTestManifest/AndroidManifest.xml",
+      "sha256": "be42511e2c5b8572fde5a683b1df0dbf96c6e5a27d594a856de68583cef397ed",
+      "stable_during_hash": true
+    },
+    "host-controls-result.json": {
+      "bytes": 11967,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/proof-packet/host-controls-result.json",
+      "sha256": "91943c4ade91d46faab5fd3ea73d540e798a3d1719089d283953d79aafb1fda7",
+      "stable_during_hash": true
+    },
+    "library-source-hashes.json": {
+      "bytes": 125290,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/proof-packet/library-source-hashes.json",
+      "sha256": "5439d96f62198101f79cb959e812f8d6db9a2fe208992ae6e27e194bcd4ad2c2",
+      "stable_during_hash": true
+    },
+    "logs/badging.txt.gz": {
+      "bytes": 343,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/proof-packet/logs/badging.txt.gz",
+      "sha256": "2b12bbb8f6e940c24091379329f1b80ddada683ed1b1f7d4def794f97cb8a004",
+      "stable_during_hash": true
+    },
+    "logs/manifest.txt.gz": {
+      "bytes": 762,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/proof-packet/logs/manifest.txt.gz",
+      "sha256": "0ce1c681098ab1d02ff3269edfe5ba3d37c115c4d5988f908b86d1206acfad50",
+      "stable_during_hash": true
+    },
+    "logs/observer-build.log.gz": {
+      "bytes": 1747,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/proof-packet/logs/observer-build.log.gz",
+      "sha256": "3f933342699f9f960a48dba751435c634504c76b02352e4ed66f6420274416aa",
+      "stable_during_hash": true
+    },
+    "logs/raw-signature.txt.gz": {
+      "bytes": 185,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/proof-packet/logs/raw-signature.txt.gz",
+      "sha256": "c959b3fc8d92147c329098e0cf66e563efec15071603e4c8004b73012d5d7fb0",
+      "stable_during_hash": true
+    },
+    "manifest-result.json": {
+      "bytes": 585,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/proof-packet/manifest-result.json",
+      "sha256": "55c987c6a35637ac09bbf8791900e32f3a7dfc5d168bc825252a411a7ac0fe13",
+      "stable_during_hash": true
+    },
+    "mapping-observations.json": {
+      "bytes": 2877,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/proof-packet/mapping-observations.json",
+      "sha256": "24d32136e64eb318f121bd8531ed4e626b5ec0821dc2b00a7e9a9faa6362c4cc",
+      "stable_during_hash": true
+    },
+    "mapping/uiQa/configuration.txt.gz": {
+      "bytes": 8576,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/proof-packet/mapping/uiQa/configuration.txt.gz",
+      "sha256": "5119ebf7bf53f687ab9c5cf5efc14b08e60333513b2874f610041aba6b07a4ce",
+      "stable_during_hash": true
+    },
+    "mapping/uiQa/mapping.txt.gz": {
+      "bytes": 1496454,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/proof-packet/mapping/uiQa/mapping.txt.gz",
+      "sha256": "e164bfcecebfa7f25c64bc04174400d6509217c9f12688c1c7dd99f8bc7e62e6",
+      "stable_during_hash": true
+    },
+    "mapping/uiQa/seeds.txt.gz": {
+      "bytes": 23937,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/proof-packet/mapping/uiQa/seeds.txt.gz",
+      "sha256": "9ca9b7373c359921d9e5c495cdcd921261c4cf29993bf6ebf0e6870513384393",
+      "stable_during_hash": true
+    },
+    "mapping/uiQa/usage.txt.gz": {
+      "bytes": 213637,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/proof-packet/mapping/uiQa/usage.txt.gz",
+      "sha256": "b1b9501a5b57aa81e2424714af2df79f37c3fb0841dbd2f528f0d397520f193c",
+      "stable_during_hash": true
+    },
+    "mapping/uiQaAndroidTest/configuration.txt.gz": {
+      "bytes": 1322,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/proof-packet/mapping/uiQaAndroidTest/configuration.txt.gz",
+      "sha256": "880af2a4a699f0f611835a613bb4433dba5f2ae6db041cf32c54f0d24b06fb59",
+      "stable_during_hash": true
+    },
+    "mapping/uiQaAndroidTest/mapping.txt.gz": {
+      "bytes": 180423,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/proof-packet/mapping/uiQaAndroidTest/mapping.txt.gz",
+      "sha256": "bd7d6d480f6aecd9f9d46c9faa4613b956f32c75d778a6086af3f973333207ce",
+      "stable_during_hash": true
+    },
+    "mapping/uiQaAndroidTest/seeds.txt.gz": {
+      "bytes": 94026,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/proof-packet/mapping/uiQaAndroidTest/seeds.txt.gz",
+      "sha256": "3bd03876c686858f577598bb558905b6e9a18518be2cd9edeb168c4bb41fe72d",
+      "stable_during_hash": true
+    },
+    "mapping/uiQaAndroidTest/usage.txt.gz": {
+      "bytes": 251,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/proof-packet/mapping/uiQaAndroidTest/usage.txt.gz",
+      "sha256": "9100ce78840b58da3938f112fca333c87f9ea9580f97b3bb496fafc584dce7ab",
+      "stable_during_hash": true
+    },
+    "metrics-compiled-classes-after.json": {
+      "bytes": 1365,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/proof-packet/metrics-compiled-classes-after.json",
+      "sha256": "84c0e7a895152e4dd102a2bacbd41b2249cf3a0e6dc50124ea21d40dffaa529b",
+      "stable_during_hash": true
+    },
+    "metrics-compiled-classes-before.json": {
+      "bytes": 1365,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/proof-packet/metrics-compiled-classes-before.json",
+      "sha256": "84c0e7a895152e4dd102a2bacbd41b2249cf3a0e6dc50124ea21d40dffaa529b",
+      "stable_during_hash": true
+    },
+    "model-origin.json": {
+      "bytes": 7653,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/proof-packet/model-origin.json",
+      "sha256": "fad1443faf7bec653cc3d893a6c1f24e987778e279fdd524168a3380e4e61ec6",
+      "stable_during_hash": true
+    },
+    "models/app/module.xml": {
+      "bytes": 665,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/proof-packet/models/app/module.xml",
+      "sha256": "b03377ae2705381d787267407a042cca64c392e4b1b5180822ec667fcfe63f42",
+      "stable_during_hash": true
+    },
+    "models/app/uiQa-artifact-dependencies.xml": {
+      "bytes": 17140,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/proof-packet/models/app/uiQa-artifact-dependencies.xml",
+      "sha256": "30fac78616ead9bd075c508babc280d77d05ced7e15e5731c62bfe8e1f123cd9",
+      "stable_during_hash": true
+    },
+    "models/app/uiQa-artifact-libraries.xml": {
+      "bytes": 30790,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/proof-packet/models/app/uiQa-artifact-libraries.xml",
+      "sha256": "d151c10bc5d8f766aafdb9bf76a022bbf9872e461b5927a49d47a776e4379d96",
+      "stable_during_hash": true
+    },
+    "models/app/uiQa.xml": {
+      "bytes": 1854,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/proof-packet/models/app/uiQa.xml",
+      "sha256": "e42c411bf5d19732caa6eb7814c2d851bf3a03adaccb0290d3cf053048b93f62",
+      "stable_during_hash": true
+    },
+    "models/test/module.xml": {
+      "bytes": 665,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/proof-packet/models/test/module.xml",
+      "sha256": "b03377ae2705381d787267407a042cca64c392e4b1b5180822ec667fcfe63f42",
+      "stable_during_hash": true
+    },
+    "models/test/uiQa-artifact-dependencies.xml": {
+      "bytes": 12212,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/proof-packet/models/test/uiQa-artifact-dependencies.xml",
+      "sha256": "3f5184101a65cc47f19493d8efbd8c79f9fef6ee60d51b6646b1b36ee956ad66",
+      "stable_during_hash": true
+    },
+    "models/test/uiQa-artifact-libraries.xml": {
+      "bytes": 32140,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/proof-packet/models/test/uiQa-artifact-libraries.xml",
+      "sha256": "cfb711772af41a1d4119d08cab6986bac143b7cd9d09079e3bc83c8c0c09fd8b",
+      "stable_during_hash": true
+    },
+    "models/test/uiQa.xml": {
+      "bytes": 1398,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/proof-packet/models/test/uiQa.xml",
+      "sha256": "0cb75457f09136c769d7c7d2b3552894cbdcdedf459364cc43db16725c59a7ef",
+      "stable_during_hash": true
+    },
+    "observed-model-jar-hashes.json": {
+      "bytes": 81509,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/proof-packet/observed-model-jar-hashes.json",
+      "sha256": "a1526024f165f1748f9816bab53263a0db4a280787c1966473cd3ce8cee27df8",
+      "stable_during_hash": true
+    },
+    "observer-freeze.json": {
+      "bytes": 1579,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/proof-packet/observer-freeze.json",
+      "sha256": "e306d45f386b2e11fb2dc31ee0e37df0bebada6a361547dad1b1f237b3e032ab",
+      "stable_during_hash": true
+    },
+    "observer-source.patch": {
+      "bytes": 6226,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/proof-packet/observer-source.patch",
+      "sha256": "8ca0fca9fd5a5f2c06156fb9d3a97381f6f6a1e5d5f7da1ee428ddf8a5304e03",
+      "stable_during_hash": true
+    },
+    "pin-preparer-verification.json": {
+      "bytes": 250,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/proof-packet/pin-preparer-verification.json",
+      "sha256": "59fb1c3613125c0e2ab211217b0e500a4d4315ad39674a6022204960d2835a21",
+      "stable_during_hash": true
+    },
+    "preexisting-test-outputs.json": {
+      "bytes": 6031,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/proof-packet/preexisting-test-outputs.json",
+      "sha256": "276e5b94288271ed52a4ffabe6613fdd17bb50486032885dc001f625707c82d8",
+      "stable_during_hash": true
+    },
+    "preservation-check.json": {
+      "bytes": 277,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/proof-packet/preservation-check.json",
+      "sha256": "b43a2928d5f5244a1c8d1c0ac3d9d2dbc60de55327b29d76d5761a82a80660dd",
+      "stable_during_hash": true
+    },
+    "project-jar-observations.json": {
+      "bytes": 2373,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/proof-packet/project-jar-observations.json",
+      "sha256": "bfd2b7026511a160ab57ad696e0df3c2435f16d0e3f3cc038dac054b7847e78a",
+      "stable_during_hash": true
+    },
+    "protected-compiled-classes-after.json": {
+      "bytes": 2248,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/proof-packet/protected-compiled-classes-after.json",
+      "sha256": "ab2bb6f961395875abc0d6b304c873c9c6411684536ade51e451e7b6b230968c",
+      "stable_during_hash": true
+    },
+    "protected-compiled-classes-before.json": {
+      "bytes": 2012,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/proof-packet/protected-compiled-classes-before.json",
+      "sha256": "05a223cf05988ee3669ccbceb8ba4b79001c095908a7670d3fa13eb2101f8404",
+      "stable_during_hash": true
+    },
+    "protected-old-inputs-after.json": {
+      "bytes": 358506,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/proof-packet/protected-old-inputs-after.json",
+      "sha256": "e0bb40afe0e7d2de0e314061ed07f5b3689b41fa047488a77d206655c68fd7fd",
+      "stable_during_hash": true
+    },
+    "protected-old-inputs-before.json": {
+      "bytes": 358506,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/proof-packet/protected-old-inputs-before.json",
+      "sha256": "e0bb40afe0e7d2de0e314061ed07f5b3689b41fa047488a77d206655c68fd7fd",
+      "stable_during_hash": true
+    },
+    "provenance-start.json": {
+      "bytes": 4216,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/proof-packet/provenance-start.json",
+      "sha256": "7e00ada3dcc004230f0b23d755ad6923d77042bdaa7cd839e02c2a033d0997fb",
+      "stable_during_hash": true
+    },
+    "provenance.json": {
+      "bytes": 6023,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/proof-packet/provenance.json",
+      "sha256": "e47b4f7c65ab3e28959e54eb7c457931a24d98a68b0d82031a4e70a8fc61bef1",
+      "stable_during_hash": true
+    },
+    "raw-apk.json": {
+      "bytes": 970,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/proof-packet/raw-apk.json",
+      "sha256": "4209280070d10ed53bd9e138ac24029b66415d2b30f5b8260691c04dd5a294f1",
+      "stable_during_hash": true
+    },
+    "raw-capture-manifest.json": {
+      "bytes": 4590,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/proof-packet/raw-capture-manifest.json",
+      "sha256": "5100b38479b887a9a34bb017b88f47ed13403e3a8f4742ad6cc18602883821ea",
+      "stable_during_hash": true
+    },
+    "raw-signature-result.json": {
+      "bytes": 577,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/proof-packet/raw-signature-result.json",
+      "sha256": "91e68d9d41bd412eee75cbf04fc95de3222c46506008f829f910e95d692c91d2",
+      "stable_during_hash": true
+    },
+    "retained-e4-final-shared-jar-proof.json": {
+      "bytes": 120423,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/proof-packet/retained-e4-final-shared-jar-proof.json",
+      "sha256": "2e31db0635a2e0536afbff76493ea6db8d73603eaca4282c8ccb25926bf8a91f",
+      "stable_during_hash": true
+    },
+    "run-observer.py": {
+      "bytes": 14327,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/proof-packet/run-observer.py",
+      "sha256": "1dbc2638598c8772ce132e288358af310f9bc21f3df474a06f2405318d86da04",
+      "stable_during_hash": true
+    },
+    "setup-receipt.json": {
+      "bytes": 1693,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/proof-packet/setup-receipt.json",
+      "sha256": "c60f4ed8db20213f95bdad86251233ece00de904067ddcffd4a5b1789428b3a2",
+      "stable_during_hash": true
+    },
+    "snapshot.json": {
+      "bytes": 33094,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/proof-packet/snapshot.json",
+      "sha256": "ecf232ebf26a4f890459ab5bd26dee508631e727ab4d465b98c55029220d3092",
+      "stable_during_hash": true
+    },
+    "source-after.json": {
+      "bytes": 233370,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/proof-packet/source-after.json",
+      "sha256": "9a860db1bf9c40d175bcc4069a22071c24021470b09b6bb126dd8298bd10f5b8",
+      "stable_during_hash": true
+    },
+    "source-before.json": {
+      "bytes": 233370,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/proof-packet/source-before.json",
+      "sha256": "9a860db1bf9c40d175bcc4069a22071c24021470b09b6bb126dd8298bd10f5b8",
+      "stable_during_hash": true
+    },
+    "source-delta-vs-parent.json": {
+      "bytes": 1381,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/proof-packet/source-delta-vs-parent.json",
+      "sha256": "2bf67f7ee122681ec377ea41f278ffb5bafbebc11ee3e9e2f7fbbe23b1a66016",
+      "stable_during_hash": true
+    },
+    "source-import-receipt.json": {
+      "bytes": 815,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/proof-packet/source-import-receipt.json",
+      "sha256": "d5ece8157322f11ff648601ad425050cab79b0d9985e45996a46024d3517cf11",
+      "stable_during_hash": true
+    },
+    "source-peer-review.md": {
+      "bytes": 4295,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/proof-packet/source-peer-review.md",
+      "sha256": "efe4f73c293733756cf1607e9b56d8f9efa0ba24aa87adaa8ee21e699f03d7ee",
+      "stable_during_hash": true
+    },
+    "source/app/build.gradle.kts": {
+      "bytes": 15933,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/proof-packet/source/app/build.gradle.kts",
+      "sha256": "3e5a25144724e55dc7d77affaa6901fbe6e95887489d0653c1b5c148e97ba518",
+      "stable_during_hash": true
+    },
+    "source/app/qa-app-proguard-rules.pro": {
+      "bytes": 10103,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/proof-packet/source/app/qa-app-proguard-rules.pro",
+      "sha256": "10e2abe6308fb4dc2cf7c2e9420e8cf44a06c779ed31620517313a68ea7515ee",
+      "stable_during_hash": true
+    },
+    "source/app/qa-test-proguard-rules.pro": {
+      "bytes": 1064,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/proof-packet/source/app/qa-test-proguard-rules.pro",
+      "sha256": "c0f2e1063f7d17ee80efb58c5de02466a457ecf2490632ba747070b30397962c",
+      "stable_during_hash": true
+    },
+    "source/build.gradle.kts": {
+      "bytes": 461,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/proof-packet/source/build.gradle.kts",
+      "sha256": "ab23031ea711c527aa8af0d223ed94699ae64808d5647eaec846ced437d8b19a",
+      "stable_during_hash": true
+    },
+    "source/third_party/native-ui/source.json": {
+      "bytes": 127295,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/proof-packet/source/third_party/native-ui/source.json",
+      "sha256": "c3592ad24bb6254470bec30307c339e4717ab0173b237a1e77198a7b5f1115ba",
+      "stable_during_hash": true
+    },
+    "terminal.json": {
+      "bytes": 3362,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/proof-packet/terminal.json",
+      "sha256": "1dc4c7e41101df8f739c53d90bd3b853418963d258bbf7c810b8d16ffd232f9c",
+      "stable_during_hash": true
+    },
+    "toolchains.json": {
+      "bytes": 3431,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/proof-packet/toolchains.json",
+      "sha256": "77c7cda7fcc2639d1388fb591af7afb5aeaf39b733bfbb22d51aa717e6a8b82c",
+      "stable_during_hash": true
+    }
+  },
+  "library_commit": "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+  "schema": 1,
+  "source_commit": "adffb568dc02518e9e5538bf7fd04a9063756d4e",
+  "target_source_commit": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9"
+}

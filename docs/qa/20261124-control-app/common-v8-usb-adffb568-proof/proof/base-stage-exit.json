@@ -1,0 +1,16 @@
+{
+  "command": [
+    "python3",
+    "-B",
+    "review.py",
+    "--bindings",
+    "bindings.json",
+    "--output",
+    "final-semantic"
+  ],
+  "cwd": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay",
+  "started_utc": "2026-11-24T22:42:22.546774+00:00",
+  "exit_code": 2,
+  "outcome": "terminal_observed",
+  "finished_utc": "2026-11-24T22:42:26.446545+00:00"
+}

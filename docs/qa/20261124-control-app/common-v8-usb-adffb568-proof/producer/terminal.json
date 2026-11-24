@@ -1,0 +1,76 @@
+{
+  "E": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124",
+  "R": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd",
+  "build_result": {
+    "argv": [
+      "./gradlew",
+      "--offline",
+      "--no-daemon",
+      "-Dandroid.builder.sdkDownload=false",
+      "-Pkotlin.compiler.execution.strategy=in-process",
+      "-PrcUiQaInstrumentation=true",
+      "-PrcUiQaRunner=physical",
+      "-PrcOpenAiRuntimeBundle=/mnt/downloads/dev/ai/control/.tmp/control-rd-834ad/build.XBw2BS/openai",
+      "-PrcCloudflareRuntimeBundle=/mnt/downloads/dev/ai/control/.tmp/control-rd-834ad/build.XBw2BS/cloudflare",
+      ":app:assembleUiQaAndroidTest"
+    ],
+    "cwd": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd",
+    "exit_code": 0,
+    "finished": "2026-11-24T22:37:37.985904+00:00",
+    "log": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/logs/observer-build.log",
+    "log_sha256": "685471b2e334fccf0a9027f1c3c2cc857f7aa462f7a1177c4feb7e5a8cdf3ff1",
+    "started": "2026-11-24T22:34:36.560652+00:00"
+  },
+  "build_started": true,
+  "command": {
+    "argv": [
+      "./gradlew",
+      "--offline",
+      "--no-daemon",
+      "-Dandroid.builder.sdkDownload=false",
+      "-Pkotlin.compiler.execution.strategy=in-process",
+      "-PrcUiQaInstrumentation=true",
+      "-PrcUiQaRunner=physical",
+      "-PrcOpenAiRuntimeBundle=/mnt/downloads/dev/ai/control/.tmp/control-rd-834ad/build.XBw2BS/openai",
+      "-PrcCloudflareRuntimeBundle=/mnt/downloads/dev/ai/control/.tmp/control-rd-834ad/build.XBw2BS/cloudflare",
+      ":app:assembleUiQaAndroidTest"
+    ],
+    "cwd": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd",
+    "log": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/logs/observer-build.log",
+    "started": "2026-11-24T22:34:36.560652+00:00"
+  },
+  "exit_code": 0,
+  "finished": "2026-11-24T22:37:40.731274+00:00",
+  "geometry": {
+    "content_height_px": 1600,
+    "content_width_px": 1000,
+    "density_dpi": 421,
+    "display_id": 0,
+    "rotation": 0
+  },
+  "historical_observers_unchanged": true,
+  "jvm_or_lint_requested": false,
+  "library_commit": "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+  "metrics_compiled_classes_unchanged": true,
+  "old_canonical_compiled_evidence_unchanged": true,
+  "old_inputs_unchanged": true,
+  "phone_actions": false,
+  "raw_apk": {
+    "bytes": 825325,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/app/build/outputs/apk/androidTest/uiQa/app-uiQa-androidTest.apk",
+    "sha256": "b9ccd98b2a9ea546feffe871b1e54dab1d036089c630d91b845492a5d054cee5",
+    "stable_during_hash": true
+  },
+  "retained_raw_apk": {
+    "bytes": 825325,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/artifacts/control-usb-observer-gradle.apk",
+    "sha256": "b9ccd98b2a9ea546feffe871b1e54dab1d036089c630d91b845492a5d054cee5",
+    "stable_during_hash": true
+  },
+  "runner": "physical",
+  "source_commit": "adffb568dc02518e9e5538bf7fd04a9063756d4e",
+  "source_unchanged": true,
+  "started": "2026-11-24T22:34:25.737160+00:00",
+  "state": "OBSERVER_BUILD_COMPLETE_SIGNING_PENDING",
+  "target_source_commit": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9"
+}

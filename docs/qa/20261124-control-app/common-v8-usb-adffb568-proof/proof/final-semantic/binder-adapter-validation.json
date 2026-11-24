@@ -1,0 +1,109 @@
+{
+  "created_utc": "2026-11-24T22:43:13.304938+00:00",
+  "exit_code": 0,
+  "original_receipt": {
+    "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/final-semantic/accepted.json",
+    "sha256": "ab0bd91252b8a5c144d38a38edd130a5fa537ba162247aba030e6cc475044fb3"
+  },
+  "candidate_input_packet": {
+    "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v8-e4c20fb-proof/attempt-f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e/packet.json",
+    "sha256": "8b5c79cb9684058b91f27002306d5f4d495c511cda007980677fa8bae8286dab"
+  },
+  "adapter": {
+    "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/final-semantic/binder-compatible.json",
+    "sha256": "ccfd6c7e9d10b91538a91276b2a6d0bcdd0a6d1a970027def6d93d420358bfbe"
+  },
+  "actual_artifact_sha256": {
+    "test_sha256": "9b752d1cc2ad53cd0ec13a736d34eb35631da5462e5b267c3be1a68c88ba6f6f",
+    "baseline_sha256": "eae025ec3b49f729c2c379504bb19eb20378b7980a0bb61c8dba72f796894c79",
+    "candidate_sha256": "f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e"
+  },
+  "source_bindings": {
+    "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/make_binder_adapter.py": "34bed93097392299b3adb0e81c8a2f7df2ff8fbc56d0778ab95b03b6c21bdf66",
+    "/workspace/control/docs/qa/20261124-control-app/performance/campaign2-binding/bind.py": "71833f2b5e2a7ac8ae1734f7117c993bf3b02d2c9fbffe9cee76868db4d3c52d",
+    "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/assemble_acceptance.py": "be64c86492100e1c9caff175a85a58d778466498c6f2c4576b414f55884baa34"
+  },
+  "actual_binder_validation": {
+    "reader": "bind.read",
+    "predicate_source_line": 175,
+    "positive_passed": true,
+    "negative_controls_rejected": {
+      "test_sha256": true,
+      "baseline_sha256": true,
+      "candidate_sha256": true,
+      "mapping_identity_and_original_member_signatures": true
+    },
+    "full_campaign_binder_invoked": false,
+    "campaign_outputs_written": false
+  },
+  "retained_identity": {
+    "baseline": {
+      "reference_records": 67,
+      "explicit_typed_inverse": 45,
+      "omitted_combined": 22,
+      "omitted_methods": 7,
+      "omitted_fields": 15,
+      "combined_identity_supported": true
+    },
+    "candidate": {
+      "reference_records": 67,
+      "explicit_typed_inverse": 45,
+      "omitted_combined": 22,
+      "omitted_methods": 7,
+      "omitted_fields": 15,
+      "combined_identity_supported": true
+    }
+  },
+  "retained_proof_references": {
+    "base_review": {
+      "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/final-semantic/review.json",
+      "sha256": "cd5b8e6b747a51bd3a7390f42f0bb58707453db9ff35993d600c4ca68ea984d7"
+    },
+    "typed_review": {
+      "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/typed/final-semantic/typed-review.json.gz",
+      "sha256": "53acddb1a8a000da8768f6e9dacf8dab621372c74816d4dd404b9ecd9601372f"
+    },
+    "combined_identity": {
+      "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/typed/final-semantic/combined-identity.json",
+      "sha256": "57161386d833313f92846b2903f80086bafa23f333af0b99ec0caad776a1ab28"
+    },
+    "controls": {
+      "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/typed/final-semantic/controls/validation.json",
+      "sha256": "8fa3100d264a951ebc6d8f0023a32c70a48552b96e0a3b3db45ebdb4e8cdceb8"
+    },
+    "final_build_provenance": {
+      "path": "/workspace/control/.tmp/control-final-e4/proof-input-adapter-f23305fa/provenance.json",
+      "sha256": "a0cfee821cea4e798b7bba70e9dfbf291b82975cfc49b5d40f14c9febc82654c"
+    },
+    "final_build_source_hashes": {
+      "path": "/workspace/control/.tmp/control-final-e4/proof-input-adapter-f23305fa/source-hashes.json",
+      "sha256": "b3f6d47212e9adb8b6800fac11b518a4c5d894408ad6e9a033a7dce2ee7394a4"
+    },
+    "dependency_adapter": {
+      "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v8-e4c20fb-proof/attempt-f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e/final-dependencies.json",
+      "sha256": "e267cac8c0ad835da6b8b8cecf4421cf35d04b53bdeaeca44031ea1abd016c45"
+    },
+    "usb_capture-verification.json": {
+      "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/capture-verification.json",
+      "sha256": "76d573447dfaedd889c974b878fd3a9aaec288e84b61cca427a3f88f48445c83"
+    },
+    "usb_model-path-adapter.json": {
+      "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/model-path-adapter.json",
+      "sha256": "35b2a048b44c367c8d1a967609c38503ccd1fcb2bd72532a2367b539a1419b54"
+    },
+    "usb_export-receipt.json": {
+      "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/export-receipt.json",
+      "sha256": "6edce5ccfcc03662fbdc679c8c3f42d45bfdf0c7964bbf82454a7caf8b68f663"
+    },
+    "usb_candidate_inputs.py": {
+      "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/candidate_inputs.py",
+      "sha256": "8e0574e16e8fe6b97ec1dbda7b2afb54744dca136f7bc1da13249b0737e53bb1"
+    }
+  },
+  "final_campaign_acceptance": false,
+  "invocation": [
+    "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+    "-B",
+    "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/make_binder_adapter.py"
+  ]
+}

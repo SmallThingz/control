@@ -1,0 +1,28 @@
+{
+  "all_dex_map_ids_match": true,
+  "dex_entries": [
+    {
+      "bytes": 816144,
+      "entry": "classes.dex",
+      "pg_map_ids": [
+        "a1b512c2d2fd0aceb39cdcc6589c8418fc95f36ecfe09dddc9f2cd63d50e778a"
+      ],
+      "sha256": "1997217b6d95f8760ff9a2c407031b185cb3ab02ba7569ae418b1bdad9a66ed4"
+    }
+  ],
+  "pg_map_id": "a1b512c2d2fd0aceb39cdcc6589c8418fc95f36ecfe09dddc9f2cd63d50e778a",
+  "raw_apk": {
+    "bytes": 825325,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/app/build/outputs/apk/androidTest/uiQa/app-uiQa-androidTest.apk",
+    "sha256": "b9ccd98b2a9ea546feffe871b1e54dab1d036089c630d91b845492a5d054cee5",
+    "stable_during_hash": true
+  },
+  "source_commit": "adffb568dc02518e9e5538bf7fd04a9063756d4e",
+  "target_source_commit": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9",
+  "test_mapping": {
+    "bytes": 1499063,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/app/build/outputs/mapping/uiQaAndroidTest/mapping.txt",
+    "sha256": "d1730cfbaf99e454a32b92e2ef7c298bc8fabcb72d46bd40bff9639560064110",
+    "stable_during_hash": true
+  }
+}

@@ -1,0 +1,366 @@
+[
+  {
+    "bytes": 665,
+    "member_name": "app/build/intermediates/android_test_lint_model/uiQa/generateUiQaAndroidTestLintModel/module.xml",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/app/build/intermediates/android_test_lint_model/uiQa/generateUiQaAndroidTestLintModel/module.xml",
+    "sha256": "b03377ae2705381d787267407a042cca64c392e4b1b5180822ec667fcfe63f42",
+    "stable_during_hash": true
+  },
+  {
+    "bytes": 12212,
+    "member_name": "app/build/intermediates/android_test_lint_model/uiQa/generateUiQaAndroidTestLintModel/uiQa-artifact-dependencies.xml",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/app/build/intermediates/android_test_lint_model/uiQa/generateUiQaAndroidTestLintModel/uiQa-artifact-dependencies.xml",
+    "sha256": "3f5184101a65cc47f19493d8efbd8c79f9fef6ee60d51b6646b1b36ee956ad66",
+    "stable_during_hash": true
+  },
+  {
+    "bytes": 32140,
+    "member_name": "app/build/intermediates/android_test_lint_model/uiQa/generateUiQaAndroidTestLintModel/uiQa-artifact-libraries.xml",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/app/build/intermediates/android_test_lint_model/uiQa/generateUiQaAndroidTestLintModel/uiQa-artifact-libraries.xml",
+    "sha256": "cfb711772af41a1d4119d08cab6986bac143b7cd9d09079e3bc83c8c0c09fd8b",
+    "stable_during_hash": true
+  },
+  {
+    "bytes": 1398,
+    "member_name": "app/build/intermediates/android_test_lint_model/uiQa/generateUiQaAndroidTestLintModel/uiQa.xml",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/app/build/intermediates/android_test_lint_model/uiQa/generateUiQaAndroidTestLintModel/uiQa.xml",
+    "sha256": "0cb75457f09136c769d7c7d2b3552894cbdcdedf459364cc43db16725c59a7ef",
+    "stable_during_hash": true
+  },
+  {
+    "bytes": 1498,
+    "member_name": "app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/AdmissionRecord$AttachedWindow.class",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/AdmissionRecord$AttachedWindow.class",
+    "sha256": "9236a9244247cdbb97bb1236c826646df246ae0ea1e3c3aaa1ed7d7938323949",
+    "stable_during_hash": true
+  },
+  {
+    "bytes": 5391,
+    "member_name": "app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/AdmissionRecord.class",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/AdmissionRecord.class",
+    "sha256": "e860c345082f3b53bbfd68077d52ca3e9eb650547d9c5e1b6dab46c26eedef82",
+    "stable_during_hash": true
+  },
+  {
+    "bytes": 1160,
+    "member_name": "app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/ControlAdmissionSmokeTest.class",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/ControlAdmissionSmokeTest.class",
+    "sha256": "2f47c5978bb60fce589ec233d76550bedb06791f2987df2dcad5339a19531bc6",
+    "stable_during_hash": true
+  },
+  {
+    "bytes": 4217,
+    "member_name": "app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/ControlBrowserNetworkExistingHistoryFlowTest.class",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/ControlBrowserNetworkExistingHistoryFlowTest.class",
+    "sha256": "d88e67bb939e854af7e469209ee1d82888545938382218f77a8cfd3254425c41",
+    "stable_during_hash": true
+  },
+  {
+    "bytes": 3719,
+    "member_name": "app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/ControlBrowserNetworkFlowTest.class",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/ControlBrowserNetworkFlowTest.class",
+    "sha256": "cc0648c201400e03785f141d3450972aa50fb7e6f7b5b18d80dcd5eef5d680a7",
+    "stable_during_hash": true
+  },
+  {
+    "bytes": 3235,
+    "member_name": "app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/ControlNormalAppFlowTest.class",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/ControlNormalAppFlowTest.class",
+    "sha256": "5485ea0d1501bc8c93156a4757575c9b3884ea8198c9396dd81137d680d9e757",
+    "stable_during_hash": true
+  },
+  {
+    "bytes": 1528,
+    "member_name": "app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/ControlNormalAppResumeTest.class",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/ControlNormalAppResumeTest.class",
+    "sha256": "ecc1cc1f7ec97e9018182deda423c703c558c3dc3708dec3048bdb5d9d082cfa",
+    "stable_during_hash": true
+  },
+  {
+    "bytes": 4375,
+    "member_name": "app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/ControlOfflineAppFlowTest.class",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/ControlOfflineAppFlowTest.class",
+    "sha256": "6f6785e0d1e384fe9c7afe090bd3a8c9d9cd580b0bfd59d7eec4bfe080a1d6d3",
+    "stable_during_hash": true
+  },
+  {
+    "bytes": 4835,
+    "member_name": "app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/ControlOfflineExistingHistoryFlowTest.class",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/ControlOfflineExistingHistoryFlowTest.class",
+    "sha256": "b05ef39c455efcda64217584deb5a771806fb2ef3a3810692cc8e6c36da7ca42",
+    "stable_during_hash": true
+  },
+  {
+    "bytes": 769,
+    "member_name": "app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/ControlPerfMetrics$1.class",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/ControlPerfMetrics$1.class",
+    "sha256": "863ffd22993ddf8b5bbeed21495bc792359fd5bc9a4a0c339af2e135b6b52276",
+    "stable_during_hash": true
+  },
+  {
+    "bytes": 2397,
+    "member_name": "app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/ControlPerfMetrics$2.class",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/ControlPerfMetrics$2.class",
+    "sha256": "dd552c342d9a2691b15ae08193051b6982078e847e6bdf9c5c5af0bfa3507073",
+    "stable_during_hash": true
+  },
+  {
+    "bytes": 3905,
+    "member_name": "app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/ControlPerfMetrics$Attachment.class",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/ControlPerfMetrics$Attachment.class",
+    "sha256": "77368a056759b46fb140a4a1c2ec7ef5411dd714390b9c9f439aa97c5c9f19d4",
+    "stable_during_hash": true
+  },
+  {
+    "bytes": 1354,
+    "member_name": "app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/ControlPerfMetrics$Boundary.class",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/ControlPerfMetrics$Boundary.class",
+    "sha256": "f452d94f82c0ba4db248440939096b2f2be4019a6629917e71fd264ed56ed59d",
+    "stable_during_hash": true
+  },
+  {
+    "bytes": 2472,
+    "member_name": "app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/ControlPerfMetrics$Count.class",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/ControlPerfMetrics$Count.class",
+    "sha256": "89dea73f8baaef30455e98a337cef256f273d098af370756a2235a9cb0c27642",
+    "stable_during_hash": true
+  },
+  {
+    "bytes": 1716,
+    "member_name": "app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/ControlPerfMetrics$Frame.class",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/ControlPerfMetrics$Frame.class",
+    "sha256": "1e55f588da690e364348248a409fab591f905810d1d95d397f2663d1b08d83aa",
+    "stable_during_hash": true
+  },
+  {
+    "bytes": 1161,
+    "member_name": "app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/ControlPerfMetrics$Marker.class",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/ControlPerfMetrics$Marker.class",
+    "sha256": "c1f74ec47f40e2d3b68dd66b10bc2971c0e9e7d919b77a6a9cd51342b492b0cc",
+    "stable_during_hash": true
+  },
+  {
+    "bytes": 1901,
+    "member_name": "app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/ControlPerfMetrics$OwnedOutput.class",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/ControlPerfMetrics$OwnedOutput.class",
+    "sha256": "1303c80ab29eae01d9fe56f58d10f6cea52038b1717e5d121b426fc452338754",
+    "stable_during_hash": true
+  },
+  {
+    "bytes": 1529,
+    "member_name": "app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/ControlPerfMetrics$Record.class",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/ControlPerfMetrics$Record.class",
+    "sha256": "fa9b993a593f5158ae729c15d502586c4ae7cab5d85cef05b72008b68b66f111",
+    "stable_during_hash": true
+  },
+  {
+    "bytes": 994,
+    "member_name": "app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/ControlPerfMetrics$Run.class",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/ControlPerfMetrics$Run.class",
+    "sha256": "23ed58b0fb0f9b096c94bb113d6b279637495194336dec86000ea162998b0422",
+    "stable_during_hash": true
+  },
+  {
+    "bytes": 2547,
+    "member_name": "app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/ControlPerfMetrics$Snapshot.class",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/ControlPerfMetrics$Snapshot.class",
+    "sha256": "77615611cc1980715f279db952f4128ac1a7469fee5baa2a8d025e9955047edb",
+    "stable_during_hash": true
+  },
+  {
+    "bytes": 1925,
+    "member_name": "app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/ControlPerfMetrics$WindowRecord.class",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/ControlPerfMetrics$WindowRecord.class",
+    "sha256": "7e30d4f91df5ffd1ad2c05ff6b114926574c6fbdaf66ed43e15fd0a5ef467b90",
+    "stable_during_hash": true
+  },
+  {
+    "bytes": 28774,
+    "member_name": "app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/ControlPerfMetrics.class",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/ControlPerfMetrics.class",
+    "sha256": "ee391c75a14bc6d4701cc59355542195183db71e68927d53048810c916e29370",
+    "stable_during_hash": true
+  },
+  {
+    "bytes": 2345,
+    "member_name": "app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/ControlPhysicalContract$PerfMode.class",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/ControlPhysicalContract$PerfMode.class",
+    "sha256": "32afe7f487e69f26e6f13d87077ae76076ad651e2020b213c322ec46de2e219f",
+    "stable_during_hash": true
+  },
+  {
+    "bytes": 6069,
+    "member_name": "app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/ControlPhysicalContract.class",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/ControlPhysicalContract.class",
+    "sha256": "26b8282b6c1be778d556020b1f53d806339d092f7616b3aab4d77515b10b573d",
+    "stable_during_hash": true
+  },
+  {
+    "bytes": 14371,
+    "member_name": "app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/ControlPhysicalFloatingContractTest.class",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/ControlPhysicalFloatingContractTest.class",
+    "sha256": "12156a4eb7c23803d210030b6a38761e016fd97d2905a061e43316185ac5e760",
+    "stable_during_hash": true
+  },
+  {
+    "bytes": 1571,
+    "member_name": "app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/ControlPhysicalImeSmokeTest.class",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/ControlPhysicalImeSmokeTest.class",
+    "sha256": "ff7531d6bdeecf38b2cd8a1465bb7cfe88ad0020209ba038a6776bd1a5d0a2fd",
+    "stable_during_hash": true
+  },
+  {
+    "bytes": 1259,
+    "member_name": "app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/ControlPhysicalPerfTest$1.class",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/ControlPhysicalPerfTest$1.class",
+    "sha256": "411ceb8bc12751d07ea1f9776516e5502d8fb2128f6a701a95e4a50d92fb1d7f",
+    "stable_during_hash": true
+  },
+  {
+    "bytes": 4124,
+    "member_name": "app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/ControlPhysicalPerfTest$1Gate.class",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/ControlPhysicalPerfTest$1Gate.class",
+    "sha256": "d07ffef5e334a0d3770fee4762095629da97b80b3fe2bfc0c4b36c58162b1d19",
+    "stable_during_hash": true
+  },
+  {
+    "bytes": 2471,
+    "member_name": "app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/ControlPhysicalPerfTest$ChunkOutput.class",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/ControlPhysicalPerfTest$ChunkOutput.class",
+    "sha256": "ff4ec74b241b69d0684215f63b8af9a72544c7dfcf8c8fa2cc4f494e9401b0af",
+    "stable_during_hash": true
+  },
+  {
+    "bytes": 1647,
+    "member_name": "app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/ControlPhysicalPerfTest$SemanticNode.class",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/ControlPhysicalPerfTest$SemanticNode.class",
+    "sha256": "e034fbdb8e376b7802874b835eac176397269e4e3ac556ec41c6ac7efc1b6cd2",
+    "stable_during_hash": true
+  },
+  {
+    "bytes": 3637,
+    "member_name": "app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/ControlPhysicalPerfTest$SemanticSnapshot.class",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/ControlPhysicalPerfTest$SemanticSnapshot.class",
+    "sha256": "3be294ad0e8ddfb6c3e47130205a1ce63b099cc4599c83bf75750d7ff2dcfd93",
+    "stable_during_hash": true
+  },
+  {
+    "bytes": 53893,
+    "member_name": "app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/ControlPhysicalPerfTest.class",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/ControlPhysicalPerfTest.class",
+    "sha256": "f4b4d395aef7de39d4c2755384cf3d1af8f11f5190f8a32187719347ec5b54ee",
+    "stable_during_hash": true
+  },
+  {
+    "bytes": 4777,
+    "member_name": "app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/ControlPhysicalRunner$FloatingReference.class",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/ControlPhysicalRunner$FloatingReference.class",
+    "sha256": "f75ee08b03576bb4d0e3acfe85e81b61163b7d85d2eda16cf5800efa907d763c",
+    "stable_during_hash": true
+  },
+  {
+    "bytes": 26120,
+    "member_name": "app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/ControlPhysicalRunner.class",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/ControlPhysicalRunner.class",
+    "sha256": "237fafc2572c623459be045e02fe669f78846a35f12f55d85e09ee4c51fc4e7f",
+    "stable_during_hash": true
+  },
+  {
+    "bytes": 6929,
+    "member_name": "app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/ControlPhysicalUi$OwnLifecycle.class",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/ControlPhysicalUi$OwnLifecycle.class",
+    "sha256": "aae4aae0582fa9092806e7670ba7b71dfaa2b069c8f81c4b457f362def73e2da",
+    "stable_during_hash": true
+  },
+  {
+    "bytes": 28854,
+    "member_name": "app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/ControlPhysicalUi.class",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/ControlPhysicalUi.class",
+    "sha256": "3788665aefb375e2f9402710dcbe97c5f2f26cc3c6b77eecfe27f8c20dae4702",
+    "stable_during_hash": true
+  },
+  {
+    "bytes": 10343,
+    "member_name": "app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/ControlPrivateDisplay.class",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/ControlPrivateDisplay.class",
+    "sha256": "3020f5f881c6fdde7c7477bd7f39bebed383e4d3194679e3a32c47d340fa216b",
+    "stable_during_hash": true
+  },
+  {
+    "bytes": 2585,
+    "member_name": "app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/ControlPrivateDisplayRunner$1.class",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/ControlPrivateDisplayRunner$1.class",
+    "sha256": "1ad82b6af3a809e09ca878072f66d88b1bfd9e480ba4a7b1657a65b007ab86c7",
+    "stable_during_hash": true
+  },
+  {
+    "bytes": 22228,
+    "member_name": "app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/ControlPrivateDisplayRunner.class",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/ControlPrivateDisplayRunner.class",
+    "sha256": "fe33867c6c8f83d9d7a9bf8e821083d86a69d31e726117e4b8ee88b05dd2658e",
+    "stable_during_hash": true
+  },
+  {
+    "bytes": 8914,
+    "member_name": "app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/ControlQaContract.class",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/ControlQaContract.class",
+    "sha256": "f6e857e3bb739791ee732516c83f7634a0979734992e37f3fdc8f1ffbd96d94f",
+    "stable_during_hash": true
+  },
+  {
+    "bytes": 2021,
+    "member_name": "app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/ControlUiDriver$BrowserPage.class",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/ControlUiDriver$BrowserPage.class",
+    "sha256": "6f05e1f62e10b6a648fcca668e2ac1b3470c56cf51c9962f9f106e20060a97f8",
+    "stable_during_hash": true
+  },
+  {
+    "bytes": 1383,
+    "member_name": "app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/ControlUiDriver$Kind.class",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/ControlUiDriver$Kind.class",
+    "sha256": "9a0eb91f8028c12629ad2a622fe41a7fed5e37a46ab16d22ff2653bcda504da1",
+    "stable_during_hash": true
+  },
+  {
+    "bytes": 38495,
+    "member_name": "app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/ControlUiDriver.class",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/phone/qa/ControlUiDriver.class",
+    "sha256": "68ce5a5e6505de5d1a095ba8a589b0199d6c17d3bb3cc3bdb3e004b09a9e1236",
+    "stable_during_hash": true
+  },
+  {
+    "bytes": 610,
+    "member_name": "app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/test/BuildConfig.class",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/app/build/intermediates/javac/uiQaAndroidTest/compileUiQaAndroidTestJavaWithJavac/classes/dev/aicore/app/test/BuildConfig.class",
+    "sha256": "c71bf3afd67e6cd7291cf6034e1f65cbcd81b131ff834755334eb91d87e8dc4f",
+    "stable_during_hash": true
+  },
+  {
+    "bytes": 665,
+    "member_name": "app/build/intermediates/lint_report_lint_model/uiQa/generateUiQaLintReportModel/module.xml",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/app/build/intermediates/lint_report_lint_model/uiQa/generateUiQaLintReportModel/module.xml",
+    "sha256": "b03377ae2705381d787267407a042cca64c392e4b1b5180822ec667fcfe63f42",
+    "stable_during_hash": true
+  },
+  {
+    "bytes": 17140,
+    "member_name": "app/build/intermediates/lint_report_lint_model/uiQa/generateUiQaLintReportModel/uiQa-artifact-dependencies.xml",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/app/build/intermediates/lint_report_lint_model/uiQa/generateUiQaLintReportModel/uiQa-artifact-dependencies.xml",
+    "sha256": "30fac78616ead9bd075c508babc280d77d05ced7e15e5731c62bfe8e1f123cd9",
+    "stable_during_hash": true
+  },
+  {
+    "bytes": 30790,
+    "member_name": "app/build/intermediates/lint_report_lint_model/uiQa/generateUiQaLintReportModel/uiQa-artifact-libraries.xml",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/app/build/intermediates/lint_report_lint_model/uiQa/generateUiQaLintReportModel/uiQa-artifact-libraries.xml",
+    "sha256": "d151c10bc5d8f766aafdb9bf76a022bbf9872e461b5927a49d47a776e4379d96",
+    "stable_during_hash": true
+  },
+  {
+    "bytes": 1854,
+    "member_name": "app/build/intermediates/lint_report_lint_model/uiQa/generateUiQaLintReportModel/uiQa.xml",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/app/build/intermediates/lint_report_lint_model/uiQa/generateUiQaLintReportModel/uiQa.xml",
+    "sha256": "e42c411bf5d19732caa6eb7814c2d851bf3a03adaccb0290d3cf053048b93f62",
+    "stable_during_hash": true
+  }
+]

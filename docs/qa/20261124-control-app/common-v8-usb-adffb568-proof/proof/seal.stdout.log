@@ -1,0 +1,131 @@
+{
+  "status": "ACCEPTED_OFFLINE_TWO_APP_OBSERVER_IDENTITY",
+  "observer_source_commit": "adffb568dc02518e9e5538bf7fd04a9063756d4e",
+  "target_source_commit": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9",
+  "library_commit": "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+  "observer": {
+    "path": "/workspace/control/.tmp/control-usb-lookup-observer-20261124/control-usb-observer.apk",
+    "sha256": "9b752d1cc2ad53cd0ec13a736d34eb35631da5462e5b267c3be1a68c88ba6f6f",
+    "bytes": 832289
+  },
+  "apps": {
+    "baseline": {
+      "path": "/workspace/control/.tmp/control-perf-baseline/v1/control-uiqa.apk",
+      "sha256": "eae025ec3b49f729c2c379504bb19eb20378b7980a0bb61c8dba72f796894c79",
+      "bytes": 34339701
+    },
+    "candidate": {
+      "path": "/workspace/control/.tmp/control-final-e4/control-uiqa.apk",
+      "sha256": "f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e",
+      "bytes": 34564441
+    }
+  },
+  "canonical": {
+    "original-symbol-review-lookup.json": {
+      "path": "/workspace/control/.tmp/control-usb-lookup-observer-20261124/original-symbol-review-lookup.json",
+      "sha256": "ab0bd91252b8a5c144d38a38edd130a5fa537ba162247aba030e6cc475044fb3",
+      "bytes": 17151
+    },
+    "original-symbol-review-lookup-binder.json": {
+      "path": "/workspace/control/.tmp/control-usb-lookup-observer-20261124/original-symbol-review-lookup-binder.json",
+      "sha256": "ccfd6c7e9d10b91538a91276b2a6d0bcdd0a6d1a970027def6d93d420358bfbe",
+      "bytes": 18809
+    },
+    "candidate-lookup-link.json": {
+      "path": "/workspace/control/.tmp/control-usb-lookup-observer-20261124/candidate-lookup-link.json",
+      "sha256": "77d841f3db7877c952ef65da08b0dad144937f05dc2741a098aa32103531b9c4",
+      "bytes": 2879
+    },
+    "baseline-lookup-link.json": {
+      "path": "/workspace/control/.tmp/control-usb-lookup-observer-20261124/baseline-lookup-link.json",
+      "sha256": "5e54182b55457c9a3bc8563f01de3837226648cc057330b265791a5f7d8c2381",
+      "bytes": 2879
+    }
+  },
+  "counts": {
+    "target_types": 56,
+    "shared_jars": 8,
+    "original_methods": 52,
+    "original_fields": 15,
+    "inherited_original_members": 11,
+    "retained_keep_types": {
+      "baseline": 75,
+      "candidate": 75
+    },
+    "explicit_identity_member_entries": {
+      "baseline": 45,
+      "candidate": 45
+    }
+  },
+  "identity": {
+    "baseline": {
+      "reference_records": 67,
+      "explicit_typed_inverse": 45,
+      "omitted_combined": 22,
+      "omitted_methods": 7,
+      "omitted_fields": 15,
+      "combined_identity_supported": true
+    },
+    "candidate": {
+      "reference_records": 67,
+      "explicit_typed_inverse": 45,
+      "omitted_combined": 22,
+      "omitted_methods": 7,
+      "omitted_fields": 15,
+      "combined_identity_supported": true
+    }
+  },
+  "stage_exits": {
+    "transfer": 0,
+    "capture": 0,
+    "export": 0,
+    "base": 2,
+    "typed": 2,
+    "combined": 0,
+    "acceptance": 0,
+    "binder": 0
+  },
+  "hidden_sdk_methods_unverified": {
+    "baseline": 5,
+    "candidate": 5
+  },
+  "original_baseline_configuration_missing": true,
+  "old_proofs_unchanged": true,
+  "controls_rerun": false,
+  "retained_models_reused": 8,
+  "metrics_classfiles_unchanged": 13,
+  "changed_classfiles_vs_bf76": [
+    "dev/aicore/app/phone/qa/ControlPhysicalFloatingContractTest.class",
+    "dev/aicore/app/phone/qa/ControlPhysicalPerfTest$1Gate.class",
+    "dev/aicore/app/phone/qa/ControlPhysicalPerfTest$ChunkOutput.class",
+    "dev/aicore/app/phone/qa/ControlPhysicalPerfTest$SemanticNode.class",
+    "dev/aicore/app/phone/qa/ControlPhysicalPerfTest$SemanticSnapshot.class",
+    "dev/aicore/app/phone/qa/ControlPhysicalPerfTest.class",
+    "dev/aicore/app/phone/qa/ControlPhysicalRunner$FloatingReference.class",
+    "dev/aicore/app/phone/qa/ControlPhysicalRunner.class"
+  ],
+  "raw_packet": {
+    "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/usb-observer-proof-packet.tar.gz",
+    "sha256": "0be96b6a886b2898f7ba15e0272e1cb9c3534f649e56cd3f39dc85e5ef63d56e",
+    "bytes": 2575044
+  },
+  "additional_provenance": {
+    "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/additional-provenance-verification.json",
+    "sha256": "bb71e52f2d4b536c17c698c3bb864f7b2b8ebaac2563b601f754792c9ac99fbf",
+    "bytes": 16548
+  },
+  "binder_validation": {
+    "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/final-semantic/binder-adapter-validation.json",
+    "sha256": "d94fb85285bc740a84439bc1ae273574910345a36e84f04d12560202429e1eee",
+    "bytes": 5905
+  },
+  "device_actions": false,
+  "runtime_or_performance_acceptance": false,
+  "production_readiness": false,
+  "limits": [
+    "Offline symbol/declaration identity only; no access/invocation/reflection/runtime/performance acceptance.",
+    "Original baseline compiled configuration remains missing; typed omissions retain exit2 and are separately covered by combined proof.",
+    "Five hidden SDK methods remain unverified.",
+    "Proof computation is local; prior exact archive transfer was read-only RD. No builds or RD mutation."
+  ]
+}

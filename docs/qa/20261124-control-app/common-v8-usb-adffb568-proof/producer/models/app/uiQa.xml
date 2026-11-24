@@ -1,0 +1,31 @@
+<variant
+    name="uiQa"
+    package="dev.aicore.app"
+    minSdkVersion="28"
+    targetSdkVersion="37.0"
+    shrinking="true"
+    mergedManifest="build/intermediates/merged_manifest/uiQa/processUiQaMainManifest/AndroidManifest.xml"
+    manifestMergeReport="build/outputs/logs/manifest-merger-uiQa-report.txt"
+    proguardFiles="build/python/proguard-rules.pro:build/intermediates/default_proguard_files/global/proguard-android-optimize.txt-9.5.0:proguard-rules.pro:qa-app-proguard-rules.pro"
+    partialResultsDir="build/intermediates/lint_partial_results/uiQa/lintAnalyzeUiQa/out">
+  <buildFeatures/>
+  <sourceProviders>
+    <sourceProvider
+        manifests="src/main/AndroidManifest.xml:src/uiQa/AndroidManifest.xml"
+        javaDirectories="src/main/java:src/uiQa/java:src/main/kotlin:src/uiQa/kotlin"
+        resDirectories="src/main/res:src/uiQa/res"
+        assetsDirectories="src/main/assets:src/uiQa/assets"
+        keepRulesDirectories="src/main/keepRules:src/uiQa/keepRules"/>
+  </sourceProviders>
+  <testSourceProviders>
+  </testSourceProviders>
+  <testFixturesSourceProviders>
+  </testFixturesSourceProviders>
+  <artifact
+      classOutputs="build/intermediates/javac/uiQa/compileUiQaJavaWithJavac/classes:build/intermediates/built_in_kotlinc/uiQa/compileUiQaKotlin/classes:build/intermediates/compile_r_class_jar/uiQa/generateUiQaRFile/R.jar"
+      type="MAIN"
+      applicationId="app.smallthingz.control.uiqa.cloud"
+      generatedSourceFolders="build/python/proxies/uiQa:build/generated/ap_generated_sources/uiQa/out:build/generated/aidl_source_output_dir/uiQa/out:build/generated/source/buildConfig/uiQa"
+      desugaredMethodsFiles="/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/957f0104251bb85054abb484509f13b3/transformed/D8BackportedDesugaredMethods.txt">
+  </artifact>
+</variant>

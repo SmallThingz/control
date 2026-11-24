@@ -1,8 +1,8 @@
 {
   "schema": "control-semantic-observer-bindings-preparation-v1",
   "stage": "PENDING_NOT_EXECUTABLE_BINDINGS",
-  "new_observer_source_commit": null,
-  "new_observer_declared_parent": null,
+  "new_observer_source_commit": "adffb568dc02518e9e5538bf7fd04a9063756d4e",
+  "new_observer_declared_parent": "dd3080a48a7a317eb1b7935ba13021ab46a8fe1a",
   "target_app_source_commit": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9",
   "observer_library_commit": "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
   "historical_bindings_path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/bindings.json",
@@ -131,5 +131,38 @@
     "producer_evidence_planned": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124"
   },
   "proof_executed": false,
-  "runtime_or_performance_acceptance": false
+  "runtime_or_performance_acceptance": false,
+  "frozen_source_review": {
+    "commit": "c5a8043",
+    "path": "/workspace/control/.tmp/control-observer-batch-query-equivalence/frozen-adff-host-review.json",
+    "sha256": "406652fed5bea3ce0f75ddb33c30ef4311d3f3f2ce8dc71d78bce353206f4781",
+    "bytes": 5508,
+    "status": "ACCEPTABLE_FOR_AUTHORIZED_EXACT_OBSERVER_BUILD",
+    "scope": "Host doubles only; no Android/ABI/runtime/performance acceptance",
+    "bytes_verified_here": true
+  },
+  "focused_host_result": {
+    "path": "/workspace/control/.worktree/performance-campaign2-binding/.tmp/control-observer-batched-lookups-v1/host-controls-02/result.json",
+    "sha256": "91943c4ade91d46faab5fd3ea73d540e798a3d1719089d283953d79aafb1fda7",
+    "bytes": 11967,
+    "positive_passed": 51,
+    "negative_controls": 6,
+    "negative_compile_exits": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "negative_detected_failures": [
+      7,
+      1,
+      10,
+      1,
+      1,
+      26
+    ],
+    "read_verified_not_rerun": true
+  }
 }

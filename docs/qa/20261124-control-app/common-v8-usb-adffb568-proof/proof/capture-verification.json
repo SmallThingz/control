@@ -1,0 +1,329 @@
+{
+  "status": "CAPTURE_VERIFIED_NOT_ABI_ACCEPTED",
+  "source_commit": "adffb568dc02518e9e5538bf7fd04a9063756d4e",
+  "target_source_commit": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9",
+  "library_commit": "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+  "observer": {
+    "path": "/workspace/control/.tmp/control-usb-lookup-observer-20261124/control-usb-observer.apk",
+    "sha256": "9b752d1cc2ad53cd0ec13a736d34eb35631da5462e5b267c3be1a68c88ba6f6f",
+    "bytes": 832289
+  },
+  "target": {
+    "path": "/workspace/control/.tmp/control-final-e4/control-uiqa.apk",
+    "sha256": "f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e",
+    "bytes": 34564441
+  },
+  "raw_observer": {
+    "path": "/workspace/control/.tmp/control-usb-lookup-observer-20261124/control-usb-observer-unsigned.apk",
+    "sha256": "b9ccd98b2a9ea546feffe871b1e54dab1d036089c630d91b845492a5d054cee5",
+    "bytes": 825325
+  },
+  "archive": {
+    "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/usb-observer-proof-packet.tar.gz",
+    "sha256": "0be96b6a886b2898f7ba15e0272e1cb9c3534f649e56cd3f39dc85e5ef63d56e",
+    "bytes": 2575044
+  },
+  "raw_members": [
+    "badging-result.json",
+    "build-command.json",
+    "build-result.json",
+    "compiled-class-inventory.json",
+    "compiled-metrics-preservation.json",
+    "compiled-models.members.json",
+    "compiled-models.tar.gz",
+    "dex-map-pairing.json",
+    "executed-task-lines.json",
+    "generated/app/build/intermediates/aapt_proguard_file/uiQa/processUiQaResources/aapt_rules.txt",
+    "generated/app/build/intermediates/aapt_proguard_file/uiQaAndroidTest/processUiQaAndroidTestResources/aapt_rules.txt",
+    "generated/app/build/intermediates/merged_manifest/uiQaAndroidTest/mergeUiQaAndroidTestManifest/AndroidManifest.xml",
+    "generated-inputs-observations.json",
+    "host-controls-result.json",
+    "library-source-hashes.json",
+    "logs/badging.txt.gz",
+    "logs/manifest.txt.gz",
+    "logs/observer-build.log.gz",
+    "logs/raw-signature.txt.gz",
+    "manifest-result.json",
+    "mapping/uiQa/configuration.txt.gz",
+    "mapping/uiQa/mapping.txt.gz",
+    "mapping/uiQa/seeds.txt.gz",
+    "mapping/uiQa/usage.txt.gz",
+    "mapping/uiQaAndroidTest/configuration.txt.gz",
+    "mapping/uiQaAndroidTest/mapping.txt.gz",
+    "mapping/uiQaAndroidTest/seeds.txt.gz",
+    "mapping/uiQaAndroidTest/usage.txt.gz",
+    "mapping-observations.json",
+    "metrics-compiled-classes-after.json",
+    "metrics-compiled-classes-before.json",
+    "model-origin.json",
+    "models/app/module.xml",
+    "models/app/uiQa-artifact-dependencies.xml",
+    "models/app/uiQa-artifact-libraries.xml",
+    "models/app/uiQa.xml",
+    "models/test/module.xml",
+    "models/test/uiQa-artifact-dependencies.xml",
+    "models/test/uiQa-artifact-libraries.xml",
+    "models/test/uiQa.xml",
+    "observed-model-jar-hashes.json",
+    "observer-freeze.json",
+    "observer-source.patch",
+    "pin-preparer-verification.json",
+    "preexisting-test-outputs.json",
+    "preservation-check.json",
+    "project-jar-observations.json",
+    "protected-compiled-classes-after.json",
+    "protected-compiled-classes-before.json",
+    "protected-old-inputs-after.json",
+    "protected-old-inputs-before.json",
+    "provenance-start.json",
+    "provenance.json",
+    "raw-apk.json",
+    "raw-capture-manifest.json",
+    "raw-signature-result.json",
+    "retained-e4-final-shared-jar-proof.json",
+    "run-observer.py",
+    "setup-receipt.json",
+    "snapshot.json",
+    "source/app/build.gradle.kts",
+    "source/app/qa-app-proguard-rules.pro",
+    "source/app/qa-test-proguard-rules.pro",
+    "source/build.gradle.kts",
+    "source/third_party/native-ui/source.json",
+    "source-after.json",
+    "source-before.json",
+    "source-delta-vs-parent.json",
+    "source-import-receipt.json",
+    "source-peer-review.md",
+    "terminal.json",
+    "toolchains.json",
+    "transfer-manifest.json"
+  ],
+  "raw_bytes": 4148819,
+  "source_entries_matched_to_git": 1646,
+  "library_entries_matched_to_git": 924,
+  "source_before_after_equal": true,
+  "source_delta": [
+    "app/src/androidTest/java/dev/aicore/app/phone/qa/ControlPhysicalPerfTest.java"
+  ],
+  "build_result": {
+    "argv": [
+      "./gradlew",
+      "--offline",
+      "--no-daemon",
+      "-Dandroid.builder.sdkDownload=false",
+      "-Pkotlin.compiler.execution.strategy=in-process",
+      "-PrcUiQaInstrumentation=true",
+      "-PrcUiQaRunner=physical",
+      "-PrcOpenAiRuntimeBundle=/mnt/downloads/dev/ai/control/.tmp/control-rd-834ad/build.XBw2BS/openai",
+      "-PrcCloudflareRuntimeBundle=/mnt/downloads/dev/ai/control/.tmp/control-rd-834ad/build.XBw2BS/cloudflare",
+      ":app:assembleUiQaAndroidTest"
+    ],
+    "cwd": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd",
+    "exit_code": 0,
+    "finished": "2026-11-24T22:37:37.985904+00:00",
+    "log": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/logs/observer-build.log",
+    "log_sha256": "685471b2e334fccf0a9027f1c3c2cc857f7aa462f7a1177c4feb7e5a8cdf3ff1",
+    "started": "2026-11-24T22:34:36.560652+00:00"
+  },
+  "original_terminal": {
+    "E": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124",
+    "R": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd",
+    "build_result": {
+      "argv": [
+        "./gradlew",
+        "--offline",
+        "--no-daemon",
+        "-Dandroid.builder.sdkDownload=false",
+        "-Pkotlin.compiler.execution.strategy=in-process",
+        "-PrcUiQaInstrumentation=true",
+        "-PrcUiQaRunner=physical",
+        "-PrcOpenAiRuntimeBundle=/mnt/downloads/dev/ai/control/.tmp/control-rd-834ad/build.XBw2BS/openai",
+        "-PrcCloudflareRuntimeBundle=/mnt/downloads/dev/ai/control/.tmp/control-rd-834ad/build.XBw2BS/cloudflare",
+        ":app:assembleUiQaAndroidTest"
+      ],
+      "cwd": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd",
+      "exit_code": 0,
+      "finished": "2026-11-24T22:37:37.985904+00:00",
+      "log": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/logs/observer-build.log",
+      "log_sha256": "685471b2e334fccf0a9027f1c3c2cc857f7aa462f7a1177c4feb7e5a8cdf3ff1",
+      "started": "2026-11-24T22:34:36.560652+00:00"
+    },
+    "build_started": true,
+    "command": {
+      "argv": [
+        "./gradlew",
+        "--offline",
+        "--no-daemon",
+        "-Dandroid.builder.sdkDownload=false",
+        "-Pkotlin.compiler.execution.strategy=in-process",
+        "-PrcUiQaInstrumentation=true",
+        "-PrcUiQaRunner=physical",
+        "-PrcOpenAiRuntimeBundle=/mnt/downloads/dev/ai/control/.tmp/control-rd-834ad/build.XBw2BS/openai",
+        "-PrcCloudflareRuntimeBundle=/mnt/downloads/dev/ai/control/.tmp/control-rd-834ad/build.XBw2BS/cloudflare",
+        ":app:assembleUiQaAndroidTest"
+      ],
+      "cwd": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd",
+      "log": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/logs/observer-build.log",
+      "started": "2026-11-24T22:34:36.560652+00:00"
+    },
+    "exit_code": 0,
+    "finished": "2026-11-24T22:37:40.731274+00:00",
+    "geometry": {
+      "content_height_px": 1600,
+      "content_width_px": 1000,
+      "density_dpi": 421,
+      "display_id": 0,
+      "rotation": 0
+    },
+    "historical_observers_unchanged": true,
+    "jvm_or_lint_requested": false,
+    "library_commit": "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+    "metrics_compiled_classes_unchanged": true,
+    "old_canonical_compiled_evidence_unchanged": true,
+    "old_inputs_unchanged": true,
+    "phone_actions": false,
+    "raw_apk": {
+      "bytes": 825325,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/app/build/outputs/apk/androidTest/uiQa/app-uiQa-androidTest.apk",
+      "sha256": "b9ccd98b2a9ea546feffe871b1e54dab1d036089c630d91b845492a5d054cee5",
+      "stable_during_hash": true
+    },
+    "retained_raw_apk": {
+      "bytes": 825325,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/artifacts/control-usb-observer-gradle.apk",
+      "sha256": "b9ccd98b2a9ea546feffe871b1e54dab1d036089c630d91b845492a5d054cee5",
+      "stable_during_hash": true
+    },
+    "runner": "physical",
+    "source_commit": "adffb568dc02518e9e5538bf7fd04a9063756d4e",
+    "source_unchanged": true,
+    "started": "2026-11-24T22:34:25.737160+00:00",
+    "state": "OBSERVER_BUILD_COMPLETE_SIGNING_PENDING",
+    "target_source_commit": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9"
+  },
+  "protected_original_files": 726,
+  "protected_classfiles": 13,
+  "public_audit_evidence": {
+    "badging.txt": {
+      "path": "/workspace/control/.tmp/control-usb-lookup-observer-20261124/badging.txt",
+      "sha256": "ee1afb3e436916d904911b21b50d997ed9b5c3d9d8843e6198d2a0c01ce98e5a",
+      "bytes": 627
+    },
+    "manifest-result.json": {
+      "path": "/workspace/control/.tmp/control-usb-lookup-observer-20261124/manifest-result.json",
+      "sha256": "d39e0e8a221165b86d0d4a7cfc9cb4068c28b110f736dad657fbaee59e1353ea",
+      "bytes": 335
+    },
+    "signing-request.json": {
+      "path": "/workspace/control/.tmp/control-usb-lookup-observer-20261124/signing-request.json",
+      "sha256": "40cddb080535583e6d1a31b6cc5b53cb5dd923a590157e12f152fa0705b0716b",
+      "bytes": 719
+    },
+    "signing-exit.json": {
+      "path": "/workspace/control/.tmp/control-usb-lookup-observer-20261124/signing-exit.json",
+      "sha256": "81868a6e94ffc0178bf833deb1c9013d9fab4ee95ddb876a5e8ec4f1d26376d2",
+      "bytes": 21
+    },
+    "sign-driver.log": {
+      "path": "/workspace/control/.tmp/control-usb-lookup-observer-20261124/sign-driver.log",
+      "sha256": "3742ac209c7f346e644f7df152d3388a452cda8c1ff3e3296eef380da821e8f6",
+      "bytes": 2050
+    },
+    "payload-pairing.json": {
+      "path": "/workspace/control/.tmp/control-usb-lookup-observer-20261124/payload-pairing.json",
+      "sha256": "b7fc5e4932a4fd00c09548565a93018e202ca362fadc050dea190d5a7baeb6be",
+      "bytes": 2364
+    },
+    "signing-public-manifest.json": {
+      "path": "/workspace/control/.tmp/control-usb-lookup-observer-20261124/signing-public-manifest.json",
+      "sha256": "f25c6288283b7f27b66777113c08a2ad82eb0fc2648ac861afb982381c8b9708",
+      "bytes": 2147
+    },
+    "zipalign-verification-result.json": {
+      "path": "/workspace/control/.tmp/control-usb-lookup-observer-20261124/zipalign-verification-result.json",
+      "sha256": "316187bd38fcf248562c00a09b523dee116cfd7613e8bcd2e3f9d4f2fb380aba",
+      "bytes": 324
+    },
+    "zipalign-verification.txt": {
+      "path": "/workspace/control/.tmp/control-usb-lookup-observer-20261124/zipalign-verification.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "target-public-signer-result.json": {
+      "path": "/workspace/control/.tmp/control-usb-lookup-observer-20261124/target-public-signer-result.json",
+      "sha256": "89810794e64950703b12cd36b2f811bb8d18570c91bc951fd3cf92721fb80950",
+      "bytes": 310
+    },
+    "rd-public-transfer-receipt.json": {
+      "path": "/workspace/control/.tmp/control-usb-lookup-observer-20261124/rd-public-transfer-receipt.json",
+      "sha256": "077b9ddb391cc8296cc6a43a3a7f93ce568a4f0daf04c233c499f0f30f12cd0b",
+      "bytes": 5007
+    },
+    "completed-handoff.json": {
+      "path": "/workspace/control/.tmp/control-usb-lookup-observer-20261124/completed-handoff.json",
+      "sha256": "0325d46d73b2ae6355e608c341a48237a69d0dba6b6d02a273ad5271486b61bd",
+      "bytes": 12239
+    },
+    "signer-verification.txt": {
+      "path": "/workspace/control/.tmp/control-usb-lookup-observer-20261124/signer-verification.txt",
+      "sha256": "26cfd44f4ae050e394bd8a175da44dfcf6dc94d58f041a02993f3c3c06b7dfa4",
+      "bytes": 1159
+    },
+    "r8-map-pairing.json": {
+      "path": "/workspace/control/.tmp/control-usb-lookup-observer-20261124/r8-map-pairing.json",
+      "sha256": "8042909f8a3e9ccb212eae81efab1af5a991bc378702a8e10083ec09a89b01f5",
+      "bytes": 2167
+    },
+    "signing.log": {
+      "path": "/workspace/control/.tmp/control-usb-lookup-observer-20261124/signing.log",
+      "sha256": "ec7f43c22540bf48f4d495fd940a313c1082bbf25b04feded0cc771c1139f032",
+      "bytes": 115
+    },
+    "signer-verification-result.json": {
+      "path": "/workspace/control/.tmp/control-usb-lookup-observer-20261124/signer-verification-result.json",
+      "sha256": "e673e9b1e9ef4b6693fedb6235b0ad8d6200e494dc1b283519bf387fea0fa5cd",
+      "bytes": 338
+    },
+    "manifest.txt": {
+      "path": "/workspace/control/.tmp/control-usb-lookup-observer-20261124/manifest.txt",
+      "sha256": "277e501b9c9e0a80c583d9ce7adbb9fb12a1ea871c0aac7193eac1e972bdbe1b",
+      "bytes": 3523
+    },
+    "badging-result.json": {
+      "path": "/workspace/control/.tmp/control-usb-lookup-observer-20261124/badging-result.json",
+      "sha256": "23b03cc0b03a99c868df6ca55cf702df1051c16aa7511e4fe977037beed268a7",
+      "bytes": 308
+    },
+    "target-public-signer.txt": {
+      "path": "/workspace/control/.tmp/control-usb-lookup-observer-20261124/target-public-signer.txt",
+      "sha256": "26cfd44f4ae050e394bd8a175da44dfcf6dc94d58f041a02993f3c3c06b7dfa4",
+      "bytes": 1159
+    },
+    "signing-public.tar.gz": {
+      "path": "/workspace/control/.tmp/control-usb-lookup-observer-20261124/signing-public.tar.gz",
+      "sha256": "23adc2be300d8b1c95dca7a4c3a1c344dcdeb254bf18a02ece3eb660421a8e87",
+      "bytes": 5941
+    },
+    "raw-transfer-receipt.json": {
+      "path": "/workspace/control/.tmp/control-usb-lookup-observer-20261124/raw-transfer-receipt.json",
+      "sha256": "001eb061a6b56fc195626f874b5c07d36d10921020544af704512ff6c05726d2",
+      "bytes": 3237
+    },
+    "sign-observer.py": {
+      "path": "/workspace/control/.tmp/control-usb-lookup-observer-20261124/sign-observer.py",
+      "sha256": "57f15d4000e5b6402627c52435e63696a6c60d4dafa596f1b02a62419a929ddd",
+      "bytes": 7659
+    },
+    "signed-observer-audit.json": {
+      "path": "/workspace/control/.tmp/control-usb-lookup-observer-20261124/signed-observer-audit.json",
+      "sha256": "3a8e694093670b1ef0f23102c8ef05e16bd375aa095b62c3c625147792ed2838",
+      "bytes": 2184
+    }
+  },
+  "source": {
+    "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/verify_capture.py",
+    "sha256": "234871a4c5c90d43996e0afbe259a775b14d395534c8c0952392eafc33ed8a78",
+    "bytes": 8591
+  },
+  "runtime_or_abi_acceptance": false
+}

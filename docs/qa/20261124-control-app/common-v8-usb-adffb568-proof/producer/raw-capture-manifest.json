@@ -1,0 +1,100 @@
+[
+  {
+    "compressed": {
+      "bytes": 179233,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/packet/app/build/outputs/mapping/uiQaAndroidTest/configanalyzer.html.gz",
+      "sha256": "5620165907f8bc054cfa9fef1a409368962b48b2f231c8591cc3115f66d2aa54",
+      "stable_during_hash": true
+    },
+    "original": {
+      "bytes": 1878752,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/app/build/outputs/mapping/uiQaAndroidTest/configanalyzer.html",
+      "sha256": "f3cf9ad7d2985f9750d87f1f9bdb364eb5737b142c82ee2782d54e05a113609a",
+      "stable_during_hash": true
+    }
+  },
+  {
+    "compressed": {
+      "bytes": 129659,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/packet/app/build/outputs/mapping/uiQaAndroidTest/configanalyzer.pb.gz",
+      "sha256": "6d42f9666208495f4857de3d63f68280d6c413a66efcbb032c4362ecaa216d98",
+      "stable_during_hash": true
+    },
+    "original": {
+      "bytes": 358538,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/app/build/outputs/mapping/uiQaAndroidTest/configanalyzer.pb",
+      "sha256": "91742fe1ba611ceb213265313d541ac6e1717e1b6d1ee318699654da7e72e66c",
+      "stable_during_hash": true
+    }
+  },
+  {
+    "compressed": {
+      "bytes": 1322,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/packet/app/build/outputs/mapping/uiQaAndroidTest/configuration.txt.gz",
+      "sha256": "880af2a4a699f0f611835a613bb4433dba5f2ae6db041cf32c54f0d24b06fb59",
+      "stable_during_hash": true
+    },
+    "original": {
+      "bytes": 4120,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/app/build/outputs/mapping/uiQaAndroidTest/configuration.txt",
+      "sha256": "055a517eb5caf30c35ae89c2dfc350d7f426a1ee5dd28d67c65f403746ae5727",
+      "stable_during_hash": true
+    }
+  },
+  {
+    "compressed": {
+      "bytes": 366465,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/packet/app/build/outputs/mapping/uiQaAndroidTest/mapping.prt.gz",
+      "sha256": "998fc9872a38b25c4de5bebb69261df40f8ea2f7a302fda35bb1a7fcf14d1ade",
+      "stable_during_hash": true
+    },
+    "original": {
+      "bytes": 507722,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/app/build/outputs/mapping/uiQaAndroidTest/mapping.prt",
+      "sha256": "0b664c17b5d0da5631e866806e00af971de0522b113715469b7509600766c3dc",
+      "stable_during_hash": true
+    }
+  },
+  {
+    "compressed": {
+      "bytes": 180423,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/packet/app/build/outputs/mapping/uiQaAndroidTest/mapping.txt.gz",
+      "sha256": "bd7d6d480f6aecd9f9d46c9faa4613b956f32c75d778a6086af3f973333207ce",
+      "stable_during_hash": true
+    },
+    "original": {
+      "bytes": 1499063,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/app/build/outputs/mapping/uiQaAndroidTest/mapping.txt",
+      "sha256": "d1730cfbaf99e454a32b92e2ef7c298bc8fabcb72d46bd40bff9639560064110",
+      "stable_during_hash": true
+    }
+  },
+  {
+    "compressed": {
+      "bytes": 94026,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/packet/app/build/outputs/mapping/uiQaAndroidTest/seeds.txt.gz",
+      "sha256": "3bd03876c686858f577598bb558905b6e9a18518be2cd9edeb168c4bb41fe72d",
+      "stable_during_hash": true
+    },
+    "original": {
+      "bytes": 660168,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/app/build/outputs/mapping/uiQaAndroidTest/seeds.txt",
+      "sha256": "5de0670351e96e90439e7fd40f98bd14e1a3bf2f2dd8e5c9a58cbb42b284a00a",
+      "stable_during_hash": true
+    }
+  },
+  {
+    "compressed": {
+      "bytes": 251,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124/packet/app/build/outputs/mapping/uiQaAndroidTest/usage.txt.gz",
+      "sha256": "9100ce78840b58da3938f112fca333c87f9ea9580f97b3bb496fafc584dce7ab",
+      "stable_during_hash": true
+    },
+    "original": {
+      "bytes": 751,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/app/build/outputs/mapping/uiQaAndroidTest/usage.txt",
+      "sha256": "ed9359c57d2af350a74eee3f483ff874c206c90495fbb7e96a19b9988405d459",
+      "stable_during_hash": true
+    }
+  }
+]

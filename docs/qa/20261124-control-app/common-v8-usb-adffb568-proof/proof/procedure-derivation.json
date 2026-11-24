@@ -1,0 +1,65 @@
+{
+  "state": "DERIVED_SOURCE_ONLY_NO_PROOF_EXECUTION",
+  "historical": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof",
+  "new": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay",
+  "changes": [
+    {
+      "file": "run_stage.py",
+      "source_sha256": "622c595a828eb16dff566b6be1d9964bd9880ac703d02e77375af99de76c55c0",
+      "derived_sha256": "622c595a828eb16dff566b6be1d9964bd9880ac703d02e77375af99de76c55c0",
+      "changes": "none",
+      "executed": false
+    },
+    {
+      "file": "review.py",
+      "source_sha256": "5cac4d25d3a7af2b6d075852f3e9b4d161fe4c2f1a26eac444a0d63ee2ef4411",
+      "derived_sha256": "5cac4d25d3a7af2b6d075852f3e9b4d161fe4c2f1a26eac444a0d63ee2ef4411",
+      "changes": "none",
+      "executed": false
+    },
+    {
+      "file": "typed/TypedRetrace.java",
+      "source_sha256": "a3d9371961e97d214e8ef402face22041e9818a44e01eb6ec380ec59dbd895ef",
+      "derived_sha256": "a3d9371961e97d214e8ef402face22041e9818a44e01eb6ec380ec59dbd895ef",
+      "changes": "none",
+      "executed": false
+    },
+    {
+      "file": "typed/omission_structure.py",
+      "source_sha256": "e01acfde2e553e699d1eb3bc69c29e0fc8d31769e2053762ca5dd8321a129d89",
+      "derived_sha256": "e01acfde2e553e699d1eb3bc69c29e0fc8d31769e2053762ca5dd8321a129d89",
+      "changes": "none",
+      "executed": false
+    },
+    {
+      "file": "assemble_acceptance.py",
+      "source_sha256": "be64c86492100e1c9caff175a85a58d778466498c6f2c4576b414f55884baa34",
+      "derived_sha256": "be64c86492100e1c9caff175a85a58d778466498c6f2c4576b414f55884baa34",
+      "changes": "none",
+      "executed": false
+    },
+    {
+      "file": "typed/typed_review.py",
+      "source_sha256": "d11aa59552a7c86b18be58b6dbe5857ad5f47c2b212e1c6cc5d866226c6dd8f9",
+      "derived_sha256": "3345a7adf55f1e24d6e6dd21e6f9a62dc54ba3fc27074934834f2eb3254d6442",
+      "changes": "Replace only reader compilation with exact retained class/source/control verification; bind reader manifest and update no-build statement. Mapping parser/classifier/proof predicates unchanged.",
+      "executed": false
+    }
+  ],
+  "retained_reader_manifest_sha256": "9bf4bd866a16494e7c2cafa1b887cf57baf6ecacb3f7a8ee3cd6ca0bebc6881e",
+  "retained_reader_classes": [
+    {
+      "origin": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v8-e4c20fb-proof/attempt-f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e/typed/classes/TypedRetrace$1.class",
+      "name": "TypedRetrace$1.class",
+      "sha256": "29693a099ba06f05e957c4d3012491c511d5bc1e19c298069660e819644ea67e",
+      "bytes": 1402
+    },
+    {
+      "origin": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v8-e4c20fb-proof/attempt-f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e/typed/classes/TypedRetrace.class",
+      "name": "TypedRetrace.class",
+      "sha256": "a1bb18db2d2676aefbf86e6e76d26b457f080f53684c31837b60222cfba153a5",
+      "bytes": 9085
+    }
+  ],
+  "compiled_or_replayed": false
+}

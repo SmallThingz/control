@@ -1,0 +1,340 @@
+{
+  "status": "ADDITIONAL_PROVENANCE_CHECKS_PASS",
+  "observer_source_commit": "adffb568dc02518e9e5538bf7fd04a9063756d4e",
+  "target_source_commit": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9",
+  "library_commit": "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+  "model_origins_independently_matched": [
+    {
+      "model": "app",
+      "name": "module.xml",
+      "new_capture": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/raw/models/app/module.xml",
+        "sha256": "b03377ae2705381d787267407a042cca64c392e4b1b5180822ec667fcfe63f42",
+        "bytes": 665
+      },
+      "retained": {
+        "path": "/workspace/control/.tmp/control-final-e4/build-evidence/resolved-model/module.xml",
+        "sha256": "b03377ae2705381d787267407a042cca64c392e4b1b5180822ec667fcfe63f42",
+        "bytes": 665
+      }
+    },
+    {
+      "model": "app",
+      "name": "uiQa.xml",
+      "new_capture": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/raw/models/app/uiQa.xml",
+        "sha256": "e42c411bf5d19732caa6eb7814c2d851bf3a03adaccb0290d3cf053048b93f62",
+        "bytes": 1854
+      },
+      "retained": {
+        "path": "/workspace/control/.tmp/control-final-e4/build-evidence/resolved-model/uiQa.xml",
+        "sha256": "e42c411bf5d19732caa6eb7814c2d851bf3a03adaccb0290d3cf053048b93f62",
+        "bytes": 1854
+      }
+    },
+    {
+      "model": "app",
+      "name": "uiQa-artifact-dependencies.xml",
+      "new_capture": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/raw/models/app/uiQa-artifact-dependencies.xml",
+        "sha256": "30fac78616ead9bd075c508babc280d77d05ced7e15e5731c62bfe8e1f123cd9",
+        "bytes": 17140
+      },
+      "retained": {
+        "path": "/workspace/control/.tmp/control-final-e4/build-evidence/resolved-model/uiQa-artifact-dependencies.xml",
+        "sha256": "30fac78616ead9bd075c508babc280d77d05ced7e15e5731c62bfe8e1f123cd9",
+        "bytes": 17140
+      }
+    },
+    {
+      "model": "app",
+      "name": "uiQa-artifact-libraries.xml",
+      "new_capture": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/raw/models/app/uiQa-artifact-libraries.xml",
+        "sha256": "d151c10bc5d8f766aafdb9bf76a022bbf9872e461b5927a49d47a776e4379d96",
+        "bytes": 30790
+      },
+      "retained": {
+        "path": "/workspace/control/.tmp/control-final-e4/build-evidence/resolved-model/uiQa-artifact-libraries.xml",
+        "sha256": "d151c10bc5d8f766aafdb9bf76a022bbf9872e461b5927a49d47a776e4379d96",
+        "bytes": 30790
+      }
+    },
+    {
+      "model": "test",
+      "name": "module.xml",
+      "new_capture": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/raw/models/test/module.xml",
+        "sha256": "b03377ae2705381d787267407a042cca64c392e4b1b5180822ec667fcfe63f42",
+        "bytes": 665
+      },
+      "retained": {
+        "archive": {
+          "path": "/workspace/control/.tmp/control-final-e4/build-evidence/app-test-models-classes.tar.gz",
+          "sha256": "86e88a8bad71a923ff9bd8b07c8bfe9311b846bccc702b4234b3327289485f28",
+          "bytes": 140228
+        },
+        "member": "app/build/intermediates/android_test_lint_model/uiQa/generateUiQaAndroidTestLintModel/module.xml",
+        "sha256": "b03377ae2705381d787267407a042cca64c392e4b1b5180822ec667fcfe63f42"
+      }
+    },
+    {
+      "model": "test",
+      "name": "uiQa.xml",
+      "new_capture": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/raw/models/test/uiQa.xml",
+        "sha256": "0cb75457f09136c769d7c7d2b3552894cbdcdedf459364cc43db16725c59a7ef",
+        "bytes": 1398
+      },
+      "retained": {
+        "archive": {
+          "path": "/workspace/control/.tmp/control-final-e4/build-evidence/app-test-models-classes.tar.gz",
+          "sha256": "86e88a8bad71a923ff9bd8b07c8bfe9311b846bccc702b4234b3327289485f28",
+          "bytes": 140228
+        },
+        "member": "app/build/intermediates/android_test_lint_model/uiQa/generateUiQaAndroidTestLintModel/uiQa.xml",
+        "sha256": "0cb75457f09136c769d7c7d2b3552894cbdcdedf459364cc43db16725c59a7ef"
+      }
+    },
+    {
+      "model": "test",
+      "name": "uiQa-artifact-dependencies.xml",
+      "new_capture": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/raw/models/test/uiQa-artifact-dependencies.xml",
+        "sha256": "3f5184101a65cc47f19493d8efbd8c79f9fef6ee60d51b6646b1b36ee956ad66",
+        "bytes": 12212
+      },
+      "retained": {
+        "archive": {
+          "path": "/workspace/control/.tmp/control-final-e4/build-evidence/app-test-models-classes.tar.gz",
+          "sha256": "86e88a8bad71a923ff9bd8b07c8bfe9311b846bccc702b4234b3327289485f28",
+          "bytes": 140228
+        },
+        "member": "app/build/intermediates/android_test_lint_model/uiQa/generateUiQaAndroidTestLintModel/uiQa-artifact-dependencies.xml",
+        "sha256": "3f5184101a65cc47f19493d8efbd8c79f9fef6ee60d51b6646b1b36ee956ad66"
+      }
+    },
+    {
+      "model": "test",
+      "name": "uiQa-artifact-libraries.xml",
+      "new_capture": {
+        "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/raw/models/test/uiQa-artifact-libraries.xml",
+        "sha256": "cfb711772af41a1d4119d08cab6986bac143b7cd9d09079e3bc83c8c0c09fd8b",
+        "bytes": 32140
+      },
+      "retained": {
+        "archive": {
+          "path": "/workspace/control/.tmp/control-final-e4/build-evidence/app-test-models-classes.tar.gz",
+          "sha256": "86e88a8bad71a923ff9bd8b07c8bfe9311b846bccc702b4234b3327289485f28",
+          "bytes": 140228
+        },
+        "member": "app/build/intermediates/android_test_lint_model/uiQa/generateUiQaAndroidTestLintModel/uiQa-artifact-libraries.xml",
+        "sha256": "cfb711772af41a1d4119d08cab6986bac143b7cd9d09079e3bc83c8c0c09fd8b"
+      }
+    }
+  ],
+  "retained_controls_verified_without_rerun": true,
+  "compiled_reader_matches_retained_controls": true,
+  "protected_compiled_classes_verified": {
+    "ControlPerfMetrics$1.class": "863ffd22993ddf8b5bbeed21495bc792359fd5bc9a4a0c339af2e135b6b52276",
+    "ControlPerfMetrics$2.class": "dd552c342d9a2691b15ae08193051b6982078e847e6bdf9c5c5af0bfa3507073",
+    "ControlPerfMetrics$Attachment.class": "77368a056759b46fb140a4a1c2ec7ef5411dd714390b9c9f439aa97c5c9f19d4",
+    "ControlPerfMetrics$Boundary.class": "f452d94f82c0ba4db248440939096b2f2be4019a6629917e71fd264ed56ed59d",
+    "ControlPerfMetrics$Count.class": "89dea73f8baaef30455e98a337cef256f273d098af370756a2235a9cb0c27642",
+    "ControlPerfMetrics$Frame.class": "1e55f588da690e364348248a409fab591f905810d1d95d397f2663d1b08d83aa",
+    "ControlPerfMetrics$Marker.class": "c1f74ec47f40e2d3b68dd66b10bc2971c0e9e7d919b77a6a9cd51342b492b0cc",
+    "ControlPerfMetrics$OwnedOutput.class": "1303c80ab29eae01d9fe56f58d10f6cea52038b1717e5d121b426fc452338754",
+    "ControlPerfMetrics$Record.class": "fa9b993a593f5158ae729c15d502586c4ae7cab5d85cef05b72008b68b66f111",
+    "ControlPerfMetrics$Run.class": "23ed58b0fb0f9b096c94bb113d6b279637495194336dec86000ea162998b0422",
+    "ControlPerfMetrics$Snapshot.class": "77615611cc1980715f279db952f4128ac1a7469fee5baa2a8d025e9955047edb",
+    "ControlPerfMetrics$WindowRecord.class": "7e30d4f91df5ffd1ad2c05ff6b114926574c6fbdaf66ed43e15fd0a5ef467b90",
+    "ControlPerfMetrics.class": "ee391c75a14bc6d4701cc59355542195183db71e68927d53048810c916e29370"
+  },
+  "actual_reference_inventory_delta_review": {
+    "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/reference-delta-review.json",
+    "sha256": "c35f0b91cee9d65a6fd5645b5775afa66dbd32d38a37d59a255c0bbfedaae1d7",
+    "bytes": 3213
+  },
+  "protected_local_inputs": [
+    {
+      "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v7-symbol-review/prepare_final_v8.py",
+      "sha256": "a54a46b708afadfdab9a104fd5c72b10a68011ad8a903cb27a633343cd136595",
+      "bytes": 6675
+    },
+    {
+      "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v7-symbol-review/prepare_final_v7.py",
+      "sha256": "7c24c7b0a70f9ba2e7de4eff5d6a04b3b56ce8aa09f5d03e3b248065e0ef65ff",
+      "bytes": 2986
+    },
+    {
+      "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v7-symbol-review/prepare_final_dependencies.py",
+      "sha256": "9285aa205cc888e507766471d511ed01134644ef040e4286513102e10fc97af2",
+      "bytes": 8502
+    },
+    {
+      "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v7-symbol-review/assemble_acceptance.py",
+      "sha256": "9f73408aa8d3385ce91848b137f0ff7b9d35166015a8de910deed6a8f277a89b",
+      "bytes": 10243
+    },
+    {
+      "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v7-symbol-review/make_binder_adapter.py",
+      "sha256": "9cf0299bb326224fe690b1e6ff904a5dcfe45e5e42feb5a7af212cea7d078e28",
+      "bytes": 8456
+    },
+    {
+      "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v7-symbol-review/review.py",
+      "sha256": "5cac4d25d3a7af2b6d075852f3e9b4d161fe4c2f1a26eac444a0d63ee2ef4411",
+      "bytes": 21437
+    },
+    {
+      "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v7-symbol-review/run_final_v8.sh",
+      "sha256": "3a10b637f941d0f24ab00137a28da4bf79f89877b1336288506769a1ce8cd7d8",
+      "bytes": 1250
+    },
+    {
+      "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v7-symbol-review/typed/run.sh",
+      "sha256": "18080831436673109c473d509e12d257c335c2056f0887252b3fd4ee18152915",
+      "bytes": 687
+    },
+    {
+      "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v7-symbol-review/typed/typed_review.py",
+      "sha256": "d11aa59552a7c86b18be58b6dbe5857ad5f47c2b212e1c6cc5d866226c6dd8f9",
+      "bytes": 17882
+    },
+    {
+      "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v7-symbol-review/typed/TypedRetrace.java",
+      "sha256": "a3d9371961e97d214e8ef402face22041e9818a44e01eb6ec380ec59dbd895ef",
+      "bytes": 4444
+    },
+    {
+      "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v7-symbol-review/typed/run_controls.py",
+      "sha256": "1d8f99d1be829d12f4e3432ebc52c691511dd8f22656576b2c7d125d1e0681e1",
+      "bytes": 3754
+    },
+    {
+      "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v7-symbol-review/typed/omission_structure.py",
+      "sha256": "e01acfde2e553e699d1eb3bc69c29e0fc8d31769e2053762ca5dd8321a129d89",
+      "bytes": 12873
+    },
+    {
+      "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v7-symbol-review/typed/writer-control/run.py",
+      "sha256": "fc63b28b4b073c01729c796d8429a23db266d10ee4ce6a1e7c88f84d8905f94e",
+      "bytes": 3913
+    },
+    {
+      "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v7-symbol-review/typed/test_typed_review.py",
+      "sha256": "808c110677d42fc87e5f099bf8b35fe3b5c1f43dfd38553ef41c1fbf9cd2d342",
+      "bytes": 3788
+    },
+    {
+      "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v7-symbol-review/test_review.py",
+      "sha256": "05bffb174631144a9088adcb7b88ce3bfcee0f5ccbeb3e0ec53d2ea651ba8d6c",
+      "bytes": 4013
+    },
+    {
+      "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v7-symbol-review/test_acceptance.py",
+      "sha256": "7ff982342b0be12175cfcf403a81dc7044e55088e5fa9d07990d065c6eb30e84",
+      "bytes": 3809
+    },
+    {
+      "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v7-symbol-review/final-v8/accepted.json",
+      "sha256": "608e236439fb6dd5f6e2a647a02c34f4bcfc41c6f1d9c8d81928793921a11f01",
+      "bytes": 15935
+    },
+    {
+      "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v7-symbol-review/final-v8/binder-compatible.json",
+      "sha256": "30a3a01ea4d7e075fcd07ee8fab5422120bf4a6ac431aefdbc6f083e18db10ba",
+      "bytes": 17452
+    },
+    {
+      "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v7-symbol-review/final-v8/review.json",
+      "sha256": "d058d306ad93067b6efe5b5e002a7397852bce5818971d9b6aaaa115da5a68c8",
+      "bytes": 232185
+    },
+    {
+      "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v7-symbol-review/typed/final-v8/typed-review.json.gz",
+      "sha256": "3b61a193c8af0c074d26c20fdfd0abfa35061cfb8940757c1d1604a687eb6ab9",
+      "bytes": 55517
+    },
+    {
+      "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v7-symbol-review/typed/final-v8/combined-identity.json",
+      "sha256": "538a6cbd983a18a3fc23da3efd0537bcd74099d15fcc8d6282df23d223a12634",
+      "bytes": 75171
+    },
+    {
+      "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v7-symbol-review/typed/writer-control/validation.json",
+      "sha256": "310336a0fcfaca200fa2f7e36320a3bdd505cbd7658602321aca37b3c96d093e",
+      "bytes": 5146
+    },
+    {
+      "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v7-symbol-review/typed/final-shared-jar-request.json",
+      "sha256": "1224f3060fcf0f3948b1c9e14eb25d44f52b47f459bb9efec0c091672a6e36bf",
+      "bytes": 6977
+    },
+    {
+      "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v7-symbol-review/final-v8-bindings.json",
+      "sha256": "f9afbbf1ea9d1632c0d43639b0bec1a854f820bfbafc08bcd7febcae86cd483f",
+      "bytes": 5654
+    },
+    {
+      "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v7-symbol-review/v8-export/generation-receipt.json",
+      "sha256": "2bfc297ce7e76282ab16911164c2bae85e4b222bf69b8f783dd09d7d38742ff2",
+      "bytes": 14116
+    },
+    {
+      "path": "/workspace/control/docs/qa/20261124-control-app/onboarding-focus-source-review/README.md",
+      "sha256": "8d458452ab27a7a603d36d2773d105f22826f71b0e61f6abe09b0c6992ed350c",
+      "bytes": 6765
+    },
+    {
+      "path": "/workspace/control/docs/qa/20261124-control-app/onboarding-focus-source-review/source-bindings.json",
+      "sha256": "bf16417c5afbfaa7def10482e5211e30cf37c35c65e5ed1563e43c07440f957a",
+      "bytes": 7793
+    },
+    {
+      "path": "/workspace/control/scripts/qa_shared_abi.py",
+      "sha256": "e9570ca724a373df5f9e543cbbe51b2db7e82a90ca5968ecc208fba4d1318203",
+      "bytes": 18449
+    },
+    {
+      "path": "/workspace/control/docs/qa/20261124-control-app/performance/COMMON_OBSERVER.md",
+      "sha256": "7edc5efcf3bc65fa0bda3245c9af4b999e81e02e896b8d9094b2bf829923523f",
+      "bytes": 7672
+    },
+    {
+      "path": "/workspace/control/.tmp/control-final-e4/original-symbol-review-v8.json",
+      "sha256": "9237d51f4e7c1baceca9a4d18556bac18bd717d91066f48d6efee269db938b81",
+      "bytes": 16208
+    },
+    {
+      "path": "/workspace/control/.tmp/control-final-e4/original-symbol-review-v8-binder.json",
+      "sha256": "9c83102aed341c347d9b85b62700c02859ae87d5a23794a79c4f2895dba46541",
+      "bytes": 17966
+    },
+    {
+      "path": "/workspace/control/.tmp/control-final-107/original-symbol-review-v8.json",
+      "sha256": "538866bbd200afbc0bfba09830bd90d9cfbbdc105fe2b72225746b75268d3bd5",
+      "bytes": 16852
+    },
+    {
+      "path": "/workspace/control/.tmp/control-final-107/original-symbol-review-v8-binder.json",
+      "sha256": "16e35cf6cc3b64823ec1b76261588ca7ed0aaafbc18c972b1e79d2d34920e7e9",
+      "bytes": 18610
+    },
+    {
+      "path": "/workspace/control/.tmp/control-private-observer-e4-20261124/original-symbol-review-private.json",
+      "sha256": "d63dbd5a1ed545e13ae80d4dd9d7a704e8fbb9c0b46675906e805d3af3d7341d",
+      "bytes": 16928
+    },
+    {
+      "path": "/workspace/control/.tmp/control-private-observer-e4-20261124/candidate-private-link.json",
+      "sha256": "7737f1ba3a2cd4f588077cc01d7c2eedb2f293c12de69285ebc33bd8ee5bf21f",
+      "bytes": 2879
+    }
+  ],
+  "source": {
+    "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/usb-semantic-lookup-proof-prep/replay/seal_proof.py",
+    "sha256": "cd307fafb94ba6c96fbea57def27b01c2f9c61f2dd9950251d58f9b83dd998e0",
+    "bytes": 9193
+  }
+}

@@ -1,5 +1,5 @@
 {
-  "status": "DRAFT_SOURCE_BOUND_REVIEW_ONLY_NOT_FROZEN_OR_COMPILED",
+  "status": "FROZEN_SOURCE_AND_RETAINED_HOST_CONTROLS_BOUND_NOT_COMPILED_ABI_ACCEPTED",
   "review_utc": "2026-11-24T22:27:11.745718+00:00",
   "baseline_source_sha256": "f2b48d1f107b6523aabfaad9096222c96394e732fe09141245fce9803837179a",
   "draft_source_sha256": "3d46e187977a15039999dec942a086839ec2e47f38a74f42687a6a216ffd3524",
@@ -93,5 +93,44 @@
       "Focused fixture coverage not yet reviewed; no build/artifact/runtime acceptance"
     ],
     "independent_review_bytes_verified_here": true
+  },
+  "frozen_commit": "adffb568dc02518e9e5538bf7fd04a9063756d4e",
+  "declared_parent": "dd3080a48a7a317eb1b7935ba13021ab46a8fe1a",
+  "git_delta": [
+    "app/src/androidTest/java/dev/aicore/app/phone/qa/ControlPhysicalPerfTest.java"
+  ],
+  "frozen_source_matches_reviewed_draft": true,
+  "focused_host_result": {
+    "path": "/workspace/control/.worktree/performance-campaign2-binding/.tmp/control-observer-batched-lookups-v1/host-controls-02/result.json",
+    "sha256": "91943c4ade91d46faab5fd3ea73d540e798a3d1719089d283953d79aafb1fda7",
+    "bytes": 11967,
+    "positive_passed": 51,
+    "negative_controls": 6,
+    "negative_compile_exits": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "negative_detected_failures": [
+      7,
+      1,
+      10,
+      1,
+      1,
+      26
+    ],
+    "read_verified_not_rerun": true
+  },
+  "frozen_host_coverage_review": {
+    "commit": "c5a8043",
+    "path": "/workspace/control/.tmp/control-observer-batch-query-equivalence/frozen-adff-host-review.json",
+    "sha256": "406652fed5bea3ce0f75ddb33c30ef4311d3f3f2ce8dc71d78bce353206f4781",
+    "bytes": 5508,
+    "status": "ACCEPTABLE_FOR_AUTHORIZED_EXACT_OBSERVER_BUILD",
+    "scope": "Host doubles only; no Android/ABI/runtime/performance acceptance",
+    "bytes_verified_here": true
   }
 }
