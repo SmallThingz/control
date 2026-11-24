@@ -9,8 +9,36 @@ the device target. Only the coordinator operates the phone.
 
 ## Current integration
 
-Production inputs are frozen at **`67361ac238073f0810562f89a7963f65b5189846`**
-for the owned RD QA/release artifacts, including the post-call unknown-outcome
+The published corrective build is frozen at app
+**`10707630765ddbe92544a5a4858d6809295f4015`**, pinning library
+**`e17bec64e38a2d4f1758f993dc1199a57b321a1a`** with **924 source entries**.
+The coordinator reports source peer review clear. Relative to the preceding
+`d3b` pin, the change corrects only the scroll regression fixture's bounds via
+`getDrawingRect` after scrolling; production fix `ae8` is unchanged. Original
+test `cb8` remains in history; corrected `5efa` is integrated through `e17`.
+These are source/review observations, not a successful fix verification on-device.
+
+At the **18:43 UTC** checkpoint, root reports Pascal's RD build **ongoing** in
+`/mnt/downloads/dev/ai/control/.worktree/onboarding-final-rd`, evidence directory
+`.tmp/qa-build-1070763-20261124`, session **711010**. No completed build result,
+new release/signing result, installation or runtime pass is established for this
+freeze. Root also reports wrapper/dispatch fixes `77d6` / `a66` integrated with
+**64 host tests passing**, but **no actual campaign**; this update reran no tests.
+
+Root's **18:43 UTC headless package preflight** reports `smallthingz.ui.test`
+absent from both installed and retained package lists, exact package path exit
+**1**, and empty instrumentation output. **No installation occurred in that
+preflight.** This concerns the library test package, not a fresh observation of
+the Control QA app. UID **10716** and task **8818** below remain historical
+observations, **not hardcoded admission guards**; any later operation requires
+fresh exact-package/UID/task ownership evidence. The original `67361ac` / `439…`
+fresh-onboarding failure remains unresolved by runtime evidence. Qualification
+is unaccepted; the new build's actual results are awaited.
+
+### Historical 67361ac build artifacts
+
+The preceding owned RD QA/release artifacts are bound to
+**`67361ac238073f0810562f89a7963f65b5189846`**, including the post-call unknown-outcome
 fix and native numeric-size normalization. The
 [completed QA build](qa/20261124-control-app/final-673-qa-build/README.md)
 passes in **24m 20s**, exit 0; lint XML verifies **150 warnings / zero errors**.
@@ -25,7 +53,7 @@ both bounded audits pass. The exact APK and mapping were rehashed on RD.
 Producer **preview mode**, **`production:false`**, **`published:false`** remain
 explicit. This is no production installation, runtime or readiness acceptance.
 
-### Current installation: blocking fresh-onboarding UI failure
+### Historical 439 installation: blocking fresh-onboarding UI failure
 
 The [new-install and fresh-onboarding packet](qa/20261124-control-app/final-673-new-install-onboarding/README.md)
 records exact QA **`43960d59…`** newly installed at **18:19 UTC**, UID **10716**,
