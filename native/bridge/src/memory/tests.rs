@@ -362,16 +362,73 @@ fn recall_preserves_existing_plan_sorted_notes_whitespace_and_rfc3339_timestamp(
 fn concurrent_writers_keep_distinct_notes_and_remove_temporary_files() {
     let root = TempDir::new();
     let directory = root.path();
-    std::thread::scope(|scope| {
-        for i in 0..8 {
-            scope.spawn(move || {
-                let key = format!("k{i}");
-                assert!(remember(directory, &key, "v", NOW).ok);
-            });
-        }
+    let results = std::thread::scope(|scope| {
+        let writers: Vec<_> = (0..8)
+            .map(|i| {
+                scope.spawn(move || {
+                    let key = format!("k{i}");
+                    let started = Instant::now();
+                    let result = remember(directory, &key, "v", NOW);
+                    (key, result, started.elapsed())
+                })
+            })
+            .collect();
+        writers
+            .into_iter()
+            .map(|writer| writer.join().expect("memory fixture writer panicked"))
+            .collect::<Vec<_>>()
     });
+    eprintln!("Concurrent memory fixture outcomes: {results:?}");
+    assert!(
+        results.iter().all(|(_, result, _)| {
+            result.ok || result.message == "Memory is busy. Retry the note change."
+        }),
+        "Unexpected memory write failure: {results:?}"
+    );
+
+    let memory = load_memory(directory, false)
+        .unwrap_or_else(|error| panic!("After concurrent writes: {error}; outcomes: {results:?}"));
+    assert_eq!(
+        memory.notes.len(),
+        results.iter().filter(|(_, result, _)| result.ok).count(),
+        "Saved notes must match successful writes: {results:?}"
+    );
+    for (key, result, _) in &results {
+        if result.ok {
+            let note = memory.notes.get(key).expect("successful note missing");
+            assert_eq!(note.value, "v");
+            assert_eq!(note.updated_at, NOW);
+        } else {
+            assert!(
+                !memory.notes.contains_key(key),
+                "A busy result must precede any write: {results:?}"
+            );
+        }
+    }
+
+    // The bounded lock permits a definitive pre-write busy result. After all
+    // competitors have joined, retry only those keys once; never retry I/O errors.
+    for (key, result, _) in &results {
+        if !result.ok {
+            let started = Instant::now();
+            let retry = remember(directory, key, "v", NOW);
+            eprintln!(
+                "Memory fixture serial retry {key}: {retry:?}; {:?}",
+                started.elapsed()
+            );
+            assert!(
+                retry.ok,
+                "Single busy-key retry failed: {retry:?}; initial: {results:?}"
+            );
+        }
+    }
     let memory = load_memory(directory, false).unwrap();
     assert_eq!(memory.notes.len(), 8);
+    for (key, _, _) in &results {
+        let note = memory.notes.get(key).expect("final note missing");
+        assert_eq!(note.value, "v");
+        assert_eq!(note.updated_at, NOW);
+    }
     assert_eq!(fs::read_dir(directory).unwrap().count(), 1);
 }
 
