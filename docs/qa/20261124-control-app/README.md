@@ -1,9 +1,11 @@
 # Control normal-app private-display batch
 
-Source harness only: compilation and device qualification belong to root. This
-is the actual minified `uiQa` application, not the library fixture APK. No run or
-pass is implied by this directory. Performance follows a successful normal-flow
-run; this harness contains no performance benchmark.
+Compilation and device qualification belong to root. This harness targets the
+actual minified `uiQa` application, not the library fixture APK. Harness definitions
+alone imply no pass; exact evidence is archived separately, including
+[both private-v6 existing-history passes](private-v6/README.md) on app `9beca481…`.
+Performance follows a successful normal-flow run; this harness contains no
+performance benchmark.
 
 ## Artifacts and exact test selections
 

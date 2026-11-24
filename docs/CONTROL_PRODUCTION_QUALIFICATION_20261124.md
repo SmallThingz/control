@@ -11,10 +11,13 @@ the device target. Only the coordinator operates the phone.
 
 The latest discovery candidate has **passing build/static and inactive-update
 evidence, an unresolved private-v4 normal-resume failure, and a later bounded
-private-v5 normal-resume pass**. Physical-v6's non-UI contract suite also passes;
-the subsequent private-v5 offline attempt failed its empty-history fixture
-expectation. A manual portrait first-layout launch and targeted task cleanup
-are now recorded; broader UI, recovery and performance acceptance remain open. Control
+private-v5 normal-resume pass**. Physical-v6's non-UI contract suite also passes.
+The private-v5 offline attempt failed its empty-history fixture expectation;
+both later **private-v6 explicit existing-history flows pass** on app `9beca481…`.
+A manual portrait first-layout launch and targeted task cleanup are recorded;
+broader UI, recovery and performance acceptance remain open. New description,
+mode and MCP feature work is ongoing and is not covered by this candidate's
+evidence. Control
 `0948e62` / library `b264272` builds QA, release and physical-test artifacts,
 QA lint and release vital lint with exit 0 and `source_unchanged=true`, completed
 at **15:03:42 UTC**. The discovery fix integrates as `a3aae84`, retaining
@@ -101,10 +104,29 @@ metadata records one retained public example visit; its browser XML hash
 `0b2c7949…` matches both before/after samples. The executed original test requires
 empty history. This establishes a fixture-state mismatch, **not an app rendering
 bug**; history is preserved, and the failed raw output remains intact. The
-runner reports display 292 released, but the batch did not complete. New explicit
-existing-history selections are being arranged while preserving the original
-empty-history tests; no execution result for those new selections is included.
-This failure and the unresolved private-v4 failure remain separate.
+runner reports display 292 released, but the batch did not complete. The original
+empty-history tests and failed evidence remain unchanged. This failure and the
+unresolved private-v4 failure remain separate from the new selections below.
+
+Both [private-v6 existing-history selections](qa/20261124-control-app/private-v6/README.md)
+now **PASS: one test and all six recorded checks each**, on unchanged app
+`9beca481…` and observer `2deb9da6…` (828,193 bytes). Observer build source is
+**`1399105`**: all 539 captured inputs match, with a 47-second unchanged-source
+build and matching signature/75-type symbolic ABI receipts. Offline completes
+in **3.420 seconds**, with 16 ordered phases and the runner's display-293 release;
+network completes in **3.178 seconds**, with 15 phases and display-294 release.
+These are JUnit durations, not performance measurements. Exact raw hashes are
+`f1223b95…` (25,204 bytes) and `e5cd657a…` (23,850 bytes), respectively.
+Offline preserves all five captured preference-file samples. Network preserves
+four, including browser history; only `WebViewChromiumPrefs.xml` changes from
+298 to 361 bytes, with no contents or cause inferred. Both retain the known
+single public example visit without clearing history. Network covers public
+HTTPS, same-document history, app Back and renderer Forward/tab restoration;
+it does not qualify the app Forward/History popup. Production/focus/IME checks
+remain point samples, and cleanup here is the runner receipt, without an
+external AM/WM snapshot. These passes do not resolve private-v4, replace the
+failed empty-history result, qualify physical UI/performance/active recovery,
+or cover the new description/mode/MCP implementation work.
 
 The [physical-floating-v5 bundle](qa/20261124-control-app/physical-floating-v5/README.md)
 records **11 non-UI contract tests passing in 0.089 seconds**, all nine recorded

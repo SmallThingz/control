@@ -1,8 +1,11 @@
 # Explicit existing-history browser fixtures
 
-These are source candidates, not compilation or device-pass evidence. The
-original `offline` and `network` test classes retain their empty-history
-requirements unchanged. A failed empty-history attempt remains failed.
+Both exact selections below now have [private-v6 device-pass evidence](private-v6/README.md)
+on app `9beca481…` and observer `2deb9da6…`, built from test source `1399105`.
+Each passes one test and all six recorded checks; scope and point-sample limits
+are preserved in that bundle. The original `offline` and `network` test classes
+retain their empty-history requirements unchanged. The prior failed empty-history
+attempt remains failed; this is not evidence for later feature changes.
 
 | Mode | Exact whole class |
 | --- | --- |
