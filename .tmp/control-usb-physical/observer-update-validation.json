@@ -1,0 +1,66 @@
+{
+  "schema": "control-usb-observer-replacement-preparation-v1",
+  "status": "prepared_candidate_unbound_hold",
+  "engine_sha256": "f6f85f45fe94c493c2634990c8f60b4331051532acd99c1421e4c8607eb542e6",
+  "engine_unchanged": true,
+  "candidate_bound": false,
+  "new_apk_sha256": null,
+  "source_sha256": "6b8825bc0389e6b754ff834e836c7a999dc62e69cf3d0751c7fdfe2ef439d502",
+  "tests": {
+    "scope": "synthetic host-only boundary tests; sockets forbidden",
+    "passed": 10,
+    "failed": 0,
+    "elapsed_seconds": 0.234,
+    "exit_code": 0
+  },
+  "predecessor": {
+    "sha256": "2fc8d4c993514f9ad04879a3e6c22752b85c75997812d1c027c0d99a726ce3a1",
+    "bytes": 832289,
+    "uid": 11522,
+    "manifest_sha256": "543140af3f13e2a028930be786f7a09da3dec8ad717278104e33924719368e61",
+    "version_attributes": [
+      null,
+      null
+    ],
+    "actual_install_archive_commit": "faf40221a836fb642cf85f1af1f575cdfb4d3f1f"
+  },
+  "required_pending_binding": [
+    "actual signed APK hash and byte count",
+    "signed artifact audit SHA-256",
+    "manifest SHA-256 and runner",
+    "audit-bound signer verification exact certificate"
+  ],
+  "device_actions": false,
+  "actual_readonly_compatibility": "pending",
+  "actual_stage": "pending",
+  "actual_replacement": "pending",
+  "runtime_acceptance": false,
+  "production_ready": false,
+  "files": [
+    {
+      "path": "observer-update.py",
+      "sha256": "6b8825bc0389e6b754ff834e836c7a999dc62e69cf3d0751c7fdfe2ef439d502",
+      "bytes": 13590
+    },
+    {
+      "path": "test_observer_update.py",
+      "sha256": "d8807e7eaa48339fd8f6dca7b0728dc490aae09cbe52e902c5755c241ff77f19",
+      "bytes": 11813
+    },
+    {
+      "path": "OBSERVER-UPDATE.txt",
+      "sha256": "ca9535d17fe636bd6f1c9b93ded1bd4749daa2aff94e2779d5e34dbe9d47d1a1",
+      "bytes": 2990
+    },
+    {
+      "path": "observer-update-tests-01.log",
+      "sha256": "47b0cb45d52cef036e91cf26c5c90354f45c55c02306fbe45209e467a16ceeab",
+      "bytes": 1769
+    },
+    {
+      "path": "observer-update-tests-01.result.json",
+      "sha256": "4e84e7dce85497098414eea0fdbfd93fccbba336e78b560e3776745c4e5aa650",
+      "bytes": 604
+    }
+  ]
+}

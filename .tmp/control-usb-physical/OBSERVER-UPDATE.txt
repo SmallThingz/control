@@ -1,0 +1,46 @@
+Observer replacement preparation -- HARD HOLD, actual new artifact audit pending
+
+observer-update.py is separate from root's USB physical IME driver. It reuses
+unchanged f6f85f45 transport/staging/public collectors; no copied installer engine.
+CANDIDATE=None prevents all engine loading, state creation and device I/O.
+
+Before a runnable freeze, bind actual apk_sha256, apk_bytes, audit_sha256,
+manifest_sha256 and runner in CANDIDATE after reviewing the signed candidate.
+The supplied audit directory must contain signed-observer-audit.json,
+manifest.txt and signer-verification.txt with exact audit-bound bytes. Required:
+same package, certificate 52e99e..., target f233, e4/e17, non-testOnly and identical
+versionCode/versionCodeMajor attributes to 2fc8 (both absent in the audited old
+manifest). No guessed new hash, signer, version or runner is supplied here.
+
+After binding/review ONLY, root copies the exact APK to existing host B as
+control-physical-observer-<first12-of-new-SHA>.apk. B is:
+/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124
+Root chooses a new absolute state child (parent exists); never reuse a failed
+phase. Run separate check, stage, install operations, each only after reviewing
+the preceding receipt. Invocation shape (placeholders intentionally not runnable):
+python3 observer-update.py PHASE --engine /ABS/usb_stage_install.py \
+  --audit-dir /ABS/actual-reviewed-audit --state-dir /ABS/fresh-update-state
+
+Phone staging directory is new /data/local/tmp/control-usb-physical-observer-<12>,
+with exact SHA-named APK. Stage does plain mkdir 700, single SEND, chmod 600 and
+hash/size verification. Sole package mutation: pm install -r --user 0 EXACT_APK.
+No -R/-d/-t/-g, grants, clear, uninstall, data reset, UI or instrumentation command.
+
+Installed predecessor must be exact 2fc8 / 832289 / user0 UID11522, private runner;
+target independently f233 / 34564441 / UID11519. Before and immediately before
+replacement these and production public metadata must agree; after replacement
+new observer hash/size/runner and stable UID, target and production are checked.
+No whole-phone-idle requirement; root serializes its owned observer use. Private
+app data is inaccessible; endpoint equality is not continuous preservation.
+
+Unknown-before-mutation and separate terminal receipts remain. No retries,
+cleanup, deadlines or watchdogs. -r is an explicit replacement command, not an
+atomic conditional old-hash transaction; root owns serialization. Any uncertainty
+holds for root reconciliation. A replacement pass is not runtime qualification.
+
+Prepared source SHA256:
+6b8825bc0389e6b754ff834e836c7a999dc62e69cf3d0751c7fdfe2ef439d502
+Focused host-only tests: 10 PASS, 0.234s, exit 0; retained separately as
+observer-update-tests-01.log and .result.json. Candidate inputs in those tests
+are synthetic fixtures, not an admitted artifact. Actual compatibility, stage,
+replacement and physical runtime have not been executed by this author.

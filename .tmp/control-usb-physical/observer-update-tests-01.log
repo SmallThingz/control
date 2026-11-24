@@ -1,0 +1,15 @@
+test_admission_drift_holds_before_unknown_or_pm (test_observer_update.ReplacementChecks.test_admission_drift_holds_before_unknown_or_pm) ... ok
+test_after_target_or_production_drift_holds_and_requires_reconciliation (test_observer_update.ReplacementChecks.test_after_target_or_production_drift_holds_and_requires_reconciliation) ... ok
+test_candidate_requires_bound_audit_cert_manifest_and_same_version (test_observer_update.ReplacementChecks.test_candidate_requires_bound_audit_cert_manifest_and_same_version) ... ok
+test_check_and_stage_keep_installed_predecessor (test_observer_update.ReplacementChecks.test_check_and_stage_keep_installed_predecessor) ... ok
+test_corrupt_engine_does_not_execute (test_observer_update.ReplacementChecks.test_corrupt_engine_does_not_execute) ... ok
+test_cross_profile_receipt_rejected_before_phase_reservation (test_observer_update.ReplacementChecks.test_cross_profile_receipt_rejected_before_phase_reservation) ... ok
+test_nonzero_and_uncertain_dispatch_remain_held_without_retry (test_observer_update.ReplacementChecks.test_nonzero_and_uncertain_dispatch_remain_held_without_retry) ... ok
+test_pending_real_pins_hold_before_engine_state_or_network (test_observer_update.ReplacementChecks.test_pending_real_pins_hold_before_engine_state_or_network) ... ok
+test_predecessor_or_target_before_blocks_mutation_and_retains_observation (test_observer_update.ReplacementChecks.test_predecessor_or_target_before_blocks_mutation_and_retains_observation) ... ok
+test_success_exact_replacement_preserves_uid_and_is_not_replayable (test_observer_update.ReplacementChecks.test_success_exact_replacement_preserves_uid_and_is_not_replayable) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.234s
+
+OK
