@@ -26,20 +26,37 @@ internal data class AndroidMcpProvider(
     val packageName: String,
     val label: String,
     val enabled: Boolean,
+    val description: String = "",
 )
 
 internal data class AndroidMcpIntegration(
     val id: String,
     val label: String,
     internal val identity: String,
+    val description: String = "",
 )
 
 internal data class AndroidMcpAuthorizedProvider(
     val id: String,
     val label: String,
     val route: AndroidMcpRoute,
+    val description: String = "",
 ) {
     val routeRef: String get() = route.reference
+}
+
+/** Inactive discovery returns metadata only, even when an opt-in no longer grants access. */
+internal fun inactiveAndroidMcpProviders(
+    installed: List<AndroidMcpProvider>,
+    authorized: List<AndroidMcpAuthorizedProvider>,
+    isCurrent: (AndroidMcpRoute) -> Boolean,
+    isAllowed: () -> Boolean,
+): List<AndroidMcpProvider> {
+    if (!isAllowed()) throw AndroidMcpException("provider_forbidden")
+    val activeIds = authorized.filter { isCurrent(it.route) }.mapTo(mutableSetOf()) { it.id }
+    val inactive = installed.filter { it.id !in activeIds }
+    if (!isAllowed()) throw AndroidMcpException("provider_forbidden")
+    return inactive
 }
 
 internal class AndroidMcpEnableRequest internal constructor(
@@ -53,6 +70,7 @@ internal class AndroidMcpClient private constructor(private val context: Context
         val uid: Int,
         val identity: String,
         val label: String,
+        val description: String,
     ) {
         val id: String get() = component.flattenToString()
     }
@@ -76,13 +94,14 @@ internal class AndroidMcpClient private constructor(private val context: Context
                 provider.component.packageName,
                 provider.label,
                 state.isEnabled(provider.id, provider.identity),
+                provider.description,
             )
         }
     }
 
     fun integrationForApproval(id: String): AndroidMcpIntegration? {
         requireUnlocked()
-        return resolve(component(id))?.let { AndroidMcpIntegration(it.id, it.label, it.identity) }
+        return resolve(component(id))?.let { AndroidMcpIntegration(it.id, it.label, it.identity, it.description) }
     }
 
     /** Call from a worker following a local user action, then launch consent from the foreground Activity. */
@@ -194,20 +213,60 @@ internal class AndroidMcpClient private constructor(private val context: Context
     /** Remote discovery discloses only integrations that currently grant access. Runs on a worker. */
     fun authorizedProviders(isAllowed: () -> Boolean): List<AndroidMcpAuthorizedProvider> {
         requireAllowed(isAllowed)
-        if (!unlocked()) return emptyList()
-        val authorized = discover().mapNotNull { provider ->
+        val authorized = if (unlocked()) authorizedProviders(discover(), isAllowed) else emptyList()
+        val current = authorized.filter { isCurrent(it.route) }
+        requireAllowed(isAllowed)
+        return current
+    }
+
+    /** Installed metadata excluding current access grants; never requests consent or enables an integration. */
+    fun inactiveProviders(isAllowed: () -> Boolean): List<AndroidMcpProvider> {
+        requireAllowed(isAllowed)
+        if (!unlocked()) {
+            requireAllowed(isAllowed)
+            return emptyList()
+        }
+        val installed = discover()
+        val authorized = authorizedProviders(installed, isAllowed)
+        requireAllowed(isAllowed)
+        // Do not publish an uninstalled/replaced service or introduce an installation we did not check.
+        val identities = installed.associate { it.id to it.identity }
+        val current = discover().filter { identities[it.id] == it.identity }
+        val currentIdentities = current.associate { it.id to it.identity }
+        val inactive = inactiveAndroidMcpProviders(
+            installed = current.map { provider ->
+                AndroidMcpProvider(provider.id, provider.component.packageName, provider.label,
+                    state.isEnabled(provider.id, provider.identity), provider.description)
+            },
+            authorized = authorized,
+            isCurrent = { route -> currentIdentities[route.providerId] == route.identity && isCurrent(route) },
+            isAllowed = isAllowed,
+        )
+        val result = if (unlocked()) inactive else emptyList()
+        requireAllowed(isAllowed)
+        return result
+    }
+
+    private fun authorizedProviders(
+        installed: List<InstalledProvider>,
+        isAllowed: () -> Boolean,
+    ): List<AndroidMcpAuthorizedProvider> {
+        val authorized = installed.mapNotNull { provider ->
+            requireAllowed(isAllowed)
             if (!state.isEnabled(provider.id, provider.identity)) return@mapNotNull null
             val route = state.capture(provider.id) ?: return@mapNotNull null
+            if (route.identity != provider.identity) return@mapNotNull null
             val granted = try {
                 withRoute(route, isAllowed) { binding, admit -> binding.access(admit) }
             } catch (failure: AndroidMcpException) {
                 if (failure.code == "provider_forbidden") throw failure
                 false
             }
-            if (granted) AndroidMcpAuthorizedProvider(provider.id, provider.label, route) else null
+            if (granted) AndroidMcpAuthorizedProvider(provider.id, provider.label, route, provider.description) else null
         }
+        val current = authorized.filter { isCurrent(it.route) }
         requireAllowed(isAllowed)
-        return authorized.filter { isCurrent(it.route) }
+        return current
     }
 
     fun route(providerId: String, routeRef: String): AndroidMcpRoute {
@@ -339,11 +398,15 @@ internal class AndroidMcpClient private constructor(private val context: Context
         val signers = pkg.signingInfo?.apkContentsSigners?.takeIf { it.isNotEmpty() } ?: return null
         val sha256 = MessageDigest.getInstance("SHA-256")
         val fingerprints = signers.map { sha256.digest(it.toByteArray()).toHex() }.sorted().joinToString("+")
+        // ServiceInfo exposes the service's descriptionRes but has no SDK loadDescription method.
+        val description = if (service.descriptionRes == 0) null else
+            packageManager.getText(service.packageName, service.descriptionRes, application)
         return InstalledProvider(
             ComponentName(service.packageName, service.name),
             application.uid,
             "${application.uid}:${pkg.firstInstallTime}:$fingerprints",
             packageManager.getApplicationLabel(application).toString(),
+            normalizeAndroidMcpDescription(description?.toString().orEmpty()),
         )
     }
 
