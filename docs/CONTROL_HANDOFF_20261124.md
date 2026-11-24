@@ -1,5 +1,15 @@
 # control handoff — 24 November 2026
 
+## Active continuation
+
+The user subsequently requested completion and production qualification, not a
+handoff-only stop. The authoritative current status and exact evidence links are
+in [production qualification](CONTROL_PRODUCTION_QUALIFICATION_20261124.md).
+The current Control branch is `codex/resume-control-ui`; published shared-library
+integration is `codex/control-owner-main-integration` at `52e6d4f`. Reverb
+coordination remains active. Source, test infrastructure and qualification work
+continue; the historical completion language below does not qualify a release.
+
 ## Cloud resumption (24 November 2026)
 
 The user requested that Control be cloned into the current connected cloud
