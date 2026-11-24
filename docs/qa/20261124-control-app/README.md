@@ -1,0 +1,162 @@
+# Control normal-app private-display batch
+
+Source harness only: compilation and device qualification belong to root. This
+is the actual minified `uiQa` application, not the library fixture APK. No run or
+pass is implied by this directory. Performance follows a successful normal-flow
+run; this harness contains no performance benchmark.
+
+## Artifacts and exact test selections
+
+| Item | Required identity |
+| --- | --- |
+| App | `app.smallthingz.control.uiqa.cloud`, non-debuggable, release-derived `uiQa` |
+| Test APK | `app.smallthingz.control.uiqa.cloud.test` |
+| Runner | `dev.aicore.app.phone.qa.ControlPrivateDisplayRunner` |
+| Activity | `dev.aicore.app.phone.PhoneActivity` in the QA app package |
+| Contract | `control-normal-app-v1` |
+| Initial smoke | mode `smoke`, class `dev.aicore.app.phone.qa.ControlAdmissionSmokeTest` |
+| Normal batch | mode `normal`, class `dev.aicore.app.phone.qa.ControlNormalAppFlowTest` |
+
+Each invocation accepts exactly one whole class and exactly the eight arguments
+shown below. No method subset, package/test-file selector, filter, shard, debug
+wait, or caller-supplied allowlist is admitted. Test analytics must be disabled.
+
+`ControlQaContract` reads only the installed public app/test APKs and package
+metadata. Before display allocation it verifies both supplied SHA-256 hashes,
+exact packages and instrumentation target, target UID, non-debuggable target,
+absence of splits, one matching current signing certificate, absence of the two
+private bootstrap assets, and the QA notification grant/enabled state. Full
+source/library commit arguments are recorded as **operator-supplied labels**;
+they are not cryptographic proof of source provenance. Root binds them to the
+audited APKs, R8 mapping and build receipt. Hashes identify both APKs, not just
+the target; changing test source requires a new test APK hash.
+
+## Root build/sign/install sequence (not executed by this change)
+
+1. Finish the current build before starting another. With the existing pinned
+   Android tunnel bundle/toolchain inputs, use `:app:testUiQaUnitTest`,
+   `:app:assembleUiQa`, and `:app:assembleUiQaAndroidTest`. `testBuildType` is now
+   `uiQa`; do not reuse `testDebugUnitTest` as the canonical test task. Preserve
+   the exact Gradle logs and actual output paths.
+2. Sign app and test APKs compatibly with the same QA signer. The current
+   `scripts/sign-preview.py` hardcodes release input paths; it does not select
+   these artifacts. Root's signing workflow must explicitly use the uiQa APK,
+   its R8 mapping and the generated instrumentation APK. No signing material
+   belongs in this directory or the test arguments.
+3. Audit the app with `scripts/release-audit.py`: exact QA `--package`, actual
+   `--version` (currently `0.1.0-uiqa.cloud`), `--expected-certificate`,
+   `--require-profileable`, `--current-control`, and uiQa `--mapping`. Inspect
+   the test manifest/runner/target and verify its signer independently; the app
+   auditor intentionally rejects test-only APKs. Record installed public APK
+   hashes, package versions, UID and matching signer. Never attribute a previous
+   APK's result to this configuration or source commit.
+4. Install only the two QA packages. Use fresh QA app data, then pre-grant
+   `android.permission.POST_NOTIFICATIONS` **only to the QA package** and verify
+   notifications are enabled. Do not grant accessibility, overlay, Shizuku,
+   Termux or root access. Do not change primary Control or its permissions/data.
+   Fresh data is required: the batch asserts onboarding and empty credentials,
+   and fails rather than resetting preferences/files to hide contamination.
+5. Run the smoke alone. Preserve correlated isolation evidence and verify
+   cleanup before authorizing the normal batch. Smoke leaves onboarding
+   incomplete, so a successful smoke can be followed by normal without resetting
+   its data. Normal completes onboarding; a repeat normal invocation needs a
+   root-owned reset of **only QA data**, followed by the grant check again.
+
+Root's existing device transport can run this command with audited literal
+values substituted. The variables below are placeholders, not auto-discovery or
+an instruction to contact a device from this workspace:
+
+```sh
+am instrument -w -r \
+  -e class dev.aicore.app.phone.qa.ControlAdmissionSmokeTest \
+  -e controlqa_mode smoke \
+  -e controlqa_contract control-normal-app-v1 \
+  -e controlqa_app_sha256 "$qa_app_sha256" \
+  -e controlqa_test_sha256 "$qa_test_sha256" \
+  -e controlqa_source_revision "$qa_source_commit" \
+  -e controlqa_library_revision "$qa_library_commit" \
+  -e disableAnalytics true \
+  app.smallthingz.control.uiqa.cloud.test/dev.aicore.app.phone.qa.ControlPrivateDisplayRunner
+```
+
+For normal, replace only the class with
+`dev.aicore.app.phone.qa.ControlNormalAppFlowTest` and mode with `normal`.
+Supply an external timeout (suggested: smoke 90 seconds, normal 300 seconds).
+There is no orchestrator, global input injection or accessibility UI service.
+The runner's only UiAutomation use is temporary `ADD_TRUSTED_DISPLAY` identity
+with both no-accessibility-service flags. It never executes a shell command.
+
+## Admission and cleanup evidence
+
+The display/admission code is adapted from the maintained
+`../20261124-cloud-probe/src/smallthingz/ui/cloudqa/` harness. It retains the
+Android-16-only gate, private/trusted/own-focus/no-primary-focus-steal flag checks,
+target-UID ownership, 320×720 at 160 dpi, continuously drained ImageReader,
+temporary permission drop, and handle plus unique-name cleanup verification.
+Only the held display is released; recycled numeric IDs are not owned evidence.
+
+`ALT_FOCUSABLE_IM` and hidden IME state precede `PhoneActivity.onCreate`; creation,
+resume and submitted first-attachment parameters are checked. Every replacement
+Activity from recreation receives the same policy. Existing adjustment bits and
+application `FLAG_SECURE` behavior are retained. Tests allow one base Activity
+window only; the public in-process `WindowInspector` rejects additional visible
+roots at checkpoints. That is a detection check, not a pre-show admission hook
+for arbitrary dialogs, which this batch never invokes.
+
+Keep the established no-launch control interval and before/during/after primary
+focus and IME identity/state/history metadata. Reuse the cloud probe's
+`ime_metadata.py` procedure without retaining primary text or screenshots. Never
+repair primary focus/IME state to manufacture a passing receipt. On drift or
+timeout, root stops only the verified QA instrumentation/package and verifies
+the held display and QA tasks have gone. Do not force-stop production Control
+or disrupt live CM. Runtime OEM routing remains an acceptance obligation.
+
+Success requires JUnit `OK (1 test)` with no failure/skip, the verified hash
+receipt, `smoke_onboarding_ready` or **all** normal checkpoints below, followed
+by `owned_display_released=true`, with no cleanup error and matching external
+isolation evidence. A completion checkpoint alone is not a pass. Abrupt process
+death can prevent the runner's finally block; absence of cleanup evidence is
+not inferred success.
+
+## Actual flow and independent observations
+
+- `normal_onboarding_completed`: Continue → connection setup → Set up later →
+  Home through actual app actions. No onboarding preference is seeded by tests.
+- `normal_undo_restored_baseline`: edit both synthetic ChatGPT fields; Apply
+  becomes enabled; Undo restores empty fields and disables Apply.
+- `normal_back_discard_restored_baseline`: first local Back leaves the draft and
+  Apply intact and exposes the complete localized polite live-region warning;
+  second Back returns Home; reopening Settings shows the original empty values.
+- `normal_recreation_retained_draft`: a real `Activity.recreate()` destroys the
+  old Activity, admits its replacement on the owned display, retains both
+  synthetic values, then permits Undo back to a clean baseline.
+- `normal_preferences_persisted_across_activity_relaunch`: enable request
+  notifications and invert the observed overlay preference; Apply must finish
+  and return Home; destroy/relaunch Activity and observe committed choices with
+  Apply disabled. Requests are never posted and overlay access is never granted.
+- `normal_batch_completed`: restore both preference values through ordinary
+  Apply, relaunch again, and observe clean persisted baseline/empty fields.
+
+The driver resolves target string resource IDs at runtime and uses current
+localized accessibility names, editor `hintText`, and checkable state through
+public Android interfaces. It rejects missing/ambiguous semantics. Scrolling
+uses only owned Android ScrollViews and their measured viewport; there are no
+English text, pixel-coordinate, color, library-class-name or private-member
+selectors. Async readiness/Apply/recreation use bounded condition waits. Field
+values, node trees and pixels are never emitted in receipts.
+
+## Explicit limits
+
+Back invokes the app's public `onBackPressed()` fallback locally; Android 16
+system/predictive Back remains untested. Set-text/click accessibility actions
+exercise actual app callbacks but are not real IME, TalkBack or physical touch
+evidence. The synthetic values are never applied as credentials. Secure windows
+on this non-secure virtual output are not a pixel-readability test.
+
+Relaunch destroys/recreates the Activity in the instrumented process: it is not
+process death or cold startup. Delayed/failed storage reads and late-Undo races
+are not deterministically injected. Hidden-provider validation, credential
+Reveal behavior, About, dialogs/popups, browser, permission screens, SAF,
+integrations, sessions, live requests, transport, transcript and performance
+are outside this first batch. No production readiness or council pass follows
+from this source or even a successful bounded run.
