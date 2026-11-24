@@ -5,7 +5,7 @@ use crate::{
         ProcessAction, ProcessError, ProcessFrame, ProcessInput, ProcessIo, ProcessOutput,
         ProcessResult,
     },
-    report::Report,
+    report::{McpResult, Report},
     submissions::Submissions,
     user_request::UserRequest,
 };
@@ -1909,21 +1909,11 @@ impl Hub {
         &mut self,
         id: &str,
         outcome: &str,
-        report: Option<Report>,
+        mut report: Option<Report>,
         process_generation: Option<u64>,
         process_start_failure: Option<ProcessStartFailure>,
         process_io_failure: Option<ProcessIoFailure>,
     ) -> Reply {
-        // The device route already caps the complete envelope at 32 KiB. Keep
-        // the same bound here so direct callers cannot exceed their reservation.
-        let result_bytes = report.as_ref()
-            .map_or(Ok(0), |report| {
-                serde_json::to_vec(report).map(|encoded| encoded.len())
-            })
-            .map_err(|_| StatusCode::BAD_REQUEST)?;
-        if result_bytes > JOB_RESULT_BYTES {
-            return Err(StatusCode::BAD_REQUEST);
-        }
         let j = self
             .jobs
             .iter_mut()
@@ -1965,6 +1955,27 @@ impl Hub {
             ) || cross_app_action(&j.action.action)
                 || cdp_mutating_action(&j.action.action)))
         {
+            return Err(StatusCode::BAD_REQUEST);
+        }
+        if let (
+            Some(request),
+            "completed",
+            Some(Report::McpResult(McpResult::Provider(result))),
+        ) = (&j.action.provider_request, outcome, &mut report)
+        {
+            result
+                .normalize_for_receipt(request)
+                .map_err(|_| StatusCode::BAD_REQUEST)?;
+        }
+        // The HTTP route caps the incoming envelope at 32 KiB. Charge the stored
+        // receipt after provider normalization, including on identical delivery retries.
+        let result_bytes = report
+            .as_ref()
+            .map_or(Ok(0), |report| {
+                serde_json::to_vec(report).map(|encoded| encoded.len())
+            })
+            .map_err(|_| StatusCode::BAD_REQUEST)?;
+        if result_bytes > JOB_RESULT_BYTES {
             return Err(StatusCode::BAD_REQUEST);
         }
         let valid_report = if let Some(file) = &j.action.file {

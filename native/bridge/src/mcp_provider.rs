@@ -120,31 +120,49 @@ pub enum ProviderError {
 
 impl ProviderResult {
     pub(crate) fn valid(&self, request: &ProviderRequest) -> bool {
-        bounded_json(self)
-            && match self {
-                Self::Ok { op, value } if *op == request.operation() => match op {
-                    ProviderOperation::Providers => valid_providers(value),
-                    ProviderOperation::Discover => valid_catalog(value),
-                    ProviderOperation::Plugins => match request {
-                        ProviderRequest::Plugins { mode, show_tools } => {
-                            valid_plugins(value, *mode, *show_tools)
-                        }
-                        _ => false,
-                    },
-                    ProviderOperation::RequestEnable => match request {
-                        ProviderRequest::RequestEnable { provider } => {
-                            value.len() == 2
-                                && value.get("provider").and_then(Value::as_str) == Some(provider)
-                                && value.get("enabled").and_then(Value::as_bool) == Some(true)
-                        }
-                        _ => false,
-                    },
-                    ProviderOperation::Tools => valid_tools(value),
-                    ProviderOperation::Call => valid_call(value),
+        bounded_json(self) && self.valid_shape(request)
+    }
+
+    /// Native serialization can be larger than the phone's JSON (for example E308 vs e+308).
+    /// Retain the exact native limit without turning malformed or mismatched reports into errors.
+    pub(crate) fn normalize_for_receipt(&mut self, request: &ProviderRequest) -> Result<(), ()> {
+        if !self.valid_shape(request) {
+            return Err(());
+        }
+        if !bounded_json(self) {
+            *self = Self::Error {
+                op: request.operation(),
+                error: ProviderError::ProviderResultTooLarge,
+            };
+        }
+        Ok(())
+    }
+
+    fn valid_shape(&self, request: &ProviderRequest) -> bool {
+        match self {
+            Self::Ok { op, value } if *op == request.operation() => match op {
+                ProviderOperation::Providers => valid_providers(value),
+                ProviderOperation::Discover => valid_catalog(value),
+                ProviderOperation::Plugins => match request {
+                    ProviderRequest::Plugins { mode, show_tools } => {
+                        valid_plugins(value, *mode, *show_tools)
+                    }
+                    _ => false,
                 },
-                Self::Error { op, .. } => *op == request.operation(),
-                _ => false,
-            }
+                ProviderOperation::RequestEnable => match request {
+                    ProviderRequest::RequestEnable { provider } => {
+                        value.len() == 2
+                            && value.get("provider").and_then(Value::as_str) == Some(provider)
+                            && value.get("enabled").and_then(Value::as_bool) == Some(true)
+                    }
+                    _ => false,
+                },
+                ProviderOperation::Tools => valid_tools(value),
+                ProviderOperation::Call => valid_call(value),
+            },
+            Self::Error { op, .. } => *op == request.operation(),
+            _ => false,
+        }
     }
 }
 
@@ -372,6 +390,137 @@ mod tests {
                 .as_object()
                 .unwrap()
                 .clone(),
+        }
+    }
+
+    pub(super) fn numeric_result_wire(
+        op: ProviderOperation,
+        numbers: &str,
+        padding: usize,
+    ) -> String {
+        let data = json!({
+            "examples":"__numeric_tokens__", "title":"literal 1.7976931348623157E308",
+            "description":"x".repeat(padding)
+        });
+        let value = match op {
+            ProviderOperation::Plugins => {
+                let mut row = plugin_row(PluginMode::Active, true);
+                row["tools"]["tools"][0]["inputSchema"] = data;
+                json!({"mode":"active", "providers":[row]})
+            }
+            ProviderOperation::Call => json!({
+                "resultType":"complete", "content":[], "structuredContent":data
+            }),
+            _ => unreachable!(),
+        };
+        json!({"op":op, "status":"ok", "value":value})
+            .to_string()
+            .replacen("\"__numeric_tokens__\"", &format!("[{numbers}]"), 1)
+    }
+
+    pub(super) fn java_boundary_wire(op: ProviderOperation) -> String {
+        let number = "1.7976931348623157E308";
+        let overhead = numeric_result_wire(op, number, 0).len();
+        let wire = numeric_result_wire(op, number, MAX_JSON_BYTES - overhead);
+        assert_eq!(wire.len(), MAX_JSON_BYTES);
+        let result: ProviderResult = serde_json::from_str(&wire).unwrap();
+        assert_eq!(
+            serde_json::to_vec(&result).unwrap().len(),
+            MAX_JSON_BYTES + 1
+        );
+        wire
+    }
+
+    #[test]
+    fn receipt_normalization_uses_actual_native_bytes_for_all_numeric_spellings() {
+        for request in [plugins(PluginMode::Active, true), call(json!({}))] {
+            for numbers in [
+                "1.7976931348623157E308",
+                "1.0E7,1.0E15,1.0E-4,-0,-0.0,18446744073709551616",
+                "1.7976931348623157E308,1.7976931348623157E308,1.234E20,0.00001",
+            ] {
+                let op = request.operation();
+                let empty: ProviderResult =
+                    serde_json::from_str(&numeric_result_wire(op, numbers, 0)).unwrap();
+                let overhead = serde_json::to_vec(&empty).unwrap().len();
+                for extra in [0, 1] {
+                    let wire = numeric_result_wire(op, numbers, MAX_JSON_BYTES - overhead + extra);
+                    let mut result: ProviderResult = serde_json::from_str(&wire).unwrap();
+                    let original = result.clone();
+                    assert_eq!(
+                        serde_json::to_vec(&result).unwrap().len(),
+                        MAX_JSON_BYTES + extra
+                    );
+                    assert_eq!(result.valid(&request), extra == 0);
+                    assert_eq!(result.normalize_for_receipt(&request), Ok(()));
+                    assert!(result.valid(&request));
+                    if extra == 0 {
+                        assert!(result == original); // String values containing E308 remain inert.
+                    } else {
+                        assert_eq!(
+                            serde_json::to_value(result).unwrap(),
+                            json!({
+                                "op":op, "status":"error", "error":"provider_result_too_large"
+                            })
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn java_limit_reports_expand_to_bounded_native_size_errors() {
+        for request in [plugins(PluginMode::Active, true), call(json!({}))] {
+            let mut result: ProviderResult =
+                serde_json::from_str(&java_boundary_wire(request.operation())).unwrap();
+            assert!(!result.valid(&request));
+            assert_eq!(result.normalize_for_receipt(&request), Ok(()));
+            assert!(result.valid(&request));
+            assert!(serde_json::to_vec(&result).unwrap().len() < MAX_JSON_BYTES);
+            assert_eq!(
+                serde_json::to_value(result).unwrap(),
+                json!({
+                    "op":request.operation(), "status":"error", "error":"provider_result_too_large"
+                })
+            );
+        }
+    }
+
+    #[test]
+    fn oversized_malformed_or_mismatched_reports_are_never_normalized() {
+        let request = plugins(PluginMode::Active, true);
+        let mut base: Value = serde_json::from_str(&numeric_result_wire(
+            ProviderOperation::Plugins,
+            "1.7976931348623157E308",
+            0,
+        ))
+        .unwrap();
+        base["value"]["providers"][0]["tools"]["tools"][0]["description"] =
+            json!("x".repeat(MAX_JSON_BYTES));
+        let mutations: [fn(&mut Value); 5] = [
+            |value| value["op"] = json!("call"),
+            |value| value["value"]["mode"] = json!("inactive"),
+            |value| value["value"]["providers"][0]["route_ref"] = json!("invalid"),
+            |value| value["value"]["providers"][0]["tools"]["tools"][0]["inputSchema"] = json!([]),
+            |value| value["value"]["providers"][0]["tools"]["nextCursor"] = json!(""),
+        ];
+        for mutate in mutations {
+            let mut value = base.clone();
+            mutate(&mut value);
+            let mut result: ProviderResult = serde_json::from_value(value).unwrap();
+            let original = result.clone();
+            assert!(serde_json::to_vec(&result).unwrap().len() > MAX_JSON_BYTES);
+            assert_eq!(result.normalize_for_receipt(&request), Err(()));
+            assert!(result == original);
+            assert!(!result.valid(&request));
+        }
+        for request in [
+            plugins(PluginMode::Active, false),
+            plugins(PluginMode::Inactive, false),
+        ] {
+            let mut result: ProviderResult = serde_json::from_value(base.clone()).unwrap();
+            assert_eq!(result.normalize_for_receipt(&request), Err(()));
         }
     }
 
@@ -864,15 +1013,195 @@ mod tests {
 
 #[cfg(test)]
 mod integration_tests {
-    use super::tests::{call, plugin_row};
+    use super::tests::{call, java_boundary_wire, numeric_result_wire, plugin_row};
     use super::*;
     use crate::report::Report;
     use crate::state::{AppControlAdmission, Continuations, Hub, allowed_action};
     use axum::http::StatusCode;
+    use axum::{Json, extract::State};
     use serde_json::json;
+    use std::sync::{Arc, Mutex};
 
     const PROVIDER: &str = "example.provider/example.provider.Service";
     const REF: &str = "0123456789abcdef0123456789abcdef";
+
+    async fn deliver_provider_result(
+        hub: &Arc<Mutex<Hub>>,
+        session: &Value,
+        id: &str,
+        outcome: &str,
+        wire: &str,
+    ) -> Result<Value, StatusCode> {
+        crate::phone(
+            State(hub.clone()),
+            "/phone/result".parse().unwrap(),
+            Json(json!({
+                "session":session, "id":id, "outcome":outcome,
+                "mcp_result":serde_json::from_str::<Value>(wire).unwrap()
+            })),
+        )
+        .await
+        .map(|reply| reply.0)
+    }
+
+    #[tokio::test]
+    async fn java_boundary_receipts_keep_pairing_proofs_and_idempotent_delivery() {
+        for request in [
+            ProviderRequest::Plugins {
+                mode: PluginMode::Active,
+                show_tools: true,
+            },
+            call(json!({})),
+        ] {
+            let hub = Arc::new(Mutex::new(Hub::default()));
+            let session = hub
+                .lock()
+                .unwrap()
+                .connect(
+                    vec!["android".into()],
+                    AppControlAdmission::Unadmitted,
+                    vec![],
+                    0,
+                )
+                .unwrap()["session"]
+                .clone();
+            let submitted = hub
+                .lock()
+                .unwrap()
+                .submit_provider(
+                    "owner",
+                    request.clone(),
+                    Continuations {
+                        receipt: true,
+                        ..Continuations::default()
+                    },
+                )
+                .unwrap();
+            let id = submitted["id"].as_str().unwrap();
+            let proof = submitted["receipt_proof"].as_str().unwrap();
+            let wire = java_boundary_wire(request.operation());
+            hub.lock().unwrap().poll();
+            assert_eq!(
+                deliver_provider_result(&hub, &session, id, "completed", &wire).await,
+                Err(StatusCode::CONFLICT)
+            );
+            hub.lock().unwrap().claim(id).unwrap();
+            assert_eq!(
+                deliver_provider_result(&hub, &session, id, "denied", &wire).await,
+                Err(StatusCode::BAD_REQUEST)
+            );
+            assert_eq!(
+                deliver_provider_result(&hub, &json!("foreign-session"), id, "completed", &wire)
+                    .await,
+                Err(StatusCode::UNAUTHORIZED)
+            );
+            for _ in 0..2 {
+                assert_eq!(
+                    deliver_provider_result(&hub, &session, id, "completed", &wire).await,
+                    Ok(json!({"ok":true}))
+                );
+            }
+            {
+                let h = hub.lock().unwrap();
+                assert!(h.connected());
+                assert!(h.receipt("other", id).is_err());
+                assert!(h.receipt_with_proof(id, "invalid").is_err());
+                let receipt = h.receipt_with_proof(id, proof).unwrap();
+                assert_eq!(receipt["outcome"], "completed");
+                assert_eq!(
+                    receipt["mcp_result"],
+                    json!({
+                        "op":request.operation(), "status":"error", "error":"provider_result_too_large"
+                    })
+                );
+                assert!(
+                    serde_json::to_vec(&receipt["mcp_result"]).unwrap().len() <= MAX_JSON_BYTES
+                );
+            }
+
+            // The same pairing can admit and complete another request after the bounded error.
+            let next = hub
+                .lock()
+                .unwrap()
+                .submit_provider("owner", request.clone(), Continuations::default())
+                .unwrap();
+            let next_id = next["id"].as_str().unwrap();
+            assert_eq!(hub.lock().unwrap().poll()["request"]["id"], next_id);
+            hub.lock().unwrap().claim(next_id).unwrap();
+            let small = numeric_result_wire(request.operation(), "1.0E7,-0.0", 0);
+            assert_eq!(
+                deliver_provider_result(&hub, &session, next_id, "completed", &small).await,
+                Ok(json!({"ok":true}))
+            );
+            assert_eq!(
+                hub.lock().unwrap().receipt("owner", next_id).unwrap()["mcp_result"]["status"],
+                "ok"
+            );
+
+            let cancelled = hub
+                .lock()
+                .unwrap()
+                .submit_provider("owner", request, Continuations::default())
+                .unwrap();
+            let cancelled_id = cancelled["id"].as_str().unwrap();
+            hub.lock()
+                .unwrap()
+                .cancel("owner", cancelled_id, None)
+                .unwrap();
+            assert_eq!(
+                deliver_provider_result(&hub, &session, cancelled_id, "completed", &wire).await,
+                Err(StatusCode::CONFLICT)
+            );
+            assert_eq!(
+                hub.lock().unwrap().receipt("owner", cancelled_id).unwrap()["outcome"],
+                "cancelled"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn oversized_malformed_phone_receipt_remains_rejected_and_uncommitted() {
+        let hub = Arc::new(Mutex::new(Hub::default()));
+        let session = hub
+            .lock()
+            .unwrap()
+            .connect(
+                vec!["android".into()],
+                AppControlAdmission::Unadmitted,
+                vec![],
+                0,
+            )
+            .unwrap()["session"]
+            .clone();
+        let submitted = hub
+            .lock()
+            .unwrap()
+            .submit_provider(
+                "owner",
+                ProviderRequest::Plugins {
+                    mode: PluginMode::Active,
+                    show_tools: true,
+                },
+                Continuations::default(),
+            )
+            .unwrap();
+        let id = submitted["id"].as_str().unwrap();
+        hub.lock().unwrap().poll();
+        hub.lock().unwrap().claim(id).unwrap();
+        let mut value: Value =
+            serde_json::from_str(&java_boundary_wire(ProviderOperation::Plugins)).unwrap();
+        value["value"]["providers"][0]["tools"]["nextCursor"] = json!("");
+        assert!(serde_json::to_vec(&value).unwrap().len() > MAX_JSON_BYTES);
+        assert_eq!(
+            deliver_provider_result(&hub, &session, id, "completed", &value.to_string()).await,
+            Err(StatusCode::BAD_REQUEST)
+        );
+        let h = hub.lock().unwrap();
+        let receipt = h.receipt("owner", id).unwrap();
+        assert_eq!(receipt["outcome"], "claimed");
+        assert!(receipt.get("mcp_result").is_none());
+        assert!(h.connected());
+    }
 
     #[test]
     fn plugin_jobs_keep_android_pairing_mode_binding_and_receipt_proofs() {
