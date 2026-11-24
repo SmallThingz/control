@@ -1,10 +1,15 @@
 # New frozen candidate: common-v8 artifact collection requirements
 
 **Collection/replay preparation only; new-candidate acceptance is pending.**
-Root froze Control **`5c64d65af2b6a039a06cbc12d9400651b2c29f99`** with NativeUI
-**`d3b0473b2ec7e329c43b22192d22bb4710e8bf36`**. The Git source manifest at that
-Control commit independently confirms this exact library pin. This replaces the
-earlier prospective `ae8` label; no new signed APK hash has been supplied here.
+Root's **final source freeze**, reported effective since **18:32**, is
+Control **`10707630765ddbe92544a5a4858d6809295f4015`** with NativeUI
+**`e17bec64e38a2d4f1758f993dc1199a57b321a1a`**. The Git source manifest at that
+Control commit independently confirms this exact library pin. This supersedes
+the earlier prospective 5c64/d3b binding. The library delta is solely the
+viewport-bounds test-fixture correction; both library `src/main` and Control
+`app/src/main` match the superseded binding. Root reports the production `ae8`
+implementation unchanged. This is a source freeze, **not a claim that an APK or
+completed build exists**; no new signed APK hash has been supplied here.
 
 Root selected the unchanged artifacts:
 
@@ -17,12 +22,15 @@ proof covers **67 reference records: 52 methods and 15 fields**, not 67 methods;
 45 had explicit typed inverses and 22 used the separately validated combined
 omission proof. Counts and both exact pairings must be recomputed in the new run.
 
-The exact collection requirements were sent to Pascal
+The earlier collection request was sent to Pascal
 `6b05d42f-8880-83ec-a450-8c63eee810ad` through `send_input`, submission
-`01a20ed3-d154-727f-afe6-4fabdb853eaa`. This is guidance for his already-authorized
+`01a20ed3-d154-727f-afe6-4fabdb853eaa`; its prospective freeze is superseded by
+the final freeze above. This is guidance for his already-authorized
 RD build, not a request to start another build. Root receives the same request
 through this shared sidecar; Pascal was also asked to relay it because root's
-agent identifier was not supplied to this thread.
+agent identifier was not supplied to this thread. The corrected final freeze
+and both full requirements paths were sent directly to the same Pascal agent in
+submission `01a20ed8-29d8-7769-888b-c5196ecc39ce`.
 
 ## Paths to preserve from the new RD build
 
@@ -55,7 +63,7 @@ pairing, public signer verification and APK/mapping R8 marker pairing. Capture
 the actual R8/toolchain version and binary hash. No private signing material is
 requested. This request does not initiate signing or select an APK in advance.
 
-The source receipt must bind `5c64d65…`, the full `d3b0473…` source pin, build
+The source receipt must bind `1070763…`, the full `e17bec6…` source pin, build
 arguments, before/after source inventory and completed exit/result. Preserve
 original failures if an attempt fails. A library test pass or source pin alone
 does not establish which app APK was built.
