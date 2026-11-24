@@ -18,7 +18,8 @@ spec = importlib.util.spec_from_file_location("observer_update", HERE / "observe
 p = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(p)
 C = dict(apk_sha256="a" * 64, apk_bytes=17, audit_sha256="b" * 64,
-         manifest_sha256="c" * 64, runner="dev.aicore.app.phone.qa.SyntheticPhysicalRunner")
+         manifest_sha256="c" * 64, signer_sha256="d" * 64,
+         runner="dev.aicore.app.phone.qa.SyntheticPhysicalRunner")
 
 
 class FakeAdb:
@@ -108,20 +109,22 @@ class ReplacementChecks(unittest.TestCase):
         run = lambda: p.execute(e, reader, C, profile, operation, self.state, lambda: fake)
         return e, fake, run
 
-    def test_pending_real_pins_hold_before_engine_state_or_network(self):
-        with patch.object(p, "engines", side_effect=AssertionError("must not load")), contextlib.redirect_stdout(io.StringIO()) as out:
+    def test_unbound_pins_hold_before_engine_state_or_network(self):
+        with patch.object(p, "CANDIDATE", None), patch.object(p, "engines", side_effect=AssertionError("must not load")), contextlib.redirect_stdout(io.StringIO()) as out:
             code = p.main(["check", "--state-dir", str(self.state), "--engine", str(ENGINE), "--audit-dir", str(self.root)])
         self.assertEqual(code, 1)
         self.assertIn("actual_signed_candidate_audit_pending", out.getvalue())
         self.assertFalse(self.state.exists())
 
-    def audit_fixture(self, *, cert=p.CERT, test_only=False, version=False, corrupt_manifest=False):
+    def audit_fixture(self, *, cert=p.CERT, test_only=False, version=False, corrupt_manifest=False,
+                      source=p.OBSERVER_SOURCE, target_source=p.TARGET_SOURCE):
         manifest = "E: manifest (line=2)\n" + ("    A: android:versionCode(0x0101021b)=(type 0x10)0x1\n" if version else "")
         signer = "Verifies\nNumber of signers: 1\nV3.0 Signer: certificate SHA-256 digest: " + cert + "\n"
         digest = lambda s: hashlib.sha256(s.encode()).hexdigest()
-        c = dict(C, manifest_sha256=digest(manifest))
+        c = dict(C, manifest_sha256=digest(manifest), signer_sha256=digest(signer))
         audit = dict(artifact_audit_pass=True, test_only_flag=test_only, package=p.OBSERVER, target_package=p.TARGET,
-                     runner=c["runner"], certificate_sha256=cert, source_commit=p.SOURCE, library_commit=p.LIBRARY,
+                     runner=c["runner"], certificate_sha256=cert, source_commit=source,
+                     target_source_commit=target_source, library_commit=p.LIBRARY,
                      manifest_sha256=c["manifest_sha256"], certificate_verification_sha256=digest(signer),
                      signed_apk=dict(sha256=c["apk_sha256"], bytes=c["apk_bytes"]), target_apk=dict(sha256=p.TARGET_SHA, unchanged=True))
         raw = json.dumps(audit)
@@ -136,6 +139,31 @@ class ReplacementChecks(unittest.TestCase):
         for changes in (dict(cert="0" * 64), dict(test_only=True), dict(version=True), dict(corrupt_manifest=True)):
             with self.subTest(changes=changes), patch.object(p, "CANDIDATE", self.audit_fixture(**changes)):
                 with self.assertRaises(ValueError): p.candidate(self.root)
+
+    def test_distinct_observer_and_target_revisions_required(self):
+        for changes in (dict(source=p.TARGET_SOURCE), dict(target_source=p.OBSERVER_SOURCE), dict(target_source=None)):
+            with self.subTest(changes=changes), patch.object(p, "CANDIDATE", self.audit_fixture(**changes)):
+                with self.assertRaisesRegex(ValueError, "candidate_audit_identity_mismatch"):
+                    p.candidate(self.root)
+
+    def test_actual_candidate_pins_and_split_provenance(self):
+        actual = HERE.parent / "control-usb-observer-e4-20261124"
+        c = p.candidate(actual)
+        self.assertEqual(c, p.CANDIDATE)
+        apk = (actual / "control-usb-observer.apk").read_bytes()
+        self.assertEqual(hashlib.sha256(apk).hexdigest(), c["apk_sha256"])
+        self.assertEqual(len(apk), c["apk_bytes"])
+        e, reader = p.engines(ENGINE)
+        profile = p.configure(e, c)
+        self.assertEqual(profile["observer_source_commit"], "dd3080a48a7a317eb1b7935ba13021ab46a8fe1a")
+        self.assertEqual(profile["target_source_commit"], "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9")
+        self.assertEqual(profile["library_commit"], "e17bec64e38a2d4f1758f993dc1199a57b321a1a")
+        self.assertEqual(e.HOST_APK.name, "control-physical-observer-a78a1dfa20f3.apk")
+        self.assertEqual(e.REMOTE_DIR, "/data/local/tmp/control-usb-physical-observer-a78a1dfa20f3")
+        self.assertEqual(e.INSTALL, ["/system/bin/pm", "install", "-r", "--user", "0", e.REMOTE_APK])
+        self.assertEqual(reader.QA, p.TARGET)
+        self.assertEqual(hashlib.sha256(ENGINE.read_bytes()).hexdigest(), p.ENGINE_SHA)
+        self.assertFalse(self.state.exists())
 
     def test_corrupt_engine_does_not_execute(self):
         f = self.root / "engine.py"
