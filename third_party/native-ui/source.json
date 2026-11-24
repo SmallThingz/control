@@ -1,5 +1,5 @@
 {
-  "base_commit": "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+  "base_commit": "a0e6cc74e6a5b16e4a4717e614d08aadab02ba88",
   "files": {
     "build.gradle": "4147c79c063f84801655405ddf01c2b223bcbb3a996266be972fba8ae46477ec",
     "gradle.properties": "b6675914bd7206b986e5d1a2418ac8500d3a806757afe64e9c57ce3f1dee4b7b",
@@ -211,7 +211,7 @@
     "src/main/kotlin/smallthingz/ui/components/NativeSpringFineSeekColorPalette.kt": "c1d0761acc5f68d06e7ee3750213bff2b668389bfe0fa91a262443fb9f54d5de",
     "src/main/kotlin/smallthingz/ui/components/NativeSpringFineSeekStyle.kt": "e90089d8403849cbc9793b84cc22b4347626aca78e4fc973f6e3adc794971bea",
     "src/main/kotlin/smallthingz/ui/components/NativeSpringFineSeekView.kt": "075166fa0b83554212048f160bc02aa35e8d3cac7e0a460fcf2b1f042b09c199",
-    "src/main/kotlin/smallthingz/ui/components/NativeStandardIconButtonView.kt": "99db018306a4197fa443392bf6154883c54c9688acfc085a80a4fb8c1a43eee0",
+    "src/main/kotlin/smallthingz/ui/components/NativeStandardIconButtonView.kt": "6af5ddc43a350be93053a5ecdc5409f95771f9b33f154029aced417f7ac3b8b7",
     "src/main/kotlin/smallthingz/ui/components/NativeStatusBarProtection.kt": "f81fd160cbe5e0398fe2b7e599123d24ebcd281b75b4ce88a07df71033fb50b1",
     "src/main/kotlin/smallthingz/ui/components/NativeSurface.kt": "f058a10df3dcb0cfc1f15e2120ffd4cb72b8b3018211da015e682a5d5be80340",
     "src/main/kotlin/smallthingz/ui/components/NativeTextFieldPlaceholder.kt": "ce15e25232ce97e8f09a626ae67809b6a1db591de6fd048815a7168a767132e3",
@@ -923,6 +923,7 @@
     "src/testHost/java/android/view/Choreographer.java": "c0280cf1306d26badf176eb34bb8c64dc76659b68fc2b15ad525be3364e97b7d",
     "src/testHost/kotlin/smallthingz/ui/platform/AndroidUiFrameClockHostTest.kt": "7b494a347ecbda314827c01e080dacc817129947ee52abfdde3e65c8f6b57f04",
     "src/testHost/kotlin/smallthingz/ui/unit/fontscaling/FontScaleConverterSnapshotHostTest.kt": "b738e26d23e4442002ddc2c9e9fac9bd4aa9348e9fa7cee2c7a72969d52be306",
+    "src/testIconBindHost/kotlin/StandardIconBindFixture.kt": "f0289726efecf0948fc635b934333c1cada86e3b6bc1101412debb70916fcca7",
     "src/testViewHost/kotlin/android/view/View.kt": "9921e40dad96c64488dec13a2a5ebcb22d7fdd3628a311dce4ca8fdcec7c70a0",
     "src/testViewHost/kotlin/smallthingz/ui/animation/ViewFrameLoopFixtureTest.kt": "af249a22d4ddd85329bff25d5d6ee03a7aa5a3ff3c5e7926395db46210a6963c"
   },
