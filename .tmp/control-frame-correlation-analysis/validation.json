@@ -1,0 +1,87 @@
+{
+  "kind": "offline_reader_preparation_only",
+  "recorded_utc": "2026-11-24T19:41:57.943436+00:00",
+  "git_head_at_validation": "faf6100908aa21373d486f586ce78f07b05e6bce",
+  "fixture_tests": {
+    "count": 15,
+    "exit_code": 0,
+    "scope": "synthetic SQLite schema and reader; no actual Trace Processor/trace",
+    "log": {
+      "path": ".tmp/control-frame-correlation-analysis/fixture-tests-final.log",
+      "bytes": 2055,
+      "sha256": "fa95d1ebcca2e14a533e3412b3d9f7b3a97f51427ba8ec8f3dfe0859ed4eaafb"
+    }
+  },
+  "pending_input_cli": {
+    "exit_code": 2,
+    "processor_invocations": 0,
+    "report": {
+      "path": ".tmp/control-frame-correlation-analysis/pending-check/report.json",
+      "bytes": 384,
+      "sha256": "92e3e54b6fd749a613df70f3613e9e57863cbfec577aa7feb78cf07d304b2743"
+    }
+  },
+  "local_inputs": [
+    {
+      "path": ".tmp/control-frame-correlation-minimal/PLAN.txt",
+      "bytes": 5452,
+      "sha256": "7d10f43975af40e16ada191406abd6ab4470a81b554fb606808d0bf45996ce6a"
+    },
+    {
+      "path": ".tmp/control-frame-correlation-minimal/frame-correlation.pbtxt",
+      "bytes": 884,
+      "sha256": "348286a7aa44a2278ad58d562184f641102513b4fbaae0d0ac42eea990c0cdaf"
+    },
+    {
+      "path": ".tmp/control-frame-correlation-minimal/capture.py",
+      "bytes": 9777,
+      "sha256": "776baf64eb263cef64986daa4eaa1c17fa662946ac41b531e6b1c6ad94999532"
+    },
+    {
+      "path": ".tmp/control-performance-campaign/first-failure/diagnosis.json",
+      "bytes": 8914,
+      "sha256": "8ff97723a199872f5e7bed9091f4a18be063d735610b79a6dfa9ca4214325683"
+    },
+    {
+      "path": ".tmp/control-performance-campaign/diagnostic-continuation/candidate-observations.json",
+      "bytes": 4864,
+      "sha256": "8b144d3320a635e771574e8d7a4db1a31f93060dfc25e1f2fc1b231e1c7481ee"
+    },
+    {
+      "path": ".tmp/control-performance-campaign/diagnostic-continuation/trace-preflight-failure.json",
+      "bytes": 484,
+      "sha256": "2f4ee3c9da5e58b1bad80255928a4da8dda85aba3a82ccd444f9654ca5ddafff"
+    },
+    {
+      "path": ".tmp/control-performance-campaign/extracted/control-perf-export-dknsae3b/summary.json",
+      "bytes": 6357,
+      "sha256": "4638648a38fd70293f95b7c169c299bb4b531abac8d5990eb6226517a919cf03"
+    },
+    {
+      "path": "docs/qa/20261124-control-app/performance/METRIC_ELIGIBILITY.md",
+      "bytes": 9042,
+      "sha256": "a64028e7f5932dc6f383bd8f71d5a74da994c544f0ec33e8a759d12ed496c630"
+    }
+  ],
+  "reader": {
+    "path": ".tmp/control-frame-correlation-analysis/analyze.py",
+    "bytes": 19045,
+    "sha256": "c164f17622880790fca02b20badd6407ce6c9dc95d318bf18a349b8bacca055c"
+  },
+  "sources": {
+    "path": ".tmp/control-frame-correlation-analysis/sources.json",
+    "bytes": 3190,
+    "sha256": "ec078ea2a0b889b7ee172b112e84deb8dd235366e82adf52d33f743cf6b1a5e0"
+  },
+  "actual_trace_analysis": false,
+  "device_or_rd_access": false,
+  "build_or_install": false,
+  "performance_pass": false,
+  "campaign_acceptance": false,
+  "current_blockers": [
+    "No actual trace/callback packet supplied to this reader",
+    "No existing v49.0 ELF processor identified; v59.1 downloader wrapper not executed",
+    "Actual same-attempt window/process-birth/layer ownership review remains required"
+  ],
+  "output_logical_bytes_before_this_receipt": 290929
+}

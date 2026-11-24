@@ -1,0 +1,74 @@
+[
+  {
+    "path": "frame_timeline_event_parser.cc",
+    "url": "https://raw.githubusercontent.com/google/perfetto/v49.0/src/trace_processor/importers/proto/frame_timeline_event_parser.cc",
+    "bytes": 23770,
+    "sha256": "c045b178e9073a45dc7d3e0c112eabc0e953951acbb8be4f6633230b646003e1"
+  },
+  {
+    "path": "slice_tables.py",
+    "url": "https://raw.githubusercontent.com/google/perfetto/v49.0/src/trace_processor/tables/slice_tables.py",
+    "bytes": 8262,
+    "sha256": "96a3b337e50b01953f72eec143b0697e79414eae424d2dc5a6b38488b9b3a6f5"
+  },
+  {
+    "path": "shell.cc",
+    "url": "https://raw.githubusercontent.com/google/perfetto/v49.0/src/trace_processor/trace_processor_shell.cc",
+    "bytes": 64857,
+    "sha256": "741acfb3f764f87f33c0eb2a1bb6f458bd08a635e697d8d2578ac2fedf843101"
+  },
+  {
+    "path": "metadata_tables.py",
+    "url": "https://raw.githubusercontent.com/google/perfetto/v49.0/src/trace_processor/tables/metadata_tables.py",
+    "bytes": 17822,
+    "sha256": "9e75a33a2e563bfb2aa870716efcf428e1e9efceb14d8dedf350d7cfd8be7b38"
+  },
+  {
+    "path": "CanvasContext.cpp",
+    "url": "https://raw.githubusercontent.com/aosp-mirror/platform_frameworks_base/android16-release/libs/hwui/renderthread/CanvasContext.cpp",
+    "bytes": 44641,
+    "sha256": "194cd8cce839d841888ac96e85b20cba9bf4cc141b94b702ce634b5feabdd10c"
+  },
+  {
+    "path": "views.sql",
+    "url": "https://raw.githubusercontent.com/google/perfetto/v49.0/src/trace_processor/perfetto_sql/stdlib/prelude/after_eof/views.sql",
+    "bytes": 9936,
+    "sha256": "412e18db45b952bdabcf38db13ac5fa08015b3f0be0352a32e21be10f775947d"
+  },
+  {
+    "path": "graphics_frame_event_parser.cc",
+    "url": "https://raw.githubusercontent.com/google/perfetto/v49.0/src/trace_processor/importers/proto/graphics_frame_event_parser.cc",
+    "bytes": 15670,
+    "sha256": "40e0c03a6978579334d8731cd6ebef1c6dcc3ceabe38c26535a3e8363867f4f0"
+  },
+  {
+    "path": "stats.h",
+    "url": "https://raw.githubusercontent.com/google/perfetto/v49.0/src/trace_processor/storage/stats.h",
+    "bytes": 38761,
+    "sha256": "53081e211e861f40690b13eef87d4691d0bb3f2bbb7e1298e5183c7fe9d208ae"
+  },
+  {
+    "path": "frame_timeline_event.proto",
+    "url": "https://raw.githubusercontent.com/google/perfetto/v49.0/protos/perfetto/trace/android/frame_timeline_event.proto",
+    "bytes": 7477,
+    "sha256": "f280327d71598671b58f221585de92a3b7c484485ddbd1fc0494e0b5abbacfd6"
+  },
+  {
+    "path": "builtin_clock.proto",
+    "url": "https://raw.githubusercontent.com/google/perfetto/v49.0/protos/perfetto/common/builtin_clock.proto",
+    "bytes": 1018,
+    "sha256": "52659c59a11dc888842a7a06fe56675cc3246776107f91a5f47424f90b4396f0"
+  },
+  {
+    "path": "track_tables.py",
+    "url": "https://raw.githubusercontent.com/google/perfetto/v49.0/src/trace_processor/tables/track_tables.py",
+    "bytes": 2241,
+    "sha256": "2053259051dd8650fba43f6f680b57c2c7a15be33e9d04cbf5994a1e23f0e3de"
+  },
+  {
+    "path": "trace_stats.proto",
+    "url": "https://raw.githubusercontent.com/google/perfetto/v49.0/protos/perfetto/common/trace_stats.proto",
+    "bytes": 9724,
+    "sha256": "890cfaf6b9c2ac5ca4e294b78b99c541f19d50e04276b6d0aa58a16bc52d4a4e"
+  }
+]
