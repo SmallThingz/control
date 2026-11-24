@@ -138,7 +138,7 @@ def bindings(fixture, admission, args, adapter):
     return dims
 
 
-def interface(fixture, dims, fixture_sha, nonce):
+def interface(fixture, dims, fixture_sha, nonce, selected_ime):
     floating = dict(version='external-floating-fresh-v3', nonce=nonce, reference_sha256=fixture_sha, **dims)
     params = {'class': CLASS, 'controlqa_mode': 'ime-smoke', 'controlqa_contract': 'control-physical-ime-v1',
               'controlqa_app_sha256': APP, 'controlqa_test_sha256': OBSERVER,
@@ -154,7 +154,8 @@ def interface(fixture, dims, fixture_sha, nonce):
                  physical_window_contract='external-floating-fresh-v3',
                  physical_launch_scope='external_new_task_fresh_instrumentation_process',
                  physical_floating_reference=params['controlqa_floating'], verified_app_sha256=APP,
-                 verified_test_sha256=OBSERVER, operator_source_revision=SOURCE, operator_library_revision=LIBRARY)
+                 verified_test_sha256=OBSERVER, operator_source_revision=SOURCE, operator_library_revision=LIBRARY,
+                 admitted_existing_ime=selected_ime)
     # IME does not accept/emit the performance-only controlqa_geometry argument.
     return dict(parameters=params, floating_reference=floating, armed_status=armed,
                 instrumentation_argv=argv + [RUNNER], probe_argv=helper + ['probe'] + tail,
@@ -229,7 +230,7 @@ def execute(args, io, wrapper, adapter, q, fd):
         private_bytes(fixture['manual_reference_path'], fixture['manual_reference_sha256'])
         jar = BASE / 'control-floating-launch-v2.jar'
         private_bytes(jar, JAR_SHA)
-        invocation = interface(fixture, dims, args.fixture_sha256, os.urandom(16).hex())
+        invocation = interface(fixture, dims, args.fixture_sha256, os.urandom(16).hex(), admission['selected_ime'])
         save('fixture.json', fixture); save('admission.json', admission); save('command.json', invocation)
         env = dict(os.environ)
         for key in ('LD_LIBRARY_PATH', 'LD_PRELOAD'):
@@ -325,7 +326,7 @@ def execute(args, io, wrapper, adapter, q, fd):
             evidence[name] = dict(q.digest_file(path), mode=oct(stat.S_IMODE(path.stat().st_mode)))
     save('summary.json', dict(exit_code=status, checks=checks, errors=errors, files=evidence,
          launch_consumed=bool(dispatcher and dispatcher.consumed), unknown=unknown,
-         root_reconciliation_required=bool(dispatched and not passed),
+         root_reconciliation_required=bool(unknown or (dispatched and not passed)),
          independent_visual_acceptance=False, continuous_isolation=False,
          scope='Actual IME binding plus synthetic app InputConnection checks; no performance or physical-key injection acceptance.'))
     return status

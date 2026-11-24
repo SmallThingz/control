@@ -1,0 +1,1625 @@
+{
+  "driver_revision": null,
+  "errors": 0,
+  "failures": 0,
+  "fixtures": {
+    "changed_armed_ime": {
+      "events": [
+        "save:fixture.json",
+        "save:admission.json",
+        "save:command.json",
+        "observe:A",
+        "save:before.json",
+        "reserve:probe-stdout.txt",
+        "reserve:probe-stderr.txt",
+        "probe",
+        "save:probe.json",
+        "observe:A",
+        "save:pre-dispatch.json",
+        "save:pre-dispatch-preservation.json",
+        "reserve:launch-stdout.txt",
+        "reserve:launch-stderr.txt",
+        "reserve:stdout.txt",
+        "reserve:stderr.txt",
+        "save:dispatch.json",
+        "instrumentation",
+        "save:helper-exits.json",
+        "save:exit.json",
+        "observe:A",
+        "save:after.json",
+        "save:preservation.json",
+        "save:summary.json"
+      ],
+      "exit_code": 1,
+      "receipts": {
+        "admission.json": {
+          "app_sha256": "090166fa97d7ee13b2a8c724ed3e2faa37e99625f55845d52bea5a277e09705a",
+          "attempt_name": "final-107-physical-ime-v8-synthetic",
+          "authorized": true,
+          "boot_id": "12345678-1234-1234-1234-123456789abc",
+          "empty_editors_verified": true,
+          "expires_wall_ms": 1795549024389,
+          "fixture_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "foreground_component": "example/.Activity",
+          "manual_fit_verified": true,
+          "not_before_wall_ms": 1795548964389,
+          "observer_sha256": "bf76b282748ace5f28b88cd596ad5b751209fe932db77121308736d45a6561cb",
+          "onboarding_complete_verified": true,
+          "rotation": 1,
+          "schema": "control-107-ime-admission-v1",
+          "selected_ime": "example.ime/.A"
+        },
+        "after.json": {
+          "errors": [],
+          "finished_wall_ms": 1795548965389,
+          "observer_uid": 10710,
+          "physical": {
+            "display_id": 0,
+            "foreground_component": "example/.Activity",
+            "ime_shown": false,
+            "recording": false,
+            "rotation": 1
+          },
+          "qa_tasks": [],
+          "selected_ime": "example.ime/.A",
+          "snapshot": {
+            "boot_id": "12345678-1234-1234-1234-123456789abc",
+            "listeners": [],
+            "qa": {
+              "uid": 10720
+            },
+            "qa_service": {
+              "present": false
+            }
+          },
+          "started_monotonic_ns": 43065085263987,
+          "started_wall_ms": 1795548964889
+        },
+        "before.json": {
+          "errors": [],
+          "finished_wall_ms": 1795548965389,
+          "observer_uid": 10710,
+          "physical": {
+            "display_id": 0,
+            "foreground_component": "example/.Activity",
+            "ime_shown": false,
+            "recording": false,
+            "rotation": 1
+          },
+          "qa_tasks": [],
+          "selected_ime": "example.ime/.A",
+          "snapshot": {
+            "boot_id": "12345678-1234-1234-1234-123456789abc",
+            "listeners": [],
+            "qa": {
+              "uid": 10720
+            },
+            "qa_service": {
+              "present": false
+            }
+          },
+          "started_monotonic_ns": 43065085263987,
+          "started_wall_ms": 1795548964889
+        },
+        "command.json": {
+          "armed_status": {
+            "admitted_existing_ime": "example.ime/.A",
+            "operator_library_revision": "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+            "operator_source_revision": "10707630765ddbe92544a5a4858d6809295f4015",
+            "physical_floating_reference": "{\"version\":\"external-floating-fresh-v3\",\"nonce\":\"c503d0b53a0db031ea527ae9f6f7b24c\",\"reference_sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"content_width_px\":1220,\"content_height_px\":1830,\"density_dpi\":464,\"rotation\":1,\"display_id\":0}",
+            "physical_launch_scope": "external_new_task_fresh_instrumentation_process",
+            "physical_window_contract": "external-floating-fresh-v3",
+            "qa_contract": "control-physical-ime-v1",
+            "qa_mode": "ime-smoke",
+            "qa_phase": "physical_float_launch_armed",
+            "qa_selection": "dev.aicore.app.phone.qa.ControlPhysicalImeSmokeTest",
+            "qa_target_package": "app.smallthingz.control.uiqa.cloud",
+            "verified_app_sha256": "090166fa97d7ee13b2a8c724ed3e2faa37e99625f55845d52bea5a277e09705a",
+            "verified_test_sha256": "bf76b282748ace5f28b88cd596ad5b751209fe932db77121308736d45a6561cb"
+          },
+          "floating_reference": {
+            "content_height_px": 1830,
+            "content_width_px": 1220,
+            "density_dpi": 464,
+            "display_id": 0,
+            "nonce": "c503d0b53a0db031ea527ae9f6f7b24c",
+            "reference_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "rotation": 1,
+            "version": "external-floating-fresh-v3"
+          },
+          "instrumentation_argv": [
+            "/system/bin/am",
+            "instrument",
+            "-w",
+            "-r",
+            "--user",
+            "0",
+            "-e",
+            "class",
+            "dev.aicore.app.phone.qa.ControlPhysicalImeSmokeTest",
+            "-e",
+            "controlqa_mode",
+            "ime-smoke",
+            "-e",
+            "controlqa_contract",
+            "control-physical-ime-v1",
+            "-e",
+            "controlqa_app_sha256",
+            "090166fa97d7ee13b2a8c724ed3e2faa37e99625f55845d52bea5a277e09705a",
+            "-e",
+            "controlqa_test_sha256",
+            "bf76b282748ace5f28b88cd596ad5b751209fe932db77121308736d45a6561cb",
+            "-e",
+            "controlqa_source_revision",
+            "10707630765ddbe92544a5a4858d6809295f4015",
+            "-e",
+            "controlqa_library_revision",
+            "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+            "-e",
+            "disableAnalytics",
+            "true",
+            "-e",
+            "controlqa_floating",
+            "{\"version\":\"external-floating-fresh-v3\",\"nonce\":\"c503d0b53a0db031ea527ae9f6f7b24c\",\"reference_sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"content_width_px\":1220,\"content_height_px\":1830,\"density_dpi\":464,\"rotation\":1,\"display_id\":0}",
+            "app.smallthingz.control.uiqa.cloud.test/dev.aicore.app.phone.qa.ControlPhysicalRunner"
+          ],
+          "launch_argv": [
+            "/system/bin/app_process",
+            "/system/bin",
+            "ControlFloatingLaunch",
+            "launch",
+            "c503d0b53a0db031ea527ae9f6f7b24c",
+            "0",
+            "0",
+            "1220",
+            "1830"
+          ],
+          "parameters": {
+            "class": "dev.aicore.app.phone.qa.ControlPhysicalImeSmokeTest",
+            "controlqa_app_sha256": "090166fa97d7ee13b2a8c724ed3e2faa37e99625f55845d52bea5a277e09705a",
+            "controlqa_contract": "control-physical-ime-v1",
+            "controlqa_floating": "{\"version\":\"external-floating-fresh-v3\",\"nonce\":\"c503d0b53a0db031ea527ae9f6f7b24c\",\"reference_sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"content_width_px\":1220,\"content_height_px\":1830,\"density_dpi\":464,\"rotation\":1,\"display_id\":0}",
+            "controlqa_library_revision": "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+            "controlqa_mode": "ime-smoke",
+            "controlqa_source_revision": "10707630765ddbe92544a5a4858d6809295f4015",
+            "controlqa_test_sha256": "bf76b282748ace5f28b88cd596ad5b751209fe932db77121308736d45a6561cb",
+            "disableAnalytics": "true"
+          },
+          "probe_argv": [
+            "/system/bin/app_process",
+            "/system/bin",
+            "ControlFloatingLaunch",
+            "probe",
+            "c503d0b53a0db031ea527ae9f6f7b24c",
+            "0",
+            "0",
+            "1220",
+            "1830"
+          ]
+        },
+        "dispatch.json": {
+          "argv": [
+            "/system/bin/am",
+            "instrument",
+            "-w",
+            "-r",
+            "--user",
+            "0",
+            "-e",
+            "class",
+            "dev.aicore.app.phone.qa.ControlPhysicalImeSmokeTest",
+            "-e",
+            "controlqa_mode",
+            "ime-smoke",
+            "-e",
+            "controlqa_contract",
+            "control-physical-ime-v1",
+            "-e",
+            "controlqa_app_sha256",
+            "090166fa97d7ee13b2a8c724ed3e2faa37e99625f55845d52bea5a277e09705a",
+            "-e",
+            "controlqa_test_sha256",
+            "bf76b282748ace5f28b88cd596ad5b751209fe932db77121308736d45a6561cb",
+            "-e",
+            "controlqa_source_revision",
+            "10707630765ddbe92544a5a4858d6809295f4015",
+            "-e",
+            "controlqa_library_revision",
+            "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+            "-e",
+            "disableAnalytics",
+            "true",
+            "-e",
+            "controlqa_floating",
+            "{\"version\":\"external-floating-fresh-v3\",\"nonce\":\"c503d0b53a0db031ea527ae9f6f7b24c\",\"reference_sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"content_width_px\":1220,\"content_height_px\":1830,\"density_dpi\":464,\"rotation\":1,\"display_id\":0}",
+            "app.smallthingz.control.uiqa.cloud.test/dev.aicore.app.phone.qa.ControlPhysicalRunner"
+          ],
+          "wall_ms": 1795548965390
+        },
+        "exit.json": {
+          "dispatched": true,
+          "errors": [
+            "ValueError",
+            "ValueError"
+          ],
+          "exit_code": 0,
+          "known": true,
+          "pid": 100,
+          "stdout_complete": true
+        },
+        "fixture.json": {
+          "app_sha256": "090166fa97d7ee13b2a8c724ed3e2faa37e99625f55845d52bea5a277e09705a",
+          "content_height_px": 1830,
+          "content_width_px": 1220,
+          "density_dpi": 464,
+          "display_id": 0,
+          "helper_sha256": "3a9b37d638a264ad6885de085af092ab3d44b8a0e8ed72ad1729aa64224a98a7",
+          "launch_rect": [
+            0,
+            0,
+            1220,
+            1830
+          ],
+          "library_revision": "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+          "manual_reference_path": "/data/local/tmp/control-qa-active-recovery-20261124/synthetic-reference",
+          "manual_reference_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "observer_sha256": "bf76b282748ace5f28b88cd596ad5b751209fe932db77121308736d45a6561cb",
+          "rotation": 1,
+          "schema": "control-107-ime-fixture-v1",
+          "source_revision": "10707630765ddbe92544a5a4858d6809295f4015"
+        },
+        "helper-exits.json": {
+          "probe": {
+            "dispatched": true,
+            "exit_code": 0,
+            "known": true,
+            "pid": 101
+          }
+        },
+        "pre-dispatch-preservation.json": {
+          "checks_passed": true
+        },
+        "pre-dispatch.json": {
+          "errors": [],
+          "finished_wall_ms": 1795548965389,
+          "observer_uid": 10710,
+          "physical": {
+            "display_id": 0,
+            "foreground_component": "example/.Activity",
+            "ime_shown": false,
+            "recording": false,
+            "rotation": 1
+          },
+          "qa_tasks": [],
+          "selected_ime": "example.ime/.A",
+          "snapshot": {
+            "boot_id": "12345678-1234-1234-1234-123456789abc",
+            "listeners": [],
+            "qa": {
+              "uid": 10720
+            },
+            "qa_service": {
+              "present": false
+            }
+          },
+          "started_monotonic_ns": 43065085263987,
+          "started_wall_ms": 1795548964889
+        },
+        "preservation.json": {
+          "checks_passed": true
+        },
+        "probe.json": {
+          "argv": [
+            "/system/bin/app_process",
+            "/system/bin",
+            "ControlFloatingLaunch",
+            "probe",
+            "c503d0b53a0db031ea527ae9f6f7b24c",
+            "0",
+            "0",
+            "1220",
+            "1830"
+          ],
+          "exit_code": 0
+        },
+        "summary.json": {
+          "checks": {
+            "app_input_connection_verified": true,
+            "cleanup": true,
+            "ime_bound_visible": true,
+            "launch_contract": true,
+            "named_junit_pass": true,
+            "observer_uid_preserved": true,
+            "preservation": true,
+            "selected_ime_preserved": true
+          },
+          "continuous_isolation": false,
+          "errors": [
+            "ValueError",
+            "ValueError"
+          ],
+          "exit_code": 1,
+          "files": {
+            "stderr.txt": {
+              "bytes": 0,
+              "mode": "0o600",
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "stdout.txt": {
+              "bytes": 2220,
+              "mode": "0o600",
+              "sha256": "c9cb8a8a6581d6401b66878dcbe355008fbbeb442be5635b36cf6cfd4bf24e23"
+            }
+          },
+          "independent_visual_acceptance": false,
+          "launch_consumed": false,
+          "root_reconciliation_required": true,
+          "scope": "Actual IME binding plus synthetic app InputConnection checks; no performance or physical-key injection acceptance.",
+          "unknown": false
+        }
+      },
+      "synthetic_outputs": {
+        "launch-stderr.txt": "",
+        "launch-stdout.txt": "",
+        "probe-stderr.txt": "",
+        "probe-stdout.txt": "{\"nonce\": \"c503d0b53a0db031ea527ae9f6f7b24c\", \"uid\": 0, \"mode\": \"probe\", \"display\": 0, \"windowing_mode\": 5, \"bounds\": \"0 0 1220 1830\", \"launched\": false}",
+        "stderr.txt": "",
+        "stdout.txt": "INSTRUMENTATION_STATUS: qa_phase=physical_float_launch_armed\nINSTRUMENTATION_STATUS: qa_mode=ime-smoke\nINSTRUMENTATION_STATUS: qa_selection=dev.aicore.app.phone.qa.ControlPhysicalImeSmokeTest\nINSTRUMENTATION_STATUS: qa_contract=control-physical-ime-v1\nINSTRUMENTATION_STATUS: qa_target_package=app.smallthingz.control.uiqa.cloud\nINSTRUMENTATION_STATUS: physical_window_contract=external-floating-fresh-v3\nINSTRUMENTATION_STATUS: physical_launch_scope=external_new_task_fresh_instrumentation_process\nINSTRUMENTATION_STATUS: physical_floating_reference={\"version\":\"external-floating-fresh-v3\",\"nonce\":\"c503d0b53a0db031ea527ae9f6f7b24c\",\"reference_sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"content_width_px\":1220,\"content_height_px\":1830,\"density_dpi\":464,\"rotation\":1,\"display_id\":0}\nINSTRUMENTATION_STATUS: verified_app_sha256=090166fa97d7ee13b2a8c724ed3e2faa37e99625f55845d52bea5a277e09705a\nINSTRUMENTATION_STATUS: verified_test_sha256=bf76b282748ace5f28b88cd596ad5b751209fe932db77121308736d45a6561cb\nINSTRUMENTATION_STATUS: operator_source_revision=10707630765ddbe92544a5a4858d6809295f4015\nINSTRUMENTATION_STATUS: operator_library_revision=e17bec64e38a2d4f1758f993dc1199a57b321a1a\nINSTRUMENTATION_STATUS: admitted_existing_ime=example.ime/.B\nINSTRUMENTATION_STATUS_CODE: 0\nINSTRUMENTATION_STATUS: class=dev.aicore.app.phone.qa.ControlPhysicalImeSmokeTest\nINSTRUMENTATION_STATUS: test=actualEmptySettingsEditorBindsExistingImeOnPhysicalDisplay\nINSTRUMENTATION_STATUS: numtests=1\nINSTRUMENTATION_STATUS: current=1\nINSTRUMENTATION_STATUS_CODE: 1\nINSTRUMENTATION_STATUS: class=dev.aicore.app.phone.qa.ControlPhysicalImeSmokeTest\nINSTRUMENTATION_STATUS: test=actualEmptySettingsEditorBindsExistingImeOnPhysicalDisplay\nINSTRUMENTATION_STATUS: numtests=1\nINSTRUMENTATION_STATUS: current=1\nINSTRUMENTATION_STATUS_CODE: 0\nINSTRUMENTATION_STATUS: qa_phase=physical_actual_editor_ime_bound_visible\nINSTRUMENTATION_STATUS_CODE: 0\nINSTRUMENTATION_STATUS: qa_phase=physical_app_input_connection_protocol_verified\nINSTRUMENTATION_STATUS_CODE: 0\nINSTRUMENTATION_RESULT: physical_cleanup_complete=true\nINSTRUMENTATION_RESULT: physical_launch_contract_complete=true\nOK (1 test)\nINSTRUMENTATION_CODE: -1\n"
+      }
+    },
+    "matching_armed_ime": {
+      "events": [
+        "save:fixture.json",
+        "save:admission.json",
+        "save:command.json",
+        "observe:A",
+        "save:before.json",
+        "reserve:probe-stdout.txt",
+        "reserve:probe-stderr.txt",
+        "probe",
+        "save:probe.json",
+        "observe:A",
+        "save:pre-dispatch.json",
+        "save:pre-dispatch-preservation.json",
+        "reserve:launch-stdout.txt",
+        "reserve:launch-stderr.txt",
+        "reserve:stdout.txt",
+        "reserve:stderr.txt",
+        "save:dispatch.json",
+        "instrumentation",
+        "launch",
+        "save:launch.json",
+        "save:helper-exits.json",
+        "save:exit.json",
+        "observe:A",
+        "save:after.json",
+        "save:preservation.json",
+        "save:summary.json"
+      ],
+      "exit_code": 0,
+      "receipts": {
+        "admission.json": {
+          "app_sha256": "090166fa97d7ee13b2a8c724ed3e2faa37e99625f55845d52bea5a277e09705a",
+          "attempt_name": "final-107-physical-ime-v8-synthetic",
+          "authorized": true,
+          "boot_id": "12345678-1234-1234-1234-123456789abc",
+          "empty_editors_verified": true,
+          "expires_wall_ms": 1795549024391,
+          "fixture_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "foreground_component": "example/.Activity",
+          "manual_fit_verified": true,
+          "not_before_wall_ms": 1795548964391,
+          "observer_sha256": "bf76b282748ace5f28b88cd596ad5b751209fe932db77121308736d45a6561cb",
+          "onboarding_complete_verified": true,
+          "rotation": 1,
+          "schema": "control-107-ime-admission-v1",
+          "selected_ime": "example.ime/.A"
+        },
+        "after.json": {
+          "errors": [],
+          "finished_wall_ms": 1795548965391,
+          "observer_uid": 10710,
+          "physical": {
+            "display_id": 0,
+            "foreground_component": "example/.Activity",
+            "ime_shown": false,
+            "recording": false,
+            "rotation": 1
+          },
+          "qa_tasks": [],
+          "selected_ime": "example.ime/.A",
+          "snapshot": {
+            "boot_id": "12345678-1234-1234-1234-123456789abc",
+            "listeners": [],
+            "qa": {
+              "uid": 10720
+            },
+            "qa_service": {
+              "present": false
+            }
+          },
+          "started_monotonic_ns": 43065086985803,
+          "started_wall_ms": 1795548964891
+        },
+        "before.json": {
+          "errors": [],
+          "finished_wall_ms": 1795548965391,
+          "observer_uid": 10710,
+          "physical": {
+            "display_id": 0,
+            "foreground_component": "example/.Activity",
+            "ime_shown": false,
+            "recording": false,
+            "rotation": 1
+          },
+          "qa_tasks": [],
+          "selected_ime": "example.ime/.A",
+          "snapshot": {
+            "boot_id": "12345678-1234-1234-1234-123456789abc",
+            "listeners": [],
+            "qa": {
+              "uid": 10720
+            },
+            "qa_service": {
+              "present": false
+            }
+          },
+          "started_monotonic_ns": 43065086985803,
+          "started_wall_ms": 1795548964891
+        },
+        "command.json": {
+          "armed_status": {
+            "admitted_existing_ime": "example.ime/.A",
+            "operator_library_revision": "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+            "operator_source_revision": "10707630765ddbe92544a5a4858d6809295f4015",
+            "physical_floating_reference": "{\"version\":\"external-floating-fresh-v3\",\"nonce\":\"5212c9e6df557821e3282e4fd9f2ba57\",\"reference_sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"content_width_px\":1220,\"content_height_px\":1830,\"density_dpi\":464,\"rotation\":1,\"display_id\":0}",
+            "physical_launch_scope": "external_new_task_fresh_instrumentation_process",
+            "physical_window_contract": "external-floating-fresh-v3",
+            "qa_contract": "control-physical-ime-v1",
+            "qa_mode": "ime-smoke",
+            "qa_phase": "physical_float_launch_armed",
+            "qa_selection": "dev.aicore.app.phone.qa.ControlPhysicalImeSmokeTest",
+            "qa_target_package": "app.smallthingz.control.uiqa.cloud",
+            "verified_app_sha256": "090166fa97d7ee13b2a8c724ed3e2faa37e99625f55845d52bea5a277e09705a",
+            "verified_test_sha256": "bf76b282748ace5f28b88cd596ad5b751209fe932db77121308736d45a6561cb"
+          },
+          "floating_reference": {
+            "content_height_px": 1830,
+            "content_width_px": 1220,
+            "density_dpi": 464,
+            "display_id": 0,
+            "nonce": "5212c9e6df557821e3282e4fd9f2ba57",
+            "reference_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "rotation": 1,
+            "version": "external-floating-fresh-v3"
+          },
+          "instrumentation_argv": [
+            "/system/bin/am",
+            "instrument",
+            "-w",
+            "-r",
+            "--user",
+            "0",
+            "-e",
+            "class",
+            "dev.aicore.app.phone.qa.ControlPhysicalImeSmokeTest",
+            "-e",
+            "controlqa_mode",
+            "ime-smoke",
+            "-e",
+            "controlqa_contract",
+            "control-physical-ime-v1",
+            "-e",
+            "controlqa_app_sha256",
+            "090166fa97d7ee13b2a8c724ed3e2faa37e99625f55845d52bea5a277e09705a",
+            "-e",
+            "controlqa_test_sha256",
+            "bf76b282748ace5f28b88cd596ad5b751209fe932db77121308736d45a6561cb",
+            "-e",
+            "controlqa_source_revision",
+            "10707630765ddbe92544a5a4858d6809295f4015",
+            "-e",
+            "controlqa_library_revision",
+            "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+            "-e",
+            "disableAnalytics",
+            "true",
+            "-e",
+            "controlqa_floating",
+            "{\"version\":\"external-floating-fresh-v3\",\"nonce\":\"5212c9e6df557821e3282e4fd9f2ba57\",\"reference_sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"content_width_px\":1220,\"content_height_px\":1830,\"density_dpi\":464,\"rotation\":1,\"display_id\":0}",
+            "app.smallthingz.control.uiqa.cloud.test/dev.aicore.app.phone.qa.ControlPhysicalRunner"
+          ],
+          "launch_argv": [
+            "/system/bin/app_process",
+            "/system/bin",
+            "ControlFloatingLaunch",
+            "launch",
+            "5212c9e6df557821e3282e4fd9f2ba57",
+            "0",
+            "0",
+            "1220",
+            "1830"
+          ],
+          "parameters": {
+            "class": "dev.aicore.app.phone.qa.ControlPhysicalImeSmokeTest",
+            "controlqa_app_sha256": "090166fa97d7ee13b2a8c724ed3e2faa37e99625f55845d52bea5a277e09705a",
+            "controlqa_contract": "control-physical-ime-v1",
+            "controlqa_floating": "{\"version\":\"external-floating-fresh-v3\",\"nonce\":\"5212c9e6df557821e3282e4fd9f2ba57\",\"reference_sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"content_width_px\":1220,\"content_height_px\":1830,\"density_dpi\":464,\"rotation\":1,\"display_id\":0}",
+            "controlqa_library_revision": "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+            "controlqa_mode": "ime-smoke",
+            "controlqa_source_revision": "10707630765ddbe92544a5a4858d6809295f4015",
+            "controlqa_test_sha256": "bf76b282748ace5f28b88cd596ad5b751209fe932db77121308736d45a6561cb",
+            "disableAnalytics": "true"
+          },
+          "probe_argv": [
+            "/system/bin/app_process",
+            "/system/bin",
+            "ControlFloatingLaunch",
+            "probe",
+            "5212c9e6df557821e3282e4fd9f2ba57",
+            "0",
+            "0",
+            "1220",
+            "1830"
+          ]
+        },
+        "dispatch.json": {
+          "argv": [
+            "/system/bin/am",
+            "instrument",
+            "-w",
+            "-r",
+            "--user",
+            "0",
+            "-e",
+            "class",
+            "dev.aicore.app.phone.qa.ControlPhysicalImeSmokeTest",
+            "-e",
+            "controlqa_mode",
+            "ime-smoke",
+            "-e",
+            "controlqa_contract",
+            "control-physical-ime-v1",
+            "-e",
+            "controlqa_app_sha256",
+            "090166fa97d7ee13b2a8c724ed3e2faa37e99625f55845d52bea5a277e09705a",
+            "-e",
+            "controlqa_test_sha256",
+            "bf76b282748ace5f28b88cd596ad5b751209fe932db77121308736d45a6561cb",
+            "-e",
+            "controlqa_source_revision",
+            "10707630765ddbe92544a5a4858d6809295f4015",
+            "-e",
+            "controlqa_library_revision",
+            "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+            "-e",
+            "disableAnalytics",
+            "true",
+            "-e",
+            "controlqa_floating",
+            "{\"version\":\"external-floating-fresh-v3\",\"nonce\":\"5212c9e6df557821e3282e4fd9f2ba57\",\"reference_sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"content_width_px\":1220,\"content_height_px\":1830,\"density_dpi\":464,\"rotation\":1,\"display_id\":0}",
+            "app.smallthingz.control.uiqa.cloud.test/dev.aicore.app.phone.qa.ControlPhysicalRunner"
+          ],
+          "wall_ms": 1795548965391
+        },
+        "exit.json": {
+          "dispatched": true,
+          "errors": [],
+          "exit_code": 0,
+          "known": true,
+          "pid": 100,
+          "stdout_complete": true
+        },
+        "fixture.json": {
+          "app_sha256": "090166fa97d7ee13b2a8c724ed3e2faa37e99625f55845d52bea5a277e09705a",
+          "content_height_px": 1830,
+          "content_width_px": 1220,
+          "density_dpi": 464,
+          "display_id": 0,
+          "helper_sha256": "3a9b37d638a264ad6885de085af092ab3d44b8a0e8ed72ad1729aa64224a98a7",
+          "launch_rect": [
+            0,
+            0,
+            1220,
+            1830
+          ],
+          "library_revision": "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+          "manual_reference_path": "/data/local/tmp/control-qa-active-recovery-20261124/synthetic-reference",
+          "manual_reference_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "observer_sha256": "bf76b282748ace5f28b88cd596ad5b751209fe932db77121308736d45a6561cb",
+          "rotation": 1,
+          "schema": "control-107-ime-fixture-v1",
+          "source_revision": "10707630765ddbe92544a5a4858d6809295f4015"
+        },
+        "helper-exits.json": {
+          "launch": {
+            "dispatched": true,
+            "exit_code": 0,
+            "known": true,
+            "pid": 101
+          },
+          "probe": {
+            "dispatched": true,
+            "exit_code": 0,
+            "known": true,
+            "pid": 101
+          }
+        },
+        "launch.json": {
+          "argv": [
+            "/system/bin/app_process",
+            "/system/bin",
+            "ControlFloatingLaunch",
+            "launch",
+            "5212c9e6df557821e3282e4fd9f2ba57",
+            "0",
+            "0",
+            "1220",
+            "1830"
+          ],
+          "exit_code": 0
+        },
+        "pre-dispatch-preservation.json": {
+          "checks_passed": true
+        },
+        "pre-dispatch.json": {
+          "errors": [],
+          "finished_wall_ms": 1795548965391,
+          "observer_uid": 10710,
+          "physical": {
+            "display_id": 0,
+            "foreground_component": "example/.Activity",
+            "ime_shown": false,
+            "recording": false,
+            "rotation": 1
+          },
+          "qa_tasks": [],
+          "selected_ime": "example.ime/.A",
+          "snapshot": {
+            "boot_id": "12345678-1234-1234-1234-123456789abc",
+            "listeners": [],
+            "qa": {
+              "uid": 10720
+            },
+            "qa_service": {
+              "present": false
+            }
+          },
+          "started_monotonic_ns": 43065086985803,
+          "started_wall_ms": 1795548964891
+        },
+        "preservation.json": {
+          "checks_passed": true
+        },
+        "probe.json": {
+          "argv": [
+            "/system/bin/app_process",
+            "/system/bin",
+            "ControlFloatingLaunch",
+            "probe",
+            "5212c9e6df557821e3282e4fd9f2ba57",
+            "0",
+            "0",
+            "1220",
+            "1830"
+          ],
+          "exit_code": 0
+        },
+        "summary.json": {
+          "checks": {
+            "app_input_connection_verified": true,
+            "cleanup": true,
+            "ime_bound_visible": true,
+            "launch_contract": true,
+            "named_junit_pass": true,
+            "observer_uid_preserved": true,
+            "preservation": true,
+            "selected_ime_preserved": true
+          },
+          "continuous_isolation": false,
+          "errors": [],
+          "exit_code": 0,
+          "files": {
+            "stderr.txt": {
+              "bytes": 0,
+              "mode": "0o600",
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "stdout.txt": {
+              "bytes": 2220,
+              "mode": "0o600",
+              "sha256": "1258ac05f503d6cbc8af6f3af21a736c85abbd2c6f4900835b87ae1432cf20b2"
+            }
+          },
+          "independent_visual_acceptance": false,
+          "launch_consumed": true,
+          "root_reconciliation_required": false,
+          "scope": "Actual IME binding plus synthetic app InputConnection checks; no performance or physical-key injection acceptance.",
+          "unknown": false
+        }
+      },
+      "synthetic_outputs": {
+        "launch-stderr.txt": "",
+        "launch-stdout.txt": "{\"nonce\": \"5212c9e6df557821e3282e4fd9f2ba57\", \"uid\": 0, \"mode\": \"launch\", \"display\": 0, \"windowing_mode\": 5, \"bounds\": \"0 0 1220 1830\", \"start_result\": 0}",
+        "probe-stderr.txt": "",
+        "probe-stdout.txt": "{\"nonce\": \"5212c9e6df557821e3282e4fd9f2ba57\", \"uid\": 0, \"mode\": \"probe\", \"display\": 0, \"windowing_mode\": 5, \"bounds\": \"0 0 1220 1830\", \"launched\": false}",
+        "stderr.txt": "",
+        "stdout.txt": "INSTRUMENTATION_STATUS: qa_phase=physical_float_launch_armed\nINSTRUMENTATION_STATUS: qa_mode=ime-smoke\nINSTRUMENTATION_STATUS: qa_selection=dev.aicore.app.phone.qa.ControlPhysicalImeSmokeTest\nINSTRUMENTATION_STATUS: qa_contract=control-physical-ime-v1\nINSTRUMENTATION_STATUS: qa_target_package=app.smallthingz.control.uiqa.cloud\nINSTRUMENTATION_STATUS: physical_window_contract=external-floating-fresh-v3\nINSTRUMENTATION_STATUS: physical_launch_scope=external_new_task_fresh_instrumentation_process\nINSTRUMENTATION_STATUS: physical_floating_reference={\"version\":\"external-floating-fresh-v3\",\"nonce\":\"5212c9e6df557821e3282e4fd9f2ba57\",\"reference_sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"content_width_px\":1220,\"content_height_px\":1830,\"density_dpi\":464,\"rotation\":1,\"display_id\":0}\nINSTRUMENTATION_STATUS: verified_app_sha256=090166fa97d7ee13b2a8c724ed3e2faa37e99625f55845d52bea5a277e09705a\nINSTRUMENTATION_STATUS: verified_test_sha256=bf76b282748ace5f28b88cd596ad5b751209fe932db77121308736d45a6561cb\nINSTRUMENTATION_STATUS: operator_source_revision=10707630765ddbe92544a5a4858d6809295f4015\nINSTRUMENTATION_STATUS: operator_library_revision=e17bec64e38a2d4f1758f993dc1199a57b321a1a\nINSTRUMENTATION_STATUS: admitted_existing_ime=example.ime/.A\nINSTRUMENTATION_STATUS_CODE: 0\nINSTRUMENTATION_STATUS: class=dev.aicore.app.phone.qa.ControlPhysicalImeSmokeTest\nINSTRUMENTATION_STATUS: test=actualEmptySettingsEditorBindsExistingImeOnPhysicalDisplay\nINSTRUMENTATION_STATUS: numtests=1\nINSTRUMENTATION_STATUS: current=1\nINSTRUMENTATION_STATUS_CODE: 1\nINSTRUMENTATION_STATUS: class=dev.aicore.app.phone.qa.ControlPhysicalImeSmokeTest\nINSTRUMENTATION_STATUS: test=actualEmptySettingsEditorBindsExistingImeOnPhysicalDisplay\nINSTRUMENTATION_STATUS: numtests=1\nINSTRUMENTATION_STATUS: current=1\nINSTRUMENTATION_STATUS_CODE: 0\nINSTRUMENTATION_STATUS: qa_phase=physical_actual_editor_ime_bound_visible\nINSTRUMENTATION_STATUS_CODE: 0\nINSTRUMENTATION_STATUS: qa_phase=physical_app_input_connection_protocol_verified\nINSTRUMENTATION_STATUS_CODE: 0\nINSTRUMENTATION_RESULT: physical_cleanup_complete=true\nINSTRUMENTATION_RESULT: physical_launch_contract_complete=true\nOK (1 test)\nINSTRUMENTATION_CODE: -1\n"
+      }
+    },
+    "missing_armed_ime": {
+      "events": [
+        "save:fixture.json",
+        "save:admission.json",
+        "save:command.json",
+        "observe:A",
+        "save:before.json",
+        "reserve:probe-stdout.txt",
+        "reserve:probe-stderr.txt",
+        "probe",
+        "save:probe.json",
+        "observe:A",
+        "save:pre-dispatch.json",
+        "save:pre-dispatch-preservation.json",
+        "reserve:launch-stdout.txt",
+        "reserve:launch-stderr.txt",
+        "reserve:stdout.txt",
+        "reserve:stderr.txt",
+        "save:dispatch.json",
+        "instrumentation",
+        "save:helper-exits.json",
+        "save:exit.json",
+        "observe:A",
+        "save:after.json",
+        "save:preservation.json",
+        "save:summary.json"
+      ],
+      "exit_code": 1,
+      "receipts": {
+        "admission.json": {
+          "app_sha256": "090166fa97d7ee13b2a8c724ed3e2faa37e99625f55845d52bea5a277e09705a",
+          "attempt_name": "final-107-physical-ime-v8-synthetic",
+          "authorized": true,
+          "boot_id": "12345678-1234-1234-1234-123456789abc",
+          "empty_editors_verified": true,
+          "expires_wall_ms": 1795549024392,
+          "fixture_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "foreground_component": "example/.Activity",
+          "manual_fit_verified": true,
+          "not_before_wall_ms": 1795548964392,
+          "observer_sha256": "bf76b282748ace5f28b88cd596ad5b751209fe932db77121308736d45a6561cb",
+          "onboarding_complete_verified": true,
+          "rotation": 1,
+          "schema": "control-107-ime-admission-v1",
+          "selected_ime": "example.ime/.A"
+        },
+        "after.json": {
+          "errors": [],
+          "finished_wall_ms": 1795548965392,
+          "observer_uid": 10710,
+          "physical": {
+            "display_id": 0,
+            "foreground_component": "example/.Activity",
+            "ime_shown": false,
+            "recording": false,
+            "rotation": 1
+          },
+          "qa_tasks": [],
+          "selected_ime": "example.ime/.A",
+          "snapshot": {
+            "boot_id": "12345678-1234-1234-1234-123456789abc",
+            "listeners": [],
+            "qa": {
+              "uid": 10720
+            },
+            "qa_service": {
+              "present": false
+            }
+          },
+          "started_monotonic_ns": 43065088139450,
+          "started_wall_ms": 1795548964892
+        },
+        "before.json": {
+          "errors": [],
+          "finished_wall_ms": 1795548965392,
+          "observer_uid": 10710,
+          "physical": {
+            "display_id": 0,
+            "foreground_component": "example/.Activity",
+            "ime_shown": false,
+            "recording": false,
+            "rotation": 1
+          },
+          "qa_tasks": [],
+          "selected_ime": "example.ime/.A",
+          "snapshot": {
+            "boot_id": "12345678-1234-1234-1234-123456789abc",
+            "listeners": [],
+            "qa": {
+              "uid": 10720
+            },
+            "qa_service": {
+              "present": false
+            }
+          },
+          "started_monotonic_ns": 43065088139450,
+          "started_wall_ms": 1795548964892
+        },
+        "command.json": {
+          "armed_status": {
+            "admitted_existing_ime": "example.ime/.A",
+            "operator_library_revision": "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+            "operator_source_revision": "10707630765ddbe92544a5a4858d6809295f4015",
+            "physical_floating_reference": "{\"version\":\"external-floating-fresh-v3\",\"nonce\":\"68b87ad51a3c34f2b0be5a7df0857d1b\",\"reference_sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"content_width_px\":1220,\"content_height_px\":1830,\"density_dpi\":464,\"rotation\":1,\"display_id\":0}",
+            "physical_launch_scope": "external_new_task_fresh_instrumentation_process",
+            "physical_window_contract": "external-floating-fresh-v3",
+            "qa_contract": "control-physical-ime-v1",
+            "qa_mode": "ime-smoke",
+            "qa_phase": "physical_float_launch_armed",
+            "qa_selection": "dev.aicore.app.phone.qa.ControlPhysicalImeSmokeTest",
+            "qa_target_package": "app.smallthingz.control.uiqa.cloud",
+            "verified_app_sha256": "090166fa97d7ee13b2a8c724ed3e2faa37e99625f55845d52bea5a277e09705a",
+            "verified_test_sha256": "bf76b282748ace5f28b88cd596ad5b751209fe932db77121308736d45a6561cb"
+          },
+          "floating_reference": {
+            "content_height_px": 1830,
+            "content_width_px": 1220,
+            "density_dpi": 464,
+            "display_id": 0,
+            "nonce": "68b87ad51a3c34f2b0be5a7df0857d1b",
+            "reference_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "rotation": 1,
+            "version": "external-floating-fresh-v3"
+          },
+          "instrumentation_argv": [
+            "/system/bin/am",
+            "instrument",
+            "-w",
+            "-r",
+            "--user",
+            "0",
+            "-e",
+            "class",
+            "dev.aicore.app.phone.qa.ControlPhysicalImeSmokeTest",
+            "-e",
+            "controlqa_mode",
+            "ime-smoke",
+            "-e",
+            "controlqa_contract",
+            "control-physical-ime-v1",
+            "-e",
+            "controlqa_app_sha256",
+            "090166fa97d7ee13b2a8c724ed3e2faa37e99625f55845d52bea5a277e09705a",
+            "-e",
+            "controlqa_test_sha256",
+            "bf76b282748ace5f28b88cd596ad5b751209fe932db77121308736d45a6561cb",
+            "-e",
+            "controlqa_source_revision",
+            "10707630765ddbe92544a5a4858d6809295f4015",
+            "-e",
+            "controlqa_library_revision",
+            "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+            "-e",
+            "disableAnalytics",
+            "true",
+            "-e",
+            "controlqa_floating",
+            "{\"version\":\"external-floating-fresh-v3\",\"nonce\":\"68b87ad51a3c34f2b0be5a7df0857d1b\",\"reference_sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"content_width_px\":1220,\"content_height_px\":1830,\"density_dpi\":464,\"rotation\":1,\"display_id\":0}",
+            "app.smallthingz.control.uiqa.cloud.test/dev.aicore.app.phone.qa.ControlPhysicalRunner"
+          ],
+          "launch_argv": [
+            "/system/bin/app_process",
+            "/system/bin",
+            "ControlFloatingLaunch",
+            "launch",
+            "68b87ad51a3c34f2b0be5a7df0857d1b",
+            "0",
+            "0",
+            "1220",
+            "1830"
+          ],
+          "parameters": {
+            "class": "dev.aicore.app.phone.qa.ControlPhysicalImeSmokeTest",
+            "controlqa_app_sha256": "090166fa97d7ee13b2a8c724ed3e2faa37e99625f55845d52bea5a277e09705a",
+            "controlqa_contract": "control-physical-ime-v1",
+            "controlqa_floating": "{\"version\":\"external-floating-fresh-v3\",\"nonce\":\"68b87ad51a3c34f2b0be5a7df0857d1b\",\"reference_sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"content_width_px\":1220,\"content_height_px\":1830,\"density_dpi\":464,\"rotation\":1,\"display_id\":0}",
+            "controlqa_library_revision": "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+            "controlqa_mode": "ime-smoke",
+            "controlqa_source_revision": "10707630765ddbe92544a5a4858d6809295f4015",
+            "controlqa_test_sha256": "bf76b282748ace5f28b88cd596ad5b751209fe932db77121308736d45a6561cb",
+            "disableAnalytics": "true"
+          },
+          "probe_argv": [
+            "/system/bin/app_process",
+            "/system/bin",
+            "ControlFloatingLaunch",
+            "probe",
+            "68b87ad51a3c34f2b0be5a7df0857d1b",
+            "0",
+            "0",
+            "1220",
+            "1830"
+          ]
+        },
+        "dispatch.json": {
+          "argv": [
+            "/system/bin/am",
+            "instrument",
+            "-w",
+            "-r",
+            "--user",
+            "0",
+            "-e",
+            "class",
+            "dev.aicore.app.phone.qa.ControlPhysicalImeSmokeTest",
+            "-e",
+            "controlqa_mode",
+            "ime-smoke",
+            "-e",
+            "controlqa_contract",
+            "control-physical-ime-v1",
+            "-e",
+            "controlqa_app_sha256",
+            "090166fa97d7ee13b2a8c724ed3e2faa37e99625f55845d52bea5a277e09705a",
+            "-e",
+            "controlqa_test_sha256",
+            "bf76b282748ace5f28b88cd596ad5b751209fe932db77121308736d45a6561cb",
+            "-e",
+            "controlqa_source_revision",
+            "10707630765ddbe92544a5a4858d6809295f4015",
+            "-e",
+            "controlqa_library_revision",
+            "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+            "-e",
+            "disableAnalytics",
+            "true",
+            "-e",
+            "controlqa_floating",
+            "{\"version\":\"external-floating-fresh-v3\",\"nonce\":\"68b87ad51a3c34f2b0be5a7df0857d1b\",\"reference_sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"content_width_px\":1220,\"content_height_px\":1830,\"density_dpi\":464,\"rotation\":1,\"display_id\":0}",
+            "app.smallthingz.control.uiqa.cloud.test/dev.aicore.app.phone.qa.ControlPhysicalRunner"
+          ],
+          "wall_ms": 1795548965392
+        },
+        "exit.json": {
+          "dispatched": true,
+          "errors": [
+            "ValueError",
+            "ValueError"
+          ],
+          "exit_code": 0,
+          "known": true,
+          "pid": 100,
+          "stdout_complete": true
+        },
+        "fixture.json": {
+          "app_sha256": "090166fa97d7ee13b2a8c724ed3e2faa37e99625f55845d52bea5a277e09705a",
+          "content_height_px": 1830,
+          "content_width_px": 1220,
+          "density_dpi": 464,
+          "display_id": 0,
+          "helper_sha256": "3a9b37d638a264ad6885de085af092ab3d44b8a0e8ed72ad1729aa64224a98a7",
+          "launch_rect": [
+            0,
+            0,
+            1220,
+            1830
+          ],
+          "library_revision": "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+          "manual_reference_path": "/data/local/tmp/control-qa-active-recovery-20261124/synthetic-reference",
+          "manual_reference_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "observer_sha256": "bf76b282748ace5f28b88cd596ad5b751209fe932db77121308736d45a6561cb",
+          "rotation": 1,
+          "schema": "control-107-ime-fixture-v1",
+          "source_revision": "10707630765ddbe92544a5a4858d6809295f4015"
+        },
+        "helper-exits.json": {
+          "probe": {
+            "dispatched": true,
+            "exit_code": 0,
+            "known": true,
+            "pid": 101
+          }
+        },
+        "pre-dispatch-preservation.json": {
+          "checks_passed": true
+        },
+        "pre-dispatch.json": {
+          "errors": [],
+          "finished_wall_ms": 1795548965392,
+          "observer_uid": 10710,
+          "physical": {
+            "display_id": 0,
+            "foreground_component": "example/.Activity",
+            "ime_shown": false,
+            "recording": false,
+            "rotation": 1
+          },
+          "qa_tasks": [],
+          "selected_ime": "example.ime/.A",
+          "snapshot": {
+            "boot_id": "12345678-1234-1234-1234-123456789abc",
+            "listeners": [],
+            "qa": {
+              "uid": 10720
+            },
+            "qa_service": {
+              "present": false
+            }
+          },
+          "started_monotonic_ns": 43065088139450,
+          "started_wall_ms": 1795548964892
+        },
+        "preservation.json": {
+          "checks_passed": true
+        },
+        "probe.json": {
+          "argv": [
+            "/system/bin/app_process",
+            "/system/bin",
+            "ControlFloatingLaunch",
+            "probe",
+            "68b87ad51a3c34f2b0be5a7df0857d1b",
+            "0",
+            "0",
+            "1220",
+            "1830"
+          ],
+          "exit_code": 0
+        },
+        "summary.json": {
+          "checks": {
+            "app_input_connection_verified": true,
+            "cleanup": true,
+            "ime_bound_visible": true,
+            "launch_contract": true,
+            "named_junit_pass": true,
+            "observer_uid_preserved": true,
+            "preservation": true,
+            "selected_ime_preserved": true
+          },
+          "continuous_isolation": false,
+          "errors": [
+            "ValueError",
+            "ValueError"
+          ],
+          "exit_code": 1,
+          "files": {
+            "stderr.txt": {
+              "bytes": 0,
+              "mode": "0o600",
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "stdout.txt": {
+              "bytes": 2159,
+              "mode": "0o600",
+              "sha256": "78829100b3ce42fe2cd9244959e04683cb184476099fa0681dede7c4bc3a6af1"
+            }
+          },
+          "independent_visual_acceptance": false,
+          "launch_consumed": false,
+          "root_reconciliation_required": true,
+          "scope": "Actual IME binding plus synthetic app InputConnection checks; no performance or physical-key injection acceptance.",
+          "unknown": false
+        }
+      },
+      "synthetic_outputs": {
+        "launch-stderr.txt": "",
+        "launch-stdout.txt": "",
+        "probe-stderr.txt": "",
+        "probe-stdout.txt": "{\"nonce\": \"68b87ad51a3c34f2b0be5a7df0857d1b\", \"uid\": 0, \"mode\": \"probe\", \"display\": 0, \"windowing_mode\": 5, \"bounds\": \"0 0 1220 1830\", \"launched\": false}",
+        "stderr.txt": "",
+        "stdout.txt": "INSTRUMENTATION_STATUS: qa_phase=physical_float_launch_armed\nINSTRUMENTATION_STATUS: qa_mode=ime-smoke\nINSTRUMENTATION_STATUS: qa_selection=dev.aicore.app.phone.qa.ControlPhysicalImeSmokeTest\nINSTRUMENTATION_STATUS: qa_contract=control-physical-ime-v1\nINSTRUMENTATION_STATUS: qa_target_package=app.smallthingz.control.uiqa.cloud\nINSTRUMENTATION_STATUS: physical_window_contract=external-floating-fresh-v3\nINSTRUMENTATION_STATUS: physical_launch_scope=external_new_task_fresh_instrumentation_process\nINSTRUMENTATION_STATUS: physical_floating_reference={\"version\":\"external-floating-fresh-v3\",\"nonce\":\"68b87ad51a3c34f2b0be5a7df0857d1b\",\"reference_sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"content_width_px\":1220,\"content_height_px\":1830,\"density_dpi\":464,\"rotation\":1,\"display_id\":0}\nINSTRUMENTATION_STATUS: verified_app_sha256=090166fa97d7ee13b2a8c724ed3e2faa37e99625f55845d52bea5a277e09705a\nINSTRUMENTATION_STATUS: verified_test_sha256=bf76b282748ace5f28b88cd596ad5b751209fe932db77121308736d45a6561cb\nINSTRUMENTATION_STATUS: operator_source_revision=10707630765ddbe92544a5a4858d6809295f4015\nINSTRUMENTATION_STATUS: operator_library_revision=e17bec64e38a2d4f1758f993dc1199a57b321a1a\nINSTRUMENTATION_STATUS_CODE: 0\nINSTRUMENTATION_STATUS: class=dev.aicore.app.phone.qa.ControlPhysicalImeSmokeTest\nINSTRUMENTATION_STATUS: test=actualEmptySettingsEditorBindsExistingImeOnPhysicalDisplay\nINSTRUMENTATION_STATUS: numtests=1\nINSTRUMENTATION_STATUS: current=1\nINSTRUMENTATION_STATUS_CODE: 1\nINSTRUMENTATION_STATUS: class=dev.aicore.app.phone.qa.ControlPhysicalImeSmokeTest\nINSTRUMENTATION_STATUS: test=actualEmptySettingsEditorBindsExistingImeOnPhysicalDisplay\nINSTRUMENTATION_STATUS: numtests=1\nINSTRUMENTATION_STATUS: current=1\nINSTRUMENTATION_STATUS_CODE: 0\nINSTRUMENTATION_STATUS: qa_phase=physical_actual_editor_ime_bound_visible\nINSTRUMENTATION_STATUS_CODE: 0\nINSTRUMENTATION_STATUS: qa_phase=physical_app_input_connection_protocol_verified\nINSTRUMENTATION_STATUS_CODE: 0\nINSTRUMENTATION_RESULT: physical_cleanup_complete=true\nINSTRUMENTATION_RESULT: physical_launch_contract_complete=true\nOK (1 test)\nINSTRUMENTATION_CODE: -1\n"
+      }
+    },
+    "probe_spawn_unknown": {
+      "events": [
+        "save:fixture.json",
+        "save:admission.json",
+        "save:command.json",
+        "observe:A",
+        "save:before.json",
+        "reserve:probe-stdout.txt",
+        "reserve:probe-stderr.txt",
+        "probe",
+        "save:helper-exits.json",
+        "save:exit.json",
+        "observe:A",
+        "save:after.json",
+        "save:preservation.json",
+        "save:summary.json"
+      ],
+      "exit_code": 3,
+      "receipts": {
+        "admission.json": {
+          "app_sha256": "090166fa97d7ee13b2a8c724ed3e2faa37e99625f55845d52bea5a277e09705a",
+          "attempt_name": "final-107-physical-ime-v8-synthetic",
+          "authorized": true,
+          "boot_id": "12345678-1234-1234-1234-123456789abc",
+          "empty_editors_verified": true,
+          "expires_wall_ms": 1795549024393,
+          "fixture_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "foreground_component": "example/.Activity",
+          "manual_fit_verified": true,
+          "not_before_wall_ms": 1795548964393,
+          "observer_sha256": "bf76b282748ace5f28b88cd596ad5b751209fe932db77121308736d45a6561cb",
+          "onboarding_complete_verified": true,
+          "rotation": 1,
+          "schema": "control-107-ime-admission-v1",
+          "selected_ime": "example.ime/.A"
+        },
+        "after.json": {
+          "errors": [],
+          "finished_wall_ms": 1795548965393,
+          "observer_uid": 10710,
+          "physical": {
+            "display_id": 0,
+            "foreground_component": "example/.Activity",
+            "ime_shown": false,
+            "recording": false,
+            "rotation": 1
+          },
+          "qa_tasks": [],
+          "selected_ime": "example.ime/.A",
+          "snapshot": {
+            "boot_id": "12345678-1234-1234-1234-123456789abc",
+            "listeners": [],
+            "qa": {
+              "uid": 10720
+            },
+            "qa_service": {
+              "present": false
+            }
+          },
+          "started_monotonic_ns": 43065089190673,
+          "started_wall_ms": 1795548964893
+        },
+        "before.json": {
+          "errors": [],
+          "finished_wall_ms": 1795548965393,
+          "observer_uid": 10710,
+          "physical": {
+            "display_id": 0,
+            "foreground_component": "example/.Activity",
+            "ime_shown": false,
+            "recording": false,
+            "rotation": 1
+          },
+          "qa_tasks": [],
+          "selected_ime": "example.ime/.A",
+          "snapshot": {
+            "boot_id": "12345678-1234-1234-1234-123456789abc",
+            "listeners": [],
+            "qa": {
+              "uid": 10720
+            },
+            "qa_service": {
+              "present": false
+            }
+          },
+          "started_monotonic_ns": 43065089190673,
+          "started_wall_ms": 1795548964893
+        },
+        "command.json": {
+          "armed_status": {
+            "admitted_existing_ime": "example.ime/.A",
+            "operator_library_revision": "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+            "operator_source_revision": "10707630765ddbe92544a5a4858d6809295f4015",
+            "physical_floating_reference": "{\"version\":\"external-floating-fresh-v3\",\"nonce\":\"92ad4cad143984c55604ed1b8149b4b6\",\"reference_sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"content_width_px\":1220,\"content_height_px\":1830,\"density_dpi\":464,\"rotation\":1,\"display_id\":0}",
+            "physical_launch_scope": "external_new_task_fresh_instrumentation_process",
+            "physical_window_contract": "external-floating-fresh-v3",
+            "qa_contract": "control-physical-ime-v1",
+            "qa_mode": "ime-smoke",
+            "qa_phase": "physical_float_launch_armed",
+            "qa_selection": "dev.aicore.app.phone.qa.ControlPhysicalImeSmokeTest",
+            "qa_target_package": "app.smallthingz.control.uiqa.cloud",
+            "verified_app_sha256": "090166fa97d7ee13b2a8c724ed3e2faa37e99625f55845d52bea5a277e09705a",
+            "verified_test_sha256": "bf76b282748ace5f28b88cd596ad5b751209fe932db77121308736d45a6561cb"
+          },
+          "floating_reference": {
+            "content_height_px": 1830,
+            "content_width_px": 1220,
+            "density_dpi": 464,
+            "display_id": 0,
+            "nonce": "92ad4cad143984c55604ed1b8149b4b6",
+            "reference_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "rotation": 1,
+            "version": "external-floating-fresh-v3"
+          },
+          "instrumentation_argv": [
+            "/system/bin/am",
+            "instrument",
+            "-w",
+            "-r",
+            "--user",
+            "0",
+            "-e",
+            "class",
+            "dev.aicore.app.phone.qa.ControlPhysicalImeSmokeTest",
+            "-e",
+            "controlqa_mode",
+            "ime-smoke",
+            "-e",
+            "controlqa_contract",
+            "control-physical-ime-v1",
+            "-e",
+            "controlqa_app_sha256",
+            "090166fa97d7ee13b2a8c724ed3e2faa37e99625f55845d52bea5a277e09705a",
+            "-e",
+            "controlqa_test_sha256",
+            "bf76b282748ace5f28b88cd596ad5b751209fe932db77121308736d45a6561cb",
+            "-e",
+            "controlqa_source_revision",
+            "10707630765ddbe92544a5a4858d6809295f4015",
+            "-e",
+            "controlqa_library_revision",
+            "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+            "-e",
+            "disableAnalytics",
+            "true",
+            "-e",
+            "controlqa_floating",
+            "{\"version\":\"external-floating-fresh-v3\",\"nonce\":\"92ad4cad143984c55604ed1b8149b4b6\",\"reference_sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"content_width_px\":1220,\"content_height_px\":1830,\"density_dpi\":464,\"rotation\":1,\"display_id\":0}",
+            "app.smallthingz.control.uiqa.cloud.test/dev.aicore.app.phone.qa.ControlPhysicalRunner"
+          ],
+          "launch_argv": [
+            "/system/bin/app_process",
+            "/system/bin",
+            "ControlFloatingLaunch",
+            "launch",
+            "92ad4cad143984c55604ed1b8149b4b6",
+            "0",
+            "0",
+            "1220",
+            "1830"
+          ],
+          "parameters": {
+            "class": "dev.aicore.app.phone.qa.ControlPhysicalImeSmokeTest",
+            "controlqa_app_sha256": "090166fa97d7ee13b2a8c724ed3e2faa37e99625f55845d52bea5a277e09705a",
+            "controlqa_contract": "control-physical-ime-v1",
+            "controlqa_floating": "{\"version\":\"external-floating-fresh-v3\",\"nonce\":\"92ad4cad143984c55604ed1b8149b4b6\",\"reference_sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"content_width_px\":1220,\"content_height_px\":1830,\"density_dpi\":464,\"rotation\":1,\"display_id\":0}",
+            "controlqa_library_revision": "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+            "controlqa_mode": "ime-smoke",
+            "controlqa_source_revision": "10707630765ddbe92544a5a4858d6809295f4015",
+            "controlqa_test_sha256": "bf76b282748ace5f28b88cd596ad5b751209fe932db77121308736d45a6561cb",
+            "disableAnalytics": "true"
+          },
+          "probe_argv": [
+            "/system/bin/app_process",
+            "/system/bin",
+            "ControlFloatingLaunch",
+            "probe",
+            "92ad4cad143984c55604ed1b8149b4b6",
+            "0",
+            "0",
+            "1220",
+            "1830"
+          ]
+        },
+        "exit.json": {
+          "dispatched": false,
+          "errors": [
+            "OSError"
+          ],
+          "exit_code": null,
+          "known": false,
+          "pid": null,
+          "stdout_complete": false
+        },
+        "fixture.json": {
+          "app_sha256": "090166fa97d7ee13b2a8c724ed3e2faa37e99625f55845d52bea5a277e09705a",
+          "content_height_px": 1830,
+          "content_width_px": 1220,
+          "density_dpi": 464,
+          "display_id": 0,
+          "helper_sha256": "3a9b37d638a264ad6885de085af092ab3d44b8a0e8ed72ad1729aa64224a98a7",
+          "launch_rect": [
+            0,
+            0,
+            1220,
+            1830
+          ],
+          "library_revision": "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+          "manual_reference_path": "/data/local/tmp/control-qa-active-recovery-20261124/synthetic-reference",
+          "manual_reference_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "observer_sha256": "bf76b282748ace5f28b88cd596ad5b751209fe932db77121308736d45a6561cb",
+          "rotation": 1,
+          "schema": "control-107-ime-fixture-v1",
+          "source_revision": "10707630765ddbe92544a5a4858d6809295f4015"
+        },
+        "helper-exits.json": {
+          "probe": {
+            "dispatched": true,
+            "exit_code": null,
+            "known": false,
+            "pid": null
+          }
+        },
+        "preservation.json": {
+          "checks_passed": true
+        },
+        "summary.json": {
+          "checks": {
+            "observer_uid_preserved": true,
+            "preservation": true,
+            "selected_ime_preserved": true
+          },
+          "continuous_isolation": false,
+          "errors": [
+            "OSError"
+          ],
+          "exit_code": 3,
+          "files": {},
+          "independent_visual_acceptance": false,
+          "launch_consumed": false,
+          "root_reconciliation_required": true,
+          "scope": "Actual IME binding plus synthetic app InputConnection checks; no performance or physical-key injection acceptance.",
+          "unknown": true
+        }
+      },
+      "synthetic_outputs": {
+        "probe-stderr.txt": "",
+        "probe-stdout.txt": ""
+      }
+    },
+    "probe_wait_unknown": {
+      "events": [
+        "save:fixture.json",
+        "save:admission.json",
+        "save:command.json",
+        "observe:A",
+        "save:before.json",
+        "reserve:probe-stdout.txt",
+        "reserve:probe-stderr.txt",
+        "probe",
+        "save:helper-exits.json",
+        "save:exit.json",
+        "observe:A",
+        "save:after.json",
+        "save:preservation.json",
+        "save:summary.json"
+      ],
+      "exit_code": 3,
+      "receipts": {
+        "admission.json": {
+          "app_sha256": "090166fa97d7ee13b2a8c724ed3e2faa37e99625f55845d52bea5a277e09705a",
+          "attempt_name": "final-107-physical-ime-v8-synthetic",
+          "authorized": true,
+          "boot_id": "12345678-1234-1234-1234-123456789abc",
+          "empty_editors_verified": true,
+          "expires_wall_ms": 1795549024393,
+          "fixture_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "foreground_component": "example/.Activity",
+          "manual_fit_verified": true,
+          "not_before_wall_ms": 1795548964393,
+          "observer_sha256": "bf76b282748ace5f28b88cd596ad5b751209fe932db77121308736d45a6561cb",
+          "onboarding_complete_verified": true,
+          "rotation": 1,
+          "schema": "control-107-ime-admission-v1",
+          "selected_ime": "example.ime/.A"
+        },
+        "after.json": {
+          "errors": [],
+          "finished_wall_ms": 1795548965393,
+          "observer_uid": 10710,
+          "physical": {
+            "display_id": 0,
+            "foreground_component": "example/.Activity",
+            "ime_shown": false,
+            "recording": false,
+            "rotation": 1
+          },
+          "qa_tasks": [],
+          "selected_ime": "example.ime/.A",
+          "snapshot": {
+            "boot_id": "12345678-1234-1234-1234-123456789abc",
+            "listeners": [],
+            "qa": {
+              "uid": 10720
+            },
+            "qa_service": {
+              "present": false
+            }
+          },
+          "started_monotonic_ns": 43065089912854,
+          "started_wall_ms": 1795548964893
+        },
+        "before.json": {
+          "errors": [],
+          "finished_wall_ms": 1795548965393,
+          "observer_uid": 10710,
+          "physical": {
+            "display_id": 0,
+            "foreground_component": "example/.Activity",
+            "ime_shown": false,
+            "recording": false,
+            "rotation": 1
+          },
+          "qa_tasks": [],
+          "selected_ime": "example.ime/.A",
+          "snapshot": {
+            "boot_id": "12345678-1234-1234-1234-123456789abc",
+            "listeners": [],
+            "qa": {
+              "uid": 10720
+            },
+            "qa_service": {
+              "present": false
+            }
+          },
+          "started_monotonic_ns": 43065089912854,
+          "started_wall_ms": 1795548964893
+        },
+        "command.json": {
+          "armed_status": {
+            "admitted_existing_ime": "example.ime/.A",
+            "operator_library_revision": "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+            "operator_source_revision": "10707630765ddbe92544a5a4858d6809295f4015",
+            "physical_floating_reference": "{\"version\":\"external-floating-fresh-v3\",\"nonce\":\"193ec469ae5ef7c5a62e8a5e71fad580\",\"reference_sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"content_width_px\":1220,\"content_height_px\":1830,\"density_dpi\":464,\"rotation\":1,\"display_id\":0}",
+            "physical_launch_scope": "external_new_task_fresh_instrumentation_process",
+            "physical_window_contract": "external-floating-fresh-v3",
+            "qa_contract": "control-physical-ime-v1",
+            "qa_mode": "ime-smoke",
+            "qa_phase": "physical_float_launch_armed",
+            "qa_selection": "dev.aicore.app.phone.qa.ControlPhysicalImeSmokeTest",
+            "qa_target_package": "app.smallthingz.control.uiqa.cloud",
+            "verified_app_sha256": "090166fa97d7ee13b2a8c724ed3e2faa37e99625f55845d52bea5a277e09705a",
+            "verified_test_sha256": "bf76b282748ace5f28b88cd596ad5b751209fe932db77121308736d45a6561cb"
+          },
+          "floating_reference": {
+            "content_height_px": 1830,
+            "content_width_px": 1220,
+            "density_dpi": 464,
+            "display_id": 0,
+            "nonce": "193ec469ae5ef7c5a62e8a5e71fad580",
+            "reference_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "rotation": 1,
+            "version": "external-floating-fresh-v3"
+          },
+          "instrumentation_argv": [
+            "/system/bin/am",
+            "instrument",
+            "-w",
+            "-r",
+            "--user",
+            "0",
+            "-e",
+            "class",
+            "dev.aicore.app.phone.qa.ControlPhysicalImeSmokeTest",
+            "-e",
+            "controlqa_mode",
+            "ime-smoke",
+            "-e",
+            "controlqa_contract",
+            "control-physical-ime-v1",
+            "-e",
+            "controlqa_app_sha256",
+            "090166fa97d7ee13b2a8c724ed3e2faa37e99625f55845d52bea5a277e09705a",
+            "-e",
+            "controlqa_test_sha256",
+            "bf76b282748ace5f28b88cd596ad5b751209fe932db77121308736d45a6561cb",
+            "-e",
+            "controlqa_source_revision",
+            "10707630765ddbe92544a5a4858d6809295f4015",
+            "-e",
+            "controlqa_library_revision",
+            "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+            "-e",
+            "disableAnalytics",
+            "true",
+            "-e",
+            "controlqa_floating",
+            "{\"version\":\"external-floating-fresh-v3\",\"nonce\":\"193ec469ae5ef7c5a62e8a5e71fad580\",\"reference_sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"content_width_px\":1220,\"content_height_px\":1830,\"density_dpi\":464,\"rotation\":1,\"display_id\":0}",
+            "app.smallthingz.control.uiqa.cloud.test/dev.aicore.app.phone.qa.ControlPhysicalRunner"
+          ],
+          "launch_argv": [
+            "/system/bin/app_process",
+            "/system/bin",
+            "ControlFloatingLaunch",
+            "launch",
+            "193ec469ae5ef7c5a62e8a5e71fad580",
+            "0",
+            "0",
+            "1220",
+            "1830"
+          ],
+          "parameters": {
+            "class": "dev.aicore.app.phone.qa.ControlPhysicalImeSmokeTest",
+            "controlqa_app_sha256": "090166fa97d7ee13b2a8c724ed3e2faa37e99625f55845d52bea5a277e09705a",
+            "controlqa_contract": "control-physical-ime-v1",
+            "controlqa_floating": "{\"version\":\"external-floating-fresh-v3\",\"nonce\":\"193ec469ae5ef7c5a62e8a5e71fad580\",\"reference_sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"content_width_px\":1220,\"content_height_px\":1830,\"density_dpi\":464,\"rotation\":1,\"display_id\":0}",
+            "controlqa_library_revision": "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+            "controlqa_mode": "ime-smoke",
+            "controlqa_source_revision": "10707630765ddbe92544a5a4858d6809295f4015",
+            "controlqa_test_sha256": "bf76b282748ace5f28b88cd596ad5b751209fe932db77121308736d45a6561cb",
+            "disableAnalytics": "true"
+          },
+          "probe_argv": [
+            "/system/bin/app_process",
+            "/system/bin",
+            "ControlFloatingLaunch",
+            "probe",
+            "193ec469ae5ef7c5a62e8a5e71fad580",
+            "0",
+            "0",
+            "1220",
+            "1830"
+          ]
+        },
+        "exit.json": {
+          "dispatched": false,
+          "errors": [
+            "KeyboardInterrupt"
+          ],
+          "exit_code": null,
+          "known": false,
+          "pid": null,
+          "stdout_complete": false
+        },
+        "fixture.json": {
+          "app_sha256": "090166fa97d7ee13b2a8c724ed3e2faa37e99625f55845d52bea5a277e09705a",
+          "content_height_px": 1830,
+          "content_width_px": 1220,
+          "density_dpi": 464,
+          "display_id": 0,
+          "helper_sha256": "3a9b37d638a264ad6885de085af092ab3d44b8a0e8ed72ad1729aa64224a98a7",
+          "launch_rect": [
+            0,
+            0,
+            1220,
+            1830
+          ],
+          "library_revision": "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+          "manual_reference_path": "/data/local/tmp/control-qa-active-recovery-20261124/synthetic-reference",
+          "manual_reference_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "observer_sha256": "bf76b282748ace5f28b88cd596ad5b751209fe932db77121308736d45a6561cb",
+          "rotation": 1,
+          "schema": "control-107-ime-fixture-v1",
+          "source_revision": "10707630765ddbe92544a5a4858d6809295f4015"
+        },
+        "helper-exits.json": {
+          "probe": {
+            "dispatched": true,
+            "exit_code": null,
+            "known": false,
+            "pid": 101
+          }
+        },
+        "preservation.json": {
+          "checks_passed": true
+        },
+        "summary.json": {
+          "checks": {
+            "observer_uid_preserved": true,
+            "preservation": true,
+            "selected_ime_preserved": true
+          },
+          "continuous_isolation": false,
+          "errors": [
+            "KeyboardInterrupt"
+          ],
+          "exit_code": 3,
+          "files": {},
+          "independent_visual_acceptance": false,
+          "launch_consumed": false,
+          "root_reconciliation_required": true,
+          "scope": "Actual IME binding plus synthetic app InputConnection checks; no performance or physical-key injection acceptance.",
+          "unknown": true
+        }
+      },
+      "synthetic_outputs": {
+        "probe-stderr.txt": "",
+        "probe-stdout.txt": "{\"nonce\": \"193ec469ae5ef7c5a62e8a5e71fad580\", \"uid\": 0, \"mode\": \"probe\", \"display\": 0, \"windowing_mode\": 5, \"bounds\": \"0 0 1220 1830\", \"launched\": false}"
+      }
+    }
+  },
+  "hashes": {
+    "adapter": "f07dfda6c5a4a8818d23d78dd5f72c4a27df266fef8dfcfcdd7451e4aecdadad",
+    "driver": "885681acfdec4c49657cf5e0d6036e9b03be922326d75468600c3e8e6436e24f",
+    "harness": "7d4ad39028cdd442bf5e37cbb3f399778e64acb97b88a960ee49df285f1c9cb9",
+    "wrapper": "3d9d79bfdad22577d50716e648bc742840449b39b971c4028695b306729b6264"
+  },
+  "passed": true,
+  "schema": "control-107-ime-driver-guard-regressions-v1",
+  "scope": "Offline mocks only; no Android calls/child processes, app builds or runtime acceptance. Baseline lookup uses local Git.",
+  "tests_run": 5
+}
