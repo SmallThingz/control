@@ -174,7 +174,10 @@ internal class PhoneMcpProviderSettings(
             rows[provider.id] = (previous[provider.id] ?: ProviderRow(provider)).also {
                 it.provider = provider
                 it.label = provider.label.trim().ifEmpty { provider.packageName }
-                it.detail = if (duplicates.getValue(provider.label to provider.packageName) > 1) provider.id else provider.packageName
+                val identity = if (duplicates.getValue(provider.label to provider.packageName) > 1) provider.id else provider.packageName
+                it.detail = withPhoneIntegrationDescription(identity, provider.description) { description ->
+                    activity.getString(R.string.rc_mcp_provider_description, description)
+                }
             }
         }
     }

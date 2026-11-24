@@ -69,6 +69,7 @@
     <string name="rc_mcp_approval_notification">इंटीग्रेशन का अनुरोध लंबित है। समीक्षा करने के लिए Control खोलें।</string>
     <string name="rc_mcp_provider_waiting">प्रदाता की अनुमति का इंतज़ार है</string>
     <string name="rc_mcp_provider_enabled_locally">Control में चालू है</string>
+    <string name="rc_mcp_provider_description">इस इंटीग्रेशन द्वारा दिया गया विवरण (Control ने इसकी पुष्टि नहीं की है): %1$s</string>
     <string name="rc_mcp_provider_denied">प्रदाता चालू करने से पहले अनुमति चाहिए।</string>
     <string name="rc_mcp_provider_consent_in_app">प्रदाता ऐप में Control को अनुमति दें, फिर कोशिश करें।</string>
     <string name="rc_mcp_provider_changed">प्रदाता बदल गया। पहुँच सत्यापित करने के लिए उसे फिर चालू करें।</string>

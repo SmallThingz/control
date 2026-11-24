@@ -101,6 +101,7 @@
     <string name="rc_mcp_approval_notification">Bir entegrasyon isteği bekliyor. İncelemek için control uygulamasını açın.</string>
     <string name="rc_mcp_provider_waiting">Sağlayıcı izni bekleniyor</string>
     <string name="rc_mcp_provider_enabled_locally">control içinde etkinleştirildi</string>
+    <string name="rc_mcp_provider_description">Bu entegrasyonun sağladığı açıklama (Control tarafından doğrulanmamıştır): %1$s</string>
     <string name="rc_mcp_provider_denied">Bu sağlayıcıyı etkinleştirmek için önce izin verilmesi gerekiyor.</string>
     <string name="rc_mcp_provider_consent_in_app">Sağlayıcı uygulamasında control için erişim verip yeniden deneyin.</string>
     <string name="rc_mcp_provider_changed">Sağlayıcı değişti. Erişimi doğrulamak için yeniden açın.</string>

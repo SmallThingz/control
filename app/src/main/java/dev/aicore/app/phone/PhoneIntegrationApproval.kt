@@ -9,6 +9,7 @@ import dev.aicore.app.phone.mcp.AndroidMcpClient
 import dev.aicore.app.phone.mcp.AndroidMcpEnableRequest
 import dev.aicore.app.phone.mcp.AndroidMcpException
 import dev.aicore.app.phone.mcp.AndroidMcpIntegration
+import dev.aicore.app.phone.mcp.normalizeAndroidMcpDescription
 import smallthingz.ui.reverb.ReverbConfirmationSheet
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
@@ -61,7 +62,10 @@ internal class PhoneIntegrationApproval(private val activity: Activity, private 
         val title = activity.getString(R.string.rc_mcp_approval_title)
         val label = offer.provider.label.filterNot { it.isISOControl() || Character.getType(it) == Character.FORMAT.toInt() }
             .take(64)
-        val message = activity.getString(R.string.rc_mcp_approval_body, label, offer.provider.id)
+        val disclosure = activity.getString(R.string.rc_mcp_approval_body, label, offer.provider.id)
+        val message = withPhoneIntegrationDescription(disclosure, offer.provider.description) { description ->
+            activity.getString(R.string.rc_mcp_provider_description, description)
+        }
         fun respond(accept: Boolean) {
             if (displayed !== offer || !visible()) return
             val prompt = dialog
@@ -210,6 +214,16 @@ internal class PhoneIntegrationApproval(private val activity: Activity, private 
         private const val CONSENT_REQUEST_MASK = 0x03ff
         private var nextConsentCode = 0
     }
+}
+
+/** Provider text stays plain, attributed data after Control's disclosure or installed identity. */
+internal fun withPhoneIntegrationDescription(
+    content: String,
+    description: String,
+    attribute: (String) -> String,
+): String {
+    val normalized = normalizeAndroidMcpDescription(description)
+    return if (normalized.isEmpty()) content else "$content\n\n${attribute(normalized)}"
 }
 
 /** Runs a claimed approval once, after the host window regains focus. */

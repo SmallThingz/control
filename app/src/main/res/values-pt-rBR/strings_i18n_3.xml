@@ -36,6 +36,7 @@
     <string name="rc_mcp_provider_denied">O provedor requer permissão antes de ser ativado.</string>
     <string name="rc_mcp_provider_disable_failed">Não foi possível desativar este provedor.</string>
     <string name="rc_mcp_provider_enabled_locally">Ativado no control</string>
+    <string name="rc_mcp_provider_description">Descrição fornecida por esta integração (não verificada pelo Control): %1$s</string>
     <string name="rc_mcp_provider_unavailable">O provedor está indisponível.</string>
     <string name="rc_mcp_provider_waiting">Aguardando permissão do provedor</string>
     <string name="rc_mcp_providers_empty">Nenhum provedor MCP compatível encontrado.</string>

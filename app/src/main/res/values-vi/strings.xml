@@ -267,6 +267,7 @@
     <string name="rc_mcp_approval_notification">Một yêu cầu tích hợp đang chờ. Mở Control để xem xét.</string>
     <string name="rc_mcp_provider_waiting">Đang chờ quyền từ nhà cung cấp</string>
     <string name="rc_mcp_provider_enabled_locally">Đã bật trong Control</string>
+    <string name="rc_mcp_provider_description">Mô tả do tiện ích tích hợp này cung cấp (chưa được Control xác minh): %1$s</string>
     <string name="rc_mcp_provider_denied">Nhà cung cấp yêu cầu cấp quyền trước khi bật.</string>
     <string name="rc_mcp_provider_consent_in_app">Cấp quyền truy cập cho Control trong ứng dụng nhà cung cấp rồi thử lại.</string>
     <string name="rc_mcp_provider_changed">Nhà cung cấp đã thay đổi. Bật lại để xác minh quyền truy cập.</string>
