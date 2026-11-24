@@ -1,0 +1,16 @@
+ORIGINAL_COLLISION code=25600 approvalOwns=true
+.E
+Time: 0.006
+There was 1 failure:
+1) settingsLaunch9217PassesTheApprovalFirstResultGate(dev.aicore.app.phone.PhoneProviderConsentRequestCodesTest)
+java.lang.AssertionError: expected:<41984> but was:<25600>
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotEquals(Assert.java:835)
+	at org.junit.Assert.assertEquals(Assert.java:120)
+	at org.junit.Assert.assertEquals(Assert.java:146)
+	at dev.aicore.app.phone.PhoneProviderConsentRequestCodesTest.settingsLaunch9217PassesTheApprovalFirstResultGate(PhoneProviderConsentRequestCodesTest.kt:13)
+
+FAILURES!!!
+Tests run: 1,  Failures: 1
+
+NEGATIVE_COUNTS tests=1 failures=1 ignored=0

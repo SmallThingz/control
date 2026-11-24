@@ -1,0 +1,363 @@
+{
+  "artifacts": {
+    "OriginalCollisionCase.kt": {
+      "bytes": 872,
+      "sha256": "81da6d4b7e9f823a09b0575a12969e716dd226ce6f8a4ed90eb45ba359681e20"
+    },
+    "OriginalRangeRequestCodes.kt": {
+      "bytes": 1159,
+      "sha256": "83bd5b7ef01bf88b4c6b6f2c296a4c2aca927c2e8bd4623363089c45f57e3157"
+    },
+    "PhoneProviderConsentRequestCodes.kt": {
+      "bytes": 1159,
+      "sha256": "7e337852147e0e981e4fd4fc2f42ef2aac226d7e259063c074b9db832fe8803a"
+    },
+    "PhoneProviderConsentRequestCodesTest.kt": {
+      "bytes": 3705,
+      "sha256": "c80ddcc7924e1f990dbd14b30ed158058baacf2401e4ceabfc341915b572d897"
+    },
+    "java-version.command.json": {
+      "bytes": 283,
+      "sha256": "bf7c49ab06867ceee54887d013274242547629f6ad1db82844f020811b49382f"
+    },
+    "java-version.result.json": {
+      "bytes": 518,
+      "sha256": "ca4bd65b066fa403b33247b8ee8b2749f56b0099c694119d5f1f2dc440d98aaa"
+    },
+    "java-version.stderr.log": {
+      "bytes": 205,
+      "sha256": "8a710a5f14701a0b8dd97ae64ae9e2e7951078fe036190b0b59d37a51fb9ef7c"
+    },
+    "java-version.stdout.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "negative-case.command.json": {
+      "bytes": 944,
+      "sha256": "671f4fd26e496434324e5e5afd0d0a8d74f73598e7a77a213f2e20ed6e07e391"
+    },
+    "negative-case.result.json": {
+      "bytes": 1179,
+      "sha256": "d843f7e03ec938896b20653d427971fd6958235c87da7c9156fede151d3b08ac"
+    },
+    "negative-case.stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "negative-case.stdout.log": {
+      "bytes": 695,
+      "sha256": "801c549f552f0a1af27ce265d8007dd9d794bfae6c7990a8cb9270bfcaf91893"
+    },
+    "negative-classes.command.json": {
+      "bytes": 2317,
+      "sha256": "38d08777747b6d34296d20dc4db17b2657bb6e3e9d6d5f04e285c6a832d642ba"
+    },
+    "negative-classes.result.json": {
+      "bytes": 2552,
+      "sha256": "b6e9d87ce45fa23ab09a7f35460669ffae4c5edfc172cc8255863f9605d37f87"
+    },
+    "negative-classes.stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "negative-classes.stdout.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "negative-classes/META-INF/main.kotlin_module": {
+      "bytes": 53,
+      "sha256": "be11bf24c89772dbceffce986c85c9583b8d864e4fdd4b33993563624915e244"
+    },
+    "negative-classes/OriginalCollisionCaseKt.class": {
+      "bytes": 2440,
+      "sha256": "d347c5c6c2a5b7153cba302aa20acd8e18e6d9953328815258372f7952a273a9"
+    },
+    "negative-classes/dev/aicore/app/phone/PhoneProviderConsentRequestCodes.class": {
+      "bytes": 1526,
+      "sha256": "7473da21dea757823a5dfd7c11d10d5805bcf1649479fb3e3ffcc29ae0093675"
+    },
+    "negative-classes/dev/aicore/app/phone/PhoneProviderConsentRequestCodesTest.class": {
+      "bytes": 6058,
+      "sha256": "878be525da3da9f213450a92ee64f103ecce6bd2d95b42f136528de7550f5346"
+    },
+    "positive-classes.command.json": {
+      "bytes": 2246,
+      "sha256": "e01b6d6afa89321985a7c4e77cacab6c79e1b5a644863355c71aceae70d511e8"
+    },
+    "positive-classes.result.json": {
+      "bytes": 2481,
+      "sha256": "2e58f26b342ead8772f3a4b5bed123d1001dd0d07900b6901b95ac3fb443bae2"
+    },
+    "positive-classes.stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "positive-classes.stdout.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "positive-classes/META-INF/main.kotlin_module": {
+      "bytes": 24,
+      "sha256": "06d262cf732152000d8cb1453e8dc1209b37fa4411e5c4d202265ff0d18ec16d"
+    },
+    "positive-classes/dev/aicore/app/phone/PhoneProviderConsentRequestCodes.class": {
+      "bytes": 1531,
+      "sha256": "9c57cc6dc9c8b238cba02767b02fa903fd33643e90875b6b437005099f3b5fdf"
+    },
+    "positive-classes/dev/aicore/app/phone/PhoneProviderConsentRequestCodesTest.class": {
+      "bytes": 6058,
+      "sha256": "878be525da3da9f213450a92ee64f103ecce6bd2d95b42f136528de7550f5346"
+    },
+    "positive-tests.command.json": {
+      "bytes": 1013,
+      "sha256": "79dbf27009aa1b06f34ea4cad70bd7f8e28aaac392bc79f346a43b3cb62c73c7"
+    },
+    "positive-tests.result.json": {
+      "bytes": 1248,
+      "sha256": "c34765917ce78579fbe58f569429f0153a4a2c21cbe3567f98597ecc98dd5e4b"
+    },
+    "positive-tests.stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "positive-tests.stdout.log": {
+      "bytes": 54,
+      "sha256": "6d283a40b89ff04606db606125b7612d0c5d1e17211b216ca6634b5f36f1f89f"
+    },
+    "run.py": {
+      "bytes": 11305,
+      "sha256": "18db6df51ea095cf46c6ced06199669fd6c7c50d726e3098f117351d2fa1dbc1"
+    }
+  },
+  "child_environment": {
+    "set": {
+      "TEMP": "/workspace/control/.tmp/consent-codes-host-e4/scratch",
+      "TMP": "/workspace/control/.tmp/consent-codes-host-e4/scratch",
+      "TMPDIR": "/workspace/control/.tmp/consent-codes-host-e4/scratch"
+    },
+    "unset": [
+      "JAVA_TOOL_OPTIONS",
+      "_JAVA_OPTIONS",
+      "JDK_JAVA_OPTIONS",
+      "JAVA_OPTS",
+      "CLASSPATH"
+    ]
+  },
+  "cm_rd_actions": 0,
+  "commands": [
+    {
+      "argv": [
+        "/workspace/android-toolchain/jdk/bin/java",
+        "-Djava.io.tmpdir=/workspace/control/.tmp/consent-codes-host-e4/scratch",
+        "-version"
+      ],
+      "cwd": "/workspace/control",
+      "exit_code": 0,
+      "expected_exit": 0,
+      "finished_wall_ns": 1795549370752206346,
+      "name": "java-version",
+      "started_wall_ns": 1795549370598227868,
+      "stderr_sha256": "8a710a5f14701a0b8dd97ae64ae9e2e7951078fe036190b0b59d37a51fb9ef7c",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "argv": [
+        "/workspace/android-toolchain/jdk/bin/java",
+        "-Djava.io.tmpdir=/workspace/control/.tmp/consent-codes-host-e4/scratch",
+        "-cp",
+        "/home/agent/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-compiler-embeddable/2.4.21/3cd9c37c505fb9879e03ebeaf91d9c9500ab6eca/kotlin-compiler-embeddable-2.4.21.jar:/home/agent/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.4.21/c343e135bd1e7dd94b7ed76b4159068d888d09db/kotlin-stdlib-2.4.21.jar:/home/agent/.gradle/caches/modules-2/files-2.1/org.jetbrains/annotations/23.0.0/8cc20c07506ec18e0834947b84a864bfc094484e/annotations-23.0.0.jar:/home/agent/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-reflect/1.6.10/1cbe9c92c12a94eea200d23c2bbaedaf3daf5132/kotlin-reflect-1.6.10.jar:/home/agent/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-script-runtime/2.4.21/abc7ff9f7e229cb6bdfadad81e93c871e6cdde41/kotlin-script-runtime-2.4.21.jar:/home/agent/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlinx/kotlinx-coroutines-core-jvm/1.8.0/ac1dc37a30a93150b704022f8d895ee1bd3a36b3/kotlinx-coroutines-core-jvm-1.8.0.jar",
+        "org.jetbrains.kotlin.cli.jvm.K2JVMCompiler",
+        "-no-stdlib",
+        "-no-reflect",
+        "-jvm-target",
+        "17",
+        "-classpath",
+        "/home/agent/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.4.21/c343e135bd1e7dd94b7ed76b4159068d888d09db/kotlin-stdlib-2.4.21.jar:/home/agent/.gradle/caches/modules-2/files-2.1/org.jetbrains/annotations/23.0.0/8cc20c07506ec18e0834947b84a864bfc094484e/annotations-23.0.0.jar:/home/agent/.gradle/caches/modules-2/files-2.1/junit/junit/4.13.2/8ac9e16d933b6fb43bc7f576336b8f4d7eb5ba12/junit-4.13.2.jar:/home/agent/.gradle/caches/modules-2/files-2.1/org.hamcrest/hamcrest-core/1.3/42a25dc3219429f0e5d060061f71acb49bf010a0/hamcrest-core-1.3.jar",
+        "-d",
+        "/workspace/control/.tmp/consent-codes-host-e4/positive-classes",
+        "/workspace/control/.tmp/consent-codes-host-e4/PhoneProviderConsentRequestCodes.kt",
+        "/workspace/control/.tmp/consent-codes-host-e4/PhoneProviderConsentRequestCodesTest.kt"
+      ],
+      "cwd": "/workspace/control",
+      "exit_code": 0,
+      "expected_exit": 0,
+      "finished_wall_ns": 1795549375782406909,
+      "name": "positive-classes",
+      "started_wall_ns": 1795549370753162256,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "argv": [
+        "/workspace/android-toolchain/jdk/bin/java",
+        "-Djava.io.tmpdir=/workspace/control/.tmp/consent-codes-host-e4/scratch",
+        "-cp",
+        "/workspace/control/.tmp/consent-codes-host-e4/positive-classes:/home/agent/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.4.21/c343e135bd1e7dd94b7ed76b4159068d888d09db/kotlin-stdlib-2.4.21.jar:/home/agent/.gradle/caches/modules-2/files-2.1/org.jetbrains/annotations/23.0.0/8cc20c07506ec18e0834947b84a864bfc094484e/annotations-23.0.0.jar:/home/agent/.gradle/caches/modules-2/files-2.1/junit/junit/4.13.2/8ac9e16d933b6fb43bc7f576336b8f4d7eb5ba12/junit-4.13.2.jar:/home/agent/.gradle/caches/modules-2/files-2.1/org.hamcrest/hamcrest-core/1.3/42a25dc3219429f0e5d060061f71acb49bf010a0/hamcrest-core-1.3.jar",
+        "org.junit.runner.JUnitCore",
+        "dev.aicore.app.phone.PhoneProviderConsentRequestCodesTest"
+      ],
+      "cwd": "/workspace/control",
+      "exit_code": 0,
+      "expected_exit": 0,
+      "finished_wall_ns": 1795549375983816512,
+      "name": "positive-tests",
+      "started_wall_ns": 1795549375783469750,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "6d283a40b89ff04606db606125b7612d0c5d1e17211b216ca6634b5f36f1f89f"
+    },
+    {
+      "argv": [
+        "/workspace/android-toolchain/jdk/bin/java",
+        "-Djava.io.tmpdir=/workspace/control/.tmp/consent-codes-host-e4/scratch",
+        "-cp",
+        "/home/agent/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-compiler-embeddable/2.4.21/3cd9c37c505fb9879e03ebeaf91d9c9500ab6eca/kotlin-compiler-embeddable-2.4.21.jar:/home/agent/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.4.21/c343e135bd1e7dd94b7ed76b4159068d888d09db/kotlin-stdlib-2.4.21.jar:/home/agent/.gradle/caches/modules-2/files-2.1/org.jetbrains/annotations/23.0.0/8cc20c07506ec18e0834947b84a864bfc094484e/annotations-23.0.0.jar:/home/agent/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-reflect/1.6.10/1cbe9c92c12a94eea200d23c2bbaedaf3daf5132/kotlin-reflect-1.6.10.jar:/home/agent/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-script-runtime/2.4.21/abc7ff9f7e229cb6bdfadad81e93c871e6cdde41/kotlin-script-runtime-2.4.21.jar:/home/agent/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlinx/kotlinx-coroutines-core-jvm/1.8.0/ac1dc37a30a93150b704022f8d895ee1bd3a36b3/kotlinx-coroutines-core-jvm-1.8.0.jar",
+        "org.jetbrains.kotlin.cli.jvm.K2JVMCompiler",
+        "-no-stdlib",
+        "-no-reflect",
+        "-jvm-target",
+        "17",
+        "-classpath",
+        "/home/agent/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.4.21/c343e135bd1e7dd94b7ed76b4159068d888d09db/kotlin-stdlib-2.4.21.jar:/home/agent/.gradle/caches/modules-2/files-2.1/org.jetbrains/annotations/23.0.0/8cc20c07506ec18e0834947b84a864bfc094484e/annotations-23.0.0.jar:/home/agent/.gradle/caches/modules-2/files-2.1/junit/junit/4.13.2/8ac9e16d933b6fb43bc7f576336b8f4d7eb5ba12/junit-4.13.2.jar:/home/agent/.gradle/caches/modules-2/files-2.1/org.hamcrest/hamcrest-core/1.3/42a25dc3219429f0e5d060061f71acb49bf010a0/hamcrest-core-1.3.jar",
+        "-d",
+        "/workspace/control/.tmp/consent-codes-host-e4/negative-classes",
+        "/workspace/control/.tmp/consent-codes-host-e4/OriginalRangeRequestCodes.kt",
+        "/workspace/control/.tmp/consent-codes-host-e4/PhoneProviderConsentRequestCodesTest.kt",
+        "/workspace/control/.tmp/consent-codes-host-e4/OriginalCollisionCase.kt"
+      ],
+      "cwd": "/workspace/control",
+      "exit_code": 0,
+      "expected_exit": 0,
+      "finished_wall_ns": 1795549380487942584,
+      "name": "negative-classes",
+      "started_wall_ns": 1795549375993058264,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "argv": [
+        "/workspace/android-toolchain/jdk/bin/java",
+        "-Djava.io.tmpdir=/workspace/control/.tmp/consent-codes-host-e4/scratch",
+        "-cp",
+        "/workspace/control/.tmp/consent-codes-host-e4/negative-classes:/home/agent/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.4.21/c343e135bd1e7dd94b7ed76b4159068d888d09db/kotlin-stdlib-2.4.21.jar:/home/agent/.gradle/caches/modules-2/files-2.1/org.jetbrains/annotations/23.0.0/8cc20c07506ec18e0834947b84a864bfc094484e/annotations-23.0.0.jar:/home/agent/.gradle/caches/modules-2/files-2.1/junit/junit/4.13.2/8ac9e16d933b6fb43bc7f576336b8f4d7eb5ba12/junit-4.13.2.jar:/home/agent/.gradle/caches/modules-2/files-2.1/org.hamcrest/hamcrest-core/1.3/42a25dc3219429f0e5d060061f71acb49bf010a0/hamcrest-core-1.3.jar",
+        "OriginalCollisionCaseKt"
+      ],
+      "cwd": "/workspace/control",
+      "exit_code": 1,
+      "expected_exit": 1,
+      "finished_wall_ns": 1795549380648021864,
+      "name": "negative-case",
+      "started_wall_ns": 1795549380490020059,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "801c549f552f0a1af27ce265d8007dd9d794bfae6c7990a8cb9270bfcaf91893"
+    }
+  ],
+  "cpu_limits": 0,
+  "dependency_downloads": 0,
+  "gradle_invocations": 0,
+  "harness_sha256": "18db6df51ea095cf46c6ced06199669fd6c7c50d726e3098f117351d2fa1dbc1",
+  "ime_tests_run": 0,
+  "inputs": {
+    "app/src/main/java/dev/aicore/app/phone/PhoneProviderConsentRequestCodes.kt": {
+      "bytes": 1159,
+      "sha256": "7e337852147e0e981e4fd4fc2f42ef2aac226d7e259063c074b9db832fe8803a",
+      "snapshot": "PhoneProviderConsentRequestCodes.kt"
+    },
+    "app/src/test/java/dev/aicore/app/phone/PhoneProviderConsentRequestCodesTest.kt": {
+      "bytes": 3705,
+      "sha256": "c80ddcc7924e1f990dbd14b30ed158058baacf2401e4ceabfc341915b572d897",
+      "snapshot": "PhoneProviderConsentRequestCodesTest.kt"
+    }
+  },
+  "negative_control": {
+    "baseline_revision": "78c31a7dda108724ad3f8c6fd3bdc655abf2c960",
+    "exact_test_sha256": "c80ddcc7924e1f990dbd14b30ed158058baacf2401e4ceabfc341915b572d897",
+    "exit_code": 1,
+    "expected_failure_observed": true,
+    "failures": 1,
+    "ignored": 0,
+    "method": "settingsLaunch9217PassesTheApprovalFirstResultGate",
+    "original_launch_9217": 25600,
+    "original_owner_bindings": {
+      "PhoneIntegrationApproval.kt": {
+        "constants": {
+          "CONSENT_REQUEST_MASK": 1023,
+          "CONSENT_REQUEST_PREFIX": 25600
+        },
+        "path": "app/src/main/java/dev/aicore/app/phone/PhoneIntegrationApproval.kt",
+        "sha256": "0258d8854b383a0998a557fbd9bf4ca43bfef0de6c6285f296cda7f9d1f41539"
+      },
+      "PhoneMcpProviderSettings.kt": {
+        "constants": {
+          "CONSENT_REQUEST_MASK": 16383,
+          "CONSENT_REQUEST_PREFIX": 16384
+        },
+        "path": "app/src/main/java/dev/aicore/app/phone/PhoneMcpProviderSettings.kt",
+        "sha256": "f384dabf28655578c74d79358d52859f6a3850f6ffd09b3c3826d6a7c9e1c975"
+      }
+    },
+    "reconstructed_helper_sha256": "83bd5b7ef01bf88b4c6b6f2c296a4c2aca927c2e8bd4623363089c45f57e3157",
+    "scope": "One selected actual JUnit case against a helper copy restoring the original prefix; not an original APK build.",
+    "tests_run": 1
+  },
+  "positive": {
+    "actual_junit": true,
+    "errors": 0,
+    "exit_code": 0,
+    "failures": 0,
+    "tests_run": 5
+  },
+  "process_timeouts": 0,
+  "qualified": true,
+  "reference_recipe": {
+    "adaptation": "Existing artifacts and compiler flags reused; original process timeout and heap option omitted.",
+    "path": "/workspace/control/.worktree/mcp-posttools-installation/.tmp/discovery-host-empty/run.py",
+    "sha256": "93b1c745bd8aca4e49f45695f1aeb2de9676e7ef42ce92883cff06b26a03487c"
+  },
+  "retries": 0,
+  "schema": "control-consent-codes-host-junit-v1",
+  "scope": "Pure helper and its actual five JUnit tests; one original-range negative case. No Android owner compilation or runtime.",
+  "source_commit": "43c036389a82d353507c0217a3513a6ea2e6a9fc",
+  "source_unchanged_after": {
+    "app/src/main/java/dev/aicore/app/phone/PhoneProviderConsentRequestCodes.kt": true,
+    "app/src/test/java/dev/aicore/app/phone/PhoneProviderConsentRequestCodesTest.kt": true
+  },
+  "toolchain": {
+    "/home/agent/.gradle/caches/modules-2/files-2.1/junit/junit/4.13.2/8ac9e16d933b6fb43bc7f576336b8f4d7eb5ba12/junit-4.13.2.jar": {
+      "bytes": 384581,
+      "sha256": "8e495b634469d64fb8acfa3495a065cbacc8a0fff55ce1e31007be4c16dc57d3"
+    },
+    "/home/agent/.gradle/caches/modules-2/files-2.1/org.hamcrest/hamcrest-core/1.3/42a25dc3219429f0e5d060061f71acb49bf010a0/hamcrest-core-1.3.jar": {
+      "bytes": 45024,
+      "sha256": "66fdef91e9739348df7a096aa384a5685f4e875584cce89386a7a47251c4d8e9"
+    },
+    "/home/agent/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-compiler-embeddable/2.4.21/3cd9c37c505fb9879e03ebeaf91d9c9500ab6eca/kotlin-compiler-embeddable-2.4.21.jar": {
+      "bytes": 58593291,
+      "sha256": "ef19419c765e7ac8404465fa026ca8fc4dbb8a822de0fc79aa53c8dce29f1d02"
+    },
+    "/home/agent/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-reflect/1.6.10/1cbe9c92c12a94eea200d23c2bbaedaf3daf5132/kotlin-reflect-1.6.10.jar": {
+      "bytes": 3038560,
+      "sha256": "3277ac102ae17aad10a55abec75ff5696c8d109790396434b496e75087854203"
+    },
+    "/home/agent/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-script-runtime/2.4.21/abc7ff9f7e229cb6bdfadad81e93c871e6cdde41/kotlin-script-runtime-2.4.21.jar": {
+      "bytes": 46533,
+      "sha256": "a658cf5902a1525a06c264a5e42b437e97a6679ddeef8ca641246f270cf6a013"
+    },
+    "/home/agent/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.4.21/c343e135bd1e7dd94b7ed76b4159068d888d09db/kotlin-stdlib-2.4.21.jar": {
+      "bytes": 1853315,
+      "sha256": "bd8250210584cb659847dce9cda660f8e9906e5def7fbebcea93dc6dcb6a88a3"
+    },
+    "/home/agent/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlinx/kotlinx-coroutines-core-jvm/1.8.0/ac1dc37a30a93150b704022f8d895ee1bd3a36b3/kotlinx-coroutines-core-jvm-1.8.0.jar": {
+      "bytes": 1548360,
+      "sha256": "9860906a1937490bf5f3b06d2f0e10ef451e65b95b269f22daf68a3d1f5065c5"
+    },
+    "/home/agent/.gradle/caches/modules-2/files-2.1/org.jetbrains/annotations/23.0.0/8cc20c07506ec18e0834947b84a864bfc094484e/annotations-23.0.0.jar": {
+      "bytes": 29371,
+      "sha256": "7b0f19724082cbfcbc66e5abea2b9bc92cf08a1ea11e191933ed43801eb3cd05"
+    },
+    "/workspace/android-toolchain/jdk/bin/java": {
+      "bytes": 12328,
+      "sha256": "75fc4bd3b528a2058a94fa2249a620c73c0717d652e9a072be1e13ba2fcc10dc"
+    }
+  },
+  "working_head_at_start": "c27f1a903c7e2e494bd643d10dfa469f47b94c52"
+}

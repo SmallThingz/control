@@ -1,0 +1,11 @@
+{
+  "argv": [
+    "/workspace/android-toolchain/jdk/bin/java",
+    "-Djava.io.tmpdir=/workspace/control/.tmp/consent-codes-host-e4/scratch",
+    "-version"
+  ],
+  "cwd": "/workspace/control",
+  "expected_exit": 0,
+  "name": "java-version",
+  "started_wall_ns": 1795549370598227868
+}
