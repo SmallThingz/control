@@ -17,7 +17,10 @@ Newest checkpoint (supersedes the preceding build/startup status below):
 - Control `d966090` pins published library `52e6d4f`, a faithful merge of owner
   main `1de3e27` with qualified a39 plus an arbitrary-child retention ink repair.
   The attached regression checks ancestor page paint above an opaque group and
-  local group paint. Its immutable build and runtime qualification are in progress.
+  local group paint. The immutable library now passes **561 JVM tests** and
+  **all 74 CM component tests**, including that regression and both browser fixes.
+  [Exact 52e evidence](qa/20261124-cloud-probe/52E_DEVICE_EVIDENCE.md) preserves
+  complete phases, shared-load/IME attribution limits and cleanup.
 - The integrated a39 app passes **549 JVM tests**, QA lint **0 errors / 151
   warnings**, signed QA/production audits and symbolic shared-ABI checks within
   their documented limits.
@@ -31,8 +34,9 @@ Newest checkpoint (supersedes the preceding build/startup status below):
 - Test runner packaging `15feff4` now selects exactly one private or physical
   instrumentation entry through Gradle. A bounded performance collector exists;
   its actual workload wiring and paired device measurements remain in progress.
-- Owner message `22130` confirms Reverb work continues; source `52e6d4f` and its
-  regression rationale were shared in `22172`. No cancellation is inferred.
+- Owner message `22239` confirms the retention defect and adopts its narrow
+  production repair; it also accepts that a39 addresses both browser objections.
+  Reverb work continues. The CM terminal gap was handed over in `22245`.
   Normal flows, real IME/accessibility, paired performance, update/recovery and
   the final common-evidence council ballot remain open. Production is unchanged.
 
