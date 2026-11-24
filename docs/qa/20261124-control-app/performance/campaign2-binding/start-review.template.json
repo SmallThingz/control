@@ -1,0 +1,17 @@
+{
+  "schema": "control-perf-campaign2-start-review-v1",
+  "state": "template_not_evidence",
+  "reviewed_by": null,
+  "recorded_utc": null,
+  "binding": {"path": null, "sha256": null},
+  "final_predecessor_archive_review": {"path": null, "sha256": null},
+  "app_observer_source_signer_and_material_change_review": {"path": null, "sha256": null},
+  "fresh_capture_window_admission": {"path": null, "sha256": null},
+  "pair_independence_and_environment_evidence": {"path": null, "sha256": null},
+  "strict_v3_reporting_limitation_acknowledged": false,
+  "start_authorized": false,
+  "physical_performance_acceptance": false,
+  "whole_app_acceptance": false,
+  "first_frame_proof": false,
+  "scope": "Root completes the existing campaign2 start requirements before any capture. This template records no approval, observation or outcome. Original failures and all future attempts remain visible."
+}
