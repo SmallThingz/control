@@ -3,8 +3,8 @@
 Root owns device use. This preparation performs no install, build, proof replay,
 capture, diagnostic dispatch, old-result reanalysis or campaign slot. Signed
 observer9b from frozen sourceadff is now verified locally with audit3a8. The sole
-new two-app proof is still pending from Heisenberg; Pascal owns the completed
-producer work and Boole owns updater source. `active-lookup-status.json` records
+new two-app proof ab0/ccfd is accepted; Pascal owns the completed producer work,
+Heisenberg the proof and Boole updater source. `active-lookup-status.json` records
 the current dependency state. The original preparation began before signing.
 
 The exact runtime basis remains `run_active_diagnostic.py`, SHA256
@@ -13,8 +13,8 @@ Its observer pin is a78, so a profile-only substitution is insufficient. Preserv
 that file, its c248 profile/admissions, actual results and both original/USB-v4
 strict reports. Paired356265 remains fixed-a78 preparation with zero slots.
 
-The separate driver/profile and 20 passing host controls now exist. Complete the
-analyzer addition only after the new accepted proof arrives:
+The separate driver/profile and 20 passing host controls now exist. The new exact
+analyzer profile977722 is independently clear with eight focused controls:
 
 - `run_active_lookup_diagnostic.py`: d52 runtime with the exact new observer
   constant and distinct lookup diagnostic purpose/profile/admission schemas.
@@ -45,3 +45,8 @@ all counters/actions/guards, with no runtime cap, shortening, retry, trace,
 metrics deduplication or performance acceptance. Root alone may later dispatch
 one untraced diagnostic after reviewing the exact new updater, driver, artifacts,
 proof and fresh admission. No campaign authorization is implied.
+
+That root-owned single diagnostic has now completed. The preparation is frozen;
+its separate actual result is linked from `active-lookup-status.json`. All three
+absolute p95 budgets still fail. No campaign slot or further execution is authorized
+by this preparation record.

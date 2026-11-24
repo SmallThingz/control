@@ -1,0 +1,14 @@
+{
+  "exit_code": 0,
+  "source_before": {
+    "test": "85cafd78e07be6a6403519519ebee61e1819ee1558a9be15e020df2b6e04c192",
+    "profiles": "9b41716d86893618a5143fdfaa6993c765a66dcbb267b4556ff39b47d96e4e9d"
+  },
+  "source_after": {
+    "test": "85cafd78e07be6a6403519519ebee61e1819ee1558a9be15e020df2b6e04c192",
+    "profiles": "9b41716d86893618a5143fdfaa6993c765a66dcbb267b4556ff39b47d96e4e9d"
+  },
+  "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stderr_sha256": "0f9c5cd9a1d21b3e9f26a0f0cbc059ea90fcef6de870fc6b5192c7b8540260cd",
+  "scope": "synthetic_only_existing_analyzer_functions_no_actual_capture_or_device"
+}

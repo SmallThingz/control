@@ -1,0 +1,13 @@
+test_each_final_and_phase_receipt_must_match_selected_lookup_observer (__main__.LookupProfileControls.test_each_final_and_phase_receipt_must_match_selected_lookup_observer) ... ok
+test_exact_lookup_single_attempt_preserves_target_and_insufficient_verdict (__main__.LookupProfileControls.test_exact_lookup_single_attempt_preserves_target_and_insufficient_verdict) ... ok
+test_hash_bound_mixed_or_missing_proof_source_audit_is_not_admitted (__main__.LookupProfileControls.test_hash_bound_mixed_or_missing_proof_source_audit_is_not_admitted) ... ok
+test_metric_loss_duplicate_deadline_and_workload_gates_still_apply (__main__.LookupProfileControls.test_metric_loss_duplicate_deadline_and_workload_gates_still_apply) ... ok
+test_mixed_observers_cannot_share_campaign_and_schedule_stays_explicit (__main__.LookupProfileControls.test_mixed_observers_cannot_share_campaign_and_schedule_stays_explicit) ... ok
+test_new_profile_with_old_receipt_and_inverse_both_reject (__main__.LookupProfileControls.test_new_profile_with_old_receipt_and_inverse_both_reject) ... ok
+test_original_a78_profile_bytes_and_acceptance_remain_unchanged (__main__.LookupProfileControls.test_original_a78_profile_bytes_and_acceptance_remain_unchanged) ... ok
+test_tuple_boolean_float_extra_fields_and_unknown_observer_reject (__main__.LookupProfileControls.test_tuple_boolean_float_extra_fields_and_unknown_observer_reject) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.957s
+
+OK
