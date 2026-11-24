@@ -165,16 +165,78 @@ The observed comparisons reuse these declared limits:
 | Non-first-draw FrameMetrics | Nearest-rank overrun p95 ≤0 and p99 ≤T; missed fraction ≤baseline+0.01. T=1000/reported Hz with stable matched recorded configuration. Require ≥100 eligible frames in every active block; first-draw exclusions remain counted. Panel/compositor qualification is still missing. |
 | Each action category | Candidate p95 increase ≤max(2T, 10% baseline p95), keeping navigation directions, edit fields/Undo and theme select/Undo separate. This is **logical draw-state proxy** latency, not presented interaction feedback. |
 | Main-process CPU | Five separate paired block ratios of CPU-ms/wall-second; same exact-binomial ≥95% upper bound ≤1.10. At five pairs it is the maximum, coverage 31/32. Zero baseline is insufficient. Each block is analyzed separately; polling ticks/correlated cases do not increase n. |
+| Fixed-work CPU and time, descriptive only | Actual completed cycles/actions, whole-block CPU-ms, wall seconds, CPU-ms/cycle, CPU-ms/action, wall-ms/cycle and cycles/second; paired CPU/cycle and wall/cycle ratios. No new acceptance limit, confidence gate or substitution for the declared CPU-rate gate. |
 | Sampled PSS | Every matched pair's sampled peak and final-20 median ≤110% baseline. Late deltas are descriptive only. No plateau or retired-owner pass without preregistered calibration and actual resource/lifetime witnesses. |
 | One full-mode idle pair | Keep the real ten-minute duration, CPU rates and sampled-memory comparison. One pair has no five-pair CPU bound, no AB/BA counterbalance, and no transport-connectedness proof. |
 
-**Duration mismatch remains material:** the original CPU matching rule permits
-at most one refresh period between paired windows. Fixed 100-cycle UI blocks can
-take different times. The report retains rates/ratios and the numeric bound but
-marks the CPU comparison insufficient when this rule fails. It never pads with
-idle, changes the denominator to completed cycles, trims slow intervals, or
-relaxes the gate after seeing data. A different timed workload would need a
-separate pre-capture decision, outside this adapter's authority.
+## Duration-rule provenance and fixed-work diagnostics
+
+The original sources do **not unambiguously specify one-T duration equality for
+active fixed-work captures**. The precise distinction, reviewed before any actual
+performance capture, is:
+
+1. [README.md](README.md), CPU budget row (line 88), specifies the upper-confidence
+   bound on paired CPU-ms/wall-second ratios. It does not state a one-T duration
+   tolerance. Its steady-render row separately prescribes five 20-second blocks.
+2. [FORMAT.md](FORMAT.md), configuration/cadence row (line 100), broadly states:
+   "CPU block durations must match within one T" to prevent idle padding. That
+   sentence does not explicitly distinguish fixed-duration and fixed-work CPU.
+3. The original [analyze.py](analyze.py) duration check (lines 460–464) is guarded
+   by `kind == "steady" or kind.startswith("idle_")`. Its CPU estimator has the
+   same kind restriction. It does not enforce that tolerance for interactions
+   and cannot directly evaluate this new active CPU cohort.
+4. [PHYSICAL_WORKLOAD.md](PHYSICAL_WORKLOAD.md), lines 55–64, explicitly adopts
+   the CPU-rate budget for each active block and lists "duration/configuration/
+   refresh/thermal matching". It does **not** explicitly repeat one T for fixed
+   work, and distinguishes these captures from timed steady-render blocks.
+5. This adapter's initial `4f38661` implementation extended the broad FORMAT rule
+   to active blocks conservatively. That extension was an **interpretation**, not
+   an explicit new root-approved active tolerance. The earlier paragraph in this
+   guide described its provenance too categorically; this section corrects that.
+
+The existing adapter gate is **unchanged pending root review**: it still reports
+CPU-rate acceptance as insufficient when paired block durations differ by more
+than one T. Its `duration_rule_origin` now names the active extension explicitly.
+No duration is padded, equalized, trimmed or substituted. The existing rate
+ratio, numerical bound, actual durations and mismatch remain in the output.
+
+New `fixed_work` (per attempt/block) and `fixed_work_descriptive` (paired) output
+provide useful **ungated** comparisons independently of that duration check.
+Each active block has 100 cycles, but their action counts differ:
+
+| Block | Cycle definition | Completed actions at full work |
+| --- | --- | --- |
+| Navigation | Settings then Home | 200 |
+| Settings edit | ID edit, key edit, Undo | 300 |
+| Theme draft | Select alternative, Undo | 200 |
+
+These are 300 cycles / 700 actions across an invocation, but the analyzer never
+pools their CPU cost into one heterogeneous operation denominator. Actual cycle
+completion requires every expected action/draw-state pair in that numbered
+cycle. It also reports started actions, completed actions by category and exact
+work agreement. Partial work stays visible; **no CPU-per-operation denominator
+is emitted for a partially completed block**, whose CPU may include a failed
+operation. Mismatched work or capture/configuration issues block paired ratios.
+
+CPU/cycle and CPU/action are **amortized whole-block** costs, including observer,
+scroll, settling and sampling work. They do not attribute CPU to individual edit,
+Undo or navigation actions. Existing action latency categories remain separate.
+No extra independent sample is inferred from 100 cycles: there are still five
+whole-invocation pairs per case.
+
+For equal completed work N, let C be whole-block CPU-ms and W wall seconds. The
+CPU-rate ratio is `(C_candidate / C_baseline) × (W_baseline / W_candidate)`, while
+the CPU/cycle ratio is `C_candidate / C_baseline`. Thus completing the same work
+faster with unchanged CPU raises the CPU-rate ratio; a slower completion can lower
+it without saving CPU. Wall time is a fixed-work outcome, so report it alongside
+cost rather than forcing equality. This algebra is not device measurement data.
+
+For **root's pre-capture protocol review**, a coherent future rule would use
+CPU/cycle as the active cost estimator, leave actual elapsed time as a separate
+outcome (alongside the existing per-action latency gate), and reserve one-T window
+matching for timed steady/idle measurements. Reusing the 1.10 upper-bound budget
+for the new estimator would still be a protocol decision, not an automatic
+conversion. **No such gate change is implemented or claimed approved here.**
 
 ## Concrete outstanding capture coverage
 

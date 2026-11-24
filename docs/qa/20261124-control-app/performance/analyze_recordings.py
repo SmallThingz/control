@@ -217,6 +217,23 @@ def describe_block(run, rows, issues):
                          ACTIVE[2]: [f"theme.cycle.{i}" for i in range(1, 101)]}).get(label)
     if expected_samples is not None and sample_labels != expected_samples:
         issues.append(label + ": missing/reordered/extra settled memory cycles")
+    work = None
+    if label in EVENTS:
+        prefixes = EVENTS[label]
+        completed_cycles = sum(all(f"{prefix}.{i}.{suffix}" in markers for prefix in prefixes
+                                   for suffix in ("action", "draw_state")) for i in range(1, 101))
+        completed_actions = sum(len(values) for values in latencies.values())
+        exact = set(markers) == expected and sample_labels == expected_samples
+        work = {"expected_cycles": 100, "completed_cycles": completed_cycles,
+                "expected_actions": 100 * len(prefixes), "completed_actions": completed_actions,
+                "started_actions": sum(f"{prefix}.{i}.action" in markers for prefix in prefixes for i in range(1, 101)),
+                "completed_actions_by_category": {k: len(v) for k, v in latencies.items()},
+                "exact_completed_work": exact,
+                # Whole-block cost includes observer/setup/settling work; no per-action CPU attribution.
+                "cpu_ms_per_completed_cycle": cpu / completed_cycles if exact else None,
+                "cpu_ms_per_completed_action": cpu / completed_actions if exact else None,
+                "wall_ms_per_completed_cycle": duration * 1000 / completed_cycles if exact else None,
+                "completed_cycles_per_second": completed_cycles / duration if exact else None}
     stats = {"label": label, "complete": True, "start_ns": start, "end_ns": end, "seconds": duration,
              "cpu_ms": cpu, "cpu_ms_per_wall_second": cpu / duration, "frames": len(frames),
              "first_draw_excluded": first_draw, "unsupported_frames": unsupported,
@@ -226,7 +243,9 @@ def describe_block(run, rows, issues):
              "snapshots": len(pss), "sampled_peak_pss_kib": max(pss, default=None),
              "last20_median_pss_kib": statistics.median(pss[-20:]) if pss else None,
              "late_pss_delta_kib": statistics.median(pss[-20:]) - statistics.median(pss[-40:-20]) if len(pss) >= 40 else None}
-    return stats, {"over": over, "latencies": latencies, "pss": pss, "seconds": duration, "cpu": cpu}
+    if work is not None:
+        stats["fixed_work"] = work
+    return stats, {"over": over, "latencies": latencies, "pss": pss, "seconds": duration, "cpu": cpu, "work": work}
 
 
 def inspect_attempt(attempt, build, root, data_kind="android_capture"):
@@ -394,9 +413,39 @@ def observed(ok=None, **values):
             "qualification": "insufficient", **values}
 
 
+def fixed_work_description(pairs, problems):
+    """Descriptive counts, time and amortized CPU; no acceptance limit or CPU-gate substitution."""
+    rows = []
+    for index, pair in enumerate(pairs):
+        row = {"pair_index": pair.get("_pair_index", index), "matched_exact_work": False}
+        for role in ("baseline", "candidate"):
+            block = pair[role]
+            row[role] = {"block_cpu_ms": block["cpu"], "block_wall_seconds": block["seconds"],
+                         "cpu_ms_per_wall_second": block["cpu"] / block["seconds"], "work": block.get("work")}
+        b, c = pair["baseline"].get("work"), pair["candidate"].get("work")
+        matched = bool(b and c and b["exact_completed_work"] and c["exact_completed_work"] and
+                       b["completed_cycles"] == c["completed_cycles"] and
+                       b["completed_actions_by_category"] == c["completed_actions_by_category"])
+        row["matched_exact_work"] = matched
+        row["candidate_to_baseline_cpu_per_cycle_ratio"] = (
+            c["cpu_ms_per_completed_cycle"] / b["cpu_ms_per_completed_cycle"]
+            if matched and not problems and b["cpu_ms_per_completed_cycle"] > 0 else None)
+        row["candidate_to_baseline_wall_per_cycle_ratio"] = (
+            c["wall_ms_per_completed_cycle"] / b["wall_ms_per_completed_cycle"]
+            if matched and not problems and b["wall_ms_per_completed_cycle"] > 0 else None)
+        rows.append(row)
+    return {"scope": "descriptive_amortized_whole_block_cost", "acceptance_gate": "not_declared",
+            "capture_comparability": "blocked" if problems else "recorded_fields_match",
+            "note": "Cycle/action denominators require exact completed work; observer/scroll/settling CPU is included. "
+                    "Action averages are not individual action-category CPU costs. No duration-equality assumption.",
+            "pairs": rows}
+
+
 def compare_block(label, pairs, hz, problems, independent_required=True):
     """Every pair is a whole invocation; never treat polling ticks/correlated cases as CPU pairs."""
     result = {"issues": list(problems), "pairs_observed": len(pairs)}
+    if label in ACTIVE:
+        result["fixed_work_descriptive"] = fixed_work_description(pairs, problems)
     if problems or not pairs or not hz:
         result["comparison"] = observed(reason="matching/cohort/capture evidence incomplete; see individual attempts")
         return result
@@ -430,6 +479,7 @@ def compare_block(label, pairs, hz, problems, independent_required=True):
     matching = all(delta <= t_ms for delta in duration_deltas)
     result["cpu"] = observed(bound["upper"] <= 1.10 if independent_required and bound and matching else None,
         ratios=ratios, limit=1.10, bound=bound, duration_delta_ms=duration_deltas, maximum_duration_delta_ms=t_ms,
+        duration_rule_origin="conservative_active_extension_pending_root_review" if label in ACTIVE else "original_steady_idle_rule",
         reason="numeric bound only; root independence/calibration proof outstanding" if bound and matching
                else "requires five positive-baseline pairs and windows matching within one T; idle remains descriptive")
     for key, estimator in (("sampled_peak_pss", max), ("last20_median_pss", lambda x: statistics.median(x[-20:]))):
@@ -524,7 +574,7 @@ def analyze_campaign(data, root):
                     if abs(members[0]["sequence"] - members[1]["sequence"]) != 1:
                         block_issues.append("pair arms are not adjacent")
                     if all(label in contexts[a["id"]] for a in members):
-                        pairs.append({a["role"]: contexts[a["id"]][label] for a in members})
+                        pairs.append({"_pair_index": pair, **{a["role"]: contexts[a["id"]][label] for a in members}})
                     else:
                         block_issues.append("missing block " + label)
                 report["comparisons"][mode + ":" + label] = compare_block(label, pairs,

@@ -166,6 +166,48 @@ class RecorderAnalysisTest(unittest.TestCase):
         self.assertIsNone(idle["cpu"]["bound"])
         self.assertEqual("insufficient", idle["cpu"]["observed_budget"])
         self.assertIn(ar.ACTIVE[0], report["attempts"][10]["blocks"])
+        for label, actions in zip(ar.ACTIVE, (200, 300, 200)):
+            work = report["attempts"][0]["blocks"][label]["fixed_work"]
+            self.assertEqual(100, work["completed_cycles"])
+            self.assertEqual(actions, work["completed_actions"])
+            self.assertEqual(1, work["cpu_ms_per_completed_cycle"])
+            self.assertEqual(100 / actions, work["cpu_ms_per_completed_action"])
+
+    def test_faster_equal_work_reports_equal_cpu_cost_without_changing_rate_gate(self):
+        report = self.report()
+        work = report["attempts"][0]["blocks"][ar.ACTIVE[0]]["fixed_work"]
+        block = {"seconds": 20, "cpu": 100, "pss": [1000] * 100, "over": [-1] * 100,
+                 "latencies": {p: [1] * 100 for p in ar.EVENTS[ar.ACTIVE[0]]}, "work": copy.deepcopy(work)}
+        pairs = [{"baseline": copy.deepcopy(block), "candidate": copy.deepcopy(block)} for _ in range(5)]
+        for pair in pairs:
+            pair["candidate"]["seconds"] = 10
+            pair["candidate"]["work"]["wall_ms_per_completed_cycle"] = 100
+            pair["candidate"]["work"]["completed_cycles_per_second"] = 10
+        compared = ar.compare_block(ar.ACTIVE[0], pairs, 60, [])
+        self.assertEqual([2] * 5, compared["cpu"]["ratios"])
+        self.assertEqual("insufficient", compared["cpu"]["observed_budget"])
+        self.assertEqual("conservative_active_extension_pending_root_review", compared["cpu"]["duration_rule_origin"])
+        descriptive = compared["fixed_work_descriptive"]
+        self.assertEqual("not_declared", descriptive["acceptance_gate"])
+        self.assertEqual([1] * 5, [p["candidate_to_baseline_cpu_per_cycle_ratio"] for p in descriptive["pairs"]])
+        self.assertEqual([.5] * 5, [p["candidate_to_baseline_wall_per_cycle_ratio"] for p in descriptive["pairs"]])
+
+    def test_partial_cycle_is_counted_but_not_used_as_cpu_denominator(self):
+        source = self.fixture.inputs[0]
+        event = next(r for r in source["rows"] if r["type"] == "event" and r["label"] == "nav.home.100.draw_state")
+        event["label"] = "incomplete.marker"
+        self.fixture.persist(0)
+        report = self.report()
+        work = report["attempts"][0]["blocks"][ar.ACTIVE[0]]["fixed_work"]
+        self.assertEqual(99, work["completed_cycles"])
+        self.assertEqual(199, work["completed_actions"])
+        self.assertEqual(200, work["started_actions"])
+        self.assertFalse(work["exact_completed_work"])
+        self.assertIsNone(work["cpu_ms_per_completed_cycle"])
+        self.assertIsNone(work["cpu_ms_per_completed_action"])
+        descriptive = self.comparison(report)["fixed_work_descriptive"]
+        self.assertEqual("blocked", descriptive["capture_comparability"])
+        self.assertIsNone(descriptive["pairs"][0]["candidate_to_baseline_cpu_per_cycle_ratio"])
 
     def test_cpu_regression_not_hidden(self):
         source = self.fixture.inputs[1]
