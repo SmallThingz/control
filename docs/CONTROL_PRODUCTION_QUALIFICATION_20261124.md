@@ -20,7 +20,7 @@ active recovery and performance remain open; production readiness is **unaccepte
 [CM evidence and pending gates](qa/20261124-control-app/e4c20fb-home-visual/PENDING_GATES.md)
 and [USB installation and pending gates](qa/20261124-control-app/e4c20fb-usb-install-01/README.md).
 
-At the **22:31 UTC** checkpoint, the actual USB app is still exact **f233/e4/e17**.
+At the **22:59 UTC** checkpoint, the actual USB app is still exact **f233/e4/e17**.
 Normal notification Allow and onboarding reached Home, then Settings. The
 [retained visual-fit packet](qa/20261124-control-app/e4c20fb-usb-manual-fit/ROOT_NOTES.md)
 binds the wider, shorter **1000 × 1600 / 421 dpi / rotation 0 / display 0** window
@@ -96,12 +96,41 @@ samples lost**, with 8KiB stacks and no callchain joining. Its partial sample
 report attributes much captured main-thread CPU to the test's repeated
 `ControlPhysicalPerfTest.find/findIn` accessibility traversal. This identifies
 concrete observer overhead; it does not establish whole-workload causal shares
-or an app-only performance defect. A separate observer change is being prepared
-to batch read-only semantic lookups while preserving actions, state checks,
-cycles, snapshots, metric collection and gates. Product e4/e17 is unchanged.
-The draft lookup source has an independent clear review with limits; focused
-equivalence tests and its exact observer build are pending. This review does not
-establish a performance improvement.
+or an app-only performance defect. The independently reviewed observer change
+**adffb568dc02518e9e5538bf7fd04a9063756d4e** batches read-only semantic lookups
+while preserving actions, state checks, cycles, snapshots, metric collection
+and gates. Its 51 focused positive checks passed and six mutated variants were
+rejected. The isolated build, signing audit and exact two-app identity proof
+completed. Signed observer **9b752d1cc2ad53cd0ec13a736d34eb35631da5462e5b267c3be1a68c88ba6f6f**
+was installed on USB with UID11522 preserved. Product e4/e17 is unchanged.
+
+The subsequent untraced full workload completed **2 JUnit tests in 147.619s**:
+100 navigation, 100 edit/Undo and 100 theme-draft/Undo cycles, 700 actions and
+301 snapshots. Root reconciliation passed **14/14 checks**. Raw stdout is
+**4,261,789 bytes**, SHA256
+**40a5dfa280cd6b02409228ec13c23e3ef1b4290c30587ad889f4208446412ca5**,
+retained on RD under `usb-qa-e4-20261124/active-lookup-diagnostic-01`; stderr is
+empty. The single decode and exact-profile strict analysis found no input or
+workload issues. Nevertheless, **all three p95 frame-overrun gates fail**:
+navigation **35.696ms**, editing **9.218ms**, theme **10.007ms**. Navigation and
+theme also fail the p99 gate (44.710ms and 23.475ms). This diagnostic remains
+insufficient for qualification and consumes no paired campaign slot. Differences
+from the older recording are not controlled evidence of a causal improvement.
+
+A separately reviewed prospective library fix **a0e6cc74e6a5b16e4a4717e614d08aadab02ba88**,
+based directly on e17, avoids a redundant icon layout request when density is
+unchanged. Six focused host cases pass and four negative variants are rejected.
+An isolated Control candidate is being prepared for a QA build and measurement;
+the installed app and current product freeze remain unchanged. No Android
+performance improvement or release acceptance is claimed for that fix yet.
+
+CM's root-private provider-test backend is staged and its actual Python runtime
+verified. No provider credential, normal Start, consent or tool call has occurred
+in this stage. The first new-window read-only probe stopped before launch on an
+unrecognized HyperOS dump prefix; its failure is retained. A narrowly corrected
+parser is being checked against the actual device before a new owned floating
+window is opened. Hidden task8831 remains untouched; current rotation and
+placement must be freshly qualified rather than copied from the earlier window.
 
 The profiler's max-sampling-rate endpoint changed from 100000 to 5000. Root
 retained that failed preservation assertion, freshly checked 5000, then restored
