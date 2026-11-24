@@ -174,6 +174,18 @@ class WrapperTest(unittest.TestCase):
     def test_exact_q8cd_source_pin(self):
         self.assertEqual(digest(Q_SOURCE.read_bytes()), rw.QA_SHA)
 
+    def test_dispatch_freshness_adapter_pin_and_legacy_refusal_before_execution(self):
+        self.assertEqual(ri.sha(Path(ri.__file__)), rw.ADAPTER_SHA)
+        self.args.adapter = self.root/'legacy-adapter.py'
+        self.args.adapter.write_text('raise AssertionError("legacy adapter must not execute")')
+        self.stage()  # Internally matched plan/admission hashes do not override the reviewed pin.
+        with patch.object(rw, 'module_bytes') as execute:
+            with self.assertRaisesRegex(rw.Hold, 'dispatch_freshness_adapter_required'):
+                rw.load(self.args)
+            execute.assert_not_called()
+        self.helper.assert_not_called()
+        self.process.assert_not_called()
+
     def test_load_exact_roles_and_all_three_geometries(self):
         for role in ('candidate', 'baseline'):
             for rotation in (0, 1, 3):
@@ -523,6 +535,62 @@ class WrapperTest(unittest.TestCase):
             return result
         self.helper.side_effect = helper
         self.assertEqual(self.operate()['status'], 'orchestration_complete')
+
+    def check_dispatch_expiry(self, stage, *, wall=True, monotonic=True):
+        clock = [time.time_ns(), time.monotonic_ns()]
+        def delay():
+            if wall:
+                clock[0] += 61_000_000_000
+            if monotonic:
+                clock[1] += 61_000_000_000
+        original_helper = self.helper_call
+        def helper(argv, **kwargs):
+            result = original_helper(argv, **kwargs)
+            if stage == 'probe' and argv[3] == 'probe':
+                delay()
+            return result
+        original_open = Path.open
+        stdout = self.root/self.run['planned_attempt_id']/'stdout.txt'
+        def opened(path, *args, **kwargs):
+            stream = original_open(path, *args, **kwargs)
+            if stage == 'stdout_setup' and path == stdout and args == ('x',):
+                delay()
+            return stream
+        self.helper.side_effect = helper
+        with patch.object(rw.time, 'time_ns', side_effect=lambda: clock[0]), \
+                patch.object(rw.time, 'monotonic_ns', side_effect=lambda: clock[1]), \
+                patch.object(Path, 'open', opened):
+            result = self.operate()
+        self.assertEqual(result['status'], 'held')
+        self.assertEqual(self.events, ['observe', 'observe', 'probe', 'observe'])
+        self.process.assert_not_called()
+        self.assertEqual(self.helper.call_count, 1)
+        receipt = self.saved('adapter-receipt.json')
+        self.assertEqual(receipt['terminal_status'], 'not_started')
+        self.assertFalse(receipt['launch_dispatch_consumed'])
+        self.assertFalse(receipt['requires_root_reconciliation'])
+        self.assertIn('Hold: ' + ('admission_expired' if wall else 'observation_stale'), receipt['errors'])
+        self.assertEqual(receipt['raw_bytes'], 0)
+        self.assertEqual(receipt['raw_sha256'], digest(b''))
+        self.assertEqual(stdout.read_bytes(), b'')
+        self.assertTrue((stdout.parent/'probe.json').is_file())
+        self.assertFalse((stdout.parent/'launch.json').exists())
+        self.assertTrue(self.saved('before.json'))
+        self.assertTrue(self.saved('guard.json'))
+        self.assertTrue(self.saved('after.json'))
+        self.assertTrue(result['evidence_complete'])
+
+    def test_slow_probe_expiry_holds_before_instrumentation_and_retains_evidence(self):
+        self.check_dispatch_expiry('probe')
+
+    def test_slow_probe_wall_expiry_holds_independently(self):
+        self.check_dispatch_expiry('probe', monotonic=False)
+
+    def test_slow_probe_monotonic_age_holds_independently(self):
+        self.check_dispatch_expiry('probe', wall=False)
+
+    def test_stdout_setup_expiry_is_checked_after_open(self):
+        self.check_dispatch_expiry('stdout_setup')
 
     def test_task_inventory_uses_exact_package_or_current_uid(self):
         self.assertEqual(rw.task_ids(TASKS, 10842), [])

@@ -363,26 +363,44 @@ class BindingTest(unittest.TestCase):
             self.assertEqual(value, interface)
             events.append("guard")
             return {"data_kind": "synthetic_test"}
+        def dispatch_freshness(preflight):
+            self.assertEqual(preflight, {"data_kind": "synthetic_test"})
+            self.assertTrue((self.root/interface["planned_attempt_id"]/"probe.json").is_file())
+            self.assertTrue((self.root/interface["planned_attempt_id"]/"stdout.txt").is_file())
+            events.append("dispatch_freshness")
         with patch.object(ri.os, "geteuid", return_value=0), patch.object(ri.subprocess, "run", side_effect=helper), \
                 patch.object(ri.subprocess, "Popen", side_effect=start):
-            receipt = ri.run_slot(interface, self.root, guard)
-            self.assertEqual(events, ["guard", "probe", "instrumentation", "launch"])
+            receipt = ri.run_slot(interface, self.root, guard, dispatch_freshness=dispatch_freshness)
+            self.assertEqual(events, ["guard", "probe", "dispatch_freshness", "instrumentation", "launch"])
             self.assertEqual(receipt["errors"], [])
             self.assertTrue(receipt["launch_dispatch_consumed"])
             self.assertFalse(receipt["physical_performance_acceptance"])
             with self.assertRaises(FileExistsError):
-                ri.run_slot(interface, self.root, guard)
+                ri.run_slot(interface, self.root, guard, dispatch_freshness=dispatch_freshness)
+
+    def test_dispatch_freshness_callback_is_required_before_attempt_creation(self):
+        interface = self.interface()
+        with patch.object(ri.os, "geteuid", return_value=0), patch.object(ri.subprocess, "run") as helper, \
+                patch.object(ri.subprocess, "Popen") as start:
+            with self.assertRaises(TypeError):
+                ri.run_slot(interface, self.root, lambda _: {"synthetic": True})
+            with self.assertRaisesRegex(ValueError, "dispatch freshness check required"):
+                ri.run_slot(interface, self.root, lambda _: {"synthetic": True}, dispatch_freshness=None)
+            helper.assert_not_called()
+            start.assert_not_called()
+            self.assertFalse((self.root/interface["planned_attempt_id"]).exists())
 
     def test_probe_failure_and_nonroot_never_start_instrumentation(self):
         interface = self.interface()
         with patch.object(ri.os, "geteuid", return_value=2000), patch.object(ri.subprocess, "Popen") as start:
             with self.assertRaisesRegex(ValueError, "UID 0"):
-                ri.run_slot(interface, self.root, lambda _: {})
+                ri.run_slot(interface, self.root, lambda _: {}, dispatch_freshness=lambda _: None)
             start.assert_not_called()
         with patch.object(ri.os, "geteuid", return_value=0), patch.object(ri.subprocess, "run", return_value=
                 SimpleNamespace(returncode=1, stdout="", stderr="SYNTHETIC probe failed")), \
                 patch.object(ri.subprocess, "Popen") as start:
-            receipt = ri.run_slot(interface, self.root, lambda _: {"data_kind": "synthetic_test"})
+            receipt = ri.run_slot(interface, self.root, lambda _: {"data_kind": "synthetic_test"},
+                                  dispatch_freshness=lambda _: None)
             self.assertTrue(receipt["errors"])
             self.assertFalse(receipt["launch_dispatch_consumed"])
             start.assert_not_called()
@@ -408,7 +426,7 @@ class BindingTest(unittest.TestCase):
                 (self.root/"helper.jar").write_text("SYNTHETIC changed helper")
             with patch.object(ri.os, "geteuid", return_value=0), patch.object(ri.subprocess, "run") as helper, \
                     patch.object(ri.subprocess, "Popen") as start:
-                receipt = ri.run_slot(interface, parent, guard)
+                receipt = ri.run_slot(interface, parent, guard, dispatch_freshness=lambda _: None)
                 self.assertTrue(receipt["errors"])
                 helper.assert_not_called()
                 start.assert_not_called()
@@ -427,7 +445,7 @@ class BindingTest(unittest.TestCase):
         process = SimpleNamespace(stdout=io.StringIO(raw), wait=lambda: 1)
         with patch.object(ri.os, "geteuid", return_value=0), patch.object(ri.subprocess, "run", side_effect=helper), \
                 patch.object(ri.subprocess, "Popen", return_value=process):
-            receipt = ri.run_slot(interface, self.root, lambda _: {"synthetic": True})
+            receipt = ri.run_slot(interface, self.root, lambda _: {"synthetic": True}, dispatch_freshness=lambda _: None)
         self.assertEqual(calls, ["probe", "launch"])
         self.assertTrue(receipt["errors"])
         self.assertTrue(receipt["launch_dispatch_consumed"])
@@ -447,7 +465,7 @@ class BindingTest(unittest.TestCase):
                 display=0, windowing_mode=5, bounds=" ".join(argv[-4:]))))
         with patch.object(ri.os, "geteuid", return_value=0), patch.object(ri.subprocess, "run", side_effect=helper), \
                 patch.object(ri.subprocess, "Popen", return_value=process):
-            receipt = ri.run_slot(interface, self.root, lambda _: {"synthetic": True})
+            receipt = ri.run_slot(interface, self.root, lambda _: {"synthetic": True}, dispatch_freshness=lambda _: None)
         self.assertEqual(calls, ["probe", "launch"])
         self.assertTrue(receipt["launch_dispatch_consumed"])
         self.assertEqual(receipt["terminal_status"], "unknown")
@@ -480,7 +498,7 @@ class BindingTest(unittest.TestCase):
                 display=0, windowing_mode=5, bounds=" ".join(argv[-4:]))))
         with patch.object(ri.os, "geteuid", return_value=0), patch.object(ri.subprocess, "run", side_effect=helper), \
                 patch.object(ri.subprocess, "Popen", return_value=process), patch.object(Path, "open", opened):
-            receipt = ri.run_slot(interface, self.root, lambda _: {"synthetic": True})
+            receipt = ri.run_slot(interface, self.root, lambda _: {"synthetic": True}, dispatch_freshness=lambda _: None)
         self.assertEqual(calls, ["probe", "launch"])
         self.assertTrue(receipt["launch_dispatch_consumed"])
         self.assertEqual(receipt["terminal_status"], "known_exit")

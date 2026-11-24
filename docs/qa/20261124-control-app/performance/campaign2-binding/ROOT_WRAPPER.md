@@ -1,6 +1,6 @@
 # Root outer runner — prospective, host-tested only
 
-`root_wrapper.py` wraps the **existing bound** `run_interface.run_slot`. It does
+`root_wrapper.py` wraps the **prospectively bound** `run_interface.run_slot`. It does
 not change a binding, campaign order, acceptance gate or earlier failure. It has
 not been run on CM. Root alone stages reviewed files, qualifies physical fit and
 IME, records campaign start review, and decides whether to invoke a bound slot.
@@ -17,13 +17,20 @@ Installed QA and observer hashes are observed again for each sample. QA UID is
 always derived from q8cd installed-package metadata, never a historical constant.
 The new installation's before sample supplies the file/UID baseline for this
 invocation; no old preference hashes or old UID are imported. A missing CE area,
-onboarding fixture or installed QA APK holds preflight; the wrapper does not
-create, normalize or repair it.
+onboarding metadata file or installed QA APK holds preflight; the wrapper does
+not create, normalize or repair it. File presence/hash consistency does not
+establish completed, usable onboarding. Root must separately qualify normal
+flow; the reported giant-Continue onboarding defect remains a performance hold.
 
 The recovery module is pinned to `scripts/qa_recovery.py` SHA-256
 `8cd277547dbeb00ca0ee3eb7c9de4a3c44900c72b1736d2657b2c577819ba7e2`.
-The current bound adapter SHA-256 is
-`d1c6ed02e61eaafb25c85a634abe4dc7ee4653aca1b33aa402c504f3e6393a65`.
+The updated dispatch-freshness adapter SHA-256 is
+`f07dfda6c5a4a8818d23d78dd5f72c4a27df266fef8dfcfcdd7451e4aecdadad`.
+The wrapper pins this digest and rejects older adapters before module execution.
+Archived binding01 keeps its original adapter
+`d1c6ed02e61eaafb25c85a634abe4dc7ee4653aca1b33aa402c504f3e6393a65`
+and every existing plan/interface/digest unchanged. Root must create a new
+prospective binding before using this wrapper; this change creates none.
 Pass the exact reviewed `planned-invocations-v8.json` via `--plan` with its hash,
 the **actual plan's** `root_wrapper_adapter.sha256`, and each slot's
 `root_wrapper_run.sha256` to the CLI. The wrapper joins the staged interface to
@@ -53,8 +60,8 @@ and does not consume the attempt. It checks installed identities, inactive QA
 service, absent QA ports/listeners, no QA tasks, the fresh admitted foreground,
 rotation, hidden IME and an empty **current** recording section. Historical audio
 recording events are not current recording. Unknown/ambiguous dump formats hold.
-It also runs the recovery self-comparison gates, including the current onboarding
-fixture and observed production process/listeners. It never demands whole-phone
+It also runs the recovery self-comparison gates, including onboarding metadata
+presence and observed production process/listeners. It never demands whole-phone
 idle: a busy video app is permitted when it is the exact admitted foreground.
 
 The root-owned admission JSON has **exactly** these fields. This example is a
@@ -92,7 +99,11 @@ without editing the old binding or selecting a fallback after admission.
 Root records actual current boot/focus/rotation and start authorization. Admission
 is valid for at most **60,000 ms**, and the complete observation must fit within
 that interval. A monotonic observation-age check also rejects samples older than
-60 seconds. These are pre-start freshness checks, not workload deadlines or new
+60 seconds. The required `dispatch_freshness(preflight)` callback rechecks the
+same saved guard observation and admission immediately before instrumentation
+`Popen`, after helper probe/receipt and stdout setup. It reads only the clocks
+and in-memory evidence; it does not observe the phone, write files or renew the
+admission. These are pre-start freshness checks, not workload deadlines or new
 performance budgets. Use the actual fresh foreground; the example video component
 is not a built-in allowlist or a current-state assertion. There is no QA UID field.
 
@@ -127,7 +138,11 @@ Initial admission occurs **outside the attempt directory**. A later guard sample
 is collected inside `run_slot` before helper probe/instrumentation; it rechecks
 admission and before/guard preservation. Any failure **raises**, never returns a
 truthy `{"allowed":false}` object. Evidence-write latency is included in the final
-guard freshness check. No wrapper sampling, disk setup or review callback is
+guard freshness check; the non-I/O dispatch callback covers the subsequent probe
+and stdout setup. On expiry it raises before `Popen`: keep `probe.json`, empty
+`stdout.txt`, `not_started` orchestration and all available before/guard/after
+evidence. The slot directory remains consumed for replay purposes; no helper
+launch or automatic admission renewal/retry occurs. No wrapper sampling, disk setup or review callback is
 inserted between armed status and the adapter's one helper launch in the existing
 15-second creation rendezvous. The workload itself has no wrapper timeout.
 
@@ -187,3 +202,13 @@ Validation after the manifest check: **58 host tests pass** (35 new wrapper,
 23 existing binding/adapter), **0.556 s**, exit 0. Retained local log:
 `.tmp/root-wrapper-plan-tests.log`. Earlier 32-test and 55-test passes remain
 separate local logs. These are synthetic implementation checks, not CM evidence.
+
+The independent review reproduced a stale start after a slow helper probe on
+`a5dc303`. Its regression first failed with `orchestration_complete` instead of
+`held`. After the dispatch callback fix, **64 host tests pass** (40 wrapper,
+24 binding/adapter), **0.649 s**, exit 0. New tests cover slow-probe wall expiry,
+monotonic age independently, both clocks, delayed stdout setup, required callback
+and rejection of a legacy adapter even with internally matching plan/admission
+hashes. Expired starts retain probe/metadata/empty raw evidence with no
+instrumentation or launch; expiry during an already-started workload remains
+allowed. Existing guard, dynamic UID, one-shot dispatch and raw-tail tests pass.

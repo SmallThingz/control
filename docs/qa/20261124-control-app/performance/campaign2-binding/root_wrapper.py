@@ -15,6 +15,7 @@ import time
 import types
 
 QA_SHA = "8cd277547dbeb00ca0ee3eb7c9de4a3c44900c72b1736d2657b2c577819ba7e2"
+ADAPTER_SHA = "f07dfda6c5a4a8818d23d78dd5f72c4a27df266fef8dfcfcdd7451e4aecdadad"
 OBSERVER_SHA = "bf76b282748ace5f28b88cd596ad5b751209fe932db77121308736d45a6561cb"
 PACKAGE = "app.smallthingz.control.uiqa.cloud"
 APP_IDENTITIES = {
@@ -116,6 +117,7 @@ def load(args):
     # Verify every input before executing either trusted module.
     raw = verified_bytes(args.interface, args.interface_sha256)
     adapter_raw = verified_bytes(args.adapter, args.adapter_sha256)
+    require(args.adapter_sha256 == ADAPTER_SHA, "dispatch_freshness_adapter_required")
     qa_raw = verified_bytes(args.qa_recovery, QA_SHA)
     admission_raw = verified_bytes(args.admission, args.admission_sha256)
     plan_raw = verified_bytes(args.plan, args.plan_sha256)
@@ -327,7 +329,8 @@ def operate(args, adapter, q, interface, admission):
             # a truthy {"allowed": false} object to run_slot.
             return fresh
         entered = True
-        receipt = adapter.run_slot(interface, parent, guard=guard)
+        receipt = adapter.run_slot(interface, parent, guard=guard,
+                                   dispatch_freshness=lambda fresh: admit(fresh, admission))
         require(isinstance(receipt, dict), "adapter_receipt_unrecognized")
         consumed = receipt.get("launch_dispatch_consumed")
         result["launch_dispatch_consumed"] = consumed if type(consumed) is bool else None

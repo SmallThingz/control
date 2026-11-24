@@ -1,6 +1,6 @@
 """Versioned common-observer root wrapper. Construction performs no device action.
 
-Only root calls run_slot on the device, supplying the existing preflight guard.
+Only root calls run_slot on the device, supplying preflight and dispatch checks.
 There is no install, task cleanup, input, retry, resume or fallback here.
 """
 import hashlib
@@ -139,15 +139,18 @@ class ArmedLaunch:
         require(not self.row and not self.failed and self.consumed, "incomplete/failed/unarmed invocation")
 
 
-def run_slot(interface, output_parent, guard):
+def run_slot(interface, output_parent, guard, *, dispatch_freshness):
     """Root's existing wrapper supplies guard(interface), raising on failed preflight.
 
     The wrapper owns artifact/install, admission, before/after observations and
     subsequent transcript transfer to raw_transcript_path. This function returns
     orchestration receipts only, never a workload/performance verdict.
+    dispatch_freshness(preflight) must raise on stale admission, using only the
+    saved guard evidence and clocks; it must perform no I/O or renewed admission.
     """
     require(os.geteuid() == 0, "root UID 0 required")
     require(callable(guard), "existing root preflight guard required")
+    require(callable(dispatch_freshness), "root dispatch freshness check required")
     require(interface.get("schema") == SCHEMA and interface.get("requires_root_wrapper") is True, "wrong run interface")
     expected = make_interface(interface, interface["parameters"], interface["floating_launch"],
                               interface["fixture"], interface["floating_reference"]["nonce"],
@@ -188,6 +191,7 @@ def run_slot(interface, output_parent, guard):
         helper(interface["probe_argv"], "probe.json")
         dispatcher = ArmedLaunch(interface)
         with (out/"stdout.txt").open("x") as raw:
+            dispatch_freshness(preflight)
             process = subprocess.Popen(interface["instrumentation_argv"], env=env, stdout=subprocess.PIPE,
                                        stderr=subprocess.STDOUT, text=True, bufsize=1)
             for line in process.stdout:

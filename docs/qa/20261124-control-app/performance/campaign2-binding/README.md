@@ -182,7 +182,8 @@ pooling of full-mode prefixes, noise allowance, loss waiver or subtraction.
    from run_interface import run_slot, sha
    assert sha(staged_run_json) == planned_slot['root_wrapper_run']['sha256']
    run = json.loads(staged_run_json.read_text())
-   receipt = run_slot(run, owned_device_attempt_parent, guard=existing_root_guard)
+   receipt = run_slot(run, owned_device_attempt_parent, guard=existing_root_guard,
+                      dispatch_freshness=existing_root_dispatch_freshness)
    ```
 
    The existing guard accepts the interface, checks admission/recording/foreground/
@@ -191,6 +192,14 @@ pooling of full-mode prefixes, noise allowance, loss waiver or subtraction.
    snapshots, task ownership reconciliation and visual qualification outside this
    adapter. No new capture barrier is introduced. The output parent must already
    exist; the slot directory is exclusive-create and never resumed or reused.
+
+   The required `dispatch_freshness(preflight)` callback uses only the saved
+   guard evidence and clocks and raises if admission has expired. It performs
+   no I/O or renewed admission. It runs after helper probe/receipt and stdout
+   setup, immediately before instrumentation dispatch. The concrete
+   [root wrapper](ROOT_WRAPPER.md) supplies this check. Existing bindings retain
+   their original adapter bytes; root must create a new prospective binding for
+   the updated adapter, never overwrite binding01 or its plan/digests.
 
    `run_slot` requires UID 0, invokes the guard, verifies the staged JAR hash and
    runs the existing non-launch probe **before** instrumentation. It strips
