@@ -12,9 +12,13 @@ source `058abc651e8f94963518fcfb81737105f26b9cac`, library
 `2ad480784da8e6a7724d1081d09b28a095fd9783`. Both arms must use signed common-v7
 `2176278ef6f70b31a291cde4fc09e2c5439da5aae2b904548be32d6772307796`, separately
 built from observer source `7bab758f27b391598d775cc8bee8c25c12b58bca`.
-The final candidate source/APK/provenance/ABI are **pending**; its library is
-`b264272fba049b51ff157d997f3599c96a60fcba`. Source `1ac4a80` / app `bd4aea…`
-was superseded while final main fixes were pending; do not bind that artifact.
+Candidate production inputs remain frozen at
+`67361ac238073f0810562f89a7963f65b5189846`, as recorded in the
+[source-freeze receipt](../../../../CONTROL_PRODUCTION_QUALIFICATION_20261124.md#current-integration).
+The final signed APK/provenance/ABI bindings remain **pending**; its library is
+`b264272fba049b51ff157d997f3599c96a60fcba`. Later documentation/operator commits
+do not replace that frozen app source. Source `1ac4a80` / app `bd4aea…` was
+superseded; do not bind that artifact or infer final APK identity from the freeze.
 
 The existing 12 slot IDs, raw paths and order are retained: active **AB, BA, AB,
 BA, AB**, followed by a separate full-mode **AB** pair. Each active case has
@@ -58,12 +62,31 @@ pooling of full-mode prefixes, noise allowance, loss waiver or subtraction.
    only for its original app, not as v7 compatibility evidence.
 
 2. **Fill and bind the prospective inputs.** Copy the template to a new owned
-   file, preserving the checked-in template. Fill the candidate's four pending
+   file, preserving the checked-in template. Fill the candidate's pending
    bindings/source revision, the common original-symbol review, and fresh
    observed geometry plus its evidence. Artifact paths are relative to `qa_root`
    with SHA-256 of the exact retained bytes. Do not infer geometry from a previous
    app or change orientation to manufacture a match. Recheck the predecessor's
    final two-attempt archive before start; hash mismatch holds binding for review.
+
+   The existing `bind.py` input schema needs these exact values; no new input
+   schema or measurement gate is introduced:
+
+   | Input field | Required retained value |
+   | --- | --- |
+   | `candidate.app` | `{path,sha256}` for the final signed QA APK below `qa_root`; use its actual full SHA-256. |
+   | `candidate.source_revision` | Full frozen app revision `67361ac238073f0810562f89a7963f65b5189846`, supported by the final build's input inventory. Keep `candidate.library_revision` at `b264272fba049b51ff157d997f3599c96a60fcba`. |
+   | `candidate.provenance` | `{path,sha256}` for the retained source/build/native-payload/signer/audit provenance. The binder hashes this file; root must review its identity claims and referenced evidence. |
+   | `candidate.abi_check` | `{path,sha256}` for JSON with `app_sha256` equal to the final candidate, `test_sha256` equal to common-v7, `passed:true`, and empty `missing_types`, `missing_methods`, `missing_fields` arrays. |
+   | `original_symbol_review` | `{path,sha256}` for the two-app review JSON: exact `test_sha256`, `baseline_sha256`, `candidate_sha256` and `mapping_identity_and_original_member_signatures:true`. Retain both original mappings, compiled keep configurations and ABI input/jar receipts supporting it. |
+   | `intended_geometry`, `geometry_evidence` | The reviewed geometry string and `{path,sha256}` for its actual evidence. Manual observed Home fit can qualify geometry; no first-frame capture is required. Fixture-window qualification alone does not prove the final Control candidate's fit. |
+
+   Keep the existing prepared campaign, baseline, common-v7 observer/source/build/
+   signer, predecessor archive, strict-document and collector/workload/contract
+   bindings. The final candidate build's test APK does not replace common-v7.
+   All artifact descriptors use contained, non-symlink paths and exact hashes.
+   The template's `candidate_status` text is historical context, not evidence
+   that the final build or its identity checks have completed.
 
    ```sh
    qa_inputs="$qa_stage/binding-input.json"
@@ -94,7 +117,7 @@ pooling of full-mode prefixes, noise allowance, loss waiver or subtraction.
    and exclusive-create `campaign-at-start.json` before the first attempt.
    Keep the original preparation and bound manifest untouched.
 
-   For each slot, print the already bound command; this performs no phone action:
+   For each slot, inspect the bound command; this performs no phone action:
 
    ```sh
    qa_binding="$qa_root/.tmp/control-performance-replacement-01/binding-common-v7-next-01"
@@ -113,6 +136,15 @@ pooling of full-mode prefixes, noise allowance, loss waiver or subtraction.
    verifies the installed app/observer hash, signer, package, process birth,
    admission and environment for **each** arm. Do not rebuild/rebind between
    arms, replace the baseline native payload, add filters or adjust counts.
+
+   **Existing binder limitation:** its generated argv does not yet include the
+   runner-required `controlqa_floating` JSON. The runner also waits for root's
+   existing externally launched floating task. Generated commands alone are
+   therefore not ready for submission. The existing [floating runner contract](../FLOATING_RUNNER.md)
+   requires `version`, a fresh per-invocation `nonce`, `reference_sha256`,
+   `content_width_px`, `content_height_px`, `density_dpi`, `rotation`, and
+   `display_id`; these are invocation/reference facts, not final-APK fields.
+   This documentation patch does not alter the binder or that launch contract.
 
 4. **Retain every attempted receipt and immutable manifest version.** Before
    submission, append the slot ID/actual sequence/mode/pair/role, actual submission
@@ -137,14 +169,22 @@ pooling of full-mode prefixes, noise allowance, loss waiver or subtraction.
    requires whole-archive review before any separately declared replacement.
 
 5. **Keep reporting limits explicit.** Save reports as new files with their
-   input-manifest hashes and command exit codes. The current strict
-   `analyze_recordings.py` only accepts workload-v2 and therefore cannot qualify
-   these workload-v3 receipts; preserve its version-mismatch/insufficient result.
-   This scaffold does not modify that analyzer or bind the separate optional
-   metric-eligibility amendment. Such diagnostics, if independently registered,
-   cannot erase strict recorder/JUnit/frame failures or become whole-app acceptance.
-   Strict v3 adapter support remains a reporting blocker, not permission to
-   rewrite receipt versions. No presentation/first-frame proof is supplied here.
+   input-manifest hashes and command exit codes. Root commit
+   `2dce88a9f346f7c8647cc4d91df7c2b51cfcbbb9` integrates strict workload-v3
+   support in `analyze_recordings.py`, preserving workload-v2 compatibility.
+   The full offline Python suite passed **118 tests**; Aquinas independently
+   accepted source review. These checks establish parser/arithmetic behavior,
+   not physical performance. Use the actual workload version without relabeling.
+   All strict completion, recorder/JUnit/cleanup, frame-loss and preregistered
+   CPU gates remain; the separate optional metric-eligibility amendment is not
+   bound here and cannot erase strict failures or grant whole-app acceptance.
+   Campaign2 remains unrun in this scaffold. Final artifact identity, capture
+   evidence and broader qualification remain outstanding. The retained template
+   field `strict_v3_reporting_limitation_acknowledged` refers to those remaining
+   qualification limits, not unavailable v3 parser support. `bind.py` still emits
+   historical v2-only text in `binding.json.strict_report_limit`; that string is
+   stale and is superseded by this integrated-adapter status. Preserve any
+   already written binding bytes. No presentation/first-frame proof is supplied.
    The actual v7 IME pass on **9bec…** is separate functional evidence: its delayed
    `before_visible` snapshot already showed IME, so it is not first-frame evidence
    and does not qualify the new candidate.
