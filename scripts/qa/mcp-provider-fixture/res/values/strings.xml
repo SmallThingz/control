@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="description_plain" formatted="false">Read-only synthetic QA tools. Access requires Control approval and this provider’s consent.</string>
+    <string name="description_long" formatted="false">"  QA\tprovider with Unicode ‮bidi‬ ⁦safe⁩\n多言語 😀 one\u0001two éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé😀END  "</string>
+</resources>
