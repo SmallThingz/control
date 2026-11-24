@@ -1,0 +1,206 @@
+{
+  "schema": "control-usb-floating-launch-kant-source-review-v1",
+  "reviewer": "Kant",
+  "scope": "Bounded Android16 primary-source permission/API review and offline helper source checks only",
+  "source_review_verdict": "CLEAR_FOR_EXACT_SOURCE_HASH_ONLY",
+  "helper": {
+    "path": "ControlFloatingLaunch.java",
+    "bytes": 2920,
+    "sha256": "c6ed2277e20aca6118a68e4be7b09e9f6b44311e10d456ad174fa4357d2ffb70",
+    "rehashed_after_review": true,
+    "modified_by_reviewer": false
+  },
+  "coordination": {
+    "root_visible_exact_hash": "c6ed2277e20aca6118a68e4be7b09e9f6b44311e10d456ad174fa4357d2ffb70",
+    "heisenberg_agent_id_known": false,
+    "direct_heisenberg_delivery_confirmed": false,
+    "relay_attempt": "Sent exact hash and request for Heisenberg ID/relay to Boole; reply confirms root-visible assignment/hash but no restored Heisenberg ID or direct delivery confirmation",
+    "integration_condition": "Root/Heisenberg must bind the frozen build input to this exact helper SHA; changed bytes require renewed bounded review",
+    "build_artifact_reviewed": false
+  },
+  "findings": [
+    {
+      "id": "shell-attribution",
+      "result": "CLEAR_SOURCE",
+      "summary": "The helper requires process UID2000. AOSP shell package is com.android.shell with sharedUserId android.uid.shell. ATMS checks package ownership for shell; only UID0/SYSTEM bypass that ownership check. Shell package attribution is therefore consistent with the actual UID, not a root assumption.",
+      "sources": [
+        "Shell-AndroidManifest.xml:19-24",
+        "ActivityTaskManagerService.java:2347-2368"
+      ]
+    },
+    {
+      "id": "normal-shell-start-chain",
+      "result": "CLEAR_SOURCE",
+      "summary": "Android16 am start non-wait path uses startActivityAsUserWithFeature(null,SHELL_PACKAGE_NAME,null,...), after collectExtraIntentKeys. AMS forwards the same arguments to ATMS startActivityAsUser; incoming-user and normal start/security checks remain. Helper pins user0, caller null and com.android.shell.",
+      "sources": [
+        "ActivityManagerShellCommand.java:806-871",
+        "ActivityManagerService.java:3255-3263",
+        "ActivityTaskManagerService.java:1268-1318"
+      ]
+    },
+    {
+      "id": "reflection-methods",
+      "result": "CLEAR_SOURCE_RUNTIME_UNVERIFIED",
+      "summary": "IActivityManager AIDL exactly matches all12 reflected parameter types. ActivityManager.getService(), ActivityOptions.setLaunchWindowingMode(int), and Intent.collectExtraIntentKeys() are public declarations present in the tag; hidden APIs still require an actual non-launch probe on the OEM ART runtime. Probe resolves methods but does not execute collectExtraIntentKeys or the start Binder call. No hidden-API exemption or accessibility override is added.",
+      "sources": [
+        "IActivityManager.aidl:451-454",
+        "ActivityManager.java:5779-5781",
+        "Intent.java:12407-12409",
+        "ActivityOptions.java:1858-1870"
+      ]
+    },
+    {
+      "id": "freeform-bounds-and-display",
+      "result": "CLEAR_REQUEST_ONLY",
+      "summary": "ActivityOptions accepts screen-space launch Rect, display0 and windowingMode5; WindowConfiguration defines5 as FREEFORM. SafeActivityOptions retains display security checks. Supervisor gates usable launch bounds on framework freeform/PiP support. The Shell manifest requests INTERNAL_SYSTEM_WINDOW, MANAGE_ACTIVITY_TASKS, START_TASKS_FROM_RECENTS and START_ACTIVITIES_FROM_BACKGROUND. AOSP declarations/requests do not prove OEM grants, effective freeform support, exact applied bounds/density/rotation or visibility; actual post-launch observations remain necessary.",
+      "sources": [
+        "ActivityOptions.java:1470-1482",
+        "ActivityOptions.java:1780-1792",
+        "ActivityOptions.java:1858-1870",
+        "WindowConfiguration.java:113",
+        "SafeActivityOptions.java:274-296",
+        "ActivityTaskSupervisor.java:1242-1270",
+        "ActivityTaskSupervisor.java:1656-1664",
+        "Shell-AndroidManifest.xml:175,272-274"
+      ]
+    },
+    {
+      "id": "narrow-helper-scope",
+      "result": "CLEAR_SOURCE",
+      "summary": "One start invocation confined to launch branch; probe has no start. UID,32lowercasehex nonce,exact40/300/1040/1900 rect,display0,mode5,user0 and exact QA component are pinned. No retry/input/settings/security-flag changes. Returned start_result is evidence, not visible-window success; caller must reconcile negative/non-success results and unknown outcomes without replay. Helper does not perform independent app-hash/current-window/recording/IME/admission checks; those are caller responsibilities."
+    }
+  ],
+  "checks": {
+    "kind": "Offline primary/source consistency and deliberate source mutations; not JVM mocks or Android runtime tests",
+    "command": "python3 .tmp/control-usb-floating-launch/kant-source-review-v1/check_sources.py",
+    "exit_code": 0,
+    "passed": 19,
+    "failed": 0,
+    "negative_source_mutations": 4,
+    "report_path": "kant-source-review-v1/source-checks.json",
+    "report_sha256": "d73078ab0627088b49d60ac832b79858a587a3b8a6c73c61e9dbd3f5a0c70132",
+    "harness_sha256": "510dd552fc76c0e31cf2d07a78548f8167d4b5d7e361a6cafda32f73c3e3fb44"
+  },
+  "independent_driver_review": {
+    "out_of_scope": true,
+    "peer_reported_pending_findings": [
+      "Fresh e.Adb per helper dispatch loses initial transport binding",
+      "observe does not actually verify rotation/density; profile alone is not observation"
+    ],
+    "driver_revision_reported": "164dd...",
+    "does_this_review_clear_run_ime_py": false
+  },
+  "unresolved_runtime_prerequisites": [
+    "Exact built/dex artifact identity must bind reviewed source SHA",
+    "Root-owned non-launch probe must resolve hidden methods on actual OEM runtime",
+    "Fresh caller admission and stable existing transport binding",
+    "Actual launch return plus owned unique task/Activity/window,visibility/freeform,display,bounds,density and rotation must be observed"
+  ],
+  "official_source_tag": "android-16.0.0_r1",
+  "references": [
+    {
+      "name": "SafeActivityOptions.java",
+      "url": "https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-16.0.0_r1/services/core/java/com/android/server/wm/SafeActivityOptions.java",
+      "bytes": 21071,
+      "sha256": "0d0e35cef9e755f5929588c0a4ab2ca96d3b3b93dc6c20b09223ceae0f4a2aa7",
+      "role": "Owner-retained official Android16 r1 source; local bytes independently verified against fetch receipt"
+    },
+    {
+      "name": "Shell-AndroidManifest.xml",
+      "url": "https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-16.0.0_r1/packages/Shell/AndroidManifest.xml",
+      "bytes": 67934,
+      "sha256": "c2f0a695f0818ed727ecbd879e604839c610507de6ecf551c4ceb91113df0751",
+      "role": "Owner-retained official Android16 r1 source; local bytes independently verified against fetch receipt"
+    },
+    {
+      "name": "ActivityTaskManagerService.java",
+      "url": "https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-16.0.0_r1/services/core/java/com/android/server/wm/ActivityTaskManagerService.java",
+      "bytes": 333970,
+      "sha256": "e6a7aba9a938a77b7aae5ff0e289b1972975c2cb32e1972626bc8c69de3512d0",
+      "role": "Owner-retained official Android16 r1 source; local bytes independently verified against fetch receipt"
+    },
+    {
+      "name": "ActivityManagerShellCommand.java",
+      "url": "https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-16.0.0_r1/services/core/java/com/android/server/am/ActivityManagerShellCommand.java",
+      "bytes": 207165,
+      "sha256": "7389671a0e1bfc9549b6628e7ead632d679c105bcfeb43b6c2d945214edfdacf",
+      "role": "Owner-retained official Android16 r1 source; local bytes independently verified against fetch receipt"
+    },
+    {
+      "name": "ActivityTaskSupervisor.java",
+      "url": "https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-16.0.0_r1/services/core/java/com/android/server/wm/ActivityTaskSupervisor.java",
+      "bytes": 144068,
+      "sha256": "c88245198a35919291864af8b4e22ff8cffcc40bff34fe4cc6c014d2a651b139",
+      "role": "Owner-retained official Android16 r1 source; local bytes independently verified against fetch receipt"
+    },
+    {
+      "name": "BackgroundActivityStartController.java",
+      "url": "https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-16.0.0_r1/services/core/java/com/android/server/wm/BackgroundActivityStartController.java",
+      "bytes": 104279,
+      "sha256": "3d692282ca932f557c854147ab4eb9241a845e9e5074f7e91e96edd07f97c55a",
+      "role": "Owner-retained official Android16 r1 source; local bytes independently verified against fetch receipt"
+    },
+    {
+      "name": "ActivityOptions.java",
+      "url": "https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-16.0.0_r1/core/java/android/app/ActivityOptions.java",
+      "bytes": 119640,
+      "sha256": "b981c56a8b8e62b0c86311c8d1a512571d343833301697e2e8efaf8e0c605abd",
+      "role": "Owner-retained official Android16 r1 source; local bytes independently verified against fetch receipt"
+    },
+    {
+      "name": "IActivityManager.aidl",
+      "url": "https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-16.0.0_r1/core/java/android/app/IActivityManager.aidl",
+      "bytes": 52837,
+      "sha256": "458945b089157964f6cce63c00fdfcaeb8bb04ce18d06c515e2a53628cab52a1",
+      "role": "Fetched independently from official immutable Android16 r1 tag; snippets retained"
+    },
+    {
+      "name": "ActivityManager.java",
+      "url": "https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-16.0.0_r1/core/java/android/app/ActivityManager.java",
+      "bytes": 258296,
+      "sha256": "dccb3e842418f5687afea1959d476d7278a30f7132bc21062a55101fadefb82c",
+      "role": "Fetched independently from official immutable Android16 r1 tag; snippets retained"
+    },
+    {
+      "name": "ActivityManagerService.java",
+      "url": "https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-16.0.0_r1/services/core/java/com/android/server/am/ActivityManagerService.java",
+      "bytes": 866627,
+      "sha256": "17f37fce2a7b3b044df00fe7cafb485c79ff3d943f8b5b135feb870e45ad24f2",
+      "role": "Fetched independently from official immutable Android16 r1 tag; snippets retained"
+    },
+    {
+      "name": "Intent.java",
+      "url": "https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-16.0.0_r1/core/java/android/content/Intent.java",
+      "bytes": 570579,
+      "sha256": "4dc0215006dff72017b05a18451e4090385271bd511d0c399f0a15782e3d79d1",
+      "role": "Fetched independently from official immutable Android16 r1 tag; snippets retained"
+    },
+    {
+      "name": "WindowConfiguration.java",
+      "url": "https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-16.0.0_r1/core/java/android/app/WindowConfiguration.java",
+      "bytes": 33158,
+      "sha256": "10bb467c4fe0180b0cec09c6dcafea53551376def221428f5c1024a12b456334",
+      "role": "Fetched independently from official immutable Android16 r1 tag; snippets retained"
+    },
+    {
+      "name": "ActivityOptions.java",
+      "url": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/app/ActivityOptions.java",
+      "reason": "Canonical refs/tags URL returned retained HTTP503; same immutable Android16 r1 tag alias.",
+      "bytes": 119640,
+      "sha256": "b981c56a8b8e62b0c86311c8d1a512571d343833301697e2e8efaf8e0c605abd",
+      "role": "Official same immutable tag alias; prior canonical HTTP503 retained"
+    }
+  ],
+  "retrieval_history": {
+    "ActivityOptions_canonical_url_HTTP503_retained": true,
+    "same_tag_alias_fetch_succeeded": true,
+    "no_runtime_retry": true
+  },
+  "device_actions": false,
+  "rd_actions": false,
+  "app_source_edits": false,
+  "app_builds": false,
+  "jvm_compilation": false,
+  "runtime_acceptance": false,
+  "production_ready": false
+}

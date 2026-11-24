@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "checks": {
+    "exact_c6_source_and_review_binding": true,
+    "build_terminal_zero_and_six_steps_zero": true,
+    "all_twelve_retained_build_streams_hash_match": true,
+    "review_is_exact_source_clear": true,
+    "retained_nineteen_checks_and_four_negative_controls": true,
+    "review_report_and_harness_bindings_match": true,
+    "source_check_primary_excerpt_bindings_match": true,
+    "exact_jar_identity_build_send_stage": true,
+    "raw_device_tuple_equal_before_after_final": true,
+    "raw_production_identity_and_samples_equal": true,
+    "raw_target_identity_equal_exact_f233_uid11519": true,
+    "all_three_final_comparisons_true": true,
+    "mkdir_chmod_known_zero_drained": true,
+    "mkdir700_chmod600_exact_paths": true,
+    "send_sync_okay_and_unknowns_preserved": true,
+    "stage_explicitly_not_executed_no_root_no_ui": true,
+    "no_app_observer_build_or_tests_by_helper_builder": true,
+    "recognized_empty_production_samples_retained": true,
+    "actual_existing_target_binding_matches_prior_identity_receipt": true
+  },
+  "passed": 19,
+  "failed": 0,
+  "scope": "New helper build/source/review and public stage receipts only. No test rerun, build repeat, staging or device operation by the archivist.",
+  "limits": [
+    "Root reports overall stage driver terminal exit0; exported records separately show mkdir/chmod known exit0, SEND sync_okay and final staging status.",
+    "No helper reflection probe, start call, physical first-layout, IME, performance or production acceptance in this packet.",
+    "Empty production process/service samples are recognized public endpoints, not a liveness or kernel-birth/listener/continuous-isolation proof.",
+    "Live device/transport and randomized install paths are reduced with original file and canonical identity hashes retained.",
+    "Build input was exact c6; Kant source checks are retained reports and were not rerun.",
+    "Original unknown-before-submission receipts are retained alongside distinct known replies; no replay or outcome rewrite."
+  ]
+}

@@ -1,0 +1,340 @@
+Compiled from "ControlFloatingLaunch.java"
+public final class ControlFloatingLaunch {
+  public ControlFloatingLaunch();
+    Code:
+       0: aload_0
+       1: invokespecial #1                  // Method java/lang/Object."<init>":()V
+       4: return
+
+  public static void main(java.lang.String[]) throws java.lang.Exception;
+    Code:
+       0: invokestatic  #7                  // Method android/os/Process.myUid:()I
+       3: sipush        2000
+       6: if_icmpeq     19
+       9: new           #13                 // class java/lang/SecurityException
+      12: dup
+      13: ldc           #15                 // String USB shell UID 2000 required
+      15: invokespecial #17                 // Method java/lang/SecurityException."<init>":(Ljava/lang/String;)V
+      18: athrow
+      19: aload_0
+      20: arraylength
+      21: bipush        6
+      23: if_icmpne     48
+      26: aload_0
+      27: iconst_0
+      28: aaload
+      29: ldc           #20                 // String probe
+      31: invokevirtual #22                 // Method java/lang/String.equals:(Ljava/lang/Object;)Z
+      34: ifne          58
+      37: aload_0
+      38: iconst_0
+      39: aaload
+      40: ldc           #28                 // String launch
+      42: invokevirtual #22                 // Method java/lang/String.equals:(Ljava/lang/Object;)Z
+      45: ifne          58
+      48: new           #30                 // class java/lang/IllegalArgumentException
+      51: dup
+      52: ldc           #32                 // String mode nonce left top right bottom required
+      54: invokespecial #34                 // Method java/lang/IllegalArgumentException."<init>":(Ljava/lang/String;)V
+      57: athrow
+      58: aload_0
+      59: iconst_1
+      60: aaload
+      61: ldc           #35                 // String [0-9a-f]{32}
+      63: invokevirtual #37                 // Method java/lang/String.matches:(Ljava/lang/String;)Z
+      66: ifne          79
+      69: new           #30                 // class java/lang/IllegalArgumentException
+      72: dup
+      73: ldc           #41                 // String nonce
+      75: invokespecial #34                 // Method java/lang/IllegalArgumentException."<init>":(Ljava/lang/String;)V
+      78: athrow
+      79: new           #43                 // class android/graphics/Rect
+      82: dup
+      83: aload_0
+      84: iconst_2
+      85: aaload
+      86: invokestatic  #45                 // Method java/lang/Integer.parseInt:(Ljava/lang/String;)I
+      89: aload_0
+      90: iconst_3
+      91: aaload
+      92: invokestatic  #45                 // Method java/lang/Integer.parseInt:(Ljava/lang/String;)I
+      95: aload_0
+      96: iconst_4
+      97: aaload
+      98: invokestatic  #45                 // Method java/lang/Integer.parseInt:(Ljava/lang/String;)I
+     101: aload_0
+     102: iconst_5
+     103: aaload
+     104: invokestatic  #45                 // Method java/lang/Integer.parseInt:(Ljava/lang/String;)I
+     107: invokespecial #51                 // Method android/graphics/Rect."<init>":(IIII)V
+     110: astore_1
+     111: aload_1
+     112: getfield      #54                 // Field android/graphics/Rect.left:I
+     115: bipush        40
+     117: if_icmpne     150
+     120: aload_1
+     121: getfield      #58                 // Field android/graphics/Rect.top:I
+     124: sipush        300
+     127: if_icmpne     150
+     130: aload_1
+     131: getfield      #61                 // Field android/graphics/Rect.right:I
+     134: sipush        1040
+     137: if_icmpne     150
+     140: aload_1
+     141: getfield      #64                 // Field android/graphics/Rect.bottom:I
+     144: sipush        1900
+     147: if_icmpeq     160
+     150: new           #30                 // class java/lang/IllegalArgumentException
+     153: dup
+     154: ldc           #67                 // String USB profile requires bounds 40 300 1040 1900
+     156: invokespecial #34                 // Method java/lang/IllegalArgumentException."<init>":(Ljava/lang/String;)V
+     159: athrow
+     160: invokestatic  #69                 // Method android/app/ActivityOptions.makeBasic:()Landroid/app/ActivityOptions;
+     163: iconst_0
+     164: invokevirtual #75                 // Method android/app/ActivityOptions.setLaunchDisplayId:(I)Landroid/app/ActivityOptions;
+     167: aload_1
+     168: invokevirtual #79                 // Method android/app/ActivityOptions.setLaunchBounds:(Landroid/graphics/Rect;)Landroid/app/ActivityOptions;
+     171: astore_2
+     172: ldc           #70                 // class android/app/ActivityOptions
+     174: ldc           #83                 // String setLaunchWindowingMode
+     176: iconst_1
+     177: anewarray     #85                 // class java/lang/Class
+     180: dup
+     181: iconst_0
+     182: getstatic     #87                 // Field java/lang/Integer.TYPE:Ljava/lang/Class;
+     185: aastore
+     186: invokevirtual #91                 // Method java/lang/Class.getDeclaredMethod:(Ljava/lang/String;[Ljava/lang/Class;)Ljava/lang/reflect/Method;
+     189: astore_3
+     190: aload_3
+     191: aload_2
+     192: iconst_1
+     193: anewarray     #2                  // class java/lang/Object
+     196: dup
+     197: iconst_0
+     198: iconst_5
+     199: invokestatic  #95                 // Method java/lang/Integer.valueOf:(I)Ljava/lang/Integer;
+     202: aastore
+     203: invokevirtual #99                 // Method java/lang/reflect/Method.invoke:(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object;
+     206: pop
+     207: ldc           #105                // String android.app.ActivityManager
+     209: invokestatic  #107                // Method java/lang/Class.forName:(Ljava/lang/String;)Ljava/lang/Class;
+     212: astore        4
+     214: aload         4
+     216: ldc           #111                // String getService
+     218: iconst_0
+     219: anewarray     #85                 // class java/lang/Class
+     222: invokevirtual #91                 // Method java/lang/Class.getDeclaredMethod:(Ljava/lang/String;[Ljava/lang/Class;)Ljava/lang/reflect/Method;
+     225: aconst_null
+     226: iconst_0
+     227: anewarray     #2                  // class java/lang/Object
+     230: invokevirtual #99                 // Method java/lang/reflect/Method.invoke:(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object;
+     233: astore        5
+     235: ldc           #113                // String android.app.IActivityManager
+     237: invokestatic  #107                // Method java/lang/Class.forName:(Ljava/lang/String;)Ljava/lang/Class;
+     240: astore        6
+     242: ldc           #115                // class android/content/Intent
+     244: ldc           #117                // String collectExtraIntentKeys
+     246: iconst_0
+     247: anewarray     #85                 // class java/lang/Class
+     250: invokevirtual #91                 // Method java/lang/Class.getDeclaredMethod:(Ljava/lang/String;[Ljava/lang/Class;)Ljava/lang/reflect/Method;
+     253: astore        7
+     255: aload         6
+     257: ldc           #119                // String startActivityAsUserWithFeature
+     259: bipush        12
+     261: anewarray     #85                 // class java/lang/Class
+     264: dup
+     265: iconst_0
+     266: ldc           #121                // String android.app.IApplicationThread
+     268: invokestatic  #107                // Method java/lang/Class.forName:(Ljava/lang/String;)Ljava/lang/Class;
+     271: aastore
+     272: dup
+     273: iconst_1
+     274: ldc           #23                 // class java/lang/String
+     276: aastore
+     277: dup
+     278: iconst_2
+     279: ldc           #23                 // class java/lang/String
+     281: aastore
+     282: dup
+     283: iconst_3
+     284: ldc           #115                // class android/content/Intent
+     286: aastore
+     287: dup
+     288: iconst_4
+     289: ldc           #23                 // class java/lang/String
+     291: aastore
+     292: dup
+     293: iconst_5
+     294: ldc           #123                // class android/os/IBinder
+     296: aastore
+     297: dup
+     298: bipush        6
+     300: ldc           #23                 // class java/lang/String
+     302: aastore
+     303: dup
+     304: bipush        7
+     306: getstatic     #87                 // Field java/lang/Integer.TYPE:Ljava/lang/Class;
+     309: aastore
+     310: dup
+     311: bipush        8
+     313: getstatic     #87                 // Field java/lang/Integer.TYPE:Ljava/lang/Class;
+     316: aastore
+     317: dup
+     318: bipush        9
+     320: ldc           #125                // String android.app.ProfilerInfo
+     322: invokestatic  #107                // Method java/lang/Class.forName:(Ljava/lang/String;)Ljava/lang/Class;
+     325: aastore
+     326: dup
+     327: bipush        10
+     329: ldc           #127                // class android/os/Bundle
+     331: aastore
+     332: dup
+     333: bipush        11
+     335: getstatic     #87                 // Field java/lang/Integer.TYPE:Ljava/lang/Class;
+     338: aastore
+     339: invokevirtual #129                // Method java/lang/Class.getMethod:(Ljava/lang/String;[Ljava/lang/Class;)Ljava/lang/reflect/Method;
+     342: astore        8
+     344: new           #132                // class org/json/JSONObject
+     347: dup
+     348: invokespecial #134                // Method org/json/JSONObject."<init>":()V
+     351: astore        9
+     353: aload         9
+     355: ldc           #135                // String schema
+     357: iconst_1
+     358: invokevirtual #137                // Method org/json/JSONObject.put:(Ljava/lang/String;I)Lorg/json/JSONObject;
+     361: ldc           #141                // String mode
+     363: aload_0
+     364: iconst_0
+     365: aaload
+     366: invokevirtual #143                // Method org/json/JSONObject.put:(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
+     369: ldc           #146                // String uid
+     371: invokestatic  #7                  // Method android/os/Process.myUid:()I
+     374: invokevirtual #137                // Method org/json/JSONObject.put:(Ljava/lang/String;I)Lorg/json/JSONObject;
+     377: ldc           #148                // String bounds
+     379: aload_1
+     380: invokevirtual #150                // Method android/graphics/Rect.flattenToString:()Ljava/lang/String;
+     383: invokevirtual #143                // Method org/json/JSONObject.put:(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
+     386: ldc           #154                // String display
+     388: iconst_0
+     389: invokevirtual #137                // Method org/json/JSONObject.put:(Ljava/lang/String;I)Lorg/json/JSONObject;
+     392: ldc           #156                // String windowing_mode
+     394: iconst_5
+     395: invokevirtual #137                // Method org/json/JSONObject.put:(Ljava/lang/String;I)Lorg/json/JSONObject;
+     398: ldc           #158                // String launch_method
+     400: aload         8
+     402: invokevirtual #160                // Method java/lang/reflect/Method.toString:()Ljava/lang/String;
+     405: invokevirtual #143                // Method org/json/JSONObject.put:(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
+     408: ldc           #41                 // String nonce
+     410: aload_0
+     411: iconst_1
+     412: aaload
+     413: invokevirtual #143                // Method org/json/JSONObject.put:(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
+     416: pop
+     417: aload_0
+     418: iconst_0
+     419: aaload
+     420: ldc           #28                 // String launch
+     422: invokevirtual #22                 // Method java/lang/String.equals:(Ljava/lang/Object;)Z
+     425: ifeq          577
+     428: new           #115                // class android/content/Intent
+     431: dup
+     432: invokespecial #163                // Method android/content/Intent."<init>":()V
+     435: new           #164                // class android/content/ComponentName
+     438: dup
+     439: ldc           #166                // String app.smallthingz.control.uiqa.cloud
+     441: ldc           #168                // String dev.aicore.app.phone.PhoneActivity
+     443: invokespecial #170                // Method android/content/ComponentName."<init>":(Ljava/lang/String;Ljava/lang/String;)V
+     446: invokevirtual #173                // Method android/content/Intent.setComponent:(Landroid/content/ComponentName;)Landroid/content/Intent;
+     449: astore        10
+     451: aload         10
+     453: ldc           #177                // int 402653184
+     455: invokevirtual #178                // Method android/content/Intent.setFlags:(I)Landroid/content/Intent;
+     458: pop
+     459: aload         10
+     461: ldc           #182                // String controlqa_floating_nonce
+     463: aload_0
+     464: iconst_1
+     465: aaload
+     466: invokevirtual #184                // Method android/content/Intent.putExtra:(Ljava/lang/String;Ljava/lang/String;)Landroid/content/Intent;
+     469: pop
+     470: aload         7
+     472: aload         10
+     474: iconst_0
+     475: anewarray     #2                  // class java/lang/Object
+     478: invokevirtual #99                 // Method java/lang/reflect/Method.invoke:(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object;
+     481: pop
+     482: aload         8
+     484: aload         5
+     486: bipush        12
+     488: anewarray     #2                  // class java/lang/Object
+     491: dup
+     492: iconst_0
+     493: aconst_null
+     494: aastore
+     495: dup
+     496: iconst_1
+     497: ldc           #188                // String com.android.shell
+     499: aastore
+     500: dup
+     501: iconst_2
+     502: aconst_null
+     503: aastore
+     504: dup
+     505: iconst_3
+     506: aload         10
+     508: aastore
+     509: dup
+     510: iconst_4
+     511: aconst_null
+     512: aastore
+     513: dup
+     514: iconst_5
+     515: aconst_null
+     516: aastore
+     517: dup
+     518: bipush        6
+     520: aconst_null
+     521: aastore
+     522: dup
+     523: bipush        7
+     525: iconst_0
+     526: invokestatic  #95                 // Method java/lang/Integer.valueOf:(I)Ljava/lang/Integer;
+     529: aastore
+     530: dup
+     531: bipush        8
+     533: iconst_0
+     534: invokestatic  #95                 // Method java/lang/Integer.valueOf:(I)Ljava/lang/Integer;
+     537: aastore
+     538: dup
+     539: bipush        9
+     541: aconst_null
+     542: aastore
+     543: dup
+     544: bipush        10
+     546: aload_2
+     547: invokevirtual #190                // Method android/app/ActivityOptions.toBundle:()Landroid/os/Bundle;
+     550: aastore
+     551: dup
+     552: bipush        11
+     554: iconst_0
+     555: invokestatic  #95                 // Method java/lang/Integer.valueOf:(I)Ljava/lang/Integer;
+     558: aastore
+     559: invokevirtual #99                 // Method java/lang/reflect/Method.invoke:(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object;
+     562: astore        11
+     564: aload         9
+     566: ldc           #194                // String start_result
+     568: aload         11
+     570: invokevirtual #143                // Method org/json/JSONObject.put:(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
+     573: pop
+     574: goto          586
+     577: aload         9
+     579: ldc           #196                // String launched
+     581: iconst_0
+     582: invokevirtual #198                // Method org/json/JSONObject.put:(Ljava/lang/String;Z)Lorg/json/JSONObject;
+     585: pop
+     586: getstatic     #201                // Field java/lang/System.out:Ljava/io/PrintStream;
+     589: aload         9
+     591: invokevirtual #207                // Method org/json/JSONObject.toString:()Ljava/lang/String;
+     594: invokevirtual #208                // Method java/io/PrintStream.println:(Ljava/lang/String;)V
+     597: return
+}

@@ -1,0 +1,23 @@
+{
+  "url": "https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/app/ActivityOptions.java",
+  "reason": "Canonical refs/tags URL returned retained HTTP503; same immutable Android16 r1 tag alias.",
+  "bytes": 119640,
+  "sha256": "b981c56a8b8e62b0c86311c8d1a512571d343833301697e2e8efaf8e0c605abd",
+  "snippets": [
+    {
+      "start_line": 1470,
+      "end_line": 1482,
+      "text": "     * {@link android.content.pm.PackageManager#FEATURE_FREEFORM_WINDOW_MANAGEMENT} or\n     * {@link android.content.pm.PackageManager#FEATURE_PICTURE_IN_PICTURE} enabled.\n     * @param screenSpacePixelRect launch bounds or {@code null} for fullscreen\n     * @return {@code this} {@link ActivityOptions} instance\n     */\n    public ActivityOptions setLaunchBounds(@Nullable Rect screenSpacePixelRect) {\n        mLaunchBounds = screenSpacePixelRect != null ? new Rect(screenSpacePixelRect) : null;\n        return this;\n    }\n\n    /** @hide */\n    public String getPackageName() {\n        return mPackageName;"
+    },
+    {
+      "start_line": 1780,
+      "end_line": 1792,
+      "text": "     * Setting launch display id will be ignored on devices that don't have\n     * {@link android.content.pm.PackageManager#FEATURE_ACTIVITIES_ON_SECONDARY_DISPLAYS}.\n     * @param launchDisplayId The id of the display where the activity should be launched.\n     * @return {@code this} {@link ActivityOptions} instance.\n     */\n    public ActivityOptions setLaunchDisplayId(int launchDisplayId) {\n        mLaunchDisplayId = launchDisplayId;\n        return this;\n    }\n\n    /** @hide */\n    public int getCallerDisplayId() {\n        return mCallerDisplayId;"
+    },
+    {
+      "start_line": 1858,
+      "end_line": 1870,
+      "text": "    /**\n     * Sets the windowing mode the activity should launch into.\n     * @hide\n     */\n    @TestApi\n    public void setLaunchWindowingMode(@WindowConfiguration.WindowingMode int windowingMode) {\n        mLaunchWindowingMode = windowingMode;\n    }\n\n    /**\n     * @return {@link PictureInPictureParams} used to launch into PiP mode.\n     * @hide\n     */"
+    }
+  ]
+}

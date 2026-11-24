@@ -1,0 +1,59 @@
+{
+  "collection": {
+    "processes": {
+      "completion_boundary": "mForceBackgroundCheck",
+      "discarded_lines": 34633,
+      "raw_dump_saved": false,
+      "raw_stdout_bytes": 2273869,
+      "scope": "only exact production primary records retained; unrelated output may be present and is discarded; service boundary covers active ServiceRecords, not dead connections"
+    },
+    "services": {
+      "completion_boundary": "Connection bindings to services:",
+      "discarded_lines": 34,
+      "raw_dump_saved": false,
+      "raw_stdout_bytes": 3258,
+      "scope": "only exact production primary records retained; unrelated output may be present and is discarded; service boundary covers active ServiceRecords, not dead connections"
+    }
+  },
+  "device": {
+    "sdk": "36",
+    "shell_uid": "2000",
+    "user": "0",
+    "identity_canonical_sha256": "2ec5196984d5c9d650cb27247a52456c53a8b1537f0d2a7ece195b3fc8cf6d9f",
+    "transport_kind": "physical USB"
+  },
+  "finished_host_wall_ns": 1795557290872473913,
+  "limits": {
+    "physical_qualification": "pending; no UI launch or common-v8 geometry admission",
+    "private_app_data": "inaccessible; not read, preserved, or migration-qualified by this helper",
+    "production_sample": "shell-readable package/APK, AM process records and service metadata; point samples, not continuous isolation or kernel process-birth proof"
+  },
+  "production": {
+    "apk": {
+      "bytes": 20256593,
+      "sha256": "2576b069e52866556480bfe0989f3457a2c2bcffed2934a4da12ed888b54edce",
+      "install_path_sha256": "31d83e9e58e1db0bebc0c842dc8a355244a36893caf68807be5f1d02d9d78369"
+    },
+    "package": "app.smallthingz.control",
+    "processes": [],
+    "services": [],
+    "uid": 11316
+  },
+  "qa": {
+    "0_including_retained": [
+      {
+        "package": "app.smallthingz.control.uiqa.cloud",
+        "uid": 11519
+      }
+    ],
+    "0_installed": [
+      {
+        "package": "app.smallthingz.control.uiqa.cloud",
+        "uid": 11519
+      }
+    ],
+    "global_registry": "present",
+    "global_registry_stdout_sha256": "3814f11ee245771ce47b2f7b144caeaf0e4de7796ca6de0334bf089b8e2dbce6"
+  },
+  "started_host_wall_ns": 1795557290356763014
+}

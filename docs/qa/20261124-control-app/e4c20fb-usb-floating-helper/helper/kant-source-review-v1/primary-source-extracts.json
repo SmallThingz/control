@@ -1,0 +1,86 @@
+{
+  "IActivityManager.aidl": {
+    "url": "https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-16.0.0_r1/core/java/android/app/IActivityManager.aidl",
+    "bytes": 52837,
+    "sha256": "458945b089157964f6cce63c00fdfcaeb8bb04ce18d06c515e2a53628cab52a1",
+    "snippets": [
+      {
+        "start_line": 443,
+        "end_line": 460,
+        "text": "    @UnsupportedAppUsage\n    boolean isIntentSenderAnActivity(in IIntentSender sender);\n    /** @deprecated Use {@link startActivityAsUserWithFeature} instead */\n    @UnsupportedAppUsage(maxTargetSdk=29, publicAlternatives=\"Use {@code android.content.Context#createContextAsUser(android.os.UserHandle, int)} and {@link android.content.Context#startActivity(android.content.Intent)} instead\")\n    int startActivityAsUser(in IApplicationThread caller, in String callingPackage,\n            in Intent intent, in String resolvedType, in IBinder resultTo, in String resultWho,\n            int requestCode, int flags, in ProfilerInfo profilerInfo,\n            in Bundle options, int userId);\n    int startActivityAsUserWithFeature(in IApplicationThread caller, in String callingPackage,\n            in String callingFeatureId, in Intent intent, in String resolvedType,\n            in IBinder resultTo, in String resultWho, int requestCode, int flags,\n            in ProfilerInfo profilerInfo, in Bundle options, int userId);\n    @UnsupportedAppUsage(maxTargetSdk = 30, trackingBug = 170729553)\n    int stopUser(int userid, boolean stopProfileRegardlessOfParent, in IStopUserCallback callback);\n    int stopUserWithCallback(int userid, in IStopUserCallback callback);\n    int stopUserExceptCertainProfiles(int userid, boolean stopProfileRegardlessOfParent, in IStopUserCallback callback);\n    /**\n     * Check {@link com.android.server.am.ActivityManagerService#stopUserWithDelayedLocking(int, IStopUserCallback)}"
+      },
+      {
+        "start_line": 449,
+        "end_line": 466,
+        "text": "            int requestCode, int flags, in ProfilerInfo profilerInfo,\n            in Bundle options, int userId);\n    int startActivityAsUserWithFeature(in IApplicationThread caller, in String callingPackage,\n            in String callingFeatureId, in Intent intent, in String resolvedType,\n            in IBinder resultTo, in String resultWho, int requestCode, int flags,\n            in ProfilerInfo profilerInfo, in Bundle options, int userId);\n    @UnsupportedAppUsage(maxTargetSdk = 30, trackingBug = 170729553)\n    int stopUser(int userid, boolean stopProfileRegardlessOfParent, in IStopUserCallback callback);\n    int stopUserWithCallback(int userid, in IStopUserCallback callback);\n    int stopUserExceptCertainProfiles(int userid, boolean stopProfileRegardlessOfParent, in IStopUserCallback callback);\n    /**\n     * Check {@link com.android.server.am.ActivityManagerService#stopUserWithDelayedLocking(int, IStopUserCallback)}\n     * for details.\n     */\n    int stopUserWithDelayedLocking(int userid, in IStopUserCallback callback);\n\n    @UnsupportedAppUsage\n    void registerUserSwitchObserver(in IUserSwitchObserver observer, in String name);"
+      }
+    ]
+  },
+  "ActivityManager.java": {
+    "url": "https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-16.0.0_r1/core/java/android/app/ActivityManager.java",
+    "bytes": 258296,
+    "sha256": "dccb3e842418f5687afea1959d476d7278a30f7132bc21062a55101fadefb82c",
+    "snippets": [
+      {
+        "start_line": 5777,
+        "end_line": 5794,
+        "text": "     */\n    @UnsupportedAppUsage\n    public static IActivityManager getService() {\n        return IActivityManagerSingleton.get();\n    }\n\n    private static IActivityTaskManager getTaskService() {\n        return ActivityTaskManager.getService();\n    }\n\n    @UnsupportedAppUsage\n    private static final Singleton<IActivityManager> IActivityManagerSingleton =\n            new Singleton<IActivityManager>() {\n                @Override\n                protected IActivityManager create() {\n                    final IBinder b = ServiceManager.getService(Context.ACTIVITY_SERVICE);\n                    final IActivityManager am = IActivityManager.Stub.asInterface(b);\n                    return am;"
+      }
+    ]
+  },
+  "ActivityManagerService.java": {
+    "url": "https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-16.0.0_r1/services/core/java/com/android/server/am/ActivityManagerService.java",
+    "bytes": 866627,
+    "sha256": "17f37fce2a7b3b044df00fe7cafb485c79ff3d943f8b5b135feb870e45ad24f2",
+    "snippets": [
+      {
+        "start_line": 3241,
+        "end_line": 3258,
+        "text": "\n    /**\n     * @deprecated use {@link #startActivityAsUserWithFeature} instead\n     */\n    @Deprecated\n    @Override\n    public final int startActivityAsUser(IApplicationThread caller, String callingPackage,\n            Intent intent, String resolvedType, IBinder resultTo, String resultWho, int requestCode,\n            int startFlags, ProfilerInfo profilerInfo, Bundle bOptions, int userId) {\n        return startActivityAsUserWithFeature(caller, callingPackage, null, intent, resolvedType,\n                resultTo, resultWho, requestCode, startFlags, profilerInfo, bOptions, userId);\n    }\n\n    @Override\n    public final int startActivityAsUserWithFeature(IApplicationThread caller,\n            String callingPackage, String callingFeatureId, Intent intent, String resolvedType,\n            IBinder resultTo, String resultWho, int requestCode, int startFlags,\n            ProfilerInfo profilerInfo, Bundle bOptions, int userId) {"
+      },
+      {
+        "start_line": 3248,
+        "end_line": 3265,
+        "text": "            Intent intent, String resolvedType, IBinder resultTo, String resultWho, int requestCode,\n            int startFlags, ProfilerInfo profilerInfo, Bundle bOptions, int userId) {\n        return startActivityAsUserWithFeature(caller, callingPackage, null, intent, resolvedType,\n                resultTo, resultWho, requestCode, startFlags, profilerInfo, bOptions, userId);\n    }\n\n    @Override\n    public final int startActivityAsUserWithFeature(IApplicationThread caller,\n            String callingPackage, String callingFeatureId, Intent intent, String resolvedType,\n            IBinder resultTo, String resultWho, int requestCode, int startFlags,\n            ProfilerInfo profilerInfo, Bundle bOptions, int userId) {\n        return mActivityTaskManager.startActivityAsUser(caller, callingPackage,\n                    callingFeatureId, intent, resolvedType, resultTo, resultWho, requestCode,\n                    startFlags, profilerInfo, bOptions, userId);\n    }\n\n    WaitResult startActivityAndWait(IApplicationThread caller, String callingPackage,\n            @Nullable String callingFeatureId, Intent intent, String resolvedType, IBinder resultTo,"
+      },
+      {
+        "start_line": 3253,
+        "end_line": 3270,
+        "text": "\n    @Override\n    public final int startActivityAsUserWithFeature(IApplicationThread caller,\n            String callingPackage, String callingFeatureId, Intent intent, String resolvedType,\n            IBinder resultTo, String resultWho, int requestCode, int startFlags,\n            ProfilerInfo profilerInfo, Bundle bOptions, int userId) {\n        return mActivityTaskManager.startActivityAsUser(caller, callingPackage,\n                    callingFeatureId, intent, resolvedType, resultTo, resultWho, requestCode,\n                    startFlags, profilerInfo, bOptions, userId);\n    }\n\n    WaitResult startActivityAndWait(IApplicationThread caller, String callingPackage,\n            @Nullable String callingFeatureId, Intent intent, String resolvedType, IBinder resultTo,\n            String resultWho, int requestCode, int startFlags, ProfilerInfo profilerInfo,\n            Bundle bOptions, int userId) {\n            return mActivityTaskManager.startActivityAndWait(caller, callingPackage,\n                    callingFeatureId, intent, resolvedType, resultTo, resultWho, requestCode,\n                    startFlags, profilerInfo, bOptions, userId);"
+      }
+    ]
+  },
+  "ActivityOptions.java": {
+    "url": "https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-16.0.0_r1/core/java/android/app/ActivityOptions.java",
+    "error": "HTTPError: HTTP Error 503: Service Unavailable"
+  },
+  "Intent.java": {
+    "url": "https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-16.0.0_r1/core/java/android/content/Intent.java",
+    "bytes": 570579,
+    "sha256": "4dc0215006dff72017b05a18451e4090385271bd511d0c399f0a15782e3d79d1",
+    "snippets": [
+      {
+        "start_line": 12405,
+        "end_line": 12422,
+        "text": "     * @hide\n     */\n    public void collectExtraIntentKeys() {\n        collectExtraIntentKeys(false);\n    }\n\n    /**\n     * Collects keys in the extra bundle whose value are intents.\n     * With these keys collected on the client side, the system server would only unparcel values\n     * of these keys and create IntentCreatorToken for them.\n     * This method could also be called from the system server side as a catch all safty net in case\n     * these keys are not collected on the client side. In that case, call it with forceUnparcel set\n     * to true since everything is parceled on the system server side.\n     *\n     * @param forceUnparcel if it is true, unparcel everything to determine if an object is an\n     *                      intent. Otherwise, do not unparcel anything.\n     * @hide\n     */"
+      },
+      {
+        "start_line": 12421,
+        "end_line": 12438,
+        "text": "     * @hide\n     */\n    public void collectExtraIntentKeys(boolean forceUnparcel) {\n        if (preventIntentRedirect()) {\n            collectNestedIntentKeysRecur(new ArraySet<>(), forceUnparcel);\n        }\n    }\n\n    private void collectNestedIntentKeysRecur(Set<Intent> visited, boolean forceUnparcel) {\n        // if forceUnparcel is false, do not unparcel the mExtras bundle.\n        // forceUnparcel will only be true when this method is called from system server.\n        if (mExtras != null && (forceUnparcel || !mExtras.isParcelled()) && !mExtras.isEmpty()) {\n            addExtendedFlags(EXTENDED_FLAG_NESTED_INTENT_KEYS_COLLECTED);\n            for (String key : mExtras.keySet()) {\n                Object value;\n                try {\n                    // Do not unparcel any Parcelable objects. It may cause issues for app who would\n                    // change class loader before it reads a parceled value. b/382633789."
+      }
+    ]
+  },
+  "WindowConfiguration.java": {
+    "url": "https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-16.0.0_r1/core/java/android/app/WindowConfiguration.java",
+    "bytes": 33158,
+    "sha256": "10bb467c4fe0180b0cec09c6dcafea53551376def221428f5c1024a12b456334",
+    "snippets": [
+      {
+        "start_line": 111,
+        "end_line": 128,
+        "text": "    /** Can be freely resized within its parent container. */\n    // TODO: Remove once freeform is migrated to wm-shell.\n    public static final int WINDOWING_MODE_FREEFORM = 5;\n    /** Generic multi-window with no presentation attribution from the window manager. */\n    public static final int WINDOWING_MODE_MULTI_WINDOW = 6;\n\n    /** @hide */\n    @IntDef(prefix = { \"WINDOWING_MODE_\" }, value = {\n            WINDOWING_MODE_UNDEFINED,\n            WINDOWING_MODE_FULLSCREEN,\n            WINDOWING_MODE_MULTI_WINDOW,\n            WINDOWING_MODE_PINNED,\n            WINDOWING_MODE_FREEFORM,\n    })\n    @Retention(RetentionPolicy.SOURCE)\n    public @interface WindowingMode {}\n\n    /** The current activity type of the configuration. */"
+      }
+    ]
+  }
+}
