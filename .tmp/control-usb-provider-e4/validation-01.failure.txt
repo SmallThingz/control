@@ -1,0 +1,15 @@
+First static-validation attempt, 2026-11-24; no device/script phase execution.
+
+JSON, script hashes in root and owned worktree, pinned AST constants/phase
+sequences, description lengths/hash, placeholders and fresh journal names had
+passed. Historical root plan hash also matched the retained expected value.
+The next assertion incorrectly assumed a second copy existed in this worktree:
+
+FileNotFoundError: [Errno 2] No such file or directory:
+'/workspace/control/.worktree/performance-campaign2-binding/.tmp/control-final-provider-flow-plan.md'
+
+Python stopped before writing validation.json. The enclosing shell subsequently
+ran git checks and returned 0; that shell status was not a validation pass.
+Correction: compare the actual historical ROOT file with its recorded digest;
+do not fabricate/copy the missing worktree file. No plan identity/phase/gate was
+changed to resolve this host-layout assumption. Original failure retained here.
