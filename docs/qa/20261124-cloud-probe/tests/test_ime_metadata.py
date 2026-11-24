@@ -34,8 +34,8 @@ def start(seq, package="external.primary", display=0):
 """
 
 
-def snapshot(text):
-    return metadata.reduce_metadata(io.StringIO(text))
+def snapshot(text, qa_package=metadata.QA_PACKAGE):
+    return metadata.reduce_metadata(io.StringIO(text), qa_package)
 
 
 def compare(before, after):
@@ -58,6 +58,7 @@ class MetadataTest(unittest.TestCase):
                 self.assertTrue(result["endpoint_state_change_observed"])
                 self.assertEqual(result["state_comparison"], {
                     "primary_client": "changed", "current_focus": "changed", "input_shown": "unchanged",
+                    "focused_window": "unproven",
                     "ime_targets": {key: "unproven" for key in metadata.TARGET_KEYS}})
                 self.assertFalse(result["target_change_observed"])
                 self.assertFalse(result["target_comparison_complete"])
@@ -146,6 +147,103 @@ class MetadataTest(unittest.TestCase):
         self.assertFalse(metadata.window("abcd smallthingz.ui.cloudqa.other/.Fixture")["qa"])
         self.assertEqual(metadata.window("not-a-hash SECRET_TITLE")["kind"], "unknown")
         self.assertEqual(metadata.window("prefix abcd SECRET_TITLE")["kind"], "unknown")
+
+    def test_both_approved_packages_flow_through_all_window_and_history_roles(self):
+        for package in metadata.QA_PACKAGES:
+            with self.subTest(package=package):
+                windows = "".join(f"{key}=Window{{abcd u0 {package}/SECRET_TITLE}}\n"
+                                  for key in metadata.WINDOW_KEYS)
+                history = show(1, request=package + "/SECRET_TITLE") + "".join(
+                    f"    {key}=abcd {package}/SECRET_TITLE\n" for key in
+                    ("focusedWindowName", "imeControlTargetName", "imeTargetNameFromWm", "imeSurfaceParentName"))
+                history += start(2, package) + f"""  #3 TYPE_SHOW - STATUS_SUCCESS - SECRET_TAG (10ms):
+    startTime=2026-11-24 10:00:00.000 ORIGIN_CLIENT
+    requestWindowName=Window{{def0 u0 {package}/SECRET_TITLE}}
+"""
+                parsed = snapshot(windows + history, package)
+                self.assertEqual(parsed["qa_package"], package)
+                for key in metadata.WINDOW_KEYS:
+                    self.assertTrue(parsed["windows"][key][0]["qa"])
+                for key in ("focusedWindowName", "requestWindowName", "imeControlTargetName",
+                            "imeTargetNameFromWm", "imeSurfaceParentName"):
+                    self.assertTrue(parsed["show_hide"][0][key]["qa"])
+                self.assertTrue(parsed["start_input"][0]["target_qa"])
+                self.assertTrue(parsed["tracker"][0]["requestWindowName"]["qa"])
+                report = metadata.compact_report(parsed, snapshot("", package), 10703, 234, 10308)
+                encoded = metadata.encode_bounded(report)
+                self.assertEqual(report["snapshot"]["qa_package"], package)
+                self.assertEqual(report["interval"]["attribution"], "qa_involvement_observed")
+                for secret in ("SECRET", "external.primary", "BinderProxy", "fieldName"):
+                    self.assertNotIn(secret, encoded)
+
+    def test_selected_package_is_exact_independent_and_does_not_match_other_fixture(self):
+        for package in (*metadata.QA_PACKAGES, metadata.QA_PACKAGE):
+            other = next(value for value in metadata.QA_PACKAGES if value != package)
+            for candidate in (other, package + ".other", "prefix." + package, package + "_private"):
+                with self.subTest(package=package, candidate=candidate):
+                    parsed = snapshot(f"mFocusedWindow=Window{{abcd u0 {candidate}/SECRET}}\n" +
+                                      show(1, request=candidate + "/SECRET") + start(2, candidate), package)
+                    self.assertFalse(parsed["windows"]["mFocusedWindow"][0]["qa"])
+                    self.assertFalse(parsed["show_hide"][0]["requestWindowName"]["qa"])
+                    self.assertFalse(parsed["start_input"][0]["target_qa"])
+        raw = "mCurrentFocus=Window{abcd u0 smallthingz.ui.cloudqa/.Fixture}\n"
+        self.assertEqual(snapshot(raw), snapshot(raw, metadata.QA_PACKAGE))
+
+    def test_focused_window_is_separate_and_never_fills_missing_ime_target_coverage(self):
+        before = state() + "mFocusedWindow=Window{abcd u0 external.fixture/SECRET}\n"
+        after = state() + "mFocusedWindow=Window{def0 u0 smallthingz.ui.cloudqa/.Fixture}\n"
+        result = compare(before, after)
+        self.assertEqual(result["state_comparison"]["focused_window"], "changed")
+        self.assertTrue(result["endpoint_state_change_observed"])
+        self.assertFalse(result["target_change_observed"])
+        self.assertFalse(result["target_comparison_complete"])
+        self.assertTrue(all(value == "unproven" for value in result["state_comparison"]["ime_targets"].values()))
+        # The unqualified field alone must not manufacture an IME route or causality.
+        self.assertEqual(result["attribution"], "unattributed")
+        parsed = snapshot(after)
+        self.assertNotIn("mCurFocusedWindow", parsed["windows"])
+        coverage = metadata.compact_snapshot(parsed)["state_summary"]["focused_window_coverage"]
+        self.assertEqual(coverage, {"window_rows": 1, "null_rows": 0, "unknown_rows": 0, "qa_membership_rows": 1,
+                                    "source_section_qualified": False, "display_qualified": False})
+
+    def test_mixed_focused_window_rows_and_truncated_rows_remain_unproven(self):
+        window = "mFocusedWindow=Window{abcd u0 external.fixture/SECRET}\n"
+        mixed = window + "mFocusedWindow=android.os.BinderProxy@SECRET\nmFocusedWindow=PRIVATE_SERVICE_VALUE\n"
+        parsed = snapshot(mixed)
+        compact = metadata.compact_snapshot(parsed)
+        self.assertEqual(compact["state_summary"]["focused_window_coverage"]["unknown_rows"], 2)
+        self.assertEqual(compact["state_summary"]["focused_window_coverage"]["window_rows"], 1)
+        result = metadata.compare_endpoint_state(compact, snapshot(mixed.replace("abcd", "def0")))
+        self.assertEqual(result["state_comparison"]["focused_window"], "unproven")
+        self.assertFalse(result["endpoint_state_change_observed"])
+        for secret in ("SECRET", "PRIVATE_SERVICE_VALUE", "external.fixture", "BinderProxy"):
+            self.assertNotIn(secret, json.dumps(compact))
+        truncated = metadata.compact_snapshot(snapshot(window * 5))
+        result = metadata.compare_endpoint_state(truncated, snapshot(window))
+        self.assertEqual(result["state_comparison"]["focused_window"], "unproven")
+
+    def test_focused_window_qa_membership_survives_detail_truncation_without_claiming_route(self):
+        raw = ("mFocusedWindow=Window{def0 u0 smallthingz.ui.cloudqa/.Fixture}\n" +
+               "mFocusedWindow=Window{abcd u0 external.fixture/SECRET}\n" * 5)
+        compact = metadata.compact_snapshot(snapshot(raw))
+        self.assertFalse(compact["state_summary"]["details_complete"])
+        self.assertEqual(compact["state_summary"]["focused_window_coverage"]["qa_membership_rows"], 1)
+        self.assertFalse(any(value["qa"] for value in compact["state"]["windows"]["mFocusedWindow"]))
+        self.assertFalse(compact["state_summary"]["qa_relations"])
+        result = metadata.interval_evidence(compact, snapshot(raw), 10703, 234, 10308)
+        self.assertEqual(result["state_comparison"]["focused_window"], "unproven")
+        self.assertEqual(result["attribution"], "unattributed")
+
+    def test_package_mismatch_rejected_and_archived_missing_selection_means_library(self):
+        legacy = metadata.compact_snapshot(snapshot(state()))
+        del legacy["qa_package"]
+        self.assertEqual(metadata.compare_endpoint_state(legacy, snapshot(state()))["state_comparison"]["primary_client"],
+                         "unchanged")
+        control = snapshot(state(), metadata.QA_PACKAGES[1])
+        for operation in (lambda: metadata.compare_endpoint_state(legacy, control),
+                          lambda: metadata.interval_evidence(legacy, control, 10703, 234, 10308)):
+            with self.assertRaisesRegex(ValueError, "Baseline QA package does not match"):
+                operation()
 
     def test_never_emits_titles_editor_data_external_packages_or_tracker_tags(self):
         raw = """mCurClient=ClientState{abc mUid=10308 mPid=123 mSelfReportedDisplayId=0}
@@ -336,6 +434,26 @@ mCurrentFocus=Window{abcd u0 external.primary/SecretTitle}
         self.assertEqual(delta["qa_relations"]["client_uid"]["count"], 1)
         self.assertEqual(delta["probe_interval"]["retained_events"], 1)
 
+    def test_budget_fallback_keeps_selected_package_and_unqualified_focus_coverage(self):
+        package = metadata.QA_PACKAGES[1]
+        raw = (f"mFocusedWindow=Window{{abcd u0 {package}/SECRET}}\n"
+               "mFocusedWindow=PRIVATE_SERVICE_VALUE\n")
+        before = snapshot(raw, package)
+        report = metadata.compact_report(snapshot(raw.replace("abcd", "def0"), package), before,
+                                         10703, 234, 10308)
+        report["unexpected_large_detail"] = "x" * 20000
+        encoded = metadata.encode_bounded(report)
+        data = json.loads(encoded)
+        self.assertLess(len(encoded.encode()), 16 * 1024)
+        self.assertEqual(data["qa_package"], package)
+        self.assertEqual(data["focused_window_coverage"]["unknown_rows"], 1)
+        self.assertEqual(data["focused_window_coverage"]["qa_membership_rows"], 1)
+        self.assertEqual(data["interval"]["state_comparison"]["focused_window"], "unproven")
+        self.assertFalse(data["interval"]["target_comparison_complete"])
+        self.assertEqual(data["interval"]["isolation_acceptance"], "not_established")
+        self.assertNotIn("SECRET", encoded)
+        self.assertNotIn("PRIVATE_SERVICE_VALUE", encoded)
+
     def test_unknown_time_and_unrecognized_window_are_not_hidden_by_compaction(self):
         parsed = snapshot(show(1, uid=10703).replace("(timestamp=100)", "(OEM clock)")
                           .replace("Window{def0 u0 external.primary/SecretTitle}", "OEM_NAME_SECRET"))
@@ -367,6 +485,51 @@ mCurrentFocus=Window{abcd u0 external.primary/SecretTitle}
             failed = subprocess.run(command, input=show(2), text=True, capture_output=True, env=env)
             self.assertNotEqual(failed.returncode, 0)
             self.assertEqual(failed.stdout, "")
+
+    def test_cli_package_selection_and_baseline_scope_match_for_both_fixtures(self):
+        with tempfile.TemporaryDirectory(prefix=".metadata-test-", dir=ROOT) as directory:
+            before = Path(directory) / "before.json"
+            for package in metadata.QA_PACKAGES:
+                before.write_text(metadata.encode_bounded(metadata.compact_report(snapshot(show(1), package))))
+                base_command = [sys.executable, str(ROOT / "ime_metadata.py"), "--before", str(before),
+                                "--qa-uid", "10703", "--qa-display", "234", "--primary-uid", "10308"]
+                arguments = ["--qa-package", package] if package != metadata.QA_PACKAGE else []
+                result = subprocess.run(base_command + arguments,
+                                        input=show(1) + show(2, request=package + "/SECRET"), text=True,
+                                        capture_output=True, check=True)
+                data = json.loads(result.stdout)
+                self.assertEqual(data["snapshot"]["qa_package"], package)
+                self.assertEqual(data["interval"]["attribution"], "qa_involvement_observed")
+                self.assertFalse(data["allowed_exogenous"])
+                self.assertNotIn("SECRET", result.stdout + result.stderr)
+                other = next(value for value in metadata.QA_PACKAGES if value != package)
+                failed = subprocess.run(base_command + ["--qa-package", other], input=show(1),
+                                        text=True, capture_output=True)
+                self.assertNotEqual(failed.returncode, 0)
+                self.assertEqual(failed.stdout, "")
+                self.assertIn("Baseline QA package does not match", failed.stderr)
+
+    def test_invalid_private_package_values_rejected_without_echo_by_cli_or_api(self):
+        invalid = ("", "external.private/SECRET_TITLE", "PRIVATE\nEDITOR_TEXT", "--PRIVATE_OPTION",
+                   metadata.QA_PACKAGE + ".other", metadata.QA_PACKAGES[1] + ".other",
+                   "prefix." + metadata.QA_PACKAGE, " " + metadata.QA_PACKAGES[1], metadata.QA_PACKAGE.upper())
+        for value in invalid:
+            with self.subTest(value=value):
+                for operation in (lambda: snapshot("SECRET_DUMP", value),
+                                  lambda: metadata.window("SECRET_WINDOW", value)):
+                    with self.assertRaises(ValueError) as caught:
+                        operation()
+                    self.assertEqual(str(caught.exception),
+                                     "QA package must be one of the two approved fixture packages")
+                result = subprocess.run([sys.executable, str(ROOT / "ime_metadata.py"),
+                                         "--qa-package=" + value], input="SECRET_DUMP", text=True,
+                                        capture_output=True)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(result.stdout, "")
+                self.assertIn("QA package must be one of the two approved fixture packages", result.stderr)
+                for private in (value, "SECRET_DUMP"):
+                    if private:
+                        self.assertNotIn(private, result.stderr)
 
 
 if __name__ == "__main__":

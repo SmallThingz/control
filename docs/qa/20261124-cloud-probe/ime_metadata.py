@@ -12,9 +12,35 @@ import re
 import sys
 
 QA_PACKAGE = "smallthingz.ui.cloudqa"
+QA_PACKAGES = (QA_PACKAGE, "app.smallthingz.control.uiqa.cloud")
 FAMILIES = ("show_hide", "start_input", "tracker")
 TARGET_KEYS = ("mCurFocusedWindow", "mImeInputTarget", "mImeLayeringTarget", "mImeControlTarget")
+WINDOW_KEYS = ("mCurrentFocus", "mFocusedWindow", *TARGET_KEYS)
 MAX_OUTPUT_BYTES = 16 * 1024 - 1  # Includes the trailing newline; never fills a 16 KiB recorder slot.
+
+
+def validate_qa_package(value):
+    if value not in QA_PACKAGES:
+        # A rejected argument may contain private text. Never echo it, including on stderr.
+        raise ValueError("QA package must be one of the two approved fixture packages")
+    return value
+
+
+def qa_package_argument(value):
+    try:
+        return validate_qa_package(value)
+    except ValueError as error:
+        raise argparse.ArgumentTypeError(str(error)) from None
+
+
+def snapshot_package(snapshot):
+    # Archived receipts predate package selection and were reduced for the library fixture.
+    return validate_qa_package(snapshot.get("qa_package", QA_PACKAGE))
+
+
+def require_matching_packages(before, after):
+    if snapshot_package(before) != snapshot_package(after):
+        raise ValueError("Baseline QA package does not match the selected QA package")
 
 
 def number(text, key):
@@ -22,7 +48,8 @@ def number(text, key):
     return int(match[1]) if match else None
 
 
-def window(text):
+def window(text, qa_package=QA_PACKAGE):
+    qa_package = validate_qa_package(qa_package)
     # WindowState.toString(): Window{hash uN title}; getName(): hash title.
     # Both hashes have the same identity namespace. A bare name does not disclose a user ID.
     match = re.match(r"^Window\{([0-9a-fA-F]{1,16}) u(\d{1,10})\b", text.strip())
@@ -32,11 +59,12 @@ def window(text):
     return {"kind": "window" if match or bare else "unknown",
             "id": (match[1] if match else bare[1]).lower() if match or bare else None,
             "user": int(match[2]) if match else None,
-            "qa": bool(re.search(r"(?<![\w.])" + re.escape(QA_PACKAGE) + r"(?=/|\s|\]|\}|$)", text))}
+            "qa": bool(re.search(r"(?<![\w.])" + re.escape(qa_package) + r"(?=/|\s|\]|\}|$)", text))}
 
 
-def reduce_metadata(lines):
-    result = {"schema": 1, "clients": [], "input_shown": [], "windows": {},
+def reduce_metadata(lines, qa_package=QA_PACKAGE):
+    qa_package = validate_qa_package(qa_package)
+    result = {"schema": 1, "qa_package": qa_package, "clients": [], "input_shown": [], "windows": {},
               "show_hide": [], "start_input": [], "tracker": []}
     current = None
     entry_indent = -1
@@ -72,10 +100,9 @@ def reduce_metadata(lines):
         match = re.search(r"\bmInputShown=(true|false)\b", line)
         if match:
             result["input_shown"].append(match[1] == "true")
-        for key in ("mCurrentFocus", "mCurFocusedWindow", "mImeInputTarget", "mImeLayeringTarget",
-                    "mImeControlTarget"):
+        for key in WINDOW_KEYS:
             if line.startswith(key + "="):
-                result["windows"].setdefault(key, []).append(window(line.split("=", 1)[1]))
+                result["windows"].setdefault(key, []).append(window(line.split("=", 1)[1], qa_package))
         if current is None:
             continue
         if line.startswith("time="):
@@ -96,14 +123,14 @@ def reduce_metadata(lines):
         for key in ("focusedWindowName", "requestWindowName", "imeControlTargetName",
                     "imeTargetNameFromWm", "imeSurfaceParentName"):
             if line.startswith(key + "="):
-                current[key] = window(line.split("=", 1)[1])
+                current[key] = window(line.split("=", 1)[1], qa_package)
         if line.startswith("imeToken="):
             current["ime_display"] = number(line, "imeDisplayId")
         if line.startswith("targetWin="):
             # The Binder token is not comparable to Window{...}; use routing IDs and QA membership.
             current["target_display"] = number(line, "targetDisplayId")
             current["target_user"] = number(line, "targetUserId")
-            current["target_qa"] = "[" + QA_PACKAGE + "]" in line
+            current["target_qa"] = "[" + qa_package + "]" in line
     return result
 
 
@@ -114,6 +141,8 @@ def compare_endpoint_state(before, after):
     examined without reconstructing discarded histories or rewriting its original receipt.
     Missing, unrecognized or truncated observations are unproven, not unchanged.
     """
+    require_matching_packages(before, after)
+
     def unpack(snapshot):
         if snapshot.get("schema") == 2:
             return snapshot["state"], snapshot["state_summary"]["details_complete"]
@@ -163,15 +192,20 @@ def compare_endpoint_state(before, after):
                                         include=lambda value: value[2] == 0),
               # This key is not inherently display-qualified; do not label a private-display
               # focus change an IME route or assert primary focus from an unqualified producer.
-              "current_focus": windows("mCurrentFocus"), "input_shown": shown, "ime_targets": targets}
+              "current_focus": windows("mCurrentFocus"),
+              # Repeated service/client/display sections use this name. Preserve its own
+              # coverage; it is neither a display-qualified focus nor an alias for an IME target.
+              "focused_window": windows("mFocusedWindow"),
+              "input_shown": shown, "ime_targets": targets}
     return {"endpoint_state_change_observed": "changed" in
-            [states["primary_client"], states["current_focus"], shown, *targets.values()],
+            [states["primary_client"], states["current_focus"], states["focused_window"], shown, *targets.values()],
             "target_comparison_complete": all(value != "unproven" for value in targets.values()),
             "state_comparison": states}
 
 
 def interval_evidence(before, after, qa_uid, qa_display, primary_uid):
     """Conservative history delta; never converts absence of records into isolation acceptance."""
+    require_matching_packages(before, after)
     new = {}
     coverage = {}
     compact_before = before.get("schema") == 2
@@ -331,11 +365,19 @@ def compact_snapshot(snapshot, qa_uid=None, qa_display=None, probe=None):
             state_roles[key] = count
     state = {"clients": clients[-4:], "input_shown": shown[-4:],
              "windows": {key: values[-4:] for key, values in windows.items()}}
-    return {"schema": 2, "qa_uid": qa_uid, "qa_display": qa_display, "state": state,
+    focused = windows.get("mFocusedWindow", [])
+    return {"schema": 2, "qa_package": snapshot_package(snapshot),
+            "qa_uid": qa_uid, "qa_display": qa_display, "state": state,
             "state_summary": {"client_count": len(clients), "shown_true": shown.count(True),
                               "shown_false": shown.count(False), "window_counts": {k: len(v) for k, v in windows.items()},
                               "details_complete": len(clients) <= 4 and len(shown) <= 4 and all(len(v) <= 4 for v in windows.values()),
                               "primary_focus_present": bool(windows.get("mCurrentFocus")),
+                              "focused_window_coverage": {
+                                  "window_rows": sum(v.get("kind") == "window" for v in focused),
+                                  "null_rows": sum(v.get("kind") == "null" for v in focused),
+                                  "unknown_rows": sum(v.get("kind") == "unknown" for v in focused),
+                                  "qa_membership_rows": sum(bool(v.get("qa")) for v in focused),
+                                  "source_section_qualified": False, "display_qualified": False},
                               "qa_relations": state_roles, "metadata_sha256": digest([clients, shown, windows])},
             "history": {family: summarize_history(snapshot[family], qa_uid, qa_display, probe) for family in FAMILIES},
             "uid_display_matching_complete": qa_uid is not None and qa_display is not None}
@@ -362,6 +404,8 @@ def encode_bounded(report):
         interval = report.get("interval")
         report = {"error": "compact_output_budget_exceeded", "allowed_exogenous": False,
                   "isolation_acceptance": "not_established", "timeline_coverage": "unproven",
+                  "qa_package": snapshot["qa_package"],
+                  "focused_window_coverage": snapshot["state_summary"]["focused_window_coverage"],
                   "state_qa_relations": snapshot["state_summary"]["qa_relations"],
                   "history": {family: {k: v for k, v in summary.items() if k in
                               ("count", "seq", "uptime_ms", "unknown_uptime", "qa_relations", "probe_interval")}
@@ -385,13 +429,15 @@ def encode_bounded(report):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--before", help="Already reduced metadata JSON; never a raw dump")
+    parser.add_argument("--qa-package", type=qa_package_argument, default=QA_PACKAGE,
+                        help="Exact approved fixture package; defaults to the library QA fixture")
     parser.add_argument("--qa-uid", type=int)
     parser.add_argument("--qa-display", type=int)
     parser.add_argument("--primary-uid", type=int)
     parser.add_argument("--probe-start-ms", type=int, help="Probe start in device uptime, not elapsed/wall time")
     parser.add_argument("--probe-end-ms", type=int)
     args = parser.parse_args()
-    after = reduce_metadata(sys.stdin)
+    after = reduce_metadata(sys.stdin, args.qa_package)
     if (args.probe_start_ms is None) != (args.probe_end_ms is None):
         parser.error("Both probe uptime boundaries are required")
     probe = None if args.probe_start_ms is None else (args.probe_start_ms, args.probe_end_ms)
@@ -405,6 +451,10 @@ def main():
             parser.error("QA and primary identities must be distinct")
         with open(args.before, encoding="utf-8") as source:
             before = json.load(source)["snapshot"]
+        try:
+            require_matching_packages(before, after)
+        except ValueError as error:
+            parser.error(str(error))
     output = compact_report(after, before, args.qa_uid, args.qa_display, args.primary_uid, probe)
     sys.stdout.write(encode_bounded(output))
 

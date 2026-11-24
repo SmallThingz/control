@@ -119,7 +119,18 @@ tracker tags. No text buffer, screen, UI tree or raw logcat is needed.
 
 Invoke `python3 ime_metadata.py` on the transient stream. To compare intervals,
 pass `--before` containing already reduced JSON plus `--qa-uid`, `--qa-display`
-and `--primary-uid`. The output reports observations and explicitly leaves
+and `--primary-uid`. Select the exact owned fixture with `--qa-package`:
+`smallthingz.ui.cloudqa` (the default library fixture) or
+`app.smallthingz.control.uiqa.cloud` (the Control app QA fixture). No other value,
+prefix, suffix or whitespace variant is accepted; errors do not echo rejected
+values. Selection is passed explicitly through current-window and every history
+parser; only the selected package matches. No global package setting is mutated.
+New snapshots retain that allowlisted selection. Before/after selections must
+match: old snapshots without a selection belong to the default library fixture
+and cannot be reused as the Control app baseline. Take a fresh minimized baseline
+for the chosen fixture; do not edit or reinterpret archived receipts.
+
+The output reports observations and explicitly leaves
 `isolation_acceptance` as `not_established`; missing history coverage is unproven.
 It never emits `allowed_exogenous: true`. Current QA targets/clients and historical
 QA routes override external-primary SHOW evidence. Unknown target changes or a
@@ -129,16 +140,31 @@ External-primary SHOW is a requester observation only, never an isolation waiver
 Endpoint comparisons are separate from attribution. `endpoint_state_change_observed`
 reports a detected change among the compared endpoint groups. `state_comparison`
 reports `changed`, `unchanged`, or `unproven` for recognized display-0 client
-UID/PID/display identity membership, `mCurrentFocus` window membership, shown
-state, and each of the four IME-target keys. Missing/unrecognized observations,
+UID/PID/display identity membership, `mCurrentFocus` window membership,
+`mFocusedWindow` membership (separately named `focused_window`), shown state,
+and each of the four legacy IME-target keys. Missing/unrecognized observations,
 truncated compact state, or unlabelled multiple shown-state rows remain unproven.
 Enumeration order and duplicate identities do not manufacture a change. Focus
 identities are not themselves display-qualified: the collection source must
 establish that a focus entry belongs to the primary display.
 
+Root's transient format checks found repeated `mFocusedWindow` rows across
+client/service/display output, including two unrecognized non-Window values and
+one Window object. This field is not treated as an alias for `mCurFocusedWindow`
+or any missing `mIme*` target. `state_summary.focused_window_coverage` counts all
+recognized Window, null and unknown rows, plus selected-QA membership across all
+rows even if details are truncated, with section/display qualification explicitly
+false. That membership count is not an IME-route attribution. A mixed known/unknown
+collection compares as `unproven`, even
+when its recognizable Window identity changes. A recognized change with complete
+rows is only an endpoint observation; this unqualified field alone does not
+establish an IME route or QA attribution. No observed alternative WindowManager
+target-field names are assumed. Missing `mIme*` fields still prevent complete
+target comparison.
+
 `target_change_observed` retains its narrower meaning: a current IME-target
 comparison or a history-observed target detour. It does not compare current
-clients or ordinary `mCurrentFocus`. Its false value means no such change was
+clients, ordinary `mCurrentFocus`, or unqualified `mFocusedWindow`. Its false value means no such change was
 observed, not that the targets were unchanged. `target_comparison_complete` is
 false if any expected IME-target comparison is unproven. None of these fields
 changes attribution, grants exogenous activity permission, or establishes
@@ -146,7 +172,8 @@ isolation. The error fallback preserves these diagnostics too.
 
 These fields add no collection: they compare the already minimized identifiers
 and emit fixed keys/statuses/booleans, without repeating window names, components,
-package names or editor data. `compare_endpoint_state(before, after)` accepts raw
+external package names or editor data. The two allowlisted QA package selections
+are the only package strings emitted. `compare_endpoint_state(before, after)` accepts raw
 reductions or compact `snapshot` objects for offline endpoint-only review of
 archived receipts. It cannot reconstruct discarded history or date a state
 transition within a test. Preserve original receipts and label any later derived
