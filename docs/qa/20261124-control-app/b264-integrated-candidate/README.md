@@ -140,8 +140,11 @@ Prior 52e/a39 failures remain in their original archives.
 [manifest.json](manifest.json) binds **47 compressed receipts** to source paths,
 sizes and SHA-256 hashes, including complete runtime streams and before/after
 reductions. `verification.json.gz` contains derived checks and explicit limits.
-Raw evidence, signed/unsigned APKs and full mappings remain in the coordinator's
-`.tmp/control-b264-candidate` staging directory. Mapping hashes are archived;
+Raw evidence and full mappings remain in the coordinator's
+`.tmp/control-b264-candidate` staging directory. The old signed production APK
+`e0b94b3f…` is now retained at its verified RD location in the
+[four-artifact relocation receipt](../discovery-candidate-signing/artifact-relocation-fourth.json);
+only its exact cloud duplicate was removed. It is not lost. Mapping hashes are archived;
 APKs, signature deltas, private keys and credentials are not copied here.
 No phone command, build, raw-evidence deletion or output cleanup was performed
 for archival.

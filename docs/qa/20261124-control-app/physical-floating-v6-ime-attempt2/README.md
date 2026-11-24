@@ -121,10 +121,12 @@ qualify focus continuity when no editor was reached.
 
 ## Separate attempts and limits
 
-The coordinator reports attempt 1 blocked before installation, instrumentation
-or launch because its preflight expected a stale inventory containing task
-8804, already gone. Its source/stderr evidence is not supplied in this bundle;
-it is not classified as an executed JUnit or app failure.
+The [attempt-1 archive](../physical-floating-v6-ime-attempt1/README.md) preserves
+the exact 229-byte stderr and collector. Line 32's strict `[8804]` inventory
+assertion blocked before installation, instrumentation or launch; the coordinator
+reports that task was already gone. It is not an executed JUnit or app failure.
+The attempt-2 collector changes only the output directory and expected inventory
+to `[]`, with no admission-rule relaxation.
 
 The [separate manual landscape bundle](../manual-landscape-first-layout/README.md)
 now retains the helper launch and exact cleanup receipts for task 8805, with a

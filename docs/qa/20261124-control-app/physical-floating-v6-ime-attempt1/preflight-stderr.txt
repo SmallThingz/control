@@ -1,0 +1,5 @@
+Traceback (most recent call last):
+  File "<string>", line 32, in <module>
+    old_tasks=tasks();assert old_tasks==[8804],'QA inventory changed'
+                             ^^^^^^^^^^^^^^^^^
+AssertionError: QA inventory changed

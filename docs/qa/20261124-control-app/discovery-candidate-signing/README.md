@@ -63,9 +63,16 @@ The coordinator subsequently transferred and verified unsigned QA `1be30bcd…`
 (34,531,926 bytes), then removed that exact local duplicate. Its retained RD copy is
 `/mnt/downloads/dev/ai/control/.tmp/control-cloud-archive-20261124-plugin-build/discovery-0948-uiqa-unsigned.apk`,
 with `transfer_verified=true` in the supplied receipt. The receipt's original
-scope text still says "two" while its artifact list has three entries; both are
-preserved unchanged. The coordinator explicitly confirmed **three artifacts
-total**, including this later QA relocation. No artifact is classified as lost.
+scope text still says "two" while that earlier snapshot's artifact list has
+three entries; both are preserved unchanged.
+
+The [latest four-artifact receipt](artifact-relocation-fourth.json) supersedes
+that earlier count and corrects the scope wording. It also records old b264
+production `e0b94b3f9ee72ca30aebba70f4f2f6ac2fb7ef2a88f9359935aa74afd2ed0a08`,
+**34,474,155 bytes**, retained and independently rehashed by root at
+`/mnt/downloads/dev/ai/control/.tmp/control-cloud-release-b264-20261124/control-release.apk`
+before its exact cloud duplicate was removed. **All four APKs are retained on
+RD, not lost.** This archive records root's receipts without new RD access.
 
 Given the retained unsigned APK and public delta,
 `bsdiff4.patch(unsigned_bytes, delta_bytes)` reproduces the exact signed APK.
@@ -91,7 +98,7 @@ python3 -B scripts/release-audit.py \
 The audit result was also checked for exact version code 36 and
 `shell_profileable: false`. [verification.json](verification.json) records the
 derived checks and artifact bindings. [manifest.json](manifest.json) binds the
-14 preserved receipts to their original and archived bytes; gzip members decode
+15 preserved receipts to their original and archived bytes; gzip members decode
 to the exact source files. APKs, signature deltas, private signing material and
 credentials are not committed here. This packet makes no runtime, production
 deployment, recovery, ingress or performance claim.

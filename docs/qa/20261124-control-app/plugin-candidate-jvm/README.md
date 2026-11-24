@@ -27,9 +27,11 @@ the original summary's assertions; the arithmetic check is not a fresh XML
 parse or test execution. [verification.json](verification.json) records that
 boundary explicitly.
 
-The subsequent root app/release/Android-test/lint build was reported running
-from `01719e0` when these receipts were provided. No result or compiled artifact
-from that later build is included here. Host success does not imply packaging,
+The subsequent root app/release/Android-test/lint build from `01719e0`
+[failed with exit 1](../plugin-candidate-build-attempt1/README.md); its exact
+receipts are separate, with no accepted APK or new device install. Later source
+changes and planned reruns are not covered by this `2a4d310` JVM pass.
+Host success does not imply packaging,
 Android flow, performance or active-recovery acceptance. Existing private-display
 and physical results on app `9beca481…` retain their own scopes and failures.
 

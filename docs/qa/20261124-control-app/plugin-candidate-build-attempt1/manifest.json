@@ -1,0 +1,52 @@
+{
+  "schema": 1,
+  "scope": "Failed build receipts and coordinator cleanup inventory; no compiled artifact acceptance. Excludes manifest itself.",
+  "files": {
+    "source-before.json.gz": {
+      "bytes": 27041,
+      "sha256": "d1b18f11a34818969f88698cd4d5da542a18ecb62debebc312e589c2a039e279",
+      "kind": "lossless_original_evidence",
+      "source": ".tmp/control-plugin-candidate/source-before.json",
+      "source_bytes": 72539,
+      "source_sha256": "945541afe6f57097ab1f4532500f78fb8c1e094fdcf74ad5b368a03971900a1d",
+      "encoding": "gzip"
+    },
+    "build.log.gz": {
+      "bytes": 2307,
+      "sha256": "39264de1a9ab69404c008464eabe9032c644536032d5dda669a36510a063cb82",
+      "kind": "lossless_original_evidence",
+      "source": ".tmp/control-plugin-candidate/build.log",
+      "source_bytes": 9482,
+      "source_sha256": "ee88e9b712fb2a643e3745f79b243dac211df9183bc6988e8e1aca1cd0744f50",
+      "encoding": "gzip"
+    },
+    "build-result.json": {
+      "bytes": 103,
+      "sha256": "1b8fea3cbed10241c83805ca1f6b4260d549480f3c8d112950ace9c73471464a",
+      "kind": "lossless_original_evidence",
+      "source": ".tmp/control-plugin-candidate/build-result.json",
+      "source_bytes": 103,
+      "source_sha256": "1b8fea3cbed10241c83805ca1f6b4260d549480f3c8d112950ace9c73471464a",
+      "encoding": "identity"
+    },
+    "failed-release-generated-copy-cleanup.json": {
+      "bytes": 12610,
+      "sha256": "4d3840aafc61e154f18094ffdcd1741cb3d4d6804fbcb8e5cf4c991fa24342de",
+      "kind": "lossless_original_evidence",
+      "source": ".tmp/control-plugin-candidate/failed-release-generated-copy-cleanup.json",
+      "source_bytes": 12610,
+      "source_sha256": "4d3840aafc61e154f18094ffdcd1741cb3d4d6804fbcb8e5cf4c991fa24342de",
+      "encoding": "identity"
+    },
+    "verification.json": {
+      "kind": "authored_documentation",
+      "bytes": 1865,
+      "sha256": "a1164621c4f4e8b39b31778bf163612f04e8bd872fd2f5f278726cdb34487e8b"
+    },
+    "README.md": {
+      "kind": "authored_documentation",
+      "bytes": 3536,
+      "sha256": "293531abea7be0c0c54e0bcf205a872b64f0bac73e5e280c1c7221d3bc549259"
+    }
+  }
+}

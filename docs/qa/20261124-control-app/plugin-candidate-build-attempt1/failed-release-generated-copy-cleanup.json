@@ -1,0 +1,245 @@
+{
+  "scope": "Exact three generated release native-library copy directories from failed build01719e0. Build completed exit1 before removal. Source, canonical runtimes, native compiler outputs, QA variant, test results and Gradle caches retained.",
+  "directories": [
+    {
+      "path": "app/build/intermediates/merged_jni_libs/release",
+      "files": [
+        {
+          "path": "app/build/intermediates/merged_jni_libs/release/mergeReleaseJniLibFolders/out/arm64-v8a/libchaquopy_java.so",
+          "bytes": 156744,
+          "sha256": "afc927a07bb62edd108315ed062fe5276029e7bebe692465fa95ae17fff1e3a2"
+        },
+        {
+          "path": "app/build/intermediates/merged_jni_libs/release/mergeReleaseJniLibFolders/out/arm64-v8a/libcrypto_chaquopy.so",
+          "bytes": 3784,
+          "sha256": "766c1744b32da624ca78d3996806b43631f28222576ba80bb5688e5c3041f0be"
+        },
+        {
+          "path": "app/build/intermediates/merged_jni_libs/release/mergeReleaseJniLibFolders/out/arm64-v8a/libcrypto_python.so",
+          "bytes": 4544368,
+          "sha256": "e13734377377603cda9c2ea6d6171fc4d639d8a0768050a8a22cdaa3b40f0ece"
+        },
+        {
+          "path": "app/build/intermediates/merged_jni_libs/release/mergeReleaseJniLibFolders/out/arm64-v8a/libphone_bridge.so",
+          "bytes": 4795480,
+          "sha256": "38f1441540d2e6e7c17f4cab11458d1069aafa22f04d2e44a2d41afd6f4a779a"
+        },
+        {
+          "path": "app/build/intermediates/merged_jni_libs/release/mergeReleaseJniLibFolders/out/arm64-v8a/libpython3.13.so",
+          "bytes": 5419800,
+          "sha256": "70531b7f6f987229e49a9971c1db6540b837e8acb6a39e64b4f3b0dc3af1e112"
+        },
+        {
+          "path": "app/build/intermediates/merged_jni_libs/release/mergeReleaseJniLibFolders/out/arm64-v8a/libpython3.so",
+          "bytes": 3736,
+          "sha256": "da139e5ee55dccb861e227896483a691f5b285ec65074e26393553bd07782188"
+        },
+        {
+          "path": "app/build/intermediates/merged_jni_libs/release/mergeReleaseJniLibFolders/out/arm64-v8a/librc_cloudflared.so",
+          "bytes": 25751080,
+          "sha256": "be226f356c308a3e66511650185cdc4008e92a81227d7c787a31cec062f29a02"
+        },
+        {
+          "path": "app/build/intermediates/merged_jni_libs/release/mergeReleaseJniLibFolders/out/arm64-v8a/librc_files.so",
+          "bytes": 1183472,
+          "sha256": "b3b8509477ec4e94e649511b570925bf126cc2288e83bf5b2df613d91b6e5a94"
+        },
+        {
+          "path": "app/build/intermediates/merged_jni_libs/release/mergeReleaseJniLibFolders/out/arm64-v8a/librc_openai_tunnel.so",
+          "bytes": 21678952,
+          "sha256": "5f1d01a0ee50afd17608bef2a844f4bd6ff3eecf727c38994523a7c21e1cc9d1"
+        },
+        {
+          "path": "app/build/intermediates/merged_jni_libs/release/mergeReleaseJniLibFolders/out/arm64-v8a/librc_run.so",
+          "bytes": 986496,
+          "sha256": "c4a24efc4dd29efe04f599ec5cbc5eaa8a5aa9b5b4438cb09640ccaee6d0ce25"
+        },
+        {
+          "path": "app/build/intermediates/merged_jni_libs/release/mergeReleaseJniLibFolders/out/arm64-v8a/librc_tunnel_launcher.so",
+          "bytes": 4696,
+          "sha256": "95cc829489d3f828f4f26fa0011684a68704239015c77dddfa810ad5142c9f70"
+        },
+        {
+          "path": "app/build/intermediates/merged_jni_libs/release/mergeReleaseJniLibFolders/out/arm64-v8a/libsqlite3_chaquopy.so",
+          "bytes": 3784,
+          "sha256": "1e348dceef9c46754e6be14f2a58e6d34441afb03974b36fa0710f8ee50ebf2d"
+        },
+        {
+          "path": "app/build/intermediates/merged_jni_libs/release/mergeReleaseJniLibFolders/out/arm64-v8a/libsqlite3_python.so",
+          "bytes": 1217120,
+          "sha256": "e8c9c26012244a175013d17188a65300abedb946bd959b5b59fc19b63dfb92b9"
+        },
+        {
+          "path": "app/build/intermediates/merged_jni_libs/release/mergeReleaseJniLibFolders/out/arm64-v8a/libssl_chaquopy.so",
+          "bytes": 3768,
+          "sha256": "024d7a7696e789443642645df35929994aa8a4a3cb4d46b2fe7415d64f9a2282"
+        },
+        {
+          "path": "app/build/intermediates/merged_jni_libs/release/mergeReleaseJniLibFolders/out/arm64-v8a/libssl_python.so",
+          "bytes": 963112,
+          "sha256": "c54e3be0d21c43d908b0891d8c8775785f4045c168d21105b7284f8895383944"
+        }
+      ]
+    },
+    {
+      "path": "app/build/intermediates/merged_native_libs/release",
+      "files": [
+        {
+          "path": "app/build/intermediates/merged_native_libs/release/mergeReleaseNativeLibs/out/lib/arm64-v8a/libchaquopy_java.so",
+          "bytes": 156744,
+          "sha256": "afc927a07bb62edd108315ed062fe5276029e7bebe692465fa95ae17fff1e3a2"
+        },
+        {
+          "path": "app/build/intermediates/merged_native_libs/release/mergeReleaseNativeLibs/out/lib/arm64-v8a/libcrypto_chaquopy.so",
+          "bytes": 3784,
+          "sha256": "766c1744b32da624ca78d3996806b43631f28222576ba80bb5688e5c3041f0be"
+        },
+        {
+          "path": "app/build/intermediates/merged_native_libs/release/mergeReleaseNativeLibs/out/lib/arm64-v8a/libcrypto_python.so",
+          "bytes": 4544368,
+          "sha256": "e13734377377603cda9c2ea6d6171fc4d639d8a0768050a8a22cdaa3b40f0ece"
+        },
+        {
+          "path": "app/build/intermediates/merged_native_libs/release/mergeReleaseNativeLibs/out/lib/arm64-v8a/libphone_bridge.so",
+          "bytes": 4795480,
+          "sha256": "38f1441540d2e6e7c17f4cab11458d1069aafa22f04d2e44a2d41afd6f4a779a"
+        },
+        {
+          "path": "app/build/intermediates/merged_native_libs/release/mergeReleaseNativeLibs/out/lib/arm64-v8a/libpython3.13.so",
+          "bytes": 5419800,
+          "sha256": "70531b7f6f987229e49a9971c1db6540b837e8acb6a39e64b4f3b0dc3af1e112"
+        },
+        {
+          "path": "app/build/intermediates/merged_native_libs/release/mergeReleaseNativeLibs/out/lib/arm64-v8a/libpython3.so",
+          "bytes": 3736,
+          "sha256": "da139e5ee55dccb861e227896483a691f5b285ec65074e26393553bd07782188"
+        },
+        {
+          "path": "app/build/intermediates/merged_native_libs/release/mergeReleaseNativeLibs/out/lib/arm64-v8a/librc_cloudflared.so",
+          "bytes": 25751080,
+          "sha256": "be226f356c308a3e66511650185cdc4008e92a81227d7c787a31cec062f29a02"
+        },
+        {
+          "path": "app/build/intermediates/merged_native_libs/release/mergeReleaseNativeLibs/out/lib/arm64-v8a/librc_files.so",
+          "bytes": 1183472,
+          "sha256": "b3b8509477ec4e94e649511b570925bf126cc2288e83bf5b2df613d91b6e5a94"
+        },
+        {
+          "path": "app/build/intermediates/merged_native_libs/release/mergeReleaseNativeLibs/out/lib/arm64-v8a/librc_openai_tunnel.so",
+          "bytes": 21678952,
+          "sha256": "5f1d01a0ee50afd17608bef2a844f4bd6ff3eecf727c38994523a7c21e1cc9d1"
+        },
+        {
+          "path": "app/build/intermediates/merged_native_libs/release/mergeReleaseNativeLibs/out/lib/arm64-v8a/librc_run.so",
+          "bytes": 986496,
+          "sha256": "c4a24efc4dd29efe04f599ec5cbc5eaa8a5aa9b5b4438cb09640ccaee6d0ce25"
+        },
+        {
+          "path": "app/build/intermediates/merged_native_libs/release/mergeReleaseNativeLibs/out/lib/arm64-v8a/librc_tunnel_launcher.so",
+          "bytes": 4696,
+          "sha256": "95cc829489d3f828f4f26fa0011684a68704239015c77dddfa810ad5142c9f70"
+        },
+        {
+          "path": "app/build/intermediates/merged_native_libs/release/mergeReleaseNativeLibs/out/lib/arm64-v8a/libsqlite3_chaquopy.so",
+          "bytes": 3784,
+          "sha256": "1e348dceef9c46754e6be14f2a58e6d34441afb03974b36fa0710f8ee50ebf2d"
+        },
+        {
+          "path": "app/build/intermediates/merged_native_libs/release/mergeReleaseNativeLibs/out/lib/arm64-v8a/libsqlite3_python.so",
+          "bytes": 1217120,
+          "sha256": "e8c9c26012244a175013d17188a65300abedb946bd959b5b59fc19b63dfb92b9"
+        },
+        {
+          "path": "app/build/intermediates/merged_native_libs/release/mergeReleaseNativeLibs/out/lib/arm64-v8a/libssl_chaquopy.so",
+          "bytes": 3768,
+          "sha256": "024d7a7696e789443642645df35929994aa8a4a3cb4d46b2fe7415d64f9a2282"
+        },
+        {
+          "path": "app/build/intermediates/merged_native_libs/release/mergeReleaseNativeLibs/out/lib/arm64-v8a/libssl_python.so",
+          "bytes": 963112,
+          "sha256": "c54e3be0d21c43d908b0891d8c8775785f4045c168d21105b7284f8895383944"
+        }
+      ]
+    },
+    {
+      "path": "app/build/intermediates/stripped_native_libs/release",
+      "files": [
+        {
+          "path": "app/build/intermediates/stripped_native_libs/release/stripReleaseDebugSymbols/out/lib/arm64-v8a/libchaquopy_java.so",
+          "bytes": 156744,
+          "sha256": "a83bc40fd9f23d922b831e31794de7266372a769ef61652c9c10104d7fd7dab1"
+        },
+        {
+          "path": "app/build/intermediates/stripped_native_libs/release/stripReleaseDebugSymbols/out/lib/arm64-v8a/libcrypto_chaquopy.so",
+          "bytes": 3784,
+          "sha256": "766c1744b32da624ca78d3996806b43631f28222576ba80bb5688e5c3041f0be"
+        },
+        {
+          "path": "app/build/intermediates/stripped_native_libs/release/stripReleaseDebugSymbols/out/lib/arm64-v8a/libcrypto_python.so",
+          "bytes": 4544368,
+          "sha256": "e13734377377603cda9c2ea6d6171fc4d639d8a0768050a8a22cdaa3b40f0ece"
+        },
+        {
+          "path": "app/build/intermediates/stripped_native_libs/release/stripReleaseDebugSymbols/out/lib/arm64-v8a/libphone_bridge.so",
+          "bytes": 4795480,
+          "sha256": "38f1441540d2e6e7c17f4cab11458d1069aafa22f04d2e44a2d41afd6f4a779a"
+        },
+        {
+          "path": "app/build/intermediates/stripped_native_libs/release/stripReleaseDebugSymbols/out/lib/arm64-v8a/libpython3.13.so",
+          "bytes": 5419800,
+          "sha256": "70531b7f6f987229e49a9971c1db6540b837e8acb6a39e64b4f3b0dc3af1e112"
+        },
+        {
+          "path": "app/build/intermediates/stripped_native_libs/release/stripReleaseDebugSymbols/out/lib/arm64-v8a/libpython3.so",
+          "bytes": 3736,
+          "sha256": "da139e5ee55dccb861e227896483a691f5b285ec65074e26393553bd07782188"
+        },
+        {
+          "path": "app/build/intermediates/stripped_native_libs/release/stripReleaseDebugSymbols/out/lib/arm64-v8a/librc_cloudflared.so",
+          "bytes": 25751080,
+          "sha256": "be226f356c308a3e66511650185cdc4008e92a81227d7c787a31cec062f29a02"
+        },
+        {
+          "path": "app/build/intermediates/stripped_native_libs/release/stripReleaseDebugSymbols/out/lib/arm64-v8a/librc_files.so",
+          "bytes": 1183472,
+          "sha256": "b3b8509477ec4e94e649511b570925bf126cc2288e83bf5b2df613d91b6e5a94"
+        },
+        {
+          "path": "app/build/intermediates/stripped_native_libs/release/stripReleaseDebugSymbols/out/lib/arm64-v8a/librc_openai_tunnel.so",
+          "bytes": 21678952,
+          "sha256": "5f1d01a0ee50afd17608bef2a844f4bd6ff3eecf727c38994523a7c21e1cc9d1"
+        },
+        {
+          "path": "app/build/intermediates/stripped_native_libs/release/stripReleaseDebugSymbols/out/lib/arm64-v8a/librc_run.so",
+          "bytes": 986496,
+          "sha256": "c4a24efc4dd29efe04f599ec5cbc5eaa8a5aa9b5b4438cb09640ccaee6d0ce25"
+        },
+        {
+          "path": "app/build/intermediates/stripped_native_libs/release/stripReleaseDebugSymbols/out/lib/arm64-v8a/librc_tunnel_launcher.so",
+          "bytes": 4696,
+          "sha256": "95cc829489d3f828f4f26fa0011684a68704239015c77dddfa810ad5142c9f70"
+        },
+        {
+          "path": "app/build/intermediates/stripped_native_libs/release/stripReleaseDebugSymbols/out/lib/arm64-v8a/libsqlite3_chaquopy.so",
+          "bytes": 3784,
+          "sha256": "1e348dceef9c46754e6be14f2a58e6d34441afb03974b36fa0710f8ee50ebf2d"
+        },
+        {
+          "path": "app/build/intermediates/stripped_native_libs/release/stripReleaseDebugSymbols/out/lib/arm64-v8a/libsqlite3_python.so",
+          "bytes": 1217120,
+          "sha256": "e8c9c26012244a175013d17188a65300abedb946bd959b5b59fc19b63dfb92b9"
+        },
+        {
+          "path": "app/build/intermediates/stripped_native_libs/release/stripReleaseDebugSymbols/out/lib/arm64-v8a/libssl_chaquopy.so",
+          "bytes": 3768,
+          "sha256": "024d7a7696e789443642645df35929994aa8a4a3cb4d46b2fe7415d64f9a2282"
+        },
+        {
+          "path": "app/build/intermediates/stripped_native_libs/release/stripReleaseDebugSymbols/out/lib/arm64-v8a/libssl_python.so",
+          "bytes": 963112,
+          "sha256": "c54e3be0d21c43d908b0891d8c8775785f4045c168d21105b7284f8895383944"
+        }
+      ]
+    }
+  ]
+}

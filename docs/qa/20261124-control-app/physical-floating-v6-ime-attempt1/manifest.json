@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "scope": "Exact supplied preflight stderr and collector; authored verification. Excludes manifest itself.",
+  "files": {
+    "preflight-stderr.txt": {
+      "bytes": 229,
+      "sha256": "22adb0903d690899c9161f12535c73b0db5fa1f84087f13ca6c7f53be5895d57",
+      "kind": "lossless_original_evidence",
+      "source": ".tmp/floating-api-review/physical-ime-attempt1-preflight-stderr.txt",
+      "source_sha256": "22adb0903d690899c9161f12535c73b0db5fa1f84087f13ca6c7f53be5895d57",
+      "source_bytes": 229,
+      "encoding": "identity"
+    },
+    "run-physical-ime-v6.py.txt": {
+      "bytes": 7269,
+      "sha256": "24b3a53c57fdf29dde26a9e3311585eb1769d3fad64074684ad53c503b8d4cc9",
+      "kind": "lossless_original_evidence",
+      "source": ".tmp/floating-api-review/run-physical-ime-v6.py",
+      "source_sha256": "24b3a53c57fdf29dde26a9e3311585eb1769d3fad64074684ad53c503b8d4cc9",
+      "source_bytes": 7269,
+      "encoding": "identity"
+    },
+    "verification.json": {
+      "kind": "authored_documentation",
+      "bytes": 1034,
+      "sha256": "dcc23f77b9ad584ee27df3956a3ddafc74ef9b4ab1fb28d1bf082d7265fc402b"
+    },
+    "README.md": {
+      "kind": "authored_documentation",
+      "bytes": 1891,
+      "sha256": "3d38a48c653e2203bbdd164e9b31a180dc6b8ffea857f6a5acf9fee5512e2b6d"
+    }
+  }
+}

@@ -30,14 +30,14 @@
       "encoding": "derived_json"
     },
     "verification.json": {
+      "kind": "authored_documentation",
       "bytes": 4100,
-      "sha256": "095e4ff8a89b91c892d137c50320b81319042447b990052c26a554a1c6b7f0fb",
-      "kind": "authored_documentation"
+      "sha256": "095e4ff8a89b91c892d137c50320b81319042447b990052c26a554a1c6b7f0fb"
     },
     "README.md": {
       "kind": "authored_documentation",
-      "bytes": 7503,
-      "sha256": "1f759888f07faba6c67e4c3e6514996c67e6661a19f587d07d25d59c3101df83"
+      "bytes": 7658,
+      "sha256": "9b18be3bbacd3b9411b8803f4117dbcf058a4cc83faf16461437b645420393c5"
     }
   }
 }

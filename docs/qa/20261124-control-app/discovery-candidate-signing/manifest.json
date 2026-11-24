@@ -96,5 +96,12 @@
     "source": ".tmp/control-plugin-candidate/prior-artifact-relocation.json",
     "source_sha256": "338b2de55c060f83fd2ed7bcb63e7f274bef67b985972db8f11299f243791115",
     "source_bytes": 1271
+  },
+  "artifact-relocation-fourth.json": {
+    "bytes": 1560,
+    "sha256": "81223f900e84565b3b8edc08f45f70f841334ffd2e85edddf2f2dc284080020d",
+    "source": ".tmp/control-plugin-candidate/prior-artifact-relocation.json",
+    "source_bytes": 1560,
+    "source_sha256": "81223f900e84565b3b8edc08f45f70f841334ffd2e85edddf2f2dc284080020d"
   }
 }

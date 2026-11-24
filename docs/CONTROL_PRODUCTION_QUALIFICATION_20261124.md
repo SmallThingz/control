@@ -16,8 +16,25 @@ All 474 captured main/JVM/build-configuration hashes match that commit; suite
 summary arithmetic reproduces the totals. The physical harness is outside that
 source snapshot, and individual XML files were not re-read during archive work.
 The log records **1m 35s**, completed **16:34:24 UTC**. The subsequent full
-app/release/test/lint build from `01719e0` was still running at this handoff;
-these JVM receipts make no new-feature phone or release-artifact claim.
+[app/release/test/lint build from `01719e0` FAILED](qa/20261124-control-app/plugin-candidate-build-attempt1/README.md)
+in **4m 15s**, exit **1**, unchanged source; all 543 captured hashes match that
+commit and its 474 main/JVM inputs match the passing snapshot. `:app:packageUiQa`
+reported a missing baseline-profile `.dm`; `:app:compileReleaseKotlin` reported
+`IO_ERROR` / `Permission denied`. Root reports zero cloud free space during the
+attempt. **No new candidate APK was accepted or installed.** The exact failed
+log/result and subsequent three-directory generated-release-copy cleanup receipt
+are retained. The cleanup inventory totals **200,149,176 bytes** and excludes
+Gradle caches, native compiler outputs, canonical runtimes and the QA variant.
+
+At root's **`7bab758`** handoff, new feature code is implemented but **not
+device-verified**. The 595-test snapshot predates native legacy defaults
+`9733543` and empty-cursor fix `0997ffb`; physical changes `d33a909` / `7bab758`
+remain unbuilt. Client/PhoneSession query-budget work and test reruns are pending.
+The coordinator is still working; performance and active recovery remain open.
+The [four-artifact relocation receipt](qa/20261124-control-app/discovery-candidate-signing/artifact-relocation-fourth.json)
+records verified RD retention of old APKs before exact cloud duplicate removal;
+these artifacts are retained, not lost. These JVM receipts make no new-feature
+phone or release-artifact claim.
 
 The latest discovery candidate has **passing build/static and inactive-update
 evidence, an unresolved private-v4 normal-resume failure, and a later bounded
@@ -157,8 +174,11 @@ do not make this a pass. The exact failing geometry/state operand is not recorde
 and diagnosis remains open. Cleanup and unchanged IME selection are reported;
 QA task inventories are empty before/after, with production/listener samples
 equal and all five preference-file samples preserved. These are point checks.
-Attempt 1 is separately reported blocked before install/instrumentation/launch
-by a stale task-8804 preflight inventory; its source/stderr are not in this bundle.
+[Attempt 1's exact stderr/source](qa/20261124-control-app/physical-floating-v6-ime-attempt1/README.md)
+separately establish a blocked preflight before install/instrumentation/launch:
+`AssertionError: QA inventory changed` at the strict `[8804]` assertion on line
+32. The stderr is 229 bytes, hash `22adb090…`; no executed JUnit result follows.
+Only the collector directory and expected inventory changed for attempt 2.
 A [separately archived manual landscape fit pass](qa/20261124-control-app/manual-landscape-first-layout/README.md)
 binds task **8805**, ActivityRecord **49207515**, window **efd4013**, PID **31581**,
 UID **10709**, root launch flags `0x18000000`, logical **1220 × 1830 / 421 × 631 dp**

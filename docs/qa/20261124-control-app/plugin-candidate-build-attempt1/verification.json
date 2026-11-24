@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "scope": "Read-only retained receipts and Git objects. No build/compiler/device action or file deletion.",
+  "source_revision": "01719e025e1c3a6355b0270ce50abb9c65013883",
+  "captured_inputs_matched_to_commit": 543,
+  "prior_unit_source_revision": "2a4d310e455182ebf9ab577fe80d920fd20579b5",
+  "prior_unit_inputs_matched": 474,
+  "exit_code": 1,
+  "source_unchanged": true,
+  "log_duration": "4m 15s",
+  "failed_tasks": [
+    ":app:packageUiQa",
+    ":app:compileReleaseKotlin"
+  ],
+  "log_evidence": [
+    "NoSuchFileException for app/build/outputs/apk/uiQa/baselineProfiles/0/app-uiQa-unsigned.dm",
+    "Kotlin compiler IO_ERROR while writing AdbMcpSetupProvider.class: Permission denied"
+  ],
+  "coordinator_context": "Cloud free space reached zero during the attempt; this is reported context, not an independently archived disk measurement or proof of every failure mechanism.",
+  "cleanup_receipt": {
+    "directories": 3,
+    "file_entries": 45,
+    "sum_recorded_bytes": 200149176,
+    "scope": "Exact three generated release native-library copy directories from failed build01719e0. Build completed exit1 before removal. Source, canonical runtimes, native compiler outputs, QA variant, test results and Gradle caches retained.",
+    "deletion_performed_by_archive_worker": false
+  },
+  "new_candidate_apk_accepted": false,
+  "new_device_install": false,
+  "later_handoff": {
+    "reported_root": "7bab758",
+    "changes_after_passing_jvm_snapshot": [
+      "9733543 native legacy defaults",
+      "0997ffb empty cursor",
+      "d33a909 and 7bab758 unbuilt physical harness fixes"
+    ],
+    "pending": "Client and PhoneSession query-budget patches and test reruns remained in progress at coordinator handoff.",
+    "acceptance": "Features implemented; new-feature device verification, performance and active recovery remain open."
+  }
+}
