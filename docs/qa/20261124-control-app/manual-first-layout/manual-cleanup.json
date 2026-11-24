@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "kind": "derived_target_qa_cleanup",
+  "original_capture": {
+    "path": ".tmp/floating-api-review/manual-cleanup.json",
+    "bytes": 520,
+    "sha256": "7c9aba81ca1c3932d39e8653c6d7ef173e51c65730ac1a87b3e67bf4ed0345fb",
+    "retention": "Original local capture is not committed; focus text is represented only by hashes."
+  },
+  "command": [
+    "am",
+    "stack",
+    "remove",
+    "8799"
+  ],
+  "exit_code": 0,
+  "stdout": "",
+  "stderr": "",
+  "target_absent": true,
+  "focus_before_sha256": "f3697ccdde8698f9deeac7a18ed787dfccf6f91550b741cee538d4d239bf7c48",
+  "focus_after_sha256": "f3697ccdde8698f9deeac7a18ed787dfccf6f91550b741cee538d4d239bf7c48",
+  "focus_samples_equal": true,
+  "scope": "Only root-created QA task8799; no restore/resize/global input. Failed prior collector chose duplicate hierarchy block and issued no removal."
+}

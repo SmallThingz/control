@@ -1,0 +1,19 @@
+import os,subprocess,re,json,time
+from pathlib import Path
+import qa_recovery as q
+p=Path('floating-explicit-bounds-v1');e=dict(os.environ);e.pop('LD_LIBRARY_PATH',None);e.pop('LD_PRELOAD',None)
+def run(*a):return subprocess.check_output(a,env=e,text=True)
+s=run('/system/bin/dumpsys','activity','activities');blocks=re.split(r'(?=^\s*\* Task\{)',s,flags=re.M)
+owned=[b for b in blocks if '#8799 ' in b.splitlines()[0] and 'A=10709:app.smallthingz.control.uiqa.cloud' in b.splitlines()[0] and '* Hist  #0: ActivityRecord{259119917 u0 app.smallthingz.control.uiqa.cloud/dev.aicore.app.phone.PhoneActivity t8799}' in b]
+assert len(owned)==1; b=owned[0];assert 'launchedFromUid=0 launchedFromPackage=com.android.shell' in b and 'Intent { flg=0x18000000 ' in b and 'sz=1' in b.splitlines()[0]
+focus=lambda:[x.strip() for x in run('/system/bin/dumpsys','window','displays').splitlines() if 'mCurrentFocus=' in x]
+f=focus();assert not any('app.smallthingz.control.uiqa.cloud' in x for x in f),'QA became active again'
+assert not q.snapshot('9beca4817e478905cc541a1e2905eee2cf16d45b8aff810d25f121223067b499')['qa_service']['present']
+r=subprocess.run(['/system/bin/am','stack','remove','8799'],env=e,text=True,capture_output=True)
+end=time.monotonic()+3
+while True:
+ raw=run('/system/bin/dumpsys','activity','activities');present=bool(re.search(r'^\s*\* Task\{[^\n]*#8799 ',raw,re.M))
+ if not present or time.monotonic()>=end:break
+ time.sleep(.1)
+result={'command':['am','stack','remove','8799'],'exit_code':r.returncode,'stdout':r.stdout,'stderr':r.stderr,'target_absent':not present,'focus_before':f,'focus_after':focus(),'scope':'Only root-created QA task8799; no restore/resize/global input. Failed prior collector chose duplicate hierarchy block and issued no removal.'}
+(p/'cleanup.json').write_text(json.dumps(result,indent=2)+'\n');print(json.dumps(result))

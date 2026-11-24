@@ -13,7 +13,8 @@ The latest discovery candidate has **passing build/static and inactive-update
 evidence, an unresolved private-v4 normal-resume failure, and a later bounded
 private-v5 normal-resume pass**. Physical-v6's non-UI contract suite also passes;
 the subsequent private-v5 offline attempt failed its empty-history fixture
-expectation. Floating UI and performance acceptance remain open. Control
+expectation. A manual portrait first-layout launch and targeted task cleanup
+are now recorded; broader UI, recovery and performance acceptance remain open. Control
 `0948e62` / library `b264272` builds QA, release and physical-test artifacts,
 QA lint and release vital lint with exit 0 and `source_unchanged=true`, completed
 at **15:03:42 UTC**. The discovery fix integrates as `a3aae84`, retaining
@@ -130,10 +131,22 @@ or **1220 × 1952 / 464 dpi / rotation 0**. Require that exact tuple before
 app-window visibility and independently verify unobstructed placement and
 displayed scale; do not select a fallback after admission. The coordinator's
 preceding visible-launch deferral was due to a focus conflict and no unobstructed
-fit area, **not a blanket phone-idle hold**. A subsequent single guarded external
-bounds qualifier has been submitted; its result is pending and supplies no
-launch/fit acceptance here. Background private-display checks are not blocked
-by a blanket idle requirement. Do not mutate other apps/window settings, substitute fullscreen,
+fit area, **not a blanket phone-idle hold**. The subsequent
+[single manual explicit-bounds launch succeeded](qa/20261124-control-app/manual-first-layout/README.md)
+on QA `9beca481…`, without instrumentation: task 8799, initial logical
+1220 × 1952 px / 421 × 673 dp at 464 dpi and rotation 0, physical
+854 × 1366 px at approximately 0.7 size ratio. Root visually verified correct
+fit/readability before input or correction. The screenshot remains phone-local
+because it contains unrelated user UI; its recorded hash is retained.
+Later minimization/focus change aborted a guarded scroll before input. No
+credential entry, provider save or active QA service is established. The first
+cleanup collector failed before removal because it selected a duplicate
+hierarchy block, not because a task-identity change was proved. Both the failure
+and corrected collector are preserved; the final targeted removal reports task
+8799 absent and identical launcher-focus samples. This is manual portrait
+first-layout/cleanup evidence, not an instrumented v6 launch or performance pass.
+Background private-display checks are not blocked by a blanket idle requirement.
+Do not mutate other apps/window settings, substitute fullscreen,
 or impose a height from another rotation. The rejected no-restart approach is
 abandoned, with earlier failure evidence retained.
 

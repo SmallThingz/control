@@ -1,0 +1,89 @@
+{
+  "schema": 1,
+  "scope": "Read-only verification of retained public receipts and source bytes; no build, phone action, image inspection or rerun.",
+  "app_sha256": "9beca4817e478905cc541a1e2905eee2cf16d45b8aff810d25f121223067b499",
+  "qa_uid": 10709,
+  "manual_launch_not_instrumentation": true,
+  "launch_exit_code": 0,
+  "start_result": 0,
+  "task_id": 8799,
+  "activity_record": "259119917",
+  "first_pid": 22087,
+  "first_window": "5584fc4",
+  "first_logical_bounds": [
+    0,
+    250,
+    1220,
+    2202
+  ],
+  "first_logical_size_px": [
+    1220,
+    1952
+  ],
+  "first_reported_content_dp": [
+    421,
+    673
+  ],
+  "density_dpi": 464,
+  "rotation": 0,
+  "windowing_mode": 5,
+  "first_input_frame": [
+    0,
+    250,
+    854,
+    1616
+  ],
+  "first_input_size_px": [
+    854,
+    1366
+  ],
+  "size_ratios": {
+    "width": 0.7,
+    "height": 0.6997950819672131
+  },
+  "input_dispatcher_global_scale_field": 1,
+  "scale_scope": "Approximately 0.7 is the observed physical/logical size ratio, not the InputDispatcher globalScale field.",
+  "source_provenance": {
+    "helper_revision": "832cdc5d6417e4581d8f4820c589aa1f5f8821ff",
+    "helper_path": "scripts/qa/ControlFloatingLaunch.java",
+    "helper_sha256": "c1efaef052212668de4ddba8e752a08dc978a0b22e40f554545fb492a9b14ef6",
+    "temporary_and_committed_helper_bytes_equal": true,
+    "qualified_jar_path": ".tmp/floating-api-review/control-floating-launch-v2.jar",
+    "qualified_jar_bytes": 4368,
+    "qualified_jar_sha256": "3a9b37d638a264ad6885de085af092ab3d44b8a0e8ed72ad1729aa64224a98a7",
+    "launch_collector_sha256": "b925dd1bc0cfe3570150c36d3b1fae2a88e4f865c88327313df4353de399d72f"
+  },
+  "screenshot": {
+    "sha256": "6f3b591a1ad68c711226c69c6a057e1442508138308816a57af4085290c3091e",
+    "bytes": 2185192,
+    "retention": "Phone-local original; contains unrelated user UI and is not copied into the repository.",
+    "independently_read_or_hashed_by_archive_worker": false,
+    "image_copied_to_repository": false
+  },
+  "cleanup": {
+    "target_task": 8799,
+    "exit_code": 0,
+    "target_absent_reported": true,
+    "launcher_focus_samples_equal": true,
+    "first_guard_failure_preserved": true,
+    "failure_classification": "Coordinator-reconciled duplicate Task block selection in collector; not established app identity change.",
+    "full_cleanup_before_after_dumps_in_bundle": false,
+    "process_exit_established": false
+  },
+  "limits": [
+    "Readability is coordinator visual review; image stays phone-local because unrelated user UI is present.",
+    "First observed post-launch layout does not prove every earlier system starting frame.",
+    "No credential entry, saved provider configuration or active service is established.",
+    "No instrumented v6 launch, landscape, input mapping, performance or continuous isolation qualification."
+  ],
+  "receipt_projection": {
+    "policy": "Target QA task/activity/provenance/Intent plus structured configuration and layout; omit unrelated app sections and raw dumps.",
+    "original_first_layout_sha256": "1e2ed5d79c189bec14102b678d0d6d0c35a16c858230a6f04b39d62782482263",
+    "original_first_layout_bytes": 10569,
+    "original_task_block_sha256": "beb0efa1c3abc07624907e625c1ad1c3935c74c6b485b470b3f6de293a6819dc",
+    "original_cleanup_sha256": "7c9aba81ca1c3932d39e8653c6d7ef173e51c65730ac1a87b3e67bf4ed0345fb",
+    "original_cleanup_bytes": 520,
+    "archived_original_captures": false,
+    "original_captures_retained_locally": true
+  }
+}

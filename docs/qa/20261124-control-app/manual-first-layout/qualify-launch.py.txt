@@ -1,0 +1,66 @@
+import os, re, time, json, subprocess, hashlib
+from pathlib import Path
+import qa_recovery as q
+base = Path('/data/local/tmp/control-qa-active-recovery-20261124')
+out = base / 'floating-explicit-bounds-v1'
+out.mkdir(mode=0o700)
+env = dict(os.environ)
+env.pop('LD_LIBRARY_PATH', None); env.pop('LD_PRELOAD', None)
+jar = base / 'control-floating-launch-v2.jar'
+assert hashlib.sha256(jar.read_bytes()).hexdigest() == '3a9b37d638a264ad6885de085af092ab3d44b8a0e8ed72ad1729aa64224a98a7'
+env['CLASSPATH'] = str(jar)
+def save(name, value): (out / name).write_text(json.dumps(value, indent=2)+'\n')
+def cmd(*args): return subprocess.check_output(args, env=env, text=True)
+def tasks():
+    raw=cmd('/system/bin/dumpsys','activity','activities')
+    blocks=re.split(r'(?=^\s*\* Task\{)',raw,flags=re.M)
+    result={}
+    for b in blocks:
+        head=b.splitlines()[0]
+        if q.QA in head:
+            match=re.search(r'#(\d+)',head)
+            if match and len(b)>len(result.get(match[1],'')):result[match[1]]=b
+    return result
+def guard():
+    audio=cmd('/system/bin/dumpsys','audio')
+    assert 'RecordActivityMonitor dump time:' in audio and 'Events log: recording activity received' in audio
+    current=audio.split('RecordActivityMonitor dump time:',1)[1].split('Events log: recording activity received',1)[0]
+    assert not current.split('\n',1)[1].strip(), 'Active recording state'
+    assert 'mInputShown=true' not in cmd('/system/bin/dumpsys','input_method'), 'IME active'
+    display=cmd('/system/bin/dumpsys','window','displays')
+    focus=[x.strip() for x in display.splitlines() if 'mCurrentFocus=' in x]
+    assert len(focus)==1 and 'app.smallthingz.reverb/' in focus[0], 'Foreground changed since preflight'
+    assert 'mDisplayRotation=ROTATION_0' in display, 'Rotation changed'
+    return {'focus':focus,'recording_current_states_empty':True,'ime_shown':False}
+before=q.snapshot('9beca4817e478905cc541a1e2905eee2cf16d45b8aff810d25f121223067b499')
+assert not before['qa_service']['present']
+old=tasks();assert not old, 'Existing QA task requires reconciliation'
+save('before.json',before);save('before-tasks.json',old)
+preflight=guard();save('preflight.json',preflight)
+nonce=os.urandom(16).hex()
+argv=['/system/bin/app_process','/system/bin','ControlFloatingLaunch','launch',nonce,'0','250','1220','2202']
+save('invocation.json',{'argv':argv,'classpath_sha256':hashlib.sha256(jar.read_bytes()).hexdigest(),
+ 'requested_screen_rect':[0,250,1220,2202],'intended_content_px':[1220,1952],
+ 'scope':'One new disposable QA task; first explicit launch-bounds qualification. No input or correction.'})
+guard()
+r=subprocess.run(argv,env=env,text=True,capture_output=True)
+save('launch.json',{'exit_code':r.returncode,'stdout':r.stdout,'stderr':r.stderr})
+assert r.returncode==0, 'Launcher failed; no retry'
+deadline=time.monotonic()+5
+samples=[]
+while True:
+    observed=tasks(); samples.append({'monotonic':time.monotonic(),'tasks':observed})
+    if observed and any('state=RESUMED' in b and 'mVisibleRequested=true' in b for b in observed.values()):break
+    if time.monotonic()>=deadline:break
+    time.sleep(.1)
+save('task-samples.json',samples)
+assert len(observed)==1,'New QA task unresolved; do not send input'
+task_id,block=next(iter(observed.items()))
+save('new-task.json',{'id':int(task_id),'block':block,'sole_new_qa_task':True,
+ 'has_expected_launch_flags':'flg=0x18000000' in block,'mode_freeform':'mode=freeform' in block.splitlines()[0]})
+for service,args,name in [('window',['windows'],'windows.txt'),('window',['displays'],'displays.txt'),('input',[],'input.txt')]:
+    (out/name).write_text(cmd('/system/bin/dumpsys',service,*args))
+subprocess.run(['/system/bin/screencap','-p',str(out/'first-window.png')],env=env,check=True)
+print(json.dumps({'launch':json.loads((out/'launch.json').read_text()),'new_task':int(task_id),
+ 'task_observation':[x.strip() for x in block.splitlines() if any(k in x for k in ['Task{','mOverrideConfig=','mLastReportedActivityWindowInfo=','state=','Intent {','launchedFrom'])][:16],
+ 'no_input_or_correction_sent':True,'image':str(out/'first-window.png')}),flush=True)
