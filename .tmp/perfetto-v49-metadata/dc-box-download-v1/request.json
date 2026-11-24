@@ -1,0 +1,29 @@
+{
+  "directory": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/perfetto-v49",
+  "expected": {
+    "bytes": 10935344,
+    "sha256": "6af6f87e6521eec186e74c68c0c6eeeeb557556e368d0e4f563be5ce5d9d936b",
+    "url": "https://commondatastorage.googleapis.com/perfetto-luci-artifacts/v49.0/linux-amd64/trace_processor_shell"
+  },
+  "host": "dc-box",
+  "machine": "x86_64",
+  "provenance": {
+    "manifest_sha256": "d4808e5b722a0e72047dc9a79e31a93b933d627ffcaffcf59aaba78180aed719",
+    "manifest_url": "https://raw.githubusercontent.com/google/perfetto/4a4cedaaf93cbcb9660038703958c775d4844680/python/perfetto/prebuilts/manifests/trace_processor_shell.py",
+    "official_roll_commit": "4a4cedaaf93cbcb9660038703958c775d4844680"
+  },
+  "schema": 1,
+  "scope": {
+    "automatic_retry": false,
+    "binary_download_host": "dc-box",
+    "builds": false,
+    "cm_actions": false,
+    "overall_timeout": null,
+    "process_scans_or_signals": false,
+    "resource_caps": false,
+    "source_edits": false,
+    "trace_execution": false
+  },
+  "started_at_utc": "2026-11-24T19:54:41.986878+00:00",
+  "uid": 1000
+}

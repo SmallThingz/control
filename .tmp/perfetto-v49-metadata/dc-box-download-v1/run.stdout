@@ -1,0 +1,30 @@
+{
+  "result": "PASS",
+  "binary": {
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/perfetto-v49/trace_processor_shell",
+    "bytes": 10935344,
+    "sha256": "6af6f87e6521eec186e74c68c0c6eeeeb557556e368d0e4f563be5ce5d9d936b",
+    "mode": "0o700",
+    "uid": 1000
+  },
+  "elf_header": {
+    "magic_hex": "7f454c46",
+    "class": 64,
+    "endianness": "little",
+    "type": 3,
+    "machine": 62,
+    "architecture": "x86-64",
+    "version": 1
+  },
+  "file_output": "ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, for GNU/Linux 3.2.0, BuildID[xxHash]=3d2befd1dd71fe66, stripped\n",
+  "version_stdout": "Perfetto v49.0-33a4fd078 (33a4fd07897a9a648664926ea27769278a19ff13)\nTrace Processor RPC API version: 14\n",
+  "version_stderr": "",
+  "version_exit": 0,
+  "receipt": {
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/perfetto-v49/receipt.json",
+    "bytes": 10480,
+    "sha256": "a8483dda828cba642ba64e2f2a265b55bd02b9825cfd8c2ddf6aac273acf5663",
+    "mode": "0o600",
+    "uid": 1000
+  }
+}

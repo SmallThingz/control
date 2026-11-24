@@ -1,0 +1,9 @@
+{
+  "argv": [
+    "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/perfetto-v49/trace_processor_shell",
+    "--version"
+  ],
+  "automatic_retry": false,
+  "cwd": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/perfetto-v49",
+  "timeout": null
+}
