@@ -11,7 +11,7 @@ the device target. Only the coordinator operates the phone.
 
 The latest discovery candidate has **passing build/static and inactive-update
 evidence, an unresolved private-v4 normal-resume failure, and a later bounded
-private-v5 normal-resume pass**. Physical-v5's non-UI contract suite also passes;
+private-v5 normal-resume pass**. Physical-v6's non-UI contract suite also passes;
 floating UI and performance acceptance remain open. Control
 `0948e62` / library `b264272` builds QA, release and physical-test artifacts,
 QA lint and release vital lint with exit 0 and `source_unchanged=true`, completed
@@ -84,9 +84,13 @@ label is retained beside its correction; Git comparison confirms that it is
 a documentation-only descendant of the actual build source. The change adds
 test admission diagnostics, not a production app bugfix. **The preceding v4
 failure is not established as fixed or explained.** Its failed record remains
-intact. Primary metadata checks are point samples, and this bundle contains no
-independent external post-run task/display inventory. This is bounded
-recreation/preferences coverage, not floating UI or performance acceptance.
+intact. Primary metadata checks are point samples. The later saved
+[external cleanup observation](qa/20261124-control-app/private-v5/external-cleanup-and-launch-help.jsonl)
+records no matching current display-291 lines in filtered AM/WM results; it
+does not contain complete raw inventories or the filtering implementation.
+The runner release receipt and later external observation remain separate.
+This is bounded recreation/preferences coverage, not floating UI or performance
+acceptance.
 
 The [physical-floating-v5 bundle](qa/20261124-control-app/physical-floating-v5/README.md)
 records **11 non-UI contract tests passing in 0.089 seconds**, all nine recorded
@@ -95,15 +99,27 @@ was built from `f39799b`; all 537 source hashes match, and the build/signature,
 candidate/baseline symbolic ABI, generated rules and local compiled evidence
 are retained. This fresh-process contract pass does not establish actual
 floating placement, first visibility, starting-preview fit or performance.
+The newer [physical-floating-v6 bundle](qa/20261124-control-app/physical-floating-v6/README.md)
+records **11 Android non-UI contract tests passing in 0.041 seconds**, all nine
+recorded checks, and a separately archived fresh **98-test offline Python pass**.
+Observer `6f6a6f80…` is bound to source `4002634`; all 537 captured hashes match,
+with unchanged-source build, signature, candidate ABI and 75-type generated
+boundary evidence. The actual invocation uses the historical portrait tuple
+**1220 × 1952 / 464 dpi / rotation 0** under `external-floating-fresh-v2`.
+The tests create zero app Activities and supply no current visual-fit evidence.
 Earlier physical observer `cfd85478…` has not run; its fullscreen contract does
 not qualify the requested floating layout. The user's preference is
 **floating-only**, preserving data and the requested **421 dp width** and
 rotation-specific layout, not preserving a PID forever. The coordinator may
 normally close the owned QA window and use a fresh instrumentation process.
-At rotation 3, admit **1220 × 1830 logical px, density 464 dpi** before app-window
-visibility; independently verify the new unobstructed placement and displayed
-scale. Do not mutate other apps/window settings, substitute fullscreen, or
-impose a height from another rotation. The rejected no-restart approach is
+Bind one saved reference before the run: **1220 × 1830 / 464 dpi / rotation 3**
+or **1220 × 1952 / 464 dpi / rotation 0**. Require that exact tuple before
+app-window visibility and independently verify unobstructed placement and
+displayed scale; do not select a fallback after admission. The coordinator's
+current visible-launch deferral is due to a focus conflict and no unobstructed
+fit area, **not a blanket phone-idle hold**. Background private-display checks
+can continue. Do not mutate other apps/window settings, substitute fullscreen,
+or impose a height from another rotation. The rejected no-restart approach is
 abandoned, with earlier failure evidence retained.
 
 Before the update, the coordinator verified restoration of the normal floating

@@ -1,0 +1,256 @@
+{
+  "before.json": {
+    "schema": 1,
+    "sample_wall_ms": 1795535782200,
+    "boot_id": "38dbc44a-275f-4a97-8b1f-1a597938efaa",
+    "qa": {
+      "package": "app.smallthingz.control.uiqa.cloud",
+      "uid": 10709,
+      "apk_sha256": "9beca4817e478905cc541a1e2905eee2cf16d45b8aff810d25f121223067b499",
+      "version_code": 36,
+      "stopped": false,
+      "processes": []
+    },
+    "production": {
+      "package": "app.smallthingz.control",
+      "uid": 10382,
+      "apk_sha256": "c3bf3651366b3e34338917894afec88111561c5bdc7bb4633744d465ae5b6709",
+      "version_code": 36,
+      "stopped": false,
+      "processes": [
+        {
+          "pid": 30469,
+          "start_ticks": 35133401
+        }
+      ]
+    },
+    "listeners": [
+      {
+        "port": 8765,
+        "ipv4_loopback": true,
+        "uid": 10382,
+        "inode": 44845154
+      },
+      {
+        "port": 8766,
+        "ipv4_loopback": true,
+        "uid": 10382,
+        "inode": 44845153
+      }
+    ],
+    "qa_files": {
+      "ce/shared_prefs/AwOriginVisitLoggerPrefs.xml": {
+        "sha256": "5921440b3c1a49142796d8d27ef341f38fe3af46ae7e97aff0f2b627fce65d99",
+        "bytes": 369,
+        "uid": 10709
+      },
+      "ce/shared_prefs/WebViewChromiumPrefs.xml": {
+        "sha256": "5a804ef11a0758a243ffb2d5936e62a7c8f935421b05a217907a1f63c2d17f23",
+        "bytes": 298,
+        "uid": 10709
+      },
+      "ce/shared_prefs/control.agent-requests.xml": {
+        "sha256": "f5b7fd1dccf6cf4cd0d424f4fe8eecbe9b19f90b4cf1ba951053b4ab441abb01",
+        "bytes": 159,
+        "uid": 10709
+      },
+      "ce/shared_prefs/phone_browser.xml": {
+        "sha256": "0b2c79490a5e8b52964ae0faa0bbd2f091d95df98a57e3949a45c8a09a79b30c",
+        "bytes": 213,
+        "uid": 10709
+      },
+      "ce/shared_prefs/rc.onboarding.xml": {
+        "sha256": "3ebf4a62206942225c4050d38ea125a12449293585b97404844c6f05f3a815cf",
+        "bytes": 115,
+        "uid": 10709
+      }
+    },
+    "qa_service": {
+      "present": false,
+      "foreground": false,
+      "start_requested": false
+    },
+    "limits": "Point samples; no continuous isolation or transport recovery claim."
+  },
+  "after.json": {
+    "schema": 1,
+    "sample_wall_ms": 1795535784412,
+    "boot_id": "38dbc44a-275f-4a97-8b1f-1a597938efaa",
+    "qa": {
+      "package": "app.smallthingz.control.uiqa.cloud",
+      "uid": 10709,
+      "apk_sha256": "9beca4817e478905cc541a1e2905eee2cf16d45b8aff810d25f121223067b499",
+      "version_code": 36,
+      "stopped": false,
+      "processes": []
+    },
+    "production": {
+      "package": "app.smallthingz.control",
+      "uid": 10382,
+      "apk_sha256": "c3bf3651366b3e34338917894afec88111561c5bdc7bb4633744d465ae5b6709",
+      "version_code": 36,
+      "stopped": false,
+      "processes": [
+        {
+          "pid": 30469,
+          "start_ticks": 35133401
+        }
+      ]
+    },
+    "listeners": [
+      {
+        "port": 8765,
+        "ipv4_loopback": true,
+        "uid": 10382,
+        "inode": 44845154
+      },
+      {
+        "port": 8766,
+        "ipv4_loopback": true,
+        "uid": 10382,
+        "inode": 44845153
+      }
+    ],
+    "qa_files": {
+      "ce/shared_prefs/AwOriginVisitLoggerPrefs.xml": {
+        "sha256": "5921440b3c1a49142796d8d27ef341f38fe3af46ae7e97aff0f2b627fce65d99",
+        "bytes": 369,
+        "uid": 10709
+      },
+      "ce/shared_prefs/WebViewChromiumPrefs.xml": {
+        "sha256": "5a804ef11a0758a243ffb2d5936e62a7c8f935421b05a217907a1f63c2d17f23",
+        "bytes": 298,
+        "uid": 10709
+      },
+      "ce/shared_prefs/control.agent-requests.xml": {
+        "sha256": "f5b7fd1dccf6cf4cd0d424f4fe8eecbe9b19f90b4cf1ba951053b4ab441abb01",
+        "bytes": 159,
+        "uid": 10709
+      },
+      "ce/shared_prefs/phone_browser.xml": {
+        "sha256": "0b2c79490a5e8b52964ae0faa0bbd2f091d95df98a57e3949a45c8a09a79b30c",
+        "bytes": 213,
+        "uid": 10709
+      },
+      "ce/shared_prefs/rc.onboarding.xml": {
+        "sha256": "3ebf4a62206942225c4050d38ea125a12449293585b97404844c6f05f3a815cf",
+        "bytes": 115,
+        "uid": 10709
+      }
+    },
+    "qa_service": {
+      "present": false,
+      "foreground": false,
+      "start_requested": false
+    },
+    "limits": "Point samples; no continuous isolation or transport recovery claim."
+  },
+  "primary-before.json": {
+    "focus_sha256": "a0b026589690753ea4c0dceb3457b72de4584ee4092047df46b8ea304c789541",
+    "input_shown": true,
+    "ime_sha256": "0ebade362ae269b2081bbc2f6804a1af5fd59e239cd0d5a0180d12a32431f101"
+  },
+  "primary-after.json": {
+    "focus_sha256": "a0b026589690753ea4c0dceb3457b72de4584ee4092047df46b8ea304c789541",
+    "input_shown": true,
+    "ime_sha256": "0ebade362ae269b2081bbc2f6804a1af5fd59e239cd0d5a0180d12a32431f101"
+  },
+  "reference-source.json": {
+    "schema": 1,
+    "source": "Previously observed and saved CM floating-windows guide",
+    "guide_sha256": "3079f8aa1472ca2c52bc9cad4537774e94d11baa01327dd1593c063815ec12b6",
+    "logical_content_px": [
+      1220,
+      1952
+    ],
+    "density_dpi": 464,
+    "rotation": 0,
+    "observed_mini_frame_px": [
+      877,
+      203,
+      1182,
+      691
+    ],
+    "scope": "Historical portrait logical reference; mini physical scale is not a normal window preference for non-UI contract checks. No current geometry or visibility qualification."
+  },
+  "reference.json": {
+    "version": "external-floating-fresh-v2",
+    "nonce": "26f9922212b63028257dc15c2a14ebc3",
+    "reference_sha256": "536120cadf9abb373bd167ecd85e0fb7bc3ef2d94b8f3f6ed8d96d33abd9baa3",
+    "content_width_px": 1220,
+    "content_height_px": 1952,
+    "density_dpi": 464,
+    "rotation": 0,
+    "display_id": 0
+  },
+  "test-install.json": {
+    "argv": [
+      "/system/bin/pm",
+      "install",
+      "-r",
+      "--user",
+      "0",
+      "/data/local/tmp/control-qa-active-recovery-20261124/control-physical-floating-v6-test.apk"
+    ],
+    "exit_code": 0,
+    "stdout": "Success\n",
+    "stderr": ""
+  },
+  "command.json": {
+    "argv": [
+      "/system/bin/am",
+      "instrument",
+      "-w",
+      "-r",
+      "--user",
+      "0",
+      "-e",
+      "class",
+      "dev.aicore.app.phone.qa.ControlPhysicalFloatingContractTest",
+      "-e",
+      "controlqa_mode",
+      "floating-contract",
+      "-e",
+      "controlqa_contract",
+      "control-physical-floating-contract-v2",
+      "-e",
+      "controlqa_app_sha256",
+      "9beca4817e478905cc541a1e2905eee2cf16d45b8aff810d25f121223067b499",
+      "-e",
+      "controlqa_test_sha256",
+      "6f6a6f80198a9eb83a82e72f3909657b5c0e429c5628faa3c65fa4eea1fe6fa5",
+      "-e",
+      "controlqa_source_revision",
+      "0948e62a0f6edccc3f3e08d0c52c616c10986b26",
+      "-e",
+      "controlqa_library_revision",
+      "b264272fba049b51ff157d997f3599c96a60fcba",
+      "-e",
+      "disableAnalytics",
+      "true",
+      "-e",
+      "controlqa_floating",
+      "{\"version\":\"external-floating-fresh-v2\",\"nonce\":\"26f9922212b63028257dc15c2a14ebc3\",\"reference_sha256\":\"536120cadf9abb373bd167ecd85e0fb7bc3ef2d94b8f3f6ed8d96d33abd9baa3\",\"content_width_px\":1220,\"content_height_px\":1952,\"density_dpi\":464,\"rotation\":0,\"display_id\":0}",
+      "app.smallthingz.control.uiqa.cloud.test/dev.aicore.app.phone.qa.ControlPhysicalRunner"
+    ],
+    "test_source_revision": "40026341254ecc67141203a7efc0407cdaa5ab94"
+  },
+  "summary.json": {
+    "exit_code": 0,
+    "checks": {
+      "junit_11": true,
+      "no_failure": true,
+      "cleanup": true,
+      "launch_contract": true,
+      "zero_activities": true,
+      "zero_rejected": true,
+      "primary_samples_equal": true,
+      "qa_saved_data_equal": true,
+      "production_process_samples_equal": true
+    },
+    "passed": true,
+    "raw_sha256": "f218e92a555c262011a7abc15fee6203e3eacc3bedcab881f89c7824f25b37f0",
+    "raw_bytes": 11588,
+    "scope": "Non-UI contract suite only; no floating-window fit, app functional or performance acceptance."
+  }
+}

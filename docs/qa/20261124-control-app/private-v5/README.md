@@ -79,9 +79,15 @@ Before/after IME/focus fingerprints and production process identities match over
 a **9.861-second** sampling interval. Both QA process samples are empty; that is
 compatible with a fresh test process running between them, not continuous
 process evidence. **Primary isolation remains unestablished.** The display-291
-cleanup assertion is the runner's receipt. No independent post-run external
-task/display inventory is included in this bundle; do not infer complete external
-task cleanup from it. The coordinator's separate reconciliation remains separate.
+cleanup assertion is the runner's receipt. A later saved read-only
+[external observation](external-cleanup-and-launch-help.jsonl) separately records
+`tested_displays=["291"]` and empty `current_test_display_lines` for both
+ActivityManager (`activity`) and WindowManager (`window`). It also preserves
+selected `am` help output. These are the coordinator's filtered point results;
+the full raw inventories, filtering implementation and observation timestamp
+are not in this file. No filtering rule or wrapped display identity is
+reconstructed here, and no complete task-cleanup claim follows from the empty
+lists. Its exact bytes are now included in the manifest and verification receipt.
 
 ## Static checks and local-only artifacts
 

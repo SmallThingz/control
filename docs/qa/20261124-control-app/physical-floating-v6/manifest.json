@@ -1,0 +1,157 @@
+{
+  "schema": 1,
+  "scope": "All recursively archived files except manifest.json itself; local-only artifacts are separately bound.",
+  "files": {
+    "README.md": {
+      "kind": "authored_documentation_or_host_rerun",
+      "bytes": 7161,
+      "sha256": "86e1389cd3706a8ed9b9fa43bb7f2dd39fedc8ea096791f80fb4d1b43d1e9cfb"
+    },
+    "artifact-identity.json": {
+      "kind": "lossless_original_evidence",
+      "source": ".tmp/control-common-physical-floating-v6/artifact-identity.json",
+      "source_sha256": "b232f79d6e8a3953c197d4559443de9d2e2ba825e55b8ce5106f3171b6ff1644",
+      "source_bytes": 198,
+      "encoding": "identity",
+      "bytes": 198,
+      "sha256": "b232f79d6e8a3953c197d4559443de9d2e2ba825e55b8ce5106f3171b6ff1644"
+    },
+    "build-result.json": {
+      "kind": "lossless_original_evidence",
+      "source": ".tmp/control-common-physical-floating-v6/build-result.json",
+      "source_sha256": "caaa8c956212d36ec3563af9f0576627a7c95551e950ff981d57cd27e6f2292f",
+      "source_bytes": 103,
+      "encoding": "identity",
+      "bytes": 103,
+      "sha256": "caaa8c956212d36ec3563af9f0576627a7c95551e950ff981d57cd27e6f2292f"
+    },
+    "build.log.gz": {
+      "kind": "lossless_original_evidence",
+      "source": ".tmp/control-common-physical-floating-v6/build.log",
+      "source_sha256": "b9731c84f988eefad2bbcd539ab2352b260c5fbee221a5af7ac538472dc1a369",
+      "source_bytes": 6984,
+      "encoding": "gzip",
+      "bytes": 1607,
+      "sha256": "b856fee5e5faecb79046278a1d6a93d26abdcaf56059158ae15fbb17784f4e64"
+    },
+    "candidate-abi.json": {
+      "kind": "lossless_original_evidence",
+      "source": ".tmp/control-common-physical-floating-v6/candidate-abi.json",
+      "source_sha256": "db4d5734a0f039d74177cf15fe951247db6df57ac0d9213249a5f1228d2e181f",
+      "source_bytes": 2879,
+      "encoding": "identity",
+      "bytes": 2879,
+      "sha256": "db4d5734a0f039d74177cf15fe951247db6df57ac0d9213249a5f1228d2e181f"
+    },
+    "device-contract-stdout.txt.gz": {
+      "kind": "lossless_original_evidence",
+      "source": ".tmp/control-common-physical-floating-v6/device-contract-stdout.txt",
+      "source_sha256": "f218e92a555c262011a7abc15fee6203e3eacc3bedcab881f89c7824f25b37f0",
+      "source_bytes": 11588,
+      "encoding": "gzip",
+      "bytes": 1584,
+      "sha256": "306642e69f2aabc69d01f3af27e4c213bdb5f205f872546b4315f7ba4164f05e"
+    },
+    "device-contract-summary.json": {
+      "kind": "lossless_original_evidence",
+      "source": ".tmp/control-common-physical-floating-v6/device-contract-summary.json",
+      "source_sha256": "aa5863503c1df2349e5db0b7095a8f3d13bef0fa337e286d57fa2009ab099233",
+      "source_bytes": 537,
+      "encoding": "identity",
+      "bytes": 537,
+      "sha256": "aa5863503c1df2349e5db0b7095a8f3d13bef0fa337e286d57fa2009ab099233"
+    },
+    "device-receipts.json": {
+      "kind": "lossless_original_evidence",
+      "source": ".tmp/control-common-physical-floating-v6/device-receipts.json",
+      "source_sha256": "a9d7f7d7a791ea1312cd9088cf5ff3913f5db68f14171ba68d8fccdf8ef43f99",
+      "source_bytes": 7916,
+      "encoding": "identity",
+      "bytes": 7916,
+      "sha256": "a9d7f7d7a791ea1312cd9088cf5ff3913f5db68f14171ba68d8fccdf8ef43f99"
+    },
+    "host-tests.json": {
+      "kind": "authored_documentation_or_host_rerun",
+      "bytes": 2194,
+      "sha256": "db1f15ff29060765cb5694adbe913b9289f5b7c8188b1191a544dceaae803c9e"
+    },
+    "host-tests.txt": {
+      "kind": "authored_documentation_or_host_rerun",
+      "bytes": 14341,
+      "sha256": "619a234523a7f85363080b9de1208b8f42ffff5cf84167ca0b392f4dee283db3"
+    },
+    "local-artifacts.json": {
+      "kind": "authored_documentation_or_host_rerun",
+      "bytes": 2202,
+      "sha256": "4d7cec8e47db2bc7e2d8c610e6da337dd49f3ddc194d074861336b35ac5177e4"
+    },
+    "run-floating-contract-v6.py.txt": {
+      "kind": "lossless_original_evidence",
+      "source": ".tmp/run-floating-contract-v6.py",
+      "source_sha256": "75b3504be22cca0022aa66da67c3f2f253be6ff8be7833f8e6ad6091e2938a0a",
+      "source_bytes": 4979,
+      "encoding": "identity",
+      "bytes": 4979,
+      "sha256": "75b3504be22cca0022aa66da67c3f2f253be6ff8be7833f8e6ad6091e2938a0a"
+    },
+    "shared-abi-generated/inputs.json": {
+      "kind": "lossless_original_evidence",
+      "source": ".tmp/control-common-physical-floating-v6/shared-abi-generated/inputs.json",
+      "source_sha256": "e512cfface554ba5379f9a05c7cadc294cc4323d680fb1e67e978d89c77d3508",
+      "source_bytes": 21056,
+      "encoding": "identity",
+      "bytes": 21056,
+      "sha256": "e512cfface554ba5379f9a05c7cadc294cc4323d680fb1e67e978d89c77d3508"
+    },
+    "shared-abi-generated/rules.pro": {
+      "kind": "lossless_original_evidence",
+      "source": ".tmp/control-common-physical-floating-v6/shared-abi-generated/rules.pro",
+      "source_sha256": "10e2abe6308fb4dc2cf7c2e9420e8cf44a06c779ed31620517313a68ea7515ee",
+      "source_bytes": 10103,
+      "encoding": "identity",
+      "bytes": 10103,
+      "sha256": "10e2abe6308fb4dc2cf7c2e9420e8cf44a06c779ed31620517313a68ea7515ee"
+    },
+    "shared-abi-generated/trace.log": {
+      "kind": "lossless_original_evidence",
+      "source": ".tmp/control-common-physical-floating-v6/shared-abi-generated/trace.log",
+      "source_sha256": "b9a9a248d477b32aba9e60b570eb9a8c168431b09653d3bb308c1b99241873b1",
+      "source_bytes": 3862,
+      "encoding": "identity",
+      "bytes": 3862,
+      "sha256": "b9a9a248d477b32aba9e60b570eb9a8c168431b09653d3bb308c1b99241873b1"
+    },
+    "shared-abi-generated/trace.pro": {
+      "kind": "lossless_original_evidence",
+      "source": ".tmp/control-common-physical-floating-v6/shared-abi-generated/trace.pro",
+      "source_sha256": "541b681396b52455ec798092d7468d359322a82b4f712cfb964ee6828cee2531",
+      "source_bytes": 9590,
+      "encoding": "identity",
+      "bytes": 9590,
+      "sha256": "541b681396b52455ec798092d7468d359322a82b4f712cfb964ee6828cee2531"
+    },
+    "signer-verification.txt": {
+      "kind": "lossless_original_evidence",
+      "source": ".tmp/control-common-physical-floating-v6/signer-verification.txt",
+      "source_sha256": "9ee9a1f5f8bd612e7ef194e18ff80cc39a21d22b72d8185c86e65c2e6d8b5fe4",
+      "source_bytes": 1044,
+      "encoding": "identity",
+      "bytes": 1044,
+      "sha256": "9ee9a1f5f8bd612e7ef194e18ff80cc39a21d22b72d8185c86e65c2e6d8b5fe4"
+    },
+    "source-before.json.gz": {
+      "kind": "lossless_original_evidence",
+      "source": ".tmp/control-common-physical-floating-v6/source-before.json",
+      "source_sha256": "18fdd018a25a2cd948c3e90ed8e1b9602e7cc39561c19ee51570ae3acf24a30e",
+      "source_bytes": 71493,
+      "encoding": "gzip",
+      "bytes": 26661,
+      "sha256": "955a9813a9493d4cea3b94feee6ebf52d83321df2fb3f3e30df530588632c979"
+    },
+    "verification.json": {
+      "kind": "authored_documentation_or_host_rerun",
+      "bytes": 7304,
+      "sha256": "a29800d2e2f4c0370ef81f3fae50217b152725eb631e057c8ec4a8226131d893"
+    }
+  }
+}

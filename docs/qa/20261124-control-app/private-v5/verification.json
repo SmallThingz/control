@@ -186,5 +186,19 @@
     "floating_ui_geometry": "not_established",
     "performance": "not_established",
     "primary_isolation": "not_established"
+  },
+  "external_post_run_observation": {
+    "path": "external-cleanup-and-launch-help.jsonl",
+    "sha256": "f2035d14049991885440fbb60410b8f667453ff09efba02611c308f1199057c1",
+    "bytes": 3837,
+    "kind": "Coordinator-saved filtered AM/WM observations plus am help",
+    "tested_display_id": "291",
+    "services_with_no_matching_lines": [
+      "activity",
+      "window"
+    ],
+    "full_raw_inventory_retained": false,
+    "filter_implementation_retained": false,
+    "scope": "Later point observation. No reconstruction of filtering, timestamp or complete task/display inventory."
   }
 }

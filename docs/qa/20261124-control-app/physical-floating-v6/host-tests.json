@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "scope": "Fresh offline cloud Python test rerun during archive work; not the coordinator original run or Android instrumentation.",
+  "argv": [
+    "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+    "-B",
+    "-m",
+    "unittest",
+    "discover",
+    "-s",
+    "docs/qa/20261124-control-app/performance",
+    "-p",
+    "test_*.py",
+    "-v"
+  ],
+  "cwd": "/workspace/control",
+  "python_version": "3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]",
+  "source_revision": "40026341254ecc67141203a7efc0407cdaa5ab94",
+  "source_files": {
+    "docs/qa/20261124-control-app/performance/analyze.py": "9d798ee95e3f42ba11f73a49899861149af24fa085a4fac55dacb649ffa995ae",
+    "docs/qa/20261124-control-app/performance/analyze_metric_eligibility.py": "26d92e389d2fc5d43da85e0e84183d2a9d76f8678d158027ea0355ac43df32be",
+    "docs/qa/20261124-control-app/performance/analyze_recordings.py": "f42d550951a90bb5c3543798d403bca04ac1980b6f5ecb5f1d508f89121e0811",
+    "docs/qa/20261124-control-app/performance/check_floating_runner.py": "d87970e42d3f096170959c3cec01117d762b218c0c0e5ddd00f13b5e8cc34af7",
+    "docs/qa/20261124-control-app/performance/retrieve.py": "af2bfc3e045e2ac68c73017be064dfc40906234254a55840aa34345aa43738d0",
+    "docs/qa/20261124-control-app/performance/test_analyze.py": "cb78373df037338edc5de647566fcba48573dedabc2db5fb9fe1a513bd47dc2b",
+    "docs/qa/20261124-control-app/performance/test_analyze_recordings.py": "f1044da496640ad678010866a4430161660b8ea4b022afe5b4f527852f69f0a2",
+    "docs/qa/20261124-control-app/performance/test_floating_runner.py": "14bb4308063d41cac5f851595a07d75929e8574b560b1eee51925b1619fa7ec8",
+    "docs/qa/20261124-control-app/performance/test_metric_eligibility.py": "4aa33be7b16bc3cf388e08b69ebef9e466d867c77707b01b59dc46d4421ae5c0",
+    "docs/qa/20261124-control-app/performance/test_retrieve.py": "c6568c419b218129872d2d6877d5435bb9742932151f62046edd0805a312cef4"
+  },
+  "started_utc": "2026-11-24T16:00:08.487951+00:00",
+  "finished_utc": "2026-11-24T16:00:25.413843+00:00",
+  "exit_code": 0,
+  "raw_bytes": 14341,
+  "raw_sha256": "619a234523a7f85363080b9de1208b8f42ffff5cf84167ca0b392f4dee283db3"
+}

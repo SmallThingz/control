@@ -4,8 +4,8 @@
   "files": {
     "README.md": {
       "kind": "authored_documentation",
-      "bytes": 7195,
-      "sha256": "e312811b778d1d1c2532868b5de1a41fa2252e207f5fefb358f115729bfecc7f"
+      "bytes": 7642,
+      "sha256": "39b71a2e6ea682d2a6fd90860783a382b48108a66ceb99c21f67b001027e2da6"
     },
     "artifact-identity.json": {
       "kind": "lossless_original_evidence",
@@ -69,6 +69,15 @@
       "encoding": "identity",
       "bytes": 6626,
       "sha256": "5c91620c77d8b377aad332922646bc1ba4e9cb281f743be5b959a82dc426cb4f"
+    },
+    "external-cleanup-and-launch-help.jsonl": {
+      "kind": "lossless_original_evidence",
+      "source": ".tmp/control-common-private-v5/external-cleanup-and-launch-help.jsonl",
+      "source_sha256": "f2035d14049991885440fbb60410b8f667453ff09efba02611c308f1199057c1",
+      "source_bytes": 3837,
+      "encoding": "identity",
+      "bytes": 3837,
+      "sha256": "f2035d14049991885440fbb60410b8f667453ff09efba02611c308f1199057c1"
     },
     "local-artifacts.json": {
       "kind": "authored_documentation",
@@ -149,8 +158,8 @@
     },
     "verification.json": {
       "kind": "authored_documentation",
-      "bytes": 8092,
-      "sha256": "01745c8869f960b397ed3d17d12cb61fd9e75439e0df00bf1b499f8059e87aae"
+      "bytes": 8681,
+      "sha256": "43875ac65917b043f18c8dc50375937376a182a0bae036cebae4c9bb1cd352b7"
     }
   }
 }

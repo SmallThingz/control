@@ -1,0 +1,75 @@
+import os, json, hashlib, subprocess, re, time
+from pathlib import Path
+import qa_recovery as q
+
+base = Path('/data/local/tmp/control-qa-active-recovery-20261124')
+out = base / 'floating-contract-v6-attempt1'
+out.mkdir(mode=0o700)
+app_sha = '9beca4817e478905cc541a1e2905eee2cf16d45b8aff810d25f121223067b499'
+test_sha = '6f6a6f80198a9eb83a82e72f3909657b5c0e429c5628faa3c65fa4eea1fe6fa5'
+test = base / 'control-physical-floating-v6-test.apk'
+assert hashlib.sha256(test.read_bytes()).hexdigest() == test_sha
+env = dict(os.environ)
+env.pop('LD_LIBRARY_PATH', None)
+env.pop('LD_PRELOAD', None)
+def save(name, obj):
+    (out / name).write_text(json.dumps(obj, indent=2) + '\n')
+def primary():
+    windows = q.command('/system/bin/dumpsys', 'window', 'displays')
+    ime = q.command('/system/bin/dumpsys', 'input_method')
+    focus = [x.strip() for x in windows.splitlines() if 'mCurrentFocus=' in x or 'mFocusedApp=' in x]
+    assert not any(q.QA in x for x in focus), 'QA currently focused'
+    return {'focus_sha256': hashlib.sha256('\n'.join(focus).encode()).hexdigest(),
+            'input_shown': 'mInputShown=true' in ime,
+            'ime_sha256': hashlib.sha256(q.command('/system/bin/settings', 'get', 'secure', 'default_input_method').encode()).hexdigest()}
+reference_source = {'schema': 1, 'source': 'Previously observed and saved CM floating-windows guide',
+    'guide_sha256': '3079f8aa1472ca2c52bc9cad4537774e94d11baa01327dd1593c063815ec12b6',
+    'logical_content_px': [1220, 1952], 'density_dpi': 464, 'rotation': 0,
+    'observed_mini_frame_px': [877, 203, 1182, 691],
+    'scope': 'Historical portrait logical reference; mini physical scale is not a normal window preference for non-UI contract checks. No current geometry or visibility qualification.'}
+save('reference-source.json', reference_source)
+reference = {'version': 'external-floating-fresh-v2', 'nonce': os.urandom(16).hex(),
+    'reference_sha256': hashlib.sha256((out / 'reference-source.json').read_bytes()).hexdigest(),
+    'content_width_px': 1220, 'content_height_px': 1952, 'density_dpi': 464, 'rotation': 0, 'display_id': 0}
+save('reference.json', reference)
+before = q.snapshot(app_sha)
+assert not before['qa_service']['present'], 'QA service active'
+before_primary = primary()
+save('before.json', before)
+save('primary-before.json', before_primary)
+install = ['/system/bin/pm', 'install', '-r', '--user', '0', str(test)]
+installed = subprocess.run(install, env=env, text=True, capture_output=True)
+save('test-install.json', {'argv': install, 'exit_code': installed.returncode, 'stdout': installed.stdout, 'stderr': installed.stderr})
+assert installed.returncode == 0 and 'Success' in installed.stdout
+selection = {'class': 'dev.aicore.app.phone.qa.ControlPhysicalFloatingContractTest',
+    'controlqa_mode': 'floating-contract', 'controlqa_contract': 'control-physical-floating-contract-v2',
+    'controlqa_app_sha256': app_sha, 'controlqa_test_sha256': test_sha,
+    'controlqa_source_revision': '0948e62a0f6edccc3f3e08d0c52c616c10986b26',
+    'controlqa_library_revision': 'b264272fba049b51ff157d997f3599c96a60fcba',
+    'disableAnalytics': 'true', 'controlqa_floating': json.dumps(reference, separators=(',', ':'))}
+argv = ['/system/bin/am', 'instrument', '-w', '-r', '--user', '0']
+for key, value in selection.items(): argv.extend(['-e', key, value])
+argv.append('app.smallthingz.control.uiqa.cloud.test/dev.aicore.app.phone.qa.ControlPhysicalRunner')
+save('command.json', {'argv': argv, 'test_source_revision': '40026341254ecc67141203a7efc0407cdaa5ab94'})
+with (out / 'tests.txt').open('w') as stream:
+    result = subprocess.run(argv, env=env, text=True, stdout=stream, stderr=subprocess.STDOUT)
+after = q.snapshot(app_sha)
+after_primary = primary()
+save('after.json', after)
+save('primary-after.json', after_primary)
+raw = (out / 'tests.txt').read_text()
+checks = {'junit_11': 'OK (11 tests)' in raw, 'no_failure': 'FAILURES!!!' not in raw and 'Process crashed' not in raw,
+    'cleanup': 'INSTRUMENTATION_RESULT: physical_cleanup_complete=true' in raw,
+    'launch_contract': 'INSTRUMENTATION_RESULT: physical_launch_contract_complete=true' in raw,
+    'zero_activities': 'INSTRUMENTATION_RESULT: physical_owned_activities=0' in raw,
+    'zero_rejected': 'INSTRUMENTATION_RESULT: physical_rejected_creations=0' in raw,
+    'primary_samples_equal': before_primary == after_primary,
+    'qa_saved_data_equal': before['qa_files'] == after['qa_files'],
+    'production_process_samples_equal': before['production']['processes'] == after['production']['processes']}
+summary = {'exit_code': result.returncode, 'checks': checks, 'passed': all(checks.values()),
+    'raw_sha256': hashlib.sha256((out / 'tests.txt').read_bytes()).hexdigest(),
+    'raw_bytes': (out / 'tests.txt').stat().st_size,
+    'scope': 'Non-UI contract suite only; no floating-window fit, app functional or performance acceptance.'}
+save('summary.json', summary)
+print(json.dumps(summary), flush=True)
+print(raw, flush=True)
