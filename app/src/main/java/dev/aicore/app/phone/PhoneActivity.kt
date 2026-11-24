@@ -254,10 +254,6 @@ class PhoneActivity : Activity() {
         val savedTermuxPermissionNotice = savedInstanceState?.getString(TERMUX_PERMISSION_NOTICE)
         termuxPermissionNotice = TermuxPermissionNotice.entries.firstOrNull { it.name == savedTermuxPermissionNotice }
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        WindowCompat.getInsetsController(window, window.decorView).apply {
-            isAppearanceLightStatusBars = resources.getBoolean(R.bool.rc_light_bars)
-            isAppearanceLightNavigationBars = resources.getBoolean(R.bool.rc_light_bars)
-        }
         title = getString(R.string.app_name)
         headerTheme = ReverbDesign.theme(this, style.dark)
         settingsEnvironment = ReverbEnvironment(this, style.dark).forSettings()
@@ -272,7 +268,9 @@ class PhoneActivity : Activity() {
         startButton = button(getString(R.string.rc_home_start), true, ::toggleSession)
         screenFrame = ReverbControlScreenFrame(this, headerTheme, productHeader, settingsHeader,
             controlsScroll, commandTranscript.view, onboarding, startButton)
+        screenFrame.bindWindow(window, style.dark)
         ViewCompat.setOnApplyWindowInsetsListener(screenFrame) { _, insets ->
+            screenFrame.updateSystemBarInsets(insets)
             val edges = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout() or WindowInsetsCompat.Type.ime())
             screenFrame.applySafeInsets(edges)
             insets

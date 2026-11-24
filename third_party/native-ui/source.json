@@ -1,5 +1,5 @@
 {
-  "base_commit": "a8f1c7b86e6853b3a7c9abc4ba3adadd04f1fb98",
+  "base_commit": "ebcf06f02a3798b9c1c9042ac74f6cc3a5f8428b",
   "files": {
     "build.gradle": "4147c79c063f84801655405ddf01c2b223bcbb3a996266be972fba8ae46477ec",
     "gradle.properties": "b6675914bd7206b986e5d1a2418ac8500d3a806757afe64e9c57ce3f1dee4b7b",
@@ -339,7 +339,7 @@
     "src/main/kotlin/smallthingz/ui/reverb/ReverbCommandRecordView.kt": "a9028b896b9515b9640d94d5fd63bd40bb9da98f1808f21a128041a1ed778bdc",
     "src/main/kotlin/smallthingz/ui/reverb/ReverbCommandTranscriptFrame.kt": "2c34cdd84083685e5697e74461e12d9228265e6b94121e28e628d21f66dcf67d",
     "src/main/kotlin/smallthingz/ui/reverb/ReverbConfirmationSheet.kt": "f04edfeb077cb4f9eedfaa02372a7f5bca6c46e1c3a68468664ed7aaf58bd5a8",
-    "src/main/kotlin/smallthingz/ui/reverb/ReverbControlScreenFrame.kt": "e7feb068ef2c158f8ed6d41f016453fb370766db9c258a50a639c96089bfeef8",
+    "src/main/kotlin/smallthingz/ui/reverb/ReverbControlScreenFrame.kt": "19eebc9468be77312772656a4daa20d54594400db5813b1143c11043d39f73f8",
     "src/main/kotlin/smallthingz/ui/reverb/ReverbControlScreenSections.kt": "c92ba0d934124a6eb39d955f4e01f8822fba7a4d300c95c880fe5de89b4922bf",
     "src/main/kotlin/smallthingz/ui/reverb/ReverbDesign.kt": "f49633ba6e2614f16b00c0ac375fcaa7f263c6a4f841efe3f490867ca1cb8f5f",
     "src/main/kotlin/smallthingz/ui/reverb/ReverbEnvironment.kt": "9af63eb9f3056dde3fb4ba13d6a2605ac27a00366cf6105f2b584c85a66aaaca",
