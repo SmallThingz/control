@@ -1,0 +1,13 @@
+{
+  "command": [
+    "python3",
+    "-B",
+    "-m",
+    "unittest",
+    "-v",
+    "check_driver.DriverChecks.test_full_cli_with_real_load_bindings_adapter_and_capture",
+    "check_driver.DriverChecks.test_actual_pending_template_holds_before_any_observation"
+  ],
+  "exit_code": 0,
+  "log": "process-age-snapshots-driver-01.log"
+}

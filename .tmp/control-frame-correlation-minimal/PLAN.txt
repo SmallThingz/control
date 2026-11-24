@@ -59,16 +59,32 @@ diagnostic-receipt.json records capture failures without rewriting adapter/outer
 receipts. Unknown closure stays held. Inputs withheld/pending start no capture.
 
 Busy phone/passive video allowed under owned QA window + focus/input conflict
-guard. Global SF metadata stays private; trace/receipts are0600 in0700 dirs.
+guard. Global SF/process metadata stays private; trace/receipts are0600 in0700 dirs.
 No extra screenshots, input events, UI text, logcat or layer dumps are collected.
 Sources: retained CM query SHA e40f112fc56266f4b5936caa6e8650e78394d00d936ed7e3b0b75bfa6dff284e
-confirms android.surfaceflinger.frame/frametimeline, linux.ftrace and gfx/view.
-No guessed scheduler events or process scans. No PID operations or global stop.
+confirms android.surfaceflinger.frame/frametimeline, linux.ftrace, linux.process_stats
+and gfx/view. Process age is collected on demand for PIDs observed by this session's
+ftrace stream, NOT QA-only. No all-process startup scan or polling; no FD, memory
+or runtime collectors. An already-alive target can supply kernel birth time when
+its ftrace events are observed and procfs reads succeed. This is tick-resolution
+birth evidence, not an equality claim with the recorder's runtime-start clocks.
+Builtin clock snapshots are sampled every 1000ms; default BOOTTIME is unchanged.
+No guessed scheduler events, PID signals or global stop.
 v49 --is_detached=<own-key>:0 reattachable (stop once),2 not reattachable (normal
 after bounded expiry),1 error. An expiry race at stop also retains exit2. Absence
 does not establish final-flush success, termination reason or trace completeness.
 Official CLI: https://github.com/google/perfetto/blob/v49.0/src/perfetto_cmd/perfetto_cmd.cc#L195
 Service: https://github.com/google/perfetto/blob/v49.0/src/tracing/service/tracing_service_impl.cc#L2193
+Process config: https://github.com/google/perfetto/blob/v49.0/protos/perfetto/config/process_stats/process_stats_config.proto
+On-demand source: https://github.com/google/perfetto/blob/v49.0/src/traced/probes/ps/process_stats_data_source.cc
+Snapshot config: https://github.com/google/perfetto/blob/v49.0/protos/perfetto/config/trace_config.proto
+
+Capture correction receipt: validation-process-age-snapshots.json. Original
+validation.json remains unchanged historical evidence, not the current file pins.
+This correction does not guarantee process birth, clock bracketing or useful
+15s overlap. The unchanged reader's exact constant-offset requirement is not
+guaranteed by sequential clock sampling; differing offsets remain inconclusive.
+No reader/clock-mapping change, metric replacement or gate relaxation is included.
 
 Retain full raw callback/summary/workload/transcript and private trace/logs.
 Validate producer startup, trace loss/file cap, clocks and actual overlap before

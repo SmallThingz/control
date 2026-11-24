@@ -35,11 +35,13 @@ def sha(path):
 def check(probe):
     """Offline availability/scope checks; not a device config-parse test."""
     require(sha(probe) == PROBE_SHA, "retained probe hash mismatch")
-    available, config = Path(probe).read_text(), CONFIG.read_text()
+    available = Path(probe).read_text()
+    config = re.sub(r"#[^\n]*", "", CONFIG.read_text())
     names = re.findall(r'name: "([^"]+)"', config)
     categories = re.findall(r'atrace_categories: "([^"]+)"', config)
-    require(set(names) == {"android.surfaceflinger.frame",
-                          "android.surfaceflinger.frametimeline", "linux.ftrace"}, "source scope")
+    require(len(names) == 4 and set(names) == {"android.surfaceflinger.frame",
+                          "android.surfaceflinger.frametimeline", "linux.ftrace",
+                          "linux.process_stats"}, "source scope")
     for name in names:
         require(re.search(r"(?m)^" + re.escape(name) + r"\s", available), "unprobed source")
     ftrace = next(line for line in available.splitlines() if line.startswith("linux.ftrace "))
@@ -47,9 +49,20 @@ def check(probe):
     require(re.findall(r'atrace_apps: "([^"]+)"', config) == [PACKAGE], "app scope")
     require("duration_ms: 15000" in config and "max_file_size_bytes: 16777216" in config,
             "trace bounds changed")
-    require("ftrace_events:" not in config and "process_stats" not in config, "unprobed broad scope")
+    require("ftrace_events:" not in config, "unprobed scheduler events")
+    # Exact owned profile: no scan/polling, disabled on-demand path, or extra
+    # process collectors. This checks scope, not device protobuf compatibility.
+    for block, expected in (
+        ("process_stats_config", "scan_all_processes_on_start:falseproc_stats_poll_ms:0record_process_age:true"),
+        ("builtin_data_sources", "snapshot_interval_ms:1000"),
+    ):
+        bodies = re.findall(r"\b" + block + r"\s*\{([^{}]*)\}", config)
+        require(len(bodies) == 1 and re.sub(r"\s+", "", bodies[0]) == expected,
+                "unsupported " + block + " scope")
     return {"probe_sha256": PROBE_SHA, "config_sha256": sha(CONFIG),
-            "sources": names, "categories": categories, "device_executed": False}
+            "sources": names, "categories": categories, "device_executed": False,
+            "process_metadata_scope": "session_ftrace_observed_pids_not_qa_only",
+            "global_metadata_private": True, "snapshot_interval_ms": 1000}
 
 
 class OwnedTrace:

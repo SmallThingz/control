@@ -1,0 +1,138 @@
+{
+  "schema": 1,
+  "recorded_utc": "2026-11-24T20:03:46.958860+00:00",
+  "status": "host_validated_ready_for_root_serialized_commit",
+  "scope": ".tmp/control-frame-correlation-minimal",
+  "predecessor": {
+    "commit": "05bc4aa5d4d5ecfdbe195cbeef479756388aeac9",
+    "validation_json": {
+      "bytes": 6233,
+      "sha256": "9f49f00333e952713a4261c326b7f8c0b247de6abd336e3a5dabe55fc57b19be"
+    },
+    "preserved": true
+  },
+  "changes": [
+    "On-demand linux.process_stats: record_process_age=true, scan_all_processes_on_start=false, proc_stats_poll_ms=0",
+    "Builtin snapshot_interval_ms=1000; default BOOTTIME retained",
+    "Exact checker profile and matching driver CAPTURE_SHA/CONFIG_SHA bindings"
+  ],
+  "files": {
+    "frame-correlation.pbtxt": {
+      "bytes": 1227,
+      "sha256": "6bf199cb16b1ea72d63f59ebe20c8336d7cd49b03e0b4c5a498163f25817c94b"
+    },
+    "capture.py": {
+      "bytes": 10576,
+      "sha256": "0b4054dd9b13296303cf3a80c24cce76761800fe7e2e5ecd0dc511395f33a388"
+    },
+    "diagnostic_driver.py": {
+      "bytes": 12843,
+      "sha256": "d1009b36a90306569ff6352efcb7ad5c38f4dbf51453dd49d69c5cb91d1cf3bf"
+    },
+    "check_capture.py": {
+      "bytes": 11027,
+      "sha256": "a3b117727f897a854bbb40c6facfd75fa75e44d32287ac72937270367661fcea"
+    },
+    "check_driver.py": {
+      "bytes": 23643,
+      "sha256": "300fb90faad92b8d4dc9c0c287e7344af71435aab0f917951ace760c64a2f594"
+    },
+    "PLAN.txt": {
+      "bytes": 6755,
+      "sha256": "ea6f73ace2961fee5b8a6e9cff7a2662b809c476e1e60ee2dccb8e66c939941e"
+    }
+  },
+  "retained_capability_check": {
+    "probe_sha256": "e40f112fc56266f4b5936caa6e8650e78394d00d936ed7e3b0b75bfa6dff284e",
+    "config_sha256": "6bf199cb16b1ea72d63f59ebe20c8336d7cd49b03e0b4c5a498163f25817c94b",
+    "sources": [
+      "android.surfaceflinger.frame",
+      "android.surfaceflinger.frametimeline",
+      "linux.process_stats",
+      "linux.ftrace"
+    ],
+    "categories": [
+      "gfx",
+      "view"
+    ],
+    "device_executed": false,
+    "process_metadata_scope": "session_ftrace_observed_pids_not_qa_only",
+    "global_metadata_private": true,
+    "snapshot_interval_ms": 1000
+  },
+  "tests": [
+    {
+      "command": [
+        "python3",
+        "-B",
+        "-m",
+        "unittest",
+        "-v",
+        "check_capture.ConfigurationChecks"
+      ],
+      "exit_code": 0,
+      "log": "process-age-snapshots-capture-01.log",
+      "count": 7,
+      "log_pin": {
+        "bytes": 1137,
+        "sha256": "b68c27fe03ff933a70a06949757b9fa7091903aaa84e6b4d869b08c615436994"
+      },
+      "result_pin": {
+        "bytes": 191,
+        "sha256": "b6f5435d828abf0a399706136de1b1463e06779bb03de961267072d6688303b4"
+      }
+    },
+    {
+      "command": [
+        "python3",
+        "-B",
+        "-m",
+        "unittest",
+        "-v",
+        "check_driver.DriverChecks.test_full_cli_with_real_load_bindings_adapter_and_capture",
+        "check_driver.DriverChecks.test_actual_pending_template_holds_before_any_observation"
+      ],
+      "exit_code": 0,
+      "log": "process-age-snapshots-driver-01.log",
+      "count": 2,
+      "log_pin": {
+        "bytes": 400,
+        "sha256": "97df102241f6e07508baadd5a39ffbe5705f8a17d6917ba7bd7f9ac8ac4626d2"
+      },
+      "result_pin": {
+        "bytes": 331,
+        "sha256": "e4a82ba148e721c30580df5861dc8664eb7da0312b4d81042c8dae2b0a832d53"
+      }
+    }
+  ],
+  "verification": {
+    "driver_diff_only_two_hash_constants": true,
+    "OwnedTrace_lifecycle_AST_unchanged": true,
+    "wrapper_adapter_recovery_hashes_match_original_validation": true,
+    "qualification_pending_template_unchanged": true,
+    "whitespace_check": "passed"
+  },
+  "unchanged": {
+    "candidate": "107/e17/090",
+    "adapter_sha256": "f07dfda6c5a4a8818d23d78dd5f72c4a27df266fef8dfcfcdd7451e4aecdadad",
+    "trace_duration_ms": 15000,
+    "trace_max_file_bytes": 16777216,
+    "overall_workload_timeout": false,
+    "workload_metrics_acceptance_gates": true,
+    "original_failures_preserved": true
+  },
+  "privacy": "Process metadata follows PIDs observed by this session ftrace stream, not QA-only; global compositor/process metadata remains private.",
+  "limits": [
+    "Host-only validation; device config parsing, process-birth population and capture not run.",
+    "Process age requires observed ftrace PID and successful procfs reads; kernel birth is tick-resolution, not recorder runtime-start-clock equality.",
+    "Reader unchanged: exact constant clock offset is not guaranteed by sequential sampling; differing offsets remain inconclusive.",
+    "15-second trace may not overlap duplicated workload frames; no causal finding or campaign acceptance."
+  ],
+  "actions": {
+    "cm": false,
+    "rd": false,
+    "app_source_or_build": false,
+    "commit": false
+  },
+  "root_commit_trailer": "Co-authored-by: Codex <noreply@openai.com>"
+}

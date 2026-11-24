@@ -363,6 +363,11 @@ class DriverChecks(unittest.TestCase):
         def trace_command(argv, **kwargs):
             self.assertEqual(argv[0], "/system/bin/perfetto")
             self.assertNotIn("timeout", kwargs)
+            if "--txt" in argv:
+                staged = Path(argv[argv.index("-c") + 1]).read_text()
+                expected = (HERE / "frame-correlation.pbtxt").read_text()
+                self.assertTrue(staged.startswith(expected + '\nunique_session_name: "'))
+                self.assertEqual(hashlib.sha256(expected.encode()).hexdigest(), driver.CONFIG_SHA)
             perfetto.append(argv)
             kwargs["stdout"].write(b"SYNTHETIC Perfetto response\n")
             return SimpleNamespace(returncode=0 if "--txt" in argv else 2)

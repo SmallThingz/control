@@ -1,0 +1,12 @@
+{
+  "command": [
+    "python3",
+    "-B",
+    "-m",
+    "unittest",
+    "-v",
+    "check_capture.ConfigurationChecks"
+  ],
+  "exit_code": 0,
+  "log": "process-age-snapshots-capture-01.log"
+}

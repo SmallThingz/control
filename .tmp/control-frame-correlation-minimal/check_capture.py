@@ -14,6 +14,66 @@ capture = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(capture)
 
 
+class ConfigurationChecks(unittest.TestCase):
+    def setUp(self):
+        self.config = capture.CONFIG.read_text()
+        self.probe = ROOT.parent / "control-performance-campaign/diagnostic-continuation/perfetto-query.txt"
+        self.fixture = tempfile.TemporaryDirectory(prefix="config-check-", dir=ROOT)
+        self.addCleanup(self.fixture.cleanup)
+
+    def check_text(self, text):
+        path = Path(self.fixture.name) / "capture.pbtxt"
+        path.write_text(text)
+        with patch.object(capture, "CONFIG", path):
+            return capture.check(self.probe)
+
+    def test_retained_probe_supports_on_demand_profile(self):
+        result = capture.check(self.probe)
+        self.assertIn("linux.process_stats", result["sources"])
+        self.assertEqual(result["process_metadata_scope"], "session_ftrace_observed_pids_not_qa_only")
+        self.assertTrue(result["global_metadata_private"])
+        self.assertEqual(result["snapshot_interval_ms"], 1000)
+        self.assertFalse(result["device_executed"])
+
+    def test_all_process_scan_and_polling_are_rejected(self):
+        for before, after in (("scan_all_processes_on_start: false", "scan_all_processes_on_start: true"),
+                              ("proc_stats_poll_ms: 0", "proc_stats_poll_ms: 1000")):
+            with self.subTest(after=after), self.assertRaisesRegex(ValueError, "process_stats_config"):
+                self.check_text(self.config.replace(before, after))
+
+    def test_birth_capture_and_on_demand_path_cannot_be_disabled(self):
+        for replacement in ("", "record_process_age: false",
+                            "record_process_age: true\n    quirks: DISABLE_ON_DEMAND"):
+            with self.subTest(replacement=replacement), self.assertRaisesRegex(ValueError, "process_stats_config"):
+                self.check_text(self.config.replace("record_process_age: true", replacement))
+
+    def test_extra_process_collectors_and_duplicate_settings_are_rejected(self):
+        for extra in ("resolve_process_fds: true", "scan_smaps_rollup: true",
+                      "record_process_runtime: true", "scan_all_processes_on_start: true"):
+            with self.subTest(extra=extra), self.assertRaisesRegex(ValueError, "process_stats_config"):
+                self.check_text(self.config.replace("record_process_age: true", "record_process_age: true\n    " + extra))
+
+    def test_snapshot_cadence_and_default_trace_clock_are_fixed(self):
+        for replacement in ("", "snapshot_interval_ms: 0", "snapshot_interval_ms: 10000",
+                            "snapshot_interval_ms: 1000 primary_trace_clock: BUILTIN_CLOCK_MONOTONIC"):
+            with self.subTest(replacement=replacement), self.assertRaisesRegex(ValueError, "builtin_data_sources"):
+                self.check_text(self.config.replace("snapshot_interval_ms: 1000", replacement))
+
+    def test_source_expansion_and_duplicate_blocks_are_rejected(self):
+        for extra in ('data_sources { config { name: "linux.sys_stats" } }',
+                      'data_sources { config { name: "linux.process_stats" } }',
+                      'process_stats_config { record_process_age: true }',
+                      'builtin_data_sources { snapshot_interval_ms: 1000 }'):
+            with self.subTest(extra=extra), self.assertRaises(ValueError):
+                self.check_text(self.config + "\n" + extra)
+
+    def test_changed_retained_probe_is_rejected(self):
+        path = Path(self.fixture.name) / "probe.txt"
+        path.write_text(self.probe.read_text().replace("linux.process_stats", "unavailable.process_stats"))
+        with self.assertRaisesRegex(ValueError, "retained probe hash mismatch"):
+            capture.check(path)
+
+
 class CaptureChecks(unittest.TestCase):
     def setUp(self):
         self.fixture = tempfile.TemporaryDirectory(prefix="host-check-", dir=ROOT)
