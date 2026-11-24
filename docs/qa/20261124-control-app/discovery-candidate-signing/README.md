@@ -48,9 +48,26 @@ original ZIP entries** has identical content, and the only additions are
 not repeated. The `.py.txt` files are historical executed recipes, not an
 instruction to rerun the failed wrapper.
 
-The signed APK, delta, full audit and operational receipts remain in
-`.tmp/control-discovery-candidate/production-signing-0948/`; the unsigned APK and
-release mapping remain in its parent. Given these retained public inputs,
+The delta, full audit and operational receipts remain in
+`.tmp/control-discovery-candidate/production-signing-0948/`, with release mapping
+in its parent. The coordinator later removed the two duplicate cloud release
+APKs only after rehashing identical retained RD copies. The
+[relocation receipt](artifact-relocation.json) records both full hashes, sizes,
+old cloud paths and current RD paths under
+`/mnt/downloads/dev/ai/control/.tmp/control-cloud-release-discovery-0948-20261124.zqkJxK/`:
+`release-unsigned.apk` and `control-release.apk`. They are retained, not lost.
+This archive preserves the coordinator's verification receipt and performs no
+new RD access, deletion or binary transfer.
+
+The coordinator subsequently transferred and verified unsigned QA `1be30bcd…`
+(34,531,926 bytes), then removed that exact local duplicate. Its retained RD copy is
+`/mnt/downloads/dev/ai/control/.tmp/control-cloud-archive-20261124-plugin-build/discovery-0948-uiqa-unsigned.apk`,
+with `transfer_verified=true` in the supplied receipt. The receipt's original
+scope text still says "two" while its artifact list has three entries; both are
+preserved unchanged. The coordinator explicitly confirmed **three artifacts
+total**, including this later QA relocation. No artifact is classified as lost.
+
+Given the retained unsigned APK and public delta,
 `bsdiff4.patch(unsigned_bytes, delta_bytes)` reproduces the exact signed APK.
 Verify both input hashes above before replay, create a new output without
 overwriting, and require the signed hash above afterward. This is byte replay,
@@ -74,7 +91,7 @@ python3 -B scripts/release-audit.py \
 The audit result was also checked for exact version code 36 and
 `shell_profileable: false`. [verification.json](verification.json) records the
 derived checks and artifact bindings. [manifest.json](manifest.json) binds the
-13 preserved receipts to their original and archived bytes; gzip members decode
+14 preserved receipts to their original and archived bytes; gzip members decode
 to the exact source files. APKs, signature deltas, private signing material and
 credentials are not committed here. This packet makes no runtime, production
 deployment, recovery, ingress or performance claim.

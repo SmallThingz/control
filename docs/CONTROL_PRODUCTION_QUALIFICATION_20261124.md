@@ -14,6 +14,8 @@ evidence, an unresolved private-v4 normal-resume failure, and a later bounded
 private-v5 normal-resume pass**. Physical-v6's non-UI contract suite also passes.
 The private-v5 offline attempt failed its empty-history fixture expectation;
 both later **private-v6 explicit existing-history flows pass** on app `9beca481…`.
+The later **physical-floating-v6 IME attempt 2 fails before visibility/editor
+admission**, despite process exit 0; its runner reports cleanup and unchanged IME.
 A manual portrait first-layout launch and targeted task cleanup are recorded;
 broader UI, recovery and performance acceptance remain open. New description,
 mode and MCP feature work is ongoing and is not covered by this candidate's
@@ -135,6 +137,21 @@ was built from `f39799b`; all 537 source hashes match, and the build/signature,
 candidate/baseline symbolic ABI, generated rules and local compiled evidence
 are retained. This fresh-process contract pass does not establish actual
 floating placement, first visibility, starting-preview fit or performance.
+The actual [physical-floating-v6 IME attempt 2](qa/20261124-control-app/physical-floating-v6-ime-attempt2/README.md)
+**FAILED: one test, one failure**, in 1.444 seconds, on `9beca481…` / observer
+`6f6a6f80…`. One normal fresh-process external helper launch reached pre-onCreate
+`verifyWindow`, which rejected the selected **1220 × 1830 / 464 dpi / rotation 3**
+contract. Neither the before-visible nor editor-bound phase occurred. The raw
+output is 18,927 bytes, SHA-256 `f33cbb6a…`; process exit 0 and terminal code 0
+do not make this a pass. The exact failing geometry/state operand is not recorded,
+and diagnosis remains open. Cleanup and unchanged IME selection are reported;
+QA task inventories are empty before/after, with production/listener samples
+equal and all five preference-file samples preserved. These are point checks.
+Attempt 1 is separately reported blocked before install/instrumentation/launch
+by a stale task-8804 preflight inventory; its source/stderr are not in this bundle.
+A separately reported manual landscape fit pass and task-8805 cleanup do not
+qualify this failed instrumentation flow. No screenshot is copied into Git.
+
 The newer [physical-floating-v6 bundle](qa/20261124-control-app/physical-floating-v6/README.md)
 records **11 Android non-UI contract tests passing in 0.041 seconds**, all nine
 recorded checks, and a separately archived fresh **98-test offline Python pass**.

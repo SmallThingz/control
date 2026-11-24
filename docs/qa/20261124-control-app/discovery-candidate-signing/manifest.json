@@ -89,5 +89,12 @@
     "source_bytes": 3977,
     "sha256": "f03f4fd2bce80ed690b821efa43e8f905efe16d1f5e1e7d1fc7b04713c5ead6a",
     "bytes": 3977
+  },
+  "artifact-relocation.json": {
+    "bytes": 1271,
+    "sha256": "338b2de55c060f83fd2ed7bcb63e7f274bef67b985972db8f11299f243791115",
+    "source": ".tmp/control-plugin-candidate/prior-artifact-relocation.json",
+    "source_sha256": "338b2de55c060f83fd2ed7bcb63e7f274bef67b985972db8f11299f243791115",
+    "source_bytes": 1271
   }
 }

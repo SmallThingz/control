@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "scope": "Exact originals, one explicitly derived receipt and authored records; excludes manifest itself.",
+  "files": {
+    "device-ime-attempt2-stdout.txt.gz": {
+      "bytes": 2224,
+      "sha256": "e55c8cee3274b295402dd278e02ebceaf3fc438c918ae6794e8bd8382cabc443",
+      "kind": "lossless_original_evidence",
+      "source": ".tmp/control-common-physical-floating-v6/device-ime-attempt2-stdout.txt",
+      "source_bytes": 18927,
+      "source_sha256": "f33cbb6af5d4193919df81d06960348522e79118c1a16f4c924111a9c179e92b",
+      "encoding": "gzip"
+    },
+    "run-physical-ime-v6-attempt2.py.txt": {
+      "bytes": 7265,
+      "sha256": "231a4775e896c1110642c2fa0fa65ddd6803a6678391db307c6f362c1cfc4d2c",
+      "kind": "lossless_original_evidence",
+      "source": ".tmp/floating-api-review/run-physical-ime-v6-attempt2.py",
+      "source_bytes": 7265,
+      "source_sha256": "231a4775e896c1110642c2fa0fa65ddd6803a6678391db307c6f362c1cfc4d2c",
+      "encoding": "identity"
+    },
+    "device-ime-attempt2-receipts.json": {
+      "bytes": 9202,
+      "sha256": "9cca07b98910f019aec88b65bfa3a27408f1fbf96744abe42c0c806cd6c4a30b",
+      "kind": "derived_public_receipt",
+      "source": ".tmp/control-common-physical-floating-v6/device-ime-attempt2-receipts.json",
+      "source_bytes": 9217,
+      "source_sha256": "4a96903f9d63bc48b1d256e6268d627f2b0d7e0885596940459f078723c9dc2d",
+      "encoding": "derived_json"
+    },
+    "verification.json": {
+      "bytes": 4100,
+      "sha256": "095e4ff8a89b91c892d137c50320b81319042447b990052c26a554a1c6b7f0fb",
+      "kind": "authored_documentation"
+    },
+    "README.md": {
+      "kind": "authored_documentation",
+      "bytes": 7430,
+      "sha256": "095b2e2bc5384224aabd43a1404d54aecab3d78830b3e1ad38e33614df456b2a"
+    }
+  }
+}
