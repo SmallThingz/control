@@ -28,6 +28,9 @@ DESCRIPTIONS = {
     "long": "QA provider with Unicode bidi safe 多言語 😀 onetwo " + "é" * 227,
 }
 PHASES = ("baseline", "request-enable", "resume-enable", "active", "call-status", "call-echo", "revoked", "finish")
+NEGATIVE_PHASES = ("baseline", "request-enable", "resume-denial", "denied-inactive", "finish")
+SCENARIOS = ("positive", "control-decline", "provider-decline")
+PHASE_CHOICES = tuple(dict.fromkeys(PHASES + NEGATIVE_PHASES))
 HEX32, HEX64 = re.compile(r"[0-9a-f]{32}"), re.compile(r"[0-9a-f]{64}")
 PENDING_OUTCOMES = frozenset(("queued", "awaiting_approval", "claimed"))
 STATE_MAX = 1024 * 1024
@@ -141,10 +144,12 @@ def package_identity(api, package, expected_sha):
 class Flow:
     def __init__(self, args, store, api, mcp):
         self.args, self.store, self.api, self.mcp = args, store, api, mcp
+        self.phases = PHASES if args.scenario == "positive" else NEGATIVE_PHASES
+        need(args.phase in self.phases, "phase_not_allowed_for_scenario")
         identities = self.identities()
         need(identities["qa"]["uid"] != identities["fixture"]["uid"], "fixture_shares_qa_uid")
         binding = {"identities": identities, "variant": args.variant, "script_sha256": args.expected_script_sha256,
-                   "dependency_sha256": DEPENDENCIES}
+                   "dependency_sha256": DEPENDENCIES, "scenario": args.scenario}
         if store.data is None:
             need(args.phase == "baseline", "baseline_required")
             store.data = {"schema": 1, "binding": binding, "completed": [], "ops": {}, "session": None, "serial": 0}
@@ -200,7 +205,7 @@ class Flow:
         self.store.save()
         return mode
 
-    def submit_or_read(self, tag, tool, arguments, submit_only=False):
+    def submit_or_read(self, tag, tool, arguments, submit_only=False, expect_control_decline=False):
         operations = self.state["ops"]
         if tag not in operations:
             need(self.identities() == self.state["binding"]["identities"], "installed_identity_changed")
@@ -235,7 +240,13 @@ class Flow:
             self.store.save()
         if receipt.get("outcome") in PENDING_OUTCOMES:
             raise Pending()
-        need(receipt.get("outcome") == "completed", "job_terminal_not_completed_no_replay")
+        if expect_control_decline:
+            need(self.args.scenario == "control-decline" and tag == "enable" and tool == "mcp"
+                 and arguments == {"source": "apps", "tool": "request_enable",
+                                   "arguments": {"provider": PROVIDERS[self.args.variant]}}, "denial_scope_invalid")
+            need(receipt.get("outcome") == "denied", "control_decline_not_definitive_no_replay")
+        else:
+            need(receipt.get("outcome") == "completed", "job_terminal_not_completed_no_replay")
         return receipt
 
     def result(self, tag, tool, arguments, operation):
@@ -335,6 +346,31 @@ class Flow:
         need(result.get("status") == "ok" and result.get("value") == {"provider": PROVIDERS[self.args.variant], "enabled": True},
              "enable_not_approved")
 
+    def resume_denial(self):
+        need(self.args.scenario in ("control-decline", "provider-decline") and "enable" in self.state["ops"],
+             "negative_enable_submission_required")
+        receipt = self.submit_or_read("enable", "mcp", {"source": "apps", "tool": "request_enable",
+            "arguments": {"provider": PROVIDERS[self.args.variant]}},
+            expect_control_decline=self.args.scenario == "control-decline")
+        need(len(json.dumps(receipt, ensure_ascii=False, separators=(",", ":")).encode()) <= 16384,
+             "denial_receipt_oversize")
+        if self.args.scenario == "control-decline":
+            need(set(receipt) == {"id", "outcome"} and receipt["outcome"] == "denied", "control_denial_receipt_shape")
+        else:
+            need(set(receipt) == {"id", "outcome", "mcp_result"} and receipt["outcome"] == "completed"
+                 and receipt["mcp_result"] == {"op": "request_enable", "status": "error", "error": "provider_denied"},
+                 "provider_decline_not_definitive_no_replay")
+        # Cancelled, expired, unavailable, forbidden, failed and unknown are never evidence of a manual decline.
+
+    def denied_inactive(self):
+        need(self.args.scenario != "positive" and "route" not in self.state, "negative_route_or_scenario_invalid")
+        for operation in self.state["ops"].values():
+            need(operation["tool"] == "mcp_get" or
+                 (operation["tool"] == "mcp" and operation["arguments"].get("source") == "apps"
+                  and operation["arguments"].get("tool") == "request_enable"), "negative_flow_submitted_tool_call")
+        need(set(self.plugins("denied-inactive", "inactive")) == set(PROVIDERS), "denied_fixture_not_inactive")
+        need(not self.plugins("denied-active", "active"), "denied_fixture_has_active_route")
+
     def active(self):
         plain = self.plugins("active-without-tools", "active")
         need(set(plain) == {self.args.variant}, "selected_fixture_not_exclusively_active")
@@ -375,8 +411,8 @@ class Flow:
 
     def run(self):
         phase = self.args.phase
-        index = PHASES.index(phase)
-        need(set(PHASES[:index]) <= set(self.state["completed"]), "previous_phase_required")
+        index = self.phases.index(phase)
+        need(set(self.phases[:index]) <= set(self.state["completed"]), "previous_phase_required")
         if phase in self.state["completed"]:
             return "already_complete"
         if phase == "call-status":
@@ -397,11 +433,13 @@ class Flow:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("phase", choices=PHASES)
+    parser.add_argument("phase", choices=PHASE_CHOICES)
     parser.add_argument("--state", required=True, type=Path, help="JSON file in an existing root-owned 0700 directory")
     parser.add_argument("--expected-qa-sha256", required=True, type=hex_arg, help="Root's final signed main QA APK SHA-256")
     parser.add_argument("--expected-script-sha256", required=True, type=hex_arg)
     parser.add_argument("--variant", choices=tuple(PROVIDERS), default="plain")
+    parser.add_argument("--scenario", choices=SCENARIOS, default="positive",
+                        help="Negative scenarios require a separate fresh journal and root's manual decline")
     parser.add_argument("--qa-scripts-dir", type=Path, default=Path(__file__).resolve().parents[2])
     args = parser.parse_args()
     store = None
@@ -430,13 +468,24 @@ def main():
         except Pending:
             status = "pending_repeat_same_phase"
         result = {"passed": status != "pending_repeat_same_phase", "status": status, "phase": args.phase,
-                  "variant": args.variant, "qa_uid": flow.uid, "fixture_uid": flow.state["binding"]["identities"]["fixture"]["uid"],
+                  "variant": args.variant, "scenario": args.scenario, "qa_uid": flow.uid, "fixture_uid": flow.state["binding"]["identities"]["fixture"]["uid"],
                   "submission_replay_allowed": False, "phone_ui_automated": False,
-                  "flow_complete": set(PHASES[:-1]) <= set(flow.state["completed"])}
+                  "flow_complete": set(flow.phases[:-1] if args.scenario == "positive" else flow.phases)
+                                   <= set(flow.state["completed"])}
         if args.phase == "request-enable" and status in ("complete", "already_complete"):
-            result["next_action"] = "Root manually approves visible Control prompt and provider consent, then runs resume-enable"
+            result["next_action"] = {
+                "positive": "Root manually approves visible Control prompt and provider consent, then runs resume-enable",
+                "control-decline": "Root manually rejects the visible Control prompt, then runs resume-denial",
+                "provider-decline": "Root manually approves Control and denies provider consent, then runs resume-denial",
+            }[args.scenario]
         if args.phase == "call-echo" and status in ("complete", "already_complete"):
             result["next_action"] = "Root manually revokes the selected fixture service, then runs revoked"
+        if args.scenario != "positive" and status in ("complete", "already_complete"):
+            result["fixture_calls_submitted"] = sum(operation.get("tool") == "mcp"
+                and operation.get("arguments", {}).get("tool") == "call" for operation in flow.state["ops"].values())
+            need(result["fixture_calls_submitted"] == 0, "negative_flow_submitted_tool_call")
+            if args.phase == "denied-inactive":
+                result["next_action"] = "Run finish, then manually reset for positive testing with a fresh journal"
         if args.phase == "baseline" and status in ("complete", "already_complete"):
             result["description_utf8_bytes"] = {k: len(v.encode()) for k, v in DESCRIPTIONS.items()}
         print(json.dumps(result, sort_keys=True))

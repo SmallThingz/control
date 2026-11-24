@@ -30,7 +30,7 @@ files. Supply their actual staged directory with `--qa-scripts-dir`; the default
 works only when the repository's directory layout is preserved.
 
 Reviewed feature script SHA-256:
-`c95f3493e56c5df4d4073e9ac597d32c09d963d2ee9a7a9e3bd5cdbf1cebd486`.
+`edd45d8106a3e886ae98d2eb4b0ce8c5ba0ec612f7b161d395bf7bc3b53cceef`.
 
 Pinned dependency hashes:
 
@@ -45,7 +45,7 @@ The script creates root-owned **0600** state and lock files there, rejects
 symlinks/hardlinks, takes a nonblocking exclusive lock, and saves with atomic
 replacement plus fsync. A run is bound to script/dependency hashes, both installed
 APK hashes, dedicated package UIDs, first-install identities, selected variant and
-MCP pairing scope. Changed candidates or installations require a deliberately new
+MCP pairing scope and scenario. Changed candidates or installations require a deliberately new
 root-owned run; never edit an old journal to bypass its guards.
 
 The bearer is read only from the QA-owned local-controller record into memory.
@@ -95,11 +95,14 @@ qa_provider_phase() {
     --state "$QA_FEATURE_STATE" \
     --expected-qa-sha256 "$QA_FINAL_APK_SHA256" \
     --expected-script-sha256 "$QA_FEATURE_SCRIPT_SHA256" \
-    --variant plain
+    --variant long
 }
 ```
 
-Select `plain`, `missing` or `long` once for the run. All three descriptions are
+The root example selects `long` for the near-limit approval disclosure (511 UTF-8
+bytes after normalization, within the 512-byte cap). The CLI defaults remain
+`--scenario positive --variant plain`. Select `plain`, `missing` or `long` once
+for the run. All three descriptions are
 checked at baseline; only the selected provider is enabled/called/revoked.
 
 | Invocation | Required result/action |
@@ -122,7 +125,7 @@ accepted by `request-enable` without a second submission. The script returns
 `status:"pending_repeat_same_phase"`, `passed:false`, exit 0. Root invokes the
 **same phase** again; it reads the existing receipt and does not resubmit. A
 completed phase returns `already_complete` when repeated, which is cached phase
-evidence, not a new observation. `flow_complete` becomes true only after the
+evidence, not a new observation. `flow_complete` becomes true in the default positive scenario only after the
 revocation/stale-route checks pass. `passed` describes the current phase only.
 There is no polling loop, sleep, CPU cap or overall test deadline. Existing
 Control job/proof expiry still applies: approve promptly and preserve failures.
@@ -140,6 +143,54 @@ are inside `mcp.arguments`, as required by the actual source/tool dispatcher.
 The original Client's generic `queued()` helper is not used because it would
 place the key incorrectly for an apps call and would keep polling through the
 manual approval boundary. MCP sessions remain open across phases until `finish`.
+
+## Separate negative approval scenarios
+
+Use a **fresh private journal** for each negative scenario and another fresh
+journal for the subsequent positive run. Add `--scenario control-decline` or
+`--scenario provider-decline` to every invocation; keep the same `--variant long`
+and binding hashes throughout that run. The selected scenario is persisted and
+cannot be changed in place. Without this option, the positive flow is unchanged.
+
+Negative phase sequence:
+
+1. `baseline`: same legacy/schema and three-inactive-description checks.
+2. `request-enable`: one queued enable request; no automatic response or consent.
+3. Root performs the selected manual decline described below.
+4. `resume-denial`: read the original job until it reaches the exact expected
+   terminal denial. Pending `queued`/`awaiting_approval`/`claimed` receipts cause
+   `pending_repeat_same_phase`; invoke the same phase again without resubmission.
+5. `denied-inactive`: require all three fixture services inactive and no active
+   fixture route; verify this journal submitted no fixture tool call and saved no
+   route. This phase uses metadata queries only, never `show_tools:true`.
+6. `finish`: close this MCP session, retaining the private evidence. In negative
+   scenarios `flow_complete:true` requires this close phase as well.
+
+| Scenario | Root manual action | Exact terminal receipt required |
+| --- | --- | --- |
+| `control-decline` | Reject the matching visible Control approval prompt. | `outcome:"denied"` with only `id` and `outcome`; no `mcp_result`. |
+| `provider-decline` | Approve Control, then deny the provider's separate consent. | `outcome:"completed"` with `mcp_result:{op:"request_enable",status:"error",error:"provider_denied"}` and no success value. |
+
+This distinction follows `PhoneSession.respondToIntegration` and
+`PhoneIntegrationApproval.onActivityResult`: a Control decline is terminal
+`denied`, not a completed provider response. Both accepted receipts are bounded
+at 16 KiB. Cancellation, expiration, unavailable, forbidden, failure, unknown,
+or any successful enable result fail this negative scenario; they are not
+substitutes for the selected manual decline. The receipt cannot prove which UI
+action caused denial; root's matching visible-interaction evidence remains required.
+
+Only the negative phase names are allowed in a negative run. It never dispatches
+`apps/call`, `apps/tools`, `respond_enable` or a grant operation. The public
+`fixture_calls_submitted` count covers this client's private journal, not unseen
+calls by other clients; root may separately inspect the fixture's visible counters.
+No replay or fresh-route recovery is enabled by the negative scenarios.
+
+After `finish`, root manually disables the fixture integration if needed and
+uses **Revoke / allow new consent** on the selected fixture service (provider
+Deny persists until reset). Use a different state file and omit `--scenario` or
+select `positive` for the full positive flow. Do not reuse/edit the negative
+journal or have the client reset grants. The normal 120-second request lifetime
+and receipt-proof expiry still apply; neither scenario extends them.
 
 ## Implementation validation limits
 
