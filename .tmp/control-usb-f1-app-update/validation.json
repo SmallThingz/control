@@ -1,0 +1,60 @@
+{
+  "status": "PROSPECTIVE_PREPARATION_HOST_CONTROLS_PASS_ACTUAL_PROOF_BINDING_PENDING",
+  "source": {
+    "sha256": "7fcac5542e12a1cacd400e61d428e9ddff6f24980cdcedeb83a5c9d0cd0cf01c"
+  },
+  "candidate_signed_identity_reported": "e0477f3824f6d75fea817844c328527701163b0003fe84be5ac483d495b61e53",
+  "profile_hash_pin": null,
+  "actual_proof_descriptors": null,
+  "host_tests_passed": 17,
+  "host_test_exit": 0,
+  "original_failure_retained": "host-tests-01.log; fixture exception-class mismatch, not guard bypass",
+  "source_only_reuse": {
+    "f6": "transport/staging/public collectors, private app constants; fresh-install main never called",
+    "bdd": "execute only; observe/exact_sample/comparisons privately replaced; candidate/configure/main never called",
+    "10197": "observe only; APP dynamically f233 then candidate; no a78 pin in physical runner registration",
+    "6ef7": "unchanged lifecycle parsers; no launch"
+  },
+  "compute_deadline_or_watchdog": false,
+  "admission_window_max_seconds": 120,
+  "files": {
+    "app_update.py": {
+      "sha256": "7fcac5542e12a1cacd400e61d428e9ddff6f24980cdcedeb83a5c9d0cd0cf01c",
+      "bytes": 14643
+    },
+    "test_app_update.py": {
+      "sha256": "4c2b74c74fcee09e3ea914b34801ff9eadaa07d9b29567a835a6bac2ceb0395b",
+      "bytes": 17826
+    },
+    "profile.pending.json": {
+      "sha256": "9abae25965596e691ce9cf893227e9c30429825d01373ed0bb51766bbdf28274",
+      "bytes": 2298
+    },
+    "admission.pending.json": {
+      "sha256": "129fe8816df305079d99ba44ca764bd76b191e676d93f39a5bf20ea7469cd297",
+      "bytes": 566
+    },
+    "README.md": {
+      "sha256": "7c4ca3b7ea7bf2aa0e2bacf82eaf6f212851dcd45de65111275656b33f8bfd09",
+      "bytes": 5879
+    },
+    "host-tests-01.log": {
+      "sha256": "e19198b5fe9983b0c21349bed8c8e317c68b320695b5bbe8d737d68ed085efc0",
+      "bytes": 3568
+    },
+    "host-tests-02.log": {
+      "sha256": "159fa74d802ea301ae72e1a74dfee36f2a79b97c61b534b42a2b352c288467a7",
+      "bytes": 2206
+    },
+    "host-tests-02.result.json": {
+      "sha256": "7bfae7efcb2f4748353aab5090b0528a4b05cd44309df5f9e1fb158283837fe9",
+      "bytes": 833
+    }
+  },
+  "limits": [
+    "Host controls use synthetic device and lifecycle observations; actual Android/runtime behavior remains root-owned",
+    "Pending profile keeps original_symbols/binder/proof_result null and cloud module paths explicit; no current execution readiness",
+    "Normal replacement requests data retention, private migration and continuous production isolation are not measured",
+    "No device/build/instrumentation actions in this lane"
+  ]
+}
