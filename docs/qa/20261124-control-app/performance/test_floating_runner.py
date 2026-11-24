@@ -39,6 +39,79 @@ class FloatingReceiptTest(unittest.TestCase):
             visual.update(logical_bounds=[100,200,1320,2152], physical_bounds=[10,20,706,1133])
         self.external["first_app_frame"]["rotation"] = 0
 
+    def profile_receipts(self, version, height, rotation):
+        """Construct explicitly synthetic, internally matching receipts for a selected profile."""
+        if height == 1952:
+            self.portrait_receipts()
+        self.ref.update(version=version, content_height_px=height, rotation=rotation)
+        for phase in self.phases:
+            phase.update(physical_window_contract=version, physical_floating_reference=json.dumps(self.ref))
+        self.phases[1].update(physical_observed_logical_bounds=f"100 200 1320 {200+height}",
+                              physical_observed_rotation=str(rotation))
+        for visual in (self.external["expected_visual"], self.external["first_app_frame"]):
+            visual["logical_bounds"] = [100,200,1320,200+height]
+        self.external["first_app_frame"]["rotation"] = rotation
+
+    def test_version_specific_profiles_remain_insufficient_for_qualification(self):
+        for version, profiles in (
+                ("external-floating-fresh-v2", ((1952, 0), (1830, 3))),
+                ("external-floating-fresh-v3", ((1952, 0), (1830, 1), (1830, 3)))):
+            for height, rotation in profiles:
+                with self.subTest(version=version, height=height, rotation=rotation):
+                    self.setUp()
+                    self.profile_receipts(version, height, rotation)
+                    report = self.report()
+                    self.assertEqual([], report["issues"])
+                    self.assertEqual("consistent", report["recorded_contract"])
+                    self.assertEqual("insufficient", report["qualification"])
+                    self.assertFalse(report["physical_performance_acceptance"])
+
+    def test_rotation1_is_not_reinterpreted_as_v2(self):
+        self.profile_receipts("external-floating-fresh-v2", 1830, 1)
+        self.assertIn("fixed content contract differs", self.report()["issues"])
+
+    def test_v3_does_not_admit_rotation2_or_cross_profile_geometry(self):
+        for height, rotation in ((1830, 2), (1952, 2), (1952, 1), (1952, 3), (1830, 0)):
+            with self.subTest(height=height, rotation=rotation):
+                self.setUp()
+                self.profile_receipts("external-floating-fresh-v3", height, rotation)
+                self.assertIn("fixed content contract differs", self.report()["issues"])
+
+    def test_v3_rotation1_still_requires_exact_width_density_and_display(self):
+        for key, invalid in (("content_width_px", 1221), ("density_dpi", 465),
+                             ("display_id", 1), ("rotation", True), ("rotation", 1.0)):
+            with self.subTest(key=key, invalid=invalid):
+                self.setUp()
+                self.profile_receipts("external-floating-fresh-v3", 1830, 1)
+                self.ref[key] = invalid
+                for phase in self.phases:
+                    phase["physical_floating_reference"] = json.dumps(self.ref)
+                self.assertIn("fixed content contract differs", self.report()["issues"])
+
+    def test_mixed_lifecycle_versions_or_references_are_rejected(self):
+        for phase_index in (0, 1):
+            for mismatch in ("version", "reference"):
+                with self.subTest(phase=phase_index, mismatch=mismatch):
+                    self.setUp()
+                    self.profile_receipts("external-floating-fresh-v3", 1830, 1)
+                    phase = self.phases[phase_index]
+                    if mismatch == "version":
+                        phase["physical_window_contract"] = "external-floating-fresh-v2"
+                    else:
+                        phase["physical_floating_reference"] = json.dumps(dict(self.ref, rotation=3))
+                    self.assertIn("different reference in lifecycle", self.report()["issues"])
+
+    def test_v3_rotation1_preserves_cleanup_focus_and_failure_gates(self):
+        for failure in ("cleanup", "focus", "test", "duplicate"):
+            with self.subTest(failure=failure):
+                self.setUp()
+                self.profile_receipts("external-floating-fresh-v3", 1830, 1)
+                if failure == "cleanup": self.final["physical_cleanup_complete"] = "false"
+                elif failure == "focus": self.external["first_app_frame"]["focused"] = False
+                elif failure == "test": self.external["strict_test_passed"] = False
+                else: self.phases.append(copy.deepcopy(self.phases[1]))
+                self.rejected()
+
     def test_consistent_receipts_never_claim_qualification(self):
         r = self.report(); self.assertEqual([], r["issues"])
         self.assertFalse(r["physical_performance_acceptance"])

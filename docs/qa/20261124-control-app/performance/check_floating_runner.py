@@ -7,19 +7,25 @@ from pathlib import Path
 import analyze_recordings as ar
 import retrieve
 
+PROFILES = {
+    "external-floating-fresh-v2": ((1220,1952,464,0,0), (1220,1830,464,3,0)),
+    "external-floating-fresh-v3": ((1220,1952,464,0,0), (1220,1830,464,1,0), (1220,1830,464,3,0)),
+}
+
 
 def check(reference, phases, result, external):
     issues = []
     def need(value, reason):
         if not value: issues.append(reason)
     try:
-        need(reference["version"] == "external-floating-fresh-v2", "wrong reference version")
+        version = reference["version"]
+        need(version in PROFILES, "wrong reference version")
         need(external["data_kind"] in ("android_capture", "synthetic_test"), "unlabelled data")
         need(external["fresh_process_verified"] is True, "fresh instrumentation process unverified")
         selected = tuple(reference[k] for k in
                          ("content_width_px", "content_height_px", "density_dpi", "rotation", "display_id"))
         need(all(type(v) is int for v in selected)
-             and selected in ((1220,1952,464,0,0), (1220,1830,464,3,0)), "fixed content contract differs")
+             and selected in PROFILES.get(version, ()), "fixed content contract differs")
         armed = [p for p in phases if p.get("qa_phase") == "physical_float_launch_armed"]
         visible = [p for p in phases if p.get("qa_phase") == "physical_float_before_visible"]
         need(len(armed) == len(visible) == 1, "missing/duplicate floating lifecycle receipts")
@@ -27,7 +33,7 @@ def check(reference, phases, result, external):
             a, v = armed[0], visible[0]
             need(int(a["qa_sequence"]) < int(v["qa_sequence"]), "reversed floating lifecycle")
             for p in (a, v):
-                need(p["physical_window_contract"] == "external-floating-fresh-v2"
+                need(p["physical_window_contract"] == version
                      and ar.strict_json(p["physical_floating_reference"]) == reference,
                      "different reference in lifecycle")
             task = int(v["physical_owned_task_id"])
