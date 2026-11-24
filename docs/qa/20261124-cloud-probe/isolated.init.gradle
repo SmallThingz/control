@@ -1,10 +1,12 @@
+// Resolve the maintained harness, never the historical .tmp copy.
+def sourceRoot = new File('/workspace/control/docs/qa/20261124-cloud-probe/src')
 gradle.beforeProject { project ->
     if (project == project.rootProject) {
         project.pluginManager.withPlugin('com.android.library') {
             project.androidComponents.finalizeDsl { androidDsl ->
                 androidDsl.defaultConfig.testApplicationId = 'smallthingz.ui.cloudqa'
                 androidDsl.defaultConfig.testInstrumentationRunner = 'smallthingz.ui.cloudqa.CloudIsolatedRunner'
-                androidDsl.sourceSets.androidTest.java.srcDir('/workspace/control/.tmp/qa-runner/src')
+                androidDsl.sourceSets.androidTest.java.srcDir(sourceRoot)
             }
         }
     }

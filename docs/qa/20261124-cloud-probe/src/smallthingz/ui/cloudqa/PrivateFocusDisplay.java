@@ -18,7 +18,7 @@ import android.view.Display;
 final class PrivateFocusDisplay implements AutoCloseable {
     static final String NAME_PREFIX = "Control Cloud UI Probe ";
     private static final String TRUST_PERMISSION = "android.permission.ADD_TRUSTED_DISPLAY";
-    // AOSP Android 16 and 17 DisplayManager/Display constants. The public create/getFlags
+    // Qualified against AOSP Android 16 DisplayManager/Display constants. The public create/getFlags
     // methods carry these platform test flag values without hidden member access.
     private static final int CREATE_TRUSTED = 1 << 10;
     private static final int CREATE_OWN_FOCUS = 1 << 14;
@@ -44,8 +44,7 @@ final class PrivateFocusDisplay implements AutoCloseable {
 
     void open(Instrumentation instrumentation, Context target, String nonce, int width) {
         require(width == 320 || width == 480, "Unknown QA width");
-        require(Build.VERSION.SDK_INT == 36 || Build.VERSION.SDK_INT == 37,
-                "Private own-focus flags are qualified for Android 16 and 17 source");
+        require(Build.VERSION.SDK_INT == 36, "Private own-focus flags are qualified for Android 16 source");
         require(target.getPackageManager().hasSystemFeature(PackageManager.FEATURE_ACTIVITIES_ON_SECONDARY_DISPLAYS),
                 "Device does not support explicit Activity launches on secondary displays");
         require("smallthingz.ui.cloudqa".equals(target.getPackageName())
@@ -112,9 +111,18 @@ final class PrivateFocusDisplay implements AutoCloseable {
     int ownerUid() { return ownerUid; }
     boolean ownerDiagnosticMatched() { return ownerDiagnosticMatched; }
 
+    // After release the handle is gone. Never treat a recycled numeric display ID as our display.
+    boolean idIsStillOwned(Display candidate) {
+        return candidate != null && id > Display.DEFAULT_DISPLAY && candidate.getDisplayId() == id
+                && name != null && name.equals(candidate.getName());
+    }
+
     @Override public void close() throws InterruptedException {
         try {
-            if (virtualDisplay != null) virtualDisplay.release();
+            if (virtualDisplay != null) {
+                virtualDisplay.release();
+                virtualDisplay = null;
+            }
         } finally {
             try {
                 synchronized (readerLock) {

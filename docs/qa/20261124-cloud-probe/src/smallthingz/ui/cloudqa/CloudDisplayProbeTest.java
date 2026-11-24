@@ -14,7 +14,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 import org.junit.Test;
 import org.junit.runner.RunWith;
-import java.io.FileOutputStream;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import static org.junit.Assert.*;
@@ -22,14 +21,17 @@ import static org.junit.Assert.*;
 @RunWith(AndroidJUnit4.class)
 public final class CloudDisplayProbeTest {
     @Test public void ownWindowRendersAndOneLocalActionChangesItsState() throws Exception {
-        var instrumentation = InstrumentationRegistry.getInstrumentation();
+        var instrumentation = (CloudIsolatedRunner) InstrumentationRegistry.getInstrumentation();
         Activity activity = instrumentation.startActivitySync(new Intent().setClassName(
                 instrumentation.getContext().getPackageName(),
                 "smallthingz.ui.components.NativeMenuAccessibilityTestActivity"));
         Button[] button = new Button[1];
         CountDownLatch rendered = new CountDownLatch(1);
+        Bitmap bitmap = null;
+        boolean captureCompleted = false;
         try {
             instrumentation.runOnMainSync(() -> {
+                instrumentation.assertAdmission(activity);
                 FrameLayout root = new FrameLayout(activity);
                 root.setBackgroundColor(Color.MAGENTA);
                 root.setForceDarkAllowed(false);
@@ -44,12 +46,14 @@ public final class CloudDisplayProbeTest {
             instrumentation.waitForIdleSync();
             assertTrue("Owned window did not commit a rendered frame", rendered.await(5, TimeUnit.SECONDS));
             View decor = activity.getWindow().getDecorView();
-            Bitmap bitmap = Bitmap.createBitmap(decor.getWidth(), decor.getHeight(), Bitmap.Config.ARGB_8888);
+            bitmap = Bitmap.createBitmap(decor.getWidth(), decor.getHeight(), Bitmap.Config.ARGB_8888);
+            Bitmap capture = bitmap;
             CountDownLatch captured = new CountDownLatch(1);
             int[] status = {-1};
-            instrumentation.runOnMainSync(() -> PixelCopy.request(activity.getWindow(), bitmap,
+            instrumentation.runOnMainSync(() -> PixelCopy.request(activity.getWindow(), capture,
                     result -> { status[0] = result; captured.countDown(); }, new Handler(Looper.getMainLooper())));
             assertTrue(captured.await(5, TimeUnit.SECONDS));
+            captureCompleted = true;
             assertEquals(PixelCopy.SUCCESS, status[0]);
             int magenta = 0;
             for (int y = 0; y < bitmap.getHeight(); y += 4) {
@@ -58,17 +62,24 @@ public final class CloudDisplayProbeTest {
                 }
             }
             assertTrue("Owned window did not render its distinctive surface", magenta > 1000);
-            try (FileOutputStream out = activity.openFileOutput("cloud-display-probe.png", 0)) {
-                assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG, 100, out));
-            }
-            bitmap.recycle();
+            // Retain metadata only; this new probe does not save an image or read another window.
+            android.os.Bundle receipt = new android.os.Bundle();
+            receipt.putInt("owned_magenta_samples", magenta);
+            receipt.putInt("owned_capture_width", bitmap.getWidth());
+            receipt.putInt("owned_capture_height", bitmap.getHeight());
+            instrumentation.sendStatus(0, receipt);
+            instrumentation.phase("own_frame_verified", null);
             instrumentation.runOnMainSync(() -> {
+                instrumentation.assertAdmission(activity);
                 assertTrue(activity.hasWindowFocus());
                 assertEquals("Before", button[0].getText().toString());
                 assertTrue(button[0].performClick());
                 assertEquals("After", button[0].getText().toString());
             });
+            instrumentation.phase("own_local_click_verified", null);
         } finally {
+            // A timed-out PixelCopy may still own its destination; process cleanup reclaims it.
+            if (bitmap != null && captureCompleted) bitmap.recycle();
             instrumentation.runOnMainSync(activity::finish);
         }
     }
