@@ -1,0 +1,68 @@
+import os, json, hashlib, subprocess, re, time
+from pathlib import Path
+import qa_recovery as q
+
+base = Path('/data/local/tmp/control-qa-active-recovery-20261124')
+out = base / 'final-673-offline-existing-history-v6-attempt1'
+out.mkdir(mode=0o700)
+app_sha = '43960d5946cdb8fbf075b6f62ca3d0ebb3fa34d2e2a61f1dce95595416243628'
+test_sha = '2deb9da6136ed4979f1c9a80122745570419eb20074bcfc1852e0e7cbe45c8b0'
+test = base / 'control-private-v6-final673-test.apk'
+assert hashlib.sha256(test.read_bytes()).hexdigest() == test_sha
+env = dict(os.environ)
+env.pop('LD_LIBRARY_PATH', None)
+env.pop('LD_PRELOAD', None)
+def save(name, obj):
+    (out / name).write_text(json.dumps(obj, indent=2) + '\n')
+def primary():
+    windows = q.command('/system/bin/dumpsys', 'window', 'displays')
+    ime = q.command('/system/bin/dumpsys', 'input_method')
+    focus = [x.strip() for x in windows.splitlines() if 'mCurrentFocus=' in x or 'mFocusedApp=' in x]
+    assert not any(q.QA in x for x in focus), 'QA currently focused'
+    return {'focus_sha256': hashlib.sha256('\n'.join(focus).encode()).hexdigest(),
+            'input_shown': 'mInputShown=true' in ime,
+            'ime_sha256': hashlib.sha256(q.command('/system/bin/settings', 'get', 'secure', 'default_input_method').encode()).hexdigest()}
+import xml.etree.ElementTree as X
+preferences=Path('/data/user/0/app.smallthingz.control.uiqa.cloud/shared_prefs/phone_browser.xml')
+element=X.fromstring(preferences.read_bytes()).find("string[@name='recent_visits']")
+visits=json.loads(element.text) if element is not None else []
+assert len(visits)==1 and visits[0]['url']=='https://example.com/', 'Existing public history fixture mismatch'
+save('fixture.json', {'count':1,'known_example_url':True,'preferences_sha256':hashlib.sha256(preferences.read_bytes()).hexdigest()})
+before = q.snapshot(app_sha)
+assert not before['qa_service']['present'], 'QA service active'
+before_primary = primary()
+save('before.json', before)
+save('primary-before.json', before_primary)
+install = ['/system/bin/pm', 'install', '-r', '--user', '0', str(test)]
+installed = subprocess.run(install, env=env, text=True, capture_output=True)
+save('test-install.json', {'argv': install, 'exit_code': installed.returncode, 'stdout': installed.stdout, 'stderr': installed.stderr})
+assert installed.returncode == 0 and 'Success' in installed.stdout
+selection = {'class': 'dev.aicore.app.phone.qa.ControlOfflineExistingHistoryFlowTest',
+    'controlqa_mode': 'offline-existing-history', 'controlqa_contract': 'control-normal-app-v1',
+    'controlqa_app_sha256': app_sha, 'controlqa_test_sha256': test_sha,
+    'controlqa_source_revision': '67361ac238073f0810562f89a7963f65b5189846',
+    'controlqa_library_revision': 'b264272fba049b51ff157d997f3599c96a60fcba',
+    'disableAnalytics': 'true'}
+argv = ['/system/bin/am', 'instrument', '-w', '-r', '--user', '0']
+for key, value in selection.items(): argv.extend(['-e', key, value])
+argv.append('app.smallthingz.control.uiqa.cloud.test/dev.aicore.app.phone.qa.ControlPrivateDisplayRunner')
+save('command.json', {'argv': argv, 'test_source_revision': '1399105326cdb54f60a26891a4b187a21f2aff21'})
+with (out / 'tests.txt').open('w') as stream:
+    result = subprocess.run(argv, env=env, text=True, stdout=stream, stderr=subprocess.STDOUT)
+after = q.snapshot(app_sha)
+after_primary = primary()
+save('after.json', after)
+save('primary-after.json', after_primary)
+raw = (out / 'tests.txt').read_text()
+checks = {'junit_1': 'OK (1 test)' in raw, 'no_failure': 'FAILURES!!!' not in raw and 'Process crashed' not in raw,
+    'cleanup': 'INSTRUMENTATION_RESULT: owned_display_released=true' in raw,
+    'batch_completed': 'qa_phase=offline_existing_history_batch_completed' in raw,
+    'primary_samples_equal': before_primary == after_primary,
+    'production_process_samples_equal': before['production']['processes'] == after['production']['processes']}
+summary = {'exit_code': result.returncode, 'checks': checks, 'passed': all(checks.values()),
+    'raw_sha256': hashlib.sha256((out / 'tests.txt').read_bytes()).hexdigest(),
+    'raw_bytes': (out / 'tests.txt').stat().st_size,
+    'scope': 'Provider-draft/Undo, requests, integrations and offline browser tabs with one existing public visit through the private-display test. Primary checks are point samples, not continuous isolation. No performance acceptance.'}
+save('summary.json', summary)
+print(json.dumps(summary), flush=True)
+print(raw, flush=True)

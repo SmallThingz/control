@@ -1,0 +1,95 @@
+{
+  "schema": 1,
+  "run": {
+    "raw": {
+      "bytes": 11588,
+      "sha256": "38cade2be243d9f475d38cbb93fc3002838f6605eebcc932ba393bfd036548d4"
+    },
+    "summary": {
+      "bytes": 565,
+      "sha256": "841430b416f16a54176d122f43a5de1cee38a5316ba32555c4965c086f2d5e9e"
+    },
+    "operator_output_original": {
+      "source": ".tmp/control-final-673/contract-v8-operator-output.json",
+      "bytes": 12400,
+      "sha256": "c0ac1cdc5381d230edb4fcb08abd14f8eb611c363d50c8046daf391098def039"
+    },
+    "operator_output_is_exact_summary_then_raw_plus_one_newline": true,
+    "verified_app_sha256": "43960d5946cdb8fbf075b6f62ca3d0ebb3fa34d2e2a61f1dce95595416243628",
+    "verified_test_sha256": "bf76b282748ace5f28b88cd596ad5b751209fe932db77121308736d45a6561cb",
+    "verified_certificate_sha256": "52e99e059ac6720c9e09ff33766dca5eb90d97cead0ffa3566c60f18c7d01654",
+    "operator_source_revision_is_app_source_not_test_build_revision": true,
+    "class": "dev.aicore.app.phone.qa.ControlPhysicalFloatingContractTest",
+    "mode_from_collector": "floating-contract",
+    "junit_started_and_completed_tests": [
+      "differentGeometryAndCoercedNumbersCannotChangeContract",
+      "onlyNewRootTaskCanBeRemovedAsTask",
+      "appCreateExceptionIsNotRelabelledAsGeometrySuccess",
+      "exactFixedReferenceParses",
+      "preCreateRejectionDeliversCreateThenDisposesWithoutReveal",
+      "unknownKeysAndInvalidTagsRejected",
+      "lateDuplicateMissingNonceAndWrongFlagsCannotEnterWorkload",
+      "geometryChangedByCreateCannotReveal",
+      "lateAndDuplicateFreshTasksRemainDisposableDespiteRejection",
+      "successfulCreateRevealsOnlyAfterBothValidations",
+      "validSingleTaggedArmedTaskIsAdmitted"
+    ],
+    "junit_seconds": 0.109,
+    "framework_terminal_code": -1,
+    "collector_exit_code": 0,
+    "sequential_phase_count": 1,
+    "phases": [
+      {
+        "sequence": 1,
+        "phase": "physical_artifacts_verified"
+      }
+    ],
+    "observed": {
+      "owned_activities": 0,
+      "rejected_creations": 0,
+      "owned_task_id": -1,
+      "cleanup_complete": true,
+      "ime_selection_unchanged": true,
+      "reference": {
+        "version": "external-floating-fresh-v3",
+        "nonce": "a5ae7131308e27b84f7881730b63bb4c",
+        "reference_sha256": "7c5b97a31bc6dfc54046e57d0c2f4e8d3ff8209ffedecaffa613f0a36d378566",
+        "content_width_px": 1220,
+        "content_height_px": 1830,
+        "density_dpi": 464,
+        "rotation": 1,
+        "display_id": 0
+      }
+    },
+    "checks_reproduced_from_raw": {
+      "junit_11": true,
+      "no_failure": true,
+      "cleanup": true,
+      "launch_contract": true,
+      "no_owned_activities": true,
+      "no_rejected_creations": true
+    },
+    "checks_reported_only_without_original_before_after_snapshots": {
+      "qa_files_equal": true,
+      "primary_samples_equal": false,
+      "production_samples_equal": true,
+      "listener_samples_equal": true
+    },
+    "overall_collector_passed": false,
+    "scope": "Actual v8 contract tests on final673; no Activity launch, no performance acceptance.",
+    "limits": "Original before/after metadata and independent AM/WM cleanup snapshots are not supplied in this packet. Point comparisons are collector-reported, not recomputed or continuous isolation. No timing/performance acceptance."
+  },
+  "result_classification": "MIXED: 11 JUnit passes; overall collector false due to primary_samples_equal=false; device qualification remains partial/unaccepted.",
+  "cause_of_primary_mismatch": "not attributed; raw primary samples not supplied",
+  "later_preflight": {
+    "source": "coordinator report, not an archived raw preflight",
+    "portrait_rotation": 0,
+    "ime_shown": true,
+    "visible_interactions_deferred_due_to_actual_use": true,
+    "ime_or_performance_v8_started": false,
+    "prospective_binder": "common-v8-01 rotation 1, not started; fresh geometry qualification required without rotating the phone",
+    "not_evidence_of_cause_of_earlier_primary_mismatch": true,
+    "unrelated_foreground_identity_omitted": true
+  },
+  "no_phone_or_test_execution_during_archive": true
+}

@@ -1,0 +1,19 @@
+{
+  "exit_code": 0,
+  "checks": {
+    "junit_11": true,
+    "no_failure": true,
+    "cleanup": true,
+    "launch_contract": true,
+    "no_owned_activities": true,
+    "no_rejected_creations": true,
+    "qa_files_equal": true,
+    "primary_samples_equal": false,
+    "production_samples_equal": true,
+    "listener_samples_equal": true
+  },
+  "passed": false,
+  "raw_sha256": "38cade2be243d9f475d38cbb93fc3002838f6605eebcc932ba393bfd036548d4",
+  "raw_bytes": 11588,
+  "scope": "Actual v8 contract tests on final673; no Activity launch, no performance acceptance."
+}

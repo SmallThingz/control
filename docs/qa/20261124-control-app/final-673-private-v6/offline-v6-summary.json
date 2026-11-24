@@ -1,0 +1,15 @@
+{
+  "exit_code": 0,
+  "checks": {
+    "junit_1": true,
+    "no_failure": true,
+    "cleanup": true,
+    "batch_completed": true,
+    "primary_samples_equal": true,
+    "production_process_samples_equal": true
+  },
+  "passed": true,
+  "raw_sha256": "53878f5b541c367bf7d3e6561dfe98f2cd3e67718074d804b809487f81669fcc",
+  "raw_bytes": 25204,
+  "scope": "Provider-draft/Undo, requests, integrations and offline browser tabs with one existing public visit through the private-display test. Primary checks are point samples, not continuous isolation. No performance acceptance."
+}

@@ -53,12 +53,32 @@ are not classified as app failures or rewritten as an immediate cleanup pass.
 
 The [synthetic provider fixture's installation and portrait fit](qa/20261124-control-app/provider-fixture-install-fit/README.md)
 remain separate evidence (task **8809**, subsequently removed). They establish
-no provider grants or calls. New private-v6 offline/network runs on `43960d59…`
-are awaiting their actual result receipts at this cutoff; old `9beca481…` passes
-below do not qualify them. Rotation-1 support for the v8 observer is a separate
-test-source change, with no v8 runtime pass claimed here and no new app source.
-New-feature denial/approval/call/revocation flows, performance and active
-recovery remain open; the coordinator continues qualification.
+no provider grants or calls. The new
+[private-v6 offline, network and normal-resume runs](qa/20261124-control-app/final-673-private-v6/README.md)
+on **`43960d59…` / observer `2deb9da6…`** now each pass one JUnit test and report
+6/6 collector checks true, exit 0. They record 16/15/26 ordered phases and
+runner-reported release of owned displays **295/296/297**. Four checks per run
+reproduce from stdout; primary/production-process endpoint equality remains
+collector-reported without the underlying snapshots in this packet. These are
+bounded private-display flows, not physical IME, performance or active recovery;
+the historical empty-history and v4 failures retain their separate boundaries.
+
+The [v8 observer build and actual non-UI contract run](qa/20261124-control-app/physical-floating-v8/README.md)
+remain **partial and unaccepted overall**. Source **`3c81366`**, unchanged, builds
+observer **`bf76b282…`** in **2m 42s**; all 543 source hashes match. Its only app
+changes are two Android-test files, with no main-app source change. Actual
+**11 JUnit tests pass**, but the collector reports **`passed:false`** because
+**`primary_samples_equal=false`**. It reports zero owned Activities/rejected
+creations, cleanup, and unchanged QA files/production/listener samples. No cause
+is assigned to the mismatch; raw endpoint snapshots are not supplied here.
+
+A later, separate read-only preflight observes portrait rotation **0** and an
+IME shown during actual use, so visible interactions are held. No v8 IME or
+performance run has started. Prospective binder **`common-v8-01`** at rotation
+**1** is not an executed workload and will be superseded with fresh qualified
+geometry without rotating the phone. That later observation does not explain
+the earlier primary mismatch. New-feature denial/approval/call/revocation flows,
+performance and active recovery remain open; qualification continues.
 
 The latest [JVM v3 snapshot passes 621 tests in 88 suites](qa/20261124-control-app/plugin-candidate-jvm-v3/README.md)
 on **`a758641`** after the post-call fix, zero failures/errors/skips, exit 0 and

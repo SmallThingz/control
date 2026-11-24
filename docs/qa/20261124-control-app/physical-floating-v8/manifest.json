@@ -1,0 +1,107 @@
+{
+  "schema": 1,
+  "scope": "Exact public stdout/summary and inert collector source; manifest excludes itself. Large artifacts remain local.",
+  "files": {
+    "contract-v8-stdout.txt.gz": {
+      "kind": "lossless_original_evidence",
+      "source": ".tmp/control-final-673/contract-v8-stdout.txt",
+      "source_bytes": 11588,
+      "source_sha256": "38cade2be243d9f475d38cbb93fc3002838f6605eebcc932ba393bfd036548d4",
+      "encoding": "gzip",
+      "bytes": 1590,
+      "sha256": "59fb3c9c515da27c407a7be6d5e2c1c6fed3ab80df06198b5cfd7dc777e5fd1e"
+    },
+    "contract-v8-summary.json": {
+      "kind": "lossless_original_evidence",
+      "source": ".tmp/control-final-673/contract-v8-summary.json",
+      "source_bytes": 565,
+      "source_sha256": "841430b416f16a54176d122f43a5de1cee38a5316ba32555c4965c086f2d5e9e",
+      "encoding": "identity",
+      "bytes": 565,
+      "sha256": "841430b416f16a54176d122f43a5de1cee38a5316ba32555c4965c086f2d5e9e"
+    },
+    "run-v8-contract.py.txt": {
+      "kind": "lossless_original_evidence",
+      "source": ".tmp/control-final-673/run-v8-contract.py",
+      "source_bytes": 4087,
+      "source_sha256": "e7b0e91994edb2d97f9142fb94fe10e1c6ef85e08c8c959a46a88be4392b5104",
+      "encoding": "identity",
+      "bytes": 4087,
+      "sha256": "e7b0e91994edb2d97f9142fb94fe10e1c6ef85e08c8c959a46a88be4392b5104"
+    },
+    "source-before.json.gz": {
+      "kind": "lossless_original_evidence",
+      "source": ".tmp/control-common-physical-floating-v8/source-before.json",
+      "source_bytes": 72423,
+      "source_sha256": "a5527233010f04fecff75fa5e3f7edc08f7889bbe21c05333bccb816f3779665",
+      "encoding": "gzip",
+      "bytes": 26975,
+      "sha256": "39a07ca5552eff96829bcfc9a73c4ae80cba07b4674791f4e13be864d3367704"
+    },
+    "build-result.json": {
+      "kind": "lossless_original_evidence",
+      "source": ".tmp/control-common-physical-floating-v8/build-result.json",
+      "source_bytes": 103,
+      "source_sha256": "aadf7ea7eb534153f81eba1903ff5fa0f8de374ef335815150b9a811869d16ac",
+      "encoding": "identity",
+      "bytes": 103,
+      "sha256": "aadf7ea7eb534153f81eba1903ff5fa0f8de374ef335815150b9a811869d16ac"
+    },
+    "build.log.gz": {
+      "kind": "lossless_original_evidence",
+      "source": ".tmp/control-common-physical-floating-v8/build.log",
+      "source_bytes": 7324,
+      "source_sha256": "1a278a050c786068899dff864c300aec0ff84ec854e82e6103e9ec77337773d7",
+      "encoding": "gzip",
+      "bytes": 1689,
+      "sha256": "a4e13a02b7ac8b3b7ff107de5ae623eb12fef3667e435a93e580a3bdfd721347"
+    },
+    "artifact-identity.json": {
+      "kind": "lossless_original_evidence",
+      "source": ".tmp/control-common-physical-floating-v8/artifact-identity.json",
+      "source_bytes": 198,
+      "source_sha256": "b0c4d8f8cab20962cc9ee8df515c60a7f7846459ecf677b2da65c84e3c447e36",
+      "encoding": "identity",
+      "bytes": 198,
+      "sha256": "b0c4d8f8cab20962cc9ee8df515c60a7f7846459ecf677b2da65c84e3c447e36"
+    },
+    "signer-verification.txt": {
+      "kind": "lossless_original_evidence",
+      "source": ".tmp/control-common-physical-floating-v8/signer-verification.txt",
+      "source_bytes": 1044,
+      "source_sha256": "9ee9a1f5f8bd612e7ef194e18ff80cc39a21d22b72d8185c86e65c2e6d8b5fe4",
+      "encoding": "identity",
+      "bytes": 1044,
+      "sha256": "9ee9a1f5f8bd612e7ef194e18ff80cc39a21d22b72d8185c86e65c2e6d8b5fe4"
+    },
+    "final439-abi.json": {
+      "kind": "lossless_original_evidence",
+      "source": ".tmp/control-final-673/common-v8-abi.json",
+      "source_bytes": 2879,
+      "source_sha256": "76fcebe6a93d41264e632521b589e831c0d70735c0fa00a416a43475ec6e034a",
+      "encoding": "identity",
+      "bytes": 2879,
+      "sha256": "76fcebe6a93d41264e632521b589e831c0d70735c0fa00a416a43475ec6e034a"
+    },
+    "build-verification.json": {
+      "kind": "authored_documentation",
+      "bytes": 1184,
+      "sha256": "7d2aff65cf43949bc5dcbc975e9662e9316767d6918de15d6150f57ef5c96517"
+    },
+    "local-artifacts.json": {
+      "kind": "authored_documentation",
+      "bytes": 1953,
+      "sha256": "d506e82ece6c351add3c85c0ee95a70fb7525f23c43b707eb3f862a60c13cc0b"
+    },
+    "README.md": {
+      "kind": "authored_documentation",
+      "bytes": 5860,
+      "sha256": "1ad8a5c4ce4c3b883b4e3f62c320671696d70d9c345d1468131b3bae8a7e7d17"
+    },
+    "device-verification.json": {
+      "kind": "authored_documentation",
+      "bytes": 4117,
+      "sha256": "6bff7a037678103d58fbbf4f90236a56cc95bf649e4a63af949a32bbbd63ecb1"
+    }
+  }
+}

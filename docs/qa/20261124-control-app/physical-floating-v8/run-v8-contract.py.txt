@@ -1,0 +1,27 @@
+import os,json,hashlib,subprocess
+from pathlib import Path
+import qa_recovery as q
+base=Path('/data/local/tmp/control-qa-active-recovery-20261124');out=base/'final-673-v8-contract-attempt1';out.mkdir(mode=0o700)
+app_sha='43960d5946cdb8fbf075b6f62ca3d0ebb3fa34d2e2a61f1dce95595416243628';test_sha='bf76b282748ace5f28b88cd596ad5b751209fe932db77121308736d45a6561cb'
+test=base/'control-physical-floating-v8-test.apk';fixture=base/'final-673-floating-landscape90-v1/fixture.json'
+assert hashlib.sha256(test.read_bytes()).hexdigest()==test_sha
+assert hashlib.sha256(fixture.read_bytes()).hexdigest()=='7c5b97a31bc6dfc54046e57d0c2f4e8d3ff8209ffedecaffa613f0a36d378566'
+env=dict(os.environ);env.pop('LD_LIBRARY_PATH',None);env.pop('LD_PRELOAD',None)
+def save(n,v):(out/n).write_text(json.dumps(v,indent=2)+'\n')
+def primary():
+ w=q.command('/system/bin/dumpsys','window','displays');focus=[s.strip() for s in w.splitlines() if 'mCurrentFocus=' in s or 'mFocusedApp=' in s]
+ assert not any(q.QA in s for s in focus)
+ return {'focus_sha256':hashlib.sha256('\n'.join(focus).encode()).hexdigest(),'input_shown':'mInputShown=true' in q.command('/system/bin/dumpsys','input_method')}
+before=q.snapshot(app_sha);assert not before['qa_service']['present'];save('before.json',before);old=primary();save('primary-before.json',old)
+p=subprocess.run(['/system/bin/pm','install','-r','--user','0',str(test)],env=env,text=True,capture_output=True);save('test-install.json',{'exit_code':p.returncode,'stdout':p.stdout,'stderr':p.stderr});assert p.returncode==0 and p.stdout.strip()=='Success'
+installed=q.command('/system/bin/pm','path','--user','0',q.QA+'.test').strip().removeprefix('package:');assert hashlib.sha256(Path(installed).read_bytes()).hexdigest()==test_sha
+floating={'version':'external-floating-fresh-v3','nonce':os.urandom(16).hex(),'reference_sha256':hashlib.sha256(fixture.read_bytes()).hexdigest(),'content_width_px':1220,'content_height_px':1830,'density_dpi':464,'rotation':1,'display_id':0}
+save('fixture.json',json.loads(fixture.read_text()));save('floating.json',floating)
+selection={'class':'dev.aicore.app.phone.qa.ControlPhysicalFloatingContractTest','controlqa_mode':'floating-contract','controlqa_contract':'control-physical-floating-contract-v2','controlqa_app_sha256':app_sha,'controlqa_test_sha256':test_sha,'controlqa_source_revision':'67361ac238073f0810562f89a7963f65b5189846','controlqa_library_revision':'b264272fba049b51ff157d997f3599c96a60fcba','disableAnalytics':'true','controlqa_floating':json.dumps(floating,separators=(',',':'))}
+argv=['/system/bin/am','instrument','-w','-r','--user','0']
+for k,v in selection.items():argv+=['-e',k,v]
+argv+=[q.QA+'.test/dev.aicore.app.phone.qa.ControlPhysicalRunner'];save('command.json',{'argv':argv,'test_source_revision':'3c81366aded68f7e79932c47a6b25445f1391db1'})
+with (out/'stdout.txt').open('w') as f:r=subprocess.run(argv,env=env,stdout=f,stderr=subprocess.STDOUT,text=True)
+after=q.snapshot(app_sha);save('after.json',after);now=primary();save('primary-after.json',now);raw=(out/'stdout.txt').read_text()
+checks={'junit_11':'OK (11 tests)' in raw,'no_failure':'FAILURES!!!' not in raw and 'INSTRUMENTATION_FAILED' not in raw and 'Process crashed' not in raw,'cleanup':'physical_cleanup_complete=true' in raw,'launch_contract':'physical_launch_contract_complete=true' in raw,'no_owned_activities':'physical_owned_activities=0' in raw,'no_rejected_creations':'physical_rejected_creations=0' in raw,'qa_files_equal':before['qa_files']==after['qa_files'],'primary_samples_equal':old==now,'production_samples_equal':before['production']==after['production'],'listener_samples_equal':before['listeners']==after['listeners']}
+summary={'exit_code':r.returncode,'checks':checks,'passed':r.returncode==0 and all(checks.values()),'raw_sha256':hashlib.sha256((out/'stdout.txt').read_bytes()).hexdigest(),'raw_bytes':(out/'stdout.txt').stat().st_size,'scope':'Actual v8 contract tests on final673; no Activity launch, no performance acceptance.'};save('summary.json',summary);print(json.dumps(summary),flush=True);print(raw,flush=True)
