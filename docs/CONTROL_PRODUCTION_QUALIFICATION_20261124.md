@@ -15,10 +15,49 @@ fix and native numeric-size normalization. The
 [completed QA build](qa/20261124-control-app/final-673-qa-build/README.md)
 passes in **24m 20s**, exit 0; lint XML verifies **150 warnings / zero errors**.
 All **1,263** captured file hashes match both the RD source and exact Git blobs.
-QA provenance/results were preserved before release completion; separate
-production release evidence is retained under
-`.tmp/control-final-673/release-evidence`. This QA packet makes no production
-installation claim.
+QA provenance/results were preserved before release completion. The separate
+[final release build and public audits](qa/20261124-control-app/final-673-release/README.md)
+now retain the actual **7m 38s**, exit **0**, full release-lint result:
+**150 warnings / zero errors**. Signed production-package APK
+**`d9ed757dc6097fb1773cde825a2f3d852b50e7c7b2f0e767caf01caa83bc3da7`**
+is **34,490,539 bytes**, certificate **`7ec1120a…`**, version **36 / `0.1.0`**;
+both bounded audits pass. The exact APK and mapping were rehashed on RD.
+Producer **preview mode**, **`production:false`**, **`published:false`** remain
+explicit. This is no production installation, runtime or readiness acceptance.
+
+### Current installation: blocking fresh-onboarding UI failure
+
+The [new-install and fresh-onboarding packet](qa/20261124-control-app/final-673-new-install-onboarding/README.md)
+records exact QA **`43960d59…`** newly installed at **18:19 UTC**, UID **10716**,
+empty sampled QA files and absent service. Production/process/listener point
+samples match. This follows actual exact-QA package/data absence: the final-v8
+[IME attempt 1 failed before launch](qa/20261124-control-app/final-673-ime-v8-attempt1/README.md)
+at `q.snapshot` / **`package_uid_unresolved`**, without install/launch/input.
+The removal actor/cause is not established. **There is no historical migration
+continuity, and UID-10709 runtime passes do not transfer to UID 10716.**
+
+After a separate rotation-1 guard failure before launch, a normal portrait
+launch created task **8818**, ActivityRecord **75053386**, PID **25334**, UID
+**10716**, mode **5**, initial logical **1220 × 1952 / 464 dpi / rotation 0**
+at **[0,250]–[1220,2202]**. Root's first and settled visual reviews confirm a
+**blocking oversized Continue-only onboarding layout**. Onboarding is
+**incomplete**; earlier post-onboarding flows did not test this fresh-data case.
+No Continue click, notification-prompt interaction, provider grant/call or owned
+UI input after launch occurred. Images **`d4afb574…`** and **`fcb49807…`** remain
+phone-only; source cause is under investigation, not inferred from geometry.
+
+The first read-only settled metadata reader failed with **IndexError**. Its
+corrected read identifies the same task/Activity/PID/UID with later InputDispatcher
+frame **[130,423]–[570,1127]**. Root reports external adjustment; no actor or
+causal relationship to the visual failure is assigned. The sole cleanup request
+was **rejected before execution** (`INVALID_ARGUMENT`, cwd missing leading slash),
+so **no removal occurred**. The externally adjusted window is preserved.
+These operator errors, the geometry change and the actual UI failure remain
+distinct. Endpoint, IME, performance and active recovery gates remain open.
+See the [current evidence index](qa/20261124-control-app/final-evidence-index/README.md)
+and [pending gates](qa/20261124-control-app/final-evidence-index/PENDING_GATES.md).
+
+### Retained host tests and prior installation evidence
 
 The [final native host run](qa/20261124-control-app/native-626cd0c-final/README.md)
 at test revision **`626cd0c`** passes **199 tests**, zero failures/ignored/filters,
@@ -31,7 +70,7 @@ remain distinct; the original failure's cause is **unclassified**, not declared
 resolved by the later passes.
 
 Signed QA **`43960d5946cdb8fbf075b6f62ca3d0ebb3fa34d2e2a61f1dce95595416243628`**
-is now actually installed over `9beca481…`:
+was installed over `9beca481…` in the **prior UID-10709 installation**:
 [signing, audit, update and fit evidence](qa/20261124-control-app/final-673-installed-fit/README.md).
 The 34,564,441-byte APK has the matching QA **`52e99e…`** certificate, version
 **36 / `0.1.0-uiqa.cloud`**, non-debuggable/profileable packaging, arm64 native
@@ -41,8 +80,8 @@ production/listener state are preserved. QA process **17582** appears after the
 update; service and QA listener endpoints remain absent. This is not active
 transport recovery or complete semantic migration acceptance.
 
-One normal, non-instrumented Home launch fits at rotation **1**, logical
-**1220 × 1830**, density **464**, task **8810**. Root visually reviewed readable
+In that prior installation, one normal, non-instrumented Home launch fit at
+rotation **1**, logical **1220 × 1830**, density **464**, task **8810**. Root visually reviewed readable
 Home content at approximately **0.57 scale**, with **no resize or input**;
 image **`37cbf9c5…`** stays phone-only and is not a compositor first-frame claim.
 The initial cleanup regex failed before action. The single corrected removal
@@ -53,10 +92,10 @@ are not classified as app failures or rewritten as an immediate cleanup pass.
 
 The [synthetic provider fixture's installation and portrait fit](qa/20261124-control-app/provider-fixture-install-fit/README.md)
 remain separate evidence (task **8809**, subsequently removed). They establish
-no provider grants or calls. The new
+no provider grants or calls. The prior-installation
 [private-v6 offline, network and normal-resume runs](qa/20261124-control-app/final-673-private-v6/README.md)
-on **`43960d59…` / observer `2deb9da6…`** now each pass one JUnit test and report
-6/6 collector checks true, exit 0. They record 16/15/26 ordered phases and
+on **`43960d59…` / observer `2deb9da6…`**, UID **10709**, each pass one JUnit test
+and report 6/6 collector checks true, exit 0. They record 16/15/26 ordered phases and
 runner-reported release of owned displays **295/296/297**. Four checks per run
 reproduce from stdout; primary/production-process endpoint equality remains
 collector-reported without the underlying snapshots in this packet. These are
@@ -67,14 +106,16 @@ The [v8 observer build and actual non-UI contract run](qa/20261124-control-app/p
 remain **partial and unaccepted overall**. Source **`3c81366`**, unchanged, builds
 observer **`bf76b282…`** in **2m 42s**; all 543 source hashes match. Its only app
 changes are two Android-test files, with no main-app source change. Actual
-**11 JUnit tests pass**, but the collector reports **`passed:false`** because
+**11 JUnit tests pass in the prior UID-10709 installation**, but the collector
+reports **`passed:false`** because
 **`primary_samples_equal=false`**. It reports zero owned Activities/rejected
 creations, cleanup, and unchanged QA files/production/listener samples. No cause
 is assigned to the mismatch; raw endpoint snapshots are not supplied here.
 
-A later, separate read-only preflight observes portrait rotation **0** and an
-IME shown during actual use, so visible interactions are held. No v8 IME or
-performance run has started. Prospective binder **`common-v8-01`** at rotation
+At that earlier checkpoint, a separate read-only preflight observed portrait
+rotation **0** and an IME shown during actual use, so visible interactions were
+held. No v8 IME/performance workload had run. The later failed IME preflight and
+new installation above remain separate. Prospective binder **`common-v8-01`** at rotation
 **1** is not an executed workload and will be superseded with fresh qualified
 geometry without rotating the phone. That later observation does not explain
 the earlier primary mismatch. New-feature denial/approval/call/revocation flows,

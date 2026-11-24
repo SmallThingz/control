@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "<string>", line 34, in <module>
+    guard();r=subprocess.run(helper+['launch',nonce,*map(str,rect)],env=env,text=True,capture_output=True);save('launch.json',{'exit_code':r.returncode,'stdout':r.stdout,'stderr':r.stderr});assert r.returncode==0
+    ~~~~~^^
+  File "<string>", line 27, in guard
+    assert 'mDisplayRotation=ROTATION_90' in w,'Rotation changed'
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Rotation changed

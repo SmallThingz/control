@@ -1,0 +1,10 @@
+{
+  "archive_sha256": "a36c61062a9ff6cf78be0af71b9da112bc564d204e9aa01b8394d7ea844dc2c5",
+  "archive_bytes": 66243,
+  "rd_archive": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/prep/public-release-evidence-67361ac.tar.gz",
+  "verified_public_files": 11,
+  "source_commit": "67361ac238073f0810562f89a7963f65b5189846",
+  "fixture_commit_present_in_cloud_root": "5d84c7cec3f358717996cd59a0bb35597937e406",
+  "fixture_file_sha256": "8e1a13c9609ddec4f5b734203fa0bfce88cb971d734f154054d558e8ef7ece15",
+  "no_apk_or_private_signing_material": true
+}

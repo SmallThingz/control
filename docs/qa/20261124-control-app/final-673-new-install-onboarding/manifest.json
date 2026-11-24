@@ -1,0 +1,255 @@
+{
+  "schema": 1,
+  "scope": "Public QA-only projections and exact allowlisted receipts; original hashes retained. No screenshots, unrelated foreground identifiers or credential data. Manifest excludes itself.",
+  "files": {
+    "final-673-clean-install-v1/after.json": {
+      "kind": "derived_qa_metadata",
+      "source": "/workspace/control/.tmp/control-final-673/new-install-evidence/final-673-clean-install-v1/after.json",
+      "source_bytes": 1086,
+      "source_sha256": "f53ba6fa0838164a3a9abba7bfc7a80cc3e38fb69acaec430573fa608fd33790",
+      "encoding": "derived_json",
+      "bytes": 691,
+      "sha256": "147d6e6108fb4a26fc1aa52e11ae7a315fc4bb2db41659247a88614200dadff5",
+      "transformation": "QA metadata plus canonical hashes of production/listener samples; boot identifier and raw non-QA rows omitted."
+    },
+    "final-673-clean-install-v1/before.json": {
+      "kind": "derived_qa_metadata",
+      "source": "/workspace/control/.tmp/control-final-673/new-install-evidence/final-673-clean-install-v1/before.json",
+      "source_bytes": 593,
+      "source_sha256": "943b407adab35d95ae583fbe3ced70d2f0a2ee4fc5272eb253017855ef1a7dd8",
+      "encoding": "derived_json",
+      "bytes": 251,
+      "sha256": "471998b67b65ae93e0a97dc147b8cf374a24d07f076fc93db63f42788dae81b9",
+      "transformation": "QA metadata plus canonical hashes of production/listener samples; boot identifier and raw non-QA rows omitted."
+    },
+    "final-673-clean-install-v1/install.json": {
+      "kind": "lossless_original_evidence",
+      "source": "/workspace/control/.tmp/control-final-673/new-install-evidence/final-673-clean-install-v1/install.json",
+      "source_bytes": 62,
+      "source_sha256": "f532f6f6b06499a93b842c83a0e4b62782dc34d1604bee154d9ca0478f46f532",
+      "encoding": "identity",
+      "bytes": 62,
+      "sha256": "f532f6f6b06499a93b842c83a0e4b62782dc34d1604bee154d9ca0478f46f532"
+    },
+    "final-673-clean-install-v1/summary.json": {
+      "kind": "lossless_original_evidence",
+      "source": "/workspace/control/.tmp/control-final-673/new-install-evidence/final-673-clean-install-v1/summary.json",
+      "source_bytes": 406,
+      "source_sha256": "6af4fccbdfcb878d55b4b9c8cd4886ca8ecea18fe1eb25e6cdc8182255fe95a3",
+      "encoding": "identity",
+      "bytes": 406,
+      "sha256": "6af4fccbdfcb878d55b4b9c8cd4886ca8ecea18fe1eb25e6cdc8182255fe95a3"
+    },
+    "final-673-new-install-floating-v1/before-tasks.json": {
+      "kind": "lossless_original_evidence",
+      "source": "/workspace/control/.tmp/control-final-673/new-install-evidence/final-673-new-install-floating-v1/before-tasks.json",
+      "source_bytes": 3,
+      "source_sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+      "encoding": "identity",
+      "bytes": 3,
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
+    },
+    "final-673-new-install-floating-v1/before.json": {
+      "kind": "derived_qa_metadata",
+      "source": "/workspace/control/.tmp/control-final-673/new-install-evidence/final-673-new-install-floating-v1/before.json",
+      "source_bytes": 1086,
+      "source_sha256": "29db9d226c58b2333f2227d7a19addb56945542e89d1c08942b29130b400de1a",
+      "encoding": "derived_json",
+      "bytes": 691,
+      "sha256": "28c48e9dbe2a1e98720471af32a5b6b13210ee0e4a20a31a338dffb621274cce",
+      "transformation": "QA metadata plus canonical hashes of production/listener samples; boot identifier and raw non-QA rows omitted."
+    },
+    "final-673-new-install-floating-v1/invocation.json": {
+      "kind": "lossless_original_evidence",
+      "source": "/workspace/control/.tmp/control-final-673/new-install-evidence/final-673-new-install-floating-v1/invocation.json",
+      "source_bytes": 586,
+      "source_sha256": "438e4885c9db50543336a50c8c61aa9867971f2d027af8a95a7a0e373603b133",
+      "encoding": "identity",
+      "bytes": 586,
+      "sha256": "438e4885c9db50543336a50c8c61aa9867971f2d027af8a95a7a0e373603b133"
+    },
+    "final-673-new-install-floating-v1/preflight.json": {
+      "kind": "derived_qa_metadata",
+      "source": "/workspace/control/.tmp/control-final-673/new-install-evidence/final-673-new-install-floating-v1/preflight.json",
+      "source_bytes": 200,
+      "source_sha256": "300211c7ab7bf233c75c57102d1f7d6f54c9a766ec3e1f2290c0cb87d03c15f4",
+      "encoding": "derived_json",
+      "bytes": 165,
+      "sha256": "2d449dc7d06c695178f6cf6f3c71440335f3f7cfb7386466aa7a127192073781",
+      "transformation": "Unrelated foreground identifier replaced with canonical SHA-256."
+    },
+    "final-673-new-install-floating-v1/probe.json": {
+      "kind": "lossless_original_evidence",
+      "source": "/workspace/control/.tmp/control-final-673/new-install-evidence/final-673-new-install-floating-v1/probe.json",
+      "source_bytes": 565,
+      "source_sha256": "d49b18c14a851291882f8bbd5a70acf78e70ff30298d4e2e20423f44536d3f5e",
+      "encoding": "identity",
+      "bytes": 565,
+      "sha256": "d49b18c14a851291882f8bbd5a70acf78e70ff30298d4e2e20423f44536d3f5e"
+    },
+    "final-673-new-install-floating-v2/before-tasks.json": {
+      "kind": "lossless_original_evidence",
+      "source": "/workspace/control/.tmp/control-final-673/new-install-evidence/final-673-new-install-floating-v2/before-tasks.json",
+      "source_bytes": 3,
+      "source_sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+      "encoding": "identity",
+      "bytes": 3,
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
+    },
+    "final-673-new-install-floating-v2/before.json": {
+      "kind": "derived_qa_metadata",
+      "source": "/workspace/control/.tmp/control-final-673/new-install-evidence/final-673-new-install-floating-v2/before.json",
+      "source_bytes": 1086,
+      "source_sha256": "5bf5d377d87ca733ce0a0290bbf192ee7ed28675aa15f1c6098891feb2781661",
+      "encoding": "derived_json",
+      "bytes": 691,
+      "sha256": "d4228e52636b86693ac1488f46fe2d06ea403c3dd6f31a34f5145776ac6ac2e1",
+      "transformation": "QA metadata plus canonical hashes of production/listener samples; boot identifier and raw non-QA rows omitted."
+    },
+    "final-673-new-install-floating-v2/first-window.png.receipt.json": {
+      "kind": "lossless_original_evidence",
+      "source": "/workspace/control/.tmp/control-final-673/new-install-evidence/final-673-new-install-floating-v2/first-window.png.receipt.json",
+      "source_bytes": 251,
+      "source_sha256": "6383c0595355fd63bc56cb33c6b11a247c15cf3f5b47d500cbe17b29653ceeef",
+      "encoding": "identity",
+      "bytes": 251,
+      "sha256": "6383c0595355fd63bc56cb33c6b11a247c15cf3f5b47d500cbe17b29653ceeef"
+    },
+    "final-673-new-install-floating-v2/invocation.json": {
+      "kind": "lossless_original_evidence",
+      "source": "/workspace/control/.tmp/control-final-673/new-install-evidence/final-673-new-install-floating-v2/invocation.json",
+      "source_bytes": 582,
+      "source_sha256": "900fa1e07551b738e4acda5ddd46150bd771a3d2c0530306ef73588266ae98c2",
+      "encoding": "identity",
+      "bytes": 582,
+      "sha256": "900fa1e07551b738e4acda5ddd46150bd771a3d2c0530306ef73588266ae98c2"
+    },
+    "final-673-new-install-floating-v2/launch.json": {
+      "kind": "lossless_original_evidence",
+      "source": "/workspace/control/.tmp/control-final-673/new-install-evidence/final-673-new-install-floating-v2/launch.json",
+      "source_bytes": 564,
+      "source_sha256": "7ae3400c6941117abc6f056da079949fb1d25b9c126ffa57fa22709f722adfb9",
+      "encoding": "identity",
+      "bytes": 564,
+      "sha256": "7ae3400c6941117abc6f056da079949fb1d25b9c126ffa57fa22709f722adfb9"
+    },
+    "final-673-new-install-floating-v2/new-task.json": {
+      "kind": "derived_qa_metadata",
+      "source": "/workspace/control/.tmp/control-final-673/new-install-evidence/final-673-new-install-floating-v2/new-task.json",
+      "source_bytes": 6054,
+      "source_sha256": "7ece3b42c1cd1730760a2e8f3905374d77eea44a8de7befa32da9c2a010d0c54",
+      "encoding": "derived_json",
+      "bytes": 656,
+      "sha256": "46e938ef816e5b12350c990952a472e94ee52c0332452a9181583c52dd684a70",
+      "transformation": "QA-only identity/geometry; raw block, locale, data paths and binder pointers omitted."
+    },
+    "final-673-new-install-floating-v2/preflight.json": {
+      "kind": "derived_qa_metadata",
+      "source": "/workspace/control/.tmp/control-final-673/new-install-evidence/final-673-new-install-floating-v2/preflight.json",
+      "source_bytes": 200,
+      "source_sha256": "4145104f2446166cebcdbf1a45d0df36437a79761d2c45d8b6076f50136c1ffb",
+      "encoding": "derived_json",
+      "bytes": 165,
+      "sha256": "bf9ed7a96bb1c7808e5c13d61dc26b8e78627e1fe6d4729554cbbe6a84beed3d",
+      "transformation": "Unrelated foreground identifier replaced with canonical SHA-256."
+    },
+    "final-673-new-install-floating-v2/probe.json": {
+      "kind": "lossless_original_evidence",
+      "source": "/workspace/control/.tmp/control-final-673/new-install-evidence/final-673-new-install-floating-v2/probe.json",
+      "source_bytes": 563,
+      "source_sha256": "4e15d9883acf7c297b33ce436d249c63d8b54067e14ec93411efbf51afc64847",
+      "encoding": "identity",
+      "bytes": 563,
+      "sha256": "4e15d9883acf7c297b33ce436d249c63d8b54067e14ec93411efbf51afc64847"
+    },
+    "final-673-new-install-floating-v2/settled-window.png.receipt.json": {
+      "kind": "lossless_original_evidence",
+      "source": "/workspace/control/.tmp/control-final-673/new-install-evidence/final-673-new-install-floating-v2/settled-window.png.receipt.json",
+      "source_bytes": 253,
+      "source_sha256": "1392d6d6c2474e946428f8541725f4f026fbc8a3aff8ef3fda09e5d835f0cd2b",
+      "encoding": "identity",
+      "bytes": 253,
+      "sha256": "1392d6d6c2474e946428f8541725f4f026fbc8a3aff8ef3fda09e5d835f0cd2b"
+    },
+    "ime-v8-attempt1-preflight-failure.txt": {
+      "kind": "lossless_original_evidence",
+      "source": "/workspace/control/.tmp/control-final-673/new-install-evidence/ime-v8-attempt1-preflight-failure.txt",
+      "source_bytes": 952,
+      "source_sha256": "069fe12a85cc25f84486bcb571265d0b9e9aa8e1681f6d736857d7ee397e559b",
+      "encoding": "identity",
+      "bytes": 952,
+      "sha256": "069fe12a85cc25f84486bcb571265d0b9e9aa8e1681f6d736857d7ee397e559b"
+    },
+    "new-float-attempt1-rotation-guard.txt": {
+      "kind": "lossless_original_evidence",
+      "source": "/workspace/control/.tmp/control-final-673/new-install-evidence/new-float-attempt1-rotation-guard.txt",
+      "source_bytes": 483,
+      "source_sha256": "6193b0d61fd57b3ad532558c8e63215a515dfbff3a84d66972f584da0fb7ad6c",
+      "encoding": "identity",
+      "bytes": 483,
+      "sha256": "6193b0d61fd57b3ad532558c8e63215a515dfbff3a84d66972f584da0fb7ad6c"
+    },
+    "new-float-attempt2-result.json": {
+      "kind": "derived_qa_metadata",
+      "source": "/workspace/control/.tmp/control-final-673/new-install-evidence/new-float-attempt2-result.txt",
+      "source_bytes": 2072,
+      "source_sha256": "58916aea8a3521fcbda2b3398f225941259bc9091c8f6991f20b618e693f42b0",
+      "encoding": "derived_json",
+      "bytes": 1537,
+      "sha256": "fdb06b9ea35da0853bed4cab519e81efffdb051828948b5037c0b40f9164e221",
+      "transformation": "Raw observed task/configuration lines replaced with QA-only geometry/identity projection."
+    },
+    "package-absence.txt": {
+      "kind": "lossless_original_evidence",
+      "source": "/workspace/control/.tmp/control-final-673/new-install-evidence/package-absence.txt",
+      "source_bytes": 489,
+      "source_sha256": "6bbb2628ae437b15fc85d1d9a3e3a9f9afe495e43020b561210a18d5491a24ed",
+      "encoding": "identity",
+      "bytes": 489,
+      "sha256": "6bbb2628ae437b15fc85d1d9a3e3a9f9afe495e43020b561210a18d5491a24ed"
+    },
+    "package-data-absence.txt": {
+      "kind": "lossless_original_evidence",
+      "source": "/workspace/control/.tmp/control-final-673/new-install-evidence/package-data-absence.txt",
+      "source_bytes": 1095,
+      "source_sha256": "0deed0a29ab3522fb9f34e0df88f5dfd09ff56df6cef0db937942d7561354c8a",
+      "encoding": "identity",
+      "bytes": 1095,
+      "sha256": "0deed0a29ab3522fb9f34e0df88f5dfd09ff56df6cef0db937942d7561354c8a"
+    },
+    "settled-reader-attempt1-error.txt": {
+      "kind": "lossless_original_evidence",
+      "source": "/workspace/control/.tmp/control-final-673/new-install-evidence/settled-reader-attempt1-error.txt",
+      "source_bytes": 395,
+      "source_sha256": "ab3d88bcb321e0d2f3ba63d503491602caed29160b6648393c554b148276e9e8",
+      "encoding": "identity",
+      "bytes": 395,
+      "sha256": "ab3d88bcb321e0d2f3ba63d503491602caed29160b6648393c554b148276e9e8"
+    },
+    "settled-reader-attempt2-result.json": {
+      "kind": "derived_qa_metadata",
+      "source": "/workspace/control/.tmp/control-final-673/new-install-evidence/settled-reader-attempt2-result.txt",
+      "source_bytes": 1412,
+      "source_sha256": "179684705da2ee6f9f3e7de9d99b1f011b939fdd39a25922fd006d0caf13cd98",
+      "encoding": "derived_json",
+      "bytes": 537,
+      "sha256": "5fd346b09de792ad6727b057be181cb92a0ac380fd8a31e10400c6af833f5f94",
+      "transformation": "Only owned QA input-window identity/frame retained; sink row, binder tokens and raw input rows omitted."
+    },
+    "verification.json": {
+      "kind": "authored_verification",
+      "bytes": 5423,
+      "sha256": "863c9ea2134576ce8e8aa9041ee2dfc64423f22aad674527c2b509d7c98893e9"
+    },
+    "operator-observations.json": {
+      "kind": "authored_coordinator_attributed_account",
+      "bytes": 1191,
+      "sha256": "1750d5a285db2d080ea232cb02eec186167e9e7886450862c2b6496e0cf2e60e"
+    },
+    "README.md": {
+      "kind": "authored_documentation",
+      "bytes": 7359,
+      "sha256": "b213ecc3cc70fcaac2920e5a2cc692a9a18e9d34eee376777d4fa848c0a9e5c8"
+    }
+  }
+}

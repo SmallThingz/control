@@ -1,0 +1,35 @@
+{
+  "started": "2026-11-24T17:10:51.631774+00:00",
+  "commit": "67361ac238073f0810562f89a7963f65b5189846",
+  "native_tree": "b705f17648139ca789dbbdbd2fcd65f732228cb0",
+  "app_tree": "f14426748635046e665972926fc5ab7a7a23fe6b",
+  "source_hash_receipt_sha256": "72faefea6c10e951357653767eb4513c30c3fc732db21247b18bbd9469108794",
+  "environment": {
+    "JAVA_HOME": "/home/a/.gradle/jdks/jetbrains_s_r_o_-21-amd64-linux.2",
+    "ANDROID_HOME": "/home/a/.android/sdk",
+    "ANDROID_SDK_ROOT": "/home/a/.android/sdk",
+    "ANDROID_NDK_HOME": "/home/a/.android/sdk/ndk/29.0.14206865",
+    "GRADLE_USER_HOME": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home",
+    "CARGO_TARGET_DIR": null,
+    "CARGO_NET_OFFLINE": "true",
+    "TMPDIR": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/build-67361ac/scratch",
+    "JAVA_TOOL_OPTIONS": "-Djava.io.tmpdir=/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/build-67361ac/scratch"
+  },
+  "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)\nbinary: rustc\ncommit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67\ncommit-date: 2026-10-13\nhost: x86_64-unknown-linux-gnu\nrelease: 1.99.1\nLLVM version: 23.1.1",
+  "cargo": "cargo 1.99.1 (5f94df478 2026-08-27)\nrelease: 1.99.1\ncommit-hash: 5f94df4789f005f9a352888e8355ffc645b7ed0e\ncommit-date: 2026-08-27\nhost: x86_64-unknown-linux-gnu\nlibgit2: 1.9.6 (sys:0.21.0 vendored)\nlibcurl: 8.21.0-DEV (sys:0.4.90+curl-8.21.0 vendored ssl:OpenSSL/3.6.3)\nssl: OpenSSL 3.6.3 9 Jun 2026\nos: Arch Linux [64-bit]",
+  "runtime_bundles": {
+    "openai": {
+      "directory": "/mnt/downloads/dev/ai/control/.tmp/control-rd-834ad/build.XBw2BS/openai",
+      "file": "tunnel-client-runtime",
+      "sha256": "5f1d01a0ee50afd17608bef2a844f4bd6ff3eecf727c38994523a7c21e1cc9d1"
+    },
+    "cloudflare": {
+      "directory": "/mnt/downloads/dev/ai/control/.tmp/control-rd-834ad/build.XBw2BS/cloudflare",
+      "file": "cloudflared",
+      "sha256": "be226f356c308a3e66511650185cdc4008e92a81227d7c787a31cec062f29a02"
+    }
+  },
+  "b264": "b264272fba049b51ff157d997f3599c96a60fcba",
+  "source_differences": [],
+  "finished": "2026-11-24T17:43:01.791982+00:00"
+}

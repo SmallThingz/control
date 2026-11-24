@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "checked_at": "2026-11-24T18:27:06.191106+00:00",
+  "scope": "Only four exact public compiled-model archives referenced by historical local-only links. Read/hash only; no copy/deletion. Not portable Git links.",
+  "files": [
+    {
+      "historical_packet": "discovery-candidate",
+      "retained_path": "/workspace/control/.tmp/control-discovery-candidate/compiled-models-and-reports.tar.gz",
+      "bytes": 607766,
+      "sha256": "5d43ad9a3b1e2ce6af9cf425625a8067cadfb2f680629f4f1013cf6deaebb1b0",
+      "matches_archived_receipt": true,
+      "receipt": "discovery-candidate/archive-result.json"
+    },
+    {
+      "historical_packet": "physical-floating-v5",
+      "retained_path": "/workspace/control/.tmp/control-common-physical-floating-v5/compiled-models.tar.gz",
+      "bytes": 135602,
+      "sha256": "743492f6872539ecd18733f1217f2abcbc3a5c9edf27f5a8159b565c16aba749",
+      "matches_archived_receipt": true,
+      "receipt": "physical-floating-v5/local-artifacts.json"
+    },
+    {
+      "historical_packet": "physical-floating-v6",
+      "retained_path": "/workspace/control/.tmp/control-common-physical-floating-v6/compiled-models.tar.gz",
+      "bytes": 138482,
+      "sha256": "df8a76c212df590fbc5f77f5e5ff50f2b12576b111c81cc59e34edb79e25b2fe",
+      "matches_archived_receipt": true,
+      "receipt": "physical-floating-v6/local-artifacts.json"
+    },
+    {
+      "historical_packet": "private-v5",
+      "retained_path": "/workspace/control/.tmp/control-common-private-v5/compiled-models.tar.gz",
+      "bytes": 137510,
+      "sha256": "a1b55715f6fda466f548b6b6ccfa2957928d0073d7f298fa33ccbd504e8ae78a",
+      "matches_archived_receipt": true,
+      "receipt": "private-v5/local-artifacts.json"
+    }
+  ]
+}

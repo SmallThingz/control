@@ -1,0 +1,3 @@
+{"argv": ["/system/bin/cmd", "package", "list", "packages", "-U", "--user", "0", "app.smallthingz.control.uiqa.cloud"], "exit_code": 0, "stdout": "package:app.smallthingz.control.uiqa.cloud.test uid:10710\n", "stderr": ""}
+{"argv": ["/system/bin/pm", "path", "--user", "0", "app.smallthingz.control.uiqa.cloud"], "exit_code": 1, "stdout": "", "stderr": ""}
+{"argv": ["/system/bin/id"], "exit_code": 0, "stdout": "uid=0(root) gid=0(root) groups=0(root) context=u:r:ksu:s0\n", "stderr": ""}

@@ -1,5 +1,10 @@
 # Control normal-app private-display batch
 
+Current evidence and installation boundaries are indexed in
+[final evidence](final-evidence-index/README.md), with explicit
+[pending acceptance gates](final-evidence-index/PENDING_GATES.md).
+The procedure below is not a current-device or readiness claim.
+
 Compilation and device qualification belong to root. This harness targets the
 actual minified `uiQa` application, not the library fixture APK. Harness definitions
 alone imply no pass; exact evidence is archived separately, including

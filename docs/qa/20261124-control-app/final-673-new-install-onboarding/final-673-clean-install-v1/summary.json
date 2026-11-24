@@ -1,0 +1,10 @@
+{
+  "installed_sha256": "43960d5946cdb8fbf075b6f62ca3d0ebb3fa34d2e2a61f1dce95595416243628",
+  "qa_uid": 10716,
+  "version_code": 36,
+  "production_point_samples_equal": true,
+  "listeners_point_samples_equal": true,
+  "qa_service_absent": true,
+  "qa_file_count": 0,
+  "scope": "New isolated QA install after externally observed package/data absence; not an upgrade or previous-data preservation claim."
+}

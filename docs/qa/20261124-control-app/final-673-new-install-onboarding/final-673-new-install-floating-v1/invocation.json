@@ -1,0 +1,28 @@
+{
+  "argv": [
+    "/system/bin/app_process",
+    "/system/bin",
+    "ControlFloatingLaunch",
+    "launch",
+    "a9010f5928d031881027d2a3d1b996e5",
+    "1020",
+    "80",
+    "2240",
+    "1910"
+  ],
+  "helper_sha256": "3a9b37d638a264ad6885de085af092ab3d44b8a0e8ed72ad1729aa64224a98a7",
+  "logical_rect": [
+    1020,
+    80,
+    2240,
+    1910
+  ],
+  "expected_content_px": [
+    1220,
+    1830
+  ],
+  "expected_density_dpi": 464,
+  "rotation": 1,
+  "app_source_revision": "67361ac238073f0810562f89a7963f65b5189846",
+  "scope": "One new disposable QA floating task, no resize or input."
+}

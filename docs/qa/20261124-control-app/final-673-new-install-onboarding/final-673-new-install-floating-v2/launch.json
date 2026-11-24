@@ -1,0 +1,5 @@
+{
+  "exit_code": 0,
+  "stdout": "{\"schema\":1,\"mode\":\"launch\",\"uid\":0,\"bounds\":\"0 250 1220 2202\",\"display\":0,\"windowing_mode\":5,\"launch_method\":\"public abstract int android.app.IActivityManager.startActivityAsUserWithFeature(android.app.IApplicationThread,java.lang.String,java.lang.String,android.content.Intent,java.lang.String,android.os.IBinder,java.lang.String,int,int,android.app.ProfilerInfo,android.os.Bundle,int) throws android.os.RemoteException\",\"nonce\":\"7a4d44dfb1503fbcbdfa457984f63d38\",\"start_result\":0}\n",
+  "stderr": ""
+}

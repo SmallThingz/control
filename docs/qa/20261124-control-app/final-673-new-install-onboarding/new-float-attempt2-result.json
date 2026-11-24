@@ -1,0 +1,49 @@
+{
+  "task_id": 8818,
+  "uid": 10716,
+  "launch": {
+    "schema": 1,
+    "mode": "launch",
+    "uid": 0,
+    "bounds": "0 250 1220 2202",
+    "display": 0,
+    "windowing_mode": 5,
+    "launch_method": "public abstract int android.app.IActivityManager.startActivityAsUserWithFeature(android.app.IApplicationThread,java.lang.String,java.lang.String,android.content.Intent,java.lang.String,android.os.IBinder,java.lang.String,int,int,android.app.ProfilerInfo,android.os.Bundle,int) throws android.os.RemoteException",
+    "nonce": "7a4d44dfb1503fbcbdfa457984f63d38",
+    "start_result": 0
+  },
+  "image": "/data/local/tmp/control-qa-active-recovery-20261124/final-673-new-install-floating-v2/first-window.png",
+  "image_sha256": "d4afb5742013c5eadcafa02bf54a2b671540e3fe796b0bc008079295e69d3796",
+  "target_projection": {
+    "id": 8818,
+    "uid": 10716,
+    "activity_record": "75053386",
+    "pid": 25334,
+    "package": "app.smallthingz.control.uiqa.cloud",
+    "activity": "dev.aicore.app.phone.PhoneActivity",
+    "bounds": [
+      0,
+      250,
+      1220,
+      2202
+    ],
+    "content_px": [
+      1220,
+      1952
+    ],
+    "content_dp": [
+      421,
+      673
+    ],
+    "density_dpi": 464,
+    "rotation": 0,
+    "windowing_mode": "freeform",
+    "launch_uid": 0,
+    "launch_package": "com.android.shell",
+    "intent_flags": "0x18000000",
+    "resumed": true,
+    "visible": true,
+    "finishing": false,
+    "source_projection": "QA-only identity/geometry; raw block, locale, data paths and binder pointers omitted."
+  }
+}

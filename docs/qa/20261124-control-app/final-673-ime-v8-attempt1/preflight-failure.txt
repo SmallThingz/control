@@ -1,0 +1,15 @@
+Traceback (most recent call last):
+  File "<string>", line 31, in <module>
+    before=q.snapshot(app_sha);save('before.json',before)
+  File "/data/local/tmp/control-qa-active-recovery-20261124/qa_recovery.py", line 174, in snapshot
+    qa = package_snapshot(QA)
+  File "/data/local/tmp/control-qa-active-recovery-20261124/qa_recovery.py", line 87, in package_snapshot
+    uid = package_uid(command("/system/bin/cmd", "package", "list", "packages", "-U",
+                              "--user", "0", package), package)
+  File "/data/local/tmp/control-qa-active-recovery-20261124/qa_recovery.py", line 50, in package_uid
+    require(len(values) == 1 and int(values[0]) >= 10000, "package_uid_unresolved")
+    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/data/local/tmp/control-qa-active-recovery-20261124/qa_recovery.py", line 32, in require
+    raise Failure(code)
+qa_recovery.Failure: package_uid_unresolved
+

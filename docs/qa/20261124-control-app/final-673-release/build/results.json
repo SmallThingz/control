@@ -1,0 +1,47 @@
+[
+  {
+    "name": "qa",
+    "argv": [
+      "./gradlew",
+      "--offline",
+      "--no-daemon",
+      "-Dandroid.builder.sdkDownload=false",
+      "-Pkotlin.compiler.execution.strategy=in-process",
+      "-PrcOpenAiRuntimeBundle=/mnt/downloads/dev/ai/control/.tmp/control-rd-834ad/build.XBw2BS/openai",
+      "-PrcCloudflareRuntimeBundle=/mnt/downloads/dev/ai/control/.tmp/control-rd-834ad/build.XBw2BS/cloudflare",
+      "-PrcUiQaInstrumentation=true",
+      "-PrcUiQaRunner=physical",
+      ":app:lintUiQa",
+      ":app:generateUiQaLintReportModel",
+      ":app:generateUiQaAndroidTestLintModel",
+      ":app:compileUiQaAndroidTestJavaWithJavac",
+      ":app:assembleUiQa"
+    ],
+    "cwd": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd",
+    "started": "2026-11-24T17:10:52.834042+00:00",
+    "log": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/build-67361ac/logs/qa.log",
+    "exit_code": 0,
+    "finished": "2026-11-24T17:35:19.171024+00:00",
+    "log_sha256": "91c132da0cf44213e62fc3ddb47928e4cd73698d01569305cf63293808885c3b"
+  },
+  {
+    "name": "release",
+    "argv": [
+      "./gradlew",
+      "--offline",
+      "--no-daemon",
+      "-Dandroid.builder.sdkDownload=false",
+      "-Pkotlin.compiler.execution.strategy=in-process",
+      "-PrcOpenAiRuntimeBundle=/mnt/downloads/dev/ai/control/.tmp/control-rd-834ad/build.XBw2BS/openai",
+      "-PrcCloudflareRuntimeBundle=/mnt/downloads/dev/ai/control/.tmp/control-rd-834ad/build.XBw2BS/cloudflare",
+      ":app:lintRelease",
+      ":app:assembleRelease"
+    ],
+    "cwd": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd",
+    "started": "2026-11-24T17:35:19.343539+00:00",
+    "log": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/build-67361ac/logs/release.log",
+    "exit_code": 0,
+    "finished": "2026-11-24T17:42:59.354417+00:00",
+    "log_sha256": "f67c37bcd4993cb5f714be702062585585530ff65d5f4f6adb2cd8c2689155da"
+  }
+]

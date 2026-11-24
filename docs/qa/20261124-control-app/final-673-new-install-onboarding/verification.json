@@ -1,0 +1,134 @@
+{
+  "schema": 1,
+  "source_files": {
+    "final-673-clean-install-v1/after.json": {
+      "bytes": 1086,
+      "sha256": "f53ba6fa0838164a3a9abba7bfc7a80cc3e38fb69acaec430573fa608fd33790"
+    },
+    "final-673-clean-install-v1/before.json": {
+      "bytes": 593,
+      "sha256": "943b407adab35d95ae583fbe3ced70d2f0a2ee4fc5272eb253017855ef1a7dd8"
+    },
+    "final-673-clean-install-v1/install.json": {
+      "bytes": 62,
+      "sha256": "f532f6f6b06499a93b842c83a0e4b62782dc34d1604bee154d9ca0478f46f532"
+    },
+    "final-673-clean-install-v1/summary.json": {
+      "bytes": 406,
+      "sha256": "6af4fccbdfcb878d55b4b9c8cd4886ca8ecea18fe1eb25e6cdc8182255fe95a3"
+    },
+    "final-673-new-install-floating-v1/before-tasks.json": {
+      "bytes": 3,
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
+    },
+    "final-673-new-install-floating-v1/before.json": {
+      "bytes": 1086,
+      "sha256": "29db9d226c58b2333f2227d7a19addb56945542e89d1c08942b29130b400de1a"
+    },
+    "final-673-new-install-floating-v1/invocation.json": {
+      "bytes": 586,
+      "sha256": "438e4885c9db50543336a50c8c61aa9867971f2d027af8a95a7a0e373603b133"
+    },
+    "final-673-new-install-floating-v1/preflight.json": {
+      "bytes": 200,
+      "sha256": "300211c7ab7bf233c75c57102d1f7d6f54c9a766ec3e1f2290c0cb87d03c15f4"
+    },
+    "final-673-new-install-floating-v1/probe.json": {
+      "bytes": 565,
+      "sha256": "d49b18c14a851291882f8bbd5a70acf78e70ff30298d4e2e20423f44536d3f5e"
+    },
+    "final-673-new-install-floating-v2/before-tasks.json": {
+      "bytes": 3,
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
+    },
+    "final-673-new-install-floating-v2/before.json": {
+      "bytes": 1086,
+      "sha256": "5bf5d377d87ca733ce0a0290bbf192ee7ed28675aa15f1c6098891feb2781661"
+    },
+    "final-673-new-install-floating-v2/first-window.png.receipt.json": {
+      "bytes": 251,
+      "sha256": "6383c0595355fd63bc56cb33c6b11a247c15cf3f5b47d500cbe17b29653ceeef"
+    },
+    "final-673-new-install-floating-v2/invocation.json": {
+      "bytes": 582,
+      "sha256": "900fa1e07551b738e4acda5ddd46150bd771a3d2c0530306ef73588266ae98c2"
+    },
+    "final-673-new-install-floating-v2/launch.json": {
+      "bytes": 564,
+      "sha256": "7ae3400c6941117abc6f056da079949fb1d25b9c126ffa57fa22709f722adfb9"
+    },
+    "final-673-new-install-floating-v2/new-task.json": {
+      "bytes": 6054,
+      "sha256": "7ece3b42c1cd1730760a2e8f3905374d77eea44a8de7befa32da9c2a010d0c54"
+    },
+    "final-673-new-install-floating-v2/preflight.json": {
+      "bytes": 200,
+      "sha256": "4145104f2446166cebcdbf1a45d0df36437a79761d2c45d8b6076f50136c1ffb"
+    },
+    "final-673-new-install-floating-v2/probe.json": {
+      "bytes": 563,
+      "sha256": "4e15d9883acf7c297b33ce436d249c63d8b54067e14ec93411efbf51afc64847"
+    },
+    "final-673-new-install-floating-v2/settled-window.png.receipt.json": {
+      "bytes": 253,
+      "sha256": "1392d6d6c2474e946428f8541725f4f026fbc8a3aff8ef3fda09e5d835f0cd2b"
+    },
+    "ime-v8-attempt1-preflight-failure.txt": {
+      "bytes": 952,
+      "sha256": "069fe12a85cc25f84486bcb571265d0b9e9aa8e1681f6d736857d7ee397e559b"
+    },
+    "new-float-attempt1-rotation-guard.txt": {
+      "bytes": 483,
+      "sha256": "6193b0d61fd57b3ad532558c8e63215a515dfbff3a84d66972f584da0fb7ad6c"
+    },
+    "new-float-attempt2-result.txt": {
+      "bytes": 2072,
+      "sha256": "58916aea8a3521fcbda2b3398f225941259bc9091c8f6991f20b618e693f42b0"
+    },
+    "package-absence.txt": {
+      "bytes": 489,
+      "sha256": "6bbb2628ae437b15fc85d1d9a3e3a9f9afe495e43020b561210a18d5491a24ed"
+    },
+    "package-data-absence.txt": {
+      "bytes": 1095,
+      "sha256": "0deed0a29ab3522fb9f34e0df88f5dfd09ff56df6cef0db937942d7561354c8a"
+    },
+    "settled-reader-attempt1-error.txt": {
+      "bytes": 395,
+      "sha256": "ab3d88bcb321e0d2f3ba63d503491602caed29160b6648393c554b148276e9e8"
+    },
+    "settled-reader-attempt2-result.txt": {
+      "bytes": 1412,
+      "sha256": "179684705da2ee6f9f3e7de9d99b1f011b939fdd39a25922fd006d0caf13cd98"
+    }
+  },
+  "phone_json_records": 18,
+  "terminal_transcripts": 7,
+  "reproduced_checks": {
+    "preinstall_package_and_data_absent": true,
+    "install_exit_zero_success": true,
+    "new_uid_10716": true,
+    "new_qa_files_empty": true,
+    "qa_service_absent": true,
+    "production_point_samples_equal": true,
+    "listeners_point_samples_equal": true,
+    "exact_apk_matches_install_summary_and_snapshots": true,
+    "probe_did_not_launch": true,
+    "v2_launch_nonce_and_owned_target_bound": true,
+    "settled_same_task_activity_pid_uid": true,
+    "ime_failure_953_byte_original_equals_952_byte_retrieval_plus_newline": true
+  },
+  "install_after_sample_utc": "2026-11-24T18:19:18.134000+00:00",
+  "retrieval_envelope_coordinator_report": {
+    "sha256": "706f0c0c8e6d23ef3e76c0900c854a8dfc27e29b0ec3b4857e078dd317dd31a9",
+    "bytes": 16111,
+    "exact_verification_reported_by": "coordinator",
+    "envelope_bytes_not_supplied_in_this_directory": true
+  },
+  "limits": [
+    "No screenshots copied or viewed by archivist. Visual observations attributed to root.",
+    "No exact installer argv or cleanup rejection transcript supplied.",
+    "No package-removal or geometry-change cause established.",
+    "Point samples do not establish continuous isolation; no new-epoch functional/IME/performance/recovery pass."
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "qa_absent": true,
+  "qa_data_absent": true,
+  "production_canonical_sha256": "e5ba11e6a3c11b916d860d0ae82c062eb969489385944c0a3f6eece83eedf0ac",
+  "listeners_canonical_sha256": "d02a885620370ce9ed7344145746e7d203b6f7247b1b0aca86d124abe093206c"
+}

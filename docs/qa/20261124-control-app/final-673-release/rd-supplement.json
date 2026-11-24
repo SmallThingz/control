@@ -1,0 +1,33 @@
+{
+  "captured_at": "2026-11-24T18:16:38.572065+00:00",
+  "files": {
+    "build/release.log": {
+      "source": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/build-67361ac/logs/release.log",
+      "bytes": 12026,
+      "sha256": "f67c37bcd4993cb5f714be702062585585530ff65d5f4f6adb2cd8c2689155da",
+      "read_stable": true,
+      "gzip_sha256": "25782be022b794ecc77068a9df17c55f58eb9fb12654a332c6d057ced51ed153"
+    },
+    "build/lint-results-release.xml": {
+      "source": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/app/build/reports/lint-results-release.xml",
+      "bytes": 160479,
+      "sha256": "3cc5c35e84cbe801c54c7bb8d4426c1561fcf5200e9c65d4fa28df46c79fb26c",
+      "read_stable": true,
+      "gzip_sha256": "3610b189c49c7d2147429d272b65c79cb234104cfdf9192a0fbde764aa732e69"
+    }
+  },
+  "artifacts": {
+    "control-arm64-v8a.apk": {
+      "source": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/artifacts/release-67361ac/control-arm64-v8a.apk",
+      "bytes": 34490539,
+      "sha256": "d9ed757dc6097fb1773cde825a2f3d852b50e7c7b2f0e767caf01caa83bc3da7",
+      "stat_stable_during_hash": true
+    },
+    "control-arm64-v8a-mapping.txt.gz": {
+      "source": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/artifacts/release-67361ac/control-arm64-v8a-mapping.txt.gz",
+      "bytes": 1512871,
+      "sha256": "07864a17427ca18a06f9fda66ca5269efe0cd4e51a2e956cdaf6aaa3f31f724e",
+      "stat_stable_during_hash": true
+    }
+  }
+}
