@@ -1,0 +1,92 @@
+E4: ONE DIAGNOSTIC ATTEMPT — actual physical qualification remains pending.
+
+Use the existing finalized packet .tmp/control-frame-correlation-e4 (dfcb065).
+Signed APK SHA256 f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e.
+Planck root_wrapper SHA256 e362e55762d065c4876ad6047c232b71106f2d5b0302753508f1abb71c361694.
+Source: e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9; library: e17bec64e38a2d4f1758f993dc1199a57b321a1a.
+No new driver copy or namespace is needed. Preserve this historical 107 packet.
+Attempt: diagnostic-frame-e4-f233-01. Fresh inputs child:
+  .tmp/control-frame-correlation-e4/inputs-01
+Expected raw path in generator output and driver:
+  .tmp/control-frame-correlation-e4/raw/diagnostic-frame-e4-f233-01.txt
+Use the namespace-aligned generator; the extra -e4-f233 directory is incorrect.
+This instruction file supplies no physical attestation or admission authorization.
+
+1. Root supplies actual candidate installation identity and existing qualification
+   evidence for onboarding, geometry and IME, tied to its boot/UID/fixture and new
+   plan/interface. Keep qualification pending until those facts are established;
+   a recovered build alone is not physical qualification. No default-true checks.
+   Use the fresh attempt above, one invocation, diagnostic_only:true,
+   campaign_acceptance:false, and the normal fresh wrapper admission. No campaign
+   slot, whole-phone-idle condition or additional qualification category is added.
+   Busy phone/passive video remain allowed under the owned-window conflict guard.
+
+2. Stage the existing reviewed e4 driver, capture.py, frame-correlation.pbtxt, pinned
+   Planck wrapper, adapter/recovery, observer/helper and actual bound JSON inputs.
+   Root uses ../control-frame-correlation-e4/PLAN.txt CLI flags with actual paths/hashes: first
+   file-only `check`, then exactly one `run` with --output-parent, --evidence-dir
+   and --trace-dir pointing to new/nonoverlapping owned attempt locations.
+   Record CLI stdout, stderr and exit as diagnostic-cli.stdout.json,
+   diagnostic-cli.stderr.txt and diagnostic-cli.exit.json, including nonzero exit.
+   No extra preflight run is required by these instructions. The original guard
+   remains immediately before trace start; original freshness remains before
+   instrumentation. Run the full unchanged workload with no timeout/watchdog.
+   Trace alone remains 15s/16MiB; it may expire before useful workload overlap.
+   Finally closes only the owned named session. Do not retry an unknown attempt.
+
+3. Preserve all produced output on CM, including failures/partial files. Obtain
+   the exact QA recorder directory/session from this attempt's perf_output_created
+   /perf_session evidence, not a newest-directory search. Retain records.jsonl,
+   summary.json and workload.json unchanged, even when incomplete or failing.
+   The existing workload also exports home.png/settings.png as gzip/base64 chunks
+   inside adapter stdout.txt. Keep BOTH PNG files and the full raw stdout.txt on
+   CM; do not transfer that transcript as if it contained only text metadata.
+   Its hash/byte count and terminal/retention state remain in orchestration.json.
+   This changes neither the workload nor its original evidence on CM.
+
+4. Private CM -> analysis transfer allowlist (exact files, only if produced):
+   TRACE_DIR: trace.pftrace, capture.pbtxt, capture-receipt.json, start.log,
+     status.log, stop.log.
+   EXACT_QA_SESSION: records.jsonl, summary.json, workload.json.
+   ADAPTER_ATTEMPT: run-interface.json, preflight.json, probe.json, launch.json,
+     orchestration.json. Exclude stdout.txt, including compressed image chunks.
+   EVIDENCE_DIR: before.json, before-checks.json, admission.json, run-interface.json,
+     guard.json, guard-preservation.json, adapter-receipt.json, after.json,
+     preservation.json, outer-receipt.json, diagnostic-receipt.json.
+   BINDINGS: this attempt's plan/interface/admission/qualification JSON, fixture
+     metadata and referenced non-image qualification/ownership evidence receipts.
+     Keep qualification images/UI dumps and unrelated user data on CM.
+   CLI: diagnostic-cli.stdout.json, diagnostic-cli.stderr.txt,
+     diagnostic-cli.exit.json. These are the driver's result, not adapter stdout.
+   HANDOFF: transfer-manifest.json, ownership-evidence.json, reader-inputs.json.
+   Keep namespace directories so repeated receipt basenames do not collide.
+   No directory-wide archive. Global compositor/process metadata stays private;
+   process metadata follows session ftrace PIDs, not QA-only. Do not post raw data.
+   Root records exact source/destination, bytes and SHA256 for transferred files,
+   original transcript hash, and absent/partial evidence in transfer-manifest.json;
+   receiver verifies bytes/hashes. Do not manufacture missing files or completeness.
+
+5. Kuhn reader handoff (current profile: 45a5faf, analyze.py SHA256
+   03e9eee26ee5746f6f685f9cfa59fe0c892cb42867200abc9019738e54a0ae31):
+   reader-inputs.json follows ../control-frame-correlation-analysis/inputs.pending.json.
+   Six path/hash bindings: processor (existing v49.0 ELF on analysis host),
+   trace (trace.pftrace), records (records.jsonl), summary (summary.json),
+   capture_receipt (capture-receipt.json), ownership_evidence (ownership-evidence.json).
+   Keep trace.pftrace's basename: capture_receipt.files binds its exact bytes/hash.
+   Workload/orchestration/qualification/transfer receipts support provenance and
+   retained failures; they do not replace any of those six inputs.
+   Ownership uses actual PID, UID, both recorder process-start clocks, recorder
+   window_id, trace UPID/start_ts, and reviewed layer/lifetime evidence. Bind exact
+   trace/records hashes and selection; set root_reviewed only after actual review.
+   Missing birth or ambiguous ownership stays unknown; a name match is insufficient.
+   Ownership, producer coverage and clock brackets are post-capture analysis, not
+   extra pre-capture policy gates. Do not fill unavailable trace facts in advance.
+
+   Transfer the original trace intact: Kuhn extracts process.machine_id, explicit
+   trace_time_clock_id metadata, all clock snapshot rows with snapshot/machine IDs,
+   stats and bounds. No prefiltering, guessed clock offset or new clock capture.
+   The updated reader retains paired-anchor projections with unknown error bounds
+   and inconclusive temporal qualification, even for equal offsets. Its deliberate
+   exit2 is diagnostic/inconclusive, not an execution pass or campaign verdict.
+   Preserve predecessor failures and strict loss/acceptance gates. No deduplication,
+   zero-drop waiver or campaign2 start follows from this separate diagnostic.
