@@ -11,6 +11,13 @@ the device target. Only the coordinator operates the phone.
 
 The new exact app freeze is **`e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9`**,
 with library **`e17bec64e38a2d4f1758f993dc1199a57b321a1a`** unchanged.
+
+The current e4 checkpoint has a **built, signed and audited release, undeployed**;
+**accepted exact-QA offline identity proof**; **signed QA installed**; and
+**bounded Home fit only** as physical evidence. Full flows, IME, active recovery
+and performance remain open; production readiness is **unaccepted**. See the
+[current evidence and pending gates](qa/20261124-control-app/e4c20fb-home-visual/PENDING_GATES.md).
+
 Root reports P3 fixed by **`43c0363`** (separate Settings/provider-consent
 request-code ranges), P2 fixed by **`38c0ac4`** (recheck installations after
 tool collection), and **`e4c20fb`** preserving an empty active catalog without
@@ -49,12 +56,27 @@ The unsigned recovery APK is still
 **34,547,602 bytes**: the same bytes whose provisional transfer was paused at
 the failed-attempt checkpoint, now bound to the successful recovery's provenance.
 The failure's independently retained copy and failed outcome remain preserved.
-This public archive includes eleven selected RD receipts/logs plus handoff/lint;
-the full **231-member** packet and APK/mapping/JAR/source payload hashes remain
-RD producer bindings, not another local hash sweep. Its capture checkpoint has
-no signed QA or device action. Signing/install/release outcomes are outside this
-packet; physical flow, IME, performance, active recovery and production acceptance
-remain open.
+That small public recovery archive includes eleven selected RD receipts/logs plus
+handoff/lint. The full **231-member** packet and APK/mapping/JAR/source payload
+hashes are producer bindings in that packet; the separate offline proof below
+records independent verification of its actual inputs. The recovery capture
+checkpoint has no signed QA or device action. Later signing/install/release
+outcomes follow in separate packets; physical flow, IME, performance, active
+recovery and production acceptance remain open.
+
+The [completed e4 release](qa/20261124-control-app/e4c20fb-rd-release/README.md)
+build passes in **7m 51s**, exit **0**, with **150 lint warnings / zero errors**;
+signing and bounded audits pass, completed **20:33:11 UTC**. Signed release APK
+**`7243010c02afa6b52d95ebb3fcfb4e38b76f5f7ed248c67db2075e38e62ba11c`**,
+**34,490,539 bytes**, certificate **`7ec1120a…`**, remains **unpublished and
+undeployed**. These static release checks do not establish runtime acceptance.
+
+The [completed exact-e4 offline proof](qa/20261124-control-app/common-v8-e4c20fb-proof/replay-f23305fa/README.md)
+accepts **symbol/declaration identity** for signed QA **`f23305fa…`** against the
+common-v8 observer **`bf76b282…`**. Both baseline/candidate APK/DEX linkage checks
+have zero missing entries. The original baseline compiled-configuration gap and
+**five unverified hidden SDK methods** remain explicit. This is not invocation,
+reflection, device, physical-flow, active-recovery or performance acceptance.
 
 The later [signed e4 QA and inactive-update packet](qa/20261124-control-app/e4c20fb-qa-installed/README.md)
 records signed **`f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e`**,
@@ -67,9 +89,29 @@ identity/process/listener endpoint samples. This establishes the reported e4 QA
 installation; the public summary does not include raw before/after snapshots.
 Byte equality is not semantic migration acceptance; sample equality is not
 continuous isolation. **`runtime_recovery_established:false`** and
-**`production_ready:false`** remain explicit. Root reports two launcher guard gaps
-fixed but **not yet executed**. No owned physical-flow, IME or performance pass
-is established by the update or those launcher fixes.
+**`production_ready:false`** remain explicit. At that update checkpoint, root
+reported two launcher guard gaps fixed but not yet executed. The later Home v2
+launch below is actual launch evidence, not proof of all guard branches.
+
+The [actual Home v2 visual receipt](qa/20261124-control-app/e4c20fb-home-visual/README.md)
+records **exit 0**, drained output, new task **8831**, root Activity **167045163**,
+caller UID **0 / `com.android.shell`**, initially **freeform, size 1**. Fresh
+admission used portrait **1220 × 1952 / 464 dpi / rotation 0**, bounds
+**[0,250]–[1220,2202]**; matched physical frame **[0,250]–[854,1616]**, UID
+**10716**, PID **17791**. Root visually confirms readable, unclipped, unobscured
+Home controls; Settings is visible but **not reviewed**, and empty editors/IME
+are **not tested**. Preservation comparisons are collector-reported passing;
+`same_apk_reinstall:true` is an equality label, **not an installation action**.
+Image **`ab169303…`** stays phone-only; no first-frame timing claim is made.
+
+At **20:39:20 UTC**, the same task/Activity is **hidden, fullscreen, size 1**,
+with no matched QA input window. Root reports **no click, Back, resize, close or
+other owned UI action after launch**. Selected and active CM snapshots returned
+**unavailable**; their cause and the hidden-state change remain **unclassified**,
+without establishing a QA defect or identifying an actor. Root preserves the
+hidden state without relaunch and coordinated for other-owner context. This later state does
+not expand the initial Home fit into Settings, IME, full-flow or performance
+qualification.
 
 The completed **107/e17** artifacts, library ART measurements and manual Home
 observations below remain historical, with their original scopes. They do not
