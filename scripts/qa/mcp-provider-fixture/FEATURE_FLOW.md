@@ -30,7 +30,7 @@ files. Supply their actual staged directory with `--qa-scripts-dir`; the default
 works only when the repository's directory layout is preserved.
 
 Reviewed feature script SHA-256:
-`f398db79699f3b67695021c1b33ca3df426cdc8f868edc0e31420cb94d923d26`.
+`c95f3493e56c5df4d4073e9ac597d32c09d963d2ee9a7a9e3bd5cdbf1cebd486`.
 
 Pinned dependency hashes:
 
@@ -115,7 +115,10 @@ checked at baseline; only the selected provider is enabled/called/revoked.
 | `qa_provider_phase revoked` | Selected service inactive with metadata only and absent from active; call through the old route must definitively report provider_denied, provider_disabled or provider_changed. |
 | `qa_provider_phase finish` | Close only this MCP session after the full flow succeeds; retain private state as evidence. No app/task cleanup. |
 
-A queued job may still be pending on any receipt read. The script returns
+A job with outcome `queued`, `awaiting_approval` or `claimed` remains pending on
+any receipt read. In particular, `awaiting_approval` is not terminal: a subsequent
+invocation re-reads its saved job, and a coalesced pending approval receipt is
+accepted by `request-enable` without a second submission. The script returns
 `status:"pending_repeat_same_phase"`, `passed:false`, exit 0. Root invokes the
 **same phase** again; it reads the existing receipt and does not resubmit. A
 completed phase returns `already_complete` when repeated, which is cached phase

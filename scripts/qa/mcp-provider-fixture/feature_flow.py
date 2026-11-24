@@ -29,6 +29,7 @@ DESCRIPTIONS = {
 }
 PHASES = ("baseline", "request-enable", "resume-enable", "active", "call-status", "call-echo", "revoked", "finish")
 HEX32, HEX64 = re.compile(r"[0-9a-f]{32}"), re.compile(r"[0-9a-f]{64}")
+PENDING_OUTCOMES = frozenset(("queued", "awaiting_approval", "claimed"))
 STATE_MAX = 1024 * 1024
 ECHO = "QA 多言語 😀"
 
@@ -225,14 +226,14 @@ class Flow:
         need(operation["tool"] == tool and saved_arguments == arguments, "saved_operation_mismatch_no_replay")
         receipt = operation["receipt"]
         if submit_only:
-            need(receipt.get("outcome") in ("queued", "claimed"), "enable_not_pending_for_manual_approval")
+            need(receipt.get("outcome") in PENDING_OUTCOMES, "enable_not_pending_for_manual_approval")
             return receipt
-        if receipt.get("outcome") in ("queued", "claimed"):
+        if receipt.get("outcome") in PENDING_OUTCOMES:
             receipt = self.client.tool("job", {"op": "get", "id": operation["id"], "receipt_proof": operation["proof"]})
             need(isinstance(receipt, dict) and receipt.get("id") == operation["id"], "job_receipt_mismatch")
             operation["receipt"] = receipt
             self.store.save()
-        if receipt.get("outcome") in ("queued", "claimed"):
+        if receipt.get("outcome") in PENDING_OUTCOMES:
             raise Pending()
         need(receipt.get("outcome") == "completed", "job_terminal_not_completed_no_replay")
         return receipt
