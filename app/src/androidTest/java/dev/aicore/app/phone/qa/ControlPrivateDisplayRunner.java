@@ -9,6 +9,7 @@ import android.app.UiAutomation;
 import android.content.Intent;
 import android.hardware.display.DisplayManager;
 import android.os.Bundle;
+import android.os.Looper;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.Window;
@@ -33,6 +34,9 @@ public final class ControlPrivateDisplayRunner extends AndroidJUnitRunner {
     private boolean opened;
     private boolean finished;
     private volatile boolean poisoned;
+    private final Object poisonLock = new Object();
+    private String firstPoisonReason;
+    private long firstPoisonUptimeMs = -1;
     private volatile Activity resumed;
     private Bundle identity;
 
@@ -49,7 +53,7 @@ public final class ControlPrivateDisplayRunner extends AndroidJUnitRunner {
             stage = "androidx_on_create";
             super.onCreate(arguments);
         } catch (Throwable failure) {
-            poisoned = true;
+            poisonAndReport(stage, null);
             reportStartupFailure(stage, failure);
             if (failure instanceof Error) throw (Error) failure;
             throw new IllegalStateException("Control QA startup failed at " + stage, failure);
@@ -57,19 +61,90 @@ public final class ControlPrivateDisplayRunner extends AndroidJUnitRunner {
     }
 
     private void reportStartupFailure(String stage, Throwable failure) {
-        // No arguments, exception messages, stack traces or app contents in this receipt.
-        Bundle receipt = new Bundle();
-        receipt.putString("qa_phase", "startup_failed");
-        receipt.putString("qa_startup_stage", stage);
-        receipt.putString("qa_failure_class", failure.getClass().getName());
-        receipt.putBoolean("qa_identity_verified", identity != null);
-        receipt.putInt("owned_display", display.id());
-        // Platform Instrumentation.addResults does not call AndroidX Trace. Save the
-        // diagnostic before attempting AndroidJUnitRunner.sendStatus, which does.
-        try { addResults(receipt); }
-        catch (Throwable diagnosticFailure) { failure.addSuppressed(diagnosticFailure); }
-        try { sendStatus(-1, receipt); }
-        catch (Throwable diagnosticFailure) { failure.addSuppressed(diagnosticFailure); }
+        try {
+            // No arguments, exception messages, stack traces or app contents in this receipt.
+            Bundle receipt = new Bundle();
+            receipt.putString("qa_phase", "startup_failed");
+            receipt.putString("qa_startup_stage", stage);
+            receipt.putString("qa_failure_class", failure.getClass().getName());
+            receipt.putBoolean("qa_identity_verified", identity != null);
+            receipt.putInt("owned_display", display.id());
+            // Platform Instrumentation.addResults does not call AndroidX Trace. Save the
+            // diagnostic before attempting AndroidJUnitRunner.sendStatus, which does.
+            try { addResults(receipt); } catch (Throwable ignored) { }
+            try { sendStatus(-1, receipt); } catch (Throwable ignored) { }
+        } catch (Throwable ignored) {
+            // Even receipt construction must not replace the original startup failure.
+        }
+    }
+
+    /** Preserve the original poison sites; diagnostics cannot authorize, repair, or throw.
+     * Display fields are observations after failure, not an atomic re-evaluation of its guard.
+     */
+    private void poisonAndReport(String reason, Activity activity) {
+        try {
+            Bundle receipt;
+            synchronized (poisonLock) {
+                boolean previouslyPoisoned = poisoned;
+                poisoned = true;
+                if (!previouslyPoisoned) {
+                    firstPoisonReason = reason;
+                    firstPoisonUptimeMs = SystemClock.uptimeMillis();
+                }
+                receipt = new Bundle();
+                receipt.putBoolean("qa_poisoned_before_failure", previouslyPoisoned);
+                receipt.putBoolean("qa_first_poison_recorded", firstPoisonReason != null && firstPoisonUptimeMs >= 0);
+                receipt.putString("qa_first_poison_reason", firstPoisonReason);
+                receipt.putLong("qa_first_poison_uptime_ms", firstPoisonUptimeMs);
+            }
+            receipt.putString("qa_phase", "admission_failure_diagnostic");
+            receipt.putString("qa_failure_stage", reason);
+            receipt.putLong("qa_failure_observed_uptime_ms", SystemClock.uptimeMillis());
+            display.appendHandleDiagnostics(receipt);
+            receipt.putBoolean("qa_activity_present", activity != null);
+            if (activity != null) {
+                receipt.putBoolean("qa_task_read_complete", false);
+                try {
+                    receipt.putInt("qa_task_id", activity.getTaskId());
+                    receipt.putBoolean("qa_task_read_complete", true);
+                } catch (Throwable ignored) { }
+                receipt.putBoolean("qa_activity_display_read_complete", false);
+                try {
+                    display.appendDisplayDiagnostics(receipt, "qa_activity_display", activity.getDisplay());
+                } catch (Throwable ignored) { }
+                receipt.putBoolean("qa_decor_read_complete", false);
+                try {
+                    Window window = activity.getWindow();
+                    View decor = window == null ? null : window.peekDecorView();
+                    receipt.putBoolean("qa_decor_present", decor != null);
+                    if (decor != null) {
+                        receipt.putBoolean("qa_decor_attached", decor.isAttachedToWindow());
+                        receipt.putBoolean("qa_decor_display_read_complete", false);
+                        display.appendDisplayDiagnostics(receipt, "qa_decor_display", decor.getDisplay());
+                        if (Looper.myLooper() == Looper.getMainLooper()) {
+                            AdmissionRecord owner = windowOwners.get(decor);
+                            receipt.putBoolean("qa_decor_owner_record_present", owner != null);
+                            if (owner != null) receipt.putInt("qa_decor_owner_generation", owner.generation);
+                        }
+                    }
+                    receipt.putBoolean("qa_decor_read_complete", true);
+                } catch (Throwable ignored) { }
+                // Never marshal to main during a failure, or inspect its identity map off-thread.
+                receipt.putBoolean("qa_generation_read_complete", false);
+                if (Looper.myLooper() == Looper.getMainLooper()) {
+                    AdmissionRecord record = admission.get(activity);
+                    receipt.putBoolean("qa_admission_record_present", record != null);
+                    // A create-display rejection precedes admission. Do not invent its generation;
+                    // the preserved decor's previous owner, when present, is reported separately.
+                    if (record != null) receipt.putInt("qa_window_generation", record.generation);
+                    receipt.putBoolean("qa_generation_read_complete", true);
+                }
+            }
+            try { addResults(receipt); } catch (Throwable ignored) { }
+            try { sendStatus(0, receipt); } catch (Throwable ignored) { }
+        } catch (Throwable ignored) {
+            poisoned = true;
+        }
     }
 
     @Override public UiAutomation getUiAutomation() {
@@ -86,10 +161,12 @@ public final class ControlPrivateDisplayRunner extends AndroidJUnitRunner {
     @Override public void callActivityOnCreate(Activity activity, Bundle state) {
         if (!isQaActivity(activity)) throw new IllegalStateException("Unexpected Activity in QA instrumentation");
         owned.add(activity); // Keep the handle even if creation or synchronous launch subsequently fails.
+        String stage = "create_display_admission";
         try {
             if (poisoned || !display.isOwned(activity.getDisplay())) {
                 throw new IllegalStateException("Activity creation outside admitted QA display");
             }
+            stage = "create_window_preparation";
             Window window = activity.getWindow();
             View priorDecor = window.peekDecorView();
             boolean preserved = priorDecor != null && priorDecor.isAttachedToWindow();
@@ -125,7 +202,9 @@ public final class ControlPrivateDisplayRunner extends AndroidJUnitRunner {
             record.prepared(preserved, window.getAttributes().flags, window.getAttributes().softInputMode,
                     SystemClock.uptimeMillis());
             phase(preserved ? "preserved_window_inherited_before_onCreate" : "prepared_before_onCreate", activity);
+            stage = "activity_on_create";
             super.callActivityOnCreate(activity, state);
+            stage = "create_window_verification";
             verifyWindow(activity);
             if (preserved) {
                 phase("preserved_window_verified_after_onCreate", activity);
@@ -133,7 +212,7 @@ public final class ControlPrivateDisplayRunner extends AndroidJUnitRunner {
                 observeFirstAttachment(activity);
             }
         } catch (RuntimeException failure) {
-            poisoned = true;
+            poisonAndReport(stage, activity);
             activity.finishAndRemoveTask();
             throw failure;
         }
@@ -155,7 +234,7 @@ public final class ControlPrivateDisplayRunner extends AndroidJUnitRunner {
                     verifyWindow(owner);
                     phase("first_attach", owner);
                 } catch (RuntimeException failure) {
-                    poisoned = true;
+                    poisonAndReport("first_attachment", owner);
                     if (owner != null) owner.finishAndRemoveTask();
                     throw failure;
                 }
@@ -179,7 +258,7 @@ public final class ControlPrivateDisplayRunner extends AndroidJUnitRunner {
             record.resumed(window.getDecorView().isAttachedToWindow(),
                     window.getAttributes().flags, window.getAttributes().softInputMode, SystemClock.uptimeMillis());
         } catch (RuntimeException failure) {
-            poisoned = true;
+            poisonAndReport("resume_record", activity);
             activity.finishAndRemoveTask();
             throw failure;
         }
@@ -212,7 +291,7 @@ public final class ControlPrivateDisplayRunner extends AndroidJUnitRunner {
                 windowOwners.remove(activity.getWindow().peekDecorView(), record);
             }
         } catch (RuntimeException failure) {
-            poisoned = true;
+            poisonAndReport("destroy_recreation", activity);
             if (record != null) record.retire();
             throw failure;
         }
@@ -237,7 +316,7 @@ public final class ControlPrivateDisplayRunner extends AndroidJUnitRunner {
         View decor = activity.getWindow().getDecorView();
         for (View root : WindowInspector.getGlobalWindowViews()) {
             if (root.isAttachedToWindow() && root.getWindowVisibility() == View.VISIBLE && root.isShown() && root != decor) {
-                poisoned = true;
+                poisonAndReport("additional_visible_window", activity);
                 throw new IllegalStateException("Unexpected additional window in Control QA process");
             }
         }
@@ -261,7 +340,7 @@ public final class ControlPrivateDisplayRunner extends AndroidJUnitRunner {
     private void verifyWindow(Activity activity) {
         if (poisoned || !isQaActivity(activity) || !admission.containsKey(activity)
                 || !display.isOwned(activity.getDisplay())) {
-            poisoned = true;
+            poisonAndReport("window_identity_guard", activity);
             if (isQaActivity(activity)) activity.finishAndRemoveTask();
             throw new IllegalStateException("Unadmitted QA window");
         }
@@ -278,7 +357,7 @@ public final class ControlPrivateDisplayRunner extends AndroidJUnitRunner {
                 throw new IllegalStateException("Preserved window detached during replacement");
             }
         } catch (RuntimeException failure) {
-            poisoned = true;
+            poisonAndReport("window_admission", activity);
             activity.finishAndRemoveTask();
             throw failure;
         }
@@ -336,7 +415,7 @@ public final class ControlPrivateDisplayRunner extends AndroidJUnitRunner {
             try {
                 display.open(this, getTargetContext(), Long.toString(SystemClock.elapsedRealtime()), 320);
             } catch (Throwable failure) {
-                poisoned = true;
+                poisonAndReport("display_allocation", null);
                 try { display.close(); } catch (Throwable cleanup) { failure.addSuppressed(cleanup); }
                 throw new IllegalStateException("Private display allocation failed", failure);
             }
@@ -378,7 +457,7 @@ public final class ControlPrivateDisplayRunner extends AndroidJUnitRunner {
             phase("launch_ready", null);
             return activity;
         } catch (Throwable failure) {
-            poisoned = true;
+            poisonAndReport("launch", null);
             try { finishOwnedActivities(); } catch (Throwable cleanup) { failure.addSuppressed(cleanup); }
             try { display.close(); } catch (Throwable cleanup) { failure.addSuppressed(cleanup); }
             throw new IllegalStateException("Owned Control Activity launch failed", failure);

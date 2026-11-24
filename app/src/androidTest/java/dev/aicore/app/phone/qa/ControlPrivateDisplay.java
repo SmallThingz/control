@@ -10,6 +10,7 @@ import android.hardware.display.VirtualDisplay;
 import android.media.Image;
 import android.media.ImageReader;
 import android.os.Build;
+import android.os.Bundle;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.Process;
@@ -105,6 +106,38 @@ final class ControlPrivateDisplay implements AutoCloseable {
                 || display.getDisplayId() != id || !name.equals(display.getName())) return false;
         int actual = display.getFlags();
         return (actual & REQUIRED_DISPLAY_FLAGS) == REQUIRED_DISPLAY_FLAGS && (actual & Display.FLAG_SECURE) == 0;
+    }
+
+    /** Failure-only observations, never an admission decision or a display-name receipt. */
+    void appendHandleDiagnostics(Bundle receipt) {
+        receipt.putInt("owned_display", id);
+        receipt.putBoolean("qa_handle_read_complete", false);
+        try {
+            VirtualDisplay handle = virtualDisplay;
+            receipt.putBoolean("qa_virtual_handle_present", handle != null);
+            appendDisplayDiagnostics(receipt, "qa_handle", handle == null ? null : handle.getDisplay());
+        } catch (Throwable ignored) {
+            // An unavailable diagnostic must not replace the admission failure.
+        }
+    }
+
+    void appendDisplayDiagnostics(Bundle receipt, String prefix, Display candidate) {
+        receipt.putBoolean(prefix + "_read_complete", false);
+        try {
+            receipt.putBoolean(prefix + "_present", candidate != null);
+            if (candidate != null) {
+                receipt.putInt(prefix + "_id", candidate.getDisplayId());
+                receipt.putBoolean(prefix + "_valid", candidate.isValid());
+                receipt.putBoolean(prefix + "_id_match", id > Display.DEFAULT_DISPLAY && candidate.getDisplayId() == id);
+                receipt.putBoolean(prefix + "_name_match", name != null && name.equals(candidate.getName()));
+                int actual = candidate.getFlags();
+                receipt.putBoolean(prefix + "_required_flags", (actual & REQUIRED_DISPLAY_FLAGS) == REQUIRED_DISPLAY_FLAGS);
+                receipt.putBoolean(prefix + "_secure_flag", (actual & Display.FLAG_SECURE) != 0);
+            }
+            receipt.putBoolean(prefix + "_read_complete", true);
+        } catch (Throwable ignored) {
+            // Keep partial fields explicitly incomplete; never emit raw names or exception text.
+        }
     }
 
     int id() { return id; }
