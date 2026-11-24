@@ -41,48 +41,53 @@ public final class ControlNormalAppFlowTest {
             empty(ui);
             ui.phase("normal_back_discard_restored_baseline");
 
-            draft(ui);
-            ui.recreate();
-            retained(ui);
-            ui.expectEnabled("rc_settings_apply", true);
-            ui.click("rc_settings_undo");
-            empty(ui);
-            ui.expectEnabled("rc_settings_apply", false);
-            ui.phase("normal_recreation_retained_draft");
-
-            // This batch neither grants overlay access nor posts requests. Only preferences change.
-            ui.expectChecked(REQUESTS, false);
-            boolean originalOverlay = ui.checked(OVERLAY);
-            ui.setChecked(REQUESTS, true);
-            ui.setChecked(OVERLAY, !originalOverlay);
-            ui.click("rc_settings_apply");
-            ui.home();
-            ui.relaunch();
-            ui.home(); // Also independently verifies onboarding completion survived a new Activity.
-            ui.settings();
-            ui.expectChecked(REQUESTS, true);
-            ui.expectChecked(OVERLAY, !originalOverlay);
-            empty(ui);
-            ui.expectEnabled("rc_settings_apply", false);
-            ui.phase("normal_preferences_persisted_across_activity_relaunch");
-
-            // Restore only through normal Apply. Never clear files/preferences to conceal a failure.
-            ui.setChecked(OVERLAY, originalOverlay);
-            ui.setChecked(REQUESTS, false);
-            ui.click("rc_settings_apply");
-            ui.home();
-            ui.relaunch();
-            ui.home();
-            ui.settings();
-            ui.expectChecked(REQUESTS, false);
-            ui.expectChecked(OVERLAY, originalOverlay);
-            empty(ui);
-            ui.expectEnabled("rc_settings_apply", false);
+            recreationAndPersistence(ui);
             ui.phase("normal_batch_completed");
         }
     }
 
+    /** Shared pending checks; callers establish their exact fixture preconditions first. */
+    static void recreationAndPersistence(ControlUiDriver ui) {
+        draft(ui);
+        ui.recreate();
+        retained(ui);
+        ui.expectEnabled("rc_settings_apply", true);
+        ui.click("rc_settings_undo");
+        empty(ui);
+        ui.expectEnabled("rc_settings_apply", false);
+        ui.phase("normal_recreation_retained_draft");
+
+        // This batch neither grants overlay access nor posts requests. Only preferences change.
+        ui.expectChecked(REQUESTS, false);
+        boolean originalOverlay = ui.checked(OVERLAY);
+        ui.setChecked(REQUESTS, true);
+        ui.setChecked(OVERLAY, !originalOverlay);
+        ui.click("rc_settings_apply");
+        ui.home();
+        ui.relaunch();
+        ui.home(); // Also independently verifies onboarding completion survived a new Activity.
+        ui.settings();
+        ui.expectChecked(REQUESTS, true);
+        ui.expectChecked(OVERLAY, !originalOverlay);
+        empty(ui);
+        ui.expectEnabled("rc_settings_apply", false);
+        ui.phase("normal_preferences_persisted_across_activity_relaunch");
+
+        // Restore only through normal Apply. Never clear files/preferences to conceal a failure.
+        ui.setChecked(OVERLAY, originalOverlay);
+        ui.setChecked(REQUESTS, false);
+        ui.click("rc_settings_apply");
+        ui.home();
+        ui.relaunch();
+        ui.home();
+        ui.settings();
+        ui.expectChecked(REQUESTS, false);
+        ui.expectChecked(OVERLAY, originalOverlay);
+        empty(ui);
+        ui.expectEnabled("rc_settings_apply", false);
+    }
+
     private static void draft(ControlUiDriver ui) { ui.edit(ID, DRAFT_ID); ui.edit(KEY, DRAFT_KEY); }
     private static void retained(ControlUiDriver ui) { ui.expectEditor(ID, DRAFT_ID); ui.expectEditor(KEY, DRAFT_KEY); }
-    private static void empty(ControlUiDriver ui) { ui.expectEditor(ID, ""); ui.expectEditor(KEY, ""); }
+    static void empty(ControlUiDriver ui) { ui.expectEditor(ID, ""); ui.expectEditor(KEY, ""); }
 }

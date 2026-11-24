@@ -17,10 +17,18 @@ run; this harness contains no performance benchmark.
 | Contract | `control-normal-app-v1` |
 | Initial smoke | mode `smoke`, class `dev.aicore.app.phone.qa.ControlAdmissionSmokeTest` |
 | Normal batch | mode `normal`, class `dev.aicore.app.phone.qa.ControlNormalAppFlowTest` |
+| Explicit post-onboarding pending checks | mode `normal-resume`, class `dev.aicore.app.phone.qa.ControlNormalAppResumeTest` |
 
 Each invocation accepts exactly one whole class and exactly the eight arguments
 shown below. No method subset, package/test-file selector, filter, shard, debug
 wait, or caller-supplied allowlist is admitted. Test analytics must be disabled.
+
+`normal-resume` requires completed onboarding, empty loaded ChatGPT fields,
+Apply disabled and the request preference false. It runs the pending recreation
+and persistence assertions without resetting data or silently skipping onboarding
+inside the original test. Its exact command, receipts and retained failure are
+in [PRESERVED_WINDOW_ADMISSION.md](PRESERVED_WINDOW_ADMISSION.md). Its pass is
+not a full normal-batch pass on the new revision.
 
 `ControlQaContract` reads only the installed public app/test APKs and package
 metadata. Before display allocation it verifies both supplied SHA-256 hashes,
@@ -43,8 +51,8 @@ the target; changing test source requires a new test APK hash.
    `-PrcUiQaInstrumentation=true` fails configuration. AGP generates one
    instrumentation entry per test APK from this selection. No custom androidTest
    manifest supplies an additional entry. Use the existing pinned Android
-   tunnel/toolchain inputs and root's in-process 4G, `--no-parallel`,
-   `--max-workers=2` build settings. Preserve logs and actual output paths.
+   tunnel/toolchain inputs. Preserve logs and actual output paths; historical
+   worker limits and build watchdogs are not current requirements.
 2. Sign app and test APKs compatibly with the same QA signer. The current
    `scripts/sign-preview.py` hardcodes release input paths; it does not select
    these artifacts. Root's signing workflow must explicitly use the uiQa APK,
@@ -164,9 +172,13 @@ Only the held display is released; recycled numeric IDs are not owned evidence.
 
 `ALT_FOCUSABLE_IM` and hidden IME state precede `PhoneActivity.onCreate`; creation,
 resume and submitted first-attachment parameters are checked. Every replacement
-Activity from recreation receives the same policy. Existing adjustment bits and
-application `FLAG_SECURE` behavior are retained. Tests allow one base Activity
-window only; the public in-process `WindowInspector` rejects additional visible
+Activity from recreation receives the same policy. A framework-preserved root
+requires a one-use identity transfer from a fully admitted, configuration-change
+destroyed Activity. Its submitted parameters must already be isolated; only the
+new wrapper is initialized before create, with no live-root repair. See the
+[admission state machine and host tests](PRESERVED_WINDOW_ADMISSION.md).
+Existing adjustment bits and application `FLAG_SECURE` are retained. Tests allow
+one base Activity window only; the public in-process `WindowInspector` rejects additional visible
 roots at checkpoints. That is a detection check, not a pre-show admission hook
 for arbitrary dialogs, which this batch never invokes.
 

@@ -28,6 +28,7 @@ public final class ControlPrivateDisplayRunner extends AndroidJUnitRunner {
     private final List<Activity> owned = new CopyOnWriteArrayList<>();
     // Main-thread only; the instrumentation thread queries through runOnMainSync.
     private final Map<Activity, AdmissionRecord> admission = new IdentityHashMap<>();
+    private final Map<View, AdmissionRecord> windowOwners = new IdentityHashMap<>();
     private final AtomicLong phaseSequence = new AtomicLong();
     private boolean opened;
     private boolean finished;
@@ -91,42 +92,78 @@ public final class ControlPrivateDisplayRunner extends AndroidJUnitRunner {
             }
             Window window = activity.getWindow();
             View priorDecor = window.peekDecorView();
-            if (priorDecor != null && priorDecor.isAttachedToWindow()) {
-                throw new IllegalStateException("QA window already attached before policy installation");
+            boolean preserved = priorDecor != null && priorDecor.isAttachedToWindow();
+            AdmissionRecord.AttachedWindow before = null;
+            AdmissionRecord record;
+            if (preserved) {
+                before = submittedWindow(activity, priorDecor);
+                record = AdmissionRecord.inherit(windowOwners.get(priorDecor), activity, window,
+                        before, SystemClock.uptimeMillis());
+                // AOSP builds a NEW PhoneWindow around the old decor. Its attributes
+                // have not been submitted yet. Never mutate the live root's parameters.
+                if (window.getAttributes() == priorDecor.getLayoutParams())
+                    throw new IllegalStateException("Replacement attributes already alias the submitted window");
+                windowOwners.put(priorDecor, record); // The one existing listener now observes this owner.
+            } else {
+                record = new AdmissionRecord(activity, window);
             }
-            // ActivityThread adds this window AFTER resume. Never repair these flags after launch.
+            admission.put(activity, record);
+            // Initial submission (or replacement-wrapper update) occurs AFTER resume.
+            // The live preserved root was checked above; unsafe live flags are never repaired.
             window.addFlags(WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM);
+            if (before != null) window.addFlags(before.flags & WindowManager.LayoutParams.FLAG_SECURE);
             window.clearFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE);
             window.setSoftInputMode((window.getAttributes().softInputMode
                     & ~WindowManager.LayoutParams.SOFT_INPUT_MASK_STATE)
                     | WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
-            AdmissionRecord record = new AdmissionRecord();
-            record.prepared(false, window.getAttributes().flags, window.getAttributes().softInputMode,
+            if (preserved) {
+                AdmissionRecord.AttachedWindow after = submittedWindow(activity, priorDecor);
+                record.requireAttached(after);
+                AdmissionRecord.requireUnchangedSubmission(before, after);
+            }
+            record.prepared(preserved, window.getAttributes().flags, window.getAttributes().softInputMode,
                     SystemClock.uptimeMillis());
-            admission.put(activity, record);
-            phase("prepared_before_onCreate", activity);
+            phase(preserved ? "preserved_window_inherited_before_onCreate" : "prepared_before_onCreate", activity);
+            super.callActivityOnCreate(activity, state);
+            verifyWindow(activity);
+            if (preserved) {
+                phase("preserved_window_verified_after_onCreate", activity);
+            } else {
+                observeFirstAttachment(activity);
+            }
         } catch (RuntimeException failure) {
             poisoned = true;
             activity.finishAndRemoveTask();
             throw failure;
         }
-        super.callActivityOnCreate(activity, state);
-        verifyWindow(activity);
-        activity.getWindow().getDecorView().addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+    }
+
+    private void observeFirstAttachment(Activity activity) {
+        View decor = activity.getWindow().getDecorView();
+        if (decor.isAttachedToWindow() || windowOwners.containsKey(decor))
+            throw new IllegalStateException("Unobserved or already owned first attachment");
+        windowOwners.put(decor, admission.get(activity));
+        decor.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
             @Override public void onViewAttachedToWindow(View view) {
+                AdmissionRecord record = windowOwners.get(view);
+                Activity owner = record == null ? null : (Activity) record.activity;
                 try {
-                    verifyWindow(activity);
+                    if (record == null) throw new IllegalStateException("Attachment without owned record");
                     // These are the decor's submitted window parameters, not just later Window attributes.
-                    WindowManager.LayoutParams params = (WindowManager.LayoutParams) view.getLayoutParams();
-                    admission.get(activity).attached(params.flags, params.softInputMode, SystemClock.uptimeMillis());
-                    phase("first_attach", activity);
+                    record.attached(submittedWindow(owner, view), SystemClock.uptimeMillis());
+                    verifyWindow(owner);
+                    phase("first_attach", owner);
                 } catch (RuntimeException failure) {
                     poisoned = true;
-                    activity.finishAndRemoveTask();
+                    if (owner != null) owner.finishAndRemoveTask();
                     throw failure;
                 }
             }
-            @Override public void onViewDetachedFromWindow(View view) { }
+            @Override public void onViewDetachedFromWindow(View view) {
+                AdmissionRecord record = windowOwners.remove(view);
+                if (record != null) record.detached();
+                view.removeOnAttachStateChangeListener(this);
+            }
         });
     }
 
@@ -146,7 +183,8 @@ public final class ControlPrivateDisplayRunner extends AndroidJUnitRunner {
             throw failure;
         }
         resumed = activity;
-        phase(firstResume ? "verified_before_window_add" : "verified_resume", activity);
+        phase(firstResume ? (record.inheritedAt >= 0 ? "preserved_window_verified_resume"
+                : "verified_before_window_add") : "verified_resume", activity);
     }
 
     @Override public void callActivityOnPause(Activity activity) {
@@ -156,7 +194,27 @@ public final class ControlPrivateDisplayRunner extends AndroidJUnitRunner {
 
     @Override public void callActivityOnDestroy(Activity activity) {
         if (resumed == activity) resumed = null;
-        super.callActivityOnDestroy(activity);
+        AdmissionRecord record = admission.get(activity);
+        boolean preserve = !poisoned && record != null
+                && activity.isChangingConfigurations() && !activity.isFinishing();
+        try {
+            if (preserve) assertAdmission(activity);
+            super.callActivityOnDestroy(activity);
+            if (preserve) {
+                verifyWindow(activity);
+                record.retireForRecreation(submittedWindow(activity, activity.getWindow().getDecorView()),
+                        activity.isDestroyed(), activity.isChangingConfigurations(), activity.isFinishing(),
+                        SystemClock.uptimeMillis());
+                phase("preserved_window_retired_for_recreation", activity);
+            } else if (record != null) {
+                record.retire();
+                windowOwners.remove(activity.getWindow().peekDecorView(), record);
+            }
+        } catch (RuntimeException failure) {
+            poisoned = true;
+            if (record != null) record.retire();
+            throw failure;
+        }
     }
 
     Activity launch() {
@@ -207,13 +265,34 @@ public final class ControlPrivateDisplayRunner extends AndroidJUnitRunner {
             throw new IllegalStateException("Unadmitted QA window");
         }
         try {
+            AdmissionRecord record = admission.get(activity);
+            record.requireOwner(activity, activity.getWindow());
             WindowManager.LayoutParams params = activity.getWindow().getAttributes();
-            AdmissionRecord.requireIsolated(params.flags, params.softInputMode);
+            record.requireWrapperPolicy(params.flags, params.softInputMode);
+            View decor = activity.getWindow().peekDecorView();
+            if (decor != null && decor.isAttachedToWindow()) {
+                if (windowOwners.get(decor) != record) throw new IllegalStateException("Wrong attached window owner");
+                record.requireAttached(submittedWindow(activity, decor));
+            } else if (record.inheritedAt >= 0) {
+                throw new IllegalStateException("Preserved window detached during replacement");
+            }
         } catch (RuntimeException failure) {
             poisoned = true;
             activity.finishAndRemoveTask();
             throw failure;
         }
+    }
+
+    private AdmissionRecord.AttachedWindow submittedWindow(Activity activity, View decor) {
+        if (decor != activity.getWindow().peekDecorView() || !decor.isAttachedToWindow()
+                || !display.isOwned(activity.getDisplay()) || !display.isOwned(decor.getDisplay())
+                || !(decor.getLayoutParams() instanceof WindowManager.LayoutParams))
+            throw new IllegalStateException("No attached base window on the owned display");
+        WindowManager.LayoutParams params = (WindowManager.LayoutParams) decor.getLayoutParams();
+        if (activity.getWindow().getAttributes().token != params.token)
+            throw new IllegalStateException("Replacement application token changed");
+        return new AdmissionRecord.AttachedWindow(decor, decor.getParent(), decor.getWindowToken(), params.token,
+                activity.getTaskId(), decor.getDisplay().getDisplayId(), params.flags, params.softInputMode);
     }
 
     /** Main thread only. The probe must reject a late flag fix even if the current flags look correct. */
@@ -234,6 +313,12 @@ public final class ControlPrivateDisplayRunner extends AndroidJUnitRunner {
             WindowManager.LayoutParams params = activity.getWindow().getAttributes();
             receipt.putInt("owned_window_flags", params.flags);
             receipt.putInt("owned_soft_input_mode", params.softInputMode);
+            AdmissionRecord record = admission.get(activity);
+            if (record != null) {
+                receipt.putInt("owned_window_generation", record.generation);
+                receipt.putLong("owned_first_attachment_uptime_ms", record.firstAttachedAt);
+                receipt.putLong("owned_inherited_uptime_ms", record.inheritedAt);
+            }
         }
         sendStatus(0, receipt);
     }
