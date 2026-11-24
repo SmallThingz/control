@@ -1,0 +1,65 @@
+{
+  "schema": "control-usb-e4-historical-fit-closure-followup-v1",
+  "basis": "Root operator report in this conversation; no new device observation or raw runtime receipt inspection by sidecar",
+  "manual_fit_record": {
+    "path": "manual-fit-final.json",
+    "sha256": "825c9057143ff12efabbdf976b8d6f0a9bf16568a2923242a4796ffdd272e24f",
+    "historical_point_evidence": true,
+    "unchanged": true
+  },
+  "closure": {
+    "task": 37023,
+    "action_reported": "One normal am stack remove",
+    "action_count": 1,
+    "exit_code_reported": 0,
+    "immediate_observation_preserved": {
+      "state": "STOPPING",
+      "finishing": false,
+      "visible": true,
+      "closure_established_at_this_observation": false
+    },
+    "later_observation_reported": {
+      "all_qa_absent": true,
+      "focus_restored_to": "Reverb",
+      "focus_task": 36490,
+      "production_unchanged": true
+    },
+    "observation_times": "Not supplied; sequence only, no fabricated timestamps"
+  },
+  "subsequent_private_normal_resume_reported": {
+    "result": "PASS",
+    "test_count": 1,
+    "duration_seconds": 2.447,
+    "external_checks_passed": 10,
+    "external_checks_total": 10,
+    "method_name": null,
+    "raw_result_artifact": null,
+    "scope": "Separate root-reported private normal resume result; no independent raw verification or additional qualification claim"
+  },
+  "new_controlled_run_geometry": {
+    "basis": "Root reports USB observer geometry now frozen; historical manual-fit tuple provides the geometry basis",
+    "width_px": 1000,
+    "height_px": 1600,
+    "density_dpi": 421,
+    "rotation": 0,
+    "display_id": 0,
+    "bounds": [
+      40,
+      300,
+      1040,
+      1900
+    ],
+    "requires_fresh_operation_admission": true,
+    "old_task_window_identity_reusable_as_live_admission": false
+  },
+  "current_input_admission": null,
+  "current_window_admission": null,
+  "instrumentation_admission": null,
+  "sidecar_actions": {
+    "device_actions": false,
+    "screenshots_copied": false,
+    "test_reruns": false,
+    "launch_helper_edits": false
+  },
+  "production_ready": false
+}

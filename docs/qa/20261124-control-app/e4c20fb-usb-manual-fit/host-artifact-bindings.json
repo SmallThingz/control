@@ -1,0 +1,186 @@
+{
+  "method": "Read-only DC host-file reads of seven named existing RD artifacts; no ADB or phone calls. Screenshots hashed on RD and never transferred.",
+  "artifacts": [
+    {
+      "name": "setup-later.png",
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/floating-launch-01/setup-later.png",
+      "bytes": 2377547,
+      "sha256": "01524bb11f95e09643192922355fc2fedfa656559f63506b553d91a13de3e659",
+      "mode": "0o600",
+      "png_pixels": [
+        1080,
+        2400
+      ],
+      "pixels_transferred": false
+    },
+    {
+      "name": "settings-open.png",
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/floating-launch-01/settings-open.png",
+      "bytes": 2082657,
+      "sha256": "8363574be510dd8932a527405ad0b0b8268b8c2e1b194166b1e8ee3bbd28aea2",
+      "mode": "0o600",
+      "png_pixels": [
+        1080,
+        2400
+      ],
+      "pixels_transferred": false
+    },
+    {
+      "name": "settings-scroll-01.png",
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/floating-launch-01/settings-scroll-01.png",
+      "bytes": 2355650,
+      "sha256": "65eb01931bc40b835e2f673fe8f3abe859f713991763804f1aad022980f8d315",
+      "mode": "0o600",
+      "png_pixels": [
+        1080,
+        2400
+      ],
+      "pixels_transferred": false
+    },
+    {
+      "name": "setup-later-projection.json",
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/floating-launch-01/setup-later-projection.json",
+      "bytes": 11614,
+      "sha256": "9a7c87a64e3540fceed905c61429ab24befdc0e05db9b9da3bfcbecd875d7f99",
+      "mode": "0o600",
+      "geometry": {
+        "logical_bounds": [
+          40,
+          300,
+          1040,
+          1900
+        ],
+        "window_frame": [
+          40,
+          300,
+          1040,
+          1900
+        ],
+        "input_frame": [
+          40,
+          300,
+          1040,
+          1900
+        ],
+        "density_dpi": 421,
+        "rotation": "ROTATION_0",
+        "windowing_mode": "freeform",
+        "window_display_id": 0,
+        "input_display_id": 0
+      },
+      "identity": {
+        "task": 37023,
+        "activity": "182488293",
+        "window": "17ce62a",
+        "uid": 11519,
+        "pid": 8466,
+        "provenance": "launchedFromUid=2000 launchedFromPackage=com.android.shell launchedFromFeature=null userId=0",
+        "root_of_task": true
+      },
+      "anchored_task_headers": [
+        "* Task{aa7f3ba #37023 type=standard A=11519:app.smallthingz.control.uiqa.cloud U=0 visible=true visibleRequested=true mode=freeform translucent=false sz=1}",
+        "* Task{aa7f3ba #37023 type=standard A=11519:app.smallthingz.control.uiqa.cloud U=0 visible=true visibleRequested=true mode=freeform translucent=false sz=1}"
+      ]
+    },
+    {
+      "name": "settings-open-projection.json",
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/floating-launch-01/settings-open-projection.json",
+      "bytes": 11614,
+      "sha256": "a893cc493ffd9b134ec3413eb91ffa040a3db96ebaee23013a5f3e8921865753",
+      "mode": "0o600",
+      "geometry": {
+        "logical_bounds": [
+          40,
+          300,
+          1040,
+          1900
+        ],
+        "window_frame": [
+          40,
+          300,
+          1040,
+          1900
+        ],
+        "input_frame": [
+          40,
+          300,
+          1040,
+          1900
+        ],
+        "density_dpi": 421,
+        "rotation": "ROTATION_0",
+        "windowing_mode": "freeform",
+        "window_display_id": 0,
+        "input_display_id": 0
+      },
+      "identity": {
+        "task": 37023,
+        "activity": "182488293",
+        "window": "17ce62a",
+        "uid": 11519,
+        "pid": 8466,
+        "provenance": "launchedFromUid=2000 launchedFromPackage=com.android.shell launchedFromFeature=null userId=0",
+        "root_of_task": true
+      },
+      "anchored_task_headers": [
+        "* Task{aa7f3ba #37023 type=standard A=11519:app.smallthingz.control.uiqa.cloud U=0 visible=true visibleRequested=true mode=freeform translucent=false sz=1}",
+        "* Task{aa7f3ba #37023 type=standard A=11519:app.smallthingz.control.uiqa.cloud U=0 visible=true visibleRequested=true mode=freeform translucent=false sz=1}"
+      ]
+    },
+    {
+      "name": "settings-scroll-01-projection.json",
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/floating-launch-01/settings-scroll-01-projection.json",
+      "bytes": 11614,
+      "sha256": "1d612f17b7ab81ab76cefe555e2a7fc064d75853484a905cdea2af19af85aadd",
+      "mode": "0o600",
+      "geometry": {
+        "logical_bounds": [
+          40,
+          300,
+          1040,
+          1900
+        ],
+        "window_frame": [
+          40,
+          300,
+          1040,
+          1900
+        ],
+        "input_frame": [
+          40,
+          300,
+          1040,
+          1900
+        ],
+        "density_dpi": 421,
+        "rotation": "ROTATION_0",
+        "windowing_mode": "freeform",
+        "window_display_id": 0,
+        "input_display_id": 0
+      },
+      "identity": {
+        "task": 37023,
+        "activity": "182488293",
+        "window": "17ce62a",
+        "uid": 11519,
+        "pid": 8466,
+        "provenance": "launchedFromUid=2000 launchedFromPackage=com.android.shell launchedFromFeature=null userId=0",
+        "root_of_task": true
+      },
+      "anchored_task_headers": [
+        "* Task{aa7f3ba #37023 type=standard A=11519:app.smallthingz.control.uiqa.cloud U=0 visible=true visibleRequested=true mode=freeform translucent=false sz=1}",
+        "* Task{aa7f3ba #37023 type=standard A=11519:app.smallthingz.control.uiqa.cloud U=0 visible=true visibleRequested=true mode=freeform translucent=false sz=1}"
+      ]
+    },
+    {
+      "name": "settings-ui-nodes-02.json",
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/floating-launch-01/settings-ui-nodes-02.json",
+      "bytes": 11867,
+      "sha256": "a86fd5337bf01ab01351b65ac31e9b4eba9f0566cf56a8f09f0e8a46026f4bc7",
+      "mode": "0o600",
+      "json_type": "list",
+      "json_keys": null,
+      "entry_count": 71
+    }
+  ]
+}
