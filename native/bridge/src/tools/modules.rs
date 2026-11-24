@@ -301,6 +301,11 @@ pub(super) fn discover_tool() -> Tool {
         }),
         &[],
     );
+    // Clients may prefill property defaults even when mode is absent.
+    schema.get_mut("properties").unwrap()["receipt_continuation"] = json!({
+        "type":"boolean",
+        "description":"Only with explicit mode. Defaults to true for queued discovery; omit without mode."
+    });
     schema.insert(
         "oneOf".into(),
         json!([
@@ -516,6 +521,29 @@ mod plugin_tests {
             call["tool"]["inputSchema"]["required"],
             json!(["provider", "route_ref", "tool"])
         );
+    }
+
+    #[test]
+    fn published_defaults_preserve_legacy_discovery() {
+        let tool = serde_json::to_value(discover_tool()).unwrap();
+        let properties = tool["inputSchema"]["properties"].as_object().unwrap();
+        for input in [
+            json!({}),
+            json!({"name":"apps"}),
+            json!({"name":"apps/call"}),
+            json!({"show_tools":true}),
+            json!({"name":"apps","show_tools":true}),
+            json!({"name":"apps","show_tools":false}),
+        ] {
+            let expected = discover(args(input.clone())).unwrap();
+            let mut filled = args(input);
+            for (name, schema) in properties {
+                if let Some(default) = schema.get("default") {
+                    filled.entry(name.clone()).or_insert_with(|| default.clone());
+                }
+            }
+            assert_eq!(discover(filled).unwrap(), expected);
+        }
     }
 
     #[test]
