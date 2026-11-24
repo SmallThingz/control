@@ -74,11 +74,11 @@ public final class ControlPhysicalRunner extends AndroidJUnitRunner {
                 identity.putString("qa_contract", "control-physical-floating-contract-v2");
             }
             if (ControlPhysicalContract.PerfMode.fromArgument(identity.getString("qa_mode")) != null)
-                ControlPhysicalContract.require("1220x1830@3".equals(arguments.getString(ControlPhysicalContract.GEOMETRY)),
+                ControlPhysicalContract.require(floating.geometry().equals(arguments.getString(ControlPhysicalContract.GEOMETRY)),
                         "Performance geometry differs from this fixed floating contract");
             for (ActivityManager.AppTask task : getTargetContext().getSystemService(ActivityManager.class).getAppTasks())
                 initialTasks.add(task.getTaskInfo().taskId);
-            identity.putString("physical_window_contract", "external-floating-fresh-v1");
+            identity.putString("physical_window_contract", FloatingReference.VERSION);
             identity.putString("physical_floating_reference", arguments.getString(FLOATING));
             identity.putString("physical_launch_scope", "external_new_task_fresh_instrumentation_process");
             stage = "physical_identity_status";
@@ -302,13 +302,13 @@ public final class ControlPhysicalRunner extends AndroidJUnitRunner {
             poisoned = true;
             throw new IllegalStateException("QA Activity is not an eligible physical IME window");
         }
+        android.graphics.Rect bounds = activity.getWindowManager().getCurrentWindowMetrics().getBounds();
         if (!activity.isInMultiWindowMode() || activity.isInPictureInPictureMode()
-                || activity.getDisplay().getRotation() != 3
-                || activity.getResources().getConfiguration().densityDpi != 464
-                || activity.getWindowManager().getCurrentWindowMetrics().getBounds().width() != 1220
-                || activity.getWindowManager().getCurrentWindowMetrics().getBounds().height() != 1830) {
+                || !floating.matchesGeometry(bounds.width(), bounds.height(),
+                    activity.getResources().getConfiguration().densityDpi, activity.getDisplay().getRotation())) {
             poisoned = true;
-            throw new IllegalStateException("Floating content must be 1220x1830 at 464dpi, rotation 3");
+            throw new IllegalStateException("Floating content differs from selected reference "
+                    + floating.geometry() + " at " + floating.densityDpi + "dpi");
         }
         // Origin and OEM scale require independent qualified-fixture evidence; no resize/flag repair.
     }
@@ -412,24 +412,34 @@ public final class ControlPhysicalRunner extends AndroidJUnitRunner {
     }
 
     static final class FloatingReference {
+        static final String VERSION = "external-floating-fresh-v2";
         final String nonce, referenceSha;
+        final int widthPx, heightPx, densityDpi, rotation;
         private FloatingReference(JSONObject o) throws Exception {
             Set<String> keys = new HashSet<>(Arrays.asList("version", "nonce", "reference_sha256",
                     "content_width_px", "content_height_px", "density_dpi", "rotation", "display_id"));
             Set<String> actual = new HashSet<>(); o.keys().forEachRemaining(actual::add);
-            check(actual.equals(keys) && "external-floating-fresh-v1".equals(o.get("version")), "Exact floating reference required");
+            check(actual.equals(keys) && VERSION.equals(o.get("version")), "Exact floating reference required");
             nonce = text(o, "nonce", "[0-9a-f]{32}"); referenceSha = text(o, "reference_sha256", "[0-9a-f]{64}");
-            exact(o, "content_width_px", 1220); exact(o, "content_height_px", 1830);
-            exact(o, "density_dpi", 464); exact(o, "rotation", 3); exact(o, "display_id", 0);
+            widthPx = integer(o, "content_width_px"); heightPx = integer(o, "content_height_px");
+            densityDpi = integer(o, "density_dpi"); rotation = integer(o, "rotation");
+            check(widthPx == 1220 && densityDpi == 464 && integer(o, "display_id") == 0
+                    && ((heightPx == 1952 && rotation == 0) || (heightPx == 1830 && rotation == 3)),
+                    "Only the two saved floating tuples are allowed; bind one before capture");
+        }
+        String geometry() { return widthPx + "x" + heightPx + "@" + rotation; }
+        boolean matchesGeometry(int width, int height, int density, int observedRotation) {
+            return width == widthPx && height == heightPx && density == densityDpi && observedRotation == rotation;
         }
         static FloatingReference parse(String raw) throws Exception {
             check(raw != null && raw.length() <= 4096, "Floating reference bound");
             return new FloatingReference(new JSONObject(raw));
         }
-        private static void exact(JSONObject o, String key, int expected) throws Exception {
+        private static int integer(JSONObject o, String key) throws Exception {
             Object v = o.get(key);
-            check((v instanceof Integer || v instanceof Long) && ((Number) v).longValue() == expected,
-                    "Unexpected " + key + "; this contract is fixed before capture");
+            check((v instanceof Integer || v instanceof Long) && ((Number) v).longValue() >= Integer.MIN_VALUE
+                    && ((Number) v).longValue() <= Integer.MAX_VALUE, "Exact integer required for " + key);
+            return ((Number) v).intValue();
         }
         private static String text(JSONObject o, String key, String regex) throws Exception {
             Object v = o.get(key); check(v instanceof String && ((String) v).matches(regex), "Invalid " + key); return (String) v;

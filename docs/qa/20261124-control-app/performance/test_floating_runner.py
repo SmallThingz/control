@@ -7,10 +7,10 @@ from check_floating_runner import check
 
 class FloatingReceiptTest(unittest.TestCase):
     def setUp(self):
-        self.ref = dict(version="external-floating-fresh-v1", nonce="a"*32, reference_sha256="b"*64,
+        self.ref = dict(version="external-floating-fresh-v2", nonce="a"*32, reference_sha256="b"*64,
                         content_width_px=1220, content_height_px=1830,
                         density_dpi=464, rotation=3, display_id=0)
-        common = dict(physical_window_contract="external-floating-fresh-v1", physical_floating_reference=json.dumps(self.ref))
+        common = dict(physical_window_contract="external-floating-fresh-v2", physical_floating_reference=json.dumps(self.ref))
         self.phases = [dict(common, qa_sequence="1", qa_phase="physical_float_launch_armed"),
                        dict(common, qa_sequence="2", qa_phase="physical_float_before_visible",
                             physical_owned_task_id="9000", physical_observed_logical_bounds="100 200 1320 2030",
@@ -29,6 +29,16 @@ class FloatingReceiptTest(unittest.TestCase):
     def report(self): return check(self.ref, self.phases, self.final, self.external)
     def rejected(self): self.assertEqual("incomplete_or_failed", self.report()["recorded_contract"])
 
+    def portrait_receipts(self):
+        self.ref.update(content_height_px=1952, rotation=0)
+        for phase in self.phases:
+            phase["physical_floating_reference"] = json.dumps(self.ref)
+        self.phases[1].update(physical_observed_logical_bounds="100 200 1320 2152", physical_observed_rotation="0")
+        # Explicit synthetic visual observations, not a derived phone placement.
+        for visual in (self.external["expected_visual"], self.external["first_app_frame"]):
+            visual.update(logical_bounds=[100,200,1320,2152], physical_bounds=[10,20,706,1133])
+        self.external["first_app_frame"]["rotation"] = 0
+
     def test_consistent_receipts_never_claim_qualification(self):
         r = self.report(); self.assertEqual([], r["issues"])
         self.assertFalse(r["physical_performance_acceptance"])
@@ -38,7 +48,50 @@ class FloatingReceiptTest(unittest.TestCase):
         self.external["fresh_process_verified"] = False; self.rejected()
 
     def test_retained_process_contract_not_reinterpreted(self):
-        self.ref["version"] = "external-floating-v1"; self.rejected()
+        for version in ("external-floating-v1", "external-floating-fresh-v1"):
+            with self.subTest(version=version):
+                self.ref["version"] = version
+                for phase in self.phases:
+                    phase.update(physical_window_contract=version, physical_floating_reference=json.dumps(self.ref))
+                self.assertIn("wrong reference version", self.report()["issues"])
+
+    def test_portrait_receipts_are_consistent_but_not_qualification(self):
+        self.portrait_receipts()
+        r = self.report(); self.assertEqual([], r["issues"])
+        self.assertEqual("insufficient", r["qualification"])
+        self.assertFalse(r["physical_performance_acceptance"])
+
+    def test_invalid_or_coerced_selected_tuple_rejected_even_with_consistent_receipts(self):
+        for height, rotation in ((1952, 3), (1830, 0), (1952, 1), (1830, 2), (1952, False), (1830, 3.0)):
+            with self.subTest(height=height, rotation=rotation):
+                self.setUp()
+                self.ref.update(content_height_px=height, rotation=rotation)
+                for phase in self.phases:
+                    phase["physical_floating_reference"] = json.dumps(self.ref)
+                self.phases[1].update(physical_observed_logical_bounds=f"100 200 1320 {200+height}",
+                                      physical_observed_rotation=str(int(rotation)))
+                self.external["first_app_frame"]["rotation"] = rotation
+                for visual in (self.external["expected_visual"], self.external["first_app_frame"]):
+                    visual["logical_bounds"] = [100,200,1320,200+height]
+                self.assertIn("fixed content contract differs", self.report()["issues"])
+
+    def test_other_allowed_profile_cannot_replace_selected_reference(self):
+        landscape = copy.deepcopy(self.ref)
+        landscape_phases = copy.deepcopy(self.phases)
+        self.portrait_receipts()
+        portrait = copy.deepcopy(self.ref)
+        for phase in self.phases:
+            phase["physical_floating_reference"] = json.dumps(landscape)
+        self.ref = landscape
+        self.assertIn("previsibility logical size mismatch", self.report()["issues"])
+        self.assertIn("previsibility rotation mismatch", self.report()["issues"])
+        self.setUp()
+        self.ref = portrait
+        for phase in landscape_phases:
+            phase["physical_floating_reference"] = json.dumps(portrait)
+        self.phases = landscape_phases
+        self.assertIn("previsibility logical size mismatch", self.report()["issues"])
+        self.assertIn("previsibility rotation mismatch", self.report()["issues"])
 
     def test_existing_task_adoption_rejected(self):
         self.external["before"]["task_ids"].append(9000); self.rejected()

@@ -79,7 +79,7 @@ public final class ControlPhysicalFloatingContractTest {
 
     private JSONObject reference() throws Exception {
         JSONObject o = new JSONObject();
-        o.put("version", "external-floating-fresh-v1");
+        o.put("version", "external-floating-fresh-v2");
         o.put("nonce", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa");
         o.put("reference_sha256", "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb");
         o.put("content_width_px", 1220); o.put("content_height_px", 1830);
@@ -88,22 +88,45 @@ public final class ControlPhysicalFloatingContractTest {
     }
 
     @Test public void exactFixedReferenceParses() throws Exception {
-        assertEquals("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-                ControlPhysicalRunner.FloatingReference.parse(reference().toString()).nonce);
+        ControlPhysicalRunner.FloatingReference landscape = ControlPhysicalRunner.FloatingReference.parse(reference().toString());
+        ControlPhysicalRunner.FloatingReference portrait = ControlPhysicalRunner.FloatingReference.parse(
+                reference().put("content_height_px", 1952).put("rotation", 0).toString());
+        assertEquals("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", landscape.nonce);
+        assertEquals(landscape.nonce, portrait.nonce);
+        assertEquals("1220x1830@3", landscape.geometry());
+        assertEquals("1220x1952@0", portrait.geometry());
+        assertTrue(landscape.matchesGeometry(1220, 1830, 464, 3));
+        assertTrue(portrait.matchesGeometry(1220, 1952, 464, 0));
+        // The other allowed profile cannot replace the reference selected for this run.
+        assertFalse(landscape.matchesGeometry(1220, 1952, 464, 0));
+        assertFalse(portrait.matchesGeometry(1220, 1830, 464, 3));
+        assertFalse(portrait.matchesGeometry(1221, 1952, 464, 0));
+        assertFalse(portrait.matchesGeometry(1220, 1951, 464, 0));
+        assertFalse(portrait.matchesGeometry(1220, 1952, 465, 0));
+        assertFalse(portrait.matchesGeometry(1220, 1952, 464, 3));
     }
 
     @Test public void differentGeometryAndCoercedNumbersCannotChangeContract() throws Exception {
         for (String key : Arrays.asList("content_width_px", "content_height_px", "density_dpi", "rotation", "display_id")) {
-            for (Object invalid : Arrays.asList(1.5, "3", true, -1)) {
+            for (Object invalid : Arrays.asList(1.5, "3", true, -1, 4294967296L)) {
                 try { ControlPhysicalRunner.FloatingReference.parse(reference().put(key, invalid).toString()); fail(key); }
                 catch (IllegalArgumentException expected) { }
             }
         }
-        try { ControlPhysicalRunner.FloatingReference.parse(reference().put("content_height_px", 1952).toString()); fail("portrait height"); }
-        catch (IllegalArgumentException expected) { }
+        for (int[] tuple : new int[][] {
+                {1220, 1952, 464, 3}, {1220, 1830, 464, 0}, // mixed saved profiles
+                {1220, 1952, 464, 1}, {1220, 1830, 464, 2}, // unsaved orientations
+                {1221, 1952, 464, 0}, {1220, 1952, 465, 0}}) {
+            JSONObject o = reference().put("content_width_px", tuple[0]).put("content_height_px", tuple[1])
+                    .put("density_dpi", tuple[2]).put("rotation", tuple[3]);
+            try { ControlPhysicalRunner.FloatingReference.parse(o.toString()); fail(Arrays.toString(tuple)); }
+            catch (IllegalArgumentException expected) { }
+        }
     }
 
     @Test public void unknownKeysAndInvalidTagsRejected() throws Exception {
+        try { ControlPhysicalRunner.FloatingReference.parse(reference().put("version", "external-floating-fresh-v1").toString()); fail("old version"); }
+        catch (IllegalArgumentException expected) { }
         try { ControlPhysicalRunner.FloatingReference.parse(reference().put("extra", true).toString()); fail("extra key"); }
         catch (IllegalArgumentException expected) { }
         try { ControlPhysicalRunner.FloatingReference.parse(reference().put("nonce", "not-a-tag").toString()); fail("nonce"); }

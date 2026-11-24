@@ -13,11 +13,13 @@ def check(reference, phases, result, external):
     def need(value, reason):
         if not value: issues.append(reason)
     try:
-        need(reference["version"] == "external-floating-fresh-v1", "wrong reference version")
+        need(reference["version"] == "external-floating-fresh-v2", "wrong reference version")
         need(external["data_kind"] in ("android_capture", "synthetic_test"), "unlabelled data")
         need(external["fresh_process_verified"] is True, "fresh instrumentation process unverified")
-        need((reference["content_width_px"], reference["content_height_px"], reference["density_dpi"],
-              reference["rotation"], reference["display_id"]) == (1220,1830,464,3,0), "fixed content contract differs")
+        selected = tuple(reference[k] for k in
+                         ("content_width_px", "content_height_px", "density_dpi", "rotation", "display_id"))
+        need(all(type(v) is int for v in selected)
+             and selected in ((1220,1952,464,0,0), (1220,1830,464,3,0)), "fixed content contract differs")
         armed = [p for p in phases if p.get("qa_phase") == "physical_float_launch_armed"]
         visible = [p for p in phases if p.get("qa_phase") == "physical_float_before_visible"]
         need(len(armed) == len(visible) == 1, "missing/duplicate floating lifecycle receipts")
@@ -25,7 +27,7 @@ def check(reference, phases, result, external):
             a, v = armed[0], visible[0]
             need(int(a["qa_sequence"]) < int(v["qa_sequence"]), "reversed floating lifecycle")
             for p in (a, v):
-                need(p["physical_window_contract"] == "external-floating-fresh-v1"
+                need(p["physical_window_contract"] == "external-floating-fresh-v2"
                      and ar.strict_json(p["physical_floating_reference"]) == reference,
                      "different reference in lifecycle")
             task = int(v["physical_owned_task_id"])
@@ -33,7 +35,8 @@ def check(reference, phases, result, external):
             need(task == int(result["physical_owned_task_id"]), "cleanup owner differs")
             need(task not in external["after"]["task_ids"], "owned task remains")
             bounds = list(map(int, v["physical_observed_logical_bounds"].split()))
-            need(len(bounds) == 4 and bounds[2]-bounds[0] == 1220 and bounds[3]-bounds[1] == 1830,
+            need(len(bounds) == 4 and bounds[2]-bounds[0] == reference["content_width_px"]
+                 and bounds[3]-bounds[1] == reference["content_height_px"],
                  "previsibility logical size mismatch")
             for key, field in (("density_dpi", "physical_observed_density_dpi"), ("rotation", "physical_observed_rotation")):
                 need(int(v[field]) == reference[key], "previsibility " + key + " mismatch")
