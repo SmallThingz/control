@@ -2,16 +2,28 @@
   "accepted": false,
   "baseline_apk_sha256": "eae025ec3b49f729c2c379504bb19eb20378b7980a0bb61c8dba72f796894c79",
   "binding": {
-    "bytes": 5200,
-    "path": "/workspace/control/.tmp/control-usb-f1-diagnostic/binding.pending.json",
-    "sha256": "b1bda3723a97523edd1dd13535d7a2fc3b86323476abeb75ef29fb149b10d45c"
+    "path": "/workspace/control/.tmp/control-usb-f1-diagnostic/binding.json",
+    "bytes": 8309,
+    "sha256": "0b05282cb8bdaa28f37cbe9ee79f8bcbb79351eeefd9633e5fa54bd7e6d82926"
   },
   "campaign_slots": 0,
   "device_actions": false,
   "execution_authorized": false,
-  "final_analyzer_profile": null,
-  "final_driver": null,
-  "final_profile": null,
+  "final_analyzer_profile": {
+    "path": "/workspace/control/docs/qa/20261124-control-app/performance/usb-v4-f1-observer-profile.json",
+    "bytes": 762,
+    "sha256": "308e4dee297d50ecf97226dd3fc43fb08bafc9f1140385a3fdeb31ac4a792d06"
+  },
+  "final_driver": {
+    "path": "/workspace/control/.tmp/control-usb-f1-diagnostic/run_active_f1_diagnostic.py",
+    "bytes": 13877,
+    "sha256": "7db40f891b190b20e2fd9b0522227c2b233aa6493cf4b5542a686b4d21be1797"
+  },
+  "final_profile": {
+    "path": "/workspace/control/.tmp/control-usb-f1-diagnostic/active-f1-profile.json",
+    "bytes": 952,
+    "sha256": "f749bb42c7fe55100d10d72194812612d327d0f52a7f0b05f2dc033c40001105"
+  },
   "host_controls": {
     "exit_code": 0,
     "network_forbidden": true,
@@ -25,8 +37,51 @@
     "test_sha256": "cb9fafca1b9ee9f40f4bf754741004d8f8101ee64e39dc0fda3dd13963593bcc",
     "tests": 23
   },
-  "independent_source_review": "Planck and Boole reported exact six-constant/docstring delta clear; retained host controls review pending",
-  "new_target_proof": null,
+  "independent_reviews": [
+    {
+      "bytes": 3238,
+      "path": "/workspace/control/.worktree/performance-campaign2-binding/.tmp/control-usb-active-lookup-independent-review/f1-driver-7db40-review.json",
+      "sha256": "153010252ab96e62c830ec3b5cbf6b4aa24683541953098256649006e23aca71"
+    },
+    {
+      "bytes": 2296,
+      "path": "/workspace/control/.tmp/control-observer-composite-review-v2/f1-driver-824f-final-review.json",
+      "sha256": "7bb92b4baf1607318799076de72972e8a730960df4d9eeb159fe3a1875f96b16"
+    }
+  ],
+  "independent_source_review": "Exact driver and retained23controls plus analyzer source/profile and retained8controls clear; actual F1 offline proof bound. Root fresh F1 admission remains separate.",
+  "new_target_proof": {
+    "original-symbol-review-f1.json": {
+      "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/f1-fa370c-two-app-proof/canonical/original-symbol-review-f1.json",
+      "bytes": 17446,
+      "sha256": "9c378e6b6122a814995687f59ab493d4062d1774a7fc1a19376b6bba6b3f2b52",
+      "rd_path": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/canonical/original-symbol-review-f1.json"
+    },
+    "original-symbol-review-f1-binder.json": {
+      "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/f1-fa370c-two-app-proof/canonical/original-symbol-review-f1-binder.json",
+      "bytes": 18974,
+      "sha256": "aaf996a87502b1ec0447cfcbbabff5cac113376a1a564583590332f45b789e3d",
+      "rd_path": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/canonical/original-symbol-review-f1-binder.json"
+    },
+    "candidate-f1-link.json": {
+      "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/f1-fa370c-two-app-proof/canonical/candidate-f1-link.json",
+      "bytes": 2843,
+      "sha256": "4dc7f4e29bc764df3c5a61d8eb07135bfd750395d1b71ed58528f3335cb95144",
+      "rd_path": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/canonical/candidate-f1-link.json"
+    },
+    "baseline-f1-link.json": {
+      "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/f1-fa370c-two-app-proof/canonical/baseline-f1-link.json",
+      "bytes": 2843,
+      "sha256": "0fd7ddf15937381c32a6d6f5aee3792d8a2e40062b99e6ad1479ddf3fae04390",
+      "rd_path": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/canonical/baseline-f1-link.json"
+    },
+    "proof-result.json": {
+      "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/f1-fa370c-two-app-proof/canonical/proof-result.json",
+      "bytes": 5844,
+      "sha256": "ca314ff08545a26e32c28854c82bd5f8c78ef339ee8432c6f4e6aaaedd1830e1",
+      "rd_path": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/canonical/proof-result.json"
+    }
+  },
   "observer_postkey_proposal_included": false,
   "old_accepted_profiles_modified": false,
   "old_results_reanalyzed": false,
@@ -105,7 +160,7 @@
     "path": "/workspace/control/.tmp/control-e4-f1-candidate/source-freeze.json",
     "sha256": "1d52145f5456a06f4d63602d7a2200ce2867399305fe6d3d8b70a502181beef9"
   },
-  "state": "actual_signed_target_and_driver_controls_ready_new_target_proof_pending",
+  "state": "HOST_PREPARATION_COMPLETE_ROOT_FRESH_ADMISSION_REQUIRED",
   "target": {
     "library_commit": "a0e6cc74e6a5b16e4a4717e614d08aadab02ba88",
     "signed_apk": {
@@ -124,5 +179,44 @@
       "sha256": "55f22b30d7991e07dba86a0d05eefaf66ba0ffbe0ff34130bfdb3fc5253fc097"
     },
     "source_commit": "fa370c215c4c441ea05ada59a601b2ed08c8e484"
+  },
+  "preparation_complete": true,
+  "analyzer_controls": {
+    "result": {
+      "path": "/workspace/control/.tmp/control-usb-f1-diagnostic/analyzer-controls-02.result.json",
+      "bytes": 7778,
+      "sha256": "f678d65f9ba206e82a0e21f7516a6426b6c1e7a7043fbc28f1940161e6ea01ca"
+    },
+    "tests": 8,
+    "seconds": 1.782,
+    "exit_code": 0,
+    "network_forbidden": true
+  },
+  "analyzer_and_proof_reviews": [
+    {
+      "path": "/workspace/control/.worktree/performance-campaign2-binding/.tmp/control-usb-active-lookup-independent-review/f1-analyzer-2aa1-review.json",
+      "bytes": 4595,
+      "sha256": "c194fc8d022d144120c507eb619289f48b2201ebc25219cdf8493cf7d56ad5c9"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-observer-composite-review-v2/f1-analyzer-final-review.json",
+      "bytes": 4605,
+      "sha256": "c5d19fbc5d71442dea60534d7ab73bcf9b6039a87285cc28ff253789583bf91e"
+    },
+    {
+      "path": "/workspace/control/.worktree/performance-campaign2-binding/.tmp/control-usb-active-lookup-independent-review/f1-proof-input-review.json",
+      "bytes": 3206,
+      "sha256": "c866cf7402e7bc43d683d2cf380a80fa792c603dfa311dc7fa0606dd13f6f1a8"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-observer-composite-review-v2/f1-proof-binding-review.json",
+      "bytes": 4003,
+      "sha256": "fbd45a0ed161e6720488a37d0c2daa1b2f9e18d35069aec2fc8ae73296efe590"
+    }
+  ],
+  "rd_stage": {
+    "path": "/workspace/control/.tmp/control-usb-f1-diagnostic/rd-stage-observation.json",
+    "bytes": 4499,
+    "sha256": "e899054cc5d44232533114b31d11a608c6653954be5b5827593af36207a81860"
   }
 }

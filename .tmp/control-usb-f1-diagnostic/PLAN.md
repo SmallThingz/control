@@ -1,5 +1,13 @@
 # F1 target with the existing lookup observer
 
+Completion update: exact signed e047 and fresh F1 proof9c378/binder aaf996/result
+ca314 are now bound in `binding.json`; driver7db40/profilef749 and analyzer2aa1/
+profile308e are staged and host-hash-verified on RD. Retained driver23 and
+analyzer8 controls passed with independent source/retained-evidence reviews.
+The prospective steps below are retained as the preparation plan. Root's actual
+F1 Home/Settings fit and fresh admission remain required; historical f233 fit
+is not claimed as a new F1 visual observation. See `RUN.md`.
+
 Preparation only. `status.json` uses a preparation schema, records `accepted:false`
 and `execution_authorized:false`, and is not a driver profile or admission. No
 signed target hash or accepted proof is substituted before the actual handoff.
