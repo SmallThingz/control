@@ -1,0 +1,35 @@
+{
+  "schema": "control-perf-planned-invocations-v1",
+  "diagnostic_only": true,
+  "campaign_acceptance": false,
+  "invocations": [
+    {
+      "planned_attempt_id": "diagnostic-frame-e4-f233-01",
+      "planned_sequence": 0,
+      "pair_index": 0,
+      "mode": "perf-active",
+      "role": "candidate",
+      "executed": false,
+      "requires_root_wrapper": true,
+      "raw_transcript_path": ".tmp/control-frame-correlation-e4/raw/diagnostic-frame-e4-f233-01.txt",
+      "root_wrapper_run": {
+        "path": "/workspace/control/.tmp/control-frame-correlation-e4/inputs-01/interface.json",
+        "sha256": "aa060901ff31b4f69b39c208263cbee0b6a5a9af00d14cf92811037cf795441e"
+      }
+    }
+  ],
+  "root_wrapper_adapter": {
+    "path": "/workspace/control/docs/qa/20261124-control-app/performance/campaign2-binding/run_interface.py",
+    "sha256": "f07dfda6c5a4a8818d23d78dd5f72c4a27df266fef8dfcfcdd7451e4aecdadad"
+  },
+  "offline_artifact_proof": {
+    "identity": {
+      "path": ".tmp/control-final-e4/original-symbol-review-v8.json",
+      "sha256": "9237d51f4e7c1baceca9a4d18556bac18bd717d91066f48d6efee269db938b81"
+    },
+    "binder": {
+      "path": ".tmp/control-final-e4/original-symbol-review-v8-binder.json",
+      "sha256": "9c83102aed341c347d9b85b62700c02859ae87d5a23794a79c4f2895dba46541"
+    }
+  }
+}
