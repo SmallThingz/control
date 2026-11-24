@@ -1,0 +1,137 @@
+{
+  "schema": 1,
+  "created_utc": "2026-11-24T18:51:57.885116+00:00",
+  "scope": "Prospective code preparation and input-binding controls only",
+  "source_commit": "10707630765ddbe92544a5a4858d6809295f4015",
+  "library_commit": "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+  "identity": {
+    "source_commit": "10707630765ddbe92544a5a4858d6809295f4015",
+    "library_commit": "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+    "source_pin_sha256": "c3592ad24bb6254470bec30307c339e4717ab0173b237a1e77198a7b5f1115ba",
+    "observer_sha256": "bf76b282748ace5f28b88cd596ad5b751209fe932db77121308736d45a6561cb",
+    "baseline_sha256": "eae025ec3b49f729c2c379504bb19eb20378b7980a0bb61c8dba72f796894c79",
+    "rd_build_worktree": "/mnt/downloads/dev/ai/control/.worktree/onboarding-final-rd",
+    "rd_evidence_packet": "/mnt/downloads/dev/ai/control/.worktree/onboarding-final-rd/.tmp/qa-build-1070763-20261124"
+  },
+  "namespace": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v8-1070763-proof",
+  "actual_candidate_apk_sha256": null,
+  "actual_packet": null,
+  "new_candidate_acceptance": false,
+  "final_campaign_acceptance": false,
+  "replay_executed": false,
+  "java_helper_compiled": false,
+  "production_source_edits": false,
+  "app_gradle_native_builds": false,
+  "cm_or_rd_access": false,
+  "rd_process_scans": false,
+  "tests": {
+    "command": "python3 -B /workspace/control/docs/qa/20261124-control-app/common-v8-1070763-proof/test_prepare.py",
+    "tests": 27,
+    "failures": 0,
+    "errors": 0,
+    "exit_code": 0,
+    "fixtures": "Explicitly synthetic input-binding cases; no candidate/ABI result fixtures",
+    "log": {
+      "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-1070763-proof/input-binding-tests.log",
+      "sha256": "db485ea9f475b44a330e4c98e8196b13805b265ea61dacb869b11c393d21950a",
+      "bytes": 2920
+    }
+  },
+  "pending_template_check": {
+    "exit_code": 2,
+    "output": {
+      "status": "PENDING_ACTUAL_INPUTS",
+      "reason": "Actual signed APK and completed build/model packet are deferred",
+      "replay_executed": false,
+      "new_candidate_acceptance": false,
+      "final_campaign_acceptance": false
+    }
+  },
+  "script_bindings": {
+    "README.md": {
+      "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-1070763-proof/README.md",
+      "sha256": "3c15e3fb4a5b16a4b89f1feba768178d55a30b24ef7d6a9b8f891c5f81bbb6c0",
+      "bytes": 9492
+    },
+    "input-binding-tests.log": {
+      "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-1070763-proof/input-binding-tests.log",
+      "sha256": "db485ea9f475b44a330e4c98e8196b13805b265ea61dacb869b11c393d21950a",
+      "bytes": 2920
+    },
+    "packet-template.json": {
+      "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-1070763-proof/packet-template.json",
+      "sha256": "a03e74db9c071ecabf3473b4fd326e3aece34d88bf09a429d2856c8dcb33c9ec",
+      "bytes": 711
+    },
+    "prepare.py": {
+      "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-1070763-proof/prepare.py",
+      "sha256": "8363e68075edb300f46b2f477799821d551fedfbe195ad71372a84e8c276302a",
+      "bytes": 19334
+    },
+    "procedure-lock.json": {
+      "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-1070763-proof/procedure-lock.json",
+      "sha256": "bc58008e9aaff7f7903d711f096dd8fff13dc0f94d9c18b2dd2d2d3dee0037b2",
+      "bytes": 5324
+    },
+    "test_prepare.py": {
+      "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-1070763-proof/test_prepare.py",
+      "sha256": "697ee5ebea67d951fac69e3b34a82e074f8b748a921f586e94a4ccb7cf928737",
+      "bytes": 10729
+    }
+  },
+  "historical_bindings_reverified": {
+    "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v7-symbol-review/prepare_final_v8.py": "a54a46b708afadfdab9a104fd5c72b10a68011ad8a903cb27a633343cd136595",
+    "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v7-symbol-review/prepare_final_v7.py": "7c24c7b0a70f9ba2e7de4eff5d6a04b3b56ce8aa09f5d03e3b248065e0ef65ff",
+    "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v7-symbol-review/prepare_final_dependencies.py": "9285aa205cc888e507766471d511ed01134644ef040e4286513102e10fc97af2",
+    "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v7-symbol-review/assemble_acceptance.py": "9f73408aa8d3385ce91848b137f0ff7b9d35166015a8de910deed6a8f277a89b",
+    "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v7-symbol-review/make_binder_adapter.py": "9cf0299bb326224fe690b1e6ff904a5dcfe45e5e42feb5a7af212cea7d078e28",
+    "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v7-symbol-review/review.py": "5cac4d25d3a7af2b6d075852f3e9b4d161fe4c2f1a26eac444a0d63ee2ef4411",
+    "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v7-symbol-review/run_final_v8.sh": "3a10b637f941d0f24ab00137a28da4bf79f89877b1336288506769a1ce8cd7d8",
+    "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v7-symbol-review/typed/run.sh": "18080831436673109c473d509e12d257c335c2056f0887252b3fd4ee18152915",
+    "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v7-symbol-review/typed/typed_review.py": "d11aa59552a7c86b18be58b6dbe5857ad5f47c2b212e1c6cc5d866226c6dd8f9",
+    "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v7-symbol-review/typed/TypedRetrace.java": "a3d9371961e97d214e8ef402face22041e9818a44e01eb6ec380ec59dbd895ef",
+    "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v7-symbol-review/typed/run_controls.py": "1d8f99d1be829d12f4e3432ebc52c691511dd8f22656576b2c7d125d1e0681e1",
+    "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v7-symbol-review/typed/omission_structure.py": "e01acfde2e553e699d1eb3bc69c29e0fc8d31769e2053762ca5dd8321a129d89",
+    "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v7-symbol-review/typed/writer-control/run.py": "fc63b28b4b073c01729c796d8429a23db266d10ee4ce6a1e7c88f84d8905f94e",
+    "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v7-symbol-review/typed/test_typed_review.py": "808c110677d42fc87e5f099bf8b35fe3b5c1f43dfd38553ef41c1fbf9cd2d342",
+    "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v7-symbol-review/test_review.py": "05bffb174631144a9088adcb7b88ce3bfcee0f5ccbeb3e0ec53d2ea651ba8d6c",
+    "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v7-symbol-review/test_acceptance.py": "7ff982342b0be12175cfcf403a81dc7044e55088e5fa9d07990d065c6eb30e84",
+    "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v7-symbol-review/final-v8/accepted.json": "608e236439fb6dd5f6e2a647a02c34f4bcfc41c6f1d9c8d81928793921a11f01",
+    "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v7-symbol-review/final-v8/binder-compatible.json": "30a3a01ea4d7e075fcd07ee8fab5422120bf4a6ac431aefdbc6f083e18db10ba",
+    "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v7-symbol-review/final-v8/review.json": "d058d306ad93067b6efe5b5e002a7397852bce5818971d9b6aaaa115da5a68c8",
+    "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v7-symbol-review/typed/final-v8/typed-review.json.gz": "3b61a193c8af0c074d26c20fdfd0abfa35061cfb8940757c1d1604a687eb6ab9",
+    "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v7-symbol-review/typed/final-v8/combined-identity.json": "538a6cbd983a18a3fc23da3efd0537bcd74099d15fcc8d6282df23d223a12634",
+    "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v7-symbol-review/typed/writer-control/validation.json": "310336a0fcfaca200fa2f7e36320a3bdd505cbd7658602321aca37b3c96d093e",
+    "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v7-symbol-review/typed/final-shared-jar-request.json": "1224f3060fcf0f3948b1c9e14eb25d44f52b47f459bb9efec0c091672a6e36bf",
+    "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v7-symbol-review/final-v8-bindings.json": "f9afbbf1ea9d1632c0d43639b0bec1a854f820bfbafc08bcd7febcae86cd483f",
+    "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v7-symbol-review/v8-export/generation-receipt.json": "2bfc297ce7e76282ab16911164c2bae85e4b222bf69b8f783dd09d7d38742ff2",
+    "/workspace/control/docs/qa/20261124-control-app/onboarding-focus-source-review/README.md": "8d458452ab27a7a603d36d2773d105f22826f71b0e61f6abe09b0c6992ed350c",
+    "/workspace/control/docs/qa/20261124-control-app/onboarding-focus-source-review/source-bindings.json": "bf16417c5afbfaa7def10482e5211e30cf37c35c65e5ed1563e43c07440f957a",
+    "/workspace/control/scripts/qa_shared_abi.py": "e9570ca724a373df5f9e543cbbe51b2db7e82a90ca5968ecc208fba4d1318203",
+    "/workspace/control/docs/qa/20261124-control-app/performance/COMMON_OBSERVER.md": "7edc5efcf3bc65fa0bda3245c9af4b999e81e02e896b8d9094b2bf829923523f"
+  },
+  "historical_binding_count": 29,
+  "generated_prospective_code_matches_audited_transformations": true,
+  "namespace_storage": {
+    "files": 26,
+    "logical_bytes": 199040,
+    "allocated_bytes": 262144,
+    "apk_or_jar_copies": 0,
+    "archive_extractions": 0,
+    "cache_deletions": 0
+  },
+  "cloud_available_bytes_now": 255479808,
+  "coordination": {
+    "pascal_agent": "6b05d42f-8880-83ec-a450-8c63eee810ad",
+    "submission_ids": [
+      "01a20ee1-3e49-717e-98c6-702c0efccda3",
+      "01a20ee5-48c4-72d5-b1e7-9da1586696c7"
+    ],
+    "root": "Current root-facing task and shared durable packet; Pascal asked to relay; root agent ID not supplied."
+  },
+  "limitations": [
+    "Real collector schema and packet content still need review; normalize separately with raw-source hashes only if needed.",
+    "No source-to-binary, cryptographic signer, runtime or campaign acceptance.",
+    "No new proof counts seeded from old 67-reference baseline; real base/typed/combined/linkage/dependency checks remain pending."
+  ]
+}

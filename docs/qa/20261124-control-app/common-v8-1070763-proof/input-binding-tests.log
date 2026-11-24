@@ -1,0 +1,32 @@
+test_changed_same_size_content_rejected (__main__.FileTests.test_changed_same_size_content_rejected) ... ok
+test_changed_size_rejected (__main__.FileTests.test_changed_size_rejected) ... ok
+test_directory_rejected (__main__.FileTests.test_directory_rejected) ... ok
+test_exact_bytes_rehash (__main__.FileTests.test_exact_bytes_rehash) ... ok
+test_inode_replacement_during_hash_rejected (__main__.FileTests.test_inode_replacement_during_hash_rejected) ... ok
+test_raw_and_compressed_pairing (__main__.FileTests.test_raw_and_compressed_pairing) ... ok
+test_symlink_file_rejected (__main__.FileTests.test_symlink_file_rejected) ... ok
+test_symlink_parent_rejected (__main__.FileTests.test_symlink_parent_rejected) ... ok
+test_write_refuses_existing_file (__main__.FileTests.test_write_refuses_existing_file) ... ok
+test_write_rejects_symlink_parent_before_mkdir (__main__.FileTests.test_write_rejects_symlink_parent_before_mkdir) ... ok
+test_claimed_acceptance_rejected (__main__.IdentityTests.test_claimed_acceptance_rejected) ... ok
+test_deferred_inputs_are_pending (__main__.IdentityTests.test_deferred_inputs_are_pending) ... ok
+test_every_frozen_identity_rejects_change (__main__.IdentityTests.test_every_frozen_identity_rejects_change) ... ok
+test_missing_packet_file_rejected (__main__.IdentityTests.test_missing_packet_file_rejected) ... ok
+test_placeholder_digest_rejected (__main__.IdentityTests.test_placeholder_digest_rejected) ... ok
+test_prior_candidate_and_wrong_pairings_rejected (__main__.IdentityTests.test_prior_candidate_and_wrong_pairings_rejected) ... ok
+test_unknown_schema_rejected (__main__.IdentityTests.test_unknown_schema_rejected) ... ok
+test_changed_adaptation_anchor_rejected (__main__.ProcedureTests.test_changed_adaptation_anchor_rejected) ... ok
+test_historical_hashes_and_unmodified_generic_gates (__main__.ProcedureTests.test_historical_hashes_and_unmodified_generic_gates) ... ok
+test_initialize_refuses_existing_namespace (__main__.ProcedureTests.test_initialize_refuses_existing_namespace) ... ok
+test_build_completion_required (__main__.ProvenanceTests.test_build_completion_required) ... ok
+test_consistent_metadata_returns_no_acceptance (__main__.ProvenanceTests.test_consistent_metadata_returns_no_acceptance) ... ok
+test_cross_candidate_signing_rejected (__main__.ProvenanceTests.test_cross_candidate_signing_rejected) ... ok
+test_mapping_from_wrong_checkout_rejected (__main__.ProvenanceTests.test_mapping_from_wrong_checkout_rejected) ... ok
+test_source_changed_during_build_rejected (__main__.ProvenanceTests.test_source_changed_during_build_rejected) ... ok
+test_stale_provenance_and_paths_rejected (__main__.ProvenanceTests.test_stale_provenance_and_paths_rejected) ... ok
+test_wrong_pin_inventory_rejected (__main__.ProvenanceTests.test_wrong_pin_inventory_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 27 tests in 0.039s
+
+OK

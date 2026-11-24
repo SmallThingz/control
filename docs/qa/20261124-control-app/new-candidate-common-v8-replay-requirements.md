@@ -34,8 +34,11 @@ submission `01a20ed8-29d8-7769-888b-c5196ecc39ce`.
 
 ## Paths to preserve from the new RD build
 
-Let **`R` be Pascal's exact absolute build-worktree path**, recorded in the new
-provenance. Its value has not been supplied here. The old helper's hard-coded
+Root now reports **`R = /mnt/downloads/dev/ai/control/.worktree/onboarding-final-rd`**,
+with the active build packet at
+`R/.tmp/qa-build-1070763-20261124`. Library/JVM/QA outputs are forthcoming;
+these root-reported locations do not establish a completed build or artifact.
+The eventual captured provenance must independently bind them. The old helper's hard-coded
 `/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd` is historical, not proof
 of the new location. The suffixes below are exact. Freeze the completed build's
 files before later variant/test work can overwrite them; do not collect from an
@@ -171,7 +174,12 @@ both linkage checks → typed inverse review and negative controls → combined
 omission proof → dependency-bound acceptance → binder adapter and exact-pairing
 negative controls. Existing general readers take binding/output arguments; the
 historical convenience adapters above require a separately reviewed rebind.
-No scripts or bindings were edited or run during this preparation.
+That initial requirements-only review did not edit or run scripts. The subsequent
+[prospective proof preparation](common-v8-1070763-proof/README.md) now provides
+separate audited adapters and input-binding tests in the existing owned worktree,
+hard-bound to 107/e17. Actual inputs remain null; no candidate replay, helper
+compilation or acceptance has run. The original historical scripts and proofs
+remain unchanged.
 
 The baseline's original compiled R8 configuration remains unavailable. Keep that
 historical gap explicit; the combined structural proof does not recover it.
