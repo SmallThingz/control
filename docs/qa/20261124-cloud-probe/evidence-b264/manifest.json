@@ -1,0 +1,363 @@
+{
+  "apk-manifest.txt.gz": {
+    "source_bytes": 9377,
+    "source_encoding": "identity",
+    "source_path": ".tmp/qa-b264-evidence/apk-manifest.txt",
+    "source_sha256": "ce1a76e379fcde9316500dc05570380cab431b08f54b2f58140b191d52268107",
+    "stored_bytes": 1312,
+    "stored_sha256": "545f6b9e98bf8181d357d078d19fb75fdf91398c2f686112e5b042008b07dacc"
+  },
+  "build-result.json.gz": {
+    "source_bytes": 132,
+    "source_encoding": "identity",
+    "source_path": ".tmp/qa-b264-evidence/build-result.json",
+    "source_sha256": "6118d929f5646aa215e793a9ab8ffa6293a08bd34463155ce6b2bf46164017a8",
+    "stored_bytes": 122,
+    "stored_sha256": "d607a44aecf379f40fb2c748b38af7aeab0169a4663cbacf2c63cf31e1b5b509"
+  },
+  "build.log.gz": {
+    "source_bytes": 45029,
+    "source_encoding": "identity",
+    "source_path": ".tmp/qa-b264-evidence/build.log",
+    "source_sha256": "a975ee45343ecbf4af2c72a99f6fba825f6f1293cb6d3142b0a19f4c847cd26e",
+    "stored_bytes": 3761,
+    "stored_sha256": "41c33a51b99c7ac4246bc43f3bc6f75c6ebaba2ec0937fab44ed706481fd6c99"
+  },
+  "choices-after.json.gz": {
+    "source_bytes": 5660,
+    "source_encoding": "identity",
+    "source_path": ".tmp/qa-b264-evidence/choices-after.json",
+    "source_sha256": "a0229f1b9c989119bd846bd98700fe7819ce964256ce2480e57e18c0bd2bfad3",
+    "stored_bytes": 1569,
+    "stored_sha256": "9ab5f659055bb2c4e1755dfbbe0c099ba63535eea594912ad758922915685c4f"
+  },
+  "choices-before.json.gz": {
+    "source_bytes": 2338,
+    "source_encoding": "identity",
+    "source_path": ".tmp/qa-b264-evidence/choices-before.json",
+    "source_sha256": "7db722ee97e9f21a1ef36e858f9b431a90c633eb30ea7f2df53636a7606f1611",
+    "stored_bytes": 1048,
+    "stored_sha256": "6dd24efb92f5249c971f554882991e8fa8ef4b241a0ffce9d1b37e0a3e5746f2"
+  },
+  "choices-tests.txt.gz": {
+    "source_bytes": 23700,
+    "source_encoding": "identity",
+    "source_path": ".tmp/qa-b264-evidence/choices-tests.txt",
+    "source_sha256": "f3efa9ba17ec5bcfa6d6a5e5b3e4959793c75ee76e86d4e5e75737241248409c",
+    "stored_bytes": 1793,
+    "stored_sha256": "ff449a67e5dda12516b02086d16da3af769c61f4369b96efee0d95542567c5f0"
+  },
+  "chrome-after.json.gz": {
+    "source_bytes": 5665,
+    "source_encoding": "identity",
+    "source_path": ".tmp/qa-b264-evidence/chrome-after.json",
+    "source_sha256": "b140fd6fbc336469152d8378c1275061d109d81f81f91584c6ccda35547d2d29",
+    "stored_bytes": 1588,
+    "stored_sha256": "bb124ca124e2e48e303bf1b72ebb23d31b7711e638b665610bf9475d9021ca2a"
+  },
+  "chrome-before.json.gz": {
+    "source_bytes": 2338,
+    "source_encoding": "identity",
+    "source_path": ".tmp/qa-b264-evidence/chrome-before.json",
+    "source_sha256": "0a9d9a9078feabfdd7006d8b8da17bb1e95c8f09de03f70661650fabcd8f6e79",
+    "stored_bytes": 1048,
+    "stored_sha256": "3f1ab6b8bc52a9ae8258b1dfedbd190a541e8b2ce8d680d71873622a5ba28358"
+  },
+  "chrome-tests.txt.gz": {
+    "source_bytes": 27015,
+    "source_encoding": "identity",
+    "source_path": ".tmp/qa-b264-evidence/chrome-tests.txt",
+    "source_sha256": "6e95dc6c1b8aa2568f958e56d9469b96f99dd3cdb41b4aad93ca7d676cd95925",
+    "stored_bytes": 1982,
+    "stored_sha256": "3f61ad65dbdb4a2160843c1ab45c695344b6b057e3940cd56ea77f5c35ca98f9"
+  },
+  "clean.log.gz": {
+    "source_bytes": 486,
+    "source_encoding": "identity",
+    "source_path": ".tmp/qa-b264-evidence/clean.log",
+    "source_sha256": "31077402b3cb2c378f798318355de225efedbd4da7d4046d47788b0ff45876c2",
+    "stored_bytes": 305,
+    "stored_sha256": "fc9cd9bd3a4cc11f9dc1f7efd4cac3060107267a4164abf171f8f9e42df28aec"
+  },
+  "cleanup.txt.gz": {
+    "source_bytes": 58,
+    "source_encoding": "identity",
+    "source_path": ".tmp/qa-b264-evidence/cleanup.txt",
+    "source_sha256": "df3925d51701f5ab7d1bddf40590ff4eca4045efe0e1f0e9bc5719eaeb60c003",
+    "stored_bytes": 74,
+    "stored_sha256": "e009e02c5463920936afc937a259269277d7aa0198978fd200f01c2fefaaeb74"
+  },
+  "control-app-build-result.json.gz": {
+    "source_bytes": 103,
+    "source_encoding": "identity",
+    "source_path": ".tmp/control-b264-candidate/build-result.json",
+    "source_sha256": "d75f9d73c730cb4e49979e9cf50524e1bf1430058ba3d22d240fcaba236523d7",
+    "stored_bytes": 113,
+    "stored_sha256": "eb55c52be79b031eac095945ac7941c1ed01adc526edad375d1783634826beb4"
+  },
+  "control-app-build.log.gz": {
+    "source_bytes": 37965,
+    "source_encoding": "identity",
+    "source_path": ".tmp/control-b264-candidate/build.log",
+    "source_sha256": "1226c6eaeb0ade568087ed39b661bcf72fc356ded78b415482d04a2a0b41f049",
+    "stored_bytes": 5451,
+    "stored_sha256": "8edc1638fc964111d09be305755ee3828d2fe9e2382112dd35bd34cc9729cec0"
+  },
+  "control-app-source-before.json.gz": {
+    "source_bytes": 56448,
+    "source_encoding": "identity",
+    "source_path": ".tmp/control-b264-candidate/source-before.json",
+    "source_sha256": "7fba42433dcc3cdcd1bfd482d266e05fdfc3f018754989bce5312f00d8f244e9",
+    "stored_bytes": 21256,
+    "stored_sha256": "622eb5a19f672612802711427a359c380f78d671eaf15afa312d4b80abdc32fd"
+  },
+  "device-summary.json.gz": {
+    "source_bytes": 46863,
+    "source_encoding": "identity",
+    "source_path": ".tmp/qa-b264-evidence/device-summary.json",
+    "source_sha256": "da22690953873ce8f03cdcd22e26e2432d23f295d2a9a9ceb73e613ef44e3278",
+    "stored_bytes": 4185,
+    "stored_sha256": "1d96c8f4eab0f2113d36d75310f74d535342dcf2fded3737f75ba343656b734f"
+  },
+  "identity.json.gz": {
+    "source_bytes": 1357,
+    "source_encoding": "identity",
+    "source_path": ".tmp/qa-b264-evidence/identity.json",
+    "source_sha256": "f374b86a70840eea8fb56d27f47bd25e6092a67c360059a82c509fcca12bc165",
+    "stored_bytes": 687,
+    "stored_sha256": "3d4b04df1aea98f1dfa10f32c93ca7a854e52e6265ea064ecd09240472874855"
+  },
+  "information-after.json.gz": {
+    "source_bytes": 5507,
+    "source_encoding": "identity",
+    "source_path": ".tmp/qa-b264-evidence/information-after.json",
+    "source_sha256": "2709fae43e80929453a7bf1419131a5a5f1b86b401fe26352488da84abd50bcf",
+    "stored_bytes": 1504,
+    "stored_sha256": "9179ebd82f7693edf252bc91cc4d6b522c2875b729e1947814cde28f4114c7ea"
+  },
+  "information-before.json.gz": {
+    "source_bytes": 2336,
+    "source_encoding": "identity",
+    "source_path": ".tmp/qa-b264-evidence/information-before.json",
+    "source_sha256": "3f4369ff719421c124a2901d9466aeebeb1228f68f03d7566d1bcc24f19064cd",
+    "stored_bytes": 1047,
+    "stored_sha256": "3a404ab68fc0cc74870a2b629f5884887d6b997523d2b2067d3a9a9738494576"
+  },
+  "information-tests.txt.gz": {
+    "source_bytes": 11447,
+    "source_encoding": "identity",
+    "source_path": ".tmp/qa-b264-evidence/information-tests.txt",
+    "source_sha256": "1ad88cfca79d335acf9a4237f6a05d274c616074d7b5de5e31608470257047c3",
+    "stored_bytes": 1082,
+    "stored_sha256": "6a226748447dee0945f4569c37a5a61ecca663bd161b9af73c10bde71f61070a"
+  },
+  "install.txt.gz": {
+    "source_bytes": 117,
+    "source_encoding": "identity",
+    "source_path": ".tmp/qa-b264-evidence/install.txt",
+    "source_sha256": "8c5af25c24862a8be58af0b57735da8e6ea7a3b087dfe50fcaf9b3743e3c61c2",
+    "stored_bytes": 136,
+    "stored_sha256": "f3b8aa6347427884f6288f90585238679cd089121dc197792dff174699cc961d"
+  },
+  "library-jvm-results.tar.gz": {
+    "source_bytes": 24174,
+    "source_encoding": "gzip",
+    "source_path": ".tmp/qa-b264-evidence/library-jvm-results.tar.gz",
+    "source_sha256": "847a6e68764b8a0a15b02c187543143536010f1e12fceb8f37b37306e6691cf8",
+    "stored_bytes": 24174,
+    "stored_sha256": "847a6e68764b8a0a15b02c187543143536010f1e12fceb8f37b37306e6691cf8"
+  },
+  "modal-after.json.gz": {
+    "source_bytes": 5661,
+    "source_encoding": "identity",
+    "source_path": ".tmp/qa-b264-evidence/modal-after.json",
+    "source_sha256": "7f421b7f60f970558e70108eb2ada0fcf2fae674333aa30a2bb85b027cfe0774",
+    "stored_bytes": 1590,
+    "stored_sha256": "9f2379e17278867bf31222e8c3df3c1c5864b002640beb58fb0b11114cd935e3"
+  },
+  "modal-before.json.gz": {
+    "source_bytes": 2339,
+    "source_encoding": "identity",
+    "source_path": ".tmp/qa-b264-evidence/modal-before.json",
+    "source_sha256": "56750a2b61cc1f24773aa32f43efb10569d3757a6d13e008382953c900517c66",
+    "stored_bytes": 1046,
+    "stored_sha256": "5994f03f3c5fd8bafddb72466d4437d39d86e4bac76a90c4078546c818bf8aed"
+  },
+  "modal-tests.txt.gz": {
+    "source_bytes": 41637,
+    "source_encoding": "identity",
+    "source_path": ".tmp/qa-b264-evidence/modal-tests.txt",
+    "source_sha256": "ad0a32b39b9ed9ebad5805cd5c963a0ac645a992916ac59dc4eae3106e338c1b",
+    "stored_bytes": 2580,
+    "stored_sha256": "63dbbc60933236984b24d76b9b4c2184f886662dd7e3daca251ce745a8a1d23b"
+  },
+  "panels-after.json.gz": {
+    "source_bytes": 5661,
+    "source_encoding": "identity",
+    "source_path": ".tmp/qa-b264-evidence/panels-after.json",
+    "source_sha256": "e26025a368789a6a0b9622d68f673a32e4f1feb61be5dd698baeb40e20c4f12b",
+    "stored_bytes": 1592,
+    "stored_sha256": "73ffb1e7638ccbc1cf45ecf7249c08dd2c1657167d07b681358250cd0eec7850"
+  },
+  "panels-before.json.gz": {
+    "source_bytes": 2339,
+    "source_encoding": "identity",
+    "source_path": ".tmp/qa-b264-evidence/panels-before.json",
+    "source_sha256": "caac7be19f7d1d033cfed582eef788f872022696e0ad10d9cc0a7fdd7189d630",
+    "stored_bytes": 1043,
+    "stored_sha256": "f710fa26f525584bfaef67f8f072113f7d86e4a70991335bf4ae0f1fa25192e2"
+  },
+  "panels-tests.txt.gz": {
+    "source_bytes": 14084,
+    "source_encoding": "identity",
+    "source_path": ".tmp/qa-b264-evidence/panels-tests.txt",
+    "source_sha256": "4c8118f3eb2c80717536478426997872833e6aad25f8aac35e07fe3187437f8c",
+    "stored_bytes": 1255,
+    "stored_sha256": "b192ced314f91474924e42af7e75d8e7a9bfccfb4f1aac0dfdf51d48341ae545"
+  },
+  "permission-after.json.gz": {
+    "source_bytes": 5660,
+    "source_encoding": "identity",
+    "source_path": ".tmp/qa-b264-evidence/permission-after.json",
+    "source_sha256": "865b9bbd32d11319478dfe1bc1f7ca4e4c13985276f06d80b04747b46363271c",
+    "stored_bytes": 1585,
+    "stored_sha256": "ffce78ea94c75c800a49addaf840571a5d44d06f6bdd45baace063edd924c367"
+  },
+  "permission-before.json.gz": {
+    "source_bytes": 2339,
+    "source_encoding": "identity",
+    "source_path": ".tmp/qa-b264-evidence/permission-before.json",
+    "source_sha256": "4e09c842b0b4ab04997a0a8d9b573b225ef2008ad576d51659077dee634a1e9e",
+    "stored_bytes": 1046,
+    "stored_sha256": "26e06b4ec21a297f75699c1dd73bc6f40d3456081159134dcf9f04cc7ab8158f"
+  },
+  "permission-tests.txt.gz": {
+    "source_bytes": 10942,
+    "source_encoding": "identity",
+    "source_path": ".tmp/qa-b264-evidence/permission-tests.txt",
+    "source_sha256": "ab56a9566100f860f261899ca11e29ee13ce6725c38a952a5f091e1cb70f5476",
+    "stored_bytes": 1080,
+    "stored_sha256": "6aadbcc85eb21364d6167121b7afc0cb706168e3a2fee444b9054193d158e872"
+  },
+  "screen-after.json.gz": {
+    "source_bytes": 5668,
+    "source_encoding": "identity",
+    "source_path": ".tmp/qa-b264-evidence/screen-after.json",
+    "source_sha256": "5bcc6213939fd088e1e9eb419e41de7772adffa83cd3a466ce7857740fd9de35",
+    "stored_bytes": 1575,
+    "stored_sha256": "eddf593a95d5b91f1e9a17f5dc5b0efc99b863b5df991905b303a856ed793f5e"
+  },
+  "screen-before.json.gz": {
+    "source_bytes": 2338,
+    "source_encoding": "identity",
+    "source_path": ".tmp/qa-b264-evidence/screen-before.json",
+    "source_sha256": "b4bdb1c6ffb8e359f730c2df0f4cbb46e0fa30ad342b797caa29774d3e27fabb",
+    "stored_bytes": 1048,
+    "stored_sha256": "78ce2021e2b29bbc0b81f5f3fdada30a05b07f151b4ae763d953e7924483ce7f"
+  },
+  "screen-tests.txt.gz": {
+    "source_bytes": 15972,
+    "source_encoding": "identity",
+    "source_path": ".tmp/qa-b264-evidence/screen-tests.txt",
+    "source_sha256": "e49fd552e9ed572110c729ebafc303e52b08818727aa2a254390f345a5b4a1f9",
+    "stored_bytes": 1363,
+    "stored_sha256": "a8a813c34493aa9df02f6bd626b6d4c7d25ecabfaafca7adb024e152bad4c745"
+  },
+  "signer-verification.txt.gz": {
+    "source_bytes": 1026,
+    "source_encoding": "identity",
+    "source_path": ".tmp/qa-b264-evidence/signer-verification.txt",
+    "source_sha256": "ea411fa07deabd0a4fa9e76795b5bd92e36a3b0e2761d4cbbc32843444a265a1",
+    "stored_bytes": 456,
+    "stored_sha256": "05bb4c926315d88166081382eaa305739c9f640bb7cdf0390235e0c206a3d7ce"
+  },
+  "source-before.json.gz": {
+    "source_bytes": 128099,
+    "source_encoding": "identity",
+    "source_path": ".tmp/qa-b264-evidence/source-before.json",
+    "source_sha256": "7ad4a1a4dcf225a4565cbbf811878aeee4da8ec17d5db631555f6badbe1087fd",
+    "stored_bytes": 45817,
+    "stored_sha256": "36324fb8d7435de8764f575c28cdd8b13aa9c81bc78c20eda78918d07a6bf3a1"
+  },
+  "transcript-after.json.gz": {
+    "source_bytes": 5666,
+    "source_encoding": "identity",
+    "source_path": ".tmp/qa-b264-evidence/transcript-after.json",
+    "source_sha256": "9cf496619a3aaeb06b3cea70873861e4ec406d21e1b6e8b422c3f7abfc4774d9",
+    "stored_bytes": 1590,
+    "stored_sha256": "478bcdbf2f0771f7986523df5ab6ccd8e49f1fb172216fc2e763bcfd3ef58e3e"
+  },
+  "transcript-before.json.gz": {
+    "source_bytes": 2336,
+    "source_encoding": "identity",
+    "source_path": ".tmp/qa-b264-evidence/transcript-before.json",
+    "source_sha256": "1dae04882abe76752bcbcc413cb76b92cfbcc807e6aa8ced7cf906f92af7b8a6",
+    "stored_bytes": 1045,
+    "stored_sha256": "9325a90c8345757c47841ac69f0f883ea8be4cc8a13bce7dea82d22e94e377ab"
+  },
+  "transcript-tests.txt.gz": {
+    "source_bytes": 24397,
+    "source_encoding": "identity",
+    "source_path": ".tmp/qa-b264-evidence/transcript-tests.txt",
+    "source_sha256": "89bec20f988c4d1a0e86ee487005493e3c3bbd91413e1546e06058e77ca5928c",
+    "stored_bytes": 1842,
+    "stored_sha256": "24c2cb42d26565396b9c2181e49e85eef790e16e63a79513e3546b01b4b9ec03"
+  },
+  "verification.json.gz": {
+    "kind": "derived independent receipt/source/hash review; coordinator-only claims explicitly attributed",
+    "source_bytes": 24841,
+    "source_encoding": "identity",
+    "source_path": null,
+    "source_sha256": "be9a2001c6e4e0d94b29df389e48a777ff427916cd867e84ed8b8773140bc9a9",
+    "stored_bytes": 5389,
+    "stored_sha256": "d76a3f799b816171249f1e92fd212f85519d77b2819c7f5b4bae809808c0b3df"
+  },
+  "widgets-after.json.gz": {
+    "source_bytes": 2336,
+    "source_encoding": "identity",
+    "source_path": ".tmp/qa-b264-evidence/widgets-after.json",
+    "source_sha256": "3f4369ff719421c124a2901d9466aeebeb1228f68f03d7566d1bcc24f19064cd",
+    "stored_bytes": 1047,
+    "stored_sha256": "3a404ab68fc0cc74870a2b629f5884887d6b997523d2b2067d3a9a9738494576"
+  },
+  "widgets-before.json.gz": {
+    "source_bytes": 2338,
+    "source_encoding": "identity",
+    "source_path": ".tmp/qa-b264-evidence/widgets-before.json",
+    "source_sha256": "06a7250a76903c49f0fe34383ee8de13c5951d5adc2653e18767471734a7ba09",
+    "stored_bytes": 1044,
+    "stored_sha256": "a908f5cb8088ff35ee7a4ccb8c8f2e2433400b52cc26268b3594f5d084b9d473"
+  },
+  "widgets-tests.txt.gz": {
+    "source_bytes": 2352,
+    "source_encoding": "identity",
+    "source_path": ".tmp/qa-b264-evidence/widgets-tests.txt",
+    "source_sha256": "a030a0810e66ffaa3bbf37311f4bfcf4a467f282d0ad4125967ea49371e0e766",
+    "stored_bytes": 492,
+    "stored_sha256": "68401d82cbcfa670b648a7ee19ae35ead35c9ebc4773da5d92037c18628b08fa"
+  },
+  "wrappers-after.json.gz": {
+    "source_bytes": 5836,
+    "source_encoding": "identity",
+    "source_path": ".tmp/qa-b264-evidence/wrappers-after.json",
+    "source_sha256": "1bb28a1b58b6b27fa4236c9ad09c4f229cd1dc4698599c5b508bcb01963aedfa",
+    "stored_bytes": 1588,
+    "stored_sha256": "63ecb9a6ac3a795b87f8d662cd54565df53617ffe44ca19eda4a8e88e01b054a"
+  },
+  "wrappers-before.json.gz": {
+    "source_bytes": 2338,
+    "source_encoding": "identity",
+    "source_path": ".tmp/qa-b264-evidence/wrappers-before.json",
+    "source_sha256": "c8c85afd7332261b65e0439130b0b1d6231efb2616480ffebf1c6a2362baa3de",
+    "stored_bytes": 1045,
+    "stored_sha256": "cff8d1dc4dc9b8cf3b5708c7eff7d36122eb2a1d97fa6a836e4119eeaa2b49ea"
+  },
+  "wrappers-tests.txt.gz": {
+    "source_bytes": 48475,
+    "source_encoding": "identity",
+    "source_path": ".tmp/qa-b264-evidence/wrappers-tests.txt",
+    "source_sha256": "e64b8ee6e5c0ef346132d776aba38b18b1603c11ea85957dc2383f61e5386f39",
+    "stored_bytes": 3156,
+    "stored_sha256": "08947c36b4ab2802801fd452700f8fc1855c54e294033388449ad084b6c9c699"
+  }
+}

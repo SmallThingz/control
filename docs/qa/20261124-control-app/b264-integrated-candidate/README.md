@@ -1,0 +1,100 @@
+# b264 integrated candidate: artifacts and bounded runtime evidence
+
+The b264 app has a completed build, passing signed packaging audits, bounded
+common-v3 compatibility reviews and a normal-resume functional pass. Its
+offline run **failed**. Production readiness and performance remain unqualified.
+
+## Build and signed artifacts
+
+Build source is Control `4eb949cbccfe52023bc91bc6baf18a36d39fe23d`, with library
+`b264272fba049b51ff157d997f3599c96a60fcba`. All **434 captured inputs**
+independently match that commit. The terminal log records **BUILD SUCCESSFUL
+in 11m 51s**, 172 tasks; the result records exit 0 and unchanged source. The
+selection includes QA/release assembly, QA unit tests and full QA lint; the
+common observer APKs were built separately.
+
+Archived JVM XML independently totals **549 tests in 81 suites**, zero
+failures/errors/skips. Full QA lint XML contains **151 warnings, zero errors
+or fatal findings**. These results remain separate from the library's
+[561 JVM / 75 CM component passes](../../20261124-cloud-probe/evidence-b264/README.md).
+
+| Signed artifact | SHA-256 | Bytes |
+| --- | --- | ---: |
+| QA app | `81b4d8f879c189dde86100f1053551a81cc9a61ea417bc42834b17a06c50a5de` | 34,548,057 |
+| Production candidate | `e0b94b3f9ee72ca30aebba70f4f2f6ac2fb7ef2a88f9359935aa74afd2ed0a08` | 34,474,155 |
+
+Local APK and mapping hashes/sizes independently match the saved passing audits.
+The preview audit binds QA package `app.smallthingz.control.uiqa.cloud`, version
+`0.1.0-uiqa.cloud`, code 36 and certificate `52e99e05…`. The production audit
+binds `app.smallthingz.control`, version `0.1.0`, code 36 and certificate
+`7ec1120a…`. Both audit signatures, manifests, absence of bootstrap credential
+assets and 16 KiB packaging. Neither APK is debuggable; only QA is shell-profileable.
+Full public certificate fingerprints are retained in the receipts.
+
+The public production-signing receipt's unsigned/signed/delta hashes and sizes
+were independently matched. Its signing-location and key-custody statements
+remain coordinator provenance, not facts proven by a signature. This archive
+does not establish installation of the production candidate.
+
+## Common-v3 observer compatibility
+
+Private observer `06c271ba8a985b04c7e646585c80901e232c9263b831467edd23af435b05159d`
+and physical observer `360d221fed558d0c79c29c5b504a17b4b89cba3f8993a3143bfdb588021de954`
+use harness source `3a937f877848a4c97b677f7c759a9fc0dd59a75e` and baseline
+build base `897b0bca204d70ed4ae4f39bd1fc5c2bbfd3cc0b`. Those are observer
+revisions, not this app's source. Their earlier build/signing provenance is
+in the [common-observer archive](../performance/baseline-artifacts/README.md).
+
+Kierkegaard's completed reviews bind each exact observer to signed QA app
+`81b4d8f8…`: **zero duplicate definitions and zero missing types/methods/fields**;
+original identities/signatures cover **56 types, 52 methods, 15 fields and six
+shared jars**. Each linkage receipt leaves **five hidden framework methods
+unverified**. All report input hashes, APK/map/configuration bindings, six jar
+hashes and both candidate runtime-model hashes were independently checked for
+archival. This review did not rerun the original-symbol analysis.
+
+Both runtime-model XML files are preserved here, so archival no longer depends
+on `app/build`. These static checks do not establish access, invocation kind,
+reflection, body equivalence, runtime admission, IME, rendering or performance.
+The invalid v2 observer remains invalid; these results do not rehabilitate it.
+
+## Actual CM results
+
+Both runs below use this signed QA app and the exact **v3 private** observer.
+The terminal streams verify app/test hashes, certificate and target source.
+
+| Selection | Result | Phases | Cleanup |
+| --- | --- | ---: | --- |
+| Normal resume | 1 pass, 4.768 seconds | 26 | Four Activities; display 286 released |
+| Offline | 1 test / 1 failure, 4.615 seconds | 12 | One Activity; display 287 released |
+
+Normal resume is an explicit post-onboarding fixture: synthetic draft retention
+across Activity recreation, Undo, and preference Apply persistence/restoration
+across Activity relaunches. It does not rerun full fresh onboarding or prove
+process-death recovery. Its phase interval is uptime `396688718..396693448`.
+Primary endpoints changed; its metadata does not report an external primary
+request, but **isolation remains not established**.
+
+Offline completed the provider-draft Undo, request dependency/Undo, opted-out
+integration and rejected-navigation/empty-history milestones, then failed with
+`Ambiguous semantic ACTION: rc_browser_new_tab`. This is an observed test failure;
+the coordinator reports a harness repair in progress. The selector ambiguity
+does not independently establish an app action/security defect, and no repaired
+harness pass is included. Its endpoint samples are unchanged, with no external
+primary request reported; isolation still remains unproven. Command exit 0 does
+not override the explicit JUnit failure.
+
+Network, final-app physical IME, paired performance and active recovery evidence
+are not included at this checkpoint. Test durations are not performance results.
+Prior 52e/a39 failures remain in their original archives.
+
+## Receipt integrity and retained inputs
+
+[manifest.json](manifest.json) binds **33 compressed receipts** to source paths,
+sizes and SHA-256 hashes, including complete runtime streams and before/after
+reductions. `verification.json.gz` contains derived checks and explicit limits.
+Raw evidence, signed/unsigned APKs and full mappings remain in the coordinator's
+`.tmp/control-b264-candidate` staging directory. Mapping hashes are archived;
+APKs, signature deltas, private keys and credentials are not copied here.
+No phone command, build, raw-evidence deletion or output cleanup was performed
+for archival.

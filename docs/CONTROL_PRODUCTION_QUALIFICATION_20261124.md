@@ -9,12 +9,34 @@ the device target. Only the coordinator operates the phone.
 
 ## Current integration
 
-Current source `3a937f8` pins the published b264 toolbar accessibility-state
-repair, but that app is **unbuilt and unqualified**; latest candidate-app runtime
-evidence remains 52e.
+The b264 candidate at Control `4eb949c` now has a completed **11m 51s** app
+build with all 434 captured inputs matching source and an unchanged-source
+receipt. Archived XML confirms **549 JVM passes in 81 suites**, QA lint
+**0 errors / 151 warnings**. Signed QA `81b4d8f8…` and production candidate
+`e0b94b3f…` pass saved signature/packaging audits. Both exact common-v3 observer
+pairings pass bounded symbolic/original-identity checks; five hidden framework
+methods remain unverified per runner. [Current b264 app evidence](qa/20261124-control-app/b264-integrated-candidate/README.md)
+preserves full source, signing, audit and compatibility provenance.
+
+- **Normal resume passes one CM test**, 4.768 seconds, all 26 phases and
+  display 286 cleanup. This covers post-onboarding draft recreation/Undo and
+  preference persistence/restoration, not full fresh onboarding or process death.
+- **Offline fails one CM test** at `Ambiguous semantic ACTION:
+  rc_browser_new_tab`, with all 12 phases and display 287 cleanup. A harness
+  repair is in progress; no repaired-harness result is accepted here.
+- Library b264 separately passes **561 JVM / 75 CM component tests**, including
+  the toolbar state-description regression. All 444 phases and owned cleanup
+  are verified; the QA package-absence marker and task-file removal receipt
+  are archived in the [library evidence](qa/20261124-cloud-probe/evidence-b264/README.md).
+
+Primary isolation remains **not established** for these app and library runs.
+Final-app physical IME, network, paired performance and active recovery remain
+separate qualifications. The production candidate's installation is not
+established here; **production readiness is not accepted**.
+
 [Baseline/common-observer artifacts](qa/20261124-control-app/performance/baseline-artifacts/README.md)
-record the baseline build and v2 collision failure, plus bounded v3 checks.
-They do not establish compatibility with the future b264 app or a performance pass.
+retain the baseline build, v2 collision failure and earlier bounded v3 checks.
+The new b264 pairings above add final-artifact static evidence, not a performance pass.
 
 Baseline app `eae025ec…` with common v3 private observer `06c271ba…` now has
 **one normal-resume functional pass**, 6.541 seconds, 26 ordered phases and
@@ -24,7 +46,7 @@ QA/primary UID 10709 and rejected it. The saved after file is usage-error text;
 the valid later snapshot is unrelated to the test interval. **Isolation remains
 unproven**, and this is no performance or future-candidate qualification.
 
-Latest tested 52e app artifacts and bounded CM results:
+Preceding 52e app artifacts and bounded CM results (historical):
 
 - The integrated 52e app build succeeds with **549 JVM tests in 81 suites**,
   zero failures/errors/skips, QA lint **0 errors / 151 warnings**, and a release
