@@ -9,7 +9,15 @@ the device target. Only the coordinator operates the phone.
 
 ## Current integration
 
-The newly integrated description/mode/MCP work has a separate
+The latest [JVM v2 run passes 616 tests in 87 suites](qa/20261124-control-app/plugin-candidate-jvm-v2/README.md)
+on **`1ac4a80`**, with zero failures/errors/skips, exit 0 and unchanged source.
+All **476 captured main/JVM/build-configuration hashes** match that commit;
+the suite totals reproduce. The log records **1m 3s**, completed **16:49:13 UTC**.
+Physical harness inputs are excluded from that source scope, and individual XML
+files were not re-read during archive work. **No final new-feature APK is
+accepted by this evidence.**
+
+The preceding integrated description/mode/MCP snapshot has a separate
 [595-test JVM pass in 85 suites](qa/20261124-control-app/plugin-candidate-jvm/README.md)
 on **`2a4d310`**, zero failures/errors/skips, exit 0 and unchanged source.
 All 474 captured main/JVM/build-configuration hashes match that commit; suite
@@ -30,8 +38,9 @@ New feature code is implemented but **not device-verified**. The 595-test
 snapshot remains bound to `2a4d310`, before native legacy defaults `9733543`,
 empty-cursor fix `0997ffb` and later budget changes. Root has integrated client
 `ae738da`, PhoneSession `1c79a23` (origin `515e928`) and fixture `1d7e829`
-(origin `3bb9156`). JVM v2 is starting in `.tmp/control-plugin-candidate-v2`;
-no result is included yet, and the new main build is planned after it passes.
+(origin `3bb9156`). JVM v2 now passes on `1ac4a80` as recorded above; the earlier
+595-test result is not extended to that later source. A final new-feature APK
+and device qualification remain pending.
 The coordinator is still working; performance and active recovery remain open.
 
 The [physical-v7 observer build](qa/20261124-control-app/physical-floating-v7/README.md)
@@ -39,11 +48,13 @@ now **passes in 3m 14s**, exit 0 with unchanged source **`7bab758`**; all 543
 captured input hashes match. Signed observer **`2176278e…`**, **832,289 bytes**,
 has a reverified matching QA signature and a symbolic ABI pass against old
 app **`9beca481…`**, with zero missing types/methods/fields and five hidden
-framework methods still unverified. Root reports upload and phone-hash
-verification, **not installation or execution yet**. Shared-ABI trace generation
-was still in progress and is not archived as completed. This establishes build
-status for the physical source changes, not a fix for the preserved v6 failure
-or any new-feature device, performance or recovery qualification.
+framework methods still unverified. After the original build/upload handoff,
+root reports **11 non-UI tests and one actual IME test passing on old app
+`9beca481…`**. Raw receipts and external image evidence are still being retrieved;
+they have not yet been independently reviewed or archived here. Shared-ABI trace
+generation was pending at the build archive and is not recorded as completed.
+These reports do not imply any new-feature device, performance or recovery
+qualification; the preserved v6 failure remains a separate historical run.
 The [four-artifact relocation receipt](qa/20261124-control-app/discovery-candidate-signing/artifact-relocation-fourth.json)
 records verified RD retention of old APKs before exact cloud duplicate removal;
 these artifacts are retained, not lost. These JVM receipts make no new-feature

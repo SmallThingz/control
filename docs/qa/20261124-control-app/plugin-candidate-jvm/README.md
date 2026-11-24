@@ -6,6 +6,10 @@ errors or skips**, on source
 integrated feature work, separate from the older `9beca481…` phone candidate.
 It does not qualify the new features on a device.
 
+The later [JVM v2 run](../plugin-candidate-jvm-v2/README.md) passes 616 tests in
+87 suites on `1ac4a80`; its separate source/receipts do not change this earlier
+595-test snapshot.
+
 ## Exact retained receipts
 
 - [Source inventory](unit-source.json.gz): 474 input hashes, recorded start

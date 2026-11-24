@@ -1,0 +1,54 @@
+{
+  "schema": 1,
+  "scope": "Read-only retained receipts and Git objects; no test/build invocation or live output inspection.",
+  "source_revision": "1ac4a807c2f8713865abb00ea3dfb2fcac234016",
+  "captured_inputs_matched_to_commit": 476,
+  "source_scope": "main and JVM test sources plus build configuration; physical harness is independently changing",
+  "result": {
+    "exit_code": 0,
+    "source_unchanged": true,
+    "finished_utc": "2026-11-24T16:49:13.632325+00:00"
+  },
+  "suite_totals_recomputed": {
+    "tests": 616,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "suites": 87
+  },
+  "distinct_suites": 87,
+  "original_xml_hashes_present": 87,
+  "individual_xml_files_archived_or_reparsed": false,
+  "log_duration": "1m 3s",
+  "comparison_to_prior_summary": {
+    "prior_source": "2a4d310e455182ebf9ab577fe80d920fd20579b5",
+    "new_suites": [
+      {
+        "suite": "dev.aicore.app.phone.PhoneMcpProviderBudgetTest",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "dev.aicore.app.phone.mcp.AndroidMcpPluginQueryBudgetTest",
+        "tests": 13,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    ],
+    "changed_existing_suite_test_counts": [
+      {
+        "suite": "dev.aicore.app.phone.mcp.AndroidMcpProtocolTest",
+        "before_tests": 9,
+        "after_tests": 11
+      }
+    ]
+  },
+  "limits": [
+    "Individual XML hashes are preserved summary assertions; no XML files were read from live build outputs.",
+    "Physical harness inputs are outside the recorded source scope.",
+    "No final new-feature APK, device, performance or active-recovery acceptance follows from JVM success."
+  ]
+}

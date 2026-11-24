@@ -1,13 +1,16 @@
-# Physical floating v7: observer built, device execution pending
+# Physical floating v7: observer build; runtime receipts pending
 
 The observer build **passes in 3m 14s**, exit **0**, with unchanged source
 **`7bab758f27b391598d775cc8bee8c25c12b58bca`**. All **543 captured input hashes**
 independently match that commit. The signed test APK and its bounded symbolic
 ABI pairing against installed app `9beca481…` are verified below.
 
-At this handoff, root reports the observer uploaded and its phone hash verified,
-with **no installation or execution yet**. No device receipt file was supplied
-for this bundle. The preserved [v6 IME failure](../physical-floating-v6-ime-attempt2/README.md)
+At the original build handoff, root reported the observer uploaded and its phone
+hash verified, with no installation or execution yet; the original verification
+record retains that stage. Root has since reported **11 non-UI tests and one
+actual IME test passing on old app `9beca481…`**. Their raw receipts and external
+image evidence are still being retrieved, with no device receipt file added to
+this bundle yet. The preserved [v6 IME failure](../physical-floating-v6-ime-attempt2/README.md)
 is not established as fixed by this build. No physical UI, keyboard-origin input,
 performance or active-recovery pass follows from these static results.
 
@@ -61,9 +64,9 @@ no APK, compiled binary or mapping is copied into Git.
 The [595-test JVM pass](../plugin-candidate-jvm/README.md) remains bound to
 **`2a4d310`**, before subsequent fixes. Root has since integrated client budget
 change **`ae738da`**, PhoneSession **`1c79a23`** (origin `515e928`) and fixture
-**`1d7e829`** (origin `3bb9156`). JVM v2 is reported starting in
-`.tmp/control-plugin-candidate-v2`; no result from it is included here. The new
-main app build is planned after that run passes. The preceding
+**`1d7e829`** (origin `3bb9156`). The later [JVM v2 run](../plugin-candidate-jvm-v2/README.md)
+passes **616 tests in 87 suites** on `1ac4a80`, separately archived. No final
+new-feature APK is supplied by these observer or JVM receipts. The preceding
 [combined app build failure](../plugin-candidate-build-attempt1/README.md) remains
 preserved, with no accepted APK or device install from that attempt.
 
