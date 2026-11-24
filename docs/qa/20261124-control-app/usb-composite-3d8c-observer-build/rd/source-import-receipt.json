@@ -1,0 +1,12 @@
+{
+  "source_commit": "3d8c0c57e83ab33636f6cac4164e55d814f6aa90",
+  "parent_commit": "adffb568dc02518e9e5538bf7fd04a9063756d4e",
+  "exact_bundle_sha256": "efd6e03e5575ea163ea476c9dac2215cc99720c492ea7744acba0d9d3bee38d4",
+  "bundle_verify_exit": 0,
+  "fetch_local_bundle_exit": 0,
+  "checkout_exit": 0,
+  "fsck_exit": 0,
+  "source_clean": true,
+  "no_network_fetch": true,
+  "created_utc": "2026-11-24T23:28:02.361453+00:00"
+}

@@ -1,0 +1,50 @@
+{
+  "R": "/mnt/downloads/dev/ai/control/.worktree/usb-composite-observer-rd",
+  "artifact_audit_pass": true,
+  "certificate_sha256": "52e99e059ac6720c9e09ff33766dca5eb90d97cead0ffa3566c60f18c7d01654",
+  "certificate_verification_sha256": "47a91e2fb985d3623de084607cc9c41fa52306f3bf8f5418f8f596df5c20c71c",
+  "completed_utc": "2026-11-24T23:33:29.097515+00:00",
+  "debuggable": false,
+  "device_actions": false,
+  "geometry": {
+    "content_height_px": 1600,
+    "content_width_px": 1000,
+    "density_dpi": 421,
+    "display_id": 0,
+    "rotation": 0
+  },
+  "instrumentation_functional_test": false,
+  "instrumentation_handle_profiling": false,
+  "key_material_exported": false,
+  "library_commit": "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+  "manifest_sha256": "277e501b9c9e0a80c583d9ce7adbb9fb12a1ea871c0aac7193eac1e972bdbe1b",
+  "min_sdk": "28",
+  "native_libraries": [],
+  "package": "app.smallthingz.control.uiqa.cloud.test",
+  "payload_pairing_sha256": "9a8488dd3aad7af729c673e65967175d66bcdf87159f5131043fbaa99e232f35",
+  "raw_apk": {
+    "bytes": 825849,
+    "path": "/workspace/control/.tmp/control-usb-composite-observer-20261124/control-usb-observer-unsigned.apk",
+    "sha256": "1894d3e1e3e615bf2b415892e5e589b6e4fee8e99f17b3053b9b9480fef93066"
+  },
+  "raw_transfer_receipt_sha256": "3a693ae45402469c5d6751a9f1da174661400369c9013fdec14e5c1a388e9ee4",
+  "runner": "dev.aicore.app.phone.qa.ControlPhysicalRunner",
+  "runtime_or_abi_acceptance": false,
+  "shell_profileable": false,
+  "signed_apk": {
+    "bytes": 836385,
+    "path": "/workspace/control/.tmp/control-usb-composite-observer-20261124/control-usb-observer.apk",
+    "sha256": "06fcdc3421bffbac24b8e434a33c5d3f2c23f0bec83feb21c8e4d9c8d869c03c"
+  },
+  "source_commit": "3d8c0c57e83ab33636f6cac4164e55d814f6aa90",
+  "target_apk": {
+    "path": "/workspace/control/.tmp/control-final-e4/control-uiqa.apk",
+    "sha256": "f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e",
+    "unchanged": true
+  },
+  "target_package": "app.smallthingz.control.uiqa.cloud",
+  "target_sdk": "37",
+  "target_source_commit": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9",
+  "test_only_flag": false,
+  "zipalign_16k_pass": true
+}

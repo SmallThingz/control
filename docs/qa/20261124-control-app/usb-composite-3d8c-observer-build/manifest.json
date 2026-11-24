@@ -1,0 +1,122 @@
+{
+  "schema": 1,
+  "scope": "compact producer metadata; full RD packet separately sealed",
+  "files": {
+    "README.md": {
+      "bytes": 4801,
+      "sha256": "14b9eb1b23ca63b8f49aa4798c0bff355548baaa808fc387b21a6ac65ae42483"
+    },
+    "executed/capture-proof.py": {
+      "bytes": 11080,
+      "sha256": "6cf0fb70ae938d7a6d8bed27db834b05a4c4327eac1e9e6ef89c95f6a4eacb69"
+    },
+    "executed/run-observer.py": {
+      "bytes": 14324,
+      "sha256": "913218e58c8ee6c73a0697d8b51a60e099643527a1215e9c21478d74ff016373"
+    },
+    "executed/setup-and-build.py": {
+      "bytes": 4209,
+      "sha256": "f7e98164dd98451c0e687668b6677152256bd82b0886ce9f2dbacb183f41ece5"
+    },
+    "executed/sign-observer.py": {
+      "bytes": 7667,
+      "sha256": "61300ef0b850a6143d99fa82af5c95a8a0f4229c580e63e23ba90e36e0cf8049"
+    },
+    "rd/build-result.json": {
+      "bytes": 905,
+      "sha256": "423d5c76be02bcb16535e4711a019497ec6ad5cc49b7dbcf28bc9f79ad9761fa"
+    },
+    "rd/compiled-metrics-preservation.json": {
+      "bytes": 2110,
+      "sha256": "463aa72e975009ec7c9a5b7f70763bb7ebb1cce8a9340ade6dd11dc6fa808533"
+    },
+    "rd/completed-handoff.json": {
+      "bytes": 7899,
+      "sha256": "e769e5e1a21a092a5417e4aab13b3c9e55de0ad16db37f21df1e00e6caa1fea5"
+    },
+    "rd/metrics-compiled-classes-after.json": {
+      "bytes": 1365,
+      "sha256": "84c0e7a895152e4dd102a2bacbd41b2249cf3a0e6dc50124ea21d40dffaa529b"
+    },
+    "rd/metrics-compiled-classes-before.json": {
+      "bytes": 1365,
+      "sha256": "84c0e7a895152e4dd102a2bacbd41b2249cf3a0e6dc50124ea21d40dffaa529b"
+    },
+    "rd/observer-freeze.json": {
+      "bytes": 1617,
+      "sha256": "58c64cfc9cc29b7a5dfba13cb4ac26c01ac754807bdf38d19f139f8fe1ecf457"
+    },
+    "rd/preservation-check.json": {
+      "bytes": 277,
+      "sha256": "bd259e01b23687432058848ab6e403f4e5a9e3be133912cd7122fad9dc6ce233"
+    },
+    "rd/proof-packet/dex-map-pairing.json": {
+      "bytes": 1124,
+      "sha256": "0b5b995cbfffa97bf30bf7f92f1d22772195ee8bdf1b93061515da86f0f92f73"
+    },
+    "rd/provenance.json": {
+      "bytes": 6089,
+      "sha256": "065edb1ffc2870ebd62dd94df727cfc3fe5f9dbcab2f0987a5a12337701bbcdd"
+    },
+    "rd/setup-receipt.json": {
+      "bytes": 1752,
+      "sha256": "05ed9ec558804881ee8230590d7ef4167aae8922b0c842687653d8dc6a89080e"
+    },
+    "rd/source-delta-vs-parent.json": {
+      "bytes": 1381,
+      "sha256": "757d6aed69019bf9a098d3ca48e10c0608ff42ce7f3751d14046ae9b0c2bb53b"
+    },
+    "rd/source-import-receipt.json": {
+      "bytes": 426,
+      "sha256": "b18f9d4e1e468eff308fe7fd7195b0a75b37921a5e3c447055a21413d43ae0f6"
+    },
+    "rd/usb-observer-proof-packet-receipt.json": {
+      "bytes": 1844,
+      "sha256": "1386d659f2a3dfad36f0856c570da474f5a387279bcdcfa8f36232d8393372c2"
+    },
+    "signing/badging.txt": {
+      "bytes": 627,
+      "sha256": "ee1afb3e436916d904911b21b50d997ed9b5c3d9d8843e6198d2a0c01ce98e5a"
+    },
+    "signing/manifest.txt": {
+      "bytes": 3523,
+      "sha256": "277e501b9c9e0a80c583d9ce7adbb9fb12a1ea871c0aac7193eac1e972bdbe1b"
+    },
+    "signing/payload-pairing.json": {
+      "bytes": 2364,
+      "sha256": "9a8488dd3aad7af729c673e65967175d66bcdf87159f5131043fbaa99e232f35"
+    },
+    "signing/raw-transfer-receipt.json": {
+      "bytes": 1092,
+      "sha256": "3a693ae45402469c5d6751a9f1da174661400369c9013fdec14e5c1a388e9ee4"
+    },
+    "signing/signed-observer-audit.json": {
+      "bytes": 2193,
+      "sha256": "e966d913d321e1081d343df491a2e364a6cc8b2f4cdcb7ffd968f017722b2f8a"
+    },
+    "signing/signed-r8-pairing.json": {
+      "bytes": 2288,
+      "sha256": "99090ec8cc97b3f48d55910a588fab0d5f233712da85eca8593a68a871d783e7"
+    },
+    "signing/signer-verification.txt": {
+      "bytes": 1162,
+      "sha256": "47a91e2fb985d3623de084607cc9c41fa52306f3bf8f5418f8f596df5c20c71c"
+    },
+    "signing/signing-exit.json": {
+      "bytes": 21,
+      "sha256": "81868a6e94ffc0178bf833deb1c9013d9fab4ee95ddb876a5e8ec4f1d26376d2"
+    },
+    "signing/signing-public-manifest.json": {
+      "bytes": 2696,
+      "sha256": "d58d2c18cfc76cf0974d732d6fe9dc0e6e2cfc76293d332b3912fa625202da5d"
+    },
+    "signing/signing-request.json": {
+      "bytes": 719,
+      "sha256": "cb92af0682a4acad37394b126d2b03588dd1564955a1c660cddfbb4712cb9efc"
+    },
+    "validation.json": {
+      "bytes": 3068,
+      "sha256": "a40d0c44742b565dd90c4074c1a276aac84e7fa9cc3395e237e8cb0ba6ad1b2c"
+    }
+  }
+}

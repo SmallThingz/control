@@ -1,0 +1,20 @@
+{
+  "argv": [
+    "./gradlew",
+    "--offline",
+    "--no-daemon",
+    "-Dandroid.builder.sdkDownload=false",
+    "-Pkotlin.compiler.execution.strategy=in-process",
+    "-PrcUiQaInstrumentation=true",
+    "-PrcUiQaRunner=physical",
+    "-PrcOpenAiRuntimeBundle=/mnt/downloads/dev/ai/control/.tmp/control-rd-834ad/build.XBw2BS/openai",
+    "-PrcCloudflareRuntimeBundle=/mnt/downloads/dev/ai/control/.tmp/control-rd-834ad/build.XBw2BS/cloudflare",
+    ":app:assembleUiQaAndroidTest"
+  ],
+  "cwd": "/mnt/downloads/dev/ai/control/.worktree/usb-composite-observer-rd",
+  "exit_code": 0,
+  "finished": "2026-11-24T23:32:28.033735+00:00",
+  "log": "/mnt/downloads/dev/ai/control/.worktree/usb-composite-observer-rd/.tmp/usb-composite-observer-20261124/logs/observer-build.log",
+  "log_sha256": "0d1c54e4c969aee6846129a828e34b3f20616d55cd8eb02784c48182b08e3bc0",
+  "started": "2026-11-24T23:28:44.605246+00:00"
+}
