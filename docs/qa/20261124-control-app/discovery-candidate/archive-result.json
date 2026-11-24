@@ -1,0 +1,13 @@
+{
+  "source_revision": "0948e62a0f6edccc3f3e08d0c52c616c10986b26",
+  "archive": {
+    "path": "compiled-models-and-reports.tar.gz",
+    "bytes": 607766,
+    "sha256": "5d43ad9a3b1e2ce6af9cf425625a8067cadfb2f680629f4f1013cf6deaebb1b0"
+  },
+  "archive_entries": 241,
+  "uiqa_lint": {
+    "Warning": 151
+  },
+  "mapping_archives_verified": true
+}

@@ -9,7 +9,74 @@ the device target. Only the coordinator operates the phone.
 
 ## Current integration
 
-The b264 candidate at Control `4eb949c` now has a completed **11m 51s** app
+The latest discovery candidate is **build/static evidence only**. Control
+`0948e62` / library `b264272` builds QA, release and physical-test artifacts,
+QA lint and release vital lint with exit 0 and `source_unchanged=true`, completed
+at **15:03:42 UTC**. The discovery fix integrates as `a3aae84`, retaining
+isolated origin `f583ee4`; provider metadata discovery has its own serial worker,
+while credential loading and consent retain their existing worker and guards.
+No phone performance improvement has been measured.
+
+- **553 JVM tests pass in 82 suites**, with zero failures, errors or skips,
+  including all four delayed-discovery/retirement/retry regressions. This host
+  run completed at **14:51:58 UTC** on `a3aae84` with unchanged source; build
+  `0948e62` records identical main/JVM sources and independently captured harness
+  inputs. [Unit summary](qa/20261124-control-app/discovery-candidate/unit-summary.json),
+  [unit result](qa/20261124-control-app/discovery-candidate/unit-result.json),
+  [unit source](qa/20261124-control-app/discovery-candidate/unit-source.json),
+  [build source](qa/20261124-control-app/discovery-candidate/build-source.json) and
+  [build result](qa/20261124-control-app/discovery-candidate/build-result.json)
+  are retained in the [durable evidence bundle](qa/20261124-control-app/discovery-candidate/README.md).
+- Signed QA **`9beca481…`** and physical observer **`cfd85478…`** have saved
+  signature-verification receipts and [exact artifact identities](qa/20261124-control-app/discovery-candidate/artifact-identity.json).
+  The QA [packaging audit](qa/20261124-control-app/discovery-candidate/app-audit.json)
+  passes signature, manifest, credential-asset absence and 16 KiB checks.
+  This audit is not acceptance of a newly signed production release.
+- The [physical pairing](qa/20261124-control-app/discovery-candidate/candidate-physical-abi.json)
+  and [private-v4 pairing](qa/20261124-control-app/discovery-candidate/candidate-private-v4-abi.json)
+  each pass bounded symbolic ABI checks with zero missing types, methods or fields;
+  **five hidden framework methods remain unverified** in each. Access, invocation
+  kind, reflection and execution remain outside those checks.
+- QA lint is **0 errors / 151 warnings**. The verified
+  local-only [compiled-model/report archive](../.tmp/control-discovery-candidate/compiled-models-and-reports.tar.gz)
+  contains 241 entries (607,766 bytes; SHA-256
+  `5d43ad9a3b1e2ce6af9cf425625a8067cadfb2f680629f4f1013cf6deaebb1b0`).
+  [Archive verification](qa/20261124-control-app/discovery-candidate/archive-result.json)
+  also records verified mapping archives. These are preserved build outputs,
+  not device execution evidence.
+
+At the coordinator's current phone checkpoint, the app is still the older
+**52e** build. **QA `9beca481…` is not installed; physical observer `cfd85478…`
+has not run.** Its fullscreen-contract conflict must be resolved before use.
+The user's preference is **floating-only**: preserve the live **421 dp width**
+and the current rotation-specific height/bounds. Do not maximize the task,
+substitute fullscreen qualification, or impose a height from another rotation
+to make admission pass. Existing historical b264/52e results below do not
+qualify this new candidate or override that window contract.
+
+The coordinator verified restoration of the normal floating reference with one
+normal mini-window tap, preserving **QA task 8787, its window and PID**. At
+rotation **270°**, density **464 dpi**, the logical window is **1220 × 1830 px
+(421 × 631 dp)**. Its displayed bounds are **[1886,130]–[2582,1174]**, or
+**696 × 1044 px** at approximately **0.57 scale**. The inspected screenshot is
+fully visible and readable without clipping. These are observed reference
+dimensions; 631 dp is not a fixed height for other rotations. The CM
+floating-guide Android patch was saved and verified with SHA-256
+`3079f8aa1472ca2c52bc9cad4537774e94d11baa01327dd1593c063815ec12b6`.
+The **floating-only prospective contract supersedes the previous functional
+test contract** for future qualification. Earlier passes remain historical
+evidence; this reference restoration is not a new functional, performance or
+production-readiness pass.
+
+Read-only recovery helper `3052645` adds an exact-QA Cloudflare edge-readiness
+probe with **19 passing offline mocked tests**, as recorded in its commit.
+The [recovery recipe](qa/20261124-control-app/recovery/README.md) and
+[helper tests](../scripts/qa_recovery_edge_test.py) remain distinct from actual
+connector readiness or recovery qualification. **Production readiness remains
+unaccepted**; candidate installation, floating-window runtime, performance and
+recovery evidence are still required.
+
+The preceding b264 candidate at Control `4eb949c` has a completed **11m 51s** app
 build with all 434 captured inputs matching source and an unchanged-source
 receipt. Archived XML confirms **549 JVM passes in 81 suites**, QA lint
 **0 errors / 151 warnings**. Signed QA `81b4d8f8…` and production candidate
@@ -43,7 +110,11 @@ preserves full source, signing, audit and compatibility provenance.
 Primary isolation remains **not established** for these app and library runs.
 Keyboard-origin composition, broader browser UI/cross-document coverage, paired
 performance and active recovery remain separate qualifications. No performance
-conclusion follows from the coordinator's in-flight capture. The production
+conclusion follows from the first two physical captures: the baseline stopped
+after 85 navigation cycles on focus loss; the candidate completed all 300 cycles
+but had five platform frame-report drops and an early geometry transition.
+Both remain unqualified, with [raw records and dispositions retained](qa/20261124-control-app/performance/attempts-b264/README.md).
+The production
 candidate's installation is not established here; **production readiness is not accepted**.
 
 [Baseline/common-observer artifacts](qa/20261124-control-app/performance/baseline-artifacts/README.md)

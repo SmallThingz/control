@@ -1,0 +1,22 @@
+{
+  "uiqa-unsigned.apk": {
+    "sha256": "1be30bcd0a98d09b132252cbca832f47e0f39552ad6a99c6ec3f6c68245ed770",
+    "bytes": 34531926
+  },
+  "release-unsigned.apk": {
+    "sha256": "b1acdf1b583dd67536c2183358dbc37e8c32c77fcd04e4576589907e8c232c9d",
+    "bytes": 34456184
+  },
+  "physical-test-build.apk": {
+    "sha256": "1247afc750ead4fcaca054049f8ae543bb1d0db61837d36d41429e6a01948b26",
+    "bytes": 795937
+  },
+  "control-uiqa.apk": {
+    "sha256": "9beca4817e478905cc541a1e2905eee2cf16d45b8aff810d25f121223067b499",
+    "bytes": 34548057
+  },
+  "control-physical-test.apk": {
+    "sha256": "cfd854789b80fa15eec66743cbad2187e43e0b73dacda02c15b8aa609f1ba5eb",
+    "bytes": 803617
+  }
+}
