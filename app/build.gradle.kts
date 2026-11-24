@@ -140,6 +140,15 @@ val privateChatGptFile = providers.gradleProperty("rcPrivateChatGptTunnelFile").
 
 val rcUiQaInstrumentation = providers.gradleProperty("rcUiQaInstrumentation")
     .map { it.toBooleanStrict() }.getOrElse(false)
+val rcUiQaRunner = providers.gradleProperty("rcUiQaRunner")
+check(rcUiQaInstrumentation || !rcUiQaRunner.isPresent) {
+    "rcUiQaRunner requires -PrcUiQaInstrumentation=true."
+}
+val rcUiQaRunnerClass = when (rcUiQaRunner.getOrElse("private")) {
+    "private" -> "dev.aicore.app.phone.qa.ControlPrivateDisplayRunner"
+    "physical" -> "dev.aicore.app.phone.qa.ControlPhysicalRunner"
+    else -> error("rcUiQaRunner must be exactly private or physical.")
+}
 
 android {
     namespace = "dev.aicore.app"
@@ -155,7 +164,7 @@ android {
         versionName = "0.1.0"
         if (rcUiQaInstrumentation) {
             testApplicationId = "app.smallthingz.control.uiqa.cloud.test"
-            testInstrumentationRunner = "dev.aicore.app.phone.qa.ControlPrivateDisplayRunner"
+            testInstrumentationRunner = rcUiQaRunnerClass
         }
         buildConfigField("boolean", "PRIVATE_CHATGPT_BOOTSTRAP", "false")
         buildConfigField("int", "PHONE_PAIR_PORT", "8765")

@@ -11,6 +11,7 @@ run; this harness contains no performance benchmark.
 | --- | --- |
 | App | `app.smallthingz.control.uiqa.cloud`, non-debuggable, release-derived `uiQa` |
 | Test APK | `app.smallthingz.control.uiqa.cloud.test` |
+| Build selection | `-PrcUiQaInstrumentation=true`; `-PrcUiQaRunner=private` is the default |
 | Runner | `dev.aicore.app.phone.qa.ControlPrivateDisplayRunner` |
 | Activity | `dev.aicore.app.phone.PhoneActivity` in the QA app package |
 | Contract | `control-normal-app-v1` |
@@ -37,7 +38,11 @@ the target; changing test source requires a new test APK hash.
    the debug test model unchanged (`:app:testDebugUnitTest`) and disable app
    instrumentation APKs. Opt in with `-PrcUiQaInstrumentation=true` for
    `:app:testUiQaUnitTest` and `:app:assembleUiQaAndroidTest`; `:app:assembleUiQa`
-   remains the app APK task in either mode. Use the existing pinned Android
+   remains the app APK task in either mode. `rcUiQaRunner` accepts exactly
+   `private` (default) or `physical`; supplying it without
+   `-PrcUiQaInstrumentation=true` fails configuration. AGP generates one
+   instrumentation entry per test APK from this selection. No custom androidTest
+   manifest supplies an additional entry. Use the existing pinned Android
    tunnel/toolchain inputs and root's in-process 4G, `--no-parallel`,
    `--max-workers=2` build settings. Preserve logs and actual output paths.
 2. Sign app and test APKs compatibly with the same QA signer. The current
@@ -48,7 +53,9 @@ the target; changing test source requires a new test APK hash.
 3. Audit the app with `scripts/release-audit.py`: exact QA `--package`, actual
    `--version` (currently `0.1.0-uiqa.cloud`), `--expected-certificate`,
    `--require-profileable`, `--current-control`, and uiQa `--mapping`. Inspect
-   the test manifest/runner/target and verify its signer independently; the app
+   the test manifest: exactly one instrumentation named
+   `dev.aicore.app.phone.qa.ControlPrivateDisplayRunner`, targeting the QA app.
+   Verify its signer independently; the app
    auditor intentionally rejects test-only APKs. Record installed public APK
    hashes, package versions, UID and matching signer. Never attribute a previous
    APK's result to this configuration or source commit.
@@ -63,6 +70,18 @@ the target; changing test source requires a new test APK hash.
    incomplete, so a successful smoke can be followed by normal without resetting
    its data. Normal completes onboarding; a repeat normal invocation needs a
    root-owned reset of **only QA data**, followed by the grant check again.
+
+Physical IME binding/visibility has a separate runner build and procedure in
+[PHYSICAL_QA.md](PHYSICAL_QA.md). It does not block the private smoke or normal
+functional flow. To switch, rebuild `:app:assembleUiQaAndroidTest` with
+`-PrcUiQaInstrumentation=true -PrcUiQaRunner=physical`, sign with the same QA
+signer, and verify that APK's single physical instrumentation entry and actual
+hash before updating the test package. Both builds share the same app/test
+package IDs; installing one replaces the other. Archive signed APKs, hashes,
+manifests and receipts separately before rebuilding into the same output path.
+Switching runner changes the test APK/hash, not the QA app or its data; preserve
+the completed private normal-flow state for the physical smoke. Reuse the audited
+main app where applicable and check the shared ABI for each actual APK pair.
 
 Root's existing device transport can run this command with audited literal
 values substituted. The variables below are placeholders, not auto-discovery or

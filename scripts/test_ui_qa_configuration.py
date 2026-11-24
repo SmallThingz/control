@@ -31,6 +31,37 @@ def callbacks(build_type):
 
 
 class UiQaConfigurationTest(unittest.TestCase):
+    def test_runner_selection_is_an_exact_enum_with_private_default(self):
+        selection = block(GRADLE, 'val rcUiQaRunnerClass = when')
+        self.assertIn('when (rcUiQaRunner.getOrElse("private"))', GRADLE)
+        self.assertEqual(re.findall(r'"([^"\n]+)"\s*->\s*"([^"\n]+)"', selection), [
+            ('private', 'dev.aicore.app.phone.qa.ControlPrivateDisplayRunner'),
+            ('physical', 'dev.aicore.app.phone.qa.ControlPhysicalRunner'),
+        ])
+        self.assertIn('else -> error(', selection)
+        self.assertIn('val rcUiQaRunner = providers.gradleProperty("rcUiQaRunner")', GRADLE)
+        self.assertEqual(re.findall(r'testInstrumentationRunner\s*=\s*([^\n]+)', GRADLE),
+                         ['rcUiQaRunnerClass'])
+
+    def test_runner_property_and_test_apk_require_isolated_instrumentation(self):
+        guard = 'check(rcUiQaInstrumentation || !rcUiQaRunner.isPresent)'
+        self.assertIn(guard, GRADLE)
+        self.assertLess(GRADLE.index(guard), GRADLE.index('val rcUiQaRunnerClass'))
+        default = block(block(GRADLE, '\nandroid {'), '    defaultConfig {')
+        opt_in = block(default, 'if (rcUiQaInstrumentation)')
+        self.assertIn('testInstrumentationRunner = rcUiQaRunnerClass', opt_in)
+        self.assertIn('testApplicationId = "app.smallthingz.control.uiqa.cloud.test"', opt_in)
+        self.assertEqual(re.findall(r'variant.enableAndroidTest\s*=\s*([^\n]+)', GRADLE),
+                         ['rcUiQaInstrumentation && variant.buildType == "uiQa"'])
+        self.assertIn('if (rcUiQaInstrumentation) testBuildType = "uiQa"', GRADLE)
+
+    def test_runner_manifest_is_generated_by_agp(self):
+        # AGP can overwrite a source manifest runner name with the DSL choice.
+        # Source guards cannot replace inspecting each assembled APK manifest.
+        self.assertFalse((ROOT / 'app/src/androidTest/AndroidManifest.xml').exists())
+        for manifest in (ROOT / 'app/src').glob('*/AndroidManifest.xml'):
+            self.assertEqual(ET.parse(manifest).getroot().findall('instrumentation'), [], manifest)
+
     def test_private_and_ui_qa_are_siblings_with_independent_bootstrap_flags(self):
         for name, bootstrap in (("uiQa", "false"), ("privateQa", "true")):
             variant = block(GRADLE, f'create("{name}")')

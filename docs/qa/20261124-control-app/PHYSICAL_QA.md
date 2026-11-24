@@ -2,8 +2,9 @@
 
 Source harness only. No device execution, successful IME binding, manifest
 merge, APK build or production-readiness claim is implied by this change.
-This is a separate entry point in the existing QA test APK; the private-display
-runner, its admission contract and driver are unchanged.
+This selects a physical-runner build of the existing QA test package. Each test
+APK has one AGP-generated instrumentation entry; the private-display runner,
+its admission contract and driver are unchanged.
 
 ## Exact scope
 
@@ -40,7 +41,8 @@ and [WindowInsets.isVisible](https://developer.android.com/reference/android/vie
 | --- | --- |
 | QA target | `app.smallthingz.control.uiqa.cloud` |
 | Existing test package | `app.smallthingz.control.uiqa.cloud.test` |
-| Added runner | `dev.aicore.app.phone.qa.ControlPhysicalRunner` |
+| Build selection | `-PrcUiQaInstrumentation=true -PrcUiQaRunner=physical` |
+| Generated runner | `dev.aicore.app.phone.qa.ControlPhysicalRunner` |
 | Whole test class | `dev.aicore.app.phone.qa.ControlPhysicalImeSmokeTest` |
 | Mode / contract | `ime-smoke` / `control-physical-ime-v1` |
 
@@ -58,9 +60,14 @@ test APK hashes, matching current signer, non-debuggable target, no split APKs,
 no private bootstrap assets, and QA notification permission/enabled state.
 Source/library revisions remain operator labels, not cryptographic source proof.
 
-The new manifest adds only the physical instrumentation entry. Root must check
-the merged test manifest retains **both** instrumentation entries, targeting the
-QA package. No new Activity or permission is declared. The runner never adopts
+AGP generates exactly one instrumentation entry from the selected DSL runner;
+there is no custom androidTest manifest. `rcUiQaRunner` accepts only `private`
+(the default) or `physical`, and supplying it requires
+`-PrcUiQaInstrumentation=true`. Root must inspect the actual test APK manifest
+for the selected runner and exact QA target. The two runner builds use the same
+test package and signer and replace each other when installed; they do not
+coexist as two registered components. No new Activity or permission is declared.
+The runner never adopts
 shell identity, executes shell commands, injects global input, captures a screen
 or reads external app views. Any UiAutomation request must include both
 `DONT_SUPPRESS_ACCESSIBILITY_SERVICES` and `DONT_USE_ACCESSIBILITY`, preserving
@@ -74,21 +81,28 @@ Shizuku, Termux or root capability.
    A stale reservation or old focus snapshot is not evidence of current user
    activity. The runner's current focus checks are input-ownership preconditions,
    not a user-activity detector or a new permission workflow.
-2. After the active app build, compile/package the updated uiQa instrumentation
-   with the existing `-PrcUiQaInstrumentation=true` workflow. Recheck the shared
-   ABI against the **new compiled test snapshot** and current minified app;
-   these sources add no new shared-library dependency. Do not claim an older
-   compiled snapshot includes this class. Follow the existing README's signing
-   and artifact audits, recording app/test source revisions separately if they
-   came from different builds. Verify both merged instrumentation components.
-3. Install/update only the existing QA packages with the compatible QA signer.
-   Keep production Control/CM and its data, signer, permissions and services
-   intact. Use the notification-only admission already required by the existing
-   verifier; this runner performs no permission grants.
-4. Run the private smoke and normal flow first. The physical smoke expects
-   completed onboarding, the normal Home entry point, ChatGPT selected, empty
-   Tunnel ID and Runtime key, and no pending settings draft. It fails instead
-   of clearing data or silently changing a provider to force these preconditions.
+2. Run the private smoke and normal flow using the private-runner test APK,
+   built with `-PrcUiQaInstrumentation=true -PrcUiQaRunner=private` (or omit the
+   runner property). Preserve that signed APK, hash, manifest and receipts under
+   a distinct artifact path before the next build overwrites test output.
+   Private functional qualification does not wait for physical-runner readiness.
+3. Build `:app:assembleUiQaAndroidTest` with the existing pinned inputs plus
+   **`-PrcUiQaInstrumentation=true -PrcUiQaRunner=physical`**. Follow the
+   [README](README.md) signing and artifact audits. Inspect this signed APK's
+   manifest: exactly one instrumentation, named `ControlPhysicalRunner` with
+   its full class name above, targeting the QA app. Keep a distinct artifact
+   path and record its actual new hash; the private test hash cannot be reused.
+   Recheck the shared ABI against the compiled test snapshot and actual APK
+   pair. Record app/test source revisions separately when they differ. This
+   runner-selection change does not change app code, QA ports or source keeps.
+4. Update the existing test package with the compatible QA signer; preserve the
+   QA app and its data from the successful private normal flow. Keep production
+   Control/CM, its data, signer, permissions and services intact. Use the existing
+   notification-only admission; this runner performs no permission grants.
+   The physical smoke expects completed onboarding, the normal Home entry point,
+   ChatGPT selected, empty Tunnel ID and Runtime key, and no pending settings
+   draft. It fails instead of clearing data or changing providers. Switching back
+   requires the separately built/audited private-runner APK and its own hash.
 5. Substitute audited literal values in the command below. The new test APK
    needs its own actual hash; the previous test APK's hash is not valid here.
    Preserve the complete instrumentation result and receipts.
