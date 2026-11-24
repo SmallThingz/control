@@ -14,6 +14,7 @@ import statistics
 import sys
 
 from analyze import Invalid, cpu_upper_bound, digest, number, percentile, require, strict_json
+from floating_profiles import PROFILES, USB_V4, require_usb_observer
 import retrieve
 
 SCHEMA = "control-perf-campaign-v2"
@@ -194,12 +195,12 @@ def v3_environment(proof, terminal, intended, out):
     return config
 
 
-def v3_runner(terminal, final, config):
+def v3_runner(terminal, final, config, observer_profile=None):
     """Cross-check versioned floating receipts without requiring a new capture barrier."""
     window_contract = terminal.get("physical_window_contract")
-    tuples = {"external-floating-fresh-v2": ((1952, 0), (1830, 3)),
-              "external-floating-fresh-v3": ((1952, 0), (1830, 1), (1830, 3))}
-    require(window_contract in tuples, "unsupported floating window contract")
+    require(window_contract in PROFILES, "unsupported floating window contract")
+    if window_contract == USB_V4:
+        require_usb_observer(observer_profile, terminal, final)
     expected = {"qa_contract": "control-physical-perf-v2",
                 "qa_selection": "dev.aicore.app.phone.qa.ControlPhysicalPerfTest",
                 "physical_window_contract": window_contract,
@@ -222,8 +223,9 @@ def v3_runner(terminal, final, config):
     for key, observed in (("content_width_px", config["decor_width"]), ("content_height_px", config["decor_height"]),
                           ("density_dpi", config["density_dpi"]), ("rotation", config["rotation"]), ("display_id", 0)):
         require(number(reference[key], key, integer=True) == observed, "floating reference/config mismatch: " + key)
-    require(reference["content_width_px"] == 1220 and reference["density_dpi"] == 464
-            and (reference["content_height_px"], reference["rotation"]) in tuples[window_contract],
+    selected = tuple(reference[k] for k in
+                     ("content_width_px", "content_height_px", "density_dpi", "rotation", "display_id"))
+    require(selected in PROFILES[window_contract],
             "unsupported " + window_contract + " reference tuple")
     require(config["multi_window"] is True and config["picture_in_picture"] is False,
             "v3 floating reference requires multi-window without PiP")
@@ -398,7 +400,8 @@ def describe_block(run, rows, issues, *, include_frames=True):
     return stats, {"over": over, "latencies": latencies, "pss": pss, "seconds": duration, "cpu": cpu, "work": work}
 
 
-def inspect_attempt(attempt, build, root, data_kind="android_capture", intended_geometry=None):
+def inspect_attempt(attempt, build, root, data_kind="android_capture", intended_geometry=None,
+                    observer_profile=None):
     out = {k: attempt.get(k) for k in ("id", "sequence", "pair_index", "role", "mode")}
     out.update(issues=[], failures=list(attempt.get("failures", [])), blocks={}, qualification="insufficient")
     internal = {}
@@ -486,7 +489,13 @@ def inspect_attempt(attempt, build, root, data_kind="android_capture", intended_
         if v3:
             require(proof.get("environment_overflow") is False and len(env) <= 4096, "v3 environment overflow/missing disposition")
             config = v3_environment(proof, terminal, intended_geometry, out)
-            v3_runner(terminal, final, config)
+            profile = None
+            if terminal.get("physical_window_contract") == USB_V4:
+                profile = read_json(bound_file(root, observer_profile, 16 * 1024))
+            v3_runner(terminal, final, config, profile)
+            if profile is not None:
+                out["observer_profile"] = dict(observer_profile,
+                    observer_source_commit=profile["observer_source_commit"])
             out["floating_window_contract"] = terminal["physical_window_contract"]
         else:
             complete_env = [e for e in env if all(k in e for k in CONFIG)]
@@ -760,10 +769,11 @@ def analyze_campaign(data, root):
             require(slot in planned_slots(), "undeclared cohort/pair/role")
             slots.setdefault(slot, []).append(attempt)
             result, contexts[attempt["id"]] = inspect_attempt(attempt, data["builds"][attempt["role"]], root,
-                                                           data["data_kind"], data.get("intended_geometry"))
+                                                           data["data_kind"], data.get("intended_geometry"),
+                                                           data.get("observer_profile"))
             declared_window = data.get("floating_window_contract")
             observed_window = result.get("floating_window_contract")
-            if (observed_window == "external-floating-fresh-v3" or declared_window is not None) and observed_window != declared_window:
+            if (observed_window in ("external-floating-fresh-v3", USB_V4) or declared_window is not None) and observed_window != declared_window:
                 result["issues"].append("campaign/receipt floating window contract mismatch")
             report["attempts"].append(result)
             if result["failures"]:

@@ -6,14 +6,10 @@ import re
 from pathlib import Path
 import analyze_recordings as ar
 import retrieve
-
-PROFILES = {
-    "external-floating-fresh-v2": ((1220,1952,464,0,0), (1220,1830,464,3,0)),
-    "external-floating-fresh-v3": ((1220,1952,464,0,0), (1220,1830,464,1,0), (1220,1830,464,3,0)),
-}
+from floating_profiles import PROFILES, USB_V4, require_usb_observer
 
 
-def check(reference, phases, result, external):
+def check(reference, phases, result, external, observer_profile=None):
     issues = []
     def need(value, reason):
         if not value: issues.append(reason)
@@ -31,6 +27,8 @@ def check(reference, phases, result, external):
         need(len(armed) == len(visible) == 1, "missing/duplicate floating lifecycle receipts")
         if len(armed) == len(visible) == 1:
             a, v = armed[0], visible[0]
+            if version == USB_V4:
+                require_usb_observer(observer_profile, a, v, result)
             need(int(a["qa_sequence"]) < int(v["qa_sequence"]), "reversed floating lifecycle")
             for p in (a, v):
                 need(p["physical_window_contract"] == version
@@ -93,7 +91,10 @@ def main():
     success = re.search(r"(?m)^OK \((?:1 test|2 tests)\)\s*$", raw) is not None
     failed = re.search(r"(?m)^INSTRUMENTATION_STATUS_CODE: -", raw) is not None
     if not success or failed: external["strict_test_passed"] = False
-    report = check(data["reference"], phases, result, external)
+    profile = None
+    if data["reference"]["version"] == USB_V4:
+        profile = ar.read_json(ar.bound_file(root, data.get("observer_profile"), 16 * 1024))
+    report = check(data["reference"], phases, result, external, profile)
     print(json.dumps(report, indent=2, allow_nan=False))
     return 2
 

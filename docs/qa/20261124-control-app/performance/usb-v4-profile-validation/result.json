@@ -1,0 +1,17 @@
+{
+  "argv": [
+    "python3",
+    "-B",
+    "-m",
+    "unittest",
+    "-v",
+    "test_usb_v4_profile"
+  ],
+  "exit_code": 0,
+  "seconds": 2.6301606970009743,
+  "synthetic_only": true,
+  "files": {
+    "stdout.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stderr.txt": "b420d075b408fb110587bc35f631fea21ded487c32d078da05f8f4f2d5b393d0"
+  }
+}

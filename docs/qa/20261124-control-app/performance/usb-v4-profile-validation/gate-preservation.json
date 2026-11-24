@@ -1,0 +1,35 @@
+{
+  "base_commit": "9228a2921c5cd43f2ab723811c039351dd96f67a",
+  "unchanged_analyzer_functions": [
+    "planned_slots",
+    "contained",
+    "bound_file",
+    "read_json",
+    "validate_config",
+    "read_transcript",
+    "v3_environment",
+    "v3_run_environment",
+    "v3_cycle_environment",
+    "describe_block",
+    "observed",
+    "fixed_work_description",
+    "active_cpu_cost",
+    "compare_block",
+    "main"
+  ],
+  "all_original_analyzer_constants_ast_identical": true,
+  "approved_changed_function_names": [
+    "analyze_campaign",
+    "inspect_attempt",
+    "v3_runner"
+  ],
+  "current_producer_audit_and_proof_hashes_match": true,
+  "files": {
+    "analyze_recordings.py": "50eeafa21f13d55cbf0795f64a662895c6e88a42da9c8eeb4dc872135ae7648b",
+    "check_floating_runner.py": "a5dc7a8632a701a75c715e9d7086b9ec2e27a5da4847f3e986afb21a461df282",
+    "floating_profiles.py": "85943a1ff0d86ffa5d5e110e9179cdacfee653892bcb4e941b8a6dd97d988768",
+    "usb-v4-observer-profile.json": "20da871436c9941e5e9d7678c68aa65d065b48481b13908dd6f1e729d9f32f61",
+    "test_usb_v4_profile.py": "48e3a11da46aec65344b36bb4853700611033679975a6b4891716a512eaa9bc2"
+  },
+  "result": "PASS"
+}
