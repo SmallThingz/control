@@ -3,7 +3,12 @@
 import copy
 import csv
 import io
+import ast
+import json
+from pathlib import Path
 import sqlite3
+import subprocess
+import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -178,6 +183,55 @@ class Tests(unittest.TestCase):
         self.assertIn('producer evidence absent: graphics_frame_event', result['issues'])
         self.assertIn('incomplete trace slice retained', result['correlations'][0]['issues'])
         self.assertEqual(result['classification'], 'inconclusive')
+
+    def test_all_subprocess_calls_have_no_timeout_watchdog(self):
+        tree = ast.parse(Path(a.__file__).read_text())
+        calls = [n for n in ast.walk(tree) if isinstance(n, ast.Call)
+                 and isinstance(n.func, ast.Attribute) and isinstance(n.func.value, ast.Name)
+                 and n.func.value.id == 'subprocess']
+        self.assertEqual(len(calls), 2)  # query and version discovery
+        for call in calls:
+            self.assertEqual(call.func.attr, 'run')
+            self.assertNotIn('timeout', [k.arg for k in call.keywords])
+
+    def test_query_retains_success_without_timeout(self):
+        def run(cmd, **kwargs):
+            self.assertNotIn('timeout', kwargs)
+            kwargs['stdout'].write(b'"id"\n"3137"\n')
+            return subprocess.CompletedProcess(cmd, 0)
+        with tempfile.TemporaryDirectory(prefix='.fixture-', dir=a.HERE) as directory:
+            processor = a.Processor('synthetic-not-executed', 'synthetic-trace', Path(directory))
+            with patch.object(a.subprocess, 'run', side_effect=run) as invoke:
+                self.assertEqual(processor.query('success', 'SELECT 17 AS id', ['id']), [{'id': '17'}])
+                self.assertEqual(invoke.call_count, 1)
+            receipt = json.loads((Path(directory)/'success.outcome.json').read_text())
+            self.assertEqual(receipt['outcome'], 'terminal_observed')
+            self.assertEqual(receipt['output_read'], 'complete')
+
+    def test_query_unknown_failure_and_read_error_retained_without_retry(self):
+        for mode in ('unknown', 'nonzero', 'bad_csv', 'read_error'):
+            with self.subTest(mode=mode), tempfile.TemporaryDirectory(prefix='.fixture-', dir=a.HERE) as directory:
+                out = Path(directory)
+                def run(cmd, **kwargs):
+                    self.assertNotIn('timeout', kwargs)
+                    if mode == 'unknown':raise OSError('synthetic terminal outcome unavailable')
+                    kwargs['stdout'].write(b'bad\n00\n' if mode == 'bad_csv' else b'"id"\n"3137"\n')
+                    return subprocess.CompletedProcess(cmd, 7 if mode == 'nonzero' else 0)
+                original_read = Path.read_text
+                def read(path, *args, **kwargs):
+                    if mode == 'read_error' and path.suffix == '.csv':raise OSError('synthetic read error')
+                    return original_read(path, *args, **kwargs)
+                processor = a.Processor('synthetic-not-executed', 'synthetic-trace', out)
+                with patch.object(a.subprocess, 'run', side_effect=run) as invoke, patch.object(Path, 'read_text', read):
+                    with self.assertRaises((OSError, ValueError)):processor.query(mode, 'SELECT 17 AS id', ['id'])
+                    self.assertEqual(invoke.call_count, 1)
+                receipt = json.loads((out/(mode+'.outcome.json')).read_text())
+                self.assertEqual(receipt['outcome'], 'unknown' if mode == 'unknown' else 'terminal_observed')
+                self.assertEqual(receipt['exit_code'], None if mode == 'unknown' else 7 if mode == 'nonzero' else 0)
+                self.assertEqual(receipt['output_read'], 'not_completed')
+                self.assertIn('error', receipt)
+                self.assertTrue((out/(mode+'.csv')).exists())
+                self.assertTrue((out/(mode+'.stderr')).exists())
 
 
 if __name__ == '__main__':

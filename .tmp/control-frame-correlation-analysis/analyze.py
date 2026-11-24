@@ -93,12 +93,24 @@ class Processor:
         (self.out / (label + '.sql')).write_text(query + ';\n')
         cmd = [str(self.binary), '-Q', query, str(self.trace)]
         env = dict(os.environ, TMPDIR=str(self.out))
-        with (self.out / (label + '.csv')).open('xb') as stdout, (self.out / (label + '.stderr')).open('xb') as stderr:
-            result = subprocess.run(cmd, stdout=stdout, stderr=stderr, env=env, timeout=60)
-        self.queries.append({'label': label, 'exit_code': result.returncode})
-        if result.returncode:
-            raise ValueError('Query failed; raw stdout/stderr retained: ' + label)
-        return decode_csv((self.out / (label + '.csv')).read_text(), columns)
+        attempt = {'label': label, 'exit_code': None, 'outcome': 'unknown', 'output_read': 'not_completed'}
+        self.queries.append(attempt)
+        receipt = self.out / (label + '.outcome.json')
+        receipt.write_text(json.dumps(attempt, indent=2) + '\n')
+        try:
+            with (self.out / (label + '.csv')).open('xb') as stdout, (self.out / (label + '.stderr')).open('xb') as stderr:
+                result = subprocess.run(cmd, stdout=stdout, stderr=stderr, env=env)
+            attempt.update(exit_code=result.returncode, outcome='terminal_observed')
+            if result.returncode:
+                raise ValueError('Query failed; raw stdout/stderr retained: ' + label)
+            rows = decode_csv((self.out / (label + '.csv')).read_text(), columns)
+            attempt['output_read'] = 'complete'
+            return rows
+        except Exception as error:
+            attempt['error'] = type(error).__name__ + ': ' + str(error)
+            raise
+        finally:
+            receipt.write_text(json.dumps(attempt, indent=2) + '\n')
 
 
 def extract(query):
@@ -281,7 +293,7 @@ def main():
         paths = {k: checked(spec[k]) for k in required}
         with paths['processor'].open('rb') as f:
             if f.read(4) != b'\x7fELF':raise ValueError('Existing ELF processor required; download wrappers are not executed')
-        version = subprocess.run([str(paths['processor']), '--version'], capture_output=True, text=True, timeout=10)
+        version = subprocess.run([str(paths['processor']), '--version'], capture_output=True, text=True)
         (out/'processor-version.txt').write_text(version.stdout + version.stderr)
         if version.returncode or not re.search(r'\bv49\.0\b', version.stdout + version.stderr):
             raise ValueError('Processor version differs from reviewed v49.0 profile')

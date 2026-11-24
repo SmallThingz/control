@@ -6,7 +6,7 @@ only Python's standard library and an **existing, hash-bound v49.0 ELF Trace
 Processor**. The known local `control-perfetto-tools/trace_processor` file is a
 v59.1 download wrapper, not that binary; it is deliberately not executed. A
 processor and actual capture inputs are still required. No install/download
-occurs in the reader. The 15 fixture tests exercise SQLite queries and reader
+occurs in the reader. The fixture tests exercise SQLite queries and reader
 logic; they do not establish compatibility with a live Trace Processor build.
 
 The latest root-reported prospective app freeze is
@@ -69,7 +69,10 @@ This is an offline reader, not a capture driver or acceptance validator.
 
 1. Discover table columns via `pragma_table_info`. Missing columns are reported;
    there is no guessed fallback schema. Query caps (20,000 rows per result) fail
-   visibly with raw output retained. Each invocation has a 60-second limit.
+   visibly with raw output retained. No Trace Processor invocation (including
+   version discovery) has an elapsed-compute timeout or watchdog. Record each
+   query attempt as unknown before invocation; retain its terminal status when
+   observed and any read/parse error. Unknown or failed attempts are not retried.
 2. Retain every stats row, metadata row, clock snapshot and trace bound. Report
    nonzero loss/error/overrun/discard/parse counters, including configuration
    risks separately from a claim of actual loss. Preserve recorder drops/errors
@@ -132,3 +135,8 @@ directory. They exercise actual SQLite statements against a declared synthetic
 schema, missing-schema handling, exact int64/CSV round trips, duplicate/conflict
 preservation, one-to-many joins, identity/layer filtering, clock boundaries,
 loss, expiry/flush and incomplete producers. They invent no trace result.
+
+The no-watchdog correction is recorded separately in
+`validation-no-watchdog.json`. Original `validation.json`, test logs and
+`pending-check/report.json` remain immutable evidence for the initial reader
+revision; their reader hash is superseded for use by the correction receipt.

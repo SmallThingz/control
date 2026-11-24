@@ -1,0 +1,23 @@
+test_all_subprocess_calls_have_no_timeout_watchdog (__main__.Tests.test_all_subprocess_calls_have_no_timeout_watchdog) ... ok
+test_bad_csv_and_noninteger_identifiers_rejected (__main__.Tests.test_bad_csv_and_noninteger_identifiers_rejected) ... ok
+test_duplicate_callbacks_and_deadlines_retained_with_all_candidate_families (__main__.Tests.test_duplicate_callbacks_and_deadlines_retained_with_all_candidate_families) ... ok
+test_expiry_alone_does_not_prove_flush_and_file_cap_preserved (__main__.Tests.test_expiry_alone_does_not_prove_flush_and_file_cap_preserved) ... ok
+test_loss_configuration_risks_and_original_failure_retained (__main__.Tests.test_loss_configuration_risks_and_original_failure_retained) ... ok
+test_missing_and_changing_clocks_do_not_guess_offset (__main__.Tests.test_missing_and_changing_clocks_do_not_guess_offset) ... ok
+test_missing_producer_and_incomplete_slice_inconclusive (__main__.Tests.test_missing_producer_and_incomplete_slice_inconclusive) ... ok
+test_nonpositive_token_does_not_join (__main__.Tests.test_nonpositive_token_does_not_join) ... ok
+test_one_to_many_native_frames_and_argument_values_preserved (__main__.Tests.test_one_to_many_native_frames_and_argument_values_preserved) ... ok
+test_other_pid_layer_and_window_do_not_join (__main__.Tests.test_other_pid_layer_and_window_do_not_join) ... ok
+test_outside_trace_or_clock_bracket_does_not_join (__main__.Tests.test_outside_trace_or_clock_bracket_does_not_join) ... ok
+test_process_birth_and_ownership_missing_do_not_join (__main__.Tests.test_process_birth_and_ownership_missing_do_not_join) ... ok
+test_query_cap_never_silent_truncation (__main__.Tests.test_query_cap_never_silent_truncation) ... ok
+test_query_retains_success_without_timeout (__main__.Tests.test_query_retains_success_without_timeout) ... ok
+test_query_unknown_failure_and_read_error_retained_without_retry (__main__.Tests.test_query_unknown_failure_and_read_error_retained_without_retry) ... ok
+test_real_sql_hex_csv_exact_int64_and_arbitrary_strings (__main__.Tests.test_real_sql_hex_csv_exact_int64_and_arbitrary_strings) ... ok
+test_schema_discovery_missing_column_has_no_guessed_join (__main__.Tests.test_schema_discovery_missing_column_has_no_guessed_join) ... ok
+test_summary_identity_mismatch_does_not_join (__main__.Tests.test_summary_identity_mismatch_does_not_join) ... ok
+
+----------------------------------------------------------------------
+Ran 18 tests in 0.033s
+
+OK
