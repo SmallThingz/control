@@ -16,6 +16,14 @@ evidence remains 52e.
 record the baseline build and v2 collision failure, plus bounded v3 checks.
 They do not establish compatibility with the future b264 app or a performance pass.
 
+Baseline app `eae025ec…` with common v3 private observer `06c271ba…` now has
+**one normal-resume functional pass**, 6.541 seconds, 26 ordered phases and
+display 276 cleanup. [Baseline runtime evidence](qa/20261124-control-app/performance/baseline-artifacts/README.md#baseline-normal-resume-functional-pass-collector-error)
+preserves the separate collector error: post-correlation was given equal
+QA/primary UID 10709 and rejected it. The saved after file is usage-error text;
+the valid later snapshot is unrelated to the test interval. **Isolation remains
+unproven**, and this is no performance or future-candidate qualification.
+
 Latest tested 52e app artifacts and bounded CM results:
 
 - The integrated 52e app build succeeds with **549 JVM tests in 81 suites**,

@@ -1,0 +1,222 @@
+{
+  "bound_existing_receipts": {
+    "v1-identity.json.gz": {
+      "stored_sha256": "45fb6e4ea518e1f75debf8628ee50fbdc1cfc5e359ad3c373c30826a535b5bff"
+    },
+    "v3-private-identity.json.gz": {
+      "stored_sha256": "c4eb1320eea7efeadb9ea0a3a6726c27d7a090f59561fdf9fd289cd655173dce"
+    },
+    "v3-private-original-symbol-review.json.gz": {
+      "stored_sha256": "8a04c0dbea0f7efb4d6b2e314b05942b48e92d587a783bfdba8f90160b004e53"
+    },
+    "v3-private-source.json.gz": {
+      "stored_sha256": "7909bf5a8188d70b393f0f334a6e5372c6746e56c5e7e5f1b91bb1f14717fc1d"
+    }
+  },
+  "certificate_sha256": "52e99e059ac6720c9e09ff33766dca5eb90d97cead0ffa3566c60f18c7d01654",
+  "functional_scope": "Explicit post-onboarding fixture: synthetic draft retained across Activity recreation, Undo restores empty editors, preference Apply persists and restores across Activity relaunch. No full fresh-onboarding sequence or process-death recovery claim.",
+  "limits": [
+    "No primary isolation established.",
+    "No paired performance, rendering, keyboard-driven composition or final b264 candidate acceptance.",
+    "App identity/source and observer source/build base remain separate."
+  ],
+  "metadata": {
+    "before_current_focus_is_qa": true,
+    "before_display0_client_uid": 10709,
+    "before_valid_json": true,
+    "collector_exit_code": 2,
+    "collector_exit_code_basis": "Coordinator execution report; error text is preserved but does not itself contain exit status.",
+    "error": "QA and primary identities must be distinct",
+    "is_application_failure": false,
+    "isolation_acceptance": "not_established",
+    "late_snapshot_disposition": "Unrelated later point capture; not a replacement test-interval after receipt.",
+    "late_snapshot_has_interval": false,
+    "late_snapshot_receipt": "device-normal-resume-after-late-unpaired.json.gz",
+    "late_snapshot_used_for_interval_correlation": false,
+    "late_snapshot_valid_json": true,
+    "post_capture_is_valid_json": false,
+    "post_capture_receipt": "device-normal-resume-after-collector-error.txt.gz",
+    "post_capture_source_misnamed_json": ".tmp/control-perf-baseline/device/normal-resume-after.json",
+    "post_capture_status": "collector_argument_error",
+    "qa_uid": 10709,
+    "wrong_argument_basis": "Coordinator execution report, consistent with preserved error and before-sample own-QA client.",
+    "wrong_primary_uid_argument": 10709
+  },
+  "observer": {
+    "build_base_revision": "897b0bca204d70ed4ae4f39bd1fc5c2bbfd3cc0b",
+    "harness_source_revision": "3a937f877848a4c97b677f7c759a9fc0dd59a75e",
+    "identity_receipt": "v3-private-identity.json.gz",
+    "original_symbol_review": "v3-private-original-symbol-review.json.gz",
+    "runner": "ControlPrivateDisplayRunner",
+    "sha256": "06c271ba8a985b04c7e646585c80901e232c9263b831467edd23af435b05159d",
+    "source_receipt": "v3-private-source.json.gz"
+  },
+  "raw_receipts": [
+    "device-normal-resume-tests.txt.gz",
+    "device-normal-resume-before.json.gz",
+    "device-normal-resume-summary.json.gz",
+    "device-normal-resume-after-collector-error.txt.gz",
+    "device-normal-resume-after-late-unpaired.json.gz"
+  ],
+  "review_parent_revision": "4eb949cbccfe52023bc91bc6baf18a36d39fe23d",
+  "runtime": {
+    "artifact_identity_verified_unsequenced_phase": true,
+    "display": 276,
+    "duration_is_performance_measurement": false,
+    "functional_passed": true,
+    "instrumentation_code": -1,
+    "junit_seconds": 6.541,
+    "owned_activities": 4,
+    "owned_display_released": true,
+    "phase_count": 26,
+    "phases": [
+      {
+        "phase": "display_created",
+        "sequence": 1,
+        "uptime_ms": 395593054
+      },
+      {
+        "phase": "before_launch",
+        "sequence": 2,
+        "uptime_ms": 395593087
+      },
+      {
+        "phase": "prepared_before_onCreate",
+        "sequence": 3,
+        "uptime_ms": 395593167
+      },
+      {
+        "phase": "verified_before_window_add",
+        "sequence": 4,
+        "uptime_ms": 395593357
+      },
+      {
+        "phase": "first_attach",
+        "sequence": 5,
+        "uptime_ms": 395593400
+      },
+      {
+        "phase": "launch_ready",
+        "sequence": 6,
+        "uptime_ms": 395593878
+      },
+      {
+        "phase": "normal_resume_preconditions_verified",
+        "sequence": 7,
+        "uptime_ms": 395594662
+      },
+      {
+        "phase": "preserved_window_retired_for_recreation",
+        "sequence": 8,
+        "uptime_ms": 395595074
+      },
+      {
+        "phase": "preserved_window_inherited_before_onCreate",
+        "sequence": 9,
+        "uptime_ms": 395595126
+      },
+      {
+        "phase": "preserved_window_verified_after_onCreate",
+        "sequence": 10,
+        "uptime_ms": 395595406
+      },
+      {
+        "phase": "preserved_window_verified_resume",
+        "sequence": 11,
+        "uptime_ms": 395595437
+      },
+      {
+        "phase": "normal_recreation_retained_draft",
+        "sequence": 12,
+        "uptime_ms": 395596208
+      },
+      {
+        "phase": "before_launch",
+        "sequence": 13,
+        "uptime_ms": 395596907
+      },
+      {
+        "phase": "prepared_before_onCreate",
+        "sequence": 14,
+        "uptime_ms": 395596975
+      },
+      {
+        "phase": "verified_before_window_add",
+        "sequence": 15,
+        "uptime_ms": 395597086
+      },
+      {
+        "phase": "first_attach",
+        "sequence": 16,
+        "uptime_ms": 395597098
+      },
+      {
+        "phase": "launch_ready",
+        "sequence": 17,
+        "uptime_ms": 395597356
+      },
+      {
+        "phase": "normal_preferences_persisted_across_activity_relaunch",
+        "sequence": 18,
+        "uptime_ms": 395597694
+      },
+      {
+        "phase": "before_launch",
+        "sequence": 19,
+        "uptime_ms": 395598221
+      },
+      {
+        "phase": "prepared_before_onCreate",
+        "sequence": 20,
+        "uptime_ms": 395598278
+      },
+      {
+        "phase": "verified_before_window_add",
+        "sequence": 21,
+        "uptime_ms": 395598384
+      },
+      {
+        "phase": "first_attach",
+        "sequence": 22,
+        "uptime_ms": 395598442
+      },
+      {
+        "phase": "launch_ready",
+        "sequence": 23,
+        "uptime_ms": 395598772
+      },
+      {
+        "phase": "normal_resume_batch_completed",
+        "sequence": 24,
+        "uptime_ms": 395599224
+      },
+      {
+        "phase": "before_cleanup",
+        "sequence": 25,
+        "uptime_ms": 395599548
+      },
+      {
+        "phase": "owned_display_released",
+        "sequence": 26,
+        "uptime_ms": 395599594
+      }
+    ],
+    "qa_command_exit": 0,
+    "test_class": "dev.aicore.app.phone.qa.ControlNormalAppResumeTest",
+    "test_method": "postOnboardingDraftRecreationAndPreferencePersistence",
+    "tests": 1,
+    "uptime_ms": [
+      395593054,
+      395599594
+    ]
+  },
+  "scope": "Offline review of completed coordinator device receipts; no device rerun, Gradle or performance measurement by archivist.",
+  "target_app": {
+    "adaptation": "Documented QA packaging/endpoint isolation; not unmodified upstream APK.",
+    "baseline_application_base": "f84da2f3a432728ebb53bb46bb119f8fff24e973",
+    "build_source_revision": "058abc651e8f94963518fcfb81737105f26b9cac",
+    "identity_receipt": "v1-identity.json.gz",
+    "library_revision": "2ad480784da8e6a7724d1081d09b28a095fd9783",
+    "sha256": "eae025ec3b49f729c2c379504bb19eb20378b7980a0bb61c8dba72f796894c79"
+  }
+}

@@ -1,4 +1,20 @@
 {
+  "baseline_normal_resume": {
+    "display": 276,
+    "functional_passed": true,
+    "isolation_acceptance": "not_established",
+    "junit_seconds": 6.541,
+    "late_snapshot": "Valid unrelated later point only; no interval correlation.",
+    "observer_sha256": "06c271ba8a985b04c7e646585c80901e232c9263b831467edd23af435b05159d",
+    "owned_activities": 4,
+    "owned_display_released": true,
+    "performance_acceptance": false,
+    "phase_count": 26,
+    "post_collection": "Argument error: equal QA/primary UID; raw usage-error text retained, not application failure.",
+    "provenance_receipt": "device-normal-resume-provenance.json",
+    "target_app_sha256": "eae025ec3b49f729c2c379504bb19eb20378b7980a0bb61c8dba72f796894c79",
+    "tests": 1
+  },
   "compiled_abi_rules": {
     "baseline_frozen_qa_rules_sha256": "10e2abe6308fb4dc2cf7c2e9420e8cf44a06c779ed31620517313a68ea7515ee",
     "exact_bytes_match_baseline_rules": true,
@@ -67,7 +83,7 @@
     }
   ],
   "review_revision": "00662a4c0f68ef06f543784feaa2635748026abf",
-  "scope": "Offline source/hash/signature/DEX checks only; no Gradle, device operation or performance measurements.",
+  "scope": "Offline source/hash/signature/DEX checks and completed coordinator device-receipt archival review only; no Gradle or device operations by archivist, and no performance measurements.",
   "signed_artifacts": [
     {
       "apksigner_exit_code": 0,

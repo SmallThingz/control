@@ -1,7 +1,8 @@
 # Performance baseline and common-observer artifact evidence
 
-This archive contains completed build, source, signing and symbolic-compatibility
-receipts. It contains **no APK binaries or device performance measurements**.
+This archive contains completed build, source, signing, symbolic-compatibility
+and bounded baseline functional-test receipts. It contains **no APK binaries
+or device performance measurements**.
 Signed APKs and R8 maps remain in the task-owned staging directories identified
 by `verification.json`; their public hashes and sizes are recorded here.
 
@@ -97,12 +98,45 @@ unbuilt and unqualified here; v3 must be checked against that final artifact
 before claiming compatibility. No functional, IME, rendering or performance
 acceptance follows from any build or symbolic check in this archive.
 
+## Baseline normal resume: functional pass, collector error
+
+The completed CM run used baseline app `eae025ec…` with **v3 private observer
+`06c271ba…`**, not the superseded v1 physical test. The transcript verifies both
+artifact hashes and the QA certificate. Target app source is `058abc6`, based
+on application `f84da2f` and library `2ad4807`; observer source is `3a937f8`,
+built at baseline harness base `897b0bc`. Their full, separate identities and
+existing receipt bindings are in [device-normal-resume-provenance.json](device-normal-resume-provenance.json).
+
+`ControlNormalAppResumeTest.postOnboardingDraftRecreationAndPreferencePersistence`
+**passes one test in 6.541 seconds**, with command exit 0, all 26 ordered phases,
+four owned Activities and display **276 released**. The phase interval is uptime
+`395593054..395599594`. This explicit post-onboarding fixture verifies synthetic
+draft retention across Activity recreation, Undo, and preference Apply
+persistence/restoration across Activity relaunches. It does not run the full
+fresh-onboarding sequence or establish process-death recovery. The JUnit duration
+is not a performance measurement or a paired comparison.
+
+**Primary isolation remains not established.** The valid before snapshot already
+shows QA UID 10709 on display 0 and a QA current-focus window. The coordinator
+reports that post-correlation incorrectly supplied that same UID as the primary
+identity and exited 2. The preserved error is `QA and primary identities must be
+distinct`: a collector argument error, not an application failure. The source
+`normal-resume-after.json` contains usage-error text, not JSON; its exact bytes
+are archived as `device-normal-resume-after-collector-error.txt.gz`.
+
+The valid `device-normal-resume-after-late-unpaired.json.gz` is an unrelated
+later point capture with no test interval. It is preserved separately and is
+not used to replace the failed post-correlation or claim isolation. The full
+test transcript, original before snapshot and explicit functional-pass/metadata-error
+summary are also retained. No test was rerun for archival. This functional
+baseline result does not qualify performance, IME or the future b264 app.
+
 ## Receipt integrity
 
 `manifest.json` records original/stored sizes and SHA-256 hashes. Raw public
 metadata and logs are compressed deterministically; frozen Git documents/diffs
-record their exact source references. `verification.json`, the collision review
-and the explicitly attributed attempt dispositions are derived receipts.
+record their exact source references. `verification.json`, the collision review,
+device provenance and explicitly attributed attempt dispositions are derived receipts.
 APK binaries, signature sidecars, full mapping files, private keys and credentials
 are not copied here. Mapping hashes and retained paths are recorded instead.
 The manifest excludes itself and this README. Historical failed/configuration
