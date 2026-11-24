@@ -59,6 +59,45 @@ internal fun inactiveAndroidMcpProviders(
     return inactive
 }
 
+/** Recheck selected routes against one fresh worker-side installation snapshot. */
+internal fun currentAndroidMcpAuthorizedProviders(
+    authorized: List<AndroidMcpAuthorizedProvider>,
+    installedIdentities: Map<String, String>,
+    isCurrent: (AndroidMcpRoute) -> Boolean,
+    isAllowed: () -> Boolean,
+): List<AndroidMcpAuthorizedProvider> {
+    if (!isAllowed()) throw AndroidMcpException("provider_forbidden")
+    val current = authorized.filter {
+        installedIdentities[it.id] == it.route.identity && isCurrent(it.route)
+    }
+    if (!isAllowed()) throw AndroidMcpException("provider_forbidden")
+    return current
+}
+
+/** Bound remote results without starting another provider operation after the output limit. */
+internal fun <Installed, Result : Any> queryRemoteAndroidMcpProviders(
+    installed: Iterable<Installed>,
+    isAllowed: () -> Boolean,
+    classify: (Installed) -> Result?,
+): List<Result> {
+    fun requireAllowed() {
+        if (!isAllowed()) throw AndroidMcpException("provider_forbidden")
+    }
+    requireAllowed()
+    val results = mutableListOf<Result>()
+    for (provider in installed) {
+        requireAllowed()
+        val result = classify(provider)
+        requireAllowed()
+        if (result != null) {
+            results.add(result)
+            if (results.size == 32) break
+        }
+    }
+    requireAllowed()
+    return results
+}
+
 internal class AndroidMcpEnableRequest internal constructor(
     internal val selection: AndroidMcpSelection,
     val consent: PendingIntent?,
@@ -213,10 +252,18 @@ internal class AndroidMcpClient private constructor(private val context: Context
     /** Remote discovery discloses only integrations that currently grant access. Runs on a worker. */
     fun authorizedProviders(isAllowed: () -> Boolean): List<AndroidMcpAuthorizedProvider> {
         requireAllowed(isAllowed)
-        val authorized = if (unlocked()) authorizedProviders(discover(), isAllowed) else emptyList()
-        val current = authorized.filter { isCurrent(it.route) }
+        if (!unlocked()) {
+            requireAllowed(isAllowed)
+            return emptyList()
+        }
+        val authorized = queryRemoteAndroidMcpProviders(discover(), isAllowed) {
+            authorizedProvider(it, isAllowed)
+        }
         requireAllowed(isAllowed)
-        return current
+        // A provider checked early may disappear or be replaced while a later provider responds.
+        // Keep this package scan on the worker; final reportAllowed checks remain local and cheap.
+        val identities = discover().associate { it.id to it.identity }
+        return currentAndroidMcpAuthorizedProviders(authorized, identities, ::isCurrent, isAllowed)
     }
 
     /** Installed metadata excluding current access grants; never requests consent or enables an integration. */
@@ -226,11 +273,21 @@ internal class AndroidMcpClient private constructor(private val context: Context
             requireAllowed(isAllowed)
             return emptyList()
         }
-        val installed = discover()
-        val authorized = authorizedProviders(installed, isAllowed)
+        val checked = queryRemoteAndroidMcpProviders(discover(), isAllowed) { provider ->
+            val authorized = authorizedProvider(provider, isAllowed)
+            val inactive = inactiveAndroidMcpProviders(
+                installed = listOf(AndroidMcpProvider(provider.id, provider.component.packageName,
+                    provider.label, state.isEnabled(provider.id, provider.identity), provider.description)),
+                authorized = listOfNotNull(authorized),
+                isCurrent = { route -> route.identity == provider.identity && isCurrent(route) },
+                isAllowed = isAllowed,
+            )
+            if (inactive.isEmpty()) null else provider to authorized
+        }
         requireAllowed(isAllowed)
         // Do not publish an uninstalled/replaced service or introduce an installation we did not check.
-        val identities = installed.associate { it.id to it.identity }
+        // A later installation change can remove a selected row; do not probe beyond the output budget to refill it.
+        val identities = checked.associate { it.first.id to it.first.identity }
         val current = discover().filter { identities[it.id] == it.identity }
         val currentIdentities = current.associate { it.id to it.identity }
         val inactive = inactiveAndroidMcpProviders(
@@ -238,7 +295,7 @@ internal class AndroidMcpClient private constructor(private val context: Context
                 AndroidMcpProvider(provider.id, provider.component.packageName, provider.label,
                     state.isEnabled(provider.id, provider.identity), provider.description)
             },
-            authorized = authorized,
+            authorized = checked.mapNotNull { it.second },
             isCurrent = { route -> currentIdentities[route.providerId] == route.identity && isCurrent(route) },
             isAllowed = isAllowed,
         )
@@ -247,26 +304,24 @@ internal class AndroidMcpClient private constructor(private val context: Context
         return result
     }
 
-    private fun authorizedProviders(
-        installed: List<InstalledProvider>,
+    private fun authorizedProvider(
+        provider: InstalledProvider,
         isAllowed: () -> Boolean,
-    ): List<AndroidMcpAuthorizedProvider> {
-        val authorized = installed.mapNotNull { provider ->
-            requireAllowed(isAllowed)
-            if (!state.isEnabled(provider.id, provider.identity)) return@mapNotNull null
-            val route = state.capture(provider.id) ?: return@mapNotNull null
-            if (route.identity != provider.identity) return@mapNotNull null
-            val granted = try {
-                withRoute(route, isAllowed) { binding, admit -> binding.access(admit) }
-            } catch (failure: AndroidMcpException) {
-                if (failure.code == "provider_forbidden") throw failure
-                false
-            }
-            if (granted) AndroidMcpAuthorizedProvider(provider.id, provider.label, route, provider.description) else null
-        }
-        val current = authorized.filter { isCurrent(it.route) }
+    ): AndroidMcpAuthorizedProvider? {
         requireAllowed(isAllowed)
-        return current
+        if (!state.isEnabled(provider.id, provider.identity)) return null
+        val route = state.capture(provider.id) ?: return null
+        if (route.identity != provider.identity) return null
+        val granted = try {
+            withRoute(route, isAllowed) { binding, admit -> binding.access(admit) }
+        } catch (failure: AndroidMcpException) {
+            if (failure.code == "provider_forbidden") throw failure
+            false
+        }
+        requireAllowed(isAllowed)
+        return if (granted && isCurrent(route)) {
+            AndroidMcpAuthorizedProvider(provider.id, provider.label, route, provider.description)
+        } else null
     }
 
     fun route(providerId: String, routeRef: String): AndroidMcpRoute {
