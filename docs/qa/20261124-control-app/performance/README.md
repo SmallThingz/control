@@ -74,7 +74,7 @@ before collecting it, recording why; never remove a failing captured workload.
 
 ## Supplied budgets and explicit statistical interpretation
 
-These are the user's proposed qualification gates, **not measured passes**.
+These are the predeclared qualification gates, **not measured passes**.
 Let `T = 1000 / actual refresh Hz` milliseconds. Nearest-rank quantiles retain
 all observed samples; no trimming/winsorizing or best-of-run selection.
 
