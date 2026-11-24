@@ -59,7 +59,7 @@ public final class ControlBrowserNetworkFlowTest {
             ui.click("rc_browser_tabs");
             ui.expectBrowserTabs(1, true);
             ui.expectBrowserTab(first.title, ORIGIN, true);
-            ui.click("rc_browser_new_tab");
+            ui.newBrowserTab();
             ui.expectBrowserTabs(2, false);
             ui.expectEditor(ADDRESS, "");
             // Reads the real saved-visit row on the start page, not the History popup.

@@ -103,7 +103,7 @@ public final class ControlOfflineAppFlowTest {
 
             ui.click("rc_browser_tabs");
             ui.expectBrowserTabs(1, true);
-            ui.click("rc_browser_new_tab");
+            ui.newBrowserTab();
             emptyBrowser(ui);
             ui.expectBrowserTabs(2, false);
             ui.edit(ADDRESS, "second tab unsubmitted draft");

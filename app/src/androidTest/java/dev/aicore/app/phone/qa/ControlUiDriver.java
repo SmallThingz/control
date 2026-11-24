@@ -19,6 +19,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 /** Public Android semantics only. Never logs node trees, editor contents, screenshots or coordinates. */
@@ -194,6 +195,37 @@ final class ControlUiDriver implements AutoCloseable {
 
     void closeBlankTab(int ordinal) {
         closeBrowserTab(ordinal, main(() -> label("rc_browser_new_tab")));
+    }
+
+    /** A blank tab's select row and the create action legitimately share the New tab label. */
+    void newBrowserTab() {
+        ready();
+        View action = main(() -> {
+            String title = label("rc_browser_tabs");
+            View pane = null;
+            for (View view : views(requiredActivity().getWindow().getDecorView())) {
+                if (!view.isShown() || !view.isAttachedToWindow() || !view.getGlobalVisibleRect(new Rect())) continue;
+                if (!title.contentEquals(view.getAccessibilityPaneTitle() == null ? "" : view.getAccessibilityPaneTitle())) continue;
+                require(pane == null, "Ambiguous visible Tabs pane");
+                pane = view;
+            }
+            require(pane != null, "New tab requires the visible Tabs pane");
+            View scope = pane;
+            // Both baseline and candidate place tab cards in an owned ScrollView and
+            // the create action outside that list. No child index, coordinates or app class.
+            View create = matchNamed("rc_browser_new_tab", Kind.ACTION, label("rc_browser_new_tab"), scope, candidate -> {
+                View ancestor = candidate;
+                while (ancestor != scope) {
+                    if (ancestor instanceof ScrollView) return false;
+                    require(ancestor.getParent() instanceof View, "Tab action left its pane");
+                    ancestor = (View) ancestor.getParent();
+                }
+                return true;
+            });
+            require(create != null, "Missing unique New tab action outside the tab list");
+            return create;
+        });
+        click("rc_browser_new_tab", action);
     }
 
     void closeBrowserTab(int ordinal, String title) {
@@ -455,9 +487,13 @@ final class ControlUiDriver implements AutoCloseable {
     }
 
     private View matchNamed(String resource, Kind kind, String expected) {
+        return matchNamed(resource, kind, expected, requiredActivity().getWindow().getDecorView(), view -> true);
+    }
+
+    private View matchNamed(String resource, Kind kind, String expected, View scope, Predicate<View> admitted) {
         View result = null;
-        for (View view : views(requiredActivity().getWindow().getDecorView())) {
-            if (!view.isShown()) continue;
+        for (View view : views(scope)) {
+            if (!view.isShown() || !admitted.test(view)) continue;
             AccessibilityNodeInfo node = view.createAccessibilityNodeInfo();
             if (node == null) continue;
             boolean matches;
