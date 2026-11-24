@@ -11,44 +11,47 @@ the device target. Only the coordinator operates the phone.
 
 Latest qualification update (the earlier entries below are chronological evidence):
 
-- Control integrates semantic main/settings frames (`cba4e86`), browser panels
-  (`5c82263`), common widgets/request presentation (`9b78865`), transcript
-  (`24bb710`), and permission/provider/transfer content (`9eabd5a`). Browser chrome
-  remains in progress. Library candidates through `7170223` are locally committed;
-  publication and the final Control dependency pin are still pending.
-- Native tree `2ddf52758672de6dc3ae087552d7b77dfc29d046` passes the full 168-test
-  host suite (9 suites, no failures or ignored tests). All three Android ARM64
-  bridge/helper binaries build successfully and have 16 KiB-aligned load segments.
-  Logs: `.tmp/native-final-host-tests-compact.log`,
-  `.tmp/native-android-final-build-retry.log`; hashes and segment evidence:
-  `.tmp/native-android-build-evidence.json`. Initial builds exhausted disk; the
-  successful reruns use reduced host debug artifacts. Actual phone file-helper
-  compatibility/performance tests remain pending.
-- All 15 ownership-lint tests pass. This validates the detector changes, not a
-  clean current application lint report. The latest app lint remains the prior
-  266-error diagnostic until the completed migration is checked again.
-- Release audit `85843e3` adds explicit current-product payload qualification and
-  a minimum version-code gate. Its 35 script tests pass. No signed release APK
-  has yet passed that audit.
-- Exact library `e4c3e51` device results and failures are recorded in
-  [E4 device evidence](qa/20261124-cloud-probe/E4_DEVICE_EVIDENCE.md): probe 1/1,
-  sensitive modal 3/10, permission focus 2/3, credential/selector wrappers 14/17.
-  Modal and permission readiness corrections are `d76d8af`; wrapper failures are
-  being investigated. No failure has been counted as passing. Own QA package and
-  files were removed, receipt streams drained, CM confirmed connected, lease released.
-- The integrated library build at `d76d8af` caught an unretained constructor
-  density reference in `ReverbControlScreenFrame`; `7170223` fixes it. A corrected
-  immutable build and device reruns remain required.
-- The OpenAI Android runtime bundle is recovered byte-for-byte at the unchanged
-  packaging pin using a verified 136-byte public build-ID delta; see
-  `tunnel/README.md` and `.tmp/openai-runtime-canonical/RECONSTRUCTION.json`.
-  The Cloudflare rebuild still differs beyond build-ID notes and is unresolved.
-  No packaging hash was relaxed. No private credentials or live app data were
-  exported for this artifact recovery.
-- Shared owner acceptance, the current full-app compile/unit/lint run, minified
-  release, normal application device flows, real IME/TalkBack, paired performance,
-  update/recovery qualification, and the common-evidence nine-seat ballot remain
-  open. This checkpoint is not production acceptance.
+- Control now delegates main/settings frames, browser panels/chrome, common
+  widgets, request presentation, transcript, permission/provider/transfer content,
+  window geometry and system-bar policy to shared components. Adapter `f711787`
+  pins published library `4dc942632f49fceb5b9fedf0a22066c72b792a66` with 921
+  source digests. Owner acceptance remains requested, not inferred from publication.
+- Integrated app at `a2a2c7c` / library `ebcf06f` compiles and passes **549 JVM
+  tests in 81 suites**, with zero failures, errors or skips. Lint reports three
+  errors and 153 warnings, down from the prior 266 errors. All three remaining
+  errors concern request-overlay layout construction; shared `4dc9426` and app
+  `f711787` move it into the library. The corrected lint/unit and minified UI QA /
+  release builds are in progress. The empty lint baseline remains unchanged.
+- Native tree `2ddf52758672de6dc3ae087552d7b77dfc29d046` passes 168 host tests
+  in nine suites, with no failures or ignored tests. Three Android ARM64 binaries
+  build with 16 KiB-aligned load segments. Actual CM paired helper qualification
+  passed **530/530** on POSIX storage. Downloads recorded 522 passes, two failures
+  affecting both baseline and candidate guarded replacement, six unsupported
+  symlink skips, and a fixture cleanup failure. Those remain recorded failures
+  while the fixture and filesystem behavior are diagnosed. Full compressed raw
+  reports are in `qa/20261124-native-files/device-evidence/`. Helper timings are
+  not whole-application performance acceptance.
+- All 15 ownership-detector tests and 35 release/signing/payload script tests pass.
+  Current-product payload audit and minimum version-code gates are implemented;
+  no signed final release has yet passed them.
+- Historical library e4 device failures remain in
+  [E4 device evidence](qa/20261124-cloud-probe/E4_DEVICE_EVIDENCE.md). Corrected
+  immutable `7170223` passed **10/10 sensitive modal and 3/3 permission-focus
+  device tests**; full receipts and cleanup are in
+  [717 device evidence](qa/20261124-cloud-probe/717_DEVICE_EVIDENCE.md).
+  Its 553 JVM tests and Android-test APK build pass. Later credential/selector
+  and semantic UI fixture verification is in progress against immutable `4dc9426`.
+- Both canonical connector bundles have been recovered and their unchanged full
+  packaging hashes verified. OpenAI used verified public build-ID notes; the
+  Cloudflare original was recovered from the verified RD public artifact using a
+  checked binary delta. Fresh local rebuilds differed, so this is exact artifact
+  recovery, not a reproducible-source-build claim. Public notices also match.
+  Provenance is in `.tmp/{openai-runtime,cloudflared}-canonical/RECONSTRUCTION.json`.
+  No private credentials or live application data were exported for this recovery.
+- Shared owner acceptance, clean final lint, signed/minified release qualification,
+  normal app device flows, real IME/TalkBack, paired application performance,
+  update/recovery and the common-evidence nine-seat ballot remain open. This
+  checkpoint is not production acceptance.
 
 - Control branch: `codex/resume-control-ui`; header/About adapter integrated
   as `0e3e8d7` atop documentation checkpoint `7e01e6d`.

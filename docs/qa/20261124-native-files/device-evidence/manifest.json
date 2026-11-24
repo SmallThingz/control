@@ -1,0 +1,79 @@
+{
+  "harness_revision": "b4da468",
+  "harness_sha256": "41cf540383f20a88e6fc0d33f0c7e610e6213f5c20186462570a7062077016cf",
+  "native_tree": "2ddf52758672de6dc3ae087552d7b77dfc29d046",
+  "reports": {
+    "downloads-initial.json.gz": {
+      "gzip_sha256": "c1160d42e2a48731c82ae069bd1cdd61300db854767cd449e499a54242464e6c",
+      "raw_sha256": "7b83f8e4000123fe06fd44bb941d0ef7af29e62e365447e1532c41c8d2881d62",
+      "raw_bytes": 647384,
+      "gzip_bytes": 35859,
+      "helpers": {
+        "baseline": {
+          "bytes": 1174632,
+          "exec_via_pinned_fd": true,
+          "sha256": "ac880734b86ec8d2344ed52ae4e8fb887f2d73f442f79a2da1eb5055c97aaf23"
+        },
+        "candidate": {
+          "bytes": 1182976,
+          "exec_via_pinned_fd": true,
+          "sha256": "5d07bd8e98e08932a86af30b2bb9df1a69f1ead0a458768cfe74bcb72da9d7c1"
+        }
+      },
+      "counts": {
+        "fail": 2,
+        "pass": 522,
+        "skip": 6
+      },
+      "result": {
+        "exit_code": 1,
+        "functional_outcome": "failed",
+        "performance_verdict": "not_assessed"
+      },
+      "cleanup": {
+        "errors": [
+          {
+            "code": "cleanup_root",
+            "errno": 39,
+            "type": "OSError"
+          }
+        ],
+        "status": "failed",
+        "unlinked_entries": 0
+      }
+    },
+    "posix-initial.json.gz": {
+      "gzip_sha256": "5c95eabff5ff9c9683603898bf26972ffaed16291c1293ad15776691239a0bfb",
+      "raw_sha256": "12295f388f343029b8565fb0e2c07e0e4923396915a26f557a9107be913de4bb",
+      "raw_bytes": 653376,
+      "gzip_bytes": 36171,
+      "helpers": {
+        "baseline": {
+          "bytes": 1174632,
+          "exec_via_pinned_fd": true,
+          "sha256": "ac880734b86ec8d2344ed52ae4e8fb887f2d73f442f79a2da1eb5055c97aaf23"
+        },
+        "candidate": {
+          "bytes": 1182976,
+          "exec_via_pinned_fd": true,
+          "sha256": "5d07bd8e98e08932a86af30b2bb9df1a69f1ead0a458768cfe74bcb72da9d7c1"
+        }
+      },
+      "counts": {
+        "fail": 0,
+        "pass": 530,
+        "skip": 0
+      },
+      "result": {
+        "exit_code": 0,
+        "functional_outcome": "checks_passed",
+        "performance_verdict": "not_assessed"
+      },
+      "cleanup": {
+        "errors": [],
+        "status": "ok",
+        "unlinked_entries": 18
+      }
+    }
+  }
+}
