@@ -1,0 +1,39 @@
+{
+  "remote": "/mnt/downloads/dev/ai/control/.worktree/usb-observer-e4-rd/.tmp/usb-observer-e4-1000x1600-421-r0-20261124/usb-observer-proof-packet.tar.gz",
+  "bytes": 2559898,
+  "sha": "c85e4fda439ca343431b5185f6c7509391bd05f7aca1b7e1bb7d750721b6d81e",
+  "manifest_sha256": "42ae7d1a56dc1837d8c83cb910bd5a2ce8bbc38b64913ce671e6892fa47e05bd",
+  "snapshot_sha256": "1331a7f209ea4954b2dddf3cbfe5e7995d1c8839db95377621ef3111dff073a1",
+  "chunks": [
+    {
+      "index": 0,
+      "offset": 0,
+      "bytes": 524288,
+      "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/transfer/chunk-0.b64"
+    },
+    {
+      "index": 1,
+      "offset": 524288,
+      "bytes": 524288,
+      "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/transfer/chunk-1.b64"
+    },
+    {
+      "index": 2,
+      "offset": 1048576,
+      "bytes": 524288,
+      "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/transfer/chunk-2.b64"
+    },
+    {
+      "index": 3,
+      "offset": 1572864,
+      "bytes": 524288,
+      "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/transfer/chunk-3.b64"
+    },
+    {
+      "index": 4,
+      "offset": 2097152,
+      "bytes": 462746,
+      "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/transfer/chunk-4.b64"
+    }
+  ]
+}

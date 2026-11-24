@@ -1,0 +1,127 @@
+{
+  "status": "ACCEPTED_OFFLINE_TWO_APP_OBSERVER_IDENTITY",
+  "observer_source_commit": "dd3080a48a7a317eb1b7935ba13021ab46a8fe1a",
+  "target_source_commit": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9",
+  "library_commit": "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+  "observer": {
+    "path": "/workspace/control/.tmp/control-usb-observer-e4-20261124/control-usb-observer.apk",
+    "sha256": "a78a1dfa20f36fe1a28a1cf936b2b5cad0a246265db1aebc7f25ca314bfa3be6",
+    "bytes": 832289
+  },
+  "apps": {
+    "baseline": {
+      "path": "/workspace/control/.tmp/control-perf-baseline/v1/control-uiqa.apk",
+      "sha256": "eae025ec3b49f729c2c379504bb19eb20378b7980a0bb61c8dba72f796894c79",
+      "bytes": 34339701
+    },
+    "candidate": {
+      "path": "/workspace/control/.tmp/control-final-e4/control-uiqa.apk",
+      "sha256": "f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e",
+      "bytes": 34564441
+    }
+  },
+  "canonical": {
+    "original-symbol-review-usb.json": {
+      "path": "/workspace/control/.tmp/control-usb-observer-e4-20261124/original-symbol-review-usb.json",
+      "sha256": "3746256d50f577dc9795a09156e069e4bdf29d43517a3b11998604ea6b786ce8",
+      "bytes": 16786
+    },
+    "original-symbol-review-usb-binder.json": {
+      "path": "/workspace/control/.tmp/control-usb-observer-e4-20261124/original-symbol-review-usb-binder.json",
+      "sha256": "8e1d58376cb82602433e3c6314dbe5bd964d9f1366e0d55f1513ca08a2c95f5c",
+      "bytes": 18385
+    },
+    "candidate-usb-link.json": {
+      "path": "/workspace/control/.tmp/control-usb-observer-e4-20261124/candidate-usb-link.json",
+      "sha256": "327fac17d037b4f0da68750acab35ec4400648910e32102653eb4d9e408f4614",
+      "bytes": 2879
+    },
+    "baseline-usb-link.json": {
+      "path": "/workspace/control/.tmp/control-usb-observer-e4-20261124/baseline-usb-link.json",
+      "sha256": "99c07e96ebd2e91955d345ba0ebcc92303f00cc61cd68e040c09bc5368ecd9f8",
+      "bytes": 2879
+    }
+  },
+  "counts": {
+    "target_types": 56,
+    "shared_jars": 8,
+    "original_methods": 52,
+    "original_fields": 15,
+    "inherited_original_members": 11,
+    "retained_keep_types": {
+      "baseline": 75,
+      "candidate": 75
+    },
+    "explicit_identity_member_entries": {
+      "baseline": 45,
+      "candidate": 45
+    }
+  },
+  "identity": {
+    "baseline": {
+      "reference_records": 67,
+      "explicit_typed_inverse": 45,
+      "omitted_combined": 22,
+      "omitted_methods": 7,
+      "omitted_fields": 15,
+      "combined_identity_supported": true
+    },
+    "candidate": {
+      "reference_records": 67,
+      "explicit_typed_inverse": 45,
+      "omitted_combined": 22,
+      "omitted_methods": 7,
+      "omitted_fields": 15,
+      "combined_identity_supported": true
+    }
+  },
+  "stage_exits": {
+    "transfer": 0,
+    "capture": 0,
+    "derive": 0,
+    "export": 0,
+    "base": 2,
+    "typed": 2,
+    "combined": 0,
+    "acceptance": 0,
+    "binder": 0
+  },
+  "hidden_sdk_methods_unverified": {
+    "baseline": 5,
+    "candidate": 5
+  },
+  "original_baseline_configuration_missing": true,
+  "old_proofs_unchanged": true,
+  "controls_rerun": false,
+  "retained_models_reused": 8,
+  "metrics_classfiles_unchanged": 13,
+  "changed_classfiles_vs_bf76": [
+    "dev/aicore/app/phone/qa/ControlPhysicalFloatingContractTest.class",
+    "dev/aicore/app/phone/qa/ControlPhysicalRunner$FloatingReference.class",
+    "dev/aicore/app/phone/qa/ControlPhysicalRunner.class"
+  ],
+  "raw_packet": {
+    "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/usb-observer-proof-packet.tar.gz",
+    "sha256": "c85e4fda439ca343431b5185f6c7509391bd05f7aca1b7e1bb7d750721b6d81e",
+    "bytes": 2559898
+  },
+  "additional_provenance": {
+    "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/additional-provenance-verification.json",
+    "sha256": "0689529ebed7fbc5fa95413f58bf40a012317b4094770c9798d13be2dba60c50",
+    "bytes": 16717
+  },
+  "binder_validation": {
+    "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/final-usb/binder-adapter-validation.json",
+    "sha256": "8750a73e59d03e2cf3eb5cbae4eca47ad317504f27d28d6c5e9902dbbe93dac0",
+    "bytes": 5524
+  },
+  "device_actions": false,
+  "runtime_or_performance_acceptance": false,
+  "production_readiness": false,
+  "limits": [
+    "Offline symbol/declaration identity only; no access/invocation/reflection/runtime/performance acceptance.",
+    "Original baseline compiled configuration remains missing; typed omissions retain exit2 and are separately covered by combined proof.",
+    "Five hidden SDK methods remain unverified.",
+    "Proof computation is local; prior exact archive transfer was read-only RD. No builds or RD mutation."
+  ]
+}

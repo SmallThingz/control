@@ -1,0 +1,17 @@
+{
+  "after": {
+    "bytes": 2012,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/usb-observer-e4-rd/.tmp/usb-observer-e4-1000x1600-421-r0-20261124/protected-compiled-classes-after.json",
+    "sha256": "05a223cf05988ee3669ccbceb8ba4b79001c095908a7670d3fa13eb2101f8404",
+    "stable_during_hash": true
+  },
+  "all_classes_identical": true,
+  "before": {
+    "bytes": 2012,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/usb-observer-e4-rd/.tmp/usb-observer-e4-1000x1600-421-r0-20261124/protected-compiled-classes-before.json",
+    "sha256": "05a223cf05988ee3669ccbceb8ba4b79001c095908a7670d3fa13eb2101f8404",
+    "stable_during_hash": true
+  },
+  "classes": 19,
+  "metrics_classes": 13
+}

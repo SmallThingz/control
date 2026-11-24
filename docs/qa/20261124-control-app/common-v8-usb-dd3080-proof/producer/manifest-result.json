@@ -1,0 +1,17 @@
+{
+  "argv": [
+    "/home/a/.android/sdk/build-tools/37.0.0/aapt2",
+    "dump",
+    "xmltree",
+    "/mnt/downloads/dev/ai/control/.worktree/usb-observer-e4-rd/.tmp/usb-observer-e4-1000x1600-421-r0-20261124/artifacts/control-usb-observer-gradle.apk",
+    "--file",
+    "AndroidManifest.xml"
+  ],
+  "exit_code": 0,
+  "output": {
+    "bytes": 4529,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/usb-observer-e4-rd/.tmp/usb-observer-e4-1000x1600-421-r0-20261124/logs/manifest.txt",
+    "sha256": "64400225dfc8592d1643f4d2d0769677f5a23f74cb8bd9f97ede63b0fc2117b9",
+    "stable_during_hash": true
+  }
+}

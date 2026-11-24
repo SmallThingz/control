@@ -1,0 +1,393 @@
+{
+  "R": "/mnt/downloads/dev/ai/control/.worktree/usb-observer-e4-rd",
+  "files": {
+    "badging-result.json": {
+      "bytes": 560,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-observer-e4-rd/.tmp/usb-observer-e4-1000x1600-421-r0-20261124/proof-packet/badging-result.json",
+      "sha256": "50fe255ebfb2282448d888804a2fa2508e32bea706278f5978e908ea69d146bc",
+      "stable_during_hash": true
+    },
+    "build-command.json": {
+      "bytes": 749,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-observer-e4-rd/.tmp/usb-observer-e4-1000x1600-421-r0-20261124/proof-packet/build-command.json",
+      "sha256": "a7ffa2b2129ac8ae96af52be0399852e71094cec48d1ed33aeddeefee7241836",
+      "stable_during_hash": true
+    },
+    "build-result.json": {
+      "bytes": 901,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-observer-e4-rd/.tmp/usb-observer-e4-1000x1600-421-r0-20261124/proof-packet/build-result.json",
+      "sha256": "f7f8dbf0bfa4e89eaf185c50669b10b30e8cb02bcf2faafd1756e1738a613992",
+      "stable_during_hash": true
+    },
+    "compiled-metrics-contract-perf-preservation.json": {
+      "bytes": 698,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-observer-e4-rd/.tmp/usb-observer-e4-1000x1600-421-r0-20261124/proof-packet/compiled-metrics-contract-perf-preservation.json",
+      "sha256": "038604812b46cb16d23ce1bb81f1495fd045e4a1223616f6578d63b943edc616",
+      "stable_during_hash": true
+    },
+    "compiled-models.members.json": {
+      "bytes": 25820,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-observer-e4-rd/.tmp/usb-observer-e4-1000x1600-421-r0-20261124/proof-packet/compiled-models.members.json",
+      "sha256": "41d25feb97770b7855986f9a87a7425d3859bcfca5ebe0500cea7472283c747e",
+      "stable_during_hash": true
+    },
+    "compiled-models.tar.gz": {
+      "bytes": 145891,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-observer-e4-rd/.tmp/usb-observer-e4-1000x1600-421-r0-20261124/proof-packet/compiled-models.tar.gz",
+      "sha256": "d7f47765fa8868b93a1150067188d062ccba2c7fbc097c279c226bdee3c9bd42",
+      "stable_during_hash": true
+    },
+    "executed-task-lines.json": {
+      "bytes": 5160,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-observer-e4-rd/.tmp/usb-observer-e4-1000x1600-421-r0-20261124/proof-packet/executed-task-lines.json",
+      "sha256": "777e6d8a442afa492601f82defb2683ae33a4c02a118bacf4b7000446dfaa39c",
+      "stable_during_hash": true
+    },
+    "generated-inputs-observations.json": {
+      "bytes": 1212,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-observer-e4-rd/.tmp/usb-observer-e4-1000x1600-421-r0-20261124/proof-packet/generated-inputs-observations.json",
+      "sha256": "9e1543e5da6aea9088eaed7b1d190375076a11feae2d495f2c7203b5f62d0e3e",
+      "stable_during_hash": true
+    },
+    "generated/app/build/intermediates/aapt_proguard_file/uiQa/processUiQaResources/aapt_rules.txt": {
+      "bytes": 919,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-observer-e4-rd/.tmp/usb-observer-e4-1000x1600-421-r0-20261124/proof-packet/generated/app/build/intermediates/aapt_proguard_file/uiQa/processUiQaResources/aapt_rules.txt",
+      "sha256": "c4b0ff1bdbd488e38d2e19834e69f86e916f9345a9cb898f05f2f785ebfe415d",
+      "stable_during_hash": true
+    },
+    "generated/app/build/intermediates/aapt_proguard_file/uiQaAndroidTest/processUiQaAndroidTestResources/aapt_rules.txt": {
+      "bytes": 366,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-observer-e4-rd/.tmp/usb-observer-e4-1000x1600-421-r0-20261124/proof-packet/generated/app/build/intermediates/aapt_proguard_file/uiQaAndroidTest/processUiQaAndroidTestResources/aapt_rules.txt",
+      "sha256": "3b182990db467e46e817da7c32544c7a8e5413ba20db64bab69155b64dc30956",
+      "stable_during_hash": true
+    },
+    "generated/app/build/intermediates/merged_manifest/uiQaAndroidTest/mergeUiQaAndroidTestManifest/AndroidManifest.xml": {
+      "bytes": 2130,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-observer-e4-rd/.tmp/usb-observer-e4-1000x1600-421-r0-20261124/proof-packet/generated/app/build/intermediates/merged_manifest/uiQaAndroidTest/mergeUiQaAndroidTestManifest/AndroidManifest.xml",
+      "sha256": "be42511e2c5b8572fde5a683b1df0dbf96c6e5a27d594a856de68583cef397ed",
+      "stable_during_hash": true
+    },
+    "library-source-hashes.json": {
+      "bytes": 125290,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-observer-e4-rd/.tmp/usb-observer-e4-1000x1600-421-r0-20261124/proof-packet/library-source-hashes.json",
+      "sha256": "5439d96f62198101f79cb959e812f8d6db9a2fe208992ae6e27e194bcd4ad2c2",
+      "stable_during_hash": true
+    },
+    "logs/badging.txt.gz": {
+      "bytes": 343,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-observer-e4-rd/.tmp/usb-observer-e4-1000x1600-421-r0-20261124/proof-packet/logs/badging.txt.gz",
+      "sha256": "2b12bbb8f6e940c24091379329f1b80ddada683ed1b1f7d4def794f97cb8a004",
+      "stable_during_hash": true
+    },
+    "logs/manifest.txt.gz": {
+      "bytes": 762,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-observer-e4-rd/.tmp/usb-observer-e4-1000x1600-421-r0-20261124/proof-packet/logs/manifest.txt.gz",
+      "sha256": "0ce1c681098ab1d02ff3269edfe5ba3d37c115c4d5988f908b86d1206acfad50",
+      "stable_during_hash": true
+    },
+    "logs/observer-build.log.gz": {
+      "bytes": 1767,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-observer-e4-rd/.tmp/usb-observer-e4-1000x1600-421-r0-20261124/proof-packet/logs/observer-build.log.gz",
+      "sha256": "5a5066123d3dd5f94216b461ac6d0ccc00e159fef25ff8415217ec1805307e22",
+      "stable_during_hash": true
+    },
+    "logs/raw-signature.txt.gz": {
+      "bytes": 195,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-observer-e4-rd/.tmp/usb-observer-e4-1000x1600-421-r0-20261124/proof-packet/logs/raw-signature.txt.gz",
+      "sha256": "558b05763499eb635b61826f1c7a720b66d8d2ad1247d7321acfa1adee4a0a74",
+      "stable_during_hash": true
+    },
+    "manifest-result.json": {
+      "bytes": 603,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-observer-e4-rd/.tmp/usb-observer-e4-1000x1600-421-r0-20261124/proof-packet/manifest-result.json",
+      "sha256": "42e1bd0a0a6c7b78c6d4fc03db82189449efb1aa7e0380de9ffb51fb8482c531",
+      "stable_during_hash": true
+    },
+    "mapping-observations.json": {
+      "bytes": 2845,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-observer-e4-rd/.tmp/usb-observer-e4-1000x1600-421-r0-20261124/proof-packet/mapping-observations.json",
+      "sha256": "49163b8a37adb909fce57ba0329283c05d5e3545f5cc0e654044de9854294bc6",
+      "stable_during_hash": true
+    },
+    "mapping/uiQa/configuration.txt.gz": {
+      "bytes": 8576,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-observer-e4-rd/.tmp/usb-observer-e4-1000x1600-421-r0-20261124/proof-packet/mapping/uiQa/configuration.txt.gz",
+      "sha256": "5119ebf7bf53f687ab9c5cf5efc14b08e60333513b2874f610041aba6b07a4ce",
+      "stable_during_hash": true
+    },
+    "mapping/uiQa/mapping.txt.gz": {
+      "bytes": 1496454,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-observer-e4-rd/.tmp/usb-observer-e4-1000x1600-421-r0-20261124/proof-packet/mapping/uiQa/mapping.txt.gz",
+      "sha256": "e164bfcecebfa7f25c64bc04174400d6509217c9f12688c1c7dd99f8bc7e62e6",
+      "stable_during_hash": true
+    },
+    "mapping/uiQa/seeds.txt.gz": {
+      "bytes": 23937,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-observer-e4-rd/.tmp/usb-observer-e4-1000x1600-421-r0-20261124/proof-packet/mapping/uiQa/seeds.txt.gz",
+      "sha256": "9ca9b7373c359921d9e5c495cdcd921261c4cf29993bf6ebf0e6870513384393",
+      "stable_during_hash": true
+    },
+    "mapping/uiQa/usage.txt.gz": {
+      "bytes": 213637,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-observer-e4-rd/.tmp/usb-observer-e4-1000x1600-421-r0-20261124/proof-packet/mapping/uiQa/usage.txt.gz",
+      "sha256": "b1b9501a5b57aa81e2424714af2df79f37c3fb0841dbd2f528f0d397520f193c",
+      "stable_during_hash": true
+    },
+    "mapping/uiQaAndroidTest/configuration.txt.gz": {
+      "bytes": 1319,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-observer-e4-rd/.tmp/usb-observer-e4-1000x1600-421-r0-20261124/proof-packet/mapping/uiQaAndroidTest/configuration.txt.gz",
+      "sha256": "80b61e5130b3e52abb0465525c77ff57506097b7edc898b916f2ef7a1de77b86",
+      "stable_during_hash": true
+    },
+    "mapping/uiQaAndroidTest/mapping.txt.gz": {
+      "bytes": 179971,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-observer-e4-rd/.tmp/usb-observer-e4-1000x1600-421-r0-20261124/proof-packet/mapping/uiQaAndroidTest/mapping.txt.gz",
+      "sha256": "79442835378d730b752fe0e3ffaf48c4f6c3e77951e1a3e92111b329eff598f1",
+      "stable_during_hash": true
+    },
+    "mapping/uiQaAndroidTest/seeds.txt.gz": {
+      "bytes": 93689,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-observer-e4-rd/.tmp/usb-observer-e4-1000x1600-421-r0-20261124/proof-packet/mapping/uiQaAndroidTest/seeds.txt.gz",
+      "sha256": "d750c5799a3dd3d837deb0538a6ffc15c163ceeb074680f4a86dd7692ee1611f",
+      "stable_during_hash": true
+    },
+    "mapping/uiQaAndroidTest/usage.txt.gz": {
+      "bytes": 251,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-observer-e4-rd/.tmp/usb-observer-e4-1000x1600-421-r0-20261124/proof-packet/mapping/uiQaAndroidTest/usage.txt.gz",
+      "sha256": "9100ce78840b58da3938f112fca333c87f9ea9580f97b3bb496fafc584dce7ab",
+      "stable_during_hash": true
+    },
+    "model-origin.json": {
+      "bytes": 7621,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-observer-e4-rd/.tmp/usb-observer-e4-1000x1600-421-r0-20261124/proof-packet/model-origin.json",
+      "sha256": "4834387dd39445c69f8f8e3924140a9fdf0392f2d199ba5f917cb5478d7f3922",
+      "stable_during_hash": true
+    },
+    "models/app/module.xml": {
+      "bytes": 665,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-observer-e4-rd/.tmp/usb-observer-e4-1000x1600-421-r0-20261124/proof-packet/models/app/module.xml",
+      "sha256": "b03377ae2705381d787267407a042cca64c392e4b1b5180822ec667fcfe63f42",
+      "stable_during_hash": true
+    },
+    "models/app/uiQa-artifact-dependencies.xml": {
+      "bytes": 17140,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-observer-e4-rd/.tmp/usb-observer-e4-1000x1600-421-r0-20261124/proof-packet/models/app/uiQa-artifact-dependencies.xml",
+      "sha256": "30fac78616ead9bd075c508babc280d77d05ced7e15e5731c62bfe8e1f123cd9",
+      "stable_during_hash": true
+    },
+    "models/app/uiQa-artifact-libraries.xml": {
+      "bytes": 30790,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-observer-e4-rd/.tmp/usb-observer-e4-1000x1600-421-r0-20261124/proof-packet/models/app/uiQa-artifact-libraries.xml",
+      "sha256": "d151c10bc5d8f766aafdb9bf76a022bbf9872e461b5927a49d47a776e4379d96",
+      "stable_during_hash": true
+    },
+    "models/app/uiQa.xml": {
+      "bytes": 1854,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-observer-e4-rd/.tmp/usb-observer-e4-1000x1600-421-r0-20261124/proof-packet/models/app/uiQa.xml",
+      "sha256": "e42c411bf5d19732caa6eb7814c2d851bf3a03adaccb0290d3cf053048b93f62",
+      "stable_during_hash": true
+    },
+    "models/test/module.xml": {
+      "bytes": 665,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-observer-e4-rd/.tmp/usb-observer-e4-1000x1600-421-r0-20261124/proof-packet/models/test/module.xml",
+      "sha256": "b03377ae2705381d787267407a042cca64c392e4b1b5180822ec667fcfe63f42",
+      "stable_during_hash": true
+    },
+    "models/test/uiQa-artifact-dependencies.xml": {
+      "bytes": 12212,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-observer-e4-rd/.tmp/usb-observer-e4-1000x1600-421-r0-20261124/proof-packet/models/test/uiQa-artifact-dependencies.xml",
+      "sha256": "3f5184101a65cc47f19493d8efbd8c79f9fef6ee60d51b6646b1b36ee956ad66",
+      "stable_during_hash": true
+    },
+    "models/test/uiQa-artifact-libraries.xml": {
+      "bytes": 32140,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-observer-e4-rd/.tmp/usb-observer-e4-1000x1600-421-r0-20261124/proof-packet/models/test/uiQa-artifact-libraries.xml",
+      "sha256": "cfb711772af41a1d4119d08cab6986bac143b7cd9d09079e3bc83c8c0c09fd8b",
+      "stable_during_hash": true
+    },
+    "models/test/uiQa.xml": {
+      "bytes": 1398,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-observer-e4-rd/.tmp/usb-observer-e4-1000x1600-421-r0-20261124/proof-packet/models/test/uiQa.xml",
+      "sha256": "0cb75457f09136c769d7c7d2b3552894cbdcdedf459364cc43db16725c59a7ef",
+      "stable_during_hash": true
+    },
+    "observed-model-jar-hashes.json": {
+      "bytes": 81509,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-observer-e4-rd/.tmp/usb-observer-e4-1000x1600-421-r0-20261124/proof-packet/observed-model-jar-hashes.json",
+      "sha256": "a1526024f165f1748f9816bab53263a0db4a280787c1966473cd3ce8cee27df8",
+      "stable_during_hash": true
+    },
+    "observer-freeze.json": {
+      "bytes": 1860,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-observer-e4-rd/.tmp/usb-observer-e4-1000x1600-421-r0-20261124/proof-packet/observer-freeze.json",
+      "sha256": "48bc52f9407857c83fcc0fc9df08082335f26621b284bf5d84f05943c8d4e3b3",
+      "stable_during_hash": true
+    },
+    "pin-preparer-verification.json": {
+      "bytes": 250,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-observer-e4-rd/.tmp/usb-observer-e4-1000x1600-421-r0-20261124/proof-packet/pin-preparer-verification.json",
+      "sha256": "59fb1c3613125c0e2ab211217b0e500a4d4315ad39674a6022204960d2835a21",
+      "stable_during_hash": true
+    },
+    "preexisting-test-outputs.json": {
+      "bytes": 6076,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-observer-e4-rd/.tmp/usb-observer-e4-1000x1600-421-r0-20261124/proof-packet/preexisting-test-outputs.json",
+      "sha256": "ae39f234eb01402aa83d2d121101fdcd73181d54a3cadba53511516a7ee6f46e",
+      "stable_during_hash": true
+    },
+    "preservation-check.json": {
+      "bytes": 277,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-observer-e4-rd/.tmp/usb-observer-e4-1000x1600-421-r0-20261124/proof-packet/preservation-check.json",
+      "sha256": "14809f6810bc3c28645c7e1106e6c8bb283be353a12f89deb80259d9eec584fe",
+      "stable_during_hash": true
+    },
+    "project-jar-observations.json": {
+      "bytes": 2361,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-observer-e4-rd/.tmp/usb-observer-e4-1000x1600-421-r0-20261124/proof-packet/project-jar-observations.json",
+      "sha256": "670dcd20fcca485661570cac33be8d96d58ca16159f3843d7fc45aac05dca7fd",
+      "stable_during_hash": true
+    },
+    "protected-compiled-classes-after.json": {
+      "bytes": 2012,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-observer-e4-rd/.tmp/usb-observer-e4-1000x1600-421-r0-20261124/proof-packet/protected-compiled-classes-after.json",
+      "sha256": "05a223cf05988ee3669ccbceb8ba4b79001c095908a7670d3fa13eb2101f8404",
+      "stable_during_hash": true
+    },
+    "protected-compiled-classes-before.json": {
+      "bytes": 2012,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-observer-e4-rd/.tmp/usb-observer-e4-1000x1600-421-r0-20261124/proof-packet/protected-compiled-classes-before.json",
+      "sha256": "05a223cf05988ee3669ccbceb8ba4b79001c095908a7670d3fa13eb2101f8404",
+      "stable_during_hash": true
+    },
+    "protected-old-inputs-after.json": {
+      "bytes": 354669,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-observer-e4-rd/.tmp/usb-observer-e4-1000x1600-421-r0-20261124/proof-packet/protected-old-inputs-after.json",
+      "sha256": "d1d7dd8f2caf9d2cba1d5c0759c552d5c4d33dc5eca8db0b549796eee2bcdd77",
+      "stable_during_hash": true
+    },
+    "protected-old-inputs-before.json": {
+      "bytes": 354669,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-observer-e4-rd/.tmp/usb-observer-e4-1000x1600-421-r0-20261124/proof-packet/protected-old-inputs-before.json",
+      "sha256": "d1d7dd8f2caf9d2cba1d5c0759c552d5c4d33dc5eca8db0b549796eee2bcdd77",
+      "stable_during_hash": true
+    },
+    "provenance-start.json": {
+      "bytes": 3972,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-observer-e4-rd/.tmp/usb-observer-e4-1000x1600-421-r0-20261124/proof-packet/provenance-start.json",
+      "sha256": "eb48c93932ad1272c8fc1a7f047902f2d7448a46be601719b9e9e52bd2a57576",
+      "stable_during_hash": true
+    },
+    "provenance.json": {
+      "bytes": 5751,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-observer-e4-rd/.tmp/usb-observer-e4-1000x1600-421-r0-20261124/proof-packet/provenance.json",
+      "sha256": "8b4d199011fd60d0001380cdc592e0f5700b95b461b80de40697043e7c25383a",
+      "stable_during_hash": true
+    },
+    "raw-apk.json": {
+      "bytes": 975,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-observer-e4-rd/.tmp/usb-observer-e4-1000x1600-421-r0-20261124/proof-packet/raw-apk.json",
+      "sha256": "9576c219f4c3ec0e1497d8e7309565a093499d324a5b501deb1d40de14902cce",
+      "stable_during_hash": true
+    },
+    "raw-capture-manifest.json": {
+      "bytes": 4625,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-observer-e4-rd/.tmp/usb-observer-e4-1000x1600-421-r0-20261124/proof-packet/raw-capture-manifest.json",
+      "sha256": "623130f5bcd72a7999e7705fc982078702adec5a63f678de09ebff5ef096d1c1",
+      "stable_during_hash": true
+    },
+    "raw-signature-result.json": {
+      "bytes": 595,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-observer-e4-rd/.tmp/usb-observer-e4-1000x1600-421-r0-20261124/proof-packet/raw-signature-result.json",
+      "sha256": "4caf265224257fc43b90f6abf897960fbadcca62c9b24147be2cf0149679984e",
+      "stable_during_hash": true
+    },
+    "retained-e4-final-shared-jar-proof.json": {
+      "bytes": 120423,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-observer-e4-rd/.tmp/usb-observer-e4-1000x1600-421-r0-20261124/proof-packet/retained-e4-final-shared-jar-proof.json",
+      "sha256": "2e31db0635a2e0536afbff76493ea6db8d73603eaca4282c8ccb25926bf8a91f",
+      "stable_during_hash": true
+    },
+    "run-observer.py": {
+      "bytes": 12548,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-observer-e4-rd/.tmp/usb-observer-e4-1000x1600-421-r0-20261124/proof-packet/run-observer.py",
+      "sha256": "7f67b0a499378fd07602221d8430f66f6c4d1ba1148e6bc0e58c7fd23756ce6c",
+      "stable_during_hash": true
+    },
+    "setup-receipt.json": {
+      "bytes": 1655,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-observer-e4-rd/.tmp/usb-observer-e4-1000x1600-421-r0-20261124/proof-packet/setup-receipt.json",
+      "sha256": "4f3cd6aafc21de26282c732a69bf21d8932454c8a9c186810f40238d09d7eb84",
+      "stable_during_hash": true
+    },
+    "snapshot.json": {
+      "bytes": 30687,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-observer-e4-rd/.tmp/usb-observer-e4-1000x1600-421-r0-20261124/proof-packet/snapshot.json",
+      "sha256": "1331a7f209ea4954b2dddf3cbfe5e7995d1c8839db95377621ef3111dff073a1",
+      "stable_during_hash": true
+    },
+    "source-after.json": {
+      "bytes": 233370,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-observer-e4-rd/.tmp/usb-observer-e4-1000x1600-421-r0-20261124/proof-packet/source-after.json",
+      "sha256": "d6ec6d3000b93c7e1623ab29039742d44ec3b8377539bd553e7d11e073b6d1d6",
+      "stable_during_hash": true
+    },
+    "source-before.json": {
+      "bytes": 233370,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-observer-e4-rd/.tmp/usb-observer-e4-1000x1600-421-r0-20261124/proof-packet/source-before.json",
+      "sha256": "d6ec6d3000b93c7e1623ab29039742d44ec3b8377539bd553e7d11e073b6d1d6",
+      "stable_during_hash": true
+    },
+    "source-import-receipt.json": {
+      "bytes": 770,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-observer-e4-rd/.tmp/usb-observer-e4-1000x1600-421-r0-20261124/proof-packet/source-import-receipt.json",
+      "sha256": "d5b2caf44ec4b57650cb0ecc569557b4bc0a132b3d607f1dff71fba937f928ff",
+      "stable_during_hash": true
+    },
+    "source/app/build.gradle.kts": {
+      "bytes": 15933,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-observer-e4-rd/.tmp/usb-observer-e4-1000x1600-421-r0-20261124/proof-packet/source/app/build.gradle.kts",
+      "sha256": "3e5a25144724e55dc7d77affaa6901fbe6e95887489d0653c1b5c148e97ba518",
+      "stable_during_hash": true
+    },
+    "source/app/qa-app-proguard-rules.pro": {
+      "bytes": 10103,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-observer-e4-rd/.tmp/usb-observer-e4-1000x1600-421-r0-20261124/proof-packet/source/app/qa-app-proguard-rules.pro",
+      "sha256": "10e2abe6308fb4dc2cf7c2e9420e8cf44a06c779ed31620517313a68ea7515ee",
+      "stable_during_hash": true
+    },
+    "source/app/qa-test-proguard-rules.pro": {
+      "bytes": 1064,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-observer-e4-rd/.tmp/usb-observer-e4-1000x1600-421-r0-20261124/proof-packet/source/app/qa-test-proguard-rules.pro",
+      "sha256": "c0f2e1063f7d17ee80efb58c5de02466a457ecf2490632ba747070b30397962c",
+      "stable_during_hash": true
+    },
+    "source/build.gradle.kts": {
+      "bytes": 461,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-observer-e4-rd/.tmp/usb-observer-e4-1000x1600-421-r0-20261124/proof-packet/source/build.gradle.kts",
+      "sha256": "ab23031ea711c527aa8af0d223ed94699ae64808d5647eaec846ced437d8b19a",
+      "stable_during_hash": true
+    },
+    "source/third_party/native-ui/source.json": {
+      "bytes": 127295,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-observer-e4-rd/.tmp/usb-observer-e4-1000x1600-421-r0-20261124/proof-packet/source/third_party/native-ui/source.json",
+      "sha256": "c3592ad24bb6254470bec30307c339e4717ab0173b237a1e77198a7b5f1115ba",
+      "stable_during_hash": true
+    },
+    "terminal.json": {
+      "bytes": 3331,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-observer-e4-rd/.tmp/usb-observer-e4-1000x1600-421-r0-20261124/proof-packet/terminal.json",
+      "sha256": "43e2148131003e55f78adaca185c7d45d35d06c6b1c24022a1f6b54e6c2a125a",
+      "stable_during_hash": true
+    },
+    "toolchains.json": {
+      "bytes": 3431,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-observer-e4-rd/.tmp/usb-observer-e4-1000x1600-421-r0-20261124/proof-packet/toolchains.json",
+      "sha256": "77c7cda7fcc2639d1388fb591af7afb5aeaf39b733bfbb22d51aa717e6a8b82c",
+      "stable_during_hash": true
+    }
+  },
+  "library_commit": "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+  "schema": 1,
+  "source_commit": "dd3080a48a7a317eb1b7935ba13021ab46a8fe1a",
+  "target_source_commit": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9"
+}

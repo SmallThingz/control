@@ -1,0 +1,12 @@
+{
+  "command": [
+    "python3",
+    "-B",
+    "verify_transfer.py"
+  ],
+  "cwd": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof",
+  "started_utc": "2026-11-24T21:55:36.762780+00:00",
+  "exit_code": 0,
+  "outcome": "terminal_observed",
+  "finished_utc": "2026-11-24T21:55:36.852653+00:00"
+}

@@ -1,0 +1,16 @@
+{
+  "argv": [
+    "/home/a/.android/sdk/build-tools/37.0.0/apksigner",
+    "verify",
+    "--verbose",
+    "--print-certs",
+    "/mnt/downloads/dev/ai/control/.worktree/usb-observer-e4-rd/.tmp/usb-observer-e4-1000x1600-421-r0-20261124/artifacts/control-usb-observer-gradle.apk"
+  ],
+  "exit_code": 1,
+  "output": {
+    "bytes": 212,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/usb-observer-e4-rd/.tmp/usb-observer-e4-1000x1600-421-r0-20261124/logs/raw-signature.txt",
+    "sha256": "36f92ad35b50fec34fdc338f5fbc531bd4e793c6054015c25ce4bcb42632a559",
+    "stable_during_hash": true
+  }
+}

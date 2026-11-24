@@ -1,0 +1,70 @@
+{
+  "original": {
+    "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/private-e4-2fc8d4c9-proof/prepare_export.py",
+    "sha256": "d17771db04b69c830ff9e9c0614fbb130d9532e1cdc4f1a144f139d135f62c8d"
+  },
+  "derived": {
+    "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/prepare_export.py",
+    "sha256": "ab5710bc540f06616831bb10b1b8c826f1ada40a51402b0b5c59b15cb2efd533"
+  },
+  "changes": [
+    {
+      "before": "from verify_capture_v2 import HERE, ROOT, RAW, SOURCE, LIBRARY, OBSERVER, TARGET, pin, sha, read, write",
+      "after": "from verify_capture import HERE, ROOT, RAW, SOURCE, TARGET_SOURCE, LIBRARY, OBSERVER, TARGET, pin, sha, read, write",
+      "occurrences": 1
+    },
+    {
+      "before": "e5e3b1de630df6f5d23f803a00f2661a4434e3711c31f5bf2ee88ec8459ca770",
+      "after": "d7f47765fa8868b93a1150067188d062ccba2c7fbc097c279c226bdee3c9bd42",
+      "occurrences": 1
+    },
+    {
+      "before": "private-observer-proof-packet.tar.gz",
+      "after": "usb-observer-proof-packet.tar.gz",
+      "occurrences": 1
+    },
+    {
+      "before": "source_snapshot=dict(revision=SOURCE,library_revision=LIBRARY",
+      "after": "source_snapshot=dict(revision=SOURCE,target_source_revision=TARGET_SOURCE,library_revision=LIBRARY",
+      "occurrences": 1
+    },
+    {
+      "before": "Private observer 2fc8d4c9 built e4/e17 against unchanged f233 and incidental eae offline pairing",
+      "after": "USB observer a78a1dfa built dd3080/e17 against unchanged target e4/f233 and baseline eae pairings",
+      "occurrences": 1
+    },
+    {
+      "before": "Actual private e4 observer",
+      "after": "Actual USB dd3080 observer",
+      "occurrences": 1
+    },
+    {
+      "before": "final-private",
+      "after": "final-usb",
+      "occurrences": 2
+    },
+    {
+      "before": "private_",
+      "after": "usb_",
+      "occurrences": 1
+    },
+    {
+      "before": "new private observer",
+      "after": "new USB observer",
+      "occurrences": 1
+    },
+    {
+      "before": "Fresh private observer",
+      "after": "Fresh USB observer",
+      "occurrences": 1
+    },
+    {
+      "before": "four private provenance",
+      "after": "four USB provenance",
+      "occurrences": 1
+    }
+  ],
+  "scope": "Identity, provenance labels and isolated output paths only. Existing proof predicates and retained target/baseline evidence remain unchanged.",
+  "script_sha256": "ae2723d3bdcd16f37bb8993cc859cd6ac279013ed296172d6d4650d06d429430",
+  "no_proof_claim": true
+}

@@ -1,0 +1,15 @@
+{
+  "argv": [
+    "/home/a/.android/sdk/build-tools/37.0.0/aapt2",
+    "dump",
+    "badging",
+    "/mnt/downloads/dev/ai/control/.worktree/usb-observer-e4-rd/.tmp/usb-observer-e4-1000x1600-421-r0-20261124/artifacts/control-usb-observer-gradle.apk"
+  ],
+  "exit_code": 0,
+  "output": {
+    "bytes": 630,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/usb-observer-e4-rd/.tmp/usb-observer-e4-1000x1600-421-r0-20261124/logs/badging.txt",
+    "sha256": "c55053919fe5ea9052df575f7bea7d9db4fed5382c26807861e3c3288b074c67",
+    "stable_during_hash": true
+  }
+}

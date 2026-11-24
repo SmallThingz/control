@@ -1,0 +1,2192 @@
+{
+  "schema": 1,
+  "files": {
+    "proof/acceptance-stage-exit.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/acceptance-stage-exit.json",
+        "sha256": "884ca58b961072aec2256b79193bd82a8d5e2e878d636cf4a7cd378bc190ee66",
+        "bytes": 719
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/acceptance-stage-exit.json",
+        "sha256": "884ca58b961072aec2256b79193bd82a8d5e2e878d636cf4a7cd378bc190ee66",
+        "bytes": 719
+      },
+      "encoding": "identity"
+    },
+    "proof/acceptance.stderr.log": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/acceptance.stderr.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/acceptance.stderr.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "encoding": "identity"
+    },
+    "proof/acceptance.stdout.log": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/acceptance.stdout.log",
+        "sha256": "11fbde98d59ff41ecf8bc2d2e208f1f2e5a5ee4fd97d35525e4a57f781df4e66",
+        "bytes": 453
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/acceptance.stdout.log",
+        "sha256": "11fbde98d59ff41ecf8bc2d2e208f1f2e5a5ee4fd97d35525e4a57f781df4e66",
+        "bytes": 453
+      },
+      "encoding": "identity"
+    },
+    "proof/additional-provenance-verification.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/additional-provenance-verification.json",
+        "sha256": "0689529ebed7fbc5fa95413f58bf40a012317b4094770c9798d13be2dba60c50",
+        "bytes": 16717
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/additional-provenance-verification.json",
+        "sha256": "0689529ebed7fbc5fa95413f58bf40a012317b4094770c9798d13be2dba60c50",
+        "bytes": 16717
+      },
+      "encoding": "identity"
+    },
+    "proof/assemble_acceptance.py": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/assemble_acceptance.py",
+        "sha256": "be64c86492100e1c9caff175a85a58d778466498c6f2c4576b414f55884baa34",
+        "bytes": 10746
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/assemble_acceptance.py",
+        "sha256": "be64c86492100e1c9caff175a85a58d778466498c6f2c4576b414f55884baa34",
+        "bytes": 10746
+      },
+      "encoding": "identity"
+    },
+    "proof/base-stage-exit.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/base-stage-exit.json",
+        "sha256": "9b9bcc64ee35f83c16a5cb9aa8f523227ad253536f484da4c8a74877189855df",
+        "bytes": 383
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/base-stage-exit.json",
+        "sha256": "9b9bcc64ee35f83c16a5cb9aa8f523227ad253536f484da4c8a74877189855df",
+        "bytes": 383
+      },
+      "encoding": "identity"
+    },
+    "proof/base.stderr.log": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/base.stderr.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/base.stderr.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "encoding": "identity"
+    },
+    "proof/base.stdout.log": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/base.stdout.log",
+        "sha256": "4c337981b37682f0481a9bcc7993aae17f9c23f9c71b60f2205b753f47341eda",
+        "bytes": 684
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/base.stdout.log",
+        "sha256": "4c337981b37682f0481a9bcc7993aae17f9c23f9c71b60f2205b753f47341eda",
+        "bytes": 684
+      },
+      "encoding": "identity"
+    },
+    "proof/binder-procedure-derivation.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/binder-procedure-derivation.json",
+        "sha256": "38831fdcf3d3699ba7457809d0d08d695d126a3467d043c81737d967f0f2c922",
+        "bytes": 1459
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/binder-procedure-derivation.json",
+        "sha256": "38831fdcf3d3699ba7457809d0d08d695d126a3467d043c81737d967f0f2c922",
+        "bytes": 1459
+      },
+      "encoding": "identity"
+    },
+    "proof/binder-stage-exit.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/binder-stage-exit.json",
+        "sha256": "aa2d286aa9c35e834d4ba695577bb17077e6ff1c610ac828067b8867570ac51a",
+        "bytes": 421
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/binder-stage-exit.json",
+        "sha256": "aa2d286aa9c35e834d4ba695577bb17077e6ff1c610ac828067b8867570ac51a",
+        "bytes": 421
+      },
+      "encoding": "identity"
+    },
+    "proof/binder.stderr.log": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/binder.stderr.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/binder.stderr.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "encoding": "identity"
+    },
+    "proof/binder.stdout.log": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/binder.stdout.log",
+        "sha256": "6856ab50c1bae20d62345959fbf3b094f40d6005edb64e4af7c16cf8aee7308e",
+        "bytes": 925
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/binder.stdout.log",
+        "sha256": "6856ab50c1bae20d62345959fbf3b094f40d6005edb64e4af7c16cf8aee7308e",
+        "bytes": 925
+      },
+      "encoding": "identity"
+    },
+    "proof/bindings.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/bindings.json",
+        "sha256": "709b651572d10fc85aa869568d7456b4d2bce2e0d8958810ed993a0ef8592200",
+        "bytes": 5950
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/bindings.json",
+        "sha256": "709b651572d10fc85aa869568d7456b4d2bce2e0d8958810ed993a0ef8592200",
+        "bytes": 5950
+      },
+      "encoding": "identity"
+    },
+    "proof/candidate_inputs.py": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/candidate_inputs.py",
+        "sha256": "43eaa8499ba6d48e638a6faf6beae5bf61387bef995f2e870abfa5385ef44f39",
+        "bytes": 850
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/candidate_inputs.py",
+        "sha256": "43eaa8499ba6d48e638a6faf6beae5bf61387bef995f2e870abfa5385ef44f39",
+        "bytes": 850
+      },
+      "encoding": "identity"
+    },
+    "proof/capture-stage-exit.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/capture-stage-exit.json",
+        "sha256": "b59d5c171ae55950b1a3d73df63372cf2d56d80606b45554ccf67403cb2ab983",
+        "bytes": 319
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/capture-stage-exit.json",
+        "sha256": "b59d5c171ae55950b1a3d73df63372cf2d56d80606b45554ccf67403cb2ab983",
+        "bytes": 319
+      },
+      "encoding": "identity"
+    },
+    "proof/capture-verification.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/capture-verification.json",
+        "sha256": "ed6eea2d6283bd6a1e95c954262c292a73e43c9a78e099cc07b077c3d1fdb774",
+        "bytes": 11346
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/capture-verification.json",
+        "sha256": "ed6eea2d6283bd6a1e95c954262c292a73e43c9a78e099cc07b077c3d1fdb774",
+        "bytes": 11346
+      },
+      "encoding": "identity"
+    },
+    "proof/capture.stderr.log": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/capture.stderr.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/capture.stderr.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "encoding": "identity"
+    },
+    "proof/capture.stdout.log": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/capture.stdout.log",
+        "sha256": "91cd4a209ea3464912a13fd192121047d1ce0bacb1bedaef0065125ddd4d0ab5",
+        "bytes": 309
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/capture.stdout.log",
+        "sha256": "91cd4a209ea3464912a13fd192121047d1ce0bacb1bedaef0065125ddd4d0ab5",
+        "bytes": 309
+      },
+      "encoding": "identity"
+    },
+    "proof/combined-stage-exit.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/combined-stage-exit.json",
+        "sha256": "1648696bbd19f763321adecf5aee6660c46b1e672f982ccfc5e4944189fc2e04",
+        "bytes": 457
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/combined-stage-exit.json",
+        "sha256": "1648696bbd19f763321adecf5aee6660c46b1e672f982ccfc5e4944189fc2e04",
+        "bytes": 457
+      },
+      "encoding": "identity"
+    },
+    "proof/combined.stderr.log": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/combined.stderr.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/combined.stderr.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "encoding": "identity"
+    },
+    "proof/combined.stdout.log": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/combined.stdout.log",
+        "sha256": "0be850b95195f165bde5f3297f263b63bd1c513c642388f1f2c92f1d77a2454c",
+        "bytes": 520
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/combined.stdout.log",
+        "sha256": "0be850b95195f165bde5f3297f263b63bd1c513c642388f1f2c92f1d77a2454c",
+        "bytes": 520
+      },
+      "encoding": "identity"
+    },
+    "proof/derive-stage-exit.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/derive-stage-exit.json",
+        "sha256": "dc661a37b8b8858119dda4bf687f44e85193e6c613f80785676cf7c1b4b76886",
+        "bytes": 321
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/derive-stage-exit.json",
+        "sha256": "dc661a37b8b8858119dda4bf687f44e85193e6c613f80785676cf7c1b4b76886",
+        "bytes": 321
+      },
+      "encoding": "identity"
+    },
+    "proof/derive.stderr.log": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/derive.stderr.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/derive.stderr.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "encoding": "identity"
+    },
+    "proof/derive.stdout.log": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/derive.stdout.log",
+        "sha256": "74bb2bf16f6b782573b641f76c97bd48c29e68f6111d3f3501996ade792fcae1",
+        "bytes": 2166
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/derive.stdout.log",
+        "sha256": "74bb2bf16f6b782573b641f76c97bd48c29e68f6111d3f3501996ade792fcae1",
+        "bytes": 2166
+      },
+      "encoding": "identity"
+    },
+    "proof/derive_procedure.py": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/derive_procedure.py",
+        "sha256": "ae2723d3bdcd16f37bb8993cc859cd6ac279013ed296172d6d4650d06d429430",
+        "bytes": 2472
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/derive_procedure.py",
+        "sha256": "ae2723d3bdcd16f37bb8993cc859cd6ac279013ed296172d6d4650d06d429430",
+        "bytes": 2472
+      },
+      "encoding": "identity"
+    },
+    "proof/expected.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/expected.json",
+        "sha256": "3c01b7eca44047a6554be155e4c6ec92521bcb86bfdc44894d43954802778a4f",
+        "bytes": 3432
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/expected.json",
+        "sha256": "3c01b7eca44047a6554be155e4c6ec92521bcb86bfdc44894d43954802778a4f",
+        "bytes": 3432
+      },
+      "encoding": "identity"
+    },
+    "proof/export-receipt.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/export-receipt.json",
+        "sha256": "5808ce27b77383099ef02b0dba536c8e7d7c79742dc39b18071c549797487e69",
+        "bytes": 10434
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/export-receipt.json",
+        "sha256": "5808ce27b77383099ef02b0dba536c8e7d7c79742dc39b18071c549797487e69",
+        "bytes": 10434
+      },
+      "encoding": "identity"
+    },
+    "proof/export-stage-exit.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/export-stage-exit.json",
+        "sha256": "4503bc061e0dd086fb98fb054712196f5a8a28cf4efeebea95958ced65318ce1",
+        "bytes": 319
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/export-stage-exit.json",
+        "sha256": "4503bc061e0dd086fb98fb054712196f5a8a28cf4efeebea95958ced65318ce1",
+        "bytes": 319
+      },
+      "encoding": "identity"
+    },
+    "proof/export.stderr.log": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/export.stderr.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/export.stderr.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "encoding": "identity"
+    },
+    "proof/export.stdout.log": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/export.stdout.log",
+        "sha256": "4fa8a952491cec7af8d133aa82fece69c95c81a92612991ad6b58c2285c9d451",
+        "bytes": 195
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/export.stdout.log",
+        "sha256": "4fa8a952491cec7af8d133aa82fece69c95c81a92612991ad6b58c2285c9d451",
+        "bytes": 195
+      },
+      "encoding": "identity"
+    },
+    "proof/make_binder_adapter.py": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/make_binder_adapter.py",
+        "sha256": "0c5806eb9c661e24e2e2dd3dfd17a876bb1be6898e2f5a4cc5c64446223d7fb9",
+        "bytes": 9006
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/make_binder_adapter.py",
+        "sha256": "0c5806eb9c661e24e2e2dd3dfd17a876bb1be6898e2f5a4cc5c64446223d7fb9",
+        "bytes": 9006
+      },
+      "encoding": "identity"
+    },
+    "proof/model-path-adapter.json.gz": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/model-path-adapter.json",
+        "sha256": "140cfef37d599ae67ff8bfbe9fb54e9d2777a23352a638bfe73a590bf5df734a",
+        "bytes": 100189
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/model-path-adapter.json.gz",
+        "sha256": "b06d001213864259a26b5edf11b45df97a8a2b21499377c3ff53d5198b12c86d",
+        "bytes": 9199
+      },
+      "encoding": "gzip"
+    },
+    "proof/observer-source-snapshot.json.gz": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/observer-source-snapshot.json",
+        "sha256": "9e06e58b09d64f70b29db06279bdfbd39a0a1f72677d9dc1be384f5b94c9f8b5",
+        "bytes": 238082
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/observer-source-snapshot.json.gz",
+        "sha256": "0b111abe0753b7b6f57b00e00fe3ddb921bb56a843b753c11052be4066305b4a",
+        "bytes": 77738
+      },
+      "encoding": "gzip"
+    },
+    "proof/package_evidence.py": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/package_evidence.py",
+        "sha256": "3db77fb9ab42d6a8dc76f089b518a71b2f70f58f9c984b2aaac214389ab56c49",
+        "bytes": 8780
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/package_evidence.py",
+        "sha256": "3db77fb9ab42d6a8dc76f089b518a71b2f70f58f9c984b2aaac214389ab56c49",
+        "bytes": 8780
+      },
+      "encoding": "identity"
+    },
+    "proof/prepare_export.py": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/prepare_export.py",
+        "sha256": "ab5710bc540f06616831bb10b1b8c826f1ada40a51402b0b5c59b15cb2efd533",
+        "bytes": 11597
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/prepare_export.py",
+        "sha256": "ab5710bc540f06616831bb10b1b8c826f1ada40a51402b0b5c59b15cb2efd533",
+        "bytes": 11597
+      },
+      "encoding": "identity"
+    },
+    "proof/procedure-derivation.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/procedure-derivation.json",
+        "sha256": "5cf63dc0febe6c8564b016893f5b3f7bb6160f528999e07e5be7f58ba76c4c54",
+        "bytes": 2516
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/procedure-derivation.json",
+        "sha256": "5cf63dc0febe6c8564b016893f5b3f7bb6160f528999e07e5be7f58ba76c4c54",
+        "bytes": 2516
+      },
+      "encoding": "identity"
+    },
+    "proof/review.py": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/review.py",
+        "sha256": "5cac4d25d3a7af2b6d075852f3e9b4d161fe4c2f1a26eac444a0d63ee2ef4411",
+        "bytes": 21437
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/review.py",
+        "sha256": "5cac4d25d3a7af2b6d075852f3e9b4d161fe4c2f1a26eac444a0d63ee2ef4411",
+        "bytes": 21437
+      },
+      "encoding": "identity"
+    },
+    "proof/run_stage.py": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/run_stage.py",
+        "sha256": "622c595a828eb16dff566b6be1d9964bd9880ac703d02e77375af99de76c55c0",
+        "bytes": 1117
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/run_stage.py",
+        "sha256": "622c595a828eb16dff566b6be1d9964bd9880ac703d02e77375af99de76c55c0",
+        "bytes": 1117
+      },
+      "encoding": "identity"
+    },
+    "proof/seal-stage-exit.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/seal-stage-exit.json",
+        "sha256": "5a56450f08b4edc50bc662fdb93059a0e1c6d68cdbcf6896d6a87c4c62b9d2e2",
+        "bytes": 315
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/seal-stage-exit.json",
+        "sha256": "5a56450f08b4edc50bc662fdb93059a0e1c6d68cdbcf6896d6a87c4c62b9d2e2",
+        "bytes": 315
+      },
+      "encoding": "identity"
+    },
+    "proof/seal.stderr.log": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/seal.stderr.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/seal.stderr.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "encoding": "identity"
+    },
+    "proof/seal.stdout.log": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/seal.stdout.log",
+        "sha256": "392c59020a56335b3ea676a912855bbd7d88a5543188910345fef6c019dac810",
+        "bytes": 4755
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/seal.stdout.log",
+        "sha256": "392c59020a56335b3ea676a912855bbd7d88a5543188910345fef6c019dac810",
+        "bytes": 4755
+      },
+      "encoding": "identity"
+    },
+    "proof/seal_proof.py": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/seal_proof.py",
+        "sha256": "01c64d2103438ec145214d4ed22bb88e1ee0012e69c2e7fbd7a26f4de8d40a39",
+        "bytes": 8077
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/seal_proof.py",
+        "sha256": "01c64d2103438ec145214d4ed22bb88e1ee0012e69c2e7fbd7a26f4de8d40a39",
+        "bytes": 8077
+      },
+      "encoding": "identity"
+    },
+    "proof/transfer-stage-exit.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/transfer-stage-exit.json",
+        "sha256": "03af6aab22301d496802333b93dbc6cf35c2c57a9ab79ad6dc2dbd9ec080b348",
+        "bytes": 320
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/transfer-stage-exit.json",
+        "sha256": "03af6aab22301d496802333b93dbc6cf35c2c57a9ab79ad6dc2dbd9ec080b348",
+        "bytes": 320
+      },
+      "encoding": "identity"
+    },
+    "proof/transfer.stderr.log": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/transfer.stderr.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/transfer.stderr.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "encoding": "identity"
+    },
+    "proof/transfer.stdout.log": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/transfer.stdout.log",
+        "sha256": "05ddac9794660555af9ca7c6ea2093892c47e994a7b15d9f1fbb993b20e3d7fd",
+        "bytes": 1960
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/transfer.stdout.log",
+        "sha256": "05ddac9794660555af9ca7c6ea2093892c47e994a7b15d9f1fbb993b20e3d7fd",
+        "bytes": 1960
+      },
+      "encoding": "identity"
+    },
+    "proof/typed-stage-exit.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/typed-stage-exit.json",
+        "sha256": "47c170f2e7a98d07c0f1e9f1cd1c920d20fe89976e02920d1c33540329926a5b",
+        "bytes": 451
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/typed-stage-exit.json",
+        "sha256": "47c170f2e7a98d07c0f1e9f1cd1c920d20fe89976e02920d1c33540329926a5b",
+        "bytes": 451
+      },
+      "encoding": "identity"
+    },
+    "proof/typed.stderr.log": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/typed.stderr.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/typed.stderr.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "encoding": "identity"
+    },
+    "proof/typed.stdout.log": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/typed.stdout.log",
+        "sha256": "7b6d2044bf09979e642a8e601473633472c6d0f6ab5eabd3cc60d7fe946ca409",
+        "bytes": 1212
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/typed.stdout.log",
+        "sha256": "7b6d2044bf09979e642a8e601473633472c6d0f6ab5eabd3cc60d7fe946ca409",
+        "bytes": 1212
+      },
+      "encoding": "identity"
+    },
+    "proof/verify_capture.py": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/verify_capture.py",
+        "sha256": "8b2c8618e2175b4d3540c4f02bfd553a0174211b4dd3994ff0dee76a85304657",
+        "bytes": 8391
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/verify_capture.py",
+        "sha256": "8b2c8618e2175b4d3540c4f02bfd553a0174211b4dd3994ff0dee76a85304657",
+        "bytes": 8391
+      },
+      "encoding": "identity"
+    },
+    "proof/verify_transfer.py": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/verify_transfer.py",
+        "sha256": "68dd65aafe5e7f19b2f93edf7f562958a2f7638f48765d1311c00d947dd99421",
+        "bytes": 2865
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/verify_transfer.py",
+        "sha256": "68dd65aafe5e7f19b2f93edf7f562958a2f7638f48765d1311c00d947dd99421",
+        "bytes": 2865
+      },
+      "encoding": "identity"
+    },
+    "proof/final-usb/accepted.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/final-usb/accepted.json",
+        "sha256": "3746256d50f577dc9795a09156e069e4bdf29d43517a3b11998604ea6b786ce8",
+        "bytes": 16786
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/final-usb/accepted.json",
+        "sha256": "3746256d50f577dc9795a09156e069e4bdf29d43517a3b11998604ea6b786ce8",
+        "bytes": 16786
+      },
+      "encoding": "identity"
+    },
+    "proof/final-usb/baseline-link.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/final-usb/baseline-link.json",
+        "sha256": "99c07e96ebd2e91955d345ba0ebcc92303f00cc61cd68e040c09bc5368ecd9f8",
+        "bytes": 2879
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/final-usb/baseline-link.json",
+        "sha256": "99c07e96ebd2e91955d345ba0ebcc92303f00cc61cd68e040c09bc5368ecd9f8",
+        "bytes": 2879
+      },
+      "encoding": "identity"
+    },
+    "proof/final-usb/binder-adapter-validation.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/final-usb/binder-adapter-validation.json",
+        "sha256": "8750a73e59d03e2cf3eb5cbae4eca47ad317504f27d28d6c5e9902dbbe93dac0",
+        "bytes": 5524
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/final-usb/binder-adapter-validation.json",
+        "sha256": "8750a73e59d03e2cf3eb5cbae4eca47ad317504f27d28d6c5e9902dbbe93dac0",
+        "bytes": 5524
+      },
+      "encoding": "identity"
+    },
+    "proof/final-usb/binder-compatible.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/final-usb/binder-compatible.json",
+        "sha256": "8e1d58376cb82602433e3c6314dbe5bd964d9f1366e0d55f1513ca08a2c95f5c",
+        "bytes": 18385
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/final-usb/binder-compatible.json",
+        "sha256": "8e1d58376cb82602433e3c6314dbe5bd964d9f1366e0d55f1513ca08a2c95f5c",
+        "bytes": 18385
+      },
+      "encoding": "identity"
+    },
+    "proof/final-usb/candidate-link.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/final-usb/candidate-link.json",
+        "sha256": "327fac17d037b4f0da68750acab35ec4400648910e32102653eb4d9e408f4614",
+        "bytes": 2879
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/final-usb/candidate-link.json",
+        "sha256": "327fac17d037b4f0da68750acab35ec4400648910e32102653eb4d9e408f4614",
+        "bytes": 2879
+      },
+      "encoding": "identity"
+    },
+    "proof/final-usb/review.json.gz": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/final-usb/review.json",
+        "sha256": "c4153eb68e0b37241e04595750a5ebf5d60a6ffba6135ecd297ff24014e4da6d",
+        "bytes": 232173
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/final-usb/review.json.gz",
+        "sha256": "e5aaa03e77419b98fadd2152d2b8041f898f288a64c3fc6ba75947f9df54586b",
+        "bytes": 11794
+      },
+      "encoding": "gzip"
+    },
+    "proof/typed/final-usb/baseline-typed.jsonl": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/typed/final-usb/baseline-typed.jsonl",
+        "sha256": "003d01eff14dfc126fc1ff57f0159a36a187784308310b40e54946f929dccf89",
+        "bytes": 13213
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/typed/final-usb/baseline-typed.jsonl",
+        "sha256": "003d01eff14dfc126fc1ff57f0159a36a187784308310b40e54946f929dccf89",
+        "bytes": 13213
+      },
+      "encoding": "identity"
+    },
+    "proof/typed/final-usb/baseline-typed.stderr": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/typed/final-usb/baseline-typed.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/typed/final-usb/baseline-typed.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "encoding": "identity"
+    },
+    "proof/typed/final-usb/candidate-typed.jsonl": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/typed/final-usb/candidate-typed.jsonl",
+        "sha256": "003d01eff14dfc126fc1ff57f0159a36a187784308310b40e54946f929dccf89",
+        "bytes": 13213
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/typed/final-usb/candidate-typed.jsonl",
+        "sha256": "003d01eff14dfc126fc1ff57f0159a36a187784308310b40e54946f929dccf89",
+        "bytes": 13213
+      },
+      "encoding": "identity"
+    },
+    "proof/typed/final-usb/candidate-typed.stderr": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/typed/final-usb/candidate-typed.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/typed/final-usb/candidate-typed.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "encoding": "identity"
+    },
+    "proof/typed/final-usb/combined-identity.json.gz": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/typed/final-usb/combined-identity.json",
+        "sha256": "c7542dc0c34252a41e5a35c05aa73b4ba5f332b5b655efa3617f7de707fdd1c2",
+        "bytes": 75133
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/typed/final-usb/combined-identity.json.gz",
+        "sha256": "f50c82dd79b03bf4db6894339c1ea5e873bdea7f9625d816586f5ff688e47a23",
+        "bytes": 4395
+      },
+      "encoding": "gzip"
+    },
+    "proof/typed/final-usb/controls/validation.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/typed/final-usb/controls/validation.json",
+        "sha256": "8fa3100d264a951ebc6d8f0023a32c70a48552b96e0a3b3db45ebdb4e8cdceb8",
+        "bytes": 7636
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/typed/final-usb/controls/validation.json",
+        "sha256": "8fa3100d264a951ebc6d8f0023a32c70a48552b96e0a3b3db45ebdb4e8cdceb8",
+        "bytes": 7636
+      },
+      "encoding": "identity"
+    },
+    "proof/typed/final-usb/queries.tsv": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/typed/final-usb/queries.tsv",
+        "sha256": "920a1e4284fdbf41d22af7bf26351da2f507acc46863f68ef2abb28ee0762f87",
+        "bytes": 6755
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/typed/final-usb/queries.tsv",
+        "sha256": "920a1e4284fdbf41d22af7bf26351da2f507acc46863f68ef2abb28ee0762f87",
+        "bytes": 6755
+      },
+      "encoding": "identity"
+    },
+    "proof/typed/final-usb/typed-review.json.gz": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/typed/final-usb/typed-review.json.gz",
+        "sha256": "c50be4c23c146f1736ed958c1d5e7e7f56185044a733d3e7ee0e365c6040fc44",
+        "bytes": 55465
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/typed/final-usb/typed-review.json.gz",
+        "sha256": "c50be4c23c146f1736ed958c1d5e7e7f56185044a733d3e7ee0e365c6040fc44",
+        "bytes": 55465
+      },
+      "encoding": "identity"
+    },
+    "proof/typed/final-usb/typed-summary.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/typed/final-usb/typed-summary.json",
+        "sha256": "7b6d2044bf09979e642a8e601473633472c6d0f6ab5eabd3cc60d7fe946ca409",
+        "bytes": 1212
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/typed/final-usb/typed-summary.json",
+        "sha256": "7b6d2044bf09979e642a8e601473633472c6d0f6ab5eabd3cc60d7fe946ca409",
+        "bytes": 1212
+      },
+      "encoding": "identity"
+    },
+    "proof/generated/inputs.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/generated/inputs.json",
+        "sha256": "e3e55b174883b48f866825c6c55bcd3762beb8731267e2f7047c6ac3dc174cd9",
+        "bytes": 21685
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/generated/inputs.json",
+        "sha256": "e3e55b174883b48f866825c6c55bcd3762beb8731267e2f7047c6ac3dc174cd9",
+        "bytes": 21685
+      },
+      "encoding": "identity"
+    },
+    "proof/generated/rules.pro": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/generated/rules.pro",
+        "sha256": "10e2abe6308fb4dc2cf7c2e9420e8cf44a06c779ed31620517313a68ea7515ee",
+        "bytes": 10103
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/generated/rules.pro",
+        "sha256": "10e2abe6308fb4dc2cf7c2e9420e8cf44a06c779ed31620517313a68ea7515ee",
+        "bytes": 10103
+      },
+      "encoding": "identity"
+    },
+    "proof/generated/trace.log": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/generated/trace.log",
+        "sha256": "b9a9a248d477b32aba9e60b570eb9a8c168431b09653d3bb308c1b99241873b1",
+        "bytes": 3862
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/generated/trace.log",
+        "sha256": "b9a9a248d477b32aba9e60b570eb9a8c168431b09653d3bb308c1b99241873b1",
+        "bytes": 3862
+      },
+      "encoding": "identity"
+    },
+    "proof/generated/trace.pro": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/generated/trace.pro",
+        "sha256": "541b681396b52455ec798092d7468d359322a82b4f712cfb964ee6828cee2531",
+        "bytes": 9590
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/generated/trace.pro",
+        "sha256": "541b681396b52455ec798092d7468d359322a82b4f712cfb964ee6828cee2531",
+        "bytes": 9590
+      },
+      "encoding": "identity"
+    },
+    "proof/transfer/completed.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/transfer/completed.json",
+        "sha256": "c81d4ea6aaa297aa49e63a401219c4498b7c23fead936a51c583b3fc505e2288",
+        "bytes": 2172
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/transfer/completed.json",
+        "sha256": "c81d4ea6aaa297aa49e63a401219c4498b7c23fead936a51c583b3fc505e2288",
+        "bytes": 2172
+      },
+      "encoding": "identity"
+    },
+    "proof/transfer/request.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/transfer/request.json",
+        "sha256": "82621b0d3435f0700347d29b0a836fd0ea0dbe08bc3a5da588e9e83729e0205d",
+        "bytes": 1403
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/transfer/request.json",
+        "sha256": "82621b0d3435f0700347d29b0a836fd0ea0dbe08bc3a5da588e9e83729e0205d",
+        "bytes": 1403
+      },
+      "encoding": "identity"
+    },
+    "proof/source-review/ControlPerfMetrics.java": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/source-review/ControlPerfMetrics.java",
+        "sha256": "1a48573b8f0c51318f9b4f3cceeb53e382780e9c160e81525811232322cc851e",
+        "bytes": 34296
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/source-review/ControlPerfMetrics.java",
+        "sha256": "1a48573b8f0c51318f9b4f3cceeb53e382780e9c160e81525811232322cc851e",
+        "bytes": 34296
+      },
+      "encoding": "identity"
+    },
+    "proof/source-review/ControlPhysicalContract.java": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/source-review/ControlPhysicalContract.java",
+        "sha256": "c08a094fdf92d837a14e30a2ac6d6ec03e7c35ae3c879842712520166ff1b536",
+        "bytes": 6342
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/source-review/ControlPhysicalContract.java",
+        "sha256": "c08a094fdf92d837a14e30a2ac6d6ec03e7c35ae3c879842712520166ff1b536",
+        "bytes": 6342
+      },
+      "encoding": "identity"
+    },
+    "proof/source-review/ControlPhysicalPerfTest.java": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/source-review/ControlPhysicalPerfTest.java",
+        "sha256": "f2b48d1f107b6523aabfaad9096222c96394e732fe09141245fce9803837179a",
+        "bytes": 43895
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/source-review/ControlPhysicalPerfTest.java",
+        "sha256": "f2b48d1f107b6523aabfaad9096222c96394e732fe09141245fce9803837179a",
+        "bytes": 43895
+      },
+      "encoding": "identity"
+    },
+    "proof/source-review/ControlPhysicalRunner.java": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/source-review/ControlPhysicalRunner.java",
+        "sha256": "28a805da2fbb877a97d6f72669e8a6e54c3dbf389336a903212132e51d1ea852",
+        "bytes": 28323
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/source-review/ControlPhysicalRunner.java",
+        "sha256": "28a805da2fbb877a97d6f72669e8a6e54c3dbf389336a903212132e51d1ea852",
+        "bytes": 28323
+      },
+      "encoding": "identity"
+    },
+    "proof/source-review/ControlQaContract.java": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/source-review/ControlQaContract.java",
+        "sha256": "3efe94c0c46200f8a571a6e71455f086087d3aeb06a83232e0557acbc6a735cd",
+        "bytes": 7378
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/source-review/ControlQaContract.java",
+        "sha256": "3efe94c0c46200f8a571a6e71455f086087d3aeb06a83232e0557acbc6a735cd",
+        "bytes": 7378
+      },
+      "encoding": "identity"
+    },
+    "proof/source-review/manifest.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/source-review/manifest.json",
+        "sha256": "f6a5a7a2050984b7623d8266b5fe2c99a1b9a4ecaa9648524ca1e3a5183103bf",
+        "bytes": 2266
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/source-review/manifest.json",
+        "sha256": "f6a5a7a2050984b7623d8266b5fe2c99a1b9a4ecaa9648524ca1e3a5183103bf",
+        "bytes": 2266
+      },
+      "encoding": "identity"
+    },
+    "proof/typed/typed_review.py": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/typed/typed_review.py",
+        "sha256": "d11aa59552a7c86b18be58b6dbe5857ad5f47c2b212e1c6cc5d866226c6dd8f9",
+        "bytes": 17882
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/typed/typed_review.py",
+        "sha256": "d11aa59552a7c86b18be58b6dbe5857ad5f47c2b212e1c6cc5d866226c6dd8f9",
+        "bytes": 17882
+      },
+      "encoding": "identity"
+    },
+    "proof/typed/TypedRetrace.java": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/typed/TypedRetrace.java",
+        "sha256": "a3d9371961e97d214e8ef402face22041e9818a44e01eb6ec380ec59dbd895ef",
+        "bytes": 4444
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/typed/TypedRetrace.java",
+        "sha256": "a3d9371961e97d214e8ef402face22041e9818a44e01eb6ec380ec59dbd895ef",
+        "bytes": 4444
+      },
+      "encoding": "identity"
+    },
+    "proof/typed/omission_structure.py": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/typed/omission_structure.py",
+        "sha256": "e01acfde2e553e699d1eb3bc69c29e0fc8d31769e2053762ca5dd8321a129d89",
+        "bytes": 12873
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/typed/omission_structure.py",
+        "sha256": "e01acfde2e553e699d1eb3bc69c29e0fc8d31769e2053762ca5dd8321a129d89",
+        "bytes": 12873
+      },
+      "encoding": "identity"
+    },
+    "proof/typed/writer-control/validation.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/typed/writer-control/validation.json",
+        "sha256": "310336a0fcfaca200fa2f7e36320a3bdd505cbd7658602321aca37b3c96d093e",
+        "bytes": 5146
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/typed/writer-control/validation.json",
+        "sha256": "310336a0fcfaca200fa2f7e36320a3bdd505cbd7658602321aca37b3c96d093e",
+        "bytes": 5146
+      },
+      "encoding": "identity"
+    },
+    "producer/badging-result.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/raw/badging-result.json",
+        "sha256": "50fe255ebfb2282448d888804a2fa2508e32bea706278f5978e908ea69d146bc",
+        "bytes": 560
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/producer/badging-result.json",
+        "sha256": "50fe255ebfb2282448d888804a2fa2508e32bea706278f5978e908ea69d146bc",
+        "bytes": 560
+      },
+      "encoding": "identity"
+    },
+    "producer/build-command.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/raw/build-command.json",
+        "sha256": "a7ffa2b2129ac8ae96af52be0399852e71094cec48d1ed33aeddeefee7241836",
+        "bytes": 749
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/producer/build-command.json",
+        "sha256": "a7ffa2b2129ac8ae96af52be0399852e71094cec48d1ed33aeddeefee7241836",
+        "bytes": 749
+      },
+      "encoding": "identity"
+    },
+    "producer/build-result.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/raw/build-result.json",
+        "sha256": "f7f8dbf0bfa4e89eaf185c50669b10b30e8cb02bcf2faafd1756e1738a613992",
+        "bytes": 901
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/producer/build-result.json",
+        "sha256": "f7f8dbf0bfa4e89eaf185c50669b10b30e8cb02bcf2faafd1756e1738a613992",
+        "bytes": 901
+      },
+      "encoding": "identity"
+    },
+    "producer/compiled-metrics-contract-perf-preservation.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/raw/compiled-metrics-contract-perf-preservation.json",
+        "sha256": "038604812b46cb16d23ce1bb81f1495fd045e4a1223616f6578d63b943edc616",
+        "bytes": 698
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/producer/compiled-metrics-contract-perf-preservation.json",
+        "sha256": "038604812b46cb16d23ce1bb81f1495fd045e4a1223616f6578d63b943edc616",
+        "bytes": 698
+      },
+      "encoding": "identity"
+    },
+    "producer/compiled-models.members.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/raw/compiled-models.members.json",
+        "sha256": "41d25feb97770b7855986f9a87a7425d3859bcfca5ebe0500cea7472283c747e",
+        "bytes": 25820
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/producer/compiled-models.members.json",
+        "sha256": "41d25feb97770b7855986f9a87a7425d3859bcfca5ebe0500cea7472283c747e",
+        "bytes": 25820
+      },
+      "encoding": "identity"
+    },
+    "producer/executed-task-lines.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/raw/executed-task-lines.json",
+        "sha256": "777e6d8a442afa492601f82defb2683ae33a4c02a118bacf4b7000446dfaa39c",
+        "bytes": 5160
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/producer/executed-task-lines.json",
+        "sha256": "777e6d8a442afa492601f82defb2683ae33a4c02a118bacf4b7000446dfaa39c",
+        "bytes": 5160
+      },
+      "encoding": "identity"
+    },
+    "producer/generated/app/build/intermediates/aapt_proguard_file/uiQa/processUiQaResources/aapt_rules.txt": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/raw/generated/app/build/intermediates/aapt_proguard_file/uiQa/processUiQaResources/aapt_rules.txt",
+        "sha256": "c4b0ff1bdbd488e38d2e19834e69f86e916f9345a9cb898f05f2f785ebfe415d",
+        "bytes": 919
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/producer/generated/app/build/intermediates/aapt_proguard_file/uiQa/processUiQaResources/aapt_rules.txt",
+        "sha256": "c4b0ff1bdbd488e38d2e19834e69f86e916f9345a9cb898f05f2f785ebfe415d",
+        "bytes": 919
+      },
+      "encoding": "identity"
+    },
+    "producer/generated/app/build/intermediates/aapt_proguard_file/uiQaAndroidTest/processUiQaAndroidTestResources/aapt_rules.txt": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/raw/generated/app/build/intermediates/aapt_proguard_file/uiQaAndroidTest/processUiQaAndroidTestResources/aapt_rules.txt",
+        "sha256": "3b182990db467e46e817da7c32544c7a8e5413ba20db64bab69155b64dc30956",
+        "bytes": 366
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/producer/generated/app/build/intermediates/aapt_proguard_file/uiQaAndroidTest/processUiQaAndroidTestResources/aapt_rules.txt",
+        "sha256": "3b182990db467e46e817da7c32544c7a8e5413ba20db64bab69155b64dc30956",
+        "bytes": 366
+      },
+      "encoding": "identity"
+    },
+    "producer/generated/app/build/intermediates/merged_manifest/uiQaAndroidTest/mergeUiQaAndroidTestManifest/AndroidManifest.xml": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/raw/generated/app/build/intermediates/merged_manifest/uiQaAndroidTest/mergeUiQaAndroidTestManifest/AndroidManifest.xml",
+        "sha256": "be42511e2c5b8572fde5a683b1df0dbf96c6e5a27d594a856de68583cef397ed",
+        "bytes": 2130
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/producer/generated/app/build/intermediates/merged_manifest/uiQaAndroidTest/mergeUiQaAndroidTestManifest/AndroidManifest.xml",
+        "sha256": "be42511e2c5b8572fde5a683b1df0dbf96c6e5a27d594a856de68583cef397ed",
+        "bytes": 2130
+      },
+      "encoding": "identity"
+    },
+    "producer/generated-inputs-observations.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/raw/generated-inputs-observations.json",
+        "sha256": "9e1543e5da6aea9088eaed7b1d190375076a11feae2d495f2c7203b5f62d0e3e",
+        "bytes": 1212
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/producer/generated-inputs-observations.json",
+        "sha256": "9e1543e5da6aea9088eaed7b1d190375076a11feae2d495f2c7203b5f62d0e3e",
+        "bytes": 1212
+      },
+      "encoding": "identity"
+    },
+    "producer/library-source-hashes.json.gz": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/raw/library-source-hashes.json",
+        "sha256": "5439d96f62198101f79cb959e812f8d6db9a2fe208992ae6e27e194bcd4ad2c2",
+        "bytes": 125290
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/producer/library-source-hashes.json.gz",
+        "sha256": "3d9f37d23f18479bd4a4538f3bca53551bb72a26bb4941a8adc9d6dce6fd05a6",
+        "bytes": 45318
+      },
+      "encoding": "gzip"
+    },
+    "producer/logs/badging.txt.gz": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/raw/logs/badging.txt.gz",
+        "sha256": "2b12bbb8f6e940c24091379329f1b80ddada683ed1b1f7d4def794f97cb8a004",
+        "bytes": 343
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/producer/logs/badging.txt.gz",
+        "sha256": "2b12bbb8f6e940c24091379329f1b80ddada683ed1b1f7d4def794f97cb8a004",
+        "bytes": 343
+      },
+      "encoding": "identity"
+    },
+    "producer/logs/manifest.txt.gz": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/raw/logs/manifest.txt.gz",
+        "sha256": "0ce1c681098ab1d02ff3269edfe5ba3d37c115c4d5988f908b86d1206acfad50",
+        "bytes": 762
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/producer/logs/manifest.txt.gz",
+        "sha256": "0ce1c681098ab1d02ff3269edfe5ba3d37c115c4d5988f908b86d1206acfad50",
+        "bytes": 762
+      },
+      "encoding": "identity"
+    },
+    "producer/logs/observer-build.log.gz": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/raw/logs/observer-build.log.gz",
+        "sha256": "5a5066123d3dd5f94216b461ac6d0ccc00e159fef25ff8415217ec1805307e22",
+        "bytes": 1767
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/producer/logs/observer-build.log.gz",
+        "sha256": "5a5066123d3dd5f94216b461ac6d0ccc00e159fef25ff8415217ec1805307e22",
+        "bytes": 1767
+      },
+      "encoding": "identity"
+    },
+    "producer/logs/raw-signature.txt.gz": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/raw/logs/raw-signature.txt.gz",
+        "sha256": "558b05763499eb635b61826f1c7a720b66d8d2ad1247d7321acfa1adee4a0a74",
+        "bytes": 195
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/producer/logs/raw-signature.txt.gz",
+        "sha256": "558b05763499eb635b61826f1c7a720b66d8d2ad1247d7321acfa1adee4a0a74",
+        "bytes": 195
+      },
+      "encoding": "identity"
+    },
+    "producer/manifest-result.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/raw/manifest-result.json",
+        "sha256": "42e1bd0a0a6c7b78c6d4fc03db82189449efb1aa7e0380de9ffb51fb8482c531",
+        "bytes": 603
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/producer/manifest-result.json",
+        "sha256": "42e1bd0a0a6c7b78c6d4fc03db82189449efb1aa7e0380de9ffb51fb8482c531",
+        "bytes": 603
+      },
+      "encoding": "identity"
+    },
+    "producer/mapping/uiQaAndroidTest/configuration.txt.gz": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/raw/mapping/uiQaAndroidTest/configuration.txt.gz",
+        "sha256": "80b61e5130b3e52abb0465525c77ff57506097b7edc898b916f2ef7a1de77b86",
+        "bytes": 1319
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/producer/mapping/uiQaAndroidTest/configuration.txt.gz",
+        "sha256": "80b61e5130b3e52abb0465525c77ff57506097b7edc898b916f2ef7a1de77b86",
+        "bytes": 1319
+      },
+      "encoding": "identity"
+    },
+    "producer/mapping/uiQaAndroidTest/mapping.txt.gz": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/raw/mapping/uiQaAndroidTest/mapping.txt.gz",
+        "sha256": "79442835378d730b752fe0e3ffaf48c4f6c3e77951e1a3e92111b329eff598f1",
+        "bytes": 179971
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/producer/mapping/uiQaAndroidTest/mapping.txt.gz",
+        "sha256": "79442835378d730b752fe0e3ffaf48c4f6c3e77951e1a3e92111b329eff598f1",
+        "bytes": 179971
+      },
+      "encoding": "identity"
+    },
+    "producer/mapping/uiQaAndroidTest/seeds.txt.gz": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/raw/mapping/uiQaAndroidTest/seeds.txt.gz",
+        "sha256": "d750c5799a3dd3d837deb0538a6ffc15c163ceeb074680f4a86dd7692ee1611f",
+        "bytes": 93689
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/producer/mapping/uiQaAndroidTest/seeds.txt.gz",
+        "sha256": "d750c5799a3dd3d837deb0538a6ffc15c163ceeb074680f4a86dd7692ee1611f",
+        "bytes": 93689
+      },
+      "encoding": "identity"
+    },
+    "producer/mapping/uiQaAndroidTest/usage.txt.gz": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/raw/mapping/uiQaAndroidTest/usage.txt.gz",
+        "sha256": "9100ce78840b58da3938f112fca333c87f9ea9580f97b3bb496fafc584dce7ab",
+        "bytes": 251
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/producer/mapping/uiQaAndroidTest/usage.txt.gz",
+        "sha256": "9100ce78840b58da3938f112fca333c87f9ea9580f97b3bb496fafc584dce7ab",
+        "bytes": 251
+      },
+      "encoding": "identity"
+    },
+    "producer/mapping-observations.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/raw/mapping-observations.json",
+        "sha256": "49163b8a37adb909fce57ba0329283c05d5e3545f5cc0e654044de9854294bc6",
+        "bytes": 2845
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/producer/mapping-observations.json",
+        "sha256": "49163b8a37adb909fce57ba0329283c05d5e3545f5cc0e654044de9854294bc6",
+        "bytes": 2845
+      },
+      "encoding": "identity"
+    },
+    "producer/model-origin.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/raw/model-origin.json",
+        "sha256": "4834387dd39445c69f8f8e3924140a9fdf0392f2d199ba5f917cb5478d7f3922",
+        "bytes": 7621
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/producer/model-origin.json",
+        "sha256": "4834387dd39445c69f8f8e3924140a9fdf0392f2d199ba5f917cb5478d7f3922",
+        "bytes": 7621
+      },
+      "encoding": "identity"
+    },
+    "producer/models/app/module.xml": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/raw/models/app/module.xml",
+        "sha256": "b03377ae2705381d787267407a042cca64c392e4b1b5180822ec667fcfe63f42",
+        "bytes": 665
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/producer/models/app/module.xml",
+        "sha256": "b03377ae2705381d787267407a042cca64c392e4b1b5180822ec667fcfe63f42",
+        "bytes": 665
+      },
+      "encoding": "identity"
+    },
+    "producer/models/app/uiQa-artifact-dependencies.xml": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/raw/models/app/uiQa-artifact-dependencies.xml",
+        "sha256": "30fac78616ead9bd075c508babc280d77d05ced7e15e5731c62bfe8e1f123cd9",
+        "bytes": 17140
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/producer/models/app/uiQa-artifact-dependencies.xml",
+        "sha256": "30fac78616ead9bd075c508babc280d77d05ced7e15e5731c62bfe8e1f123cd9",
+        "bytes": 17140
+      },
+      "encoding": "identity"
+    },
+    "producer/models/app/uiQa-artifact-libraries.xml": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/raw/models/app/uiQa-artifact-libraries.xml",
+        "sha256": "d151c10bc5d8f766aafdb9bf76a022bbf9872e461b5927a49d47a776e4379d96",
+        "bytes": 30790
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/producer/models/app/uiQa-artifact-libraries.xml",
+        "sha256": "d151c10bc5d8f766aafdb9bf76a022bbf9872e461b5927a49d47a776e4379d96",
+        "bytes": 30790
+      },
+      "encoding": "identity"
+    },
+    "producer/models/app/uiQa.xml": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/raw/models/app/uiQa.xml",
+        "sha256": "e42c411bf5d19732caa6eb7814c2d851bf3a03adaccb0290d3cf053048b93f62",
+        "bytes": 1854
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/producer/models/app/uiQa.xml",
+        "sha256": "e42c411bf5d19732caa6eb7814c2d851bf3a03adaccb0290d3cf053048b93f62",
+        "bytes": 1854
+      },
+      "encoding": "identity"
+    },
+    "producer/models/test/module.xml": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/raw/models/test/module.xml",
+        "sha256": "b03377ae2705381d787267407a042cca64c392e4b1b5180822ec667fcfe63f42",
+        "bytes": 665
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/producer/models/test/module.xml",
+        "sha256": "b03377ae2705381d787267407a042cca64c392e4b1b5180822ec667fcfe63f42",
+        "bytes": 665
+      },
+      "encoding": "identity"
+    },
+    "producer/models/test/uiQa-artifact-dependencies.xml": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/raw/models/test/uiQa-artifact-dependencies.xml",
+        "sha256": "3f5184101a65cc47f19493d8efbd8c79f9fef6ee60d51b6646b1b36ee956ad66",
+        "bytes": 12212
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/producer/models/test/uiQa-artifact-dependencies.xml",
+        "sha256": "3f5184101a65cc47f19493d8efbd8c79f9fef6ee60d51b6646b1b36ee956ad66",
+        "bytes": 12212
+      },
+      "encoding": "identity"
+    },
+    "producer/models/test/uiQa-artifact-libraries.xml": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/raw/models/test/uiQa-artifact-libraries.xml",
+        "sha256": "cfb711772af41a1d4119d08cab6986bac143b7cd9d09079e3bc83c8c0c09fd8b",
+        "bytes": 32140
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/producer/models/test/uiQa-artifact-libraries.xml",
+        "sha256": "cfb711772af41a1d4119d08cab6986bac143b7cd9d09079e3bc83c8c0c09fd8b",
+        "bytes": 32140
+      },
+      "encoding": "identity"
+    },
+    "producer/models/test/uiQa.xml": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/raw/models/test/uiQa.xml",
+        "sha256": "0cb75457f09136c769d7c7d2b3552894cbdcdedf459364cc43db16725c59a7ef",
+        "bytes": 1398
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/producer/models/test/uiQa.xml",
+        "sha256": "0cb75457f09136c769d7c7d2b3552894cbdcdedf459364cc43db16725c59a7ef",
+        "bytes": 1398
+      },
+      "encoding": "identity"
+    },
+    "producer/observed-model-jar-hashes.json.gz": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/raw/observed-model-jar-hashes.json",
+        "sha256": "a1526024f165f1748f9816bab53263a0db4a280787c1966473cd3ce8cee27df8",
+        "bytes": 81509
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/producer/observed-model-jar-hashes.json.gz",
+        "sha256": "96548de7e3e1a92fff2bf0833e4dee69b4d7aa6a6130328ab9bd8e7f9d564a10",
+        "bytes": 10916
+      },
+      "encoding": "gzip"
+    },
+    "producer/observer-freeze.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/raw/observer-freeze.json",
+        "sha256": "48bc52f9407857c83fcc0fc9df08082335f26621b284bf5d84f05943c8d4e3b3",
+        "bytes": 1860
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/producer/observer-freeze.json",
+        "sha256": "48bc52f9407857c83fcc0fc9df08082335f26621b284bf5d84f05943c8d4e3b3",
+        "bytes": 1860
+      },
+      "encoding": "identity"
+    },
+    "producer/pin-preparer-verification.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/raw/pin-preparer-verification.json",
+        "sha256": "59fb1c3613125c0e2ab211217b0e500a4d4315ad39674a6022204960d2835a21",
+        "bytes": 250
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/producer/pin-preparer-verification.json",
+        "sha256": "59fb1c3613125c0e2ab211217b0e500a4d4315ad39674a6022204960d2835a21",
+        "bytes": 250
+      },
+      "encoding": "identity"
+    },
+    "producer/preexisting-test-outputs.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/raw/preexisting-test-outputs.json",
+        "sha256": "ae39f234eb01402aa83d2d121101fdcd73181d54a3cadba53511516a7ee6f46e",
+        "bytes": 6076
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/producer/preexisting-test-outputs.json",
+        "sha256": "ae39f234eb01402aa83d2d121101fdcd73181d54a3cadba53511516a7ee6f46e",
+        "bytes": 6076
+      },
+      "encoding": "identity"
+    },
+    "producer/preservation-check.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/raw/preservation-check.json",
+        "sha256": "14809f6810bc3c28645c7e1106e6c8bb283be353a12f89deb80259d9eec584fe",
+        "bytes": 277
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/producer/preservation-check.json",
+        "sha256": "14809f6810bc3c28645c7e1106e6c8bb283be353a12f89deb80259d9eec584fe",
+        "bytes": 277
+      },
+      "encoding": "identity"
+    },
+    "producer/project-jar-observations.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/raw/project-jar-observations.json",
+        "sha256": "670dcd20fcca485661570cac33be8d96d58ca16159f3843d7fc45aac05dca7fd",
+        "bytes": 2361
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/producer/project-jar-observations.json",
+        "sha256": "670dcd20fcca485661570cac33be8d96d58ca16159f3843d7fc45aac05dca7fd",
+        "bytes": 2361
+      },
+      "encoding": "identity"
+    },
+    "producer/protected-compiled-classes-after.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/raw/protected-compiled-classes-after.json",
+        "sha256": "05a223cf05988ee3669ccbceb8ba4b79001c095908a7670d3fa13eb2101f8404",
+        "bytes": 2012
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/producer/protected-compiled-classes-after.json",
+        "sha256": "05a223cf05988ee3669ccbceb8ba4b79001c095908a7670d3fa13eb2101f8404",
+        "bytes": 2012
+      },
+      "encoding": "identity"
+    },
+    "producer/protected-compiled-classes-before.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/raw/protected-compiled-classes-before.json",
+        "sha256": "05a223cf05988ee3669ccbceb8ba4b79001c095908a7670d3fa13eb2101f8404",
+        "bytes": 2012
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/producer/protected-compiled-classes-before.json",
+        "sha256": "05a223cf05988ee3669ccbceb8ba4b79001c095908a7670d3fa13eb2101f8404",
+        "bytes": 2012
+      },
+      "encoding": "identity"
+    },
+    "producer/protected-old-inputs-after.json.gz": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/raw/protected-old-inputs-after.json",
+        "sha256": "d1d7dd8f2caf9d2cba1d5c0759c552d5c4d33dc5eca8db0b549796eee2bcdd77",
+        "bytes": 354669
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/producer/protected-old-inputs-after.json.gz",
+        "sha256": "9e6fe5ea92c1c04cc8b0ceab1ecc17410c86830dd0bad461f8a274e1f26d7c8e",
+        "bytes": 43508
+      },
+      "encoding": "gzip"
+    },
+    "producer/protected-old-inputs-before.json.gz": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/raw/protected-old-inputs-before.json",
+        "sha256": "d1d7dd8f2caf9d2cba1d5c0759c552d5c4d33dc5eca8db0b549796eee2bcdd77",
+        "bytes": 354669
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/producer/protected-old-inputs-before.json.gz",
+        "sha256": "9e6fe5ea92c1c04cc8b0ceab1ecc17410c86830dd0bad461f8a274e1f26d7c8e",
+        "bytes": 43508
+      },
+      "encoding": "gzip"
+    },
+    "producer/provenance-start.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/raw/provenance-start.json",
+        "sha256": "eb48c93932ad1272c8fc1a7f047902f2d7448a46be601719b9e9e52bd2a57576",
+        "bytes": 3972
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/producer/provenance-start.json",
+        "sha256": "eb48c93932ad1272c8fc1a7f047902f2d7448a46be601719b9e9e52bd2a57576",
+        "bytes": 3972
+      },
+      "encoding": "identity"
+    },
+    "producer/provenance.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/raw/provenance.json",
+        "sha256": "8b4d199011fd60d0001380cdc592e0f5700b95b461b80de40697043e7c25383a",
+        "bytes": 5751
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/producer/provenance.json",
+        "sha256": "8b4d199011fd60d0001380cdc592e0f5700b95b461b80de40697043e7c25383a",
+        "bytes": 5751
+      },
+      "encoding": "identity"
+    },
+    "producer/raw-apk.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/raw/raw-apk.json",
+        "sha256": "9576c219f4c3ec0e1497d8e7309565a093499d324a5b501deb1d40de14902cce",
+        "bytes": 975
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/producer/raw-apk.json",
+        "sha256": "9576c219f4c3ec0e1497d8e7309565a093499d324a5b501deb1d40de14902cce",
+        "bytes": 975
+      },
+      "encoding": "identity"
+    },
+    "producer/raw-capture-manifest.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/raw/raw-capture-manifest.json",
+        "sha256": "623130f5bcd72a7999e7705fc982078702adec5a63f678de09ebff5ef096d1c1",
+        "bytes": 4625
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/producer/raw-capture-manifest.json",
+        "sha256": "623130f5bcd72a7999e7705fc982078702adec5a63f678de09ebff5ef096d1c1",
+        "bytes": 4625
+      },
+      "encoding": "identity"
+    },
+    "producer/raw-signature-result.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/raw/raw-signature-result.json",
+        "sha256": "4caf265224257fc43b90f6abf897960fbadcca62c9b24147be2cf0149679984e",
+        "bytes": 595
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/producer/raw-signature-result.json",
+        "sha256": "4caf265224257fc43b90f6abf897960fbadcca62c9b24147be2cf0149679984e",
+        "bytes": 595
+      },
+      "encoding": "identity"
+    },
+    "producer/retained-e4-final-shared-jar-proof.json.gz": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/raw/retained-e4-final-shared-jar-proof.json",
+        "sha256": "2e31db0635a2e0536afbff76493ea6db8d73603eaca4282c8ccb25926bf8a91f",
+        "bytes": 120423
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/producer/retained-e4-final-shared-jar-proof.json.gz",
+        "sha256": "d3da9da23cbd80813b50e777286fa6da8850e9db1aadfbe583e35b9dc926927e",
+        "bytes": 11740
+      },
+      "encoding": "gzip"
+    },
+    "producer/run-observer.py": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/raw/run-observer.py",
+        "sha256": "7f67b0a499378fd07602221d8430f66f6c4d1ba1148e6bc0e58c7fd23756ce6c",
+        "bytes": 12548
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/producer/run-observer.py",
+        "sha256": "7f67b0a499378fd07602221d8430f66f6c4d1ba1148e6bc0e58c7fd23756ce6c",
+        "bytes": 12548
+      },
+      "encoding": "identity"
+    },
+    "producer/setup-receipt.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/raw/setup-receipt.json",
+        "sha256": "4f3cd6aafc21de26282c732a69bf21d8932454c8a9c186810f40238d09d7eb84",
+        "bytes": 1655
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/producer/setup-receipt.json",
+        "sha256": "4f3cd6aafc21de26282c732a69bf21d8932454c8a9c186810f40238d09d7eb84",
+        "bytes": 1655
+      },
+      "encoding": "identity"
+    },
+    "producer/snapshot.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/raw/snapshot.json",
+        "sha256": "1331a7f209ea4954b2dddf3cbfe5e7995d1c8839db95377621ef3111dff073a1",
+        "bytes": 30687
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/producer/snapshot.json",
+        "sha256": "1331a7f209ea4954b2dddf3cbfe5e7995d1c8839db95377621ef3111dff073a1",
+        "bytes": 30687
+      },
+      "encoding": "identity"
+    },
+    "producer/source/app/build.gradle.kts": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/raw/source/app/build.gradle.kts",
+        "sha256": "3e5a25144724e55dc7d77affaa6901fbe6e95887489d0653c1b5c148e97ba518",
+        "bytes": 15933
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/producer/source/app/build.gradle.kts",
+        "sha256": "3e5a25144724e55dc7d77affaa6901fbe6e95887489d0653c1b5c148e97ba518",
+        "bytes": 15933
+      },
+      "encoding": "identity"
+    },
+    "producer/source/app/qa-app-proguard-rules.pro": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/raw/source/app/qa-app-proguard-rules.pro",
+        "sha256": "10e2abe6308fb4dc2cf7c2e9420e8cf44a06c779ed31620517313a68ea7515ee",
+        "bytes": 10103
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/producer/source/app/qa-app-proguard-rules.pro",
+        "sha256": "10e2abe6308fb4dc2cf7c2e9420e8cf44a06c779ed31620517313a68ea7515ee",
+        "bytes": 10103
+      },
+      "encoding": "identity"
+    },
+    "producer/source/app/qa-test-proguard-rules.pro": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/raw/source/app/qa-test-proguard-rules.pro",
+        "sha256": "c0f2e1063f7d17ee80efb58c5de02466a457ecf2490632ba747070b30397962c",
+        "bytes": 1064
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/producer/source/app/qa-test-proguard-rules.pro",
+        "sha256": "c0f2e1063f7d17ee80efb58c5de02466a457ecf2490632ba747070b30397962c",
+        "bytes": 1064
+      },
+      "encoding": "identity"
+    },
+    "producer/source/build.gradle.kts": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/raw/source/build.gradle.kts",
+        "sha256": "ab23031ea711c527aa8af0d223ed94699ae64808d5647eaec846ced437d8b19a",
+        "bytes": 461
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/producer/source/build.gradle.kts",
+        "sha256": "ab23031ea711c527aa8af0d223ed94699ae64808d5647eaec846ced437d8b19a",
+        "bytes": 461
+      },
+      "encoding": "identity"
+    },
+    "producer/source/third_party/native-ui/source.json.gz": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/raw/source/third_party/native-ui/source.json",
+        "sha256": "c3592ad24bb6254470bec30307c339e4717ab0173b237a1e77198a7b5f1115ba",
+        "bytes": 127295
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/producer/source/third_party/native-ui/source.json.gz",
+        "sha256": "51ec0a84b25ef98a13666afed87f70f04eda6ca6f72fb766ab206d39dcc116b1",
+        "bytes": 45459
+      },
+      "encoding": "gzip"
+    },
+    "producer/source-after.json.gz": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/raw/source-after.json",
+        "sha256": "d6ec6d3000b93c7e1623ab29039742d44ec3b8377539bd553e7d11e073b6d1d6",
+        "bytes": 233370
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/producer/source-after.json.gz",
+        "sha256": "97d2b4863e1dadd387f3d549ceb9603a052a33c5294f36bb1a471f96fa14bf26",
+        "bytes": 77056
+      },
+      "encoding": "gzip"
+    },
+    "producer/source-before.json.gz": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/raw/source-before.json",
+        "sha256": "d6ec6d3000b93c7e1623ab29039742d44ec3b8377539bd553e7d11e073b6d1d6",
+        "bytes": 233370
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/producer/source-before.json.gz",
+        "sha256": "97d2b4863e1dadd387f3d549ceb9603a052a33c5294f36bb1a471f96fa14bf26",
+        "bytes": 77056
+      },
+      "encoding": "gzip"
+    },
+    "producer/source-import-receipt.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/raw/source-import-receipt.json",
+        "sha256": "d5b2caf44ec4b57650cb0ecc569557b4bc0a132b3d607f1dff71fba937f928ff",
+        "bytes": 770
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/producer/source-import-receipt.json",
+        "sha256": "d5b2caf44ec4b57650cb0ecc569557b4bc0a132b3d607f1dff71fba937f928ff",
+        "bytes": 770
+      },
+      "encoding": "identity"
+    },
+    "producer/terminal.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/raw/terminal.json",
+        "sha256": "43e2148131003e55f78adaca185c7d45d35d06c6b1c24022a1f6b54e6c2a125a",
+        "bytes": 3331
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/producer/terminal.json",
+        "sha256": "43e2148131003e55f78adaca185c7d45d35d06c6b1c24022a1f6b54e6c2a125a",
+        "bytes": 3331
+      },
+      "encoding": "identity"
+    },
+    "producer/toolchains.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/raw/toolchains.json",
+        "sha256": "77c7cda7fcc2639d1388fb591af7afb5aeaf39b733bfbb22d51aa717e6a8b82c",
+        "bytes": 3431
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/producer/toolchains.json",
+        "sha256": "77c7cda7fcc2639d1388fb591af7afb5aeaf39b733bfbb22d51aa717e6a8b82c",
+        "bytes": 3431
+      },
+      "encoding": "identity"
+    },
+    "producer/transfer-manifest.json": {
+      "original": {
+        "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/raw/transfer-manifest.json",
+        "sha256": "42ae7d1a56dc1837d8c83cb910bd5a2ce8bbc38b64913ce671e6892fa47e05bd",
+        "bytes": 22905
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/producer/transfer-manifest.json",
+        "sha256": "42ae7d1a56dc1837d8c83cb910bd5a2ce8bbc38b64913ce671e6892fa47e05bd",
+        "bytes": 22905
+      },
+      "encoding": "identity"
+    },
+    "audit/badging.txt": {
+      "original": {
+        "path": "/workspace/control/.tmp/control-usb-observer-e4-20261124/badging.txt",
+        "sha256": "ee1afb3e436916d904911b21b50d997ed9b5c3d9d8843e6198d2a0c01ce98e5a",
+        "bytes": 627
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/audit/badging.txt",
+        "sha256": "ee1afb3e436916d904911b21b50d997ed9b5c3d9d8843e6198d2a0c01ce98e5a",
+        "bytes": 627
+      },
+      "encoding": "identity"
+    },
+    "audit/manifest-result.json": {
+      "original": {
+        "path": "/workspace/control/.tmp/control-usb-observer-e4-20261124/manifest-result.json",
+        "sha256": "c9fb2dd8fe57d6318e9f7905f69c967fa54ae15e1387a48d47de053da190dcf3",
+        "bytes": 331
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/audit/manifest-result.json",
+        "sha256": "c9fb2dd8fe57d6318e9f7905f69c967fa54ae15e1387a48d47de053da190dcf3",
+        "bytes": 331
+      },
+      "encoding": "identity"
+    },
+    "audit/signing-request.json": {
+      "original": {
+        "path": "/workspace/control/.tmp/control-usb-observer-e4-20261124/signing-request.json",
+        "sha256": "cc12b5ce25821255101dafe6ba0b9f983d42a05086477574e6e54d9c176487a0",
+        "bytes": 719
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/audit/signing-request.json",
+        "sha256": "cc12b5ce25821255101dafe6ba0b9f983d42a05086477574e6e54d9c176487a0",
+        "bytes": 719
+      },
+      "encoding": "identity"
+    },
+    "audit/signing-exit.json": {
+      "original": {
+        "path": "/workspace/control/.tmp/control-usb-observer-e4-20261124/signing-exit.json",
+        "sha256": "81868a6e94ffc0178bf833deb1c9013d9fab4ee95ddb876a5e8ec4f1d26376d2",
+        "bytes": 21
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/audit/signing-exit.json",
+        "sha256": "81868a6e94ffc0178bf833deb1c9013d9fab4ee95ddb876a5e8ec4f1d26376d2",
+        "bytes": 21
+      },
+      "encoding": "identity"
+    },
+    "audit/sign-driver.log": {
+      "original": {
+        "path": "/workspace/control/.tmp/control-usb-observer-e4-20261124/sign-driver.log",
+        "sha256": "ea1701a46ed4e6d279db0cb5854a3fad6fbb0cc480e698695120928371b0fbc6",
+        "bytes": 2038
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/audit/sign-driver.log",
+        "sha256": "ea1701a46ed4e6d279db0cb5854a3fad6fbb0cc480e698695120928371b0fbc6",
+        "bytes": 2038
+      },
+      "encoding": "identity"
+    },
+    "audit/payload-pairing.json": {
+      "original": {
+        "path": "/workspace/control/.tmp/control-usb-observer-e4-20261124/payload-pairing.json",
+        "sha256": "5633a17b0d586ea8b9ec0535d4658722ee83c2271b8d983520221e5d30465cc7",
+        "bytes": 2364
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/audit/payload-pairing.json",
+        "sha256": "5633a17b0d586ea8b9ec0535d4658722ee83c2271b8d983520221e5d30465cc7",
+        "bytes": 2364
+      },
+      "encoding": "identity"
+    },
+    "audit/zipalign-verification-result.json": {
+      "original": {
+        "path": "/workspace/control/.tmp/control-usb-observer-e4-20261124/zipalign-verification-result.json",
+        "sha256": "ad917af8d4fdc7f7c60f7b51fe291cf89281d0874a1e296ce59fc0bebea503d3",
+        "bytes": 320
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/audit/zipalign-verification-result.json",
+        "sha256": "ad917af8d4fdc7f7c60f7b51fe291cf89281d0874a1e296ce59fc0bebea503d3",
+        "bytes": 320
+      },
+      "encoding": "identity"
+    },
+    "audit/zipalign-verification.txt": {
+      "original": {
+        "path": "/workspace/control/.tmp/control-usb-observer-e4-20261124/zipalign-verification.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/audit/zipalign-verification.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "encoding": "identity"
+    },
+    "audit/target-public-signer-result.json": {
+      "original": {
+        "path": "/workspace/control/.tmp/control-usb-observer-e4-20261124/target-public-signer-result.json",
+        "sha256": "b14da8d0385cdc19852dc68294f0eb30b68cd647a52717fa2e00f3807dc3614f",
+        "bytes": 310
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/audit/target-public-signer-result.json",
+        "sha256": "b14da8d0385cdc19852dc68294f0eb30b68cd647a52717fa2e00f3807dc3614f",
+        "bytes": 310
+      },
+      "encoding": "identity"
+    },
+    "audit/rd-public-transfer-receipt.json": {
+      "original": {
+        "path": "/workspace/control/.tmp/control-usb-observer-e4-20261124/rd-public-transfer-receipt.json",
+        "sha256": "510cda8a8da9661c994ccf13030ae58f03cea1351da1d3fc7887a7ef702baf88",
+        "bytes": 10693
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/audit/rd-public-transfer-receipt.json",
+        "sha256": "510cda8a8da9661c994ccf13030ae58f03cea1351da1d3fc7887a7ef702baf88",
+        "bytes": 10693
+      },
+      "encoding": "identity"
+    },
+    "audit/completed-handoff.json": {
+      "original": {
+        "path": "/workspace/control/.tmp/control-usb-observer-e4-20261124/completed-handoff.json",
+        "sha256": "97cf023e16239fb31487846dcd8a644650a119762fb97429fba8b90e517af4d8",
+        "bytes": 4690
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/audit/completed-handoff.json",
+        "sha256": "97cf023e16239fb31487846dcd8a644650a119762fb97429fba8b90e517af4d8",
+        "bytes": 4690
+      },
+      "encoding": "identity"
+    },
+    "audit/signer-verification.txt": {
+      "original": {
+        "path": "/workspace/control/.tmp/control-usb-observer-e4-20261124/signer-verification.txt",
+        "sha256": "f3c6f9577e26bfca63f89a11e3fddd051755741c80f558f074ee505f297f8f04",
+        "bytes": 1155
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/audit/signer-verification.txt",
+        "sha256": "f3c6f9577e26bfca63f89a11e3fddd051755741c80f558f074ee505f297f8f04",
+        "bytes": 1155
+      },
+      "encoding": "identity"
+    },
+    "audit/r8-map-pairing.json": {
+      "original": {
+        "path": "/workspace/control/.tmp/control-usb-observer-e4-20261124/r8-map-pairing.json",
+        "sha256": "463b2a76a4f80b94939d2e312bdbbc308eaa9ffa6f35c624e202ed564da8b1c3",
+        "bytes": 4929
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/audit/r8-map-pairing.json",
+        "sha256": "463b2a76a4f80b94939d2e312bdbbc308eaa9ffa6f35c624e202ed564da8b1c3",
+        "bytes": 4929
+      },
+      "encoding": "identity"
+    },
+    "audit/signing.log": {
+      "original": {
+        "path": "/workspace/control/.tmp/control-usb-observer-e4-20261124/signing.log",
+        "sha256": "bb3d056fe9e57f9b2140e0a73bdd24610cd8e109c77e4327c020140983f2ac13",
+        "bytes": 111
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/audit/signing.log",
+        "sha256": "bb3d056fe9e57f9b2140e0a73bdd24610cd8e109c77e4327c020140983f2ac13",
+        "bytes": 111
+      },
+      "encoding": "identity"
+    },
+    "audit/signer-verification-result.json": {
+      "original": {
+        "path": "/workspace/control/.tmp/control-usb-observer-e4-20261124/signer-verification-result.json",
+        "sha256": "6b900e24aa3151e703cbe6e52d5b15f82a2626d8b3f2f5bd927c36cf1ffc7a9c",
+        "bytes": 334
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/audit/signer-verification-result.json",
+        "sha256": "6b900e24aa3151e703cbe6e52d5b15f82a2626d8b3f2f5bd927c36cf1ffc7a9c",
+        "bytes": 334
+      },
+      "encoding": "identity"
+    },
+    "audit/manifest.txt": {
+      "original": {
+        "path": "/workspace/control/.tmp/control-usb-observer-e4-20261124/manifest.txt",
+        "sha256": "277e501b9c9e0a80c583d9ce7adbb9fb12a1ea871c0aac7193eac1e972bdbe1b",
+        "bytes": 3523
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/audit/manifest.txt",
+        "sha256": "277e501b9c9e0a80c583d9ce7adbb9fb12a1ea871c0aac7193eac1e972bdbe1b",
+        "bytes": 3523
+      },
+      "encoding": "identity"
+    },
+    "audit/badging-result.json": {
+      "original": {
+        "path": "/workspace/control/.tmp/control-usb-observer-e4-20261124/badging-result.json",
+        "sha256": "64b79f3b58c6ace7f211414ee1856ed22300d43b720d551e2025bf02773fd9cf",
+        "bytes": 304
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/audit/badging-result.json",
+        "sha256": "64b79f3b58c6ace7f211414ee1856ed22300d43b720d551e2025bf02773fd9cf",
+        "bytes": 304
+      },
+      "encoding": "identity"
+    },
+    "audit/target-public-signer.txt": {
+      "original": {
+        "path": "/workspace/control/.tmp/control-usb-observer-e4-20261124/target-public-signer.txt",
+        "sha256": "f3c6f9577e26bfca63f89a11e3fddd051755741c80f558f074ee505f297f8f04",
+        "bytes": 1155
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/audit/target-public-signer.txt",
+        "sha256": "f3c6f9577e26bfca63f89a11e3fddd051755741c80f558f074ee505f297f8f04",
+        "bytes": 1155
+      },
+      "encoding": "identity"
+    },
+    "audit/raw-transfer-receipt.json": {
+      "original": {
+        "path": "/workspace/control/.tmp/control-usb-observer-e4-20261124/raw-transfer-receipt.json",
+        "sha256": "d7e45c99c0d3b0d4007e70c843bcf978412d14bfe93b843ce93c1b67725157f5",
+        "bytes": 3247
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/audit/raw-transfer-receipt.json",
+        "sha256": "d7e45c99c0d3b0d4007e70c843bcf978412d14bfe93b843ce93c1b67725157f5",
+        "bytes": 3247
+      },
+      "encoding": "identity"
+    },
+    "audit/sign-observer.py": {
+      "original": {
+        "path": "/workspace/control/.tmp/control-usb-observer-e4-20261124/sign-observer.py",
+        "sha256": "a9cb8fd63bef94934d083e089cf8bd7932ef55ac564490e2b4d784b9b94bd494",
+        "bytes": 7651
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/audit/sign-observer.py",
+        "sha256": "a9cb8fd63bef94934d083e089cf8bd7932ef55ac564490e2b4d784b9b94bd494",
+        "bytes": 7651
+      },
+      "encoding": "identity"
+    },
+    "audit/signed-observer-audit.json": {
+      "original": {
+        "path": "/workspace/control/.tmp/control-usb-observer-e4-20261124/signed-observer-audit.json",
+        "sha256": "2a981122915728486a4f47af7acddca74e0e27da72b24efcbeca556b63d2d389",
+        "bytes": 2172
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/audit/signed-observer-audit.json",
+        "sha256": "2a981122915728486a4f47af7acddca74e0e27da72b24efcbeca556b63d2d389",
+        "bytes": 2172
+      },
+      "encoding": "identity"
+    },
+    "canonical/original-symbol-review-usb.json": {
+      "original": {
+        "path": "/workspace/control/.tmp/control-usb-observer-e4-20261124/original-symbol-review-usb.json",
+        "sha256": "3746256d50f577dc9795a09156e069e4bdf29d43517a3b11998604ea6b786ce8",
+        "bytes": 16786
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/canonical/original-symbol-review-usb.json",
+        "sha256": "3746256d50f577dc9795a09156e069e4bdf29d43517a3b11998604ea6b786ce8",
+        "bytes": 16786
+      },
+      "encoding": "identity"
+    },
+    "canonical/original-symbol-review-usb-binder.json": {
+      "original": {
+        "path": "/workspace/control/.tmp/control-usb-observer-e4-20261124/original-symbol-review-usb-binder.json",
+        "sha256": "8e1d58376cb82602433e3c6314dbe5bd964d9f1366e0d55f1513ca08a2c95f5c",
+        "bytes": 18385
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/canonical/original-symbol-review-usb-binder.json",
+        "sha256": "8e1d58376cb82602433e3c6314dbe5bd964d9f1366e0d55f1513ca08a2c95f5c",
+        "bytes": 18385
+      },
+      "encoding": "identity"
+    },
+    "canonical/candidate-usb-link.json": {
+      "original": {
+        "path": "/workspace/control/.tmp/control-usb-observer-e4-20261124/candidate-usb-link.json",
+        "sha256": "327fac17d037b4f0da68750acab35ec4400648910e32102653eb4d9e408f4614",
+        "bytes": 2879
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/canonical/candidate-usb-link.json",
+        "sha256": "327fac17d037b4f0da68750acab35ec4400648910e32102653eb4d9e408f4614",
+        "bytes": 2879
+      },
+      "encoding": "identity"
+    },
+    "canonical/baseline-usb-link.json": {
+      "original": {
+        "path": "/workspace/control/.tmp/control-usb-observer-e4-20261124/baseline-usb-link.json",
+        "sha256": "99c07e96ebd2e91955d345ba0ebcc92303f00cc61cd68e040c09bc5368ecd9f8",
+        "bytes": 2879
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/canonical/baseline-usb-link.json",
+        "sha256": "99c07e96ebd2e91955d345ba0ebcc92303f00cc61cd68e040c09bc5368ecd9f8",
+        "bytes": 2879
+      },
+      "encoding": "identity"
+    },
+    "result.json": {
+      "original": {
+        "path": "/workspace/control/.tmp/control-usb-observer-e4-20261124/proof-result.json",
+        "sha256": "392c59020a56335b3ea676a912855bbd7d88a5543188910345fef6c019dac810",
+        "bytes": 4755
+      },
+      "stored": {
+        "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/result.json",
+        "sha256": "392c59020a56335b3ea676a912855bbd7d88a5543188910345fef6c019dac810",
+        "bytes": 4755
+      },
+      "encoding": "identity"
+    }
+  },
+  "result": {
+    "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/result.json",
+    "sha256": "392c59020a56335b3ea676a912855bbd7d88a5543188910345fef6c019dac810",
+    "bytes": 4755
+  },
+  "readme": {
+    "path": "/workspace/control/docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/README.md",
+    "sha256": "ff5b5a499a574da230d163bf00e4ce34004dfa38957191367c5814aa85ae2fad",
+    "bytes": 5953
+  },
+  "local_only_raw_packet": {
+    "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/usb-observer-proof-packet.tar.gz",
+    "sha256": "c85e4fda439ca343431b5185f6c7509391bd05f7aca1b7e1bb7d750721b6d81e",
+    "bytes": 2559898
+  },
+  "manifest_excludes_itself": true
+}

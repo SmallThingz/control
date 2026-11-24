@@ -1,0 +1,314 @@
+{
+  "schema": 1,
+  "created_utc": "2026-11-24T21:58:38.574141+00:00",
+  "status": "accepted_offline_artifact_identity",
+  "offline_artifact_identity_accepted": true,
+  "final_campaign_acceptance": false,
+  "apps": {
+    "baseline": {
+      "path": "/workspace/control/.tmp/control-perf-baseline/v1/control-uiqa.apk",
+      "sha256": "eae025ec3b49f729c2c379504bb19eb20378b7980a0bb61c8dba72f796894c79",
+      "bytes": 34339701
+    },
+    "candidate": {
+      "path": "/workspace/control/.tmp/control-final-e4/control-uiqa.apk",
+      "sha256": "f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e",
+      "bytes": 34564441
+    }
+  },
+  "observer": {
+    "path": "/workspace/control/.tmp/control-usb-observer-e4-20261124/control-usb-observer.apk",
+    "sha256": "a78a1dfa20f36fe1a28a1cf936b2b5cad0a246265db1aebc7f25ca314bfa3be6",
+    "bytes": 832289
+  },
+  "source_commit": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9",
+  "counts": {
+    "target_types": 56,
+    "shared_jars": 8,
+    "original_methods": 52,
+    "original_fields": 15,
+    "inherited_original_members": 11,
+    "retained_keep_types": {
+      "baseline": 75,
+      "candidate": 75
+    },
+    "explicit_identity_member_entries": {
+      "baseline": 45,
+      "candidate": 45
+    }
+  },
+  "identity": {
+    "baseline": {
+      "reference_records": 67,
+      "explicit_typed_inverse": 45,
+      "omitted_combined": 22,
+      "omitted_methods": 7,
+      "omitted_fields": 15,
+      "combined_identity_supported": true
+    },
+    "candidate": {
+      "reference_records": 67,
+      "explicit_typed_inverse": 45,
+      "omitted_combined": 22,
+      "omitted_methods": 7,
+      "omitted_fields": 15,
+      "combined_identity_supported": true
+    }
+  },
+  "final_compiled_keep_section_exact": true,
+  "final_dependencies": {
+    "verified": true,
+    "runtime_libraries": 47,
+    "runtime_jar_paths": 48,
+    "matched_shared_jars": 8,
+    "jars": [
+      {
+        "original_path": "/home/agent/.gradle/caches/9.8.2/transforms/07081a68a147c97674259ae0fd9bc408/transformed/tracing-1.2.0/jars/classes.jar",
+        "sha256": "ba2884d7e9f4e315fe99de295592280a8846a4c8bb4b7eefa5ed1aa52d6b468b",
+        "final_runtime_paths": [
+          "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/9.8.2/transforms/07081a68a147c97674259ae0fd9bc408/transformed/tracing-1.2.0/jars/classes.jar"
+        ],
+        "provided_types": [
+          "Landroidx/tracing/Trace;"
+        ]
+      },
+      {
+        "original_path": "/home/agent/.gradle/caches/modules-2/files-2.1/androidx.annotation/annotation-jvm/1.10.0/388cfaa79001d0f024d28f6a13d5a3dfc2f0e18f/annotation-jvm-1.10.0.jar",
+        "sha256": "ddd072ddbb553178e205517ce777b2f05aa9e412982d9ecb4eedc74f1212f697",
+        "final_runtime_paths": [
+          "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/androidx.annotation/annotation-jvm/1.10.0/388cfaa79001d0f024d28f6a13d5a3dfc2f0e18f/annotation-jvm-1.10.0.jar"
+        ],
+        "provided_types": [
+          "Landroidx/annotation/ChecksSdkIntAtLeast;",
+          "Landroidx/annotation/GuardedBy;",
+          "Landroidx/annotation/NonNull;",
+          "Landroidx/annotation/Nullable;",
+          "Landroidx/annotation/RequiresApi;",
+          "Landroidx/annotation/RestrictTo$Scope;",
+          "Landroidx/annotation/RestrictTo;",
+          "Landroidx/annotation/VisibleForTesting;"
+        ]
+      },
+      {
+        "original_path": "/home/agent/.gradle/caches/modules-2/files-2.1/androidx.concurrent/concurrent-futures/1.1.0/50b7fb98350d5f42a4e49704b03278542293ba48/concurrent-futures-1.1.0.jar",
+        "sha256": "0ce067c514a0d1049d1bebdf709e344ed3266fe9744275682937cdcb13334e9e",
+        "final_runtime_paths": [
+          "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/androidx.concurrent/concurrent-futures/1.1.0/50b7fb98350d5f42a4e49704b03278542293ba48/concurrent-futures-1.1.0.jar"
+        ],
+        "provided_types": [
+          "Landroidx/concurrent/futures/AbstractResolvableFuture;",
+          "Landroidx/concurrent/futures/CallbackToFutureAdapter$Completer;",
+          "Landroidx/concurrent/futures/CallbackToFutureAdapter$Resolver;",
+          "Landroidx/concurrent/futures/CallbackToFutureAdapter;",
+          "Landroidx/concurrent/futures/DirectExecutor;",
+          "Landroidx/concurrent/futures/ResolvableFuture;"
+        ]
+      },
+      {
+        "original_path": "/home/agent/.gradle/caches/modules-2/files-2.1/androidx.lifecycle/lifecycle-common-jvm/2.10.0/2b7a92c746f3339efc533a2da0024e596760f816/lifecycle-common-jvm-2.10.0.jar",
+        "sha256": "15943082d87bcd78830398fa377f2c8b12643de290d0906ed8e49a2d335ddb54",
+        "final_runtime_paths": [
+          "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/androidx.lifecycle/lifecycle-common-jvm/2.10.0/2b7a92c746f3339efc533a2da0024e596760f816/lifecycle-common-jvm-2.10.0.jar"
+        ],
+        "provided_types": [
+          "Landroidx/lifecycle/Lifecycle$State;",
+          "Landroidx/lifecycle/Lifecycle;"
+        ]
+      },
+      {
+        "original_path": "/home/agent/.gradle/caches/modules-2/files-2.1/com.google.guava/listenablefuture/1.0/c949a840a6acbc5268d088e47b04177bf90b3cad/listenablefuture-1.0.jar",
+        "sha256": "e4ad7607e5c0477c6f890ef26a49cb8d1bb4dffb650bab4502afee64644e3069",
+        "final_runtime_paths": [
+          "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/com.google.guava/listenablefuture/1.0/c949a840a6acbc5268d088e47b04177bf90b3cad/listenablefuture-1.0.jar"
+        ],
+        "provided_types": [
+          "Lcom/google/common/util/concurrent/ListenableFuture;"
+        ]
+      },
+      {
+        "original_path": "/home/agent/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.4.21/c343e135bd1e7dd94b7ed76b4159068d888d09db/kotlin-stdlib-2.4.21.jar",
+        "sha256": "bd8250210584cb659847dce9cda660f8e9906e5def7fbebcea93dc6dcb6a88a3",
+        "final_runtime_paths": [
+          "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.4.21/c343e135bd1e7dd94b7ed76b4159068d888d09db/kotlin-stdlib-2.4.21.jar"
+        ],
+        "provided_types": [
+          "Lkotlin/Deprecated;",
+          "Lkotlin/ExtensionFunctionType;",
+          "Lkotlin/Lazy;",
+          "Lkotlin/LazyKt;",
+          "Lkotlin/LazyKt__LazyJVMKt;",
+          "Lkotlin/Metadata;",
+          "Lkotlin/ReplaceWith;",
+          "Lkotlin/Result$Companion;",
+          "Lkotlin/Result;",
+          "Lkotlin/ResultKt;",
+          "Lkotlin/Unit;",
+          "Lkotlin/coroutines/Continuation;",
+          "Lkotlin/coroutines/ContinuationKt;",
+          "Lkotlin/coroutines/CoroutineContext;",
+          "Lkotlin/coroutines/EmptyCoroutineContext;",
+          "Lkotlin/coroutines/intrinsics/IntrinsicsKt;",
+          "Lkotlin/coroutines/intrinsics/IntrinsicsKt__IntrinsicsJvmKt;",
+          "Lkotlin/coroutines/intrinsics/IntrinsicsKt__IntrinsicsKt;",
+          "Lkotlin/coroutines/jvm/internal/ContinuationImpl;",
+          "Lkotlin/coroutines/jvm/internal/DebugMetadata;",
+          "Lkotlin/coroutines/jvm/internal/DebugProbesKt;",
+          "Lkotlin/coroutines/jvm/internal/SuspendFunction;",
+          "Lkotlin/coroutines/jvm/internal/SuspendLambda;",
+          "Lkotlin/io/CloseableKt;",
+          "Lkotlin/jvm/JvmName;",
+          "Lkotlin/jvm/JvmStatic;",
+          "Lkotlin/jvm/functions/Function0;",
+          "Lkotlin/jvm/functions/Function1;",
+          "Lkotlin/jvm/functions/Function2;",
+          "Lkotlin/jvm/internal/CallableReference;",
+          "Lkotlin/jvm/internal/FunctionReferenceImpl;",
+          "Lkotlin/jvm/internal/Intrinsics;",
+          "Lkotlin/jvm/internal/Lambda;",
+          "Lkotlin/jvm/internal/Ref$ObjectRef;",
+          "Lkotlin/jvm/internal/Ref;",
+          "Lkotlin/jvm/internal/SourceDebugExtension;",
+          "Lkotlin/jvm/internal/StringCompanionObject;",
+          "Lkotlin/time/Duration$Companion;",
+          "Lkotlin/time/Duration;",
+          "Lkotlin/time/DurationKt;",
+          "Lkotlin/time/DurationUnit;"
+        ]
+      },
+      {
+        "original_path": "/home/agent/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlinx/kotlinx-coroutines-core-jvm/1.9.0/9beade4c1c1569e4f36cbd2c37e02e3e41502601/kotlinx-coroutines-core-jvm-1.9.0.jar",
+        "sha256": "ad89c2892235e670f222d819cb3d81188143cb19a05b59df9889ae4269f5c70a",
+        "final_runtime_paths": [
+          "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/org.jetbrains.kotlinx/kotlinx-coroutines-core-jvm/1.9.0/9beade4c1c1569e4f36cbd2c37e02e3e41502601/kotlinx-coroutines-core-jvm-1.9.0.jar"
+        ],
+        "provided_types": [
+          "Lkotlinx/coroutines/BuildersKt;",
+          "Lkotlinx/coroutines/CancellableContinuation$DefaultImpls;",
+          "Lkotlinx/coroutines/CancellableContinuation;",
+          "Lkotlinx/coroutines/CancellableContinuationImpl;",
+          "Lkotlinx/coroutines/CoroutineDispatcher;",
+          "Lkotlinx/coroutines/CoroutineScope;",
+          "Lkotlinx/coroutines/CoroutineStart;",
+          "Lkotlinx/coroutines/Deferred;",
+          "Lkotlinx/coroutines/Dispatchers;",
+          "Lkotlinx/coroutines/ExecutorsKt;",
+          "Lkotlinx/coroutines/Job$DefaultImpls;",
+          "Lkotlinx/coroutines/Job;",
+          "Lkotlinx/coroutines/MainCoroutineDispatcher;",
+          "Lkotlinx/coroutines/TimeoutKt;"
+        ]
+      },
+      {
+        "original_path": "/home/agent/.gradle/caches/modules-2/files-2.1/org.jetbrains/annotations/23.0.0/8cc20c07506ec18e0834947b84a864bfc094484e/annotations-23.0.0.jar",
+        "sha256": "7b0f19724082cbfcbc66e5abea2b9bc92cf08a1ea11e191933ed43801eb3cd05",
+        "final_runtime_paths": [
+          "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/org.jetbrains/annotations/23.0.0/8cc20c07506ec18e0834947b84a864bfc094484e/annotations-23.0.0.jar"
+        ],
+        "provided_types": [
+          "Lorg/jetbrains/annotations/NotNull;",
+          "Lorg/jetbrains/annotations/Nullable;"
+        ]
+      }
+    ],
+    "source_commit": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9",
+    "capture_receipt": {
+      "path": "/workspace/control/.tmp/control-final-e4/proof-input-adapter-f23305fa/resolved-model/final-shared-jar-proof.json",
+      "sha256": "2e31db0635a2e0536afbff76493ea6db8d73603eaca4282c8ccb25926bf8a91f"
+    },
+    "models": {
+      "module.xml": {
+        "path": "/workspace/control/.tmp/control-final-e4/proof-input-adapter-f23305fa/resolved-model/module.xml",
+        "sha256": "b03377ae2705381d787267407a042cca64c392e4b1b5180822ec667fcfe63f42",
+        "rd_path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/app/build/intermediates/lint_report_lint_model/uiQa/generateUiQaLintReportModel/module.xml"
+      },
+      "uiQa.xml": {
+        "path": "/workspace/control/.tmp/control-final-e4/proof-input-adapter-f23305fa/resolved-model/uiQa.xml",
+        "sha256": "e42c411bf5d19732caa6eb7814c2d851bf3a03adaccb0290d3cf053048b93f62",
+        "rd_path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/app/build/intermediates/lint_report_lint_model/uiQa/generateUiQaLintReportModel/uiQa.xml"
+      },
+      "uiQa-artifact-libraries.xml": {
+        "path": "/workspace/control/.tmp/control-final-e4/proof-input-adapter-f23305fa/resolved-model/uiQa-artifact-libraries.xml",
+        "sha256": "d151c10bc5d8f766aafdb9bf76a022bbf9872e461b5927a49d47a776e4379d96",
+        "rd_path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/app/build/intermediates/lint_report_lint_model/uiQa/generateUiQaLintReportModel/uiQa-artifact-libraries.xml"
+      },
+      "uiQa-artifact-dependencies.xml": {
+        "path": "/workspace/control/.tmp/control-final-e4/proof-input-adapter-f23305fa/resolved-model/uiQa-artifact-dependencies.xml",
+        "sha256": "30fac78616ead9bd075c508babc280d77d05ced7e15e5731c62bfe8e1f123cd9",
+        "rd_path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/app/build/intermediates/lint_report_lint_model/uiQa/generateUiQaLintReportModel/uiQa-artifact-dependencies.xml"
+      }
+    },
+    "method": "Production qa_shared_abi.runtime_model selects resolved package roots; captured final jar digests match real local originals."
+  },
+  "inputs": {
+    "base_review": {
+      "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/final-usb/review.json",
+      "sha256": "c4153eb68e0b37241e04595750a5ebf5d60a6ffba6135ecd297ff24014e4da6d"
+    },
+    "typed_review": {
+      "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/typed/final-usb/typed-review.json.gz",
+      "sha256": "c50be4c23c146f1736ed958c1d5e7e7f56185044a733d3e7ee0e365c6040fc44"
+    },
+    "combined_identity": {
+      "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/typed/final-usb/combined-identity.json",
+      "sha256": "c7542dc0c34252a41e5a35c05aa73b4ba5f332b5b655efa3617f7de707fdd1c2"
+    },
+    "controls": {
+      "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/typed/final-usb/controls/validation.json",
+      "sha256": "8fa3100d264a951ebc6d8f0023a32c70a48552b96e0a3b3db45ebdb4e8cdceb8"
+    },
+    "final_build_provenance": {
+      "path": "/workspace/control/.tmp/control-final-e4/proof-input-adapter-f23305fa/provenance.json",
+      "sha256": "a0cfee821cea4e798b7bba70e9dfbf291b82975cfc49b5d40f14c9febc82654c"
+    },
+    "final_build_source_hashes": {
+      "path": "/workspace/control/.tmp/control-final-e4/proof-input-adapter-f23305fa/source-hashes.json",
+      "sha256": "b3f6d47212e9adb8b6800fac11b518a4c5d894408ad6e9a033a7dce2ee7394a4"
+    },
+    "dependency_adapter": {
+      "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v8-e4c20fb-proof/attempt-f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e/final-dependencies.json",
+      "sha256": "e267cac8c0ad835da6b8b8cecf4421cf35d04b53bdeaeca44031ea1abd016c45"
+    },
+    "usb_capture-verification.json": {
+      "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/capture-verification.json",
+      "sha256": "ed6eea2d6283bd6a1e95c954262c292a73e43c9a78e099cc07b077c3d1fdb774"
+    },
+    "usb_model-path-adapter.json": {
+      "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/model-path-adapter.json",
+      "sha256": "140cfef37d599ae67ff8bfbe9fb54e9d2777a23352a638bfe73a590bf5df734a"
+    },
+    "usb_export-receipt.json": {
+      "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/export-receipt.json",
+      "sha256": "5808ce27b77383099ef02b0dba536c8e7d7c79742dc39b18071c549797487e69"
+    },
+    "usb_candidate_inputs.py": {
+      "path": "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/candidate_inputs.py",
+      "sha256": "43eaa8499ba6d48e638a6faf6beae5bf61387bef995f2e870abfa5385ef44f39"
+    }
+  },
+  "source_bindings": {
+    "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/assemble_acceptance.py": "be64c86492100e1c9caff175a85a58d778466498c6f2c4576b414f55884baa34"
+  },
+  "historical_gap": "Original baseline compiled configuration missing. Combined original-jar / full inverse mapping / actual DEX structural proof resolves member identity without claiming recovered configuration or compiled inclusion.",
+  "remaining": [],
+  "invocation": [
+    "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+    "-B",
+    "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/usb-dd3080-proof/assemble_acceptance.py",
+    "--base-review",
+    "final-usb/review.json",
+    "--typed-directory",
+    "typed/final-usb",
+    "--observer-sha256",
+    "a78a1dfa20f36fe1a28a1cf936b2b5cad0a246265db1aebc7f25ca314bfa3be6",
+    "--dependencies",
+    "../common-v8-e4c20fb-proof/attempt-f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e/final-dependencies.json",
+    "--output",
+    "final-usb/accepted.json"
+  ],
+  "limits": [
+    "Artifact symbol/declaration identity only; no runtime/workload/performance pass.",
+    "No app/baseline/native rebuild, RD operation or device action by this review.",
+    "A new observer needs a separate fresh export/reference, linkage, typed and combined review."
+  ],
+  "metadata_note": "Legacy base compiled_keep_review_complete remains false because original baseline configuration is not retained. This accepted scope is the explicitly requested combined artifact proof, not compiled-config recovery."
+}
