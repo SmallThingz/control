@@ -171,6 +171,73 @@ class WrapperTest(unittest.TestCase):
     def saved(self, name):
         return json.loads((self.args.evidence_dir/name).read_text())
 
+    def cli_args(self, mode):
+        args = [mode]
+        for name in ('interface', 'adapter', 'admission', 'plan'):
+            args.extend(['--'+name, str(getattr(self.args, name)),
+                         '--'+name+'-sha256', getattr(self.args, name+'_sha256')])
+        args.extend(['--qa-recovery', str(self.args.qa_recovery), '--observer', str(self.args.observer)])
+        if mode == 'run':
+            args.extend(['--output-parent', str(self.args.output_parent), '--evidence-dir', str(self.args.evidence_dir)])
+        return args
+
+    def cli_with_mocked_device(self, mode):
+        original_module = rw.module_bytes
+        def module(name, data, path):
+            # Keep real input/hash validation, adapter loading, CLI and filesystem
+            # writes; only device observation and subprocesses are synthetic.
+            return self.q if name == 'bound_qa_recovery' else original_module(name, data, path)
+        with patch.object(rw, 'module_bytes', side_effect=module), \
+                patch('sys.stdout', new_callable=io.StringIO) as output:
+            code = rw.main(self.cli_args(mode))
+        return code, json.loads(output.getvalue())
+
+    def check_cli_private_outputs(self, *, failed=False):
+        if failed:
+            self.process.side_effect = lambda *a, **k: SimpleNamespace(stdout=io.StringIO(self.transcript()), wait=lambda: 1)
+        previous = os.umask(0o022)
+        try:
+            with patch.object(os, 'chmod', side_effect=AssertionError('no permission normalization')), \
+                    patch.object(os, 'fchmod', side_effect=AssertionError('no permission normalization')):
+                code, summary = self.cli_with_mocked_device('run')
+            self.assertEqual(os.umask(0o022), 0o022, 'CLI must restore its incoming process umask')
+            self.assertEqual(code, 1 if failed else 0)
+            self.assertEqual(summary['status'], 'held' if failed else 'orchestration_complete')
+            attempt = self.root/self.run['planned_attempt_id']
+            self.assertEqual((attempt/'stdout.txt').read_text(), self.transcript())
+            self.assertEqual({p.name for p in attempt.iterdir()}, {
+                'run-interface.json', 'preflight.json', 'probe.json', 'stdout.txt', 'launch.json', 'orchestration.json'})
+            self.assertEqual({p.name for p in self.args.evidence_dir.iterdir()}, {
+                'before.json', 'admission.json', 'run-interface.json', 'before-checks.json', 'guard.json',
+                'guard-preservation.json', 'adapter-receipt.json', 'after.json', 'preservation.json', 'outer-receipt.json'})
+            for directory in (attempt, self.args.evidence_dir):
+                info = directory.stat()
+                self.assertEqual(stat.S_IMODE(info.st_mode), 0o700)
+                self.assertEqual(info.st_uid, os.getuid())
+                for path in directory.iterdir():
+                    info = path.stat()
+                    self.assertTrue(stat.S_ISREG(info.st_mode))
+                    self.assertEqual(stat.S_IMODE(info.st_mode), 0o600, path.name)
+                    self.assertEqual(info.st_uid, os.getuid())
+        finally:
+            os.umask(previous)
+
+    def test_cli_run_from_umask022_creates_private_uploader_compatible_outputs(self):
+        self.check_cli_private_outputs()
+
+    def test_cli_failed_run_keeps_private_raw_and_restores_umask022(self):
+        self.check_cli_private_outputs(failed=True)
+
+    def test_cli_preflight_does_not_write_or_change_umask(self):
+        paths = sorted(self.root.rglob('*'))
+        with patch.object(rw.os, 'umask', side_effect=AssertionError('read-only preflight must not set umask')):
+            code, summary = self.cli_with_mocked_device('preflight')
+        self.assertEqual(code, 0)
+        self.assertEqual(summary['status'], 'preflight_ready')
+        self.assertEqual(paths, sorted(self.root.rglob('*')))
+        self.helper.assert_not_called()
+        self.process.assert_not_called()
+
     def test_exact_q8cd_source_pin(self):
         self.assertEqual(digest(Q_SOURCE.read_bytes()), rw.QA_SHA)
 

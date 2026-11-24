@@ -130,6 +130,15 @@ resumed. Input/hash/path rejection before observation is a held invocation with
 no adapter call. Once the output locations are validated and the new outer
 directory exists, `run` observes before and attempts after observation in `finally`,
 even on admission failure, adapter error, incomplete output or an interrupt.
+
+After input validation, CLI `run` sets a scoped process umask of **077** before
+any output creation, including the bound adapter's writes. Newly created receipts
+and `stdout.txt` are **0600**, in root-owned **0700** attempt/outer directories,
+including failed-run evidence. The caller's umask is restored in `finally`.
+This satisfies the uploader's existing private-file contract at creation time:
+no uploader relaxation, post-hoc chmod, input-file normalization or adapter
+mutation. Read-only `preflight` neither changes the umask nor writes files.
+
 Unrecoverable termination or storage failure cannot guarantee retained evidence;
 write failures are held and report `evidence_complete:false` when reporting remains
 possible. No missing bytes are fabricated and no files are deleted.
@@ -212,3 +221,14 @@ and rejection of a legacy adapter even with internally matching plan/admission
 hashes. Expired starts retain probe/metadata/empty raw evidence with no
 instrumentation or launch; expiry during an already-started workload remains
 allowed. Existing guard, dynamic UID, one-shot dispatch and raw-tail tests pass.
+
+Root subsequently identified inherited umask022 creating adapter outputs as0644,
+which the strict uploader refuses. The new CLI/output integration regression
+first reproduced `stdout.txt` mode0644 instead of0600. After scoped CLI umask077,
+**67 host tests pass** (43 wrapper, 24 binding/adapter), **0.633 s**, exit 0.
+Three additions exercise successful and failed real CLI/adapter file creation
+from umask022 (all 16 output files0600, both directories0700, owner unchanged,
+incoming umask restored), plus read-only preflight with no writes/umask change.
+Input/hash validation and filesystem writes are real; device observation and
+subprocesses are mocked. chmod/fchmod are forbidden in these regression tests.
+The adapter digest and all immutable binding01 bytes remain unchanged.

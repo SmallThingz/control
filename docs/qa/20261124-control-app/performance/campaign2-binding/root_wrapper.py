@@ -384,12 +384,19 @@ def main(argv=None):
     parser.add_argument("--output-parent", type=Path)
     parser.add_argument("--evidence-dir", type=Path)
     args = parser.parse_args(argv)
+    previous_umask = None
     try:
         require(args.mode == "preflight" or (args.output_parent and args.evidence_dir), "run_output_paths_required")
-        result = operate(args, *load(args))
+        loaded = load(args)
+        if args.mode == "run":
+            previous_umask = os.umask(0o077)
+        result = operate(args, *loaded)
     except Exception as error:
         result = dict(status="held", errors=[failure("outer", error)], evidence_complete=False,
                       launch_dispatch_consumed=False, requires_root_reconciliation=False)
+    finally:
+        if previous_umask is not None:
+            os.umask(previous_umask)
     summary = {key: result[key] for key in ("status", "evidence_complete", "launch_dispatch_consumed",
                                             "requires_root_reconciliation")}
     summary.update(schema="control-perf-root-wrapper-summary-v1",
