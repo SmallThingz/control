@@ -7,15 +7,27 @@ does not authorize another build or automatically launch anything.
 
 ## Frozen inputs and exact scope
 
-- Control app source: `5c64d65af2b6a039a06cbc12d9400651b2c29f99`.
-- Library: `d3b0473b2ec7e329c43b22192d22bb4710e8bf36`, containing intrinsic-footer
+- Control app source: `10707630765ddbe92544a5a4858d6809295f4015`.
+- Library: `e17bec64e38a2d4f1758f993dc1199a57b321a1a`, containing intrinsic-footer
   fix `ae8b6ae42dc3fa6b2db947f075c43f22ad8c31e5`, descended from b264.
-- Confirmed class from the committed 161-line, 8632-byte source:
+- Confirmed class from the committed 167-line, 9076-byte source:
   `smallthingz.ui.components.ReverbPermissionOnboardingLayoutIntegrationTest`.
-  SHA-256: `0fff2660de3db250322d86a2d139f900db4e46e0c34ab5d2e994a2749f683f08`.
+  SHA-256: `7c9862bf17601cc87b3cc2e56cc9127fee0c1f38fc45dbdef7bb5b85985eac62`.
 - Exactly two methods, selected together as one whole class:
   `permissionContentRemainsVisibleAcrossContinueStatesAndQualifiedHeights` and
   `enlargedTextKeepsAVisibleScrollablePageAndIntrinsicFooter`.
+
+Correction history is retained: the initial fixture `cb8dba2`, integrated as
+library `d3b0473b2ec7e329c43b22192d22bb4710e8bf36` and Control
+`5c64d65af2b6a039a06cbc12d9400651b2c29f99`, had 161 lines / 8632 bytes, SHA-256
+`0fff2660de3db250322d86a2d139f900db4e46e0c34ab5d2e994a2749f683f08`.
+Library e17bec6 changes only the test: bounds now start with `getDrawingRect`
+before screen-coordinate mapping, accounting for the View's own scroll offset,
+and an assertion keeps the compact viewport stationary after scrolling. The
+production intrinsic-footer fix remains unchanged. The old fixture/receipts
+remain historical; no old runtime failure or pass is invented or reassigned.
+All current build/source/command bindings below use 1070763/e17bec6. The line
+count is verified from the exact Git blob: **167**, not an assumed 169.
 
 The test runs real Android View measurement/layout on the instrumentation main
 thread. It creates NO Activity/window/display, performs NO input injection, and
@@ -67,7 +79,7 @@ or default fullscreen launch is part of the headless invocation.
 Root must receive the completed existing job's receipts before any device step:
 
 1. Exact library test APK plus SHA-256/size, `output-metadata.json`, merged/packaged
-   manifest, signer verification and source inventory. Require exact d3b0473 main
+   manifest, signer verification and source inventory. Require exact e17bec6 main
    sources AND the test hash above, with before/after source equality and actual
    AndroidTest Kotlin/Java/dex/package tasks completed. A JVM pass or a uiQa app
    APK alone does not demonstrate that this test compiled or exists in the APK.
@@ -90,9 +102,12 @@ Root must receive the completed existing job's receipts before any device step:
    overwritten later by another runner or another library snapshot.
 
 Transfer only these bounded artifacts through root's established APK route to
-an owned phone staging directory, e.g.
-`/data/local/.tmp/control-onboarding-d3b0473-20261124`, mode 0700. Metadata should
-be mode0600. No secrets/keystores/raw app data are inputs. Rehash the staged bytes
+the EXISTING phone staging directory
+`/data/local/tmp/control-qa-active-recovery-20261124`. This is the explicitly
+established phone-path exception; host scratch stays in `.tmp`. Do not invent
+`/data/local/.tmp` or relocate/delete the existing staging area. Verify its owned
+mode0700 boundary; metadata should be mode0600. No secrets/keystores/raw app data
+are inputs. Rehash the staged bytes
 against the RD receipt before use. The campaign stdout uploader accepts fixed
 `.txt.gz` slots; it is NOT an APK transfer endpoint. No new tunnel or broad cloud
 duplicate/build tree is proposed. Keep original receipts and APKs where retained.
@@ -162,7 +177,7 @@ actual staged/installed APK hashes match, and any existing package was reconcile
 Using the audited phone staging path chosen above:
 
 ```sh
-/system/bin/pm install -r --user 0 /data/local/.tmp/control-onboarding-d3b0473-20261124/library-d3b0473-androidTest.apk
+/system/bin/pm install -r --user 0 /data/local/tmp/control-qa-active-recovery-20261124/library-e17bec6-androidTest.apk
 ```
 
 Retain exact exit/stdout/stderr, then re-read installed public hash/package/runner/
@@ -173,8 +188,14 @@ reconciliation, not automatic reinstall. If the manifest is not the expected
 self-targeting identity, the invocation below is blocked, not an invitation to
 guess a component.
 
-Create a NEW mode0700 attempt directory under the same owned `.tmp` staging area;
-use umask077 and exclusive output files. Root runs once and drains to terminal:
+The `library-e17bec6-androidTest.apk` basename above is the proposed root-staged
+alias for the verified new APK, not a claim that it already exists on CM.
+Create a NEW mode0700 attempt directory under that existing phone staging area;
+set `umask 077` before creating exclusive stdout/stderr/receipt files and verify
+their actual mode0600. Where root uses the common wrapper, require Planck's
+private-umask correction/receipt; its earlier default could create mode0644.
+Keep the uploader's mode0600/0400 checks intact. This plan does not modify that
+wrapper or use the campaign uploader for APKs. Root runs once and drains to terminal:
 
 ```sh
 /system/bin/am instrument -w -r --user 0 \
@@ -259,8 +280,8 @@ smoke invocation is:
   -e controlqa_contract control-normal-app-v1 \
   -e controlqa_app_sha256 "$NEW_UIQA_SHA256" \
   -e controlqa_test_sha256 "$PRIVATE_OBSERVER_SHA256" \
-  -e controlqa_source_revision 5c64d65af2b6a039a06cbc12d9400651b2c29f99 \
-  -e controlqa_library_revision d3b0473b2ec7e329c43b22192d22bb4710e8bf36 \
+  -e controlqa_source_revision 10707630765ddbe92544a5a4858d6809295f4015 \
+  -e controlqa_library_revision e17bec64e38a2d4f1758f993dc1199a57b321a1a \
   -e disableAnalytics true \
   app.smallthingz.control.uiqa.cloud.test/dev.aicore.app.phone.qa.ControlPrivateDisplayRunner
 ```
@@ -287,7 +308,7 @@ private-flow evidence. Preserve original failures and use a new attempt label
 for new runs. New app/test APK hashes, manifest/signer compatibility, actual ART
 result and normal UI/private outcomes are pending root/Pascal evidence here.
 
-Source checks for this plan confirmed the pin and identical 161-line test bytes
-between d3b0473 and the supplied source, two @Test methods and the main-thread-only
+Source checks for this plan confirmed the pin and identical 167-line test bytes
+between e17bec6 and the supplied source, two @Test methods and the main-thread-only
 fixture. No Android test was compiled or run by this preparation. Static shell
 syntax checking of the examples is not an Android/runtime result.
