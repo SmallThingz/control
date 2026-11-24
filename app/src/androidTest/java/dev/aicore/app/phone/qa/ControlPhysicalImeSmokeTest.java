@@ -5,7 +5,7 @@ import androidx.test.platform.app.InstrumentationRegistry;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
-/** Actual Settings editor + existing IME. Binding/visibility only, never composition/action proof. */
+/** Existing IME binding/visibility plus separately labelled direct app InputConnection checks. */
 @RunWith(AndroidJUnit4.class)
 public final class ControlPhysicalImeSmokeTest {
     @Test public void actualEmptySettingsEditorBindsExistingImeOnPhysicalDisplay() {
@@ -15,6 +15,7 @@ public final class ControlPhysicalImeSmokeTest {
         try (ControlPhysicalUi ui = new ControlPhysicalUi(runner)) {
             ui.launchAndOpenSettings();
             ui.showImeAndVerifyBinding();
+            ui.verifyAppInputConnectionEditingAndActions();
         }
     }
 }

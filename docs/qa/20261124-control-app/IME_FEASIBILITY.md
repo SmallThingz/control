@@ -164,8 +164,7 @@ IME policy, or relabel a foreground result as private-display isolation evidence
    report observed callback/selection outcomes without field contents. Foreground
    focus and IME-client changes are expected and must be attributed to this QA
    session, not called exogenous or evidence of concurrent isolation.
-3. Bound the initial case to 30 seconds with an independent 60-second timeout.
-   Stop targeted input if fresh conflicting activity appears or ownership of the
+3. Stop targeted input if fresh conflicting activity appears or ownership of the
    foreground target is lost. Finish only owned QA Activities and clean up only
    exact QA artifacts through root; do not kill the IME, reset another package,
    or manipulate unrelated windows to manufacture restored state.
@@ -194,3 +193,58 @@ concurrent-user infrastructure is not needed for this foreground route. Until
 actual evidence exists, retain the real-IME/accessibility limitations. Neither
 this correction nor a proposed run establishes production readiness or changes
 the archived isolation outcomes.
+
+**Physical smoke focus failure and next evidence (frozen `15feff4`).** The
+`c7aa1a42...` app / `2bade0c2...` test receipt in
+`.tmp/control-a39-physical/physical-tests.txt` reached
+`physical_app_window_ready` at uptime 391381209, then failed the existing
+ownership/focus guard in `reveal(settings)` before the Settings click. Cleanup
+completed and the selected IME remained unchanged. These are failure receipts,
+not successful editor or keyboard qualification.
+
+The retained before/after metadata has the same external numeric client/window
+identity and `shown=false`. Nevertheless, after-history contains one QA
+start-input relation at uptime 391381051, 158 ms before window-ready. The
+start-input watermark advances from 20040 to 20046 and show/hide from 6083 to
+6085; the retained aggregate extends beyond the test, so these deltas cannot all
+be attributed to it. There is no qualified failure-time external window or
+complete transition sequence. A focus/window takeover, Activity pause/recreation,
+or detach can explain the generic helper error; the receipts do not identify
+which occurred or prove human activity. The notification-prompt hypothesis is
+weaker because artifact admission requires the notification grant/enabled state,
+and the app's first-run prompt is limited to onboarding. Do not dismiss or inject
+through a hypothetical prompt, infer activity from stale PIDs, or change the guard.
+
+`ControlPhysicalUi` now observes the exact QA Activity's lifecycle before launch
+and its own decor's focus/attach events after launch. A fixed 12-event tail reports
+uptimes, own instance identities and an explicit omitted-event count. On failure,
+the helper publishes the operation, own lifecycle, finishing/destroyed/configuration
+state, focus, attachment, geometry, window flags, ready-instance comparison and
+own-process visible-root counts, and retains that snapshot in final results before
+cleanup. It emits no external window identifiers, titles, component names or field
+contents. This distinguishes runner readiness from actual focus loss and additional
+own windows; it cannot name an external focus taker.
+
+The only synchronization adjustment waits for laid-out, nonzero geometry before
+publishing window-ready or requesting a control rectangle. After initial focus
+admission, every wait still invokes the strict ownership/focus guard. A failed
+operation prohibits further helper input; cleanup does not hide a keyboard after
+that failure. There is no focus repair, automatic refocus/retry, CPU cap or run
+watchdog. This closes a geometry-readiness gap; it is not a proven fix for the
+unattributed focus change. Runner/contract and preserved-window behavior remain
+owned by their respective maintainers.
+
+The same smoke also adds a separately labelled **direct app InputConnection**
+protocol on the actual, initially empty QA credential editor: composing insertion
+and replacement, composing-span/selection preservation through app rebinding,
+commit over a selection, surrounding deletion, clearing only the test's own
+synthetic draft, NEXT focus movement, and DONE hiding the IME without submitting
+Settings. Apply must become enabled after an edit and disabled again when the
+draft is empty. All operation results use fixed messages and booleans, never text
+values; no credential is applied or persisted. The receipt explicitly emits
+`physical_real_ime_composition_exercised=false`: the installed IME supplies the
+separate binding/visibility observation, while the test calls the app connection
+directly. This cannot prove real-keyboard composition/action delivery or TalkBack.
+See the [InputConnection contract](https://developer.android.com/reference/android/view/inputmethod/InputConnection).
+These additions still require root's compiled APK and physical execution; source
+review or Java compilation is not a runtime pass. Original receipts are unchanged.
