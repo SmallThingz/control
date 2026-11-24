@@ -1,0 +1,37 @@
+{
+  "driver_sha256": "b38a8f00d6e649312cae6ee6392a6c33f776894ccd3b1a08ecca9a809e2cb443",
+  "engine_sha256": "f6f85f45fe94c493c2634990c8f60b4331051532acd99c1421e4c8607eb542e6",
+  "evidence_verified": {
+    "held_description": "allowed=false and all checks null",
+    "retained_test_logs": "01 and 02 hashes match their result files",
+    "runtime_manifest_members": 9,
+    "source_review_members": 11
+  },
+  "findings": [],
+  "limits": [
+    "Root supplies actual UI/notification/fixture/closure facts; driver does not infer closure from the nonempty hash-bound JSON.",
+    "Closed task37023 is this candidate admission scope, not a generic task-cleanup implementation.",
+    "Runtime before dispatch reads device identity and target UID/APK; root separately admits private observer registration, signer and fixture.",
+    "Root must inspect complete JUnit/phases and owned-display release plus external primary focus/IME/production reconciliation."
+  ],
+  "network_or_device_actions": false,
+  "retained_tests": {
+    "count": 14,
+    "exit_code": 0,
+    "log_sha256": "593a1b951b51586e5df00fff4d892fdd38a463e09b98c8a953a72671372191af",
+    "seconds": 0.242,
+    "source_sha256": "53f688df3e1053ef271bc117cd0583793f5c172164323f9e336658b28cd74fee"
+  },
+  "review_scope": [
+    "exact f233/2fc8/e4/e17 whole-class argv; no method filter or extra mutation path",
+    "strict root admission booleans and exact byte hashes for admission/closure",
+    "exclusive private attempt and durable unknown receipt before instrumentation service request",
+    "transport instance binding and binary exit-plus-EOF collection inherited unchanged from f6",
+    "admission hash/expiry recheck after final transport selection and before mutation request",
+    "partial stdout/stderr retention, original unknown record, no retry; shell exit is not JUnit acceptance"
+  ],
+  "runtime_acceptance": false,
+  "schema": "control-usb-normal-resume-independent-review-v1",
+  "status": "source_review_clear",
+  "tests_rerun": false
+}

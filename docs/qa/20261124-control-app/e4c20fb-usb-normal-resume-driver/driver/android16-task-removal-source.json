@@ -1,0 +1,64 @@
+{
+  "scope": "AOSP source review only; no device execution or OEM behavior assertion",
+  "sources": [
+    {
+      "url": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/android16-release/services/core/java/com/android/server/am/ActivityManagerShellCommand.java",
+      "complete_source_sha256": "7389671a0e1bfc9549b6628e7ead632d679c105bcfeb43b6c2d945214edfdacf",
+      "excerpts": [
+        {
+          "first_line": 3399,
+          "last_line": 3417,
+          "text": "    }\n\n    int runStack(PrintWriter pw) throws RemoteException {\n        String op = getNextArgRequired();\n        switch (op) {\n            case \"move-task\":\n                return runStackMoveTask(pw);\n            case \"list\":\n                return runStackList(pw);\n            case \"info\":\n                return runRootTaskInfo(pw);\n            case \"remove\":\n                return runRootTaskRemove(pw);\n            default:\n                getErrPrintWriter().println(\"Error: unknown command '\" + op + \"'\");\n                return -1;\n        }\n    }\n"
+        },
+        {
+          "first_line": 3492,
+          "last_line": 3513,
+          "text": "    int runRootTaskRemove(PrintWriter pw) throws RemoteException {\n        String taskIdStr = getNextArgRequired();\n        int taskId = Integer.parseInt(taskIdStr);\n        mTaskInterface.removeTask(taskId);\n        return 0;\n    }\n\n    int runTask(PrintWriter pw) throws RemoteException {\n        String op = getNextArgRequired();\n        if (op.equals(\"lock\")) {\n            return runTaskLock(pw);\n        } else if (op.equals(\"resizeable\")) {\n            return runTaskResizeable(pw);\n        } else if (op.equals(\"resize\")) {\n            return runTaskResize(pw);\n        } else if (op.equals(\"focus\")) {\n            return runTaskFocus(pw);\n        } else {\n            getErrPrintWriter().println(\"Error: unknown command '\" + op + \"'\");\n            return -1;\n        }\n    }"
+        },
+        {
+          "first_line": 4661,
+          "last_line": 4671,
+          "text": "            pw.println(\"  stack [COMMAND] [...]: sub-commands for operating on activity stacks.\");\n            pw.println(\"       move-task <TASK_ID> <STACK_ID> [true|false]\");\n            pw.println(\"           Move <TASK_ID> from its current stack to the top (true) or\");\n            pw.println(\"           bottom (false) of <STACK_ID>.\");\n            pw.println(\"       list\");\n            pw.println(\"           List all of the activity stacks and their sizes.\");\n            pw.println(\"       info <WINDOWING_MODE> <ACTIVITY_TYPE>\");\n            pw.println(\"           Display the information about activity stack in <WINDOWING_MODE> and <ACTIVITY_TYPE>.\");\n            pw.println(\"       remove <STACK_ID>\");\n            pw.println(\"           Remove stack <STACK_ID>.\");\n            pw.println(\"  task [COMMAND] [...]: sub-commands for operating on activity tasks.\");"
+        }
+      ]
+    },
+    {
+      "url": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/android16-release/services/core/java/com/android/server/wm/ActivityTaskManagerService.java",
+      "complete_source_sha256": "e6a7aba9a938a77b7aae5ff0e289b1972975c2cb32e1972626bc8c69de3512d0",
+      "excerpts": [
+        {
+          "first_line": 2155,
+          "last_line": 2182,
+          "text": "\n    @Override\n    public boolean removeTask(int taskId) {\n        mAmInternal.enforceCallingPermission(REMOVE_TASKS, \"removeTask()\");\n        synchronized (mGlobalLock) {\n            final long ident = Binder.clearCallingIdentity();\n            try {\n                final Task task = mRootWindowContainer.anyTaskForId(taskId,\n                        MATCH_ATTACHED_TASK_OR_RECENT_TASKS);\n                if (task == null) {\n                    Slog.w(TAG, \"removeTask: No task remove with id=\" + taskId);\n                    return false;\n                }\n                removeTask(task);\n                return true;\n            } finally {\n                Binder.restoreCallingIdentity(ident);\n            }\n        }\n    }\n\n    void removeTask(@NonNull Task task) {\n        if (task.isLeafTask()) {\n            mTaskSupervisor.removeTask(task, true, REMOVE_FROM_RECENTS, \"remove-task\");\n        } else {\n            mTaskSupervisor.removeRootTask(task);\n        }\n    }"
+        }
+      ]
+    },
+    {
+      "url": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/android16-release/services/core/java/com/android/server/wm/ActivityTaskSupervisor.java",
+      "complete_source_sha256": "c88245198a35919291864af8b4e22ff8cffcc40bff34fe4cc6c014d2a651b139",
+      "excerpts": [
+        {
+          "first_line": 1725,
+          "last_line": 1740,
+          "text": "    }\n\n    /**\n     * Removes the root task associated with the given {@param rootTask}. If the {@param rootTask}\n     * is the pinned task, then its child tasks are not explicitly removed when the root task is\n     * destroyed, but instead moved back onto the TaskDisplayArea.\n     */\n    void removeRootTask(Task rootTask) {\n        if (rootTask.getWindowingMode() == WINDOWING_MODE_PINNED) {\n            removePinnedRootTaskInSurfaceTransaction(rootTask);\n        } else {\n            rootTask.forAllLeafTasks(task -> {\n                removeTask(task, true /* killProcess */, REMOVE_FROM_RECENTS, \"remove-root-task\");\n            }, true /* traverseTopToBottom */);\n        }\n    }"
+        },
+        {
+          "first_line": 1766,
+          "last_line": 1890,
+          "text": "    void removeTask(Task task, boolean killProcess, boolean removeFromRecents, String reason,\n            int callingUid, int callingPid, String callerActivityClassName) {\n        if (task.mInRemoveTask) {\n            // Prevent recursion.\n            return;\n        }\n        Transition transit = task.mTransitionController.requestCloseTransitionIfNeeded(task);\n        if (transit != null) {\n            transit.collectClose(task);\n            if (!task.mTransitionController.useFullReadyTracking()) {\n                // If a transition was created here, it means this is an isolated removeTask. It's\n                // possible for there to be no consequent operations (eg. this is a multiwindow task\n                // closing so nothing becomes visible in response) so we must \"touch\" the old ready\n                // tracker so that it doesn't get stuck. However, since the old ready tracker\n                // doesn't support multiple conditions, we have to touch it here at the beginning\n                // before anything that may need it to wait (setReady(false)).\n                transit.setReady(task, true);\n            }\n        } else {\n            // If we failed to create a transition, there might be already a currently collecting\n            // transition. Let's use it if possible.\n            transit = task.mTransitionController.getCollectingTransition();\n            if (transit != null) {\n                transit.collectClose(task);\n            }\n        }\n\n        // Consume the stopping activities immediately so activity manager won't skip killing\n        // the process because it is still foreground state, i.e. RESUMED -> PAUSING set from\n        // removeActivities -> finishIfPossible.\n        if (killProcess) {\n            ArrayList<ActivityRecord> activities = null;\n            for (int i = mStoppingActivities.size() - 1; i >= 0; i--) {\n                final ActivityRecord r = mStoppingActivities.get(i);\n                if (!r.finishing && r.isState(RESUMED) && r.getTask() == task) {\n                    if (activities == null) {\n                        activities = new ArrayList<>();\n                    }\n                    activities.add(r);\n                    mStoppingActivities.remove(i);\n                }\n            }\n            if (activities != null) {\n                // This can update to background state.\n                for (int i = activities.size() - 1; i >= 0; i--) {\n                    activities.get(i).stopIfPossible();\n                }\n            }\n        }\n        task.mInRemoveTask = true;\n        try {\n            task.removeActivities(reason, false /* excludingTaskOverlay */);\n            cleanUpRemovedTask(task, killProcess, removeFromRecents);\n            mService.getLockTaskController().clearLockedTask(task);\n            mService.getTaskChangeNotificationController().notifyTaskStackChanged();\n            if (task.isPersistable) {\n                mService.notifyTaskPersisterLocked(null, true);\n            }\n            mBalController.checkActivityAllowedToClearTask(\n                            task, callingUid, callingPid, callerActivityClassName);\n        } finally {\n            task.mInRemoveTask = false;\n        }\n    }\n    static CharSequence getApplicationLabel(PackageManager pm, String packageName) {\n        try {\n            ApplicationInfo launchedFromPackageInfo = pm.getApplicationInfo(\n                    packageName, PackageManager.ApplicationInfoFlags.of(0));\n            return pm.getApplicationLabel(launchedFromPackageInfo);\n        } catch (PackageManager.NameNotFoundException e) {\n            return packageName;\n        }\n    }\n\n    /** This method should only be called for leaf task. */\n    private void cleanUpRemovedTask(Task task, boolean killProcess, boolean removeFromRecents) {\n        if (removeFromRecents) {\n            mRecentTasks.remove(task);\n        }\n        final Intent baseIntent = task.getBaseIntent();\n        final ComponentName component = baseIntent != null ? baseIntent.getComponent() : null;\n        if (component == null) {\n            Slog.w(TAG, \"No component for base intent of task: \" + task);\n            return;\n        }\n\n        // Find any running services associated with this app and stop if needed.\n        final Message msg = PooledLambda.obtainMessage(ActivityManagerInternal::cleanUpServices,\n                mService.mAmInternal, task.mUserId, component, new Intent(baseIntent));\n        mService.mH.sendMessage(msg);\n\n        if (!killProcess) {\n            return;\n        }\n        // Give a chance for the client to handle Activity#onStop(). The timeout waits for\n        // onDestroy because the client defers to report completion of stopped, the callback from\n        // DestroyActivityItem may be called first.\n        final ActivityRecord top = task.getTopMostActivity();\n        if (top != null && top.finishing && !top.mAppStopped && top.lastVisibleTime > 0\n                && !task.mKillProcessesOnDestroyed && top.hasProcess()) {\n            task.mKillProcessesOnDestroyed = true;\n            mHandler.sendMessageDelayed(\n                    mHandler.obtainMessage(KILL_TASK_PROCESSES_TIMEOUT_MSG, task),\n                    KILL_TASK_PROCESSES_TIMEOUT_MS);\n            return;\n        }\n        killTaskProcessesIfPossible(task);\n    }\n\n    void removeTimeoutOfKillProcessesOnProcessDied(@NonNull ActivityRecord r, @NonNull Task task) {\n        if (r.packageName.equals(task.getBasePackageName())) {\n            task.mKillProcessesOnDestroyed = false;\n            mHandler.removeMessages(KILL_TASK_PROCESSES_TIMEOUT_MSG, task);\n        }\n    }\n\n    void killTaskProcessesOnDestroyedIfNeeded(Task task) {\n        if (task == null || !task.mKillProcessesOnDestroyed) return;\n        final int[] numDestroyingActivities = new int[1];\n        task.forAllActivities(r ->  {\n            if (r.finishing && r.lastVisibleTime > 0 && r.attachedToProcess()) {\n                numDestroyingActivities[0]++;\n            }\n        });\n        if (numDestroyingActivities[0] > 1) {"
+        }
+      ]
+    },
+    {
+      "url": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/android16-release/packages/Shell/AndroidManifest.xml",
+      "complete_source_sha256": "c2f0a695f0818ed727ecbd879e604839c610507de6ecf551c4ceb91113df0751",
+      "excerpts": [
+        {
+          "first_line": 146,
+          "last_line": 148,
+          "text": "    <uses-permission android:name=\"android.permission.REMOVE_TASKS\" />\n    <uses-permission android:name=\"android.permission.SET_ANIMATION_SCALE\" />\n    <uses-permission android:name=\"android.permission.SET_PREFERRED_APPLICATIONS\" />"
+        }
+      ]
+    }
+  ]
+}

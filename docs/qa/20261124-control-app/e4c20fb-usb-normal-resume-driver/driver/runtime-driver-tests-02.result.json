@@ -1,0 +1,15 @@
+{
+  "command": [
+    "python3",
+    "-B",
+    ".tmp/control-usb-private-admission/test_run_normal_resume.py"
+  ],
+  "exit_code": 0,
+  "scope": "host-only synthetic tests; all device boundaries mocked; socket connect forbidden",
+  "log_sha256": "593a1b951b51586e5df00fff4d892fdd38a463e09b98c8a953a72671372191af",
+  "source_sha256": {
+    "run_normal_resume.py": "b38a8f00d6e649312cae6ee6392a6c33f776894ccd3b1a08ecca9a809e2cb443",
+    "test_run_normal_resume.py": "53f688df3e1053ef271bc117cd0583793f5c172164323f9e336658b28cd74fee",
+    "usb_stage_install.py": "f6f85f45fe94c493c2634990c8f60b4331051532acd99c1421e4c8607eb542e6"
+  }
+}
