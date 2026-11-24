@@ -1,0 +1,48 @@
+{
+  "android_jar": {
+    "bytes": 43044472,
+    "path": "/home/a/.android/sdk/platforms/android-37.0/android.jar",
+    "sha256": "bf1b4387cc7ca94fc6ef684f040d9d16fbf16248e181819f020736ea2053f177"
+  },
+  "apksigner_jar": {
+    "bytes": 1181416,
+    "path": "/home/a/.android/sdk/build-tools/37.0.0/lib/apksigner.jar",
+    "sha256": "2defad215d7ff52968a409cde528cdaef7918b115e276b8e3378ca7a178e4180"
+  },
+  "cargo": {
+    "bytes": 36148320,
+    "path": "/home/a/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/bin/cargo",
+    "sha256": "a670e02cfa39ac2e53f77a2d911ca1fc9e2c479b0603ec956625be1daf24e3af"
+  },
+  "cargo_version": "cargo 1.99.1 (5f94df478 2026-08-27)\nrelease: 1.99.1\ncommit-hash: 5f94df4789f005f9a352888e8355ffc645b7ed0e\ncommit-date: 2026-08-27\nhost: x86_64-unknown-linux-gnu\nlibgit2: 1.9.6 (sys:0.21.0 vendored)\nlibcurl: 8.21.0-DEV (sys:0.4.90+curl-8.21.0 vendored ssl:OpenSSL/3.6.3)\nssl: OpenSSL 3.6.3 9 Jun 2026\nos: Arch Linux [64-bit]",
+  "gradle_launcher": {
+    "bytes": 8736,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/wrapper/dists/gradle-9.8.2-bin/8wepis63pzuhrlfaiy04bagwu/gradle-9.8.2/bin/gradle",
+    "sha256": "15279069ca69d8838eceb9d35a1630a825c1b87e0180612d0a08f003d93f0908"
+  },
+  "gradle_wrapper": "distributionBase=GRADLE_USER_HOME\ndistributionPath=wrapper/dists\ndistributionUrl=https\\://services.gradle.org/distributions/gradle-9.8.2-bin.zip\nzipStoreBase=GRADLE_USER_HOME\nzipStorePath=wrapper/dists\n",
+  "java": {
+    "bytes": 23456,
+    "path": "/home/a/.gradle/jdks/jetbrains_s_r_o_-21-amd64-linux.2/bin/java",
+    "sha256": "4f2f0066d49b352d05a39a87221a5292f741e9aff59627b5f25ca364570a7d2d"
+  },
+  "java_version": "Picked up JAVA_TOOL_OPTIONS: -Djava.io.tmpdir=/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/qa-build-e4c20fb-20261124-recovery1/scratch\nopenjdk version \"21.0.11\" 2026-04-21\nOpenJDK Runtime Environment JBR-21.0.11+10-1163.116-jcef (build 21.0.11+10-b1163.116)\nOpenJDK 64-Bit Server VM JBR-21.0.11+10-1163.116-jcef (build 21.0.11+10-b1163.116, mixed mode, sharing)",
+  "javac": {
+    "bytes": 23560,
+    "path": "/home/a/.gradle/jdks/jetbrains_s_r_o_-21-amd64-linux.2/bin/javac",
+    "sha256": "d16869104f044c665732e5439a68f2afe4de5a188a30160a459ed81cb22d6b0e"
+  },
+  "ndk_properties": "Pkg.Desc = Android NDK\nPkg.Revision = 29.0.14206865\nPkg.BaseRevision = 29.0.14206865\nPkg.ReleaseName = r29\n",
+  "rustc": {
+    "bytes": 648536,
+    "path": "/home/a/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/bin/rustc",
+    "sha256": "b53b780f77f952062f8ca8a3b70aef2390b1e45ad91939be94afdc9543026853"
+  },
+  "rustc_version": "rustc 1.99.1 (58cf8f9c3 2026-10-13)\nbinary: rustc\ncommit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67\ncommit-date: 2026-10-13\nhost: x86_64-unknown-linux-gnu\nrelease: 1.99.1\nLLVM version: 23.1.1",
+  "sdk_d8_jar": {
+    "bytes": 20528803,
+    "path": "/home/a/.android/sdk/build-tools/37.0.0/lib/d8.jar",
+    "sha256": "a26ee56252adcff6752c379ae255a0ad538ebec60189e078ec6855487107637d"
+  },
+  "sdk_properties": "Pkg.Desc=Android SDK Platform 17\nPkg.UserSrc=false\nPlatform.Version=17\nPlatform.CodeName=\nPkg.Revision=2\nAndroidVersion.ApiLevel=37.0\nAndroidVersion.CodeName=\nAndroidVersion.ExtensionLevel=22\nAndroidVersion.IsBaseSdk=true\nAndroidVersion.PreviewSdkInt=0\nAndroidVersion.BetaVersion=\nLayoutlib.Api=15\nLayoutlib.Revision=1\nPlatform.MinToolsRev=22\n"
+}
