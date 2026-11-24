@@ -12,7 +12,30 @@ the device target. Only the coordinator operates the phone.
 Latest qualification update (the earlier entries below are chronological evidence):
 
 
-Newest checkpoint:
+Newest checkpoint (supersedes the preceding build/startup status below):
+
+- Control `d966090` pins published library `52e6d4f`, a faithful merge of owner
+  main `1de3e27` with qualified a39 plus an arbitrary-child retention ink repair.
+  The attached regression checks ancestor page paint above an opaque group and
+  local group paint. Its immutable build and runtime qualification are in progress.
+- The integrated a39 app passes **549 JVM tests**, QA lint **0 errors / 151
+  warnings**, signed QA/production audits and complete shared runtime ABI checks.
+  Its **actual app startup smoke passes**. [Exact evidence](qa/20261124-control-app/a39-integrated-candidate/README.md)
+  includes signed hashes, source equivalence, full streams and previous failures.
+- The normal app flow passed onboarding, Undo and Back discard, then its test
+  runner rejected a framework-preserved attached window during Activity recreation.
+  The harness repair and remaining persistence assertions are pending. Physical
+  IME smoke lost foreground focus before Settings click; owned cleanup passed,
+  but no keyboard proof was obtained. These are recorded failures, not passes.
+- Test runner packaging `15feff4` now selects exactly one private or physical
+  instrumentation entry through Gradle. A bounded performance collector exists;
+  its actual workload wiring and paired device measurements remain in progress.
+- Owner message `22130` confirms Reverb work continues; source `52e6d4f` and its
+  regression rationale were shared in `22172`. No cancellation is inferred.
+  Normal flows, real IME/accessibility, paired performance, update/recovery and
+  the final common-evidence council ballot remain open. Production is unchanged.
+
+Previous checkpoint (historical):
 
 - Control `d65f7d2` pins published library `a39b436` (921 source digests).
   The immutable library passes **561 JVM tests in 93 suites** and all **nine
