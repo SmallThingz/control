@@ -35,6 +35,7 @@ final class ControlQaContract {
         require(("smoke".equals(mode) && (PREFIX + "ControlAdmissionSmokeTest").equals(selection)) ||
                 ("normal".equals(mode) && (PREFIX + "ControlNormalAppFlowTest").equals(selection)) ||
                 ("normal-resume".equals(mode) && (PREFIX + "ControlNormalAppResumeTest").equals(selection)) ||
+                ("network".equals(mode) && (PREFIX + "ControlBrowserNetworkFlowTest").equals(selection)) ||
                 ("offline".equals(mode) && (PREFIX + "ControlOfflineAppFlowTest").equals(selection)),
                 "Only one exact reviewed whole test class is admitted");
         require(CONTRACT.equals(args.getString("controlqa_contract")), "Wrong QA contract marker");

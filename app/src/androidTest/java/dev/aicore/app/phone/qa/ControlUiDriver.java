@@ -8,6 +8,8 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.inputmethod.EditorInfo;
+import android.webkit.WebBackForwardList;
+import android.webkit.WebView;
 import android.widget.EditText;
 import android.widget.ScrollView;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -170,13 +172,131 @@ final class ControlUiDriver implements AutoCloseable {
     }
 
     void closeBlankTab(int ordinal) {
+        closeBrowserTab(ordinal, main(() -> label("rc_browser_new_tab")));
+    }
+
+    void closeBrowserTab(int ordinal, String title) {
         String expected = main(() -> {
             Activity activity = requiredActivity();
             int id = activity.getResources().getIdentifier("rc_browser_close_tab_description", "string", ControlQaContract.APP_PACKAGE);
             require(id != 0, "Tab close resource missing");
-            return activity.getString(id, ordinal, label("rc_browser_new_tab"));
+            return activity.getString(id, ordinal, title);
         });
         click("rc_browser_close_tab_description", findNamed("rc_browser_close_tab_description", Kind.ACTION, expected));
+    }
+
+    /** Snapshot of the actual attached renderer, read only through public Android APIs. */
+    static final class BrowserPage {
+        final WebView renderer;
+        final String title;
+        final List<String> history = new ArrayList<>();
+        final int index;
+        final boolean back, forward;
+
+        BrowserPage(WebView renderer, WebBackForwardList entries) {
+            this.renderer = renderer;
+            title = renderer.getTitle();
+            index = entries.getCurrentIndex();
+            back = renderer.canGoBack();
+            forward = renderer.canGoForward();
+            for (int i = 0; i < entries.getSize(); i++) history.add(entries.getItemAtIndex(i).getUrl());
+        }
+
+        void expectHistory(int current, String... urls) {
+            require(index == current && history.equals(java.util.Arrays.asList(urls)),
+                    "Actual renderer history entries/index differ");
+            require(back == (current > 0) && forward == (current + 1 < urls.length),
+                    "Actual renderer history capabilities differ");
+        }
+    }
+
+    /** Progress alone also reaches 100 on error pages; require the app's verified HTTPS state. */
+    @SuppressWarnings("deprecation")
+    BrowserPage loadedBrowserPage(String url, BrowserPage sameTab) {
+        AtomicReference<BrowserPage> result = new AtomicReference<>();
+        await("actual HTTPS page completion and committed address", 30000, () -> {
+            requiredActivity();
+            WebView web = visibleBrowserRenderer();
+            if (web == null) return false;
+            if (sameTab != null) require(web == sameTab.renderer, "Tab unexpectedly replaced its renderer");
+            // The production browser exposes errors in a native polite live region. Do not
+            // accept a TLS/HTTP/provider failure with a nonempty WebView error-page title.
+            for (View view : views(requiredActivity().getWindow().getDecorView())) {
+                if (!view.isShown() || view.getAccessibilityLiveRegion() == View.ACCESSIBILITY_LIVE_REGION_NONE) continue;
+                AccessibilityNodeInfo node = view.createAccessibilityNodeInfo();
+                if (node == null) continue;
+                try { require(!node.isVisibleToUser() || node.getText() == null || node.getText().length() == 0,
+                        "Browser reported a native status/error during HTTPS navigation"); }
+                finally { node.recycle(); }
+            }
+            if (!url.equals(web.getUrl()) || web.getProgress() != 100 || web.getCertificate() == null ||
+                    web.getContentHeight() <= 0 || web.getTitle() == null || web.getTitle().trim().isEmpty()) return false;
+            View address = match("rc_browser_address_hint", Kind.EDITOR);
+            if (!(address instanceof EditText) || !url.contentEquals(((EditText) address).getText())) return false;
+            View site = match("browser_site_information", Kind.ACTION);
+            if (site == null) return false;
+            AccessibilityNodeInfo node = site.createAccessibilityNodeInfo();
+            if (node == null) return false;
+            try { if (!label("rc_browser_connection_secure").contentEquals(
+                    node.getStateDescription() == null ? "" : node.getStateDescription())) return false; }
+            finally { node.recycle(); }
+            WebBackForwardList entries = web.copyBackForwardList();
+            if (entries.getCurrentItem() == null || !url.equals(entries.getCurrentItem().getUrl()) ||
+                    !web.getTitle().equals(entries.getCurrentItem().getTitle())) return false;
+            if (sameTab != null) require(sameTab.title.equals(web.getTitle()), "Same-document page title changed");
+            result.set(new BrowserPage(web, entries));
+            return true;
+        });
+        return result.get();
+    }
+
+    private WebView visibleBrowserRenderer() {
+        WebView result = null;
+        for (View view : views(requiredActivity().getWindow().getDecorView())) {
+            if (!(view instanceof WebView) || !view.isShown() || !view.isAttachedToWindow() ||
+                    !view.hasWindowFocus() || !view.getGlobalVisibleRect(new Rect())) continue;
+            require(result == null, "More than one visible browser renderer");
+            result = (WebView) view;
+        }
+        return result;
+    }
+
+    /** Engine history coverage only: the app's Forward menu requires an unadmitted popup window. */
+    void browserEngineForward(BrowserPage before) {
+        main(() -> {
+            requiredActivity();
+            WebView web = visibleBrowserRenderer();
+            require(web == before.renderer && web.canGoForward(), "Forward lost its admitted renderer/history");
+            BrowserPage now = new BrowserPage(web, web.copyBackForwardList());
+            require(now.index == before.index && now.history.equals(before.history), "Forward history became stale");
+            // Traverse an existing entry submitted through the app's HTTPS parser, never inject a URL/client.
+            web.goForward();
+            return null;
+        });
+        nextFrame();
+    }
+
+    void expectBrowserTab(String title, String origin, boolean current) {
+        View tab = findNamed("browser tab", Kind.ACTION, title + ", " + origin);
+        await("browser tab title/origin/current state", () -> {
+            requiredActivity();
+            AccessibilityNodeInfo node = tab.createAccessibilityNodeInfo();
+            if (node == null) return false;
+            try { return node.isVisibleToUser() && node.isEnabled() &&
+                    (current ? label("rc_browser_current_tab") : "").contentEquals(
+                            node.getStateDescription() == null ? "" : node.getStateDescription()); }
+            finally { node.recycle(); }
+        });
+    }
+
+    void selectBrowserTab(String title, String origin) {
+        click("browser tab", findNamed("browser tab", Kind.ACTION, title + ", " + origin));
+    }
+
+    void expectBrowserRecentVisit(String title, String origin) {
+        expectText("rc_browser_recent_visits");
+        View visit = findNamed("saved public visit", Kind.ACTION, title + ", " + origin);
+        await("enabled saved public visit", () -> nodeHasEnabled(visit, true));
     }
 
     /** Observe actual local discovery. Never enable a provider or contact its service. */
@@ -387,7 +507,11 @@ final class ControlUiDriver implements AutoCloseable {
     }
 
     private void await(String reason, BooleanSupplier condition) {
-        long deadline = SystemClock.uptimeMillis() + TIMEOUT_MS;
+        await(reason, TIMEOUT_MS, condition);
+    }
+
+    private void await(String reason, long timeoutMs, BooleanSupplier condition) {
+        long deadline = SystemClock.uptimeMillis() + timeoutMs;
         do {
             if (main(condition::getAsBoolean)) return;
             SystemClock.sleep(20);
