@@ -18,10 +18,16 @@ rescanning after final admission. Source peer review is clear with that
 correction; **10 focused host discovery tests pass**. The actual five pure
 request-code JUnit cases also pass; their unchanged collision regression fails
 against the reconstructed original range as expected
-([retained results](../.tmp/consent-codes-host-e4/README.md)). The full e4 build
-remains in its JVM stage. DC read the existing RD workspace after the RD connector
-timed out; no build restart occurred. No new APK or terminal build result is
-available in this evidence checkpoint.
+([retained results](../.tmp/consent-codes-host-e4/README.md)). DC read the existing
+RD workspace after the RD connector timed out; no build restart occurred.
+
+The coordinator's e4 live-status observation records the
+**full JVM stage passing**, exit **0**, completed **19:54:06 UTC**: **636 app tests
+across 90 suites** and **561 library tests across 93 suites**, with **zero failures,
+errors or skips** in both groups. The QA stage began **19:54:10 UTC** and remained
+running at the **19:56:55 UTC** observation. QA/Android compilation completion,
+a new APK and device qualification remain pending; this is not a terminal QA or
+full-build pass. The completed build packet is still awaited for archival.
 
 The completed **107/e17** artifacts, library ART measurements and manual Home
 observations below remain historical, with their original scopes. They do not
