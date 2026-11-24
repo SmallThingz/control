@@ -39,14 +39,14 @@
       "encoding": "gzip"
     },
     "verification.json": {
-      "bytes": 1721,
-      "sha256": "461e6a01eb8df91b5482f035e4c55c4798bc16d52f9cf3b56d41c1ae4a5bb2f6",
-      "kind": "authored_documentation"
+      "kind": "authored_documentation",
+      "bytes": 26230,
+      "sha256": "19d1ff5774bfb3da383639136124208d42ea92d301beb07de5f01322c84ec487"
     },
     "README.md": {
       "kind": "authored_documentation",
-      "bytes": 2485,
-      "sha256": "d7bc3ab7e24cf85f68cdac8d4e0f0c08c12e3a9c6d70cab61f549dfdc8fb6753"
+      "bytes": 2942,
+      "sha256": "98513260ff3870b5fcca93356f119e7b5fe1613480234b65f9bbab04d7d02bf8"
     }
   }
 }

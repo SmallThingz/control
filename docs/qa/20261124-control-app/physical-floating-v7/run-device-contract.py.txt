@@ -1,0 +1,34 @@
+import os,json,subprocess,hashlib,re
+from pathlib import Path
+import qa_recovery as q
+base=Path('/data/local/tmp/control-qa-active-recovery-20261124');out=base/'physical-floating-contract-v7-attempt1';out.mkdir(mode=0o700)
+env=dict(os.environ);env.pop('LD_LIBRARY_PATH',None);env.pop('LD_PRELOAD',None)
+sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+def save(n,v):(out/n).write_text(json.dumps(v,indent=2)+'\n')
+def cmd(*a):return subprocess.check_output(a,env=env,text=True)
+def primary():
+ w=cmd('/system/bin/dumpsys','window','displays');i=cmd('/system/bin/dumpsys','input_method')
+ focus='\n'.join(s.strip() for s in w.splitlines() if 'mCurrentFocus=' in s)
+ return {'focus_sha256':hashlib.sha256(focus.encode()).hexdigest(),'input_shown':'mInputShown=true' in i,'ime_sha256':hashlib.sha256(cmd('/system/bin/settings','get','secure','default_input_method').encode()).hexdigest()}
+app_sha='9beca4817e478905cc541a1e2905eee2cf16d45b8aff810d25f121223067b499';test_sha='2176278ef6f70b31a291cde4fc09e2c5439da5aae2b904548be32d6772307796'
+apk=base/'control-physical-floating-v7-test.apk';assert sha(apk)==test_sha
+before=q.snapshot(app_sha);save('before.json',before);assert not before['qa_service']['present']
+raw_tasks=cmd('/system/bin/dumpsys','activity','activities')
+assert not any('* Task{' in s and 'A=10709:'+q.QA in s for s in raw_tasks.splitlines()),'Existing QA task'
+p0=primary();save('primary-before.json',p0)
+install=subprocess.run(['/system/bin/pm','install','-r',str(apk)],env=env,text=True,capture_output=True)
+save('test-install.json',{'exit_code':install.returncode,'stdout':install.stdout,'stderr':install.stderr});assert install.returncode==0 and install.stdout.strip()=='Success'
+paths=cmd('/system/bin/pm','path','--user','0',q.QA+'.test').splitlines();assert len(paths)==1 and sha(Path(paths[0][8:]))==test_sha
+fixture={'schema':1,'profile':'landscape','content_width_px':1220,'content_height_px':1830,'density_dpi':464,'rotation':3,'display_id':0,'reference_image_sha256':sha(base/'floating-landscape-bounds-v1/first-window.png'),'test_source_revision':'7bab758','test_sha256':test_sha,'scope':'Non-UI contract suite only; cannot arm a launch, no Activity or first-frame claim.'}
+save('fixture.json',fixture)
+floating={'version':'external-floating-fresh-v2','nonce':os.urandom(16).hex(),'reference_sha256':sha(out/'fixture.json'),'content_width_px':1220,'content_height_px':1830,'density_dpi':464,'rotation':3,'display_id':0}
+args={'class':'dev.aicore.app.phone.qa.ControlPhysicalFloatingContractTest','controlqa_mode':'floating-contract','controlqa_contract':'control-physical-floating-contract-v2','controlqa_app_sha256':app_sha,'controlqa_test_sha256':test_sha,'controlqa_source_revision':'0948e62a0f6edccc3f3e08d0c52c616c10986b26','controlqa_library_revision':'b264272fba049b51ff157d997f3599c96a60fcba','disableAnalytics':'true','controlqa_floating':json.dumps(floating,separators=(',',':'))}
+argv=['/system/bin/am','instrument','-w','-r','--user','0']
+for k,v in args.items():argv+=['-e',k,v]
+argv+=[q.QA+'.test/dev.aicore.app.phone.qa.ControlPhysicalRunner']
+save('command.json',{'argv':argv,'test_source_revision':'7bab758'})
+r=subprocess.run(argv,env=env,text=True,capture_output=True);raw=r.stdout+r.stderr;(out/'stdout.txt').write_text(raw)
+after=q.snapshot(app_sha);save('after.json',after);p1=primary();save('primary-after.json',p1)
+checks={'junit_11':'OK (11 tests)' in raw,'no_failure':'FAILURES!!!' not in raw and 'INSTRUMENTATION_FAILED' not in raw,'cleanup':'physical_cleanup_complete=true' in raw,'launch_contract':'physical_launch_contract_complete=true' in raw,'zero_activities':'physical_owned_activities=0' in raw,'no_rejected_creations':'physical_rejected_creations=0' in raw,'primary_points_equal':p0==p1,'production_points_equal':before['production']==after['production'],'listener_points_equal':before['listeners']==after['listeners'],'qa_files_unchanged':before['qa_files']==after['qa_files']}
+summary={'exit_code':r.returncode,'checks':checks,'raw_bytes':(out/'stdout.txt').stat().st_size,'raw_sha256':sha(out/'stdout.txt'),'scope':fixture['scope']}
+save('summary.json',summary);print(json.dumps(summary),flush=True)

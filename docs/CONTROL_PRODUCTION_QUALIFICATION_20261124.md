@@ -9,12 +9,13 @@ the device target. Only the coordinator operates the phone.
 
 ## Current integration
 
-The latest [JVM v2 run passes 616 tests in 87 suites](qa/20261124-control-app/plugin-candidate-jvm-v2/README.md)
+The [JVM v2 run passes 616 tests in 87 suites](qa/20261124-control-app/plugin-candidate-jvm-v2/README.md)
 on **`1ac4a80`**, with zero failures/errors/skips, exit 0 and unchanged source.
 All **476 captured main/JVM/build-configuration hashes** match that commit;
 the suite totals reproduce. The log records **1m 3s**, completed **16:49:13 UTC**.
-Physical harness inputs are excluded from that source scope, and individual XML
-files were not re-read during archive work. **No final new-feature APK is
+Physical harness inputs are excluded from that source scope. All 87 XML files
+in the retained pre-overwrite archive now independently match the recorded
+hashes/counts; no live output was read or test rerun. **No final new-feature APK is
 accepted by this evidence.**
 
 The preceding integrated description/mode/MCP snapshot has a separate
@@ -48,12 +49,24 @@ now **passes in 3m 14s**, exit 0 with unchanged source **`7bab758`**; all 543
 captured input hashes match. Signed observer **`2176278e…`**, **832,289 bytes**,
 has a reverified matching QA signature and a symbolic ABI pass against old
 app **`9beca481…`**, with zero missing types/methods/fields and five hidden
-framework methods still unverified. After the original build/upload handoff,
-root reports **11 non-UI tests and one actual IME test passing on old app
-`9beca481…`**. Raw receipts and external image evidence are still being retrieved;
-they have not yet been independently reviewed or archived here. Shared-ABI trace
-generation was pending at the build archive and is not recorded as completed.
-These reports do not imply any new-feature device, performance or recovery
+framework methods still unverified. Exact raw/receipt review now verifies
+**11 non-UI passes (0.083 s, 10/10 checks) and one IME pass (3.629 s, 9/9 checks)**
+on **old app `9beca481…`**. Raw hashes are `8e5a7afe…` (11,588 bytes) and
+`474ec194…` (26,444 bytes). The IME run records nine ordered phases, task **8807**,
+matching pre/post-create logical geometry, existing keyboard binding/visibility
+and separate direct `InputConnection` checks. **Keyboard-origin composition was
+not exercised.** Cleanup/unchanged IME are reported, QA task inventories return
+empty, and all five preference-file samples plus production/listener identities
+match across point samples. The shared-ABI snapshot now matches 42 classfiles,
+four models and its 75-type rule inventory; retained diagnostics keep the existing
+five-hidden-method limitation.
+
+The external capture tagged `physical_float_before_visible`, image hash
+**`c3a870bf…`**, is delayed **Settings Tunnel ID plus IME**, as root visually
+reviewed. It is **not first-frame or Home-fit evidence**. The runner does not
+independently verify OEM visual scale. All image bytes remain phone-only, and the
+IME receipt's unrelated foreground identifier is reduced to a hash. These results
+do not imply production, new-feature device, performance or active-recovery
 qualification; the preserved v6 failure remains a separate historical run.
 The [four-artifact relocation receipt](qa/20261124-control-app/discovery-candidate-signing/artifact-relocation-fourth.json)
 records verified RD retention of old APKs before exact cloud duplicate removal;

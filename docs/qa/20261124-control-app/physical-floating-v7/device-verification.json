@@ -1,0 +1,280 @@
+{
+  "schema": 1,
+  "scope": "Read-only retained runtime receipts and exact source review; no device action, build or test rerun.",
+  "test_source_revision": "7bab758f27b391598d775cc8bee8c25c12b58bca",
+  "app_sha256": "9beca4817e478905cc541a1e2905eee2cf16d45b8aff810d25f121223067b499",
+  "test_sha256": "2176278ef6f70b31a291cde4fc09e2c5439da5aae2b904548be32d6772307796",
+  "runs": {
+    "contract": {
+      "outcome": "PASS",
+      "scope_from_summary": "Non-UI contract suite only; cannot arm a launch, no Activity or first-frame claim.",
+      "receipt_objects": 8,
+      "raw": {
+        "bytes": 11588,
+        "sha256": "8e5a7afe229092ce0a248f863bdb352b503a011628b7fc2af407376276fcdb57"
+      },
+      "original_receipt": {
+        "bytes": 7288,
+        "sha256": "252e30e6f8eab324ba18513506333ce5242bd239696a05beb55cd173f1c9b4fb"
+      },
+      "summary_checks_independently_reproduced": {
+        "junit_11": true,
+        "no_failure": true,
+        "cleanup": true,
+        "launch_contract": true,
+        "zero_activities": true,
+        "no_rejected_creations": true,
+        "primary_points_equal": true,
+        "production_points_equal": true,
+        "listener_points_equal": true,
+        "qa_files_unchanged": true
+      },
+      "process_exit_code": 0,
+      "instrumentation_terminal_code": -1,
+      "successful_junit_methods": [
+        "differentGeometryAndCoercedNumbersCannotChangeContract",
+        "onlyNewRootTaskCanBeRemovedAsTask",
+        "appCreateExceptionIsNotRelabelledAsGeometrySuccess",
+        "exactFixedReferenceParses",
+        "preCreateRejectionDeliversCreateThenDisposesWithoutReveal",
+        "unknownKeysAndInvalidTagsRejected",
+        "lateDuplicateMissingNonceAndWrongFlagsCannotEnterWorkload",
+        "geometryChangedByCreateCannotReveal",
+        "lateAndDuplicateFreshTasksRemainDisposableDespiteRejection",
+        "successfulCreateRevealsOnlyAfterBothValidations",
+        "validSingleTaggedArmedTaskIsAdmitted"
+      ],
+      "junit_elapsed_seconds": 0.083,
+      "phase_sequences": [
+        1
+      ],
+      "phases": [
+        "physical_artifacts_verified"
+      ],
+      "runner_owned_activities": 0,
+      "runner_owned_task_id": -1,
+      "runner_rejected_creations": 0,
+      "runner_cleanup_reported": true,
+      "runner_ime_selection_unchanged": true,
+      "sample_interval_ms": 4453,
+      "qa_preferences_equal": true,
+      "qa_preference_files": 5,
+      "qa_identity_samples_equal": true,
+      "qa_process_samples_empty": true,
+      "qa_service_samples_absent": true,
+      "production_identity_samples_equal": true,
+      "listener_samples_equal": true,
+      "fixture_hash_reproduced": true,
+      "command_test_revision_resolves_to_build_source": true,
+      "full_external_window_or_task_dump_in_bundle": false,
+      "primary_focus_ime_point_samples_equal": true,
+      "collector": {
+        "bytes": 4175,
+        "sha256": "995208991e0891a04e0bed894ebe3a6e0e80e0aa9dae1908670d8bbf35813249",
+        "source": ".tmp/control-common-physical-floating-v7/run-device-contract.py"
+      }
+    },
+    "ime": {
+      "outcome": "PASS",
+      "scope_from_summary": "Actual physical floating IME attempt; external first-observed captures require separate inspection. No performance acceptance.",
+      "receipt_objects": 14,
+      "raw": {
+        "bytes": 26444,
+        "sha256": "474ec1944f39b4b9bde820c05fc9221d24e04c6dd7dd0f5621e2bf9b64407996"
+      },
+      "original_receipt": {
+        "bytes": 9719,
+        "sha256": "e8a07345ae7492cb7b2265ce8ca6b6813a0906787dd765b12cf8ec3cf75b197e"
+      },
+      "summary_checks_independently_reproduced": {
+        "junit_1": true,
+        "no_failure": true,
+        "cleanup": true,
+        "launch_contract": true,
+        "observed_armed": true,
+        "operator_errors_empty": true,
+        "task_inventory_restored": true,
+        "production_point_samples_equal": true,
+        "listeners_point_samples_equal": true
+      },
+      "process_exit_code": 0,
+      "instrumentation_terminal_code": -1,
+      "successful_junit_methods": [
+        "actualEmptySettingsEditorBindsExistingImeOnPhysicalDisplay"
+      ],
+      "junit_elapsed_seconds": 3.629,
+      "phase_sequences": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "phases": [
+        "physical_artifacts_verified",
+        "physical_float_launch_armed",
+        "physical_float_window_observed",
+        "physical_float_window_observed",
+        "physical_float_before_visible",
+        "physical_app_window_ready",
+        "physical_actual_settings_editor_ready",
+        "physical_actual_editor_ime_bound_visible",
+        "physical_app_input_connection_protocol_verified"
+      ],
+      "runner_owned_activities": 1,
+      "runner_owned_task_id": 8807,
+      "runner_rejected_creations": 0,
+      "runner_cleanup_reported": true,
+      "runner_ime_selection_unchanged": true,
+      "sample_interval_ms": 9920,
+      "qa_preferences_equal": true,
+      "qa_preference_files": 5,
+      "qa_identity_samples_equal": true,
+      "qa_process_samples_empty": true,
+      "qa_service_samples_absent": true,
+      "production_identity_samples_equal": true,
+      "listener_samples_equal": true,
+      "fixture_hash_reproduced": true,
+      "command_test_revision_resolves_to_build_source": true,
+      "full_external_window_or_task_dump_in_bundle": false,
+      "task_inventory_before": [],
+      "task_inventory_after": [],
+      "primary_focus_before_after_comparison_supplied": false,
+      "one_external_launch_receipt": true,
+      "window_validation_observations": [
+        {
+          "physical_display": "0",
+          "physical_launch_scope": "external_new_task_fresh_instrumentation_process",
+          "physical_observed_config_height_dp": "631",
+          "physical_observed_config_width_dp": "421",
+          "physical_observed_density_dpi": "464",
+          "physical_observed_display_id": "0",
+          "physical_observed_display_valid": "true",
+          "physical_observed_height_px": "1830",
+          "physical_observed_logical_bounds": "1020 80 2240 1910",
+          "physical_observed_modes_initialized": "false",
+          "physical_observed_multi_window": "false",
+          "physical_observed_numeric_windowing_mode_available": "false",
+          "physical_observed_pip": "false",
+          "physical_observed_poisoned": "false",
+          "physical_observed_rotation": "3",
+          "physical_observed_task_id": "8807",
+          "physical_observed_width_px": "1220",
+          "physical_observed_window_flags": "-2139029248",
+          "physical_owned_task_id": "8807",
+          "physical_validation_stage": "pre_create",
+          "physical_visual_scale_independently_verified": "false",
+          "physical_window_contract": "external-floating-fresh-v2"
+        },
+        {
+          "physical_display": "0",
+          "physical_launch_scope": "external_new_task_fresh_instrumentation_process",
+          "physical_observed_config_height_dp": "631",
+          "physical_observed_config_width_dp": "421",
+          "physical_observed_density_dpi": "464",
+          "physical_observed_display_id": "0",
+          "physical_observed_display_valid": "true",
+          "physical_observed_height_px": "1830",
+          "physical_observed_logical_bounds": "1020 80 2240 1910",
+          "physical_observed_modes_initialized": "true",
+          "physical_observed_multi_window": "true",
+          "physical_observed_numeric_windowing_mode_available": "false",
+          "physical_observed_pip": "false",
+          "physical_observed_poisoned": "false",
+          "physical_observed_rotation": "3",
+          "physical_observed_task_id": "8807",
+          "physical_observed_width_px": "1220",
+          "physical_observed_window_flags": "-2139029248",
+          "physical_owned_task_id": "8807",
+          "physical_validation_stage": "post_create",
+          "physical_visual_scale_independently_verified": "false",
+          "physical_window_contract": "external-floating-fresh-v2"
+        }
+      ],
+      "ime_binding_observation": {
+        "physical_activity_display": "0",
+        "physical_display": "0",
+        "physical_editor_empty": "true",
+        "physical_editor_focused": "true",
+        "physical_editor_resource": "rc_tunnel_chatgpt_id",
+        "physical_evidence_scope": "actual_app_binding_visibility_only",
+        "physical_ime_accepting_text": "true",
+        "physical_ime_inset_bottom": "0",
+        "physical_ime_served_editor": "true",
+        "physical_ime_visible": "true",
+        "physical_launch_scope": "external_new_task_fresh_instrumentation_process",
+        "physical_observation_uptime_ms": "407124260",
+        "physical_window_contract": "external-floating-fresh-v2",
+        "physical_window_focused": "true"
+      },
+      "direct_input_connection_observation": {
+        "physical_app_composing_replacement_verified": "true",
+        "physical_app_done_hide_verified": "true",
+        "physical_app_next_focus_verified": "true",
+        "physical_app_selection_commit_delete_verified": "true",
+        "physical_display": "0",
+        "physical_evidence_scope": "direct_app_input_connection_protocol",
+        "physical_launch_scope": "external_new_task_fresh_instrumentation_process",
+        "physical_observation_uptime_ms": "407124897",
+        "physical_real_ime_composition_exercised": "false",
+        "physical_synthetic_draft_restored_empty": "true",
+        "physical_window_contract": "external-floating-fresh-v2"
+      },
+      "delayed_capture": {
+        "tag": "physical_float_before_visible",
+        "image_sha256": "c3a870bf2f8fad9fdeacba7fe1598399c284e090256842080c913a14264c4587",
+        "interpretation_source": "Coordinator visual review; archive worker did not retrieve/review/re-hash image.",
+        "observed_content": "Settings Tunnel ID editor plus IME, delayed after the phase trigger.",
+        "first_frame_or_home_fit_evidence": false,
+        "retained_on_phone_only": true
+      },
+      "other_capture": {
+        "image_sha256": "0f16154aab5e17806376893cd5046ceb9ca3745e3e216947e900326bacb3a000",
+        "interpretation_included": false,
+        "retained_on_phone_only": true
+      },
+      "receipt_projection": "Only preflight.json.focus replaced by line count/hash; all other objects preserved.",
+      "collector": {
+        "bytes": 7265,
+        "sha256": "2031f959e74d1ef30ca88ef75dd4f039811bb997892a6292cb6ea17ea9a43abb",
+        "source": ".tmp/floating-api-review/run-physical-ime-v7-attempt1.py"
+      }
+    }
+  },
+  "collector_dependency": {
+    "bytes": 13533,
+    "sha256": "8cd277547dbeb00ca0ee3eb7c9de4a3c44900c72b1736d2657b2c577819ba7e2",
+    "path": "scripts/qa_recovery.py",
+    "scope": "Local source measured after run; not pre-run attestation of phone-executed bytes."
+  },
+  "qualification": {
+    "non_ui_contract": "passed",
+    "ime_binding_visibility": "passed",
+    "direct_app_input_connection_protocol": "passed",
+    "keyboard_origin_composition": "not_exercised",
+    "first_frame_or_home_fit": "not_established_by_these_runs",
+    "external_visual_scale": "not_independently_verified_by_runner",
+    "production_runtime": "not_qualified",
+    "new_feature_app": "not_executed",
+    "performance": "not_established",
+    "active_recovery": "not_established"
+  },
+  "privacy_review": "No credential/token/authorization-proof values found. IME preflight focus text is projected to a hash; public IME identity and correlation nonce remain. No screenshots or system dumps copied.",
+  "reviewed_test_sources": {
+    "app/src/androidTest/java/dev/aicore/app/phone/qa/ControlPhysicalRunner.java": {
+      "bytes": 28365,
+      "sha256": "efa4274b935080281408ee86442eee1e02da8acd8b939a81e79fab9af08ef68f",
+      "captured_source_hash_matched": true
+    },
+    "app/src/androidTest/java/dev/aicore/app/phone/qa/ControlPhysicalImeSmokeTest.java": {
+      "bytes": 981,
+      "sha256": "a5212597234545d75da976cd55061f62dd02fd912b4c943447b5577a81405c6d",
+      "captured_source_hash_matched": true
+    }
+  },
+  "source_review": "Exact pre-create geometry/display/flags checks precede app creation; initialized multi-window/PiP checks run post-create before visibility. The IME test separately invokes binding/visibility and direct InputConnection protocol checks."
+}

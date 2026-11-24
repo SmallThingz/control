@@ -1,0 +1,90 @@
+import os, re, time, json, hashlib, subprocess, threading
+from pathlib import Path
+import qa_recovery as q
+
+base=Path('/data/local/tmp/control-qa-active-recovery-20261124')
+out=base/'physical-ime-floating-v7-attempt1';out.mkdir(mode=0o700)
+env=dict(os.environ);env.pop('LD_LIBRARY_PATH',None);env.pop('LD_PRELOAD',None)
+app_sha='9beca4817e478905cc541a1e2905eee2cf16d45b8aff810d25f121223067b499'
+test_sha='2176278ef6f70b31a291cde4fc09e2c5439da5aae2b904548be32d6772307796'
+jar=base/'control-floating-launch-v2.jar';test=base/'control-physical-floating-v7-test.apk'
+sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+assert sha(jar)=='3a9b37d638a264ad6885de085af092ab3d44b8a0e8ed72ad1729aa64224a98a7'
+assert sha(test)==test_sha
+env['CLASSPATH']=str(jar)
+def save(n,v):(out/n).write_text(json.dumps(v,indent=2)+'\n')
+def cmd(*a):return subprocess.check_output(a,env=env,text=True)
+def tasks():
+ raw=cmd('/system/bin/dumpsys','activity','activities')
+ return sorted({int(m[1]) for line in raw.splitlines() if '* Task{' in line and 'A=10709:'+q.QA in line for m in [re.search(r'#(\d+)',line)] if m})
+def guard():
+ audio=cmd('/system/bin/dumpsys','audio')
+ current=audio.split('RecordActivityMonitor dump time:',1)[1].split('Events log: recording activity received',1)[0]
+ assert not any(s.strip() for s in current.splitlines()[1:]),'Active recording'
+ assert 'mInputShown=true' not in cmd('/system/bin/dumpsys','input_method'),'IME shown'
+ w=cmd('/system/bin/dumpsys','window','displays')
+ focus=[s.strip() for s in w.splitlines() if 'mCurrentFocus=' in s]
+ assert len(focus)==1 and 'com.brave.browser/' in focus[0],'Foreground changed'
+ assert 'mDisplayRotation=ROTATION_270' in w,'Rotation changed'
+ return {'focus':focus,'recording':False,'ime_shown':False,'rotation':3}
+before=q.snapshot(app_sha);save('before.json',before)
+assert not before['qa_service']['present']
+old_tasks=tasks();assert old_tasks==[],'QA inventory changed'
+save('before-tasks.json',old_tasks);save('preflight.json',guard())
+install=subprocess.run(['/system/bin/pm','install','-r',str(test)],env=env,text=True,capture_output=True)
+save('test-install.json',{'exit_code':install.returncode,'stdout':install.stdout,'stderr':install.stderr})
+assert install.returncode==0 and install.stdout.strip()=='Success'
+paths=cmd('/system/bin/pm','path','--user','0',q.QA+'.test').splitlines()
+assert len(paths)==1 and sha(Path(paths[0][8:]))==test_sha
+nonce=os.urandom(16).hex()
+rect=[1020,80,2240,1910]
+fixture={'schema':1,'profile':'landscape','reference_manual_attempt':'floating-landscape-bounds-v1','reference_image_sha256':sha(base/'floating-landscape-bounds-v1/first-window.png'),'content_width_px':1220,'content_height_px':1830,'density_dpi':464,'rotation':3,'display_id':0,'launch_rect':rect,'expected_screen_visual_rect':[1020,80,1716,1124],'expected_oem_scale':0.57,'helper_sha256':sha(jar),'test_sha256':test_sha,'test_source_revision':'7bab758f27b391598d775cc8bee8c25c12b58bca','app_source_revision':'0948e62a0f6edccc3f3e08d0c52c616c10986b26','scope':'Fresh process normal instrumentation, one external new floating task; existing QA tasks retained, no resizing.'}
+save('fixture.json',fixture)
+floating={'version':'external-floating-fresh-v2','nonce':nonce,'reference_sha256':sha(out/'fixture.json'),'content_width_px':1220,'content_height_px':1830,'density_dpi':464,'rotation':3,'display_id':0}
+save('floating.json',floating)
+helper=['/system/bin/app_process','/system/bin','ControlFloatingLaunch']
+probe=subprocess.run(helper+['probe',nonce,*map(str,rect)],env=env,text=True,capture_output=True)
+save('probe.json',{'exit_code':probe.returncode,'stdout':probe.stdout,'stderr':probe.stderr});assert probe.returncode==0
+args={'class':'dev.aicore.app.phone.qa.ControlPhysicalImeSmokeTest','controlqa_mode':'ime-smoke','controlqa_contract':'control-physical-ime-v1','controlqa_app_sha256':app_sha,'controlqa_test_sha256':test_sha,'controlqa_source_revision':'0948e62a0f6edccc3f3e08d0c52c616c10986b26','controlqa_library_revision':'b264272fba049b51ff157d997f3599c96a60fcba','disableAnalytics':'true','controlqa_floating':json.dumps(floating,separators=(',',':'))}
+argv=['/system/bin/am','instrument','-w','-r','--user','0']
+for k,v in args.items():argv+=['-e',k,v]
+argv+=[q.QA+'.test/dev.aicore.app.phone.qa.ControlPhysicalRunner']
+save('command.json',{'argv':argv,'test_source_revision':fixture['test_source_revision']})
+guard()
+observations=[];threads=[]
+def observe(tag):
+ record={'tag':tag,'started_ns':time.monotonic_ns()}
+ try:
+  # Ordinary system capture only; secure content remains protected.
+  image=out/(tag+'.png');r=subprocess.run(['/system/bin/screencap','-p',str(image)],env=env,capture_output=True)
+  record.update(image_exit=r.returncode,image_sha256=sha(image) if image.exists() else None)
+  for service,sub in [('window','windows'),('window','displays'),('input',None),('activity','activities')]:
+   name=tag+'-'+service+('-'+sub if sub else '')+'.txt'
+   (out/name).write_text(cmd('/system/bin/dumpsys',service,*([sub] if sub else [])))
+ except Exception as e:record['error']=type(e).__name__
+ record['finished_ns']=time.monotonic_ns();observations.append(record)
+p=subprocess.Popen(argv,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,bufsize=1)
+launched=False;errors=[];captured=set()
+with (out/'stdout.txt').open('w') as raw:
+ for line in p.stdout:
+  raw.write(line);raw.flush()
+  if 'qa_phase=' not in line:continue
+  phase=line.strip().split('qa_phase=',1)[1]
+  print(json.dumps({'phase':phase}),flush=True)
+  if phase=='physical_float_launch_armed':
+   assert not launched,'Duplicate launch arming';launched=True
+   try:
+    guard();launch=subprocess.run(helper+['launch',nonce,*map(str,rect)],env=env,text=True,capture_output=True)
+    save('launch.json',{'exit_code':launch.returncode,'stdout':launch.stdout,'stderr':launch.stderr,'observed_armed':True})
+    assert launch.returncode==0
+   except Exception as e:errors.append(type(e).__name__+':'+str(e))
+  if phase in ['physical_float_before_visible','physical_actual_editor_ime_bound_visible'] and phase not in captured:
+   captured.add(phase);t=threading.Thread(target=observe,args=(phase,));threads.append(t);t.start()
+code=p.wait()
+for t in threads:t.join()
+save('observations.json',observations);save('operator-errors.json',errors)
+after=q.snapshot(app_sha);save('after.json',after);after_tasks=tasks();save('after-tasks.json',after_tasks)
+raw=(out/'stdout.txt').read_text()
+checks={'junit_1':'OK (1 test)' in raw,'no_failure':'FAILURES!!!' not in raw and 'INSTRUMENTATION_FAILED' not in raw,'cleanup':'physical_cleanup_complete=true' in raw,'launch_contract':'physical_launch_contract_complete=true' in raw,'observed_armed':launched,'operator_errors_empty':not errors,'task_inventory_restored':after_tasks==old_tasks,'production_point_samples_equal':before['production']==after['production'],'listeners_point_samples_equal':before['listeners']==after['listeners']}
+summary={'exit_code':code,'checks':checks,'raw_bytes':(out/'stdout.txt').stat().st_size,'raw_sha256':sha(out/'stdout.txt'),'scope':'Actual physical floating IME attempt; external first-observed captures require separate inspection. No performance acceptance.'}
+save('summary.json',summary);print(json.dumps(summary),flush=True)

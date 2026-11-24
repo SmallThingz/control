@@ -33,30 +33,38 @@
     "members": 59,
     "regular_files": 50,
     "classfiles": 42,
-    "xml_models": 8
+    "xml_models": 8,
+    "generator_classfiles_matched": 42,
+    "generator_models_matched": 4,
+    "kept_types": 75,
+    "generated_rules_hash_matched": true,
+    "trace_diagnostics_matched": 10
   },
-  "shared_abi_trace_verification_included": false,
-  "shared_abi_trace_scope": "Coordinator reported trace generation still in progress. No shared-abi-generated file copied or completion inferred.",
+  "shared_abi_trace_verification_included": true,
+  "shared_abi_trace_scope": "Retained post-build inputs/rules/trace snapshot now archived. All 42 named classfiles, four dependency models and rule hash match; trace diagnostics exactly match the ten recorded accepted diagnostics. Five hidden framework methods remain unverified; no generator was rerun.",
   "device_stage": {
-    "source": "Coordinator report at this archive handoff",
-    "uploaded_and_phone_hash_verified": true,
-    "installed": false,
-    "executed": false,
-    "device_receipt_file_supplied": false
+    "source": "Exact raw transcripts and eight/14 receipt-object envelopes, reviewed in device-verification.json. IME focus text alone is redacted.",
+    "installed": true,
+    "executed": true,
+    "device_receipt_file_supplied": true,
+    "non_ui_tests_passed": 11,
+    "ime_tests_passed": 1,
+    "app_sha256": "9beca4817e478905cc541a1e2905eee2cf16d45b8aff810d25f121223067b499"
   },
   "feature_stage": {
     "client_budget_integrated": "ae738da",
     "phone_session_integrated": "1c79a23 (origin 515e928)",
     "fixture_integrated": "1d7e829 (origin 3bb9156)",
-    "jvm_v2": "started; no result included",
-    "main_app_build": "planned after JVM v2 passes"
+    "jvm_v2": "616 tests / 87 suites pass on 1ac4a80; exact receipts archived separately in plugin-candidate-jvm-v2.",
+    "main_app_build": "No final new-feature APK is accepted or installed by this bundle."
   },
   "qualification": {
     "observer_build": "passed",
     "symbolic_abi_against_old_app": "passed_with_limits",
-    "prior_physical_ime_failure_fixed": "not_established",
+    "prior_physical_ime_failure_fixed": "Prior v6 failed run remains preserved; this v7 run passes with changed test harness on the same old app.",
     "new_feature_device_qualification": "not_established",
     "performance": "not_established",
-    "active_recovery": "not_established"
+    "active_recovery": "not_established",
+    "v7_ime_binding_and_direct_protocol": "passed_on_old_app_9bec"
   }
 }

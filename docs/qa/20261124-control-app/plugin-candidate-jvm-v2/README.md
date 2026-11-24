@@ -26,19 +26,25 @@ suite records reproduces **616/0/0/0**. Compared with the older summary, new
 increases from nine to eleven. These are verified summary counts, not a claim
 that the test names alone establish device coverage.
 
-[verification.json](verification.json) records those checks. Individual XML
-files are not in the supplied packet and were not read from live build outputs.
-Their hashes remain original summary assertions; summary arithmetic is not a
-fresh XML parse or test rerun.
+[verification.json](verification.json) now also records independent parsing of
+all **87 original XML files**, each matching its recorded suite hash and counts,
+from root's retained `.tmp/control-plugin-candidate-v2/unit-test-results.tar.gz`.
+XML totals reproduce **616/87/0/0/0** (tests/suites/failures/errors/skips). The
+archive is **49,240 bytes**, SHA-256
+`dfbe644297e79512ccb6aa000239432c127bc8eb0d4751f19caf1e4aa88b3168`;
+it contains 87 XML files and two Gradle binary result files and remains local.
+It was saved before later runs could overwrite outputs. No live build output was
+read, binary archive copied or test rerun.
 
 ## Qualification boundary
 
 No final new-feature APK has been supplied or accepted by this bundle. The
 earlier [combined app-build failure](../plugin-candidate-build-attempt1/README.md)
-remains preserved. Root's later reported v7 physical runs target **old app
-`9beca481…`**, not this new feature candidate; their raw receipts are being
-retrieved separately. This JVM pass makes no new-feature device, performance
-or active-recovery acceptance claim.
+remains preserved. The separately [archived v7 physical runs](../physical-floating-v7/README.md)
+pass 11 non-UI tests and one bounded IME test on **old app `9beca481…`**, not this
+new feature candidate. The delayed screenshot is not first-frame/Home-fit
+evidence. This JVM pass makes no new-feature device, performance or active-recovery
+acceptance claim.
 
 [manifest.json](manifest.json) binds the exact originals and lossless gzip
 representations, plus authored README/verification; it excludes itself. No APK,
