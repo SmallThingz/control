@@ -1,0 +1,152 @@
+{
+  "R": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd",
+  "acceptance": false,
+  "build_session_id": 281474976710657,
+  "captured_utc": "2026-11-24T20:20:15.491648+00:00",
+  "configuration": {
+    "after": [
+      66310,
+      569255885,
+      44038,
+      1795550517973538211,
+      1795550517973538211
+    ],
+    "before": [
+      66310,
+      569255885,
+      44038,
+      1795550517973538211,
+      1795550517973538211
+    ],
+    "bytes": 44038,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/app/build/outputs/mapping/uiQa/configuration.txt",
+    "sha256": "47c4215a4bb6baa3e0964926f23a95b15db0d13a351a833d593a267ed3cf97ef",
+    "unchanged_during_capture": true
+  },
+  "library_commit": "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+  "library_test_completion": "no new self-target build/run; unchanged e17 library receipt retained separately",
+  "mapping": {
+    "after": [
+      66310,
+      569255887,
+      18396504,
+      1795550519135546592,
+      1795550519135546592
+    ],
+    "before": [
+      66310,
+      569255887,
+      18396504,
+      1795550519135546592,
+      1795550519135546592
+    ],
+    "bytes": 18396504,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/app/build/outputs/mapping/uiQa/mapping.txt",
+    "sha256": "6be2636c87b73e5800149e7306b302444cf905db5df6db0e2ac88b6aa6ebcb7b",
+    "unchanged_during_capture": true
+  },
+  "qa_result": {
+    "after": [
+      66310,
+      290457507,
+      1165,
+      1795551581181114712,
+      1795551581195114748
+    ],
+    "before": [
+      66310,
+      290457507,
+      1165,
+      1795551581181114712,
+      1795551581195114748
+    ],
+    "bytes": 1165,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/qa-build-e4c20fb-20261124-recovery1/qa-result.json",
+    "sha256": "2d3b0083415f3aed121737f40e9df5a15a9306346441fbd3508ff893fde0bfdc",
+    "unchanged_during_capture": true
+  },
+  "schema": 1,
+  "signed_qa_apk": null,
+  "source_after_qa": {
+    "after": [
+      66310,
+      290457523,
+      233370,
+      1795551614557203052,
+      1795551614600203169
+    ],
+    "before": [
+      66310,
+      290457523,
+      233370,
+      1795551614557203052,
+      1795551614600203169
+    ],
+    "bytes": 233370,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/qa-build-e4c20fb-20261124-recovery1/source-hashes-after-qa.json",
+    "sha256": "b3f6d47212e9adb8b6800fac11b518a4c5d894408ad6e9a033a7dce2ee7394a4",
+    "unchanged_during_capture": true
+  },
+  "source_before": {
+    "after": [
+      66310,
+      286339109,
+      233370,
+      1795551118940575984,
+      1795551118967575963
+    ],
+    "before": [
+      66310,
+      286339109,
+      233370,
+      1795551118940575984,
+      1795551118967575963
+    ],
+    "bytes": 233370,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/qa-build-e4c20fb-20261124-recovery1/source-hashes.json",
+    "sha256": "b3f6d47212e9adb8b6800fac11b518a4c5d894408ad6e9a033a7dce2ee7394a4",
+    "unchanged_during_capture": true
+  },
+  "source_commit": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9",
+  "source_pin": {
+    "after": [
+      66310,
+      568169843,
+      127295,
+      1795549237563120755,
+      1795549237563120755
+    ],
+    "before": [
+      66310,
+      568169843,
+      127295,
+      1795549237563120755,
+      1795549237563120755
+    ],
+    "bytes": 127295,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/third_party/native-ui/source.json",
+    "sha256": "c3592ad24bb6254470bec30307c339e4717ab0173b237a1e77198a7b5f1115ba",
+    "unchanged_during_capture": true
+  },
+  "source_unchanged": true,
+  "unsigned_qa_apk": {
+    "after": [
+      66310,
+      2446796709,
+      34547602,
+      1795550602567147584,
+      1795550602567147584
+    ],
+    "before": [
+      66310,
+      2446796709,
+      34547602,
+      1795550602567147584,
+      1795550602567147584
+    ],
+    "bytes": 34547602,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/app/build/outputs/apk/uiQa/app-uiQa-unsigned.apk",
+    "sha256": "682d85334e5d0caf58b237028896f1fbd805cd67915c1761f5d2e9097a038341",
+    "unchanged_during_capture": true
+  }
+}

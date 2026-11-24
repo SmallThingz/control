@@ -1,0 +1,46 @@
+{
+  "schema": 1,
+  "checks": {
+    "local_lint_matches_transfer_hash_and_size": true,
+    "actual_lint_xml_matches_reported_150_warnings_zero_errors": true,
+    "source_and_library_pins_agree": true,
+    "reported_qa_capture_archive_exit_zero": true,
+    "retained_jvm_without_rerun": true,
+    "run_binding_duplicate_agrees": true,
+    "reported_source_before_after_agree": true,
+    "lint_snapshot_matches_completed_capture": true,
+    "mapping_configuration_bindings_agree": true,
+    "no_packet_blockers_reported": true,
+    "original_failure_preserved": true,
+    "handoff_claims_no_signing_or_production_acceptance": true,
+    "eleven_selected_rd_public_payloads_match_local": true,
+    "qa_command_is_exact_five_tasks_no_jvm_rerun": true,
+    "qa_result_matches_terminal_and_provenance": true,
+    "qa_and_driver_terminal_exit_zero_and_finish_times_match": true,
+    "qa_result_hash_matches_run_binding_and_ready_receipt": true,
+    "complete_qa_log_hash_and_success_summary_match": true,
+    "retained_jvm_receipt_equals_nested_terminal_provenance": true,
+    "retained_jvm_counts_suites_and_original_completion": true,
+    "rd_packet_receipt_exact_hash_matches_handoff": true,
+    "capture_summary_snapshot_matches_handoff": true,
+    "same_unsigned_apk_bound_to_recovery_and_preserved_failure": true,
+    "new_source_provenance_consistent": true,
+    "capture_and_retained_original_failure_do_not_assert_runtime_acceptance": true,
+    "local_lint_severities_match_captured_summary": true
+  },
+  "passed": 26,
+  "failed": 0,
+  "actual_local_lint": {
+    "bytes": 160965,
+    "sha256": "fb0e2c14bf4dab78ac575a3b871c7c08284ca38c2ba789dae2d09d98746e2a2d",
+    "issue_severities": {
+      "Warning": 150
+    }
+  },
+  "scope": "New public receipt transport/hash/consistency checks, exact QA log verification and lint XML parsing/round-trip. No build, runtime or historical archive rechecks.",
+  "limits": [
+    "Full 231-member packet, APK, JARs, mapping/configuration payloads and source inventories remain RD producer bindings; only the listed eleven selected public records plus coordinator-supplied handoff/lint were transferred here.",
+    "Original 636 app/561 library JVM tests retained, not rerun. Original failed QA run and cause classification unchanged.",
+    "No physical/performance, device runtime, signing, install, release or production acceptance follows from this packet."
+  ]
+}

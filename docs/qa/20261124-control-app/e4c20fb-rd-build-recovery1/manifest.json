@@ -1,0 +1,147 @@
+{
+  "schema": 1,
+  "scope": "New bounded e4/e17 QA-only recovery1 public evidence. Original failure and retained JVM results remain separate. Exact originals or lossless gzip; excludes itself. Full packet/APK/source/mapping/JAR payloads not transferred here.",
+  "files": {
+    "completed-handoff.json": {
+      "kind": "lossless_public_evidence",
+      "source": "/workspace/control/.tmp/rd-build-e4c20fb-recovery1-completed-handoff.json",
+      "source_bytes": 6627,
+      "source_sha256": "79f1f71639e01772fed126b3631614bdbccf667df8b0b7332764c127d7b6cdf7",
+      "encoding": "identity",
+      "bytes": 6627,
+      "sha256": "79f1f71639e01772fed126b3631614bdbccf667df8b0b7332764c127d7b6cdf7"
+    },
+    "lint-transfer-receipt.json": {
+      "kind": "lossless_public_evidence",
+      "source": "/workspace/control/.tmp/rd-build-e4c20fb-recovery1-public/lint-transfer-receipt.json",
+      "source_bytes": 822,
+      "source_sha256": "11298fb71d003af0944b678b76601b430ca067f00a5070ea524164d40d9224fc",
+      "encoding": "identity",
+      "bytes": 822,
+      "sha256": "11298fb71d003af0944b678b76601b430ca067f00a5070ea524164d40d9224fc"
+    },
+    "lint-results-uiQa.xml.gz": {
+      "kind": "lossless_public_evidence",
+      "source": "/workspace/control/.tmp/rd-build-e4c20fb-recovery1-public/lint-results-uiQa.xml",
+      "source_bytes": 160965,
+      "source_sha256": "fb0e2c14bf4dab78ac575a3b871c7c08284ca38c2ba789dae2d09d98746e2a2d",
+      "encoding": "gzip-mtime-0",
+      "bytes": 11145,
+      "sha256": "18a457b6ea11c20cb23f1034e4a8192a7f62f9f2e902f0064972a8c6283e8181"
+    },
+    "qa-result.json": {
+      "kind": "lossless_public_evidence",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/qa-build-e4c20fb-20261124-recovery1/qa-result.json",
+      "source_bytes": 1165,
+      "source_sha256": "2d3b0083415f3aed121737f40e9df5a15a9306346441fbd3508ff893fde0bfdc",
+      "encoding": "identity",
+      "bytes": 1165,
+      "sha256": "2d3b0083415f3aed121737f40e9df5a15a9306346441fbd3508ff893fde0bfdc"
+    },
+    "terminal.json": {
+      "kind": "lossless_public_evidence",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/qa-build-e4c20fb-20261124-recovery1/terminal.json",
+      "source_bytes": 4679,
+      "source_sha256": "32c3b64c908f6d88cc87d0d15943fc9d504d9719fa4927f924f438f4c6d3df1d",
+      "encoding": "identity",
+      "bytes": 4679,
+      "sha256": "32c3b64c908f6d88cc87d0d15943fc9d504d9719fa4927f924f438f4c6d3df1d"
+    },
+    "provenance.json": {
+      "kind": "lossless_public_evidence",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/qa-build-e4c20fb-20261124-recovery1/provenance.json",
+      "source_bytes": 7082,
+      "source_sha256": "169f1d23327f3d2e17d37e01d4e6bb1ef6e56c3fd8f26723ee3cd8593ed6f934",
+      "encoding": "identity",
+      "bytes": 7082,
+      "sha256": "169f1d23327f3d2e17d37e01d4e6bb1ef6e56c3fd8f26723ee3cd8593ed6f934"
+    },
+    "retained-jvm-results.json": {
+      "kind": "lossless_public_evidence",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/qa-build-e4c20fb-20261124-recovery1/retained-jvm-results.json",
+      "source_bytes": 2529,
+      "source_sha256": "0479b211ddba4d641c48a45e334446eb98a2c2e4b1edb606cbff3f05a9f97b20",
+      "encoding": "identity",
+      "bytes": 2529,
+      "sha256": "0479b211ddba4d641c48a45e334446eb98a2c2e4b1edb606cbff3f05a9f97b20"
+    },
+    "original-failure-reference.json": {
+      "kind": "lossless_public_evidence",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/qa-build-e4c20fb-20261124-recovery1/original-failure-reference.json",
+      "source_bytes": 1221,
+      "source_sha256": "048439982ee06d00b31c946f9d4b2491058604e782df2ba02c03d28883a81ba4",
+      "encoding": "identity",
+      "bytes": 1221,
+      "sha256": "048439982ee06d00b31c946f9d4b2491058604e782df2ba02c03d28883a81ba4"
+    },
+    "packet-transfer-receipt.json": {
+      "kind": "lossless_public_evidence",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/qa-build-e4c20fb-20261124-recovery1/packet-transfer-receipt.json",
+      "source_bytes": 1982,
+      "source_sha256": "7cc210f7d96a995b16664fdd72d64446ae7255d46e80c477ee6fa6300680d724",
+      "encoding": "identity",
+      "bytes": 1982,
+      "sha256": "7cc210f7d96a995b16664fdd72d64446ae7255d46e80c477ee6fa6300680d724"
+    },
+    "qa-ready.json": {
+      "kind": "lossless_public_evidence",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/qa-build-e4c20fb-20261124-recovery1/qa-ready.json",
+      "source_bytes": 4188,
+      "source_sha256": "3562c217d576ae948ce2797e5cad8988c48c603113edd21cadf81b9562c18298",
+      "encoding": "identity",
+      "bytes": 4188,
+      "sha256": "3562c217d576ae948ce2797e5cad8988c48c603113edd21cadf81b9562c18298"
+    },
+    "packet/lint-summary.json": {
+      "kind": "lossless_public_evidence",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/qa-build-e4c20fb-20261124-recovery1/packet/lint-summary.json",
+      "source_bytes": 68,
+      "source_sha256": "1b14a09d2a12240898b0059506467b0b6b76a1a1d4a2137caf7c5025dfc30659",
+      "encoding": "identity",
+      "bytes": 68,
+      "sha256": "1b14a09d2a12240898b0059506467b0b6b76a1a1d4a2137caf7c5025dfc30659"
+    },
+    "packet/unsigned-qa-manifest.json": {
+      "kind": "lossless_public_evidence",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/qa-build-e4c20fb-20261124-recovery1/packet/unsigned-qa-manifest.json",
+      "source_bytes": 769,
+      "source_sha256": "0e2d4acfe86c10665899c0073c3be3050233af84043d280f563d4beb3b0eb941",
+      "encoding": "identity",
+      "bytes": 769,
+      "sha256": "0e2d4acfe86c10665899c0073c3be3050233af84043d280f563d4beb3b0eb941"
+    },
+    "capture-driver.log": {
+      "kind": "lossless_public_evidence",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/qa-build-e4c20fb-20261124-recovery1/capture-driver.log",
+      "source_bytes": 677,
+      "source_sha256": "d130d2b16cdbc9360b124108f809f4944f5cd723eed4f093c1bbef0c7fff8736",
+      "encoding": "identity",
+      "bytes": 677,
+      "sha256": "d130d2b16cdbc9360b124108f809f4944f5cd723eed4f093c1bbef0c7fff8736"
+    },
+    "logs/qa.log.gz": {
+      "kind": "lossless_public_evidence",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/qa-build-e4c20fb-20261124-recovery1/logs/qa.log",
+      "source_bytes": 8186,
+      "source_sha256": "a626ee9ff1cd6f220c904989999f0badc5ddabe6b9bfeab66db05232c02aac64",
+      "encoding": "gzip-mtime-0",
+      "bytes": 1870,
+      "sha256": "1179d935651f9adc29e4b86a0a73a9f6e204e01f1337c30e5c4719fbbbcfe80c"
+    },
+    "README.md": {
+      "kind": "authored_evidence_account",
+      "bytes": 4377,
+      "sha256": "b76b722b74a08664f7f8b97e947600b587a3bb7e5e6b93a3e1f9bcdeddda1778"
+    },
+    "public-receipts-transfer.json": {
+      "kind": "authored_evidence_account",
+      "bytes": 3552,
+      "sha256": "ad1fae4e9d23dc54a0d39e820fac97eaaace8d32033e6a96556dd602e43e5319"
+    },
+    "verification.json": {
+      "kind": "authored_evidence_account",
+      "bytes": 2401,
+      "sha256": "cbffd8f171540145c35ff105cdf57e26fff65149d39f90b5eaaccd9e458625ed"
+    }
+  }
+}

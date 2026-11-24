@@ -1,0 +1,65 @@
+{
+  "schema": 1,
+  "scope": "Eleven selected small public receipts/logs read from the completed RD recovery1 namespace through DC; no APK, full packet, mapping/JAR/source inventory payload or process inspection.",
+  "transport": "One read-only DC exec; UTF-8 JSON envelope decoded locally and every payload byte count/SHA-256 checked.",
+  "files": {
+    "qa-result.json": {
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/qa-build-e4c20fb-20261124-recovery1/qa-result.json",
+      "bytes": 1165,
+      "sha256": "2d3b0083415f3aed121737f40e9df5a15a9306346441fbd3508ff893fde0bfdc"
+    },
+    "terminal.json": {
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/qa-build-e4c20fb-20261124-recovery1/terminal.json",
+      "bytes": 4679,
+      "sha256": "32c3b64c908f6d88cc87d0d15943fc9d504d9719fa4927f924f438f4c6d3df1d"
+    },
+    "provenance.json": {
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/qa-build-e4c20fb-20261124-recovery1/provenance.json",
+      "bytes": 7082,
+      "sha256": "169f1d23327f3d2e17d37e01d4e6bb1ef6e56c3fd8f26723ee3cd8593ed6f934"
+    },
+    "retained-jvm-results.json": {
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/qa-build-e4c20fb-20261124-recovery1/retained-jvm-results.json",
+      "bytes": 2529,
+      "sha256": "0479b211ddba4d641c48a45e334446eb98a2c2e4b1edb606cbff3f05a9f97b20"
+    },
+    "original-failure-reference.json": {
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/qa-build-e4c20fb-20261124-recovery1/original-failure-reference.json",
+      "bytes": 1221,
+      "sha256": "048439982ee06d00b31c946f9d4b2491058604e782df2ba02c03d28883a81ba4"
+    },
+    "packet-transfer-receipt.json": {
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/qa-build-e4c20fb-20261124-recovery1/packet-transfer-receipt.json",
+      "bytes": 1982,
+      "sha256": "7cc210f7d96a995b16664fdd72d64446ae7255d46e80c477ee6fa6300680d724"
+    },
+    "qa-ready.json": {
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/qa-build-e4c20fb-20261124-recovery1/qa-ready.json",
+      "bytes": 4188,
+      "sha256": "3562c217d576ae948ce2797e5cad8988c48c603113edd21cadf81b9562c18298"
+    },
+    "packet/lint-summary.json": {
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/qa-build-e4c20fb-20261124-recovery1/packet/lint-summary.json",
+      "bytes": 68,
+      "sha256": "1b14a09d2a12240898b0059506467b0b6b76a1a1d4a2137caf7c5025dfc30659"
+    },
+    "packet/unsigned-qa-manifest.json": {
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/qa-build-e4c20fb-20261124-recovery1/packet/unsigned-qa-manifest.json",
+      "bytes": 769,
+      "sha256": "0e2d4acfe86c10665899c0073c3be3050233af84043d280f563d4beb3b0eb941"
+    },
+    "capture-driver.log": {
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/qa-build-e4c20fb-20261124-recovery1/capture-driver.log",
+      "bytes": 677,
+      "sha256": "d130d2b16cdbc9360b124108f809f4944f5cd723eed4f093c1bbef0c7fff8736"
+    },
+    "logs/qa.log": {
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/qa-build-e4c20fb-20261124-recovery1/logs/qa.log",
+      "bytes": 8186,
+      "sha256": "a626ee9ff1cd6f220c904989999f0badc5ddabe6b9bfeab66db05232c02aac64"
+    }
+  },
+  "total_source_bytes": 32546,
+  "all_payloads_verified": true,
+  "full_231_member_packet_transferred_by_archivist": false
+}

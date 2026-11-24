@@ -19,7 +19,8 @@ correction; **10 focused host discovery tests pass**. The actual five pure
 request-code JUnit cases also pass; their unchanged collision regression fails
 against the reconstructed original range as expected
 ([retained results](../.tmp/consent-codes-host-e4/README.md)). DC read the existing
-RD workspace after the RD connector timed out; no build restart occurred.
+RD workspace after the RD connector timed out; that transport fallback did not
+restart the build.
 
 The coordinator's e4 live-status observation records the
 **full JVM stage passing**, exit **0**, completed **19:54:06 UTC**: **636 app tests
@@ -31,17 +32,29 @@ exit **1** (`stage_failed:qa:1`). The coordinator reports that the Gradle daemon
 disappeared after assemble; the underlying cause remains **pending diagnosis**.
 The [failed run and diagnostic packet](qa/20261124-control-app/e4c20fb-rd-build-attempt1/README.md)
 are preserved. The named daemon is absent; no fatal diagnostic was found, and
-cumulative OOM counters do not establish a cause. An unchanged QA-only recovery
-has been authorized in a separate evidence namespace, retaining the passing JVM
-results; its outcome remains pending.
-This is not a QA or full-build pass. The provisional output does not establish
-completion of all QA/Android build gates or device qualification.
+cumulative OOM counters do not establish a cause. That attempt remains failed;
+the subsequent recovery does not relabel it or resolve its cause.
 
-Provisional unsigned QA APK
+The separate [QA-only recovery 1 packet](qa/20261124-control-app/e4c20fb-rd-build-recovery1/README.md)
+records **exit 0**, **7m 35s**, QA completion **20:19:41 UTC**, driver terminal
+**20:19:50 UTC**, on unchanged e4/e17 source. The same five QA tasks pass,
+including lint, QA/AndroidTest models, AndroidTest Java compilation and assembly.
+The exact new lint XML verifies **150 warnings / zero errors**. The original
+**636 app / 561 library JVM results are retained, not rerun**. Subsequent capture
+and archive preparation both exit **0**, with no blockers; public receipts bind
+the completed command, source inventories, mapping/configuration and snapshot.
+
+The unsigned recovery APK is still
 **`682d85334e5d0caf58b237028896f1fbd805cd67915c1761f5d2e9097a038341`**,
-**34,547,602 bytes**, has its transfer **paused before completion**. It remains
-unqualified: **no e4 signing, installation or release** has occurred. Source
-e4/e17 is unchanged; the failure packet is archived at the link above.
+**34,547,602 bytes**: the same bytes whose provisional transfer was paused at
+the failed-attempt checkpoint, now bound to the successful recovery's provenance.
+The failure's independently retained copy and failed outcome remain preserved.
+This public archive includes eleven selected RD receipts/logs plus handoff/lint;
+the full **231-member** packet and APK/mapping/JAR/source payload hashes remain
+RD producer bindings, not another local hash sweep. Its capture checkpoint has
+no signed QA or device action. Signing/install/release outcomes are outside this
+packet; physical flow, IME, performance, active recovery and production acceptance
+remain open.
 
 The completed **107/e17** artifacts, library ART measurements and manual Home
 observations below remain historical, with their original scopes. They do not
