@@ -5,7 +5,7 @@
     <string name="rc_mcp_approval_notification">Una richiesta di integrazione è in attesa. Apri control per esaminarla.</string>
     <string name="rc_mcp_provider_waiting">In attesa del permesso del provider</string>
     <string name="rc_mcp_provider_enabled_locally">Abilitato in control</string>
-    <string name="rc_mcp_provider_description">Descrizione fornita da questa integrazione (non verificata da Control): %1$s</string>
+    <string name="rc_mcp_provider_description">Da questa integrazione: %1$s</string>
     <string name="rc_mcp_provider_denied">Il provider richiede un permesso prima di poter essere abilitato.</string>
     <string name="rc_mcp_provider_consent_in_app">Concedi a control l’accesso nell’app del provider, poi riprova.</string>
     <string name="rc_mcp_provider_changed">Il provider è cambiato. Riattivalo per verificare l’accesso.</string>

@@ -325,7 +325,7 @@
     <string name="rc_mcp_provider_denied">ਚਾਲੂ ਹੋਣ ਤੋਂ ਪਹਿਲਾਂ ਪ੍ਰਦਾਤਾ ਨੂੰ ਇਜਾਜ਼ਤ ਚਾਹੀਦੀ ਹੈ।</string>
     <string name="rc_mcp_provider_disable_failed">ਇਹ ਪ੍ਰਦਾਤਾ ਬੰਦ ਨਹੀਂ ਹੋ ਸਕਿਆ।</string>
     <string name="rc_mcp_provider_enabled_locally">Control ਵਿੱਚ ਚਾਲੂ ਹੈ</string>
-    <string name="rc_mcp_provider_description">ਇਸ ਇੰਟੀਗ੍ਰੇਸ਼ਨ ਵੱਲੋਂ ਦਿੱਤਾ ਵੇਰਵਾ (Control ਵੱਲੋਂ ਤਸਦੀਕ ਨਹੀਂ ਕੀਤਾ ਗਿਆ): %1$s</string>
+    <string name="rc_mcp_provider_description">ਇਸ ਇੰਟੀਗ੍ਰੇਸ਼ਨ ਵੱਲੋਂ: %1$s</string>
     <string name="rc_mcp_provider_unavailable">ਪ੍ਰਦਾਤਾ ਉਪਲਬਧ ਨਹੀਂ।</string>
     <string name="rc_mcp_provider_waiting">ਪ੍ਰਦਾਤਾ ਦੀ ਇਜਾਜ਼ਤ ਦੀ ਉਡੀਕ ਹੈ</string>
     <string name="rc_mcp_providers_empty">ਕੋਈ ਅਨੁਕੂਲ MCP ਪ੍ਰਦਾਤਾ ਨਹੀਂ ਮਿਲਿਆ।</string>

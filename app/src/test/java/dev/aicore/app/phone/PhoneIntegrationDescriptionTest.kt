@@ -10,7 +10,7 @@ class PhoneIntegrationDescriptionTest {
         "The provider may ask for permission separately."
 
     private fun attributed(description: String) =
-        "Description from this integration (not verified by Control): $description"
+        "From this integration: $description"
 
     @Test fun missingDescriptionKeepsIdentityAndApprovalDisclosureUnchanged() {
         for (content in listOf(identity, disclosure)) {

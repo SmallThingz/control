@@ -71,7 +71,7 @@
     <string name="rc_mcp_approval_notification">درخواست یکپارچه‌سازی در انتظار است. برای بررسی، control را باز کنید.</string>
     <string name="rc_mcp_provider_waiting">در انتظار مجوز ارائه‌دهنده</string>
     <string name="rc_mcp_provider_enabled_locally">در control فعال است</string>
-    <string name="rc_mcp_provider_description">توضیح ارائه‌شده توسط این یکپارچه‌سازی (توسط Control تأیید نشده): %1$s</string>
+    <string name="rc_mcp_provider_description">از این یکپارچه‌سازی: %1$s</string>
     <string name="rc_mcp_provider_denied">پیش از فعال شدن، ارائه‌دهنده به مجوز نیاز دارد.</string>
     <string name="rc_mcp_provider_consent_in_app">در برنامهٔ ارائه‌دهنده به control دسترسی بدهید، سپس دوباره تلاش کنید.</string>
     <string name="rc_mcp_provider_changed">ارائه‌دهنده تغییر کرد. برای تأیید دسترسی، دوباره آن را روشن کنید.</string>

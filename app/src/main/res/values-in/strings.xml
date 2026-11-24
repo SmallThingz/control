@@ -267,7 +267,7 @@
     <string name="rc_mcp_approval_notification">Ada permintaan integrasi yang menunggu. Buka control untuk meninjaunya.</string>
     <string name="rc_mcp_provider_waiting">Menunggu izin penyedia</string>
     <string name="rc_mcp_provider_enabled_locally">Diaktifkan di control</string>
-    <string name="rc_mcp_provider_description">Deskripsi dari integrasi ini (belum diverifikasi oleh Control): %1$s</string>
+    <string name="rc_mcp_provider_description">Dari integrasi ini: %1$s</string>
     <string name="rc_mcp_provider_denied">Penyedia memerlukan izin sebelum dapat diaktifkan.</string>
     <string name="rc_mcp_provider_consent_in_app">Beri control akses di aplikasi penyedia, lalu coba lagi.</string>
     <string name="rc_mcp_provider_changed">Penyedia berubah. Aktifkan kembali untuk memverifikasi akses.</string>

@@ -267,7 +267,7 @@
     <string name="rc_mcp_approval_notification">Eine Integrationsanfrage wartet. Öffnen Sie control, um sie zu prüfen.</string>
     <string name="rc_mcp_provider_waiting">Warten auf Anbieterberechtigung</string>
     <string name="rc_mcp_provider_enabled_locally">In control aktiviert</string>
-    <string name="rc_mcp_provider_description">Beschreibung dieser Integration (nicht von Control überprüft): %1$s</string>
+    <string name="rc_mcp_provider_description">Von dieser Integration: %1$s</string>
     <string name="rc_mcp_provider_denied">Der Anbieter benötigt vor der Aktivierung eine Berechtigung.</string>
     <string name="rc_mcp_provider_consent_in_app">Erlauben Sie control den Zugriff in der Anbieter-App und versuchen Sie es erneut.</string>
     <string name="rc_mcp_provider_changed">Der Anbieter hat sich geändert. Aktivieren Sie ihn erneut, um den Zugriff zu prüfen.</string>

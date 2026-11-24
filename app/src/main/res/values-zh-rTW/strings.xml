@@ -150,7 +150,7 @@
     <string name="rc_mcp_approval_notification">有整合請求等待處理。請開啟 control 檢視。</string>
     <string name="rc_mcp_provider_waiting">正在等待提供者授權</string>
     <string name="rc_mcp_provider_enabled_locally">已在 control 中啟用</string>
-    <string name="rc_mcp_provider_description">此整合提供的說明（未經 Control 驗證）：%1$s</string>
+    <string name="rc_mcp_provider_description">來自此整合：%1$s</string>
     <string name="rc_mcp_provider_denied">啟用此提供者前需要先授權。</string>
     <string name="rc_mcp_provider_consent_in_app">請在提供者應用程式中授予 control 存取權限，然後重試。</string>
     <string name="rc_mcp_provider_changed">提供者已變更。請重新啟用以驗證存取權限。</string>

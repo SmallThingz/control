@@ -267,7 +267,7 @@
     <string name="rc_mcp_approval_notification">통합 요청이 대기 중입니다. control을 열어 검토하세요.</string>
     <string name="rc_mcp_provider_waiting">제공 앱의 권한을 기다리는 중</string>
     <string name="rc_mcp_provider_enabled_locally">control에서 활성화됨</string>
-    <string name="rc_mcp_provider_description">이 통합이 제공한 설명(Control에서 검증하지 않음): %1$s</string>
+    <string name="rc_mcp_provider_description">이 통합에서 제공: %1$s</string>
     <string name="rc_mcp_provider_denied">제공 앱을 활성화하려면 먼저 권한이 필요합니다.</string>
     <string name="rc_mcp_provider_consent_in_app">제공 앱에서 control에 접근 권한을 부여한 후 다시 시도하세요.</string>
     <string name="rc_mcp_provider_changed">제공 앱이 변경되었습니다. 접근 권한을 확인하려면 다시 켜세요.</string>

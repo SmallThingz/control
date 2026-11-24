@@ -49,7 +49,7 @@
     <string name="rc_mcp_approval_notification">Поступил запрос на интеграцию. Откройте control, чтобы рассмотреть его.</string>
     <string name="rc_mcp_provider_waiting">Ожидание разрешения провайдера</string>
     <string name="rc_mcp_provider_enabled_locally">Включено в control</string>
-    <string name="rc_mcp_provider_description">Описание от этой интеграции (не проверено Control): %1$s</string>
+    <string name="rc_mcp_provider_description">От этой интеграции: %1$s</string>
     <string name="rc_mcp_provider_denied">Для включения провайдера необходимо разрешение.</string>
     <string name="rc_mcp_provider_consent_in_app">Предоставьте control доступ в приложении провайдера и повторите попытку.</string>
     <string name="rc_mcp_provider_changed">Провайдер изменился. Включите его заново для проверки доступа.</string>
