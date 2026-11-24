@@ -1,0 +1,421 @@
+{
+  "R": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd",
+  "captured_utc": "2026-11-24T20:33:45.139654+00:00",
+  "deployed": false,
+  "files": {
+    "artifacts/control-arm64-v8a-current-audit.json": {
+      "bytes": 12052,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/release-build-e4c20fb-20261124/artifacts/control-arm64-v8a-current-audit.json",
+      "sha256": "d381e7d7760a7b58082e191f47d126e8da335dfcd5e22c4f6df62c8994e0b4ba",
+      "stable": true
+    },
+    "artifacts/control-arm64-v8a-mapping.txt.gz": {
+      "bytes": 1513497,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/release-build-e4c20fb-20261124/artifacts/control-arm64-v8a-mapping.txt.gz",
+      "sha256": "1a5edad7c700636ed55eae3a9a837ca0fe266dc6ff2757ec448d7fdfd9ac3f37",
+      "stable": true
+    },
+    "artifacts/control-arm64-v8a-release.json": {
+      "bytes": 12820,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/release-build-e4c20fb-20261124/artifacts/control-arm64-v8a-release.json",
+      "sha256": "6f4da4a15afeac4ebfaed3475891f9fbc8f9ad80a9bdc59bf5cd9bc82f90409b",
+      "stable": true
+    },
+    "artifacts/control-arm64-v8a.apk": {
+      "bytes": 34490539,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/release-build-e4c20fb-20261124/artifacts/control-arm64-v8a.apk",
+      "sha256": "7243010c02afa6b52d95ebb3fcfb4e38b76f5f7ed248c67db2075e38e62ba11c",
+      "stable": true
+    },
+    "artifacts/control-arm64-v8a.apk.sha256": {
+      "bytes": 134,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/release-build-e4c20fb-20261124/artifacts/control-arm64-v8a.apk.sha256",
+      "sha256": "7aae9b552e49cfc8390044f971c8f5347a182c08009d61989c93b62b41fdc64d",
+      "stable": true
+    },
+    "current-production-audit-dispatch.json": {
+      "bytes": 1318,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/release-build-e4c20fb-20261124/current-production-audit-dispatch.json",
+      "sha256": "4311866c7ed94899fb6a030bfd3b0abb7c66decfa7f32c95206228ba14a1a306",
+      "stable": true
+    },
+    "current-production-audit-result.json": {
+      "bytes": 1470,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/release-build-e4c20fb-20261124/current-production-audit-result.json",
+      "sha256": "9b11f5d075e1acf41e4c9ef0a4aec13200c473621e13ad2f4e56d0bab8684c91",
+      "stable": true
+    },
+    "current-status.json": {
+      "bytes": 1812,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/release-build-e4c20fb-20261124/current-status.json",
+      "sha256": "ab24f83a93fa6912013ffd3f8544700ed50a5a6857e2022f95a2f379ca06295f",
+      "stable": true
+    },
+    "driver.log": {
+      "bytes": 1637,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/release-build-e4c20fb-20261124/driver.log",
+      "sha256": "d578d738d11c2dc178183e959f30388805252ac8b7b08560f77190da44b07aba",
+      "stable": true
+    },
+    "library-source-hashes.json": {
+      "bytes": 125290,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/release-build-e4c20fb-20261124/library-source-hashes.json",
+      "sha256": "5439d96f62198101f79cb959e812f8d6db9a2fe208992ae6e27e194bcd4ad2c2",
+      "stable": true
+    },
+    "lint-summary.json": {
+      "bytes": 21,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/release-build-e4c20fb-20261124/lint-summary.json",
+      "sha256": "b2c296c3570c5086e12a21dab1c1625ce155a0ddfbcbd1b312f4f4998ec7a2b4",
+      "stable": true
+    },
+    "logs/current-production-audit.log": {
+      "bytes": 0,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/release-build-e4c20fb-20261124/logs/current-production-audit.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stable": true
+    },
+    "logs/public-manifest.log": {
+      "bytes": 5926,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/release-build-e4c20fb-20261124/logs/public-manifest.log",
+      "sha256": "f87a5cbc68db541508c2173619490a528b5a644571c1940b8d6c630d51e2ee2c",
+      "stable": true
+    },
+    "logs/public-signer.log": {
+      "bytes": 1204,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/release-build-e4c20fb-20261124/logs/public-signer.log",
+      "sha256": "fb8badcf3044d44a29239073251f999d8f7da74d5e2957ff86c3c5b5151cb269",
+      "stable": true
+    },
+    "logs/release.log": {
+      "bytes": 12212,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/release-build-e4c20fb-20261124/logs/release.log",
+      "sha256": "35da05981bf7bffa1c5b46e3ac9869b2c3600199f707048e2018dd24f424b417",
+      "stable": true
+    },
+    "logs/sign-release.log": {
+      "bytes": 305,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/release-build-e4c20fb-20261124/logs/sign-release.log",
+      "sha256": "192ca2dea2c3222168d363cd39250ad853ff86bf18eac45ab8b60c4f23390d52",
+      "stable": true
+    },
+    "logs/zipalign.log": {
+      "bytes": 0,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/release-build-e4c20fb-20261124/logs/zipalign.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stable": true
+    },
+    "packet/configuration.txt.gz": {
+      "bytes": 6582,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/release-build-e4c20fb-20261124/packet/configuration.txt.gz",
+      "sha256": "1ec64d40ccd333889f221a3760c42fa59e1183f8414133e5acfe2513889131c8",
+      "stable": true
+    },
+    "packet/lint-results-release.xml.gz": {
+      "bytes": 11449,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/release-build-e4c20fb-20261124/packet/lint-results-release.xml.gz",
+      "sha256": "d4c5e8397f4f54e24bc78f844353ea1f13c591a25cee353fa630af62245f7b10",
+      "stable": true
+    },
+    "packet/mapping.txt.gz": {
+      "bytes": 1513497,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/release-build-e4c20fb-20261124/packet/mapping.txt.gz",
+      "sha256": "1a5edad7c700636ed55eae3a9a837ca0fe266dc6ff2757ec448d7fdfd9ac3f37",
+      "stable": true
+    },
+    "packet/release.log.gz": {
+      "bytes": 2869,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/release-build-e4c20fb-20261124/packet/release.log.gz",
+      "sha256": "b9652a985d5130c290f53cbcd22b1910ceb71e4025e543f9986ceb47968ff15d",
+      "stable": true
+    },
+    "preexisting-release-manifest.json": {
+      "bytes": 17417,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/release-build-e4c20fb-20261124/preexisting-release-manifest.json",
+      "sha256": "3917f554957c67388920896360cb712474a2525041b615c8ee7972005b560014",
+      "stable": true
+    },
+    "preexisting-release/app/build/intermediates/lint_report_lint_model/release/generateReleaseLintReportModel/module.xml": {
+      "bytes": 671,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/release-build-e4c20fb-20261124/preexisting-release/app/build/intermediates/lint_report_lint_model/release/generateReleaseLintReportModel/module.xml",
+      "sha256": "6707ab651cf9ecfc1dafca745b8f491c6c3f3dd1598ff72d8700c55d395efa10",
+      "stable": true
+    },
+    "preexisting-release/app/build/intermediates/lint_report_lint_model/release/generateReleaseLintReportModel/release-artifact-dependencies.xml": {
+      "bytes": 17140,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/release-build-e4c20fb-20261124/preexisting-release/app/build/intermediates/lint_report_lint_model/release/generateReleaseLintReportModel/release-artifact-dependencies.xml",
+      "sha256": "30fac78616ead9bd075c508babc280d77d05ced7e15e5731c62bfe8e1f123cd9",
+      "stable": true
+    },
+    "preexisting-release/app/build/intermediates/lint_report_lint_model/release/generateReleaseLintReportModel/release-artifact-libraries.xml": {
+      "bytes": 30790,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/release-build-e4c20fb-20261124/preexisting-release/app/build/intermediates/lint_report_lint_model/release/generateReleaseLintReportModel/release-artifact-libraries.xml",
+      "sha256": "d151c10bc5d8f766aafdb9bf76a022bbf9872e461b5927a49d47a776e4379d96",
+      "stable": true
+    },
+    "preexisting-release/app/build/intermediates/lint_report_lint_model/release/generateReleaseLintReportModel/release.xml": {
+      "bytes": 1851,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/release-build-e4c20fb-20261124/preexisting-release/app/build/intermediates/lint_report_lint_model/release/generateReleaseLintReportModel/release.xml",
+      "sha256": "93425b4bb3ae89e880030f6037adc680f60d0113c2974e26c5158af38c1737e7",
+      "stable": true
+    },
+    "preexisting-release/app/build/outputs/apk/release/app-release-unsigned.apk": {
+      "bytes": 34471332,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/release-build-e4c20fb-20261124/preexisting-release/app/build/outputs/apk/release/app-release-unsigned.apk",
+      "sha256": "6320d9a013691abf31fdcc2aefc84fbc895a15192f7cab635affd5cbba1f2a8e",
+      "stable": true
+    },
+    "preexisting-release/app/build/outputs/apk/release/baselineProfiles/0/app-release-unsigned.dm": {
+      "bytes": 967,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/release-build-e4c20fb-20261124/preexisting-release/app/build/outputs/apk/release/baselineProfiles/0/app-release-unsigned.dm",
+      "sha256": "80d6387a047222625f5e7be3f1ac45ebec7305d9963ab11ee1538908c5410401",
+      "stable": true
+    },
+    "preexisting-release/app/build/outputs/apk/release/baselineProfiles/1/app-release-unsigned.dm": {
+      "bytes": 899,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/release-build-e4c20fb-20261124/preexisting-release/app/build/outputs/apk/release/baselineProfiles/1/app-release-unsigned.dm",
+      "sha256": "c1eb38f42b34c3b33b4f4cb32ae0f460f74341ea3afefa3fce5a5f8693252728",
+      "stable": true
+    },
+    "preexisting-release/app/build/outputs/apk/release/output-metadata.json": {
+      "bytes": 741,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/release-build-e4c20fb-20261124/preexisting-release/app/build/outputs/apk/release/output-metadata.json",
+      "sha256": "24a3288265ea9051fb3eddb70d01a118c1b5758941b224e8dc7e3b6971ece15d",
+      "stable": true
+    },
+    "preexisting-release/app/build/outputs/mapping/release/configanalyzer.html": {
+      "bytes": 687580,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/release-build-e4c20fb-20261124/preexisting-release/app/build/outputs/mapping/release/configanalyzer.html",
+      "sha256": "10f5b0e367876672369fb02857dc29c8cd9812fa8ad80241ec9e899fddcc611b",
+      "stable": true
+    },
+    "preexisting-release/app/build/outputs/mapping/release/configanalyzer.pb": {
+      "bytes": 128316,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/release-build-e4c20fb-20261124/preexisting-release/app/build/outputs/mapping/release/configanalyzer.pb",
+      "sha256": "edd8d205ee031abfba3e70ea482dfa7f373ae40d814a2486bb65a9aefdff3334",
+      "stable": true
+    },
+    "preexisting-release/app/build/outputs/mapping/release/configuration.txt": {
+      "bytes": 33693,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/release-build-e4c20fb-20261124/preexisting-release/app/build/outputs/mapping/release/configuration.txt",
+      "sha256": "8f540f65568753629c16643122e9a3a9974ce29a6e1ef4c0ed7618746ad8c4f7",
+      "stable": true
+    },
+    "preexisting-release/app/build/outputs/mapping/release/mapping.prt": {
+      "bytes": 2418455,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/release-build-e4c20fb-20261124/preexisting-release/app/build/outputs/mapping/release/mapping.prt",
+      "sha256": "657b90616c7ef5be0e6edfcf1a61c0367dc4f7d4b618bb2e0a85930e615a92c6",
+      "stable": true
+    },
+    "preexisting-release/app/build/outputs/mapping/release/mapping.txt": {
+      "bytes": 18648877,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/release-build-e4c20fb-20261124/preexisting-release/app/build/outputs/mapping/release/mapping.txt",
+      "sha256": "e1f724c7f1b90b05734617493a63bda8fe743d9e8a03b9cb061df548c896fff8",
+      "stable": true
+    },
+    "preexisting-release/app/build/outputs/mapping/release/resources.txt": {
+      "bytes": 55737,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/release-build-e4c20fb-20261124/preexisting-release/app/build/outputs/mapping/release/resources.txt",
+      "sha256": "780c9282d2ffc5d462c5fef36d23da545325be4020d3ce8badd369d285c1292c",
+      "stable": true
+    },
+    "preexisting-release/app/build/outputs/mapping/release/seeds.txt": {
+      "bytes": 161846,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/release-build-e4c20fb-20261124/preexisting-release/app/build/outputs/mapping/release/seeds.txt",
+      "sha256": "84e771673a57202c456bd8c999aa5ef5bcfeb76678f46c1792bd689b7c39a402",
+      "stable": true
+    },
+    "preexisting-release/app/build/outputs/mapping/release/usage.txt": {
+      "bytes": 1791444,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/release-build-e4c20fb-20261124/preexisting-release/app/build/outputs/mapping/release/usage.txt",
+      "sha256": "2ae0974543d6316b57b7c594aec6aac70c2295281ecc6c8ac3c49f2f783cbf85",
+      "stable": true
+    },
+    "preexisting-release/app/build/reports/lint-results-release.html": {
+      "bytes": 309316,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/release-build-e4c20fb-20261124/preexisting-release/app/build/reports/lint-results-release.html",
+      "sha256": "86489ff0e61487f9cca46bc3fa2f64d9adc59c2056babaed7ac8e80520738f16",
+      "stable": true
+    },
+    "preexisting-release/app/build/reports/lint-results-release.sarif": {
+      "bytes": 566683,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/release-build-e4c20fb-20261124/preexisting-release/app/build/reports/lint-results-release.sarif",
+      "sha256": "42a39d1e546e319880f3be6b488be509ff860d1fda4ee264bad62d3f9fbdeeb7",
+      "stable": true
+    },
+    "preexisting-release/app/build/reports/lint-results-release.txt": {
+      "bytes": 61359,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/release-build-e4c20fb-20261124/preexisting-release/app/build/reports/lint-results-release.txt",
+      "sha256": "d019082e5ee8b440f44b8d6da86ea3577181d17c34efd32bb6b11e0868d0b703",
+      "stable": true
+    },
+    "preexisting-release/app/build/reports/lint-results-release.xml": {
+      "bytes": 161079,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/release-build-e4c20fb-20261124/preexisting-release/app/build/reports/lint-results-release.xml",
+      "sha256": "d248a2ee00ff879ec8a9a3656336cc6dd097706a8455678403471fee0dc01b08",
+      "stable": true
+    },
+    "protected-inputs.json": {
+      "bytes": 139732,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/release-build-e4c20fb-20261124/protected-inputs.json",
+      "sha256": "02c2cff71d1fa2b22c74711c98101cbea19a45d7173d8fd79cd0c236ff5998bb",
+      "stable": true
+    },
+    "provenance-start.json": {
+      "bytes": 2870,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/release-build-e4c20fb-20261124/provenance-start.json",
+      "sha256": "c9fe66e9752bf57bfeca321919833a19c1839488e08b591904ab2fc4be38adc3",
+      "stable": true
+    },
+    "provenance.json": {
+      "bytes": 6958,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/release-build-e4c20fb-20261124/provenance.json",
+      "sha256": "8b440fdc028a3232c4edc1c75a5142aaf3f55691747b61dd548e35c0252a3318",
+      "stable": true
+    },
+    "public-manifest-dispatch.json": {
+      "bytes": 633,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/release-build-e4c20fb-20261124/public-manifest-dispatch.json",
+      "sha256": "85ccc172c016c49790f56e8dedf0a9292db2ff2265e802dbe5561a37ae46afd4",
+      "stable": true
+    },
+    "public-manifest-result.json": {
+      "bytes": 785,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/release-build-e4c20fb-20261124/public-manifest-result.json",
+      "sha256": "92f0b07feafa1827e85e510897d0da67ad8689f3675f71f138d158c1e8c5d7de",
+      "stable": true
+    },
+    "public-signer-dispatch.json": {
+      "bytes": 658,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/release-build-e4c20fb-20261124/public-signer-dispatch.json",
+      "sha256": "569d72f24ce3dd834ea4a071a27e8647f90cc061f475e2109da7e45128ef7afe",
+      "stable": true
+    },
+    "public-signer-result.json": {
+      "bytes": 810,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/release-build-e4c20fb-20261124/public-signer-result.json",
+      "sha256": "779f625043ea91c6a42ccda30678f24b09a3e1dfeb5826a4bc73d7d0902d1996",
+      "stable": true
+    },
+    "r8-observation.json": {
+      "bytes": 2133,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/release-build-e4c20fb-20261124/r8-observation.json",
+      "sha256": "21076c2a8af2c77db3efaf10288708f4f1e18253a6f9d7e7052096fb1c40026a",
+      "stable": true
+    },
+    "release-command.json": {
+      "bytes": 824,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/release-build-e4c20fb-20261124/release-command.json",
+      "sha256": "2dec556c4f42a2453dd251756d332a19249b88c0dee2b7c498a8b1e85eae06e2",
+      "stable": true
+    },
+    "release-result.json": {
+      "bytes": 976,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/release-build-e4c20fb-20261124/release-result.json",
+      "sha256": "9f94ead4c25df69e9bd3783967e821fa4e4118fca96f2da4802c59f82dcef809",
+      "stable": true
+    },
+    "root-runtime-gate.json": {
+      "bytes": 1225,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/release-build-e4c20fb-20261124/root-runtime-gate.json",
+      "sha256": "049bec83ad6f1f56c0b2aef71a7799e367dd5418bd59b92dabc61f51bfea730e",
+      "stable": true
+    },
+    "run-release.py": {
+      "bytes": 12177,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/release-build-e4c20fb-20261124/run-release.py",
+      "sha256": "16e670ea81a9fd9d9ab914d14b3f0d339dcc9e007941780fcf6bb8dc407cd2cf",
+      "stable": true
+    },
+    "sign-release-dispatch.json": {
+      "bytes": 744,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/release-build-e4c20fb-20261124/sign-release-dispatch.json",
+      "sha256": "44fba004a9e704f6ff628e029ece757b0a5b07efd031734acdb8f8d6e24bc142",
+      "stable": true
+    },
+    "sign-release-result.json": {
+      "bytes": 896,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/release-build-e4c20fb-20261124/sign-release-result.json",
+      "sha256": "5f104fec54c5a8d0ebd2cc1019dad5978a1ecf692d5a89809a51c495df68433a",
+      "stable": true
+    },
+    "sign-release.py": {
+      "bytes": 7565,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/release-build-e4c20fb-20261124/sign-release.py",
+      "sha256": "2c8aac2add7f59b5a19be1ee87655d9cd6ebe81909511fb8ecf376cede69b8e5",
+      "stable": true
+    },
+    "signed-payload-pairing.json": {
+      "bytes": 20568,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/release-build-e4c20fb-20261124/signed-payload-pairing.json",
+      "sha256": "b9e247f289929683526e4db5c6665b5456e07e31f619803af9a3dcd6b0721356",
+      "stable": true
+    },
+    "signed-release-source-receipt.json": {
+      "bytes": 3683,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/release-build-e4c20fb-20261124/signed-release-source-receipt.json",
+      "sha256": "2e28e98121e8df9cc55fdc986ae2c1fd4a0336afd6895406da62ce0c7157257e",
+      "stable": true
+    },
+    "signing-driver.log": {
+      "bytes": 5468,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/release-build-e4c20fb-20261124/signing-driver.log",
+      "sha256": "7548c0abe130c4ea08525dfda59e815206726c1fefb7fe399172341ad8aedb08",
+      "stable": true
+    },
+    "signing-inputs.json": {
+      "bytes": 926,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/release-build-e4c20fb-20261124/signing-inputs.json",
+      "sha256": "461ed918bd6628e95f16e62c80a7c193ec09d5f82440e6d08c59c9b3ad91ba52",
+      "stable": true
+    },
+    "signing-terminal.json": {
+      "bytes": 6039,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/release-build-e4c20fb-20261124/signing-terminal.json",
+      "sha256": "ad81d5c1ba7a8190db612a10340ad13474474ef7aa55e281733d6bbfe6bcc86d",
+      "stable": true
+    },
+    "source-after.json": {
+      "bytes": 233370,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/release-build-e4c20fb-20261124/source-after.json",
+      "sha256": "b3f6d47212e9adb8b6800fac11b518a4c5d894408ad6e9a033a7dce2ee7394a4",
+      "stable": true
+    },
+    "source-before.json": {
+      "bytes": 233370,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/release-build-e4c20fb-20261124/source-before.json",
+      "sha256": "b3f6d47212e9adb8b6800fac11b518a4c5d894408ad6e9a033a7dce2ee7394a4",
+      "stable": true
+    },
+    "terminal.json": {
+      "bytes": 1812,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/release-build-e4c20fb-20261124/terminal.json",
+      "sha256": "20b22ad05801abf4173e26fbcf9fa446b8a269f327649bae5848a85ea24d8a7f",
+      "stable": true
+    },
+    "toolchains.json": {
+      "bytes": 3431,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/release-build-e4c20fb-20261124/toolchains.json",
+      "sha256": "77c7cda7fcc2639d1388fb591af7afb5aeaf39b733bfbb22d51aa717e6a8b82c",
+      "stable": true
+    },
+    "zipalign-dispatch.json": {
+      "bytes": 634,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/release-build-e4c20fb-20261124/zipalign-dispatch.json",
+      "sha256": "25f5df5fe5c886d4039a8907f6c62cf13c52409c88122345fa2efad690a92a0e",
+      "stable": true
+    },
+    "zipalign-result.json": {
+      "bytes": 786,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/release-build-e4c20fb-20261124/zipalign-result.json",
+      "sha256": "7aa40fab77b83593075ba97fd491b75b9db308ec75dfebf213dbcd38ca89e21b",
+      "stable": true
+    }
+  },
+  "library_commit": "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+  "production_acceptance": false,
+  "published": false,
+  "schema": 1,
+  "source_and_protected_inputs_verified_by_signer": true,
+  "source_commit": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9"
+}

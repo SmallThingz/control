@@ -1,0 +1,122 @@
+{
+  "R": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd",
+  "deployed": false,
+  "effective_cargo_target": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/app/build/native/phone-bridge",
+  "environment": {
+    "ANDROID_HOME": "/home/a/.android/sdk",
+    "ANDROID_NDK_HOME": "/home/a/.android/sdk/ndk/29.0.14206865",
+    "ANDROID_SDK_ROOT": "/home/a/.android/sdk",
+    "CARGO_NET_OFFLINE": "true",
+    "CARGO_TARGET_DIR": null,
+    "GRADLE_USER_HOME": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home",
+    "JAVA_HOME": "/home/a/.gradle/jdks/jetbrains_s_r_o_-21-amd64-linux.2",
+    "JAVA_TOOL_OPTIONS": "-Djava.io.tmpdir=/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/release-build-e4c20fb-20261124/scratch",
+    "TMPDIR": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/release-build-e4c20fb-20261124/scratch"
+  },
+  "finished": "2026-11-24T20:31:48.837659+00:00",
+  "library_commit": "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+  "library_files": 924,
+  "original_failure_evidence": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/qa-build-e4c20fb-20261124",
+  "original_failure_preserved": true,
+  "packet": {
+    "configuration.txt.gz": {
+      "bytes": 6582,
+      "compression": "gzip-mtime-0",
+      "original_bytes": 33675,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/app/build/outputs/mapping/release/configuration.txt",
+      "original_sha256": "ccbe79149811ad8e6071f562e1fa417124dd59cd798c3bca71f0b83e329bc1eb",
+      "sha256": "1ec64d40ccd333889f221a3760c42fa59e1183f8414133e5acfe2513889131c8",
+      "source_unchanged_after_copy": true,
+      "stored_path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/release-build-e4c20fb-20261124/packet/configuration.txt.gz"
+    },
+    "lint-results-release.xml.gz": {
+      "bytes": 11449,
+      "compression": "gzip-mtime-0",
+      "original_bytes": 160629,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/app/build/reports/lint-results-release.xml",
+      "original_sha256": "7b70879788ae1b9f5c2c5ae0743f5383fecbb897691770e7477a3df462b96cf4",
+      "sha256": "d4c5e8397f4f54e24bc78f844353ea1f13c591a25cee353fa630af62245f7b10",
+      "source_unchanged_after_copy": true,
+      "stored_path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/release-build-e4c20fb-20261124/packet/lint-results-release.xml.gz"
+    },
+    "mapping.txt.gz": {
+      "bytes": 1513497,
+      "compression": "gzip-mtime-0",
+      "original_bytes": 18665489,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/app/build/outputs/mapping/release/mapping.txt",
+      "original_sha256": "765d2f16006700d5bbf4dc42b9ee20c737eb851520b37dd8096a045313c6dbae",
+      "sha256": "1a5edad7c700636ed55eae3a9a837ca0fe266dc6ff2757ec448d7fdfd9ac3f37",
+      "source_unchanged_after_copy": true,
+      "stored_path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/release-build-e4c20fb-20261124/packet/mapping.txt.gz"
+    },
+    "release.log.gz": {
+      "bytes": 2869,
+      "compression": "gzip-mtime-0",
+      "original_bytes": 12212,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/release-build-e4c20fb-20261124/logs/release.log",
+      "original_sha256": "35da05981bf7bffa1c5b46e3ac9869b2c3600199f707048e2018dd24f424b417",
+      "sha256": "b9652a985d5130c290f53cbcd22b1910ceb71e4025e543f9986ceb47968ff15d",
+      "source_unchanged_after_copy": true,
+      "stored_path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/release-build-e4c20fb-20261124/packet/release.log.gz"
+    }
+  },
+  "predecessor_release_source": "10707630765ddbe92544a5a4858d6809295f4015",
+  "preexisting_release_manifest_sha256": "3917f554957c67388920896360cb712474a2525041b615c8ee7972005b560014",
+  "production_acceptance": false,
+  "protected_qa_and_original_release_unchanged": true,
+  "qa_packet": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/qa-build-e4c20fb-20261124-recovery1/packet",
+  "qa_recovery_directory": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/qa-build-e4c20fb-20261124-recovery1",
+  "qa_snapshot_sha256": "5627261c99cda771e8bc0f653a6f4e1a1be8fab6c8493ac69fc4aaa36a51e6d5",
+  "results": [
+    {
+      "argv": [
+        "./gradlew",
+        "--offline",
+        "--no-daemon",
+        "-Dandroid.builder.sdkDownload=false",
+        "-Pkotlin.compiler.execution.strategy=in-process",
+        "-PrcOpenAiRuntimeBundle=/mnt/downloads/dev/ai/control/.tmp/control-rd-834ad/build.XBw2BS/openai",
+        "-PrcCloudflareRuntimeBundle=/mnt/downloads/dev/ai/control/.tmp/control-rd-834ad/build.XBw2BS/cloudflare",
+        ":app:lintRelease",
+        ":app:assembleRelease"
+      ],
+      "cwd": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd",
+      "exit_code": 0,
+      "finished": "2026-11-24T20:31:29.411445+00:00",
+      "library_commit": "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+      "log": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/release-build-e4c20fb-20261124/logs/release.log",
+      "log_sha256": "35da05981bf7bffa1c5b46e3ac9869b2c3600199f707048e2018dd24f424b417",
+      "name": "release",
+      "source_commit": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9",
+      "started": "2026-11-24T20:23:36.527002+00:00"
+    }
+  ],
+  "retained_jvm_reference": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/qa-build-e4c20fb-20261124-recovery1/retained-jvm-results.json",
+  "root_runtime_gate_sha256": "049bec83ad6f1f56c0b2aef71a7799e367dd5418bd59b92dabc61f51bfea730e",
+  "runtime_bundles": {
+    "cloudflare": {
+      "directory": "/mnt/downloads/dev/ai/control/.tmp/control-rd-834ad/build.XBw2BS/cloudflare",
+      "file": "cloudflared",
+      "sha256": "be226f356c308a3e66511650185cdc4008e92a81227d7c787a31cec062f29a02"
+    },
+    "openai": {
+      "directory": "/mnt/downloads/dev/ai/control/.tmp/control-rd-834ad/build.XBw2BS/openai",
+      "file": "tunnel-client-runtime",
+      "sha256": "5f1d01a0ee50afd17608bef2a844f4bd6ff3eecf727c38994523a7c21e1cc9d1"
+    }
+  },
+  "source_after_sha256": "b3f6d47212e9adb8b6800fac11b518a4c5d894408ad6e9a033a7dce2ee7394a4",
+  "source_before_sha256": "b3f6d47212e9adb8b6800fac11b518a4c5d894408ad6e9a033a7dce2ee7394a4",
+  "source_commit": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9",
+  "source_files": 1646,
+  "source_pin_sha256": "c3592ad24bb6254470bec30307c339e4717ab0173b237a1e77198a7b5f1115ba",
+  "source_unchanged": true,
+  "started": "2026-11-24T20:23:30.071047+00:00",
+  "toolchains_sha256": "77c7cda7fcc2639d1388fb591af7afb5aeaf39b733bfbb22d51aa717e6a8b82c",
+  "unsigned_apk": {
+    "bytes": 34471668,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/app/build/outputs/apk/release/app-release-unsigned.apk",
+    "sha256": "5dd1f880404d60919e604a611efd2f01efcd877913f45e8026e3aab16e8df7a1",
+    "stable": true
+  }
+}
