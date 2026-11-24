@@ -1,0 +1,29 @@
+{
+  "bytes": 832289,
+  "host_wall_ns": 1795556383451901522,
+  "install_profile": {
+    "audit_sha256": "97358ada7fdb739c7de2c258e9f026de4fda8a21c7c642e15e482ee64f852bce",
+    "audited_test_only": false,
+    "engine_sha256": "f6f85f45fe94c493c2634990c8f60b4331051532acd99c1421e4c8607eb542e6",
+    "observer_bytes": 832289,
+    "observer_package": "app.smallthingz.control.uiqa.cloud.test",
+    "observer_sha256": "2fc8d4c993514f9ad04879a3e6c22752b85c75997812d1c027c0d99a726ce3a1",
+    "runner": "dev.aicore.app.phone.qa.ControlPrivateDisplayRunner",
+    "schema": "control-usb-private-observer-profile-v1",
+    "target_package": "app.smallthingz.control.uiqa.cloud",
+    "target_sha256": "f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e",
+    "target_uid": 11519
+  },
+  "library_revision": "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+  "limits": {
+    "physical_qualification": "pending; no private instrumentation, UI launch or normal-resume acceptance",
+    "private_app_data": "inaccessible; not read, preserved, or migration-qualified by this helper",
+    "production_sample": "shell-readable package/APK, AM process records and service metadata; point samples, not continuous isolation or kernel process-birth proof"
+  },
+  "operation": "install",
+  "outcome": "not_dispatched",
+  "retry_allowed": false,
+  "serial": "MZONCYTO5DW8Y9S8",
+  "sha256": "2fc8d4c993514f9ad04879a3e6c22752b85c75997812d1c027c0d99a726ce3a1",
+  "source_revision": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9"
+}

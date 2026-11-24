@@ -1,0 +1,316 @@
+{
+  "schema": "control-private-observer-install-archive-manifest-v1",
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 3461,
+      "sha256": "e8193fe0d6860cb92dadbba285832ad5eeb66a4f40c48750aa1a5f55f73db9d3",
+      "provenance": "archive-derived report; limitations stated within"
+    },
+    {
+      "path": "host-transfer.json",
+      "bytes": 7478,
+      "sha256": "5ceae6e6b8d6b8f2121f4d82c2830a6b0a8e072c78fa1393730cd05d02bb0073",
+      "provenance": "archive-derived report; limitations stated within"
+    },
+    {
+      "path": "operator-report.json",
+      "bytes": 595,
+      "sha256": "7b8e43dbe5fd67089a8aa9e86379be9647ad0dd7673c456ddc08a9598794dab8",
+      "provenance": "archive-derived report; limitations stated within"
+    },
+    {
+      "path": "receipts/check.after.json",
+      "bytes": 3184,
+      "sha256": "2d85c36fc7bc148200e5a03cedf3374e10af878cdd59575770747ac2ec63471c",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/private-observer-install-01/check.after.json",
+      "provenance": "original bytes from successful DC host-only read; independently compared to host SHA-256"
+    },
+    {
+      "path": "receipts/check.before.json",
+      "bytes": 3184,
+      "sha256": "044aa3b73720fc96caf7d1a0492c62d59f3836197950df4f3f879e97942d587d",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/private-observer-install-01/check.before.json",
+      "provenance": "original bytes from successful DC host-only read; independently compared to host SHA-256"
+    },
+    {
+      "path": "receipts/check.final.json",
+      "bytes": 2027,
+      "sha256": "6bbc6aeeb76daadfdf776bf5face86ce084ed117c397cec7a708eceab175ff8f",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/private-observer-install-01/check.final.json",
+      "provenance": "original bytes from successful DC host-only read; independently compared to host SHA-256"
+    },
+    {
+      "path": "receipts/check.profile-instrumentation-01.json",
+      "bytes": 791,
+      "sha256": "553b9fd73679209796a2f04029d19942328f7327ccda30682ea30b2113eb6052",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/private-observer-install-01/check.profile-instrumentation-01.json",
+      "provenance": "original bytes from successful DC host-only read; independently compared to host SHA-256"
+    },
+    {
+      "path": "receipts/check.profile-instrumentation-02.json",
+      "bytes": 791,
+      "sha256": "553b9fd73679209796a2f04029d19942328f7327ccda30682ea30b2113eb6052",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/private-observer-install-01/check.profile-instrumentation-02.json",
+      "provenance": "original bytes from successful DC host-only read; independently compared to host SHA-256"
+    },
+    {
+      "path": "receipts/check.profile-target-01.json",
+      "bytes": 1115,
+      "sha256": "72fd951d330e1a3bfd0362996826f5b85f19c576638404b3a19920c261791547",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/private-observer-install-01/check.profile-target-01.json",
+      "provenance": "original bytes from successful DC host-only read; independently compared to host SHA-256"
+    },
+    {
+      "path": "receipts/check.profile-target-02.json",
+      "bytes": 1115,
+      "sha256": "72fd951d330e1a3bfd0362996826f5b85f19c576638404b3a19920c261791547",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/private-observer-install-01/check.profile-target-02.json",
+      "provenance": "original bytes from successful DC host-only read; independently compared to host SHA-256"
+    },
+    {
+      "path": "receipts/check.start.json",
+      "bytes": 1502,
+      "sha256": "04ae4e1837ab0e4805e5124706cdd75deb77f2244406eb024d357b9c1fd8f5df",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/private-observer-install-01/check.start.json",
+      "provenance": "original bytes from successful DC host-only read; independently compared to host SHA-256"
+    },
+    {
+      "path": "receipts/install-pm.result.json",
+      "bytes": 972,
+      "sha256": "d1f6f62c03f3c94efd83aca93b23a663c868a9a50cca45517d2874d6476fbd0a",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/private-observer-install-01/install-pm.result.json",
+      "provenance": "original bytes from successful DC host-only read; independently compared to host SHA-256"
+    },
+    {
+      "path": "receipts/install-pm.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/private-observer-install-01/install-pm.stderr",
+      "provenance": "original bytes from successful DC host-only read; independently compared to host SHA-256"
+    },
+    {
+      "path": "receipts/install-pm.stdout",
+      "bytes": 8,
+      "sha256": "7fc0023a6402c7bd7abd98bb3e580968de4833eed07d88d1cc8d70819d69c7a0",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/private-observer-install-01/install-pm.stdout",
+      "provenance": "original bytes from successful DC host-only read; independently compared to host SHA-256"
+    },
+    {
+      "path": "receipts/install-pm.unknown.json",
+      "bytes": 1112,
+      "sha256": "05453d3f57069e2d219106fe5df66b65a1ae7b6be6b882ad1ebe4b478e16e85b",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/private-observer-install-01/install-pm.unknown.json",
+      "provenance": "original bytes from successful DC host-only read; independently compared to host SHA-256"
+    },
+    {
+      "path": "receipts/install.admission.json",
+      "bytes": 1212,
+      "sha256": "58b4560f1e91498f75cf31f52f8e2f7599fb2f5bed0250dfd1ca5abdbd4c1110",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/private-observer-install-01/install.admission.json",
+      "provenance": "original bytes from successful DC host-only read; independently compared to host SHA-256"
+    },
+    {
+      "path": "receipts/install.after.json",
+      "bytes": 3586,
+      "sha256": "e439e5270629146249d72abc51180f76a9aec69e49a0b7f96ed4b07449b08383",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/private-observer-install-01/install.after.json",
+      "provenance": "original bytes from successful DC host-only read; independently compared to host SHA-256"
+    },
+    {
+      "path": "receipts/install.before.json",
+      "bytes": 3184,
+      "sha256": "90f744b11d9a6405de167e7e17394d0a3f16021c742e7d02c3e03875993dbfbd",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/private-observer-install-01/install.before.json",
+      "provenance": "original bytes from successful DC host-only read; independently compared to host SHA-256"
+    },
+    {
+      "path": "receipts/install.final.json",
+      "bytes": 2186,
+      "sha256": "4d8886fa39a2a93291b9fe201799b68a03df949145314e941574a68524492ee9",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/private-observer-install-01/install.final.json",
+      "provenance": "original bytes from successful DC host-only read; independently compared to host SHA-256"
+    },
+    {
+      "path": "receipts/install.profile-instrumentation-01.json",
+      "bytes": 791,
+      "sha256": "553b9fd73679209796a2f04029d19942328f7327ccda30682ea30b2113eb6052",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/private-observer-install-01/install.profile-instrumentation-01.json",
+      "provenance": "original bytes from successful DC host-only read; independently compared to host SHA-256"
+    },
+    {
+      "path": "receipts/install.profile-instrumentation-03.json",
+      "bytes": 1189,
+      "sha256": "e5292435317ccaba576825509164e213278c8f9ced0a4edd1bfb7e2b1f9f3e30",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/private-observer-install-01/install.profile-instrumentation-03.json",
+      "provenance": "original bytes from successful DC host-only read; independently compared to host SHA-256"
+    },
+    {
+      "path": "receipts/install.profile-target-01.json",
+      "bytes": 1115,
+      "sha256": "72fd951d330e1a3bfd0362996826f5b85f19c576638404b3a19920c261791547",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/private-observer-install-01/install.profile-target-01.json",
+      "provenance": "original bytes from successful DC host-only read; independently compared to host SHA-256"
+    },
+    {
+      "path": "receipts/install.profile-target-02.json",
+      "bytes": 1121,
+      "sha256": "ad8094c542f0c57b05f9c12fd8f805d4922b96b6b9fa9e1bcab5b69917139b44",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/private-observer-install-01/install.profile-target-02.json",
+      "provenance": "original bytes from successful DC host-only read; independently compared to host SHA-256"
+    },
+    {
+      "path": "receipts/install.profile-target-03.json",
+      "bytes": 1115,
+      "sha256": "72fd951d330e1a3bfd0362996826f5b85f19c576638404b3a19920c261791547",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/private-observer-install-01/install.profile-target-03.json",
+      "provenance": "original bytes from successful DC host-only read; independently compared to host SHA-256"
+    },
+    {
+      "path": "receipts/install.qa-identity.json",
+      "bytes": 1043,
+      "sha256": "e35259538422655ace62c8b02c0eeca0dc99f01e41fcd00c3a45682c108412d9",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/private-observer-install-01/install.qa-identity.json",
+      "provenance": "original bytes from successful DC host-only read; independently compared to host SHA-256"
+    },
+    {
+      "path": "receipts/install.start.json",
+      "bytes": 1504,
+      "sha256": "114d69d00b6fbdc599e4b2e24afee878c687d9ccb1b0e10147ee1a16a7988ece",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/private-observer-install-01/install.start.json",
+      "provenance": "original bytes from successful DC host-only read; independently compared to host SHA-256"
+    },
+    {
+      "path": "receipts/stage-chmod.result.json",
+      "bytes": 972,
+      "sha256": "095de69bde52bcf583d0595cff24ac23bc7c8cabae1d42fde620114c865b5650",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/private-observer-install-01/stage-chmod.result.json",
+      "provenance": "original bytes from successful DC host-only read; independently compared to host SHA-256"
+    },
+    {
+      "path": "receipts/stage-chmod.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/private-observer-install-01/stage-chmod.stderr",
+      "provenance": "original bytes from successful DC host-only read; independently compared to host SHA-256"
+    },
+    {
+      "path": "receipts/stage-chmod.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/private-observer-install-01/stage-chmod.stdout",
+      "provenance": "original bytes from successful DC host-only read; independently compared to host SHA-256"
+    },
+    {
+      "path": "receipts/stage-chmod.unknown.json",
+      "bytes": 1078,
+      "sha256": "0c0bb4c1826fdc4941337a0e1d1365c7e8f3ce45bb14d8fffe9520625c7eb94d",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/private-observer-install-01/stage-chmod.unknown.json",
+      "provenance": "original bytes from successful DC host-only read; independently compared to host SHA-256"
+    },
+    {
+      "path": "receipts/stage-mkdir.result.json",
+      "bytes": 972,
+      "sha256": "095de69bde52bcf583d0595cff24ac23bc7c8cabae1d42fde620114c865b5650",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/private-observer-install-01/stage-mkdir.result.json",
+      "provenance": "original bytes from successful DC host-only read; independently compared to host SHA-256"
+    },
+    {
+      "path": "receipts/stage-mkdir.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/private-observer-install-01/stage-mkdir.stderr",
+      "provenance": "original bytes from successful DC host-only read; independently compared to host SHA-256"
+    },
+    {
+      "path": "receipts/stage-mkdir.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/private-observer-install-01/stage-mkdir.stdout",
+      "provenance": "original bytes from successful DC host-only read; independently compared to host SHA-256"
+    },
+    {
+      "path": "receipts/stage-mkdir.unknown.json",
+      "bytes": 1054,
+      "sha256": "2bb9e3d26c2715299aeadba9aa881820934036ed4b274db3a954c42e32fd83d1",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/private-observer-install-01/stage-mkdir.unknown.json",
+      "provenance": "original bytes from successful DC host-only read; independently compared to host SHA-256"
+    },
+    {
+      "path": "receipts/stage-send.result.json",
+      "bytes": 852,
+      "sha256": "5bbc4c61209d9266ac0b98a53838b489bbfd59c0c6f79aac38c5645ca0316701",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/private-observer-install-01/stage-send.result.json",
+      "provenance": "original bytes from successful DC host-only read; independently compared to host SHA-256"
+    },
+    {
+      "path": "receipts/stage-send.unknown.json",
+      "bytes": 1012,
+      "sha256": "b464f0b0883f80704920023722342305ee33b7a2f7f3ec60eb7945097196d39b",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/private-observer-install-01/stage-send.unknown.json",
+      "provenance": "original bytes from successful DC host-only read; independently compared to host SHA-256"
+    },
+    {
+      "path": "receipts/stage.after.json",
+      "bytes": 3184,
+      "sha256": "9b2e6d80375fd91314a42ed685802882e6850203cfb8b3e4995812c4c71908c0",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/private-observer-install-01/stage.after.json",
+      "provenance": "original bytes from successful DC host-only read; independently compared to host SHA-256"
+    },
+    {
+      "path": "receipts/stage.before.json",
+      "bytes": 3184,
+      "sha256": "07d05fe4cbfc4933e7edaf0165c3327c90b0efbbe270ec636cbf38423fd42395",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/private-observer-install-01/stage.before.json",
+      "provenance": "original bytes from successful DC host-only read; independently compared to host SHA-256"
+    },
+    {
+      "path": "receipts/stage.final.json",
+      "bytes": 2073,
+      "sha256": "b994d6c242234fd093dedb65aeceaaa9b4dccd68f807fe61e6a2b135871d0b48",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/private-observer-install-01/stage.final.json",
+      "provenance": "original bytes from successful DC host-only read; independently compared to host SHA-256"
+    },
+    {
+      "path": "receipts/stage.profile-instrumentation-01.json",
+      "bytes": 791,
+      "sha256": "553b9fd73679209796a2f04029d19942328f7327ccda30682ea30b2113eb6052",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/private-observer-install-01/stage.profile-instrumentation-01.json",
+      "provenance": "original bytes from successful DC host-only read; independently compared to host SHA-256"
+    },
+    {
+      "path": "receipts/stage.profile-instrumentation-02.json",
+      "bytes": 791,
+      "sha256": "553b9fd73679209796a2f04029d19942328f7327ccda30682ea30b2113eb6052",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/private-observer-install-01/stage.profile-instrumentation-02.json",
+      "provenance": "original bytes from successful DC host-only read; independently compared to host SHA-256"
+    },
+    {
+      "path": "receipts/stage.profile-target-01.json",
+      "bytes": 1115,
+      "sha256": "72fd951d330e1a3bfd0362996826f5b85f19c576638404b3a19920c261791547",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/private-observer-install-01/stage.profile-target-01.json",
+      "provenance": "original bytes from successful DC host-only read; independently compared to host SHA-256"
+    },
+    {
+      "path": "receipts/stage.profile-target-02.json",
+      "bytes": 1115,
+      "sha256": "72fd951d330e1a3bfd0362996826f5b85f19c576638404b3a19920c261791547",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/private-observer-install-01/stage.profile-target-02.json",
+      "provenance": "original bytes from successful DC host-only read; independently compared to host SHA-256"
+    },
+    {
+      "path": "receipts/stage.start.json",
+      "bytes": 1502,
+      "sha256": "a6af172de7c412641ed9711bdc4060c35324227ca46656bc79a6888fd7b8680d",
+      "source": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/private-observer-install-01/stage.start.json",
+      "provenance": "original bytes from successful DC host-only read; independently compared to host SHA-256"
+    },
+    {
+      "path": "verification.json",
+      "bytes": 3882,
+      "sha256": "1d5a344f549a96f84afe9b3960794a5af6c990bd0040c82fdeb5cd50422fcb76",
+      "provenance": "archive-derived report; limitations stated within"
+    }
+  ]
+}
