@@ -78,6 +78,60 @@ class SafetyTests(unittest.TestCase):
         self.assertFalse(f.path.exists())
         self.assertTrue(self.parent.exists())
 
+    def test_consumed_retained_cursor_cannot_hide_new_stages_or_cleanup_entries(self):
+        f = qa.Fixture(self.parent)
+        f.put("baseline.first", b"owned")
+        real_listdir = os.listdir
+        scans = []
+
+        def consuming_listdir(fd):
+            # Model the observed Android failure: retained-fd scans do not rewind a
+            # consumed cursor. Use the real kernel offset so dup(self.fd) also fails.
+            scans.append(fd)
+            if os.lseek(fd, 0, os.SEEK_CUR) != 0:
+                return []
+            names = real_listdir(fd)
+            os.lseek(fd, 1, os.SEEK_SET)
+            return names
+
+        with mock.patch.object(qa.os, "listdir", side_effect=consuming_listdir):
+            try:
+                # Positive control: this reproduces the old zero-entry scan despite a file.
+                self.assertEqual(["baseline.first"], os.listdir(f.fd))
+                self.assertEqual([], os.listdir(f.fd))
+                self.assertEqual(["baseline.first"], f.entries())
+                self.assertEqual([], f.stages())
+                stage = ".rc-file-0123456789abcdef"
+                fd = os.open(stage, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600, dir_fd=f.fd)
+                os.close(fd)
+                self.assertEqual([stage], f.stages())
+                self.assertEqual([stage], f.stages())
+                f.put("candidate.later", b"added after earlier scans")
+                self.assertEqual({"baseline.first", "candidate.later", stage}, set(f.entries()))
+                self.assertEqual(1, os.lseek(f.fd, 0, os.SEEK_CUR))
+            finally:
+                receipt = f.cleanup()
+        self.assertEqual("ok", receipt["status"], receipt)
+        self.assertEqual(3, receipt["unlinked_entries"])
+        self.assertFalse(f.path.exists())
+        self.assertTrue(all(fd != f.fd for fd in scans[2:]))
+
+    def test_failed_fresh_enumeration_closes_scan_fd_and_keeps_anchor_open(self):
+        with self.fixture() as f:
+            f.put("candidate.file", b"owned")
+            scan_fds = []
+            def fail(fd):
+                scan_fds.append(fd)
+                raise OSError(5, "synthetic enumeration failure")
+            with mock.patch.object(qa.os, "listdir", side_effect=fail):
+                with self.assertRaises(OSError):
+                    f.entries()
+            self.assertNotEqual(f.fd, scan_fds[0])
+            with self.assertRaises(OSError):
+                os.fstat(scan_fds[0])
+            self.assertEqual(f.identity.st_ino, os.fstat(f.fd).st_ino)
+            self.assertEqual(["candidate.file"], f.entries())
+
     def test_cleanup_keeps_replacement_directory_and_uses_pinned_original(self):
         f = qa.Fixture(self.parent)
         f.put("candidate.file", b"owned")

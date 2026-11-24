@@ -186,7 +186,12 @@ exit 2 means incomplete/skipped qualification. `performance_verdict` is always
 Normal completion, exceptions, timeouts and handled SIGINT/SIGTERM reap the owned
 child and close its pipes/socket before cleanup. Fixture cleanup uses retained
 directory descriptors, unlinks flat entries without following symlinks, and
-verifies directory identity before removing the mkdtemp name. It does not recurse,
+verifies directory identity before removing the mkdtemp name. Every enumeration
+opens a fresh `.` descriptor relative to the retained fixture descriptor and
+checks its identity before scanning. This gives stage detection, upload-readiness
+inspection and cleanup independent directory cursors; duplicating the retained
+descriptor would still share its cursor. No enumeration reopens the fixture by
+its replaceable absolute path. Cleanup does not recurse,
 delete the supplied parent, glob external paths, or remove a replacement
 directory. An unexpected subdirectory or identity change is a reported cleanup
 failure. The random fixture basename is retained in the report for operator
@@ -207,3 +212,166 @@ needed. They do not establish Android execution, installed-baseline compatibilit
 Downloads behavior, thermal parity or candidate performance. Root separately
 reported 168 native tests across nine suites with zero failures/ignored tests;
 that report is not counted as execution evidence from this sidecar.
+
+### Initial Android findings and enumeration correction
+
+Root reported the initial POSIX run as 530 passing samples, zero failures/skips,
+with 18 entries cleaned. The initial Downloads run reported 522 passes, two
+failures and six symlink skips (ENOSYS/38); all benchmark operations passed.
+`O_TMPFILE` was unsupported (EOPNOTSUPP/95). Cleanup reported zero unlinks and
+ENOTEMPTY/39, while a fresh descriptor subsequently enumerated 16 expected
+regular fixture files and no visible canonical stage file. The retained-fd
+enumeration could therefore hide both files to clean and staging artifacts.
+The fresh-descriptor correction addresses that harness observation. Its host
+regression models a consumed kernel directory offset, verifies repeated scans
+discover later-created files/stages, and demonstrates that `dup` would not fix it.
+It is not an Android FUSE implementation or a device rerun.
+
+The two initial Downloads failures are preserved: both helpers' functional
+`guarded_replace` returned `changed`. The actual readback hash was the original
+`7b4f89f575f141a98329d8b4a9ae15e15411aa5de6a062f93dda843182d74377`, rather than
+the requested replacement
+`4c812ab5006d49719e3305d86e5d5523fe8026a4c522b7ec6777997daaf5d178`.
+Observed mode 432 (0660), UID 10292 and GID 1023 were preserved. This was not a
+`metadata_preserved` assertion mismatch. The chmod probe, subsequent guarded
+request and all assertions remain unchanged; no retry, delay or cache-warming
+operation is inserted to turn the failure into a pass.
+
+`read_file` and `commit_replacement` can return `changed` for source metadata
+instability; `mutate` can return it for a hash mismatch and named-stage validation
+can return it for an identity mismatch. The helper's stability comparison uses
+device/inode/length/mtime/ctime, not permission mode or UID/GID. A delayed FUSE
+metadata/cache effect after chmod is a hypothesis, not an established cause;
+the current result cannot identify the failing guard. Root owns further
+fixture-scoped device diagnosis and reruns. Preserve the original raw reports;
+the enumeration correction does not reclassify any failure or establish product
+acceptance. Historical host receipts describe their recorded script hash, not
+the corrected script unless separately rerun and recorded.
+
+### Root-only owned-fixture diagnostic recipe
+
+This is a separate, fixed diagnostic, not an extra benchmark or a relaxed test.
+Run it from the sidecar directory with the same two verified helper paths/hashes
+and an approved backing-store parent. It creates a **new** owned fixture; it does
+not revisit the failed fixture root already reconciled. Repeat separately on
+POSIX if a control is needed. No sleeps or retries are used.
+
+Four independent files per helper compare: plain replacement; chmod followed by
+the original retained-descriptor scan; chmod followed by a fresh-descriptor scan;
+and chmod followed by a native read. The latter two deliberately test observer
+effects and must not be used to erase the original failure. A fifth independent
+file supplies a descriptor-only witness: fstat before/after reading, then a fresh
+open/fstat/read, retaining exact byte hashes and the fields in Rust's
+`same_metadata` comparison. This is ten helper requests total, not a rerun of the
+530-sample workload. Root may save the resulting JSON beside the initial evidence.
+
+```sh
+python3 -B - "$baseline_helper" "$baseline_sha256" \
+  "$candidate_helper" "$candidate_sha256" "$approved_parent" <<'PY'
+import json, os, signal, sys
+import qualify as q
+
+old = "alpha α\nunique-marker\nomega\n".encode()
+new = "start\nunique-marker\nend שלום\n".encode()
+report = {"scope": "owned_chmod_diagnostic_not_qualification", "uid": os.getuid(),
+          "old_sha256": q.sha(old), "new_sha256": q.sha(new), "cases": [], "witnesses": [], "failures": []}
+helpers, fixture = {}, None
+def interrupted(signum, frame):
+    raise KeyboardInterrupt()
+handlers = {s: signal.signal(s, interrupted) for s in (signal.SIGINT, signal.SIGTERM)}
+def snapshot(fd):
+    st = os.fstat(fd)
+    return {k: getattr(st, k) for k in ("st_dev", "st_ino", "st_size", "st_mtime_ns", "st_ctime_ns",
+                                       "st_mode", "st_uid", "st_gid")}
+def digest_fd(fd):
+    data = bytearray()
+    while len(data) <= q.MIB:
+        chunk = os.read(fd, min(65536, q.MIB + 1 - len(data)))
+        if not chunk:
+            return q.sha(data)
+        data.extend(chunk)
+    raise q.CheckError("diagnostic_file_size")
+def native(role, request):
+    sample, reply = q.invoke(helpers[role], request, fixture, 15)
+    reply = reply if isinstance(reply, dict) else {}
+    digest = reply.get("sha256")
+    sample["returned_sha256"] = digest if isinstance(digest, str) and q.re.fullmatch(r"[0-9a-f]{64}", digest) else None
+    text = reply.get("text")
+    sample["returned_text_sha256"] = q.sha(text.encode()) if isinstance(text, str) else None
+    sample["uid_matches"] = type(reply.get("uid")) is int and reply["uid"] == os.getuid()
+    return sample
+try:
+    q.require(os.getuid() == os.geteuid(), "mixed_uid")
+    for role, path, digest in (("baseline", sys.argv[1], sys.argv[2]), ("candidate", sys.argv[3], sys.argv[4])):
+        helpers[role] = q.PinnedHelper(path, digest)
+    report["helpers"] = {r: h.metadata() for r, h in helpers.items()}
+    fixture = q.Fixture(sys.argv[5])  # Both hashes matched before this first mutation.
+    report["fixture_basename"] = fixture.path.name
+    for role in helpers:
+        for treatment in ("plain", "chmod-retained", "chmod-fresh", "chmod-native-read"):
+            name = role + ".diag-" + treatment
+            fixture.put(name, old)
+            case = {"role": role, "treatment": treatment}
+            report["cases"].append(case)
+            # Prime the retained cursor before chmod, without reading this file's contents.
+            os.listdir(fixture.fd)
+            if treatment != "plain":
+                fixture.chmod(name, 0o640)
+            case["metadata_after_setup"] = fixture.metadata(name)
+            if treatment == "chmod-retained":
+                case["scanned_entries"] = len(os.listdir(fixture.fd))
+            elif treatment == "chmod-fresh":
+                case["scanned_entries"] = len(fixture.entries())
+            path = str(fixture.file(name))
+            if treatment == "chmod-native-read":
+                case["native_read"] = native(role, {"op": "read", "path": path})
+            case["native_write"] = native(role, {"op": "write", "path": path,
+                "text": new.decode(), "expected_sha256": q.sha(old)})
+            case["disk_sha256_after_write"] = q.sha(fixture.get(name))
+            case["metadata_after_write"] = fixture.metadata(name)
+        name = role + ".diag-stat-witness"
+        fixture.put(name, old)
+        fixture.chmod(name, 0o640)
+        witness = {"role": role, "path_metadata_after_chmod": fixture.metadata(name)}
+        report["witnesses"].append(witness)
+        flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC
+        fd = os.open(name, flags, dir_fd=fixture.fd)
+        try:
+            witness["before_read"] = snapshot(fd)
+            witness["read_sha256"] = digest_fd(fd)
+            witness["after_read"] = snapshot(fd)
+            fresh = os.open(name, flags, dir_fd=fixture.fd)
+            try:
+                witness["fresh_before_read"] = snapshot(fresh)
+                witness["fresh_read_sha256"] = digest_fd(fresh)
+                witness["fresh_after_read"] = snapshot(fresh)
+                witness["retained_after_fresh_read"] = snapshot(fd)
+            finally:
+                os.close(fresh)
+        finally:
+            os.close(fd)
+except BaseException as exc:
+    report["failures"].append({"code": str(exc) if isinstance(exc, q.CheckError) else type(exc).__name__, **q.issue(exc)})
+finally:
+    for sig in handlers:
+        signal.signal(sig, signal.SIG_IGN)
+    if fixture is not None:
+        report["cleanup"] = fixture.cleanup()
+    for helper in helpers.values():
+        helper.close()
+    for sig, handler in handlers.items():
+        signal.signal(sig, handler)
+    print(json.dumps(report, sort_keys=True, indent=2))
+PY
+```
+
+Interpretation is deliberately narrow. If both witness reads hash to the
+original bytes while one of device/inode/size/mtime/ctime changes, the witness
+demonstrates a metadata guard discrepancy without a byte change. Matching
+mode/UID/GID alone cannot establish stability. If only the fresh-scan or native-read
+treatments succeed, that supports a cache/observer effect but does not identify
+which native guard rejected the original request. If the witness is stable while
+the actual write still returns `changed`, its cause remains unresolved: root needs
+the actual helper's fixture-scoped metadata/syscall evidence around `read_file`,
+named-stage identity validation and `commit_replacement`, rather than relaxing
+the guard or counting a warmed/retried write as the original case passing.

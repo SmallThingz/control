@@ -177,8 +177,23 @@ class Fixture:
         finally:
             os.close(fd)
 
+    def entries(self):
+        # A retained/duplicated directory descriptor can share a consumed readdir cursor.
+        # Android Downloads returned an empty retained-fd scan while a fresh open saw the
+        # owned files. Open '.' relative to the pinned fixture, not its replaceable path,
+        # for an independent cursor on every stage/readiness/cleanup scan. dup() is not enough.
+        fd = os.open(".", os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC,
+                     dir_fd=self.fd)
+        try:
+            current = os.fstat(fd)
+            require((current.st_dev, current.st_ino) == (self.identity.st_dev, self.identity.st_ino),
+                    "enumeration_identity_changed")
+            return os.listdir(fd)
+        finally:
+            os.close(fd)
+
     def stages(self):
-        return [n for n in os.listdir(self.fd) if re.fullmatch(r"\.rc-file-[0-9a-f]{16}", n)]
+        return [n for n in self.entries() if re.fullmatch(r"\.rc-file-[0-9a-f]{16}", n)]
 
     def backend(self):
         result = {"directory_mode": stat.S_IMODE(self.identity.st_mode),
@@ -195,7 +210,7 @@ class Fixture:
         errors = []
         removed = 0
         try:
-            for name in os.listdir(self.fd):
+            for name in self.entries():
                 # Unlink the entry itself, including a symlink; never descend into directories.
                 try:
                     info = os.stat(name, dir_fd=self.fd, follow_symlinks=False)
