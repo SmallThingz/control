@@ -9,36 +9,52 @@ the device target. Only the coordinator operates the phone.
 
 ## Current integration
 
-Latest qualification update (the earlier entries below are chronological evidence):
+Current 52e app artifacts and bounded CM results:
 
+- The integrated 52e app build succeeds with **549 JVM tests in 81 suites**,
+  zero failures/errors/skips, QA lint **0 errors / 151 warnings**, and a release
+  vital-lint report with no issues. All 434 recorded app inputs match build-start
+  `f446ea5` and runtime-equivalent `29f581c`; both private/physical test APKs have
+  frozen 19-file manifests at `29f581c`. [Exact 52e app evidence](qa/20261124-control-app/52e-integrated-candidate/README.md)
+  preserves source captures, build logs, public signing receipts and audits.
+- Signed QA `34dd5021…`, private test `af45caff…`, physical test `ec7b9b20…`
+  and production candidate `82881e0e…` have independently verified hashes and
+  signatures. App packaging audits pass. Both symbolic app/test ABI checks have
+  zero missing symbols, with **five hidden framework methods unverified** each;
+  access, invocation kind, reflection and execution remain outside their scope.
+  The production candidate is **not installed**.
+- **Normal resume passes one actual CM test**, with 26 sequenced phases, four
+  owned Activities and display 274 released. This explicit post-onboarding
+  fixture covers draft retention across Activity recreation, Undo, preference
+  persistence/restoration across Activity relaunches. It does not rerun the full
+  fresh-onboarding sequence or prove process-death recovery. Its metadata reports
+  an external primary request: primary isolation remains **not established**.
+- Inactive a39-to-52e QA replacement preserves UID 10709 and the observed
+  onboarding file's hash/UID. Production identity, process and listener point
+  samples match. The comparison passes but explicitly leaves
+  `runtime_recovery_established=false`. The initial collector failure remains
+  archived; environment fix `b4edea0` passes 17 synthetic host tests.
+- Three offline preflights were **not admitted** because the primary IME was
+  shown; no offline instrumentation ran. Recovered attempt captures and the
+  attempt-3 gate rejection are preserved as admission dispositions, not failed
+  app tests. Network-flow terminal evidence, physical IME/accessibility, paired
+  performance and active update/recovery qualification remain pending.
+- Library 52e's 561 JVM and 74 CM component passes remain [separate component evidence](qa/20261124-cloud-probe/52E_DEVICE_EVIDENCE.md).
+  Prior a39 failures are retained below and in their archive. Production is
+  unchanged; no whole-task council ballot or production acceptance is implied.
 
-Newest checkpoint (supersedes the preceding build/startup status below):
+Preceding app checkpoint (historical):
 
-- Control `d966090` pins published library `52e6d4f`, a faithful merge of owner
-  main `1de3e27` with qualified a39 plus an arbitrary-child retention ink repair.
-  The attached regression checks ancestor page paint above an opaque group and
-  local group paint. The immutable library now passes **561 JVM tests** and
-  **all 74 CM component tests**, including that regression and both browser fixes.
-  [Exact 52e evidence](qa/20261124-cloud-probe/52E_DEVICE_EVIDENCE.md) preserves
-  complete phases, shared-load/IME attribution limits and cleanup.
-- The integrated a39 app passes **549 JVM tests**, QA lint **0 errors / 151
-  warnings**, signed QA/production audits and symbolic shared-ABI checks within
-  their documented limits.
-  Its **actual app startup smoke passes**. [Exact evidence](qa/20261124-control-app/a39-integrated-candidate/README.md)
-  includes signed hashes, source equivalence, full streams and previous failures.
-- The normal app flow passed onboarding, Undo and Back discard, then its test
-  runner rejected a framework-preserved attached window during Activity recreation.
-  The harness repair and remaining persistence assertions are pending. Physical
-  IME smoke lost foreground focus before Settings click; owned cleanup passed,
-  but no keyboard proof was obtained. These are recorded failures, not passes.
-- Test runner packaging `15feff4` now selects exactly one private or physical
-  instrumentation entry through Gradle. A bounded performance collector exists;
-  its actual workload wiring and paired device measurements remain in progress.
-- Owner message `22239` confirms the retention defect and adopts its narrow
-  production repair; it also accepts that a39 addresses both browser objections.
-  Reverb work continues. The CM terminal gap was handed over in `22245`.
-  Normal flows, real IME/accessibility, paired performance, update/recovery and
-  the final common-evidence council ballot remain open. Production is unchanged.
+- The [integrated a39 archive](qa/20261124-control-app/a39-integrated-candidate/README.md)
+  retains its 549 JVM passes, signed audits and actual startup pass. Its normal
+  run passed onboarding/Undo/Back discard, then failed at preserved-window
+  recreation; its physical IME run lost focus before Settings. Neither failure
+  becomes a full-flow or keyboard pass through the narrower 52e resume result.
+- Control `d966090` integrated owner main `1de3e27` with a39 and the retention
+  repair. Owner message `22239` accepted that repair and both browser fixes;
+  `22245` handed over the CM terminal gap. Runner packaging `15feff4` supplied
+  separate private/physical entries. Those historical facts remain distinct
+  from the current artifact and runtime qualifications above.
 
 Previous checkpoint (historical):
 

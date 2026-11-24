@@ -1,0 +1,7 @@
+Command: python3 -B scripts/qa_recovery_test.py
+Exit: 0
+.................
+----------------------------------------------------------------------
+Ran 17 tests in 0.006s
+
+OK
