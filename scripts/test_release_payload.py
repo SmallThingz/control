@@ -59,6 +59,41 @@ class EmbeddedPythonPayloadTest(unittest.TestCase):
         self.assertEqual(libs, payload.CONTROL_LIBRARIES)
         self.assertIsNone(info)
 
+    def test_current_qualification_rejects_historical_payload(self):
+        entries = {name: ARM64_ELF for name in payload.CONTROL_LIBRARIES}
+        with ZipFile(BytesIO(archive_bytes(entries))) as archive:
+            with self.assertRaisesRegex(ValueError, "requires the embedded Python"):
+                payload.inspect_current_control_payload(archive)
+
+    def current(self, entries):
+        with ZipFile(BytesIO(archive_bytes(entries))) as archive:
+            with patch.object(payload, "SQLITE_SHA256", sha256(ARM64_ELF).hexdigest()), \
+                    patch.object(payload, "TUNNEL_BINARIES", {
+                        name: sha256(ARM64_ELF).hexdigest() for name in payload.TUNNEL_BINARIES}):
+                return payload.inspect_current_control_payload(archive)
+
+    def test_current_qualification_requires_both_pinned_connectors_and_notices(self):
+        entries = python_entries()
+        entries.update({name: b"public upstream notice" for name in payload.TUNNEL_NOTICES})
+        self.assertIsNotNone(self.current(entries)["embedded_python"])
+        for name in payload.TUNNEL_BINARIES:
+            with self.subTest(binary=name):
+                with self.assertRaisesRegex(ValueError, "packaging pin"):
+                    self.current(entries | {name: ARM64_ELF + b"changed"})
+        for name in payload.TUNNEL_NOTICES:
+            with self.subTest(notice=name):
+                with self.assertRaises((KeyError, ValueError)):
+                    self.current({key: value for key, value in entries.items() if key != name})
+                with self.assertRaisesRegex(ValueError, "Unexpected size"):
+                    self.current(entries | {name: b""})
+
+    def test_current_qualification_rejects_private_bootstrap_assets(self):
+        entries = python_entries()
+        for name in payload.CREDENTIAL_ASSETS:
+            with self.subTest(asset=name):
+                with self.assertRaisesRegex(ValueError, "bundled credential"):
+                    self.current(entries | {name: b"synthetic forbidden record"})
+
     def test_unknown_arm64_library_is_rejected(self):
         entries = python_entries()
         entries["lib/arm64-v8a/libunexpected.so"] = ARM64_ELF

@@ -29,6 +29,14 @@ SQLITE_EXTENSION = "_sqlite3.cpython-313-aarch64-linux-android.so"
 SQLITE_SHA256 = "962445ae677bb3ed18360dee871dbf23fcc094772acb1e7daeb4c0ad58704f65"
 # Digest of the Control-patched engine. See topics/PROVENANCE.md for the upstream pin.
 TOPICS_SHA256 = "f134aa175d0c1f2650544a70786ff28c0b07570a68d807cce2a27b23bd228c25"
+TUNNEL_BINARIES = {
+    ABI_DIR + "librc_openai_tunnel.so": "5f1d01a0ee50afd17608bef2a844f4bd6ff3eecf727c38994523a7c21e1cc9d1",
+    ABI_DIR + "librc_cloudflared.so": "be226f356c308a3e66511650185cdc4008e92a81227d7c787a31cec062f29a02",
+}
+TUNNEL_NOTICES = frozenset({
+    "assets/openai-tunnel-LICENSE.txt", "assets/openai-tunnel-NOTICE.txt",
+    "assets/cloudflared-LICENSE.txt", "assets/cloudflared-THIRD-PARTY-NOTICES.txt",
+})
 PYTHON_NOTICES = {
     "assets/licenses/chaquopy.txt": "345a9fdfeed355d37b18569ef277ba56eb0ab7c0b17a08a90163ce8d33d2b862",
     "assets/licenses/cpython.txt": "78b12c3a81360b357002334f0e70ea0e92eebf7a9b358805c03c48484945f3bb",
@@ -101,3 +109,24 @@ def inspect_control_native_payload(archive):
         "sqliteExtension": SQLITE_EXTENSION,
         "publicNotices": sorted(PYTHON_NOTICES),
     }
+
+
+def inspect_current_control_payload(archive):
+    """Qualify the current product without accepting the historical six-library shape."""
+    names = archive.namelist()
+    if len(names) != len(set(names)):
+        raise ValueError("APK contains duplicate entries")
+    if CREDENTIAL_ASSETS.intersection(names):
+        raise ValueError("APK contains a bundled credential asset and cannot be distributed")
+    _, python = inspect_control_native_payload(archive)
+    if python is None:
+        raise ValueError("Current Control requires the embedded Python/topics runtime")
+    for name, digest in TUNNEL_BINARIES.items():
+        if hashlib.sha256(_read_limited(archive, name, 64 * 1024 * 1024)).hexdigest() != digest:
+            raise ValueError(f"Bundled tunnel binary does not match its packaging pin: {name}")
+    notices = {
+        name: hashlib.sha256(_read_limited(archive, name, 2 * 1024 * 1024)).hexdigest()
+        for name in sorted(TUNNEL_NOTICES)
+    }
+    return {"embedded_python": python, "tunnel_binaries": dict(TUNNEL_BINARIES),
+            "tunnel_notices": notices}

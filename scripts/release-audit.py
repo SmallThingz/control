@@ -12,7 +12,7 @@ import subprocess
 import sys
 import zipfile
 
-from release_payload import require_credential_free_apk
+from release_payload import require_credential_free_apk, inspect_current_control_payload
 
 
 def sha256(path):
@@ -202,6 +202,9 @@ def main(argv=None):
     parser.add_argument("--require-profileable", action="store_true")
     parser.add_argument("--package")
     parser.add_argument("--version", default="0.1.0")
+    parser.add_argument("--minimum-version-code", type=int)
+    parser.add_argument("--current-control", action="store_true",
+                        help="Require current embedded Python/topics, both pinned tunnels and public notices")
     parser.add_argument("--mapping", type=Path)
     parser.add_argument("--expected-abi", action="append", default=[], metavar="APK=ABI[,ABI]", help="Bind every APK filename to its exact native ABI set")
     parser.add_argument("--relative-paths", action="store_true", help="Record artifact basenames beside the output report")
@@ -211,6 +214,13 @@ def main(argv=None):
         parser.error("--production requires --expected-certificate")
     try:
         rows = [audit(p.resolve(), args.sdk, args.expected_certificate, args.production, args.package, args.version) for p in args.apk]
+        if args.minimum_version_code is not None:
+            if args.minimum_version_code < 1 or any(row["version_code"] < args.minimum_version_code for row in rows):
+                raise ValueError("APK version code is below the required update floor")
+        if args.current_control:
+            for path, row in zip(args.apk, rows):
+                with zipfile.ZipFile(path) as archive:
+                    row["control_payload"] = inspect_current_control_payload(archive)
         if args.require_profileable and any(not row["shell_profileable"] for row in rows):
             raise ValueError("APK is not shell-profileable")
         if args.expected_abi:
