@@ -36,5 +36,3 @@ is unchanged. No helper/test reruns, app changes, phone actions or replay.
 This packet freezes physical geometry and Home/Settings fit only. Any later
 input/instrumentation still needs fresh admission and dynamic identity checks;
 IME, active recovery, performance and production acceptance remain separate.
-
-Root clarification: the Settings top screenshot was captured at21:35 and its confirmed review was at21:38. The21:39 scroll review covers editors, request switches and Integrations. See root-review-clarification.json; original packet bytes are retained.
