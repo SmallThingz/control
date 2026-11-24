@@ -29,7 +29,7 @@ printf '%s  %s\n' "$source_sha" "$work/source.tar.gz" | sha256sum -c
 tar -xzf "$work/source.tar.gz" -C "$work" --no-same-owner --no-same-permissions
 mkdir "$work/tmp"
 cd "$work/$source_name"
-GOTMPDIR="$work/tmp" GOOS=android GOARCH=arm64 CGO_ENABLED=1 GOTOOLCHAIN=local CC="$cc" \
+GOTMPDIR="$work/tmp" GOOS=android GOARCH=arm64 CGO_ENABLED=1 GOTOOLCHAIN=local GOEXPERIMENT=nodwarf5 CC="$cc" \
     go build -mod=readonly -trimpath -buildvcs=false \
         -ldflags '-s -w -linkmode=external -X github.com/openai/tunnel-client/pkg/version.Flavor=runtime' \
         -o "$work/tunnel-client-runtime" ./cmd/client-runtime

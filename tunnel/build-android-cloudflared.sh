@@ -25,8 +25,8 @@ tar -xzf "$work/cloudflared.tar.gz" -C "$work" --no-same-owner --no-same-permiss
 mkdir "$work/tmp"
 cd "$work/cloudflared-$version"
 
-GOTMPDIR="$work/tmp" GOOS=android GOARCH=arm64 CGO_ENABLED=1 GOTOOLCHAIN=local CC="$cc"
-export GOTMPDIR GOOS GOARCH CGO_ENABLED GOTOOLCHAIN CC
+GOTMPDIR="$work/tmp" GOOS=android GOARCH=arm64 CGO_ENABLED=1 GOTOOLCHAIN=local GOEXPERIMENT=nodwarf5 CC="$cc"
+export GOTMPDIR GOOS GOARCH CGO_ENABLED GOTOOLCHAIN GOEXPERIMENT CC
 
 go build -mod=readonly -trimpath -buildvcs=false \
     -ldflags "-s -w -linkmode=external -extldflags=-Wl,-z,max-page-size=16384 -X main.Version=$version" \
