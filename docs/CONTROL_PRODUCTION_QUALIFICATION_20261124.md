@@ -20,7 +20,7 @@ active recovery and performance remain open; production readiness is **unaccepte
 [CM evidence and pending gates](qa/20261124-control-app/e4c20fb-home-visual/PENDING_GATES.md)
 and [USB installation and pending gates](qa/20261124-control-app/e4c20fb-usb-install-01/README.md).
 
-At the **22:01 UTC** checkpoint, the actual USB app is still exact **f233/e4/e17**.
+At the **22:10 UTC** checkpoint, the actual USB app is still exact **f233/e4/e17**.
 Normal notification Allow and onboarding reached Home, then Settings. The
 [retained visual-fit packet](qa/20261124-control-app/e4c20fb-usb-manual-fit/ROOT_NOTES.md)
 binds the wider, shorter **1000 × 1600 / 421 dpi / rotation 0 / display 0** window
@@ -64,11 +64,24 @@ complete raw transport, the named JUnit result, unchanged selected IME, restored
 focus, unchanged external Activity identities and production public samples.
 This verifies keyboard binding/visibility and synthetic app InputConnection
 protocol; it does not claim keyboard-generated typing or performance acceptance.
-Raw evidence is retained on RD in `usb-qa-e4-20261124/physical-ime-01`.
+The [exact IME evidence](qa/20261124-control-app/e4c20fb-usb-physical-ime-01/README.md)
+retains the full raw stream and root reconciliation.
 
-The separate full-workload USB active diagnostic is prepared with 16 passing
-host controls and peer review underway. No current e4 physical performance run,
-diagnostic capture or campaign2 slot has been executed; campaign2 remains **0/12**.
+The separate full-workload USB active diagnostic completed **2 JUnit tests in
+153.668s**, with all **100 navigation + 100 edit/Undo + 100 theme-draft/Undo**
+cycles complete. The runner reports no workload failures, recorder closed and
+owned task37084 closed. Root reconciliation passed **19/19 checks**, including
+unchanged device/production samples, app/observer identities, external Activity
+identities, focus and selected IME. Raw stdout is **4,228,059 bytes**, SHA256
+**814280c82b54a79aebfced6c6e907913ac82d9e01ef0c97c6e05dd6a0ff9a503**,
+retained on RD in `usb-qa-e4-20261124/active-diagnostic-01`; stderr is empty.
+
+The exact d52cda78 driver had 16 passing host controls and an independent clear
+source review before this run. This first USB diagnostic used no trace and no
+idle block. Export decoding and strict frame/resource eligibility analysis are
+pending. Workload completion does not establish measurement eligibility or
+performance acceptance, and it consumes no campaign slot. Campaign2 remains
+**0/12**; provider flows, active recovery and production readiness remain open.
 
 Root reports P3 fixed by **`43c0363`** (separate Settings/provider-consent
 request-code ranges), P2 fixed by **`38c0ac4`** (recheck installations after
