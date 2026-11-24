@@ -1,0 +1,25 @@
+{
+  "schema": "control-usb-observer-proposal-lock-v1",
+  "proposal_only": true,
+  "candidate_source": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9",
+  "candidate_apk_sha256": "f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e",
+  "library_source": "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+  "frozen_observer_source": "3c81366aded68f7e79932c47a6b25445f1391db1",
+  "frozen_observer_sha256": "bf76b282748ace5f28b88cd596ad5b751209fe932db77121308736d45a6561cb",
+  "profile": {
+    "path": "/workspace/control/.tmp/rd-usb-MZONCYTO5DW8Y9S8-capability-20261124.json",
+    "sha256": "7f5084feebee772df4a189c1d8e10910cf9328b09ff7de59099a0cf4e028341c"
+  },
+  "patch_base_files": {
+    "app/src/androidTest/java/dev/aicore/app/phone/qa/ControlPhysicalRunner.java": "e0f87f2d34b904ed651ff7e610b23601449895fe43841bb5a39e2ed3e0019366",
+    "app/src/androidTest/java/dev/aicore/app/phone/qa/ControlPhysicalFloatingContractTest.java": "47ddc703b702ee9bd98de9e623a2d609e58021c87f6b5c34d0b952686733c7d7"
+  },
+  "must_remain_byte_identical": {
+    "app/src/androidTest/java/dev/aicore/app/phone/qa/ControlPhysicalContract.java": "c08a094fdf92d837a14e30a2ac6d6ec03e7c35ae3c879842712520166ff1b536",
+    "app/src/androidTest/java/dev/aicore/app/phone/qa/ControlPhysicalPerfTest.java": "f2b48d1f107b6523aabfaad9096222c96394e732fe09141245fce9803837179a",
+    "app/src/androidTest/java/dev/aicore/app/phone/qa/ControlPerfMetrics.java": "1a48573b8f0c51318f9b4f3cceeb53e382780e9c160e81525811232322cc851e"
+  },
+  "proposed_contract": "external-floating-fresh-v4",
+  "new_observer_sha256": null,
+  "helper_sha256_existing": "3a9b37d638a264ad6885de085af092ab3d44b8a0e8ed72ad1729aa64224a98a7"
+}
