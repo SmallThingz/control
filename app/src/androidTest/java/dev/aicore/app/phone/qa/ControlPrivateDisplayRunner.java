@@ -111,6 +111,7 @@ public final class ControlPrivateDisplayRunner extends AndroidJUnitRunner {
             // Initial submission (or replacement-wrapper update) occurs AFTER resume.
             // The live preserved root was checked above; unsafe live flags are never repaired.
             window.addFlags(WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM);
+            // Preserve transfer-time security before onCreate; later app policy may clear it.
             if (before != null) window.addFlags(before.flags & WindowManager.LayoutParams.FLAG_SECURE);
             window.clearFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE);
             window.setSoftInputMode((window.getAttributes().softInputMode
@@ -268,7 +269,7 @@ public final class ControlPrivateDisplayRunner extends AndroidJUnitRunner {
             AdmissionRecord record = admission.get(activity);
             record.requireOwner(activity, activity.getWindow());
             WindowManager.LayoutParams params = activity.getWindow().getAttributes();
-            record.requireWrapperPolicy(params.flags, params.softInputMode);
+            AdmissionRecord.requireIsolated(params.flags, params.softInputMode);
             View decor = activity.getWindow().peekDecorView();
             if (decor != null && decor.isAttachedToWindow()) {
                 if (windowOwners.get(decor) != record) throw new IllegalStateException("Wrong attached window owner");

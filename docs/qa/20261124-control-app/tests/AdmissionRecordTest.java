@@ -16,7 +16,8 @@ public final class AdmissionRecordTest {
         unsafeSubmittedFlagsCannotBeRepairedIntoEvidence();
         detachInvalidatesPreservation();
         replacementPreparationMustLeaveSubmittedParametersUntouched();
-        System.out.println("AdmissionRecord: " + checks + " checks passed (7 scenarios)");
+        appSecurityMayClearAfterPreservedPreparation();
+        System.out.println("AdmissionRecord: " + checks + " checks passed (8 scenarios)");
     }
 
     private static void originalAdmissionStillRequiresPreAttachmentPolicy() {
@@ -113,7 +114,7 @@ public final class AdmissionRecordTest {
     private static void unsafeSubmittedFlagsCannotBeRepairedIntoEvidence() {
         AdmissionRecord.AttachedWindow root = root();
         int[][] bad = {{FLAGS & ~FLAG_ALT_FOCUSABLE_IM, SOFT}, {FLAGS | FLAG_NOT_FOCUSABLE, SOFT},
-                {FLAGS, SOFT_INPUT_STATE_VISIBLE}, {FLAGS & ~FLAG_SECURE, SOFT}};
+                {FLAGS, SOFT_INPUT_STATE_VISIBLE}};
         for (int[] values : bad) {
             AdmissionRecord.AttachedWindow changed = params(root, values[0], values[1]);
             AdmissionRecord live = complete(root);
@@ -126,7 +127,6 @@ public final class AdmissionRecordTest {
         reject(() -> next.prepared(true, 0, SOFT, 51));
         reject(() -> next.prepared(true, FLAGS & ~FLAG_SECURE, SOFT, 51));
         next.prepared(true, FLAGS, SOFT, 51);
-        reject(() -> next.resumed(true, FLAGS & ~FLAG_SECURE, SOFT, 52));
         reject(() -> next.resumed(true, FLAGS, SOFT_INPUT_STATE_VISIBLE, 52));
         check(!next.complete(), "Bad replacement policy cannot complete admission");
     }
@@ -152,10 +152,48 @@ public final class AdmissionRecordTest {
         AdmissionRecord.requireUnchangedSubmission(root, params(root, FLAGS, SOFT));
         check(true, "Reading the same submitted state is allowed");
         reject(() -> AdmissionRecord.requireUnchangedSubmission(root, params(root, FLAGS | FLAG_FULLSCREEN, SOFT)));
+        reject(() -> AdmissionRecord.requireUnchangedSubmission(root, params(root, FLAGS & ~FLAG_SECURE, SOFT)));
         reject(() -> AdmissionRecord.requireUnchangedSubmission(root,
                 params(root, FLAGS, SOFT_INPUT_STATE_ALWAYS_HIDDEN | SOFT_INPUT_ADJUST_RESIZE)));
         reject(() -> AdmissionRecord.requireUnchangedSubmission(params(root, 0, SOFT), root));
         reject(() -> AdmissionRecord.requireUnchangedSubmission(root, root()));
+    }
+
+    private static void appSecurityMayClearAfterPreservedPreparation() {
+        AdmissionRecord.AttachedWindow secureDraft = root();
+        AdmissionRecord next = AdmissionRecord.inherit(eligible(secureDraft), new Object(), new Object(),
+                secureDraft, 50);
+        // No security loss is allowed during the runner's replacement-wrapper preparation.
+        reject(() -> next.prepared(true, FLAGS & ~FLAG_SECURE, SOFT, 51));
+        next.prepared(true, FLAGS, SOFT, 51);
+        next.resumed(true, FLAGS, SOFT, 52);
+        check(next.complete(), "Secure draft recreation must be admitted");
+
+        // Undo empties the actual credentials; the app may now clear its privacy flag.
+        AdmissionRecord.AttachedWindow emptyEditor = params(secureDraft, FLAGS & ~FLAG_SECURE, SOFT);
+        next.requireAttached(emptyEditor);
+        AdmissionRecord.requireIsolated(emptyEditor.flags, emptyEditor.softInputMode);
+        check(next.complete(), "Legitimate app security clearing must not invalidate IME admission");
+        next.resumed(true, emptyEditor.flags, SOFT, 53);
+        check(next.complete(), "Later resume must not restore a lifetime secure requirement");
+        reject(() -> next.requireAttached(params(emptyEditor, emptyEditor.flags & ~FLAG_ALT_FOCUSABLE_IM, SOFT)));
+        reject(() -> next.resumed(true, emptyEditor.flags | FLAG_NOT_FOCUSABLE, SOFT, 54));
+        reject(() -> next.requireAttached(params(emptyEditor, emptyEditor.flags, SOFT_INPUT_STATE_VISIBLE)));
+
+        // Another recreation inherits the CURRENT clear state, not historical draft security.
+        next.retireForRecreation(emptyEditor, true, true, false, 60);
+        AdmissionRecord third = AdmissionRecord.inherit(next, new Object(), new Object(), emptyEditor, 70);
+        third.prepared(true, emptyEditor.flags, SOFT, 71);
+        third.resumed(true, emptyEditor.flags, SOFT, 72);
+        check(third.complete() && third.generation == 2, "Cleared app security must survive a later transfer");
+
+        // App policy can also legitimately clear security inside onCreate, before first resume.
+        AdmissionRecord clearedOnCreate = AdmissionRecord.inherit(eligible(secureDraft), new Object(),
+                new Object(), secureDraft, 50);
+        clearedOnCreate.prepared(true, FLAGS, SOFT, 51);
+        clearedOnCreate.requireAttached(emptyEditor);
+        clearedOnCreate.resumed(true, emptyEditor.flags, SOFT, 52);
+        check(clearedOnCreate.complete(), "Post-preparation app policy belongs to the app lifecycle");
     }
 
     private static AdmissionRecord fresh() { return new AdmissionRecord(new Object(), new Object()); }

@@ -41,14 +41,19 @@ at first attachment. An attached decor is accepted only if all of these hold:
 - The new Activity and Window wrapper differ from the old identities. The
   wrapper's attribute object cannot alias the submitted decor parameters.
 - Existing submitted parameters already retain `ALT_FOCUSABLE_IM`, ordinary
-  window focus, the always-hidden IME state, and any initially recorded
-  `FLAG_SECURE`. Unsafe submitted flags are rejected before any initialization.
+  window focus and the always-hidden IME state. Unsafe IME isolation flags are
+  rejected before any initialization.
 
 The one-use transfer permits initialization of the **new wrapper** before its
 `onCreate`, preserving its adjustment bits and carrying forward submitted
 `FLAG_SECURE`. Submitted root flags and soft-input mode must remain exactly
 unchanged across that preparation. This never repairs an unsafe live root.
-Wrapper policy and submitted identity/flags are rechecked after create, before
+After preparation, `FLAG_SECURE` follows the app's privacy policy: for example,
+`PhoneActivity.updateWindowProtection()` legitimately clears it when Undo empties
+the credential fields. It is not a lifetime IME admission requirement. Actual-app
+privacy assertions must independently check when sensitive content needs that
+flag; this state machine does not certify those decisions. Wrapper IME policy
+and submitted identity/IME flags are rechecked after create, before
 and after resume, and during later admission checks. Any observed detach
 invalidates transfer and readiness; a different or reattached root needs fresh
 pre-attachment evidence. Old records cannot authorize a second transfer.
@@ -83,12 +88,14 @@ mkdir -p .tmp/control-window-admission-host
 ```
 
 The test runs without Android classes on the runtime classpath; only inlined
-framework constants are used. Its seven scenarios cover original admission,
+framework constants are used. Its eight scenarios cover original admission,
 repeated preservation with distinct lifecycle evidence, one-use transfer,
 unowned/incomplete/finished windows, identity substitutions (including objects
-whose `equals()` returns true), unsafe flags, detach invalidation and rejection
-of submitted-parameter mutations. This is state-machine evidence, not simulated
-Android execution.
+whose `equals()` returns true), unsafe IME flags, detach invalidation and rejection
+of submitted-parameter mutations (including security) during preparation. The
+security regression covers a secure draft at recreation, legitimate later app
+clearing, subsequent resume/recreation, and continued rejection of broken IME
+isolation. This is state-machine evidence, not simulated Android execution.
 
 ## Explicit resume selection; preserve QA data
 

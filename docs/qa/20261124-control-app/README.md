@@ -177,7 +177,9 @@ requires a one-use identity transfer from a fully admitted, configuration-change
 destroyed Activity. Its submitted parameters must already be isolated; only the
 new wrapper is initialized before create, with no live-root repair. See the
 [admission state machine and host tests](PRESERVED_WINDOW_ADMISSION.md).
-Existing adjustment bits and application `FLAG_SECURE` are retained. Tests allow
+Existing adjustment bits are retained, and the submitted `FLAG_SECURE` is copied
+before replacement `onCreate`. Later security changes follow the app's privacy
+policy; IME admission does not make that bit permanently sticky. Tests allow
 one base Activity window only; the public in-process `WindowInspector` rejects additional visible
 roots at checkpoints. That is a detection check, not a pre-show admission hook
 for arbitrary dialogs, which this batch never invokes.

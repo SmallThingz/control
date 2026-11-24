@@ -65,7 +65,11 @@ final class AdmissionRecord {
                 "Window policy preparation is not repeatable");
         require(attached == (inheritedAt >= 0) && now >= inheritedAt,
                 "An attached window requires inherited admission evidence");
-        requireWrapperPolicy(flags, softInputMode);
+        requireIsolated(flags, softInputMode);
+        // Copy the currently submitted security bit into the new wrapper before
+        // onCreate. After preparation, FLAG_SECURE belongs to the app's policy.
+        require(inheritedAt < 0 || (root.flags & FLAG_SECURE) == 0 || (flags & FLAG_SECURE) != 0,
+                "Replacement preparation must preserve submitted security");
         preparedAt = now;
     }
 
@@ -75,7 +79,7 @@ final class AdmissionRecord {
         require(!attached || attachedAt >= 0 || inheritedAt >= 0,
                 "First window attached before resume verification");
         require(inheritedAt < 0 || attached, "Preserved window lost its attachment");
-        requireWrapperPolicy(flags, softInputMode);
+        requireIsolated(flags, softInputMode);
         if (resumedAt < 0) resumedAt = now;
     }
 
@@ -92,18 +96,10 @@ final class AdmissionRecord {
                 "Activity/Window owner changed or retired");
     }
 
-    void requireWrapperPolicy(int flags, int softInputMode) {
-        requireIsolated(flags, softInputMode);
-        require(root == null || (root.flags & FLAG_SECURE) == 0 || (flags & FLAG_SECURE) != 0,
-                "Wrapper would clear the admitted window's secure flag");
-    }
-
     void requireAttached(AttachedWindow observed) {
         require(!detached && root != null, "No live admitted attachment");
         root.requireSameIdentity(observed);
         requireIsolated(observed.flags, observed.softInputMode);
-        require((root.flags & FLAG_SECURE) == 0 || (observed.flags & FLAG_SECURE) != 0,
-                "Previously secure submitted window became insecure");
     }
 
     static void requireUnchangedSubmission(AttachedWindow before, AttachedWindow after) {
