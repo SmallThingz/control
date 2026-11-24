@@ -1,0 +1,68 @@
+#!/usr/bin/env python3
+"""Read-only verification of the already-signed artifact; never opens signing material."""
+import hashlib
+import importlib.util
+import json
+from pathlib import Path
+import re
+import subprocess
+
+STAGE = Path(__file__).resolve().parent
+spec = importlib.util.spec_from_file_location("initial_recipe", STAGE / "sign-owned.py")
+recipe = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(recipe)
+EXPECTED_SIGNED = "c2f6adc15cac0337c07772d596d799963d720340e9a5ba69be33f01fabe45414"
+SIGNATURE_ENTRIES = {"META-INF/MANIFEST.MF", "META-INF/RC-PREVI.RSA", "META-INF/RC-PREVI.SF"}
+
+def run(args):
+    result = subprocess.run(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    if result.returncode:
+        raise RuntimeError("verification_tool_failed")
+    return result.stdout.decode("utf-8")
+
+def main():
+    unsigned, signed = STAGE / "release-unsigned.apk", STAGE / "control-release.apk"
+    assert recipe.digest(unsigned) == recipe.EXPECTED
+    assert recipe.digest(signed) == EXPECTED_SIGNED
+    verification = run([str(recipe.TOOLS / "apksigner"), "verify", "--verbose", "--print-certs", str(signed)])
+    assert re.search(r"^Number of signers: 1$", verification, re.M)
+    assert set(re.findall(r"certificate SHA-256 digest: ([0-9a-f]{64})", verification)) == {recipe.CERT}
+    run([str(recipe.TOOLS / "zipalign"), "-c", "-P", "16", "4", str(signed)])
+    before, after = recipe.payload(unsigned), recipe.payload(signed)
+    assert before.keys() <= after.keys()
+    assert after.keys() - before.keys() == SIGNATURE_ENTRIES
+    assert all(before[name] == after[name] for name in before)
+    badging = run([str(recipe.TOOLS / "aapt"), "dump", "badging", str(signed)])
+    package_line = next(line for line in badging.splitlines() if line.startswith("package: "))
+    package = dict(re.findall(r"(\w+)='([^']*)'", package_line))
+    assert package["name"] == "app.smallthingz.control" and package["versionName"] == "0.1.0" and package["versionCode"] == "36"
+    assert "application-debuggable" not in badging
+    assert recipe.digest(unsigned) == recipe.EXPECTED and recipe.digest(signed) == EXPECTED_SIGNED
+    recipe.write_new(STAGE / "signer-verification.txt", verification)
+    result = {
+        "schema": 1, "status": "existing_signed_artifact_verified",
+        "unsigned_sha256": recipe.EXPECTED, "unsigned_bytes": unsigned.stat().st_size,
+        "signed_sha256": EXPECTED_SIGNED, "signed_bytes": signed.stat().st_size,
+        "package": package["name"], "version_name": package["versionName"], "version_code": 36,
+        "certificate_sha256": recipe.CERT, "signer_helper_sha256": recipe.HELPER,
+        "signer_dependency_sha256": recipe.digest(recipe.ROOT / "scripts/release_payload.py"),
+        "initial_recipe_sha256": recipe.digest(STAGE / "sign-owned.py"),
+        "verification_recipe_sha256": recipe.digest(Path(__file__)),
+        "apksigner_jar_sha256": recipe.digest(recipe.TOOLS / "lib/apksigner.jar"),
+        "apksigner_version": run([str(recipe.TOOLS / "apksigner"), "version"]).strip(),
+        "zipalign_16k_pass": True, "original_zip_payload_unchanged": True,
+        "unsigned_zip_entries": len(before), "added_signature_entries": sorted(SIGNATURE_ENTRIES),
+        "original_zip_content_manifest_sha256": hashlib.sha256(json.dumps(before, sort_keys=True, separators=(",", ":")).encode()).hexdigest(),
+        "signing_location": "RD dc-box, existing Control signer; private material remains on RD",
+        "initial_wrapper": "failed_after_signing; initial-wrapper-result.json retained",
+        "repeat_signing": False, "installed": False, "published": False,
+    }
+    recipe.write_new(STAGE / "signing-public.json", json.dumps(result, indent=2) + "\n")
+    print(json.dumps(result, sort_keys=True))
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception as error:
+        print(json.dumps({"status": "verification_failed", "error_type": type(error).__name__}))
+        raise SystemExit(1)

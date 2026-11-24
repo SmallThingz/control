@@ -1,0 +1,93 @@
+{
+  "source-before.json.gz": {
+    "source": ".tmp/control-discovery-candidate/source-before.json",
+    "source_sha256": "4ad44acb982b6c39ecb044e99025ff0eb61f20023d6586b7f813f451f312ab6b",
+    "source_bytes": 71444,
+    "sha256": "970b2970dc7304110b8078be37c119f5b7b789a6ab36ba1a6fe542f6c2da7fba",
+    "bytes": 26692
+  },
+  "build-result.json": {
+    "source": ".tmp/control-discovery-candidate/build-result.json",
+    "source_sha256": "429e13e3114e1a33aa53adc9f1289cca0bcdcae3629bbeebf1e65c0d59b02b1b",
+    "source_bytes": 103,
+    "sha256": "429e13e3114e1a33aa53adc9f1289cca0bcdcae3629bbeebf1e65c0d59b02b1b",
+    "bytes": 103
+  },
+  "archive-result.json": {
+    "source": ".tmp/control-discovery-candidate/archive-result.json",
+    "source_sha256": "6f8b6efa155f554570f6344582699f1a09fff939b8974562882a5ebac7dcc7e0",
+    "source_bytes": 344,
+    "sha256": "6f8b6efa155f554570f6344582699f1a09fff939b8974562882a5ebac7dcc7e0",
+    "bytes": 344
+  },
+  "unit-summary.json": {
+    "source": ".tmp/control-discovery-candidate/unit-summary.json",
+    "source_sha256": "a15852007e0877b48071998b95932282f5b4d8b743f666494cf4322e92e7020a",
+    "source_bytes": 83,
+    "sha256": "a15852007e0877b48071998b95932282f5b4d8b743f666494cf4322e92e7020a",
+    "bytes": 83
+  },
+  "artifact-identity.json": {
+    "source": ".tmp/control-discovery-candidate/artifact-identity.json",
+    "source_sha256": "0ffdaa8ecf83ebe2d4c32278241ab1d8fae348cb5859ce664dff1b974f4c99b0",
+    "source_bytes": 685,
+    "sha256": "0ffdaa8ecf83ebe2d4c32278241ab1d8fae348cb5859ce664dff1b974f4c99b0",
+    "bytes": 685
+  },
+  "qa-app-audit.json.gz": {
+    "source": ".tmp/control-discovery-candidate/app-audit.json",
+    "source_sha256": "4c2b33b1362bb62c70a8e33fdcd73f3c8e0a788ca57abf3f3d64bb831f94d016",
+    "source_bytes": 11928,
+    "sha256": "8e50b6cf0de530ab0b44d547389754b53016cb5bc53b26f75f582ec6db58c531",
+    "bytes": 1950
+  },
+  "production-release-audit.json.gz": {
+    "source": ".tmp/control-discovery-candidate/production-signing-0948/release-audit.json",
+    "source_sha256": "8a53ec2f78f5a90e842cf6cd1c693b9ec173460f1198aa1cef950b8a27d3a031",
+    "source_bytes": 11962,
+    "sha256": "08eed7409c73348245d0da942ddd22f1e95905dfb15e13976482a9b6508a53a4",
+    "bytes": 1947
+  },
+  "rd-signing-public.json": {
+    "source": ".tmp/control-discovery-candidate/production-signing-0948/signing-public.json",
+    "source_sha256": "bee2ca18932dfe024658267fc73a4c39922f56076f81c53fbc6b59d8fd42011a",
+    "source_bytes": 1571,
+    "sha256": "bee2ca18932dfe024658267fc73a4c39922f56076f81c53fbc6b59d8fd42011a",
+    "bytes": 1571
+  },
+  "rd-initial-wrapper-result.json": {
+    "source": ".tmp/control-discovery-candidate/production-signing-0948/initial-wrapper-result.json",
+    "source_sha256": "64491ccd97370650a38b4c4910d96dd3b3d1bca1812fee4bec050ef3821648e3",
+    "source_bytes": 514,
+    "sha256": "64491ccd97370650a38b4c4910d96dd3b3d1bca1812fee4bec050ef3821648e3",
+    "bytes": 514
+  },
+  "rd-delta-receipt.json": {
+    "source": ".tmp/control-discovery-candidate/production-signing-0948/delta-receipt.json",
+    "source_sha256": "4fd8a7ef7cab5a55330e2c2f6a3683222c274387fe3632cd22813a158dccf29b",
+    "source_bytes": 414,
+    "sha256": "4fd8a7ef7cab5a55330e2c2f6a3683222c274387fe3632cd22813a158dccf29b",
+    "bytes": 414
+  },
+  "rd-signer-verification.txt": {
+    "source": ".tmp/control-discovery-candidate/production-signing-0948/signer-verification.txt",
+    "source_sha256": "36edb13ad6bbd8540e51a10608b7d47499f99ad1ccc910aeadb2b9107b2d4b6f",
+    "source_bytes": 1057,
+    "sha256": "36edb13ad6bbd8540e51a10608b7d47499f99ad1ccc910aeadb2b9107b2d4b6f",
+    "bytes": 1057
+  },
+  "rd-initial-signing-recipe.py.txt": {
+    "source": ".tmp/control-discovery-candidate/production-signing-0948/sign-owned.py",
+    "source_sha256": "c4e23484ad954e01a160e6b320e3805f138f6f974a36b9829eff0db813964683",
+    "source_bytes": 4040,
+    "sha256": "c4e23484ad954e01a160e6b320e3805f138f6f974a36b9829eff0db813964683",
+    "bytes": 4040
+  },
+  "rd-verification-recipe.py.txt": {
+    "source": ".tmp/control-discovery-candidate/production-signing-0948/verify-existing.py",
+    "source_sha256": "f03f4fd2bce80ed690b821efa43e8f905efe16d1f5e1e7d1fc7b04713c5ead6a",
+    "source_bytes": 3977,
+    "sha256": "f03f4fd2bce80ed690b821efa43e8f905efe16d1f5e1e7d1fc7b04713c5ead6a",
+    "bytes": 3977
+  }
+}

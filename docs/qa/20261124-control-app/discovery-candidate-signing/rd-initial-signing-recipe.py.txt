@@ -1,0 +1,87 @@
+#!/usr/bin/env python3
+"""Sign one hash-pinned public APK using the existing local Control signer."""
+import hashlib
+import importlib.util
+import json
+import os
+from pathlib import Path
+import re
+import sys
+import zipfile
+
+ROOT = Path("/mnt/downloads/dev/ai/control")
+STAGE = Path(__file__).resolve().parent
+EXPECTED = "b1acdf1b583dd67536c2183358dbc37e8c32c77fcd04e4576589907e8c232c9d"
+CERT = "7ec1120aabe42899d857c04fe90e24d4586cf3c4201b8a05b5dbcfb4ce49ffea"
+HELPER = "cb87bd07dc7326a8287bea5a7a7c927d501ce46cc5c138a37410930bc090affa"
+TOOLS = Path("/home/a/.android/sdk/build-tools/37.0.0")
+
+def digest(path):
+    h = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1048576), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+def payload(path):
+    with zipfile.ZipFile(path) as archive:
+        names = archive.namelist()
+        assert len(names) == len(set(names))
+        return {name: hashlib.sha256(archive.read(name)).hexdigest() for name in sorted(names)}
+
+def write_new(path, data):
+    with path.open("x", encoding="utf-8") as stream:
+        stream.write(data)
+
+def main():
+    os.umask(0o077)
+    unsigned, signed = STAGE / "release-unsigned.apk", STAGE / "control-release.apk"
+    assert digest(unsigned) == EXPECTED
+    assert not signed.exists() and not Path(str(signed) + ".idsig").exists()
+    helper = ROOT / "scripts/sign-preview.py"
+    assert digest(helper) == HELPER
+    sys.path.insert(0, str(ROOT / "scripts"))
+    spec = importlib.util.spec_from_file_location("control_existing_signer", helper)
+    signer = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(signer)
+    signer.require_credential_free_apk(unsigned)
+    key, env, certificate, lock = signer.signing_material("/usr/bin/keytool", CERT)
+    try:
+        signer.run([str(TOOLS / "apksigner"), "sign", "--ks", str(key),
+                    "--ks-key-alias", signer.ALIAS, "--ks-pass", "env:" + signer.PASSWORD_ENV,
+                    "--key-pass", "env:" + signer.PASSWORD_ENV,
+                    "--out", str(signed), str(unsigned)], env)
+    finally:
+        lock.close()
+    verification = signer.run([str(TOOLS / "apksigner"), "verify", "--verbose", "--print-certs", str(signed)]).decode("utf-8")
+    assert re.search(r"^Number of signers: 1$", verification, re.M)
+    assert set(re.findall(r"certificate SHA-256 digest: ([0-9a-f]{64})", verification)) == {CERT}
+    signer.run([str(TOOLS / "zipalign"), "-c", "-P", "16", "4", str(signed)])
+    before, after = payload(unsigned), payload(signed)
+    assert before == after
+    assert digest(unsigned) == EXPECTED
+    write_new(STAGE / "signer-verification.txt", verification)
+    result = {
+        "schema": 1, "status": "signed_and_verified", "unsigned_sha256": EXPECTED,
+        "unsigned_bytes": unsigned.stat().st_size, "signed_sha256": digest(signed),
+        "signed_bytes": signed.stat().st_size, "certificate_sha256": certificate,
+        "signer_helper_sha256": HELPER,
+        "signer_dependency_sha256": digest(ROOT / "scripts/release_payload.py"),
+        "recipe_sha256": digest(Path(__file__)),
+        "apksigner_jar_sha256": digest(TOOLS / "lib/apksigner.jar"),
+        "apksigner_version": signer.run([str(TOOLS / "apksigner"), "version"]).decode().strip(),
+        "zipalign_16k_pass": True, "unsigned_zip_payload_unchanged": True,
+        "zip_entries": len(before),
+        "zip_content_manifest_sha256": hashlib.sha256(json.dumps(before, sort_keys=True, separators=(",", ":")).encode()).hexdigest(),
+        "signing_location": "RD dc-box, existing Control signer; private material remains on RD",
+        "installed": False, "published": False,
+    }
+    write_new(STAGE / "signing-public.json", json.dumps(result, indent=2) + "\n")
+    print(json.dumps(result, sort_keys=True))
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception as error:
+        print(json.dumps({"status": "signing_or_verification_failed", "error_type": type(error).__name__}))
+        raise SystemExit(1)
