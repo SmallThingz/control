@@ -15,6 +15,11 @@ APP = 'f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e'
 HELPER = '3a9b37d638a264ad6885de085af092ab3d44b8a0e8ed72ad1729aa64224a98a7'
 RECOVERY = '8cd277547dbeb00ca0ee3eb7c9de4a3c44900c72b1736d2657b2c577819ba7e2'
 
+def activity_records(raw, package):
+    pattern = (r'ActivityRecord\{([0-9a-f]+) u(\d+) ('+re.escape(package)+
+               r'/[A-Za-z0-9_.$]+) t(\d+)(?:[^}]*)\}')
+    return sorted(set(re.findall(pattern, raw)))
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument('--attempt', required=True)
@@ -45,7 +50,7 @@ def main():
             json.dump(value, f, indent=2)
             f.write('\n')
 
-    def tasks():
+    def inventory():
         result = {}
         raw = q.command('/system/bin/dumpsys', 'activity', 'activities')
         for b in re.split(r'(?=^\s*\* Task\{)', raw, flags=re.M):
@@ -54,14 +59,15 @@ def main():
                 m = re.search(r'#(\d+)', head)
                 if m and len(b) > len(result.get(m[1], '')):
                     result[m[1]] = b
-        return result
+        return result, activity_records(raw, q.QA)
 
     def guard():
         w = q.command('/system/bin/dumpsys', 'window', 'displays')
         focus = [s.strip() for s in w.splitlines() if 'mCurrentFocus=' in s]
         assert len(focus) == 1 and re.fullmatch(
             r'mCurrentFocus=Window\{[0-9a-f]+ u0 '+re.escape(a.focus_component)+r'\}', focus[0]), 'focus_changed'
-        assert 'mDisplayRotation=ROTATION_'+str(a.rotation) in w, 'rotation_changed'
+        rotations = re.findall(r'\bmDisplayRotation=ROTATION_(0|90|180|270)\b', w)
+        assert rotations == [str(a.rotation*90)], 'rotation_changed_or_unresolved'
         ime = re.findall(r'(?:^|\s)mInputShown=(true|false)(?=\s|$)',
                          q.command('/system/bin/dumpsys', 'input_method'))
         assert ime == ['false'], 'ime_active_or_unresolved'
@@ -69,7 +75,8 @@ def main():
         current = audio.split('RecordActivityMonitor dump time:', 1)[1].split(
             'Events log: recording activity received', 1)[0]
         assert not any(s.strip() for s in current.splitlines()[1:]), 'recording_active'
-        assert not tasks(), 'existing_qa_task'
+        task_map, records = inventory()
+        assert not task_map and not records, 'existing_qa_task_or_activity'
         assert time.time() < a.admitted_until, 'admission_expired'
         return dict(utc=datetime.datetime.now(datetime.timezone.utc).isoformat(),
                     focus=focus, rotation=a.rotation, ime_shown=False, recording_active=False)
@@ -99,8 +106,8 @@ def main():
     deadline = time.monotonic()+5
     samples = []
     while True:
-        observed = tasks()
-        samples.append(dict(monotonic=time.monotonic(), tasks=observed))
+        observed, records = inventory()
+        samples.append(dict(monotonic=time.monotonic(), tasks=observed, records=records))
         if observed and any('state=RESUMED' in b and 'mVisibleRequested=true' in b for b in observed.values()):
             break
         if time.monotonic() >= deadline:
@@ -111,6 +118,15 @@ def main():
     task_id, block = next(iter(observed.items()))
     save('new-task.json', dict(id=int(task_id), block=block))
     assert 'mode=freeform' in block.splitlines()[0] and 'flg=0x18000000' in block
+    assert len(records) == 1, 'qa_activity_identity_not_unique'
+    record_id, user, component, record_task = records[0]
+    assert user == '0' and component == q.QA+'/dev.aicore.app.phone.PhoneActivity' and record_task == task_id
+    assert re.search(r'\* Hist\s+#0: ActivityRecord\{'+re.escape(record_id)+r'\b', block)
+    assert len(re.findall(r'\* Hist\s+#\d+: ActivityRecord\{', block)) == 1
+    assert 'launchedFromUid=0 launchedFromPackage=com.android.shell launchedFromFeature=null userId=0' in block
+    assert 'rootOfTask=true' in block and 'state=RESUMED' in block and 'mVisibleRequested=true' in block
+    save('owned-activity.json', dict(record_id=record_id, user=int(user), component=component,
+         task_id=int(task_id), root_of_task=True, launcher_uid=0, launcher_package='com.android.shell'))
     for service, args, name in [('window', ['windows'], 'windows.txt'),
                                 ('window', ['displays'], 'displays.txt'), ('input', [], 'input.txt')]:
         with (out/name).open('x') as f:
@@ -118,7 +134,9 @@ def main():
     subprocess.run(['/system/bin/screencap', '-p', str(out/'first-window.png')], env=env, check=True)
     after = q.snapshot(APP)
     save('after.json', after)
-    save('preservation.json', q.compare(before, after, APP))
+    preservation = q.compare(before, after, APP)
+    save('preservation.json', preservation)
+    assert preservation['checks_passed'], 'preservation_check_failed'
     print(json.dumps(dict(attempt=a.attempt, task_id=int(task_id), image=str(out/'first-window.png'),
           observations=[s.strip() for s in block.splitlines() if any(k in s for k in
            ['Task{', 'mOverrideConfig=', 'mLastReportedActivityWindowInfo=', 'state=', 'Intent {', 'launchedFrom'])][:16],
