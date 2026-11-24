@@ -159,8 +159,18 @@ QA task inventories are empty before/after, with production/listener samples
 equal and all five preference-file samples preserved. These are point checks.
 Attempt 1 is separately reported blocked before install/instrumentation/launch
 by a stale task-8804 preflight inventory; its source/stderr are not in this bundle.
-A separately reported manual landscape fit pass and task-8805 cleanup do not
-qualify this failed instrumentation flow. No screenshot is copied into Git.
+A [separately archived manual landscape fit pass](qa/20261124-control-app/manual-landscape-first-layout/README.md)
+binds task **8805**, ActivityRecord **49207515**, window **efd4013**, PID **31581**,
+UID **10709**, root launch flags `0x18000000`, logical **1220 × 1830 / 421 × 631 dp**
+at density 464/rotation 3, and screen bounds **[1020,80]–[1716,1124]** at about
+**0.57 scale**. InputDispatcher's **[80,996]–[1124,1692]** frame uses natural
+portrait coordinates, with its separate `globalScale=1`; it is not the landscape
+screen rectangle. Root visually verified complete readable fit. Exact task-8805
+cleanup reports exit 0, target absent and unchanged foreground fingerprints;
+no input/resize was sent. Pre-existing task 8804 was excluded from new-task
+selection, with no attribution for its later disappearance. The PNG remains
+phone-only, hash `320bd0eb…`; this manual result does not qualify the failed
+instrumentation flow or new feature work.
 
 The newer [physical-floating-v6 bundle](qa/20261124-control-app/physical-floating-v6/README.md)
 records **11 Android non-UI contract tests passing in 0.041 seconds**, all nine

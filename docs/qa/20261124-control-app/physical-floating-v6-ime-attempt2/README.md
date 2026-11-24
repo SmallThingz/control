@@ -126,10 +126,11 @@ or launch because its preflight expected a stale inventory containing task
 8804, already gone. Its source/stderr evidence is not supplied in this bundle;
 it is not classified as an executed JUnit or app failure.
 
-The coordinator separately reports a manual landscape helper fit pass and exact
-cleanup of task 8805. That manual result is not this instrumented run; no PNG or
-separate manual launch/cleanup receipt is added here. The fixture reference hash
-alone does not independently establish those outcomes.
+The [separate manual landscape bundle](../manual-landscape-first-layout/README.md)
+now retains the helper launch and exact cleanup receipts for task 8805, with a
+QA-only projection and the coordinator's visual fit observation. That result
+is not this instrumented run. No PNG is copied; the fixture reference hash alone
+does not independently establish visual outcomes.
 
 Both [private-v6 existing-history passes](../private-v6/README.md) remain valid
 within their scopes. The older empty-history mismatch and unresolved private-v4

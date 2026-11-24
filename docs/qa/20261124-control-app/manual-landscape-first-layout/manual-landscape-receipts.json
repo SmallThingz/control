@@ -1,0 +1,168 @@
+{
+  "schema": 1,
+  "kind": "derived_target_qa_manual_landscape",
+  "original_capture": {
+    "bytes": 18320,
+    "sha256": "1186f5ec7c727281fc6749c90e07cc3c16cd6554a5b49e0d8d45905e63e1c45b",
+    "path": ".tmp/floating-api-review/landscape-first-layout-receipts.json",
+    "retention": "Local original only; no full AM/Input blocks copied."
+  },
+  "before_qa": {
+    "package": "app.smallthingz.control.uiqa.cloud",
+    "uid": 10709,
+    "apk_sha256": "9beca4817e478905cc541a1e2905eee2cf16d45b8aff810d25f121223067b499",
+    "version_code": 36,
+    "stopped": false,
+    "processes": [
+      {
+        "pid": 31581,
+        "start_ticks": 45860380
+      }
+    ]
+  },
+  "before_qa_service": {
+    "present": false,
+    "foreground": false,
+    "start_requested": false
+  },
+  "before_qa_task_ids": [
+    8804
+  ],
+  "preflight": {
+    "recording_current_states_empty": true,
+    "ime_shown": false,
+    "focus_sha256": "ddfce719c20feaf913e0d568aee941ce627b7d7737fa7ba8cf7da6e29de35b32"
+  },
+  "invocation": {
+    "argv": [
+      "/system/bin/app_process",
+      "/system/bin",
+      "ControlFloatingLaunch",
+      "launch",
+      "0122ff8a6688f1ab934fac860b136c4e",
+      "1020",
+      "80",
+      "2240",
+      "1910"
+    ],
+    "classpath_sha256": "3a9b37d638a264ad6885de085af092ab3d44b8a0e8ed72ad1729aa64224a98a7",
+    "requested_screen_rect": [
+      1020,
+      80,
+      2240,
+      1910
+    ],
+    "intended_content_px": [
+      1220,
+      1830
+    ],
+    "scope": "One new disposable QA task; first explicit launch-bounds qualification. No input or correction."
+  },
+  "launch": {
+    "exit_code": 0,
+    "result": {
+      "schema": 1,
+      "mode": "launch",
+      "uid": 0,
+      "bounds": "1020 80 2240 1910",
+      "display": 0,
+      "windowing_mode": 5,
+      "launch_method": "public abstract int android.app.IActivityManager.startActivityAsUserWithFeature(android.app.IApplicationThread,java.lang.String,java.lang.String,android.content.Intent,java.lang.String,android.os.IBinder,java.lang.String,int,int,android.app.ProfilerInfo,android.os.Bundle,int) throws android.os.RemoteException",
+      "nonce": "0122ff8a6688f1ab934fac860b136c4e",
+      "start_result": 0
+    },
+    "stderr": ""
+  },
+  "target_task": {
+    "id": 8805,
+    "original_block_sha256": "a2257574090949ebd53b91f02f147489ea83c49ba929ffd64cf1ebe613ba7884",
+    "head": "* Task{6dcc651 #8805 type=standard A=10709:app.smallthingz.control.uiqa.cloud U=0 visible=true visibleRequested=true mode=freeform translucent=false sz=1}",
+    "activity_record": "* Hist  #0: ActivityRecord{49207515 u0 app.smallthingz.control.uiqa.cloud/dev.aicore.app.phone.PhoneActivity t8805}",
+    "provenance": [
+      "packageName=app.smallthingz.control.uiqa.cloud processName=app.smallthingz.control.uiqa.cloud",
+      "launchedFromUid=0 launchedFromPackage=com.android.shell launchedFromFeature=null userId=0",
+      "app=ProcessRecord{b3faaed 31581:app.smallthingz.control.uiqa.cloud/u0a709}"
+    ],
+    "intent": "Intent { flg=0x18000000 xflg=0x4 cmp=app.smallthingz.control.uiqa.cloud/dev.aicore.app.phone.PhoneActivity (has extras) }",
+    "configuration": {
+      "original_override_line_sha256": "a4d572ed912bf9873bfad9cd3b0ae87b50d997d5ecd41b0f93fcce0f5a172617",
+      "logical_bounds": [
+        1020,
+        80,
+        2240,
+        1910
+      ],
+      "logical_size_px": [
+        1220,
+        1830
+      ],
+      "reported_dp": [
+        421,
+        631
+      ],
+      "density_dpi": 464,
+      "rotation": 3,
+      "windowing_mode": "freeform"
+    }
+  },
+  "qa_input_projection": {
+    "original_row_sha256": "998c54d79f1c44975d9c6e47e44271111693fb9a52b299b5c62b8f0e6c04e3c2",
+    "window": "efd4013",
+    "component": "app.smallthingz.control.uiqa.cloud/dev.aicore.app.phone.PhoneActivity",
+    "owner_pid": 31581,
+    "owner_uid": 10709,
+    "display_id": 0,
+    "frame": [
+      80,
+      996,
+      1124,
+      1692
+    ],
+    "coordinate_space": "natural portrait",
+    "global_scale": 1,
+    "landscape_screen_rect": [
+      1020,
+      80,
+      1716,
+      1124
+    ],
+    "coordinate_transform": "rotation 270: [2712-bottom, left, 2712-top, right]; landscape display width 2712 from QA override config"
+  },
+  "cleanup": {
+    "command": [
+      "am",
+      "stack",
+      "remove",
+      "8805"
+    ],
+    "exit_code": 0,
+    "stdout": "",
+    "stderr": "",
+    "target_absent": true,
+    "focus_before_sha256": "ddfce719c20feaf913e0d568aee941ce627b7d7737fa7ba8cf7da6e29de35b32",
+    "focus_after_sha256": "ddfce719c20feaf913e0d568aee941ce627b7d7737fa7ba8cf7da6e29de35b32",
+    "scope": "Only exact root-created manual landscape QA task8805; no resize/global input."
+  },
+  "first_image": {
+    "sha256": "320bd0eb3cd5f11275eed12ccb99b8db7a07c5b87b8fc5eeb5be1717536ac101",
+    "bytes": 1879387,
+    "retained_on_phone_only": true
+  },
+  "coordinator_visual_observation": {
+    "scope": "Coordinator report; archive worker did not retrieve or inspect the image.",
+    "qa_home_fully_readable_and_fitted": true,
+    "landscape_screen_rect": [
+      1020,
+      80,
+      1716,
+      1124
+    ],
+    "oem_size_ratio_approx": 0.57,
+    "input_or_resize_sent": false
+  },
+  "projection_limits": [
+    "No raw task block, locale/configuration extras, InputDispatcher token pointers, unrelated window/input rows or screenshot bytes are retained.",
+    "Only pre-launch metadata is supplied; no before/after data-preservation or continuous isolation inference.",
+    "Task 8804 was pre-existing and excluded from new-task selection; no cause is assigned to its later disappearance."
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "scope": "Derived QA-only manual receipt and exact collector; excludes manifest itself.",
+  "files": {
+    "manual-landscape-receipts.json": {
+      "bytes": 5569,
+      "sha256": "8b140d373302f7bcbf1177b499c0508d19a3f0e76c38ac52aad32b84d041d3b7",
+      "kind": "derived_target_qa_receipt",
+      "source": ".tmp/floating-api-review/landscape-first-layout-receipts.json",
+      "source_bytes": 18320,
+      "source_sha256": "1186f5ec7c727281fc6749c90e07cc3c16cd6554a5b49e0d8d45905e63e1c45b",
+      "encoding": "derived_json"
+    },
+    "qualify-landscape-launch.py.txt": {
+      "bytes": 4160,
+      "sha256": "8aa68a5ebc3a818dd05861022b1ce5181f9c5a71e57e7652c7edf2ced1223a8a",
+      "kind": "lossless_original_evidence",
+      "source": ".tmp/floating-api-review/qualify-landscape-launch.py",
+      "source_bytes": 4160,
+      "source_sha256": "8aa68a5ebc3a818dd05861022b1ce5181f9c5a71e57e7652c7edf2ced1223a8a",
+      "encoding": "identity"
+    },
+    "verification.json": {
+      "bytes": 1512,
+      "sha256": "bbea9b359359c59b5e156fe21b15cdc65e9f9ff32c37a797eaba101bbb34e4ed",
+      "kind": "authored_documentation"
+    },
+    "README.md": {
+      "kind": "authored_documentation",
+      "bytes": 4944,
+      "sha256": "239ec3a31d0a17024a73059ec76e886fe49392b9c6bcaa1d3290448c7704e64f"
+    }
+  }
+}
