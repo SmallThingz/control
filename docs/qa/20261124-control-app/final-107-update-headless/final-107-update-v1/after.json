@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "sample_wall_ms": 1795547220352,
+  "qa": {
+    "package": "app.smallthingz.control.uiqa.cloud",
+    "uid": 10716,
+    "apk_sha256": "090166fa97d7ee13b2a8c724ed3e2faa37e99625f55845d52bea5a277e09705a",
+    "version_code": 36,
+    "stopped": false,
+    "processes": [
+      {
+        "pid": 10866,
+        "start_ticks": 46856542
+      }
+    ]
+  },
+  "qa_files": {
+    "de/shared_prefs/control.background.xml": {
+      "sha256": "03b7d8101342cbdb14aea5ed14caa9a96200813ffc0fb09adeb984f35970bc91",
+      "bytes": 134,
+      "uid": 10716
+    }
+  },
+  "qa_service": {
+    "present": false,
+    "foreground": false,
+    "start_requested": false
+  },
+  "limits": "Point samples; no continuous isolation or transport recovery claim.",
+  "production_canonical_sha256": "e5ba11e6a3c11b916d860d0ae82c062eb969489385944c0a3f6eece83eedf0ac",
+  "listeners_canonical_sha256": "d02a885620370ce9ed7344145746e7d203b6f7247b1b0aca86d124abe093206c"
+}

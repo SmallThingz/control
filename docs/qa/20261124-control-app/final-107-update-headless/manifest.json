@@ -1,0 +1,292 @@
+{
+  "schema": 1,
+  "scope": "New final-107 update and library headless runtime public evidence. Original hashes preserved; explicitly minimized task/focus/non-QA metadata. No APKs, raw archive, screenshots or secrets. Excludes manifest itself.",
+  "files": {
+    "final-107-update-v1/after.json": {
+      "kind": "derived_qa_metadata",
+      "source": "/workspace/control/.tmp/control-final-107/runtime-evidence/final-107-update-v1/after.json",
+      "source_bytes": 1341,
+      "source_sha256": "f5ecc23ada3432e8261a382da906e847fdc4dd043ee8c0898bd01d4b13ebc6bc",
+      "encoding": "derived_json",
+      "bytes": 947,
+      "sha256": "eb515ebec98f9ad16fbcc3ee29d5d55124a108b67b66d5b60dd13ef2c4917113",
+      "transformation": "Keep QA metadata; omit boot ID and replace production/listener rows with canonical hashes."
+    },
+    "final-107-update-v1/before.json": {
+      "kind": "derived_qa_metadata",
+      "source": "/workspace/control/.tmp/control-final-107/runtime-evidence/final-107-update-v1/before.json",
+      "source_bytes": 1341,
+      "source_sha256": "02dc0c125b8fedd8336182947dabdd30049a00a3f1a927f1997735503dc59c38",
+      "encoding": "derived_json",
+      "bytes": 947,
+      "sha256": "44f560919eff7b6b4d2e21d94d871c4a96a5a5f7e9b9e920abd6620c9b506afd",
+      "transformation": "Keep QA metadata; omit boot ID and replace production/listener rows with canonical hashes."
+    },
+    "final-107-update-v1/dispatch.json": {
+      "kind": "lossless_original_evidence",
+      "source": "/workspace/control/.tmp/control-final-107/runtime-evidence/final-107-update-v1/dispatch.json",
+      "source_bytes": 392,
+      "source_sha256": "9e1340a242a7a01eec57fcdb8c9f63ba47209f714fdab38e0817cfd6fc9260d5",
+      "encoding": "identity",
+      "bytes": 392,
+      "sha256": "9e1340a242a7a01eec57fcdb8c9f63ba47209f714fdab38e0817cfd6fc9260d5"
+    },
+    "final-107-update-v1/fresh-before-install.json": {
+      "kind": "derived_qa_metadata",
+      "source": "/workspace/control/.tmp/control-final-107/runtime-evidence/final-107-update-v1/fresh-before-install.json",
+      "source_bytes": 1341,
+      "source_sha256": "0d572128a1fe714f86a0cfe10c1b52806cbc2618c38962dca4a372a3599e30bc",
+      "encoding": "derived_json",
+      "bytes": 947,
+      "sha256": "4098302990fc2bdec01a990820943bbf1449ccebe1ba8c110be250d664e458ae",
+      "transformation": "Keep QA metadata; omit boot ID and replace production/listener rows with canonical hashes."
+    },
+    "final-107-update-v1/install.json": {
+      "kind": "lossless_original_evidence",
+      "source": "/workspace/control/.tmp/control-final-107/runtime-evidence/final-107-update-v1/install.json",
+      "source_bytes": 61,
+      "source_sha256": "9bf96fb5a7a0cc58645456c344acecda6c1d3c579eb5e32081aa5b7ad084df03",
+      "encoding": "identity",
+      "bytes": 61,
+      "sha256": "9bf96fb5a7a0cc58645456c344acecda6c1d3c579eb5e32081aa5b7ad084df03"
+    },
+    "final-107-update-v1/preflight.json": {
+      "kind": "derived_qa_metadata",
+      "source": "/workspace/control/.tmp/control-final-107/runtime-evidence/final-107-update-v1/preflight.json",
+      "source_bytes": 2973,
+      "source_sha256": "cbcee1291713fcb24e3ebf82d7fa51c13064ae8ab0456d8bcbefc68f40cee927",
+      "encoding": "derived_json",
+      "bytes": 872,
+      "sha256": "9353760e36f03782170c8d078d8163e9e1133d07690e9a9019a692ef73d17baf",
+      "transformation": "Overscoped task blocks omitted entirely, including apparent QA block containing other-app metadata. Unrelated focus/listener rows replaced with canonical hashes; rotation dump omitted. No raw task rows exported."
+    },
+    "library-e17-install-v1/after.json": {
+      "kind": "derived_qa_metadata",
+      "source": "/workspace/control/.tmp/control-final-107/runtime-evidence/library-e17-install-v1/after.json",
+      "source_bytes": 1195,
+      "source_sha256": "05f46524e1b1665521384756347a465004811336c2bb2402e22ac0a21ebf9890",
+      "encoding": "derived_json",
+      "bytes": 804,
+      "sha256": "81c40bd94bc0a8913efbac6d82fb9ceb53552045ed834b66a9ed4907536f93bd",
+      "transformation": "Keep test/QA metadata; replace production/listener rows with canonical hashes."
+    },
+    "library-e17-install-v1/before.json": {
+      "kind": "derived_qa_metadata",
+      "source": "/workspace/control/.tmp/control-final-107/runtime-evidence/library-e17-install-v1/before.json",
+      "source_bytes": 858,
+      "source_sha256": "8961925ebafa2dcc24fb9be2801746ea1417bf330e79396d8a551d718aab4123",
+      "encoding": "derived_json",
+      "bytes": 517,
+      "sha256": "93ba4fed8c5188d55dd8b36e37f3f4ce4c5c4046d9917c6d4b5d9225fce64375",
+      "transformation": "Keep QA metadata; omit boot ID and replace production/listener rows with canonical hashes."
+    },
+    "library-e17-install-v1/dispatch.json": {
+      "kind": "lossless_original_evidence",
+      "source": "/workspace/control/.tmp/control-final-107/runtime-evidence/library-e17-install-v1/dispatch.json",
+      "source_bytes": 257,
+      "source_sha256": "cc1b91c68056be24629edff8a90604b6698bfdd82501cb38686e27418bb8a41f",
+      "encoding": "identity",
+      "bytes": 257,
+      "sha256": "cc1b91c68056be24629edff8a90604b6698bfdd82501cb38686e27418bb8a41f"
+    },
+    "library-e17-install-v1/install.json": {
+      "kind": "lossless_original_evidence",
+      "source": "/workspace/control/.tmp/control-final-107/runtime-evidence/library-e17-install-v1/install.json",
+      "source_bytes": 61,
+      "source_sha256": "9bf96fb5a7a0cc58645456c344acecda6c1d3c579eb5e32081aa5b7ad084df03",
+      "encoding": "identity",
+      "bytes": 61,
+      "sha256": "9bf96fb5a7a0cc58645456c344acecda6c1d3c579eb5e32081aa5b7ad084df03"
+    },
+    "onboarding-e17-art-01/dispatch.json": {
+      "kind": "lossless_original_evidence",
+      "source": "/workspace/control/.tmp/control-final-107/runtime-evidence/onboarding-e17-art-01/dispatch.json",
+      "source_bytes": 636,
+      "source_sha256": "4a1f035d9dc6849379cc557be5d787a38be7100b12626e5d401dd28cf5538ad6",
+      "encoding": "identity",
+      "bytes": 636,
+      "sha256": "4a1f035d9dc6849379cc557be5d787a38be7100b12626e5d401dd28cf5538ad6"
+    },
+    "onboarding-e17-art-01/exit.json": {
+      "kind": "lossless_original_evidence",
+      "source": "/workspace/control/.tmp/control-final-107/runtime-evidence/onboarding-e17-art-01/exit.json",
+      "source_bytes": 133,
+      "source_sha256": "a2ce1f8c99fb3ec28a3d27344e953774d779338505ca8d58b39640292c86704e",
+      "encoding": "identity",
+      "bytes": 133,
+      "sha256": "a2ce1f8c99fb3ec28a3d27344e953774d779338505ca8d58b39640292c86704e"
+    },
+    "onboarding-e17-art-01/public-after.json": {
+      "kind": "derived_qa_metadata",
+      "source": "/workspace/control/.tmp/control-final-107/runtime-evidence/onboarding-e17-art-01/public-after.json",
+      "source_bytes": 882,
+      "source_sha256": "fae29dc7b32bb00fce640c952c044f22aad47a00bf33e5453c9399e8e008d7ec",
+      "encoding": "derived_json",
+      "bytes": 802,
+      "sha256": "c57a5fa326588c3cbd6f0d1deded861206b469cad0c781ea0b7196fe72fd9f8c",
+      "transformation": "Keep availability, QA identity and sampling limits; replace production/listener rows with canonical hashes."
+    },
+    "onboarding-e17-art-01/public-before.json": {
+      "kind": "derived_qa_metadata",
+      "source": "/workspace/control/.tmp/control-final-107/runtime-evidence/onboarding-e17-art-01/public-before.json",
+      "source_bytes": 882,
+      "source_sha256": "5a64380346a7282915c939d52924ab6cec8e0a415f3dd294f003552a66978965",
+      "encoding": "derived_json",
+      "bytes": 802,
+      "sha256": "858c73080c8b63bcf60055f45af097e7c1d87b1ee3707baaf5929099baea16d1",
+      "transformation": "Keep availability, QA identity and sampling limits; replace production/listener rows with canonical hashes."
+    },
+    "onboarding-e17-art-01/request.json": {
+      "kind": "lossless_original_evidence",
+      "source": "/workspace/control/.tmp/control-final-107/runtime-evidence/onboarding-e17-art-01/request.json",
+      "source_bytes": 867,
+      "source_sha256": "25f5663315c7628ea57b89725fb3295de2d4a896b54d98b80da03e4dd53fafcf",
+      "encoding": "identity",
+      "bytes": 867,
+      "sha256": "25f5663315c7628ea57b89725fb3295de2d4a896b54d98b80da03e4dd53fafcf"
+    },
+    "onboarding-e17-art-01/stderr.txt": {
+      "kind": "lossless_original_evidence",
+      "source": "/workspace/control/.tmp/control-final-107/runtime-evidence/onboarding-e17-art-01/stderr.txt",
+      "source_bytes": 0,
+      "source_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "encoding": "identity",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "onboarding-e17-art-01/stdout.txt": {
+      "kind": "lossless_original_evidence",
+      "source": "/workspace/control/.tmp/control-final-107/runtime-evidence/onboarding-e17-art-01/stdout.txt",
+      "source_bytes": 1665,
+      "source_sha256": "18f6c3424d852f1565a3731ae0566eab856315bf885d8e2abc6019d80e2737e1",
+      "encoding": "identity",
+      "bytes": 1665,
+      "sha256": "18f6c3424d852f1565a3731ae0566eab856315bf885d8e2abc6019d80e2737e1"
+    },
+    "onboarding-e17-art-01/summary.json": {
+      "kind": "lossless_original_evidence",
+      "source": "/workspace/control/.tmp/control-final-107/runtime-evidence/onboarding-e17-art-01/summary.json",
+      "source_bytes": 1155,
+      "source_sha256": "e311a5992258faa5537b7417d07119edb482d1c0ce97ab99f20e86285fdec53e",
+      "encoding": "identity",
+      "bytes": 1155,
+      "sha256": "e311a5992258faa5537b7417d07119edb482d1c0ce97ab99f20e86285fdec53e"
+    },
+    "onboarding-e17-art-01/test-admission.json": {
+      "kind": "lossless_original_evidence",
+      "source": "/workspace/control/.tmp/control-final-107/runtime-evidence/onboarding-e17-art-01/test-admission.json",
+      "source_bytes": 313,
+      "source_sha256": "397f77f51b2ab79889f1997b460440976d4e26ed2bf97aa8777a07561047dbfc",
+      "encoding": "identity",
+      "bytes": 313,
+      "sha256": "397f77f51b2ab79889f1997b460440976d4e26ed2bf97aa8777a07561047dbfc"
+    },
+    "onboarding-e17-art-01/test-after.json": {
+      "kind": "lossless_original_evidence",
+      "source": "/workspace/control/.tmp/control-final-107/runtime-evidence/onboarding-e17-art-01/test-after.json",
+      "source_bytes": 313,
+      "source_sha256": "397f77f51b2ab79889f1997b460440976d4e26ed2bf97aa8777a07561047dbfc",
+      "encoding": "identity",
+      "bytes": 313,
+      "sha256": "397f77f51b2ab79889f1997b460440976d4e26ed2bf97aa8777a07561047dbfc"
+    },
+    "onboarding-e17-art-01/test-before.json": {
+      "kind": "lossless_original_evidence",
+      "source": "/workspace/control/.tmp/control-final-107/runtime-evidence/onboarding-e17-art-01/test-before.json",
+      "source_bytes": 313,
+      "source_sha256": "397f77f51b2ab79889f1997b460440976d4e26ed2bf97aa8777a07561047dbfc",
+      "encoding": "identity",
+      "bytes": 313,
+      "sha256": "397f77f51b2ab79889f1997b460440976d4e26ed2bf97aa8777a07561047dbfc"
+    },
+    "onboarding-e17-art-01-operator/dispatch.json": {
+      "kind": "lossless_original_evidence",
+      "source": "/workspace/control/.tmp/control-final-107/runtime-evidence/onboarding-e17-art-01-operator/dispatch.json",
+      "source_bytes": 490,
+      "source_sha256": "2b916ed2090303f7c07d4d9a84d55fab0336be8438e79122675a13335d440dfa",
+      "encoding": "identity",
+      "bytes": 490,
+      "sha256": "2b916ed2090303f7c07d4d9a84d55fab0336be8438e79122675a13335d440dfa"
+    },
+    "onboarding-e17-art-01-operator/driver-stderr.txt": {
+      "kind": "lossless_original_evidence",
+      "source": "/workspace/control/.tmp/control-final-107/runtime-evidence/onboarding-e17-art-01-operator/driver-stderr.txt",
+      "source_bytes": 0,
+      "source_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "encoding": "identity",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "onboarding-e17-art-01-operator/driver-stdout.txt": {
+      "kind": "lossless_original_evidence",
+      "source": "/workspace/control/.tmp/control-final-107/runtime-evidence/onboarding-e17-art-01-operator/driver-stdout.txt",
+      "source_bytes": 1247,
+      "source_sha256": "1f2af4c801bc250cf03659828579b16e1eab502fb9a2fac80b2260b3c68d4ce0",
+      "encoding": "identity",
+      "bytes": 1247,
+      "sha256": "1f2af4c801bc250cf03659828579b16e1eab502fb9a2fac80b2260b3c68d4ce0"
+    },
+    "onboarding-e17-art-01-operator/exit.json": {
+      "kind": "lossless_original_evidence",
+      "source": "/workspace/control/.tmp/control-final-107/runtime-evidence/onboarding-e17-art-01-operator/exit.json",
+      "source_bytes": 16,
+      "source_sha256": "124fd50cb6d223cdd18fedc166d00af7254199b6e6dedf9be82f71db87af6d01",
+      "encoding": "identity",
+      "bytes": 16,
+      "sha256": "124fd50cb6d223cdd18fedc166d00af7254199b6e6dedf9be82f71db87af6d01"
+    },
+    "onboarding-e17-art-01-operator/windows-after.json": {
+      "kind": "derived_qa_metadata",
+      "source": "/workspace/control/.tmp/control-final-107/runtime-evidence/onboarding-e17-art-01-operator/windows-after.json",
+      "source_bytes": 287,
+      "source_sha256": "b205449f07975d742f41f3645182d3855a2c2a10bdd889a8500b0f8324031593",
+      "encoding": "derived_json",
+      "bytes": 266,
+      "sha256": "46d7103d2c20828b757e5127e96a599722364847cbd284a4fff7e56a9e573528",
+      "transformation": "Unrelated foreground focus text replaced with canonical SHA-256; exact empty test Activity/window arrays retained."
+    },
+    "onboarding-e17-art-01-operator/windows-before.json": {
+      "kind": "derived_qa_metadata",
+      "source": "/workspace/control/.tmp/control-final-107/runtime-evidence/onboarding-e17-art-01-operator/windows-before.json",
+      "source_bytes": 287,
+      "source_sha256": "b7832386cb1667dc4ca513b170d569545c9205e2c3845b69b2fff1f089c1a66c",
+      "encoding": "derived_json",
+      "bytes": 266,
+      "sha256": "4a6d22677fd411870586491599f8676ca2fed09c6d1229ed2523bef0452b74bd",
+      "transformation": "Unrelated foreground focus text replaced with canonical SHA-256; exact empty test Activity/window arrays retained."
+    },
+    "library-manifest.txt": {
+      "kind": "lossless_original_evidence",
+      "source": "/workspace/control/.tmp/control-final-107/library-manifest.txt",
+      "source_bytes": 9335,
+      "source_sha256": "730bbf73dbee405d04f2254fc9de22c3a42ac93e9b890a205cef6cacc6a32972",
+      "encoding": "identity",
+      "bytes": 9335,
+      "sha256": "730bbf73dbee405d04f2254fc9de22c3a42ac93e9b890a205cef6cacc6a32972"
+    },
+    "library-signature.txt": {
+      "kind": "lossless_original_evidence",
+      "source": "/workspace/control/.tmp/control-final-107/library-signature.txt",
+      "source_bytes": 1026,
+      "source_sha256": "5e75fbf22462f0c0361f502532fc54f2659f61c050458a72540c87f701a953ae",
+      "encoding": "identity",
+      "bytes": 1026,
+      "sha256": "5e75fbf22462f0c0361f502532fc54f2659f61c050458a72540c87f701a953ae"
+    },
+    "verification.json": {
+      "kind": "authored_verification",
+      "bytes": 7084,
+      "sha256": "45c7f4083c74cac954db4ddebbae9f1a5696cc4b6c4ae7e4786e3514faf4a225"
+    },
+    "manual-ui-checkpoint.json": {
+      "kind": "authored_coordinator_attributed_account",
+      "bytes": 2113,
+      "sha256": "42ea086f3393297ae49cd86472d5e0533af1e9f908b859a702ba9ca8258ae3ae"
+    },
+    "README.md": {
+      "kind": "authored_documentation",
+      "bytes": 9357,
+      "sha256": "db9294f9bb9bc0bf425e232ef0d3de0a575002ad366281de5a44c63e7046a0da"
+    }
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "schema": 1,
+  "attribution": "Coordinator reports supplied in conversation; manual raw launch/window/lease receipts are not in this 27-file runtime packet. No image viewed or exported by archivist.",
+  "first_observation": {
+    "task_id": 8821,
+    "uid": 10716,
+    "pid": 10866,
+    "windowing_mode": "freeform",
+    "logical_content_px": [
+      1220,
+      1952
+    ],
+    "density_dpi": 464,
+    "rotation": 0,
+    "reported_visual_result": "All three permission rows and a small Continue control visible; the earlier oversized Continue-only appearance is no longer observed in this view.",
+    "image_sha256_prefix_reported": "d4b3a",
+    "full_image_receipt_not_supplied": true,
+    "limits": [
+      "PiP overlaps the Notifications row on the right.",
+      "QA window unfocused; no unobscured fit or full normal-flow acceptance."
+    ]
+  },
+  "focus_attempt": {
+    "outcome": "expired lease assertion at first guard before input",
+    "tap_done": false,
+    "raw_failure_receipt_supplied": false
+  },
+  "later_observation": {
+    "reported_utc": "2026-11-24T19:16:27Z",
+    "task_id": 8821,
+    "uid": 10716,
+    "pid": 10866,
+    "windowing_mode": "freeform",
+    "reported_geometry_change": "Externally shrunk and moved right; actor and cause unknown.",
+    "reported_visible_screen": "Connection setup",
+    "owned_continue_click_established": false,
+    "root_reported_continue_clicked": false,
+    "image_sha256": "2ed55a108c155d437e1f462aa9c2634e5eefb0c9cdfbfce7e5fe3cdccadb46f6",
+    "images_phone_only": true,
+    "input_window_filter": {
+      "returned_empty": true,
+      "reported_reason": "Wrong line format",
+      "absence_established": false
+    }
+  },
+  "latest_operator_state": {
+    "no_further_qa_input": true,
+    "window_preserved": true,
+    "input_deferred": "Apparent active phone use with pop-up focus/dictation; background proof/release work continues."
+  },
+  "qualification": {
+    "unobscured_fit": false,
+    "owned_fresh_onboarding_flow": false,
+    "physical_ime": false,
+    "performance": false,
+    "active_recovery": false,
+    "production_ready": false
+  }
+}

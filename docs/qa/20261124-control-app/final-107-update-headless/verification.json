@@ -1,0 +1,173 @@
+{
+  "schema": 1,
+  "scope": "Only newly retrieved update/install/headless receipts and public library manifest/signature. No historical sweep, build or phone action.",
+  "runtime_transfer": {
+    "archive_bytes": 4885,
+    "archive_sha256": "c1fba95ca6248039f1b79df01c1888868291e82b705ef5cb6c4980de2f6173e2",
+    "base64_file_bytes": 6517,
+    "base64_file_sha256": "eff15424f74b0ae1f887fc1efc11c9ee7b8e1b12c686d997d3b5bc0229a44cd2",
+    "regular_files": 27,
+    "all_members_match_local_originals": true,
+    "raw_archive_not_committed": "Contains overscoped preflight; originals remain local/phone."
+  },
+  "original_files": {
+    "final-107-update-v1/after.json": {
+      "bytes": 1341,
+      "sha256": "f5ecc23ada3432e8261a382da906e847fdc4dd043ee8c0898bd01d4b13ebc6bc"
+    },
+    "final-107-update-v1/before.json": {
+      "bytes": 1341,
+      "sha256": "02dc0c125b8fedd8336182947dabdd30049a00a3f1a927f1997735503dc59c38"
+    },
+    "final-107-update-v1/dispatch.json": {
+      "bytes": 392,
+      "sha256": "9e1340a242a7a01eec57fcdb8c9f63ba47209f714fdab38e0817cfd6fc9260d5"
+    },
+    "final-107-update-v1/fresh-before-install.json": {
+      "bytes": 1341,
+      "sha256": "0d572128a1fe714f86a0cfe10c1b52806cbc2618c38962dca4a372a3599e30bc"
+    },
+    "final-107-update-v1/install.json": {
+      "bytes": 61,
+      "sha256": "9bf96fb5a7a0cc58645456c344acecda6c1d3c579eb5e32081aa5b7ad084df03"
+    },
+    "final-107-update-v1/preflight.json": {
+      "bytes": 2973,
+      "sha256": "cbcee1291713fcb24e3ebf82d7fa51c13064ae8ab0456d8bcbefc68f40cee927"
+    },
+    "library-e17-install-v1/after.json": {
+      "bytes": 1195,
+      "sha256": "05f46524e1b1665521384756347a465004811336c2bb2402e22ac0a21ebf9890"
+    },
+    "library-e17-install-v1/before.json": {
+      "bytes": 858,
+      "sha256": "8961925ebafa2dcc24fb9be2801746ea1417bf330e79396d8a551d718aab4123"
+    },
+    "library-e17-install-v1/dispatch.json": {
+      "bytes": 257,
+      "sha256": "cc1b91c68056be24629edff8a90604b6698bfdd82501cb38686e27418bb8a41f"
+    },
+    "library-e17-install-v1/install.json": {
+      "bytes": 61,
+      "sha256": "9bf96fb5a7a0cc58645456c344acecda6c1d3c579eb5e32081aa5b7ad084df03"
+    },
+    "onboarding-e17-art-01/dispatch.json": {
+      "bytes": 636,
+      "sha256": "4a1f035d9dc6849379cc557be5d787a38be7100b12626e5d401dd28cf5538ad6"
+    },
+    "onboarding-e17-art-01/exit.json": {
+      "bytes": 133,
+      "sha256": "a2ce1f8c99fb3ec28a3d27344e953774d779338505ca8d58b39640292c86704e"
+    },
+    "onboarding-e17-art-01/public-after.json": {
+      "bytes": 882,
+      "sha256": "fae29dc7b32bb00fce640c952c044f22aad47a00bf33e5453c9399e8e008d7ec"
+    },
+    "onboarding-e17-art-01/public-before.json": {
+      "bytes": 882,
+      "sha256": "5a64380346a7282915c939d52924ab6cec8e0a415f3dd294f003552a66978965"
+    },
+    "onboarding-e17-art-01/request.json": {
+      "bytes": 867,
+      "sha256": "25f5663315c7628ea57b89725fb3295de2d4a896b54d98b80da03e4dd53fafcf"
+    },
+    "onboarding-e17-art-01/stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "onboarding-e17-art-01/stdout.txt": {
+      "bytes": 1665,
+      "sha256": "18f6c3424d852f1565a3731ae0566eab856315bf885d8e2abc6019d80e2737e1"
+    },
+    "onboarding-e17-art-01/summary.json": {
+      "bytes": 1155,
+      "sha256": "e311a5992258faa5537b7417d07119edb482d1c0ce97ab99f20e86285fdec53e"
+    },
+    "onboarding-e17-art-01/test-admission.json": {
+      "bytes": 313,
+      "sha256": "397f77f51b2ab79889f1997b460440976d4e26ed2bf97aa8777a07561047dbfc"
+    },
+    "onboarding-e17-art-01/test-after.json": {
+      "bytes": 313,
+      "sha256": "397f77f51b2ab79889f1997b460440976d4e26ed2bf97aa8777a07561047dbfc"
+    },
+    "onboarding-e17-art-01/test-before.json": {
+      "bytes": 313,
+      "sha256": "397f77f51b2ab79889f1997b460440976d4e26ed2bf97aa8777a07561047dbfc"
+    },
+    "onboarding-e17-art-01-operator/dispatch.json": {
+      "bytes": 490,
+      "sha256": "2b916ed2090303f7c07d4d9a84d55fab0336be8438e79122675a13335d440dfa"
+    },
+    "onboarding-e17-art-01-operator/driver-stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "onboarding-e17-art-01-operator/driver-stdout.txt": {
+      "bytes": 1247,
+      "sha256": "1f2af4c801bc250cf03659828579b16e1eab502fb9a2fac80b2260b3c68d4ce0"
+    },
+    "onboarding-e17-art-01-operator/exit.json": {
+      "bytes": 16,
+      "sha256": "124fd50cb6d223cdd18fedc166d00af7254199b6e6dedf9be82f71db87af6d01"
+    },
+    "onboarding-e17-art-01-operator/windows-after.json": {
+      "bytes": 287,
+      "sha256": "b205449f07975d742f41f3645182d3855a2c2a10bdd889a8500b0f8324031593"
+    },
+    "onboarding-e17-art-01-operator/windows-before.json": {
+      "bytes": 287,
+      "sha256": "b7832386cb1667dc4ca513b170d569545c9205e2c3845b69b2fff1f089c1a66c"
+    }
+  },
+  "update": {
+    "before_utc": "2026-11-24T19:05:54.624000+00:00",
+    "fresh_before_utc": "2026-11-24T19:06:56.035000+00:00",
+    "after_utc": "2026-11-24T19:07:00.352000+00:00",
+    "fresh_before_to_after_ms": 4317,
+    "old_apk_sha256": "43960d5946cdb8fbf075b6f62ca3d0ebb3fa34d2e2a61f1dce95595416243628",
+    "new_apk_sha256": "090166fa97d7ee13b2a8c724ed3e2faa37e99625f55845d52bea5a277e09705a",
+    "uid_preserved": 10716,
+    "sampled_qa_files_preserved": 1,
+    "qa_service_absent": true,
+    "production_and_listeners_point_samples_equal": true,
+    "qa_process_identity_changed": true,
+    "active_transport_recovery_established": false
+  },
+  "library_install": {
+    "test_uid": 10719,
+    "test_apk_sha256": "be3acbba8be12487520c9a0fe8d47f7ef906ab0d90f385512c33f15e3d67e8c0",
+    "test_apk_bytes": 16062877,
+    "self_instrumentation_target": "smallthingz.ui.test",
+    "install_success": true,
+    "qa_production_listener_point_samples_equal": true
+  },
+  "headless": {
+    "completed_methods": [
+      "enlargedTextKeepsAVisibleScrollablePageAndIntrinsicFooter",
+      "permissionContentRemainsVisibleAcrossContinueStatesAndQualifiedHeights"
+    ],
+    "status_codes": [
+      "1",
+      "0",
+      "1",
+      "0"
+    ],
+    "junit_passes": 2,
+    "junit_time_seconds": 0.418,
+    "framework_terminal_code": -1,
+    "driver_exit": 0,
+    "stdout_sha256": "18f6c3424d852f1565a3731ae0566eab856315bf885d8e2abc6019d80e2737e1",
+    "stdout_bytes": 1665,
+    "stderr_bytes": 0,
+    "test_identity_samples_equal": true,
+    "public_qa_production_listener_samples_equal": true,
+    "target_activity_window_arrays_empty_at_both_endpoints": true,
+    "foreground_focus_fingerprints_equal": true,
+    "continuous_isolation_established": false,
+    "physical_render_qualified": false,
+    "actual_app_permission_flow_qualified": false
+  },
+  "source_binding": "Operator request labels and prior public signing packet; not inferred from test DEX. Final build proof is separately collected by Halley.",
+  "minimization": "Entire overscoped preflight task blocks and unrelated focus text omitted, with original hashes retained. Non-QA public process/listener rows replaced by canonical hashes."
+}
