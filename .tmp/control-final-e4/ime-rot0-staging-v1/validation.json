@@ -1,0 +1,37 @@
+{
+  "artifacts": [
+    {
+      "bytes": 677,
+      "file": "fixture.example.json",
+      "sha256": "3e1d0c663d5564cf5ce68b973f60e9a27a7dc7f59048279efb78669e1fa86f5a"
+    },
+    {
+      "bytes": 8473,
+      "file": "staging-map.json",
+      "sha256": "d5f4233b8d04ac3dbe28869c5804763615590ca5de5e2c792177fe6b9f2e1508"
+    }
+  ],
+  "checks": {
+    "admission_not_created": true,
+    "driver_argument_names_unchanged": true,
+    "fixture_exact_fields": true,
+    "only_manual_reference_fields_unset": true,
+    "rot0_1220x1952_464dpi_display0_rectangle": true,
+    "rot1_packet_unmodified": true,
+    "three_actual_staged_names_hashes_sizes_uid_status_match": true,
+    "three_local_inputs_match_staging_receipt": true
+  },
+  "historical_rot1_hashes": {
+    "SHA256SUMS": "beaf3d9708c8ee6bb0bc6c67341b29ebe61bb0e29dbef3b717eb942a5d91b970",
+    "fixture.example.json": "1482679450cc2a13ea41017adfe10a47399a4380a87a72dd207413aecffc3b8a",
+    "staging-map.json": "790d0fb1ab088a5ce6437e8fb57dd023a812f83ec885e63b4a68c49392f32409"
+  },
+  "manual_evidence": "Home reported; Settings/full manual evidence pending; no invented qualification",
+  "scope": "Focused local JSON shape/geometry and three exact staged-input receipt/hash bindings; no runtime execution or repeated driver suite.",
+  "source_staging_receipt": {
+    "bytes": 985,
+    "path": ".tmp/control-final-e4/driver-staging.json",
+    "scope": "Retained upload receipt verifies exact names, bytes, hashes, UID0 and status ok. Root also reports all three staged inputs verified. No independent phone action by this task; modes remain runtime requirements.",
+    "sha256": "bdeacffe55fd533e5c009d300957d6250fcfd35f281cee406f18aab286827159"
+  }
+}
