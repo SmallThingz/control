@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "scope": "Hash-bound local-only artifacts; these APK, idsig, compiled archive and R8 files are not copied into this Git bundle.",
+  "artifacts": {
+    "control-physical-floating-test.apk": {
+      "path": ".tmp/control-common-physical-floating-v5/control-physical-floating-test.apk",
+      "bytes": 820001,
+      "sha256": "0013673687fffcf5251fa5b6f52b7934fdfc9a5223269009a14272278da0aa1d"
+    },
+    "control-physical-floating-test.apk.idsig": {
+      "path": ".tmp/control-common-physical-floating-v5/control-physical-floating-test.apk.idsig",
+      "bytes": 13699,
+      "sha256": "9937bd8748366893f27afdcf21423f6a0f8b08dec8e9a5f74823bf1aa8627320"
+    },
+    "compiled-models.tar.gz": {
+      "path": ".tmp/control-common-physical-floating-v5/compiled-models.tar.gz",
+      "bytes": 135602,
+      "sha256": "743492f6872539ecd18733f1217f2abcbc3a5c9edf27f5a8159b565c16aba749"
+    },
+    "mapping.txt.gz": {
+      "path": ".tmp/control-common-physical-floating-v5/mapping.txt.gz",
+      "bytes": 175689,
+      "sha256": "2181e300375c928a8e605fedbe81a08a0936b7c6963c19e95465736c4d1aafb0",
+      "decoded_bytes": 1442837,
+      "decoded_sha256": "7d0bdcad170e4e5c557a03e9abde48343061b992651d209693f0dc1d4c4cc60e"
+    },
+    "configuration.txt.gz": {
+      "path": ".tmp/control-common-physical-floating-v5/configuration.txt.gz",
+      "bytes": 1279,
+      "sha256": "4763c0a0a7df83e9957ce982831830324aeaf2f0120d1cc28590e6ccd1103836",
+      "decoded_bytes": 3776,
+      "decoded_sha256": "60c848674b90bae39766af9b3d7d8e665e9910085e898f128d63163b6ae79807"
+    },
+    "seeds.txt.gz": {
+      "path": ".tmp/control-common-physical-floating-v5/seeds.txt.gz",
+      "bytes": 93327,
+      "sha256": "037c7dc90917833f5520839bf1fcf289f2b01787d847da9eb5e26ad26bfd7863",
+      "decoded_bytes": 653410,
+      "decoded_sha256": "ae827cf86e69f15ba0de858be6a09066aaf1e6c324f4f3c1e4990cee16829f5a"
+    },
+    "usage.txt.gz": {
+      "path": ".tmp/control-common-physical-floating-v5/usage.txt.gz",
+      "bytes": 251,
+      "sha256": "36e26f12c11a5b887dacd876319d74995ab4821ed75274518daa7e2719a27833",
+      "decoded_bytes": 751,
+      "decoded_sha256": "ed9359c57d2af350a74eee3f483ff874c206c90495fbb7e96a19b9988405d459"
+    }
+  }
+}

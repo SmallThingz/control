@@ -1,0 +1,18 @@
+{
+  "exit_code": 0,
+  "checks": {
+    "junit_11": true,
+    "no_failure": true,
+    "cleanup": true,
+    "launch_contract": true,
+    "zero_activities": true,
+    "zero_rejected": true,
+    "primary_samples_equal": true,
+    "qa_saved_data_equal": true,
+    "production_process_samples_equal": true
+  },
+  "passed": true,
+  "raw_sha256": "826c70c77bb36d19226516fba3ef2315f64727f3fe64b58ebb556c4b2f6791e0",
+  "raw_bytes": 11588,
+  "scope": "Non-UI contract suite only; no floating-window fit, app functional or performance acceptance."
+}
