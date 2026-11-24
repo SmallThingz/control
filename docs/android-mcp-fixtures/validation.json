@@ -1,31 +1,26 @@
 {
   "record_version": 1,
   "status": "passed",
-  "integrated_source_ref": "01719e025e1c3a6355b0270ce50abb9c65013883",
+  "integrated_source_ref": "1ac4a807c2f8713865abb00ea3dfb2fcac234016",
   "source_bindings": [
     {
       "path": "native/bridge/src/mcp_provider.rs",
-      "original_commit": "aaab0f80c0f3d7fa38b422566723f6c8b40c9724",
       "git_blob": "484c079a491db6bf5a886178f43625c4b408376d"
     },
     {
       "path": "native/bridge/src/tools/modules.rs",
-      "original_commit": "4f9e2147221c649b9e31d33a3fa1df52133662d6",
-      "git_blob": "85ce2f57178bf36978eb11a0585bb5cb5d0058d6"
+      "git_blob": "d50742c0ece8069aeb3e3c1785751461d0315c11"
     },
     {
       "path": "native/bridge/src/tools.rs",
-      "original_commit": "4f9e2147221c649b9e31d33a3fa1df52133662d6",
       "git_blob": "65465d58502e911227232da6532a5726bb9e1ab9"
     },
     {
       "path": "app/src/main/java/dev/aicore/app/phone/mcp/AndroidMcpDescription.kt",
-      "original_commit": "39c47b4004fe5c5d44aadf722508af3e6dddec15",
       "git_blob": "f05f35e1085a6ee56e7bf55ddb99469ea1d099af"
     },
     {
       "path": "app/src/main/java/dev/aicore/app/phone/PhoneAction.kt",
-      "original_commit": "36df1567a65973e36b7a7a34dfbfde0d85b4d253",
       "git_blob": "650ba901a55771e39f73f84c9f0c68017d48a943"
     }
   ],
@@ -45,18 +40,17 @@
       "python3",
       "docs/android-mcp-fixtures/validate.py",
       "--source-ref",
-      "01719e0",
+      "1ac4a807c2f8713865abb00ea3dfb2fcac234016",
       "--output-dir",
-      ".tmp/plugin-fixtures-01719e0-verified"
+      ".tmp/plugin-fixtures-1ac4a807-verified"
     ],
     "fresh_rerun": [
       "python3",
       "docs/android-mcp-fixtures/validate.py",
       "--source-ref",
-      "01719e0"
+      "1ac4a807c2f8713865abb00ea3dfb2fcac234016"
     ],
-    "exact_generated_commands": "The run writes full compiler/validator argv arrays and environment overrides to <output-dir>/validation.json.",
-    "prepare_only_status": "passed"
+    "exact_generated_commands": "The run writes full compiler/validator argv arrays and environment overrides to <output-dir>/validation.json."
   },
   "rust_counts": {
     "invalid_mcp_get": 15,
@@ -80,5 +74,31 @@
     "stable_partition_cases": 7,
     "stateful_implementation_scenarios": 8
   },
-  "scope": "Host production-source parsing, result validation and normalization only. No Android runtime, transport, UI, receipt authorization, revocation-race or external schema-refresh claim."
+  "scope": "Host production-source parsing, result validation and normalization only. No Android runtime, transport, UI, receipt authorization, revocation-race or external schema-refresh claim.",
+  "source_review": [
+    {
+      "path": "app/src/main/java/dev/aicore/app/phone/mcp/AndroidMcpClient.kt",
+      "git_blob": "c89de09ea1a25210b9d4ec7f7a9f3df17a44df6e",
+      "reviewed_behavior": "Remote classification stops after 32 matching active or inactive rows, never marks unqueried providers inactive, then filters selected identities against a fresh worker-side snapshot without refilling. Final publication checks remain local.",
+      "reviewed_behavior_executed_by_fixture_runner": false
+    },
+    {
+      "path": "app/src/main/java/dev/aicore/app/phone/PhoneSession.kt",
+      "git_blob": "62f76a83023fdcb455c0ace3f023016aa6dad7bc",
+      "reviewed_behavior": "Check the full metadata envelope before tool loading and again after each nested tools result; fail on aggregate overflow without fetching later tools or publishing partial success.",
+      "reviewed_behavior_executed_by_fixture_runner": false
+    },
+    {
+      "path": "app/src/main/java/dev/aicore/app/phone/mcp/AndroidMcpProtocol.kt",
+      "git_blob": "3a544f550acfec829d480a0d35d26c2e7b51caca",
+      "reviewed_behavior": "Reject an empty nextCursor in provider tools/list results; omission remains the end-of-pagination representation.",
+      "reviewed_behavior_executed_by_fixture_runner": false
+    },
+    {
+      "path": "native/bridge/src/tools/modules.rs",
+      "git_blob": "d50742c0ece8069aeb3e3c1785751461d0315c11",
+      "reviewed_behavior": "discover_tool omits the unconditional receipt_continuation property default so schema default-prefill preserves legacy no-mode calls. The constructor is excluded from the host fixture driver.",
+      "reviewed_behavior_executed_by_fixture_runner": false
+    }
+  ]
 }

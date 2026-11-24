@@ -4,12 +4,13 @@ Run the checked-in JSON fixtures against the real Rust and Kotlin parsing,
 validation, and normalization functions from a selected Git revision:
 
 ```sh
-python3 docs/android-mcp-fixtures/validate.py --source-ref 01719e0
+python3 docs/android-mcp-fixtures/validate.py --source-ref 1ac4a807c2f8713865abb00ea3dfb2fcac234016
 ```
 
-Run from this repository or a worktree. The default source revision is the frozen
-integrated commit `01719e0`; the fixtures are read from the directory containing
-the script. Use a different `--source-ref` explicitly when checking later code.
+Run from this repository or a worktree. Pass the full immutable revision above
+to reproduce the latest recorded validation. The runner's default remains the
+earlier `01719e0`; omitting `--source-ref` does not test current main. The fixtures
+are read from the directory containing the script. Select later code explicitly.
 No app or native source files are modified. The runner does not invoke Gradle or
 build the bridge/application. It compiles two small host drivers with cached
 dependencies and uses Cargo's `--offline` mode.
@@ -25,7 +26,7 @@ directory; an existing directory is never overwritten.
 To save source bindings and exact commands without compiling or claiming a pass:
 
 ```sh
-python3 docs/android-mcp-fixtures/validate.py --source-ref 01719e0 --prepare-only
+python3 docs/android-mcp-fixtures/validate.py --source-ref 1ac4a807c2f8713865abb00ea3dfb2fcac234016 --prepare-only
 ```
 
 ## Prerequisites
@@ -95,13 +96,21 @@ The runner also does not exercise transport, provider binding, UI approval,
 installation changes, admission loss, route-revocation races, or external pinned
 schema refresh.
 
+In particular, this runner does not execute `queryRemoteAndroidMcpProviders`,
+the worker's fresh installation snapshot, `phoneMcpPluginTools`'s incremental
+payload checks, or `AndroidMcpProtocol.toolsResult`. The existing empty-cursor
+fixture does execute the Rust result validator; it is not evidence of Android's
+new producer-side cursor check. The source review in the record distinguishes
+these changes from the five source bindings actually used by the host drivers.
+
 ## Recorded validation
 
 [`validation.json`](validation.json) preserves the verified runner invocation,
-counts, fixture hashes, and source bindings. All five source blobs match the
-earlier host validation and integrated commit `01719e0`.
+counts, fixture hashes, and source bindings at
+`1ac4a807c2f8713865abb00ea3dfb2fcac234016`. The fixture JSON and runner are unchanged
+from the earlier run; the record includes the source blobs selected for this run.
 
 The checked-in runner completed both host drivers: 70 Rust and 38 Kotlin fixture
-evaluations passed. Its `--prepare-only` path was also checked. This is a host
+evaluations passed. This is a host
 fixture-validation result, separate from root's application/JVM test suite and
 device QA. It does not establish any of the runtime behaviors excluded above.

@@ -22,6 +22,8 @@ The following are arguments to the MCP tool `mcp_get`. `mode` is an optional, ca
 
 Omitting `mode` never changes legacy discovery into a live Android query. Supplying `mode` never selects a shell backend and never treats an Android provider ID as a new MCP source. The existing `mcp(source:"apps", ...)` routes remain the only provider tool and connection-request routes.
 
+Submission options `request_key`, `receipt_continuation`, and `cancel_continuation` apply only to explicit-mode discovery; omit them from legacy static calls. Queued discovery still returns a receipt proof by default. Its published schema does not set an unconditional `receipt_continuation` property default, so clients that prefill schema defaults do not accidentally add a queue-only option to a legacy call.
+
 ## Android operations and exact result shape
 
 Explicit-mode discovery uses the existing Android queue action `mcp_provider`, with this `provider_request` object:
@@ -68,7 +70,7 @@ An active row has exactly `id`, `label`, `description`, and `route_ref`, plus `t
 }
 ```
 
-The bridge first rejects any nested keys other than `tools` and `nextCursor`, then adds `resultType: "complete"` to an internal copy before applying the existing tools validator. Standalone `apps/tools` results retain `resultType: "complete"` on the wire. Each tool has a valid existing tool name and an object `inputSchema`. A continuation cursor, if present, is a nonempty string of at most 4,096 UTF-8 bytes. Follow it through `apps/tools` using the same provider and a current route; `mcp_get` does not take a tools cursor.
+The bridge first rejects any nested keys other than `tools` and `nextCursor`, then adds `resultType: "complete"` to an internal copy before applying the existing tools validator. Standalone `apps/tools` results retain `resultType: "complete"` on the wire. Each tool has a valid existing tool name and an object `inputSchema`. A continuation cursor, if present, is a nonempty string of at most 4,096 UTF-8 bytes. Omit `nextCursor` when there is no next page: an empty string is rejected by both Android's provider tools/list validation and the bridge result validator. Follow a valid cursor through `apps/tools` using the same provider and a current route; `mcp_get` does not take a tools cursor.
 
 An inactive result has the same outer shape and only descriptive row fields:
 
@@ -113,7 +115,11 @@ An installed provider can be inactive even when its local switch is enabled: it 
 
 Discovery never records an opt-in, launches consent, or accepts an approval. Read descriptions from package metadata without binding a disabled provider. Active discovery can check access on already enabled providers; inactive discovery may make those same checks to exclude the authorized set. That does not authorize binding disabled providers to fetch descriptions or tools.
 
-Capture routes before provider work and recheck them at result publication, including after optional tool listing. A route invalidated while discovery is running must not be published as usable. Maintain the existing foreground/background admission checks, unlock checks, provider UID and signer checks, installation identity checks, and UI generation protections. A catalog result grants no new authority.
+Remote active discovery stops classifying after selecting 32 authorized rows; inactive discovery stops after selecting 32 inactive rows. This is a matching-output cap, not a promise to examine at most 32 installed services: denied providers may precede active matches, and authorized providers may precede inactive matches. Once the requested view reaches 32 rows, no later provider access check is started. Unqueried enabled providers are never assumed inactive. Local Settings discovery remains complete.
+
+Before returning selected rows, the worker takes a fresh installed-provider snapshot and removes services whose installation disappeared or changed. Active rows must still match their captured installation identity and route generation. This filtering can leave fewer than 32 rows; discovery does not probe beyond the earlier cutoff to refill the list. A bounded response is not an exhaustive installed-provider inventory and has no provider-list pagination cursor.
+
+Capture routes before provider work and recheck them at result publication, including after optional tool listing. The installation scan stays on the worker; the final main-thread publication guard uses local admission and route checks rather than another package-manager scan. A route invalidated while discovery is running must not be published as usable. Maintain the existing foreground/background admission checks, unlock checks, provider UID and signer checks, installation identity checks, and UI generation protections. A catalog result grants no new authority.
 
 ## Provider manifest and description normalization
 
@@ -213,6 +219,8 @@ Disabling, re-enabling, reinstalling/changing identity, or restarting Control in
 
 Plugin discovery returns at most 32 providers. The existing ceiling of 16 KiB (16,384 bytes) applies to serialized UTF-8 provider requests and results, including the `op`/`status`/`value` result wrapper. This is an aggregate limit, not 16 KiB per provider or per tools list. Counts within 32 and descriptions within 512 bytes can still exceed it when combined with IDs, labels, tool schemas, cursors, and JSON escaping. Oversized results use the existing `provider_result_too_large` error rather than bypassing validation. Retry active discovery with `show_tools: false` and fetch individual `apps/tools` pages when nested tools exceed the limit. This does not guarantee every metadata-only catalog will fit.
 
+For active discovery with tools, Android first checks the envelope containing all selected metadata before fetching any tools. It checks the full serialized envelope again after attaching each provider's nested tools result. If the metadata or accumulated tools exceed the budget, it returns `provider_result_too_large` and stops fetching later providers' tools. It does not publish a partial success or silently remove required tools to make the response fit.
+
 Keep the existing separate Binder payload limit of 65,536 UTF-8 bytes; that larger transport allowance does not increase the bridge result limit. Preserve all existing receipt-proof ownership, expiry, queue cancellation, stale/generation rejection, provider consent, and UI protections. The normal request deadline is 120 seconds; receipt continuations last at most five minutes while the original pairing and receipt remain available. Neither discovery nor replay extends a route or proof lifetime.
 
 For older Android clients, the updated Rust bridge accepts missing descriptions only on the existing `apps/providers` and `apps/discover` results. New Android clients add those descriptions, which the pre-v1 strict bridge validators do not accept. Deploy the Android client and bridge together; accepting old rows in the new bridge does not imply that an old bridge accepts new rows or knows `op: "plugins"`.
@@ -226,6 +234,8 @@ No RC connection manifest change is required for this contract. The native bridg
 ## Executable examples and implementation coverage
 
 [`android-mcp-fixtures/plugin-discovery-v1.json`](android-mcp-fixtures/plugin-discovery-v1.json) contains complete MCP request envelopes, synthetic receipt bodies, expected plugin values, invalid argument examples, and partition scenarios. Its valid request envelopes can be supplied to an MCP test harness after replacing synthetic route, job, and proof values. Invalid examples are parser test inputs, not workflow steps. [`android-mcp-fixtures/description-v1.json`](android-mcp-fixtures/description-v1.json) supplies literal normalization inputs and expected strings, including missing, long, multibyte, and bidi cases. A null fixture input represents an absent manifest description and maps to an empty string before calling the non-null normalizer.
+
+The [fixture validation README](android-mcp-fixtures/README.md) gives the executable host-runner invocation, recorded source revision, and coverage limits. It calls real production parsers and validators but does not exercise the remote classification traversal, installation snapshots, or Android's incremental tools-budget helper.
 
 Validate fixture JSON syntax locally from the repository root:
 
