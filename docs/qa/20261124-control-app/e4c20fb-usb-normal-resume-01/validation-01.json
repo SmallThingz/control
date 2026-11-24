@@ -1,0 +1,17 @@
+{
+  "command": [
+    "python3",
+    "-B",
+    "docs/qa/20261124-control-app/e4c20fb-usb-normal-resume-01/verify.py"
+  ],
+  "exit_code": 0,
+  "manifest_sha256": "5717dc52c4bc392b4b41c5f2960e78da535c5d75060c665bd340840cc9186c58",
+  "stdout_sha256": "0e12ce84710a53cf3814dea958950722c923aec1d2709a52ee355e17f2a9cdbc",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "source_final_read": {
+    "all_25_source_files_unchanged": true,
+    "all_12_runtime_attempt_files_included": true
+  },
+  "device_actions": false,
+  "tests_rerun": false
+}

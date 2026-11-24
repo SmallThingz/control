@@ -1,0 +1,45 @@
+{
+  "device": {
+    "boot_id": "0fb741cc-14ad-4b55-983b-835b55278692",
+    "sdk": "36",
+    "serial": "MZONCYTO5DW8Y9S8",
+    "shell_uid": "2000",
+    "transport": {
+      "serial": "MZONCYTO5DW8Y9S8",
+      "transport_id": 1,
+      "usb": "3-2"
+    },
+    "user": "0"
+  },
+  "external_record_count": 6,
+  "external_records_sha256": "3fb3323b4e86acacc2c449b7ddf8f70e281fd4fdd227c1ee23c47a18da1e8061",
+  "ime": [
+    "mSelectedMethodId=org.futo.inputmethod.latin.playstore/org.futo.inputmethod.latin.LatinIME",
+    "mInputShown=false"
+  ],
+  "limits": "point samples only; external activity baseline begins after closure",
+  "original_post_sample": "finishing_STOPPING_not_visible_then_settled_absent",
+  "primary_focus": {
+    "activity": "56745564",
+    "component": "app.smallthingz.reverb/app.smallthingz.reverb.MainActivity",
+    "task": 36490,
+    "user": 0,
+    "window": "a694aec"
+  },
+  "production_public_samples_equal": true,
+  "qa_service_inactive": true,
+  "remaining_qa_tasks_windows": false,
+  "schema": "control-root-owned-task-closure-v1",
+  "status": "exact_owned_task_closed_after_transition",
+  "target": {
+    "apk": {
+      "bytes": 34564441,
+      "path": "/data/app/~~61lA2Ky_kj_Jg6dZP7guvw==/app.smallthingz.control.uiqa.cloud-ElkQEtr3oxgkhpseRPOBnQ==/base.apk",
+      "sha256": "f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e"
+    },
+    "package": "app.smallthingz.control.uiqa.cloud",
+    "uid": 11519
+  },
+  "task": 37023,
+  "unknown_receipt_preserved": true
+}

@@ -1,0 +1,130 @@
+{
+  "schema": "control-usb-normal-resume-archive-v1",
+  "scope": "exact public host evidence; no repeated device operation",
+  "files": {
+    "README.md": {
+      "bytes": 6695,
+      "sha256": "55c579160fbd80c7d674d6a8298bbbacde2e6454c525ab432bc5b1fcd0d0ef66"
+    },
+    "normal-resume-01/admission.json": {
+      "bytes": 2123,
+      "sha256": "16029f5aad4ded784f51ca89b48a5825d29ab159117a7ddf1a06e2bb5203e51d"
+    },
+    "normal-resume-01/closed-task.json": {
+      "bytes": 1507,
+      "sha256": "5e005e79e16bc06ed27b0b95eae80ccc84c483799bb358a2e0947bcdd9a3ce14"
+    },
+    "normal-resume-01/device-before.json": {
+      "bytes": 237,
+      "sha256": "1d279c3f278b05e8137bd0af6d8e7b8ff36650ce4866b87255181d5e8d12c05b"
+    },
+    "normal-resume-01/external-after-projection.json": {
+      "bytes": 1319,
+      "sha256": "e416f03024c94693acaf0dd8c4e3bb13a112f617b98fc494f87ba13657358a71"
+    },
+    "normal-resume-01/external-after-public.json": {
+      "bytes": 2259,
+      "sha256": "e69d7591e226b88f956f9152d022d72823ff64b4798f102cde029c58eb2de344"
+    },
+    "normal-resume-01/instrument.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "normal-resume-01/instrument.stdout": {
+      "bytes": 38135,
+      "sha256": "3b4470d375b9348faef21bb8e85251f1cab5dbec69fea621ba69c5f7967b58a3"
+    },
+    "normal-resume-01/instrument.terminal.json": {
+      "bytes": 388,
+      "sha256": "c87b7d07e83a3cb160e28ad3164733847bfc6a29839ac2e6de308ab8eeb2a967"
+    },
+    "normal-resume-01/instrument.unknown.json": {
+      "bytes": 1125,
+      "sha256": "7532e37aa2a10f3a57c82527b155dc6b7d9233de14650fea9c5b97755293bfb0"
+    },
+    "normal-resume-01/plan.json": {
+      "bytes": 3250,
+      "sha256": "9ae88f06a5e723592ae31cd9c93430dd31e80612b7673d633e2ad93f4417f1e5"
+    },
+    "normal-resume-01/root-reconciliation.json": {
+      "bytes": 1857,
+      "sha256": "c1a361b492ea8a244fa6697c9bc00f7205cc79f6c3ad899bbcdda06b00d5e976"
+    },
+    "normal-resume-01/target-before.json": {
+      "bytes": 311,
+      "sha256": "e97823922b5c8422a5e5d5148b7a455f63762c95646705d22266310b2355b584"
+    },
+    "normal-resume-01-root-evidence.json": {
+      "bytes": 1064,
+      "sha256": "f3d6292ed19946e772821792081e74a0f6a013ac122dca00004a220e129fee42"
+    },
+    "owned-task37023-close-01/after-projection.json": {
+      "bytes": 9500,
+      "sha256": "200bdc2556fffc9256f03f570faa9bd252a26df0fe5d89b56c85a8e45383159c"
+    },
+    "owned-task37023-close-01/after-public.json": {
+      "bytes": 2259,
+      "sha256": "fdc6e523413b076cff9a65318f92dc0809bed93e7a875a441ff70b9ce559d3c3"
+    },
+    "owned-task37023-close-01/after-target.json": {
+      "bytes": 311,
+      "sha256": "e97823922b5c8422a5e5d5148b7a455f63762c95646705d22266310b2355b584"
+    },
+    "owned-task37023-close-01/before-projection.json": {
+      "bytes": 11776,
+      "sha256": "d5331d2008f408ddb64ea454930b11485ffac3aa399b4381137f41705eea17a6"
+    },
+    "owned-task37023-close-01/before-public.json": {
+      "bytes": 2259,
+      "sha256": "558c24bd51c56c0b31fbcd418ce4fe6c9a1aaba0d4a10436634f33e865ed5e8d"
+    },
+    "owned-task37023-close-01/before-target.json": {
+      "bytes": 311,
+      "sha256": "e97823922b5c8422a5e5d5148b7a455f63762c95646705d22266310b2355b584"
+    },
+    "owned-task37023-close-01/closed.json": {
+      "bytes": 1507,
+      "sha256": "5e005e79e16bc06ed27b0b95eae80ccc84c483799bb358a2e0947bcdd9a3ce14"
+    },
+    "owned-task37023-close-01/settled-projection.json": {
+      "bytes": 1319,
+      "sha256": "e416f03024c94693acaf0dd8c4e3bb13a112f617b98fc494f87ba13657358a71"
+    },
+    "owned-task37023-close-01/settled-public.json": {
+      "bytes": 2259,
+      "sha256": "eaa12d1049d599ac377bce7b3945114ea63d71e733580d387ce947277d7eca17"
+    },
+    "owned-task37023-close-01/terminal.json": {
+      "bytes": 53,
+      "sha256": "5faa4490afaa656e1ca4316a15e6c553264d72bdc2fd2615094c3444257a658e"
+    },
+    "owned-task37023-close-01/unknown.json": {
+      "bytes": 633,
+      "sha256": "3464599967d2b47afc90f477a65960ed5e31f131646657d88c0a8b63766aa026"
+    },
+    "root-normal-resume-01.json": {
+      "bytes": 2123,
+      "sha256": "16029f5aad4ded784f51ca89b48a5825d29ab159117a7ddf1a06e2bb5203e51d"
+    },
+    "source-manifest.json": {
+      "bytes": 4222,
+      "sha256": "8f5fc6b39e746c9f05f7e30c28703865f821058193dd18c1113824019bef6638"
+    },
+    "sources/close-owned-37023-5a939088.py": {
+      "bytes": 4063,
+      "sha256": "5a939088e191449bb8324cb4f3fc8d3459dd4290d58dbd2a0487b4f5ca1f457e"
+    },
+    "sources/run-normal-resume-b38a8f.py": {
+      "bytes": 9354,
+      "sha256": "b38a8f00d6e649312cae6ee6392a6c33f776894ccd3b1a08ecca9a809e2cb443"
+    },
+    "sources/usb-stage-install-f6f85f45.py": {
+      "bytes": 26989,
+      "sha256": "f6f85f45fe94c493c2634990c8f60b4331051532acd99c1421e4c8607eb542e6"
+    },
+    "verify.py": {
+      "bytes": 6190,
+      "sha256": "818b7143e0907494e41ebbf28a656f4f6ad984eda69107a5b8e485f5a4d39104"
+    }
+  }
+}

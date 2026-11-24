@@ -1,0 +1,19 @@
+{
+  "display_focus_configuration": [
+    "Display: mDisplayId=0 (organized)",
+    "overrideConfig={1.0 ?mcc0mnc [en_AU] ldltr sw410dp w410dp h912dp 421dpi nrml long compactNeeded hdr port night finger -keyb/v/h -nav/h winConfig={ mBounds=Rect(0, 0 - 1080, 2400) mAppBounds=Rect(0, 0 - 1080, 2400) mMaxBounds=Rect(0, 0 - 1080, 2400) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.8 s.32615 fontWeightAdjustment=0}",
+    "mCurrentFocus=Window{a694aec u0 app.smallthingz.reverb/app.smallthingz.reverb.MainActivity}",
+    "mFocusedApp=ActivityRecord{56745564 u0 app.smallthingz.reverb/.MainActivity t36490}",
+    "overrideConfig={0.0 ?mcc0mnc ?localeList ?layoutDir ?swdp ?wdp ?hdp ?density ?lsize ?long ?round ?ldr ?wideColorGamut ?orien ?uimode ?night ?touch ?keyb/?/? ?nav/? winConfig={ mBounds=Rect(0, 0 - 0, 0) mAppBounds=null mMaxBounds=Rect(0, 0 - 0, 0) mDisplayRotation=undefined mWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=undefined} ?fontWeightAdjustment}"
+  ],
+  "instrumentation": {
+    "active_section_present": false,
+    "allowed_fields": [],
+    "complete": true
+  },
+  "qa_activity_details": [],
+  "qa_input": [],
+  "qa_reference_lines": [],
+  "qa_task_headers": [],
+  "qa_windows": []
+}

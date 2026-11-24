@@ -1,0 +1,54 @@
+{
+  "allowed": true,
+  "attempt_id": "normal-resume-01",
+  "checks": {
+    "agent_requests_unchecked": true,
+    "app_provenance_unchanged_across_normal_ui_and_close": true,
+    "chatgpt_id_editor_loaded_enabled_empty": true,
+    "chatgpt_key_editor_loaded_enabled_empty": true,
+    "distinct_from_cm": true,
+    "installed_hashes_verified": true,
+    "matching_app_test_certificate": true,
+    "no_conflicting_input_or_recording": true,
+    "no_qa_activity_or_window_requiring_preservation": true,
+    "no_qa_connection_or_request_pending": true,
+    "no_unowned_qa_task_or_window": true,
+    "no_unplanned_external_changes": true,
+    "notifications_enabled": true,
+    "onboarding_complete": true,
+    "owned_usb_qa_window_closed": true,
+    "post_notifications_granted_by_normal_choice": true,
+    "primary_focus_and_ime_baseline_retained": true,
+    "private_observer_signing_manifest_source_compatibility_reviewed": true,
+    "private_runner_target_verified": true,
+    "production_public_baseline_retained": true,
+    "qa_service_inactive": true,
+    "root_reviewed_same_attempt_evidence": true,
+    "secondary_activities_supported": true,
+    "settings_apply_disabled": true
+  },
+  "closed_task_id": 37023,
+  "closed_task_receipt_sha256": "5e005e79e16bc06ed27b0b95eae80ccc84c483799bb358a2e0947bcdd9a3ce14",
+  "device": {
+    "boot_id": "0fb741cc-14ad-4b55-983b-835b55278692",
+    "sdk": "36",
+    "serial": "MZONCYTO5DW8Y9S8",
+    "shell_uid": "2000",
+    "transport": {
+      "serial": "MZONCYTO5DW8Y9S8",
+      "transport_id": 1,
+      "usb": "3-2"
+    },
+    "user": "0"
+  },
+  "driver_sha256": "b38a8f00d6e649312cae6ee6392a6c33f776894ccd3b1a08ecca9a809e2cb443",
+  "not_after_host_wall_ns": 1795556648154628509,
+  "profile": {
+    "app_sha256": "f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e",
+    "library_revision": "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+    "source_revision": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9",
+    "test_sha256": "2fc8d4c993514f9ad04879a3e6c22752b85c75997812d1c027c0d99a726ce3a1"
+  },
+  "qa_uid": 11519,
+  "schema": "control-usb-normal-resume-dispatch-v1"
+}
