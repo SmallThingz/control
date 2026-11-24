@@ -1,0 +1,68 @@
+{
+  "accepted": false,
+  "baseline_apk_sha256": "eae025ec3b49f729c2c379504bb19eb20378b7980a0bb61c8dba72f796894c79",
+  "campaign_slots": 0,
+  "device_actions": false,
+  "execution_authorized": false,
+  "final_analyzer_profile": null,
+  "final_driver": null,
+  "final_profile": null,
+  "new_target_proof": null,
+  "observer_postkey_proposal_included": false,
+  "old_accepted_profiles_modified": false,
+  "old_results_reanalyzed": false,
+  "owners": {
+    "build": "Pascal",
+    "device": "Root",
+    "diagnostic_profile": "Kuhn",
+    "new_target_proof": "Heisenberg"
+  },
+  "predecessor_driver": {
+    "bytes": 13884,
+    "path": "/workspace/control/.tmp/control-usb-physical/run_active_lookup_diagnostic.py",
+    "sha256": "f27a08a5fc2344ba3c1846d7dca9b9dc1e23ddee40f8d15c7889ae29a774cd22"
+  },
+  "predecessor_profile": {
+    "bytes": 762,
+    "path": "/workspace/control/docs/qa/20261124-control-app/performance/usb-v4-lookup-observer-profile.json",
+    "sha256": "9777227e47da035701cab6d056b33a9cf9e2400aa5358f16f98c1b10d8ec5a9d"
+  },
+  "producer_evidence": "/mnt/downloads/dev/ai/control/.worktree/f1-icon-density-qa-rd/.tmp/qa-build-f1-icon-density-20261124",
+  "producer_handoff": {
+    "bytes": 2459,
+    "path": "/workspace/control/.tmp/control-e4-f1-candidate/handoff.json",
+    "sha256": "6fe2ac7865d37ed158976a8042599a2ee59087abb125d4f76ef2a6f8d78ac211"
+  },
+  "producer_plan": {
+    "bytes": 9671,
+    "path": "/workspace/control/.tmp/f1-build-prep-20261124/run-build.py",
+    "sha256": "6e3728429f594f0057db189e44f3f0bf46286227c15204e5328f821d58e7b58f"
+  },
+  "producer_root": "/mnt/downloads/dev/ai/control/.worktree/f1-icon-density-qa-rd",
+  "proof_plan": {
+    "bytes": 5951,
+    "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/f1-fa370c-two-app-proof/plan.json",
+    "sha256": "998703c404b0dce7ba35e78bffa913002222509556eb01d8c80739fd58ea0ade"
+  },
+  "schema": "control-usb-f1-diagnostic-preparation-v1",
+  "selected_observer": {
+    "apk_sha256": "9b752d1cc2ad53cd0ec13a736d34eb35631da5462e5b267c3be1a68c88ba6f6f",
+    "build_target_apk_sha256": "f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e",
+    "build_target_source_commit": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9",
+    "library_commit": "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+    "new_observer_build_requested": false,
+    "source_commit": "adffb568dc02518e9e5538bf7fd04a9063756d4e"
+  },
+  "source_freeze": {
+    "bytes": 1260,
+    "path": "/workspace/control/.tmp/control-e4-f1-candidate/source-freeze.json",
+    "sha256": "1d52145f5456a06f4d63602d7a2200ce2867399305fe6d3d8b70a502181beef9"
+  },
+  "state": "prospective_only_waiting_signed_candidate_and_new_target_proof",
+  "target": {
+    "library_commit": "a0e6cc74e6a5b16e4a4717e614d08aadab02ba88",
+    "signed_apk": null,
+    "signed_audit": null,
+    "source_commit": "fa370c215c4c441ea05ada59a601b2ed08c8e484"
+  }
+}
