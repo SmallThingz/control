@@ -1,0 +1,112 @@
+"""F1-only offline controls over the pinned real transport/arming fixture."""
+import hashlib
+import importlib.util
+import json
+from pathlib import Path
+import unittest
+from unittest.mock import patch
+
+HERE = Path(__file__).resolve().parent
+RETAINED = HERE.parent / 'control-usb-physical'
+DRIVER = HERE / 'run_active_f1_diagnostic.py'
+DRIVER_SHA = '7db40f891b190b20e2fd9b0522227c2b233aa6493cf4b5542a686b4d21be1797'
+HARNESS = RETAINED / 'test_run_active_diagnostic.py'
+assert hashlib.sha256(DRIVER.read_bytes()).hexdigest() == DRIVER_SHA
+assert hashlib.sha256(HARNESS.read_bytes()).hexdigest() == '1b34dc894dc22db153ab3ff255c7707be1b21643ef44baaca3f43031345d51b6'
+
+
+def load(name, path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    result = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(result)
+    return result
+
+
+a = load('retained_active_fixture_for_f1', HARNESS)
+d = load('f1_driver_under_test', DRIVER)
+
+
+class F1DiagnosticControls(a.ActiveDiagnosticControls):
+    # Inherited integration controls exercise only this new driver. The fixture
+    # uses real f6 shell parsing/f07 ArmedLaunch and forbids socket creation.
+    def setUp(self):
+        for key, value in (('d', d), ('DRIVER', DRIVER), ('DRIVER_SHA', DRIVER_SHA)):
+            replacement = patch.object(a, key, value)
+            replacement.start()
+            self.addCleanup(replacement.stop)
+        super().setUp()
+        self.profile = json.loads((HERE / 'active-f1-profile.json').read_text())
+        self.bind_profile()
+
+    def test_actual_f1_target_keeps_original_lookup_observer(self):
+        self.assertEqual(self.run_once(), 0)
+        invocation = json.loads((self.state / 'invocation.json').read_text())
+        pairs = invocation['parameters']
+        self.assertEqual(pairs['controlqa_app_sha256'], 'e0477f3824f6d75fea817844c328527701163b0003fe84be5ac483d495b61e53')
+        self.assertEqual(pairs['controlqa_source_revision'], 'fa370c215c4c441ea05ada59a601b2ed08c8e484')
+        self.assertEqual(pairs['controlqa_library_revision'], 'a0e6cc74e6a5b16e4a4717e614d08aadab02ba88')
+        self.assertEqual(pairs['controlqa_test_sha256'], '9b752d1cc2ad53cd0ec13a736d34eb35631da5462e5b267c3be1a68c88ba6f6f')
+        self.assertEqual(invocation['armed_status']['operator_source_revision'], pairs['controlqa_source_revision'])
+        self.assertEqual(invocation['armed_status']['operator_library_revision'], pairs['controlqa_library_revision'])
+        self.assertNotIn('adffb568dc02518e9e5538bf7fd04a9063756d4e', invocation['instrumentation_argv'])
+        self.assert_drained()
+
+    def test_old_target_or_mixed_target_source_library_profile_holds_before_observe(self):
+        original = dict(self.profile)
+        for key, value in (
+            ('app_sha256', 'f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e'),
+            ('source_revision', 'e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9'),
+            ('library_revision', 'e17bec64e38a2d4f1758f993dc1199a57b321a1a'),
+        ):
+            with self.subTest(key=key):
+                self.profile = dict(original, **{key: value})
+                self.bind_profile()
+                with self.assertRaisesRegex(ValueError, 'profile_app'):
+                    self.run_once()
+                self.assertFalse(self.state.exists())
+        self.assertFalse(self.observe.called)
+        self.assertFalse(self.instances)
+
+    def test_old_lookup_profile_schema_or_purpose_cannot_authorize_f1(self):
+        original = dict(self.profile)
+        for key, value in (
+            ('schema', 'control-usb-physical-active-lookup-diagnostic-profile-v1'),
+            ('purpose', 'candidate-usb-lookup-perf-active-diagnostic'),
+        ):
+            self.profile = dict(original, **{key: value})
+            self.bind_profile()
+            with self.assertRaises(ValueError):
+                self.run_once()
+            self.assertFalse(self.state.exists())
+        self.assertFalse(self.observe.called)
+
+    def test_pending_or_old_lookup_admission_never_dispatches(self):
+        original = json.loads(self.args.admission.read_text())
+        for changes in ({'allowed': False},
+                        {'schema': 'control-usb-physical-active-lookup-diagnostic-admission-v1'}):
+            self.write('admission.json', dict(original, **changes))
+            with self.assertRaisesRegex(ValueError, 'admission'):
+                self.run_once()
+            self.assertFalse(self.state.exists())
+        self.assertFalse(self.observe.called)
+        self.assertFalse(self.instances)
+
+    def reject_armed(self, key, value):
+        self.arm_changes[key] = value
+        self.assertEqual(self.run_once(), 1)
+        self.assertFalse(self.launches)
+        self.assertIn(key, ' '.join(self.terminal()['errors']))
+        self.assert_drained()
+
+    def test_old_app_armed_identity_rejects_without_launch_and_drains(self):
+        self.reject_armed('verified_app_sha256', 'f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e')
+
+    def test_old_target_source_armed_identity_rejects_without_launch_and_drains(self):
+        self.reject_armed('operator_source_revision', 'e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9')
+
+    def test_old_library_armed_identity_rejects_without_launch_and_drains(self):
+        self.reject_armed('operator_library_revision', 'e17bec64e38a2d4f1758f993dc1199a57b321a1a')
+
+
+if __name__ == '__main__':
+    unittest.main(verbosity=2)

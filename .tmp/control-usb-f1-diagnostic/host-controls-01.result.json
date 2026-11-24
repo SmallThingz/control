@@ -1,0 +1,57 @@
+{
+  "app_or_jvm_suite": false,
+  "argv": [
+    "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+    "-B",
+    "/workspace/control/.tmp/control-usb-f1-diagnostic/test_run_active_f1_diagnostic.py"
+  ],
+  "device_actions": false,
+  "exit_code": 0,
+  "new_target_proof_replayed": false,
+  "scope": "F1 driver only; real pinned f6 parser and f07 ArmedLaunch over offline transport fixture; socket creation forbidden",
+  "source_after": [
+    {
+      "bytes": 13877,
+      "path": "/workspace/control/.tmp/control-usb-f1-diagnostic/run_active_f1_diagnostic.py",
+      "sha256": "7db40f891b190b20e2fd9b0522227c2b233aa6493cf4b5542a686b4d21be1797"
+    },
+    {
+      "bytes": 952,
+      "path": "/workspace/control/.tmp/control-usb-f1-diagnostic/active-f1-profile.json",
+      "sha256": "f749bb42c7fe55100d10d72194812612d327d0f52a7f0b05f2dc033c40001105"
+    },
+    {
+      "bytes": 5443,
+      "path": "/workspace/control/.tmp/control-usb-f1-diagnostic/test_run_active_f1_diagnostic.py",
+      "sha256": "cb9fafca1b9ee9f40f4bf754741004d8f8101ee64e39dc0fda3dd13963593bcc"
+    }
+  ],
+  "source_before": [
+    {
+      "bytes": 13877,
+      "path": "/workspace/control/.tmp/control-usb-f1-diagnostic/run_active_f1_diagnostic.py",
+      "sha256": "7db40f891b190b20e2fd9b0522227c2b233aa6493cf4b5542a686b4d21be1797"
+    },
+    {
+      "bytes": 952,
+      "path": "/workspace/control/.tmp/control-usb-f1-diagnostic/active-f1-profile.json",
+      "sha256": "f749bb42c7fe55100d10d72194812612d327d0f52a7f0b05f2dc033c40001105"
+    },
+    {
+      "bytes": 5443,
+      "path": "/workspace/control/.tmp/control-usb-f1-diagnostic/test_run_active_f1_diagnostic.py",
+      "sha256": "cb9fafca1b9ee9f40f4bf754741004d8f8101ee64e39dc0fda3dd13963593bcc"
+    }
+  ],
+  "source_unchanged": true,
+  "stderr": {
+    "bytes": 3824,
+    "path": "/workspace/control/.tmp/control-usb-f1-diagnostic/host-controls-01.stderr",
+    "sha256": "998abb21d29b54b82fd819542a8b67b122746069c5385f9d7e914afaf1b7e25c"
+  },
+  "stdout": {
+    "bytes": 0,
+    "path": "/workspace/control/.tmp/control-usb-f1-diagnostic/host-controls-01.stdout",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

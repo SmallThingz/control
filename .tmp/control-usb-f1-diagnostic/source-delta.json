@@ -1,0 +1,50 @@
+{
+  "admission_template": {
+    "bytes": 802,
+    "path": "/workspace/control/.tmp/control-usb-f1-diagnostic/active-f1-admission.pending.json",
+    "sha256": "7358a697d2f5b132bf23fe391e940e476bb6f0b9aded3d3c32ea03c8a99d979d"
+  },
+  "all_function_asts_equal": [
+    "digest",
+    "fresh",
+    "guarded_request",
+    "helper",
+    "interface",
+    "main",
+    "module",
+    "need",
+    "observe",
+    "output",
+    "run"
+  ],
+  "changed_constants": [
+    "APP",
+    "SOURCE",
+    "LIBRARY",
+    "PURPOSE",
+    "PROFILE_SCHEMA",
+    "ADMISSION_SCHEMA"
+  ],
+  "device_actions": false,
+  "driver": {
+    "bytes": 13877,
+    "path": "/workspace/control/.tmp/control-usb-f1-diagnostic/run_active_f1_diagnostic.py",
+    "sha256": "7db40f891b190b20e2fd9b0522227c2b233aa6493cf4b5542a686b4d21be1797"
+  },
+  "execution_authorized": false,
+  "observer_unchanged": true,
+  "predecessor": {
+    "bytes": 13884,
+    "path": "/workspace/control/.tmp/control-usb-physical/run_active_lookup_diagnostic.py",
+    "sha256": "f27a08a5fc2344ba3c1846d7dca9b9dc1e23ddee40f8d15c7889ae29a774cd22"
+  },
+  "profile": {
+    "bytes": 952,
+    "path": "/workspace/control/.tmp/control-usb-f1-diagnostic/active-f1-profile.json",
+    "sha256": "f749bb42c7fe55100d10d72194812612d327d0f52a7f0b05f2dc033c40001105"
+  },
+  "proof_pending": true,
+  "rd_signed_handoff_pending": true,
+  "schema": "control-f1-diagnostic-source-delta-v1",
+  "tests_pending": true
+}
