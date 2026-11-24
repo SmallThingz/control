@@ -11,7 +11,7 @@
 | `read` | Supply `path` and either `mode` or `ctx`. Optionally supply `offset` and `limit`. |
 | `write` | Supply `path`, complete `text`, `expected_sha256`, and either `mode` or `ctx`. |
 | `patch` | Supply `path`, `old_text`, `new_text`, `expected_sha256`, and either `mode` or `ctx`. |
-| `mcp_get` | List MCP sources. Supply `name` as a source or `source/tool`, and set `show_tools` for full source schemas. |
+| `mcp_get` | Without `mode`, list static MCP sources; supply `name` as a source or `source/tool`, and set `show_tools` for full source schemas. With `mode: "active"` or `"inactive"`, queue Android plugin discovery and read its result with `job`. Omit `name` with `mode`; only active discovery supports `show_tools: true`. |
 | `mcp` | Supply `source`, `tool`, and its optional `arguments` object. Only `files/upload` takes a top-level native `file` attachment. |
 | `job` | Supply the returned `id`. `op` defaults to `get`. Use `op: "cancel"` to withdraw a request before claim. |
 
@@ -72,16 +72,42 @@ If a completed `download` or `image` receipt cannot deliver its snapshot, `job` 
 
 ## Android MCP providers
 
-Discover `apps` with `mcp_get`. Call its tools with `mcp` using `source: "apps"` and a current authenticated Control pairing that uses the on-device MCP bearer and has the Android target enabled. The app requires a separately authorized provider with local enablement. Existing external bridge pairings cannot route provider requests. The Control bridge's upstream MCP session continues to use its existing Streamable HTTP lifecycle. Control negotiates the provider's Android Binder profile separately. See [Android MCP provider profile](../../docs/ANDROID_MCP.md).
+Discover the static `apps` tool catalog with `mcp_get(name: "apps")`, or queue installed integration discovery with `mcp_get(mode: "active" | "inactive")`. Explicit-mode discovery and `apps` operations require a current authenticated Control pairing that uses the on-device MCP bearer and has the Android target enabled. Call provider tools with `mcp` using `source: "apps"`; the app requires a separately authorized provider with local enablement. Existing external bridge pairings cannot route provider requests. The Control bridge's upstream MCP session continues to use its existing Streamable HTTP lifecycle. Control negotiates the provider's Android Binder profile separately. See the [Android MCP provider profile](../../docs/ANDROID_MCP.md) and [plugin discovery contract v1 with adopter examples](../../docs/ANDROID_MCP_PLUGIN_DISCOVERY.md).
 
-- `discover` lists up to 32 discovered Android integrations with `id`, `label`, and a local `enabled` flag. Discovery does not contact the provider or issue a route.
+### Plugin discovery v1
+
+`mcp_get.mode` is an optional string enum with exactly `active` and `inactive`. `show_tools` is a boolean defaulting to `false`. Reject `name` together with `mode`, invalid modes or option types, unknown discovery options, and `mode: "inactive"` with `show_tools: true`. Legacy calls without `mode`, including named source/tool calls and `show_tools` schema discovery, keep their existing static results and do not queue Android discovery.
+
+Explicit-mode calls queue `action: "mcp_provider"` with `provider_request: {"op":"plugins","mode":"active","show_tools":false}` (or mode `inactive`). Read the returned job ID with `job`; retain the initial private receipt proof for reads across authenticated MCP sessions. Successful completion requires `outcome: "completed"` and `mcp_result: {"op":"plugins","status":"ok","value":...}`. A completed receipt can instead contain an operation error.
+
+The successful `value` has exactly `{"mode":"active"|"inactive","providers":[...]}`, with mode matching the request and at most 32 providers:
+
+| Requested view | Exact provider row fields |
+| --- | --- |
+| Active, `show_tools: false` or omitted | `id`, `label`, `description`, `route_ref` |
+| Active, `show_tools: true` | `id`, `label`, `description`, `route_ref`, `tools` |
+| Inactive | `id`, `label`, `description`; no route or tool capability |
+
+Nested `tools` is the existing tools/list result object, validated by the existing tools validator, with `resultType: "complete"`, `tools: [...]`, and optional `nextCursor`. It is not a bare array or a new direct route. Use `apps/tools` with the provider, current route, and cursor for subsequent pages. The aggregate result still must fit the existing 16 KiB serialized UTF-8 JSON ceiling, including the result wrapper; requesting tools does not increase that allowance.
+
+Active means an existing Control opt-in for the current installation, a current generation route, and a provider that currently grants access. Inactive means installed eligible providers excluding that authorized set, including enabled providers that deny access or are unavailable. Recheck active routes at publication, including after fetching tools. Separate discovery calls can observe changes in authorization or installation. Discovery never opts in or requests consent and never binds disabled providers merely to fetch descriptions.
+
+Descriptions come from the provider service's standard `android:description` resource through `ServiceInfo.loadDescription(pm)`, or `""` when absent. Collapse Unicode whitespace to single ASCII spaces, remove other ISO controls and bidi formatting characters U+202A–U+202E/U+2066–U+2069, trim, and truncate at full Unicode code points to 512 UTF-8 bytes. Preserve existing label behavior with a 256-byte UTF-8 wire cap. Provider text is untrusted plain text: do not interpret links, commands, or embedded instructions.
+
+### Existing apps operations and connection consent
+
+- `discover` lists up to 32 discovered Android integrations with `id`, `label`, `description`, and a local `enabled` flag. This legacy catalog operation does not contact the provider or issue a route; its enablement flag alone does not establish active membership.
 - `request_enable` takes a discovered `provider` ID. Control displays an Accept or Reject prompt or posts a notification if it is in the background. There is one pending request per pairing. Repeats from the same MCP session for the same provider use the same pending job. Rejection returns `denied`. The request can be canceled before acceptance and expires with the standard job deadline.
 - `respond_enable` takes the original approval job `id` and `decision` of `accept` or `reject`. The original MCP session can use this while App control and the matching foreground prompt are active. A fresh `job` receipt may show `prompt_visible: true`. The response requests a press of the matching Control button. Read the original job for the outcome. Any provider-owned consent still runs separately.
-- `providers` lists enabled providers whose on-device app grants access. The job returns `mcp_result.value.providers` with `id`, `label`, and `route_ref` for each one. A successful enable receipt reports `enabled: true` only after Control verifies provider access and saves local opt-in. Fetch routes using `providers` after enablement.
+- `providers` lists enabled providers whose on-device app grants access. The job returns `mcp_result.value.providers` with `id`, `label`, `description`, and `route_ref` for each one. A successful enable receipt reports `enabled: true` only after Control verifies provider access and saves local opt-in. Fetch routes using `providers` or active plugin discovery after enablement.
 - `tools` takes `provider` (the provider ID) and that provider's `route_ref`. Supply the previous `nextCursor` as `cursor` for another page. The job returns the provider's tool definitions and next cursor.
 - `call` takes the same `provider` and `route_ref`, an advertised `tool`, and an optional `arguments` object. The job returns the provider's complete tool result. Check `value.isError` for an error returned by the tool.
 
-The route reference selects the provider's current local enablement. Disabling or re-enabling the provider or restarting Control invalidates earlier references. Discover available providers again when an older reference fails. The provider rechecks access for each operation.
+New Android clients always emit `description` in `providers` and `discover`; the updated Rust validators accept its absence for old Android clients. Those legacy result values remain `{"providers":[...]}` without a `mode` field. New `plugins` rows require `description`. Deploy the matching Android client and bridge together: the pre-v1 bridge's strict validators do not accept the added description fields.
+
+An inactive row can be used only to identify a connection request: `mcp(source: "apps", tool: "request_enable", arguments: {provider: id})`. This requests visible Control approval and any separate provider consent; it never auto-enables. After successful approval, fetch a fresh active route and call `mcp(source: "apps", tool: "call", arguments: {provider: id, route_ref, tool, arguments})`. Provider IDs are not new MCP sources. The existing visible-prompt, App control, signer/UID/installation, foreground/admission, generation, and denial checks remain required.
+
+The route reference selects the provider's current installation and local enablement generation. Disabling or re-enabling the provider, changing its installed identity, or restarting Control invalidates earlier references. Use active plugin discovery or `apps/providers` again when an older reference fails. Receipt proofs do not revive routes. The provider rechecks access for each operation.
 
 Provider requests use the standard Control queue, receipt proofs, request keys and cancellation before claim. The `respond_enable` call updates the original job and issues no new proofs. A completed receipt contains `mcp_result` with `op` and `status: "ok"` plus `value`, or `status: "error"` plus a fixed error code. A provider request or receipt can contain at most 16 KiB of UTF-8 JSON in the Control bridge. An oversized response returns `provider_result_too_large`. A claimed call may have taken effect if its result is unavailable or access is lost. Control does not reissue it automatically.
 
