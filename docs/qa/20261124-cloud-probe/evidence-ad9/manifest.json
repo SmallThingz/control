@@ -1,0 +1,1272 @@
+{
+  "library_revision": "ad9bb92d7f57d9d3ceb8d018f4aef5db544169c6",
+  "apk_sha256": "25add3cfe5e71b6060a21e552af19c33de4cebe7136b6e6b72458e07c3c92378",
+  "apk_bytes": 16950882,
+  "qa_uid": 10708,
+  "jvm": {
+    "tests": 557,
+    "suites": 93,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0
+  },
+  "assertion_passes": 71,
+  "isolation_acceptance": "not_established",
+  "files": {
+    "choices-after.json": {
+      "bytes": 4585,
+      "sha256": "ef2fcf9075805674e3acb54a452253e1ec35af28825157c9f8a6bca69a5a79ef",
+      "gzip_bytes": 1237,
+      "gzip_sha256": "c3420b70ce293f2d625a6e73b126c2128c77269afa8a6a75446263187b29da8c"
+    },
+    "choices-before.json": {
+      "bytes": 1947,
+      "sha256": "2df1f022d04f97f787d0b533f166bf60180c59e655765fabb976c9d4558f274b",
+      "gzip_bytes": 929,
+      "gzip_sha256": "b2fc2e5279d6469651d5ab2c487934e63c9db40ca1244b4bad669cca3b1e89b4"
+    },
+    "choices-tests.txt": {
+      "bytes": 23698,
+      "sha256": "5b62980c0f382cde2aaa5679e5c86ab2cffb3b3d95c8d5650fad00731150ba68",
+      "gzip_bytes": 1809,
+      "gzip_sha256": "6fa332595780b7e737369e81258ee75e6c3943c5dc2bd198b452d6050a6a13d6"
+    },
+    "chrome-after.json": {
+      "bytes": 4585,
+      "sha256": "27fa288fb4b9de8a8c41193d720eebefc611b82ae9faa1c270ef47b0a99ff214",
+      "gzip_bytes": 1237,
+      "gzip_sha256": "ad2cd0f65f583d3becbd8f819f6ffafd2755e4cd4a23089bf26f7e6b4e2dd410"
+    },
+    "chrome-before.json": {
+      "bytes": 1947,
+      "sha256": "2df1f022d04f97f787d0b533f166bf60180c59e655765fabb976c9d4558f274b",
+      "gzip_bytes": 929,
+      "gzip_sha256": "b2fc2e5279d6469651d5ab2c487934e63c9db40ca1244b4bad669cca3b1e89b4"
+    },
+    "chrome-tests.txt": {
+      "bytes": 19247,
+      "sha256": "dafbf9b8d2905f54262e5a6a76b368d8795172dc1b74eaf6ab131ff97d32b770",
+      "gzip_bytes": 1566,
+      "gzip_sha256": "a5d18bef1b7fb7a0916578bdc00d4f31c3cca97591e05e272f871adb88773ccd"
+    },
+    "cleanup.txt": {
+      "bytes": 34,
+      "sha256": "f687a2675e37bbdab0057582da7a748d34cbb4156aa393954a451fda307a270a",
+      "gzip_bytes": 54,
+      "gzip_sha256": "63edd9e694b801c41e593caaf9aaf2d3f1438a1614833ca3576d1779b65545d9"
+    },
+    "control-after.json": {
+      "bytes": 1947,
+      "sha256": "d41ea4f5feba6529e9ebcf3f6b70201847295c8027d13943c6a2e5012861a550",
+      "gzip_bytes": 932,
+      "gzip_sha256": "71f042defa2496d0175401d69aa08a421536c568148dca9c20f6ff4cbc0459ce"
+    },
+    "control-before.json": {
+      "bytes": 1947,
+      "sha256": "d41ea4f5feba6529e9ebcf3f6b70201847295c8027d13943c6a2e5012861a550",
+      "gzip_bytes": 932,
+      "gzip_sha256": "71f042defa2496d0175401d69aa08a421536c568148dca9c20f6ff4cbc0459ce"
+    },
+    "information-after.json": {
+      "bytes": 4585,
+      "sha256": "86e8e76fb8717c5233b25e0b63a544d7f05652f406965e19b83dc20d56824212",
+      "gzip_bytes": 1236,
+      "gzip_sha256": "ee7bd029ad60f88ec1be83b50588e6f984d32a0797815971b2da56bda2b0f8f6"
+    },
+    "information-before.json": {
+      "bytes": 1947,
+      "sha256": "2df1f022d04f97f787d0b533f166bf60180c59e655765fabb976c9d4558f274b",
+      "gzip_bytes": 929,
+      "gzip_sha256": "b2fc2e5279d6469651d5ab2c487934e63c9db40ca1244b4bad669cca3b1e89b4"
+    },
+    "information-tests.txt": {
+      "bytes": 11447,
+      "sha256": "74ee42e16c83c31e635dcb65ac12c7d93d74e952d1ed26bcc2b746d6efb1bab2",
+      "gzip_bytes": 1097,
+      "gzip_sha256": "8a3fc6981b1b1109fd4ea2da9003ad5adb17d291338f2129b2bf8698c8793492"
+    },
+    "modal-after.json": {
+      "bytes": 4937,
+      "sha256": "9bef40b718c0bd1358f7baec0b644bb8db3d604239f6c5eb4939257ccf11a954",
+      "gzip_bytes": 1378,
+      "gzip_sha256": "40f85e54f988a0f02b2b7459bdeac141bd332c8700007a6eb8d93f81b4fe3f1d"
+    },
+    "modal-before.json": {
+      "bytes": 1947,
+      "sha256": "2df1f022d04f97f787d0b533f166bf60180c59e655765fabb976c9d4558f274b",
+      "gzip_bytes": 929,
+      "gzip_sha256": "b2fc2e5279d6469651d5ab2c487934e63c9db40ca1244b4bad669cca3b1e89b4"
+    },
+    "modal-tests.txt": {
+      "bytes": 41641,
+      "sha256": "ae3b199be81e483177dc5e8dc92fc9487c525cbebe6feeaf61cc0e399c904015",
+      "gzip_bytes": 2601,
+      "gzip_sha256": "625eba99b4f1b4ee637a8333e45c3697821e3420947dc1dd1f0eaaf0cd25a6bd"
+    },
+    "panels-after.json": {
+      "bytes": 4585,
+      "sha256": "65b485992904b817d62f33e997e296023ff44c012ddb4d2263abf12ab2269758",
+      "gzip_bytes": 1236,
+      "gzip_sha256": "98ed1c48897673824a6b059bb08dd929b1e23cd10c7ba280acfb011276bb4fad"
+    },
+    "panels-before.json": {
+      "bytes": 1947,
+      "sha256": "2df1f022d04f97f787d0b533f166bf60180c59e655765fabb976c9d4558f274b",
+      "gzip_bytes": 929,
+      "gzip_sha256": "b2fc2e5279d6469651d5ab2c487934e63c9db40ca1244b4bad669cca3b1e89b4"
+    },
+    "panels-tests.txt": {
+      "bytes": 14084,
+      "sha256": "45a26ebae085afc9b8480b1363dae5d2a4b29753fb0a1ffab328a7b01a5f00a4",
+      "gzip_bytes": 1248,
+      "gzip_sha256": "11c2fe638806b27057b026d956030958421e23f4c358541e89a72caae592e80a"
+    },
+    "permission-after.json": {
+      "bytes": 4934,
+      "sha256": "2a024f46c3eefd3a78472df5479c46b4ea87aef636f0748563bb76415384d930",
+      "gzip_bytes": 1382,
+      "gzip_sha256": "428c71d7877bd927e5dbcb3ca26c8161ecd5633b59bb9d7519a007d100d77629"
+    },
+    "permission-before.json": {
+      "bytes": 1948,
+      "sha256": "b2674221d5a0a6a593ff9d336e764ae3bc412421c16128417cc28166133b42a0",
+      "gzip_bytes": 930,
+      "gzip_sha256": "542151d491f89c13acf1245a12da11191d7a249e08faa11a15a0f819bd2ffd1f"
+    },
+    "permission-tests.txt": {
+      "bytes": 10943,
+      "sha256": "e6b7900adfbbccf7e313c63b1327354dd5e1e3f24266d0e79b2b337eebfe9258",
+      "gzip_bytes": 1060,
+      "gzip_sha256": "073ac593b422e63c780efd783bdc70c2483fc0ec5f3682ee5ba5315e9e2f8dcb"
+    },
+    "screen-after.json": {
+      "bytes": 4773,
+      "sha256": "37e3b629bf9399bb4aa9f7d66db94a25a79fecd11ebdb78e33a5c690386df83f",
+      "gzip_bytes": 1294,
+      "gzip_sha256": "23982475edda7932f63c90f1a7d9e79d412d88256b070201f8c5c4bcdba53b33"
+    },
+    "screen-before.json": {
+      "bytes": 1947,
+      "sha256": "4e9125b377c233c6a170f5cfd082dbee0e30d01cb7f57dbaeba6ae9aefe7b836",
+      "gzip_bytes": 929,
+      "gzip_sha256": "ea7651e9bff35fdc7fcf708639d7b80e8a6fc2cdf0fb248e6e78a33748dcd539"
+    },
+    "screen-tests.txt": {
+      "bytes": 13436,
+      "sha256": "6ba3d68a66e3be0ea4be93ef813ef9e3c79d9cc0c875adeac8dec105ff313eef",
+      "gzip_bytes": 1230,
+      "gzip_sha256": "32368c7c63d1ae02222e631aecdaeb726ab8814950395335df88681f1b1fadfe"
+    },
+    "transcript-after.json": {
+      "bytes": 4773,
+      "sha256": "b94750e2c873c48613402fa6aa99266d1a191299c3262d9859ea1edf242e166a",
+      "gzip_bytes": 1303,
+      "gzip_sha256": "c9c437e7a11ef13c2176cbdbd85277e8edc8a00e01cfda2741addb12995ca231"
+    },
+    "transcript-before.json": {
+      "bytes": 1947,
+      "sha256": "17e0a26c63fe56c15190f7abc1bf91852a1292d672baca8c9d7f7d609deca851",
+      "gzip_bytes": 930,
+      "gzip_sha256": "a15df45f599e1b54d02899383a974fab51117348c492070c381c0680404ca655"
+    },
+    "transcript-tests.txt": {
+      "bytes": 24397,
+      "sha256": "fc3df4fa9c5f9610ad524be848edfb01bbf6bf69bf60086842318bbe1b3d45f7",
+      "gzip_bytes": 1829,
+      "gzip_sha256": "71dfa1e3116050dc30cc4fd59a4a6ad929bae2d2941915ab5c97a2744349e71c"
+    },
+    "widgets-after.json": {
+      "bytes": 1947,
+      "sha256": "2df1f022d04f97f787d0b533f166bf60180c59e655765fabb976c9d4558f274b",
+      "gzip_bytes": 929,
+      "gzip_sha256": "b2fc2e5279d6469651d5ab2c487934e63c9db40ca1244b4bad669cca3b1e89b4"
+    },
+    "widgets-before.json": {
+      "bytes": 1947,
+      "sha256": "2df1f022d04f97f787d0b533f166bf60180c59e655765fabb976c9d4558f274b",
+      "gzip_bytes": 929,
+      "gzip_sha256": "b2fc2e5279d6469651d5ab2c487934e63c9db40ca1244b4bad669cca3b1e89b4"
+    },
+    "widgets-tests.txt": {
+      "bytes": 2352,
+      "sha256": "59f660ed63ae0131a3e47151381c8f46c72a47ef76f3f959701bfa573aa1acd5",
+      "gzip_bytes": 490,
+      "gzip_sha256": "2d5ab1b24a8b1c103e2d4330291b24c4f799a009abcf64fb5aa01bdbce465bd8"
+    },
+    "wrappers-after.json": {
+      "bytes": 4773,
+      "sha256": "395aff0317dd582b59d6e4f99c5ebd7e2a300dddb9e96d0562055dbf81a55a12",
+      "gzip_bytes": 1305,
+      "gzip_sha256": "aa39cd1524ed48f77315c5d701e136dfccd15bde64f80f911a5bd0467028c549"
+    },
+    "wrappers-before.json": {
+      "bytes": 1947,
+      "sha256": "d41ea4f5feba6529e9ebcf3f6b70201847295c8027d13943c6a2e5012861a550",
+      "gzip_bytes": 932,
+      "gzip_sha256": "71f042defa2496d0175401d69aa08a421536c568148dca9c20f6ff4cbc0459ce"
+    },
+    "wrappers-tests.txt": {
+      "bytes": 48475,
+      "sha256": "4b7e52483f5936b5adfb82db89d3d674afc4d451a2385e352d2fadacb1b58e78",
+      "gzip_bytes": 3158,
+      "gzip_sha256": "2d5e5c9ad2cb9ff72417ce6197eb0c404a3cf18212778173c8fc1089bfc60f23"
+    }
+  },
+  "batches": {
+    "wrappers": {
+      "passed": 19,
+      "total": 19,
+      "display": [
+        253
+      ],
+      "uptime_ms": [
+        386164203,
+        386181172
+      ],
+      "phase_count": 93,
+      "phase_sequences_complete": true,
+      "owned_display_released": true,
+      "primary_state_digest_equal": true,
+      "interval": {
+        "allowed_exogenous": false,
+        "attribution": "unattributed",
+        "baseline_state_complete": true,
+        "external_primary_request_observed": false,
+        "history_coverage": {
+          "show_hide": "overlap",
+          "start_input": "overlap",
+          "tracker": "overlap"
+        },
+        "input_shown_changed": false,
+        "isolation_acceptance": "not_established",
+        "new_history": {
+          "show_hide": {
+            "count": 0,
+            "details_retained": false,
+            "metadata_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "probe_interval": {
+              "capture_after_interval_verified": false,
+              "clock_coverage": "unproven",
+              "known_uptime_events": 0,
+              "oldest_retained_at_or_before_start": false,
+              "qa_relations": {},
+              "retained_events": 0,
+              "unplaced_qa_relations": {},
+              "uptime_ms": [
+                386164203,
+                386181172
+              ]
+            },
+            "qa_relations": {},
+            "seq": null,
+            "unique_sequences": 0,
+            "unknown_uptime": 0,
+            "unknown_windows": 0,
+            "uptime_ms": null,
+            "wall_time": null
+          },
+          "start_input": {
+            "count": 0,
+            "details_retained": false,
+            "metadata_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "probe_interval": {
+              "capture_after_interval_verified": false,
+              "clock_coverage": "unproven",
+              "known_uptime_events": 0,
+              "oldest_retained_at_or_before_start": false,
+              "qa_relations": {},
+              "retained_events": 0,
+              "unplaced_qa_relations": {},
+              "uptime_ms": [
+                386164203,
+                386181172
+              ]
+            },
+            "qa_relations": {},
+            "seq": null,
+            "unique_sequences": 0,
+            "unknown_uptime": 0,
+            "unknown_windows": 0,
+            "uptime_ms": null,
+            "wall_time": null
+          },
+          "tracker": {
+            "anchor": {
+              "clock_known": true,
+              "identity_sha256": "22d2b1061aab0df776c7bf1bbe40b5288e35350d391c8eea17b221be89dd763f",
+              "seq": 46217
+            },
+            "count": 5,
+            "details_retained": false,
+            "metadata_sha256": "edae16fdb3bbd0a2f3768b1d86ea04df60b5ed5a030e5bede9ca1afb29412bb8",
+            "probe_interval": {
+              "capture_after_interval_verified": false,
+              "clock_coverage": "unproven",
+              "known_uptime_events": 0,
+              "oldest_retained_at_or_before_start": false,
+              "qa_relations": {},
+              "retained_events": null,
+              "unplaced_qa_relations": {},
+              "uptime_ms": [
+                386164203,
+                386181172
+              ]
+            },
+            "qa_relations": {},
+            "seq": [
+              46213,
+              46217
+            ],
+            "unique_sequences": 5,
+            "unknown_uptime": 5,
+            "unknown_windows": 5,
+            "uptime_ms": null,
+            "wall_time": [
+              "2026-11-24 21:00:40.003",
+              "2026-11-24 21:00:44.029"
+            ]
+          }
+        },
+        "target_change_observed": false
+      },
+      "process_stream_fully_drained": true
+    },
+    "widgets": {
+      "passed": 2,
+      "total": 2,
+      "display": [],
+      "uptime_ms": [
+        386439161,
+        386439166
+      ],
+      "phase_count": 2,
+      "phase_sequences_complete": true,
+      "owned_display_released": true,
+      "primary_state_digest_equal": true,
+      "interval": null,
+      "process_stream_fully_drained": true
+    },
+    "information": {
+      "passed": 4,
+      "total": 4,
+      "display": [
+        258
+      ],
+      "uptime_ms": [
+        386471610,
+        386474336
+      ],
+      "phase_count": 23,
+      "phase_sequences_complete": true,
+      "owned_display_released": true,
+      "primary_state_digest_equal": true,
+      "interval": {
+        "allowed_exogenous": false,
+        "attribution": "unattributed",
+        "baseline_state_complete": true,
+        "external_primary_request_observed": false,
+        "history_coverage": {
+          "show_hide": "overlap",
+          "start_input": "overlap",
+          "tracker": "overlap"
+        },
+        "input_shown_changed": false,
+        "isolation_acceptance": "not_established",
+        "new_history": {
+          "show_hide": {
+            "count": 0,
+            "details_retained": false,
+            "metadata_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "probe_interval": {
+              "capture_after_interval_verified": false,
+              "clock_coverage": "unproven",
+              "known_uptime_events": 0,
+              "oldest_retained_at_or_before_start": false,
+              "qa_relations": {},
+              "retained_events": 0,
+              "unplaced_qa_relations": {},
+              "uptime_ms": [
+                386471610,
+                386474336
+              ]
+            },
+            "qa_relations": {},
+            "seq": null,
+            "unique_sequences": 0,
+            "unknown_uptime": 0,
+            "unknown_windows": 0,
+            "uptime_ms": null,
+            "wall_time": null
+          },
+          "start_input": {
+            "count": 0,
+            "details_retained": false,
+            "metadata_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "probe_interval": {
+              "capture_after_interval_verified": false,
+              "clock_coverage": "unproven",
+              "known_uptime_events": 0,
+              "oldest_retained_at_or_before_start": false,
+              "qa_relations": {},
+              "retained_events": 0,
+              "unplaced_qa_relations": {},
+              "uptime_ms": [
+                386471610,
+                386474336
+              ]
+            },
+            "qa_relations": {},
+            "seq": null,
+            "unique_sequences": 0,
+            "unknown_uptime": 0,
+            "unknown_windows": 0,
+            "uptime_ms": null,
+            "wall_time": null
+          },
+          "tracker": {
+            "count": 0,
+            "details_retained": false,
+            "metadata_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "probe_interval": {
+              "capture_after_interval_verified": false,
+              "clock_coverage": "unproven",
+              "known_uptime_events": 0,
+              "oldest_retained_at_or_before_start": false,
+              "qa_relations": {},
+              "retained_events": 0,
+              "unplaced_qa_relations": {},
+              "uptime_ms": [
+                386471610,
+                386474336
+              ]
+            },
+            "qa_relations": {},
+            "seq": null,
+            "unique_sequences": 0,
+            "unknown_uptime": 0,
+            "unknown_windows": 0,
+            "uptime_ms": null,
+            "wall_time": null
+          }
+        },
+        "target_change_observed": false
+      },
+      "process_stream_fully_drained": true
+    },
+    "transcript": {
+      "passed": 9,
+      "total": 9,
+      "display": [
+        254
+      ],
+      "uptime_ms": [
+        386256325,
+        386264961
+      ],
+      "phase_count": 48,
+      "phase_sequences_complete": true,
+      "owned_display_released": true,
+      "primary_state_digest_equal": true,
+      "interval": {
+        "allowed_exogenous": false,
+        "attribution": "unattributed",
+        "baseline_state_complete": true,
+        "external_primary_request_observed": false,
+        "history_coverage": {
+          "show_hide": "overlap",
+          "start_input": "overlap",
+          "tracker": "overlap"
+        },
+        "input_shown_changed": false,
+        "isolation_acceptance": "not_established",
+        "new_history": {
+          "show_hide": {
+            "count": 0,
+            "details_retained": false,
+            "metadata_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "probe_interval": {
+              "capture_after_interval_verified": false,
+              "clock_coverage": "unproven",
+              "known_uptime_events": 0,
+              "oldest_retained_at_or_before_start": false,
+              "qa_relations": {},
+              "retained_events": 0,
+              "unplaced_qa_relations": {},
+              "uptime_ms": [
+                386256325,
+                386264961
+              ]
+            },
+            "qa_relations": {},
+            "seq": null,
+            "unique_sequences": 0,
+            "unknown_uptime": 0,
+            "unknown_windows": 0,
+            "uptime_ms": null,
+            "wall_time": null
+          },
+          "start_input": {
+            "count": 0,
+            "details_retained": false,
+            "metadata_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "probe_interval": {
+              "capture_after_interval_verified": false,
+              "clock_coverage": "unproven",
+              "known_uptime_events": 0,
+              "oldest_retained_at_or_before_start": false,
+              "qa_relations": {},
+              "retained_events": 0,
+              "unplaced_qa_relations": {},
+              "uptime_ms": [
+                386256325,
+                386264961
+              ]
+            },
+            "qa_relations": {},
+            "seq": null,
+            "unique_sequences": 0,
+            "unknown_uptime": 0,
+            "unknown_windows": 0,
+            "uptime_ms": null,
+            "wall_time": null
+          },
+          "tracker": {
+            "anchor": {
+              "clock_known": true,
+              "identity_sha256": "ae451aee3d8fc96136b21060ee246b7e6b7761f02a62253c27db2aa35337760b",
+              "seq": 46219
+            },
+            "count": 2,
+            "details_retained": false,
+            "metadata_sha256": "02c54f497dce87b85718569ebbc627a6af38b7c664ab9ecd5f14fb754deb9c2f",
+            "probe_interval": {
+              "capture_after_interval_verified": false,
+              "clock_coverage": "unproven",
+              "known_uptime_events": 0,
+              "oldest_retained_at_or_before_start": false,
+              "qa_relations": {},
+              "retained_events": null,
+              "unplaced_qa_relations": {},
+              "uptime_ms": [
+                386256325,
+                386264961
+              ]
+            },
+            "qa_relations": {},
+            "seq": [
+              46218,
+              46219
+            ],
+            "unique_sequences": 2,
+            "unknown_uptime": 2,
+            "unknown_windows": 2,
+            "uptime_ms": null,
+            "wall_time": [
+              "2026-11-24 21:02:15.473",
+              "2026-11-24 21:02:15.663"
+            ]
+          }
+        },
+        "target_change_observed": false
+      },
+      "process_stream_fully_drained": true
+    },
+    "screen": {
+      "passed": 4,
+      "total": 4,
+      "display": [
+        255
+      ],
+      "uptime_ms": [
+        386305993,
+        386309813
+      ],
+      "phase_count": 28,
+      "phase_sequences_complete": true,
+      "owned_display_released": true,
+      "primary_state_digest_equal": true,
+      "interval": {
+        "allowed_exogenous": false,
+        "attribution": "unattributed",
+        "baseline_state_complete": true,
+        "external_primary_request_observed": false,
+        "history_coverage": {
+          "show_hide": "overlap",
+          "start_input": "overlap",
+          "tracker": "overlap"
+        },
+        "input_shown_changed": false,
+        "isolation_acceptance": "not_established",
+        "new_history": {
+          "show_hide": {
+            "count": 0,
+            "details_retained": false,
+            "metadata_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "probe_interval": {
+              "capture_after_interval_verified": false,
+              "clock_coverage": "unproven",
+              "known_uptime_events": 0,
+              "oldest_retained_at_or_before_start": false,
+              "qa_relations": {},
+              "retained_events": 0,
+              "unplaced_qa_relations": {},
+              "uptime_ms": [
+                386305993,
+                386309813
+              ]
+            },
+            "qa_relations": {},
+            "seq": null,
+            "unique_sequences": 0,
+            "unknown_uptime": 0,
+            "unknown_windows": 0,
+            "uptime_ms": null,
+            "wall_time": null
+          },
+          "start_input": {
+            "count": 0,
+            "details_retained": false,
+            "metadata_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "probe_interval": {
+              "capture_after_interval_verified": false,
+              "clock_coverage": "unproven",
+              "known_uptime_events": 0,
+              "oldest_retained_at_or_before_start": false,
+              "qa_relations": {},
+              "retained_events": 0,
+              "unplaced_qa_relations": {},
+              "uptime_ms": [
+                386305993,
+                386309813
+              ]
+            },
+            "qa_relations": {},
+            "seq": null,
+            "unique_sequences": 0,
+            "unknown_uptime": 0,
+            "unknown_windows": 0,
+            "uptime_ms": null,
+            "wall_time": null
+          },
+          "tracker": {
+            "anchor": {
+              "clock_known": true,
+              "identity_sha256": "5363260fa11d1fdd2454bbd7cdd3af7b7aa2230a72f676d0db2a46d464eacff5",
+              "seq": 46220
+            },
+            "count": 1,
+            "details_retained": false,
+            "metadata_sha256": "f6be6e022459afc9d1c9075c28f5cf444908f47d6931ca44bd09f82da0f5eacb",
+            "probe_interval": {
+              "capture_after_interval_verified": false,
+              "clock_coverage": "unproven",
+              "known_uptime_events": 0,
+              "oldest_retained_at_or_before_start": false,
+              "qa_relations": {},
+              "retained_events": null,
+              "unplaced_qa_relations": {},
+              "uptime_ms": [
+                386305993,
+                386309813
+              ]
+            },
+            "qa_relations": {},
+            "seq": [
+              46220,
+              46220
+            ],
+            "unique_sequences": 1,
+            "unknown_uptime": 1,
+            "unknown_windows": 1,
+            "uptime_ms": null,
+            "wall_time": [
+              "2026-11-24 21:03:02.894",
+              "2026-11-24 21:03:02.894"
+            ]
+          }
+        },
+        "target_change_observed": false
+      },
+      "process_stream_fully_drained": true
+    },
+    "panels": {
+      "passed": 5,
+      "total": 5,
+      "display": [
+        256
+      ],
+      "uptime_ms": [
+        386344756,
+        386348921
+      ],
+      "phase_count": 28,
+      "phase_sequences_complete": true,
+      "owned_display_released": true,
+      "primary_state_digest_equal": true,
+      "interval": {
+        "allowed_exogenous": false,
+        "attribution": "unattributed",
+        "baseline_state_complete": true,
+        "external_primary_request_observed": false,
+        "history_coverage": {
+          "show_hide": "overlap",
+          "start_input": "overlap",
+          "tracker": "overlap"
+        },
+        "input_shown_changed": false,
+        "isolation_acceptance": "not_established",
+        "new_history": {
+          "show_hide": {
+            "count": 0,
+            "details_retained": false,
+            "metadata_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "probe_interval": {
+              "capture_after_interval_verified": false,
+              "clock_coverage": "unproven",
+              "known_uptime_events": 0,
+              "oldest_retained_at_or_before_start": false,
+              "qa_relations": {},
+              "retained_events": 0,
+              "unplaced_qa_relations": {},
+              "uptime_ms": [
+                386344756,
+                386348921
+              ]
+            },
+            "qa_relations": {},
+            "seq": null,
+            "unique_sequences": 0,
+            "unknown_uptime": 0,
+            "unknown_windows": 0,
+            "uptime_ms": null,
+            "wall_time": null
+          },
+          "start_input": {
+            "count": 0,
+            "details_retained": false,
+            "metadata_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "probe_interval": {
+              "capture_after_interval_verified": false,
+              "clock_coverage": "unproven",
+              "known_uptime_events": 0,
+              "oldest_retained_at_or_before_start": false,
+              "qa_relations": {},
+              "retained_events": 0,
+              "unplaced_qa_relations": {},
+              "uptime_ms": [
+                386344756,
+                386348921
+              ]
+            },
+            "qa_relations": {},
+            "seq": null,
+            "unique_sequences": 0,
+            "unknown_uptime": 0,
+            "unknown_windows": 0,
+            "uptime_ms": null,
+            "wall_time": null
+          },
+          "tracker": {
+            "count": 0,
+            "details_retained": false,
+            "metadata_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "probe_interval": {
+              "capture_after_interval_verified": false,
+              "clock_coverage": "unproven",
+              "known_uptime_events": 0,
+              "oldest_retained_at_or_before_start": false,
+              "qa_relations": {},
+              "retained_events": 0,
+              "unplaced_qa_relations": {},
+              "uptime_ms": [
+                386344756,
+                386348921
+              ]
+            },
+            "qa_relations": {},
+            "seq": null,
+            "unique_sequences": 0,
+            "unknown_uptime": 0,
+            "unknown_windows": 0,
+            "uptime_ms": null,
+            "wall_time": null
+          }
+        },
+        "target_change_observed": false
+      },
+      "process_stream_fully_drained": true
+    },
+    "chrome": {
+      "passed": 7,
+      "total": 7,
+      "display": [
+        257
+      ],
+      "uptime_ms": [
+        386378512,
+        386386523
+      ],
+      "phase_count": 38,
+      "phase_sequences_complete": true,
+      "owned_display_released": true,
+      "primary_state_digest_equal": true,
+      "interval": {
+        "allowed_exogenous": false,
+        "attribution": "unattributed",
+        "baseline_state_complete": true,
+        "external_primary_request_observed": false,
+        "history_coverage": {
+          "show_hide": "overlap",
+          "start_input": "overlap",
+          "tracker": "overlap"
+        },
+        "input_shown_changed": false,
+        "isolation_acceptance": "not_established",
+        "new_history": {
+          "show_hide": {
+            "count": 0,
+            "details_retained": false,
+            "metadata_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "probe_interval": {
+              "capture_after_interval_verified": false,
+              "clock_coverage": "unproven",
+              "known_uptime_events": 0,
+              "oldest_retained_at_or_before_start": false,
+              "qa_relations": {},
+              "retained_events": 0,
+              "unplaced_qa_relations": {},
+              "uptime_ms": [
+                386378512,
+                386386523
+              ]
+            },
+            "qa_relations": {},
+            "seq": null,
+            "unique_sequences": 0,
+            "unknown_uptime": 0,
+            "unknown_windows": 0,
+            "uptime_ms": null,
+            "wall_time": null
+          },
+          "start_input": {
+            "count": 0,
+            "details_retained": false,
+            "metadata_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "probe_interval": {
+              "capture_after_interval_verified": false,
+              "clock_coverage": "unproven",
+              "known_uptime_events": 0,
+              "oldest_retained_at_or_before_start": false,
+              "qa_relations": {},
+              "retained_events": 0,
+              "unplaced_qa_relations": {},
+              "uptime_ms": [
+                386378512,
+                386386523
+              ]
+            },
+            "qa_relations": {},
+            "seq": null,
+            "unique_sequences": 0,
+            "unknown_uptime": 0,
+            "unknown_windows": 0,
+            "uptime_ms": null,
+            "wall_time": null
+          },
+          "tracker": {
+            "count": 0,
+            "details_retained": false,
+            "metadata_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "probe_interval": {
+              "capture_after_interval_verified": false,
+              "clock_coverage": "unproven",
+              "known_uptime_events": 0,
+              "oldest_retained_at_or_before_start": false,
+              "qa_relations": {},
+              "retained_events": 0,
+              "unplaced_qa_relations": {},
+              "uptime_ms": [
+                386378512,
+                386386523
+              ]
+            },
+            "qa_relations": {},
+            "seq": null,
+            "unique_sequences": 0,
+            "unknown_uptime": 0,
+            "unknown_windows": 0,
+            "uptime_ms": null,
+            "wall_time": null
+          }
+        },
+        "target_change_observed": false
+      },
+      "process_stream_fully_drained": true
+    },
+    "choices": {
+      "passed": 8,
+      "total": 8,
+      "display": [
+        259
+      ],
+      "uptime_ms": [
+        386507064,
+        386514288
+      ],
+      "phase_count": 48,
+      "phase_sequences_complete": true,
+      "owned_display_released": true,
+      "primary_state_digest_equal": true,
+      "interval": {
+        "allowed_exogenous": false,
+        "attribution": "unattributed",
+        "baseline_state_complete": true,
+        "external_primary_request_observed": false,
+        "history_coverage": {
+          "show_hide": "overlap",
+          "start_input": "overlap",
+          "tracker": "overlap"
+        },
+        "input_shown_changed": false,
+        "isolation_acceptance": "not_established",
+        "new_history": {
+          "show_hide": {
+            "count": 0,
+            "details_retained": false,
+            "metadata_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "probe_interval": {
+              "capture_after_interval_verified": false,
+              "clock_coverage": "unproven",
+              "known_uptime_events": 0,
+              "oldest_retained_at_or_before_start": false,
+              "qa_relations": {},
+              "retained_events": 0,
+              "unplaced_qa_relations": {},
+              "uptime_ms": [
+                386507064,
+                386514288
+              ]
+            },
+            "qa_relations": {},
+            "seq": null,
+            "unique_sequences": 0,
+            "unknown_uptime": 0,
+            "unknown_windows": 0,
+            "uptime_ms": null,
+            "wall_time": null
+          },
+          "start_input": {
+            "count": 0,
+            "details_retained": false,
+            "metadata_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "probe_interval": {
+              "capture_after_interval_verified": false,
+              "clock_coverage": "unproven",
+              "known_uptime_events": 0,
+              "oldest_retained_at_or_before_start": false,
+              "qa_relations": {},
+              "retained_events": 0,
+              "unplaced_qa_relations": {},
+              "uptime_ms": [
+                386507064,
+                386514288
+              ]
+            },
+            "qa_relations": {},
+            "seq": null,
+            "unique_sequences": 0,
+            "unknown_uptime": 0,
+            "unknown_windows": 0,
+            "uptime_ms": null,
+            "wall_time": null
+          },
+          "tracker": {
+            "count": 0,
+            "details_retained": false,
+            "metadata_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "probe_interval": {
+              "capture_after_interval_verified": false,
+              "clock_coverage": "unproven",
+              "known_uptime_events": 0,
+              "oldest_retained_at_or_before_start": false,
+              "qa_relations": {},
+              "retained_events": 0,
+              "unplaced_qa_relations": {},
+              "uptime_ms": [
+                386507064,
+                386514288
+              ]
+            },
+            "qa_relations": {},
+            "seq": null,
+            "unique_sequences": 0,
+            "unknown_uptime": 0,
+            "unknown_windows": 0,
+            "uptime_ms": null,
+            "wall_time": null
+          }
+        },
+        "target_change_observed": false
+      },
+      "process_stream_fully_drained": true
+    },
+    "modal": {
+      "passed": 10,
+      "total": 10,
+      "display": [
+        260
+      ],
+      "uptime_ms": [
+        386550091,
+        386578149
+      ],
+      "phase_count": 93,
+      "phase_sequences_complete": true,
+      "owned_display_released": true,
+      "primary_state_digest_equal": false,
+      "interval": {
+        "allowed_exogenous": false,
+        "attribution": "unattributed",
+        "baseline_state_complete": true,
+        "external_primary_request_observed": false,
+        "history_coverage": {
+          "show_hide": "overlap",
+          "start_input": "overlap",
+          "tracker": "overlap"
+        },
+        "input_shown_changed": false,
+        "isolation_acceptance": "not_established",
+        "new_history": {
+          "show_hide": {
+            "count": 0,
+            "details_retained": false,
+            "metadata_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "probe_interval": {
+              "capture_after_interval_verified": false,
+              "clock_coverage": "unproven",
+              "known_uptime_events": 0,
+              "oldest_retained_at_or_before_start": false,
+              "qa_relations": {},
+              "retained_events": 0,
+              "unplaced_qa_relations": {},
+              "uptime_ms": [
+                386550091,
+                386578149
+              ]
+            },
+            "qa_relations": {},
+            "seq": null,
+            "unique_sequences": 0,
+            "unknown_uptime": 0,
+            "unknown_windows": 0,
+            "uptime_ms": null,
+            "wall_time": null
+          },
+          "start_input": {
+            "anchor": {
+              "clock_known": true,
+              "identity_sha256": "6d44c3d7c54e9e82d737ba03d540fd3b65bd9926e579677fac43a994c379436f",
+              "seq": 19771
+            },
+            "count": 13,
+            "details_retained": false,
+            "metadata_sha256": "981601c7fbcd9fa3089d6a55631ade5238725987fc3d81bbc23527fcd7918d5f",
+            "probe_interval": {
+              "capture_after_interval_verified": false,
+              "clock_coverage": "uptime_only",
+              "known_uptime_events": 4,
+              "oldest_retained_at_or_before_start": false,
+              "qa_relations": {},
+              "retained_events": 4,
+              "unplaced_qa_relations": {},
+              "uptime_ms": [
+                386550091,
+                386578149
+              ]
+            },
+            "qa_relations": {},
+            "seq": [
+              19759,
+              19771
+            ],
+            "unique_sequences": 13,
+            "unknown_uptime": 0,
+            "unknown_windows": 0,
+            "uptime_ms": [
+              386563377,
+              386590646
+            ],
+            "wall_time": null
+          },
+          "tracker": {
+            "anchor": {
+              "clock_known": true,
+              "identity_sha256": "07f0f56436f87f8e88995a7e9f52e95b3ec10bad0ffa496cf268eb0a65d8c102",
+              "seq": 46253
+            },
+            "count": 33,
+            "details_retained": false,
+            "metadata_sha256": "f993ed5973f9b1c9936b89bbc9e048eb50b344f5e821b881be0e997205174ffa",
+            "probe_interval": {
+              "capture_after_interval_verified": false,
+              "clock_coverage": "unproven",
+              "known_uptime_events": 0,
+              "oldest_retained_at_or_before_start": false,
+              "qa_relations": {},
+              "retained_events": null,
+              "unplaced_qa_relations": {},
+              "uptime_ms": [
+                386550091,
+                386578149
+              ]
+            },
+            "qa_relations": {},
+            "seq": [
+              46221,
+              46253
+            ],
+            "unique_sequences": 33,
+            "unknown_uptime": 33,
+            "unknown_windows": 33,
+            "uptime_ms": null,
+            "wall_time": [
+              "2026-11-24 21:07:16.293",
+              "2026-11-24 21:07:44.406"
+            ]
+          }
+        },
+        "target_change_observed": false
+      },
+      "process_stream_fully_drained": true
+    },
+    "permission": {
+      "passed": 3,
+      "total": 3,
+      "display": [
+        261
+      ],
+      "uptime_ms": [
+        386615227,
+        386625214
+      ],
+      "phase_count": 23,
+      "phase_sequences_complete": true,
+      "owned_display_released": true,
+      "primary_state_digest_equal": false,
+      "interval": {
+        "allowed_exogenous": false,
+        "attribution": "unattributed",
+        "baseline_state_complete": true,
+        "external_primary_request_observed": false,
+        "history_coverage": {
+          "show_hide": "overlap",
+          "start_input": "overlap",
+          "tracker": "overlap"
+        },
+        "input_shown_changed": false,
+        "isolation_acceptance": "not_established",
+        "new_history": {
+          "show_hide": {
+            "count": 0,
+            "details_retained": false,
+            "metadata_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "probe_interval": {
+              "capture_after_interval_verified": false,
+              "clock_coverage": "unproven",
+              "known_uptime_events": 0,
+              "oldest_retained_at_or_before_start": false,
+              "qa_relations": {},
+              "retained_events": 0,
+              "unplaced_qa_relations": {},
+              "uptime_ms": [
+                386615227,
+                386625214
+              ]
+            },
+            "qa_relations": {},
+            "seq": null,
+            "unique_sequences": 0,
+            "unknown_uptime": 0,
+            "unknown_windows": 0,
+            "uptime_ms": null,
+            "wall_time": null
+          },
+          "start_input": {
+            "anchor": {
+              "clock_known": true,
+              "identity_sha256": "4c52069b9c7a926bdab7fd021295b2a2413f8df9714cda347dfd7da1462c0e17",
+              "seq": 19782
+            },
+            "count": 8,
+            "details_retained": false,
+            "metadata_sha256": "ff948e95d01246f458b6495236ca0183d440399fc025a7d747ec25712d4b1d71",
+            "probe_interval": {
+              "capture_after_interval_verified": false,
+              "clock_coverage": "uptime_only",
+              "known_uptime_events": 1,
+              "oldest_retained_at_or_before_start": true,
+              "qa_relations": {},
+              "retained_events": 1,
+              "unplaced_qa_relations": {},
+              "uptime_ms": [
+                386615227,
+                386625214
+              ]
+            },
+            "qa_relations": {},
+            "seq": [
+              19775,
+              19782
+            ],
+            "unique_sequences": 8,
+            "unknown_uptime": 0,
+            "unknown_windows": 0,
+            "uptime_ms": [
+              386605140,
+              386631436
+            ],
+            "wall_time": null
+          },
+          "tracker": {
+            "anchor": {
+              "clock_known": true,
+              "identity_sha256": "d1ca9e2d713c3bd58f32f8218b2a41d5f3ceaa496df7e81e471249347ca92bb1",
+              "seq": 46281
+            },
+            "count": 21,
+            "details_retained": false,
+            "metadata_sha256": "8b1b22f184ee114b33cbb20f9fd878f1ac9b67d72184c67ce875ec28eed20d79",
+            "probe_interval": {
+              "capture_after_interval_verified": false,
+              "clock_coverage": "unproven",
+              "known_uptime_events": 0,
+              "oldest_retained_at_or_before_start": false,
+              "qa_relations": {},
+              "retained_events": null,
+              "unplaced_qa_relations": {},
+              "uptime_ms": [
+                386615227,
+                386625214
+              ]
+            },
+            "qa_relations": {},
+            "seq": [
+              46261,
+              46281
+            ],
+            "unique_sequences": 21,
+            "unknown_uptime": 21,
+            "unknown_windows": 21,
+            "uptime_ms": null,
+            "wall_time": [
+              "2026-11-24 21:07:58.882",
+              "2026-11-24 21:08:25.185"
+            ]
+          }
+        },
+        "target_change_observed": false
+      },
+      "process_stream_fully_drained": true
+    }
+  }
+}
