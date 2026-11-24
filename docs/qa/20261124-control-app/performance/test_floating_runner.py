@@ -1,0 +1,75 @@
+"""Synthetic contract receipts only; no physical measurements or saved runtime evidence."""
+import copy
+import json
+import unittest
+from check_floating_runner import check
+
+
+class FloatingReceiptTest(unittest.TestCase):
+    def setUp(self):
+        self.ref = dict(version="external-floating-fresh-v1", nonce="a"*32, reference_sha256="b"*64,
+                        content_width_px=1220, content_height_px=1830,
+                        density_dpi=464, rotation=3, display_id=0)
+        common = dict(physical_window_contract="external-floating-fresh-v1", physical_floating_reference=json.dumps(self.ref))
+        self.phases = [dict(common, qa_sequence="1", qa_phase="physical_float_launch_armed"),
+                       dict(common, qa_sequence="2", qa_phase="physical_float_before_visible",
+                            physical_owned_task_id="9000", physical_observed_logical_bounds="100 200 1320 2030",
+                            physical_observed_density_dpi="464", physical_observed_rotation="3", physical_observed_multi_window="true")]
+        self.final = {k: "true" for k in ("physical_cleanup_complete", "physical_ime_selection_unchanged",
+                                          "physical_launch_contract_complete")}
+        self.final["physical_owned_task_id"] = "9000"
+        self.final["physical_rejected_creations"] = "0"
+        visual = dict(logical_bounds=[100,200,1320,2030], physical_bounds=[10,20,706,1063], scale=.57, coordinate_space="synthetic-display-px")
+        self.external = dict(data_kind="synthetic_test", fresh_process_verified=True, starting_preview_fit_verified=True,
+            strict_test_passed=True, before=dict(pid=123,start_ticks=456,task_ids=[8787]),
+            after=dict(pid=123,start_ticks=456,task_ids=[8787]), expected_visual=visual,
+            first_app_frame=dict(visual, task_id=9000,windowing_mode=5,focused=True,focusable=True,
+                density_dpi=464,rotation=3,display_id=0))
+
+    def report(self): return check(self.ref, self.phases, self.final, self.external)
+    def rejected(self): self.assertEqual("incomplete_or_failed", self.report()["recorded_contract"])
+
+    def test_consistent_receipts_never_claim_qualification(self):
+        r = self.report(); self.assertEqual([], r["issues"])
+        self.assertFalse(r["physical_performance_acceptance"])
+        self.assertEqual("synthetic_test", r["data_kind"])
+
+    def test_unverified_fresh_process_rejected(self):
+        self.external["fresh_process_verified"] = False; self.rejected()
+
+    def test_retained_process_contract_not_reinterpreted(self):
+        self.ref["version"] = "external-floating-v1"; self.rejected()
+
+    def test_existing_task_adoption_rejected(self):
+        self.external["before"]["task_ids"].append(9000); self.rejected()
+
+    def test_owned_cleanup_missing_rejected(self):
+        self.external["after"]["task_ids"].append(9000); self.rejected()
+
+    def test_mini_and_split_screen_do_not_pass(self):
+        self.external["first_app_frame"]["focusable"] = False; self.rejected()
+        self.external["first_app_frame"]["focusable"] = True
+        self.external["first_app_frame"]["windowing_mode"] = 6; self.rejected()
+
+    def test_small_or_rotated_geometry_rejected(self):
+        self.external["first_app_frame"]["logical_bounds"] = [0,0,375,934]; self.rejected()
+        self.external["first_app_frame"]["logical_bounds"] = self.external["expected_visual"]["logical_bounds"]
+        self.external["first_app_frame"]["rotation"] = 0; self.rejected()
+
+    def test_scale_not_inferred_from_content(self):
+        self.external["first_app_frame"]["scale"] = .25; self.rejected()
+
+    def test_unproven_preview_and_failed_test_remain_visible(self):
+        self.external["starting_preview_fit_verified"] = False; self.rejected()
+        self.external["starting_preview_fit_verified"] = True
+        self.external["strict_test_passed"] = False; self.rejected()
+
+    def test_missing_or_duplicate_before_visible_receipt_rejected(self):
+        self.phases.append(copy.deepcopy(self.phases[1])); self.rejected()
+        self.phases = self.phases[:1]; self.rejected()
+
+    def test_late_creation_is_not_hidden_by_prior_success(self):
+        self.final["physical_rejected_creations"] = "1"; self.rejected()
+
+
+if __name__ == "__main__": unittest.main()

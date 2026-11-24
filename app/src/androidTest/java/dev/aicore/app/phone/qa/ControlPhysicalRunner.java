@@ -1,7 +1,13 @@
 package dev.aicore.app.phone.qa;
 
 import android.app.Activity;
-import android.app.ActivityOptions;
+import android.app.ActivityManager;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.Arrays;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import org.json.JSONObject;
 import android.app.UiAutomation;
 import android.content.ComponentName;
 import android.content.Intent;
@@ -32,11 +38,49 @@ public final class ControlPhysicalRunner extends AndroidJUnitRunner {
     private ControlPerfMetrics.Attachment perfAttachment; // main-thread only; weak Window token
     private final ArrayDeque<String> lifecycle = new ArrayDeque<>(); // main-thread only, bounded
     private long lifecycleSequence;
+    static final String FLOATING = "controlqa_floating";
+    static final String NONCE = "controlqa_floating_nonce";
+    static final String CONTRACT_TEST = "dev.aicore.app.phone.qa.ControlPhysicalFloatingContractTest";
+    private FloatingReference floating;
+    private final Set<Integer> initialTasks = new HashSet<>();
+    private final Set<Integer> disposableTasks = new HashSet<>(); // main only, new QA tasks only
+    private final CountDownLatch created = new CountDownLatch(1);
+    private volatile boolean armed;
+    private volatile Throwable launchFailure;
+    private Activity primary; // main writes; published by created latch
+    private int primaryTaskId = -1; // retained identity after Android destroys the Activity
+    private int rejectedCreations;
 
     @Override public void onCreate(Bundle arguments) {
         String stage = "physical_contract_verification";
         try {
-            identity = ControlPhysicalContract.verify(this, arguments);
+            ControlPhysicalContract.require(arguments != null && arguments.get(FLOATING) instanceof String,
+                    "Explicit fresh-process floating contract required; bare launch disabled");
+            floating = FloatingReference.parse(arguments.getString(FLOATING));
+            Bundle selection = new Bundle(arguments);
+            selection.remove(FLOATING);
+            boolean selfTest = CONTRACT_TEST.equals(selection.getString("class"))
+                    && "floating-contract".equals(selection.getString("controlqa_mode"))
+                    && "control-physical-floating-contract-v2".equals(selection.getString("controlqa_contract"));
+            if (selfTest) {
+                selection.putString("class", ControlPhysicalContract.SELECTION);
+                selection.putString("controlqa_mode", "ime-smoke");
+                selection.putString("controlqa_contract", ControlPhysicalContract.CONTRACT);
+            }
+            identity = ControlPhysicalContract.verify(this, selection);
+            if (selfTest) {
+                identity.putString("qa_selection", CONTRACT_TEST);
+                identity.putString("qa_mode", "floating-contract");
+                identity.putString("qa_contract", "control-physical-floating-contract-v2");
+            }
+            if (ControlPhysicalContract.PerfMode.fromArgument(identity.getString("qa_mode")) != null)
+                ControlPhysicalContract.require("1220x1830@3".equals(arguments.getString(ControlPhysicalContract.GEOMETRY)),
+                        "Performance geometry differs from this fixed floating contract");
+            for (ActivityManager.AppTask task : getTargetContext().getSystemService(ActivityManager.class).getAppTasks())
+                initialTasks.add(task.getTaskInfo().taskId);
+            identity.putString("physical_window_contract", "external-floating-fresh-v1");
+            identity.putString("physical_floating_reference", arguments.getString(FLOATING));
+            identity.putString("physical_launch_scope", "external_new_task_fresh_instrumentation_process");
             stage = "physical_identity_status";
             phase("physical_artifacts_verified", null);
             stage = "androidx_on_create";
@@ -71,17 +115,34 @@ public final class ControlPhysicalRunner extends AndroidJUnitRunner {
 
     @Override public void callActivityOnCreate(Activity activity, Bundle state) {
         requireActivity(activity);
-        owned.add(activity);
+        owned.add(activity); // fresh QA process: all observed QA Activities are cleaned up
+        boolean disposable = disposableTask(activity.getTaskId(), initialTasks, activity.isTaskRoot());
+        if (disposable) disposableTasks.add(activity.getTaskId());
+        boolean admitted = admissibleCreation(armed, primary != null, disposable,
+                floating == null ? null : floating.nonce, activity.getIntent().getStringExtra(NONCE),
+                activity.getIntent().getFlags());
         lifecycle("create_enter", activity);
-        verifyWindow(activity);
-        super.callActivityOnCreate(activity, state);
-        verifyWindow(activity);
-        if (perfMetrics != null) {
-            if (perfAttachment != null || owned.size() != 1)
-                throw new IllegalStateException("Performance v1 admits one retained Activity/window only");
-            perfAttachment = perfMetrics.attach(activity.getWindow(), "actual-app");
-        }
-        lifecycle("create_exit", activity);
+        try {
+            guardedCreate(() -> activity.setVisible(false), () -> {
+                if (!admitted) throw new IllegalStateException("Unarmed, late, duplicate or untagged QA creation");
+                verifyWindow(activity);
+            }, () -> super.callActivityOnCreate(activity, state), () -> {
+                primary = activity;
+                primaryTaskId = activity.getTaskId();
+                if (perfMetrics != null) {
+                    if (perfAttachment != null) throw new IllegalStateException("Only one measured Window");
+                    perfAttachment = perfMetrics.attach(activity.getWindow(), "actual-app");
+                }
+                phase("physical_float_before_visible", floatingState(activity));
+                activity.setVisible(true);
+                lifecycle("create_exit", activity);
+            }, failure -> {
+                rejectedCreations++;
+                if (launchFailure == null) launchFailure = failure;
+                poisoned = true;
+                if (disposable) activity.finishAndRemoveTask(); else activity.finish();
+            });
+        } finally { created.countDown(); }
     }
 
     @Override public void callActivityOnStart(Activity activity) {
@@ -95,11 +156,14 @@ public final class ControlPhysicalRunner extends AndroidJUnitRunner {
     }
 
     @Override public void callActivityOnResume(Activity activity) {
-        verifyWindow(activity);
         super.callActivityOnResume(activity);
-        verifyWindow(activity);
-        resumed = activity;
-        lifecycle("resume_exit", activity);
+        if (activity != primary || activity.isFinishing()) return;
+        try { verifyWindow(activity); resumed = activity; lifecycle("resume_exit", activity); }
+        catch (Throwable failure) {
+            launchFailure = failure; poisoned = true;
+            activity.setVisible(false);
+            if (disposableTasks.contains(activity.getTaskId())) activity.finishAndRemoveTask(); else activity.finish();
+        }
     }
 
     @Override public void callActivityOnPause(Activity activity) {
@@ -110,7 +174,7 @@ public final class ControlPhysicalRunner extends AndroidJUnitRunner {
 
     @Override public void callActivityOnDestroy(Activity activity) {
         lifecycle("destroy_enter", activity);
-        if (perfAttachment != null) { perfAttachment.close(); perfAttachment = null; }
+        if (activity == primary && perfAttachment != null) { perfAttachment.close(); perfAttachment = null; }
         if (resumed == activity) resumed = null;
         super.callActivityOnDestroy(activity);
         lifecycle("destroy_exit", activity);
@@ -178,7 +242,8 @@ public final class ControlPhysicalRunner extends AndroidJUnitRunner {
 
     @Override public Activity startActivitySync(Intent original, Bundle options) {
         ComponentName component = original.getComponent();
-        if (poisoned || identity == null || launched || options != null || component == null
+        if (poisoned || identity == null || floating == null || "floating-contract".equals(identity.getString("qa_mode"))
+                || launched || options != null || component == null
                 || original.getExtras() != null || original.getData() != null || original.getClipData() != null
                 || original.getSelector() != null || !ControlQaContract.APP_PACKAGE.equals(component.getPackageName())
                 || !ControlQaContract.ACTIVITY.equals(component.getClassName())) {
@@ -186,11 +251,18 @@ public final class ControlPhysicalRunner extends AndroidJUnitRunner {
         }
         assertImeUnchanged();
         launched = true;
-        Intent intent = Intent.makeMainActivity(component).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
-                | Intent.FLAG_ACTIVITY_MULTIPLE_TASK | Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS);
-        phase("physical_before_launch", null);
-        return super.startActivitySync(intent, ActivityOptions.makeBasic()
-                .setLaunchDisplayId(Display.DEFAULT_DISPLAY).toBundle());
+        armed = true;
+        phase("physical_float_launch_armed", null);
+        try {
+            // Individual creation synchronization only. Root launches exactly once through
+            // the qualified shell floating route; the runner never starts/resizes a task.
+            if (!created.await(15, TimeUnit.SECONDS)) throw new IllegalStateException("External floating creation absent");
+            if (launchFailure != null) throw new IllegalStateException("External floating creation rejected", launchFailure);
+            if (primary == null || owned.size() != 1) throw new IllegalStateException("One new QA Activity required");
+            return primary;
+        } catch (InterruptedException failure) {
+            Thread.currentThread().interrupt(); throw new IllegalStateException("Floating launch interrupted", failure);
+        } finally { armed = false; }
     }
 
     /** Main thread only. Focus is a present-tense input precondition, not a human-activity detector. */
@@ -230,7 +302,15 @@ public final class ControlPhysicalRunner extends AndroidJUnitRunner {
             poisoned = true;
             throw new IllegalStateException("QA Activity is not an eligible physical IME window");
         }
-        // No window flag/soft-input-policy repair: exercise the actual app configuration.
+        if (!activity.isInMultiWindowMode() || activity.isInPictureInPictureMode()
+                || activity.getDisplay().getRotation() != 3
+                || activity.getResources().getConfiguration().densityDpi != 464
+                || activity.getWindowManager().getCurrentWindowMetrics().getBounds().width() != 1220
+                || activity.getWindowManager().getCurrentWindowMetrics().getBounds().height() != 1830) {
+            poisoned = true;
+            throw new IllegalStateException("Floating content must be 1220x1830 at 464dpi, rotation 3");
+        }
+        // Origin and OEM scale require independent qualified-fixture evidence; no resize/flag repair.
     }
 
     void assertImeUnchanged() {
@@ -252,9 +332,13 @@ public final class ControlPhysicalRunner extends AndroidJUnitRunner {
     }
 
     void finishOwnedActivities() {
+        armed = false;
         ControlPhysicalUi.main(this, () -> {
             for (Activity activity : owned) {
-                if (!activity.isDestroyed()) activity.finishAndRemoveTask();
+                if (!activity.isDestroyed()) {
+                    if (disposableTasks.contains(activity.getTaskId())) activity.finishAndRemoveTask();
+                    else activity.finish();
+                }
             }
             return null;
         });
@@ -279,6 +363,77 @@ public final class ControlPhysicalRunner extends AndroidJUnitRunner {
             resultCode = Activity.RESULT_CANCELED;
         }
         receipt.putInt("physical_owned_activities", owned.size());
+        receipt.putInt("physical_owned_task_id", primaryTaskId);
+        receipt.putInt("physical_rejected_creations", rejectedCreations);
+        boolean complete = identity != null && launchFailure == null && rejectedCreations == 0
+                && ("floating-contract".equals(identity.getString("qa_mode")) || primary != null);
+        receipt.putBoolean("physical_launch_contract_complete", complete);
+        if (!complete) {
+            receipt.putString("shortMsg", "Floating launch contract failed");
+            resultCode = Activity.RESULT_CANCELED;
+        }
         super.finish(resultCode, receipt);
+    }
+
+    private Bundle floatingState(Activity activity) {
+        Bundle result = new Bundle();
+        result.putInt("physical_owned_task_id", activity.getTaskId());
+        result.putString("physical_observed_logical_bounds",
+                activity.getWindowManager().getCurrentWindowMetrics().getBounds().flattenToString());
+        result.putInt("physical_observed_density_dpi", activity.getResources().getConfiguration().densityDpi);
+        result.putInt("physical_observed_rotation", activity.getDisplay().getRotation());
+        result.putBoolean("physical_observed_multi_window", activity.isInMultiWindowMode());
+        result.putBoolean("physical_visual_scale_independently_verified", false);
+        return result;
+    }
+
+    static boolean disposableTask(int id, Set<Integer> before, boolean root) {
+        return id >= 0 && root && !before.contains(id);
+    }
+
+    static boolean admissibleCreation(boolean armed, boolean hasOwner, boolean disposable,
+                                      String expected, String supplied, int flags) {
+        int required = Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_MULTIPLE_TASK;
+        return armed && !hasOwner && disposable && expected != null && expected.equals(supplied)
+                && (flags & required) == required;
+    }
+
+    /** Never skip real onCreate on a guard failure: ActivityThread checks the Activity's super call. */
+    static void guardedCreate(Runnable hide, Runnable validate, Runnable create, Runnable reveal,
+                              java.util.function.Consumer<Throwable> reject) {
+        hide.run();
+        Throwable admissionFailure = null;
+        try { validate.run(); } catch (Throwable failure) { admissionFailure = failure; }
+        create.run(); // app exceptions remain real app failures
+        try {
+            if (admissionFailure != null) throw admissionFailure;
+            validate.run(); reveal.run();
+        } catch (Throwable failure) { reject.accept(failure); }
+    }
+
+    static final class FloatingReference {
+        final String nonce, referenceSha;
+        private FloatingReference(JSONObject o) throws Exception {
+            Set<String> keys = new HashSet<>(Arrays.asList("version", "nonce", "reference_sha256",
+                    "content_width_px", "content_height_px", "density_dpi", "rotation", "display_id"));
+            Set<String> actual = new HashSet<>(); o.keys().forEachRemaining(actual::add);
+            check(actual.equals(keys) && "external-floating-fresh-v1".equals(o.get("version")), "Exact floating reference required");
+            nonce = text(o, "nonce", "[0-9a-f]{32}"); referenceSha = text(o, "reference_sha256", "[0-9a-f]{64}");
+            exact(o, "content_width_px", 1220); exact(o, "content_height_px", 1830);
+            exact(o, "density_dpi", 464); exact(o, "rotation", 3); exact(o, "display_id", 0);
+        }
+        static FloatingReference parse(String raw) throws Exception {
+            check(raw != null && raw.length() <= 4096, "Floating reference bound");
+            return new FloatingReference(new JSONObject(raw));
+        }
+        private static void exact(JSONObject o, String key, int expected) throws Exception {
+            Object v = o.get(key);
+            check((v instanceof Integer || v instanceof Long) && ((Number) v).longValue() == expected,
+                    "Unexpected " + key + "; this contract is fixed before capture");
+        }
+        private static String text(JSONObject o, String key, String regex) throws Exception {
+            Object v = o.get(key); check(v instanceof String && ((String) v).matches(regex), "Invalid " + key); return (String) v;
+        }
+        private static void check(boolean value, String error) { if (!value) throw new IllegalArgumentException(error); }
     }
 }
