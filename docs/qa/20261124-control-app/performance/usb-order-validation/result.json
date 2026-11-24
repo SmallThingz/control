@@ -1,0 +1,18 @@
+{
+  "argv": [
+    "python3",
+    "-B",
+    "-m",
+    "unittest",
+    "-v",
+    "test_usb_campaign_order"
+  ],
+  "exit_code": 0,
+  "seconds": 0.16477806399780093,
+  "synthetic_schedule_only": true,
+  "no_metric_or_actual_attempt_rerun": true,
+  "files": {
+    "stdout.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stderr.txt": "e869080ad261a40c6e044292c1cf3aaae3017cbcf290c249b0c53fd1616a6541"
+  }
+}

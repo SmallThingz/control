@@ -15,6 +15,7 @@ import sys
 
 from analyze import Invalid, cpu_upper_bound, digest, number, percentile, require, strict_json
 from floating_profiles import PROFILES, USB_V4, require_usb_observer
+import usb_campaign_order
 import retrieve
 
 SCHEMA = "control-perf-campaign-v2"
@@ -56,6 +57,25 @@ def planned_slots():
         for role in (("baseline", "candidate") if pair % 2 == 0 else ("candidate", "baseline")):
             slots.append(("perf-active", pair, role))
     return slots + [("perf-record", 0, role) for role in ("baseline", "candidate")]
+
+
+def registered_slots(data, root):
+    """Validate explicit USB ordering without inferring it from observed attempts."""
+    if "campaign_order" not in data:
+        require("campaign_order_registration" not in data, "campaign order registration lacks selector")
+        return planned_slots(), None
+    require(data["campaign_order"] == usb_campaign_order.ORDER, "unsupported campaign order")
+    require(data.get("floating_window_contract") == USB_V4, "USB campaign order requires explicit v4 profile")
+    profile = read_json(bound_file(root, data.get("observer_profile"), 16 * 1024))
+    require_usb_observer(profile)
+    spec = data.get("campaign_order_registration")
+    document = read_json(bound_file(root, spec, 16 * 1024))
+    expected = usb_campaign_order.registration()
+    require(json.dumps(document, sort_keys=True, allow_nan=False)
+            == json.dumps(expected, sort_keys=True, allow_nan=False),
+            "campaign order registration differs from exact USB schedule")
+    slots = [(s["mode"], s["pair_index"], s["role"]) for s in expected["slots"]]
+    return slots, dict(selector=usb_campaign_order.ORDER, registration=spec, slots=expected["slots"])
 
 
 def contained(root, relative):
@@ -755,6 +775,9 @@ def analyze_campaign(data, root):
             build = data["builds"][role]
             require(all(digest(build.get(k), n) for k, n in IDENTITY.items()), "invalid expected build identity")
             bound_file(root, build["receipt"])
+        expected_slots, order_binding = registered_slots(data, root)
+        if order_binding is not None:
+            report["campaign_order"] = order_binding
         attempts = data["attempts"]
         require(isinstance(attempts, list) and len(attempts) <= 64, "invalid/oversized attempts list")
         ids, sequences, slots = set(), set(), {}
@@ -766,7 +789,7 @@ def analyze_campaign(data, root):
             require(attempt["sequence"] not in sequences, "duplicate attempt sequence")
             ids.add(attempt["id"]); sequences.add(attempt["sequence"])
             slot = (attempt["mode"], attempt["pair_index"], attempt["role"])
-            require(slot in planned_slots(), "undeclared cohort/pair/role")
+            require(slot in expected_slots, "undeclared cohort/pair/role")
             slots.setdefault(slot, []).append(attempt)
             result, contexts[attempt["id"]] = inspect_attempt(attempt, data["builds"][attempt["role"]], root,
                                                            data["data_kind"], data.get("intended_geometry"),
@@ -778,13 +801,17 @@ def analyze_campaign(data, root):
             report["attempts"].append(result)
             if result["failures"]:
                 report["failures"].append({"id": attempt["id"], "failures": result["failures"]})
-        for slot in planned_slots():
+        for slot in expected_slots:
             if len(slots.get(slot, [])) != 1:
                 problems.append("missing/duplicate slot (no automatic retry substitution): " + str(slot))
         ordered = sorted(attempts, key=lambda a: a["sequence"])
+        if order_binding is not None:
+            selected = [{k: a[k] for k in ("sequence", "mode", "pair_index", "role")} for a in ordered]
+            if selected != order_binding["slots"]:
+                problems.append("perf-active/perf-record: registered global sequence/order differs")
         for mode in ("perf-active", "perf-record"):
             order = [(a["mode"], a["pair_index"], a["role"]) for a in ordered if a["mode"] == mode]
-            if order != [s for s in planned_slots() if s[0] == mode]:
+            if order != [s for s in expected_slots if s[0] == mode]:
                 problems.append(mode + ": cohort order differs from preregistered sequence")
         by_id = {a["id"]: a for a in report["attempts"]}
         for mode in ("perf-active", "perf-record"):

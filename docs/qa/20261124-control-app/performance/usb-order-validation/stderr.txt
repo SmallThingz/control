@@ -1,0 +1,11 @@
+test_coherently_rehashed_wrong_registration_is_rejected (test_usb_campaign_order.UsbCampaignOrderTest.test_coherently_rehashed_wrong_registration_is_rejected) ... ok
+test_declared_failure_survives_invalid_registration (test_usb_campaign_order.UsbCampaignOrderTest.test_declared_failure_survives_invalid_registration) ... ok
+test_exact_registration_global_order_and_legacy_defaults (test_usb_campaign_order.UsbCampaignOrderTest.test_exact_registration_global_order_and_legacy_defaults) ... ok
+test_full_last_cannot_pass_under_full_first_registration (test_usb_campaign_order.UsbCampaignOrderTest.test_full_last_cannot_pass_under_full_first_registration) ... ok
+test_missing_duplicate_and_nonzero_sequence_are_not_normalized (test_usb_campaign_order.UsbCampaignOrderTest.test_missing_duplicate_and_nonzero_sequence_are_not_normalized) ... ok
+test_registration_requires_selector_hash_and_exact_usb_profile (test_usb_campaign_order.UsbCampaignOrderTest.test_registration_requires_selector_hash_and_exact_usb_profile) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.011s
+
+OK

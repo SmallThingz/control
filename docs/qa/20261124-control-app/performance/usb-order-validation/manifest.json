@@ -1,0 +1,30 @@
+{
+  "files": [
+    {
+      "path": "result.json",
+      "original_path": "/workspace/control/.worktree/usb-v4-analyzer-profile/.tmp/order-controls-01/result.json",
+      "bytes": 432,
+      "sha256": "cdfe7b72c455ae4c881460770a9e865eb1a8601e3418d3ee6c3634615580029c"
+    },
+    {
+      "path": "stderr.txt",
+      "original_path": "/workspace/control/.worktree/usb-v4-analyzer-profile/.tmp/order-controls-01/stderr.txt",
+      "bytes": 1118,
+      "sha256": "e869080ad261a40c6e044292c1cf3aaae3017cbcf290c249b0c53fd1616a6541"
+    },
+    {
+      "path": "stdout.txt",
+      "original_path": "/workspace/control/.worktree/usb-v4-analyzer-profile/.tmp/order-controls-01/stdout.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "gate-preservation.json",
+      "original_path": "/workspace/control/.worktree/usb-v4-analyzer-profile/.tmp/order-controls-01/gate-preservation.json",
+      "bytes": 1038,
+      "sha256": "c8e970a8acf8232ecf4ad20e488947eabe0b5685502e265df35e3ba5eba934c0"
+    }
+  ],
+  "synthetic_schedule_only": true,
+  "actual_attempt_or_metric_rerun": false
+}
