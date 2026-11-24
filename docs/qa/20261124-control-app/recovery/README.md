@@ -193,9 +193,12 @@ root command receipt and subsequent exit/recovery observations.
 
 Root can run the following only after a fresh active snapshot and a successful
 MCP receipt. Substitute the reviewed staged directory and literal current APK
-hash. This is deliberately separate from the read-only snapshot helper; do not
-run it from a timer, loop, daemon or retry wrapper. Missing Python/kernel pidfd
-support blocks this step. It does not force-stop the package or revoke its grant.
+hash. Stage the reviewed `qa_pidfd.py` beside `qa_recovery.py`; it uses Python's
+pidfd APIs when present, otherwise Android's exported libc functions. It never
+uses guessed syscall numbers or a numeric-PID signal fallback. This is deliberately
+separate from the read-only snapshot helper; do not run it from a timer, loop,
+daemon or retry wrapper. Missing usable pidfd support blocks this step. It does
+not force-stop the package or revoke its grant.
 
 ```sh
 cd /data/local/tmp/QA_RUN
@@ -203,10 +206,11 @@ cd /data/local/tmp/QA_RUN
 import json
 import os
 import signal
+import qa_pidfd
 from qa_recovery import QA, PRODUCTION, Failure, require, snapshot, package_snapshot, process_identity, owned_pair
 
 try:
-    require(hasattr(os, "pidfd_open") and hasattr(signal, "pidfd_send_signal"), "pidfd_unavailable")
+    qa_pidfd.require_available()
     state = snapshot("CURRENT_AUDITED_SHA256")
     target = state["qa"]
     require(target["uid"] != state["production"]["uid"], "uid_not_isolated")
@@ -216,12 +220,12 @@ try:
     identity = target["processes"][0]
     require(not identity.get("exited_during_sample"), "qa_process_exited")
     require(process_identity(identity["pid"], target["uid"]) == identity, "qa_identity_changed")
-    descriptor = os.pidfd_open(identity["pid"])
+    descriptor = qa_pidfd.pidfd_open(identity["pid"])
     try:
         require(package_snapshot(QA) == target, "qa_package_or_process_changed")
         require(package_snapshot(PRODUCTION) == state["production"], "production_sample_changed")
         require(process_identity(identity["pid"], target["uid"]) == identity, "qa_identity_changed")
-        signal.pidfd_send_signal(descriptor, signal.SIGKILL)
+        qa_pidfd.pidfd_send_signal(descriptor, signal.SIGKILL)
         print(json.dumps({"qa_signal_submitted": True, "pid": identity["pid"], "uid": target["uid"]}))
     finally:
         os.close(descriptor)
