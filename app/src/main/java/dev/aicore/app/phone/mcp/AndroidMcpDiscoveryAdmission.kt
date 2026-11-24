@@ -14,6 +14,7 @@ internal fun <T> completeAndroidMcpDiscovery(
     requireAllowed()
     val result = collect()
     requireAllowed()
+    if (routes.isEmpty()) return result
     val installed = installedIdentities()
     for (route in routes) {
         requireAllowed()

@@ -16,6 +16,44 @@ import org.junit.Test
 
 /** The production completion boundary and real route registry, with controlled package/tool responses. */
 class AndroidMcpDiscoveryAdmissionTest {
+    @Test fun emptyCatalogSucceedsWithoutAnUnlockedPackageSnapshotOrToolsRequests() {
+        val routes = emptyList<AndroidMcpRoute>()
+        var collections = 0
+        var toolRequests = 0
+        val result = completeAndroidMcpDiscovery(
+            routes, { true },
+            installedIdentities = { throw AndroidMcpException("provider_unavailable") },
+            isCurrent = { error("An empty catalog has no route to validate") },
+        ) {
+            collections++
+            routes.map { toolRequests++; "tools:${it.providerId}" }
+        }
+
+        assertTrue(result.isEmpty())
+        assertEquals(1, collections)
+        assertEquals(0, toolRequests)
+    }
+
+    @Test fun emptyCatalogStillRejectsAdmissionLossBeforeOrDuringCollection() {
+        for (withdrawBeforeCollection in listOf(true, false)) {
+            var allowed = !withdrawBeforeCollection
+            var collections = 0
+            val failure = assertThrows(AndroidMcpException::class.java) {
+                completeAndroidMcpDiscovery(
+                    emptyList(), { allowed },
+                    installedIdentities = { error("An empty catalog must not scan packages") },
+                    isCurrent = { error("An empty catalog must not inspect routes") },
+                ) {
+                    collections++
+                    allowed = false
+                    emptyList<String>()
+                }
+            }
+            assertEquals("provider_forbidden", failure.code)
+            assertEquals(if (withdrawBeforeCollection) 0 else 1, collections)
+        }
+    }
+
     @Test fun removalWhileLaterToolsAreBlockedRejectsTheWholeCatalog() {
         val fixture = Fixture()
         fixture.whileLaterToolsBlocked { result ->
