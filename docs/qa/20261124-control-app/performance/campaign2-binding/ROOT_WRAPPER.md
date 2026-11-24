@@ -1,0 +1,189 @@
+# Root outer runner — prospective, host-tested only
+
+`root_wrapper.py` wraps the **existing bound** `run_interface.run_slot`. It does
+not change a binding, campaign order, acceptance gate or earlier failure. It has
+not been run on CM. Root alone stages reviewed files, qualifies physical fit and
+IME, records campaign start review, and decides whether to invoke a bound slot.
+No install, input, task cleanup, normalization retry, orientation change,
+authentication or relay operation is provided by this wrapper.
+
+The wrapper accepts only final candidate
+`43960d5946cdb8fbf075b6f62ca3d0ebb3fa34d2e2a61f1dce95595416243628`
+or baseline
+`eae025ec3b49f729c2c379504bb19eb20378b7980a0bb61c8dba72f796894c79`,
+with their recorded source/library identities and common-v8 observer
+`bf76b282748ace5f28b88cd596ad5b751209fe932db77121308736d45a6561cb`.
+Installed QA and observer hashes are observed again for each sample. QA UID is
+always derived from q8cd installed-package metadata, never a historical constant.
+The new installation's before sample supplies the file/UID baseline for this
+invocation; no old preference hashes or old UID are imported. A missing CE area,
+onboarding fixture or installed QA APK holds preflight; the wrapper does not
+create, normalize or repair it.
+
+The recovery module is pinned to `scripts/qa_recovery.py` SHA-256
+`8cd277547dbeb00ca0ee3eb7c9de4a3c44900c72b1736d2657b2c577819ba7e2`.
+The current bound adapter SHA-256 is
+`d1c6ed02e61eaafb25c85a634abe4dc7ee4653aca1b33aa402c504f3e6393a65`.
+Pass the exact reviewed `planned-invocations-v8.json` via `--plan` with its hash,
+the **actual plan's** `root_wrapper_adapter.sha256`, and each slot's
+`root_wrapper_run.sha256` to the CLI. The wrapper joins the staged interface to
+that plan: unique slot ID/sequence, matching ID/sequence/mode/pair/role/raw path,
+prospective status, and exact adapter/interface digests. Host descriptor paths
+are not interpreted as staged device paths. The wrapper verifies bytes before executing
+its adapter/recovery modules, and executes those same bytes without reopening
+for import. Staged inputs must be absolute, non-symlink, regular root-owned
+files without group/world write permission. The staged helper is also verified.
+
+## Read-only preflight CLI
+
+Root uses its existing Python executable with `-B` and existing staged absolute
+paths. Values below are operator-supplied variables, not device observations:
+
+```sh
+"$qa_python" -B "$qa_wrapper" preflight \
+  --plan "$qa_plan_json" --plan-sha256 "$qa_plan_sha256" \
+  --interface "$qa_run_json" --interface-sha256 "$qa_run_sha256" \
+  --adapter "$qa_adapter" --adapter-sha256 "$qa_adapter_sha256" \
+  --qa-recovery "$qa_q8cd" --observer "$qa_common_v8_apk" \
+  --admission "$qa_admission_json" --admission-sha256 "$qa_admission_sha256"
+```
+
+`preflight` creates **no directories or files**, calls no adapter/helper/probe,
+and does not consume the attempt. It checks installed identities, inactive QA
+service, absent QA ports/listeners, no QA tasks, the fresh admitted foreground,
+rotation, hidden IME and an empty **current** recording section. Historical audio
+recording events are not current recording. Unknown/ambiguous dump formats hold.
+It also runs the recovery self-comparison gates, including the current onboarding
+fixture and observed production process/listeners. It never demands whole-phone
+idle: a busy video app is permitted when it is the exact admitted foreground.
+
+The root-owned admission JSON has **exactly** these fields. This example is a
+schema illustration with deliberately unusable digest/time placeholders, not
+an admission or a request to change phone state:
+
+```json
+{
+  "schema": "control-perf-root-admission-v1",
+  "authorized": true,
+  "plan_sha256": "ACTUAL_REVIEWED_PLANNED_INVOCATIONS_SHA256",
+  "interface_sha256": "ACTUAL_SLOT_RUN_JSON_SHA256",
+  "adapter_sha256": "ACTUAL_BOUND_ADAPTER_SHA256",
+  "qa_recovery_sha256": "8cd277547dbeb00ca0ee3eb7c9de4a3c44900c72b1736d2657b2c577819ba7e2",
+  "observer_sha256": "bf76b282748ace5f28b88cd596ad5b751209fe932db77121308736d45a6561cb",
+  "fixture_sha256": "ACTUAL_BOUND_FLOATING_REFERENCE_SHA256",
+  "boot_id": "ACTUAL_CURRENT_BOOT_UUID",
+  "foreground_component": "app.morphe.android.youtube/app.morphe.android.youtube.morphe_play_black_1",
+  "rotation": 0,
+  "not_before_wall_ms": 0,
+  "expires_wall_ms": 0
+}
+```
+
+`authorized` must be the JSON boolean `true`. The plan digest must match the
+supplied reviewed manifest. The selected plan entry's exact interface digest binds
+its existing nonce, logical `fixture.launch_rect`, helper, geometry, mode, arm and
+source identities; there is no duplicate bounds/nonce override in the admission.
+Use the matching reference digest. The only tuples are display 0, density 464,
+**1220×1952 @0**, **1220×1830 @1**, or **1220×1830 @3**. The selected tuple and
+origin are fixed by the bound interface. A fresh portrait-0 observation cannot
+admit a rotation-1 interface: root must supply an appropriately qualified binding,
+without editing the old binding or selecting a fallback after admission.
+
+Root records actual current boot/focus/rotation and start authorization. Admission
+is valid for at most **60,000 ms**, and the complete observation must fit within
+that interval. A monotonic observation-age check also rejects samples older than
+60 seconds. These are pre-start freshness checks, not workload deadlines or new
+performance budgets. Use the actual fresh foreground; the example video component
+is not a built-in allowlist or a current-state assertion. There is no QA UID field.
+
+Both CLI modes print `control-perf-root-wrapper-summary-v1` JSON with `status`,
+`evidence_complete`, `launch_dispatch_consumed`, `requires_root_reconciliation`,
+redacted `errors:[{stage,type}]`, `physical_performance_acceptance:false`, and a
+scope statement. Exit 0 means all wrapper checks completed; exit 1 means held.
+Preflight success is `preflight_ready`; it is not capture or performance acceptance.
+Arbitrary exception text and foreground/private metadata are not printed.
+
+## Run and retention
+
+Use the same arguments with mode `run`, adding:
+
+```sh
+--output-parent "$qa_existing_owned_attempt_parent" \
+--evidence-dir "$qa_new_separate_outer_evidence_dir"
+```
+
+Both parents must already exist and be root-owned, non-symlink directories without
+group/world write permission. The new outer evidence directory must not overlap
+the adapter attempt tree; a sibling is appropriate. Nothing is overwritten or
+resumed. Input/hash/path rejection before observation is a held invocation with
+no adapter call. Once the output locations are validated and the new outer
+directory exists, `run` observes before and attempts after observation in `finally`,
+even on admission failure, adapter error, incomplete output or an interrupt.
+Unrecoverable termination or storage failure cannot guarantee retained evidence;
+write failures are held and report `evidence_complete:false` when reporting remains
+possible. No missing bytes are fabricated and no files are deleted.
+
+Initial admission occurs **outside the attempt directory**. A later guard sample
+is collected inside `run_slot` before helper probe/instrumentation; it rechecks
+admission and before/guard preservation. Any failure **raises**, never returns a
+truthy `{"allowed":false}` object. Evidence-write latency is included in the final
+guard freshness check. No wrapper sampling, disk setup or review callback is
+inserted between armed status and the adapter's one helper launch in the existing
+15-second creation rendezvous. The workload itself has no wrapper timeout.
+
+Outer evidence comprises `before.json`, `admission.json`, `run-interface.json`,
+`before-checks.json`, `guard.json`, `guard-preservation.json`, `adapter-receipt.json`,
+`after.json`, `preservation.json`, and `outer-receipt.json`, as available. The outer
+receipt records the supplied plan/interface/adapter/admission hashes and pinned q8cd/v8
+hashes. Failed comparison booleans are retained. Samples contain reduced metadata;
+raw unrelated audio/IME/window dumps are not retained. Original adapter files,
+partial `stdout.txt`, failed/unknown receipts and raw tails remain in the exclusive
+attempt directory. Transfer/analyze those exact bytes through the existing root
+workflow; the outer runner neither pools nor retries attempts.
+
+After checks keep q8cd's inactive/file/process/listener gates, exact production
+and listener sample equality, no QA tasks, and restored physical state. Admission
+expiry does not limit an already admitted workload. `orchestration_complete`
+means the adapter finished with a complete transcript and these point checks; it
+**does not interpret JUnit/workload success or relax strict performance gates**.
+Unknown terminal/dispatch outcomes require root reconciliation; the wrapper does
+not signal any process or perform cleanup. Physical fit, actual IME, first-frame
+claims, campaign start/order review, continuous isolation and production acceptance
+remain outside this host implementation.
+
+## Host validation and review
+
+Run from the existing owned worktree; temporary synthetic fixtures use its `.tmp`:
+
+```sh
+python3 -B -m unittest discover \
+  -s docs/qa/20261124-control-app/performance/campaign2-binding \
+  -p 'test_*.py' -v
+```
+
+The new tests execute the real adapter with mocked subprocesses, q8cd comparison
+with synthetic snapshots, and real local hash/path validation with synthetic root
+ownership. They cover both admitted apps, all three geometries, mutable identity,
+wrong hashes, stale/false admission, dynamic UID, busy-video focus, absent-service/
+port/task gates, guard raises, failed/partial/unknown runs, raw-tail retention,
+after observation on failure, failed comparison retention, replay refusal and
+redacted CLI output. No Android command or build is executed by these host tests.
+
+Own source review corrected first-read hashing (ignore access-time changes while
+checking identity/content metadata), restricted app/source identities, bounded
+admission freshness, and retained failed preservation check details. Original
+qualification failures and all strict numerical/workload gates are unchanged.
+
+The independent root review in `.tmp/control-campaign2-start-review-notes.md`
+was read before finalization. Its truthy-refusal probe is addressed by raising
+guards; its receipt-to-slot gap is addressed at dispatch by exact plan/interface
+byte binding (including nonce/bounds). Root still owns actual start-review
+authorization, the immutable global campaign ledger/order, its single-owner
+execution lock and stable attempt parent, uniqueness across all slot nonces,
+and the later join of armed/terminal/final receipts to each exact bound slot.
+The wrapper does not claim the analyzer enforces those responsibilities.
+
+Validation after the manifest check: **58 host tests pass** (35 new wrapper,
+23 existing binding/adapter), **0.556 s**, exit 0. Retained local log:
+`.tmp/root-wrapper-plan-tests.log`. Earlier 32-test and 55-test passes remain
+separate local logs. These are synthetic implementation checks, not CM evidence.
