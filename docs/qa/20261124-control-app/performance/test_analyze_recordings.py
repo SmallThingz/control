@@ -157,11 +157,84 @@ class RawFixture:
                             "perf_raw_sha256": spec["sha256"], "perf_session": "synthetic-test-only"})
         text += status(source["terminal"])
         if source["junit"]:
-            text += "OK (2 tests)\nINSTRUMENTATION_RESULT: physical_cleanup_complete=true\n"
+            text += "OK (2 tests)\n"
+        if source["junit"] or source.get("runner_results"):
+            text += "INSTRUMENTATION_RESULT: physical_cleanup_complete=true\n"
             text += "INSTRUMENTATION_RESULT: physical_ime_selection_unchanged=true\nINSTRUMENTATION_RESULT: physical_owned_activities=1\n"
+            for key, value in source.get("runner_results", {}).items():
+                text += f"INSTRUMENTATION_RESULT: {key}={value}\n"
         attempt["transcript"] = self.write(directory + "/instrument.txt", text.encode())
         receipt = {"transport_complete": True, "files": exports, "capture_receipt": source["terminal"]}
         attempt["retrieval"] = self.write(directory + "/retrieval.json", encoded(receipt))
+
+
+class V3RawFixture(RawFixture):
+    """Synthetic v7-shaped producer output; NOT a relabeled or measured v2 capture.
+
+    Source: 7bab758 ControlPhysicalPerfTest (f2b48d1f...), ControlPhysicalRunner.
+    The collector/block records are unchanged; v3 adds the fields below.
+    """
+    def __init__(self, root):
+        super().__init__(root)
+        self.data["intended_geometry"] = "1220x1952@0"
+        self.data["builds"]["candidate"]["controlqa_test_sha256"] = "a" * 64
+        for i, source in enumerate(self.inputs):
+            source["proof"]["controlqa_test_sha256"] = "a" * 64
+            source["terminal"]["verified_test_sha256"] = "a" * 64
+            source["runner_results"]["verified_test_sha256"] = "a" * 64
+            self.persist(i)
+
+    def capture(self, sequence, mode, build):
+        source = super().capture(sequence, mode, build)
+        proof, terminal, runs = source["proof"], source["terminal"], source["summary"]["runs"]
+        proof.update(format=ar.WORKLOAD_V3, functional_work_complete=True, intended_geometry="1220x1952@0",
+                     recorder_closed=True, tasks_closed=True, presentation_proof=False)
+        # Admission can occur during fixture-admission, before fixture-return ends.
+        stamp = runs[1]["start_ns"] + 100000000
+        proof["geometry_admission"] = dict(complete=True, intended=proof["intended_geometry"], admitted_ns=stamp,
+            draw_ns=stamp-30, first_frame_ns=stamp-20, last_frame_ns=stamp-10,
+            stable_frame_opportunities=2, presentation_proof=False)
+        env = dict(proof["environment"][0], at_ns=stamp-1, reason="geometry_admitted", rotation=0, focused=True,
+                   ime_visible=False, destroyed=False, display_id=0, display_valid=True, display_state=2,
+                   window_bounds=[0, 0, 1220, 1952], decor_width=1220, decor_height=1952, density_dpi=464,
+                   mode_width=1220, mode_height=2712, multi_window=True)
+        proof["environment"] = [dict(reason="before_launch", at_ns=runs[0]["start_ns"]-10,
+                                     thermal_status=0, interactive=True),
+                                dict(env, reason="launch_ready", at_ns=runs[0]["end_ns"],
+                                     window_bounds=[0, 0, 1952, 1220], decor_width=1952, decor_height=1220,
+                                     rotation=3, orientation=2), env]
+        for prefix, label in zip(("navigation", "edit", "theme"), ar.ACTIVE):
+            run = next(r for r in runs if r["label"] == label)
+            proof["environment"].extend(dict(env, at_ns=run["start_ns"]+i*100000000+1000001, reason=f"{prefix}_{i}")
+                                        for i in range(1, 101))
+            for row in source["rows"]:
+                if row.get("run_id") == run["id"] and row["type"] == "snapshot":
+                    cycle = int(row["label"].rsplit(".", 1)[1])
+                    stamp = run["start_ns"] + (cycle*100000000+2000000 if cycle else 1000)
+                    row.update(at_ns=stamp, sample_start_ns=stamp+10, sample_end_ns=stamp+20)
+        if mode == "perf-record":
+            run = runs[-1]
+            proof["environment"].extend(dict(env, at_ns=run["start_ns"]+i*5000000000-1000, reason=f"idle_{i}")
+                                        for i in range(1, proof["idle_samples"]+1))
+            for row in source["rows"]:
+                if row.get("run_id") == run["id"] and row["type"] == "snapshot":
+                    cycle = int(row["label"].rsplit(".", 1)[1])
+                    stamp = run["start_ns"] + (cycle*5000000000-500 if cycle else 1000)
+                    row.update(at_ns=stamp, sample_start_ns=stamp+10, sample_end_ns=stamp+20)
+        proof["environment"].append(dict(env, reason="before_cleanup", at_ns=runs[-1]["end_ns"]+1))
+        terminal.update(perf_workload_version=proof["format"], perf_functional_work_complete="true",
+                        perf_idle_status=proof["idle_status"],
+                        perf_intended_geometry=proof["intended_geometry"], perf_recorder_closed="true", perf_tasks_closed="true")
+        reference = dict(version="external-floating-fresh-v2", nonce=f"{sequence:032x}", reference_sha256="f"*64,
+                         content_width_px=1220, content_height_px=1952, density_dpi=464, rotation=0, display_id=0)
+        terminal.update(qa_contract="control-physical-perf-v2", qa_selection="dev.aicore.app.phone.qa.ControlPhysicalPerfTest",
+                        qa_target_uid="10001", physical_window_contract=reference["version"],
+                        physical_launch_scope="external_new_task_fresh_instrumentation_process",
+                        physical_floating_reference=encoded(reference).decode().strip())
+        source["runner_results"] = {k: v for k, v in terminal.items() if not k.startswith("perf_") and k != "qa_phase"}
+        source["runner_results"].update(physical_launch_contract_complete="true", physical_rejected_creations="0",
+                                       physical_owned_task_id=str(sequence+1))
+        return source
 
 
 class RecorderAnalysisTest(unittest.TestCase):
@@ -531,6 +604,285 @@ class RecorderAnalysisTest(unittest.TestCase):
         report = self.report()
         self.assertEqual("insufficient", report["status"])
         self.assertTrue(any("data kind mismatch" in e for e in report["attempts"][0]["issues"]))
+
+
+class V3RecorderAnalysisTest(unittest.TestCase):
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.root = Path(self.temporary.name)
+        self.fixture = V3RawFixture(self.root)
+
+    def tearDown(self):
+        self.temporary.cleanup()
+
+    def report(self):
+        return ar.analyze_campaign(self.fixture.data, self.root)
+
+    def attempt(self, index=0):
+        self.fixture.persist(index)
+        attempt = self.fixture.data["attempts"][index]
+        return ar.inspect_attempt(attempt, self.fixture.data["builds"][attempt["role"]], self.root,
+                                  "synthetic_test", self.fixture.data.get("intended_geometry"))[0]
+
+    def assert_issue(self, text, index=0):
+        issues = self.attempt(index)["issues"]
+        self.assertTrue(any(text in issue for issue in issues), issues)
+
+    def test_v7_shaped_complete_with_setup_transitions_and_distinct_nonces(self):
+        self.fixture.enable_amendment()
+        report = self.report()
+        self.assertEqual("synthetic_test_only", report["status"], [a["issues"] for a in report["attempts"]])
+        first = report["attempts"][0]
+        self.assertEqual(ar.WORKLOAD_V3, first["workload_version"])
+        self.assertEqual(2, first["setup_environment_samples_retained"])
+        self.assertEqual(302, first["measured_environment_samples"])
+        self.assertEqual(self.fixture.inputs[0]["proof"]["environment"], first["environment"])
+        self.assertEqual(0, first["recorded_config"]["rotation"])
+        self.assertFalse(first["geometry_admission"]["presentation_proof"])
+        cpu = report["comparisons"]["perf-active:" + ar.ACTIVE[0]]["cpu"]
+        self.assertEqual("cpu_ms_per_completed_cycle", cpu["metric"])
+        self.assertEqual(5, cpu["bound"]["pairs"])
+        self.assertEqual(31/32, cpu["bound"]["coverage"])
+        self.assertEqual("within", cpu["observed_budget"])
+        self.assertIsNone(report["comparisons"]["perf-record:" + ar.IDLE]["cpu"]["bound"])
+        self.assertFalse(report["physical_performance_acceptance"])
+        self.assertFalse(report["whole_app_acceptance"])
+
+    def test_v3_retains_unamended_cpu_interpretation(self):
+        self.assertEqual("legacy_cpu_ms_per_wall_second", self.report()["cpu_interpretation"]["active_metric"])
+
+    def test_v2_cannot_be_relabelled_v3(self):
+        f = RawFixture(self.root)
+        f.enable_amendment()
+        f.data["intended_geometry"] = "1220x1952@0"
+        f.inputs[0]["proof"]["format"] = ar.WORKLOAD_V3
+        f.inputs[0]["terminal"]["perf_workload_version"] = ar.WORKLOAD_V3
+        f.persist(0)
+        report = ar.analyze_campaign(f.data, self.root)
+        self.assertNotEqual("synthetic_test_only", report["status"])
+        self.assertTrue(report["attempts"][0]["issues"])
+        self.assertEqual("insufficient", report["comparisons"]["perf-active:"+ar.ACTIVE[0]]["cpu"]["observed_budget"])
+
+    def test_unknown_and_terminal_mismatched_version_rejected(self):
+        source = self.fixture.inputs[0]
+        source["proof"]["format"] = "control-physical-workload-v4"
+        self.assert_issue("workload version/mode")
+        source["proof"]["format"] = ar.WORKLOAD_V3
+        source["terminal"]["perf_workload_version"] = ar.WORKLOAD_V2
+        self.assert_issue("terminal mode/version")
+
+    def test_all_four_geometry_bindings_required(self):
+        source = self.fixture.inputs[0]
+        for container, key in ((self.fixture.data, "intended_geometry"), (source["proof"], "intended_geometry"),
+                               (source["terminal"], "perf_intended_geometry"), (source["proof"]["geometry_admission"], "intended")):
+            with self.subTest(key=key):
+                old = container[key]
+                container[key] = "1220x1830@3"
+                self.assert_issue("intended geometry mismatch")
+                container[key] = old
+        del self.fixture.data["intended_geometry"]
+        self.assert_issue("campaign intended_geometry")
+
+    def test_admission_numbers_unique_sample_and_chronology(self):
+        proof = self.fixture.inputs[0]["proof"]
+        original = copy.deepcopy(proof)
+        for key, value in (("complete", False), ("draw_ns", True), ("first_frame_ns", 0),
+                           ("last_frame_ns", original["geometry_admission"]["admitted_ns"]+1),
+                           ("stable_frame_opportunities", 1)):
+            with self.subTest(key=key):
+                proof["geometry_admission"][key] = value
+                self.assertTrue(self.attempt()["issues"])
+                proof["geometry_admission"] = copy.deepcopy(original["geometry_admission"])
+        proof["environment"].insert(2, copy.deepcopy(proof["environment"][2]))
+        self.assert_issue("duplicate geometry_admitted")
+
+    def test_cannot_move_admission_past_active_start(self):
+        source = self.fixture.inputs[0]
+        first = next(r for r in source["summary"]["runs"] if r["label"] == ar.ACTIVE[0])
+        source["proof"]["geometry_admission"]["admitted_ns"] = first["start_ns"]+1
+        self.assert_issue("starts before geometry admission")
+
+    def test_all_post_admission_environment_constraints(self):
+        proof = self.fixture.inputs[0]["proof"]
+        original = copy.deepcopy(proof["environment"][-1])
+        changes = {"rotation": 3, "focused": False, "interactive": False, "thermal_status": 1,
+                   "ime_visible": True, "display_id": 1, "display_valid": False, "display_state": 1,
+                   "destroyed": True, "density_dpi": 463, "font_scale": 2, "orientation": 2,
+                   "window_bounds": [0, 0, 1220, 1830], "decor_height": 1830, "system_insets": [0, 0, 0, 0],
+                   "reported_hz": 90, "power_save": True, "multi_window": False}
+        for key, value in changes.items():
+            with self.subTest(key=key):
+                proof["environment"][-1] = dict(original, **{key: value})
+                self.assertTrue(self.attempt()["issues"], key)
+        proof["environment"][-1] = original
+        del proof["environment"][-1]["focused"]
+        self.assert_issue("post-admission")
+
+    def test_missing_duplicate_or_misplaced_cycle_and_cleanup_samples(self):
+        source = self.fixture.inputs[0]
+        original = copy.deepcopy(source["proof"]["environment"])
+        for reason in ("navigation_1", "edit_100", "theme_50", "before_cleanup"):
+            with self.subTest(reason=reason):
+                source["proof"]["environment"] = [row for row in original if row["reason"] != reason]
+                self.assert_issue("missing/duplicate post-admission")
+        source["proof"]["environment"] = copy.deepcopy(original)
+        source["proof"]["environment"][4]["reason"] = "navigation_1"
+        self.assert_issue("missing/duplicate post-admission")
+        source["proof"]["environment"] = copy.deepcopy(original)
+        source["proof"]["environment"][3]["at_ns"] = source["proof"]["geometry_admission"]["admitted_ns"]
+        self.assert_issue("cycle environment outside")
+        source["proof"]["environment"] = copy.deepcopy(original)
+        source["proof"]["environment"][-1]["at_ns"] = original[-2]["at_ns"]
+        self.assert_issue("before_cleanup environment precedes")
+
+    def test_completion_and_close_flags_remain_strict(self):
+        source = self.fixture.inputs[0]
+        for key in ("workload_complete", "functional_work_complete", "recorder_closed", "tasks_closed"):
+            for container, field, value in ((source["proof"], key, False), (source["terminal"], "perf_"+key, "false")):
+                with self.subTest(field=field):
+                    old = container[field]
+                    container[field] = value
+                    self.assert_issue("incomplete/failed")
+                    container[field] = old
+
+    def test_idle_environment_coverage_and_terminal_disposition(self):
+        source = self.fixture.inputs[10]
+        original = copy.deepcopy(source["proof"]["environment"])
+        for reason in ("idle_1", "idle_120"):
+            source["proof"]["environment"] = [e for e in original if e["reason"] != reason]
+            self.assert_issue("idle environment", 10)
+        source["proof"]["environment"] = copy.deepcopy(original)
+        source["proof"]["environment"][-2]["reason"] = "idle_119"
+        self.assert_issue("idle environment", 10)
+        source["proof"]["environment"] = copy.deepcopy(original)
+        first = next(e for e in source["proof"]["environment"] if e["reason"] == "idle_1")
+        first["at_ns"] = source["summary"]["runs"][-1]["start_ns"]-1
+        self.assert_issue("idle environment", 10)
+        source["proof"]["environment"] = original
+        source["terminal"]["perf_idle_status"] = "not_scheduled"
+        self.assert_issue("idle status mismatch", 10)
+        active = self.fixture.inputs[0]["proof"]["environment"]
+        active.insert(-1, dict(active[-1], reason="idle_1"))
+        self.assert_issue("active mode claims idle environment")
+
+    def test_every_recorder_loss_blocks_strict_comparisons(self):
+        counts = self.fixture.inputs[0]["summary"]["counts"]
+        for key in ar.LOSSES:
+            with self.subTest(key=key):
+                counts[key] = 1
+                self.assert_issue("recorder loss/error: " + key)
+                counts[key] = 0
+
+    def test_drop_only_recorder_failure_is_never_waived(self):
+        self.fixture.enable_amendment()
+        source = self.fixture.inputs[0]
+        source["summary"]["counts"]["platform_reports_dropped"] = 1
+        source["summary"]["local_recorder_complete"] = False
+        source["proof"].update(workload_complete=False, recorder_closed=False,
+                               failures=[{"stage": "recorder_close", "class": "java.io.IOException"}])
+        source["terminal"].update(perf_workload_complete="false", perf_recorder_closed="false",
+                                  perf_failures_json=json.dumps(source["proof"]["failures"]))
+        source["junit"] = False
+        # Final runner identity can be present even though JUnit itself failed.
+        self.fixture.persist(0)
+        report = self.report()
+        self.assertEqual("fail", report["status"])
+        self.assertTrue(report["attempts"][0]["failures"])
+        cpu = report["comparisons"]["perf-active:"+ar.ACTIVE[0]]["cpu"]
+        self.assertEqual("insufficient", cpu["observed_budget"])
+        self.assertIsNone(cpu["bound"])
+
+    def test_contradictory_v7_runner_receipts_cannot_pass(self):
+        source = self.fixture.inputs[0]
+        original = copy.deepcopy(source["runner_results"])
+        for key, value in (("physical_launch_contract_complete", "false"), ("physical_rejected_creations", "1"),
+                           ("physical_owned_task_id", "-1"), ("physical_window_contract", "other"),
+                           ("qa_selection", "dev.aicore.app.phone.qa.ControlPhysicalImeTest"),
+                           ("qa_contract", "control-physical-ime-v2"), ("qa_target_uid", "10002")):
+            with self.subTest(key=key):
+                source["runner_results"] = dict(original, **{key: value})
+                self.assertTrue(self.attempt()["issues"])
+        source["runner_results"] = original
+        for target in (source["terminal"], source["runner_results"]):
+            target["qa_target_uid"] = "10002"
+        self.assert_issue("raw/final runner UID mismatch")
+
+    def test_floating_reference_geometry_density_display_and_nonce(self):
+        source = self.fixture.inputs[0]
+        original = json.loads(source["terminal"]["physical_floating_reference"])
+        for key, value in (("content_width_px", 1219), ("content_height_px", 1951), ("density_dpi", 463),
+                           ("rotation", 3), ("display_id", 1), ("nonce", "not-a-nonce")):
+            with self.subTest(key=key):
+                for target in (source["terminal"], source["runner_results"]):
+                    target["physical_floating_reference"] = json.dumps(dict(original, **{key: value}))
+                self.assert_issue("floating reference")
+
+    def test_coherent_unsupported_floating_tuple_rejected(self):
+        source = self.fixture.inputs[0]
+        proof, terminal = source["proof"], source["terminal"]
+        intended = "900x1400@1"
+        self.fixture.data["intended_geometry"] = proof["intended_geometry"] = intended
+        proof["geometry_admission"]["intended"] = terminal["perf_intended_geometry"] = intended
+        for row in proof["environment"][2:]:
+            row.update(window_bounds=[0, 0, 900, 1400], decor_width=900, decor_height=1400, density_dpi=320, rotation=1)
+        reference = json.loads(terminal["physical_floating_reference"])
+        reference.update(content_width_px=900, content_height_px=1400, density_dpi=320, rotation=1)
+        for target in (terminal, source["runner_results"]):
+            target["physical_floating_reference"] = json.dumps(reference)
+        self.assert_issue("unsupported external-floating-fresh-v2 reference tuple")
+
+    def test_cycle_environment_joins_actual_draw_and_snapshot(self):
+        source = self.fixture.inputs[0]
+        row = next(e for e in source["proof"]["environment"] if e["reason"] == "navigation_1")
+        original = row["at_ns"]
+        draw = next(r for r in source["rows"] if r.get("label") == "nav.home.1.draw_state")
+        row["at_ns"] = draw["at_ns"]-1
+        self.assert_issue("precedes cycle draw_state")
+        snapshot = next(r for r in source["rows"] if r.get("label") == "home.cycle.1")
+        row["at_ns"] = snapshot["at_ns"]+1
+        self.assert_issue("environment/snapshot order")
+        row["at_ns"] = original
+        next_actions = [r for r in source["rows"] if r.get("label") in ("nav.home.2.action", "nav.settings.2.action")]
+        for action in next_actions:
+            action["at_ns"] = original-1
+        self.assert_issue("follows next cycle action")
+
+    def test_idle_environment_precedes_own_snapshot_and_follows_previous(self):
+        source = self.fixture.inputs[10]
+        row = next(e for e in source["proof"]["environment"] if e["reason"] == "idle_1")
+        snapshot = next(r for r in source["rows"] if r.get("label") == "idle.1")
+        row["at_ns"] = snapshot["at_ns"]+1
+        self.assert_issue("environment/snapshot order", 10)
+        previous = next(r for r in source["rows"] if r.get("label") == "idle.0")
+        row["at_ns"] = previous["at_ns"]-1
+        self.assert_issue("environment/snapshot order", 10)
+
+    def test_same_observer_and_unmixed_versions_required_for_v3(self):
+        self.fixture.data["builds"]["candidate"]["controlqa_test_sha256"] = "c"*64
+        report = self.report()
+        self.assertTrue(any("same observer" in i for i in report["comparisons"]["perf-active:"+ar.ACTIVE[0]]["issues"]))
+        self.fixture.inputs[0]["proof"]["format"] = ar.WORKLOAD_V2
+        self.fixture.inputs[0]["terminal"]["perf_workload_version"] = ar.WORKLOAD_V2
+        self.fixture.persist(0)
+        self.assertTrue(any("workload versions" in i for i in self.report()["comparisons"]["perf-active:"+ar.ACTIVE[0]]["issues"]))
+
+    def test_cost_frame_and_pss_excess_still_fail(self):
+        self.fixture.enable_amendment()
+        for i in (1, 2, 5, 6, 9):
+            self.fixture.change_block_cost_and_duration(i, ar.ACTIVE[0], 120, 1)
+            for row in self.fixture.inputs[i]["rows"]:
+                if row["type"] == "frame":
+                    row["metrics"]["total_duration_ns"] = 20000000
+                if row["type"] == "snapshot":
+                    row["pss_kib"] = 12000
+            self.fixture.persist(i)
+        report = self.report()
+        self.assertEqual("fail", report["status"])
+        comparison = report["comparisons"]["perf-active:"+ar.ACTIVE[0]]
+        self.assertEqual(1.2, comparison["cpu"]["bound"]["upper"])
+        self.assertEqual("exceeds", comparison["cpu"]["observed_budget"])
+        self.assertEqual("exceeds", comparison["sampled_peak_pss"]["observed_budget"])
+        self.assertEqual("exceeds", comparison["frame_overrun"]["observed_budget"])
 
 
 if __name__ == "__main__":

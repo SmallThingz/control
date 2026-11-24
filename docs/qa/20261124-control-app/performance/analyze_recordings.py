@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Offline v2 raw-recorder comparisons, with no fabricated full-analyzer proof fields.
+"""Offline v2/v3 raw-recorder comparisons, without fabricated full-analyzer proof fields.
 
 Reads a campaign manifest and only its explicitly bound files below --evidence-root.
 No device, network, subprocess, mutation, performance acceptance or source attestation.
@@ -9,6 +9,7 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+import re
 import statistics
 import sys
 
@@ -16,6 +17,8 @@ from analyze import Invalid, cpu_upper_bound, digest, number, percentile, requir
 import retrieve
 
 SCHEMA = "control-perf-campaign-v2"
+WORKLOAD_V2 = "control-physical-workload-v2"
+WORKLOAD_V3 = "control-physical-workload-v3"
 ACTIVE_CPU_AMENDMENT_ID = "control-active-cpu-per-cycle-v1"
 ACTIVE_CPU_AMENDMENT_SHA256 = "dd98f7f5c6634f53de2e3b6c9e4ba165c0fa41a84ffc2a794b83c1d1c93286c3"
 AMENDED_INPUTS = {
@@ -101,7 +104,7 @@ def validate_config(config):
     # Display.Mode is in physical orientation; do not equate its axes to rotated Window bounds.
 
 
-def read_transcript(path):
+def read_transcript(path, *, final_results=None):
     """Bind exporter hashes/identity to original output, plus final runner cleanup/JUnit outcome."""
     files, final, results = {}, [], {}
     junit_ok = False
@@ -137,7 +140,143 @@ def read_transcript(path):
     cleanup = (results.get("physical_cleanup_complete") == "true"
                and results.get("physical_ime_selection_unchanged") == "true"
                and results.get("physical_owned_activities") == "1")
+    if final_results is not None:
+        final_results.update(results)
     return files, final[0] if final else {}, junit_ok and cleanup, failures, issues
+
+
+def v3_environment(proof, terminal, intended, out):
+    """Validate existing v3 admission evidence, not compositor/first-frame presentation."""
+    require(isinstance(intended, str) and re.fullmatch(r"[1-9][0-9]{0,4}x[1-9][0-9]{0,4}@[0-3]", intended),
+            "missing/invalid campaign intended_geometry")
+    admission = proof["geometry_admission"]
+    require(isinstance(admission, dict) and admission.get("complete") is True, "incomplete geometry admission")
+    require(intended == proof["intended_geometry"] == terminal.get("perf_intended_geometry") == admission["intended"],
+            "campaign/workload/terminal/admission intended geometry mismatch")
+    for key in ("admitted_ns", "draw_ns", "first_frame_ns", "last_frame_ns", "stable_frame_opportunities"):
+        number(admission[key], key, minimum=1, integer=True)
+    require(admission["stable_frame_opportunities"] >= 2
+            and admission["first_frame_ns"] < admission["last_frame_ns"] <= admission["admitted_ns"]
+            and admission["draw_ns"] <= admission["admitted_ns"], "invalid geometry admission chronology")
+    env = proof["environment"]
+    out["environment"] = env  # Setup transitions remain visible; never rewrite the bound workload.
+    for row in env:
+        number(row["at_ns"], "environment timestamp", minimum=1, integer=True)
+    positions = [i for i, row in enumerate(env) if row.get("reason") == "geometry_admitted"]
+    require(len(positions) == 1, "missing/duplicate geometry_admitted sample")
+    measured = env[positions[0]:]  # The admission sample precedes admitted_ns in the actual producer.
+    require(admission["last_frame_ns"] <= measured[0]["at_ns"] <= admission["admitted_ns"],
+            "geometry_admitted timestamp outside admission boundary")
+    config = {k: measured[0][k] for k in (*CONFIG, "rotation")}
+    validate_config(config)
+    number(config["rotation"], "rotation", integer=True)
+    width, height, rotation = map(int, re.split("[x@]", intended))
+    bounds = config["window_bounds"]
+    require(config["decor_width"] == bounds[2] - bounds[0] == width
+            and config["decor_height"] == bounds[3] - bounds[1] == height
+            and config["rotation"] == rotation, "admitted configuration differs from intended geometry")
+    for row in measured:
+        validate_config(row)
+        number(row["rotation"], "rotation", integer=True)
+        number(row["thermal_status"], "thermal status", integer=True)
+        number(row["display_id"], "display id", integer=True)
+        number(row["display_state"], "display state", integer=True)
+        require(all(row[k] == v for k, v in config.items()) and row.get("focused") is True
+                and row.get("interactive") is True and row["thermal_status"] == 0 and row.get("ime_visible") is False
+                and row["display_id"] == 0 and row.get("display_valid") is True
+                and row["display_state"] == 2 and row.get("destroyed") is False,
+                "post-admission configuration/focus/thermal/IME/display/lifecycle change")
+    for reason in ["before_cleanup"] + [f"{prefix}_{i}" for prefix in ("navigation", "edit", "theme") for i in range(1, 101)]:
+        require(sum(row.get("reason") == reason for row in measured) == 1,
+                "missing/duplicate post-admission environment: " + reason)
+    out.update(geometry_admission=admission, intended_geometry=intended,
+               setup_environment_samples_retained=positions[0], measured_environment_samples=len(measured))
+    return config
+
+
+def v3_runner(terminal, final, config):
+    """Cross-check v7's final runner receipt without requiring a new capture barrier."""
+    expected = {"qa_contract": "control-physical-perf-v2",
+                "qa_selection": "dev.aicore.app.phone.qa.ControlPhysicalPerfTest",
+                "physical_window_contract": "external-floating-fresh-v2",
+                "physical_launch_scope": "external_new_task_fresh_instrumentation_process"}
+    for key, value in expected.items():
+        require(terminal.get(key) == final.get(key) == value, "v3 runner contract mismatch: " + key)
+    for key in ("qa_mode", "qa_target_package", "qa_target_uid", "verified_app_sha256", "verified_test_sha256",
+                "operator_source_revision", "operator_library_revision", "physical_floating_reference"):
+        require(key in terminal and terminal[key] == final.get(key), "v3 final runner identity mismatch: " + key)
+    require(final.get("physical_launch_contract_complete") == "true"
+            and final.get("physical_rejected_creations") == "0", "v3 floating launch contract incomplete/rejected")
+    for key in ("physical_owned_task_id", "qa_target_uid"):
+        require(re.fullmatch(r"[0-9]+", final.get(key, "")), "invalid v3 final runner integer: " + key)
+        number(int(final[key]), key, integer=True)
+    reference = strict_json(terminal["physical_floating_reference"])
+    require(set(reference) == {"version", "nonce", "reference_sha256", "content_width_px", "content_height_px",
+                               "density_dpi", "rotation", "display_id"}, "invalid floating reference fields")
+    require(reference["version"] == expected["physical_window_contract"]
+            and digest(reference["nonce"], 32) and digest(reference["reference_sha256"]), "invalid floating reference identity")
+    for key, observed in (("content_width_px", config["decor_width"]), ("content_height_px", config["decor_height"]),
+                          ("density_dpi", config["density_dpi"]), ("rotation", config["rotation"]), ("display_id", 0)):
+        require(number(reference[key], key, integer=True) == observed, "floating reference/config mismatch: " + key)
+    require(reference["content_width_px"] == 1220 and reference["density_dpi"] == 464
+            and (reference["content_height_px"], reference["rotation"]) in ((1952, 0), (1830, 3)),
+            "unsupported external-floating-fresh-v2 reference tuple")
+    require(config["multi_window"] is True and config["picture_in_picture"] is False,
+            "v3 floating reference requires multi-window without PiP")
+
+
+def v3_run_environment(proof, runs):
+    admission = proof["geometry_admission"]["admitted_ns"]
+    env = proof["environment"]
+    for prefix, label in zip(("navigation", "edit", "theme"), ACTIVE):
+        run = next((r for r in runs if r["label"] == label), None)
+        require(run is not None and run["start_ns"] >= admission, "active block starts before geometry admission: " + label)
+        samples = [e for e in env if str(e.get("reason", "")).startswith(prefix + "_")]
+        require([e["reason"] for e in samples] == [f"{prefix}_{i}" for i in range(1, 101)]
+                and all(run["start_ns"] <= e["at_ns"] <= run["end_ns"] for e in samples),
+                "cycle environment outside its ordered active block: " + label)
+    idle = [e for e in env if str(e.get("reason", "")).startswith("idle_")]
+    if proof["mode"] == "perf-record":
+        run = next((r for r in runs if r["label"] == IDLE), None)
+        require(run is not None and run["start_ns"] >= admission, "idle block starts before geometry admission/missing")
+        require(proof["idle_samples"] <= len(env)
+                and [e["reason"] for e in idle] == [f"idle_{i}" for i in range(1, proof["idle_samples"] + 1)]
+                and all(run["start_ns"] <= e["at_ns"] <= run["end_ns"] for e in idle),
+                "missing/duplicate/unordered/out-of-block idle environment")
+    else:
+        require(not idle, "active mode claims idle environment")
+    cleanup = [e for e in env if e.get("reason") == "before_cleanup"]
+    require(len(cleanup) == 1 and all(r.get("end_ns") is not None and r["end_ns"] <= cleanup[0]["at_ns"] for r in runs),
+            "before_cleanup environment precedes completed work")
+
+
+def v3_cycle_environment(proof, runs, rows):
+    """Join existing environment samples to their actual action/draw/snapshot records."""
+    env = {e["reason"]: e["at_ns"] for e in proof["environment"]}
+    cases = list(zip(("navigation", "edit", "theme"), ACTIVE, ("home.cycle", "settings.cycle", "theme.cycle")))
+    if proof["mode"] == "perf-record":
+        cases.append(("idle", IDLE, "idle"))
+    for prefix, label, snapshot_prefix in cases:
+        run = next(r for r in runs if r["label"] == label)
+        owned = [r for r in rows if r.get("run_id") == run["id"]]
+        def one(kind, name):
+            found = [r for r in owned if r["type"] == kind and r.get("label") == name]
+            require(len(found) == 1, "missing/duplicate v3 cycle record: " + name)
+            return found[0]["at_ns"]
+        total = proof["idle_samples"] if prefix == "idle" else 100
+        previous = (one("snapshot", "idle.0") if prefix == "idle" else
+                    one("snapshot", "home.cycle.000") if prefix == "navigation" else run["start_ns"])
+        for i in range(1, total + 1):
+            sample = env[f"{prefix}_{i}"]
+            snapshot = one("snapshot", f"{snapshot_prefix}.{i}")
+            require(previous <= sample <= snapshot, "v3 environment/snapshot order mismatch: " + f"{prefix}_{i}")
+            if label in ACTIVE:
+                draws = [one("event", f"{event}.{i}.draw_state") for event in EVENTS[label]]
+                require(max(draws) <= sample, "v3 environment precedes cycle draw_state: " + f"{prefix}_{i}")
+                if i < total:
+                    actions = [one("event", f"{event}.{i+1}.action") for event in EVENTS[label]]
+                    require(sample <= min(actions), "v3 environment follows next cycle action: " + f"{prefix}_{i}")
+            previous = snapshot
 
 
 def describe_block(run, rows, issues, *, include_frames=True):
@@ -255,14 +394,15 @@ def describe_block(run, rows, issues, *, include_frames=True):
     return stats, {"over": over, "latencies": latencies, "pss": pss, "seconds": duration, "cpu": cpu, "work": work}
 
 
-def inspect_attempt(attempt, build, root, data_kind="android_capture"):
+def inspect_attempt(attempt, build, root, data_kind="android_capture", intended_geometry=None):
     out = {k: attempt.get(k) for k in ("id", "sequence", "pair_index", "role", "mode")}
     out.update(issues=[], failures=list(attempt.get("failures", [])), blocks={}, qualification="insufficient")
     internal = {}
     issues = out["issues"]
     try:
         transcript = bound_file(root, attempt["transcript"])
-        exported, terminal, junit_ok, failures, transcript_issues = read_transcript(transcript)
+        final = {}
+        exported, terminal, junit_ok, failures, transcript_issues = read_transcript(transcript, final_results=final)
         issues.extend(transcript_issues)
         out["failures"].extend(failures)
         out["terminal_receipt"] = terminal
@@ -296,7 +436,9 @@ def inspect_attempt(attempt, build, root, data_kind="android_capture"):
             out["workload_counts"] = {k: proof.get(k) for k in ("navigation_cycles", "edit_cycles", "theme_cycles", "idle_samples", "idle_status")}
         else:
             return out, internal
-        require(proof["format"] == "control-physical-workload-v2" and proof["mode"] == attempt["mode"], "workload version/mode mismatch")
+        out["workload_version"] = proof["format"]
+        require(proof["format"] in (WORKLOAD_V2, WORKLOAD_V3) and proof["mode"] == attempt["mode"], "workload version/mode mismatch")
+        v3 = proof["format"] == WORKLOAD_V3
         require(proof.get("data_kind") == data_kind, "synthetic/runtime data kind mismatch")
         for key, size in IDENTITY.items():
             require(digest(build.get(key), size) and proof[key] == build[key], "role/build identity mismatch: " + key)
@@ -309,7 +451,14 @@ def inspect_attempt(attempt, build, root, data_kind="android_capture"):
                     and terminal.get("perf_workload_version") == proof["format"], "terminal mode/version mismatch")
         if proof.get("workload_complete") is not True or terminal.get("perf_workload_complete") != "true":
             issues.append("workload incomplete/failed")
+        if v3:
+            out["final_runner_receipt"] = final
+            for key in ("functional_work_complete", "recorder_closed", "tasks_closed"):
+                if proof.get(key) is not True or terminal.get("perf_" + key) != "true":
+                    issues.append("v3 incomplete/failed " + key)
         for key in ("navigation_cycles", "edit_cycles", "theme_cycles"):
+            if v3:
+                number(proof[key], key, integer=True)
             if proof.get(key) != 100:
                 issues.append("incomplete " + key)
         full = attempt["mode"] == "perf-record"
@@ -319,6 +468,9 @@ def inspect_attempt(attempt, build, root, data_kind="android_capture"):
             require(idle == 0 and proof["idle_status"] == "not_scheduled" and proof["idle_completed"] is False, "active mode claims idle")
         elif proof["idle_status"] != "completed" or proof["idle_completed"] is not True:
             issues.append("full idle incomplete")
+        if v3:
+            require(terminal.get("perf_idle_status") == proof["idle_status"], "v3 terminal/workload idle status mismatch")
+            require(not full or idle > 0, "v3 full mode missing periodic idle samples")
         require(proof["physical_display_id"] == 0, "not physical display 0")
         out["image_policy_outcomes"] = [{k: picture.get(k) for k in ("file", "status", "width", "height", "failure_class")}
                                         for picture in proof.get("pictures", [])]
@@ -327,13 +479,18 @@ def inspect_attempt(attempt, build, root, data_kind="android_capture"):
         require(all(a["at_ns"] <= b["at_ns"] for a, b in zip(env, env[1:])), "environment timestamps unordered")
         if proof.get("environment_overflow") or any(e.get("thermal_status") != 0 or not e.get("interactive") for e in env):
             issues.append("environment overflow/non-NONE thermal status/noninteractive state")
-        complete_env = [e for e in env if all(k in e for k in CONFIG)]
-        require(complete_env, "actual Window configuration missing")
-        config = {k: complete_env[0][k] for k in CONFIG}
-        validate_config(config)
-        if any(any(e[k] != config[k] for k in CONFIG) for e in complete_env) or any(
-                e.get("mode_id") != config["mode_id"] or e.get("reported_hz") != config["reported_hz"] for e in env):
-            issues.append("recorded configuration/refresh changed")
+        if v3:
+            require(proof.get("environment_overflow") is False and len(env) <= 4096, "v3 environment overflow/missing disposition")
+            config = v3_environment(proof, terminal, intended_geometry, out)
+            v3_runner(terminal, final, config)
+        else:
+            complete_env = [e for e in env if all(k in e for k in CONFIG)]
+            require(complete_env, "actual Window configuration missing")
+            config = {k: complete_env[0][k] for k in CONFIG}
+            validate_config(config)
+            if any(any(e[k] != config[k] for k in CONFIG) for e in complete_env) or any(
+                    e.get("mode_id") != config["mode_id"] or e.get("reported_hz") != config["reported_hz"] for e in env):
+                issues.append("recorded configuration/refresh changed")
         out["recorded_config"] = config
         out["environment_samples"] = len(env)
         if not all(k in files for k in ("summary.json", "records.jsonl")):
@@ -365,6 +522,8 @@ def inspect_attempt(attempt, build, root, data_kind="android_capture"):
         require(header["process_name"] == header["package"], "main-process name/package mismatch")
         if terminal:
             require(header["package"] == terminal.get("qa_target_package"), "terminal main-process package mismatch")
+        if v3:
+            require(header["uid"] == int(final["qa_target_uid"]), "v3 raw/final runner UID mismatch")
         for key in ("pid", "uid", "process_start_uptime_ms", "process_start_elapsed_ms"):
             number(header[key], key, minimum=1, integer=True)
         out["process"] = {k: header[k] for k in ("pid", "uid", "process_start_uptime_ms", "process_start_elapsed_ms", "package", "fingerprint", "api")}
@@ -378,7 +537,9 @@ def inspect_attempt(attempt, build, root, data_kind="android_capture"):
         expected_runs = ["instrumentation-launch", "fixture-admission", "fixture-return", ACTIVE[0],
                          "settings-setup", ACTIVE[1], ACTIVE[2], "return-home"] + ([IDLE] if full else [])
         if [r["label"] for r in runs] != expected_runs:
-            issues.append("incomplete/unexpected v2 block sequence")
+            issues.append("incomplete/unexpected workload block sequence")
+        if v3:
+            v3_run_environment(proof, runs)
         require(all(r.get("run_id") is None or r["run_id"] in ids for r in rows), "unknown raw run owner")
         out["unattributed_frames"] = sum(r["type"] == "frame" and r.get("run_id") is None for r in rows)
         global_frame_ids = set()
@@ -406,6 +567,8 @@ def inspect_attempt(attempt, build, root, data_kind="android_capture"):
             out["blocks"][run["label"]] = stats
             if normalized:
                 internal[run["label"]] = normalized
+        if v3:
+            v3_cycle_environment(proof, runs, rows)
         if not set(ACTIVE) <= out["blocks"].keys() or (IDLE in out["blocks"]) != full:
             issues.append("missing active blocks or wrong idle cohort")
         if full and out["blocks"].get(IDLE, {}).get("seconds", 0) < 600:
@@ -591,7 +754,8 @@ def analyze_campaign(data, root):
             slot = (attempt["mode"], attempt["pair_index"], attempt["role"])
             require(slot in planned_slots(), "undeclared cohort/pair/role")
             slots.setdefault(slot, []).append(attempt)
-            result, contexts[attempt["id"]] = inspect_attempt(attempt, data["builds"][attempt["role"]], root, data["data_kind"])
+            result, contexts[attempt["id"]] = inspect_attempt(attempt, data["builds"][attempt["role"]], root,
+                                                           data["data_kind"], data.get("intended_geometry"))
             report["attempts"].append(result)
             if result["failures"]:
                 report["failures"].append({"id": attempt["id"], "failures": result["failures"]})
@@ -607,6 +771,12 @@ def analyze_campaign(data, root):
         for mode in ("perf-active", "perf-record"):
             cohort = [a for a in ordered if a["mode"] == mode]
             issues = [p for p in problems if mode in p]
+            versions = {by_id[a["id"]].get("workload_version") for a in cohort}
+            if WORKLOAD_V3 in versions:
+                if versions != {WORKLOAD_V3}:
+                    issues.append("mixed/missing workload versions in v3 cohort")
+                if data["builds"]["baseline"]["controlqa_test_sha256"] != data["builds"]["candidate"]["controlqa_test_sha256"]:
+                    issues.append("v3 cohort requires the same observer APK in both arms")
             configs = [by_id[a["id"]].get("recorded_config") for a in cohort]
             if not configs or not all(configs) or any(c != configs[0] for c in configs):
                 issues.append("unmatched/missing actual recorded configuration")

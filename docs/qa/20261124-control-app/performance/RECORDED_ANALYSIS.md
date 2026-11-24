@@ -1,4 +1,4 @@
-# Analysis of actual v2 recorder exports
+# Analysis of v2/v3 recorder exports
 
 This is the offline path for the already declared [physical workload v2](PHYSICAL_WORKLOAD.md).
 Root's pre-capture [active CPU amendment](ACTIVE_CPU_INTERPRETATION.md) changes
@@ -8,6 +8,16 @@ other gate changes; the CPU numeric limit remains 1.10.
 No physical performance data was available when this adapter was authored.
 Its tests fabricate clearly marked records inside temporary directories only;
 those are parser/arithmetic tests, never device evidence.
+
+The strict adapter now dispatches explicitly on `control-physical-workload-v2`
+and `control-physical-workload-v3`; the campaign schema stays v2. Existing v2
+captures retain their environment checks and need no new fields. V3 consumes
+the fields emitted by the common-v7 observer from source
+`7bab758f27b391598d775cc8bee8c25c12b58bca`. Its collector is byte-identical to
+the earlier common-v3 collector (`1a48573b8f0c51318f9b4f3cceeb53e382780e9c160e81525811232322cc851e`);
+block labels, action counts and raw-record format are unchanged. No actual v3
+performance capture was available for this adapter extension; v7 IME receipts
+are not performance workload evidence.
 
 ## Why a separate raw-record adapter is necessary
 
@@ -59,6 +69,7 @@ Create a campaign manifest under root's owned evidence area, with these fields:
 | `protocol.active_cpu_interpretation` | Required to activate CPU-ms/completed-cycle: the artifact object for the exact approved `ACTIVE_CPU_INTERPRETATION.md` bytes. Omit to retain legacy CPU-rate/one-T behavior. |
 | `builds.baseline`, `builds.candidate` | Each has the four identity fields below and a `receipt` artifact object |
 | `attempts` | Every attempted invocation, including incomplete and failed attempts; fields below |
+| `intended_geometry` | Required for workload-v3: the prospectively bound `WIDTHxHEIGHT@ROTATION` value, matching workload, terminal receipt, geometry admission and floating reference. |
 
 The approved amendment SHA-256 is
 `dd98f7f5c6634f53de2e3b6c9e4ba165c0fa41a84ffc2a794b83c1d1c93286c3`.
@@ -94,6 +105,9 @@ signer, device and normal-flow audit; this script does not replace it. APK hashe
 are **not hardcoded**. A later physical-test rebuild must use its own frozen
 identity; changing the one expected role hash does not silently validate older
 captures against the new build. Do not mix test APK versions within an arm.
+V3 additionally requires the same observer APK in both arms and rejects mixed
+v2/v3 cohorts. Floating-reference nonces identify individual invocations; they
+are not required to match across arms.
 
 Each attempt object has this shape (replace all placeholder values with actual
 identities and paths; this schematic is not measurement evidence):
@@ -160,10 +174,39 @@ Checks include:
   recorder errors, negative test status codes and operator failure entries even
   when corresponding comparisons cannot be evaluated. Require final `OK (2 tests)`,
   owned-task cleanup, unchanged selected IME and one owned Activity for completeness.
-- Check v2 mode/idle disposition and the exact **301** active or **302 + periodic
+- Check mode/idle disposition and the exact **301** active or **302 + periodic
   idle sample** total; active events require all 100 matching action/draw-state
   pairs in each named category. Settled cycle samples must retain exact labels
   and order. Do not invent missing ends or samples.
+- For v3, require workload/functional completion and recorder/task closure in
+  both proof and terminal receipt. Bind the final runner's exact performance
+  selection/contract, verified identities, launch scope and floating reference;
+  require a completed launch contract, zero rejected creations, a valid owned
+  task ID and the raw process UID matching the runner UID. Reference size,
+  density, rotation and display must match the admitted Window configuration.
+  The `external-floating-fresh-v2` reference retains its existing source-defined
+  tuples: width 1220, density 464, and either height 1952/rotation 0 or height
+  1830/rotation 3, on display 0.
+- Retain all v3 setup environment rows. Select measured configuration starting
+  at the unique `geometry_admitted` row, whose timestamp precedes `admitted_ns`
+  in the producer. Admission may occur during fixture setup. Every active block
+  must start at or after `admitted_ns`; every numbered cycle sample must lie
+  inside its own block, in order, and `before_cleanup` must follow all blocks.
+  Join each cycle sample to raw records: after that cycle's draw-state markers,
+  before its snapshot and next cycle's actions. Full mode also requires all
+  declared `idle_1..N` environment samples, ordered inside the idle block,
+  between the previous and corresponding snapshots; active mode has none.
+  The terminal idle disposition must match the workload proof.
+  Require exact post-admission configuration/rotation, focus, interactive state,
+  thermal NONE, hidden IME, display 0 valid/on and a live Activity. Missing or
+  duplicate cycle/cleanup samples block comparisons. Existing thermal and
+  interactive checks still cover setup rows.
+- The recorded admission draw/frame opportunities are geometry evidence only.
+  Root's manual observed Home fit remains the geometry qualification basis;
+  this adapter adds no harness capture barrier or first-frame proof requirement.
+  Presentation qualification remains insufficient. There is no metric-specific
+  recorder-close/platform-drop waiver in this strict adapter: all losses,
+  failures, JUnit completion and final cleanup gates still apply.
 - Match raw and summary process identity, CPU boundaries and record counts;
   reject counter resets, duplicate frame IDs, unknown Window/run owners, queue
   loss, platform drops and unsupported required metrics. Delayed frame callbacks
