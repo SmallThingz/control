@@ -1,0 +1,62 @@
+E4 DIAGNOSTIC PREPARATION — Planck wrapper and physical qualification PENDING.
+Signed APK f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e,
+34,564,441 bytes; source e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9 / library e17bec64e38a2d4f1758f993dc1199a57b321a1a.
+pins.json binds the actual APK and signing/audit receipts. No APK copy or install.
+The historical 107 packet and its nine retained tests remain unchanged.
+
+ROOT_SHA=None deliberately blocks check/preflight/run before wrapper file access.
+Finalize only with Planck's actual wrapper bytes/hash and matching API/bindings;
+there is no fallback to the historical wrapper. Update pins/receipt and run the
+affected host integration at that point. Current checks establish pending holds,
+candidate identity and namespace only, not integration with a future wrapper.
+
+Root owns all CM operations. Use one fresh diagnostic-frame-<id>, candidate/perf-active,
+and raw_transcript_path .tmp/control-frame-correlation-e4/raw/<id>.txt where <id>
+is the full planned_attempt_id. Make a fresh one-invocation DIAGNOSTIC-only plan,
+interface, fixture/nonce and ordinary wrapper admission; never consume a campaign slot.
+qualification.pending.json contains actual artifact pins but no invented boot,
+UID, geometry, onboarding or IME result. Populate ready only from actual evidence.
+Keep owned-window/focus/input guards; passive video/busy phone remain allowed.
+
+After pending bindings/qualification are resolved, use the existing CLI:
+  "$qa_python" -B "$diagnostic_dir/diagnostic_driver.py" check \
+    --root-wrapper "$planck_wrapper" --adapter "$f07_adapter" \
+    --qa-recovery "$qa_recovery" --observer "$common_v8_apk" \
+    --plan "$plan" --plan-sha256 "$plan_sha" \
+    --interface "$interface" --interface-sha256 "$interface_sha" \
+    --admission "$admission" --admission-sha256 "$admission_sha" \
+    --qualification "$qualification" --qualification-sha256 "$qualification_sha"
+Then exactly one run with the same arguments, replacing check with run and adding
+--output-parent "$owned_parent" --evidence-dir "$new_outer" --trace-dir "$new_trace".
+Retain CLI stdout/stderr/exit, including nonzero exit. No extra preflight is required.
+No workload timeout, automatic retry, app edits, new metrics or relaxed gates.
+The unchanged facade starts trace after the original guard, before helper probe;
+unchanged freshness/ArmedLaunch control dispatch; finally closes only the owned key.
+15s/16MiB limits only the trace and may leave no useful workload overlap.
+
+Capture/config match reviewed d355333: on-demand process age for session ftrace
+PIDs, NOT QA-only; no startup scan/polling; 1s snapshots; default BOOTTIME. Keep
+global SF/process metadata private. Capture validity/ownership are assessed after
+capture, not additional pre-capture gates. Preserve all failures and partial files.
+
+Private transfer allowlist, exact produced files in distinct namespace directories:
+* trace: trace.pftrace, capture.pbtxt, capture-receipt.json, start/status/stop.log.
+* exact QA session from this attempt's perf_output_created/perf_session evidence:
+  records.jsonl, summary.json, workload.json. Do not select a newest directory.
+* adapter: run-interface.json, preflight.json, probe.json, launch.json, orchestration.json.
+* outer: before.json, before-checks.json, admission.json, run-interface.json,
+  guard.json, guard-preservation.json, adapter-receipt.json, after.json,
+  preservation.json, outer-receipt.json, diagnostic-receipt.json.
+* actual bound JSON inputs, non-image qualification/ownership evidence receipts,
+  driver CLI result, transfer manifest with exact paths/sizes/hashes/missing files.
+Keep PNGs AND adapter stdout.txt on CM: that raw transcript embeds gzip/base64 PNG
+exports. Preserve its original bytes; orchestration.json retains its hash/status.
+No directory-wide archive, UI dumps, unrelated data or public raw-trace posting.
+
+Kuhn reader requires six path/hash inputs: existing v49 ELF processor, trace,
+records, summary, capture_receipt, ownership_evidence. Keep trace.pftrace basename
+for the capture receipt's files binding. Root reviews actual process birth,
+recorder window/layer lifetime mapping; missing identity stays unknown. Transfer
+the trace intact for machine/snapshot metadata, loss/flush and coverage analysis.
+Paired-clock projections remain temporally inconclusive with unknown error bounds.
+No deduplication, zero-drop waiver, predecessor-failure erase or campaign2 acceptance.

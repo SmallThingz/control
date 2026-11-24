@@ -1,0 +1,35 @@
+{
+  "status": "pending_planck_wrapper_and_physical_qualification",
+  "apk": {
+    "path": "/workspace/control/.tmp/control-final-e4/control-uiqa.apk",
+    "bytes": 34564441,
+    "sha256": "f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e"
+  },
+  "source_revision": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9",
+  "library_revision": "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+  "raw_apk_sha256_from_signing_receipt": "682d85334e5d0caf58b237028896f1fbd805cd67915c1761f5d2e9097a038341",
+  "certificate_sha256": "52e99e059ac6720c9e09ff33766dca5eb90d97cead0ffa3566c60f18c7d01654",
+  "signing_receipt": {
+    "path": "/workspace/control/.tmp/control-final-e4/signing-receipt.json",
+    "bytes": 737,
+    "sha256": "d008bd4f005d532d521546c4477c69fb3da7f8ae187e88d5615cdba282256f33"
+  },
+  "app_audit": {
+    "path": "/workspace/control/.tmp/control-final-e4/app-audit.json",
+    "bytes": 11713,
+    "sha256": "fb3ef6e0b4fc135192da7303705daf1b527df369169f4371cec3a0f3d06658b6"
+  },
+  "root_wrapper": {
+    "path": null,
+    "sha256": null,
+    "status": "awaiting_planck"
+  },
+  "adapter_sha256": "f07dfda6c5a4a8818d23d78dd5f72c4a27df266fef8dfcfcdd7451e4aecdadad",
+  "observer_sha256": "bf76b282748ace5f28b88cd596ad5b751209fe932db77121308736d45a6561cb",
+  "capture_sha256": "0b4054dd9b13296303cf3a80c24cce76761800fe7e2e5ecd0dc511395f33a388",
+  "config_sha256": "6bf199cb16b1ea72d63f59ebe20c8336d7cd49b03e0b4c5a498163f25817c94b",
+  "historical_packet": ".tmp/control-frame-correlation-minimal",
+  "historical_driver_sha256": "d1009b36a90306569ff6352efcb7ad5c38f4dbf51453dd49d69c5cb91d1cf3bf",
+  "device_executed": false,
+  "physical_performance_acceptance": false
+}
