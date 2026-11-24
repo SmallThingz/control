@@ -1,0 +1,27 @@
+{
+  "scope": "host staging only; no USB device install or input",
+  "transfers": [
+    {
+      "bytes": 34564441,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/control-uiqa-f233.apk",
+      "sha256": "sha256:f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e",
+      "source": "openai_file"
+    },
+    {
+      "bytes": 832289,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/control-observer-bf76.apk",
+      "sha256": "sha256:bf76b282748ace5f28b88cd596ad5b751209fe932db77121308736d45a6561cb",
+      "source": "openai_file"
+    },
+    {
+      "bytes": 34339701,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/control-baseline-eae.apk",
+      "sha256": "sha256:eae025ec3b49f729c2c379504bb19eb20378b7980a0bb61c8dba72f796894c79",
+      "source": "openai_file"
+    }
+  ],
+  "source_revision": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9",
+  "library_revision": "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+  "device_executed": false,
+  "existing_cm_observer_is_not_qualified_for_usb_geometry": true
+}
