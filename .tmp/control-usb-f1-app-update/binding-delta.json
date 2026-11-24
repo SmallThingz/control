@@ -1,0 +1,17 @@
+{
+  "status": "SOURCE_BOUND_DELTA_READY_OFFLINE_PREPARE_PENDING",
+  "wrapper_sha256": "dcb25ba9ef9bcf723b0b29811465c78d6b40b569de2390aea30d8546bf4f6021",
+  "wrapper_bytes": 14690,
+  "old_wrapper_sha256": "7fcac5542e12a1cacd400e61d428e9ddff6f24980cdcedeb83a5c9d0cd0cf01c",
+  "profile_sha256": "645afecd13bbff6bbeb18d7abf9a3714a41a9d1eb28d4cd12f284644defb16d9",
+  "only_ast_delta": "PROFILE_SHA256 constant None -> exact actual profile digest",
+  "every_function_ast_unchanged": true,
+  "canonical_receipts_independently_hashed": 5,
+  "full_host_suite_rerun": false,
+  "retained_host_controls": {
+    "passed": 17,
+    "result_sha256": "7bfae7efcb2f4748353aab5090b0528a4b05cd44309df5f9e1fb158283837fe9"
+  },
+  "root_fresh_admission_required": true,
+  "device_actions": false
+}

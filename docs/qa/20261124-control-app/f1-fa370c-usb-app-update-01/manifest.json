@@ -1,0 +1,287 @@
+{
+  "schema": "control-f1-actual-update-raw-manifest-v1",
+  "root": "/mnt/downloads/dev/ai/control/.tmp/f1-usb-app-update-20261124",
+  "members": [
+    {
+      "path": "root-phase-01.py",
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-usb-app-update-20261124/root-phase-01.py",
+      "bytes": 2627,
+      "sha256": "acba09815519cab437a4cd7642b4636eba8f0d7524f45a30b4b22bd16879a835"
+    },
+    {
+      "path": "root-phase-02.py",
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-usb-app-update-20261124/root-phase-02.py",
+      "bytes": 2704,
+      "sha256": "5edc2618b95bc1be27e8c3c7fd868de1e50c626427dc1e819a2d59fe074d6cf1"
+    },
+    {
+      "path": "offline-binding-validation.json",
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-usb-app-update-20261124/offline-binding-validation.json",
+      "bytes": 1764,
+      "sha256": "4445188afcbd3049b54a0f62866de5749910a5a6b16c217db3fac3b751478ca9"
+    },
+    {
+      "path": "admission.bound-template.json",
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-usb-app-update-20261124/admission.bound-template.json",
+      "bytes": 690,
+      "sha256": "0fb2b8ae60075404c961b02cb838c362b5f481535c31fe22a1458100155ab843"
+    },
+    {
+      "path": "app-update-01/check.after.json",
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-usb-app-update-20261124/app-update-01/check.after.json",
+      "bytes": 10579,
+      "sha256": "fc15e55a15735363d8668883106bfa81800b3e8a1fc690176ebb0d273057f976"
+    },
+    {
+      "path": "app-update-01/check.before.json",
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-usb-app-update-20261124/app-update-01/check.before.json",
+      "bytes": 10579,
+      "sha256": "62b903cd60d88437ef5b57e082578436c4da89423f8d91737bc742fedd71086c"
+    },
+    {
+      "path": "app-update-01/check.final.json",
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-usb-app-update-20261124/app-update-01/check.final.json",
+      "bytes": 6300,
+      "sha256": "d64a46d65c8893a726fad570570c409171bae9e25bd673be0ab04d498db9d907"
+    },
+    {
+      "path": "app-update-01/check.start.json",
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-usb-app-update-20261124/app-update-01/check.start.json",
+      "bytes": 4936,
+      "sha256": "18377670e109e2f7a52cd1bfb07dc3ec1849aa9f2bf60202cfe76ab82988c00d"
+    },
+    {
+      "path": "app-update-01/install-pm.result.json",
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-usb-app-update-20261124/app-update-01/install-pm.result.json",
+      "bytes": 5102,
+      "sha256": "28c681ce6b016489b1362cd698d5c83f955e5aadd13251f65b46cfc941f398ad"
+    },
+    {
+      "path": "app-update-01/install-pm.stderr",
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-usb-app-update-20261124/app-update-01/install-pm.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "app-update-01/install-pm.stdout",
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-usb-app-update-20261124/app-update-01/install-pm.stdout",
+      "bytes": 8,
+      "sha256": "7fc0023a6402c7bd7abd98bb3e580968de4833eed07d88d1cc8d70819d69c7a0"
+    },
+    {
+      "path": "app-update-01/install-pm.unknown.json",
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-usb-app-update-20261124/app-update-01/install-pm.unknown.json",
+      "bytes": 5229,
+      "sha256": "5d5976f82a83388ab1923bda402f73f11bc7291d3e5926d63ca16413580cb27c"
+    },
+    {
+      "path": "app-update-01/install.admission.json",
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-usb-app-update-20261124/app-update-01/install.admission.json",
+      "bytes": 10581,
+      "sha256": "560a8935314c66edce39deb7a0d0daf322f6f787f08a757ffbdeca0e88373daa"
+    },
+    {
+      "path": "app-update-01/install.after.json",
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-usb-app-update-20261124/app-update-01/install.after.json",
+      "bytes": 10581,
+      "sha256": "0f995131c956fc2c128ae1143b17fc7e3d8b93d0866a9d7efa604b589f9fc107"
+    },
+    {
+      "path": "app-update-01/install.before.json",
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-usb-app-update-20261124/app-update-01/install.before.json",
+      "bytes": 10581,
+      "sha256": "273084ad476170c0d55ba61e47f3082a42f2dd76877a6ab452d151a0c50df6bc"
+    },
+    {
+      "path": "app-update-01/install.final.json",
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-usb-app-update-20261124/app-update-01/install.final.json",
+      "bytes": 6370,
+      "sha256": "b598d3a1108f6621cc75134efa4ef0a67cdd426ad03fab95e99b502636c2a588"
+    },
+    {
+      "path": "app-update-01/install.start.json",
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-usb-app-update-20261124/app-update-01/install.start.json",
+      "bytes": 4940,
+      "sha256": "336c299c52f03a1b964f004037623c12d777948cd830ded99257e6677f29a0f7"
+    },
+    {
+      "path": "app-update-01/stage-chmod.result.json",
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-usb-app-update-20261124/app-update-01/stage-chmod.result.json",
+      "bytes": 5100,
+      "sha256": "dbf88cee658a1ed32189f492c45c7af8be25512523402cc01a30dde2aaacbccd"
+    },
+    {
+      "path": "app-update-01/stage-chmod.stderr",
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-usb-app-update-20261124/app-update-01/stage-chmod.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "app-update-01/stage-chmod.stdout",
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-usb-app-update-20261124/app-update-01/stage-chmod.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "app-update-01/stage-chmod.unknown.json",
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-usb-app-update-20261124/app-update-01/stage-chmod.unknown.json",
+      "bytes": 5193,
+      "sha256": "46495fc1e806aba2127fb759ab093833cc12b7bafbabb29ecd0669871e40c617"
+    },
+    {
+      "path": "app-update-01/stage-mkdir.result.json",
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-usb-app-update-20261124/app-update-01/stage-mkdir.result.json",
+      "bytes": 5100,
+      "sha256": "dbf88cee658a1ed32189f492c45c7af8be25512523402cc01a30dde2aaacbccd"
+    },
+    {
+      "path": "app-update-01/stage-mkdir.stderr",
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-usb-app-update-20261124/app-update-01/stage-mkdir.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "app-update-01/stage-mkdir.stdout",
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-usb-app-update-20261124/app-update-01/stage-mkdir.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "app-update-01/stage-mkdir.unknown.json",
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-usb-app-update-20261124/app-update-01/stage-mkdir.unknown.json",
+      "bytes": 5186,
+      "sha256": "b03db91fb8365fcb090e0b7253b787852e835fdb54e6fd594b23096b6ddad8a3"
+    },
+    {
+      "path": "app-update-01/stage-send.result.json",
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-usb-app-update-20261124/app-update-01/stage-send.result.json",
+      "bytes": 4982,
+      "sha256": "17320433e8f29330ad809b703226475d5bd1ce802d4b0bc33b86f436e958fa44"
+    },
+    {
+      "path": "app-update-01/stage-send.unknown.json",
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-usb-app-update-20261124/app-update-01/stage-send.unknown.json",
+      "bytes": 5090,
+      "sha256": "2f44cf54ee0747e47cd72612f78746d32029211ddc603486cba219eda12044cf"
+    },
+    {
+      "path": "app-update-01/stage.after.json",
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-usb-app-update-20261124/app-update-01/stage.after.json",
+      "bytes": 10579,
+      "sha256": "aee2d24539d428edd95c26b5fd86e69d441caa498f4b42b98c0f56b3db77ca6a"
+    },
+    {
+      "path": "app-update-01/stage.before.json",
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-usb-app-update-20261124/app-update-01/stage.before.json",
+      "bytes": 10579,
+      "sha256": "3199d41a9ac9b4fb36f0b3e51b62544ca3f2f4d5429ccc56cc39459d5f54210b"
+    },
+    {
+      "path": "app-update-01/stage.final.json",
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-usb-app-update-20261124/app-update-01/stage.final.json",
+      "bytes": 6305,
+      "sha256": "84733b1f52d6ee2c6f9e03a0371aac65e794582c218c065fe676bd78567f588e"
+    },
+    {
+      "path": "app-update-01/stage.start.json",
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-usb-app-update-20261124/app-update-01/stage.start.json",
+      "bytes": 4936,
+      "sha256": "503fd536cb0213ad85a035ec1eb5c1ee94aeb96d2ae48292ac3e8f97cfa989ab"
+    },
+    {
+      "path": "root-operation-01/check-preflight.json",
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-usb-app-update-20261124/root-operation-01/check-preflight.json",
+      "bytes": 3457,
+      "sha256": "3ac64c0d69b93b36cfcacaa207b1c56635fdd7ad2bdfd218dfdcab776c72fed1"
+    },
+    {
+      "path": "root-operation-01/observe-preflight.json",
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-usb-app-update-20261124/root-operation-01/observe-preflight.json",
+      "bytes": 3457,
+      "sha256": "e0cd49591ced987807a9685783611d1dacf369ead24d38a400d082f47e74c9b8"
+    },
+    {
+      "path": "root-operation-02/check-admission.json",
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-usb-app-update-20261124/root-operation-02/check-admission.json",
+      "bytes": 1343,
+      "sha256": "41448ad31792a7d167c978d6d1c281b781f3e2ccf4b43244e52367d4f8a5135a"
+    },
+    {
+      "path": "root-operation-02/check-preflight.json",
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-usb-app-update-20261124/root-operation-02/check-preflight.json",
+      "bytes": 3457,
+      "sha256": "e0c2047fb25693eb910a16e5d889a5400060eade3bae8706c7943e6f008626b9"
+    },
+    {
+      "path": "root-operation-02/install-admission.json",
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-usb-app-update-20261124/root-operation-02/install-admission.json",
+      "bytes": 1345,
+      "sha256": "6c81007bc54a1ce7d447f2d0e57c2f4bf7e11505752c9adfe286456d3d0dc643"
+    },
+    {
+      "path": "root-operation-02/install-preflight.json",
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-usb-app-update-20261124/root-operation-02/install-preflight.json",
+      "bytes": 3457,
+      "sha256": "cbbd681205a98e94659b56ea3e1477d0032e1ca04c52b8efd5f4c653e4c10493"
+    },
+    {
+      "path": "root-operation-02/observe-preflight.json",
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-usb-app-update-20261124/root-operation-02/observe-preflight.json",
+      "bytes": 3457,
+      "sha256": "092dac670caf4c41e72f52bc34251e34ec68422ebdd668dbb9955d37ddef8fdc"
+    },
+    {
+      "path": "root-operation-02/stage-admission.json",
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-usb-app-update-20261124/root-operation-02/stage-admission.json",
+      "bytes": 1343,
+      "sha256": "4034578108f00eb19198f36ce0f562eca4c9754b8ea49bafdb2ee0c846b46bdd"
+    },
+    {
+      "path": "root-operation-02/stage-preflight.json",
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-usb-app-update-20261124/root-operation-02/stage-preflight.json",
+      "bytes": 3457,
+      "sha256": "7f165bcdf0812a49bb75da0bf58546524e796e808d4e0233f63ae785d5ec898d"
+    },
+    {
+      "path": "source/app_update.py",
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-usb-app-update-20261124/source/app_update.py",
+      "bytes": 14690,
+      "sha256": "dcb25ba9ef9bcf723b0b29811465c78d6b40b569de2390aea30d8546bf4f6021"
+    },
+    {
+      "path": "source/launch-floating-usb-v1.py",
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-usb-app-update-20261124/source/launch-floating-usb-v1.py",
+      "bytes": 37828,
+      "sha256": "6ef7fbb57aef5e5f12dca093005f137ab4c248c79f94f6c5227021c8c8e1dc71"
+    },
+    {
+      "path": "source/observer-update.py",
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-usb-app-update-20261124/source/observer-update.py",
+      "bytes": 14302,
+      "sha256": "bdd16867b46461355e5f3d4fd5c348b1226f49cf022a5d7ecab02b56521ce655"
+    },
+    {
+      "path": "source/profile.actual.json",
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-usb-app-update-20261124/source/profile.actual.json",
+      "bytes": 3000,
+      "sha256": "645afecd13bbff6bbeb18d7abf9a3714a41a9d1eb28d4cd12f284644defb16d9"
+    },
+    {
+      "path": "source/run_ime.py",
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-usb-app-update-20261124/source/run_ime.py",
+      "bytes": 12938,
+      "sha256": "10197bb97a55c608bade4c76a2e4e6e39998065ab9ad2c99f58a47192160ac90"
+    },
+    {
+      "path": "source/usb_stage_install.py",
+      "origin": "/mnt/downloads/dev/ai/control/.tmp/f1-usb-app-update-20261124/source/usb_stage_install.py",
+      "bytes": 26989,
+      "sha256": "f6f85f45fe94c493c2634990c8f60b4331051532acd99c1421e4c8607eb542e6"
+    }
+  ],
+  "summary": {
+    "path": "summary.json",
+    "bytes": 2240,
+    "sha256": "2fd04e2368d1a1b18cc69d665e705e49360a5800e1e581aa5d155ad80deb8250"
+  }
+}

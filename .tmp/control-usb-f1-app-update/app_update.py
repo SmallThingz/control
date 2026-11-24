@@ -14,7 +14,7 @@ import stat
 import time
 import types
 
-PROFILE_SHA256 = None  # Bind only reviewed actual signed/audit/proof bytes.
+PROFILE_SHA256 = '645afecd13bbff6bbeb18d7abf9a3714a41a9d1eb28d4cd12f284644defb16d9'  # Exact F1 signed/audit/proof profile.
 SOURCE = "fa370c215c4c441ea05ada59a601b2ed08c8e484"
 LIBRARY = "a0e6cc74e6a5b16e4a4717e614d08aadab02ba88"
 QA = "app.smallthingz.control.uiqa.cloud"

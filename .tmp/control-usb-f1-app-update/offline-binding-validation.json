@@ -1,0 +1,32 @@
+{
+  "scope": "actual offline prepare(profile) only; no CLI phase, state/admission, device or installation",
+  "wrapper_sha256": "dcb25ba9ef9bcf723b0b29811465c78d6b40b569de2390aea30d8546bf4f6021",
+  "profile_sha256": "645afecd13bbff6bbeb18d7abf9a3714a41a9d1eb28d4cd12f284644defb16d9",
+  "network_forbidden": true,
+  "only_called_wrapper_function": "prepare",
+  "host_suite_rerun": false,
+  "device_actions": false,
+  "status": "PASS",
+  "exit_code": 0,
+  "candidate": {
+    "apk_sha256": "e0477f3824f6d75fea817844c328527701163b0003fe84be5ac483d495b61e53",
+    "apk_bytes": 34564441,
+    "host_apk": "/mnt/downloads/dev/ai/control/.worktree/f1-icon-density-qa-rd/.tmp/qa-build-f1-icon-density-20261124/artifacts/control-uiqa-signed.apk"
+  },
+  "source_commit": "fa370c215c4c441ea05ada59a601b2ed08c8e484",
+  "library_commit": "a0e6cc74e6a5b16e4a4717e614d08aadab02ba88",
+  "observer_sha256": "9b752d1cc2ad53cd0ec13a736d34eb35631da5462e5b267c3be1a68c88ba6f6f",
+  "receipt_hashes": {
+    "signing": "55f22b30d7991e07dba86a0d05eefaf66ba0ffbe0ff34130bfdb3fc5253fc097",
+    "app_audit": "94c22486f36cb242250b7a352dda3ec2ca4f2728990ccf3219a5c84899dc620a",
+    "original_symbols": "9c378e6b6122a814995687f59ab493d4062d1774a7fc1a19376b6bba6b3f2b52",
+    "binder": "aaf996a87502b1ec0447cfcbbabff5cac113376a1a564583590332f45b789e3d",
+    "proof_result": "ca314ff08545a26e32c28854c82bd5f8c78ef339ee8432c6f4e6aaaedd1830e1"
+  },
+  "modules": {
+    "engine": "f6f85f45fe94c493c2634990c8f60b4331051532acd99c1421e4c8607eb542e6",
+    "updater": "bdd16867b46461355e5f3d4fd5c348b1226f49cf022a5d7ecab02b56521ce655",
+    "lifecycle": "10197bb97a55c608bade4c76a2e4e6e39998065ab9ad2c99f58a47192160ac90",
+    "reader": "6ef7fbb57aef5e5f12dca093005f137ab4c248c79f94f6c5227021c8c8e1dc71"
+  }
+}

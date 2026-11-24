@@ -1,15 +1,24 @@
-# Prospective F1 USB app replacement
+# Bound F1 USB app replacement
 
-Preparation only. `PROFILE_SHA256 = None` blocks every command before engine
-loading, state creation or device I/O. Root alone may later make fresh admission
-and operate USB. No CM operation is implemented or authorized by this packet.
+Final source `dcb25ba9…` binds actual profile `645afecd…`. Actual offline RD
+`prepare(profile)` passes, receipt `4445188a…`; Kant's independent bound-delta
+review is clear, receipt `76293beb…`. Root alone makes fresh admission and
+operates USB. This preparation lane executed no check/stage/install phase.
+No CM operation is implemented or authorized by this packet.
+
+Root subsequently completed the actual replacement; its retained check8/8,
+stage8/8 and install7/7 results, original preflight hold and semantic correction
+are archived in
+[the actual replacement packet](../../docs/qa/20261124-control-app/f1-fa370c-usb-app-update-01/README.md).
+The archiver reran no device operation. This is replacement evidence, not UI fit,
+private-data preservation or performance acceptance.
 
 The candidate is Control `fa370c215c4c441ea05ada59a601b2ed08c8e484` with library
 `a0e6cc74e6a5b16e4a4717e614d08aadab02ba88`, signed QA `e0477f38…`, certificate
-`52e99e05…`. The exact signed bytes and raw audit paths are in
-`profile.pending.json`; its three proof descriptors remain null. Module paths
-currently identify reviewed cloud sources and must be explicitly rebound to
-hash-equal RD copies in the final profile. This pending profile is not executable.
+`52e99e05…`. The exact signed bytes, audits and new proof descriptors are in
+`profile.actual.json`, including hash-verified RD module paths. The earlier
+`profile.pending.json` and `app_update.pre-bind.py` remain retained. The final
+source changes only the profile-hash constant; all function ASTs are unchanged.
 
 The predecessor remains `f23305fa…`, 34,564,441 bytes, user0 UID11519. Observer
 `9b752d1c…`, 832,289 bytes, UID11522, adff/e17 source, physical-runner registration
@@ -44,12 +53,17 @@ The window is not opened or resized; metadata checks retain display0/421dpi/r0.
 
 ## Final binding and root-only usage
 
-After exact Heisenberg proof exists, retain the pending file, create a separate
-actual profile with signed/audit and original-symbol/binder/result descriptors,
-and replace the wrapper's single pending profile hash with its reviewed digest.
-Re-freeze source and complete independent source/profile review before execution.
-Do not relabel the f233 proof as new-target acceptance. The new proof must bind
-e047 / fa370c / a0 and the unchanged 9b observer and eae baseline.
+Actual new-target receipts `9c378e6b…` / `aaf996a8…` / `ca314ff0…` bind
+e047 / fa370c / a0 and unchanged 9b / adff / e17 with eae baseline. Historical
+f233 acceptance is untouched. This packet does not accept composite observer06fc.
+
+Root's preferred staged wrapper/profile paths are
+`/mnt/downloads/dev/ai/control/.tmp/f1-usb-app-update-20261124/source/app_update.py`
+and sibling `profile.actual.json`. Identical earlier parent-directory copies
+remain retained; offline validation used those parent copies. Native exchange
+verified the later source-directory copies have identical bytes. The parent
+directory's `admission.bound-template.json` (`0fb2b8ae…`) remains `allowed:false`
+with false checks and empty fresh fields; root supplies actual admission.
 
 Root creates a distinct private 0600 admission file for each phase. It binds
 the exact final wrapper/profile, operation, state path, fresh device/boot/

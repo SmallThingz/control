@@ -1,0 +1,14 @@
+{
+  "verdict": "NO_CONCRETE_SOURCE_PREDICATE_BLOCKER_FOUND",
+  "review_scope": "Independent source-only read; no execution, export, tests, proof replay or device activity by reviewer.",
+  "capture_source": {"path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/composite-3d8c-f1-two-app-proof/prepare_composite.py", "sha256": "86620d4f18bbaa6f6ba5568c45069b3bf0094aaee3d0cb228668779f5823bd12", "bytes": 13964},
+  "replay_source": {"path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/composite-3d8c-f1-two-app-proof/prepare_replay.py", "sha256": "2c3abdcdffaf59475e4320e91b5413676f52826ccecd92a77b4fb3e404685711", "bytes": 6170},
+  "findings": [
+    "Capture checks exact new signed/raw/audit/source/buildtarget and platform origin, fresh dynamic compiled inventory, permitted PerfTest-family delta and 13 metrics bytes. Old19 and old67 are not forced.",
+    "New capture binding d79a23e13d6c5fa82a44047aa9fd955680b579e82a042ae9f4822d6b6be01729 is fixed and every bound artifact rehashed. Old F1 facts are retained candidate/baseline inputs, not an accepted result for06fc.",
+    "Replay copies fixed run_stage/base/typed/combined/source and retained reader/control identities. No reader compilation or control rerun.",
+    "Candidate adaptation changes only OBSERVER constant9b to06fc; assembler adaptation changes only report observer_source adff to3d8c; binder changes only final-f1 output paths tofinal-composite. Pinned originals retain predicates.",
+    "Capture receipt metadata itself is observed rather than independently hardpinned in replay; pinned new artifact binding plus rehashed86620 source and identity assertions remain explicit. No prior acceptance is opened."
+  ],
+  "limits": "Source review does not independently establish actual06fc identity, runtime or performance. Five hidden SDK methods and original baseline configuration gap remain. Proof execution and canonical seal belong solely to Heisenberg."
+}
