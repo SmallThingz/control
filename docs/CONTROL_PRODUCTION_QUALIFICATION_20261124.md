@@ -9,7 +9,13 @@ the device target. Only the coordinator operates the phone.
 
 ## Current integration
 
-Current 52e app artifacts and bounded CM results:
+Current source `3a937f8` pins the published b264 toolbar accessibility-state
+repair, but that app is **unbuilt and unqualified**; installed QA remains 52e.
+[Baseline/common-observer artifacts](qa/20261124-control-app/performance/baseline-artifacts/README.md)
+record the baseline build and v2 collision failure, plus bounded v3 checks.
+They do not establish compatibility with the future b264 app or a performance pass.
+
+Latest tested 52e app artifacts and bounded CM results:
 
 - The integrated 52e app build succeeds with **549 JVM tests in 81 suites**,
   zero failures/errors/skips, QA lint **0 errors / 151 warnings**, and a release

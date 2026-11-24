@@ -1,0 +1,48 @@
+{
+  "baseline_audit_attempts": [
+    {
+      "attempt": 1,
+      "detail": "Coordinator reports production signer policy was selected for the QA artifact.",
+      "raw_output_available_in_supplied_directory": false,
+      "status": "CLI_configuration_error"
+    },
+    {
+      "attempt": 2,
+      "detail": "Coordinator reports the expected QA version suffix was omitted.",
+      "raw_output_available_in_supplied_directory": false,
+      "status": "CLI_configuration_error"
+    },
+    {
+      "artifact_sha256": "eae025ec3b49f729c2c379504bb19eb20378b7980a0bb61c8dba72f796894c79",
+      "attempt": 3,
+      "expected_version": "0.1.0-uiqa.cloud",
+      "mode": "preview",
+      "receipt": "v1-app-audit.json.gz",
+      "status": "pass"
+    }
+  ],
+  "same_artifact_no_resign_between_audit_attempts": {
+    "basis": "Coordinator execution report; only the corrected passing receipt was supplied.",
+    "reported": true
+  },
+  "scope": "Historical command/artifact dispositions; no inferred device or performance result.",
+  "v1_physical_test": {
+    "installation_status_basis": "Coordinator report",
+    "installed": false,
+    "status": "superseded_harness"
+  },
+  "v2_private_test": {
+    "baseline_symbolic_check": "pass",
+    "duplicate_classes": 31,
+    "installation_status_basis": "Coordinator report",
+    "installed": false,
+    "status": "invalid_for_current_52e"
+  },
+  "v3_observers": {
+    "baseline_and_52e_symbolic_checks": "pass",
+    "builds": "completed",
+    "device_or_performance_acceptance": false,
+    "new_b264_target": "unbuilt and unqualified",
+    "original_identity_review": "Completed private/physical receipts archived; artifact, mapping, linkage, model and shared-jar hash bindings independently verified."
+  }
+}
