@@ -463,7 +463,7 @@ public final class ControlPhysicalRunner extends AndroidJUnitRunner {
     }
 
     static final class FloatingReference {
-        static final String VERSION = "external-floating-fresh-v2";
+        static final String VERSION = "external-floating-fresh-v3";
         final String nonce, referenceSha;
         final int widthPx, heightPx, densityDpi, rotation;
         private FloatingReference(JSONObject o) throws Exception {
@@ -475,8 +475,9 @@ public final class ControlPhysicalRunner extends AndroidJUnitRunner {
             widthPx = integer(o, "content_width_px"); heightPx = integer(o, "content_height_px");
             densityDpi = integer(o, "density_dpi"); rotation = integer(o, "rotation");
             check(widthPx == 1220 && densityDpi == 464 && integer(o, "display_id") == 0
-                    && ((heightPx == 1952 && rotation == 0) || (heightPx == 1830 && rotation == 3)),
-                    "Only the two saved floating tuples are allowed; bind one before capture");
+                    && ((heightPx == 1952 && rotation == 0)
+                        || (heightPx == 1830 && (rotation == 1 || rotation == 3))),
+                    "Only the three qualified floating tuples are allowed; bind one before capture");
         }
         String geometry() { return widthPx + "x" + heightPx + "@" + rotation; }
         boolean matchesGeometry(int width, int height, int density, int observedRotation) {

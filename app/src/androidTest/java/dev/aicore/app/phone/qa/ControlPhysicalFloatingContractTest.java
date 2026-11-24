@@ -57,32 +57,39 @@ public final class ControlPhysicalFloatingContractTest {
     }
 
     @Test public void geometryChangedByCreateCannotReveal() throws Exception {
-        ControlPhysicalRunner.FloatingReference ref = ControlPhysicalRunner.FloatingReference.parse(reference().toString());
-        for (int[] observed : new int[][] {{1831, 1, 0}, {1830, 0, 0}, {1830, 1, 1}}) {
-            List<String> calls = new ArrayList<>();
-            ControlPhysicalRunner.guardedCreate(() -> calls.add("hide"), () -> {
-                assertTrue(ref.matchesWindow(1220, 1830, 464, 3, false, false, false)); calls.add("validate_before");
-            }, () -> calls.add("create"), () -> {
-                calls.add("validate_after");
-                if (!ref.matchesWindow(1220, observed[0], 464, 3, true, observed[1] == 1, observed[2] == 1))
-                    throw new IllegalStateException("changed geometry or invalid initialized mode");
-            }, () -> fail("reveal"), error -> calls.add("dispose"));
-            assertEquals(Arrays.asList("hide", "validate_before", "create", "hide", "validate_after", "dispose"), calls);
+        for (int rotation : new int[] {1, 3}) {
+            ControlPhysicalRunner.FloatingReference ref = ControlPhysicalRunner.FloatingReference.parse(
+                    reference().put("rotation", rotation).toString());
+            for (int[] observed : new int[][] {{1831, 1, 0, rotation}, {1830, 0, 0, rotation},
+                    {1830, 1, 1, rotation}, {1830, 1, 0, rotation == 1 ? 3 : 1}}) {
+                List<String> calls = new ArrayList<>();
+                ControlPhysicalRunner.guardedCreate(() -> calls.add("hide"), () -> {
+                    assertTrue(ref.matchesWindow(1220, 1830, 464, rotation, false, false, false)); calls.add("validate_before");
+                }, () -> calls.add("create"), () -> {
+                    calls.add("validate_after");
+                    if (!ref.matchesWindow(1220, observed[0], 464, observed[3], true, observed[1] == 1, observed[2] == 1))
+                        throw new IllegalStateException("changed geometry or invalid initialized mode");
+                }, () -> fail("reveal"), error -> calls.add("dispose"));
+                assertEquals(Arrays.asList("hide", "validate_before", "create", "hide", "validate_after", "dispose"), calls);
+            }
         }
     }
 
     @Test public void successfulCreateRevealsOnlyAfterBothValidations() throws Exception {
-        List<String> calls = new ArrayList<>();
-        ControlPhysicalRunner.FloatingReference ref = ControlPhysicalRunner.FloatingReference.parse(reference().toString());
-        boolean[] cachedMultiWindow = {false}; // AOSP initializes this inside performCreate, not before Instrumentation's hook.
-        assertFalse(ref.matchesWindow(1220, 1830, 464, 3, true, cachedMultiWindow[0], false)); // v6's early gate rejects
-        assertFalse(ref.matchesWindow(1220, 1831, 464, 3, false, false, false)); // pre-create size is still strict
-        ControlPhysicalRunner.guardedCreate(() -> calls.add("hide"), () -> {
-            assertTrue(ref.matchesWindow(1220, 1830, 464, 3, false, cachedMultiWindow[0], false)); calls.add("validate_before");
-        }, () -> { calls.add("create"); cachedMultiWindow[0] = true; }, () -> {
-            assertTrue(ref.matchesWindow(1220, 1830, 464, 3, true, cachedMultiWindow[0], false)); calls.add("validate_after");
-        }, () -> calls.add("reveal"), error -> fail("Unexpected rejection"));
-        assertEquals(Arrays.asList("hide", "validate_before", "create", "hide", "validate_after", "reveal"), calls);
+        for (int rotation : new int[] {1, 3}) {
+            List<String> calls = new ArrayList<>();
+            ControlPhysicalRunner.FloatingReference ref = ControlPhysicalRunner.FloatingReference.parse(
+                    reference().put("rotation", rotation).toString());
+            boolean[] cachedMultiWindow = {false}; // AOSP initializes this inside performCreate, not before Instrumentation's hook.
+            assertFalse(ref.matchesWindow(1220, 1830, 464, rotation, true, cachedMultiWindow[0], false)); // v6's early gate rejects
+            assertFalse(ref.matchesWindow(1220, 1831, 464, rotation, false, false, false)); // pre-create size is still strict
+            ControlPhysicalRunner.guardedCreate(() -> calls.add("hide"), () -> {
+                assertTrue(ref.matchesWindow(1220, 1830, 464, rotation, false, cachedMultiWindow[0], false)); calls.add("validate_before");
+            }, () -> { calls.add("create"); cachedMultiWindow[0] = true; }, () -> {
+                assertTrue(ref.matchesWindow(1220, 1830, 464, rotation, true, cachedMultiWindow[0], false)); calls.add("validate_after");
+            }, () -> calls.add("reveal"), error -> fail("Unexpected rejection"));
+            assertEquals(Arrays.asList("hide", "validate_before", "create", "hide", "validate_after", "reveal"), calls);
+        }
     }
 
     @Test public void appCreateExceptionIsNotRelabelledAsGeometrySuccess() {
@@ -112,7 +119,7 @@ public final class ControlPhysicalFloatingContractTest {
 
     private JSONObject reference() throws Exception {
         JSONObject o = new JSONObject();
-        o.put("version", "external-floating-fresh-v2");
+        o.put("version", "external-floating-fresh-v3");
         o.put("nonce", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa");
         o.put("reference_sha256", "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb");
         o.put("content_width_px", 1220); o.put("content_height_px", 1830);
@@ -121,22 +128,20 @@ public final class ControlPhysicalFloatingContractTest {
     }
 
     @Test public void exactFixedReferenceParses() throws Exception {
-        ControlPhysicalRunner.FloatingReference landscape = ControlPhysicalRunner.FloatingReference.parse(reference().toString());
-        ControlPhysicalRunner.FloatingReference portrait = ControlPhysicalRunner.FloatingReference.parse(
-                reference().put("content_height_px", 1952).put("rotation", 0).toString());
-        assertEquals("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", landscape.nonce);
-        assertEquals(landscape.nonce, portrait.nonce);
-        assertEquals("1220x1830@3", landscape.geometry());
-        assertEquals("1220x1952@0", portrait.geometry());
-        assertTrue(landscape.matchesGeometry(1220, 1830, 464, 3));
-        assertTrue(portrait.matchesGeometry(1220, 1952, 464, 0));
-        // The other allowed profile cannot replace the reference selected for this run.
-        assertFalse(landscape.matchesGeometry(1220, 1952, 464, 0));
-        assertFalse(portrait.matchesGeometry(1220, 1830, 464, 3));
-        assertFalse(portrait.matchesGeometry(1221, 1952, 464, 0));
-        assertFalse(portrait.matchesGeometry(1220, 1951, 464, 0));
-        assertFalse(portrait.matchesGeometry(1220, 1952, 465, 0));
-        assertFalse(portrait.matchesGeometry(1220, 1952, 464, 3));
+        int[][] profiles = {{1830, 1}, {1830, 3}, {1952, 0}};
+        for (int[] selected : profiles) {
+            ControlPhysicalRunner.FloatingReference ref = ControlPhysicalRunner.FloatingReference.parse(
+                    reference().put("content_height_px", selected[0]).put("rotation", selected[1]).toString());
+            assertEquals("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", ref.nonce);
+            assertEquals("1220x" + selected[0] + "@" + selected[1], ref.geometry());
+            // Another allowed profile still cannot replace the one selected for this run.
+            for (int[] observed : profiles)
+                assertEquals(selected == observed, ref.matchesGeometry(1220, observed[0], 464, observed[1]));
+            assertFalse(ref.matchesGeometry(1221, selected[0], 464, selected[1]));
+            assertFalse(ref.matchesGeometry(1220, selected[0] + 1, 464, selected[1]));
+            assertFalse(ref.matchesGeometry(1220, selected[0], 465, selected[1]));
+            assertFalse(ref.matchesGeometry(1220, selected[0], 464, 2));
+        }
     }
 
     @Test public void differentGeometryAndCoercedNumbersCannotChangeContract() throws Exception {
@@ -148,18 +153,23 @@ public final class ControlPhysicalFloatingContractTest {
         }
         for (int[] tuple : new int[][] {
                 {1220, 1952, 464, 3}, {1220, 1830, 464, 0}, // mixed saved profiles
-                {1220, 1952, 464, 1}, {1220, 1830, 464, 2}, // unsaved orientations
+                {1220, 1952, 464, 1}, {1220, 1952, 464, 2}, {1220, 1830, 464, 2}, // unqualified combinations
+                {1221, 1830, 464, 1}, {1220, 1831, 464, 1}, {1220, 1830, 465, 1},
                 {1221, 1952, 464, 0}, {1220, 1952, 465, 0}}) {
             JSONObject o = reference().put("content_width_px", tuple[0]).put("content_height_px", tuple[1])
                     .put("density_dpi", tuple[2]).put("rotation", tuple[3]);
             try { ControlPhysicalRunner.FloatingReference.parse(o.toString()); fail(Arrays.toString(tuple)); }
             catch (IllegalArgumentException expected) { }
         }
+        try { ControlPhysicalRunner.FloatingReference.parse(reference().put("rotation", 1).put("display_id", 1).toString()); fail("non-default display"); }
+        catch (IllegalArgumentException expected) { }
     }
 
     @Test public void unknownKeysAndInvalidTagsRejected() throws Exception {
-        try { ControlPhysicalRunner.FloatingReference.parse(reference().put("version", "external-floating-fresh-v1").toString()); fail("old version"); }
-        catch (IllegalArgumentException expected) { }
+        for (String version : Arrays.asList("external-floating-fresh-v1", "external-floating-fresh-v2")) {
+            try { ControlPhysicalRunner.FloatingReference.parse(reference().put("version", version).toString()); fail("old version"); }
+            catch (IllegalArgumentException expected) { }
+        }
         try { ControlPhysicalRunner.FloatingReference.parse(reference().put("extra", true).toString()); fail("extra key"); }
         catch (IllegalArgumentException expected) { }
         try { ControlPhysicalRunner.FloatingReference.parse(reference().put("nonce", "not-a-tag").toString()); fail("nonce"); }
