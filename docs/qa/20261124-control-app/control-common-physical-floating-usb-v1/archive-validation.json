@@ -1,0 +1,131 @@
+{
+  "schema": 1,
+  "checked_utc": "2026-11-24T22:07:06.335353+00:00",
+  "producer_archive_commit": "aaaed359164440ec6fc4e2ae604c11bd8f4fb086",
+  "root_head_observed": "a496d234fe3f47a98eeac7679c0ab30b6c832b43",
+  "producer_archive_in_shared_root": false,
+  "original_tracked_files": 45,
+  "indexed_receipts_verified": 43,
+  "all_indexed_bytes_sizes_hashes_and_retained_originals_match": true,
+  "original_manifest_sha256": "ac133d8e5c0a10ce5d9f98cfdeb69e1a5a8544fd77a8b757b68a76a290d2c1cd",
+  "existing_json_documents_parsed": 39,
+  "links": [
+    {
+      "document": "README.md",
+      "target": "rd-receipts/build-result.json",
+      "resolved_in": "owned archive"
+    },
+    {
+      "document": "README.md",
+      "target": "rd-receipts/observer-freeze.json",
+      "resolved_in": "owned archive"
+    },
+    {
+      "document": "README.md",
+      "target": "rd-receipts/compiled-metrics-contract-perf-preservation.json",
+      "resolved_in": "owned archive"
+    },
+    {
+      "document": "README.md",
+      "target": "source-import/source-export-bundle-failure.json",
+      "resolved_in": "owned archive"
+    },
+    {
+      "document": "README.md",
+      "target": "rd-receipts/source-import-receipt.json",
+      "resolved_in": "owned archive"
+    },
+    {
+      "document": "README.md",
+      "target": "source-import/planck-handoff-references.json",
+      "resolved_in": "owned archive"
+    },
+    {
+      "document": "README.md",
+      "target": "rd-receipts/raw-apk.json",
+      "resolved_in": "owned archive"
+    },
+    {
+      "document": "README.md",
+      "target": "signer-verification.txt",
+      "resolved_in": "owned archive"
+    },
+    {
+      "document": "README.md",
+      "target": "signed-observer-audit.json",
+      "resolved_in": "owned archive"
+    },
+    {
+      "document": "README.md",
+      "target": "r8-map-pairing.json",
+      "resolved_in": "owned archive"
+    },
+    {
+      "document": "README.md",
+      "target": "rd-receipts/usb-observer-proof-packet-receipt.json",
+      "resolved_in": "owned archive"
+    },
+    {
+      "document": "README.md",
+      "target": "completed-handoff.json",
+      "resolved_in": "owned archive"
+    },
+    {
+      "document": "README.md",
+      "target": "public-records-manifest.json",
+      "resolved_in": "owned archive"
+    },
+    {
+      "document": "README.md",
+      "target": "COVERAGE.md",
+      "resolved_in": "owned archive"
+    },
+    {
+      "document": "README.md",
+      "target": "archive-validation.json",
+      "resolved_in": "report checked after write"
+    },
+    {
+      "document": "COVERAGE.md",
+      "target": "../common-v8-usb-dd3080-proof/README.md",
+      "resolved_in": "shared root existing sibling archive"
+    },
+    {
+      "document": "COVERAGE.md",
+      "target": "../e4c20fb-usb-physical-observer-update-01/README.md",
+      "resolved_in": "shared root existing sibling archive"
+    },
+    {
+      "document": "COVERAGE.md",
+      "target": "../e4c20fb-usb-normal-resume-01/README.md",
+      "resolved_in": "shared root existing sibling archive"
+    },
+    {
+      "document": "COVERAGE.md",
+      "target": "../e4c20fb-usb-manual-fit/README.md",
+      "resolved_in": "shared root existing sibling archive"
+    }
+  ],
+  "observer_source_commit": "dd3080a48a7a317eb1b7935ba13021ab46a8fe1a",
+  "target_source_commit": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9",
+  "source_delta": [
+    "app/src/androidTest/java/dev/aicore/app/phone/qa/ControlPhysicalFloatingContractTest.java",
+    "app/src/androidTest/java/dev/aicore/app/phone/qa/ControlPhysicalRunner.java"
+  ],
+  "reviewed_source_hashes": {
+    "app/src/androidTest/java/dev/aicore/app/phone/qa/ControlPhysicalRunner.java": "28a805da2fbb877a97d6f72669e8a6e54c3dbf389336a903212132e51d1ea852",
+    "app/src/androidTest/java/dev/aicore/app/phone/qa/ControlPhysicalFloatingContractTest.java": "755b37cfc733128752ee3e865e14a279edb5fd5821acd8664b04a267d8dfe2d8",
+    "app/src/androidTest/java/dev/aicore/app/phone/qa/ControlPhysicalContract.java": "c08a094fdf92d837a14e30a2ac6d6ec03e7c35ae3c879842712520166ff1b536",
+    "app/src/androidTest/java/dev/aicore/app/phone/qa/ControlPhysicalPerfTest.java": "f2b48d1f107b6523aabfaad9096222c96394e732fe09141245fce9803837179a",
+    "app/src/androidTest/java/dev/aicore/app/phone/qa/ControlPerfMetrics.java": "1a48573b8f0c51318f9b4f3cceeb53e382780e9c160e81525811232322cc851e",
+    "app/src/androidTest/java/dev/aicore/app/phone/qa/ControlPhysicalImeSmokeTest.java": "a5212597234545d75da976cd55061f62dd02fd912b4c943447b5577a81405c6d",
+    "app/src/androidTest/java/dev/aicore/app/phone/qa/ControlPhysicalUi.java": "096eda8df59c30d4a78ec7ab40d460163176971053f2e3e4827d8a70ced24b8b"
+  },
+  "build_sign_test_device_or_proof_rerun": false,
+  "large_payload_copies": false,
+  "initial_checker_failures": [
+    "archive-validation-initial-failure.json",
+    "archive-validation-path-failure.json"
+  ],
+  "result": "PASS"
+}

@@ -1,0 +1,8 @@
+{
+  "operation": "second archive follow-up validator",
+  "exit_code": 1,
+  "error": "AssertionError: ../common-v8-usb-dd3080-proof/README.md",
+  "cause": "OS path traversal crossed the not-yet-integrated producer directory before ..; the sibling archive exists",
+  "correction": "Normalize relative sibling paths before checking the existing shared-root archive",
+  "build_test_or_device_failure": false
+}

@@ -119,3 +119,13 @@ does not substitute the old bf76/2fc8 acceptance for the new artifact.
 receipts. Full source inventories, mappings, classes and model payloads remain in
 the immutable RD packet; this documentation does not duplicate those trees.
 Build coordination followed the [resource-sharing skill](/home/a/.agents/skills/resource-sharing/SKILL.md).
+
+## Archive verification and later evidence
+
+The producer archive was committed as `aaaed359164440ec6fc4e2ae604c11bd8f4fb086`.
+A later cloud-only archive check confirmed all 43 indexed receipt files still
+match their retained originals and all 45 original archive files are tracked.
+No build, signing, device operation or test was repeated. The separate proof and
+replacement archives are referenced, without copying them, in
+[the runtime coverage note](COVERAGE.md). [Verification](archive-validation.json)
+records the exact files and source bindings checked at this follow-up.
