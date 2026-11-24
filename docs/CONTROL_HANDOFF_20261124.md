@@ -1,5 +1,32 @@
 # control handoff — 24 November 2026
 
+## Cloud resumption (24 November 2026)
+
+The user requested that Control be cloned into the current connected cloud
+environment and work resumed here. This supersedes the earlier CM-only source
+editing workflow below. CM remains the authorized device QA target, including
+QA app transfers and live updates. Control powers the CM connection: account
+for the transport interruption before any update and preserve installed data,
+credentials and signer identity.
+
+- Control checkout: `/workspace/control`, branch `codex/resume-control-ui`,
+  starting at `f84da2f` from `origin/control-next-integrated`.
+- Shared UI checkout: `/workspace/kotlin-ui`, branch
+  `codex/resume-control-semantic`, starting at `9088fbaf`.
+- Both repositories were freshly cloned; no pre-existing local edits were
+  replaced. The original owner worktree remains untouched.
+- RD `consistent-ui` messages through 21541 retain contract 21245 and publish
+  owner checkpoint `5578c7d`. It remains a separate integration target.
+- The nullable Android fixture is fixed; Settings focus, selector Help/reason
+  and credentials trailing actions are implemented on the isolated library
+  branch. All 539 JVM tests and Android test compilation pass.
+- A disposable CM private-display rendering/action probe passed. Primary app
+  focus was unchanged, but keyboard visibility changed during the interval;
+  broader device tests are held pending keyboard isolation qualification.
+- Current source, review findings, build receipts and device qualification are
+  tracked in [the cloud resumption handoff](CONTROL_CLOUD_RESUME_20261124.md).
+  The original receipts below remain historical evidence.
+
 ## Checkpoint purpose
 
 The user requested: commit and push current changes, then create a handoff. This is a source checkpoint, not completion of the UI migration or a production-readiness claim. No new application build, install, release, credentials export or device UI operation is part of this checkpoint.

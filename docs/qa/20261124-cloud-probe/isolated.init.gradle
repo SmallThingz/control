@@ -1,0 +1,11 @@
+gradle.beforeProject { project ->
+    if (project == project.rootProject) {
+        project.pluginManager.withPlugin('com.android.library') {
+            project.androidComponents.finalizeDsl { androidDsl ->
+                androidDsl.defaultConfig.testApplicationId = 'smallthingz.ui.cloudqa'
+                androidDsl.defaultConfig.testInstrumentationRunner = 'smallthingz.ui.cloudqa.CloudIsolatedRunner'
+                androidDsl.sourceSets.androidTest.java.srcDir('/workspace/control/.tmp/qa-runner/src')
+            }
+        }
+    }
+}
