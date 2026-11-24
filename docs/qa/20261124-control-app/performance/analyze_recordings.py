@@ -16,6 +16,13 @@ from analyze import Invalid, cpu_upper_bound, digest, number, percentile, requir
 import retrieve
 
 SCHEMA = "control-perf-campaign-v2"
+ACTIVE_CPU_AMENDMENT_ID = "control-active-cpu-per-cycle-v1"
+ACTIVE_CPU_AMENDMENT_SHA256 = "dd98f7f5c6634f53de2e3b6c9e4ba165c0fa41a84ffc2a794b83c1d1c93286c3"
+AMENDED_INPUTS = {
+    "active_cpu_interpretation": ACTIVE_CPU_AMENDMENT_SHA256,
+    "workload_document": "73fca8dfc6718641a88d6fed2d435c0d4b9119ab64dc9fd3f93fad6b5e723bc4",
+    "collector_source": "1a48573b8f0c51318f9b4f3cceeb53e382780e9c160e81525811232322cc851e",
+}
 ACTIVE = ("navigation-100", "settings-edit-100", "theme-draft-100")
 IDLE = "idle-no-session-ui-10min"
 EVENTS = {ACTIVE[0]: ("nav.settings", "nav.home"), ACTIVE[1]: ("edit.id", "edit.key", "edit.undo"),
@@ -441,11 +448,51 @@ def fixed_work_description(pairs, problems):
             "pairs": rows}
 
 
-def compare_block(label, pairs, hz, problems, independent_required=True):
+def active_cpu_cost(label, pairs, problems):
+    """Approved fixed-work estimator; incomplete/unequal work is never a cheaper cost sample."""
+    expected_categories = {prefix: 100 for prefix in EVENTS[label]}
+    work_rows, costs, ratios = [], [], []
+    for pair in pairs:
+        row, cost = {}, {}
+        for role in ("baseline", "candidate"):
+            block = pair[role]
+            work = block.get("work")
+            exact = isinstance(work, dict) and work.get("exact_completed_work") is True and (
+                work.get("expected_cycles") == work.get("completed_cycles") == 100 and
+                work.get("expected_actions") == work.get("completed_actions") == work.get("started_actions") == 100 * len(EVENTS[label]) and
+                work.get("completed_actions_by_category") == expected_categories)
+            row[role] = {"present": isinstance(work, dict), "exact_100_cycles": exact,
+                         "cycles": work.get("completed_cycles") if isinstance(work, dict) else None,
+                         "actions_by_category": work.get("completed_actions_by_category") if isinstance(work, dict) else None}
+            # Recompute from the validated raw CPU delta, not cached normalized diagnostics.
+            cost[role] = block["cpu"] / 100 if exact else None
+        work_rows.append(row); costs.append(cost)
+        b, c = cost["baseline"], cost["candidate"]
+        ratios.append(c / b if b is not None and b > 0 and c is not None else None)
+    present = bool(pairs) and all(r[role]["present"] for r in work_rows for role in ("baseline", "candidate"))
+    exact = present and all(r[role]["exact_100_cycles"] for r in work_rows for role in ("baseline", "candidate"))
+    eligible = not problems and len(pairs) == 5 and exact and all(r is not None for r in ratios)
+    bound = cpu_upper_bound(ratios) if eligible else None
+    return observed(bound["upper"] <= 1.10 if bound else None,
+        metric="cpu_ms_per_completed_cycle", amendment=ACTIVE_CPU_AMENDMENT_ID,
+        amendment_sha256=ACTIVE_CPU_AMENDMENT_SHA256,
+        estimator="population median of independent paired CPU-ms/completed-cycle ratios",
+        eligibility_status="fail" if present and not exact else "eligible" if eligible else "insufficient",
+        work_counts=work_rows, paired_cpu_ms_per_cycle=costs, ratios=ratios, bound=bound, limit=1.10,
+        duration_matching_required=False,
+        reason="numeric cost bound only; root independence/calibration and other qualification proofs remain outstanding"
+               if eligible else "requires five complete pairs, exact 100-cycle work, positive baseline CPU and matched capture/configuration")
+
+
+def compare_block(label, pairs, hz, problems, independent_required=True, active_cpu_amendment=False):
     """Every pair is a whole invocation; never treat polling ticks/correlated cases as CPU pairs."""
     result = {"issues": list(problems), "pairs_observed": len(pairs)}
+    amended_active = active_cpu_amendment and label in ACTIVE and independent_required
     if label in ACTIVE:
         result["fixed_work_descriptive"] = fixed_work_description(pairs, problems)
+        if amended_active:
+            result["fixed_work_descriptive"]["acceptance_gate"] = "cpu"
+            result["cpu"] = active_cpu_cost(label, pairs, problems)
     if problems or not pairs or not hz:
         result["comparison"] = observed(reason="matching/cohort/capture evidence incomplete; see individual attempts")
         return result
@@ -477,11 +524,18 @@ def compare_block(label, pairs, hz, problems, independent_required=True):
         ratios.append((c["cpu"] / c["seconds"]) / (b["cpu"] / b["seconds"]) if b["cpu"] > 0 else None)
     bound = cpu_upper_bound(ratios) if len(pairs) == 5 and all(r is not None for r in ratios) else None
     matching = all(delta <= t_ms for delta in duration_deltas)
-    result["cpu"] = observed(bound["upper"] <= 1.10 if independent_required and bound and matching else None,
-        ratios=ratios, limit=1.10, bound=bound, duration_delta_ms=duration_deltas, maximum_duration_delta_ms=t_ms,
-        duration_rule_origin="conservative_active_extension_pending_root_review" if label in ACTIVE else "original_steady_idle_rule",
-        reason="numeric bound only; root independence/calibration proof outstanding" if bound and matching
-               else "requires five positive-baseline pairs and windows matching within one T; idle remains descriptive")
+    if amended_active:
+        result["cpu_rate_descriptive"] = {"metric": "cpu_ms_per_wall_second", "acceptance_gate": "not_applicable",
+            "ratios": ratios, "descriptive_bound": bound, "duration_delta_ms": duration_deltas,
+            "paired_rates": [{role: p[role]["cpu"] / p[role]["seconds"] for role in ("baseline", "candidate")} for p in pairs],
+            "duration_matching_required": False}
+    else:
+        result["cpu"] = observed(bound["upper"] <= 1.10 if independent_required and bound and matching else None,
+            metric="cpu_ms_per_wall_second", ratios=ratios, limit=1.10, bound=bound,
+            duration_delta_ms=duration_deltas, maximum_duration_delta_ms=t_ms,
+            duration_rule_origin="legacy_active_extension_without_bound_amendment" if label in ACTIVE else "original_steady_idle_rule",
+            reason="numeric bound only; root independence/calibration proof outstanding" if bound and matching
+                   else "requires five positive-baseline pairs and windows matching within one T; idle remains descriptive")
     for key, estimator in (("sampled_peak_pss", max), ("last20_median_pss", lambda x: statistics.median(x[-20:]))):
         values = []
         for pair in pairs:
@@ -509,6 +563,17 @@ def analyze_campaign(data, root):
         for spec in data["protocol"].values():
             bound_file(root, spec)
         require({"workload_document", "collector_source"} <= data["protocol"].keys(), "protocol identity artifacts missing")
+        amended = "active_cpu_interpretation" in data["protocol"]
+        if amended:
+            for key, expected in AMENDED_INPUTS.items():
+                require(data["protocol"][key]["sha256"] == expected, "unapproved active CPU amendment/input digest: " + key)
+        report["cpu_interpretation"] = {
+            "active_metric": "cpu_ms_per_completed_cycle" if amended else "legacy_cpu_ms_per_wall_second",
+            "amendment": ACTIVE_CPU_AMENDMENT_ID if amended else None,
+            "amendment_artifact": data["protocol"].get("active_cpu_interpretation"),
+            "activation": "explicit_hash_bound_protocol" if amended else "absent_amendment_legacy_behavior",
+            "registration_chronology_verified_by_analyzer": False,
+        }
         for role in ("baseline", "candidate"):
             build = data["builds"][role]
             require(all(digest(build.get(k), n) for k, n in IDENTITY.items()), "invalid expected build identity")
@@ -578,9 +643,10 @@ def analyze_campaign(data, root):
                     else:
                         block_issues.append("missing block " + label)
                 report["comparisons"][mode + ":" + label] = compare_block(label, pairs,
-                    configs[0]["reported_hz"] if configs and configs[0] else None, block_issues, mode == "perf-active")
+                    configs[0]["reported_hz"] if configs and configs[0] else None, block_issues, mode == "perf-active", amended)
         def exceeded(value):
-            return isinstance(value, dict) and (value.get("observed_budget") == "exceeds" or any(exceeded(v) for v in value.values()))
+            return isinstance(value, dict) and (value.get("observed_budget") == "exceeds" or value.get("eligibility_status") == "fail"
+                                                or any(exceeded(v) for v in value.values()))
         incomplete = bool(problems) or any(a["issues"] for a in report["attempts"]) or any(
             comparison.get("issues") for comparison in report["comparisons"].values())
         report["status"] = "fail" if report["failures"] or exceeded(report["comparisons"]) else (

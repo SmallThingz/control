@@ -44,6 +44,34 @@ class RawFixture:
         path.write_bytes(raw)
         return {"path": relative, "sha256": hashlib.sha256(raw).hexdigest()}
 
+    def enable_amendment(self):
+        here = Path(__file__).resolve().parent
+        files = {"active_cpu_interpretation": here / "ACTIVE_CPU_INTERPRETATION.md",
+                 "workload_document": here / "PHYSICAL_WORKLOAD.md",
+                 "collector_source": here.parents[3] / "app/src/androidTest/java/dev/aicore/app/phone/qa/ControlPerfMetrics.java"}
+        for key, path in files.items():
+            self.data["protocol"][key] = self.write("registered/" + path.name, path.read_bytes())
+
+    def change_block_cost_and_duration(self, index, label, cpu_delta, scale):
+        """Synthetic arithmetic fixture transformation; never adjusts recorded device measurements."""
+        source = self.inputs[index]
+        run = next(r for r in source["summary"]["runs"] if r["label"] == label)
+        start = run["start_ns"]
+        run["end_ns"] = start + int((run["end_ns"] - start) * scale)
+        run["cpu_end_ms"] = run["cpu_start_ms"] + cpu_delta
+        for row in source["rows"]:
+            if row.get("run_id") != run["id"]:
+                continue
+            for key in ("at_ns", "cpu_sample_after_ns", "sample_start_ns", "sample_end_ns"):
+                if key in row:
+                    row[key] = start + int((row[key] - start) * scale)
+            if row["type"] == "frame":
+                for key in ("intended_vsync_ns", "vsync_ns"):
+                    row["metrics"][key] = start + int((row["metrics"][key] - start) * scale)
+            if row["type"] == "end":
+                row["cpu_ms"] = run["cpu_end_ms"]
+        self.persist(index)
+
     def capture(self, sequence, mode, build):
         full = mode == "perf-record"
         stamp = (1000 + sequence * 2000) * 10**9
@@ -186,7 +214,7 @@ class RecorderAnalysisTest(unittest.TestCase):
         compared = ar.compare_block(ar.ACTIVE[0], pairs, 60, [])
         self.assertEqual([2] * 5, compared["cpu"]["ratios"])
         self.assertEqual("insufficient", compared["cpu"]["observed_budget"])
-        self.assertEqual("conservative_active_extension_pending_root_review", compared["cpu"]["duration_rule_origin"])
+        self.assertEqual("legacy_active_extension_without_bound_amendment", compared["cpu"]["duration_rule_origin"])
         descriptive = compared["fixed_work_descriptive"]
         self.assertEqual("not_declared", descriptive["acceptance_gate"])
         self.assertEqual([1] * 5, [p["candidate_to_baseline_cpu_per_cycle_ratio"] for p in descriptive["pairs"]])
@@ -208,6 +236,100 @@ class RecorderAnalysisTest(unittest.TestCase):
         descriptive = self.comparison(report)["fixed_work_descriptive"]
         self.assertEqual("blocked", descriptive["capture_comparability"])
         self.assertIsNone(descriptive["pairs"][0]["candidate_to_baseline_cpu_per_cycle_ratio"])
+
+    def test_bound_amendment_speedup_higher_rate_lower_cost_is_within_cost_budget(self):
+        self.fixture.enable_amendment()
+        for index in (1, 2, 5, 6, 9):
+            self.fixture.change_block_cost_and_duration(index, ar.ACTIVE[0], 80, .5)
+        report = self.report()
+        comparison = self.comparison(report)
+        self.assertEqual("synthetic_test_only", report["status"])
+        self.assertEqual("explicit_hash_bound_protocol", report["cpu_interpretation"]["activation"])
+        self.assertEqual("cpu_ms_per_completed_cycle", comparison["cpu"]["metric"])
+        self.assertEqual([.8] * 5, comparison["cpu"]["ratios"])
+        self.assertEqual(31 / 32, comparison["cpu"]["bound"]["coverage"])
+        self.assertEqual("within", comparison["cpu"]["observed_budget"])
+        self.assertFalse(comparison["cpu"]["duration_matching_required"])
+        self.assertEqual([1.6] * 5, comparison["cpu_rate_descriptive"]["ratios"])
+        self.assertEqual("not_applicable", comparison["cpu_rate_descriptive"]["acceptance_gate"])
+        self.assertEqual([.5] * 5, [p["candidate_to_baseline_wall_per_cycle_ratio"]
+                                  for p in comparison["fixed_work_descriptive"]["pairs"]])
+        self.assertFalse(report["physical_performance_acceptance"])
+        self.assertEqual("insufficient", comparison["cpu"]["qualification"])
+        idle = self.comparison(report, ar.IDLE, "perf-record")
+        self.assertEqual("cpu_ms_per_wall_second", idle["cpu"]["metric"])
+        self.assertEqual("original_steady_idle_rule", idle["cpu"]["duration_rule_origin"])
+        self.assertIsNone(idle["cpu"]["bound"])
+
+    def test_absent_amendment_does_not_activate_new_cost_budget(self):
+        for index in (1, 2, 5, 6, 9):
+            self.fixture.change_block_cost_and_duration(index, ar.ACTIVE[0], 80, .5)
+        report = self.report()
+        comparison = self.comparison(report)
+        self.assertEqual("absent_amendment_legacy_behavior", report["cpu_interpretation"]["activation"])
+        self.assertEqual("cpu_ms_per_wall_second", comparison["cpu"]["metric"])
+        self.assertEqual("insufficient", comparison["cpu"]["observed_budget"])
+        self.assertNotIn("cpu_rate_descriptive", comparison)
+
+    def test_hash_valid_unapproved_amendment_cannot_activate_gate(self):
+        self.fixture.enable_amendment()
+        self.fixture.data["protocol"]["active_cpu_interpretation"] = self.fixture.write("wrong-amendment.md", b"UNAPPROVED TEST DOCUMENT\n")
+        report = self.report()
+        self.assertEqual("invalid", report["status"])
+        self.assertTrue(any("unapproved active CPU" in issue for issue in report["campaign_issues"]))
+
+    def test_amendment_also_requires_frozen_original_inputs(self):
+        self.fixture.enable_amendment()
+        self.fixture.data["protocol"]["workload_document"] = self.fixture.write("wrong-workload.md", b"CHANGED TEST WORKLOAD\n")
+        report = self.report()
+        self.assertEqual("invalid", report["status"])
+        self.assertTrue(any("workload_document" in issue for issue in report["campaign_issues"]))
+
+    def test_amended_cost_increase_is_not_hidden_by_speedup(self):
+        self.fixture.enable_amendment()
+        self.fixture.change_block_cost_and_duration(1, ar.ACTIVE[0], 120, .5)
+        report = self.report()
+        self.assertEqual("fail", report["status"])
+        comparison = self.comparison(report)
+        self.assertEqual(1.2, comparison["cpu"]["bound"]["upper"])
+        self.assertEqual("exceeds", comparison["cpu"]["observed_budget"])
+
+    def test_amended_actual_work_mismatch_fails_eligibility(self):
+        self.fixture.enable_amendment()
+        row = next(r for r in self.fixture.inputs[1]["rows"] if r["type"] == "event" and r["label"] == "nav.home.100.draw_state")
+        row["label"] = "missing.completed.work"
+        self.fixture.persist(1)
+        report = self.report()
+        self.assertEqual("fail", report["status"])
+        cpu = self.comparison(report)["cpu"]
+        self.assertEqual("fail", cpu["eligibility_status"])
+        self.assertEqual("insufficient", cpu["observed_budget"])
+        self.assertIsNone(cpu["bound"])
+        self.assertEqual(99, cpu["work_counts"][0]["candidate"]["cycles"])
+
+    def test_amended_zero_baseline_stays_insufficient(self):
+        self.fixture.enable_amendment()
+        self.fixture.change_block_cost_and_duration(0, ar.ACTIVE[0], 0, 1)
+        cpu = self.comparison(self.report())["cpu"]
+        self.assertEqual("insufficient", cpu["observed_budget"])
+        self.assertIsNone(cpu["ratios"][0])
+        self.assertIsNone(cpu["bound"])
+
+    def test_amended_missing_pair_does_not_gain_acceptance(self):
+        self.fixture.enable_amendment()
+        self.fixture.data["attempts"].pop(9)
+        cpu = self.comparison(self.report())["cpu"]
+        self.assertEqual("insufficient", cpu["observed_budget"])
+        self.assertIsNone(cpu["bound"])
+
+    def test_amended_configuration_mismatch_still_blocks_cost_gate(self):
+        self.fixture.enable_amendment()
+        self.fixture.inputs[1]["proof"]["environment"][0]["window_bounds"] = [0, 0, 1000, 2400]
+        self.fixture.persist(1)
+        compared = self.comparison(self.report())
+        self.assertTrue(any("configuration" in issue for issue in compared["issues"]))
+        self.assertEqual("insufficient", compared["cpu"]["observed_budget"])
+        self.assertIsNone(compared["cpu"]["bound"])
 
     def test_cpu_regression_not_hidden(self):
         source = self.fixture.inputs[1]

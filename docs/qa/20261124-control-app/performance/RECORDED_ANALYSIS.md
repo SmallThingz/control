@@ -1,7 +1,10 @@
 # Analysis of actual v2 recorder exports
 
 This is the offline path for the already declared [physical workload v2](PHYSICAL_WORKLOAD.md).
-It changes no capture mode, cohort, sample count, estimator or numerical budget.
+Root's pre-capture [active CPU amendment](ACTIVE_CPU_INTERPRETATION.md) changes
+only the active CPU estimator and its duration-matching interpretation when
+explicitly hash-bound in the campaign. No capture mode, cohort, sample count or
+other gate changes; the CPU numeric limit remains 1.10.
 No physical performance data was available when this adapter was authored.
 Its tests fabricate clearly marked records inside temporary directories only;
 those are parser/arithmetic tests, never device evidence.
@@ -53,8 +56,26 @@ Create a campaign manifest under root's owned evidence area, with these fields:
 | `data_kind` | `android_capture` for actual captures; tests use `synthetic_test` in manifest **and** workload proof |
 | `protocol.workload_document` | `{ "path": "relative/path", "sha256": "full SHA-256" }` for the preregistered `PHYSICAL_WORKLOAD.md` bytes |
 | `protocol.collector_source` | The same artifact object for the frozen `ControlPerfMetrics.java` bytes used by both arms |
+| `protocol.active_cpu_interpretation` | Required to activate CPU-ms/completed-cycle: the artifact object for the exact approved `ACTIVE_CPU_INTERPRETATION.md` bytes. Omit to retain legacy CPU-rate/one-T behavior. |
 | `builds.baseline`, `builds.candidate` | Each has the four identity fields below and a `receipt` artifact object |
 | `attempts` | Every attempted invocation, including incomplete and failed attempts; fields below |
+
+The approved amendment SHA-256 is
+`dd98f7f5c6634f53de2e3b6c9e4ba165c0fa41a84ffc2a794b83c1d1c93286c3`.
+The analyzer pins that digest and the original workload/collector digests stated
+inside the amendment. A supplied but wrong, missing, symlinked or hash-mismatched
+artifact is invalid; it never silently enables or falls back to a different rule.
+No arbitrary string switch selects an estimator. The existing campaign schema
+remains `control-perf-campaign-v2` with this explicit optional protocol artifact;
+the report's `cpu_interpretation` identifies the selected metric, amendment and
+activation path. Keep the original document and collector bindings alongside it.
+
+Root approved this amendment on 2026-11-24 before any actual app performance
+capture (reported count zero); its recording time is 13:35:06 UTC. Archive the
+registered manifest and amendment before the first run. Do not attach it after
+capture to change an old result. The analyzer verifies bytes, not registration
+chronology, and reports that limitation explicitly. Existing manifests are never
+rewritten, auto-amended or retroactively marked as registered.
 
 Build identity keys exactly match the workload output:
 `controlqa_app_sha256`, `controlqa_test_sha256` (64 lowercase hex),
@@ -164,8 +185,9 @@ The observed comparisons reuse these declared limits:
 | --- | --- |
 | Non-first-draw FrameMetrics | Nearest-rank overrun p95 ≤0 and p99 ≤T; missed fraction ≤baseline+0.01. T=1000/reported Hz with stable matched recorded configuration. Require ≥100 eligible frames in every active block; first-draw exclusions remain counted. Panel/compositor qualification is still missing. |
 | Each action category | Candidate p95 increase ≤max(2T, 10% baseline p95), keeping navigation directions, edit fields/Undo and theme select/Undo separate. This is **logical draw-state proxy** latency, not presented interaction feedback. |
-| Main-process CPU | Five separate paired block ratios of CPU-ms/wall-second; same exact-binomial ≥95% upper bound ≤1.10. At five pairs it is the maximum, coverage 31/32. Zero baseline is insufficient. Each block is analyzed separately; polling ticks/correlated cases do not increase n. |
-| Fixed-work CPU and time, descriptive only | Actual completed cycles/actions, whole-block CPU-ms, wall seconds, CPU-ms/cycle, CPU-ms/action, wall-ms/cycle and cycles/second; paired CPU/cycle and wall/cycle ratios. No new acceptance limit, confidence gate or substitution for the declared CPU-rate gate. |
+| Legacy active / timed CPU | Without the amendment, active blocks retain CPU-ms/wall-second and one-T matching; timed steady/idle retains those rules with or without it. Same exact-binomial upper bound ≤1.10 at five pairs, maximum with coverage 31/32. Zero baseline is insufficient. Polling ticks/correlated cases do not increase n. |
+| Amended active main-process CPU | With the bound amendment, five paired **CPU-ms/completed-cycle** ratios per case, each arm exactly 100 cycles. Same exact-binomial upper bound ≤1.10, coverage 31/32 at n=5. No active duration-equality requirement. CPU-rate ratios remain descriptive; zero baseline is insufficient. |
+| Fixed-work diagnostics | Actual completed cycles/actions, block CPU-ms and wall seconds, amortized CPU/action, CPU/cycle, wall-ms/cycle and cycles/second. CPU/cycle is evaluated only by the explicit amended gate above; no additional CPU/action or elapsed-time-ratio gate is introduced. |
 | Sampled PSS | Every matched pair's sampled peak and final-20 median ≤110% baseline. Late deltas are descriptive only. No plateau or retired-owner pass without preregistered calibration and actual resource/lifetime witnesses. |
 | One full-mode idle pair | Keep the real ten-minute duration, CPU rates and sampled-memory comparison. One pair has no five-pair CPU bound, no AB/BA counterbalance, and no transport-connectedness proof. |
 
@@ -194,14 +216,24 @@ performance capture, is:
    an explicit new root-approved active tolerance. The earlier paragraph in this
    guide described its provenance too categorically; this section corrects that.
 
-The existing adapter gate is **unchanged pending root review**: it still reports
-CPU-rate acceptance as insufficient when paired block durations differ by more
-than one T. Its `duration_rule_origin` now names the active extension explicitly.
-No duration is padded, equalized, trimmed or substituted. The existing rate
-ratio, numerical bound, actual durations and mismatch remain in the output.
+Root subsequently approved the [pre-capture amendment](ACTIVE_CPU_INTERPRETATION.md),
+while actual app performance capture count remained zero. **With its exact
+protocol binding**, active `cpu.metric` is `cpu_ms_per_completed_cycle`, with
+the 1.10 ≥95% upper-bound criterion and no duration-equality test. `cpu_rate_descriptive`
+retains actual rates, paired ratios, descriptive bound and actual duration deltas;
+it has no active acceptance gate. `fixed_work_descriptive` retains independent
+elapsed-time ratios. No duration is padded, equalized, trimmed or substituted.
 
-New `fixed_work` (per attempt/block) and `fixed_work_descriptive` (paired) output
-provide useful **ungated** comparisons independently of that duration check.
+**Without the amendment artifact**, the original adapter behavior remains:
+`cpu.metric` is `cpu_ms_per_wall_second` and a duration mismatch beyond one T is
+insufficient. `duration_rule_origin` identifies this legacy active extension.
+Timed steady/idle duration matching is unaffected; the one full-mode idle pair
+still lacks the five pairs needed for its CPU bound.
+
+`fixed_work` (per attempt/block) and `fixed_work_descriptive` (paired) output
+provide work counts and cost/time observations independently of duration equality.
+The approved active CPU gate separately rechecks exact work and recomputes CPU
+cost from the raw block delta divided by 100, rather than trusting cached ratios.
 Each active block has 100 cycles, but their action counts differ:
 
 | Block | Cycle definition | Completed actions at full work |
@@ -216,7 +248,11 @@ completion requires every expected action/draw-state pair in that numbered
 cycle. It also reports started actions, completed actions by category and exact
 work agreement. Partial work stays visible; **no CPU-per-operation denominator
 is emitted for a partially completed block**, whose CPU may include a failed
-operation. Mismatched work or capture/configuration issues block paired ratios.
+operation. Mismatched work or capture/configuration issues block eligible pooled
+comparisons. Under the amendment, unequal/incomplete observed work has
+`cpu.eligibility_status=fail` and no numeric cost bound, preserving the distinction
+between failed work eligibility and an observed CPU-cost excess. Missing pairs,
+configuration/proof or a positive baseline leave cost eligibility insufficient.
 
 CPU/cycle and CPU/action are **amortized whole-block** costs, including observer,
 scroll, settling and sampling work. They do not attribute CPU to individual edit,
@@ -231,12 +267,12 @@ faster with unchanged CPU raises the CPU-rate ratio; a slower completion can low
 it without saving CPU. Wall time is a fixed-work outcome, so report it alongside
 cost rather than forcing equality. This algebra is not device measurement data.
 
-For **root's pre-capture protocol review**, a coherent future rule would use
-CPU/cycle as the active cost estimator, leave actual elapsed time as a separate
-outcome (alongside the existing per-action latency gate), and reserve one-T window
-matching for timed steady/idle measurements. Reusing the 1.10 upper-bound budget
-for the new estimator would still be a protocol decision, not an automatic
-conversion. **No such gate change is implemented or claimed approved here.**
+Root's explicit decision adopts that CPU/cycle interpretation and preserves the
+1.10 numeric bound, all pair/count/configuration/failure policies and observer
+limitations. The exact approval, formula, scope and temporal restriction are
+recorded in the immutable amendment rather than editing the frozen workload or
+Android harness. A numerical `within` result still carries
+`qualification=insufficient`; it is not physical or whole-app acceptance.
 
 ## Concrete outstanding capture coverage
 
