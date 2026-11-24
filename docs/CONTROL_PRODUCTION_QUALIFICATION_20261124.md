@@ -19,7 +19,8 @@ Newest checkpoint (supersedes the preceding build/startup status below):
   The attached regression checks ancestor page paint above an opaque group and
   local group paint. Its immutable build and runtime qualification are in progress.
 - The integrated a39 app passes **549 JVM tests**, QA lint **0 errors / 151
-  warnings**, signed QA/production audits and complete shared runtime ABI checks.
+  warnings**, signed QA/production audits and symbolic shared-ABI checks within
+  their documented limits.
   Its **actual app startup smoke passes**. [Exact evidence](qa/20261124-control-app/a39-integrated-candidate/README.md)
   includes signed hashes, source equivalence, full streams and previous failures.
 - The normal app flow passed onboarding, Undo and Back discard, then its test

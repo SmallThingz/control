@@ -14,6 +14,26 @@
     "source_sha256": "73a400be48f11297d52ffa23274f9e9fca56f4715871168e68372ab6b76d3585",
     "stored_sha256": "73a400be48f11297d52ffa23274f9e9fca56f4715871168e68372ab6b76d3585"
   },
+  "control-a39-abi-app-build-result.json.gz": {
+    "source_bytes": 56488,
+    "source_sha256": "3a18962eac45470e80a986e1623f043fe2b0e6a7f46ab6b5dcd693b1710aed13",
+    "stored_sha256": "7b81ac0f9ed0542ddcdf0feb4daefe3336e743ad3cc417398a17d14fdaaabcec"
+  },
+  "control-a39-abi-app-build-source.json.gz": {
+    "source_bytes": 56322,
+    "source_sha256": "641aef0be86832595b2b549a16803a02ca942de258a5aec09e2aefa10b008403",
+    "stored_sha256": "f9a1e032707f8d2f7b95dbefdece29635969fc413b18caa0ba02c038f671662d"
+  },
+  "control-a39-physical-build-source.json.gz": {
+    "source_bytes": 2082,
+    "source_sha256": "7137a9732ff8badd7e0c52b850e10d13998f294ea8f55c2ee28bd90ee3beb35d",
+    "stored_sha256": "3d1bc691a5de82f1febafbc10b9146b8592481cf16c2bc5e1cf87bccdd880813"
+  },
+  "control-a39-test-final-source.json.gz": {
+    "source_bytes": 2077,
+    "source_sha256": "11aeb4f8442db0852ad478ed9edb24b6d36ee03135e2464a04c96adff129cc8d",
+    "stored_sha256": "c97f9111e7834b41f89d7502a52c2c265e082d48addc481990474eb25249e6e7"
+  },
   "control-after.json.gz": {
     "source_bytes": 2349,
     "source_sha256": "e706b722c0443efb7c4d6f3083f5279ed204ea2781e00dca742f8c530a21b6ce",

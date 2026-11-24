@@ -13,9 +13,14 @@ does not qualify the subsequent `52e6d4f` library integration.
 | Signed production candidate, not installed | `84d84c709c28dc12456e8340779e7e9ba49a9f51f6147def6d20cf7f870e246d` |
 
 Both app packaging audits pass, including package/version, signer, payload,
-non-debuggable status and 16 KiB alignment. Production signing stayed on RD.
+non-debuggable status and 16 KiB alignment. The coordinator ran production
+signing on RD in `.tmp/control-cloud-release-a39-20261124`, then reconstructed
+the signed public APK in cloud from a verified public binary delta. The
+[RD public receipt](rd-public-signing-receipt.json) binds both APK hashes, delta
+and public certificate. The assertion that private signing material stayed on
+RD is the coordinator's execution provenance, not something an APK audit proves.
 The app passes 549 JVM tests in 81 suites, zero failures/errors/skips; QA lint
-reports zero errors and 151 warnings, release vital lint zero errors/warnings.
+reports zero errors and 151 warnings; release vital-lint tasks succeeded.
 Both app/test pairs have zero missing shared types, fields or methods in the
 symbolic ABI check; its documented platform exceptions and limits remain.
 
@@ -40,6 +45,8 @@ Actual CM results:
 
 Complete test streams, metadata reductions, build logs, JVM results and audits
 are compressed alongside this file. `manifest.json` records original and stored
-hashes. Signed APKs and R8 maps remain in the owned `.tmp/control-a39-candidate`
+hashes. App source capture/result records preserve all 434 inputs; private and
+physical test source manifests preserve their independently compiled snapshots.
+Signed APKs and R8 maps remain in the owned `.tmp/control-a39-candidate`
 and `.tmp/control-a39-physical` artifact directories. No production update,
 whole-app performance pass, accessibility pass or production acceptance occurred.

@@ -1,0 +1,8 @@
+{
+  "unsigned_sha256": "39a2b8dac292feb54810af363bd3c3c22f59cd3ef3aa572fda503dccd7d1e7f2",
+  "signed_sha256": "84d84c709c28dc12456e8340779e7e9ba49a9f51f6147def6d20cf7f870e246d",
+  "signed_bytes": 34470059,
+  "certificate_sha256": "7ec1120aabe42899d857c04fe90e24d4586cf3c4201b8a05b5dbcfb4ce49ffea",
+  "delta_sha256": "c53eccc19686f2a884d289d76aed41d6412a807cac7dc7c900020b14a89b246d",
+  "delta_bytes": 16098
+}
