@@ -1,0 +1,121 @@
+{
+  "schema": "control-usb-active-recovery-source-review-v1",
+  "review_utc": "2026-11-24T22:11:04.402690+00:00",
+  "root_snapshot_commit": "a1cec9294323b155b8cf21dc50ea77ea23d38909",
+  "review_parent": "9a8afe0cd3df90fc4d36d17a0ebe702a1c9d0bcd",
+  "app_source": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9",
+  "library_source": "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+  "qa_apk_sha256": "f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e",
+  "sources": [
+    {
+      "path": "scripts/qa_recovery.py",
+      "sha256": "8cd277547dbeb00ca0ee3eb7c9de4a3c44900c72b1736d2657b2c577819ba7e2",
+      "bytes": 13533
+    },
+    {
+      "path": "scripts/qa_recovery_mcp.py",
+      "sha256": "4563b022aca5530b4dd76eb19d1117af11a081215f23ac81ed3848173f8887b8",
+      "bytes": 11025
+    },
+    {
+      "path": "scripts/qa_recovery_edge.py",
+      "sha256": "8edc14858a0e26e55bd1ce5fb9230288c9429d4741a6f99f8645496159cb9228",
+      "bytes": 10872
+    },
+    {
+      "path": "scripts/qa_pidfd.py",
+      "sha256": "e6c70553c0603a498eac8ad29a12de4663612902a1daa904fe3b0a367a90861e",
+      "bytes": 3658
+    },
+    {
+      "path": "app/src/main/java/dev/aicore/app/phone/PhoneActivity.kt",
+      "sha256": "a9b26c841c789aa00be9f31ea333501fb8c60ad7175279b2dc7d59ac29a50774",
+      "bytes": 126285,
+      "equals_frozen_e4": true
+    },
+    {
+      "path": "app/src/main/java/dev/aicore/app/phone/PhoneTunnel.kt",
+      "sha256": "12e76d728467596f30b0ebc46169d3a78ba57cdcf8aa973adc1225ebb99845c3",
+      "bytes": 13196,
+      "equals_frozen_e4": true
+    },
+    {
+      "path": "app/src/main/java/dev/aicore/app/phone/BridgeAvailabilityService.kt",
+      "sha256": "5953ee1829912cc123e32e1c3c0cdc261b174df01c2edec4736516b6e31410e6",
+      "bytes": 35173,
+      "equals_frozen_e4": true
+    },
+    {
+      "path": "app/src/main/java/dev/aicore/app/phone/BackgroundRunStore.kt",
+      "sha256": "ecd680d363fa413f727d8daa941a37a9ee46e041d8087ff06da1010858fe727a",
+      "bytes": 6221,
+      "equals_frozen_e4": true
+    },
+    {
+      "path": "app/src/main/java/dev/aicore/app/phone/BackgroundRunGrant.kt",
+      "sha256": "dae5b4609948cf9b2328ae2c8bb10c6c93c5a6246d634d3bd24c9276d6b35049",
+      "bytes": 6518,
+      "equals_frozen_e4": true
+    },
+    {
+      "path": "app/src/main/AndroidManifest.xml",
+      "sha256": "82bfe4ee7e6744ef0836e6c1ccaba6f17d13407e9220f00db1068d330258d317",
+      "bytes": 7782,
+      "equals_frozen_e4": true
+    },
+    {
+      "path": "docs/qa/20261124-control-app/e4c20fb-usb-install-01/helper/usb_stage_install.py",
+      "sha256": "f6f85f45fe94c493c2634990c8f60b4331051532acd99c1421e4c8607eb542e6",
+      "bytes": 26989
+    },
+    {
+      "path": "docs/qa/20261124-control-app/e4c20fb-usb-physical-observer-update-01/helper/observer-update.py",
+      "sha256": "bdd16867b46461355e5f3d4fd5c348b1226f49cf022a5d7ecab02b56521ce655",
+      "bytes": 14302
+    }
+  ],
+  "platform_sources": [
+    {
+      "url": "https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-16.0.0_r1/services/core/java/com/android/server/am/ActivityManagerService.java",
+      "sha256": "17f37fce2a7b3b044df00fe7cafb485c79ff3d943f8b5b135feb870e45ad24f2",
+      "bytes": 866627,
+      "reviewed_method_start_lines": [
+        3315,
+        3649,
+        3815
+      ]
+    },
+    {
+      "url": "https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-16.0.0_r1/services/core/java/com/android/server/am/AppErrors.java",
+      "sha256": "e3a1b905b682e3e5264a8890b9c629d1bbf6ce598217bcbb1de749f202b08941",
+      "bytes": 55128,
+      "reviewed_method_start_lines": [
+        514
+      ]
+    },
+    {
+      "url": "https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-16.0.0_r1/services/core/java/com/android/server/am/ActivityManagerShellCommand.java",
+      "sha256": "7389671a0e1bfc9549b6628e7ead632d679c105bcfeb43b6c2d945214edfdacf",
+      "bytes": 207165
+    },
+    {
+      "url": "https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-16.0.0_r1/packages/Shell/AndroidManifest.xml",
+      "sha256": "c2f0a695f0818ed727ecbd879e604839c610507de6ecf551c4ceb91113df0751",
+      "bytes": 67934
+    }
+  ],
+  "scope": "Host/source review only; no new tests/builds/device calls",
+  "usb_shell_uid_verified_by_existing_coordinator_evidence": 2000,
+  "usb_root_status": "verified_by_coordinator_report_uid0_magisk_context",
+  "runtime_recovery_established": false,
+  "production_ready": false,
+  "root_capability_receipt": "B/root-capability-01/root-reconciliation.json",
+  "root_capability_postcomparisons_true": 8,
+  "root_capability_raw_receipt_independently_archived_here": false,
+  "provider_engine": {
+    "path": "scripts/qa/mcp-provider-fixture/feature_flow.py",
+    "sha256": "edd45d8106a3e886ae98d2eb4b0ce8c5ba0ec612f7b161d395bf7bc3b53cceef",
+    "planck_plan_commit": "9b9e6d76a165188a5b844c05b309ef9a0190695e",
+    "final_driver_frozen": false
+  }
+}
