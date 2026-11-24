@@ -39,6 +39,10 @@ class UiThemeDetector : ResourceXmlDetector() {
         val type = if (element.tagName == "item") element.getAttribute("type") else element.tagName
         if (style.tagName == "resources" && type in setOf("color", "dimen")) {
             val name = element.getAttribute("name")
+            // Reviewed OS launcher identity, used only by ic_launcher/ic_rc_foreground.
+            // App code, host styles and layouts using any color still pass through their
+            // independent appearance checks; this is not a general resource-file exemption.
+            if (type == "color" && context.file.name == "launcher_colors.xml" && name in launcherIdentityColors) return
             val id = occurrenceId(element.textContent.trim())
             context.report(ISSUE, element, context.getLocation(element),
                 "Move local $type resource $name to its library-owned component [$id]")
@@ -53,6 +57,7 @@ class UiThemeDetector : ResourceXmlDetector() {
     }
 
     companion object {
+        private val launcherIdentityColors = setOf("rc_icon_background", "rc_icon_foreground", "rc_icon_accent")
         private val layoutAttributes = listOf("background", "backgroundTint", "tint", "textColor", "textSize",
             "fontFamily", "elevation", "padding", "paddingHorizontal", "paddingVertical", "paddingStart", "paddingEnd",
             "paddingLeft", "paddingRight", "paddingTop", "paddingBottom", "layout_margin", "layout_marginStart",

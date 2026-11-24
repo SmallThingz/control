@@ -1,5 +1,0 @@
-<resources>
-    <color name="rc_background">#FEF7FF</color>
-    <color name="rc_accent">#6750A4</color>
-    <bool name="rc_light_bars">true</bool>
-</resources>

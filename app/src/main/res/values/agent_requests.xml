@@ -10,11 +10,5 @@
     <string name="agent_requests_settings_hint">Allow messages and approval requests.</string>
     <string name="agent_requests_overlay">Show over other apps</string>
     <string name="agent_requests_overlay_hint">Optional. Requires Android overlay permission.</string>
-    <style name="Theme.RC.AgentRequest" parent="Theme.RC">
-        <item name="android:windowIsTranslucent">true</item>
-        <item name="android:windowBackground">@android:color/transparent</item>
-        <item name="android:backgroundDimEnabled">false</item>
-        <item name="android:windowDisablePreview">true</item>
-        <item name="android:windowNoTitle">true</item>
-    </style>
+    <style name="Theme.RC.AgentRequest" parent="ReverbRequestHostTheme" />
 </resources>

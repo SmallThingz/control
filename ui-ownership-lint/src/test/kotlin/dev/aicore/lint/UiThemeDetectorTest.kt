@@ -7,6 +7,20 @@ class UiThemeDetectorTest : LintDetectorTest() {
     override fun getDetector() = UiThemeDetector()
     override fun getIssues() = listOf(UiThemeDetector.ISSUE)
 
+    @Test fun testLauncherIdentityDoesNotExemptApplicationColorsOrHostBindings() {
+        lint().files(xml("res/values/launcher_colors.xml", """
+            <resources>
+                <color name="rc_icon_background">#123456</color>
+                <color name="rc_icon_foreground">#ffffff</color>
+                <color name="rc_icon_accent">#abcdef</color>
+                <color name="application_panel">#112233</color>
+                <style name="AppHost"><item name="android:windowBackground">@color/rc_icon_background</item></style>
+            </resources>
+        """).indented(), xml("res/values/colors.xml", """
+            <resources><color name="rc_icon_background">#123456</color></resources>
+        """).indented()).run().expectErrorCount(3)
+    }
+
     @Test fun testChangingLocalResourceInvalidatesExistingBaseline() {
         val id = occurrenceId("8dp")
         val baseline = xml("lint-baseline.xml", """
