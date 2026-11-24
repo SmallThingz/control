@@ -1,0 +1,121 @@
+{
+  "driver_arguments_after_evidence": {
+    "--admission": "/data/local/tmp/control-qa-active-recovery-20261124/ime-e4-rot1-admission-v1.json",
+    "--admission-sha256": null,
+    "--attempt-dir": "/data/local/tmp/control-qa-active-recovery-20261124/final-e4-physical-ime-v8-rot1-01",
+    "--fixture": "/data/local/tmp/control-qa-active-recovery-20261124/ime-e4-rot1-fixture-v1.json",
+    "--fixture-sha256": null,
+    "--geometry": "1220x1830@1",
+    "--private-io": "/data/local/tmp/control-qa-active-recovery-20261124/run-headless-e17-v1.py",
+    "--root-wrapper": "/data/local/tmp/control-qa-active-recovery-20261124/root-wrapper-f233-e4-v1.py",
+    "--run-interface": "/data/local/tmp/control-qa-active-recovery-20261124/run-interface-common-v8-v1.py"
+  },
+  "evidence_limits": "Normal launch submission is not successful launch or fit. No secret values, assumed approvals, fixed historical UIDs, CM operation, instrumentation, timeout, retry, trace or build.",
+  "geometry": {
+    "basis": "Exact root-submitted normal-launch tuple; actual resulting layout and manual fit remain pending",
+    "cli_geometry": "1220x1830@1",
+    "content_height_px": 1830,
+    "content_width_px": 1220,
+    "density_dpi": 464,
+    "display_id": 0,
+    "launch_rect": [
+      1020,
+      80,
+      2240,
+      1910
+    ],
+    "rotation": 1
+  },
+  "input_file_requirements": {
+    "required_mode": "0600 or 0400",
+    "required_type": "regular, single-link, non-symlink direct child of staging directory",
+    "required_uid": 0
+  },
+  "installed_package_requirements": {
+    "apk_staging": "No APK copy or reinstall required by this map; driver verifies installed APK identities.",
+    "observer": {
+      "package": "app.smallthingz.control.uiqa.cloud.test",
+      "sha256": "bf76b282748ace5f28b88cd596ad5b751209fe932db77121308736d45a6561cb",
+      "uid": "resolve dynamically and require isolation"
+    },
+    "qa": {
+      "package": "app.smallthingz.control.uiqa.cloud",
+      "sha256": "f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e",
+      "uid": "resolve dynamically for the installed package"
+    },
+    "runner": "app.smallthingz.control.uiqa.cloud.test/dev.aicore.app.phone.qa.ControlPhysicalRunner",
+    "selection": "dev.aicore.app.phone.qa.ControlPhysicalImeSmokeTest#actualEmptySettingsEditorBindsExistingImeOnPhysicalDisplay"
+  },
+  "path_policy": "All new names are proposed, not claimed vacant or staged. Root must inspect exact destination, reuse only matching bytes/mode/owner, and not overwrite another attempt or artifact. q helper and JAR basenames are fixed by the driver.",
+  "pending_admission": "No admission JSON is created. Root must establish authorized/manual_fit_verified/onboarding_complete_verified/empty_editors_verified from actual evidence, then bind fresh boot/focus/selected IME/rotation and <=60s interval to the final fixture hash and fresh attempt.",
+  "pending_generated_paths": {
+    "attempt_directory": "/data/local/tmp/control-qa-active-recovery-20261124/final-e4-physical-ime-v8-rot1-01",
+    "final_fixture": "/data/local/tmp/control-qa-active-recovery-20261124/ime-e4-rot1-fixture-v1.json",
+    "fresh_admission": "/data/local/tmp/control-qa-active-recovery-20261124/ime-e4-rot1-admission-v1.json",
+    "manual_reference": "/data/local/tmp/control-qa-active-recovery-20261124/ime-e4-rot1-manual-reference-v1.json"
+  },
+  "pinned_assets": [
+    {
+      "bytes": 21625,
+      "driver_argument": "Python script operand; not a driver option",
+      "proposed_phone_path": "/data/local/tmp/control-qa-active-recovery-20261124/run-ime-e4-v1.py",
+      "role": "driver",
+      "sha256": "aeb6a21f1f27a828650cff3ca6ae710896c15a6c14d3664d2ce74bf47578e32d",
+      "source_path": "/workspace/control/.tmp/control-final-e4/run-ime-v8.py"
+    },
+    {
+      "bytes": 15302,
+      "driver_argument": "--private-io",
+      "proposed_phone_path": "/data/local/tmp/control-qa-active-recovery-20261124/run-headless-e17-v1.py",
+      "role": "private_io",
+      "sha256": "5fd25c4ffe6f0b26a42eee06065132639a52a410c586434ac6de55787c384fe5",
+      "source_path": "/workspace/control/.tmp/onboarding-e17-runtime/run_headless.py"
+    },
+    {
+      "bytes": 22006,
+      "driver_argument": "--root-wrapper",
+      "proposed_phone_path": "/data/local/tmp/control-qa-active-recovery-20261124/root-wrapper-f233-e4-v1.py",
+      "role": "root_wrapper",
+      "sha256": "e362e55762d065c4876ad6047c232b71106f2d5b0302753508f1abb71c361694",
+      "source_path": "/workspace/control/docs/qa/20261124-control-app/performance/campaign2-binding/root_wrapper.py"
+    },
+    {
+      "bytes": 14932,
+      "driver_argument": "--run-interface",
+      "proposed_phone_path": "/data/local/tmp/control-qa-active-recovery-20261124/run-interface-common-v8-v1.py",
+      "role": "run_interface",
+      "sha256": "f07dfda6c5a4a8818d23d78dd5f72c4a27df266fef8dfcfcdd7451e4aecdadad",
+      "source_path": "/workspace/control/docs/qa/20261124-control-app/performance/campaign2-binding/run_interface.py"
+    },
+    {
+      "bytes": 13533,
+      "driver_argument": "implicit exact basename",
+      "proposed_phone_path": "/data/local/tmp/control-qa-active-recovery-20261124/qa_recovery.py",
+      "role": "public_sample_helper",
+      "sha256": "8cd277547dbeb00ca0ee3eb7c9de4a3c44900c72b1736d2657b2c577819ba7e2",
+      "source_path": "/workspace/control/scripts/qa_recovery.py"
+    },
+    {
+      "bytes": 4368,
+      "driver_argument": "implicit exact basename",
+      "proposed_phone_path": "/data/local/tmp/control-qa-active-recovery-20261124/control-floating-launch-v2.jar",
+      "role": "floating_helper",
+      "sha256": "3a9b37d638a264ad6885de085af092ab3d44b8a0e8ed72ad1729aa64224a98a7",
+      "source_path": "/workspace/control/.tmp/floating-api-review/control-floating-launch-v2.jar"
+    }
+  ],
+  "root_report": {
+    "inactive_update": "actual pass; all sample checks passed",
+    "launch_admission": "root reported fresh IME hidden, recording clear and QA tasks empty; historical launch admission is not IME admission",
+    "normal_home_launch_result": "pending at request",
+    "normal_home_launch_submitted_utc": "2026-11-24T20:29:36Z"
+  },
+  "runtime_hold": "All QA tasks must again be absent before instrumentation. Pre-launch QA-empty does not establish this after normal Home creates a task. Preserve externally adjusted/launcher-origin tasks; no kill or force-stop shortcut.",
+  "schema": "control-e4-ime-rot1-staging-map-v1",
+  "staging_directory": {
+    "path": "/data/local/tmp/control-qa-active-recovery-20261124",
+    "required_mode": "0700",
+    "required_uid": 0
+  },
+  "status": "PROSPECTIVE; manual evidence and fresh runtime admission pending; no CM staging performed by this task"
+}

@@ -1,0 +1,27 @@
+{
+  "admission_status": "not created",
+  "artifacts": [
+    {
+      "bytes": 679,
+      "file": "fixture.example.json",
+      "sha256": "1482679450cc2a13ea41017adfe10a47399a4380a87a72dd207413aecffc3b8a"
+    },
+    {
+      "bytes": 6716,
+      "file": "staging-map.json",
+      "sha256": "790d0fb1ab088a5ce6437e8fb57dd023a812f83ec885e63b4a68c49392f32409"
+    }
+  ],
+  "checks": {
+    "fixture_exact_fields": true,
+    "no_admission_or_manual_approval_values_created": true,
+    "no_phone_action": true,
+    "only_manual_reference_fields_are_null": true,
+    "rectangle_matches_1220x1830": true,
+    "rotation_1_density_464_display_0": true,
+    "six_local_asset_hashes_match_driver_pins": true
+  },
+  "driver_sha256": "aeb6a21f1f27a828650cff3ca6ae710896c15a6c14d3664d2ce74bf47578e32d",
+  "manual_evidence_status": "pending",
+  "scope": "Local staging-map and fixture shape/pin validation only; no broad suite or runtime."
+}
