@@ -1,0 +1,63 @@
+{
+  "schema": 1,
+  "scope": "Read-only retained-file checks; no phone action, app source change, data reset, build or device rerun.",
+  "original_summary_reproduced": {
+    "junit_1": false,
+    "no_failure": false,
+    "cleanup": true,
+    "batch_completed": false,
+    "primary_samples_equal": true,
+    "production_process_samples_equal": true
+  },
+  "junit_outcome": "1 test, 1 failure",
+  "raw_sha256_verified": "9e21377b7910ae2ad897e8fd2037c1f88bd4fb7c530f46a9d7eff92a50a4821e",
+  "raw_bytes_verified": 20142,
+  "terminal_instrumentation_code": -1,
+  "ordered_phase_sequences": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+  ],
+  "runner_owned_display_id": 292,
+  "runner_display_release_reported": true,
+  "all_captured_qa_file_samples_equal": true,
+  "history_metadata_matches_before_and_after_file_hash": true,
+  "history_metadata": {
+    "qa_browser_xml_sha256": "0b2c79490a5e8b52964ae0faa0bbd2f091d95df98a57e3949a45c8a09a79b30c",
+    "history_count": 1,
+    "entry_keys": [
+      [
+        "title",
+        "url"
+      ]
+    ],
+    "known_example_urls": [
+      true
+    ]
+  },
+  "actual_test_source_revision": "ce6206d93a65c3150607fbf825df0044e23b64b8",
+  "executed_empty_history_test_source": {
+    "path": "app/src/androidTest/java/dev/aicore/app/phone/qa/ControlOfflineAppFlowTest.java",
+    "sha256": "60af4c0ed1169025ed8be2bee5927e057d0aacaf70dc64f5c2a09c66e7ee303e",
+    "matches_archived_build_input": true
+  },
+  "sample_interval_ms": 5689,
+  "device_receipt_objects": 7,
+  "qualification": {
+    "offline_attempt": "failed",
+    "classification": "Existing-history fixture violates executed empty-history expectation",
+    "app_rendering_bug": "not_established",
+    "new_existing_history_selections": "no_execution_evidence_in_this_bundle",
+    "floating_ui": "not_established",
+    "performance": "not_established",
+    "primary_isolation": "not_established"
+  }
+}

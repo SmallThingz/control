@@ -12,7 +12,8 @@ the device target. Only the coordinator operates the phone.
 The latest discovery candidate has **passing build/static and inactive-update
 evidence, an unresolved private-v4 normal-resume failure, and a later bounded
 private-v5 normal-resume pass**. Physical-v6's non-UI contract suite also passes;
-floating UI and performance acceptance remain open. Control
+the subsequent private-v5 offline attempt failed its empty-history fixture
+expectation. Floating UI and performance acceptance remain open. Control
 `0948e62` / library `b264272` builds QA, release and physical-test artifacts,
 QA lint and release vital lint with exit 0 and `source_unchanged=true`, completed
 at **15:03:42 UTC**. The discovery fix integrates as `a3aae84`, retaining
@@ -92,6 +93,18 @@ The runner release receipt and later external observation remain separate.
 This is bounded recreation/preferences coverage, not floating UI or performance
 acceptance.
 
+The subsequent [private-v5 offline attempt](qa/20261124-control-app/private-v5-offline-attempt1/README.md)
+**FAILED: one test, one failure**, in 3.387 seconds, at
+`Missing visible semantic TEXT: rc_browser_history_empty`. Read-only fixture
+metadata records one retained public example visit; its browser XML hash
+`0b2c7949…` matches both before/after samples. The executed original test requires
+empty history. This establishes a fixture-state mismatch, **not an app rendering
+bug**; history is preserved, and the failed raw output remains intact. The
+runner reports display 292 released, but the batch did not complete. New explicit
+existing-history selections are being arranged while preserving the original
+empty-history tests; no execution result for those new selections is included.
+This failure and the unresolved private-v4 failure remain separate.
+
 The [physical-floating-v5 bundle](qa/20261124-control-app/physical-floating-v5/README.md)
 records **11 non-UI contract tests passing in 0.089 seconds**, all nine recorded
 checks, zero owned Activities and zero rejected creations. Observer `00136736…`
@@ -116,9 +129,11 @@ Bind one saved reference before the run: **1220 × 1830 / 464 dpi / rotation 3**
 or **1220 × 1952 / 464 dpi / rotation 0**. Require that exact tuple before
 app-window visibility and independently verify unobstructed placement and
 displayed scale; do not select a fallback after admission. The coordinator's
-current visible-launch deferral is due to a focus conflict and no unobstructed
-fit area, **not a blanket phone-idle hold**. Background private-display checks
-can continue. Do not mutate other apps/window settings, substitute fullscreen,
+preceding visible-launch deferral was due to a focus conflict and no unobstructed
+fit area, **not a blanket phone-idle hold**. A subsequent single guarded external
+bounds qualifier has been submitted; its result is pending and supplies no
+launch/fit acceptance here. Background private-display checks are not blocked
+by a blanket idle requirement. Do not mutate other apps/window settings, substitute fullscreen,
 or impose a height from another rotation. The rejected no-restart approach is
 abandoned, with earlier failure evidence retained.
 
