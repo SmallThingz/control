@@ -193,9 +193,9 @@ selection sources are rejected. No combined/modal wildcard selection exists.
 These are source-reviewed fixture contracts; root must freeze their actual library
 revision and build the selected APK before runtime qualification.
 
-`cloudqa_mode=semantic` requires exactly **one whole class per invocation**, chosen
-from this source-reviewed allowlist at Kotlin UI
-`a8f1c7b86e6853b3a7c9abc4ba3adadd04f1fb98`:
+`cloudqa_mode=semantic` requires exactly **one whole class per invocation**.
+These four classes do not require the semantic IME opt-in; they were source-reviewed
+at Kotlin UI `a8f1c7b86e6853b3a7c9abc4ba3adadd04f1fb98`:
 
 | Exact `class` argument | Tests | Reviewed window/input scope |
 | --- | ---: | --- |
@@ -216,17 +216,39 @@ The original four modes and their opt-in requirements remain unchanged.
 The semantic mode rejects absent/wrong modes, method suffixes, whitespace,
 duplicates, comma-separated classes (including two allowed classes), packages,
 wildcards and all unlisted classes. The runner's existing rejection of `package`
-and `testFile` arguments remains in force. No IME opt-in expands this allowlist.
+and `testFile` arguments remains in force. No IME opt-in admits an unlisted class.
 
-The other three reviewed whole classes remain **excluded**, including their
-otherwise local methods, because these methods show an interruptor `Dialog`
-without pre-show IME exclusion:
+The following three classes additionally require
+**`reverb_semantic_exclude_ime=true`** and the updated fixtures at Kotlin UI
+**`f63cbe70df75a6d3b0f185c5f854fc825cc4bf12`**. The harness rejects an absent,
+false or malformed semantic opt-in for these classes, even when either older
+modal opt-in is true. They remain one-class selections, not a combined suite.
 
-| Excluded class (`smallthingz.ui.components.` prefix) | Blocking method |
-| --- | --- |
-| `ReverbBrowserPanelIntegrationTest` | `windowFocusLossCancelsPendingKeysAndDirectActions` |
-| `ReverbBrowserChromeIntegrationTest` | `popupFocusLossCancelsPendingKeysBeforeReadmission` |
-| `ReverbAppChoiceIntegrationTest` | `windowFocusLossRejectsDirectActionsAndRetiresThePendingActivationKey` |
+| Exact `class` argument | Tests | Interruptor path protected before show |
+| --- | ---: | --- |
+| `smallthingz.ui.components.ReverbBrowserPanelIntegrationTest` | 5 | `windowFocusLossCancelsPendingKeysAndDirectActions` |
+| `smallthingz.ui.components.ReverbBrowserChromeIntegrationTest` | 6 | `popupFocusLossCancelsPendingKeysBeforeReadmission` (each loop iteration) |
+| `smallthingz.ui.components.ReverbAppChoiceIntegrationTest` | 8 | `windowFocusLossRejectsDirectActionsAndRetiresThePendingActivationKey` |
+
+For example, the exact runner arguments for BrowserPanel are:
+
+```text
+cloudqa_mode=semantic
+reverb_semantic_exclude_ime=true
+class=smallthingz.ui.components.ReverbBrowserPanelIntegrationTest
+```
+
+In all three fixtures, an absent or literal `false` argument preserves normal
+platform IME behavior when run outside this isolated selection; literal `true`
+opts into exclusion, and other values fail fixture construction. Every interruptor
+Dialog uses the same local prepare/show/assert pattern as the existing modal
+fixtures. Before `show()`, the helper rejects already shown/attached windows,
+sets `ALT_FOCUSABLE_IM` and `STATE_ALWAYS_HIDDEN` while preserving adjustment bits,
+and asserts both values plus clear `NOT_FOCUSABLE`. It checks the policy again
+after show. Each Dialog is retained before the helper runs, so existing `finally`
+cleanup can dismiss it after a failed assertion. Activity launches still target
+only `NativeMenuAccessibilityTestActivity` through the isolated runner. No global
+IME operation, production policy or Activity admission bypass is added.
 
 The current app-choice implementation is `ReverbAppChoicePicker`. Both it and
 `ReverbBrowserChromePopup` construct focusable `PopupWindow`s and set
@@ -239,15 +261,14 @@ returns false; this is an IME eligibility exclusion, not just a resize preferenc
 It does not protect a separate Dialog. The Activity hook cannot protect that Dialog
 either, and no post-show flag repair would close its admission gap.
 
-Proposed library follow-up (not implemented or admitted here): a test-only
-`reverb_semantic_exclude_ime=true` opt-in that prepares and asserts
-`ALT_FOCUSABLE_IM`, clear `NOT_FOCUSABLE`, and `STATE_ALWAYS_HIDDEN` on each of
-those interruptor Dialogs **before** `show()`, with pre-show assertions of each
-popup's focusable/`INPUT_METHOD_NOT_NEEDED` policy. Root must coordinate that
-fixture change, freeze/review the new library revision, and require its opt-in
-before adding any of these three classes. An argument cannot retrofit the
-immutable `a8f1c7b` APK. These 17 admitted test methods are source selections,
-not instrumentation results or runtime isolation acceptance.
+Root must freeze and build the updated fixture revision before selecting these
+three classes. The harness argument cannot retrofit the immutable `a8f1c7b` APK,
+which lacks the Dialog opt-in. Source checks verified all three Dialog paths,
+unchanged Activity launches/test bodies, and existing pre-show popup policy.
+Java host regression cases now cover the additional exact selections and strict
+opt-in; they were prepared but not compiled or executed in this no-build sidecar.
+The 17 original plus 19 newly gated test methods are source selections, not
+instrumentation results or runtime isolation acceptance. No library pin changes.
 
 ## Build handoff and limitations
 

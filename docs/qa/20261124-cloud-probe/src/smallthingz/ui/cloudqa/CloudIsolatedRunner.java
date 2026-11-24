@@ -38,7 +38,8 @@ public final class CloudIsolatedRunner extends AndroidJUnitRunner {
         }
         QaTestSelection.requireAllowed(selection, arguments == null ? null : arguments.getString("cloudqa_mode"),
                 arguments == null ? null : arguments.getString("permission_dialog_exclude_ime"),
-                arguments == null ? null : arguments.getString("reverb_sensitive_modal_exclude_ime"));
+                arguments == null ? null : arguments.getString("reverb_sensitive_modal_exclude_ime"),
+                arguments == null ? null : arguments.getString("reverb_semantic_exclude_ime"));
         super.onCreate(arguments);
     }
 
