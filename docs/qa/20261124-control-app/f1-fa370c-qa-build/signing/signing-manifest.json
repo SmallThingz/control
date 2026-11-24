@@ -1,0 +1,70 @@
+{
+  "sign_qa.py": {
+    "bytes": 4282,
+    "sha256": "afe3eb12993f0b43d8ef57672b17723514f1f394093af1e2d73a0d45d82366ad"
+  },
+  "signing-request.json": {
+    "bytes": 369,
+    "sha256": "f1d4c50389612f20b8bb86058cc41f9d0ac037764fc906a920a8d8814d15f1cc"
+  },
+  "signing-exit.json": {
+    "bytes": 21,
+    "sha256": "81868a6e94ffc0178bf833deb1c9013d9fab4ee95ddb876a5e8ec4f1d26376d2"
+  },
+  "signing.log": {
+    "bytes": 106,
+    "sha256": "756eeffb06752c214ffa1b2196271cba3f9a6d11d053235316354aae620b95d0"
+  },
+  "signing-receipt.json": {
+    "bytes": 737,
+    "sha256": "55f22b30d7991e07dba86a0d05eefaf66ba0ffbe0ff34130bfdb3fc5253fc097"
+  },
+  "signer-verification.txt": {
+    "bytes": 1150,
+    "sha256": "e269f4db4cd69f6e6eb8197b4f7adf71b9665d2a498b8e73935dcc6243594149"
+  },
+  "zipalign-verification.txt": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "app-audit.json": {
+    "bytes": 11714,
+    "sha256": "94c22486f36cb242250b7a352dda3ec2ca4f2728990ccf3219a5c84899dc620a"
+  },
+  "app-audit-exit.json": {
+    "bytes": 21,
+    "sha256": "81868a6e94ffc0178bf833deb1c9013d9fab4ee95ddb876a5e8ec4f1d26376d2"
+  },
+  "app-audit.log": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "manifest.txt": {
+    "bytes": 24079,
+    "sha256": "97f1fcfb8479926470de47b675921f5dc16f4a763479b09cd8124a1ea0a28080"
+  },
+  "badging.txt": {
+    "bytes": 6226,
+    "sha256": "4f1ead571790a692f2d8cc97f55a42ab0eeb71f35dbf8c42fa7f8e6db4829b3a"
+  },
+  "payload-pairing.json": {
+    "bytes": 29131,
+    "sha256": "d59a86328442b1c283ca8e5d7ef8213df7b3873c26a03c13a2d1af846aea0c8a"
+  },
+  "signed-r8-pairing.json": {
+    "bytes": 1976,
+    "sha256": "01d9427897313e922f9e3870a949b6cb60a3f15e3ea70c1d0c6a5a5b8fb5c269"
+  },
+  "raw-transfer-receipt.json": {
+    "bytes": 11458,
+    "sha256": "0d01c5b290c50eb69f530244e6a6f4fb310903db84f757dc2acb915593bf6668"
+  },
+  "audit-tools/release-audit.py": {
+    "bytes": 13416,
+    "sha256": "161155170e7fc4cc59e4d717db70fc03efc1614a7a59c44d2ea675ee990d03ca"
+  },
+  "audit-tools/release_payload.py": {
+    "bytes": 6953,
+    "sha256": "dec7a8ab23eb1e35a5cdacff90f55dcacf329ba700cea79cbc2000cad52bf4d6"
+  }
+}

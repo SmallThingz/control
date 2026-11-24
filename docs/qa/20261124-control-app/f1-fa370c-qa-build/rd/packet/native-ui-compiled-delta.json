@@ -1,0 +1,125 @@
+{
+  "changed_classes": {
+    "smallthingz/ui/components/NativeStandardIconButtonView$ActionVisual$1.class": {
+      "new": {
+        "bytes": 1770,
+        "sha256": "c3de37d7e557dfeb9f2877d6d027b7e73a255c948a99672cec4dad114adcd265"
+      },
+      "old": {
+        "bytes": 1770,
+        "sha256": "a9e98eb739934affb5cc300f220c0896c840b2f1aad51b243e0753ff3f0bdbeb"
+      }
+    },
+    "smallthingz/ui/components/NativeStandardIconButtonView$ActionVisual.class": {
+      "new": {
+        "bytes": 10909,
+        "sha256": "1075cd5d4e742ae366be183f181c5f712d8731adfa232483ec963411c7ec5332"
+      },
+      "old": {
+        "bytes": 10909,
+        "sha256": "7e2ee0a16f1965af33fe63ec7dd4030500a0b119188e98234d9b1bbc9102c9a6"
+      }
+    },
+    "smallthingz/ui/components/NativeStandardIconButtonView.class": {
+      "new": {
+        "bytes": 15274,
+        "sha256": "7b693e68f7ebc616dc474283aaf0d9086889159b36ec0be69f6a2208e4a2782c"
+      },
+      "old": {
+        "bytes": 15196,
+        "sha256": "e9d90ec7ab10b12191ff9ce52724a45186e9cfb481444868bbf0e1ea1eacb507"
+      }
+    }
+  },
+  "changed_outside_family": [],
+  "family": {
+    "smallthingz/ui/components/NativeStandardIconButtonView$ActionVisual$1.class": {
+      "new": {
+        "bytes": 1770,
+        "sha256": "c3de37d7e557dfeb9f2877d6d027b7e73a255c948a99672cec4dad114adcd265"
+      },
+      "old": {
+        "bytes": 1770,
+        "sha256": "a9e98eb739934affb5cc300f220c0896c840b2f1aad51b243e0753ff3f0bdbeb"
+      }
+    },
+    "smallthingz/ui/components/NativeStandardIconButtonView$ActionVisual.class": {
+      "new": {
+        "bytes": 10909,
+        "sha256": "1075cd5d4e742ae366be183f181c5f712d8731adfa232483ec963411c7ec5332"
+      },
+      "old": {
+        "bytes": 10909,
+        "sha256": "7e2ee0a16f1965af33fe63ec7dd4030500a0b119188e98234d9b1bbc9102c9a6"
+      }
+    },
+    "smallthingz/ui/components/NativeStandardIconButtonView$controller$1.class": {
+      "new": {
+        "bytes": 3508,
+        "sha256": "73ac5fc96fb1fd0c537da3ddf23873f9cbd78b423111803463b072a30f7bf9e5"
+      },
+      "old": {
+        "bytes": 3508,
+        "sha256": "73ac5fc96fb1fd0c537da3ddf23873f9cbd78b423111803463b072a30f7bf9e5"
+      }
+    },
+    "smallthingz/ui/components/NativeStandardIconButtonView.class": {
+      "new": {
+        "bytes": 15274,
+        "sha256": "7b693e68f7ebc616dc474283aaf0d9086889159b36ec0be69f6a2208e4a2782c"
+      },
+      "old": {
+        "bytes": 15196,
+        "sha256": "e9d90ec7ab10b12191ff9ce52724a45186e9cfb481444868bbf0e1ea1eacb507"
+      }
+    }
+  },
+  "includes_debug_line_metadata_changes": true,
+  "library_commit": "a0e6cc74e6a5b16e4a4717e614d08aadab02ba88",
+  "library_parent": "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+  "new_class_count": 2004,
+  "new_observer_classes": false,
+  "new_runtime_jar": {
+    "after": [
+      66310,
+      2713984485,
+      10648161,
+      1795561758541035445,
+      1795561758541035445
+    ],
+    "before": [
+      66310,
+      2713984485,
+      10648161,
+      1795561758541035445,
+      1795561758541035445
+    ],
+    "bytes": 10648161,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/f1-icon-density-qa-rd/.tmp/qa-build-f1-icon-density-20261124/runtime-jars/native-ui-release-runtime.jar",
+    "sha256": "63d50e3b9dd686571967df10c4d30556cc08b5e139832690768755d213c7ae73",
+    "unchanged_during_capture": true
+  },
+  "old_class_count": 2004,
+  "old_runtime_jar": {
+    "after": [
+      66310,
+      2973829892,
+      10648083,
+      1795549803974297062,
+      1795549803974297062
+    ],
+    "before": [
+      66310,
+      2973829892,
+      10648083,
+      1795549803974297062,
+      1795549803974297062
+    ],
+    "bytes": 10648083,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/build/native-ui/e17bec64e38a2d4f1758f993dc1199a57b321a1a/intermediates/runtime_library_classes_jar/release/bundleLibRuntimeToJarRelease/classes.jar",
+    "sha256": "16d04846ed578f0a26c1c5fb749f8c55461941579a35b88308640de10f04df03",
+    "unchanged_during_capture": true
+  },
+  "only_one_changed_class_assumed": false,
+  "source_commit": "fa370c215c4c441ea05ada59a601b2ed08c8e484"
+}

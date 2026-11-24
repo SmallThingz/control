@@ -1,0 +1,25 @@
+{
+  "argv": [
+    "./gradlew",
+    "--offline",
+    "--no-daemon",
+    "-Dandroid.builder.sdkDownload=false",
+    "-Pkotlin.compiler.execution.strategy=in-process",
+    "-PrcUiQaInstrumentation=true",
+    "-PrcUiQaRunner=physical",
+    "-PrcOpenAiRuntimeBundle=/mnt/downloads/dev/ai/control/.tmp/control-rd-834ad/build.XBw2BS/openai",
+    "-PrcCloudflareRuntimeBundle=/mnt/downloads/dev/ai/control/.tmp/control-rd-834ad/build.XBw2BS/cloudflare",
+    ":app:generateUiQaLintReportModel",
+    ":app:generateUiQaAndroidTestLintModel",
+    ":app:compileUiQaAndroidTestJavaWithJavac",
+    ":app:assembleUiQa"
+  ],
+  "cwd": "/mnt/downloads/dev/ai/control/.worktree/f1-icon-density-qa-rd",
+  "exit_code": 0,
+  "finished": "2026-11-24T23:08:16.013278+00:00",
+  "library_commit": "a0e6cc74e6a5b16e4a4717e614d08aadab02ba88",
+  "log": "/mnt/downloads/dev/ai/control/.worktree/f1-icon-density-qa-rd/.tmp/qa-build-f1-icon-density-20261124/logs/qa.log",
+  "log_sha256": "645f2f145580b289237ea5792546bc3b93197784092d65cd7d535bbc04f4575c",
+  "source_commit": "fa370c215c4c441ea05ada59a601b2ed08c8e484",
+  "started": "2026-11-24T23:00:27.531574+00:00"
+}

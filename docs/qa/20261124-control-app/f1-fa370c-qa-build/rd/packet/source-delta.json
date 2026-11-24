@@ -1,0 +1,20 @@
+{
+  "changed_library_paths": {
+    "src/main/kotlin/smallthingz/ui/components/NativeStandardIconButtonView.kt": {
+      "new": "6af5ddc43a350be93053a5ecdc5409f95771f9b33f154029aced417f7ac3b8b7",
+      "old": "99db018306a4197fa443392bf6154883c54c9688acfc085a80a4fb8c1a43eee0"
+    },
+    "src/testIconBindHost/kotlin/StandardIconBindFixture.kt": {
+      "new": "f0289726efecf0948fc635b934333c1cada86e3b6bc1101412debb70916fcca7",
+      "old": null
+    }
+  },
+  "control_changed": [
+    "third_party/native-ui/source.json"
+  ],
+  "library_commit": "a0e6cc74e6a5b16e4a4717e614d08aadab02ba88",
+  "library_parent": "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+  "parent_commit": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9",
+  "removed_library_paths": [],
+  "source_commit": "fa370c215c4c441ea05ada59a601b2ed08c8e484"
+}
