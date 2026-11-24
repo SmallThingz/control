@@ -75,5 +75,118 @@
         "unlinked_entries": 18
       }
     }
+  },
+  "later_reports": {
+    "posix-calibrated.json.gz": {
+      "backend": "posix",
+      "raw_bytes": 653772,
+      "raw_sha256": "b547f82666349d15e7e0f13065ca3ac34c2c3976d3f3c0b9bdbd4de86dae5b1b",
+      "gzip_bytes": 36248,
+      "gzip_sha256": "91cc66a7800d16d422aafb5e7a2ededa3fddef77b1475b5e956531517158d725",
+      "harness_revision": "90e9a84",
+      "harness_sha256": "f33765af1222f0d3bc39ac88c26f596eff651b30b5bbeb368364c4150c36945d",
+      "counts": {
+        "fail": 0,
+        "pass": 530,
+        "skip": 0
+      },
+      "result": {
+        "exit_code": 0,
+        "functional_outcome": "checks_passed",
+        "performance_verdict": "not_assessed"
+      },
+      "cleanup": {
+        "errors": [],
+        "status": "ok",
+        "unlinked_entries": 20
+      },
+      "permission_probes": [
+        {
+          "chmod_error": null,
+          "observed": {
+            "gid": 0,
+            "mode": 416,
+            "uid": 0
+          },
+          "requested_mode": 416,
+          "requested_mode_applied": true,
+          "role": "baseline",
+          "separate_probe_file": true
+        },
+        {
+          "chmod_error": null,
+          "observed": {
+            "gid": 0,
+            "mode": 416,
+            "uid": 0
+          },
+          "requested_mode": 416,
+          "requested_mode_applied": true,
+          "role": "candidate",
+          "separate_probe_file": true
+        }
+      ]
+    },
+    "downloads-calibrated.json.gz": {
+      "backend": "downloads",
+      "raw_bytes": 647031,
+      "raw_sha256": "99b0ad6e86ca0b44d448974243803a3bd3d20731521f567b7836d59374d199b1",
+      "gzip_bytes": 35925,
+      "gzip_sha256": "7359d9a8ac856fb100655f58ba29176bbabfe8a7531c3ce8606320f9fc7002ec",
+      "harness_revision": "90e9a84",
+      "harness_sha256": "f33765af1222f0d3bc39ac88c26f596eff651b30b5bbeb368364c4150c36945d",
+      "counts": {
+        "fail": 0,
+        "pass": 524,
+        "skip": 6
+      },
+      "result": {
+        "exit_code": 2,
+        "functional_outcome": "incomplete",
+        "performance_verdict": "not_assessed"
+      },
+      "cleanup": {
+        "errors": [],
+        "status": "ok",
+        "unlinked_entries": 18
+      },
+      "permission_probes": [
+        {
+          "chmod_error": null,
+          "observed": {
+            "gid": 1023,
+            "mode": 432,
+            "uid": 10292
+          },
+          "requested_mode": 416,
+          "requested_mode_applied": false,
+          "role": "baseline",
+          "separate_probe_file": true
+        },
+        {
+          "chmod_error": null,
+          "observed": {
+            "gid": 1023,
+            "mode": 432,
+            "uid": 10292
+          },
+          "requested_mode": 416,
+          "requested_mode_applied": false,
+          "role": "candidate",
+          "separate_probe_file": true
+        }
+      ]
+    }
+  },
+  "diagnostic": {
+    "file": "chmod-diagnostic.json.gz",
+    "raw_sha256": "465bcbb46ce6fd43e8483a14d00150c52e7decd51355e799367e47ebd512fb84",
+    "gzip_sha256": "f50ba237b2612d4243abde94d2c1fc5544cbda390ca6982cd328ce46e8687f7c",
+    "scope": "separate post-chmod metadata witness; not a benchmark"
+  },
+  "final_cleanup": {
+    "owned_files_removed": 13,
+    "owned_empty_parents_removed": 2,
+    "status": "ok"
   }
 }
