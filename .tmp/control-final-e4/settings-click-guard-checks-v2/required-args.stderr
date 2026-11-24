@@ -1,0 +1,4 @@
+usage: settings-click-guard.py [-h] --private-io PRIVATE_IO --admission
+                               ADMISSION --admission-sha256 ADMISSION_SHA256
+                               --attempt-dir ATTEMPT_DIR
+settings-click-guard.py: error: the following arguments are required: --private-io, --admission, --admission-sha256, --attempt-dir

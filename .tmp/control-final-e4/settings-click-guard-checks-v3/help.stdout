@@ -1,0 +1,16 @@
+usage: settings-click-guard.py [-h] --private-io PRIVATE_IO --admission
+                               ADMISSION --admission-sha256 ADMISSION_SHA256
+                               --attempt-dir ATTEMPT_DIR
+
+Root-only, one-shot normal Settings gear tap; never reveals/restores a window.
+Only the same already-visible, focused Home window may pass. Unsupported dump
+formats, any changed identity/geometry/flags/overlap or any QA-crop RGB pixel
+change HOLD. No polling, refocus, permission/security change, intent, retry,
+process signal or overall timeout. Root must review the after image manually.
+
+options:
+  -h, --help            show this help message and exit
+  --private-io PRIVATE_IO
+  --admission ADMISSION
+  --admission-sha256 ADMISSION_SHA256
+  --attempt-dir ATTEMPT_DIR

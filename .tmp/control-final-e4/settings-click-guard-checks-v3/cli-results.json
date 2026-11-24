@@ -1,0 +1,19 @@
+[
+  {
+    "argv": [
+      "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+      "-B",
+      ".tmp/control-final-e4/settings-click-guard.py",
+      "--help"
+    ],
+    "exit_code": 0
+  },
+  {
+    "argv": [
+      "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+      "-B",
+      ".tmp/control-final-e4/settings-click-guard.py"
+    ],
+    "exit_code": 2
+  }
+]
