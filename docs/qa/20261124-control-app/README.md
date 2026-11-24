@@ -18,10 +18,19 @@ run; this harness contains no performance benchmark.
 | Initial smoke | mode `smoke`, class `dev.aicore.app.phone.qa.ControlAdmissionSmokeTest` |
 | Normal batch | mode `normal`, class `dev.aicore.app.phone.qa.ControlNormalAppFlowTest` |
 | Explicit post-onboarding pending checks | mode `normal-resume`, class `dev.aicore.app.phone.qa.ControlNormalAppResumeTest` |
+| Offline, empty history | mode `offline`, class `dev.aicore.app.phone.qa.ControlOfflineAppFlowTest` |
+| Network, empty history | mode `network`, class `dev.aicore.app.phone.qa.ControlBrowserNetworkFlowTest` |
+| Offline, one existing known public visit | mode `offline-existing-history`, class `dev.aicore.app.phone.qa.ControlOfflineExistingHistoryFlowTest` |
+| Network, one existing known public visit | mode `network-existing-history`, class `dev.aicore.app.phone.qa.ControlBrowserNetworkExistingHistoryFlowTest` |
 
 Each invocation accepts exactly one whole class and exactly the eight arguments
 shown below. No method subset, package/test-file selector, filter, shard, debug
 wait, or caller-supplied allowlist is admitted. Test analytics must be disabled.
+
+The [existing-history selections](EXISTING_HISTORY_FIXTURES.md) preserve the known
+public QA visit without changing the original empty-history tests. They require
+their own exact fixture evidence; neither selection automatically accepts an
+empty or arbitrary history, clears data, or opens the History popup.
 
 `normal-resume` requires completed onboarding, empty loaded ChatGPT fields,
 Apply disabled and the request preference false. It runs the pending recreation

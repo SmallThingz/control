@@ -352,6 +352,64 @@ final class ControlUiDriver implements AutoCloseable {
         await("enabled saved public visit", () -> nodeHasEnabled(visit, true));
     }
 
+    /** Exact rendered one-visit fixture. Root separately binds the stored count/known URL hash.
+     * Keep the observed title/description only in memory; never print it or open the visit.
+     */
+    String existingExampleHistory() {
+        expectText("rc_browser_new_tab");
+        View heading = find("rc_browser_recent_visits", Kind.TEXT);
+        String description = main(() -> {
+            requiredActivity();
+            require(heading.isAccessibilityHeading() && heading.getParent() instanceof ViewGroup,
+                    "Existing-history fixture lacks its Recent visits section");
+            View column = (View) heading.getParent();
+            String newTab = label("rc_browser_new_tab");
+            String allHistory = label("rc_browser_all_history");
+            String visit = null;
+            int actions = 0, historyActions = 0, newTabHeadings = 0;
+            // Count all shown rows, including those below the viewport. Ignoring offscreen
+            // actions could incorrectly accept a fixture with extra saved visits.
+            for (View view : views(column)) {
+                if (!view.isShown()) continue;
+                AccessibilityNodeInfo node = view.createAccessibilityNodeInfo();
+                if (node == null) continue;
+                try {
+                    if (node.isHeading() && (newTab.contentEquals(node.getText() == null ? "" : node.getText()) ||
+                            newTab.contentEquals(node.getContentDescription() == null ? "" : node.getContentDescription())))
+                        newTabHeadings++;
+                    if (!node.isClickable() && !view.isClickable()) continue;
+                    require(view.isAttachedToWindow() && node.isEnabled() &&
+                                    node.getActionList().contains(AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK),
+                            "Existing-history action is not admitted");
+                    CharSequence name = node.getContentDescription();
+                    require(name != null, "Existing-history action has no semantic description");
+                    actions++;
+                    if (allHistory.contentEquals(name)) historyActions++;
+                    else {
+                        require(visit == null, "Existing-history fixture has extra visit actions");
+                        visit = name.toString();
+                    }
+                } finally { node.recycle(); }
+            }
+            require(newTabHeadings == 1, "Existing-history fixture is not the browser start page");
+            require(actions == 2 && historyActions == 1 && visit != null,
+                    "Existing-history fixture requires exactly one visit and All history");
+            String origin = "https://example.com";
+            String suffix = ", " + origin;
+            require(visit.equals(origin) || (visit.endsWith(suffix) && visit.length() > suffix.length()),
+                    "Existing-history fixture is not the known example.com origin");
+            return visit;
+        });
+        View visit = findNamed("existing public visit", Kind.ACTION, description);
+        await("enabled existing public visit", () -> nodeHasEnabled(visit, true));
+        return description;
+    }
+
+    void expectExistingExampleHistory(String expectedDescription) {
+        require(expectedDescription.equals(existingExampleHistory()),
+                "Existing public visit changed during the browser flow");
+    }
+
     /** Observe actual local discovery. Never enable a provider or contact its service. */
     boolean expectIntegrationDiscovery() {
         View heading = find("rc_settings_integrations", Kind.TEXT);
