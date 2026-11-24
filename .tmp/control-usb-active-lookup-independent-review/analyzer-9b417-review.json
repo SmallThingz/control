@@ -1,0 +1,87 @@
+{
+  "schema": "control-usb-lookup-analyzer-independent-review-v1",
+  "reviewer": "Planck",
+  "verdict": "CLEAR_EXACT_ANALYZER_PROFILE_DELTA_AND_RETAINED_CONTROLS",
+  "blockers": [],
+  "files": [
+    {
+      "path": "/workspace/control/docs/qa/20261124-control-app/performance/floating_profiles.py",
+      "sha256": "9b41716d86893618a5143fdfaa6993c765a66dcbb267b4556ff39b47d96e4e9d",
+      "bytes": 2781
+    },
+    {
+      "path": "/workspace/control/docs/qa/20261124-control-app/performance/usb-v4-lookup-observer-profile.json",
+      "sha256": "9777227e47da035701cab6d056b33a9cf9e2400aa5358f16f98c1b10d8ec5a9d",
+      "bytes": 762
+    },
+    {
+      "path": "/workspace/control/docs/qa/20261124-control-app/performance/test_usb_lookup_profile.py",
+      "sha256": "85cafd78e07be6a6403519519ebee61e1819ee1558a9be15e020df2b6e04c192",
+      "bytes": 6517
+    },
+    {
+      "path": "/workspace/control/docs/qa/20261124-control-app/performance/usb-v4-observer-profile.json",
+      "sha256": "20da871436c9941e5e9d7678c68aa65d065b48481b13908dd6f1e729d9f32f61",
+      "bytes": 762
+    },
+    {
+      "path": "/workspace/control/docs/qa/20261124-control-app/performance/test_usb_v4_profile.py",
+      "sha256": "48e3a11da46aec65344b36bb4853700611033679975a6b4891716a512eaa9bc2",
+      "bytes": 11619
+    },
+    {
+      "path": "/workspace/control/.tmp/control-usb-physical/lookup-analyzer-tests-01.result.json",
+      "sha256": "9d40adf91feb236d5fbd6525bd2a4da6d18758542c40498f4925ef7d250457b6",
+      "bytes": 657
+    },
+    {
+      "path": "/workspace/control/.tmp/control-usb-physical/lookup-analyzer-tests-01.stderr",
+      "sha256": "0f9c5cd9a1d21b3e9f26a0f0cbc059ea90fcef6de870fc6b5192c7b8540260cd",
+      "bytes": 1496
+    },
+    {
+      "path": "/workspace/control/.tmp/control-usb-physical/lookup-analyzer-tests-01.stdout",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    }
+  ],
+  "unchanged_metrics_and_order": [
+    {
+      "path": "/workspace/control/docs/qa/20261124-control-app/performance/analyze_recordings.py",
+      "sha256": "8b5d1b5526003b27f0ce197f54ac78dd7bc4227ffaed122af11f99b4b001218f",
+      "bytes": 59815
+    },
+    {
+      "path": "/workspace/control/docs/qa/20261124-control-app/performance/analyze_metric_eligibility.py",
+      "sha256": "26d92e389d2fc5d43da85e0e84183d2a9d76f8678d158027ea0355ac43df32be",
+      "bytes": 19342
+    },
+    {
+      "path": "/workspace/control/docs/qa/20261124-control-app/performance/analyze.py",
+      "sha256": "9d798ee95e3f42ba11f73a49899861149af24fa085a4fac55dacb649ffa995ae",
+      "bytes": 34834
+    },
+    {
+      "path": "/workspace/control/docs/qa/20261124-control-app/performance/check_floating_runner.py",
+      "sha256": "a5dc7a8632a701a75c715e9d7086b9ec2e27a5da4847f3e986afb21a461df282",
+      "bytes": 6526
+    },
+    {
+      "path": "/workspace/control/docs/qa/20261124-control-app/performance/usb_campaign_order.py",
+      "sha256": "7b4be89b1cbd2c4d142b5b00e1e227b978290f43e0e431d2448685113f865f8f",
+      "bytes": 629
+    }
+  ],
+  "checks": [
+    "Diff independently compared to exact predecessor85943; old PROFILES/USB_V4/USB_OBSERVER_PROFILE assignments AST-identical. Adds only literal exact9b/adff profile and canonical old-or-new equality followed by selected-profile receipt identity.",
+    "New JSON profile977722 equals literal declaration and actual signed/proof receipts: 9b/adff, targetf233/e4/e17, audit3a8, proofab0. Old profile20da is byte-unchanged. No widened geometry or unknown observer fallback.",
+    "Five metric/eligibility/floating/order modules listed above byte-equal to tracked predecessor HEAD at review; gates/order unchanged.",
+    "Eight retained focused controls PASS/0.957s/exit0; source before/after and log hashes independently checked. Reviewed tests and actual retained fixture integration: both profiles, old/new cross-pair rejection, mixed proof/audit/source, malformed tuple, final/phase identities, mixed campaign observer, recorder loss/duplicate/deadline/cycles/snapshot failures and insufficient single-attempt verdict."
+  ],
+  "limits": [
+    "No suite rerun, actual capture reanalysis, device, builds or proof replay. Controls are synthetic and do not establish runtime/performance acceptance.",
+    "Profile binds accepted receipt identity rather than recomputing the ABI proof. Five hidden SDK methods and baseline configuration gap remain.",
+    "Historic failures and a78 profiles/results remain preserved; no campaign authorization or slot consumption."
+  ],
+  "device_actions": false
+}
