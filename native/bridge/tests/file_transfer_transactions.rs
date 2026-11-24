@@ -6,9 +6,12 @@ use std::{
     fs,
     io::{self, Read, Write},
     net::{Ipv4Addr, TcpListener, TcpStream},
-    os::unix::fs::PermissionsExt,
+    os::unix::{
+        fs::{MetadataExt, PermissionsExt, symlink},
+        process::ExitStatusExt,
+    },
     path::{Path, PathBuf},
-    process::{Command, Stdio},
+    process::{Child, Command, Output, Stdio},
     thread,
     time::{Duration, Instant},
 };
@@ -17,6 +20,43 @@ const TIMEOUT: Duration = Duration::from_secs(4);
 const CHUNK: usize = 32 * 1024;
 const ORIGINAL: &[u8] = b"original binary \x00\xff";
 const REPLACEMENT: &[u8] = b"replacement binary \x00\xfe";
+
+struct HelperChild(Option<Child>);
+
+impl std::ops::Deref for HelperChild {
+    type Target = Child;
+    fn deref(&self) -> &Child {
+        self.0.as_ref().unwrap()
+    }
+}
+
+impl std::ops::DerefMut for HelperChild {
+    fn deref_mut(&mut self) -> &mut Child {
+        self.0.as_mut().unwrap()
+    }
+}
+
+impl HelperChild {
+    fn wait_with_output(mut self) -> io::Result<Output> {
+        let deadline = Instant::now() + TIMEOUT;
+        while self.try_wait()?.is_none() {
+            assert!(Instant::now() < deadline, "helper did not terminate");
+            thread::sleep(Duration::from_millis(10));
+        }
+        self.0.take().unwrap().wait_with_output()
+    }
+}
+
+impl Drop for HelperChild {
+    fn drop(&mut self) {
+        // An assertion/timeout must not leave a helper holding the directory
+        // lock, an anonymous inode or its transport socket after this test.
+        if let Some(child) = &mut self.0 {
+            let _ = child.kill();
+            let _ = child.wait();
+        }
+    }
+}
 
 struct Sandbox(PathBuf);
 
@@ -30,21 +70,27 @@ impl Sandbox {
         Self(path.canonicalize().unwrap())
     }
 
-    fn wait_for_stage(&self) {
+    fn wait_for_anonymous_stage(&self, child: &mut HelperChild, minimum_length: u64) {
         let deadline = Instant::now() + TIMEOUT;
         loop {
-            if fs::read_dir(&self.0).unwrap().any(|entry| {
-                entry
-                    .unwrap()
-                    .file_name()
-                    .to_string_lossy()
-                    .starts_with(".rc-file-")
+            let descriptors = fs::read_dir(format!("/proc/{}/fd", child.id())).unwrap();
+            if descriptors.filter_map(Result::ok).any(|entry| {
+                fs::metadata(entry.path()).is_ok_and(|metadata| {
+                    metadata.is_file()
+                        && metadata.nlink() == 0
+                        && metadata.len() >= minimum_length
+                        && metadata.blocks() > 0
+                })
             }) {
                 return;
             }
             assert!(
+                child.try_wait().unwrap().is_none(),
+                "helper exited before staging data"
+            );
+            assert!(
                 Instant::now() < deadline,
-                "helper never created a staging file"
+                "helper never wrote the anonymous staging file"
             );
             thread::sleep(Duration::from_millis(10));
         }
@@ -76,6 +122,23 @@ fn transfer<T>(
     deadline: u64,
     exchange: impl FnOnce(&mut TcpStream) -> T,
 ) -> (Value, T) {
+    let (child, mut stream) = start_transfer(kind, path, expected, deadline);
+    let exchange_result = exchange(&mut stream);
+    drop(stream);
+    let output = child.wait_with_output().unwrap();
+    assert!(output.status.success());
+    let report: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(report["uid"], unsafe { libc::geteuid() });
+    assert_eq!(report["op"], kind);
+    (report, exchange_result)
+}
+
+fn start_transfer(
+    kind: &str,
+    path: &Path,
+    expected: Option<&str>,
+    deadline: u64,
+) -> (HelperChild, TcpStream) {
     let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
     listener.set_nonblocking(true).unwrap();
     let key = "1".repeat(64);
@@ -88,11 +151,13 @@ fn transfer<T>(
     if let Some(expected) = expected {
         file["expected_sha256"] = json!(expected);
     }
-    let mut child = Command::new(env!("CARGO_BIN_EXE_phone-files"))
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .spawn()
-        .unwrap();
+    let mut child = HelperChild(Some(
+        Command::new(env!("CARGO_BIN_EXE_phone-files"))
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .spawn()
+            .unwrap(),
+    ));
     serde_json::to_writer(
         child.stdin.take().unwrap(),
         &json!({"uid": uid, "deadline": deadline, "file": file}),
@@ -124,14 +189,7 @@ fn transfer<T>(
     stream.read_exact(&mut supplied).unwrap();
     assert_eq!(supplied.as_slice(), key.as_bytes());
     stream.write_all(&[1]).unwrap();
-    let exchange_result = exchange(&mut stream);
-    drop(stream);
-    let output = child.wait_with_output().unwrap();
-    assert!(output.status.success());
-    let report: Value = serde_json::from_slice(&output.stdout).unwrap();
-    assert_eq!(report["uid"], uid);
-    assert_eq!(report["op"], kind);
-    (report, exchange_result)
+    (child, stream)
 }
 
 fn send_frame(stream: &mut TcpStream, data: &[u8], digest: &[u8]) {
@@ -176,7 +234,6 @@ fn interrupted_corrupt_or_unapproved_upload_preserves_the_destination() {
     fs::write(&path, ORIGINAL).unwrap();
     let expected = format!("{:x}", Sha256::digest(ORIGINAL));
     let interrupted = upload(&path, &expected, |stream| {
-        sandbox.wait_for_stage();
         stream.write_all(&32u32.to_be_bytes()).unwrap();
         stream.write_all(b"truncated").unwrap();
     });
@@ -238,12 +295,13 @@ fn upload_keeps_a_destination_an_independent_writer_changed_during_transfer() {
             "missing".to_owned()
         };
         let result = upload(&path, &expected, |stream| {
-            sandbox.wait_for_stage();
+            // Approval is requested only after staging the full payload. Change
+            // the destination then, so this exercises final revalidation.
+            send_frame(stream, REPLACEMENT, &digest);
+            await_commit_request(stream).unwrap();
             let competing = sandbox.0.join("competing.bin");
             fs::write(&competing, b"independent writer").unwrap();
             fs::rename(competing, &path).unwrap();
-            send_frame(stream, REPLACEMENT, &digest);
-            await_commit_request(stream).unwrap();
             stream.write_all(&[1]).unwrap();
         });
         assert_eq!(result["error"], "changed");
@@ -275,6 +333,80 @@ fn final_approval_after_deadline_preserves_original() {
     assert_eq!(result["error"], "expired", "helper report: {result}");
     assert_eq!(fs::read(&path).unwrap(), ORIGINAL);
     sandbox.assert_only("destination.bin");
+}
+
+#[test]
+fn killed_incomplete_uploads_leave_no_named_staging_files_or_destination_changes() {
+    let sandbox = Sandbox::new();
+    let path = sandbox.0.join("destination.bin");
+    fs::write(&path, ORIGINAL).unwrap();
+    let expected = format!("{:x}", Sha256::digest(ORIGINAL));
+    let chunk = [0x5a; CHUNK];
+    // Exercise repeated interrupted 100 MiB-cap transfers, including one that
+    // has allocated nearly the entire allowed payload. /proc observes an
+    // actual open, unlinked, allocated inode before SIGKILL (not just a sender
+    // buffer). Once the child is reaped no descriptor or name retains it.
+    for bytes in [96, 8, 8, 8].map(|mib| mib * 1024 * 1024) {
+        let (mut child, mut stream) = start_transfer("upload", &path, Some(&expected), u64::MAX);
+        for _ in 0..bytes / CHUNK {
+            send_chunk(&mut stream, &chunk);
+        }
+        sandbox.wait_for_anonymous_stage(&mut child, bytes as u64);
+        sandbox.assert_only("destination.bin");
+        child.kill().unwrap();
+        let output = child.wait_with_output().unwrap();
+        assert_eq!(output.status.signal(), Some(libc::SIGKILL));
+        assert!(
+            output.stdout.is_empty(),
+            "a killed transfer must not claim success"
+        );
+        drop(stream);
+        sandbox.assert_only("destination.bin");
+        assert_eq!(fs::read(&path).unwrap(), ORIGINAL);
+    }
+}
+
+#[test]
+fn killed_upload_awaiting_approval_leaves_no_named_stage() {
+    let sandbox = Sandbox::new();
+    let path = sandbox.0.join("destination.bin");
+    let (mut child, mut stream) = start_transfer("upload", &path, Some("missing"), u64::MAX);
+    send_frame(&mut stream, REPLACEMENT, &Sha256::digest(REPLACEMENT));
+    await_commit_request(&mut stream).unwrap();
+    sandbox.wait_for_anonymous_stage(&mut child, REPLACEMENT.len() as u64);
+    assert_eq!(fs::read_dir(&sandbox.0).unwrap().count(), 0);
+    child.kill().unwrap();
+    assert_eq!(child.wait().unwrap().signal(), Some(libc::SIGKILL));
+    assert_eq!(fs::read_dir(&sandbox.0).unwrap().count(), 0);
+}
+
+#[test]
+fn upload_cannot_replace_a_symlink_introduced_before_approval() {
+    for initially_present in [false, true] {
+        let sandbox = Sandbox::new();
+        let path = sandbox.0.join("destination.bin");
+        let target = sandbox.0.join("untouched.bin");
+        fs::write(&target, b"unrelated").unwrap();
+        let expected = if initially_present {
+            fs::write(&path, ORIGINAL).unwrap();
+            format!("{:x}", Sha256::digest(ORIGINAL))
+        } else {
+            "missing".to_owned()
+        };
+        let result = upload(&path, &expected, |stream| {
+            send_frame(stream, REPLACEMENT, &Sha256::digest(REPLACEMENT));
+            await_commit_request(stream).unwrap();
+            if initially_present {
+                fs::remove_file(&path).unwrap();
+            }
+            symlink(&target, &path).unwrap();
+            stream.write_all(&[1]).unwrap();
+        });
+        assert_eq!(result["error"], "changed");
+        assert!(fs::symlink_metadata(&path).unwrap().is_symlink());
+        assert_eq!(fs::read(&target).unwrap(), b"unrelated");
+        assert_eq!(fs::read_dir(&sandbox.0).unwrap().count(), 2);
+    }
 }
 
 #[test]

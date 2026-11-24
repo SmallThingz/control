@@ -468,13 +468,98 @@ fn set_errno_zero() {
     }
 }
 
-struct StagedFile<'a> {
-    directory: RawFd,
-    name: &'a CStr,
+/// No directory entry exists while bytes are received or approval is pending.
+/// The kernel reclaims an incomplete upload even if the helper receives SIGKILL.
+struct StagedFile {
+    file: File,
 }
-impl Drop for StagedFile<'_> {
+
+impl StagedFile {
+    fn create(directory: &File) -> Result<Self, FileError> {
+        // Do not fall back to a named file: a killed helper cannot run Drop, and
+        // scanning a user directory for our filename prefix cannot prove ownership.
+        let file = open_at(
+            directory.as_raw_fd(),
+            c".",
+            libc::O_TMPFILE | libc::O_WRONLY,
+            0o600,
+        )
+        .map_err(staging_error)?;
+        Ok(Self { file })
+    }
+
+    fn link(&self, directory: RawFd, name: &CStr) -> io::Result<()> {
+        // AT_EMPTY_PATH works without procfs for callers with the required
+        // capability. Ordinary application UIDs use their own procfs fd link.
+        if unsafe {
+            libc::linkat(
+                self.file.as_raw_fd(),
+                c"".as_ptr(),
+                directory,
+                name.as_ptr(),
+                libc::AT_EMPTY_PATH,
+            )
+        } == 0
+        {
+            return Ok(());
+        }
+        let error = io::Error::last_os_error();
+        if !matches!(error.raw_os_error(), Some(libc::EPERM | libc::ENOENT)) {
+            return Err(error);
+        }
+        let fd_path = CString::new(format!("/proc/self/fd/{}", self.file.as_raw_fd())).unwrap();
+        if unsafe {
+            libc::linkat(
+                libc::AT_FDCWD,
+                fd_path.as_ptr(),
+                directory,
+                name.as_ptr(),
+                libc::AT_SYMLINK_FOLLOW,
+            )
+        } != 0
+        {
+            return Err(io::Error::last_os_error());
+        }
+        Ok(())
+    }
+}
+
+fn staging_error(error: io::Error) -> FileError {
+    match error.raw_os_error() {
+        Some(libc::EOPNOTSUPP | libc::EINVAL | libc::EISDIR | libc::ENOSYS) => {
+            FileError::StagingUnsupported
+        }
+        _ => error.into(),
+    }
+}
+
+/// Replacement needs a named source for renameat. Materialize it only after
+/// approval, with all content and metadata already synchronized. SIGKILL in the
+/// small link-to-rename interval can still leave this *complete* file; never
+/// automatically delete similarly named user files during a later request.
+struct LinkedStage<'a> {
+    directory: RawFd,
+    name: CString,
+    file: &'a File,
+    armed: bool,
+}
+
+impl Drop for LinkedStage<'_> {
     fn drop(&mut self) {
-        unsafe { libc::unlinkat(self.directory, self.name.as_ptr(), 0) };
+        if !self.armed {
+            return;
+        }
+        // Clean only this operation's link, never a replacement at its old name.
+        let owned = self.file.metadata().ok().zip(
+            open_at(self.directory, &self.name, libc::O_PATH, 0)
+                .and_then(|file| file.metadata())
+                .ok(),
+        );
+        if owned.is_some_and(|(stage, current)| {
+            stage.dev() == current.dev() && stage.ino() == current.ino()
+        }) {
+            unsafe { libc::unlinkat(self.directory, self.name.as_ptr(), 0) };
+        }
     }
 }
 
@@ -530,38 +615,43 @@ fn mutate(
         return Ok(digest);
     }
     check_deadline(deadline)?;
-    let random = getrandom::u64().map_err(|_| FileError::Io)?;
-    let stage_name = CString::new(format!(".rc-file-{random:016x}")).unwrap();
-    let mut stage = open_at(
-        dir,
-        &stage_name,
-        libc::O_WRONLY | libc::O_CREAT | libc::O_EXCL,
-        0o600,
-    )?;
-    let staged = StagedFile {
-        directory: dir,
-        name: &stage_name,
-    };
-    stage.write_all(edited.as_bytes())?;
+    let mut staged = StagedFile::create(&parent)?;
+    staged.file.write_all(edited.as_bytes())?;
     if let (Some(metadata), Some(source)) = (&before, &source) {
-        preserve_metadata(source, metadata, &stage)?;
+        preserve_metadata(source, metadata, &staged.file)?;
     }
-    stage.sync_all()?;
+    staged.file.sync_all()?;
     if let Some(before) = before {
-        commit_replacement(dir, staged, &name, &before, deadline)?;
+        commit_replacement(&parent, staged, &name, &before, deadline)?;
     } else {
-        commit_missing(dir, staged, &name, deadline)?;
+        commit_missing(&parent, staged, &name, deadline)?;
     }
     Ok(digest)
 }
 
 fn commit_replacement(
-    dir: RawFd,
-    staged: StagedFile<'_>,
+    directory: &File,
+    staged: StagedFile,
     name: &CStr,
     before: &Metadata,
     deadline: u64,
 ) -> Result<(), FileError> {
+    let dir = directory.as_raw_fd();
+    let stage_name = CString::new(format!(
+        ".rc-file-{:016x}",
+        getrandom::u64().map_err(|_| FileError::Io)?
+    ))
+    .unwrap();
+    staged.link(dir, &stage_name)?;
+    let mut linked = LinkedStage {
+        directory: dir,
+        name: stage_name,
+        file: &staged.file,
+        armed: true,
+    };
+    // This is an optimistic guard, not compare-by-hash-and-swap. The directory
+    // lock serializes cooperating helpers; unrelated writers can still race
+    // after this metadata check. Preserve the existing replacement semantics.
     let current = open_at(dir, name, libc::O_RDONLY, 0)
         .map_err(|_| FileError::Changed)?
         .metadata()?;
@@ -569,41 +659,39 @@ fn commit_replacement(
         return Err(FileError::Changed);
     }
     check_deadline(deadline)?;
-    if unsafe { libc::renameat(dir, staged.name.as_ptr(), dir, name.as_ptr()) } != 0 {
+    if unsafe { libc::renameat(dir, linked.name.as_ptr(), dir, name.as_ptr()) } != 0 {
         return Err(io::Error::last_os_error().into());
     }
     // The staging name is gone. Avoid unlinking a future, unrelated entry at that name.
-    std::mem::forget(staged);
-    Ok(())
+    linked.armed = false;
+    sync_committed_directory(directory)
 }
 
 fn commit_missing(
-    dir: RawFd,
-    staged: StagedFile<'_>,
+    directory: &File,
+    staged: StagedFile,
     name: &CStr,
     deadline: u64,
 ) -> Result<(), FileError> {
     check_deadline(deadline)?;
-    // NOREPLACE is atomic and prevents overwriting an independently created file.
-    if unsafe {
-        libc::syscall(
-            libc::SYS_renameat2,
-            dir,
-            staged.name.as_ptr(),
-            dir,
-            name.as_ptr(),
-            1u32,
-        )
-    } != 0
-    {
-        let error = io::Error::last_os_error();
+    // Creating the first link is atomic and never replaces any existing entry,
+    // including a symlink. No intermediate named file is needed in this case.
+    if let Err(error) = staged.link(directory.as_raw_fd(), name) {
         if error.kind() == io::ErrorKind::AlreadyExists {
             return Err(FileError::Changed);
         }
         return Err(error.into());
     }
-    std::mem::forget(staged);
-    Ok(())
+    sync_committed_directory(directory)
+}
+
+fn sync_committed_directory(directory: &File) -> Result<(), FileError> {
+    // Publication has already happened. Do not return Io/Expired/Changed or
+    // attempt a rollback: the caller must reconcile the visible destination,
+    // and must not assume it is unchanged or automatically replay the write.
+    directory
+        .sync_all()
+        .map_err(|_| FileError::CommittedDurabilityUnknown)
 }
 
 fn preserve_metadata(source: &File, metadata: &Metadata, stage: &File) -> Result<(), FileError> {
@@ -910,6 +998,114 @@ mod tests {
         assert_eq!(fs::read_to_string(&path).unwrap(), updated);
         assert_eq!(fs::metadata(&path).unwrap().mode() & 0o7777, 0o1640);
         assert_eq!(fs::read_dir(&sandbox.0).unwrap().count(), 1);
+    }
+
+    #[test]
+    fn staging_is_anonymous_until_publication() {
+        let sandbox = Sandbox::new();
+        let directory = open_directory(&sandbox.0, 0).unwrap();
+        let mut stage = StagedFile::create(&directory).unwrap();
+        stage.file.write_all(b"not approved").unwrap();
+        assert_eq!(stage.file.metadata().unwrap().nlink(), 0);
+        assert_eq!(fs::read_dir(&sandbox.0).unwrap().count(), 0);
+        drop(stage);
+        assert_eq!(fs::read_dir(&sandbox.0).unwrap().count(), 0);
+    }
+
+    #[test]
+    fn post_commit_sync_failure_reports_changed_destination_without_rollback() {
+        for replace in [false, true] {
+            let sandbox = Sandbox::new();
+            let path = sandbox.path("destination");
+            let before = replace.then(|| {
+                fs::write(&path, b"original").unwrap();
+                fs::metadata(&path).unwrap()
+            });
+            // O_PATH permits openat/linkat/renameat but fsync deterministically
+            // fails with EBADF. Exercise the real post-publication error path,
+            // without a production fault-injection switch or a mocked commit.
+            let directory = open_directory(&sandbox.0, libc::O_PATH).unwrap();
+            let mut stage = StagedFile::create(&directory).unwrap();
+            stage.file.write_all(b"committed").unwrap();
+            stage.file.sync_all().unwrap();
+            let outcome = if let Some(before) = before {
+                commit_replacement(&directory, stage, c"destination", &before, u64::MAX)
+            } else {
+                commit_missing(&directory, stage, c"destination", u64::MAX)
+            };
+            assert_eq!(outcome, Err(FileError::CommittedDurabilityUnknown));
+            assert_eq!(fs::read(&path).unwrap(), b"committed");
+            assert_eq!(fs::read_dir(&sandbox.0).unwrap().count(), 1);
+        }
+    }
+
+    #[test]
+    fn expired_commit_leaves_original_and_no_named_stage() {
+        for replace in [false, true] {
+            let sandbox = Sandbox::new();
+            let path = sandbox.path("destination");
+            let before = replace.then(|| {
+                fs::write(&path, b"original").unwrap();
+                fs::metadata(&path).unwrap()
+            });
+            let directory = open_directory(&sandbox.0, 0).unwrap();
+            let mut stage = StagedFile::create(&directory).unwrap();
+            stage.file.write_all(b"expired").unwrap();
+            stage.file.sync_all().unwrap();
+            let outcome = if let Some(before) = before {
+                commit_replacement(&directory, stage, c"destination", &before, 0)
+            } else {
+                commit_missing(&directory, stage, c"destination", 0)
+            };
+            assert_eq!(outcome, Err(FileError::Expired));
+            if replace {
+                assert_eq!(fs::read(&path).unwrap(), b"original");
+            }
+            assert_eq!(
+                fs::read_dir(&sandbox.0).unwrap().count(),
+                usize::from(replace)
+            );
+        }
+    }
+
+    #[test]
+    fn linked_stage_cleanup_does_not_delete_an_unrelated_replacement() {
+        let sandbox = Sandbox::new();
+        let directory = open_directory(&sandbox.0, 0).unwrap();
+        let stage = StagedFile::create(&directory).unwrap();
+        let name = c".rc-file-owned".to_owned();
+        stage.link(directory.as_raw_fd(), &name).unwrap();
+        let linked = LinkedStage {
+            directory: directory.as_raw_fd(),
+            name,
+            file: &stage.file,
+            armed: true,
+        };
+        fs::remove_file(sandbox.path(".rc-file-owned")).unwrap();
+        fs::write(sandbox.path(".rc-file-owned"), b"unrelated").unwrap();
+        drop(linked);
+        assert_eq!(
+            fs::read(sandbox.path(".rc-file-owned")).unwrap(),
+            b"unrelated"
+        );
+    }
+
+    #[test]
+    fn unsupported_anonymous_staging_is_distinct_from_io_and_permission_failures() {
+        for errno in [libc::EOPNOTSUPP, libc::EINVAL, libc::EISDIR, libc::ENOSYS] {
+            assert_eq!(
+                staging_error(io::Error::from_raw_os_error(errno)),
+                FileError::StagingUnsupported
+            );
+        }
+        assert_eq!(
+            staging_error(io::Error::from_raw_os_error(libc::EIO)),
+            FileError::Io
+        );
+        assert_eq!(
+            staging_error(io::Error::from_raw_os_error(libc::EACCES)),
+            FileError::PermissionDenied
+        );
     }
 
     #[test]

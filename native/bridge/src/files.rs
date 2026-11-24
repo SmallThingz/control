@@ -382,6 +382,18 @@ impl FileResult {
         }
         if self.status == "error" {
             return self.error.is_some()
+                && (!matches!(
+                    self.error,
+                    Some(FileError::StagingUnsupported | FileError::CommittedDurabilityUnknown)
+                ) || matches!(
+                    request,
+                    FileRequest::Write { .. }
+                        | FileRequest::Patch { .. }
+                        | FileRequest::Transfer {
+                            kind: TransferKind::Upload,
+                            ..
+                        }
+                ))
                 && self.cwd.is_none()
                 && self.text.is_none()
                 && self.sha256.is_none()
@@ -493,6 +505,12 @@ enum FileError {
     Busy,
     Expired,
     MetadataUnsupported,
+    /// No safe anonymous staging is available on the destination filesystem.
+    /// The destination has not been changed by this request.
+    StagingUnsupported,
+    /// The new destination was published, but synchronizing its parent failed.
+    /// Reconcile the current file; do not assume unchanged or replay blindly.
+    CommittedDurabilityUnknown,
     Io,
 }
 
@@ -599,5 +617,38 @@ mod tests {
             report("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad".into())
                 .valid(&request, "android")
         );
+    }
+
+    #[test]
+    fn publication_errors_round_trip_only_for_mutating_operations() {
+        for error in ["staging_unsupported", "committed_durability_unknown"] {
+            for (request, allowed) in [
+                (
+                    json!({"op":"write","path":"/file","text":"new","expected_sha256":"missing"}),
+                    true,
+                ),
+                (
+                    json!({"op":"patch","path":"/file","old_text":"old","new_text":"new","expected_sha256":"a".repeat(64)}),
+                    true,
+                ),
+                (
+                    json!({"op":"transfer","kind":"upload","path":"/file","id":"a".repeat(64)}),
+                    true,
+                ),
+                (
+                    json!({"op":"transfer","kind":"download","path":"/file","id":"a".repeat(64)}),
+                    false,
+                ),
+                (json!({"op":"read","path":"/file"}), false),
+                (json!({"op":"list","path":"/directory"}), false),
+                (json!({"op":"cd","path":"/directory","cwd":"/"}), false),
+            ] {
+                let request: FileRequest = serde_json::from_value(request).unwrap();
+                let report = json!({"uid":10_001,"op":request.op(),"status":"error","error":error});
+                let parsed: FileResult = serde_json::from_value(report.clone()).unwrap();
+                assert_eq!(parsed.valid(&request, "android"), allowed, "{report}");
+                assert_eq!(serde_json::to_value(parsed).unwrap(), report);
+            }
+        }
     }
 }

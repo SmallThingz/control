@@ -56,23 +56,12 @@ pub(super) fn transfer(
                     Some((old, before))
                 }
             };
-            let random = getrandom::u64().map_err(|_| FileError::Io)?;
-            let stage_name = CString::new(format!(".rc-file-{random:016x}")).unwrap();
-            let mut file = open_at(
-                dir,
-                &stage_name,
-                libc::O_WRONLY | libc::O_CREAT | libc::O_EXCL,
-                0o600,
-            )?;
-            let stage = StagedFile {
-                directory: dir,
-                name: &stage_name,
-            };
-            let result = receive(&mut stream, &mut file, kind.limit(), deadline)?;
+            let mut stage = StagedFile::create(&parent)?;
+            let result = receive(&mut stream, &mut stage.file, kind.limit(), deadline)?;
             if let Some((source, metadata)) = &original {
-                preserve_metadata(source, metadata, &file)?;
+                preserve_metadata(source, metadata, &stage.file)?;
             }
-            file.sync_all()?;
+            stage.file.sync_all()?;
             check_deadline(deadline)?;
             stream.write_all(&[2])?;
             let mut commit = [0];
@@ -81,9 +70,9 @@ pub(super) fn transfer(
                 return Err(FileError::Expired);
             }
             if let Some((_, metadata)) = original {
-                commit_replacement(dir, stage, &name, &metadata, deadline)?;
+                commit_replacement(&parent, stage, &name, &metadata, deadline)?;
             } else {
-                commit_missing(dir, stage, &name, deadline)?;
+                commit_missing(&parent, stage, &name, deadline)?;
             }
             Ok(result)
         }
