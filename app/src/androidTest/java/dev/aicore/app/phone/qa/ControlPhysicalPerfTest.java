@@ -13,6 +13,7 @@ import android.system.Os;
 import android.system.OsConstants;
 import android.util.Base64;
 import android.view.Display;
+import android.view.Choreographer;
 import android.view.PixelCopy;
 import android.view.View;
 import android.view.ViewGroup;
@@ -33,6 +34,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Callable;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
@@ -47,7 +49,7 @@ import org.junit.runner.RunWith;
 /** Actual retained app UI, public actions and raw metrics. This test issues no performance verdict. */
 @RunWith(AndroidJUnit4.class)
 public final class ControlPhysicalPerfTest {
-    private static final String VERSION = "control-physical-workload-v2";
+    private static final String VERSION = "control-physical-workload-v3";
     private static final int CYCLES = ControlPhysicalContract.PerfMode.CYCLES;
     private static final long SAMPLE_MS = 5_000;
     // Individual UI synchronization only, never an overall instrumentation watchdog.
@@ -73,6 +75,11 @@ public final class ControlPhysicalPerfTest {
     private DisplayManager displays;
     private PowerManager power;
     private String stage = "initialize";
+    private String intendedGeometry;
+    private int[] intended;
+    private JSONObject geometryAdmission;
+    private String admittedGeometry;
+    private boolean functionalWorkComplete;
     private final DisplayManager.DisplayListener displayListener = new DisplayManager.DisplayListener() {
         @Override public void onDisplayAdded(int id) { if (id == Display.DEFAULT_DISPLAY) sampleEnvironment("display_added"); }
         @Override public void onDisplayRemoved(int id) { if (id == Display.DEFAULT_DISPLAY) sampleEnvironment("display_removed"); }
@@ -101,13 +108,22 @@ public final class ControlPhysicalPerfTest {
         boolean rejected = false;
         try { active.expectedSnapshots(1); } catch (IllegalArgumentException expected) { rejected = true; }
         check(rejected, "Active mode must reject any idle samples");
+        check(Arrays.equals(ControlPhysicalContract.geometry("1220x2712@0"), new int[] {1220, 2712, 0}),
+                "Explicit geometry parse");
+        for (String invalid : new String[] {null, "", "0x2712@0", "1220x2712@4", "1220x2712", " 1220x2712@0"}) {
+            boolean refused = false;
+            try { ControlPhysicalContract.geometry(invalid); } catch (IllegalStateException expected) { refused = true; }
+            check(refused, "Invalid intended geometry admitted");
+        }
     }
 
-    @Test public void retainedPhysicalAppWorkloadV2() throws Exception {
+    @Test public void retainedPhysicalAppWorkloadV3() throws Exception {
         check(InstrumentationRegistry.getInstrumentation() instanceof ControlPhysicalRunner, "Physical runner required");
         runner = (ControlPhysicalRunner) InstrumentationRegistry.getInstrumentation();
         mode = ControlPhysicalContract.PerfMode.fromArgument(InstrumentationRegistry.getArguments().getString("controlqa_mode"));
         check(mode != null, "Exact fixed performance mode required");
+        intendedGeometry = InstrumentationRegistry.getArguments().getString(ControlPhysicalContract.GEOMETRY);
+        intended = ControlPhysicalContract.geometry(intendedGeometry);
         Throwable failed = null;
         boolean recorderClosed = false, tasksClosed = false;
         try {
@@ -132,16 +148,19 @@ public final class ControlPhysicalPerfTest {
             end();
             sample("launch_ready");
 
-            // Admit unused QA fixtures before taking any Window image or editing anything.
-            begin("fixture-admission");
-            click("rc_settings_title", "admit.settings", this::emptySettings);
-            main(() -> { check(emptySettings(), "Requires unused empty ChatGPT fields and no draft"); return null; });
-            end();
-            picture("settings.png");
-            begin("fixture-return");
-            click("rc_back_to_control", "admit.home", this::home);
-            end();
-            picture("home.png");
+            // Observe before these existing, real setup draws; never force an extra render to satisfy the gate.
+            awaitIntendedGeometry(() -> {
+                begin("fixture-admission");
+                click("rc_settings_title", "admit.settings", this::emptySettings);
+                main(() -> { check(emptySettings(), "Requires unused empty ChatGPT fields and no draft"); return null; });
+                end();
+                picture("settings.png");
+                begin("fixture-return");
+                click("rc_back_to_control", "admit.home", this::home);
+                end();
+                picture("home.png");
+                return null;
+            });
 
             begin("navigation-100");
             metrics.snapshot(activeRun, "home.cycle.000");
@@ -212,6 +231,7 @@ public final class ControlPhysicalPerfTest {
                     "Incomplete workload counts");
             check(!environmentOverflow, "Environment metadata buffer overflow");
             runner.assertImeUnchanged();
+            functionalWorkComplete = true;
         } catch (Throwable failure) {
             failed = failure; failure(stage, failure);
             try { runner.phase("perf_failure_owned_state", main(runner::ownLifecycleDiagnostics)); }
@@ -251,6 +271,8 @@ public final class ControlPhysicalPerfTest {
                 result.putString("perf_mode", mode.argument);
                 result.putString("perf_idle_status", idleStatus());
                 result.putBoolean("perf_workload_complete", failed == null);
+                result.putBoolean("perf_functional_work_complete", functionalWorkComplete);
+                result.putString("perf_intended_geometry", intendedGeometry);
                 result.putBoolean("perf_recorder_closed", recorderClosed);
                 result.putBoolean("perf_tasks_closed", tasksClosed);
                 result.putBoolean("physical_performance_acceptance", false);
@@ -380,6 +402,76 @@ public final class ControlPhysicalPerfTest {
         check(activity.getWindow().getDecorView() == decor, "Retained Window/decor changed");
         WindowInsets insets = decor.getRootWindowInsets();
         check(insets != null && !insets.isVisible(WindowInsets.Type.ime()), "Perf v1 requires IME hidden; it never hides another input owner");
+        if (admittedGeometry != null) check(admittedGeometry.equals(geometryKey()), "Admitted geometry changed");
+    }
+
+    /** Main only. Includes insets/configuration, not transient content/layout work within the fixed Window. */
+    private String geometryKey() {
+        WindowInsets insets = decor.getRootWindowInsets();
+        Rect bounds = activity.getWindowManager().getCurrentWindowMetrics().getBounds();
+        android.content.res.Configuration c = activity.getResources().getConfiguration();
+        Display display = activity.getDisplay();
+        if (display == null || insets == null) return null;
+        android.graphics.Insets bars = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+        return bounds.toShortString() + ":" + decor.getWidth() + "x" + decor.getHeight()
+                + ":" + display.getRotation() + ":" + display.getMode().getModeId() + ":" + display.getRefreshRate()
+                + ":" + bars.toString() + ":" + c.densityDpi + ":" + c.fontScale + ":" + c.uiMode
+                + ":" + c.orientation + ":" + c.getLocales().toLanguageTags() + ":" + decor.getLayoutDirection();
+    }
+
+    /** Observe an actual draw at the declared size, then two distinct frame opportunities with no pending layout.
+     * No forced invalidate, sleep, rotation change, focus repair or presentation claim. */
+    private void awaitIntendedGeometry(Callable<Void> fixtureSetup) throws Exception {
+        CountDownLatch settled = new CountDownLatch(1);
+        AtomicReference<Throwable> failed = new AtomicReference<>();
+        final class Gate implements Choreographer.FrameCallback, ViewTreeObserver.OnDrawListener {
+            boolean live = true;
+            String drawnKey, previousKey;
+            long drawNs, previousFrameNs, firstFrameNs;
+            int stableFrames;
+            @Override public void onDraw() { drawnKey = geometryKey(); drawNs = System.nanoTime(); }
+            @Override public void doFrame(long frameNs) {
+                if (!live) return;
+                try {
+                    owned();
+                    Rect bounds = activity.getWindowManager().getCurrentWindowMetrics().getBounds();
+                    String key = geometryKey();
+                    boolean target = bounds.width() == intended[0] && bounds.height() == intended[1]
+                            && decor.getWidth() == intended[0] && decor.getHeight() == intended[1]
+                            && activity.getDisplay().getRotation() == intended[2]
+                            && !decor.isLayoutRequested() && key != null && key.equals(drawnKey);
+                    if (!target || !key.equals(previousKey)) { stableFrames = 0; firstFrameNs = frameNs; }
+                    if (target && stableFrames == 0) firstFrameNs = frameNs;
+                    if (target && frameNs > previousFrameNs && ++stableFrames >= 2) {
+                        admittedGeometry = key;
+                        sampleEnvironment("geometry_admitted");
+                        geometryAdmission = json("complete", true, "intended", intendedGeometry,
+                                "admitted_ns", System.nanoTime(), "draw_ns", drawNs,
+                                "first_frame_ns", firstFrameNs, "last_frame_ns", frameNs,
+                                "stable_frame_opportunities", stableFrames, "presentation_proof", false);
+                        live = false; settled.countDown(); return;
+                    }
+                    previousKey = key; previousFrameNs = frameNs;
+                    Choreographer.getInstance().postFrameCallback(this);
+                } catch (Throwable error) { failed.set(error); live = false; settled.countDown(); }
+            }
+        }
+        Gate gate = new Gate();
+        try {
+            main(() -> {
+                owned(); decor.getViewTreeObserver().addOnDrawListener(gate);
+                Choreographer.getInstance().postFrameCallback(gate); return null;
+            });
+            fixtureSetup.call();
+            check(settled.await(CONDITION_MS, TimeUnit.MILLISECONDS), "Declared geometry did not settle after actual draw");
+            if (failed.get() != null) throw new AssertionError("Geometry admission failed", failed.get());
+            main(() -> { owned(); check(admittedGeometry != null, "Missing geometry admission"); return null; });
+        } finally {
+            main(() -> {
+                gate.live = false; Choreographer.getInstance().removeFrameCallback(gate);
+                decor.getViewTreeObserver().removeOnDrawListener(gate); return null;
+            });
+        }
     }
     private void ownedView(View view) {
         owned();
@@ -419,6 +511,7 @@ public final class ControlPhysicalPerfTest {
         if (display != null) {
             Display.Mode mode = display.getMode();
             put(row, "display_id", display.getDisplayId(), "display_valid", display.isValid(), "display_state", display.getState(),
+                    "rotation", display.getRotation(),
                     "mode_id", mode.getModeId(), "mode_width", mode.getPhysicalWidth(), "mode_height", mode.getPhysicalHeight(),
                     "mode_hz", mode.getRefreshRate(), "reported_hz", display.getRefreshRate());
         }
@@ -484,6 +577,8 @@ public final class ControlPhysicalPerfTest {
 
     private void writeProof(boolean complete, boolean closed, boolean tasksClosed) throws Exception {
         JSONObject proof = json("format", VERSION, "data_kind", "android_capture", "workload_complete", complete,
+                "functional_work_complete", functionalWorkComplete, "intended_geometry", intendedGeometry,
+                "geometry_admission", geometryAdmission == null ? JSONObject.NULL : geometryAdmission,
                 "mode", mode.argument, "idle_scheduled", mode.includesIdle(), "idle_status", idleStatus(),
                 "recorder_closed", closed, "tasks_closed", tasksClosed, "physical_display_id", 0,
                 "launch_scope", "instrumentation_activity_launch_existing_process", "input_scope", "owned_public_accessibility_actions",

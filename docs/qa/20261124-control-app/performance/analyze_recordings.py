@@ -140,7 +140,7 @@ def read_transcript(path):
     return files, final[0] if final else {}, junit_ok and cleanup, failures, issues
 
 
-def describe_block(run, rows, issues):
+def describe_block(run, rows, issues, *, include_frames=True):
     label = run["label"]
     start, end = run.get("start_ns"), run.get("end_ns")
     number(start, "run start", integer=True)
@@ -169,7 +169,7 @@ def describe_block(run, rows, issues):
             and run["counts"]["snapshots_written"] == len(samples)
             and run["counts"]["events_written"] == len(events), "raw/summary per-run count mismatch")
     over, frame_ids, unsupported, first_draw = [], set(), 0, 0
-    for frame in frames:
+    for frame in frames if include_frames else ():
         metrics = frame["metrics"]
         fields = ("intended_vsync_ns", "vsync_ns", "vsync_id", "total_duration_ns", "deadline_ns", "first_draw_frame")
         if any(type(metrics.get(k)) is not int or metrics[k] < 0 for k in fields) or metrics["deadline_ns"] == 0:
