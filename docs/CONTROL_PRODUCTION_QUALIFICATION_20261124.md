@@ -10,7 +10,8 @@ the device target. Only the coordinator operates the phone.
 ## Current integration
 
 Current source `3a937f8` pins the published b264 toolbar accessibility-state
-repair, but that app is **unbuilt and unqualified**; installed QA remains 52e.
+repair, but that app is **unbuilt and unqualified**; latest candidate-app runtime
+evidence remains 52e.
 [Baseline/common-observer artifacts](qa/20261124-control-app/performance/baseline-artifacts/README.md)
 record the baseline build and v2 collision failure, plus bounded v3 checks.
 They do not establish compatibility with the future b264 app or a performance pass.
@@ -35,6 +36,13 @@ Latest tested 52e app artifacts and bounded CM results:
   persistence/restoration across Activity relaunches. It does not rerun the full
   fresh-onboarding sequence or prove process-death recovery. Its metadata reports
   an external primary request: primary isolation remains **not established**.
+- **Physical IME binding/direct app protocol passes one CM test**, 2.599 seconds,
+  six phases, owned cleanup and unchanged selected IME. App `34dd5021…`
+  (target source `29f581c`, library 52e) used common v3 observer `360d221f…`
+  (harness source `3a937f8`, build base `897b0bc`). Binding/visibility and direct
+  InputConnection composing, selection/delete, NEXT and DONE checks passed;
+  **keyboard-driven composition was not exercised**. This is no performance
+  pass, and the future b264 app requires a separate IME rerun.
 - Inactive a39-to-52e QA replacement preserves UID 10709 and the observed
   onboarding file's hash/UID. Production identity, process and listener point
   samples match. The comparison passes but explicitly leaves
@@ -46,7 +54,7 @@ Latest tested 52e app artifacts and bounded CM results:
   request is recorded and full isolation remains unproven. The cause is under
   investigation; this is not an offline-flow pass. The first three attempts
   remain blocked preflights with no instrumentation, and normal-resume remains
-  passed. Network-flow terminal evidence, physical IME/accessibility, paired
+  passed. Network-flow terminal evidence, keyboard-driven composition/accessibility, paired
   performance and active update/recovery qualification remain pending.
 - Library 52e's 561 JVM and 74 CM component passes remain [separate component evidence](qa/20261124-cloud-probe/52E_DEVICE_EVIDENCE.md).
   Prior a39 failures are retained below and in their archive. Production is

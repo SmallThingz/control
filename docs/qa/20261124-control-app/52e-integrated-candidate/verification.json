@@ -69,6 +69,35 @@
   },
   "offline_preflight_attempt_count": 3,
   "original_offline_capture_matches_attempt2": true,
+  "physical_ime_common_v3": {
+    "actual_keyboard_driven_composition_exercised": false,
+    "app_sha256": "34dd5021e819eacdceee5deafc0ba760018063d9764b266a09fbc77b938c53f8",
+    "binding_and_visibility_verified": true,
+    "cleanup": true,
+    "direct_app_input_connection_checks": [
+      "physical_app_composing_replacement_verified",
+      "physical_app_selection_commit_delete_verified",
+      "physical_app_next_focus_verified",
+      "physical_app_done_hide_verified",
+      "physical_synthetic_draft_restored_empty"
+    ],
+    "duration_seconds": 2.599,
+    "new_b264_app_acceptance": false,
+    "no_performance_acceptance": true,
+    "owned_activities": 1,
+    "passed": true,
+    "physical_display": 0,
+    "provenance_receipt": "common-v3-physical-provenance.json",
+    "receipt_validation_revision": "30128946f04c6c04402a3b42f65e9be672bf2262",
+    "selected_ime_unchanged": true,
+    "sequenced_phases": 6,
+    "test_sha256": "360d221fed558d0c79c29c5b504a17b4b89cba3f8993a3143bfdb588021de954",
+    "tests": 1,
+    "uptime_ms": [
+      395455966,
+      395457428
+    ]
+  },
   "public_signing_receipt_bytes_match": true,
   "qa_lint": {
     "Error": 0,

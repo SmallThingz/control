@@ -1,0 +1,25 @@
+{
+  "artifact_hashes_and_target_source_bound_in_terminal_stream": true,
+  "new_b264_app_acceptance": false,
+  "observer": {
+    "build_base_revision": "897b0bca204d70ed4ae4f39bd1fc5c2bbfd3cc0b",
+    "build_target_library_revision": "2ad480784da8e6a7724d1081d09b28a095fd9783",
+    "harness_combined_sha256": "2b571697a980c395c2eba540066f90222ac4e208ba8cd8dc5ca14cf0985e09ee",
+    "harness_input_count": 35,
+    "harness_source_revision": "3a937f877848a4c97b677f7c759a9fc0dd59a75e",
+    "identity_receipt": "../performance/baseline-artifacts/v3-physical-identity.json.gz",
+    "identity_receipt_stored_sha256": "93653ac3ba077deb72fe20ea283aea1aa0c15a9bc12039148fe1ecbe2d3064d8",
+    "runner": "ControlPhysicalRunner",
+    "sha256": "360d221fed558d0c79c29c5b504a17b4b89cba3f8993a3143bfdb588021de954",
+    "source_receipt": "../performance/baseline-artifacts/v3-physical-source.json.gz",
+    "source_receipt_stored_sha256": "1f514872c468859ecfd7f0092b9e94001d88fcc811db04696be3af78468d20d6"
+  },
+  "scope": "Separate target-app and common-observer identities for the physical IME smoke; operator_source_revision is the target-app source, not the observer source.",
+  "shared_certificate_sha256": "52e99e059ac6720c9e09ff33766dca5eb90d97cead0ffa3566c60f18c7d01654",
+  "target_app": {
+    "build_start_revision": "f446ea58d5baf6d40f91dd5126dcae83dec05a6a",
+    "library_revision": "52e6d4fdc005059dac4863620cdfbfb84e75d1a6",
+    "runtime_equivalent_revision": "29f581cda4d0b5bea4c5c572b0453f314cdda0a6",
+    "sha256": "34dd5021e819eacdceee5deafc0ba760018063d9764b266a09fbc77b938c53f8"
+  }
+}

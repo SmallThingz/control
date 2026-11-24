@@ -3,7 +3,7 @@
 The app build began at Control `f446ea58d5baf6d40f91dd5126dcae83dec05a6a`,
 pinning library `52e6d4fdc005059dac4863620cdfbfb84e75d1a6`. Its 434 recorded
 runtime/build inputs are unchanged and match both that commit and
-`29f581cda4d0b5bea4c5c572b0453f314cdda0a6`. Private and physical test APKs each
+`29f581cda4d0b5bea4c5c572b0453f314cdda0a6`. The original private/physical test APKs each
 have a frozen 19-file source manifest at `29f581c`; their selected runners differ.
 Subsequent collector fix `b4edea0` and documentation updates are not new app builds.
 Full source captures, build logs and results are archived here.
@@ -12,12 +12,15 @@ Full source captures, build logs and results are archived here.
 | --- | --- |
 | Signed minified QA app | `34dd5021e819eacdceee5deafc0ba760018063d9764b266a09fbc77b938c53f8` |
 | Signed private test APK | `af45caff1a0a375a7152c9d793cca5842ad1efcd391f16da3ad21f7deaccc591` |
-| Signed physical test APK | `ec7b9b207a15c1db1ac5c0f466b35c34d53296e53c91b589c6da29eaf4a1c7c8` |
+| Original signed physical test APK, source `29f581c` | `ec7b9b207a15c1db1ac5c0f466b35c34d53296e53c91b589c6da29eaf4a1c7c8` |
 | Signed production candidate, not installed | `82881e0e894c6f4578f140cee643909063e680ef72df1912a97231ad5a7b3b62` |
+| Common v3 physical observer, harness source `3a937f8` | `360d221fed558d0c79c29c5b504a17b4b89cba3f8993a3143bfdb588021de954` |
 
 Both app packaging audits pass their recorded package/version, signer, public
 payload, non-debuggable and 16 KiB alignment checks. Independent local
-`apksigner verify` succeeds for all four signed APKs. The QA app and both tests
+`apksigner verify` succeeds for the four original signed APKs. The common v3
+observer's verification is preserved in the linked observer archive below.
+The QA app and test APKs
 use certificate `52e99e059ac6720c9e09ff33766dca5eb90d97cead0ffa3566c60f18c7d01654`;
 the production candidate uses
 `7ec1120aabe42899d857c04fe90e24d4586cf3c4201b8a05b5dbcfb4ce49ffea`.
@@ -53,6 +56,28 @@ normal/physical failures remain [historical evidence](../a39-integrated-candidat
 Normal-resume primary isolation is **not established**: the saved reduction
 reports `external_primary_request_observed=true`; unchanged endpoint samples
 do not establish continuous isolation or attribute that request to the app.
+
+**Physical IME binding and direct app protocol passed:** one actual CM test,
+2.599 seconds, six ordered phases at uptime `395455966` through `395457428`,
+on physical display 0. One owned Activity was cleaned up and the selected IME
+remained unchanged. The actual Settings editor owned focus, was served by the
+existing IME and had visible IME insets. Separately labeled direct app
+InputConnection checks passed composing replacement, selection/commit/delete,
+NEXT focus transfer and DONE hiding; synthetic drafts were restored empty.
+The receipt explicitly records `physical_real_ime_composition_exercised=false`.
+This proves the observed binding/visibility and direct app protocol, **not
+keyboard-driven composition** or performance.
+
+This run paired app `34dd5021…` (runtime-equivalent target source `29f581c`,
+library `52e6d4f`) with **common v3 physical observer**
+`360d221fed558d0c79c29c5b504a17b4b89cba3f8993a3143bfdb588021de954`.
+The observer's harness source is `3a937f8`, its build base is `897b0bc`, and
+its build target retained baseline library `2ad`; these are not target-app
+source labels. `common-v3-physical-provenance.json` binds the separate identities
+to the terminal stream and [frozen observer receipts](../performance/baseline-artifacts/README.md).
+This run did not use the earlier `ec7b9b20…` physical test APK. Raw receipts
+are preserved as `common-v3-physical-*`. The future b264 app is not built or
+qualified by this result and still requires its own IME rerun.
 
 **Inactive QA replacement passed its bounded checks:** installation replaced
 the a39 QA app (`c7aa1a42…`) with the signed 52e QA app (`34dd5021…`) and retained
@@ -104,8 +129,10 @@ to recovered attempt 2. It is a duplicate capture, not another launch attempt.
 No network-flow terminal
 receipt is included at this checkpoint. Later admitted offline/network or
 physical runs must be archived with their own exact artifacts and terminal
-receipts before changing these statuses. No IME/composition, accessibility,
-paired performance, active recovery or production-readiness acceptance follows.
+receipts before changing these statuses. Beyond the bounded 52e binding/direct
+protocol pass above, keyboard-driven composition and accessibility remain
+unqualified. No paired-performance, active-recovery or production-readiness
+acceptance follows; this archive contains no A/B performance measurements.
 
 ## Archive integrity and retained artifacts
 
@@ -115,10 +142,12 @@ byte-for-byte; newly compressed inputs use deterministic gzip. The manifest
 excludes itself and this README. `verification.json` and `recovery-host-tests.txt`
 are derived local checks, not additional device observations.
 
-Signed APKs and R8 maps remain in `.tmp/control-52e-candidate`,
+The original signed APKs and R8 maps remain in `.tmp/control-52e-candidate`,
 `.tmp/control-52e-private` and `.tmp/control-52e-physical`; their artifact and
 mapping hashes are recorded in `verification.json`. They are not duplicated in
-this receipt archive. The root's subsequent app-build cleanup does not remove
+this receipt archive. The common v3 physical APK/map remains in
+`.tmp/control-common-observer-v3/physical`, bound by the linked observer archive
+and `common-v3-physical-provenance.json`. The root's app-build cleanup does not remove
 those staged artifacts. The coordinator's generated-output retirement receipt
 is also preserved: six superseded root-owned native-ui build directories were
 removed, with current 52e/a39 source caches and evidence retained. This receipt

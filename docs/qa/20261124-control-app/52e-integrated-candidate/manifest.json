@@ -15,6 +15,47 @@
     "stored_bytes": 23445,
     "stored_sha256": "f0bb3868f7ea1001f1fb0d8b39ff96ca7bd86c9329244666b34d2dfe7b27b2fb"
   },
+  "common-v3-physical-after.json.gz": {
+    "source_bytes": 3348,
+    "source_encoding": "identity",
+    "source_path": ".tmp/control-52e-common-v3-physical/physical-after.json",
+    "source_sha256": "b336b51009325666175fd28b4a7ad93a14d21ce125c58b5e6736f7338d6fe5eb",
+    "stored_bytes": 1207,
+    "stored_sha256": "23806c1b5a8a605d729a9eb5b050185336952174e0a778bee788cb8a61d5aff0"
+  },
+  "common-v3-physical-before.json.gz": {
+    "source_bytes": 2351,
+    "source_encoding": "identity",
+    "source_path": ".tmp/control-52e-common-v3-physical/physical-before.json",
+    "source_sha256": "4a7263e20abf86918b4f8777c0269012a28a708810d8d31dbd5af7b219859e0a",
+    "stored_bytes": 1053,
+    "stored_sha256": "b8d9b442c94f9c633e5f68626978a49e1a99d23879cc0861ef491e5c904dabc2"
+  },
+  "common-v3-physical-provenance.json": {
+    "kind": "derived target-app and observer provenance binding",
+    "source_bytes": 1584,
+    "source_encoding": "identity",
+    "source_path": null,
+    "source_sha256": "a48ccf6125c794926a8d09ec236ad65e6a9ce6893838391fb258169974a3f2d7",
+    "stored_bytes": 1584,
+    "stored_sha256": "a48ccf6125c794926a8d09ec236ad65e6a9ce6893838391fb258169974a3f2d7"
+  },
+  "common-v3-physical-summary.json.gz": {
+    "source_bytes": 7340,
+    "source_encoding": "identity",
+    "source_path": ".tmp/control-52e-common-v3-physical/physical-summary.json",
+    "source_sha256": "8f13ac4213862919da2c633f6798fa198a15d7bee353b38e196c0ecd7db7adfb",
+    "stored_bytes": 1509,
+    "stored_sha256": "b5d75d168fb3568e2c702d8d5c53ecf64cd2896a71254ccb179a936ac2b5a246"
+  },
+  "common-v3-physical-tests.txt.gz": {
+    "source_bytes": 13777,
+    "source_encoding": "identity",
+    "source_path": ".tmp/control-52e-common-v3-physical/physical-tests.txt",
+    "source_sha256": "7907835efb00f311e16c62c2f8a880c2fd5c9b8abd36b829901f58e97119c985",
+    "stored_bytes": 1728,
+    "stored_sha256": "1123c3dcc2a1571b60ab6d1287f9d681122e903a2a0869f1b0373c7b4fa45e38"
+  },
   "control-52e-app-build-result.json.gz": {
     "source_bytes": 21360,
     "source_encoding": "gzip",
@@ -330,11 +371,11 @@
   },
   "verification.json": {
     "kind": "derived local verification receipt",
-    "source_bytes": 11356,
+    "source_bytes": 12441,
     "source_encoding": "identity",
     "source_path": null,
-    "source_sha256": "7fdbebf7ae6a842887f1d9ccfe6d1f184b2170326575145acc83267045b6c9c1",
-    "stored_bytes": 11356,
-    "stored_sha256": "7fdbebf7ae6a842887f1d9ccfe6d1f184b2170326575145acc83267045b6c9c1"
+    "source_sha256": "b4643b8c5a334770ad16a378af106c9b1c7ab50574cce832a4a4cf2339072b8e",
+    "stored_bytes": 12441,
+    "stored_sha256": "b4643b8c5a334770ad16a378af106c9b1c7ab50574cce832a4a4cf2339072b8e"
   }
 }
