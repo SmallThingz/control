@@ -7,6 +7,15 @@ use std::time::{Duration, Instant};
 
 const NONCE: &str = "SyntheticOnly_12345678901234567890";
 
+fn temporary_cwd() -> String {
+    std::env::temp_dir()
+        .canonicalize()
+        .unwrap()
+        .to_str()
+        .unwrap()
+        .to_owned()
+}
+
 fn send(mut stream: impl Write, value: Value) {
     let bytes = serde_json::to_vec(&value).unwrap();
     stream
@@ -215,16 +224,16 @@ fn missing_terminal_listener_leaves_control_output_available() {
 
 #[test]
 fn requires_start_before_spawning_and_propagates_nonzero_exit() {
-    let (mut unstarted, mut socket) = worker("/tmp", "exit 17");
+    let (mut unstarted, mut socket) = worker(&temporary_cwd(), "exit 17");
     send(&mut socket, json!({"op":"stop"}));
     let mut byte = [0];
     assert_eq!(socket.read(&mut byte).unwrap(), 0);
     assert!(!unstarted.finish());
 
-    let (mut child, mut socket) = worker("/tmp", "pwd; printf err >&2; exit 17");
+    let (mut child, mut socket) = worker(&temporary_cwd(), "pwd; printf err >&2; exit 17");
     start(&mut socket);
     let (output, page) = drain(&mut socket);
-    assert_eq!(output, "/tmp\nerr");
+    assert_eq!(output, format!("{}\nerr", temporary_cwd()));
     assert_eq!(page["exit_code"], 17);
     assert_eq!(page["signal"], Value::Null);
     assert_eq!(
@@ -236,7 +245,7 @@ fn requires_start_before_spawning_and_propagates_nonzero_exit() {
 
 #[test]
 fn stdin_is_ordered_and_duplicate_payload_is_not_replayed() {
-    let (mut child, mut socket) = worker("/tmp", "cat");
+    let (mut child, mut socket) = worker(&temporary_cwd(), "cat");
     start(&mut socket);
     let write = json!({"op":"write","seq":0,"text":"line 雪\0\n"});
     let ack = json!({"type":"ack","seq":0});
@@ -273,7 +282,7 @@ fn stdin_is_ordered_and_duplicate_payload_is_not_replayed() {
 #[test]
 fn escaped_output_is_paged_and_old_cursor_reports_loss() {
     let (mut child, mut socket) = worker(
-        "/tmp",
+        &temporary_cwd(),
         "head -c 70000 /dev/zero; printf '\\342'; sleep 0.05; printf '\\230\\203'; printf '\\377'",
     );
     start(&mut socket);
@@ -321,7 +330,7 @@ fn replacement_characters_keep_their_source_width_across_read_pages() {
 
 #[test]
 fn disconnect_stops_active_child_even_with_backpressured_stdin() {
-    let (mut child, mut socket) = worker("/tmp", "printf '%s' \"$$\"; exec sleep 60");
+    let (mut child, mut socket) = worker(&temporary_cwd(), "printf '%s' \"$$\"; exec sleep 60");
     start(&mut socket);
     let deadline = Instant::now() + Duration::from_secs(5);
     let pid = loop {
@@ -351,7 +360,8 @@ fn disconnect_stops_active_child_even_with_backpressured_stdin() {
 
 #[test]
 fn failed_stdin_delivery_is_visible_after_ack() {
-    let (mut child, mut socket) = worker("/tmp", "exec 0<&-; printf ready; exec sleep 60");
+    let (mut child, mut socket) =
+        worker(&temporary_cwd(), "exec 0<&-; printf ready; exec sleep 60");
     start(&mut socket);
     let deadline = Instant::now() + Duration::from_secs(5);
     loop {
