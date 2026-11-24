@@ -1,0 +1,401 @@
+{
+  "schema": "control-batched-accessibility-equivalence-design-v1",
+  "date_utc": "2026-11-24",
+  "status": "DESIGN_ONLY_NOT_CANDIDATE_VALIDATION",
+  "purpose": "Independent adversarial test design for Planck observer lookup batching. No implementation, device or product optimization.",
+  "frozen_target": {
+    "app": "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9",
+    "library": "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+    "qa_sha256": "f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e",
+    "new_observer_source_or_apk": "not supplied or independently reviewed in this design"
+  },
+  "reported_profile": {
+    "attribution": "Root coordinator message; not independently parsed here",
+    "retained_location_as_reported": "B/cpu-profile-capture-01/{thread-totals,self-symbols,main-children}.stdout",
+    "find_main_captured_cycles_percent": 69.21,
+    "findIn_main_captured_cycles_percent": 68.56,
+    "createAccessibilityNodeInfo_main_captured_cycles_percent": 67.74,
+    "capture_seconds": 15,
+    "samples_reported": 3317,
+    "lost_reported": 347,
+    "interpretation": "Partial sampling evidence identifies harness lookup as the current investigation priority. Percentages overlap in a nested call chain; do not sum them or extrapolate a whole-workload speedup. Product optimizations held; previous source report remains unchanged."
+  },
+  "reference": {
+    "path": "docs/qa/20261124-control-app/common-v8-usb-dd3080-proof/proof/source-review/ControlPhysicalPerfTest.java",
+    "sha256": "f2b48d1f107b6523aabfaad9096222c96394e732fe09141245fce9803837179a",
+    "source_commit": "dd3080a48a7a317eb1b7935ba13021ab46a8fe1a",
+    "lines": {
+      "click_setText": 326,
+      "reveal": 344,
+      "predicates": 359,
+      "find": 379,
+      "findIn": 388,
+      "ownedView": 476,
+      "enabled": 481
+    },
+    "reference_policy": "Keep an independent original oracle using frozen methods, without changing its matching rules to agree with the new helper. Host structural/source checks are not Android semantic execution."
+  },
+  "contract": [
+    "Resolve actual target-app string resource, fail when missing; label equality is label.contentEquals(CharSequence), not normalization.",
+    "Prune detached or !isShown Views and their descendants; null accessibility node alone does not prune descendants.",
+    "Editor query means actual EditText and exact node hint. Noneditor excludes EditText, requires node.clickable OR View.clickable and exact node text OR description.",
+    "Match by View identity once per query. Zero=missing, one=unique, more than one=ambiguity. Never select first or visible/enabled candidate to resolve ambiguity.",
+    "State batching applies to one main-thread predicate evaluation. No snapshot/negative/ambiguity reuse across calls, actions, waits or draw callbacks.",
+    "Store copied semantic values and View identity, never a recycled AccessibilityNodeInfo. Recycle successfully acquired nodes exactly once, including getter exceptions.",
+    "Preserve lookup exception timing for requested query evaluation. Collecting all potential matches does not authorize throwing unused-query ambiguity before original short-circuit paths.",
+    "Preserve reveal scrolling, fresh visibleToUser AND global rect checks, then independent action-time ownership and semantic enabled checks and actual ACTION_CLICK/SET_TEXT result.",
+    "Atomic state sampling reduces repeated node creation intentionally. Arbitrary accessibility-delegate reentrancy/call-count side effects are not universally equivalent; B01/B02 are explicit boundary demonstrations, not pass gates."
+  ],
+  "fixture_conventions": {
+    "labels": {
+      "apply": "Apply",
+      "account": "Account",
+      "ID": "Tunnel ID",
+      "KEY": "API key",
+      "UNDO": "Undo"
+    },
+    "defaults": "Unless overridden: same retained decor/root; all listed Views shown and attached; node present; node text/description/hint null; all flags false. Identities v1/v2/e1/e2 distinct. Parent nodes do not implicitly acquire child text in synthetic fixtures.",
+    "execution_seam": "Use Planck actual helper through its existing host fixture seam where possible. For pure decision tests, inject copied semantic records and separately verify traversal/sampling with counted node factories. Do not create an alternative fake batch algorithm and call that candidate validation.",
+    "android_limit": "A host fake cannot prove platform traversal, merged accessibility nodes, visibility, native editor flags or node lifecycle behavior. Any existing device evidence stays separately attributed; no new device action requested here.",
+    "memory": "Small synthetic records only; no APK/JAR copies or Android dependency install."
+  },
+  "case_count": 38,
+  "cases": [
+    {
+      "id": "M01",
+      "area": "matching",
+      "arrange": "One shown, attached non-EditText v1; node text=Apply, node.clickable=true, view.clickable=false.",
+      "invoke": "find(apply,false)",
+      "expected": "v1",
+      "detects": "Rejecting node-only clickability."
+    },
+    {
+      "id": "M02",
+      "area": "matching",
+      "arrange": "v1 node.description=Apply, node.clickable=false, view.clickable=true.",
+      "invoke": "find(apply,false)",
+      "expected": "v1",
+      "detects": "Replacing original clickable OR with node-only or AND."
+    },
+    {
+      "id": "M03",
+      "area": "false_clickability",
+      "arrange": "v1 text=Apply; node and View clickable flags both false; ACTION_CLICK advertised.",
+      "invoke": "find(apply,false)",
+      "expected": "missing",
+      "detects": "Accepting ACTION_CLICK action presence in place of original flags."
+    },
+    {
+      "id": "M04",
+      "area": "false_clickability",
+      "arrange": "Clickable parent has no matching node text/description; nonclickable child text=Apply.",
+      "invoke": "find(apply,false)",
+      "expected": "missing",
+      "detects": "Inferring clickable ancestor from a descendant label, or treating text alone as an action."
+    },
+    {
+      "id": "M05",
+      "area": "matching",
+      "arrange": "v1 node text=Other, description=Apply; either clickable flag true.",
+      "invoke": "find(apply,false)",
+      "expected": "v1",
+      "detects": "Ignoring contentDescription fallback."
+    },
+    {
+      "id": "M06",
+      "area": "matching",
+      "arrange": "v1 node text and description both exactly Apply; v1 clickable.",
+      "invoke": "find(apply,false)",
+      "expected": "v1 exactly once",
+      "detects": "Counting one View twice for text+description, then reporting false ambiguity."
+    },
+    {
+      "id": "M07",
+      "area": "ambiguity",
+      "arrange": "Two distinct shown/attached clickable Views v1,v2 with node text=Apply; v2 appears at end of a deep sibling branch.",
+      "invoke": "find(apply,false)",
+      "expected": "AssertionError: Ambiguous semantic control: apply",
+      "detects": "First-match wins, traversal early stop, set keyed by label rather than retaining all matching View identities."
+    },
+    {
+      "id": "M08",
+      "area": "matching",
+      "arrange": "Resource apply resolves Apply; clickable node text is Apply now or apply or Apply plus trailing space, no matching description. Separate exact CharSequence/Spanned characters Apply fixture.",
+      "invoke": "find(apply,false) for each fixture",
+      "expected": "first three missing; exact-character CharSequence matches regardless of styling",
+      "detects": "Prefix/case/whitespace normalization or requiring String equality instead of label.contentEquals."
+    },
+    {
+      "id": "M09",
+      "area": "resources",
+      "arrange": "Two requested resource names actionA/actionB resolve the same localized label Apply; one clickable View v1 has it.",
+      "invoke": "query actionA and actionB in one batch",
+      "expected": "v1 for each query; neither ambiguous",
+      "detects": "Deduplicating query identities by label incorrectly or counting one View twice because two keys share the label."
+    },
+    {
+      "id": "M10",
+      "area": "resources",
+      "arrange": "Missing actual app string identifier for resource missing; no fallback resource/package value.",
+      "invoke": "find(missing,false)",
+      "expected": "AssertionError: Actual app resource missing: missing",
+      "detects": "Guessing a label or falling back to observer strings/IDs."
+    },
+    {
+      "id": "E01",
+      "area": "editor_label",
+      "arrange": "Actual EditText e1, node hint=Account, node text=synthetic value, description=Other; clickable=false, node editable=false, enabled=false.",
+      "invoke": "find(account,true)",
+      "expected": "e1; enabled(e1) separately false",
+      "detects": "Requiring node.isEditable/clickable/enabled in editor lookup; conflating match with admission."
+    },
+    {
+      "id": "E02",
+      "area": "editor_label",
+      "arrange": "Actual EditText e1 hint=Other; text=Account and description=Account.",
+      "invoke": "find(account,true)",
+      "expected": "missing",
+      "detects": "Replacing exact hint matching with generic text/description matching."
+    },
+    {
+      "id": "E03",
+      "area": "editor_label",
+      "arrange": "Ordinary View v1 advertises className android.widget.EditText, editable=true, hint=Account.",
+      "invoke": "find(account,true)",
+      "expected": "missing",
+      "detects": "Using accessibility className/isEditable instead of actual View instanceof EditText."
+    },
+    {
+      "id": "E04",
+      "area": "editor_label",
+      "arrange": "External label text=Account and labelFor=e1; actual EditText e1 node hint=null.",
+      "invoke": "find(account,true)",
+      "expected": "missing",
+      "detects": "Adding labelFor, sibling-label or resource-ID fallback not present in original."
+    },
+    {
+      "id": "E05",
+      "area": "editor_label",
+      "arrange": "EditText e1 hint=Account and text=Account clickable=true; separate ordinary clickable action v1 text=Account.",
+      "invoke": "batch find(account,true),find(account,false)",
+      "expected": "e1 for editor, v1 for action",
+      "detects": "Failing to include editor mode in query key or allowing EditText as an action match."
+    },
+    {
+      "id": "E06",
+      "area": "ambiguity",
+      "arrange": "Two actual EditTexts e1,e2 both have exact node hint=Account; different contents/IDs/locations.",
+      "invoke": "find(account,true)",
+      "expected": "ambiguity, even if only one editor is empty/enabled",
+      "detects": "Using content/enabled/geometry to choose one of multiple semantic matches."
+    },
+    {
+      "id": "V01",
+      "area": "eligibility",
+      "arrange": "Matching child under ancestor isShown=false; another matching child under detached ancestor.",
+      "invoke": "find(apply,false)",
+      "expected": "both subtrees excluded",
+      "detects": "Ignoring ancestor pruning or scanning descendants of hidden/detached roots."
+    },
+    {
+      "id": "V02",
+      "area": "eligibility",
+      "arrange": "Shown/attached parent returns null accessibility node; its shown/attached clickable child matches Apply.",
+      "invoke": "find(apply,false)",
+      "expected": "child matched; null parent does not stop recursion",
+      "detects": "Treating a null accessibility node as an absent View subtree."
+    },
+    {
+      "id": "V03",
+      "area": "eligibility",
+      "arrange": "Shown/attached clickable v1 matches Apply but node.visibleToUser=false and globalVisibleRect=false because it needs scrolling.",
+      "invoke": "find(apply,false), then reveal visibility phase",
+      "expected": "find returns v1; reveal must not complete until fresh visibleToUser AND global rect are true",
+      "detects": "Filtering offscreen matches during find, or weakening reveal visibility admission."
+    },
+    {
+      "id": "V04",
+      "area": "eligibility",
+      "arrange": "View v1 isEnabled=true but node.enabled=false; reverse fixture View false/node true.",
+      "invoke": "enabled(v1) and emptySettings readiness",
+      "expected": "use node.enabled (false then true); no switch to View.isEnabled",
+      "detects": "False action readiness from visual View flags rather than original semantic enabled state."
+    },
+    {
+      "id": "P01",
+      "area": "predicate",
+      "arrange": "Home settings action missing; home-start has two matching Views.",
+      "invoke": "home()",
+      "expected": "false without consulting/throwing ambiguity for home-start",
+      "detects": "Eagerly throwing all batch ambiguities before original short-circuit evaluation."
+    },
+    {
+      "id": "P02",
+      "area": "predicate",
+      "arrange": "Home settings action uniquely exists; home-start ambiguous.",
+      "invoke": "home()",
+      "expected": "ambiguity for home-start",
+      "detects": "Suppressing a required ambiguity while preserving short-circuiting."
+    },
+    {
+      "id": "P03",
+      "area": "predicate",
+      "arrange": "ID editor missing; KEY editor has duplicate hints; APPLY arbitrary.",
+      "invoke": "emptySettings()",
+      "expected": "ambiguity for KEY: original resolves ID,KEY,APPLY sequentially before boolean short-circuit",
+      "detects": "Moving original eager local-variable lookup behind id!=null."
+    },
+    {
+      "id": "P04",
+      "area": "predicate",
+      "arrange": "ID/KEY/APPLY uniquely exist, ID length>0 or a prerequisite disabled; UNDO ambiguous.",
+      "invoke": "emptySettings()",
+      "expected": "false without UNDO ambiguity; UNDO lookup is last and short-circuited",
+      "detects": "Eagerly rejecting an unused optional query."
+    },
+    {
+      "id": "P05",
+      "area": "predicate",
+      "arrange": "Unique ID/KEY empty and node.enabled=true; APPLY unique node.enabled=false; UNDO absent. Then replace only APPLY with missing.",
+      "invoke": "emptySettings() for both fixtures",
+      "expected": "true then false; missing Apply is not equivalent to disabled Apply",
+      "detects": "Treating missing required action as disabled or allowing incomplete readiness."
+    },
+    {
+      "id": "P06",
+      "area": "theme",
+      "arrange": "Three exact theme action queries; precisely one node.selected=true. Variants: zero selected; two selected; duplicate match for one label.",
+      "invoke": "selectedTheme()",
+      "expected": "selected resource; No selected theme semantics; Ambiguous theme selection; Ambiguous semantic control respectively",
+      "detects": "First selected wins, silent unknown selection, or lost query ambiguity."
+    },
+    {
+      "id": "D01",
+      "area": "freshness",
+      "arrange": "Predicate1 sees enabled=false; mutate only semantic enabled=true before Predicate2 on same retained View/decor. No layout or attachment change.",
+      "invoke": "two separate batch snapshots/readiness calls",
+      "expected": "false then true",
+      "detects": "Caching nodes or fields across polls keyed only by stable View/decor/geometry."
+    },
+    {
+      "id": "D02",
+      "area": "freshness",
+      "arrange": "Predicate1 finds one Apply; between calls add duplicate; next remove original; next hide replacement.",
+      "invoke": "four independent snapshots",
+      "expected": "unique original; ambiguity; unique replacement; missing",
+      "detects": "Caching positive/negative matches, order or ambiguity across predicates."
+    },
+    {
+      "id": "D03",
+      "area": "freshness",
+      "arrange": "Capture empty-settings state; then edit one synthetic editor, show Undo and enable Apply; then Undo clears editors/hides Undo/disables Apply.",
+      "invoke": "new snapshot after each action/draw callback",
+      "expected": "true, false, true; reuse of old snapshot explicitly forbidden",
+      "detects": "Retaining a state batch across edit/undo or across draw-state callbacks."
+    },
+    {
+      "id": "D04",
+      "area": "freshness",
+      "arrange": "Theme selected/Apply state change after selection, then revert after Undo on same Views.",
+      "invoke": "new joint selected-theme/Apply snapshot each predicate",
+      "expected": "read corresponding current selected and enabled fields; no mixed previous/current fields",
+      "detects": "Combining cached selected state with fresh Apply or vice versa."
+    },
+    {
+      "id": "A01",
+      "area": "action_admission",
+      "arrange": "Lookup returns enabled target; disable its semantic node before action dispatch while attachment/focus remain valid.",
+      "invoke": "original click admission path after reveal",
+      "expected": "fresh enabled(target) rejects before ACTION_CLICK; zero action calls",
+      "detects": "Using a prior batch enabled bit for action authorization."
+    },
+    {
+      "id": "A02",
+      "area": "action_admission",
+      "arrange": "Reveal acquires v1; detach/replace it with same-label v2 before action, or change window/decor/focus/IME/geometry ownership.",
+      "invoke": "ownedView(v1) / owned() immediately before action",
+      "expected": "original ownership failure; do not silently retarget v2 or dispatch",
+      "detects": "Caching ownership/admission or broadening batch lookup to control selection at dispatch."
+    },
+    {
+      "id": "A03",
+      "area": "action_admission",
+      "arrange": "find matches v1 via clickable flag, but actual performAccessibilityAction returns false. Editor counterpart rejects ACTION_SET_TEXT.",
+      "invoke": "click/setText",
+      "expected": "Action rejected / Local set-text rejected; expected-state coincidence cannot turn this into success",
+      "detects": "Equating discoverable/clickable with successful action dispatch."
+    },
+    {
+      "id": "R01",
+      "area": "resource_lifetime",
+      "arrange": "Mix shown nodes, null nodes, hidden subtrees and a matching-node field getter that throws; instrument node create/recycle identities.",
+      "invoke": "one batch collection",
+      "expected": "each successfully created node recycled exactly once via finally; null not recycled; skipped subtree not visited; errors propagate",
+      "detects": "Leaking AccessibilityNodeInfo or retaining/reusing recycled objects; converting read errors into empty success."
+    },
+    {
+      "id": "R02",
+      "area": "work_reduction",
+      "arrange": "Stable tree with N visited shown/attached Views, some null nodes; request all home or emptySettings or theme fields. Instrument creation callbacks and View identity.",
+      "invoke": "one predicate snapshot followed by lazy result reads",
+      "expected": "one createAccessibilityNodeInfo attempt per visited View per snapshot, no repeated walks per requested field; requested-match multiplicity retained",
+      "detects": "Batch wrapper that still calls original find repeatedly; node recreation in enabled/selected state accessors. Separate fresh action checks remain intentional."
+    },
+    {
+      "id": "R03",
+      "area": "error_propagation",
+      "arrange": "Shown node creation throws before a later matching node; or matching node getter throws.",
+      "invoke": "required lookup / batch capture",
+      "expected": "propagate error, never return success from another candidate or silently retry",
+      "detects": "Error swallowing, automatic retry and false completeness of partial collection."
+    },
+    {
+      "id": "B01",
+      "area": "non_equivalence_boundary",
+      "arrange": "Same matching View node factory returns enabled=true on first creation and false on second, or selected node disappears on second creation within one main invocation.",
+      "invoke": "original find then enabled/selected versus one-node snapshot",
+      "expected": "not universally equivalent: original second read observes different state (selected null raises Missing theme semantics). Record boundary, not a passing differential fixture. Preserve fresh action admission independently.",
+      "detects": "Claiming universal equivalence despite intentionally reduced reads or relying on side-effectful accessibility-provider behavior."
+    },
+    {
+      "id": "B02",
+      "area": "non_equivalence_boundary",
+      "arrange": "Home settings action uniquely exists, so original evaluates home-start next. A shown node factory succeeds on the first traversal but throws on the second; all otherwise required matches exist.",
+      "invoke": "adversarial repeated-read/short-circuit comparison",
+      "expected": "Original second find propagates the second-read exception; one-snapshot batch may succeed. Document changed observation count; no claim of equivalence for accessibility callbacks with call-count side effects. Do not add retries to emulate them.",
+      "detects": "Using a stable-fixture pass to erase all dynamic/reentrant differences."
+    }
+  ],
+  "mutation_checks_if_running_candidate_tests": [
+    "Select first match: M07/E06 must fail.",
+    "Match only node.clickable or require both flags: M02/M01 must fail.",
+    "Accept ACTION_CLICK alone or nearest clickable parent: M03/M04 must fail.",
+    "Use text/description/labelFor/className for editor: E02/E03/E04 must fail.",
+    "Discard offscreen/null-parent branches: V02/V03 must fail.",
+    "Cache state across predicate calls: D01-D04 must fail.",
+    "Eagerly validate all batch results, or lazily move original mandatory initial lookups: P01/P03/P04 must fail.",
+    "Reuse captured enabled bit or retarget replacement at action time: A01/A02 must fail.",
+    "Call original find per field behind a batch-shaped interface: R02 must fail.",
+    "Suppress/retry node errors or leak/reuse node handles: R01/R03 must fail."
+  ],
+  "handoff": {
+    "implementation_owner": "Planck 6b05d432-9bac-83ec-b9d8-41dbdfb6b084",
+    "code_review_owner": "Boole 6b05d438-c014-83ec-bf07-7431b02e208f",
+    "build_owner": "Pascal; actual new observer inputs deferred",
+    "messages_sent": "Planck received immediate matching/ambiguity/freshness cases and explicit second-read boundary; Boole received parallel design scope and same priority traps.",
+    "no_gate_changes": "Fixed100x3 workload, original failures, actual frame-ID/loss checks, metrics bytes and app/library freeze remain unchanged. No new runtime or performance acceptance in this design."
+  },
+  "validation": {
+    "original_source_sha256_verified": true,
+    "unique_case_ids": true,
+    "json_round_trip": "PASS",
+    "candidate_tests_run": 0,
+    "fixture_tests_run": 0,
+    "tests_status": "NOT_RUN: design handoff only; no candidate helper supplied at preparation time",
+    "device_actions": 0,
+    "builds": 0,
+    "source_changes": 0,
+    "prior_report_or_acceptance_mutations": 0,
+    "source_anchor_checks": 7
+  }
+}
