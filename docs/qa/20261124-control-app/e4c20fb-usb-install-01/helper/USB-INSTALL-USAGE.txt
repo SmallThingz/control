@@ -1,0 +1,80 @@
+HOST-ONLY USB f233 stage/install — root executes; no device execution by author.
+
+Frozen helper: usb_stage_install.py
+SHA256 f6f85f45fe94c493c2634990c8f60b4331051532acd99c1421e4c8607eb542e6
+Python 3.11+ on the existing RD host; no phone Python or root requirement.
+Native file exchange can copy this exact script; no base64/bootstrap/ADB CLI.
+
+Fixed existing server 127.0.0.1:5037; exact USB MZONCYTO5DW8Y9S8 / 3-2.
+Each service binds the observed transport ID and verifies the inventory still
+matches. Device checks require SDK36, UID2000, user0, exact serial and boot UUID.
+No server start/restart, su, adb root, grants, uninstall, clear, input or launch.
+
+Only host input:
+/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/control-uiqa-f233.apk
+34564441 bytes; f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e
+Source e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9 / e17bec64e38a2d4f1758f993dc1199a57b321a1a.
+
+Choose an absolute NEW host state directory under that existing staging parent,
+for example .../.tmp/usb-qa-e4-20261124/usb-state-01. Its parent must exist.
+Use the exact SAME state directory for these separate root-selected operations:
+
+  python3 -B /absolute/copied/usb_stage_install.py check --state-dir /absolute/usb-state-01
+  python3 -B /absolute/copied/usb_stage_install.py stage --state-dir /absolute/usb-state-01
+  python3 -B /absolute/copied/usb_stage_install.py install --state-dir /absolute/usb-state-01
+
+These are separate commands, not an automatic sequence. Start with check only.
+check reads USB public metadata and host APK; creates only private host receipts.
+stage requires successful actual check, creates exactly this NEW phone directory:
+  /data/local/tmp/control-usb-e4-20261124 (shell2000,0700)
+and sends only control-uiqa-f233.apk. AOSP sync broadens SEND mode bits, so the
+newly sent file alone is chmod600, then ownership/type/size/SHA are checked.
+Existing directory => failure, never reuse/unlink/overwrite. Partial files stay.
+install requires successful stage and check receipts, unchanged device/boot,
+reverified staged APK and fresh supported absence checks. The sole install is:
+  /system/bin/pm install -R --user 0 /data/local/tmp/control-usb-e4-20261124/control-uiqa-f233.apk
+No -r or -g. Android16 defaults to replacement; -R explicitly disables it.
+
+Absence: exact scoped `dumpsys package QA` response
+  Unable to find package: app.smallthingz.control.uiqa.cloud
+plus user0 installed and -u retained package lists. No --user all query: the
+retained root observation failed on protected user22 even with command exit0.
+Empty/ambiguous registry output or any stderr is a hold, never absence evidence.
+
+Production comparison retains exact package UID/APK identity, primary AM process
+records and active ServiceRecord fields. The qafixture prefix is excluded.
+AMS can emit foreign pending/dead records despite filtering. This helper filters
+on the host while draining; it never writes/prints full process/service dumps.
+Raw byte/discarded-line counts disclose that other metadata may have been emitted.
+Stdout timeout/permission/error diagnostics hold even when native dumpsys exits0.
+Process coverage requires mForceBackgroundCheck trailer; service active-record
+coverage requires Connection bindings to services: or (nothing). Other endings
+remain unknown. Fully recognized empty samples are valid; no process-presence gate.
+No helper execution deadline, output-total cap, watchdog, polling or retry.
+
+Each phase has an exclusive host reservation. Durable *.unknown.json is written
+before each USB mutation; separate *.result.json records known replies. A lost
+reply is never success, even after stdout Success. Each failure retains partial
+output and attempts read-only after sampling; no repeated mutation/cleanup.
+Do not delete state or replay a held phase. Root reconciles unknown outcomes.
+
+Private app data is inaccessible and never sampled; no migration/private-data
+preservation claim. Public before/after equality is not continuous isolation.
+No observer installation, UI launch, 421dpi qualification or campaign acceptance.
+
+Focused host evidence:
+offline-tests-01.* retains the initial syntax failure.
+offline-tests-02.*: 13 tests PASS, 0.089s (network connect forbidden).
+offline-dump-guard-03.*: final diagnostic-pattern extension, 1 test PASS, 0.002s.
+Real compatibility check is PENDING; host mocks do not qualify this device.
+
+Primary source basis (Android16 r1):
+https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-16.0.0_r1/services/core/java/com/android/server/pm/DumpHelper.java#277
+  Missing package state and non-APEX produce the exact registry absence response.
+https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-16.0.0_r1/services/core/java/com/android/server/pm/PackageManagerShellCommand.java#3438
+  -R sets replaceExisting=false; -u requests retained/uninstalled package state.
+https://android.googlesource.com/platform/packages/modules/adb/+/refs/tags/android-16.0.0_r1/daemon/file_sync_service.cpp#514
+  SEND unlinks existing regular paths and broadens mode bits: new directory only.
+https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-16.0.0_r1/services/core/java/com/android/server/am/ActiveServices.java#8070
+  Connection section follows active-service enumeration; terminal empty branch is
+  (nothing). It does not assert an absence of unrelated dead ConnectionRecords.

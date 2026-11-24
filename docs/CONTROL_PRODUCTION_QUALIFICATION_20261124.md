@@ -4,8 +4,8 @@ The user rejected a handoff-only stopping point and explicitly requested a
 working, highly performant, production-ready application. The prior cloud
 handoff is historical evidence, not acceptance. This work remains active until
 the application and release candidate are qualified and council objections
-are resolved. Source work/builds are in the authorized cloud checkouts; CM is
-the device target. Only the coordinator operates the phone.
+are resolved. Source work/builds are in the authorized cloud checkouts; CM and
+a distinct USB handset are device targets. Only the coordinator operates them.
 
 ## Current integration
 
@@ -13,10 +13,11 @@ The new exact app freeze is **`e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9`**,
 with library **`e17bec64e38a2d4f1758f993dc1199a57b321a1a`** unchanged.
 
 The current e4 checkpoint has a **built, signed and audited release, undeployed**;
-**accepted exact-QA offline identity proof**; **signed QA installed on CM**; and
+**accepted exact-QA offline identity proof**; **signed QA installed on CM and USB**; and
 **bounded CM Home fit only** as physical evidence. Full flows, IME, active recovery
 and performance remain open; production readiness is **unaccepted**. See the
-[current evidence and pending gates](qa/20261124-control-app/e4c20fb-home-visual/PENDING_GATES.md).
+[CM evidence and pending gates](qa/20261124-control-app/e4c20fb-home-visual/PENDING_GATES.md)
+and [USB installation and pending gates](qa/20261124-control-app/e4c20fb-usb-install-01/README.md).
 
 Root reports P3 fixed by **`43c0363`** (separate Settings/provider-consent
 request-code ranges), P2 fixed by **`38c0ac4`** (recheck installations after
@@ -127,8 +128,26 @@ is unverified**, not inferred from either observation alone.
 
 The [host-staging receipt](../.tmp/control-usb-e4/host-staging.json) binds exact QA
 **`f23305fa…`**, common-v8 observer **`bf76b282…`** and baseline **`eae025ec…`** in the
-RD host's `.tmp/usb-qa-e4-20261124` namespace. This is **host staging only: no USB
-installation, UI action or runtime execution**. The existing CM observer is
+RD host's `.tmp/usb-qa-e4-20261124` namespace. That earlier checkpoint was **host
+staging only**, with no USB installation, UI action or runtime execution.
+
+The subsequent [USB fresh-install packet](qa/20261124-control-app/e4c20fb-usb-install-01/README.md)
+records actual **check, stage and install terminal exit 0**, exact **`f23305fa…` /
+34,564,441 bytes**, and QA **absent → installed for user 0**. Each phase reports
+equal device identity and production public samples: shell-readable package/APK,
+AM process records and service metadata, **point samples only**. Private app data
+is inaccessible; no preservation or migration qualification follows. The
+coordinator reports QA UID **11519**, production UID **11316**, installed PM hash
+**`f23305fa…`**, and claim release reference **23635**. The private install/identity
+receipt hashes are retained as supplied bindings, without their payloads.
+
+The packet preserves exact installer source **`f6f85f45…`**, its corrected peer
+review, the original **false-empty collector failure**, the initial test-file
+syntax failure, **13 passing host tests** and the later **one focused guard pass**
+as separate invocations. Earlier review/compatibility-pending labels remain
+historical. No archivist rerun occurred. The mutable launch helper is excluded.
+Root reports **no USB UI, Android root, grants or Settings actions**. Effective
+freeform and USB root access remain unverified; the existing CM observer is
 **not qualified for USB geometry**. No CM result transfers into a USB runtime or
 performance pass; both devices' remaining qualification gates stay open.
 

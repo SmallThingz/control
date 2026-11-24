@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "authority": "Coordinator observations supplied in this conversation; private operator files were not fetched.",
+  "installed_qa_uid": 11519,
+  "production_uid": 11316,
+  "user": 0,
+  "installed_apk_shell_readonly_pm_sha256": "f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e",
+  "private_receipt_bindings": {
+    "install.final_sha256": "c8d9dd44b724bad2d249790ac892b7b33cbf8ac2cb79961a4f1b561973583efe",
+    "installed_identity_sha256": "e97823922b5c8422a5e5d5148b7a455f63762c95646705d22266310b2355b584",
+    "independently_rehashed_here": false,
+    "payloads_archived": false
+  },
+  "coordination": {
+    "claim_released_reported": true,
+    "reference": "23635",
+    "claim_token_archived": false
+  },
+  "usb_ui_root_grants_settings_actions_reported": false,
+  "mutable_launch_helper": "Excluded; three findings are being corrected by Kant. No launch-helper source, tests or runtime result included.",
+  "app_source_changes": false
+}
