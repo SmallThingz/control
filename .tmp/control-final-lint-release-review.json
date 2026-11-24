@@ -1,0 +1,256 @@
+{
+  "schema": 1,
+  "review_date": "2026-11-24",
+  "review_base": "19f5704480499448bdf982d28c81045e5875b923",
+  "result": "No new material release-blocking finding established by final lint/source/artifact review.",
+  "release_blocking_findings": [],
+  "production_readiness_accepted": false,
+  "scope": "Read-only final QA/release review; only this JSON is changed. No app edits/builds, phone interaction, process inspection/signalling, cache deletion or broad worktree creation.",
+  "evidence_root": ".tmp/control-final-673",
+  "source": {
+    "app_commit": "67361ac238073f0810562f89a7963f65b5189846",
+    "app_tree": "f14426748635046e665972926fc5ab7a7a23fe6b",
+    "native_tree": "b705f17648139ca789dbbdbd2fcd65f732228cb0",
+    "inventory_sha256": "72faefea6c10e951357653767eb4513c30c3fc732db21247b18bbd9469108794",
+    "tracked_files": 1263,
+    "exact_path_set_and_git_blob_sha256_matches": 1263,
+    "qa_release_inventory_identical": true,
+    "library_commit": "b264272fba049b51ff157d997f3599c96a60fcba",
+    "library_manifest": "third_party/native-ui/source.json",
+    "library_git_blob_matches": 923,
+    "actual_rd_library_input_path_set_and_sha256_matches": 923,
+    "library_binding": "gradle/native-ui.settings.gradle:9,29-48 validates the pinned cache path, exact input set and each digest before including :native-ui; app/build.gradle.kts:306 depends on it.",
+    "current_main_app_build_and_pin_match_frozen_source": true,
+    "limits": "Git blobs and current exact RD library inputs were rehashed; build-time unchanged-source observation is producer-reported. No reproducible rebuild or continuous observation claimed."
+  },
+  "lint": {
+    "qa": {
+      "file": "build-evidence/lint-results-uiQa.xml",
+      "sha256": "56a1476c945e7a1951159a4a99523dbbcf108b5f5df0dfc54f8d614c3cc75da9",
+      "warnings": 150,
+      "errors_or_fatal": 0,
+      "counts": {
+        "PrivateApi": 1,
+        "SdCardPath": 2,
+        "UnusedAttribute": 2,
+        "BatteryLife": 1,
+        "GradleDependency": 1,
+        "Typos": 2,
+        "ChromeOsAbiSupport": 1,
+        "DataExtractionRules": 1,
+        "Wakelock": 1,
+        "ObsoleteSdkInt": 1,
+        "StaticFieldLeak": 10,
+        "UnusedResources": 71,
+        "ViewConstructor": 6,
+        "UseKtx": 50
+      }
+    },
+    "release": {
+      "rd_file": ".worktree/plugin-final-rd/app/build/reports/lint-results-release.xml",
+      "sha256": "3cc5c35e84cbe801c54c7bb8d4426c1561fcf5200e9c65d4fa28df46c79fb26c",
+      "warnings": 150,
+      "errors_or_fatal": 0,
+      "counts": {
+        "PrivateApi": 1,
+        "SdCardPath": 2,
+        "UnusedAttribute": 1,
+        "BatteryLife": 1,
+        "GradleDependency": 1,
+        "Typos": 2,
+        "ChromeOsAbiSupport": 1,
+        "DataExtractionRules": 1,
+        "Wakelock": 1,
+        "ObsoleteSdkInt": 1,
+        "StaticFieldLeak": 10,
+        "UnusedResources": 71,
+        "ViewConstructor": 6,
+        "UseKtx": 50,
+        "MonochromeLauncherIcon": 1
+      }
+    },
+    "common_issues": 149,
+    "common_issue_sha256": "311cd0ade3a5983899edd464d7aa6a460e098e304f86edb4bbc793a3c9359cf5",
+    "normalization": "Compare sorted JSON objects of id, severity, message and all location attributes, stripping only the RD worktree prefix from file paths. Canonical JSON uses sorted keys and separators ',' and ':'. Exclude QA's uiQa manifest issue and release's MonochromeLauncherIcon issue.",
+    "variant_delta": "QA alone warns on profileable android:shell at src/uiQa/AndroidManifest.xml:4. Release alone warns on missing monochrome adaptive icon at src/main/res/mipmap-anydpi-v26/ic_launcher.xml:1.",
+    "disposition": "All warnings retained. No baseline expansion, suppression or generic cleanup."
+  },
+  "source_triage": {
+    "base": "app/src/main/",
+    "findings": [
+      {
+        "ids": [
+          "PrivateApi"
+        ],
+        "source": [
+          "java/dev/aicore/app/phone/browser/cdp/OwnedCdpShellMain.kt:43",
+          "java/dev/aicore/app/phone/browser/cdp/OwnedCdpShellMain.kt:50",
+          "java/dev/aicore/app/phone/browser/cdp/OwnedCdpShellMain.kt:78"
+        ],
+        "assessment": "Privileged child validates identity/arguments; ActivityThread reflection failure returns ready=false with a fixed startup state and exits. No demonstrated crash of the app or fail-open path. Device-specific privileged-browser compatibility remains unqualified by lint."
+      },
+      {
+        "ids": [
+          "DataExtractionRules"
+        ],
+        "source": [
+          "AndroidManifest.xml:76",
+          "res/xml/data_extraction_rules.xml:3"
+        ],
+        "assessment": "allowBackup=false is explicit; newer cloud-backup and device-transfer rules exclude all listed credential/device storage domains. Missing legacy fullBackupContent alone does not demonstrate credential export. OEM backup/transfer behavior was not exercised."
+      },
+      {
+        "ids": [
+          "Wakelock"
+        ],
+        "source": [
+          "java/dev/aicore/app/phone/BridgeAvailabilityService.kt:285",
+          "java/dev/aicore/app/phone/BridgeAvailabilityService.kt:322",
+          "java/dev/aicore/app/phone/BridgeAvailabilityService.kt:477",
+          "java/dev/aicore/app/phone/BackgroundSessionProtection.kt:11",
+          "java/dev/aicore/app/phone/BackgroundSessionProtection.kt:19"
+        ],
+        "assessment": "Acquisition uses try/finally until ownership transfers to an AutoCloseable lease. Lease replacement/clear closes it; service detach/disable clears protection. No concrete unreleased path established. This is source review, not measured wake/battery or recovery acceptance."
+      },
+      {
+        "ids": [
+          "StaticFieldLeak"
+        ],
+        "source": [
+          "java/dev/aicore/app/phone/AgentRequests.kt:23",
+          "java/dev/aicore/app/phone/mcp/AndroidMcpClient.kt:524",
+          "java/dev/aicore/app/phone/PhoneSession.kt:69",
+          "java/dev/aicore/app/phone/BackgroundDirectRootProtection.kt:17",
+          "java/dev/aicore/app/phone/PhoneAppTools.kt:15",
+          "java/dev/aicore/app/phone/PhoneTunnel.kt:45",
+          "java/dev/aicore/app/phone/TermuxWorkspace.kt:202",
+          "java/dev/aicore/app/phone/TermuxWorkspace.kt:224",
+          "java/dev/aicore/app/phone/TermuxWorkspace.kt:266",
+          "java/dev/aicore/app/phone/PhoneActivity.kt:2429"
+        ],
+        "assessment": "Singleton/session fields cited by lint normalize to applicationContext. Termux Check intentionally holds its caller while pending; deadline, completion and owner cancellation clear the slot, including Activity destruction. These ten warnings do not establish unbounded Activity retention; no heap/performance pass inferred."
+      },
+      {
+        "ids": [
+          "SdCardPath",
+          "ViewConstructor",
+          "BatteryLife"
+        ],
+        "source": [
+          "java/dev/aicore/app/phone/TermuxWorkspace.kt:83",
+          "java/dev/aicore/app/phone/TermuxWorkspace.kt:92",
+          "java/dev/aicore/app/phone/PhoneActivity.kt:266",
+          "java/dev/aicore/app/phone/PhoneActivity.kt:973",
+          "java/dev/aicore/app/phone/PhoneActivity.kt:2176",
+          "java/dev/aicore/app/phone/browser/PhoneBrowserView.kt:805",
+          "java/dev/aicore/app/phone/browser/PhoneBrowserView.kt:1087",
+          "java/dev/aicore/app/phone/BatteryOptimizationAccess.kt:17"
+        ],
+        "assessment": "Paths identify the external Termux workspace/alias, not Control private storage. Custom views are programmatic adapters, with no demonstrated XML inflation failure. Battery exemption is a user-facing request with settings fallback; no Play publication/compliance acceptance is claimed."
+      },
+      {
+        "ids": [
+          "UnusedAttribute",
+          "GradleDependency",
+          "Typos",
+          "ChromeOsAbiSupport",
+          "ObsoleteSdkInt",
+          "UnusedResources",
+          "UseKtx",
+          "MonochromeLauncherIcon"
+        ],
+        "assessment": "Reviewed warning classes concern compatibility metadata, newer test dependency, wording, intentional arm64 scope, unused/configuration resources, convenience APIs and themed icon appearance. No concrete release-blocking defect established; warnings remain unchanged."
+      }
+    ]
+  },
+  "build_and_evidence": {
+    "qa": {
+      "exit_code": 0,
+      "log_duration": "24m 20s",
+      "log_sha256": "91c132da0cf44213e62fc3ddb47928e4cd73698d01569305cf63293808885c3b"
+    },
+    "release": {
+      "exit_code": 0,
+      "log_duration": "7m 38s",
+      "log_sha256": "f67c37bcd4993cb5f714be702062585585530ff65d5f4f6adb2cd8c2689155da",
+      "full_lintRelease_completed": true,
+      "note": "lintVitalReportRelease and lintVitalRelease are SKIPPED in the log; full lintRelease completed. No vital-only pass invented."
+    },
+    "release_manifest_sha256": "c2f17bf22c04941f61ac4b09031e8d7cc646d9446830c58086b723f35e44c381",
+    "release_archive_sha256": "a36c61062a9ff6cf78be0af71b9da112bc564d204e9aa01b8394d7ea844dc2c5",
+    "manifest_size_hash_and_tar_payload_matches": 11,
+    "source_receipt_build_provenance_artifact_and_checksum_links_verified": true,
+    "original_statuses_preserved": "release-unsigned-receipt.json says lint/signing pending at its capture; later results complete. Both original release audits remain mode=preview and release-sign.log remains production=false/published=false. Fresh production-mode audit below is a separate observation."
+  },
+  "artifact_checks": {
+    "qa": {
+      "sha256": "43960d5946cdb8fbf075b6f62ca3d0ebb3fa34d2e2a61f1dce95595416243628",
+      "bytes": 34564441,
+      "certificate_sha256": "52e99e059ac6720c9e09ff33766dca5eb90d97cead0ffa3566c60f18c7d01654",
+      "fresh_audit_exit_code": 0,
+      "exact_retained_audit_match": true,
+      "audit_sha256": "702969b51d7c583511027580ddd98075dd0464955425b34519e1e1c2cd171865",
+      "checks": "Exact QA package/version, minimum code 36, certificate, current-control payload, required shell-profileability, arm64-only, credential-asset absence, 15 native libraries/16 KiB. No device access."
+    },
+    "release": {
+      "bytes": 34490539,
+      "sha256": "d9ed757dc6097fb1773cde825a2f3d852b50e7c7b2f0e767caf01caa83bc3da7",
+      "package": "app.smallthingz.control",
+      "version_name": "0.1.0",
+      "version_code": 36,
+      "certificate_sha256": "7ec1120aabe42899d857c04fe90e24d4586cf3c4201b8a05b5dbcfb4ce49ffea",
+      "debuggable": false,
+      "test_only": false,
+      "shell_profileable": false,
+      "bootstrap_credential_assets": [],
+      "rd_apk": ".worktree/plugin-final-rd/.tmp/artifacts/release-67361ac/control-arm64-v8a.apk",
+      "actual_apk_and_mapping_rehashed": true,
+      "mapping_sha256": "07864a17427ca18a06f9fda66ca5269efe0cd4e51a2e956cdaf6aaa3f31f724e",
+      "original_audit_sha256": "e8fc4abdbb3fd246d3d753744acac27cc51bd6682047013620a9f144986ace24",
+      "fresh_audit": {
+        "result": "pass",
+        "mode": "production",
+        "exit_code": 0,
+        "stdout_sha256": "9b8cca8bdbac8d6f79be41410a128963797be3460633c2b74df05d6591609a2a",
+        "stderr_bytes": 0,
+        "cwd": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd",
+        "argv": [
+          "python3",
+          "-B",
+          "scripts/release-audit.py",
+          ".tmp/artifacts/release-67361ac/control-arm64-v8a.apk",
+          "--sdk",
+          "/home/a/.android/sdk",
+          "--production",
+          "--expected-certificate",
+          "7ec1120aabe42899d857c04fe90e24d4586cf3c4201b8a05b5dbcfb4ce49ffea",
+          "--package",
+          "app.smallthingz.control",
+          "--version",
+          "0.1.0",
+          "--minimum-version-code",
+          "36",
+          "--current-control",
+          "--expected-abi",
+          "control-arm64-v8a.apk=arm64-v8a",
+          "--mapping",
+          ".tmp/artifacts/release-67361ac/control-arm64-v8a-mapping.txt.gz"
+        ],
+        "script_sha256": {
+          "scripts/release-audit.py": "161155170e7fc4cc59e4d717db70fc03efc1614a7a59c44d2ea675ee990d03ca",
+          "scripts/release_payload.py": "dec7a8ab23eb1e35a5cdacff90f55dcacf329ba700cea79cbc2000cad52bf4d6"
+        },
+        "all_apk_fields_match_original_except_path": true,
+        "native_libraries": 15
+      },
+      "certificate_binding": "Matches the retained production signer pin in docs/qa/20261124-control-app/discovery-candidate-signing/README.md; no current phone observation.",
+      "limits": "Packaging/signature qualification only. APK and mapping remained on RD; audit output was reduced to public metadata. Fresh audit produced stdout only; no original evidence overwritten."
+    }
+  },
+  "acceptance_limits": [
+    "No new JVM/native/device tests or build executed; verification consists of XML/hash/receipt checks and two read-only audits of existing APKs.",
+    "The common-v8 11-JUnit-pass collector result remains failed because primary_samples_equal=false; no cause assigned or waiver granted.",
+    "Original native 198/1 failure, private-v4 and physical-v6 failures remain separate unresolved historical evidence; later passes do not erase them.",
+    "Final provider denial/approval/call/revocation, physical IME/accessibility, paired performance, active recovery, semantic migration and final council acceptance remain open as recorded in docs/CONTROL_PRODUCTION_QUALIFICATION_20261124.md."
+  ]
+}
