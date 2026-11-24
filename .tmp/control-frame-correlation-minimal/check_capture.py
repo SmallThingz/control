@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import subprocess
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -31,9 +32,11 @@ class CaptureChecks(unittest.TestCase):
                           focus_input_conflict_guard_passed=True)
         self.commands = []
         self.codes = [0, 0, 0]
-        self.mock = patch.object(capture.subprocess, "run", side_effect=self.command).start()
+        # Replace ONLY this private module's dependency, not global subprocess.
+        self.mock = patch.object(capture, "subprocess",
+                                 SimpleNamespace(run=self.command, STDOUT=subprocess.STDOUT)).start()
         self.addCleanup(patch.stopall)
-        patch.object(capture.os, "geteuid", return_value=0).start()
+        patch.object(capture, "os", SimpleNamespace(**dict(vars(capture.os), geteuid=lambda: 0))).start()
 
     def command(self, argv, **kwargs):
         self.assertEqual(argv[0], "/system/bin/perfetto")
@@ -43,14 +46,17 @@ class CaptureChecks(unittest.TestCase):
         kwargs["stdout"].write(b"synthetic command output\n")
         return subprocess.CompletedProcess(argv, self.codes.pop(0))
 
-    def launch(self, owner, callback=lambda argv: None):
+    def start(self, owner):
         # Only the runtime CM binary existence check is bypassed; no process runs.
-        with patch.object(capture.Path, "is_file", return_value=True):
-            return owner.launch(self.binding["launch_argv"], callback)
+        def path(value):
+            return SimpleNamespace(is_file=lambda: True) if value == "/system/bin/perfetto" else Path(value)
+        with patch.object(capture, "Path", side_effect=path):
+            return owner.start()
 
     def test_exact_session_start_before_launch_and_stop(self):
         owner = capture.OwnedTrace(self.out, self.binding, self.guard)
-        self.launch(owner, lambda argv: self.assertEqual(len(self.commands), 1))
+        self.start(owner)
+        self.assertEqual(len(self.commands), 1)
         receipt = owner.close()
         self.assertIn("--detach=" + owner.key, self.commands[0])
         self.assertEqual(self.commands[1], ["/system/bin/perfetto", "--is_detached=" + owner.key])
@@ -63,7 +69,7 @@ class CaptureChecks(unittest.TestCase):
         self.codes = [1, 2]
         owner = capture.OwnedTrace(self.out, self.binding, self.guard)
         with self.assertRaises(ValueError):
-            self.launch(owner, lambda argv: self.fail("UI launch after failed start"))
+            self.start(owner)
         receipt = owner.close()
         self.assertEqual(receipt["start_exit"], 1)
         self.assertFalse(receipt["trace_detach_acknowledged"])
@@ -75,7 +81,7 @@ class CaptureChecks(unittest.TestCase):
     def test_bounded_expiry_skips_stop_without_claiming_trace_success(self):
         self.codes = [0, 2]
         owner = capture.OwnedTrace(self.out, self.binding, self.guard)
-        self.launch(owner)
+        self.start(owner)
         owner.receipt["detach_ack_monotonic_ns"] = capture.time.monotonic_ns() - 16_000_000_000
         receipt = owner.close()
         self.assertEqual(receipt["session_end_state"], "not_reattachable")
@@ -87,7 +93,7 @@ class CaptureChecks(unittest.TestCase):
     def test_status_error_stays_unknown_without_stop(self):
         self.codes = [0, 1]
         owner = capture.OwnedTrace(self.out, self.binding, self.guard)
-        self.launch(owner)
+        self.start(owner)
         receipt = owner.close()
         self.assertEqual(receipt["session_end_state"], "unknown")
         self.assertNotIn("stop_exit", receipt)
@@ -96,7 +102,7 @@ class CaptureChecks(unittest.TestCase):
     def test_expiry_racing_status_is_distinct_from_generic_stop_error(self):
         self.codes = [0, 0, 2]
         owner = capture.OwnedTrace(self.out, self.binding, self.guard)
-        self.launch(owner)
+        self.start(owner)
         receipt = owner.close()
         self.assertEqual(receipt["session_end_state"], "not_reattachable_at_stop")
         self.assertEqual(receipt["stop_exit"], 2)
@@ -105,7 +111,7 @@ class CaptureChecks(unittest.TestCase):
     def test_generic_stop_error_remains_unknown(self):
         self.codes = [0, 0, 1]
         owner = capture.OwnedTrace(self.out, self.binding, self.guard)
-        self.launch(owner)
+        self.start(owner)
         receipt = owner.close()
         self.assertEqual(receipt["session_end_state"], "unknown")
         self.assertTrue(receipt["errors"])
@@ -133,14 +139,14 @@ class CaptureChecks(unittest.TestCase):
         owner = capture.OwnedTrace(self.out, self.binding, self.guard)
         self.assertEqual(owner.close()["session_end_state"], "not_started")
 
-    def test_exact_launch_and_one_shot(self):
+    def test_start_only_one_shot(self):
         owner = capture.OwnedTrace(self.out, self.binding, self.guard)
-        with self.assertRaises(ValueError):
-            owner.launch(["wrong-launch"], lambda argv: self.fail())
         self.assertEqual(self.commands, [])
-        self.launch(owner)
+        self.start(owner)
+        self.assertEqual(owner.receipt["start_boundary"], "after_original_guard_before_helper_probe")
+        self.assertFalse(hasattr(owner, "launch"))
         with self.assertRaises(ValueError):
-            self.launch(owner)
+            self.start(owner)
         owner.close()
 
 

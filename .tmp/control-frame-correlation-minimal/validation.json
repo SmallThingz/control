@@ -1,23 +1,35 @@
 {
   "schema": 1,
-  "prepared_utc": "2026-11-24T18:53:43.978337+00:00",
-  "status": "prepared_not_executed_on_device",
+  "prepared_utc": "2026-11-24T19:26:50.330809+00:00",
+  "status": "executable_integration_host_validated_device_qualification_pending",
   "files": {
     "PLAN.txt": {
-      "bytes": 4168,
-      "sha256": "3e4b95e876555fa7bc493322942d6587016807efc46f2eb866a1beaa00eb9911"
+      "bytes": 5452,
+      "sha256": "7d10f43975af40e16ada191406abd6ab4470a81b554fb606808d0bf45996ce6a"
     },
     "capture.py": {
-      "bytes": 9416,
-      "sha256": "ede16a0f4e22471f52b00f5654fd3ab82589d521e9d791ea32d5ee5e61e3a579"
+      "bytes": 9777,
+      "sha256": "776baf64eb263cef64986daa4eaa1c17fa662946ac41b531e6b1c6ad94999532"
     },
     "check_capture.py": {
-      "bytes": 7102,
-      "sha256": "6a25a5a66c854d9f9a64e927c3383a49b0b86e63b0989aba5ba06d60f0bb5582"
+      "bytes": 7340,
+      "sha256": "61fd1325e616e4f6f1856cb6faeb6641b1731bffda071e15e75ee54ab4213772"
+    },
+    "check_driver.py": {
+      "bytes": 23278,
+      "sha256": "c4c857b0afee9a0a48bc3d98a6ae499d55755fa403fbee3f0a9de7217f674d2f"
+    },
+    "diagnostic_driver.py": {
+      "bytes": 12843,
+      "sha256": "146729d9c33546146102389d714dce7d9e68a3072a2863229553711869994a00"
     },
     "frame-correlation.pbtxt": {
       "bytes": 884,
       "sha256": "348286a7aa44a2278ad58d562184f641102513b4fbaae0d0ac42eea990c0cdaf"
+    },
+    "qualification.pending.json": {
+      "bytes": 800,
+      "sha256": "86a2df3da9b4e464fc0fb7710a00014c0a03ca2b08466c141078f1ac7259c9be"
     }
   },
   "retained_probe_sha256": "e40f112fc56266f4b5936caa6e8650e78394d00d936ed7e3b0b75bfa6dff284e",
@@ -31,7 +43,16 @@
     },
     "device_config_parse": "not_run",
     "device_capture": "not_run",
-    "whitespace_check": "passed"
+    "whitespace_check": "passed",
+    "host_integration_tests": {
+      "tests": 16,
+      "failures": 0,
+      "errors": 0,
+      "command": "python -B .tmp/control-frame-correlation-minimal/check_driver.py",
+      "scope": "Real pinned loader/wrapper/adapter/ArmedLaunch/capture; host-only synthetic ownership, APK boundary, device metadata and process transports."
+    },
+    "cli_help": "passed",
+    "pending_qualification_rejected": "passed"
   },
   "scope": {
     "requires_fresh_post_onboarding_binding": true,
@@ -48,12 +69,25 @@
     "whole_phone_exclusivity_required": false,
     "passive_background_video_allowed": true,
     "owned_qa_window_and_focus_input_conflict_guard_required": true,
-    "global_compositor_metadata_private": true
+    "global_compositor_metadata_private": true,
+    "start_boundary": "after_original_guard_before_helper_probe",
+    "adapter_source_unchanged": true,
+    "ArmedLaunch_unchanged": true,
+    "dispatch_freshness_callback_unchanged": true,
+    "adapter_receipt_unchanged": true,
+    "global_subprocess_patch": false,
+    "qualification_status": "pending",
+    "candidate": {
+      "app_sha256": "090166fa97d7ee13b2a8c724ed3e2faa37e99625f55845d52bea5a277e09705a",
+      "source": "10707630765ddbe92544a5a4858d6809295f4015",
+      "library": "e17bec64e38a2d4f1758f993dc1199a57b321a1a"
+    },
+    "trace_overlap_may_be_inconclusive": true
   },
   "amends": {
-    "commit": "d8de678",
-    "validation_sha256": "f30049b4d5e754839f068653e082d9244df23645e52f4a3b8eb27dab5399b60f",
-    "reason": "Owned-window admission and official v49 named-session status handling"
+    "commit": "c2e978720891d91d3ecdf4b9e6d6fa79522d8dc2",
+    "validation_sha256": "cb65bcf9106eb61680ab3bde2b1c68064ab251ab9bee2d99096b1e842e857531",
+    "reason": "Concrete guard facade and hash-verified diagnostic CLI; no inaccessible ArmedLaunch hook"
   },
   "official_v49_sources": [
     {
@@ -81,5 +115,62 @@
       ],
       "limit": "Session absence is not proof of final flush success, termination reason or lossless trace."
     }
-  ]
+  ],
+  "implementation_check_history": [
+    {
+      "command": "check_capture.py",
+      "tests": 10,
+      "errors": 7,
+      "failures": 0,
+      "exit": 1,
+      "cause": "Host-only private subprocess fake initially omitted STDOUT; corrected fake, no production gate change."
+    },
+    {
+      "command": "check_driver.py",
+      "tests": 15,
+      "errors": 15,
+      "failures": 0,
+      "exit": 1,
+      "cause": "Real ownership check correctly rejected UID1000 host files; private test ownership facade added, runtime ownership guard unchanged."
+    },
+    {
+      "command": "check_driver.py",
+      "tests": 15,
+      "errors": 5,
+      "failures": 5,
+      "exit": 1,
+      "cause": "Synthetic comparison omitted checks_passed; pending test reloaded real host ownership. Corrected synthetic comparison and pending admission test seam; runtime checks unchanged."
+    },
+    {
+      "command": "check_capture.py",
+      "tests": 10,
+      "errors": 0,
+      "failures": 0,
+      "exit": 0
+    },
+    {
+      "command": "check_driver.py",
+      "tests": 16,
+      "errors": 0,
+      "failures": 0,
+      "exit": 0
+    }
+  ],
+  "bound_dependencies": {
+    "root_wrapper": {
+      "path": "docs/qa/20261124-control-app/performance/campaign2-binding/root_wrapper.py",
+      "sha256": "3d9d79bfdad22577d50716e648bc742840449b39b971c4028695b306729b6264",
+      "modified_by_this_task": false
+    },
+    "adapter": {
+      "path": "docs/qa/20261124-control-app/performance/campaign2-binding/run_interface.py",
+      "sha256": "f07dfda6c5a4a8818d23d78dd5f72c4a27df266fef8dfcfcdd7451e4aecdadad",
+      "modified_by_this_task": false
+    },
+    "qa_recovery": {
+      "path": "scripts/qa_recovery.py",
+      "sha256": "8cd277547dbeb00ca0ee3eb7c9de4a3c44900c72b1736d2657b2c577819ba7e2",
+      "modified_by_this_task": false
+    }
+  }
 }

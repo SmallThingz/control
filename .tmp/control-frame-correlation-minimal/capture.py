@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Import-only owner hooks for root's existing guarded CM test dispatcher.
+"""Owned trace lifecycle, used by diagnostic_driver's guarded adapter facade.
 
 No APK/test launch on import or CLI. No PID lookup, signals, pidfd, watchdog,
-retry, campaign recording, or file deletion. See PLAN.txt for the two hooks.
+retry, campaign recording, or file deletion. See PLAN.txt for driver usage.
 """
 import hashlib
 import json
@@ -53,8 +53,8 @@ def check(probe):
 
 
 class OwnedTrace:
-    def __init__(self, output, interface, preflight):
-        """Construct after root's unchanged guard/probe; output must be new.
+    def __init__(self, output, interface, preflight, *, config_text=None):
+        """Construct after root's unchanged guard, BEFORE probe; output is new.
 
         interface is a fresh, validated diagnostic run_interface binding, never
         a campaign slot. preflight attests the owned QA window and conflict guard;
@@ -83,7 +83,8 @@ class OwnedTrace:
                         "identity": {k: v for k, v in p.items() if k.startswith("controlqa_")},
                         "probe_sha256": PROBE_SHA, "errors": []}
         with (self.out / "capture.pbtxt").open("x") as stream:
-            stream.write(CONFIG.read_text() + '\nunique_session_name: "' + self.key + '"\n')
+            stream.write((CONFIG.read_text() if config_text is None else config_text)
+                         + '\nunique_session_name: "' + self.key + '"\n')
         self.receipt["config_sha256"] = sha(self.out / "capture.pbtxt")
 
     def _command(self, name, argv):
@@ -95,13 +96,21 @@ class OwnedTrace:
         self.receipt[name + "_exit"] = result.returncode
         return result.returncode
 
-    def launch(self, argv, existing_launch):
-        """Call ONLY from ArmedLaunch's verified, one-shot launch callback."""
+    def start(self):
+        """Start only the owned trace; never dispatch helper/instrumentation.
+
+        Called after original guard returns, before helper probe. The bound
+        adapter retains its original no-I/O freshness check and ArmedLaunch.
+        """
         require(not self.started and not self.closed, "capture is one-shot")
-        require(argv == self.interface["launch_argv"], "unexpected launch command")
         require(os.geteuid() == 0 and Path("/system/bin/perfetto").is_file(), "CM root required")
         self.started = True  # A failed start also consumes this attempt.
-        self.receipt.update(start_wall_ns=time.time_ns(), start_monotonic_ns=time.monotonic_ns())
+        self.receipt.update(start_wall_ns=time.time_ns(), start_monotonic_ns=time.monotonic_ns(),
+                            start_boundary="after_original_guard_before_helper_probe")
+        # Perfetto resets its umask: reserve ONLY this new output as private.
+        with open(self.out / "trace.pftrace", "xb",
+                  opener=lambda path, flags: os.open(path, flags | os.O_NOFOLLOW, 0o600)):
+            pass
         try:
             code = self._command("start", ["/system/bin/perfetto", "--txt", "-c",
                                 str(self.out / "capture.pbtxt"), "-o", str(self.out / "trace.pftrace"),
@@ -114,8 +123,6 @@ class OwnedTrace:
         require(code == 0, "trace detach/start failed; preserve attempt, no UI launch")
         self.receipt["detach_ack_monotonic_ns"] = time.monotonic_ns()
         # Detach success is NOT all-data-sources-ready or first-frame proof.
-        self.receipt["launch_dispatched_monotonic_ns"] = time.monotonic_ns()
-        return existing_launch(argv)
 
     def close(self):
         """Root calls in the diagnostic test's finally; busy phone is allowed.

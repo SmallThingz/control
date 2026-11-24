@@ -1,63 +1,77 @@
-Root-only diagnostic, separately bound after 107/e17 onboarding; NOT campaign2.
+Executable root-only diagnostic driver; CM execution has NOT occurred.
+Candidate: source1070763 / librarye17bec6 / APK090166fa, common-v8 observer.
+Actual root onboarding, geometry and IME qualification remains PENDING.
 
-Retained capability evidence: ../control-performance-campaign/diagnostic-continuation/perfetto-query.txt
-SHA256 e40f112fc56266f4b5936caa6e8650e78394d00d936ed7e3b0b75bfa6dff284e
-Confirms Perfetto v49, frame + frametimeline + linux.ftrace, and gfx/view.
-No retained scheduler-event inventory: no sched events/process scan requested.
+diagnostic_driver.py verifies and executes the same bytes of root_wrapper.py
+(SHA256 3d9d79bfdad22577d50716e648bc742840449b39b971c4028695b306729b6264).
+Its original loader verifies f07dfda6... run_interface.py, recovery module,
+observer, helper, plan/interface/admission. No source/module-global patch occurs.
+An instance-local adapter facade wraps ONLY the original guard: original guard,
+qualification-installation join, trace start, return SAME guard evidence. It
+delegates run_slot with the SAME dispatch_freshness callback, returns the SAME
+adapter receipt, and closes the owned trace in finally. ArmedLaunch is untouched.
+There is no I/O injection into dispatch_freshness or the armed rendezvous.
 
-Root stages capture.py + frame-correlation.pbtxt in its owned CM directory.
-Use a FRESH diagnostic-frame-* binding with the final full app/observer hashes,
-source/library revisions, nonce and qualified geometry; never reuse the old
-439/673 binding or consume a campaign slot. Run unchanged perf-active selection
-with the existing run_interface guard, helper hash/probe and ArmedLaunch checks.
-The entire existing UI test runs to its own terminal result: no method filter,
-shortened workload, instrumentation watchdog, automatic retry or force-stop.
+Root stages this directory's driver, capture.py and pbtxt beside each other as
+regular root-owned files without group/world write. Stage the exact pinned
+wrapper/adapter/recovery, observer and helper separately. Do not alter pins to
+bypass a mismatch. The driver hash must be reviewed/staged with this packet.
 
-Two hooks in root's EXISTING stdout-draining dispatcher (no app/observer edits):
-  capture = OwnedTrace(new_diagnostic_directory, interface, preflight)
-  # preflight: onboarding_complete=True, owned_qa_window_scope=True,
-  # focus_input_conflict_guard_passed=True, plus unchanged artifact/geometry guards.
-  try:
-      # Existing complete transcript drain / ArmedLaunch validation stays intact.
-      # Replace ONLY its launch callback with:
-      dispatcher.feed(line, lambda argv: capture.launch(
-          argv, lambda command: helper(command, "launch.json")))
-      # Continue existing drain, process.wait(), dispatcher.finish(), test cleanup.
-  finally:
-      trace_receipt = capture.close()
+Inputs (all root-owned regular files, supplied with actual SHA256):
+* FRESH interface made by unchanged adapter.make_interface: candidate/perf-active,
+  complete 090/107/e17/v8 identities, qualified fixture/nonce/geometry, attempt
+  diagnostic-frame-<fresh-id>, raw_transcript_path exactly
+  .tmp/control-frame-correlation-minimal/raw/<attempt>.txt.
+* A SEPARATE control-perf-planned-invocations-v1 plan with exactly this one
+  invocation, diagnostic_only:true, campaign_acceptance:false; original plan
+  adapter/run digest fields and prospective executed:false remain required.
+  Never use/consume a campaign slot, old binding, or campaign raw path.
+* Original wrapper admission schema: actual fresh boot/foreground/rotation,
+  start authorization, bounded admission times and matching binding hashes.
+* A new qualification file following qualification.pending.json. Only after
+  actual qualification, root records status ready and actual passing onboarding,
+  geometry and IME checks with absolute evidence paths/hashes. Fill all matching
+  identity/plan/interface/fixture/geometry/boot/observed-UID fields. Evidence must
+  be nonempty and hash-match; root owns its semantic review. No true defaults.
+  The committed pending file deliberately blocks check/preflight/run.
 
-Trace starts only after the matching complete launch-armed status. 15s / 16MiB
-limits affect ONLY the trace; test end stops the owned session earlier. Named
-detach/attach avoids pidfd and ALL PID inspections/signals. Detach success is
-not producer-ready evidence: startup coverage must be checked in the trace.
-Owned QA-window scope and the existing focus/input conflict guard are sufficient.
-Busy phone and passive background video are allowed; no whole-phone idle or
-exclusivity requirement. Global compositor metadata may include other layers;
-keep raw traces/logs private in the mode-0700 attempt directory. atrace_apps is
-not a global FrameTimeline PID filter. No screenshots, input events, UI-text
-collection, logcat or layer dumps are added by this diagnostic.
+Example invocation using root-supplied absolute paths/hashes (no values invented):
+  "$qa_python" -B "$diagnostic_dir/diagnostic_driver.py" check \
+    --root-wrapper "$root_wrapper" --adapter "$f07_adapter" \
+    --qa-recovery "$q8cd" --observer "$common_v8_apk" \
+    --plan "$diagnostic_plan" --plan-sha256 "$diagnostic_plan_sha" \
+    --interface "$diagnostic_interface" --interface-sha256 "$diagnostic_interface_sha" \
+    --admission "$admission" --admission-sha256 "$admission_sha" \
+    --qualification "$qualification" --qualification-sha256 "$qualification_sha"
+check is file-only. preflight uses unchanged wrapper observations, without trace,
+helper, instrumentation or output creation. For run, use those same arguments,
+replace check with run, and add --output-parent "$owned_parent"
+--evidence-dir "$new_outer_dir" --trace-dir "$new_trace_dir". All three attempt
+directories must be new/nonoverlapping; parents must exist and be root-owned.
+No automatic retries, workload/method filters, overall test timeout or cleanup.
 
-At test end, v49 --is_detached=<owned-key> checks that session only (temporary
-attach/redetach): 0=reattachable, 2=not reattachable, 1=error. On 0, stop once with
---attach=<same-key> --stop. On 2, record absence without a spurious stop error;
-bounded completion destroys detached sessions. Stop exit 2 after status 0 is
-also retained as not reattachable (expiry may race the check). Other failures
-remain unknown, for root reconciliation of this session only. No PID operations,
-global queries, repeated stops or phone-use restriction. Absence does NOT prove
-successful final flush, the reason for termination, or trace completeness.
+TIMING: trace starts after guard, BEFORE helper probe/instrumentation, NOT at arm.
+15s / 16MiB bounds affect only the trace. Startup/probe delay may exhaust useful
+overlap; the original freshness check still rejects stale instrumentation start.
+The full unchanged perf-active workload runs to its own terminal result.
+Trace stop is in facade finally, before wrapper after-observations. A separate
+diagnostic-receipt.json records capture failures without rewriting adapter/outer
+receipts. Unknown closure stays held. Inputs withheld/pending start no capture.
 
-Retain full raw records.jsonl, summary/workload and transcript; hash trace/logs.
-Check producer start, trace/ftrace loss, file limit and overlap before joining
-callbacks to HWUI frameTimelineInfo(frameNumber,vsyncId) and SF layer/token/frame
-events. Same token + distinct frame numbers => distinct submitted frames;
-same native frame + two callbacks => narrow next to native/observer delivery.
-Missing IDs, empty trace, loss or no overlapping duplicate => inconclusive.
-No dedupe, deadline substitution, gate change or predecessor failure erasure.
+Busy phone/passive video allowed under owned QA window + focus/input conflict
+guard. Global SF metadata stays private; trace/receipts are0600 in0700 dirs.
+No extra screenshots, input events, UI text, logcat or layer dumps are collected.
+Sources: retained CM query SHA e40f112fc56266f4b5936caa6e8650e78394d00d936ed7e3b0b75bfa6dff284e
+confirms android.surfaceflinger.frame/frametimeline, linux.ftrace and gfx/view.
+No guessed scheduler events or process scans. No PID operations or global stop.
+v49 --is_detached=<own-key>:0 reattachable (stop once),2 not reattachable (normal
+after bounded expiry),1 error. An expiry race at stop also retains exit2. Absence
+does not establish final-flush success, termination reason or trace completeness.
+Official CLI: https://github.com/google/perfetto/blob/v49.0/src/perfetto_cmd/perfetto_cmd.cc#L195
+Service: https://github.com/google/perfetto/blob/v49.0/src/tracing/service/tracing_service_impl.cc#L2193
 
-Official v49 sources (no device execution performed):
-https://github.com/google/perfetto/blob/v49.0/src/perfetto_cmd/perfetto_cmd.cc#L195
-CLI exit contract and OnAttach distinguish non-reattachable from command error.
-https://github.com/google/perfetto/blob/v49.0/src/tracing/service/tracing_service_impl.cc#L2193
-FlushAndDisableTracing frees detached sessions after saving file-mode traces;
-final_flush_outcome can still indicate failure. Inspect trace stats separately.
-Existing failed pidfd preflight and all workload/acceptance failures stay intact.
+Retain full raw callback/summary/workload/transcript and private trace/logs.
+Validate producer startup, trace loss/file cap, clocks and actual overlap before
+joining timeline IDs to native frame numbers and SF layers/tokens. No overlapping
+duplicate, missing IDs or loss => inconclusive. No dedupe/deadline substitution,
+zero-drop waiver, campaign2 start, acceptance change or predecessor-failure erase.
