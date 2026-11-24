@@ -16,24 +16,63 @@ The coordinator reports source peer review clear. Relative to the preceding
 `d3b` pin, the change corrects only the scroll regression fixture's bounds via
 `getDrawingRect` after scrolling; production fix `ae8` is unchanged. Original
 test `cb8` remains in history; corrected `5efa` is integrated through `e17`.
-These are source/review observations, not a successful fix verification on-device.
+Publication/source review alone is not runtime acceptance; the bounded new
+results below remain separate from full physical-flow qualification.
 
-At the **18:43 UTC** checkpoint, root reports Pascal's RD build **ongoing** in
-`/mnt/downloads/dev/ai/control/.worktree/onboarding-final-rd`, evidence directory
-`.tmp/qa-build-1070763-20261124`, session **711010**. No completed build result,
-new release/signing result, installation or runtime pass is established for this
-freeze. Root also reports wrapper/dispatch fixes `77d6` / `a66` integrated with
-**64 host tests passing**, but **no actual campaign**; this update reran no tests.
+The [new QA signing/audit packet](qa/20261124-control-app/final-107-qa-signing/README.md)
+binds signed QA **`090166fa97d7ee13b2a8c724ed3e2faa37e99625f55845d52bea5a277e09705a`**,
+**34,564,441 bytes**, matching **`52e99e…`** QA certificate, version **36**,
+non-debuggable/profileable packaging and audit/signing exit **0**. Root reports
+the **8m 49s QA-stage pass**, **621 app / 561 library JVM tests**, zero failures;
+the final build packet/proof is separately being collected by Halley, not
+duplicated here. Pascal subsequently started release after the headless gate;
+no completed new release result is claimed. Root also reports umask fix
+`3d93522`: **67 host tests plus three root CLI integration passes (0.034 s)**,
+adapter unchanged; those host checks are not a physical/performance campaign.
 
-Root's **18:43 UTC headless package preflight** reports `smallthingz.ui.test`
-absent from both installed and retained package lists, exact package path exit
-**1**, and empty instrumentation output. **No installation occurred in that
-preflight.** This concerns the library test package, not a fresh observation of
-the Control QA app. UID **10716** and task **8818** below remain historical
-observations, **not hardcoded admission guards**; any later operation requires
-fresh exact-package/UID/task ownership evidence. The original `67361ac` / `439…`
-fresh-onboarding failure remains unresolved by runtime evidence. Qualification
-is unaccepted; the new build's actual results are awaited.
+The [actual QA update and CM headless packet](qa/20261124-control-app/final-107-update-headless/README.md)
+records successful `439…` → `090…` replacement, after sample **19:07:00.352 UTC**:
+UID **10716** and the one sampled **134-byte** QA background preference file are
+preserved, QA service is absent, and production/process/listener point samples
+match. QA PID changes **25334 → 10866**. This is inactive replacement evidence,
+not active recovery, continuous isolation or continuity with removed UID 10709.
+
+Library APK **`be3acbba8be12487520c9a0fe8d47f7ef906ab0d90f385512c33f15e3d67e8c0`**,
+**16,062,877 bytes**, is actually installed as **`smallthingz.ui.test`**, UID
+**10719**, self-targeted `AndroidJUnitRunner`, v2 signer **`8f5ae8…`**.
+Both onboarding-layout regression methods **pass on CM ART**, **0.418 s**,
+`OK (2 tests)`, terminal **-1**, complete stdout, empty stderr, driver exit **0**.
+Raw stdout SHA-256 is **`18f6c3424d852f1565a3731ae0566eab856315bf885d8e2abc6019d80e2737e1`**.
+Test identity and public QA/production/listener endpoints match; test Activity/
+window inventories are empty before/after, with unchanged focus fingerprints.
+These are **headless real-View measurements in the library test package**, not
+physical app rendering, actual permission actions or full onboarding proof.
+The earlier **18:43** absence preflight remains an earlier no-install observation.
+
+The [later manual checkpoints](qa/20261124-control-app/final-107-manual-1924/README.md)
+retain the initial improved view: task **8821**, UID **10716**, PID **10866**,
+freeform **1220 × 1952 / 464 dpi / rotation 0**, all three permission rows and
+a small Continue control. PiP overlaps Notifications and QA is unfocused;
+**no unobscured fit is established**. Root's only focus attempt expired its
+lease at the first assertion, **before any input**. At **19:16:27**, the same
+task was externally moved/shrunk and showed Connection setup. At **19:21–22**,
+it was externally fullscreen, **size 2**, with a second PhoneActivity record
+**4707370**; phone-only image **`cc76e3d7…`** shows QA Settings/integration
+descriptions under an unrelated floating dictation overlap. QA is unfocused;
+the selected UI snapshot exposes only `ScrollArea`. A preceding input-window
+filter's empty result used the wrong line format and does not prove absence.
+
+At **19:24:04 UTC**, root read only the exact QA `shared_prefs/rc.onboarding.xml`
+boolean **`complete=true`**. This establishes reported persisted completion
+state, **not a root-owned Continue, Set up later, Home transition or full fresh
+flow**. The actor/cause of the state/window changes is unknown; root reports no
+QA input. Recording is active (`recording_empty=false`), IME is hidden and an
+unrelated app has focus, so root preserves the user-adjusted window and defers
+input during actual voice use. Images remain phone-only. Physical fit, IME,
+performance and active recovery remain pending; production readiness is
+**unaccepted**. UIDs/tasks are observations, not hardcoded admission guards.
+All original `67361ac` / `439…` failures and earlier bounded passes remain below;
+the new evidence does not rewrite their outcomes or establish a complete flow.
 
 ### Historical 67361ac build artifacts
 

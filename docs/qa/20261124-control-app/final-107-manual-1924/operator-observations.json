@@ -1,0 +1,87 @@
+{
+  "schema": 1,
+  "attribution": "Coordinator read-only observations supplied in conversation; no raw manual receipt or image bytes supplied to archivist.",
+  "app_sha256": "090166fa97d7ee13b2a8c724ed3e2faa37e99625f55845d52bea5a277e09705a",
+  "task_id": 8821,
+  "uid": 10716,
+  "pid": 10866,
+  "earlier_manual": {
+    "freeform_content_px": [
+      1220,
+      1952
+    ],
+    "density_dpi": 464,
+    "rotation": 0,
+    "reported_content": "Three permission rows and a small Continue control",
+    "image_sha256_prefix_only": "d4b3a",
+    "limitations": [
+      "PiP overlaps Notifications right side",
+      "QA unfocused",
+      "No unobscured fit"
+    ]
+  },
+  "focus_attempt": {
+    "first_guard": "expired lease assertion",
+    "input_executed": false,
+    "raw_failure_receipt_supplied": false
+  },
+  "checkpoint_191627": {
+    "utc": "2026-11-24T19:16:27Z",
+    "same_task_uid_pid": true,
+    "external_geometry_change": "Shrunk and moved right",
+    "visible_screen": "Connection setup",
+    "image_sha256": "2ed55a108c155d437e1f462aa9c2634e5eefb0c9cdfbfce7e5fe3cdccadb46f6",
+    "input_window_filter": {
+      "empty_result": true,
+      "reported_issue": "Wrong line format",
+      "absence_established": false
+    }
+  },
+  "checkpoint_1921_1922": {
+    "utc_interval": "2026-11-24 19:21\u201319:22 UTC",
+    "same_task_uid_pid": true,
+    "windowing_mode": "fullscreen",
+    "task_size": 2,
+    "second_phone_activity_record": "4707370",
+    "visible_screen": "QA Settings with integration descriptions",
+    "image_phone_relative_path": "final-107-visible-onboarding-v1/current-192220.png",
+    "image_sha256": "cc76e3d70559644ba3b41fa2e3344395439b1f268d21a0885e4691445c45716f",
+    "qa_focused": false,
+    "selected_ui_snapshot_content_only": "ScrollArea",
+    "overlap": "Unrelated floating dictation window"
+  },
+  "checkpoint_192404": {
+    "utc": "2026-11-24T19:24:04Z",
+    "package": "app.smallthingz.control.uiqa.cloud",
+    "read_scope": "Only boolean complete in shared_prefs/rc.onboarding.xml",
+    "complete": true,
+    "other_preferences_or_credentials_read": false,
+    "recording_empty": false,
+    "ime_shown": false,
+    "foreground_focus": "Unrelated app; identity omitted"
+  },
+  "attribution_limits": {
+    "external_actor": "unknown",
+    "root_qa_input": false,
+    "root_continue_click": false,
+    "root_setup_later_action": false,
+    "root_home_transition": false,
+    "owned_full_fresh_flow_established": false,
+    "persisted_completion_reported": true
+  },
+  "operator_disposition": {
+    "user_adjusted_window_preserved": true,
+    "input_deferred_during_actual_voice_use": true,
+    "no_archive_phone_action": true
+  },
+  "images_phone_only": true,
+  "image_bytes_viewed_or_rehashed_by_archivist": false,
+  "qualification": {
+    "unobscured_physical_fit": false,
+    "physical_ime": false,
+    "performance": false,
+    "active_recovery": false,
+    "production_ready": false
+  },
+  "identity_scope": "Observed UID/task/PID, not hardcoded admission guards."
+}
