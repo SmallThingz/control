@@ -3,14 +3,16 @@
 Originally prepared read-only at `/workspace/control`, HEAD `19f5704480499448bdf982d28c81045e5875b923`,
 against historical app source `67361ac238073f0810562f89a7963f65b5189846`.
 The next prospective candidate is Control `10707630765ddbe92544a5a4858d6809295f4015`
-with library `e17bec64e38a2d4f1758f993dc1199a57b321a1a`; its signed QA APK
-SHA-256 and artifact path are **PENDING**. No historical APK hash is a default.
+with library `e17bec64e38a2d4f1758f993dc1199a57b321a1a`. Root verified its signed
+QA APK at `.tmp/control-final-107/control-uiqa.apk`: **34,564,441 bytes**, SHA-256
+`090166fa97d7ee13b2a8c724ed3e2faa37e99625f55845d52bea5a277e09705a`.
+Its staged phone basename is `control-final-107-uiqa.apk` under the base below.
 This is an unexecuted operational plan, not active recovery or production acceptance.
-No phone/RD interaction, credentials read, source edits, builds, cache deletion, or
-new worktree occurred. Only this plan is updated. All commands below are for root's
+This plan update performs no phone/RD interaction, credentials read, source edits,
+builds, cache deletion, or new worktree creation. All commands below are for root's
 later, exclusive CM session; execute each phase separately, never as a blind batch.
-Pending candidate bindings gate only a new execution, not reading or retaining old
-records. Preserve existing directories, receipts and private issuance state; no reset.
+Completed signing and inactive installation do not establish active recovery.
+Preserve existing directories, receipts and private issuance state; no reset.
 
 ## Critical root update — 18:18 UTC, supersedes installed-state assumptions
 
@@ -38,8 +40,10 @@ not establish continuity. Never adopt test/fixture UIDs or use historical PIDs.
   version 36 / `0.1.0-uiqa.cloud`,
   certificate `52e99e059ac6720c9e09ff33766dca5eb90d97cead0ffa3566c60f18c7d01654`,
   non-debuggable, non-test-only, shell-profileable, with no bootstrap credentials.
-  These audit facts do not transfer to the pending 107/e17 APK; verify its signer,
-  version and packaging separately before use. Equal versions/signers do NOT
+  Root separately audited the signed090 APK with the same signer/version and
+  packaging requirements; receipts are `.tmp/control-final-107/signing-receipt.json`
+  and `app-audit.json` (audit exit0). Reverify the staged bytes before use.
+  Equal versions/signers do NOT
   establish old-code compatibility with newer data.
   If restoration or normal old52 semantics fail, stop: no `-d`, uninstall, reset,
   preference rewrite, or relabeling a same-APK reinstall as old52→candidate.
@@ -72,7 +76,7 @@ not establish continuity. Never adopt test/fixture UIDs or use historical PIDs.
   or unavailable private token block the relevant phase. Do not sweep processes,
   inspect environment files, scan ports/hosts, or query/inspect/signal RD PID 21768.
 
-## Exact retained inputs and pending prospective candidate
+## Exact retained inputs and signed candidate
 
 Use the EXISTING established CM base
 `/data/local/tmp/control-qa-active-recovery-20261124`, with a dedicated new recovery
@@ -83,14 +87,15 @@ do not create another transfer tunnel. Reuse already-staged exact bytes where
 verified; never overwrite historical inputs/receipts. Stage only needed APKs/helpers,
 not private issuance files. Verify bytes again on CM before use. The established
 `/data/local/tmp` path is intentional; no new `/tmp` workspace or bulk copy is needed.
-The retained hashes below were recorded by the earlier review, not rehashed by this
-plan-only correction. No prospective artifact path or hash is invented here.
+The older retained hashes below were recorded by the earlier review, not rehashed
+by this update. The signed090 row was added from root's verified
+signing, transfer and inactive-update evidence; fresh admission remains required.
 
 | Local input | CM basename | Bytes | SHA-256 |
 | --- | --- | ---: | --- |
 | `.tmp/control-52e-candidate/control-uiqa.apk` | `old52-uiqa.apk` | 34548057 | `34dd5021e819eacdceee5deafc0ba760018063d9764b266a09fbc77b938c53f8` |
 | `.tmp/control-final-673/control-uiqa.apk` (historical only) | established `control-final-673-uiqa.apk` (historical only) | 34564441 | `43960d5946cdb8fbf075b6f62ca3d0ebb3fa34d2e2a61f1dce95595416243628` |
-| Signed 107/e17 candidate: PENDING | root must bind `QA_RECOVERY_CANDIDATE_APK` under the established base | PENDING | PENDING; root must bind `QA_RECOVERY_CANDIDATE_SHA256` after audit |
+| `.tmp/control-final-107/control-uiqa.apk` | `control-final-107-uiqa.apk` | 34564441 | `090166fa97d7ee13b2a8c724ed3e2faa37e99625f55845d52bea5a277e09705a` |
 | `scripts/qa_recovery.py` | `qa_recovery.py` | — | `8cd277547dbeb00ca0ee3eb7c9de4a3c44900c72b1736d2657b2c577819ba7e2` |
 | `scripts/qa_recovery_mcp.py` | `qa_recovery_mcp.py` | — | `4563b022aca5530b4dd76eb19d1117af11a081215f23ac81ed3848173f8887b8` |
 | `scripts/qa_recovery_edge.py` | `qa_recovery_edge.py` | — | `8edc14858a0e26e55bd1ce5fb9230288c9429d4741a6f99f8645496159cb9228` |
@@ -124,8 +129,8 @@ S=/data/local/tmp/control-qa-active-recovery-20261124
 E="$S/recovery-subattempt-01"
 PY=/data/data/com.termux/files/usr/bin/python
 OLD=34dd5021e819eacdceee5deafc0ba760018063d9764b266a09fbc77b938c53f8
-: "${QA_RECOVERY_CANDIDATE_SHA256:?PENDING: root must supply the audited signed 107/e17 QA APK SHA-256}"
-: "${QA_RECOVERY_CANDIDATE_APK:?PENDING: root must supply its verified staged APK path}"
+QA_RECOVERY_CANDIDATE_SHA256=090166fa97d7ee13b2a8c724ed3e2faa37e99625f55845d52bea5a277e09705a
+QA_RECOVERY_CANDIDATE_APK="$S/control-final-107-uiqa.apk"
 FINAL="$QA_RECOVERY_CANDIDATE_SHA256"
 FINAL_APK="$QA_RECOVERY_CANDIDATE_APK"
 case "$FINAL" in ''|*[!0-9a-f]*) exit 1 ;; esac
@@ -196,8 +201,8 @@ Historical439's preserved phone input was
 `/data/local/tmp/control-qa-active-recovery-20261124/control-final-673-uiqa.apk`,
 SHA-256 `43960d5946cdb8fbf075b6f62ca3d0ebb3fa34d2e2a61f1dce95595416243628`.
 Retain that exact record/artifact; it is not the prospective upgrade target.
-After the PENDING 107/e17 artifact has been independently audited, staged and bound
-in the definitions above, root consumes its existing installation receipt if one
+After freshly verifying the audited signed090 staged bytes and bindings above,
+root consumes its existing installation receipt if one
 already exists. Only if an installation is still required, root verifies the
 current package state and staged bytes and performs its separately owned normal
 installation once:
@@ -425,9 +430,9 @@ Mocks used a newly resolved synthetic UID 10999; no command block contains the
 old UID10709. Successful signaling called SIGKILL once through fd 41; no rejection
 case signaled, and post-signal failure retained `qa_signal_submitted=true`.
 These were mock validations of those earlier exact snippets, not CM execution
-evidence or a rerun against the current pending-candidate parameterization.
+evidence or a rerun against the signed090 parameterization.
 
-Current plan-only correction: all seven shell blocks pass `bash -n`, and all
+Historical path-only correction: all seven shell blocks pass `bash -n`, and all
 three embedded Python blocks pass AST parsing. Static checks confirm the existing
 base/dedicated subattempt path, required candidate hash/path bindings, exact old52
 hash, and absence of historical439's hash/basename from executable blocks. No plan
