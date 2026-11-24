@@ -138,6 +138,9 @@ val privateChatGptFile = providers.gradleProperty("rcPrivateChatGptTunnelFile").
     directory.resolve(record.fileName).toFile()
 }
 
+val rcUiQaInstrumentation = providers.gradleProperty("rcUiQaInstrumentation")
+    .map { it.toBooleanStrict() }.getOrElse(false)
+
 android {
     namespace = "dev.aicore.app"
     lint { baseline = file("lint-ui-ownership-baseline.xml") }
@@ -150,15 +153,17 @@ android {
         targetSdk = 37
         versionCode = rcVersionCode
         versionName = "0.1.0"
-        testApplicationId = "app.smallthingz.control.uiqa.cloud.test"
-        testInstrumentationRunner = "dev.aicore.app.phone.qa.ControlPrivateDisplayRunner"
+        if (rcUiQaInstrumentation) {
+            testApplicationId = "app.smallthingz.control.uiqa.cloud.test"
+            testInstrumentationRunner = "dev.aicore.app.phone.qa.ControlPrivateDisplayRunner"
+        }
         buildConfigField("boolean", "PRIVATE_CHATGPT_BOOTSTRAP", "false")
         buildConfigField("int", "PHONE_PAIR_PORT", "8765")
         buildConfigField("int", "PHONE_MCP_PORT", "8766")
         ndk { abiFilters += "arm64-v8a" }
     }
-    // Instrument the optimized, isolated app. No test classes are packaged into production.
-    testBuildType = "uiQa"
+    // Preserve the normal debug test model unless root explicitly selects isolated app instrumentation.
+    if (rcUiQaInstrumentation) testBuildType = "uiQa"
     buildFeatures {
         buildConfig = true
         aidl = true
@@ -199,6 +204,11 @@ android {
     packaging.resources.excludes += setOf("META-INF/AL2.0", "META-INF/LGPL2.1")
 }
 kotlin { compilerOptions { jvmTarget = JvmTarget.JVM_17 } }
+
+androidComponents.beforeVariants(androidComponents.selector().all()) { variant ->
+    // Never generate an instrumentation APK targeting the ordinary app package.
+    variant.enableAndroidTest = rcUiQaInstrumentation && variant.buildType == "uiQa"
+}
 
 val buildPhoneBridge = tasks.register<BuildPhoneBridgeTask>("buildPhoneBridge") {
     group = "build"

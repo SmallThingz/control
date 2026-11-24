@@ -33,11 +33,13 @@ the target; changing test source requires a new test APK hash.
 
 ## Root build/sign/install sequence (not executed by this change)
 
-1. Finish the current build before starting another. With the existing pinned
-   Android tunnel bundle/toolchain inputs, use `:app:testUiQaUnitTest`,
-   `:app:assembleUiQa`, and `:app:assembleUiQaAndroidTest`. `testBuildType` is now
-   `uiQa`; do not reuse `testDebugUnitTest` as the canonical test task. Preserve
-   the exact Gradle logs and actual output paths.
+1. Finish the current build before starting another. Normal invocations leave
+   the debug test model unchanged (`:app:testDebugUnitTest`) and disable app
+   instrumentation APKs. Opt in with `-PrcUiQaInstrumentation=true` for
+   `:app:testUiQaUnitTest` and `:app:assembleUiQaAndroidTest`; `:app:assembleUiQa`
+   remains the app APK task in either mode. Use the existing pinned Android
+   tunnel/toolchain inputs and root's in-process 4G, `--no-parallel`,
+   `--max-workers=2` build settings. Preserve logs and actual output paths.
 2. Sign app and test APKs compatibly with the same QA signer. The current
    `scripts/sign-preview.py` hardcodes release input paths; it does not select
    these artifacts. Root's signing workflow must explicitly use the uiQa APK,
