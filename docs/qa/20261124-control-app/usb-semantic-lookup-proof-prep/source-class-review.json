@@ -1,0 +1,97 @@
+{
+  "status": "DRAFT_SOURCE_BOUND_REVIEW_ONLY_NOT_FROZEN_OR_COMPILED",
+  "review_utc": "2026-11-24T22:27:11.745718+00:00",
+  "baseline_source_sha256": "f2b48d1f107b6523aabfaad9096222c96394e732fe09141245fce9803837179a",
+  "draft_source_sha256": "3d46e187977a15039999dec942a086839ec2e47f38a74f42687a6a216ffd3524",
+  "draft_bytes": 47194,
+  "diff_sha256": "9bd667b0ae57241b2391dee63765972460c61f6359b7c8d1f23808983aab5d60",
+  "identical_prefix_through_workload_action_reveal": true,
+  "identical_suffix_from_owned_through_recording_cleanup": true,
+  "changed_region": [
+    "home",
+    "emptySettings",
+    "selectedTheme",
+    "findIn",
+    "new SemanticSnapshot",
+    "new SemanticNode"
+  ],
+  "anticipated_new_class_names": [
+    "ControlPhysicalPerfTest$SemanticSnapshot.class",
+    "ControlPhysicalPerfTest$SemanticNode.class"
+  ],
+  "actual_compiled_class_inventory": null,
+  "existing_perf_family_classes_to_measure": [
+    "ControlPhysicalPerfTest.class",
+    "ControlPhysicalPerfTest$1.class",
+    "ControlPhysicalPerfTest$1Gate.class",
+    "ControlPhysicalPerfTest$ChunkOutput.class"
+  ],
+  "metrics13_current_equality": "pending_actual_compiled_packet",
+  "reference_inventory": "must be freshly exported; resource matching/copy adds source paths, no old counts assumed",
+  "source_semantic_equivalence_owner": "Halley; this review does not substitute that review",
+  "models": "retained e4 originals only with captured origin/current JAR hash binding and explicit path adapter",
+  "no_build_device_or_proof_replay": true,
+  "expected_metrics_source_sha256": "1a48573b8f0c51318f9b4f3cceeb53e382780e9c160e81525811232322cc851e",
+  "required_metrics_class_sha256": {
+    "ControlPerfMetrics$1.class": "863ffd22993ddf8b5bbeed21495bc792359fd5bc9a4a0c339af2e135b6b52276",
+    "ControlPerfMetrics$2.class": "dd552c342d9a2691b15ae08193051b6982078e847e6bdf9c5c5af0bfa3507073",
+    "ControlPerfMetrics$Attachment.class": "77368a056759b46fb140a4a1c2ec7ef5411dd714390b9c9f439aa97c5c9f19d4",
+    "ControlPerfMetrics$Boundary.class": "f452d94f82c0ba4db248440939096b2f2be4019a6629917e71fd264ed56ed59d",
+    "ControlPerfMetrics$Count.class": "89dea73f8baaef30455e98a337cef256f273d098af370756a2235a9cb0c27642",
+    "ControlPerfMetrics$Frame.class": "1e55f588da690e364348248a409fab591f905810d1d95d397f2663d1b08d83aa",
+    "ControlPerfMetrics$Marker.class": "c1f74ec47f40e2d3b68dd66b10bc2971c0e9e7d919b77a6a9cd51342b492b0cc",
+    "ControlPerfMetrics$OwnedOutput.class": "1303c80ab29eae01d9fe56f58d10f6cea52038b1717e5d121b426fc452338754",
+    "ControlPerfMetrics$Record.class": "fa9b993a593f5158ae729c15d502586c4ae7cab5d85cef05b72008b68b66f111",
+    "ControlPerfMetrics$Run.class": "23ed58b0fb0f9b096c94bb113d6b279637495194336dec86000ea162998b0422",
+    "ControlPerfMetrics$Snapshot.class": "77615611cc1980715f279db952f4128ac1a7469fee5baa2a8d025e9955047edb",
+    "ControlPerfMetrics$WindowRecord.class": "7e30d4f91df5ffd1ad2c05ff6b114926574c6fbdaf66ed43e15fd0a5ef467b90",
+    "ControlPerfMetrics.class": "ee391c75a14bc6d4701cc59355542195183db71e68927d53048810c916e29370"
+  },
+  "compiled_metrics_equality_verified": false,
+  "old19_evidence_preservation_is_not_new_class_equality": true,
+  "actual_fresh_class_count": null,
+  "actual_fresh_reference_count": null,
+  "unreviewed_class_delta_blocks_acceptance": true,
+  "hidden_sdk_methods_unverified": [
+    [
+      "Landroidx/test/internal/runner/hidden/ExposedInstrumentationApi;",
+      "execStartActivity",
+      "(Landroid/content/Context;Landroid/os/IBinder;Landroid/os/IBinder;Landroid/app/Activity;Landroid/content/Intent;I)Landroid/app/Instrumentation$ActivityResult;"
+    ],
+    [
+      "Landroidx/test/internal/runner/hidden/ExposedInstrumentationApi;",
+      "execStartActivity",
+      "(Landroid/content/Context;Landroid/os/IBinder;Landroid/os/IBinder;Landroid/app/Activity;Landroid/content/Intent;ILandroid/os/Bundle;)Landroid/app/Instrumentation$ActivityResult;"
+    ],
+    [
+      "Landroidx/test/internal/runner/hidden/ExposedInstrumentationApi;",
+      "execStartActivity",
+      "(Landroid/content/Context;Landroid/os/IBinder;Landroid/os/IBinder;Landroid/app/Activity;Landroid/content/Intent;ILandroid/os/Bundle;Landroid/os/UserHandle;)Landroid/app/Instrumentation$ActivityResult;"
+    ],
+    [
+      "Landroidx/test/internal/runner/hidden/ExposedInstrumentationApi;",
+      "execStartActivity",
+      "(Landroid/content/Context;Landroid/os/IBinder;Landroid/os/IBinder;Landroid/app/Fragment;Landroid/content/Intent;ILandroid/os/Bundle;)Landroid/app/Instrumentation$ActivityResult;"
+    ],
+    [
+      "Landroidx/test/internal/runner/hidden/ExposedInstrumentationApi;",
+      "execStartActivity",
+      "(Landroid/content/Context;Landroid/os/IBinder;Landroid/os/IBinder;Ljava/lang/String;Landroid/content/Intent;ILandroid/os/Bundle;)Landroid/app/Instrumentation$ActivityResult;"
+    ]
+  ],
+  "baseline_compiled_configuration_missing": true,
+  "independent_semantics_review": {
+    "commit": "9bfdab1",
+    "path": "/workspace/control/.tmp/control-observer-batch-query-equivalence/draft-3d46-review.json",
+    "sha256": "de6d392159bbe074bf98b74af135660e33b0b0695a60117423b1eebf6138e0d6",
+    "bytes": 5348,
+    "status": "SOURCE_SEMANTICS_CLEAR_WITH_LIMITS_TEST_COVERAGE_NOT_YET_REVIEWED",
+    "exact_draft_sha256": "3d46e187977a15039999dec942a086839ec2e47f38a74f42687a6a216ffd3524",
+    "limits": [
+      "Stable main-turn tree only; no universal side-effecting node-factory claim",
+      "One tree collection with deliberate fresh enabled/selected matched-node reads",
+      "Focused fixture coverage not yet reviewed; no build/artifact/runtime acceptance"
+    ],
+    "independent_review_bytes_verified_here": true
+  }
+}

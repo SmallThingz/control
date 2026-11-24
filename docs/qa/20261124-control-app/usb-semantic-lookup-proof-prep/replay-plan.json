@@ -1,0 +1,210 @@
+{
+  "schema": "control-semantic-observer-replay-plan-v1",
+  "state": "PREPARATION_ONLY_NO_STAGE_EXECUTED",
+  "owner": "Heisenberg: physical-ime-attempt2-evidence",
+  "independent_semantic_review_owner": "Halley; no competing proof packet/replay",
+  "producer_owner": "Pascal",
+  "producer_worktree_planned": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd",
+  "producer_evidence_planned": "/mnt/downloads/dev/ai/control/.worktree/usb-lookup-observer-rd/.tmp/usb-lookup-observer-20261124",
+  "producer_preparation": {
+    "cloud_path": "/workspace/control/.tmp/usb-lookup-observer-build-preparation-v2.json",
+    "sha256": "29ba031ba364e940e2b0e6ea701dabde118d6be94926e9e2c4f8112632272808",
+    "bytes": 6106,
+    "state": "PREPARED_HELD_FOR_REVIEWED_SOURCE"
+  },
+  "admission_gates": [
+    "Planck exact dd-based source commit/parent/delta and focused test receipts",
+    "Exact Boole/source peer review; source changes after3d46 need delta review",
+    "Successful actual build with complete compiled classes/new mapping and current model/JAR provenance",
+    "Actual raw+signed APK audit, signer52e, payload identity, mapping/DEX mapID pairing",
+    "Explicit execution site/path/tool identity binding and storage admission; no blind cloud-to-RD prefix rewrite",
+    "Single proof owner and new exclusive output namespace; no permission gate added by peer review"
+  ],
+  "stages": [
+    {
+      "stage": "transfer",
+      "argv_template": [
+        "python3",
+        "-B",
+        "run_stage.py",
+        "transfer",
+        "python3",
+        "-B",
+        "verify_transfer.py"
+      ],
+      "required_result": "0 plus exact new producer archive/member/snapshot identity",
+      "adaptation": "Use actual new archive path/hash/size; RD-local verification or bounded transfer, preserve raw names; no old request/chunk reuse or cache deletion.",
+      "executed": false
+    },
+    {
+      "stage": "capture",
+      "argv_template": [
+        "python3",
+        "-B",
+        "run_stage.py",
+        "capture",
+        "python3",
+        "-B",
+        "verify_capture.py"
+      ],
+      "required_result": "0 plus exact source/build/compiled/signing provenance",
+      "adaptation": "Replace old immutable literals with reviewed actual source parent/delta/inventories/counts, new signed audit and packet. Enforce metrics13 only; preserve old19 canonical files separately.",
+      "executed": false
+    },
+    {
+      "stage": "export",
+      "argv_template": [
+        "python3",
+        "-B",
+        "run_stage.py",
+        "export",
+        "python3",
+        "-B",
+        "prepare_export.py"
+      ],
+      "required_result": "0 plus fresh generated inputs/rules/reference inventory",
+      "adaptation": "Derive directly from pinned USB exporter; do not execute historical private-to-USB derive_procedure.py. Explicit original-JAR path adapter, fresh class input and metrics13 byte verification.",
+      "executed": false
+    },
+    {
+      "stage": "base",
+      "argv_template": [
+        "python3",
+        "-B",
+        "run_stage.py",
+        "base",
+        "python3",
+        "-B",
+        "review.py",
+        "--bindings",
+        "bindings.json",
+        "--output",
+        "final-semantic"
+      ],
+      "required_result": "offline_checks_passed, errors empty, only known baseline compiled-configuration gap; historical stage code2 retained",
+      "adaptation": "Preserve base predicates and exact two-app APK/DEX linkage; output paths isolated.",
+      "executed": false
+    },
+    {
+      "stage": "typed",
+      "argv_template": [
+        "python3",
+        "-B",
+        "run_stage.py",
+        "typed",
+        "python3",
+        "-B",
+        "typed/typed_review.py",
+        "--base-review",
+        "final-semantic/review.json",
+        "--bindings",
+        "bindings.json",
+        "--output",
+        "typed/final-semantic"
+      ],
+      "required_result": "zero inverse collisions/other gaps; typed omissions retained, historical code2 is not acceptance",
+      "adaptation": "Preserve typed mapping predicates and reader/control bindings. Unmodified driver invokes javac for its reader; no compilation in preparation. Resolve reviewed retained-reader reuse or explicitly owned proof-tool step before execution.",
+      "executed": false
+    },
+    {
+      "stage": "combined",
+      "argv_template": [
+        "python3",
+        "-B",
+        "run_stage.py",
+        "combined",
+        "python3",
+        "-B",
+        "typed/omission_structure.py",
+        "--typed-review",
+        "typed/final-semantic/typed-review.json.gz",
+        "--output",
+        "typed/final-semantic/combined-identity.json"
+      ],
+      "required_result": "0 and every combined omission proven, fallback_used_as_proof false",
+      "adaptation": "Bind fresh typed/base inputs; reference count derives from fresh export, never forced67.",
+      "executed": false
+    },
+    {
+      "stage": "acceptance",
+      "argv_template": [
+        "python3",
+        "-B",
+        "run_stage.py",
+        "acceptance",
+        "python3",
+        "-B",
+        "assemble_acceptance.py",
+        "--base-review",
+        "final-semantic/review.json",
+        "--typed-directory",
+        "typed/final-semantic",
+        "--observer-sha256",
+        "NEW_ACTUAL_SIGNED_SHA256",
+        "--dependencies",
+        "/workspace/control/.worktree/plugin-discovery-docs-v1/.tmp/common-v8-e4c20fb-proof/attempt-f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e/final-dependencies.json",
+        "--output",
+        "final-semantic/accepted.json"
+      ],
+      "required_result": "0, complete actual model/JAR dependency binding, exact f233+eae pairings",
+      "adaptation": "Fresh candidate_inputs.py retains validated e4 target, replaces observer only; every capture/export/model/class/reference-delta receipt bound. Preserve all acceptance predicates.",
+      "executed": false
+    },
+    {
+      "stage": "binder",
+      "argv_template": [
+        "python3",
+        "-B",
+        "run_stage.py",
+        "binder",
+        "python3",
+        "-B",
+        "make_binder_adapter.py",
+        "--accepted-sha256",
+        "NEW_ACCEPTED_RECEIPT_SHA256"
+      ],
+      "required_result": "0; actual binder reader/predicate positive and four changed-identity controls rejected",
+      "adaptation": "Derive isolated accepted path; never use old3746256 receipt hash, never invoke full campaign bind().",
+      "executed": false
+    },
+    {
+      "stage": "seal",
+      "argv_template": [
+        "python3",
+        "-B",
+        "run_stage.py",
+        "seal",
+        "python3",
+        "-B",
+        "seal_proof.py"
+      ],
+      "required_result": "0 with exact new canonical receipts and all original limits retained",
+      "adaptation": "Replace old same-as-bf76 member/type equality with explicit reviewed fresh inventory delta; no unreviewed additions/removals. Dynamic class/ref counts, metrics13 verified, old proofs immutable.",
+      "executed": false
+    },
+    {
+      "stage": "package",
+      "argv_template": [
+        "python3",
+        "-B",
+        "run_stage.py",
+        "package",
+        "python3",
+        "-B",
+        "package_evidence.py"
+      ],
+      "required_result": "new compact reviewed public archive only",
+      "adaptation": "Exclude APK/JAR trees, private data and large outputs; no proof rerun for packaging.",
+      "executed": false
+    }
+  ],
+  "historical_stage_codes": {
+    "base": 2,
+    "typed": 2,
+    "combined": 0,
+    "acceptance": 0
+  },
+  "historical_codes_are_not_generic_pass_rules": true,
+  "no_build_device_old_proof_replay_in_preparation": true,
+  "new_observer_accepted": false
+}
