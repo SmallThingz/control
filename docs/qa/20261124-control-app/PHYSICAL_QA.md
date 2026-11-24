@@ -1,0 +1,133 @@
+# Actual-app physical-screen IME smoke
+
+Source harness only. No device execution, successful IME binding, manifest
+merge, APK build or production-readiness claim is implied by this change.
+This is a separate entry point in the existing QA test APK; the private-display
+runner, its admission contract and driver are unchanged.
+
+## Exact scope
+
+The runner launches the actual `dev.aicore.app.phone.PhoneActivity` in
+`app.smallthingz.control.uiqa.cloud` on display 0. It opens the actual Settings
+screen through its public accessibility action, identifies the existing
+ChatGPT editors by their localized semantic hints, and requires both fields to
+be empty and Apply disabled. It focuses the real Tunnel ID editor and requests
+the already-selected enabled IME using public Android APIs.
+
+No replacement Activity/editor/view is installed into the hierarchy. The test
+does not call `onCreateInputConnection`, fabricate `commitText`, set editor
+text, reveal credentials, Apply/Undo, start a connection, or change preferences.
+The current enabled IME is accepted whether system-provided or third-party.
+No IME is installed, enabled, selected or configured.
+
+The proof is **binding and visibility only**: the admitted Activity is focused
+on display 0, the actual empty editor is focused in that window,
+`InputMethodManager.isActive(editor)` is true, and that editor's root
+`WindowInsets.isVisible(Type.ime())` is true. The selected enabled IME must be
+unchanged before the request, after the proof, and during final cleanup.
+`isAcceptingText()` and the IME bottom inset are recorded as metadata; a floating
+keyboard may legitimately have no bottom inset.
+
+This does not prove composition, key delivery, editor actions, suggestion
+behavior, selection gestures, password reveal, TalkBack, or keyboard latency.
+Those need a later reviewed actual-keyboard interaction flow. The relevant
+public APIs are [IMM.isActive](https://developer.android.com/reference/android/view/inputmethod/InputMethodManager#isActive(android.view.View))
+and [WindowInsets.isVisible](https://developer.android.com/reference/android/view/WindowInsets#isVisible(int)).
+
+## Admission and preservation
+
+| Item | Identity |
+| --- | --- |
+| QA target | `app.smallthingz.control.uiqa.cloud` |
+| Existing test package | `app.smallthingz.control.uiqa.cloud.test` |
+| Added runner | `dev.aicore.app.phone.qa.ControlPhysicalRunner` |
+| Whole test class | `dev.aicore.app.phone.qa.ControlPhysicalImeSmokeTest` |
+| Mode / contract | `ime-smoke` / `control-physical-ime-v1` |
+
+Exactly the eight arguments below are accepted. No filters, method subsets,
+debug waits, shards, injected intents, display IDs or caller-defined allowlists
+are admitted. `ControlPhysicalContract` validates the complete physical
+selection first, then passes an internal copied bundle mapped to the existing
+normal smoke identifiers into `ControlQaContract.verify` solely to reuse its
+artifact checks. It replaces contract/selection in the resulting receipt before
+emitting anything. Only the original physical arguments reach AndroidJUnitRunner;
+no private-display test or launch runs through this adapter.
+
+The existing verifier still checks exact packages/target/UID, installed app and
+test APK hashes, matching current signer, non-debuggable target, no split APKs,
+no private bootstrap assets, and QA notification permission/enabled state.
+Source/library revisions remain operator labels, not cryptographic source proof.
+
+The new manifest adds only the physical instrumentation entry. Root must check
+the merged test manifest retains **both** instrumentation entries, targeting the
+QA package. No new Activity or permission is declared. The runner never adopts
+shell identity, executes shell commands, injects global input, captures a screen
+or reads external app views. Any UiAutomation request must include both
+`DONT_SUPPRESS_ACCESSIBILITY_SERVICES` and `DONT_USE_ACCESSIBILITY`, preserving
+the enabled CM/accessibility services. It grants no overlay, accessibility,
+Shizuku, Termux or root capability.
+
+## Root build and run
+
+1. Follow the current `/home/a/AGENTS` device instructions: use CM's actual
+   phone, no emulator; presume inactivity unless there is fresh direct activity.
+   A stale reservation or old focus snapshot is not evidence of current user
+   activity. The runner's current focus checks are input-ownership preconditions,
+   not a user-activity detector or a new permission workflow.
+2. After the active app build, compile/package the updated uiQa instrumentation
+   with the existing `-PrcUiQaInstrumentation=true` workflow. Recheck the shared
+   ABI against the **new compiled test snapshot** and current minified app;
+   these sources add no new shared-library dependency. Do not claim an older
+   compiled snapshot includes this class. Follow the existing README's signing
+   and artifact audits, recording app/test source revisions separately if they
+   came from different builds. Verify both merged instrumentation components.
+3. Install/update only the existing QA packages with the compatible QA signer.
+   Keep production Control/CM and its data, signer, permissions and services
+   intact. Use the notification-only admission already required by the existing
+   verifier; this runner performs no permission grants.
+4. Run the private smoke and normal flow first. The physical smoke expects
+   completed onboarding, the normal Home entry point, ChatGPT selected, empty
+   Tunnel ID and Runtime key, and no pending settings draft. It fails instead
+   of clearing data or silently changing a provider to force these preconditions.
+5. Substitute audited literal values in the command below. The new test APK
+   needs its own actual hash; the previous test APK's hash is not valid here.
+   Preserve the complete instrumentation result and receipts.
+
+```sh
+am instrument -w -r \
+  -e class dev.aicore.app.phone.qa.ControlPhysicalImeSmokeTest \
+  -e controlqa_mode ime-smoke \
+  -e controlqa_contract control-physical-ime-v1 \
+  -e controlqa_app_sha256 "$qa_app_sha256" \
+  -e controlqa_test_sha256 "$qa_test_sha256" \
+  -e controlqa_source_revision "$qa_source_commit" \
+  -e controlqa_library_revision "$qa_library_commit" \
+  -e disableAnalytics true \
+  app.smallthingz.control.uiqa.cloud.test/dev.aicore.app.phone.qa.ControlPhysicalRunner
+```
+
+The class is automatic and does not wait for operator typing. Individual
+asynchronous UI conditions have 15-second synchronization bounds. There is no
+added overall run timeout, CPU gate or performance acceptance threshold.
+
+## Required observations and cleanup
+
+Require `OK (1 test)` together with the actual
+`physical_actual_editor_ime_bound_visible` receipt. It must identify
+`rc_tunnel_chatgpt_id`, scope `actual_app_binding_visibility_only`, display 0,
+empty/focused editor, focused Activity, served editor and visible IME. Earlier
+phases are `physical_artifacts_verified`, `physical_before_launch`,
+`physical_app_window_ready`, and `physical_actual_settings_editor_ready`.
+No text, node tree, screenshot or external editor contents are emitted.
+
+Final results must also contain `physical_cleanup_complete=true`,
+`physical_ime_selection_unchanged=true`, and one owned Activity. Cleanup hides
+the IME only with the still-focused actual QA editor's own window token, then
+finishes/removes the newly launched QA task. If another window takes focus,
+cleanup does not hide its keyboard, inject Back, or restore an old external
+task. Nothing selects/restores an IME or changes display policy.
+
+Root should verify that the QA Activity has gone and CM remains usable. Missing
+proof, changed IME selection, failure, interruption or missing cleanup receipts
+is not a pass. Record the actual outcome; compilation alone supplies no runtime
+or whole-task council verdict.
