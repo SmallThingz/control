@@ -1,0 +1,31 @@
+{
+  "schema": "control-usb-paired-slot-admission-v1",
+  "allowed": false,
+  "purpose": "usb-paired-campaign-slot",
+  "mode": null,
+  "manifest_sha256": null,
+  "start_authorization_sha256": null,
+  "slot": null,
+  "nonce": null,
+  "profile_sha256": null,
+  "fit_sha256": null,
+  "driver_sha256": "356265253b44e39d7a108beecfd92f50f71edeca994f3e66ca1305dc13ceaa99",
+  "attempt_id": null,
+  "selected_ime": null,
+  "device": null,
+  "focus": null,
+  "target_uid": null,
+  "observer_uid": null,
+  "prior_reviews": [],
+  "not_after_host_wall_ns": null,
+  "checks": {
+    "manual_home_settings_fit": false,
+    "onboarding_complete": false,
+    "unused_empty_editors": false,
+    "notification_normal_choice": false,
+    "observer_audit_and_symbol_proof": false,
+    "helper_reviewed": false,
+    "no_external_change": false,
+    "no_conflicting_input_or_recording": false
+  }
+}
