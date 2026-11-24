@@ -3,12 +3,13 @@
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::{
+    cell::Cell,
     fs,
     io::{self, Read, Write},
     net::{Ipv4Addr, TcpListener, TcpStream},
     os::unix::{
         fs::{MetadataExt, PermissionsExt, symlink},
-        process::ExitStatusExt,
+        process::{CommandExt, ExitStatusExt},
     },
     path::{Path, PathBuf},
     process::{Child, Command, Output, Stdio},
@@ -20,6 +21,88 @@ const TIMEOUT: Duration = Duration::from_secs(4);
 const CHUNK: usize = 32 * 1024;
 const ORIGINAL: &[u8] = b"original binary \x00\xff";
 const REPLACEMENT: &[u8] = b"replacement binary \x00\xfe";
+
+thread_local! { static FORCE_NAMED_STAGE: Cell<bool> = const { Cell::new(false) }; }
+
+fn with_named_staging(test: impl FnOnce()) {
+    struct Restore(bool);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            FORCE_NAMED_STAGE.set(self.0);
+        }
+    }
+    let _restore = Restore(FORCE_NAMED_STAGE.replace(true));
+    test();
+}
+
+// The child executes the unmodified production helper. Its kernel filter
+// returns the same errno as Android shared storage for O_TMPFILE only; normal
+// openat, renameat2, networking, and file/directory fsync remain real syscalls.
+// There is no environment switch or test mode in the production executable.
+fn reject_tmpfile() -> io::Result<()> {
+    let stmt = |code, k| libc::sock_filter {
+        code,
+        jt: 0,
+        jf: 0,
+        k,
+    };
+    let mut filter = [
+        stmt((libc::BPF_LD | libc::BPF_W | libc::BPF_ABS) as u16, 0),
+        libc::sock_filter {
+            code: (libc::BPF_JMP | libc::BPF_JEQ | libc::BPF_K) as u16,
+            jt: 0,
+            jf: 3,
+            k: libc::SYS_openat as u32,
+        },
+        stmt(
+            (libc::BPF_LD | libc::BPF_W | libc::BPF_ABS) as u16,
+            if cfg!(target_endian = "little") {
+                32
+            } else {
+                36
+            },
+        ),
+        stmt(
+            (libc::BPF_ALU | libc::BPF_AND | libc::BPF_K) as u16,
+            libc::O_TMPFILE as u32,
+        ),
+        libc::sock_filter {
+            code: (libc::BPF_JMP | libc::BPF_JEQ | libc::BPF_K) as u16,
+            jt: 1,
+            jf: 0,
+            k: libc::O_TMPFILE as u32,
+        },
+        stmt(
+            (libc::BPF_RET | libc::BPF_K) as u16,
+            libc::SECCOMP_RET_ALLOW,
+        ),
+        stmt(
+            (libc::BPF_RET | libc::BPF_K) as u16,
+            libc::SECCOMP_RET_ERRNO | libc::EOPNOTSUPP as u32,
+        ),
+    ];
+    let program = libc::sock_fprog {
+        len: filter.len() as u16,
+        filter: filter.as_mut_ptr(),
+    };
+    if unsafe { libc::prctl(libc::PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) } != 0
+        || unsafe { libc::prctl(libc::PR_SET_SECCOMP, libc::SECCOMP_MODE_FILTER, &program) } != 0
+    {
+        return Err(io::Error::last_os_error());
+    }
+    Ok(())
+}
+
+fn helper() -> HelperChild {
+    let mut command = Command::new(env!("CARGO_BIN_EXE_phone-files"));
+    command.stdin(Stdio::piped()).stdout(Stdio::piped());
+    if FORCE_NAMED_STAGE.get() {
+        unsafe {
+            command.pre_exec(reject_tmpfile);
+        }
+    }
+    HelperChild(Some(command.spawn().unwrap()))
+}
 
 struct HelperChild(Option<Child>);
 
@@ -71,13 +154,17 @@ impl Sandbox {
     }
 
     fn wait_for_anonymous_stage(&self, child: &mut HelperChild, minimum_length: u64) {
+        self.wait_for_stage(child, minimum_length, 0);
+    }
+
+    fn wait_for_stage(&self, child: &mut HelperChild, minimum_length: u64, links: u64) {
         let deadline = Instant::now() + TIMEOUT;
         loop {
             let descriptors = fs::read_dir(format!("/proc/{}/fd", child.id())).unwrap();
             if descriptors.filter_map(Result::ok).any(|entry| {
                 fs::metadata(entry.path()).is_ok_and(|metadata| {
                     metadata.is_file()
-                        && metadata.nlink() == 0
+                        && metadata.nlink() == links
                         && metadata.len() >= minimum_length
                         && metadata.blocks() > 0
                 })
@@ -90,7 +177,7 @@ impl Sandbox {
             );
             assert!(
                 Instant::now() < deadline,
-                "helper never wrote the anonymous staging file"
+                "helper never wrote the expected staging file"
             );
             thread::sleep(Duration::from_millis(10));
         }
@@ -151,13 +238,7 @@ fn start_transfer(
     if let Some(expected) = expected {
         file["expected_sha256"] = json!(expected);
     }
-    let mut child = HelperChild(Some(
-        Command::new(env!("CARGO_BIN_EXE_phone-files"))
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .spawn()
-            .unwrap(),
-    ));
+    let mut child = helper();
     serde_json::to_writer(
         child.stdin.take().unwrap(),
         &json!({"uid": uid, "deadline": deadline, "file": file}),
@@ -407,6 +488,125 @@ fn upload_cannot_replace_a_symlink_introduced_before_approval() {
         assert_eq!(fs::read(&target).unwrap(), b"unrelated");
         assert_eq!(fs::read_dir(&sandbox.0).unwrap().count(), 2);
     }
+}
+
+#[test]
+fn named_staging_fallback_preserves_upload_failure_and_guard_contracts() {
+    with_named_staging(|| {
+        interrupted_corrupt_or_unapproved_upload_preserves_the_destination();
+        guarded_upload_replaces_file_and_preserves_its_mode();
+        upload_keeps_a_destination_an_independent_writer_changed_during_transfer();
+        final_approval_after_deadline_preserves_original();
+        upload_cannot_replace_a_symlink_introduced_before_approval();
+    });
+}
+
+#[test]
+fn named_staging_fallback_round_trips_binary_bytes_and_hashes() {
+    with_named_staging(|| {
+        let sandbox = Sandbox::new();
+        let path = sandbox.0.join("destination.bin");
+        let payload = [0, 0xff, 0xfe, b'a', b'\n', b'\r', 0x80, 0].repeat(128 * 1024);
+        let digest = Sha256::digest(&payload);
+        let result = upload(&path, "missing", |stream| {
+            for chunk in payload.chunks(CHUNK) {
+                send_chunk(stream, chunk);
+            }
+            stream.write_all(&[0; 4]).unwrap();
+            stream.write_all(&digest).unwrap();
+            await_commit_request(stream).unwrap();
+            stream.write_all(&[1]).unwrap();
+        });
+        assert_eq!(result["status"], "ok");
+        assert_eq!(result["sha256"], format!("{digest:x}"));
+        assert_eq!(result["bytes"], payload.len());
+        let (download, ()) = transfer("download", &path, None, u64::MAX, |stream| {
+            let mut received = Vec::new();
+            loop {
+                let mut size = [0; 4];
+                stream.read_exact(&mut size).unwrap();
+                let size = u32::from_be_bytes(size) as usize;
+                if size == 0 {
+                    break;
+                }
+                assert!(size <= CHUNK && received.len() + size <= payload.len());
+                let start = received.len();
+                received.resize(start + size, 0);
+                stream.read_exact(&mut received[start..]).unwrap();
+            }
+            let mut received_hash = [0; 32];
+            stream.read_exact(&mut received_hash).unwrap();
+            assert_eq!(received_hash.as_slice(), digest.as_slice());
+            assert_eq!(received, payload);
+        });
+        assert_eq!(download["status"], "ok");
+        assert_eq!(download["sha256"], result["sha256"]);
+        assert_eq!(download["bytes"], result["bytes"]);
+        sandbox.assert_only("destination.bin");
+    });
+}
+
+#[test]
+fn named_staging_fallback_preserves_text_write_patch_read_and_hash_guards() {
+    with_named_staging(|| {
+        let sandbox = Sandbox::new();
+        let path = sandbox.0.join("text '😀'.txt");
+        let request = |file: Value| {
+            let mut child = helper();
+            serde_json::to_writer(
+                child.stdin.take().unwrap(),
+                &json!({"uid": unsafe { libc::geteuid() }, "deadline": u64::MAX, "file": file}),
+            )
+            .unwrap();
+            let output = child.wait_with_output().unwrap();
+            assert!(output.status.success());
+            serde_json::from_slice::<Value>(&output.stdout).unwrap()
+        };
+        let created = request(
+            json!({"op":"write","path":path,"text":"first😀\n", "expected_sha256":"missing"}),
+        );
+        assert_eq!(created["status"], "ok");
+        let patched = request(
+            json!({"op":"patch","path":path,"old_text":"first","new_text":"second", "expected_sha256":created["sha256"]}),
+        );
+        assert_eq!(patched["status"], "ok");
+        let read = request(json!({"op":"read","path":path}));
+        assert_eq!(read["text"], "second😀\n");
+        assert_eq!(read["sha256"], patched["sha256"]);
+        let stale = request(
+            json!({"op":"write","path":path,"text":"clobber", "expected_sha256":created["sha256"]}),
+        );
+        assert_eq!(stale["error"], "changed");
+        assert_eq!(fs::read_to_string(&path).unwrap(), "second😀\n");
+        sandbox.assert_only("text '😀'.txt");
+    });
+}
+
+#[test]
+fn killed_named_staging_fallback_documents_the_preexisting_orphan_limit() {
+    with_named_staging(|| {
+        let sandbox = Sandbox::new();
+        let path = sandbox.0.join("destination.bin");
+        fs::write(&path, ORIGINAL).unwrap();
+        let expected = format!("{:x}", Sha256::digest(ORIGINAL));
+        let (mut child, mut stream) = start_transfer("upload", &path, Some(&expected), u64::MAX);
+        for _ in 0..16 {
+            send_chunk(&mut stream, &[0x5a; CHUNK]);
+        }
+        sandbox.wait_for_stage(&mut child, 16 * CHUNK as u64, 1);
+        child.kill().unwrap();
+        assert_eq!(child.wait().unwrap().signal(), Some(libc::SIGKILL));
+        assert_eq!(fs::read(&path).unwrap(), ORIGINAL);
+        let stages: Vec<_> = fs::read_dir(&sandbox.0)
+            .unwrap()
+            .map(Result::unwrap)
+            .filter(|entry| entry.file_name().to_string_lossy().starts_with(".rc-file-"))
+            .collect();
+        assert_eq!(stages.len(), 1, "named fallback is not claimed crash-clean");
+        assert_eq!(stages[0].metadata().unwrap().len(), 16 * CHUNK as u64);
+        // Sandbox owns this complete fixture directory and removes it on drop.
+        // Production deliberately does not scavenge similarly named files.
+    });
 }
 
 #[test]
