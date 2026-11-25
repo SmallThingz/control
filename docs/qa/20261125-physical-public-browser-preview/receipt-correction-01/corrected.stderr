@@ -1,0 +1,23 @@
+test_actual_progression_positive (test_receipt_revision.RevisionControls.test_actual_progression_positive) ... ok
+test_bad_rect_shapes (test_receipt_revision.RevisionControls.test_bad_rect_shapes) ... ok
+test_case_before_exports (test_receipt_revision.RevisionControls.test_case_before_exports) ... ok
+test_case_first (test_receipt_revision.RevisionControls.test_case_first) ... ok
+test_case_with_active_stream (test_receipt_revision.RevisionControls.test_case_with_active_stream) ... ok
+test_creation_missing (test_receipt_revision.RevisionControls.test_creation_missing) ... ok
+test_creation_post_before_pre (test_receipt_revision.RevisionControls.test_creation_post_before_pre) ... ok
+test_creation_repeated_after_case (test_receipt_revision.RevisionControls.test_creation_repeated_after_case) ... ok
+test_empty_rect (test_receipt_revision.RevisionControls.test_empty_rect) ... ok
+test_end_bool_chunk (test_receipt_revision.RevisionControls.test_end_bool_chunk) ... ok
+test_end_float_bytes (test_receipt_revision.RevisionControls.test_end_float_bytes) ... ok
+test_export_before_overview_copy (test_receipt_revision.RevisionControls.test_export_before_overview_copy) ... ok
+test_late_negative_still_rejects_without_envelope (test_receipt_revision.RevisionControls.test_late_negative_still_rejects_without_envelope) ... ok
+test_negative_task (test_receipt_revision.RevisionControls.test_negative_task) ... ok
+test_overview_before_bitmap (test_receipt_revision.RevisionControls.test_overview_before_bitmap) ... ok
+test_page_ready_before_page_copy (test_receipt_revision.RevisionControls.test_page_ready_before_page_copy) ... ok
+test_page_rect_renderer_mismatch (test_receipt_revision.RevisionControls.test_page_rect_renderer_mismatch) ... ok
+test_window_wrong_task (test_receipt_revision.RevisionControls.test_window_wrong_task) ... ok
+
+----------------------------------------------------------------------
+Ran 18 tests in 0.004s
+
+OK

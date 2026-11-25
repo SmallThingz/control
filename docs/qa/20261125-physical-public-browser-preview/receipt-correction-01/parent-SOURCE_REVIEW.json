@@ -1,0 +1,143 @@
+{
+  "android_source_assessment": [
+    "New exact mode/contract/class is routed through full existing ControlPhysicalContract.verify before browser reference parsing. Four exact wide/short tuples and strict eight fields/numeric types; no legacy/major/perf fallback, resize or scale claim.",
+    "Positive fresh object/task/root/component/nonce/flags authority is recorded before real onCreate; pre/post window verification and inherited guardedCreate remain. Unknown/duplicate/late creations poison and carry unowned debt rather than gaining finish authority.",
+    "requestClose marks the single dispatch before callback. Cleanup checks the exact admitted object/task/root/component/nonce; subsequent finally/finish observes closeRequested before querying destroyed task identity and does not resend. Actual onDestroy is awaited off main. Late lifecycle negatives remain emitted and must invalidate a whole-stream result.",
+    "The new-mode-only AndroidX ActivityFinisher override prevents broad per-method cleanup; other modes retain superclass behavior. No copied launch/network deadline, automatic relaunch, foreign finish, global settings/input or production edit was introduced.",
+    "Normal browser navigation uses the unique public address EditText, ACTION_SET_TEXT of only https://example.com/ and its actual IME_ACTION_GO listener. No direct loadUrl/client replacement/JS/TLS override. Existing production listener was read from the committed PhoneBrowserView blob; fresh blank renderer/history preconditions are explicit holds.",
+    "Page readiness checks current owner/base window/IME/geometry, exact URL, certificate, progress, title/history, secure public state, visual callback and frame commit. These establish structural readiness, not content correctness or a network sandbox.",
+    "PixelCopy is restricted to a fully visible descendant region within the owned Window, with pre/post owner and unchanged region checks. The third image copies the public bitmap preview branch. Unknown/error copy is not retried; pending destination lifetime is handed to callback before recycling.",
+    "Export retains only three named captured PNGs with exact bytes/hash/chunks after test cleanup. Visual qualification and keyboard-delivery flags remain false; root must inspect decoded actual page versus thumbnail. Cleanup completion does not erase failure."
+  ],
+  "commit": "6938e88db2bb7f847305a8e14954bcdce4c1b981",
+  "created_utc": "2026-11-25T14:23:40.790230+00:00",
+  "findings": [
+    {
+      "evidence": "The gate counts case_result once but does not require prior page/bitmap evidence, two copy requests, all three ended image streams, or no active stream at that point. Later positive rows remain accepted. BASE_PHASES also use an unrestricted continue rather than required launch/create progression.",
+      "id": "RP-01",
+      "impact": "The leaf can certify an impossible or misjoined positive transcript. Correct before adopting it as an execution-result gate; no additional Android build permission is requested.",
+      "lines": [
+        69,
+        75,
+        89,
+        107,
+        110
+      ],
+      "path": "/dev/shm/control-real-preview-physical-implementation-20261125/worktree/tools/qa/browser_preview/receipt_gate.py",
+      "priority": "P2",
+      "requested_narrow_fix": "Require the emitted finite progression: page copy before page-ready, page-ready before bitmap, bitmap before overview copy, export only after the capture evidence, case_result only after all three complete streams and no active stream. Preserve all late negative rows. Bind required creation/launch evidence in this leaf or explicitly in the future raw adapter; do not call an incomplete phase history structurally complete.",
+      "scope": "Offline receipt leaf; not a device/Android failure",
+      "source_derived_counterexample": "Take the retained positive fixture in test_receipt_gate.py, move browser_preview_case_result to the first row and renumber qa_sequence monotonically. Leave all identity/final facts and other rows unchanged. Reading verify shows every condition still succeeds and structural_case_complete becomes true, although the source emits case_result only after export. No reproducer/test was run by reviewer.",
+      "title": "Finite case completion is accepted before its captures and exports"
+    },
+    {
+      "evidence": "copy_rect checks only isinstance(str). An empty or nonnumeric string passes. image_end compares chunk/byte counts using Python equality without exact integer types; True equals the single chunk count in the existing fixture.",
+      "id": "RP-02",
+      "impact": "Malformed typed scope/counter evidence can currently be accepted as structural capture evidence even though the Android source emits concrete guarded rectangles and integer counters.",
+      "lines": [
+        77,
+        80,
+        98,
+        103
+      ],
+      "path": "/dev/shm/control-real-preview-physical-implementation-20261125/worktree/tools/qa/browser_preview/receipt_gate.py",
+      "priority": "P2",
+      "requested_narrow_fix": "Parse the exact emitted four-integer Rect syntax, require positive area and containment within the bound owned window/reference, and join the page rectangle dimensions to the renderer evidence. Require type(value) is int for end chunk/byte counts and a nonnegative concrete task ID. Preserve exact bytes/hash and visual=false limits.",
+      "scope": "Offline receipt leaf typed capture evidence",
+      "source_derived_counterexample": "Replacing a positive copy-request browser_preview_window_rect with an empty string leaves all gate predicates true. Replacing a one-chunk image_end browser_image_chunks with True also leaves its equality true. These are static counterexamples, not executed controls.",
+      "title": "Capture scope accepts an arbitrary rectangle string and noninteger end counters"
+    }
+  ],
+  "freeze": {
+    "bytes": 23347,
+    "path": "/workspace/.tmp/control-real-preview-physical-implementation-20261125/source-freeze.json",
+    "sha256": "45e93015b9cd0250151f20f49fb989a8f7a73256e79da655aefd5aa693c6b059"
+  },
+  "independent_static_checks": {
+    "archive_manifest_checks": 42,
+    "committed_file_hash_size_and_blob_matches": 51,
+    "exact_commit_tree_parent_and_clean_worktree": true,
+    "existing_runner_contract_diff_read": true,
+    "production_native_library_build_and_keep_objects_unchanged": true,
+    "protected_existing_test_guard_metric_files_byte_equal": [
+      "ControlPhysicalPerfTest.java",
+      "ControlPerfMetrics.java",
+      "ControlMajorUiRegressionTest.kt",
+      "ControlThemeRecreationGuard.java",
+      "ControlMajorUiFloatingGuard.java",
+      "ControlPerfFloatingGuard.java",
+      "ControlQaContract.java",
+      "ControlPhysicalUi.java"
+    ]
+  },
+  "limits": [
+    "No tests, target imports, compilation, network, RD/device calls or implementation edits by reviewer.",
+    "Android sources have not been typechecked/packaged/run; a fresh signed pair, actual fixture/admission and full raw terminal/both-EOF adapter remain future work.",
+    "Receipt findings are confined to the new leaf, which is explicitly not wired into current operators. Existing reviewed packets and runtime evidence remain unchanged.",
+    "Fresh public navigation can leave QA history/cache state; no data-neutrality or performance claim.",
+    "Source-only fixed tuple admission is not current physical fit or global exclusivity proof."
+  ],
+  "parent": "1024118bacff1990b229dfc5955cc241c776170f",
+  "retained_evidence_read_not_rerun": {
+    "compiled_mutants_rejected": 3,
+    "existing_method_AST_preservation_reported_and_read": 53,
+    "explicit_routing_methods_reported_and_read": 10,
+    "guard_assertions": 77,
+    "guard_stdout": {
+      "bytes": 60,
+      "path": "/dev/shm/control-real-preview-physical-implementation-20261125/worktree/docs/qa/20261125-physical-public-browser-preview/evidence/java.stdout",
+      "sha256": "632e305c1d93eea4808e4a697cc1849c2995041fcc5d963932140d6217e0a77c"
+    },
+    "java_syntax_parse_only": true,
+    "receipt_log": {
+      "bytes": 2037,
+      "path": "/dev/shm/control-real-preview-physical-implementation-20261125/worktree/docs/qa/20261125-physical-public-browser-preview/evidence/receipt-final.stderr",
+      "sha256": "22bab33835b498337f057a29aed84b9f99655e087eb01f29c5d1b464cb23a508"
+    },
+    "receipt_tests": 18,
+    "source_audit_log": {
+      "bytes": 938,
+      "path": "/dev/shm/control-real-preview-physical-implementation-20261125/worktree/docs/qa/20261125-physical-public-browser-preview/evidence/source-freeze.stdout",
+      "sha256": "dcf827d175ac17b2324f23d7f4fb51863a3657225374257194e41670aac2c195"
+    },
+    "validation": {
+      "bytes": 20399,
+      "path": "/dev/shm/control-real-preview-physical-implementation-20261125/worktree/docs/qa/20261125-physical-public-browser-preview/validation.json",
+      "sha256": "aa3c5fecaf9d5d9e6e83b7bf78a7469eb8eaad6bfc6ba611b419de11dbf3be82"
+    }
+  },
+  "reviewer_tool_notes": [
+    "Initial working-tree lookups for production source missed because this is a sparse test checkout; the correct committed app/src/main/java/dev/aicore/app/phone/browser/PhoneBrowserView.kt blob was read without checkout mutation."
+  ],
+  "schema": "halley-physical-browser-preview-source-review-v1",
+  "scope": "Exact6938 prospective physical browser route, ownership/navigation/capture/cleanup, source isolation and retained host evidence. No execution.",
+  "source_bindings": {
+    "contract": {
+      "bytes": 8038,
+      "path": "/dev/shm/control-real-preview-physical-implementation-20261125/worktree/app/src/androidTest/java/dev/aicore/app/phone/qa/ControlPhysicalContract.java",
+      "sha256": "8c5bcb9e5355dec50c262c73e18559b8eda8c39372174357aef8c0334390b844"
+    },
+    "guard": {
+      "bytes": 6004,
+      "path": "/dev/shm/control-real-preview-physical-implementation-20261125/worktree/app/src/androidTest/java/dev/aicore/app/phone/qa/ControlBrowserPreviewGuard.java",
+      "sha256": "0bf8be5323d35a051a3f6a9947216b153a2f7a9d6c0617d5ba6ccff545bda944"
+    },
+    "receipt_gate": {
+      "bytes": 8836,
+      "path": "/dev/shm/control-real-preview-physical-implementation-20261125/worktree/tools/qa/browser_preview/receipt_gate.py",
+      "sha256": "5ebb6113afa27fefeda87f22ce24c2a9faca3799b28110e224da38f9f4fb528f"
+    },
+    "runner": {
+      "bytes": 58931,
+      "path": "/dev/shm/control-real-preview-physical-implementation-20261125/worktree/app/src/androidTest/java/dev/aicore/app/phone/qa/ControlPhysicalRunner.java",
+      "sha256": "f73b12fd9db5553afd802d325801d2fb0c57ec501db9f8fe59d2a90d881f4c46"
+    },
+    "test": {
+      "bytes": 22799,
+      "path": "/dev/shm/control-real-preview-physical-implementation-20261125/worktree/app/src/androidTest/java/dev/aicore/app/phone/qa/ControlPhysicalBrowserPreviewTest.java",
+      "sha256": "5aade050fef8cb17bd6a65eeb248c3549e08f601158f9d8bcd777858909da611"
+    }
+  },
+  "tree": "109ec97d119c4f00cad0bfd43c76e27bd2b0e6cb",
+  "verdict": "ANDROID_SOURCE_NO_CONCRETE_BLOCKER_FOUND_RECEIPT_LEAF_CORRECTION_REQUIRED"
+}

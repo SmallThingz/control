@@ -1,0 +1,41 @@
+[
+  {
+    "name": "parent",
+    "exit": 1,
+    "cmd": [
+      "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+      "-B",
+      "-m",
+      "unittest",
+      "-v",
+      "test_receipt_revision.RevisionControls"
+    ],
+    "stderr_sha256": "28c2d8bd8e158185bd9a38bc7452e486a3e63ab2050ccb5d720baf7e73d2d6bc"
+  },
+  {
+    "name": "corrected",
+    "exit": 0,
+    "cmd": [
+      "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+      "-B",
+      "-m",
+      "unittest",
+      "-v",
+      "test_receipt_revision.RevisionControls"
+    ],
+    "stderr_sha256": "1795f5fa444ead1e1822d86b0dbb5d712953375cf5b41850dea2939b598a718a"
+  },
+  {
+    "name": "retained_leaf",
+    "exit": 0,
+    "cmd": [
+      "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+      "-B",
+      "-m",
+      "unittest",
+      "-v",
+      "test_receipt_gate.ReceiptControls"
+    ],
+    "stderr_sha256": "930155257c485cdf8a6de849c2ee9f6fb04373a089e4ed277c9d48e16fc27b29"
+  }
+]

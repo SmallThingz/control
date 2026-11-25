@@ -23,6 +23,16 @@ class ReceiptControls(unittest.TestCase):
         def row(phase, **kw):
             rows.append(dict(identity, qa_phase=phase, qa_sequence=len(rows)+1, browser_preview_nonce='1'*32, **kw))
         row('physical_artifacts_verified')
+        row('physical_float_launch_armed')
+        observed = dict(physical_owned_task_id=73, physical_observed_task_id=73,
+            physical_observed_width_px=1000, physical_observed_height_px=782, physical_observed_density_dpi=421,
+            physical_observed_rotation=0, physical_observed_display_id=0, physical_observed_display_valid=True,
+            physical_observed_poisoned=False, physical_observed_window_flags=0,
+            physical_observed_logical_bounds='40 300 1040 1082', physical_observed_multi_window=True,
+            physical_observed_pip=False)
+        row('physical_float_window_observed', **observed, physical_validation_stage='pre_create', physical_observed_modes_initialized=False)
+        row('physical_float_window_observed', **observed, physical_validation_stage='post_create', physical_observed_modes_initialized=True)
+        row('physical_float_before_visible', **observed)
         row('browser_preview_copy_requested', browser_preview_image='page.png', browser_preview_task=73, browser_preview_window_rect='0 0 10 10')
         row('browser_preview_page_ready', browser_preview_url='https://example.com/', browser_preview_secure_public_state=True,
             browser_preview_visual_callback=True, browser_preview_renderer_width=10, browser_preview_renderer_height=10)
@@ -65,25 +75,25 @@ class ReceiptControls(unittest.TestCase):
         p=self.fixture();p[0][2]['qa_sequence']=p[0][1]['qa_sequence']
         with self.assertRaises(ValueError):self.run_case(p)
     def test_wrong_nonce_rejects(self):
-        p=self.fixture();p[0][2]['browser_preview_nonce']='2'*32
+        p=self.fixture();p[0][5]['browser_preview_nonce']='2'*32
         with self.assertRaises(ValueError):self.run_case(p)
     def test_false_page_positive_rejects(self):
-        p=self.fixture();p[0][2]['browser_preview_secure_public_state']=False
+        p=self.fixture();next(r for r in p[0] if r['qa_phase']=='browser_preview_page_ready')['browser_preview_secure_public_state']=False
         with self.assertRaises(ValueError):self.run_case(p)
     def test_fallback_rejects(self):
-        p=self.fixture();p[0][3]['browser_preview_fallback']=True
+        p=self.fixture();next(r for r in p[0] if r['qa_phase']=='browser_preview_bitmap_observed')['browser_preview_fallback']=True
         with self.assertRaises(ValueError):self.run_case(p)
     def test_missing_image_end_rejects(self):
         p=self.fixture();del p[0][-2]
         with self.assertRaises(ValueError):self.run_case(p)
     def test_corrupt_bytes_rejects(self):
-        p=self.fixture();p[0][6]['browser_image_base64']=base64.b64encode(b'wrong').decode()
+        p=self.fixture();next(r for r in p[0] if r['qa_phase']=='browser_image_chunk')['browser_image_base64']=base64.b64encode(b'wrong').decode()
         with self.assertRaises(ValueError):self.run_case(p)
     def test_duplicate_chunk_rejects(self):
-        p=self.fixture();p[0].insert(7,copy.deepcopy(p[0][6]))
+        p=self.fixture();p[0].insert(11,copy.deepcopy(p[0][10]))
         with self.assertRaises(ValueError):self.run_case(p)
     def test_arbitrary_file_rejects(self):
-        p=self.fixture();p[0][5]['browser_preview_image']='../private'
+        p=self.fixture();next(r for r in p[0] if r['qa_phase']=='browser_image_begin')['browser_preview_image']='../private'
         with self.assertRaises(ValueError):self.run_case(p)
     def test_visual_claim_not_adopted(self):
         p=self.fixture();p[1]['browser_preview_visual_qualification']=True

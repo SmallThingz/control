@@ -1,0 +1,165 @@
+{
+  "parent": "6938e88db2bb7f847305a8e14954bcdce4c1b981",
+  "resolved": [
+    "RP-01",
+    "RP-02"
+  ],
+  "new_regression_methods": 18,
+  "new_regression_pass": 18,
+  "parent_failure_assertions_including_subtests": 22,
+  "existing_leaf_methods": 18,
+  "existing_leaf_pass": 18,
+  "android_files_byte_equal": [
+    {
+      "path": "/dev/shm/control-real-preview-physical-implementation-20261125/worktree/app/src/androidTest/java/dev/aicore/app/phone/qa/ControlPhysicalBrowserPreviewTest.java",
+      "bytes": 22799,
+      "sha256": "5aade050fef8cb17bd6a65eeb248c3549e08f601158f9d8bcd777858909da611"
+    },
+    {
+      "path": "/dev/shm/control-real-preview-physical-implementation-20261125/worktree/app/src/androidTest/java/dev/aicore/app/phone/qa/ControlBrowserPreviewGuard.java",
+      "bytes": 6004,
+      "sha256": "0bf8be5323d35a051a3f6a9947216b153a2f7a9d6c0617d5ba6ccff545bda944"
+    },
+    {
+      "path": "/dev/shm/control-real-preview-physical-implementation-20261125/worktree/app/src/androidTest/java/dev/aicore/app/phone/qa/ControlUiDriver.java",
+      "bytes": 32104,
+      "sha256": "14ade60a4ef891f2fc9cf935e06d9c8d056d13f1ada7d07e59565a2794ee4307"
+    },
+    {
+      "path": "/dev/shm/control-real-preview-physical-implementation-20261125/worktree/app/src/androidTest/java/dev/aicore/app/phone/qa/ControlThemeRecreationGuard.java",
+      "bytes": 7571,
+      "sha256": "bf91dd72622d8620a0e0f952b149d8800d48d60b7df40721146a776d5be85d7a"
+    },
+    {
+      "path": "/dev/shm/control-real-preview-physical-implementation-20261125/worktree/app/src/androidTest/java/dev/aicore/app/phone/qa/ControlQaContract.java",
+      "bytes": 7378,
+      "sha256": "3efe94c0c46200f8a571a6e71455f086087d3aeb06a83232e0557acbc6a735cd"
+    },
+    {
+      "path": "/dev/shm/control-real-preview-physical-implementation-20261125/worktree/app/src/androidTest/java/dev/aicore/app/phone/qa/ControlPrivateDisplayRunner.java",
+      "bytes": 27367,
+      "sha256": "d5f9d9f607a3b80cf6aef15c3a0c27c33ab3effa75b032d21c1e68aa5f6f6c9f"
+    },
+    {
+      "path": "/dev/shm/control-real-preview-physical-implementation-20261125/worktree/app/src/androidTest/java/dev/aicore/app/phone/qa/ControlPrivateDisplay.java",
+      "bytes": 9346,
+      "sha256": "1dbe80b57e7baba91cba0644753cea340c77d5478ba98cde420a4bffd0c87970"
+    },
+    {
+      "path": "/dev/shm/control-real-preview-physical-implementation-20261125/worktree/app/src/androidTest/java/dev/aicore/app/phone/qa/ControlPhysicalUi.java",
+      "bytes": 29581,
+      "sha256": "096eda8df59c30d4a78ec7ab40d460163176971053f2e3e4827d8a70ced24b8b"
+    },
+    {
+      "path": "/dev/shm/control-real-preview-physical-implementation-20261125/worktree/app/src/androidTest/java/dev/aicore/app/phone/qa/ControlPhysicalRunner.java",
+      "bytes": 58931,
+      "sha256": "f73b12fd9db5553afd802d325801d2fb0c57ec501db9f8fe59d2a90d881f4c46"
+    },
+    {
+      "path": "/dev/shm/control-real-preview-physical-implementation-20261125/worktree/app/src/androidTest/java/dev/aicore/app/phone/qa/ControlPhysicalPerfTest.java",
+      "bytes": 43895,
+      "sha256": "f2b48d1f107b6523aabfaad9096222c96394e732fe09141245fce9803837179a"
+    },
+    {
+      "path": "/dev/shm/control-real-preview-physical-implementation-20261125/worktree/app/src/androidTest/java/dev/aicore/app/phone/qa/ControlPhysicalImeSmokeTest.java",
+      "bytes": 981,
+      "sha256": "a5212597234545d75da976cd55061f62dd02fd912b4c943447b5577a81405c6d"
+    },
+    {
+      "path": "/dev/shm/control-real-preview-physical-implementation-20261125/worktree/app/src/androidTest/java/dev/aicore/app/phone/qa/ControlPhysicalFloatingContractTest.java",
+      "bytes": 11267,
+      "sha256": "47ddc703b702ee9bd98de9e623a2d609e58021c87f6b5c34d0b952686733c7d7"
+    },
+    {
+      "path": "/dev/shm/control-real-preview-physical-implementation-20261125/worktree/app/src/androidTest/java/dev/aicore/app/phone/qa/ControlPhysicalContract.java",
+      "bytes": 8038,
+      "sha256": "8c5bcb9e5355dec50c262c73e18559b8eda8c39372174357aef8c0334390b844"
+    },
+    {
+      "path": "/dev/shm/control-real-preview-physical-implementation-20261125/worktree/app/src/androidTest/java/dev/aicore/app/phone/qa/ControlPerfMetrics.java",
+      "bytes": 34296,
+      "sha256": "1a48573b8f0c51318f9b4f3cceeb53e382780e9c160e81525811232322cc851e"
+    },
+    {
+      "path": "/dev/shm/control-real-preview-physical-implementation-20261125/worktree/app/src/androidTest/java/dev/aicore/app/phone/qa/ControlPerfFloatingGuard.java",
+      "bytes": 3900,
+      "sha256": "67679eec715278cd1ad73bcc79253e1fc21ac12ab72da6a12c40377b6e72889c"
+    },
+    {
+      "path": "/dev/shm/control-real-preview-physical-implementation-20261125/worktree/app/src/androidTest/java/dev/aicore/app/phone/qa/ControlOfflineExistingHistoryFlowTest.java",
+      "bytes": 7213,
+      "sha256": "bd31a51fc34456d8ba21ebfff37482661051856146576c6c5e5a55d360ef4d19"
+    },
+    {
+      "path": "/dev/shm/control-real-preview-physical-implementation-20261125/worktree/app/src/androidTest/java/dev/aicore/app/phone/qa/ControlOfflineAppFlowTest.java",
+      "bytes": 6662,
+      "sha256": "60af4c0ed1169025ed8be2bee5927e057d0aacaf70dc64f5c2a09c66e7ee303e"
+    },
+    {
+      "path": "/dev/shm/control-real-preview-physical-implementation-20261125/worktree/app/src/androidTest/java/dev/aicore/app/phone/qa/ControlNormalAppResumeTest.java",
+      "bytes": 1033,
+      "sha256": "8c528fb609472a789d90b36ad80e5f0746770afd55b171f07077a2f57f8c2016"
+    },
+    {
+      "path": "/dev/shm/control-real-preview-physical-implementation-20261125/worktree/app/src/androidTest/java/dev/aicore/app/phone/qa/ControlNormalAppFlowTest.java",
+      "bytes": 3749,
+      "sha256": "50c21179c18e40a937455cc5e55f60beddf4e44e2251fa9a71d8f7a8dd2ad09c"
+    },
+    {
+      "path": "/dev/shm/control-real-preview-physical-implementation-20261125/worktree/app/src/androidTest/java/dev/aicore/app/phone/qa/ControlMajorUiRegressionTest.kt",
+      "bytes": 51182,
+      "sha256": "c595e7c5f31490d29e0a074539d97ff20784b526684f98b93472ab76ba88003c"
+    },
+    {
+      "path": "/dev/shm/control-real-preview-physical-implementation-20261125/worktree/app/src/androidTest/java/dev/aicore/app/phone/qa/ControlMajorUiFloatingGuard.java",
+      "bytes": 4189,
+      "sha256": "cd790a5a99f308111ff8ff05044142d7fc94f3f8c05c23155a9578585c4c80e6"
+    },
+    {
+      "path": "/dev/shm/control-real-preview-physical-implementation-20261125/worktree/app/src/androidTest/java/dev/aicore/app/phone/qa/ControlLauncherRasterHistoryFixture.kt",
+      "bytes": 6189,
+      "sha256": "c43fd10bd70fdaacca91f63a1af7c88dac265f11de3be8452e17ea96d2cbba15"
+    },
+    {
+      "path": "/dev/shm/control-real-preview-physical-implementation-20261125/worktree/app/src/androidTest/java/dev/aicore/app/phone/qa/ControlBrowserNetworkFlowTest.java",
+      "bytes": 4400,
+      "sha256": "a0e8709e438efa0747401b553b9528da8f19f64fa3fa444a50205e1eacb157f5"
+    },
+    {
+      "path": "/dev/shm/control-real-preview-physical-implementation-20261125/worktree/app/src/androidTest/java/dev/aicore/app/phone/qa/ControlBrowserNetworkExistingHistoryFlowTest.java",
+      "bytes": 4894,
+      "sha256": "6719b6a09852f7d9af338722ae62e4bc827d64479553dd41c7fddeb176c02875"
+    },
+    {
+      "path": "/dev/shm/control-real-preview-physical-implementation-20261125/worktree/app/src/androidTest/java/dev/aicore/app/phone/qa/ControlAdmissionSmokeTest.java",
+      "bytes": 580,
+      "sha256": "57724c6f614675c73e99b28a02a67c452a40e4d2b512a0b8b3c65d3277c14ec7"
+    },
+    {
+      "path": "/dev/shm/control-real-preview-physical-implementation-20261125/worktree/app/src/androidTest/java/dev/aicore/app/phone/qa/AdmissionRecord.java",
+      "bytes": 6987,
+      "sha256": "8b63d2f76d53864d6368401edd6af123d9935084991e0a649cb3b94a2d014318"
+    }
+  ],
+  "changed_sources": [
+    {
+      "path": "/dev/shm/control-real-preview-physical-implementation-20261125/worktree/tools/qa/browser_preview/receipt_gate.py",
+      "bytes": 12462,
+      "sha256": "017fc467fbabfc7923cc521cf4c793f9ba96a7538ba449bd0b300668a4b572c6"
+    },
+    {
+      "path": "/dev/shm/control-real-preview-physical-implementation-20261125/worktree/tools/qa/browser_preview/test_receipt_gate.py",
+      "bytes": 8143,
+      "sha256": "c26955e4c5e83e12eacd42effd03f1bc5f910a1120eb92a0cd29d3ace1ec13ef"
+    },
+    {
+      "path": "/dev/shm/control-real-preview-physical-implementation-20261125/worktree/tools/qa/browser_preview/test_receipt_revision.py",
+      "bytes": 2962,
+      "sha256": "96602f3356b034b49c53d67da95646434b9b275b16417b3771d60846c3d8c554"
+    }
+  ],
+  "no_android_build": true,
+  "no_device_network": true,
+  "old_review_and_failure_preserved": true,
+  "workspace_storage": "ENOSPC for new workspace subdir; new artifacts retained in own RAM; no cleanup attempted"
+}
