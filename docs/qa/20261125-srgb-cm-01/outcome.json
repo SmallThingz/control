@@ -1,0 +1,145 @@
+{
+  "schema": 1,
+  "status": "ACTUAL_CM_NUMERIC_AND_NARROW_UI_PASS",
+  "device": "CM amethyst",
+  "source_commit": "7530138778fd37429fe5d9f00834b32426edfd2e",
+  "library_commit": "7e4b0c382d255d4251e60c81306c35a2eeb1977d",
+  "qa": {
+    "sha256": "d3e8eef41bdec5c3f07b9323b3bad8417de0d38e781acd29c575086f9deee52f",
+    "bytes": 34552153,
+    "uid": 10716,
+    "same_key_update_verified": true,
+    "preservation_checks": {
+      "same_boot": true,
+      "qa_uid_preserved": true,
+      "qa_uid_isolated": true,
+      "qa_after_hash_expected": true,
+      "onboarding_hash_observed": true,
+      "qa_stable_file_hashes_preserved": true,
+      "production_public_identity_preserved": true,
+      "production_process_samples_equal": true,
+      "production_listener_samples_equal": true,
+      "production_listeners_observed": true,
+      "production_process_observed": true,
+      "inactive_before_and_after": true
+    },
+    "changed_qa_files": []
+  },
+  "fixture": {
+    "apk_bytes": 16080553,
+    "apk_sha256": "e0553260f86e55eafe368d03bed1e6e2f531a58451dc5af7e70617b69b8f985c",
+    "package": "app.smallthingz.control.nativeui.tests",
+    "runner": "androidx.test.runner.AndroidJUnitRunner",
+    "uid": 10743
+  },
+  "fixture_same_key_replacement_verified": true,
+  "fixture_preservation_checks": {
+    "inactive_before_and_after": true,
+    "onboarding_hash_observed": true,
+    "production_listener_samples_equal": true,
+    "production_listeners_observed": true,
+    "production_process_observed": true,
+    "production_process_samples_equal": true,
+    "production_public_identity_preserved": true,
+    "qa_after_hash_expected": true,
+    "qa_stable_file_hashes_preserved": true,
+    "qa_uid_isolated": true,
+    "qa_uid_preserved": true,
+    "same_boot": true
+  },
+  "numeric": {
+    "command_exit_code": 0,
+    "completed_methods": [
+      "alphaIsIgnoredForEveryPrefixAcrossRepresentativeRgb",
+      "everyRuntimeTableEntryMatchesTheOriginalChannelBits",
+      "fullArgbLuminanceMatchesOriginalBitsAcrossRepresentativeColors"
+    ],
+    "expected_methods": [
+      "alphaIsIgnoredForEveryPrefixAcrossRepresentativeRgb",
+      "everyRuntimeTableEntryMatchesTheOriginalChannelBits",
+      "fullArgbLuminanceMatchesOriginalBitsAcrossRepresentativeColors"
+    ],
+    "ok_3_count": 1,
+    "passed": true,
+    "scope": "Headless Android numeric equivalence only; no rendered-pixel or performance proof.",
+    "terminal_codes": [
+      "-1"
+    ]
+  },
+  "junit_seconds": 0.067,
+  "numeric_stderr_bytes": 0,
+  "configuration_and_focus_endpoints": {
+    "boot_samples_equal": true,
+    "density_samples_equal": true,
+    "focus_samples_equal": true,
+    "font_scale_samples_equal": true,
+    "size_samples_equal": true
+  },
+  "public_samples": {
+    "attribution": "not_established",
+    "continuous_isolation": "not_established",
+    "listeners_samples_equal": true,
+    "production_samples_equal": true,
+    "qa_expected_hash_matches_after": true,
+    "qa_samples_equal": true
+  },
+  "ui": {
+    "task": 8889,
+    "home_visible_fit": true,
+    "settings_visible_fit": true,
+    "logical_bounds": [
+      64,
+      350,
+      1624,
+      1570
+    ],
+    "physical_frame": [
+      64,
+      350,
+      1156,
+      1204
+    ],
+    "scale": 0.7,
+    "rotation": 0,
+    "settings_edited": false,
+    "home_png_sha256": "3f60e53b595a5cdd06eaa7862b12c918248930a327437bc10d09db85d535b8c2",
+    "settings_png_sha256": "76d5d114866cbea92c08fd8b1a5d598a9ac224b1419c3d4027c5943513f00de7"
+  },
+  "closure": {
+    "single_task_remove": 8889,
+    "original_immediate_result": "closure_sent_reconciliation_pending",
+    "original_wrapper_exit": 1,
+    "readonly_reconciliation_exit": 0,
+    "qa_activities_absent": true,
+    "qa_windows_absent": true,
+    "caller_preserved": true,
+    "current_focus": {
+      "window": "44935f5",
+      "token": "35230437",
+      "user": 0,
+      "component": "app.smallthingz.reverb/app.smallthingz.reverb.MainActivity",
+      "task": "8887",
+      "rotation": 0
+    },
+    "all12checks": true
+  },
+  "all_processes_drained": 12,
+  "cm_released": true,
+  "native_return_message": 1673,
+  "main_commit_owner": "root",
+  "old_spacing_methods_rerun": false,
+  "settings_edited": false,
+  "global_display_settings_written": false,
+  "credentials_attempted": false,
+  "full_mcp_recovery_accepted": false,
+  "performance_accepted": false,
+  "new_outline_mounted_tests_executed": false,
+  "limits": [
+    "Three headless ART numeric methods are not rendering or performance qualification.",
+    "Wide Home/Settings smoke is narrow; provider/auth/recovery flows were not repeated.",
+    "Preservation and caller checks are endpoint samples, not continuous isolation.",
+    "Original direct07, IME and performance failures remain failed.",
+    "Original close disappearance hold and first export FileNotFoundError are retained; no mutation or test was replayed."
+  ],
+  "updated_at_utc": "2026-11-25T05:00:00.895888+00:00"
+}

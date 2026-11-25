@@ -1,0 +1,11 @@
+{
+  "input_sha256": "78a212440f77590ff111c877aa301c5b4a9acef68931bfdead062ae859cdfe32",
+  "window": "6970ec1",
+  "point": [
+    1080,
+    484
+  ],
+  "unobscured": true,
+  "visual_evidence_sha256": "3f60e53b595a5cdd06eaa7862b12c918248930a327437bc10d09db85d535b8c2",
+  "basis": "Operator viewed 753 Home PNG: Home Settings gear at1080,484 fully visible in settled physical PNG; logical XML bounds are clipped and NOT used as coordinates; fresh exact hierarchy and current front/frame/focus unchanged"
+}

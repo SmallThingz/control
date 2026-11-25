@@ -1,0 +1,12 @@
+{
+  "all_manifest_hashes_verified": true,
+  "json_parsed": true,
+  "python_source_compiled_without_execution": true,
+  "no_tests_rerun": true,
+  "main_index_untouched": true,
+  "manifest_sha256": "7ec0861938226ff7360f722c235b69932ada0e7f829f2bb466bb2e833aad38df",
+  "outcome_sha256": "656e292523437485fc9e5baabd191dad91b737aa52119fdeea73e805ff8c8df4",
+  "file_count": 71,
+  "bytes": 118480,
+  "utc": "2026-11-25T05:00:39.304357+00:00"
+}

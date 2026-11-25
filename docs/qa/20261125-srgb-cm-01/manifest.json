@@ -1,0 +1,363 @@
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 4231,
+      "sha256": "b7582562ec2ad0dc44ee0d901c9784b90b4550aa28fd64204c80e1c52bfdf671"
+    },
+    {
+      "path": "export-original-failure.txt",
+      "bytes": 674,
+      "sha256": "ce1047f2c5f40e42fd0f085367c502912617a07e2bb5b4dab75685c807f6bc62"
+    },
+    {
+      "path": "host-review/artifact-review.json",
+      "bytes": 3293,
+      "sha256": "41fd7b6af269ba4fdb46ba7c8636644190e8c921876f31525420dfb2b0a32f6c"
+    },
+    {
+      "path": "host-review/newton-bound-review.json",
+      "bytes": 816,
+      "sha256": "2164bd8548b95001229e146a2864840ad8760dafc26d55feb3ad233d12586ebd"
+    },
+    {
+      "path": "host-review/qa-binding-delta.json",
+      "bytes": 533,
+      "sha256": "8718824e3b604ad5ba9bf1e78c49458f6e07a4ba6d618402b81f135080dba983"
+    },
+    {
+      "path": "host-review/run_three_headless_once.binding.json",
+      "bytes": 313,
+      "sha256": "a2a1883cd4d68bdfd51931492015314b126147613015b51140e7b525a1bd0c24"
+    },
+    {
+      "path": "outcome.json",
+      "bytes": 4937,
+      "sha256": "656e292523437485fc9e5baabd191dad91b737aa52119fdeea73e805ff8c8df4"
+    },
+    {
+      "path": "preserved-failures.json",
+      "bytes": 939,
+      "sha256": "906cfb29f3c621ce699cdfdd40a29cadc955eb18a2c2fe2fd7042504cee01bb7"
+    },
+    {
+      "path": "process-drain-receipts.json",
+      "bytes": 5311,
+      "sha256": "9215bd29828db9bc845ae7a8ded873be42c43f1ec12e7f9ce8e8c8d1b97e6323"
+    },
+    {
+      "path": "receipts/cm-nativeui-srgb-admission-check-01/request.json",
+      "bytes": 176,
+      "sha256": "65ada3fa21de0377e0cb92b7f44fc39351555abf1dbdb91fdf5881c5b57ee8f8"
+    },
+    {
+      "path": "receipts/cm-nativeui-srgb-admission-check-01/result.json",
+      "bytes": 214,
+      "sha256": "9c70998b9f48eac5babf6ea55a464fe2eca7b71af5e42231570f540727bde8af"
+    },
+    {
+      "path": "receipts/cm-nativeui-srgb-admission-check-01/terminal.json",
+      "bytes": 143,
+      "sha256": "1ee74725a58dcc87bd031320577168225428ead9da5baecc06f4dc005e958884"
+    },
+    {
+      "path": "receipts/cm-nativeui-srgb-admission-replace-01/request.json",
+      "bytes": 176,
+      "sha256": "65ada3fa21de0377e0cb92b7f44fc39351555abf1dbdb91fdf5881c5b57ee8f8"
+    },
+    {
+      "path": "receipts/cm-nativeui-srgb-admission-replace-01/result.json",
+      "bytes": 214,
+      "sha256": "9c70998b9f48eac5babf6ea55a464fe2eca7b71af5e42231570f540727bde8af"
+    },
+    {
+      "path": "receipts/cm-nativeui-srgb-admission-replace-01/terminal.json",
+      "bytes": 143,
+      "sha256": "fdda9771c3411e420e3d960c31e78f88145ae334e557b73f936cd7d6602af2b0"
+    },
+    {
+      "path": "receipts/cm-nativeui-srgb-admission-run-01/request.json",
+      "bytes": 176,
+      "sha256": "65ada3fa21de0377e0cb92b7f44fc39351555abf1dbdb91fdf5881c5b57ee8f8"
+    },
+    {
+      "path": "receipts/cm-nativeui-srgb-admission-run-01/result.json",
+      "bytes": 214,
+      "sha256": "9c70998b9f48eac5babf6ea55a464fe2eca7b71af5e42231570f540727bde8af"
+    },
+    {
+      "path": "receipts/cm-nativeui-srgb-admission-run-01/terminal.json",
+      "bytes": 143,
+      "sha256": "56b30a8267217e4e3efa9c4f743bf688b2831008165991ea5e7cfdbfb47c5632"
+    },
+    {
+      "path": "receipts/cm-nativeui-srgb-check-01/result.json",
+      "bytes": 847,
+      "sha256": "2463080ceb5ca0e2c8a37493deac5fe086b43513c1be4a200066e17b9aed293c"
+    },
+    {
+      "path": "receipts/cm-nativeui-srgb-check-01/test-before.json",
+      "bytes": 226,
+      "sha256": "977f628239fbccce3f3ea50008eb8a188e7f3d6ddc4c3294c384c1048046a2d0"
+    },
+    {
+      "path": "receipts/cm-nativeui-srgb-operator-01/after.json",
+      "bytes": 341,
+      "sha256": "16b6ea5a2ba8e149ffa16d951827aed87cb6cc570089f43bffeb019c54819293"
+    },
+    {
+      "path": "receipts/cm-nativeui-srgb-operator-01/before.json",
+      "bytes": 341,
+      "sha256": "16b6ea5a2ba8e149ffa16d951827aed87cb6cc570089f43bffeb019c54819293"
+    },
+    {
+      "path": "receipts/cm-nativeui-srgb-operator-01/exit.json",
+      "bytes": 56,
+      "sha256": "5b897ce5010ece466a2f3ed4c044241a30f6c3d3b33a9de74a02dc0595102301"
+    },
+    {
+      "path": "receipts/cm-nativeui-srgb-operator-01/result.json",
+      "bytes": 1747,
+      "sha256": "847820c163615c8b8a34e08875f1285492222d364e586360ec9363e67e4f6ba2"
+    },
+    {
+      "path": "receipts/cm-nativeui-srgb-replace-01/install-terminal.json",
+      "bytes": 199,
+      "sha256": "8bec141286735b1a1a3c7f7996ab57104b597070b53cebcf0919189b177dd212"
+    },
+    {
+      "path": "receipts/cm-nativeui-srgb-replace-01/installed-identity.json",
+      "bytes": 226,
+      "sha256": "f55050073ce024683841c27a5f86bd5dd1e52c0af93384aeb6696488cc356a23"
+    },
+    {
+      "path": "receipts/cm-nativeui-srgb-replace-01/result.json",
+      "bytes": 1822,
+      "sha256": "a05e343143d6fb9d011b0058c19aa3085060c171c3913034e84a1a429166a414"
+    },
+    {
+      "path": "receipts/cm-nativeui-srgb-replace-01/test-admission.json",
+      "bytes": 226,
+      "sha256": "977f628239fbccce3f3ea50008eb8a188e7f3d6ddc4c3294c384c1048046a2d0"
+    },
+    {
+      "path": "receipts/cm-nativeui-srgb-replace-01/test-before.json",
+      "bytes": 226,
+      "sha256": "977f628239fbccce3f3ea50008eb8a188e7f3d6ddc4c3294c384c1048046a2d0"
+    },
+    {
+      "path": "receipts/cm-qasrgb-close8889-after-settings-01/closure-terminal.json",
+      "bytes": 53,
+      "sha256": "0765c95806b10addb2925536a0666d0b35b8703c31ba49a46d8b52c83412f8be"
+    },
+    {
+      "path": "receipts/cm-qasrgb-close8889-after-settings-01/incoming-caller.json",
+      "bytes": 174,
+      "sha256": "92597f5f78ddee5cc234481d3bacb876fc6199db73f20a9c75b3f27ae367761a"
+    },
+    {
+      "path": "receipts/cm-qasrgb-close8889-after-settings-01/public-private-comparison.json",
+      "bytes": 801,
+      "sha256": "5e959a3011864b8922cfc0236c3b0b01445333cf1650af1c79d9575504768e65"
+    },
+    {
+      "path": "receipts/cm-qasrgb-close8889-after-settings-01/result.json",
+      "bytes": 643,
+      "sha256": "f0d449923d2dd4df8fddc96acd19a4dc5fc485838d34791101a1d70927ff535f"
+    },
+    {
+      "path": "receipts/cm-qasrgb-close8889-reconcile-01/comparison.json",
+      "bytes": 801,
+      "sha256": "5e959a3011864b8922cfc0236c3b0b01445333cf1650af1c79d9575504768e65"
+    },
+    {
+      "path": "receipts/cm-qasrgb-close8889-reconcile-01/result.json",
+      "bytes": 1253,
+      "sha256": "dfc74848a3ed1ca56bf9ce6c74b89b660f1e281cbc940c30b65f292b26ae8af5"
+    },
+    {
+      "path": "receipts/cm-qasrgb-inactive-update-01/comparison.json",
+      "bytes": 802,
+      "sha256": "dce3502281c00be7ee01e3189fd845dde7b86647054c5f6b94a386c8d024e1ae"
+    },
+    {
+      "path": "receipts/cm-qasrgb-inactive-update-01/install-terminal.json",
+      "bytes": 62,
+      "sha256": "f532f6f6b06499a93b842c83a0e4b62782dc34d1604bee154d9ca0478f46f532"
+    },
+    {
+      "path": "receipts/cm-qasrgb-inactive-update-01/result.json",
+      "bytes": 1455,
+      "sha256": "cb3784e68bc6835e1f29601d89fcd678922d0eef067111f4d7e1c6a5986d756a"
+    },
+    {
+      "path": "receipts/cm-qasrgb-normal-open-01/comparison.json",
+      "bytes": 801,
+      "sha256": "5e959a3011864b8922cfc0236c3b0b01445333cf1650af1c79d9575504768e65"
+    },
+    {
+      "path": "receipts/cm-qasrgb-normal-open-01/launch-terminal.json",
+      "bytes": 759,
+      "sha256": "f065733496546cca60b8e3c0e9dc15ab112b1ddd0af82e3e67a907087ae102b7"
+    },
+    {
+      "path": "receipts/cm-qasrgb-normal-open-01/owned-identity.json",
+      "bytes": 1259,
+      "sha256": "99f979bf62b20f79d64c9b6455187fb8086a91c66b23aa61099788b4206f25de"
+    },
+    {
+      "path": "receipts/cm-qasrgb-normal-open-01/result.json",
+      "bytes": 1866,
+      "sha256": "314a79389b6f9f7f7bb04e22d6dfebd13d1808ebf4ff7eafa4f434817a56ddb0"
+    },
+    {
+      "path": "receipts/cm-qasrgb-owned8889-resize-01/comparison.json",
+      "bytes": 801,
+      "sha256": "5e959a3011864b8922cfc0236c3b0b01445333cf1650af1c79d9575504768e65"
+    },
+    {
+      "path": "receipts/cm-qasrgb-owned8889-resize-01/current-owned.json",
+      "bytes": 1115,
+      "sha256": "156874a496fc124851f1740a0288ebf771fc0df48f0a20d4d4e7cc2862c887a2"
+    },
+    {
+      "path": "receipts/cm-qasrgb-owned8889-resize-01/resize-terminal.json",
+      "bytes": 174,
+      "sha256": "3c6f6dff662fe9157d30e2a7416e47371004e7e4ee3196192e40eedb3911f74a"
+    },
+    {
+      "path": "receipts/cm-qasrgb-owned8889-resize-01/result.json",
+      "bytes": 2755,
+      "sha256": "7bb08995afb687f1e33888ba3731d78fbd2e03c6ac05d99bb75129c50a52daee"
+    },
+    {
+      "path": "receipts/cm-qasrgb-settings-open-01/point-review.json",
+      "bytes": 501,
+      "sha256": "60565c750256bc37e582fdd4549a98c967996f1b6dc6e07379b3261a995d2d2f"
+    },
+    {
+      "path": "receipts/cm-qasrgb-settings-open-01/result.json",
+      "bytes": 917,
+      "sha256": "7ce52d5acd95ddf9d645121506a99e69fa858cf8a3775b4a94ce2619babab793"
+    },
+    {
+      "path": "receipts/cm-qasrgb-settings-open-01/tap-terminal.json",
+      "bytes": 147,
+      "sha256": "f6e23089c76a4cca3acc60cec0acdb5ac3c500f4b310988cd42967afdf6750c4"
+    },
+    {
+      "path": "receipts/code/srgb-7e-01/exit.json",
+      "bytes": 132,
+      "sha256": "f6e9433897d4881490f784e5f0fd3c41b7be63f03f398d6ce9e6afaa65d29339"
+    },
+    {
+      "path": "receipts/code/srgb-7e-01/public-after.json",
+      "bytes": 882,
+      "sha256": "d573199b86e5ead58585c942b9ce3c9324ddc90950b0cdcfa1fa37549373d74f"
+    },
+    {
+      "path": "receipts/code/srgb-7e-01/public-before.json",
+      "bytes": 882,
+      "sha256": "dcbb4a2fd797f0dde0e0bb883e93cb1c19f33d769892e391ad317a3cb2a5776d"
+    },
+    {
+      "path": "receipts/code/srgb-7e-01/request.json",
+      "bytes": 1126,
+      "sha256": "c08fb2c1b259fd6dd242576055e11cce5fc6c5ba7e874190985c4aa4fd9cf13e"
+    },
+    {
+      "path": "receipts/code/srgb-7e-01/stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "receipts/code/srgb-7e-01/stdout.txt",
+      "bytes": 2189,
+      "sha256": "bfcc44b5f8ecc57faee4517784740f4933874723624e2386922bcc0ba0695497"
+    },
+    {
+      "path": "receipts/code/srgb-7e-01/summary.json",
+      "bytes": 1231,
+      "sha256": "83e618d5859efe420e352ccc96ace8f78fa51a67417434e43fec055ed0566afc"
+    },
+    {
+      "path": "receipts/code/srgb-7e-01/test-admission.json",
+      "bytes": 351,
+      "sha256": "0d6ba7ccf639df3bd8b4db0e63e3fa5cc8cc59b7157a4f238fff097f59cd9c35"
+    },
+    {
+      "path": "receipts/code/srgb-7e-01/test-after.json",
+      "bytes": 351,
+      "sha256": "0d6ba7ccf639df3bd8b4db0e63e3fa5cc8cc59b7157a4f238fff097f59cd9c35"
+    },
+    {
+      "path": "receipts/code/srgb-7e-01/test-before.json",
+      "bytes": 351,
+      "sha256": "0d6ba7ccf639df3bd8b4db0e63e3fa5cc8cc59b7157a4f238fff097f59cd9c35"
+    },
+    {
+      "path": "source/README.txt",
+      "bytes": 486,
+      "sha256": "ca40bd908dcff4a524a02781fd2e9b9a7dc3a1397ae891052a53c257ad4f7335"
+    },
+    {
+      "path": "source/close-owned8889-once.py",
+      "bytes": 6925,
+      "sha256": "224393e2ccabbd8e9e294c5900fe71169f44f6c53527f3f6d11d4460cf99d6a6"
+    },
+    {
+      "path": "source/fixture-inactivity-prefix.py",
+      "bytes": 2388,
+      "sha256": "6dbeb65a477ace9ca1cdec632dbf43fa814707205f77ee298ccb114ef8e4947c"
+    },
+    {
+      "path": "source/newton-binding-freeze.json",
+      "bytes": 2693,
+      "sha256": "2c432eb4d551f6b23f0bcaad32fabdd96635b56a63fec20fd17d19492c93683c"
+    },
+    {
+      "path": "source/newton-replace_nativeui_srgb.py",
+      "bytes": 9828,
+      "sha256": "68bc2a64c694a08f140f24caf73b3f5b2076ab521cd77197f4c038de4ad703e2"
+    },
+    {
+      "path": "source/newton-run_headless_srgb.py",
+      "bytes": 15820,
+      "sha256": "d5a6a3ab4fd95ca158e5974601f50624cd416c0b90aa3e38e95adc3f0ce69f39"
+    },
+    {
+      "path": "source/open-qa-srgb-once.py",
+      "bytes": 5996,
+      "sha256": "828d0aae957fc445b51b0c278a6dc211df616ed33e815dc579012decf240a8f4"
+    },
+    {
+      "path": "source/open-settings-owned8889.py",
+      "bytes": 5069,
+      "sha256": "df6934ee18b3cb1b39509c67d578f51dc7f27482cd110fd97fd06412782db0a5"
+    },
+    {
+      "path": "source/reconcile-close8889.py",
+      "bytes": 1631,
+      "sha256": "8830fed5247d86f6689fc6f4df48ddd9e640c9e3ba7cd4684c51ad9029b0f2c8"
+    },
+    {
+      "path": "source/resize-owned8889-once.py",
+      "bytes": 4119,
+      "sha256": "a680e77acd7b7ade015fef4394c9ab83d3375e5fdfb90aee6dc9a4bb2df49a20"
+    },
+    {
+      "path": "source/run_three_headless_once.py",
+      "bytes": 3700,
+      "sha256": "3dbef1dfd8e74387fbad54202da7d888603f3b1a94cb84cf2754068d52eeb3be"
+    },
+    {
+      "path": "source/update-qa-srgb-once.py",
+      "bytes": 6288,
+      "sha256": "4cb37805805a53edc8d6817bec98f91d2ab2afe4b3da118e96a754a167b59b6f"
+    }
+  ],
+  "count": 71,
+  "bytes": 118480,
+  "private_UI_and_transport_excluded": true
+}

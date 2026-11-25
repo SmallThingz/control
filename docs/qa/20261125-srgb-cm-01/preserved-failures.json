@@ -1,0 +1,28 @@
+{
+  "first_export": {
+    "exit_code": 1,
+    "operation": "read-only public export",
+    "missing_requested_path": "cm-nativeui-srgb-replace-01/test-after.json",
+    "actual_source_filename": "installed-identity.json",
+    "corrected_export_exit_code": 0,
+    "mutation_or_test_replayed": false
+  },
+  "immediate_close": {
+    "exit_code": 1,
+    "normal_remove_terminal_exit_code": 0,
+    "caller_preserved": true,
+    "task_and_window_absence_not_yet_observed": true,
+    "later_readonly_reconciliation_exit_code": 0,
+    "close_replayed": false
+  },
+  "metadata_claim_request": {
+    "initial_result": "INVALID_ARGUMENT",
+    "phone_action_dispatched": false,
+    "corrected_claim_acquired": true
+  },
+  "review_note": {
+    "intermediate_ddf_not_final": true,
+    "earlier_DC25447_receipt_write_claim_corrected_in_final_review": true,
+    "final_bound_source": "68bc2a64c694a08f140f24caf73b3f5b2076ab521cd77197f4c038de4ad703e2"
+  }
+}

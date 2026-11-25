@@ -1,0 +1,23 @@
+{
+  "operation": "normal_owned_task_closure",
+  "task": 8889,
+  "activity": "221605000",
+  "original_direct07_preservation_passed": false,
+  "original_geometry_passed": false,
+  "closure_attempted": true,
+  "relaunch_attempted": false,
+  "input_injected": false,
+  "status": "closure_sent_reconciliation_pending",
+  "task_absent": false,
+  "input_window_absent": false,
+  "comparison_checks_passed": true,
+  "caller_preserved": true,
+  "current_focus": {
+    "window": "44935f5",
+    "token": "35230437",
+    "user": 0,
+    "component": "app.smallthingz.reverb/app.smallthingz.reverb.MainActivity",
+    "task": "8887",
+    "rotation": 0
+  }
+}

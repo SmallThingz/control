@@ -1,0 +1,1 @@
+{"argv": ["/system/bin/dumpsys", "activity", "-p", "app.smallthingz.control.nativeui.tests", "processes"], "operation": "read_only", "prior_owned_fixture_jobs_terminal": true}

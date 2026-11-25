@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "parent_sha256": "34140202b0d2af0252acd44cc021d409c1982cda3a4b7ccc184b3f819180da8a",
+  "sha256": "4cb37805805a53edc8d6817bec98f91d2ab2afe4b3da118e96a754a167b59b6f",
+  "bytes": 6288,
+  "literal_binding_changes": 8,
+  "runtime_functions_and_classes_ast_unchanged": true,
+  "changed_function_only": "main unique output directory",
+  "source": "7530138778fd37429fe5d9f00834b32426edfd2e",
+  "library": "7e4b0c382d255d4251e60c81306c35a2eeb1977d",
+  "installed": false,
+  "device_staged": false,
+  "tests_rerun": false
+}

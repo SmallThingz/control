@@ -1,0 +1,9 @@
+{
+  "sha256": "3dbef1dfd8e74387fbad54202da7d888603f3b1a94cb84cf2754068d52eeb3be",
+  "bytes": 3700,
+  "parent_sha256": "00920181453c637e52920b497e43dbc62f0e259dbbaab93337ae75adc5892d31",
+  "literal_and_doc_changes": 7,
+  "functions_AST_unchanged": true,
+  "structure_AST_unchanged": true,
+  "tests_rerun": false
+}
