@@ -1,0 +1,1004 @@
+{
+  "schema": 1,
+  "records": [
+    {
+      "label": "before_read",
+      "private_packet": "b13-current-private-receipts.json",
+      "text_bytes": 1639,
+      "text_sha256": "26eeb401de780ffb9b99a4745918e6b0cbf40d74882c196ffb474a8f19f58d29",
+      "type": "read",
+      "exit_code": 0,
+      "running": false,
+      "output_closed": true,
+      "cursor": 0,
+      "next_cursor": 1639,
+      "lost_before": 0,
+      "uid": 0,
+      "child_result": {
+        "read_only": true,
+        "focus": {
+          "window": "1774870",
+          "token": "65308754",
+          "user": 0,
+          "component": "app.smallthingz.control.uiqa.cloud/dev.aicore.app.phone.PhoneActivity",
+          "task": "8866",
+          "rotation": 0
+        },
+        "conflicts": {
+          "qa_instrumentation": false,
+          "foreground_or_qa_recording": false,
+          "unrelated_active_recorders": 0,
+          "ime_input_shown": false
+        },
+        "density": "Physical density: 480\nOverride density: 464\n",
+        "size": "Physical size: 1220x2712\n",
+        "font_scale": "0.9",
+        "current": {
+          "schema": "control-cm-current-owned-continuation-v1",
+          "binding_sha256": "efb104625a1a269c2c5dc364896d82b896e5320db0076c48828b96f76122e09a",
+          "task": 8866,
+          "task_token": "e7d5420",
+          "activity": "65308754",
+          "component": "app.smallthingz.control.uiqa.cloud/dev.aicore.app.phone.PhoneActivity",
+          "uid": 10716,
+          "focus": {
+            "window": "1774870",
+            "token": "65308754",
+            "user": 0,
+            "component": "app.smallthingz.control.uiqa.cloud/dev.aicore.app.phone.PhoneActivity",
+            "task": "8866",
+            "rotation": 0
+          },
+          "input": {
+            "uid": 10716,
+            "pid": 11380,
+            "frame": [
+              64,
+              350,
+              1156,
+              1204
+            ]
+          },
+          "logical_bounds": [
+            64,
+            350,
+            1624,
+            1570
+          ],
+          "input_sha256": "ba677e90787c651c9e2d4dc00fa4147054b58590ee3cdaf2874bd378849d3ff0",
+          "display0_transform": [
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "snapshot_sha256": "eea7a64e034d9fbf5241bee2fa4e2ed1177016d3998a4d4ac417aece42b6e64a",
+          "original_preservation_reclassified": false,
+          "input_point_authorized": false,
+          "visual_fit_accepted": false
+        },
+        "screenshot": {
+          "path": "/data/local/.tmp/control-cm-provider-e4-20261124/cm-qa903-before-b13-context-01/screen-private.png",
+          "sha256": "1dc89830a93af844386e7980c13b09ecef690690e857e079f5a2bfbcda94f4ee",
+          "bytes": 940904
+        }
+      }
+    },
+    {
+      "label": "close_original",
+      "private_packet": "b13-current-private-receipts.json",
+      "text_bytes": 295,
+      "text_sha256": "131bbc16d391d2f4f5fd528b83e0689ee01c7c294d40563b235a016e3df98828",
+      "type": "read",
+      "exit_code": 1,
+      "running": false,
+      "output_closed": true,
+      "cursor": 0,
+      "next_cursor": 295,
+      "lost_before": 0,
+      "uid": 0,
+      "child_result": {
+        "activity": "65308754",
+        "closure_attempted": false,
+        "input_injected": false,
+        "operation": "normal_owned_task_closure",
+        "original_direct07_preservation_passed": false,
+        "original_geometry_passed": false,
+        "reason": "incoming_activity",
+        "relaunch_attempted": false,
+        "status": "held",
+        "task": 8866
+      }
+    },
+    {
+      "label": "close_original_eof",
+      "private_packet": "b13-current-private-receipts.json",
+      "text_bytes": 0,
+      "text_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "type": "read",
+      "exit_code": 1,
+      "running": false,
+      "output_closed": true,
+      "cursor": 295,
+      "next_cursor": 295,
+      "lost_before": 0,
+      "uid": 0
+    },
+    {
+      "label": "close_v2",
+      "private_packet": "b13-current-private-receipts.json",
+      "text_bytes": 600,
+      "text_sha256": "44f80e586c8ad485e3a40c24e6ba5f1de8a1dc72e1e2d54bb9e4e95bfec7af6a",
+      "type": "read",
+      "exit_code": 1,
+      "running": false,
+      "output_closed": true,
+      "cursor": 0,
+      "next_cursor": 600,
+      "lost_before": 0,
+      "uid": 0,
+      "child_result": {
+        "activity": "65308754",
+        "caller_preserved": true,
+        "closure_attempted": true,
+        "comparison_checks_passed": true,
+        "current_focus": {
+          "component": "app.morphe.android.youtube/app.morphe.android.youtube.morphe_play_black_1",
+          "rotation": 0,
+          "task": "8331",
+          "token": "170767572",
+          "user": 0,
+          "window": "ce5e965"
+        },
+        "input_injected": false,
+        "input_window_absent": false,
+        "operation": "normal_owned_task_closure",
+        "original_direct07_preservation_passed": false,
+        "original_geometry_passed": false,
+        "relaunch_attempted": false,
+        "status": "closure_sent_reconciliation_pending",
+        "task": 8866,
+        "task_absent": false
+      }
+    },
+    {
+      "label": "close_v2_eof",
+      "private_packet": "b13-current-private-receipts.json",
+      "text_bytes": 0,
+      "text_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "type": "read",
+      "exit_code": 1,
+      "running": false,
+      "output_closed": true,
+      "cursor": 600,
+      "next_cursor": 600,
+      "lost_before": 0,
+      "uid": 0
+    },
+    {
+      "label": "reconcile",
+      "private_packet": "b13-current-private-receipts.json",
+      "text_bytes": 1113,
+      "text_sha256": "cd70b1c9176ade6b192c4a8c404d45586845b7d012730afed624040b880b201e",
+      "type": "read",
+      "exit_code": 0,
+      "running": false,
+      "output_closed": true,
+      "cursor": 0,
+      "next_cursor": 1113,
+      "lost_before": 0,
+      "uid": 0,
+      "child_result": {
+        "read_only": true,
+        "closure_replayed": false,
+        "status": "closure_reconciled_inactive",
+        "qa_activities_absent": true,
+        "qa_windows_absent": true,
+        "comparison": {
+          "schema": 1,
+          "checks": {
+            "same_boot": true,
+            "qa_uid_preserved": true,
+            "qa_uid_isolated": true,
+            "qa_after_hash_expected": true,
+            "onboarding_hash_observed": true,
+            "qa_stable_file_hashes_preserved": true,
+            "production_public_identity_preserved": true,
+            "production_process_samples_equal": true,
+            "production_listener_samples_equal": true,
+            "production_listeners_observed": true,
+            "production_process_observed": true,
+            "inactive_before_and_after": true
+          },
+          "checks_passed": true,
+          "changed_qa_files": [],
+          "same_apk_reinstall": true,
+          "runtime_recovery_established": false,
+          "limits": "File equality is byte equality, not semantic migration acceptance. Active recovery also needs authenticated operations. Production equality covers samples only."
+        },
+        "caller_preserved": true,
+        "current_focus": {
+          "window": "ce5e965",
+          "token": "170767572",
+          "user": 0,
+          "component": "app.morphe.android.youtube/app.morphe.android.youtube.morphe_play_black_1",
+          "task": "8331",
+          "rotation": 0
+        }
+      }
+    },
+    {
+      "label": "reconcile_eof",
+      "private_packet": "b13-current-private-receipts.json",
+      "text_bytes": 0,
+      "text_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "type": "read",
+      "exit_code": 0,
+      "running": false,
+      "output_closed": true,
+      "cursor": 1113,
+      "next_cursor": 1113,
+      "lost_before": 0,
+      "uid": 0
+    },
+    {
+      "label": "b13InstallReadResult",
+      "private_packet": "b13-terminals-through-resize.json",
+      "text_bytes": 1321,
+      "text_sha256": "c096406d19577885de4a3cb1906adfd99081e1446a47edd105bacbf448345e72",
+      "type": "read",
+      "exit_code": 0,
+      "running": false,
+      "output_closed": true,
+      "cursor": 0,
+      "next_cursor": 1321,
+      "lost_before": 0,
+      "uid": 0,
+      "child_result": {
+        "audit_sha256": "e02822cffb2262f0f7e355de9b18897604718195e56ea699e9d3bfc38bc91677",
+        "comparison": {
+          "changed_qa_files": [],
+          "checks": {
+            "inactive_before_and_after": true,
+            "onboarding_hash_observed": true,
+            "production_listener_samples_equal": true,
+            "production_listeners_observed": true,
+            "production_process_observed": true,
+            "production_process_samples_equal": true,
+            "production_public_identity_preserved": true,
+            "qa_after_hash_expected": true,
+            "qa_stable_file_hashes_preserved": true,
+            "qa_uid_isolated": true,
+            "qa_uid_preserved": true,
+            "same_boot": true
+          },
+          "checks_passed": true,
+          "limits": "File equality is byte equality, not semantic migration acceptance. Active recovery also needs authenticated operations. Production equality covers samples only.",
+          "runtime_recovery_established": false,
+          "same_apk_reinstall": false,
+          "schema": 1
+        },
+        "expected_apk_sha256": "b13e227f40b9fca124e17b5cf75cc3f5b07f3b436c86fde669db2827186401f4",
+        "install_attempted": true,
+        "library_revision": "a0e6cc74e6a5b16e4a4717e614d08aadab02ba88",
+        "original_direct07_passed": false,
+        "retry_allowed": false,
+        "runtime_recovery_established": false,
+        "signing_receipt_sha256": "b17c22c9130bd2662778058054d74421b285b5abbedd3c8de7d8acd600bf91aa",
+        "source_revision": "e99027b893339fa7bf0bca0d1e8f4221b2294be9",
+        "status": "inactive_same_key_qa_update_verified"
+      }
+    },
+    {
+      "label": "b13InstallEOFResult",
+      "private_packet": "b13-terminals-through-resize.json",
+      "text_bytes": 0,
+      "text_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "type": "read",
+      "exit_code": 0,
+      "running": false,
+      "output_closed": true,
+      "cursor": 1321,
+      "next_cursor": 1321,
+      "lost_before": 0,
+      "uid": 0
+    },
+    {
+      "label": "b13ResizeReadResult",
+      "private_packet": "b13-terminals-through-resize.json",
+      "text_bytes": 2266,
+      "text_sha256": "f311cca335ce5d3e63238caeab405536c9e16234945eeb6b5a1f6d656c7d6af6",
+      "type": "read",
+      "exit_code": 0,
+      "running": false,
+      "output_closed": true,
+      "cursor": 0,
+      "next_cursor": 2266,
+      "lost_before": 0,
+      "uid": 0,
+      "child_result": {
+        "comparison": {
+          "changed_qa_files": [],
+          "checks": {
+            "inactive_before_and_after": true,
+            "onboarding_hash_observed": true,
+            "production_listener_samples_equal": true,
+            "production_listeners_observed": true,
+            "production_process_observed": true,
+            "production_process_samples_equal": true,
+            "production_public_identity_preserved": true,
+            "qa_after_hash_expected": true,
+            "qa_stable_file_hashes_preserved": true,
+            "qa_uid_isolated": true,
+            "qa_uid_preserved": true,
+            "same_boot": true
+          },
+          "checks_passed": true,
+          "limits": "File equality is byte equality, not semantic migration acceptance. Active recovery also needs authenticated operations. Production equality covers samples only.",
+          "runtime_recovery_established": false,
+          "same_apk_reinstall": true,
+          "schema": 1
+        },
+        "input_tap_performed": false,
+        "original_direct07_passed": false,
+        "owned": {
+          "activity": "81932169",
+          "binding_sha256": "3dbc37e1c2320249d4f1422d9aaef124b712c26d23987441eb3d4c031fb1ccd6",
+          "component": "app.smallthingz.control.uiqa.cloud/dev.aicore.app.phone.PhoneActivity",
+          "display0_transform": [
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "focus": {
+            "component": "app.smallthingz.control.uiqa.cloud/dev.aicore.app.phone.PhoneActivity",
+            "rotation": 0,
+            "task": "8867",
+            "token": "81932169",
+            "user": 0,
+            "window": "26894dc"
+          },
+          "input": {
+            "frame": [
+              64,
+              350,
+              1156,
+              1204
+            ],
+            "pid": 18218,
+            "uid": 10716
+          },
+          "input_point_authorized": false,
+          "input_sha256": "f497727cd516a3374b2c71a18bd9ca53c841352511e5dfe3fcf5935c4747bfe0",
+          "logical_bounds": [
+            64,
+            350,
+            1624,
+            1570
+          ],
+          "original_preservation_reclassified": false,
+          "schema": "control-cm-current-owned-continuation-v1",
+          "snapshot_sha256": "e3464a8713bee0193d8905490fc06273456ddd46725805176053594bea825018",
+          "task": 8867,
+          "task_token": "bebffaf",
+          "uid": 10716,
+          "visual_fit_accepted": false
+        },
+        "relaunch_attempted": false,
+        "resize_attempted": true,
+        "screenshot": {
+          "bytes": 1070371,
+          "path": "/data/local/.tmp/control-cm-provider-e4-20261124/cm-qab13-owned8867-resize-01/screen-private.png",
+          "sha256": "6c1a27cfc029b3541349d9cbaf5db350a7b1e6f6c0d8ba565e2b8cc6e0d6081d"
+        },
+        "status": "same_task_resize_observed_fit_pending",
+        "terminal": {
+          "argv": [
+            "/system/bin/am",
+            "task",
+            "resize",
+            "8867",
+            "64",
+            "350",
+            "1624",
+            "1570"
+          ],
+          "exit_code": 0,
+          "stderr": "",
+          "stdout": ""
+        },
+        "visual_fit_accepted": false
+      }
+    },
+    {
+      "label": "b13ResizeEOFResult",
+      "private_packet": "b13-terminals-through-resize.json",
+      "text_bytes": 0,
+      "text_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "type": "read",
+      "exit_code": 0,
+      "running": false,
+      "output_closed": true,
+      "cursor": 2266,
+      "next_cursor": 2266,
+      "lost_before": 0,
+      "uid": 0
+    },
+    {
+      "label": "b13OpenReadResult",
+      "private_packet": "b13-open-retained-results.json",
+      "text_bytes": 1669,
+      "text_sha256": "622c188e061fc6ce67c61368f02c79a00f91cf760eb0672f033b62667e2b4c29",
+      "type": "read",
+      "exit_code": 0,
+      "running": false,
+      "output_closed": true,
+      "cursor": 0,
+      "next_cursor": 1669,
+      "lost_before": 0,
+      "uid": 0,
+      "child_result": {
+        "launch_attempted": true,
+        "normal_ui_input_performed": false,
+        "original_direct07_passed": false,
+        "original_preservation_reclassified": false,
+        "owned": {
+          "activity": "81932169",
+          "comparison_checks_passed": true,
+          "component": "app.smallthingz.control.uiqa.cloud/dev.aicore.app.phone.PhoneActivity",
+          "current_focus": {
+            "component": "app.smallthingz.control.uiqa.cloud/dev.aicore.app.phone.PhoneActivity",
+            "rotation": 0,
+            "task": "8867",
+            "token": "81932169",
+            "user": 0,
+            "window": "26894dc"
+          },
+          "input_row": "26894dc app.smallthingz.control.uiqa.cloud/dev.aicore.app.phone.PhoneActivity, id=135965, displayId=0, inputConfig=TRUSTED_OVERLAY, miuiFlags=0x0, alpha=1, frame=[299,148][1195,1473], globalScale=1, applicationInfo.name=ActivityRecord{81932169 u0 app.smallthingz.control.uiqa.cloud/dev.aicore.app.phone.PhoneActivity t8867}, applicationInfo.token=0xb400007138835e10, touchableRegion=[266,117][1227,1504], ownerPid=18218, ownerUid=10716, dispatchingTimeout=5000ms, token=0xb4000072c883d690, touchOcclusionMode=USE_OPACITY, needMiuiEmbeddedEventMapping=0, miuiEmbeddedHotRegion=<empty>, miuiEmbeddedMidRegion=<empty>, canOccludePresentation",
+          "logical_bounds": [
+            320,
+            130,
+            1540,
+            2082
+          ],
+          "pid": 18218,
+          "requested_bounds": [
+            64,
+            350,
+            2016,
+            1570
+          ],
+          "task": 8867,
+          "task_token": "bebffaf",
+          "uid": 10716,
+          "window": "26894dc"
+        },
+        "physical_input_qualified": false,
+        "retry_allowed": false,
+        "screenshot": {
+          "bytes": 1630996,
+          "path": "/data/local/.tmp/control-cm-provider-e4-20261124/cm-qab13-normal-open-01/screen-private.png",
+          "sha256": "92fbef9e709799a26fa482aadb999e65899b5894832c52fe6120f576c357844e"
+        },
+        "status": "new_owned_qab13_observed_fit_pending",
+        "visual_fit_accepted": false
+      }
+    },
+    {
+      "label": "b13OpenEOFResult",
+      "private_packet": "b13-open-retained-results.json",
+      "text_bytes": 0,
+      "text_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "type": "read",
+      "exit_code": 0,
+      "running": false,
+      "output_closed": true,
+      "cursor": 1669,
+      "next_cursor": 1669,
+      "lost_before": 0,
+      "uid": 0
+    },
+    {
+      "label": "b13SettingsReadResult",
+      "private_packet": "b13-ui-through-scroll-results.json",
+      "text_bytes": 219,
+      "text_sha256": "65b6fbb1c8a90b5c4e79a507c4fc0f2611079421f25b7e8963a90cf69d3e5f1d",
+      "type": "read",
+      "exit_code": 1,
+      "running": false,
+      "output_closed": true,
+      "cursor": 0,
+      "next_cursor": 219,
+      "lost_before": 0,
+      "uid": 0,
+      "child_result": {
+        "action": "Open normal Settings to inspect b13 Settings before preserved-DENIED regression",
+        "original_direct07_passed": false,
+        "reason": "home_start_not_observed",
+        "status": "held_before_tap",
+        "tap_attempted": false
+      }
+    },
+    {
+      "label": "b13SettingsEOFResult",
+      "private_packet": "b13-ui-through-scroll-results.json",
+      "text_bytes": 0,
+      "text_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "type": "read",
+      "exit_code": 1,
+      "running": false,
+      "output_closed": true,
+      "cursor": 219,
+      "next_cursor": 219,
+      "lost_before": 0,
+      "uid": 0
+    },
+    {
+      "label": "b13HomeSelectorReadResult",
+      "private_packet": "b13-ui-through-scroll-results.json",
+      "text_bytes": 741,
+      "text_sha256": "f0f3b293645b15490f965f97e3c4d0cd7e3a9a7fd9baccfff95b5b808cba5a46",
+      "type": "read",
+      "exit_code": 0,
+      "running": false,
+      "output_closed": true,
+      "cursor": 0,
+      "next_cursor": 741,
+      "lost_before": 0,
+      "uid": 0
+    },
+    {
+      "label": "b13HomeSelectorEOFResult",
+      "private_packet": "b13-ui-through-scroll-results.json",
+      "text_bytes": 0,
+      "text_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "type": "read",
+      "exit_code": 0,
+      "running": false,
+      "output_closed": true,
+      "cursor": 741,
+      "next_cursor": 741,
+      "lost_before": 0,
+      "uid": 0
+    },
+    {
+      "label": "b13Settings2Read2Result",
+      "private_packet": "b13-ui-through-scroll-results.json",
+      "text_bytes": 797,
+      "text_sha256": "c712548c10046ec033d789447c51120558fb4dfc861250adb81e5e25a4b893c8",
+      "type": "read",
+      "exit_code": 0,
+      "running": false,
+      "output_closed": true,
+      "cursor": 0,
+      "next_cursor": 797,
+      "lost_before": 0,
+      "uid": 0,
+      "child_result": {
+        "action": "Open normal Settings to inspect b13 Settings before preserved-DENIED regression",
+        "hierarchy": {
+          "exists": true,
+          "path": "/data/local/.tmp/control-cm-provider-e4-20261124/cm-qab13-settings-open-02/hierarchy-private.xml",
+          "sha256": "66349b67db2e8e364e46531e0d749943e2de2ecb9eb9555fd7b8c72c37d94aa2"
+        },
+        "original_direct07_passed": false,
+        "screenshot": {
+          "bytes": 1059303,
+          "path": "/data/local/.tmp/control-cm-provider-e4-20261124/cm-qab13-settings-open-02/screen-private.png",
+          "sha256": "a6be65c25c6558ae4026f154aa4c0493ec5298abe27895a62747b2dc94918109"
+        },
+        "status": "normal_settings_open_terminal_observed",
+        "tap_attempted": true,
+        "terminal": {
+          "argv": [
+            "/system/bin/input",
+            "-d",
+            "0",
+            "tap",
+            "1080",
+            "484"
+          ],
+          "exit_code": 0,
+          "stderr": "",
+          "stdout": ""
+        },
+        "visual_settings_acceptance": false
+      }
+    },
+    {
+      "label": "b13Settings2EOFResult",
+      "private_packet": "b13-ui-through-scroll-results.json",
+      "text_bytes": 0,
+      "text_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "type": "read",
+      "exit_code": 0,
+      "running": false,
+      "output_closed": true,
+      "cursor": 797,
+      "next_cursor": 797,
+      "lost_before": 0,
+      "uid": 0
+    },
+    {
+      "label": "b13ScrollReadResult",
+      "private_packet": "b13-ui-through-scroll-results.json",
+      "text_bytes": 1685,
+      "text_sha256": "4b44e259e35ae91a7c7179ee563ff893e62a7cf3e2c6dd19f2e0ea26a54f5bde",
+      "type": "read",
+      "exit_code": 0,
+      "running": false,
+      "output_closed": true,
+      "cursor": 0,
+      "next_cursor": 1685,
+      "lost_before": 0,
+      "uid": 0,
+      "child_result": {
+        "action": "Two planned normal Settings scrolls to verify committed disabled Integrations; fresh owner check per gesture",
+        "apply_disabled": true,
+        "committed_disabled_checks": {
+          "long": {
+            "checked": false,
+            "description_exact": true,
+            "pending_label_absent": true
+          },
+          "missing": {
+            "checked": false,
+            "description_exact": true,
+            "pending_label_absent": true
+          },
+          "plain": {
+            "checked": false,
+            "description_exact": true,
+            "pending_label_absent": true
+          }
+        },
+        "fixture_identity": {
+          "apk_sha256": "8bbda04b1b4ac1e9616e6ddd11bb43eb6b4839a881abba88bc27374a69126cbc",
+          "first_install": "2026-11-25 02:58:26",
+          "package": "app.smallthingz.control.qa.mcpprovider",
+          "uid": 10714
+        },
+        "hierarchy": {
+          "exists": true,
+          "path": "/data/local/.tmp/control-cm-provider-e4-20261124/cm-qab13-integrations-scroll-01/hierarchy-private.xml",
+          "sha256": "6daf52379915703bbb13215e60867f7d0d1bd57b97213de252dbf939961c4d5f"
+        },
+        "input_attempted": true,
+        "original_direct07_passed": false,
+        "planned_scroll_terminals": [
+          {
+            "argv": [
+              "/system/bin/input",
+              "-d",
+              "0",
+              "swipe",
+              "700",
+              "1100",
+              "700",
+              "600",
+              "450"
+            ],
+            "exit_code": 0,
+            "stderr": "",
+            "stdout": ""
+          },
+          {
+            "argv": [
+              "/system/bin/input",
+              "-d",
+              "0",
+              "swipe",
+              "700",
+              "1100",
+              "700",
+              "600",
+              "450"
+            ],
+            "exit_code": 0,
+            "stderr": "",
+            "stdout": ""
+          }
+        ],
+        "screenshot": {
+          "bytes": 944513,
+          "path": "/data/local/.tmp/control-cm-provider-e4-20261124/cm-qab13-integrations-scroll-01/screen-private.png",
+          "sha256": "48a295d9bbf522c4b805511fc494c7a9e6c3d48f0d0a013dda14603a774b7477"
+        },
+        "status": "normal_settings_scroll_terminal_observed",
+        "terminal": {
+          "argv": [
+            "/system/bin/input",
+            "-d",
+            "0",
+            "swipe",
+            "700",
+            "1100",
+            "700",
+            "600",
+            "450"
+          ],
+          "exit_code": 0,
+          "stderr": "",
+          "stdout": ""
+        },
+        "visual_settings_acceptance": false
+      }
+    },
+    {
+      "label": "b13ScrollEOFResult",
+      "private_packet": "b13-ui-through-scroll-results.json",
+      "text_bytes": 0,
+      "text_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "type": "read",
+      "exit_code": 0,
+      "running": false,
+      "output_closed": true,
+      "cursor": 1685,
+      "next_cursor": 1685,
+      "lost_before": 0,
+      "uid": 0
+    },
+    {
+      "label": "b13ToggleReadResult",
+      "private_packet": "b13-toggle-apply-results.json",
+      "text_bytes": 981,
+      "text_sha256": "60a05036ff49d845c98a41e2c737cf45c298129ffc71bac1427a3d4178e0caa7",
+      "type": "read",
+      "exit_code": 0,
+      "running": false,
+      "output_closed": true,
+      "cursor": 0,
+      "next_cursor": 981,
+      "lost_before": 0,
+      "uid": 0,
+      "child_result": {
+        "action": "Select LongDescription fixture enable draft",
+        "description_checks": {
+          "long": {
+            "description_utf8_bytes": 511,
+            "expected_equal": true
+          },
+          "missing": {
+            "description_utf8_bytes": 0,
+            "expected_equal": true
+          },
+          "plain": {
+            "description_utf8_bytes": 93,
+            "expected_equal": true
+          }
+        },
+        "hierarchy": {
+          "exists": true,
+          "path": "/data/local/.tmp/control-cm-provider-e4-20261124/cm-qab13-long-toggle-01/hierarchy-private.xml",
+          "sha256": "b603f7ca6856e111d439362813c56b1bab846b582bd868850e470f99ffe2af6c"
+        },
+        "original_direct07_passed": false,
+        "screenshot": {
+          "bytes": 944000,
+          "path": "/data/local/.tmp/control-cm-provider-e4-20261124/cm-qab13-long-toggle-01/screen-private.png",
+          "sha256": "664be5af2f358afaa4527f4ef1ad1606111d9e36cc101bc8516ee0d5c8c6a4fe"
+        },
+        "status": "normal_integration_toggle_terminal_observed",
+        "tap_attempted": true,
+        "terminal": {
+          "argv": [
+            "/system/bin/input",
+            "-d",
+            "0",
+            "tap",
+            "1043",
+            "750"
+          ],
+          "exit_code": 0,
+          "stderr": "",
+          "stdout": ""
+        },
+        "visual_settings_acceptance": false
+      }
+    },
+    {
+      "label": "b13ToggleEOFResult",
+      "private_packet": "b13-toggle-apply-results.json",
+      "text_bytes": 0,
+      "text_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "type": "read",
+      "exit_code": 0,
+      "running": false,
+      "output_closed": true,
+      "cursor": 981,
+      "next_cursor": 981,
+      "lost_before": 0,
+      "uid": 0
+    },
+    {
+      "label": "b13ApplyReadResult",
+      "private_packet": "b13-toggle-apply-results.json",
+      "text_bytes": 1574,
+      "text_sha256": "e0051dee62ba1e167ec9091fe41685da6f1ddfb5ba8aabd1de044d3e050cf3d5",
+      "type": "read",
+      "exit_code": 0,
+      "running": false,
+      "output_closed": true,
+      "cursor": 0,
+      "next_cursor": 1574,
+      "lost_before": 0,
+      "uid": 0,
+      "child_result": {
+        "action": "Normal b13 Apply against preserved LongDescription DENIED ledger",
+        "hierarchy": {
+          "exists": true,
+          "path": "/data/local/.tmp/control-cm-provider-e4-20261124/cm-qab13-long-denied-apply-01/hierarchy-private.xml",
+          "sha256": "d4e706dbdc2ead16a427bf3d71504318ffb1eb85972c95e1fcb82faddecff20c"
+        },
+        "original_direct07_passed": false,
+        "post_apply_ui": {
+          "pending_status_observed": true,
+          "undo_enabled": true
+        },
+        "post_observation": {
+          "focus": {
+            "component": "app.smallthingz.control.uiqa.cloud/dev.aicore.app.phone.PhoneActivity",
+            "rotation": 0,
+            "task": "8867",
+            "token": "81932169",
+            "user": 0,
+            "window": "26894dc"
+          },
+          "input": {
+            "frame": [
+              64,
+              350,
+              1156,
+              1204
+            ],
+            "pid": 18218,
+            "uid": 10716
+          },
+          "relevant_activities": {
+            "81932169": {
+              "bounds": [
+                64,
+                350,
+                1624,
+                1570
+              ],
+              "component": "app.smallthingz.control.uiqa.cloud/dev.aicore.app.phone.PhoneActivity",
+              "flags": true,
+              "freeform": true,
+              "index": 0,
+              "requested": true,
+              "resumed": true,
+              "root": true,
+              "root_caller": true,
+              "task": "8867",
+              "token": "81932169",
+              "user": 0
+            }
+          }
+        },
+        "pre_apply_ui": {
+          "enabled_label_observed": false,
+          "pending_status_observed": false
+        },
+        "provider_consent_acceptance": false,
+        "screenshot": {
+          "bytes": 981423,
+          "path": "/data/local/.tmp/control-cm-provider-e4-20261124/cm-qab13-long-denied-apply-01/screen-private.png",
+          "sha256": "981939b97dd1f441f57d436ff51df4c3b03d665954695d6ea166a5b93dcbe9d7"
+        },
+        "settings_commit_acceptance": false,
+        "status": "normal_apply_terminal_observed",
+        "tap_attempted": true,
+        "terminal": {
+          "argv": [
+            "/system/bin/input",
+            "-d",
+            "0",
+            "tap",
+            "1080",
+            "484"
+          ],
+          "exit_code": 0,
+          "stderr": "",
+          "stdout": ""
+        }
+      }
+    },
+    {
+      "label": "b13ApplyEOFResult",
+      "private_packet": "b13-toggle-apply-results.json",
+      "text_bytes": 0,
+      "text_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "type": "read",
+      "exit_code": 0,
+      "running": false,
+      "output_closed": true,
+      "cursor": 1574,
+      "next_cursor": 1574,
+      "lost_before": 0,
+      "uid": 0
+    },
+    {
+      "label": "b13UndoReadResult",
+      "private_packet": "b13-undo-final-results.json",
+      "text_bytes": 1045,
+      "text_sha256": "afaf72b394ff0ba64b89abfa063129865e669886477259c65c870cf224756bbb",
+      "type": "read",
+      "exit_code": 0,
+      "running": false,
+      "output_closed": true,
+      "cursor": 0,
+      "next_cursor": 1045,
+      "lost_before": 0,
+      "uid": 0,
+      "child_result": {
+        "action": "Undo denied LongDescription draft; preserve actual provider denial",
+        "fixture_ledger_reset_performed": false,
+        "hierarchy": {
+          "exists": true,
+          "path": "/data/local/.tmp/control-cm-provider-e4-20261124/cm-qab13-denied-long-undo-01/hierarchy-private.xml",
+          "sha256": "6daf52379915703bbb13215e60867f7d0d1bd57b97213de252dbf939961c4d5f"
+        },
+        "original_direct07_passed": false,
+        "screenshot": {
+          "bytes": 944874,
+          "path": "/data/local/.tmp/control-cm-provider-e4-20261124/cm-qab13-denied-long-undo-01/screen-private.png",
+          "sha256": "70f7ec070a399febd420a8c586310da74f207166df14fbd89a9cd4d318955a9c"
+        },
+        "status": "normal_own_draft_undo_terminal_observed",
+        "tap_attempted": true,
+        "terminal": {
+          "argv": [
+            "/system/bin/input",
+            "-d",
+            "0",
+            "tap",
+            "139",
+            "484"
+          ],
+          "exit_code": 0,
+          "stderr": "",
+          "stdout": ""
+        },
+        "undo_runtime_checks": {
+          "all_three_committed_off": true,
+          "apply_disabled": true,
+          "fixture_rows": {
+            "long": true,
+            "missing": true,
+            "plain": true
+          },
+          "obsolete_pending_footer_absent": true,
+          "undo_control_absent": true
+        },
+        "visual_settings_acceptance": false
+      }
+    },
+    {
+      "label": "b13UndoEOFResult",
+      "private_packet": "b13-undo-final-results.json",
+      "text_bytes": 0,
+      "text_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "type": "read",
+      "exit_code": 0,
+      "running": false,
+      "output_closed": true,
+      "cursor": 1045,
+      "next_cursor": 1045,
+      "lost_before": 0,
+      "uid": 0
+    }
+  ],
+  "raw_ui_images_xml_native_requests_and_proofs_included": false
+}

@@ -1,0 +1,8 @@
+{
+  "json_parse": 5,
+  "python_syntax": 14,
+  "source_descriptors": 16,
+  "forbidden_native_secret_fields": true,
+  "seven_mutating_success_streams_closed_empty_eof_verified": true,
+  "new_test_suite_or_device_action": false
+}

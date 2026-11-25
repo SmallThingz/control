@@ -1,0 +1,123 @@
+{
+  "schema": "control-cm-b13-normal-undo-runtime-v1",
+  "device": "CM amethyst",
+  "operator": "Averroes",
+  "apk_sha256": "b13e227f40b9fca124e17b5cf75cc3f5b07f3b436c86fde669db2827186401f4",
+  "apk_bytes": 34568537,
+  "source_commit": "e99027b893339fa7bf0bca0d1e8f4221b2294be9",
+  "library_commit": "a0e6cc74e6a5b16e4a4717e614d08aadab02ba88",
+  "source_fix_commit": "7c85e46b213ee270ae5d147e799c457ada7f0b2d",
+  "old_owned_8866": {
+    "remove_commands": 1,
+    "immediate_sample_held": true,
+    "fresh_reconciliation_absent": true,
+    "caller_preserved": true,
+    "comparison_checks_passed": 12,
+    "closure_replayed": false
+  },
+  "same_key_update": {
+    "terminal_exit_code": 0,
+    "closed_empty_eof": true,
+    "comparison_checks_passed": 12,
+    "changed_qa_files": [],
+    "uid": 10716,
+    "active_recovery_accepted": false
+  },
+  "new_owned_task": {
+    "task": 8867,
+    "task_token": "bebffaf",
+    "activity": "81932169",
+    "window": "26894dc",
+    "uid": 10716,
+    "pid": 18218
+  },
+  "actual_fit": {
+    "display": 0,
+    "rotation": 0,
+    "effective_density_dpi": 464,
+    "logical_bounds": [
+      64,
+      350,
+      1624,
+      1570
+    ],
+    "physical_frame": [
+      64,
+      350,
+      1156,
+      1204
+    ],
+    "scale": 0.7,
+    "normal_same_task_resize_commands": 1,
+    "home_and_settings_visually_readable": true,
+    "home_png_sha256": "6c1a27cfc029b3541349d9cbaf5db350a7b1e6f6c0d8ba565e2b8cc6e0d6081d"
+  },
+  "fixture_identity": {
+    "apk_sha256": "8bbda04b1b4ac1e9616e6ddd11bb43eb6b4839a881abba88bc27374a69126cbc",
+    "first_install": "2026-11-25 02:58:26",
+    "package": "app.smallthingz.control.qa.mcpprovider",
+    "uid": 10714
+  },
+  "normal_ui_sequence": [
+    "All three fixture rows committed OFF; Apply disabled",
+    "Toggle only LongDescriptionProvider ON",
+    "Apply once; pending-changes message observed, no new consent observed",
+    "Undo once; obsolete message absent, all three OFF, Apply disabled"
+  ],
+  "before_apply_pending_footer": false,
+  "after_apply_pending_footer": true,
+  "after_undo": {
+    "all_three_committed_off": true,
+    "apply_disabled": true,
+    "fixture_rows": {
+      "long": true,
+      "missing": true,
+      "plain": true
+    },
+    "obsolete_pending_footer_absent": true,
+    "undo_control_absent": true
+  },
+  "after_undo_hierarchy_equals_clean_pre_toggle": true,
+  "apply_artifacts": {
+    "screenshot": {
+      "bytes": 981423,
+      "path": "/data/local/.tmp/control-cm-provider-e4-20261124/cm-qab13-long-denied-apply-01/screen-private.png",
+      "sha256": "981939b97dd1f441f57d436ff51df4c3b03d665954695d6ea166a5b93dcbe9d7"
+    },
+    "hierarchy": {
+      "exists": true,
+      "path": "/data/local/.tmp/control-cm-provider-e4-20261124/cm-qab13-long-denied-apply-01/hierarchy-private.xml",
+      "sha256": "d4e706dbdc2ead16a427bf3d71504318ffb1eb85972c95e1fcb82faddecff20c"
+    }
+  },
+  "undo_artifacts": {
+    "screenshot": {
+      "bytes": 944874,
+      "path": "/data/local/.tmp/control-cm-provider-e4-20261124/cm-qab13-denied-long-undo-01/screen-private.png",
+      "sha256": "70f7ec070a399febd420a8c586310da74f207166df14fbd89a9cd4d318955a9c"
+    },
+    "hierarchy": {
+      "exists": true,
+      "path": "/data/local/.tmp/control-cm-provider-e4-20261124/cm-qab13-denied-long-undo-01/hierarchy-private.xml",
+      "sha256": "6daf52379915703bbb13215e60867f7d0d1bd57b97213de252dbf939961c4d5f"
+    }
+  },
+  "undo_terminal_exit_code": 0,
+  "undo_closed_empty_eof": true,
+  "actual_undo_screenshot_viewed": true,
+  "fixture_ledger_reset_or_regrant": false,
+  "ledger_limit": "Earlier normal DENIED state reused with unchanged fixture identity; no private ledger reread or reset. Observed repeated-Apply behavior is consistent with that denial.",
+  "original_903_stale_footer_failure_preserved": true,
+  "original_direct07_preservation_failure_preserved": true,
+  "original_settings_selector_hold_preserved": true,
+  "undo_submission_invalid_argument_before_job_preserved": true,
+  "tests": {
+    "new_device_test_suite": false,
+    "new_host_suite": false,
+    "prior_updater_8_host_controls_retained_not_rerun": true,
+    "actual_retained_caller_selection_control": true
+  },
+  "full_mcp_active_recovery_public_edge_or_production_accepted": false,
+  "remaining_blocker": "No genuine connector token; issuer HTTP403 remains separate. No Start, credential seeding, or external-bridge bypass.",
+  "clean_endpoint": "Task8867 wide Settings, all three fixture switches OFF, no pending draft/footer; native CM claim released after all own jobs terminal and EOF drained."
+}

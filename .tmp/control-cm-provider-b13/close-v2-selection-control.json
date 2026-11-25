@@ -1,0 +1,8 @@
+{
+  "original_actual_failure_retained": true,
+  "source_sha256": "8ecd8a5e4ca4a0acda9f0202d284ac286b2eb0dd6ffa4c8894a3ce9222bc32b8",
+  "actual_fixture_caller_selection_pass": true,
+  "excluded_row": "Task8866 surface, NO_INPUT_CHANNEL, UID1000, empty region, no ActivityRecord",
+  "selected_observed_caller": "ce5e965/170767572/task8331",
+  "device_or_removal_replayed": false
+}
