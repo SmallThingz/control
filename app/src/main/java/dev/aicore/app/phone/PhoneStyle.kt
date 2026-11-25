@@ -15,9 +15,14 @@ import smallthingz.ui.text.font.createFontFamilyResolver
 import smallthingz.ui.unit.Density
 import kotlin.math.roundToInt
 
-internal class PhoneStyle(private val context: Context) {
+internal class PhoneStyle(
+    private val context: Context,
+    themeMode: NativeThemeMode = PhoneTheme.mode(context),
+) {
     val appearance = ReverbDesign.appearance
-    val dark = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+    // A supplied window/dialog context can still carry the previous appearance. Resolve
+    // the selected mode explicitly instead of assuming its resource override survived.
+    val dark = PhoneTheme.isDark(themeMode, context.resources.configuration.uiMode)
     val colors = appearance.resolveColorScheme(context, dark)
     val componentPalette get() = colors.pageControls
     val settingsSelectionPalette get() = colors.settingsControls
@@ -106,14 +111,21 @@ internal object PhoneTheme {
         context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).edit().putString(MODE, mode.name).apply()
     }
 
-    fun wrap(context: Context): Context {
-        val night = when (mode(context)) {
-            NativeThemeMode.SYSTEM -> return context
-            NativeThemeMode.LIGHT -> Configuration.UI_MODE_NIGHT_NO
-            NativeThemeMode.DARK -> Configuration.UI_MODE_NIGHT_YES
-        }
+    fun isDark(mode: NativeThemeMode, systemUiMode: Int): Boolean = when (mode) {
+        NativeThemeMode.SYSTEM -> systemUiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+        NativeThemeMode.LIGHT -> false
+        NativeThemeMode.DARK -> true
+    }
+
+    // Pass the unoverridden base context. An explicit mode allows a window-local
+    // preview without writing preferences or bypassing the settings transaction.
+    fun wrap(context: Context, mode: NativeThemeMode = mode(context)): Context {
+        if (mode == NativeThemeMode.SYSTEM) return context
         return context.createConfigurationContext(Configuration().apply {
-            uiMode = (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or night
+            // Override only night mode; inherit text size and UI type from the host.
+            fontScale = 0f
+            uiMode = if (isDark(mode, context.resources.configuration.uiMode))
+                Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
         })
     }
 }
