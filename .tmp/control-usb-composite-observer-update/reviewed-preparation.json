@@ -1,0 +1,31 @@
+{
+  "schema": "control-composite-observer-update-reviewed-preparation-v1",
+  "status": "CLEAR_EXACT_SOURCE_BOUND_PROFILE_AND_RETAINED_HOST_CONTROLS_PREPARATION_ONLY",
+  "preparation_commit": "062c9b447fb44a2c1c2650471d49819b1631699c",
+  "preparation_manifest_sha256": "f91cbdb5b5f7a96c0830253622e85894a681ef4e6db80e7d1187e1c0629e2a53",
+  "review": {
+    "path": "/workspace/control/.tmp/control-usb-composite-observer-update/independent-review-kant.json",
+    "sha256": "5ee85a3e9cb843bec25ddfbe52e7e4dc033d9a5b2441e7fff8113d561b67c1f8",
+    "bytes": 9708
+  },
+  "source": {
+    "bytes": 16374,
+    "path": "/workspace/control/.tmp/control-usb-composite-observer-update/observer_update.py",
+    "sha256": "b3a534fabc10ae434be96168a378c734b6748a0bf6efe2f1299b47875e5a6c99"
+  },
+  "profile": {
+    "bytes": 3601,
+    "path": "/workspace/control/.tmp/control-usb-composite-observer-update/profile.actual.json",
+    "sha256": "86f03dc0f0f839c1275551d03396fc360a13a550ae952832f13c1101fc239efc"
+  },
+  "retained_host_result_sha256": "4e43d7a9c49818a373a2b79cd056ae648bcdbae18f61f71fe5ae1eb2f5568e3c",
+  "original_manifest_input_files_rehashed": 18,
+  "all_original_preparation_bytes_unchanged": true,
+  "first_f1_with_9b_measurement_required": true,
+  "root_fresh_phase_admission_required": true,
+  "pending_admission_allowed": false,
+  "device_actions": false,
+  "rd_staging": false,
+  "runtime_acceptance": false,
+  "note": "Closes pending independent-review metadata without rewriting the original preparation manifest, validation, source, tests, logs or profile. No suite/proof rerun."
+}

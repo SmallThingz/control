@@ -1,0 +1,158 @@
+{
+  "actions": {
+    "device": false,
+    "git_writes": false,
+    "helper_import_or_execution": false,
+    "new_small_review_only": true,
+    "owner_file_edits": false,
+    "proof_rerun": false,
+    "rd_reads": false,
+    "suite_rerun": false
+  },
+  "audit_inputs": {
+    "manifest.txt": {
+      "bytes": 3523,
+      "path": "/workspace/control/.tmp/control-usb-composite-observer-20261124/manifest.txt",
+      "sha256": "277e501b9c9e0a80c583d9ce7adbb9fb12a1ea871c0aac7193eac1e972bdbe1b"
+    },
+    "signed-observer-audit.json": {
+      "bytes": 2193,
+      "path": "/workspace/control/.tmp/control-usb-composite-observer-20261124/signed-observer-audit.json",
+      "sha256": "e966d913d321e1081d343df491a2e364a6cc8b2f4cdcb7ffd968f017722b2f8a"
+    },
+    "signer-verification.txt": {
+      "bytes": 1162,
+      "path": "/workspace/control/.tmp/control-usb-composite-observer-20261124/signer-verification.txt",
+      "sha256": "47a91e2fb985d3623de084607cc9c41fa52306f3bf8f5418f8f596df5c20c71c"
+    }
+  },
+  "findings": [
+    "No concrete source/profile/control blocker found. Compared complete dcb F1 wrapper delta and read frozen f6/bdd/10197/6ef dependencies; bdd execute is reused with all observe/exact_sample/comparisons callbacks overridden.",
+    "Observer audit binds actual 06/3d8c/e17 built against e4/f233; accepted canonical/binder/result independently bind runtime target e047/fa370/a0 and baseline eae. These revisions remain distinct. Local audit/manifest/signer and all five canonical proof documents independently hashchecked and read.",
+    "Lifecycle APP stays e047 in every phase; engine QA role temporarily admits target, then restores observer. Target inventory and observer inventory are checked separately. Exact target11519/e047 and observer11522 old9b/new06 hashes/sizes, runner registration, inactivity and observer services guard remain.",
+    "Pinned lifecycle supplies complete AMS instrumentation, absent QA task/window/input, quiet recording/IME, keyguard, rotation/density, concrete focus and transport checks. Target public identity, production, selected IME, external activities and device remain comparisons; observer UID persists. No runtime private-data preservation claim.",
+    "Exact profile/modules/receipts/admission rehash at guarded mutation dispatch; per-operation admission up to120s, first F1 with9b measurement explicitly required. Expiry after dispatch is not a mutation timeout. No retry, uninstall, clear, force-stop, launch or target replacement.",
+    "Private0700/0600 exclusive phase records, linked successful prior phases, streaming unknown-before-mutation evidence and terminal-plus-EOF engine semantics preserved. Unknown/PM failure/post-state drift hold for root reconciliation; no replay.",
+    "Retained final21 controls pass in1.283s exit0. Source/profile/test before-after pins and log hashes match. Real prepare/audit/binder validation and f6 host-APK/bdd phase code run in owner controls with mapped local inputs and mocked device boundaries; reviewer did not execute them.",
+    "First20 controls remain7 pass13 fail with exit1. Source/profile unchanged; retained test diff only resolves canonical local RAM APK path and adds observerUID drift case. Owner attributes seed holds to real no-symlink APK guard; alias and source guard directly inspected, separate failed seed state not independently read.",
+    "Owner bound-prepare69b6 and scriptdefc read/hashchecked: mapped local/RAM descriptors invoke prepare only with sockets forbidden and no phase execution. This is not an independent RD artifact/path validation.",
+    "Pending admission is allowed=false, all checks false including first9bmeasurement, operation/state/environment/time null. No execution authorization or fresh admission inferred from review."
+  ],
+  "inputs": {
+    "admission.pending.json": {
+      "bytes": 760,
+      "path": "/workspace/control/.tmp/control-usb-composite-observer-update/admission.pending.json",
+      "sha256": "5142474120dabaef4680fef8929931bbd67c1b9a90f8adf070c8e391faff011c"
+    },
+    "bound-prepare.json": {
+      "bytes": 5950,
+      "path": "/workspace/control/.tmp/control-usb-composite-observer-update/bound-prepare.json",
+      "sha256": "69b6dea73dd17b5bd37fe38196abe0894cb651314c1ea03630269ee4235ce25b"
+    },
+    "host-controls-01.fixture-correction.json": {
+      "bytes": 696,
+      "path": "/workspace/control/.tmp/control-usb-composite-observer-update/host-controls-01.fixture-correction.json",
+      "sha256": "fb9a291d406923eacd0b115565358b5f6af6e70b91f637926878ccd449c09673"
+    },
+    "host-controls-01.result.json": {
+      "bytes": 1763,
+      "path": "/workspace/control/.tmp/control-usb-composite-observer-update/host-controls-01.result.json",
+      "sha256": "f507bd4bde32b81e418dc08f008653ad67a547333043005eee3b7d5f70aa417f"
+    },
+    "host-controls-01.stderr": {
+      "bytes": 13208,
+      "path": "/workspace/control/.tmp/control-usb-composite-observer-update/host-controls-01.stderr",
+      "sha256": "c551e367bea9bfeec77b6752787df42f0d2481d12903bcd31a87c6431ce535eb"
+    },
+    "host-controls-02.result.json": {
+      "bytes": 1762,
+      "path": "/workspace/control/.tmp/control-usb-composite-observer-update/host-controls-02.result.json",
+      "sha256": "4e43d7a9c49818a373a2b79cd056ae648bcdbae18f61f71fe5ae1eb2f5568e3c"
+    },
+    "host-controls-02.stderr": {
+      "bytes": 2588,
+      "path": "/workspace/control/.tmp/control-usb-composite-observer-update/host-controls-02.stderr",
+      "sha256": "cac164b3459b88b9a44554bab70f10078fb34ac3bce5e632970c2652df3449be"
+    },
+    "test_observer_update.host-controls-01.py": {
+      "bytes": 16044,
+      "path": "/workspace/control/.tmp/control-usb-composite-observer-update/test_observer_update.host-controls-01.py",
+      "sha256": "b9ce1abf95e71c981c815dd807481494ae0759f62ebe894be3be1e94de66ee7d"
+    },
+    "test_observer_update.py": {
+      "bytes": 16322,
+      "path": "/workspace/control/.tmp/control-usb-composite-observer-update/test_observer_update.py",
+      "sha256": "38c612af12840acbb4051b136cab360dd3edb0b02b7fed99a26b8e7a1a04a445"
+    },
+    "validation.json": {
+      "bytes": 2258,
+      "path": "/workspace/control/.tmp/control-usb-composite-observer-update/validation.json",
+      "sha256": "863fc75d29c7a1c8443ab6bf65e2bd555e270252ac9d645a81174477444a38d2"
+    },
+    "verify_actual_binding.py": {
+      "bytes": 3230,
+      "path": "/workspace/control/.tmp/control-usb-composite-observer-update/verify_actual_binding.py",
+      "sha256": "defcb5e30bf6395b5502527a44c7a58427447d9f58f6966747015162b9aad3b5"
+    }
+  },
+  "producer_commit_reported": "062c9b447fb44a2c1c2650471d49819b1631699c",
+  "profile": {
+    "bytes": 3601,
+    "path": "/workspace/control/.tmp/control-usb-composite-observer-update/profile.actual.json",
+    "sha256": "86f03dc0f0f839c1275551d03396fc360a13a550ae952832f13c1101fc239efc"
+  },
+  "proof_inputs": {
+    "original-symbol-review-composite-f1-binder.json": {
+      "bytes": 19144,
+      "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/composite-3d8c-f1-two-app-proof/canonical/original-symbol-review-composite-f1-binder.json",
+      "sha256": "c1fc69ee2085b4dc1a4ed7765bfe019ce7ba459f28844ef95a370ad9d84c2250"
+    },
+    "original-symbol-review-composite-f1.json": {
+      "bytes": 17599,
+      "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/composite-3d8c-f1-two-app-proof/canonical/original-symbol-review-composite-f1.json",
+      "sha256": "b18b48d0c1ec85bf45553485b54c1735479c7de25b5bf81703ba6afab4f257e1"
+    },
+    "proof-result.json": {
+      "bytes": 6668,
+      "path": "/workspace/control/.worktree/physical-ime-attempt2-evidence/.tmp/composite-3d8c-f1-two-app-proof/canonical/proof-result.json",
+      "sha256": "f9ce68e8ae436bdd43ae2eb55311b87b9c32ba3dba79de223f177f7584ebaa10"
+    }
+  },
+  "remaining_limits": [
+    "Offline proof retains five hidden SDK methods unverified and historical baseline compiled-config gap.",
+    "Actual root check/stage/install and fresh inactive admission remain operational steps, not preparation results.",
+    "No UI, recovery, private-data, performance, campaign or production readiness acceptance."
+  ],
+  "retained_controls": {
+    "coverage": [
+      "actual audit and split provenance",
+      "old proof/binder/candidate/module rejection",
+      "one observer-only install and no replay",
+      "target/observer hash and UID drift",
+      "post-target and observer-size drift",
+      "production drift",
+      "observer services and role restoration",
+      "admission false and first9b incomplete",
+      "expiry before and after dispatch",
+      "unknown partial output preservation",
+      "PM nonzero and stderr",
+      "cross-profile prior receipt rejection"
+    ],
+    "exit_code": 0,
+    "limits": [
+      "Lifecycle observe, device transport, remote artifact and service observations are mocked; these controls do not qualify actual Android parsing, PM behavior or device isolation.",
+      "Host time is mocked. Profile hashes are rebound for negative fixture documents; frozen actual profile separately read by owner bound-prepare.",
+      "Source and retained evidence reviewed only; no suite/proof/build/import/helper/device rerun by reviewer."
+    ],
+    "passed": 21,
+    "seconds": 1.283
+  },
+  "reviewer": "Kant",
+  "schema": "control-usb-composite-observer-update-kant-review-v1",
+  "source": {
+    "bytes": 16374,
+    "path": "/workspace/control/.tmp/control-usb-composite-observer-update/observer_update.py",
+    "sha256": "b3a534fabc10ae434be96168a378c734b6748a0bf6efe2f1299b47875e5a6c99"
+  },
+  "verdict": "CLEAR_EXACT_SOURCE_BOUND_PROFILE_AND_RETAINED_HOST_CONTROLS_PREPARATION_ONLY"
+}
