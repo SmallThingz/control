@@ -1,0 +1,39 @@
+test_boundary_uncertainty_not_cropped (__main__.Controls.test_boundary_uncertainty_not_cropped) ... ok
+test_clock_boot_generation_and_missing_machine (__main__.Controls.test_clock_boot_generation_and_missing_machine) ... ok
+test_complete_two_distinct_endpoints_and_no_acceptance (__main__.Controls.test_complete_two_distinct_endpoints_and_no_acceptance) ... ok
+test_dispatch_writeahead_null_no_timestamp_fabrication (__main__.Controls.test_dispatch_writeahead_null_no_timestamp_fabrication) ... ok
+test_duplicate_display_actual_no_selection (__main__.Controls.test_duplicate_display_actual_no_selection) ... ok
+test_duplicate_expected_equal_not_favorable_dedup (__main__.Controls.test_duplicate_expected_equal_not_favorable_dedup) ... ok
+test_duplicate_missing_out_of_order_dispatch (__main__.Controls.test_duplicate_missing_out_of_order_dispatch) ... ok
+test_duplicate_slice_and_argument_retained (__main__.Controls.test_duplicate_slice_and_argument_retained) ... ok
+test_edited_extraction_cannot_replace_saved_query_evidence (__main__.Controls.test_edited_extraction_cannot_replace_saved_query_evidence) ... ok
+test_evidence_escape_and_actual_hash_mismatch (__main__.Controls.test_evidence_escape_and_actual_hash_mismatch) ... ok
+test_failed_prefix_and_missing_end_never_repaired (__main__.Controls.test_failed_prefix_and_missing_end_never_repaired) ... ok
+test_file_ceiling_and_truncation (__main__.Controls.test_file_ceiling_and_truncation) ... ok
+test_float_args_text_uses_round_trip_precision (__main__.Controls.test_float_args_text_uses_round_trip_precision) ... ok
+test_guard_visual_frames_not_trimmed (__main__.Controls.test_guard_visual_frames_not_trimmed) ... ok
+test_missing_display_dropped_unknown_prediction_and_unfinished (__main__.Controls.test_missing_display_dropped_unknown_prediction_and_unfinished) ... ok
+test_missing_slice_id_bool_process_and_outside_tap (__main__.Controls.test_missing_slice_id_bool_process_and_outside_tap) ... ok
+test_pair_descriptive_delta_no_acceptance (__main__.Controls.test_pair_descriptive_delta_no_acceptance) ... ok
+test_pair_order_policy_partial_and_identity_rejected (__main__.Controls.test_pair_order_policy_partial_and_identity_rejected) ... ok
+test_partial_jsonl_hash_bound_but_incomplete (__main__.Controls.test_partial_jsonl_hash_bound_but_incomplete) ... ok
+test_percentiles_do_not_remove_slow_outlier (__main__.Controls.test_percentiles_do_not_remove_slow_outlier) ... ok
+test_process_reuse_and_pid_not_identity (__main__.Controls.test_process_reuse_and_pid_not_identity) ... ok
+test_query_failure_dispatch_raw_preserved_no_retry (__main__.Controls.test_query_failure_dispatch_raw_preserved_no_retry) ... ok
+test_real_file_binding_cli_positive_then_no_overwrite (__main__.Controls.test_real_file_binding_cli_positive_then_no_overwrite) ... usage: report.py [-h] --inputs INPUTS --output OUTPUT
+report.py: error: Use a new output under .tmp
+ok
+test_result_pins_counts_and_source_identity (__main__.Controls.test_result_pins_counts_and_source_identity) ... ok
+test_shared_display_counted_once_references_all_retained (__main__.Controls.test_shared_display_counted_once_references_all_retained) ... ok
+test_sqlite_extractor_preserves_int64_newline_duplicate_rows (__main__.Controls.test_sqlite_extractor_preserves_int64_newline_duplicate_rows) ... ok
+test_stats_info_parser_loss_and_final_flush (__main__.Controls.test_stats_info_parser_loss_and_final_flush) ... ok
+test_strict_json_duplicate_and_nonfinite (__main__.Controls.test_strict_json_duplicate_and_nonfinite) ... ok
+test_unknown_extra_layer_kept_not_in_denominator (__main__.Controls.test_unknown_extra_layer_kept_not_in_denominator) ... ok
+test_unsupported_query_schema_explicit_no_fallback (__main__.Controls.test_unsupported_query_schema_explicit_no_fallback) ... ok
+test_visual_ack_settle_failures_cannot_complete (__main__.Controls.test_visual_ack_settle_failures_cannot_complete) ... ok
+test_wrong_layer_expected_not_borrowed (__main__.Controls.test_wrong_layer_expected_not_borrowed) ... ok
+
+----------------------------------------------------------------------
+Ran 32 tests in 1.026s
+
+OK

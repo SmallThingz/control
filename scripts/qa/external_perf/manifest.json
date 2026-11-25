@@ -1,0 +1,74 @@
+{
+  "schema": "control-external-parser-package-v1",
+  "files": [
+    {
+      "name": "README.md",
+      "sha256": "013deeab5ab13cd31de77c0aa4b722a331fc5d4b8dec18907cdebf0e237a9f2c",
+      "bytes": 12126
+    },
+    {
+      "name": "controls/producer-interoperability-01.json",
+      "sha256": "34dc2d64c447acb140434b6718dce3868f735daff6cd019e8b65052bc186770a",
+      "bytes": 1911
+    },
+    {
+      "name": "controls/producer-interoperability-01.reader.py.gz",
+      "sha256": "c9ba8b7074e96fe09e2e6c75afffe5b1d4139bb56e4c713151340f477f3df5f9",
+      "bytes": 9779
+    },
+    {
+      "name": "controls/run-04.stderr",
+      "sha256": "b353cba3a3004d81d69ba300f7313d7965d0bc3dee895382ee65277f0d2c15fb",
+      "bytes": 4113
+    },
+    {
+      "name": "controls/run-04.stdout",
+      "sha256": "acf2ab23e1b774dfd2e75d857f59cb53e9de19eacd28766839ed899724f175b1",
+      "bytes": 108
+    },
+    {
+      "name": "extract.py",
+      "sha256": "4d9e299b876e50d9aa23f5156f3709ff34289f18c3b185857efa2b9b58e515d7",
+      "bytes": 8191
+    },
+    {
+      "name": "pair.py",
+      "sha256": "aec411f6ab7649d36b68b3c981e280d075f0e1d1f34c19f9b972539e1f42b407",
+      "bytes": 4777
+    },
+    {
+      "name": "report.py",
+      "sha256": "2a1fbd3930f11833b1e141e1aa0bd25d7503e226e52ef550733a9e4d1f4616e2",
+      "bytes": 37275
+    },
+    {
+      "name": "source-bindings.json",
+      "sha256": "b9f9d47944b1526e41cf25e5647ea3b40cd450982bfdb842067ada80a578d322",
+      "bytes": 3145
+    },
+    {
+      "name": "test_external.py",
+      "sha256": "0d6a8f5a97ea80cb1d3aefe47de2037c8068d787570336e54089b346760e305d",
+      "bytes": 30409
+    },
+    {
+      "name": "validation.json",
+      "sha256": "99eb1a71388af9e1a035684eae4a7cd293aadbdfd00c9fa20f298b539d29104e",
+      "bytes": 3129
+    }
+  ],
+  "interoperability_source": {
+    "raw": {
+      "path": "/dev/shm/control-external-parser-pascal-v1/.tmp/host-controls/producer-interoperability-01.reader.py",
+      "sha256": "1106eb1933d37860a3b56457934f135f46d3b5744a2e5560743f4a66ed63504f",
+      "bytes": 35288
+    },
+    "lossless_gzip": {
+      "path": "/workspace/control/.worktree/usb-v4-analyzer-profile/scripts/qa/external_perf/controls/producer-interoperability-01.reader.py.gz",
+      "sha256": "c9ba8b7074e96fe09e2e6c75afffe5b1d4139bb56e4c713151340f477f3df5f9",
+      "bytes": 9779
+    }
+  },
+  "performance_acceptance": false,
+  "original_outputs_retained": "/dev/shm/control-external-parser-pascal-v1/.tmp/host-controls"
+}
