@@ -1,0 +1,84 @@
+{
+  "settings-close-root-v4-903.py": {
+    "original": "../originals/settings-close-root-v4.py",
+    "sha256": "a8f2078babb9ffd25448a8dfe07dbf1f9395794cb84a82d28616eb51b82375d6",
+    "replacements": [
+      [
+        "e0477f3824f6d75fea817844c328527701163b0003fe84be5ac483d495b61e53",
+        "903efdfcfa1a6ef4c01ab0a161da31dfe3c228f211e714021a72945a17bfe51f"
+      ],
+      [
+        "9b752d1cc2ad53cd0ec13a736d34eb35631da5462e5b267c3be1a68c88ba6f6f",
+        "06fcdc3421bffbac24b8e434a33c5d3f2c23f0bec83feb21c8e4d9c8d869c03c"
+      ],
+      [
+        "7db40f891b190b20e2fd9b0522227c2b233aa6493cf4b5542a686b4d21be1797",
+        "86fb2372d9fe9793280997296ecf1ceaf115c56ac8e6b1ab09a8c02b7c6df786"
+      ]
+    ]
+  },
+  "root-903-normal-fit-01.py": {
+    "original": "../originals/root-f1-normal-fit-03.py",
+    "sha256": "455660ee722a37cf1b8f57e17b640b075c1f848061b95eafdec750c7402e2a68",
+    "replacements": [
+      [
+        "p=B/'run-active-f1-7db40f89.py'",
+      "p=Path('/mnt/downloads/control-usb-903-normal-fit-prep-20261125-01/sources/run-active-lifecycle-86fb2372.py')"
+      ],
+      [
+        "7db40f891b190b20e2fd9b0522227c2b233aa6493cf4b5542a686b4d21be1797",
+        "86fb2372d9fe9793280997296ecf1ceaf115c56ac8e6b1ab09a8c02b7c6df786"
+      ],
+      [
+        "/mnt/downloads/dev/ai/control/.tmp/f1-usb-app-update-20261124/settings-close-halley-v3.py",
+      "/mnt/downloads/control-usb-903-normal-fit-prep-20261125-01/sources/settings-close-root-v4-903.py"
+      ],
+      [
+        "8d6cd5c3f62178e29d37958fe6a159313879dd4d11b1474e74f6719a947dee69",
+        "7aff386dcdf570027345f374b0006787a28a9d040d51aee62411ead118357bdc"
+      ],
+      [
+        "f1-normal-fit-01",
+        "bd555-observer06-normal-fit-01"
+      ]
+    ]
+  },
+  "root-903-continue-01.py": {
+    "original": "../originals/root-f1-continue-02.py",
+    "sha256": "555a4dba4a36d098cff9b9d225c85e17e3771b1e7c2cd99b4428af968be490a9",
+    "replacements": [
+      [
+        "p=B/'run-active-f1-7db40f89.py'",
+      "p=Path('/mnt/downloads/control-usb-903-normal-fit-prep-20261125-01/sources/run-active-lifecycle-86fb2372.py')"
+      ],
+      [
+        "7db40f891b190b20e2fd9b0522227c2b233aa6493cf4b5542a686b4d21be1797",
+        "86fb2372d9fe9793280997296ecf1ceaf115c56ac8e6b1ab09a8c02b7c6df786"
+      ],
+      [
+        "/mnt/downloads/dev/ai/control/.tmp/f1-usb-app-update-20261124/settings-close-root-v4.py",
+      "/mnt/downloads/control-usb-903-normal-fit-prep-20261125-01/sources/settings-close-root-v4-903.py"
+      ],
+      [
+        "a8f2078babb9ffd25448a8dfe07dbf1f9395794cb84a82d28616eb51b82375d6",
+        "7aff386dcdf570027345f374b0006787a28a9d040d51aee62411ead118357bdc"
+      ],
+      [
+        "f1-normal-fit-01",
+        "bd555-observer06-normal-fit-01"
+      ],
+      [
+        "f1-settings-click-01",
+        "bd555-observer06-settings-click-01"
+      ],
+      [
+        "f1-settings-view-01",
+        "bd555-observer06-settings-view-01"
+      ],
+      [
+        "f1-owned-close-01",
+        "bd555-observer06-owned-close-01"
+      ]
+    ]
+  }
+}
