@@ -1,0 +1,85 @@
+{
+  "production_base": "40b5aaf710af213eee30a5b2da619ee18d1e5da7",
+  "production_paths": 782,
+  "production_all_bytes_equal": true,
+  "no_extra_production_paths": true,
+  "production_inventory_sha256": "e7df12607699695e2a454dfca45f610c86f81ba0fa85e96281cd663b67507cdb",
+  "test_core_identical": true,
+  "test_core_sha256": "f236a552b5656a43be45e5132e2233e43cc544473d6f583ce4683b805ab277b9",
+  "sources": [
+    {
+      "path": "src/androidTest/java/smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest.kt",
+      "bytes": 15589,
+      "sha256": "2cdd574a15b5efe6449fb39ef4fba6ee5326b4f1f36533fb9983775a9b66515d"
+    },
+    {
+      "path": "src/androidTest/java/smallthingz/ui/components/NativeOutlineFloatingContract.java",
+      "bytes": 8570,
+      "sha256": "4fa49d1238c91f043e4f93f3e50d6c81b596431ea513899cbeb9881a30d558b6"
+    },
+    {
+      "path": "src/androidTest/java/smallthingz/ui/components/NativeOutlineFloatingRunner.java",
+      "bytes": 29521,
+      "sha256": "b4793ca0d90679f9e49ddbda9c3a4c637f27306707a73a0a1e6ffb6b8decfeca"
+    }
+  ],
+  "helper": {
+    "path": "/workspace/control/.worktree/srgb-cm-headless-prep/docs/qa/20261125-outline-floating-protocol/source/NativeOutlineFloatingLaunch.java",
+    "bytes": 7813,
+    "sha256": "3d73203b76d1f7586b6215fac8147f2993e4fd5ef36190c5b04d7d637f0b9d89"
+  },
+  "android_execution": false,
+  "apk_build": false,
+  "source_commit": "407908b086c27481bb450b0013787035001e5367",
+  "source_tree": "bf491fb2635760a0ed45fcb2828f51ee97d813c4",
+  "controls": [
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/contract-host-01/result.json",
+      "bytes": 12637,
+      "sha256": "6cd2ecbe743739531d0f9518100a2116bd4dd0d97617ab0bd5105a17d3f13177",
+      "status": "PASS",
+      "summary": {
+        "summary": true,
+        "tests": 55,
+        "passed": 55
+      }
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/admission-host-01/result.json",
+      "bytes": 21188,
+      "sha256": "cdbd1a1172a970fd98ed7d702d4f08f85f9c73e5fcad51a1540c375ae0e4277f",
+      "status": "PASS",
+      "summary": {
+        "summary": true,
+        "tests": 36,
+        "passed": 36
+      }
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/ownership-host-01/result.json",
+      "bytes": 11016,
+      "sha256": "03b85a63d29c3a1f02ef9476292896dbd3be88372d69878808f0f1d09fc5f27a",
+      "status": "PASS",
+      "summary": {
+        "summary": true,
+        "tests": 20,
+        "passed": 20
+      }
+    }
+  ],
+  "compile": {
+    "path": "/dev/shm/codex-outline-floating-20261125/compile-04/result.json",
+    "bytes": 44145,
+    "sha256": "4b7ba14fc425fcbc8838b048eda8b881bf803f817f5e095c26e2f4b20e0c9d7d"
+  },
+  "diff": {
+    "path": "/dev/shm/codex-outline-floating-20261125/source-freeze-01/test-only.diff",
+    "bytes": 43225,
+    "sha256": "ba6394f319d458937c30620e92e58db6915a8f1e07ebf200ff061f02ca3851dc"
+  },
+  "focused_production_class_equality": {
+    "count": 6,
+    "all_bytes_equal": true,
+    "scope": "Selected NativeMaterialButton production classes only; full app/fixture compiled-class equivalence remains builder-owned"
+  }
+}

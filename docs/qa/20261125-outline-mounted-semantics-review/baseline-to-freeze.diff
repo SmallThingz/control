@@ -1,0 +1,71 @@
+diff --git a/src/androidTest/java/smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest.kt b/src/androidTest/java/smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest.kt
+index 5fb4e85..b2d9f4f 100644
+--- a/src/androidTest/java/smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest.kt
++++ b/src/androidTest/java/smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest.kt
+@@ -2,7 +2,6 @@ package smallthingz.ui.components
+ 
+ import android.app.Activity
+ import android.content.Context
+-import android.content.Intent
+ import android.content.res.Configuration
+ import android.graphics.Bitmap
+ import android.graphics.Canvas
+@@ -277,30 +276,53 @@ class NativeButtonOutlineLayoutIntegrationTest {
+     }
+ 
+     private fun withButton(fontScale: Float = 1f, direction: Int = View.LAYOUT_DIRECTION_LTR, assertions: (Fixture) -> Unit) {
+-        val instrumentation = InstrumentationRegistry.getInstrumentation()
+-        val activity = instrumentation.startActivitySync(Intent(instrumentation.context,
+-            NativeMenuAccessibilityTestActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) as Activity
++        val instrumentation = InstrumentationRegistry.getInstrumentation() as? NativeOutlineFloatingRunner
++            ?: throw AssertionError("Exact floating fixture runner required; bare Activity launch disabled")
++        val activity = instrumentation.awaitFloatingHost()
+         var fixture: Fixture? = null
++        var container: FrameLayout? = null
++        var began = false
++        var primaryFailure: Throwable? = null
+         try {
+             instrumentation.runOnMainSync {
++                instrumentation.beginFixture(activity)
++                began = true
+                 val context = activity.createConfigurationContext(Configuration(activity.resources.configuration).apply {
+                     densityDpi = 160
+                     this.fontScale = fontScale
+                 })
+                 fixture = Fixture(context, fontScale, direction)
+                 activity.setContentView(FrameLayout(activity).apply {
++                    container = this
+                     addView(fixture!!.button, FrameLayout.LayoutParams(420, 140))
+                 })
+             }
+             instrumentation.waitForIdleSync()
+             instrumentation.runOnMainSync {
++                instrumentation.checkFixtureHost(activity)
+                 val f = checkNotNull(fixture)
+                 assertTrue(f.button.isAttachedToWindow && f.content.isAttachedToWindow)
+                 assertions(f)
+             }
++        } catch (failure: Throwable) {
++            primaryFailure = failure
++            throw failure
+         } finally {
+-            instrumentation.runOnMainSync {
+-                try { fixture?.button?.close() } finally { activity.finish() }
++            try {
++                instrumentation.runOnMainSync {
++                    var cleanupFailure: Throwable? = null
++                    try { fixture?.button?.close() } catch (failure: Throwable) { cleanupFailure = failure }
++                    try {
++                        container?.removeAllViews()
++                        if (began) instrumentation.endFixture(activity)
++                    } catch (failure: Throwable) {
++                        if (cleanupFailure == null) cleanupFailure = failure else cleanupFailure.addSuppressed(failure)
++                    }
++                    cleanupFailure?.let { throw it }
++                }
++            } catch (failure: Throwable) {
++                instrumentation.fixtureCleanupFailed(failure)
++                if (primaryFailure == null) throw failure else primaryFailure.addSuppressed(failure)
+             }
+         }
+     }

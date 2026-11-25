@@ -1,0 +1,18 @@
+{
+  "commit": "407908b086c27481bb450b0013787035001e5367",
+  "tree": "bf491fb2635760a0ed45fcb2828f51ee97d813c4",
+  "parent": "40b5aaf710af213eee30a5b2da619ee18d1e5da7",
+  "freeze_sha256": "2472514e5bc7d70176232d8419a69677d8e90311096e5653167ad6ff6e43fba0",
+  "test_sha256": "2cdd574a15b5efe6449fb39ef4fba6ee5326b4f1f36533fb9983775a9b66515d",
+  "test_bytes": 15589,
+  "exact_provisional": true,
+  "production_files": 782,
+  "production_manifest_sha256": "b78d2de19e936616c493c5253d2957426ddf22dc25528f3c5401e7c85860ec52",
+  "committed_change_paths": [
+    "src/androidTest/java/smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest.kt",
+    "src/androidTest/java/smallthingz/ui/components/NativeOutlineFloatingContract.java",
+    "src/androidTest/java/smallthingz/ui/components/NativeOutlineFloatingRunner.java"
+  ],
+  "method_helpers_unchanged_sha256": "f236a552b5656a43be45e5132e2233e43cc544473d6f583ce4683b805ab277b9",
+  "reviewer_agent": "6b066f29-5950-83ec-b69f-15286d0410a9"
+}

@@ -1,0 +1,22 @@
+MOUNTED ANDROID TEST SEMANTICS — FINAL STATIC CLEAR
+Reviewer: Erdos / 6b066f29-5950-83ec-b69f-15286d0410a9
+No semantic blockers identified in assigned lane.
+
+Frozen library commit: 407908b086c27481bb450b0013787035001e5367
+Tree: bf491fb2635760a0ed45fcb2828f51ee97d813c4
+Direct parent: 40b5aaf710af213eee30a5b2da619ee18d1e5da7
+Freeze JSON SHA256: 2472514e5bc7d70176232d8419a69677d8e90311096e5653167ad6ff6e43fba0
+Original test SHA256: c8d6e0483cac452b6a4266ccd27d7c3790a6ed05b4520fa2007f7c150ce2fd80 (14495 bytes)
+Frozen test SHA256: 2cdd574a15b5efe6449fb39ef4fba6ee5326b4f1f36533fb9983775a9b66515d (15589 bytes)
+Unchanged five-method/QueryMeter/Fixture region SHA256: f236a552b5656a43be45e5132e2233e43cc544473d6f583ce4683b805ab277b9 (11779 bytes)
+Production NativeMaterialButtonView.kt SHA256: fab0ce61e97f3be95abfabf543db7a8400b1b58749daa92cb7a65c99b8bdacac (21049 bytes)
+
+Independent evidence: Frozen test equals cached provisional bytes; draft-to-freeze.diff is empty. All five test bodies and Fixture/QueryMeter/QueryDensity helpers equal baseline. All 782 src/main filesystem files equal baseline bytes; exact file set, no extras/missing. Commit changes exactly the three named androidTest files. Runner/contract frozen hashes also checked against working files and committed blobs, solely to bind the reviewed source set.
+
+Semantics: All assertions preserved. Four single fixtures plus four fontScale(1,2) x LTR/RTL fixtures = eight. Each gets fresh private context, FrameLayout, meter, density, resolver, button/content/provider and click counter. densityDpi=160 and fontScale overrides remain exact. Setup, explicit measure/layout, assertions, close and detach remain on main; idle wait and attached-view assertions retained. Owned children are removed before fixture completion. Assertion/cleanup exceptions cannot become a passing test through the added catch/finally path. No state leak or unsuitable threading introduced by this adapter was identified.
+
+Outline checks retain real owned provider identity, synchronous platform callback calibration, stable/changed geometry and density, custom/null provider independence, both-target ABA and failed-setter recovery. Input/focus/accessibility/clipping/layout and software-draw center-alpha assertions remain exact.
+
+Limits: Static source review only; no build, test/device execution, rerun, RD access or implementation edit. Five Android methods remain COMPILED NOT_RUN per supplied build result; compile logs were not revalidated. QueryMeter aggregates provider calls without target identity, and assertOutline directly samples the provider before repairing its key; these unchanged mounted tests do not independently inspect Android retained per-target outlines. Supplied 15-case/70-assertion actual-delivery host evidence is separate and was not rerun. No pixel-equivalence, frame-timing, hardware-render or display-fit claim. Halley owns runner/helper permission, lifecycle/protocol, operator and controls review.
+
+Evidence: review-final.json, frozen-review-facts.json, frozen-production-byte-check.tsv, baseline-to-freeze.diff, draft-to-freeze.diff, original-test.kt, provisional-test.kt, frozen-test.kt, frozen-source-freeze.json.
