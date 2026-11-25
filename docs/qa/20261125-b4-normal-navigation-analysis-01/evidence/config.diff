@@ -1,0 +1,11 @@
+--- /mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/b13-normal-trace-01/enable-stage/config.pbtxt
++++ /mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/b4-planck-normal-trace-01/enable-stage/config.pbtxt
+@@ -1,6 +1,6 @@
+-# Candidateb13, ordinary root-owned navigation diagnostic. Not a campaign arm.
++# Candidateb4-planck, ordinary root-owned navigation diagnostic. Not a campaign arm.
+ # 16MiB is service buffer allocation only. No file-size or duration stop.
+-unique_session_name: "control-usbb13-navigation-diagnostic-01"
++unique_session_name: "control-usbb4-planck-navigation-diagnostic-01"
+ buffers { size_kb: 16384 fill_policy: DISCARD }
+ data_sources { config {
+   name: "android.surfaceflinger.frametimeline"

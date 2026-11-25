@@ -1,0 +1,7 @@
+{
+  "tool_chunk": "chunk-7206",
+  "error": "NameError: name 'false' is not defined",
+  "stage": "embedding prior JSON in packaging source",
+  "processor_invoked": false,
+  "analysis_files_unchanged": true
+}

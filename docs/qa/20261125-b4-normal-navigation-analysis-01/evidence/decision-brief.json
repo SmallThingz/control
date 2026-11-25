@@ -1,0 +1,305 @@
+{
+  "acceptance": false,
+  "comparison": "whole b4/d3 versus b13/e990/a0; two observations per direction, not isolated patch causality",
+  "summary_sha256": "1ea19b76edb5e285319613d518204c2ecc633fc12eb230e79e772c220e8df5b7",
+  "total_frames": 70,
+  "matched": 70,
+  "outside": [],
+  "unfinished": [],
+  "brief": [
+    {
+      "name": "1-settings",
+      "handler_ms": 6.677231,
+      "handler_states_ms": {
+        "Running": 6.219615,
+        "R+": 0.457616
+      },
+      "critical_ms": 6.859923,
+      "critical_states_ms": {
+        "Running": 6.402307,
+        "R+": 0.457616
+      },
+      "critical_unknown_ms": 0.0,
+      "posthandler_ms": 0.182692,
+      "posthandler_states_ms": {
+        "Running": 0.182692
+      },
+      "first_doframe_ms": 8.152385,
+      "doframe_states_ms": {
+        "Running": 6.919231,
+        "R+": 0.063923,
+        "S": 1.145616,
+        "R": 0.023615
+      },
+      "first_measure_layout_ms": 1.147154,
+      "first_draw_ms": 5.956923,
+      "first_start_late_ms": 4.399447,
+      "first_end_overrun_ms": 11.840753,
+      "window_jank": {
+        "Prediction Error, App Deadline Missed": 1,
+        "App Deadline Missed, Buffer Stuffing": 1,
+        "None": 1,
+        "App Deadline Missed": 1,
+        "Buffer Stuffing": 2
+      },
+      "frames": 6,
+      "main_window_states_ms": {
+        "S": 551.69577,
+        "R": 1.020846,
+        "Running": 54.312922,
+        "R+": 1.780847,
+        "D": 1.189615
+      },
+      "main_uncovered_ms": 0.0,
+      "render_window_states_ms": {
+        "R": 1.425691,
+        "Running": 42.372924,
+        "S": 508.003426,
+        "D": 1.009308,
+        "R+": 0.051846
+      },
+      "render_uncovered_ms": 57.136805,
+      "first_rt": [
+        {
+          "slice": {
+            "id": 139,
+            "ts": 937555570076420,
+            "dur": 11385231,
+            "name": "DrawFrames 25473574",
+            "depth": 0,
+            "parent": null,
+            "track": 19,
+            "type": "thread_execution",
+            "utid": 332,
+            "upid": null,
+            "arg_set_id": null
+          },
+          "states_ms": {
+            "Running": 8.997231,
+            "S": 1.177846,
+            "R": 0.200846,
+            "D": 1.009308
+          },
+          "unknown_ms": 0.0
+        }
+      ]
+    },
+    {
+      "name": "1-back",
+      "handler_ms": 19.503616,
+      "handler_states_ms": {
+        "Running": 18.277232,
+        "R+": 1.226384
+      },
+      "critical_ms": 19.672616,
+      "critical_states_ms": {
+        "Running": 18.446232,
+        "R+": 1.226384
+      },
+      "critical_unknown_ms": 0.0,
+      "posthandler_ms": 0.169,
+      "posthandler_states_ms": {
+        "Running": 0.169
+      },
+      "first_doframe_ms": 12.313846,
+      "doframe_states_ms": {
+        "Running": 10.659691,
+        "R+": 0.111616,
+        "S": 1.453539,
+        "R": 0.089
+      },
+      "first_measure_layout_ms": 0.469076,
+      "first_draw_ms": 7.542077,
+      "first_start_late_ms": 16.822885,
+      "first_end_overrun_ms": 22.439807,
+      "window_jank": {
+        "App Deadline Missed": 1,
+        "Buffer Stuffing": 27
+      },
+      "frames": 28,
+      "main_window_states_ms": {
+        "S": 576.668385,
+        "R": 1.505079,
+        "Running": 40.150305,
+        "R+": 1.676231
+      },
+      "main_uncovered_ms": 0.0,
+      "render_window_states_ms": {
+        "S": 491.261451,
+        "R": 8.619613,
+        "Running": 120.118936
+      },
+      "render_uncovered_ms": 0.0,
+      "first_rt": [
+        {
+          "slice": {
+            "id": 2979,
+            "ts": 937559056185344,
+            "dur": 6182769,
+            "name": "DrawFrames 25473652",
+            "depth": 0,
+            "parent": null,
+            "track": 19,
+            "type": "thread_execution",
+            "utid": 332,
+            "upid": null,
+            "arg_set_id": null
+          },
+          "states_ms": {
+            "Running": 4.899616,
+            "S": 1.144385,
+            "R": 0.138768
+          },
+          "unknown_ms": 0.0
+        }
+      ]
+    },
+    {
+      "name": "2-settings",
+      "handler_ms": 6.347077,
+      "handler_states_ms": {
+        "Running": 5.918077,
+        "R+": 0.429
+      },
+      "critical_ms": 10.782462,
+      "critical_states_ms": {
+        "Running": 9.779692,
+        "R+": 1.00277
+      },
+      "critical_unknown_ms": 0.0,
+      "posthandler_ms": 4.435385,
+      "posthandler_states_ms": {
+        "Running": 3.861615,
+        "R+": 0.57377
+      },
+      "first_doframe_ms": 7.227615,
+      "doframe_states_ms": {
+        "Running": 5.955384,
+        "R+": 0.056308,
+        "S": 1.187,
+        "R": 0.028923
+      },
+      "first_measure_layout_ms": 1.101769,
+      "first_draw_ms": 5.159692,
+      "first_start_late_ms": 9.132204,
+      "first_end_overrun_ms": 16.894049,
+      "window_jank": {
+        "App Deadline Missed": 1,
+        "App Deadline Missed, Buffer Stuffing": 1,
+        "Buffer Stuffing": 6
+      },
+      "frames": 8,
+      "main_window_states_ms": {
+        "S": 554.045385,
+        "R": 0.557845,
+        "Running": 52.573845,
+        "R+": 1.990002,
+        "D": 0.832923
+      },
+      "main_uncovered_ms": 0.0,
+      "render_window_states_ms": {
+        "S": 558.700078,
+        "R": 1.601229,
+        "Running": 48.564001,
+        "D": 1.091615,
+        "R+": 0.043077
+      },
+      "render_uncovered_ms": 0.0,
+      "first_rt": [
+        {
+          "slice": {
+            "id": 12109,
+            "ts": 937562669380728,
+            "dur": 12897923,
+            "name": "DrawFrames 25473955",
+            "depth": 0,
+            "parent": null,
+            "track": 19,
+            "type": "thread_execution",
+            "utid": 332,
+            "upid": null,
+            "arg_set_id": null
+          },
+          "states_ms": {
+            "Running": 10.309539,
+            "S": 1.418461,
+            "R": 0.147846,
+            "D": 1.022077
+          },
+          "unknown_ms": 0.0
+        }
+      ]
+    },
+    {
+      "name": "2-back",
+      "handler_ms": 20.077307,
+      "handler_states_ms": {
+        "Running": 18.909694,
+        "R+": 1.167613
+      },
+      "critical_ms": 20.227692,
+      "critical_states_ms": {
+        "Running": 19.060079,
+        "R+": 1.167613
+      },
+      "critical_unknown_ms": 0.0,
+      "posthandler_ms": 0.150385,
+      "posthandler_states_ms": {
+        "Running": 0.150385
+      },
+      "first_doframe_ms": 7.786769,
+      "doframe_states_ms": {
+        "Running": 6.829691,
+        "R+": 0.103693,
+        "R": 0.307231,
+        "S": 0.546154
+      },
+      "first_measure_layout_ms": 0.452616,
+      "first_draw_ms": 4.688,
+      "first_start_late_ms": 7.854843,
+      "first_end_overrun_ms": 9.90838,
+      "window_jank": {
+        "App Deadline Missed": 1,
+        "Buffer Stuffing": 27
+      },
+      "frames": 28,
+      "main_window_states_ms": {
+        "S": 580.969618,
+        "R": 1.474925,
+        "Running": 36.284151,
+        "R+": 1.271306
+      },
+      "main_uncovered_ms": 0.0,
+      "render_window_states_ms": {
+        "S": 377.849111,
+        "R": 10.124157,
+        "Running": 127.873615,
+        "R+": 1.022461
+      },
+      "render_uncovered_ms": 103.130656,
+      "first_rt": [
+        {
+          "slice": {
+            "id": 15731,
+            "ts": 937566076800113,
+            "dur": 5757539,
+            "name": "DrawFrames 25474055",
+            "depth": 0,
+            "parent": null,
+            "track": 19,
+            "type": "thread_execution",
+            "utid": 332,
+            "upid": null,
+            "arg_set_id": null
+          },
+          "states_ms": {
+            "Running": 4.378077,
+            "S": 1.279153,
+            "R": 0.100309
+          },
+          "unknown_ms": 0.0
+        }
+      ]
+    }
+  ]
+}

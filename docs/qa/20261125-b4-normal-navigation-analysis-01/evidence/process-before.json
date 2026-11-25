@@ -1,0 +1,35 @@
+{
+  "identity": {
+    "transport": {
+      "serial": "MZONCYTO5DW8Y9S8",
+      "usb": "3-2",
+      "transport_id": 1
+    },
+    "serial": "MZONCYTO5DW8Y9S8",
+    "shell_uid": "2000",
+    "user": "0",
+    "sdk": "36",
+    "boot_id": "0fb741cc-14ad-4b55-983b-835b55278692"
+  },
+  "clock_ticks": 100,
+  "processes": {
+    "app": {
+      "pid": 29617,
+      "uid": 11519,
+      "start_ticks": 93743229,
+      "cmdline_sha256": "c2d294664fd1cab4d05c8dace6e3bbf4744259e0b77c39293ea76834350337d4",
+      "argv": [
+        "app.smallthingz.control.uiqa.cloud"
+      ]
+    },
+    "surfaceflinger": {
+      "pid": 1068,
+      "uid": 1000,
+      "start_ticks": 2128,
+      "cmdline_sha256": "844600346e0e5278dce593f733e9cbc9cd83aa80ddedef77ed6f9f9272707460",
+      "argv": [
+        "/system/bin/surfaceflinger"
+      ]
+    }
+  }
+}

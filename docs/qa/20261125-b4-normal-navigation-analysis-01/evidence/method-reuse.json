@@ -1,0 +1,13 @@
+{
+  "metric_functions_unchanged": true,
+  "functions": [
+    "val",
+    "key",
+    "states",
+    "desc"
+  ],
+  "old_sha256": "a5e4d4437a4890cc422ede2074bb30fff2349869eea9f3103c6022b48a4d8ea8",
+  "new_sha256": "fb44193cb4b609cdd37495ccd2610b463b369edd0aaa4e1a4970eb6f638727d0",
+  "only_delta": "fresh identities/actual selected row IDs/trace path and artifact provenance",
+  "processor_invocations": 2
+}
