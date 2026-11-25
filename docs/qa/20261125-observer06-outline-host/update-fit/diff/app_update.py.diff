@@ -1,0 +1,25 @@
+--- app_update.py
++++ app_update.py
+@@ -1,5 +1,5 @@
+ #!/usr/bin/env python3
+-'Root-operated installation-only b4-to-sRGB app replacement. Preserve observer06 unchanged. Preparation only; root alone may execute later with fresh per-phase admission. Never launch, stop, clear, grant, retry, or replace the observer.'
++'Root-operated installation-only sRGB-to-outline app replacement. Preserve observer06 unchanged. Preparation only; root alone may execute later with fresh per-phase admission. Never launch, stop, clear, grant, retry, or replace the observer.'
+ import argparse
+ import hashlib
+ import json
+@@ -10,11 +10,11 @@
+ import time
+ import types
+ 
+-PROFILE_SHA256 = '460be46618fdec5801a048bc70015ca25be30f91b1004ac01aa52bc8b9de12b5'
+-SOURCE = '7530138778fd37429fe5d9f00834b32426edfd2e'
+-LIBRARY = '7e4b0c382d255d4251e60c81306c35a2eeb1977d'
++PROFILE_SHA256 = '9024dee6598dd579fec6797b878ae752c717497d5095f4f84c5243fddd2cd09a'
++SOURCE = 'c73aef34ddfb4e1be5cac5e36cd4a0a62b79460f'
++LIBRARY = '40b5aaf710af213eee30a5b2da619ee18d1e5da7'
+ QA = "app.smallthingz.control.uiqa.cloud"
+-OLD = '1037856f948024f5040f8ac4d6b29741d91a9a0f9b23a49bfbf747bd7a55d2c8'
++OLD = 'd3e8eef41bdec5c3f07b9323b3bad8417de0d38e781acd29c575086f9deee52f'
+ OLD_BYTES, UID = 34552153, 11519
+ OBSERVER = '06fcdc3421bffbac24b8e434a33c5d3f2c23f0bec83feb21c8e4d9c8d869c03c'
+ OBSERVER_SOURCE = '3d8c0c57e83ab33636f6cac4164e55d814f6aa90'

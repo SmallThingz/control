@@ -1,0 +1,153 @@
+{
+  "actual_qa_seal_sha256": "82e5eac9f3522ade8565d51c7aa68f1ccdef3cb6d29a5727fb4dce9915d9f043",
+  "device_actions": false,
+  "prior_packet_manifest_sha256": "f0f8f1a7bcf5ab3c061c3e78ed945e34a93c44dac270630797b6ae8408a6aede",
+  "programs": {
+    "app_update.py": [
+      {
+        "after": "9024dee6598dd579fec6797b878ae752c717497d5095f4f84c5243fddd2cd09a",
+        "before": "460be46618fdec5801a048bc70015ca25be30f91b1004ac01aa52bc8b9de12b5",
+        "occurrences": 1
+      },
+      {
+        "after": "c73aef34ddfb4e1be5cac5e36cd4a0a62b79460f",
+        "before": "7530138778fd37429fe5d9f00834b32426edfd2e",
+        "occurrences": 1
+      },
+      {
+        "after": "40b5aaf710af213eee30a5b2da619ee18d1e5da7",
+        "before": "7e4b0c382d255d4251e60c81306c35a2eeb1977d",
+        "occurrences": 1
+      },
+      {
+        "after": "d3e8eef41bdec5c3f07b9323b3bad8417de0d38e781acd29c575086f9deee52f",
+        "before": "1037856f948024f5040f8ac4d6b29741d91a9a0f9b23a49bfbf747bd7a55d2c8",
+        "occurrences": 1
+      },
+      {
+        "after": "sRGB-to-outline",
+        "before": "b4-to-sRGB",
+        "occurrences": 1
+      }
+    ],
+    "fit/driver.py": [
+      {
+        "after": "3cb65a6924f157a7dd09143d97bb2d705aaa21df77b7693bb1f62aaee640fd78",
+        "before": "d3e8eef41bdec5c3f07b9323b3bad8417de0d38e781acd29c575086f9deee52f",
+        "occurrences": 1
+      },
+      {
+        "after": "c73aef34ddfb4e1be5cac5e36cd4a0a62b79460f",
+        "before": "7530138778fd37429fe5d9f00834b32426edfd2e",
+        "occurrences": 1
+      },
+      {
+        "after": "40b5aaf710af213eee30a5b2da619ee18d1e5da7",
+        "before": "7e4b0c382d255d4251e60c81306c35a2eeb1977d",
+        "occurrences": 1
+      },
+      {
+        "after": "c73aef3-target",
+        "before": "7530138-target",
+        "occurrences": 1
+      }
+    ],
+    "fit/settings-close.py": [
+      {
+        "after": "3cb65a6924f157a7dd09143d97bb2d705aaa21df77b7693bb1f62aaee640fd78",
+        "before": "d3e8eef41bdec5c3f07b9323b3bad8417de0d38e781acd29c575086f9deee52f",
+        "occurrences": 1
+      },
+      {
+        "after": "e9385685590b7a85d547e5d49f76d4f66a4813f6ca3b842ccc62d1d4e13eac18",
+        "before": "1f2bd481c98022ef3072d3589129f3634ec4a6ba26c8e8ea417ac9ee93f3ae9d",
+        "occurrences": 1
+      }
+    ],
+    "root-app-phase-01.py": [
+      {
+        "after": "/mnt/downloads/control-usb-outline-update-fit-prep-20261125-01",
+        "before": "/mnt/downloads/control-usb-srgb-update-fit-prep-20261125-01",
+        "occurrences": 1
+      },
+      {
+        "after": "d49a304f654b47f5a545c96ca436277cd37f9af38867ccd1b3b3179cc029429b",
+        "before": "afb385d78a3718d2d97d42f3f7501323ed48d09ce50d708e13dd593c9ed74107",
+        "occurrences": 1
+      },
+      {
+        "after": "outline",
+        "before": "srgb-channel",
+        "occurrences": 2
+      }
+    ],
+    "root-outline-continue-01.py": [
+      {
+        "after": "/mnt/downloads/control-usb-outline-update-fit-prep-20261125-01",
+        "before": "/mnt/downloads/control-usb-srgb-update-fit-prep-20261125-01",
+        "occurrences": 2
+      },
+      {
+        "after": "e9385685590b7a85d547e5d49f76d4f66a4813f6ca3b842ccc62d1d4e13eac18",
+        "before": "1f2bd481c98022ef3072d3589129f3634ec4a6ba26c8e8ea417ac9ee93f3ae9d",
+        "occurrences": 1
+      },
+      {
+        "after": "1cdb67e1f3c15bdf8780202349a15b9de0d50f50f286d4e0ad9ea9885e79362a",
+        "before": "56189051e36bcdc2df1f6d8db3c607e6138a8de67fbef7f41ce793c07de3906d",
+        "occurrences": 1
+      },
+      {
+        "after": "outline",
+        "before": "srgb-channel",
+        "occurrences": 6
+      }
+    ],
+    "root-outline-normal-fit-01.py": [
+      {
+        "after": "/mnt/downloads/control-usb-outline-update-fit-prep-20261125-01",
+        "before": "/mnt/downloads/control-usb-srgb-update-fit-prep-20261125-01",
+        "occurrences": 2
+      },
+      {
+        "after": "e9385685590b7a85d547e5d49f76d4f66a4813f6ca3b842ccc62d1d4e13eac18",
+        "before": "1f2bd481c98022ef3072d3589129f3634ec4a6ba26c8e8ea417ac9ee93f3ae9d",
+        "occurrences": 1
+      },
+      {
+        "after": "1cdb67e1f3c15bdf8780202349a15b9de0d50f50f286d4e0ad9ea9885e79362a",
+        "before": "56189051e36bcdc2df1f6d8db3c607e6138a8de67fbef7f41ce793c07de3906d",
+        "occurrences": 1
+      },
+      {
+        "after": "outline",
+        "before": "srgb-channel",
+        "occurrences": 1
+      }
+    ],
+    "root-outline-settings-lower-01.py": [
+      {
+        "after": "/mnt/downloads/control-usb-outline-update-fit-prep-20261125-01",
+        "before": "/mnt/downloads/control-usb-srgb-update-fit-prep-20261125-01",
+        "occurrences": 2
+      },
+      {
+        "after": "e9385685590b7a85d547e5d49f76d4f66a4813f6ca3b842ccc62d1d4e13eac18",
+        "before": "1f2bd481c98022ef3072d3589129f3634ec4a6ba26c8e8ea417ac9ee93f3ae9d",
+        "occurrences": 1
+      },
+      {
+        "after": "1cdb67e1f3c15bdf8780202349a15b9de0d50f50f286d4e0ad9ea9885e79362a",
+        "before": "56189051e36bcdc2df1f6d8db3c607e6138a8de67fbef7f41ce793c07de3906d",
+        "occurrences": 1
+      },
+      {
+        "after": "outline",
+        "before": "srgb-channel",
+        "occurrences": 3
+      }
+    ]
+  },
+  "runtime_functions_unchanged": true,
+  "source_generation": false
+}

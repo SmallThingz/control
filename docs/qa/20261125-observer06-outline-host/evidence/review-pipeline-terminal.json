@@ -1,0 +1,14 @@
+[
+  {
+    "exit_code": 0,
+    "name": "link"
+  },
+  {
+    "exit_code": 1,
+    "name": "identity"
+  },
+  {
+    "exit_code": 1,
+    "name": "reconcile"
+  }
+]

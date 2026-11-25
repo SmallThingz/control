@@ -1,0 +1,484 @@
+{
+  "build_actions": false,
+  "candidate_apk_sha256": "3cb65a6924f157a7dd09143d97bb2d705aaa21df77b7693bb1f62aaee640fd78",
+  "compatibility_sha256": "cbf3bec717727176ee5784e7e31cdaf353e052bc09578cef486bc512598d5354",
+  "device_actions": false,
+  "files": [
+    {
+      "bytes": 1134,
+      "path": "/mnt/downloads/dev/ai/control/.tmp/observer06-outline-host-review-20261125-01/commands.json",
+      "relative_path": "evidence/commands.json",
+      "sha256": "6f9dbc00f4a4de7006fb62a7a0776d4e175d084498c1832d732049e5904129a5"
+    },
+    {
+      "bytes": 11739,
+      "path": "/mnt/downloads/dev/ai/control/.tmp/observer06-outline-host-review-20261125-01/completed-handoff.json",
+      "relative_path": "evidence/completed-handoff.json",
+      "sha256": "d3801c752051c4dcae2088437d432542d8d2f9070aeb11196950c503080fc2b4"
+    },
+    {
+      "bytes": 6933,
+      "path": "/mnt/downloads/dev/ai/control/.tmp/observer06-outline-setup-20261125-01.py",
+      "relative_path": "evidence/executed-setup-review.py",
+      "sha256": "97aeed29e43d033aa2c0785662c520d1307ce18bd474bdc6558b006e9c6fe113"
+    },
+    {
+      "bytes": 2,
+      "path": "/mnt/downloads/dev/ai/control/.tmp/observer06-outline-host-review-20261125-01/link.exit",
+      "relative_path": "evidence/link.exit",
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "bytes": 0,
+      "path": "/mnt/downloads/dev/ai/control/.tmp/observer06-outline-host-review-20261125-01/link.stderr",
+      "relative_path": "evidence/link.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 64,
+      "path": "/mnt/downloads/dev/ai/control/.tmp/observer06-outline-host-review-20261125-01/link.stdout",
+      "relative_path": "evidence/link.stdout",
+      "sha256": "71093f51f7970094124bd8d4defd498d67772972b3510d525a41eb341f3a0110"
+    },
+    {
+      "bytes": 8967,
+      "path": "/mnt/downloads/dev/ai/control/.tmp/observer06-outline-host-review-20261125-01/producer-transfer-manifest.json",
+      "relative_path": "evidence/producer-transfer-manifest.json",
+      "sha256": "27b4190a84da9e6a00b1d35466d5ed9946eccd7fc88c5ba3cceed815ad136d95"
+    },
+    {
+      "bytes": 4997,
+      "path": "/mnt/downloads/dev/ai/control/.tmp/observer06-outline-host-review-20261125-01/qa-signing-handoff.json",
+      "relative_path": "evidence/qa-signing-handoff.json",
+      "sha256": "82e5eac9f3522ade8565d51c7aa68f1ccdef3cb6d29a5727fb4dce9915d9f043"
+    },
+    {
+      "bytes": 54289,
+      "path": "/mnt/downloads/dev/ai/control/.tmp/observer06-outline-host-review-20261125-01/review-01/compatibility-parent-renames.json",
+      "relative_path": "evidence/review-01/compatibility-parent-renames.json",
+      "sha256": "cbf3bec717727176ee5784e7e31cdaf353e052bc09578cef486bc512598d5354"
+    },
+    {
+      "bytes": 52639,
+      "path": "/mnt/downloads/dev/ai/control/.tmp/observer06-outline-host-review-20261125-01/review-01/compatibility.json",
+      "relative_path": "evidence/review-01/compatibility.json",
+      "sha256": "731a9ba4eb34e57493e65d1dde63b87ae65c1c988d687e9a9a335a13f991fa5d"
+    },
+    {
+      "bytes": 2,
+      "path": "/mnt/downloads/dev/ai/control/.tmp/observer06-outline-host-review-20261125-01/review-01/identity.exit",
+      "relative_path": "evidence/review-01/identity.exit",
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+    },
+    {
+      "bytes": 67879,
+      "path": "/mnt/downloads/dev/ai/control/.tmp/observer06-outline-host-review-20261125-01/review-01/identity.json",
+      "relative_path": "evidence/review-01/identity.json",
+      "sha256": "88e8e37ab0ec96b2fd9acca556075bfd9ea89481b642540b8ad698e4b995243a"
+    },
+    {
+      "bytes": 0,
+      "path": "/mnt/downloads/dev/ai/control/.tmp/observer06-outline-host-review-20261125-01/review-01/identity.stderr",
+      "relative_path": "evidence/review-01/identity.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 175,
+      "path": "/mnt/downloads/dev/ai/control/.tmp/observer06-outline-host-review-20261125-01/review-01/identity.stdout",
+      "relative_path": "evidence/review-01/identity.stdout",
+      "sha256": "2496b31b59f3e7a541c58e59ab9b1be7eea76ab33784ce0ed05d2c5473a6a45d"
+    },
+    {
+      "bytes": 9074,
+      "path": "/mnt/downloads/dev/ai/control/.tmp/observer06-outline-host-review-20261125-01/review-01/inputs.json",
+      "relative_path": "evidence/review-01/inputs.json",
+      "sha256": "f7246a688bfe29e1706891a3a56759e506100d1a9cdc2544201f037c76e6180c"
+    },
+    {
+      "bytes": 1027,
+      "path": "/mnt/downloads/dev/ai/control/.tmp/observer06-outline-host-review-20261125-01/review-01/parent-review-invocation.json",
+      "relative_path": "evidence/review-01/parent-review-invocation.json",
+      "sha256": "e568288bf14d36d157c3e4511453f6020b802bae8588aaec10eb2f1b5d892dc8"
+    },
+    {
+      "bytes": 2,
+      "path": "/mnt/downloads/dev/ai/control/.tmp/observer06-outline-host-review-20261125-01/review-01/parent-review.exit",
+      "relative_path": "evidence/review-01/parent-review.exit",
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "bytes": 0,
+      "path": "/mnt/downloads/dev/ai/control/.tmp/observer06-outline-host-review-20261125-01/review-01/parent-review.stderr",
+      "relative_path": "evidence/review-01/parent-review.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 164,
+      "path": "/mnt/downloads/dev/ai/control/.tmp/observer06-outline-host-review-20261125-01/review-01/parent-review.stdout",
+      "relative_path": "evidence/review-01/parent-review.stdout",
+      "sha256": "2702d1b3cd25d11c64b592cd31fc9cce13d26fe8bbb32063555168b274537462"
+    },
+    {
+      "bytes": 6755,
+      "path": "/mnt/downloads/dev/ai/control/.tmp/observer06-outline-host-review-20261125-01/review-01/queries.tsv",
+      "relative_path": "evidence/review-01/queries.tsv",
+      "sha256": "920a1e4284fdbf41d22af7bf26351da2f507acc46863f68ef2abb28ee0762f87"
+    },
+    {
+      "bytes": 4795,
+      "path": "/mnt/downloads/dev/ai/control/.tmp/observer06-outline-host-review-20261125-01/review-01/reconcile-flags.py",
+      "relative_path": "evidence/review-01/reconcile-flags.py",
+      "sha256": "919744fceb1597e51151909be6f7ebde6239544242751cc543d8b217dbfeb119"
+    },
+    {
+      "bytes": 2,
+      "path": "/mnt/downloads/dev/ai/control/.tmp/observer06-outline-host-review-20261125-01/review-01/reconcile.exit",
+      "relative_path": "evidence/review-01/reconcile.exit",
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+    },
+    {
+      "bytes": 0,
+      "path": "/mnt/downloads/dev/ai/control/.tmp/observer06-outline-host-review-20261125-01/review-01/reconcile.stderr",
+      "relative_path": "evidence/review-01/reconcile.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 113,
+      "path": "/mnt/downloads/dev/ai/control/.tmp/observer06-outline-host-review-20261125-01/review-01/reconcile.stdout",
+      "relative_path": "evidence/review-01/reconcile.stdout",
+      "sha256": "f763a6960c0c6e5bea98021d73f64d35565d87f9a7aa2cd676efaa6a08ab2401"
+    },
+    {
+      "bytes": 7424,
+      "path": "/mnt/downloads/dev/ai/control/.tmp/observer06-outline-host-review-20261125-01/review-01/review-parent-renames.py",
+      "relative_path": "evidence/review-01/review-parent-renames.py",
+      "sha256": "f39887deaa45618ffb10f6396288b7886070f4490da40e16e78d9cb8652d64ae"
+    },
+    {
+      "bytes": 12474,
+      "path": "/mnt/downloads/dev/ai/control/.tmp/observer06-outline-host-review-20261125-01/review-01/review-spacing.py",
+      "relative_path": "evidence/review-01/review-spacing.py",
+      "sha256": "da6879bc9c8c4c4cb9e16926e32379334b3d2da80be1cf282c1c4ebb67777d9d"
+    },
+    {
+      "bytes": 712,
+      "path": "/mnt/downloads/dev/ai/control/.tmp/observer06-outline-host-review-20261125-01/review-01/typed-invocation.json",
+      "relative_path": "evidence/review-01/typed-invocation.json",
+      "sha256": "53952e12611179e052a2086544cbb3778b0c77912f20d0b513d161fdb8c04821"
+    },
+    {
+      "bytes": 13213,
+      "path": "/mnt/downloads/dev/ai/control/.tmp/observer06-outline-host-review-20261125-01/review-01/typed.jsonl",
+      "relative_path": "evidence/review-01/typed.jsonl",
+      "sha256": "003d01eff14dfc126fc1ff57f0159a36a187784308310b40e54946f929dccf89"
+    },
+    {
+      "bytes": 0,
+      "path": "/mnt/downloads/dev/ai/control/.tmp/observer06-outline-host-review-20261125-01/review-01/typed.stderr",
+      "relative_path": "evidence/review-01/typed.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 156,
+      "path": "/mnt/downloads/dev/ai/control/.tmp/observer06-outline-host-review-20261125-01/review-pipeline-terminal.json",
+      "relative_path": "evidence/review-pipeline-terminal.json",
+      "sha256": "82d42e2cf5727036761caae32b2df801e88bde57846e6e0fa9a8e51ba57cbab2"
+    },
+    {
+      "bytes": 22095,
+      "path": "/mnt/downloads/dev/ai/control/.tmp/observer06-outline-host-review-20261125-01/sealed-inputs.json",
+      "relative_path": "evidence/sealed-inputs.json",
+      "sha256": "105d25ed5d1da27586cbb96f60df7188d2723b9ea0e803ca0c026b53f8d13874"
+    },
+    {
+      "bytes": 2343,
+      "path": "/mnt/downloads/dev/ai/control/.tmp/observer06-outline-host-review-20261125-01/source-adaptation.json",
+      "relative_path": "evidence/source-adaptation.json",
+      "sha256": "60604784aa71aa413f3b6eec91a7a8c202dd7346a0f8865f516cf70f4837cc74"
+    },
+    {
+      "bytes": 2843,
+      "path": "/mnt/downloads/dev/ai/control/.tmp/observer06-outline-host-review-20261125-01/spacing-link.json",
+      "relative_path": "evidence/spacing-link.json",
+      "sha256": "ff28804aba5dfb03ee3ae9ca7aa3061bd46563868db09bd6fb575ae060ac426c"
+    },
+    {
+      "bytes": 2828,
+      "path": "/mnt/downloads/dev/ai/control/.tmp/observer06-outline-host-review-20261125-01/full100/RUN.md",
+      "relative_path": "full100/RUN.md",
+      "sha256": "3b805cb905edb8a8593400507baadf4311866015a1b57b075a44e610517f8e03"
+    },
+    {
+      "bytes": 6301,
+      "path": "/mnt/downloads/dev/ai/control/.tmp/observer06-outline-host-review-20261125-01/full100/analysis-binding.json",
+      "relative_path": "full100/analysis-binding.json",
+      "sha256": "1122b1294f5135315a28c88f3c55727da2b3a40b4f5867614f5b8630a6ab8a6b"
+    },
+    {
+      "bytes": 914,
+      "path": "/mnt/downloads/dev/ai/control/.tmp/observer06-outline-host-review-20261125-01/full100/driver-delta.json",
+      "relative_path": "full100/driver-delta.json",
+      "sha256": "9836cf5a1078422bf7b5dec6ded8c710619cc6747fd4eb012e517a5848e1bde5"
+    },
+    {
+      "bytes": 962,
+      "path": "/mnt/downloads/dev/ai/control/.tmp/observer06-outline-host-review-20261125-01/full100/full100-profile.json",
+      "relative_path": "full100/full100-profile.json",
+      "sha256": "916caa80de7d0a00d00015e06258d6ac5218952b1f34f09dca6fc6b0ae38a62e"
+    },
+    {
+      "bytes": 1303,
+      "path": "/mnt/downloads/dev/ai/control/.tmp/observer06-outline-host-review-20261125-01/full100/host-controls.json",
+      "relative_path": "full100/host-controls.json",
+      "sha256": "b4e5cbfd445070280525b133ec865bb8b8704a36634635c3afbe795c2a4e7f14"
+    },
+    {
+      "bytes": 1040,
+      "path": "/mnt/downloads/dev/ai/control/.tmp/observer06-outline-host-review-20261125-01/full100/manifest.json",
+      "relative_path": "full100/manifest.json",
+      "sha256": "b221261663e7c0231b82d0694fcf64eb0a28bd660972d82286d9452f9b3de798"
+    },
+    {
+      "bytes": 13898,
+      "path": "/mnt/downloads/dev/ai/control/.tmp/observer06-outline-host-review-20261125-01/full100/run-outline-full100.py",
+      "relative_path": "full100/run-outline-full100.py",
+      "sha256": "bc09a164f05c3e7a901f786df08c5022256552c6189a013bea2bded24b95f38d"
+    },
+    {
+      "bytes": 1118,
+      "path": "/mnt/downloads/dev/ai/control/.tmp/observer06-outline-host-review-20261125-01/full100/run-root-only.sh",
+      "relative_path": "full100/run-root-only.sh",
+      "sha256": "8daf1191174c4e1b3222bef58ccaf7cac6efc338094a2957a5f0a5cc2a5ad92b"
+    },
+    {
+      "bytes": 1601,
+      "path": "/mnt/downloads/dev/ai/control/.tmp/observer06-outline-host-review-20261125-01/full100/staging-verification.json",
+      "relative_path": "full100/staging-verification.json",
+      "sha256": "93191a151a2ea44f59fa0cf3950a591b4668d51cc0669482dc7ac324f6df8937"
+    },
+    {
+      "bytes": 3939,
+      "path": "/mnt/downloads/control-usb-outline-update-fit-prep-20261125-01/RUN.md",
+      "relative_path": "update-fit/RUN.md",
+      "sha256": "3105b5b629201d53bd3f369da6590c64847a5d07459252a2dc2738391b138104"
+    },
+    {
+      "bytes": 2347,
+      "path": "/mnt/downloads/control-usb-outline-update-fit-prep-20261125-01/app-profile.json",
+      "relative_path": "update-fit/app-profile.json",
+      "sha256": "9024dee6598dd579fec6797b878ae752c717497d5095f4f84c5243fddd2cd09a"
+    },
+    {
+      "bytes": 13343,
+      "path": "/mnt/downloads/control-usb-outline-update-fit-prep-20261125-01/app_update.py",
+      "relative_path": "update-fit/app_update.py",
+      "sha256": "d49a304f654b47f5a545c96ca436277cd37f9af38867ccd1b3b3179cc029429b"
+    },
+    {
+      "bytes": 5300,
+      "path": "/mnt/downloads/control-usb-outline-update-fit-prep-20261125-01/complete-manifest.json",
+      "relative_path": "update-fit/complete-manifest.json",
+      "sha256": "a1fff3f6a7c84720b59423c35761329ea0b52755a754ac20054b34b4919d563e"
+    },
+    {
+      "bytes": 1404,
+      "path": "/mnt/downloads/control-usb-outline-update-fit-prep-20261125-01/diff/app_update.py.diff",
+      "relative_path": "update-fit/diff/app_update.py.diff",
+      "sha256": "c87cea5dcbc11bd4027fdac3eaf6a8c12e8f56c4c881988f088a64ea1c1d878a"
+    },
+    {
+      "bytes": 975,
+      "path": "/mnt/downloads/control-usb-outline-update-fit-prep-20261125-01/diff/fit__driver.py.diff",
+      "relative_path": "update-fit/diff/fit__driver.py.diff",
+      "sha256": "67e650ff22646846d379497bfb899c3167fed23526ab9d9d8c1adacdb495c1d0"
+    },
+    {
+      "bytes": 509,
+      "path": "/mnt/downloads/control-usb-outline-update-fit-prep-20261125-01/diff/fit__settings-close.py.diff",
+      "relative_path": "update-fit/diff/fit__settings-close.py.diff",
+      "sha256": "bf49f17d2d1bf8bc8a12249e680d17ac420f9c505c08e30ca5a37ed5ba377c91"
+    },
+    {
+      "bytes": 2392,
+      "path": "/mnt/downloads/control-usb-outline-update-fit-prep-20261125-01/diff/root-app-phase-01.py.diff",
+      "relative_path": "update-fit/diff/root-app-phase-01.py.diff",
+      "sha256": "222e7aaa079372665480e343d0d4b53bfc9ef8fb46aa89743950b2884b5bd613"
+    },
+    {
+      "bytes": 2390,
+      "path": "/mnt/downloads/control-usb-outline-update-fit-prep-20261125-01/diff/root-outline-continue-01.py.diff",
+      "relative_path": "update-fit/diff/root-outline-continue-01.py.diff",
+      "sha256": "ba47f4bcd48f03b5ee76cf6023c64d5ceec6efdd5b7fb33a4b71c998100e1a65"
+    },
+    {
+      "bytes": 1507,
+      "path": "/mnt/downloads/control-usb-outline-update-fit-prep-20261125-01/diff/root-outline-normal-fit-01.py.diff",
+      "relative_path": "update-fit/diff/root-outline-normal-fit-01.py.diff",
+      "sha256": "002297e0321839771946d4dd74b276cf6e067b9582d0f0afc962a0d8a5ef5a38"
+    },
+    {
+      "bytes": 2014,
+      "path": "/mnt/downloads/control-usb-outline-update-fit-prep-20261125-01/diff/root-outline-settings-lower-01.py.diff",
+      "relative_path": "update-fit/diff/root-outline-settings-lower-01.py.diff",
+      "sha256": "7d49d7b1f1f8486097a64a4129713e00dcb043b81df71cd99d67dbff3ec85649"
+    },
+    {
+      "bytes": 13925,
+      "path": "/mnt/downloads/control-usb-outline-update-fit-prep-20261125-01/fit/driver.py",
+      "relative_path": "update-fit/fit/driver.py",
+      "sha256": "e9385685590b7a85d547e5d49f76d4f66a4813f6ca3b842ccc62d1d4e13eac18"
+    },
+    {
+      "bytes": 9823,
+      "path": "/mnt/downloads/control-usb-outline-update-fit-prep-20261125-01/fit/settings-close.py",
+      "relative_path": "update-fit/fit/settings-close.py",
+      "sha256": "1cdb67e1f3c15bdf8780202349a15b9de0d50f50f286d4e0ad9ea9885e79362a"
+    },
+    {
+      "bytes": 18612,
+      "path": "/mnt/downloads/control-usb-outline-update-fit-prep-20261125-01/host-controls/result.json",
+      "relative_path": "update-fit/host-controls/result.json",
+      "sha256": "f66760433b6091687b1e34e7ec0992e07ebfbcaada01a91842c318a681e124e7"
+    },
+    {
+      "bytes": 2143,
+      "path": "/mnt/downloads/control-usb-outline-update-fit-prep-20261125-01/host-controls/wrong_candidate.json",
+      "relative_path": "update-fit/host-controls/wrong_candidate.json",
+      "sha256": "16f9a4a7dd19d4d0171752decd2951637d39d704d1a673a9873e19821bc3d69d"
+    },
+    {
+      "bytes": 2143,
+      "path": "/mnt/downloads/control-usb-outline-update-fit-prep-20261125-01/host-controls/wrong_engine_pin.json",
+      "relative_path": "update-fit/host-controls/wrong_engine_pin.json",
+      "sha256": "160c8bebd37a8e09ee03b858d8acdd7e43a305604aa9de091f6adb428fdd81d2"
+    },
+    {
+      "bytes": 2143,
+      "path": "/mnt/downloads/control-usb-outline-update-fit-prep-20261125-01/host-controls/wrong_geometry.json",
+      "relative_path": "update-fit/host-controls/wrong_geometry.json",
+      "sha256": "0800048f57bace26644a3fafaf0e3ada89aaddbb94446142f1a1fe0e21c84c09"
+    },
+    {
+      "bytes": 2143,
+      "path": "/mnt/downloads/control-usb-outline-update-fit-prep-20261125-01/host-controls/wrong_library.json",
+      "relative_path": "update-fit/host-controls/wrong_library.json",
+      "sha256": "95fa8ae5ff6d93447d31cf36420b4a79a3eecdb1745269f04a1118dcbd7d75ca"
+    },
+    {
+      "bytes": 2143,
+      "path": "/mnt/downloads/control-usb-outline-update-fit-prep-20261125-01/host-controls/wrong_observer.json",
+      "relative_path": "update-fit/host-controls/wrong_observer.json",
+      "sha256": "afcebaea0ba6dbfca7e955c76ea1804c27d9f49f7a8de3a2c6c55a14b88ba210"
+    },
+    {
+      "bytes": 2143,
+      "path": "/mnt/downloads/control-usb-outline-update-fit-prep-20261125-01/host-controls/wrong_predecessor.json",
+      "relative_path": "update-fit/host-controls/wrong_predecessor.json",
+      "sha256": "a15364ffefd15c9ab2afea4ad7f1259beaebce3c2fff4746916a78fee5a4db26"
+    },
+    {
+      "bytes": 2143,
+      "path": "/mnt/downloads/control-usb-outline-update-fit-prep-20261125-01/host-controls/wrong_size.json",
+      "relative_path": "update-fit/host-controls/wrong_size.json",
+      "sha256": "becb037f03b8695060dc5ca3bb5bca8b489cd5b8f5a6e275de9707c19107c0d5"
+    },
+    {
+      "bytes": 2143,
+      "path": "/mnt/downloads/control-usb-outline-update-fit-prep-20261125-01/host-controls/wrong_source.json",
+      "relative_path": "update-fit/host-controls/wrong_source.json",
+      "sha256": "bfc35e2c135ffb91d6165c90c7165e2b365062edd0b6e8c693615e47d0aded1a"
+    },
+    {
+      "bytes": 74,
+      "path": "/mnt/downloads/control-usb-outline-update-fit-prep-20261125-01/host-prepare-exit.json",
+      "relative_path": "update-fit/host-prepare-exit.json",
+      "sha256": "81cfa99455c4756f8f3939197f6a2cf590832d7783ab90f5402aed1ea95026a0"
+    },
+    {
+      "bytes": 263,
+      "path": "/mnt/downloads/control-usb-outline-update-fit-prep-20261125-01/host-prepare.log",
+      "relative_path": "update-fit/host-prepare.log",
+      "sha256": "374abdbe75af1670fd0b5b4088912c9202de6edd01aeab33de0c891ea5434c8a"
+    },
+    {
+      "bytes": 0,
+      "path": "/mnt/downloads/control-usb-outline-update-fit-prep-20261125-01/host-prepare.stderr",
+      "relative_path": "update-fit/host-prepare.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 7738,
+      "path": "/mnt/downloads/control-usb-outline-update-fit-prep-20261125-01/host_prepare.py",
+      "relative_path": "update-fit/host_prepare.py",
+      "sha256": "15c64974df85702c673da4e6bc4967d60c285f45268843526b0f831ac89c7114"
+    },
+    {
+      "bytes": 5263,
+      "path": "/mnt/downloads/control-usb-outline-update-fit-prep-20261125-01/literal-replacements.json",
+      "relative_path": "update-fit/literal-replacements.json",
+      "sha256": "700a583951ccaa0762684e512b52a2d62670c1c0d7c525d2c05e7d265095f2a7"
+    },
+    {
+      "bytes": 3447,
+      "path": "/mnt/downloads/control-usb-outline-update-fit-prep-20261125-01/manifest.json",
+      "relative_path": "update-fit/manifest.json",
+      "sha256": "3c3f444ff80ec3ce542d8c7122810ec55be98fc45a8a66a88625326207211d91"
+    },
+    {
+      "bytes": 12933,
+      "path": "/mnt/downloads/control-usb-outline-update-fit-prep-20261125-01/predecessor-completed-handoff.json",
+      "relative_path": "update-fit/predecessor-completed-handoff.json",
+      "sha256": "feec95a7798df9b21b41cb607db32777a6fec2a292077f3fe703d5c37fcb891c"
+    },
+    {
+      "bytes": 11739,
+      "path": "/mnt/downloads/control-usb-outline-update-fit-prep-20261125-01/producer-completed-handoff.json",
+      "relative_path": "update-fit/producer-completed-handoff.json",
+      "sha256": "d3801c752051c4dcae2088437d432542d8d2f9070aeb11196950c503080fc2b4"
+    },
+    {
+      "bytes": 4997,
+      "path": "/mnt/downloads/control-usb-outline-update-fit-prep-20261125-01/producer-qa-signing-handoff.json",
+      "relative_path": "update-fit/producer-qa-signing-handoff.json",
+      "sha256": "82e5eac9f3522ade8565d51c7aa68f1ccdef3cb6d29a5727fb4dce9915d9f043"
+    },
+    {
+      "bytes": 2767,
+      "path": "/mnt/downloads/control-usb-outline-update-fit-prep-20261125-01/root-app-phase-01.py",
+      "relative_path": "update-fit/root-app-phase-01.py",
+      "sha256": "26f6a8186f6f26918f3451dd3ea24ad443d5169976550a867912a2a8df864faf"
+    },
+    {
+      "bytes": 1855,
+      "path": "/mnt/downloads/control-usb-outline-update-fit-prep-20261125-01/root-outline-continue-01.py",
+      "relative_path": "update-fit/root-outline-continue-01.py",
+      "sha256": "c61e671cca458e5604ce08019dd24bcad1a9c77fba484ab6b708cc26a46c887f"
+    },
+    {
+      "bytes": 3168,
+      "path": "/mnt/downloads/control-usb-outline-update-fit-prep-20261125-01/root-outline-normal-fit-01.py",
+      "relative_path": "update-fit/root-outline-normal-fit-01.py",
+      "sha256": "e70ba436d02ded4bf5323f5a245433d8c71b6ab56a0ad1ec1a23fff4a391a0c8"
+    },
+    {
+      "bytes": 1758,
+      "path": "/mnt/downloads/control-usb-outline-update-fit-prep-20261125-01/root-outline-settings-lower-01.py",
+      "relative_path": "update-fit/root-outline-settings-lower-01.py",
+      "sha256": "1cdeb5bf9548674f5d76850e1247cad43e4986863eae7a5efb5573e07cf00e9c"
+    },
+    {
+      "bytes": 5616,
+      "path": "/mnt/downloads/control-usb-outline-update-fit-prep-20261125-01/source-binding-checks.json",
+      "relative_path": "update-fit/source-binding-checks.json",
+      "sha256": "7e2bd25b880194da9c9d7672a4e4fe58029f2032dadcc10992d32b4163437b05"
+    }
+  ],
+  "library_commit": "40b5aaf710af213eee30a5b2da619ee18d1e5da7",
+  "performance_acceptance": false,
+  "previous_outputs_modified": false,
+  "raw_failures_retained": true,
+  "root_runtime_records_copied": false,
+  "runtime_acceptance": false,
+  "schema": "control-observer06-outline-public-transfer-v1",
+  "source_commit": "c73aef34ddfb4e1be5cac5e36cd4a0a62b79460f"
+}

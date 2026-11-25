@@ -1,0 +1,101 @@
+{
+  "RD_packet": "/mnt/downloads/control-usb-outline-update-fit-prep-20261125-01",
+  "app_update_sha256": "d49a304f654b47f5a545c96ca436277cd37f9af38867ccd1b3b3179cc029429b",
+  "candidate": {
+    "bytes": 34552153,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/artifacts/control-uiqa-signed.apk",
+    "sha256": "3cb65a6924f157a7dd09143d97bb2d705aaa21df77b7693bb1f62aaee640fd78"
+  },
+  "cloud_RAM_packet": "/dev/shm/control-observer06-spacing-host-v1/.tmp/outline-usb-update-fit-packet-20261125-01",
+  "device_calls": false,
+  "fit_driver_sha256": "e9385685590b7a85d547e5d49f76d4f66a4813f6ca3b842ccc62d1d4e13eac18",
+  "fresh_runtime_contexts": null,
+  "library_commit": "40b5aaf710af213eee30a5b2da619ee18d1e5da7",
+  "observer_sha256": "06fcdc3421bffbac24b8e434a33c5d3f2c23f0bec83feb21c8e4d9c8d869c03c",
+  "predecessor": {
+    "bytes": 34552153,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/artifacts/control-uiqa-signed.apk",
+    "sha256": "d3e8eef41bdec5c3f07b9323b3bad8417de0d38e781acd29c575086f9deee52f"
+  },
+  "predecessor_library_commit": "7e4b0c382d255d4251e60c81306c35a2eeb1977d",
+  "predecessor_source_commit": "7530138778fd37429fe5d9f00834b32426edfd2e",
+  "profile_sha256": "9024dee6598dd579fec6797b878ae752c717497d5095f4f84c5243fddd2cd09a",
+  "programs": [
+    {
+      "bytes": 13343,
+      "function_class_ast_exact": true,
+      "function_class_count": 11,
+      "path": "/mnt/downloads/control-usb-outline-update-fit-prep-20261125-01/app_update.py",
+      "prior_path": "/mnt/downloads/control-usb-srgb-update-fit-prep-20261125-01/app_update.py",
+      "prior_sha256": "afb385d78a3718d2d97d42f3f7501323ed48d09ce50d708e13dd593c9ed74107",
+      "sha256": "d49a304f654b47f5a545c96ca436277cd37f9af38867ccd1b3b3179cc029429b",
+      "whole_module_ast_only_scalar_literals_changed": true
+    },
+    {
+      "bytes": 13925,
+      "function_class_ast_exact": true,
+      "function_class_count": 7,
+      "path": "/mnt/downloads/control-usb-outline-update-fit-prep-20261125-01/fit/driver.py",
+      "prior_path": "/mnt/downloads/control-usb-srgb-update-fit-prep-20261125-01/fit/driver.py",
+      "prior_sha256": "1f2bd481c98022ef3072d3589129f3634ec4a6ba26c8e8ea417ac9ee93f3ae9d",
+      "sha256": "e9385685590b7a85d547e5d49f76d4f66a4813f6ca3b842ccc62d1d4e13eac18",
+      "whole_module_ast_only_scalar_literals_changed": true
+    },
+    {
+      "bytes": 9823,
+      "function_class_ast_exact": true,
+      "function_class_count": 11,
+      "path": "/mnt/downloads/control-usb-outline-update-fit-prep-20261125-01/fit/settings-close.py",
+      "prior_path": "/mnt/downloads/control-usb-srgb-update-fit-prep-20261125-01/fit/settings-close.py",
+      "prior_sha256": "56189051e36bcdc2df1f6d8db3c607e6138a8de67fbef7f41ce793c07de3906d",
+      "sha256": "1cdb67e1f3c15bdf8780202349a15b9de0d50f50f286d4e0ad9ea9885e79362a",
+      "whole_module_ast_only_scalar_literals_changed": true
+    },
+    {
+      "bytes": 2767,
+      "function_class_ast_exact": true,
+      "function_class_count": 1,
+      "path": "/mnt/downloads/control-usb-outline-update-fit-prep-20261125-01/root-app-phase-01.py",
+      "prior_path": "/mnt/downloads/control-usb-srgb-update-fit-prep-20261125-01/root-app-phase-01.py",
+      "prior_sha256": "bf8b68f1f4025eb71b1a5fc5cfa5e81e18ab0e44b4ab3aaddebb5d4c5009f48c",
+      "sha256": "26f6a8186f6f26918f3451dd3ea24ad443d5169976550a867912a2a8df864faf",
+      "whole_module_ast_only_scalar_literals_changed": true
+    },
+    {
+      "bytes": 3168,
+      "function_class_ast_exact": true,
+      "function_class_count": 2,
+      "path": "/mnt/downloads/control-usb-outline-update-fit-prep-20261125-01/root-outline-normal-fit-01.py",
+      "prior_path": "/mnt/downloads/control-usb-srgb-update-fit-prep-20261125-01/root-srgb-channel-normal-fit-01.py",
+      "prior_sha256": "c441d62ee390b3387bfafa27894655c7edd530e1bbaef49cdbb0d6cb1fe54be8",
+      "sha256": "e70ba436d02ded4bf5323f5a245433d8c71b6ab56a0ad1ec1a23fff4a391a0c8",
+      "whole_module_ast_only_scalar_literals_changed": true
+    },
+    {
+      "bytes": 1855,
+      "function_class_ast_exact": true,
+      "function_class_count": 1,
+      "path": "/mnt/downloads/control-usb-outline-update-fit-prep-20261125-01/root-outline-continue-01.py",
+      "prior_path": "/mnt/downloads/control-usb-srgb-update-fit-prep-20261125-01/root-srgb-channel-continue-01.py",
+      "prior_sha256": "87ed65cdaf147496ab188491b10c3d957001822b77687897079c766530f35606",
+      "sha256": "c61e671cca458e5604ce08019dd24bcad1a9c77fba484ab6b708cc26a46c887f",
+      "whole_module_ast_only_scalar_literals_changed": true
+    },
+    {
+      "bytes": 1758,
+      "function_class_ast_exact": true,
+      "function_class_count": 1,
+      "path": "/mnt/downloads/control-usb-outline-update-fit-prep-20261125-01/root-outline-settings-lower-01.py",
+      "prior_path": "/mnt/downloads/control-usb-srgb-update-fit-prep-20261125-01/root-srgb-channel-settings-lower-01.py",
+      "prior_sha256": "7bfedd908092835f058d45be8a18bd1dd7cc264834f81c9f692ad14110417e3c",
+      "sha256": "1cdeb5bf9548674f5d76850e1247cad43e4986863eae7a5efb5573e07cf00e9c",
+      "whole_module_ast_only_scalar_literals_changed": true
+    }
+  ],
+  "runtime_admission": false,
+  "runtime_namespace_prefix": "outline-observer06-",
+  "schema": "control-usb-outline-update-fit-source-binding-v1",
+  "settings_helper_sha256": "1cdb67e1f3c15bdf8780202349a15b9de0d50f50f286d4e0ad9ea9885e79362a",
+  "source_commit": "c73aef34ddfb4e1be5cac5e36cd4a0a62b79460f",
+  "workload_invocation": false
+}

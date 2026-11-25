@@ -1,0 +1,372 @@
+{
+  "build_actions": false,
+  "completed_handoff": {
+    "bytes": 11739,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/completed-handoff.json",
+    "sha256": "d3801c752051c4dcae2088437d432542d8d2f9070aeb11196950c503080fc2b4"
+  },
+  "device_actions": false,
+  "handoff": {
+    "bytes": 4997,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/qa-signing-handoff.json",
+    "sha256": "82e5eac9f3522ade8565d51c7aa68f1ccdef3cb6d29a5727fb4dce9915d9f043"
+  },
+  "scope": "Sealed QA byte identities; release/fixture/runtime acceptance not inferred",
+  "verified": {
+    "packet/app-test-models-classes.tar.gz": {
+      "bytes": 140293,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/packet/app-test-models-classes.tar.gz",
+      "sha256": "3728d5613b70fe31088f2a3bbc63803bcb470c8aa2471549e30e2f9513de46ef"
+    },
+    "packet/app-test-models-classes.tar.gz.members.json": {
+      "bytes": 34611,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/packet/app-test-models-classes.tar.gz.members.json",
+      "sha256": "36564261ce52944426e0e066caa496f88b635eafc20f0ca2720097b4957ec7a6"
+    },
+    "packet/cache-copy-receipt.json": {
+      "bytes": 291,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/packet/cache-copy-receipt.json",
+      "sha256": "7f3d711f93d7287f5b51948dca15ab33d1cf8bad7bd9f1c24456129475529ab8"
+    },
+    "packet/candidate-test-inventory.json": {
+      "bytes": 568,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/packet/candidate-test-inventory.json",
+      "sha256": "34a7e4f463510e23f5cc72bc9cda6efa1f22cb84132db10122053e865e91238c"
+    },
+    "packet/capture-build.py": {
+      "bytes": 19575,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/packet/capture-build.py",
+      "sha256": "9677df3a74c2eb6bd413426dfd936e1d4c2875debed71eda264fe38d97178009"
+    },
+    "packet/capture-start.json": {
+      "bytes": 253,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/packet/capture-start.json",
+      "sha256": "b86ce93183dff4544543f1d1fc4528548ce33be40ba0cb0ef7905c82e503d2f2"
+    },
+    "packet/configuration.txt.gz": {
+      "bytes": 8581,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/packet/configuration.txt.gz",
+      "sha256": "ca66ad0e4f36d257d932dd943f3a075a82df34a375a58a011b0d34e7a670f4fa"
+    },
+    "packet/focused-jvm-results.tar.gz": {
+      "bytes": 2553,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/packet/focused-jvm-results.tar.gz",
+      "sha256": "05789e457b3f567883cddba0b055a9c05a5670dd2209278f42da6d885c2ded4a"
+    },
+    "packet/focused-jvm-results.tar.gz.members.json": {
+      "bytes": 3215,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/packet/focused-jvm-results.tar.gz.members.json",
+      "sha256": "266af3e603da6c7d72304de1e042ba9a76519ed6520694a6f32ac6d1befeea9d"
+    },
+    "packet/historical-jvm-reference.json": {
+      "bytes": 591,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/packet/historical-jvm-reference.json",
+      "sha256": "f96f6ab0fd9187ec76dcd0bb03b58ce5660bd81d9572a2e412b6ed5adc6818e1"
+    },
+    "packet/jvm-command.json": {
+      "bytes": 1060,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/packet/jvm-command.json",
+      "sha256": "65b66803411ce004449b48a3ae9f960319ca8c15c70b23eba6974ca694e9fb4d"
+    },
+    "packet/jvm-result.json": {
+      "bytes": 1212,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/packet/jvm-result.json",
+      "sha256": "5c116395295d4fd21eff8cc74fe8b4d5b5d562ff96b14e92b42c119859451f65"
+    },
+    "packet/jvm-summary.json": {
+      "bytes": 3029,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/packet/jvm-summary.json",
+      "sha256": "0eb31177b754de92865e32f0ade6c3fe0551b282c9424aceba3575b3045baf31"
+    },
+    "packet/library-import-receipt.json": {
+      "bytes": 711,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/packet/library-import-receipt.json",
+      "sha256": "ba33f47d8ee41891e812f4a4822ddc825584dcbefdce2554b62d2fa961f1dd65"
+    },
+    "packet/library-source-hashes.json": {
+      "bytes": 126028,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/packet/library-source-hashes.json",
+      "sha256": "67911762b9224fbede5979bb48594b3ec7390cffa392b7ae7f0773b33c2c17ea"
+    },
+    "packet/lint-results-uiQa.txt.gz": {
+      "bytes": 10221,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/packet/lint-results-uiQa.txt.gz",
+      "sha256": "1779b376fdd58b6351b7c4945bf818bd6a3525e93a3299918f67650f72d8e9f6"
+    },
+    "packet/lint-results-uiQa.xml": {
+      "bytes": 162015,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/packet/lint-results-uiQa.xml",
+      "sha256": "4ebacb482a08ae55db4186c8e0117bc48800feec5591d9358f1f89287acc613e"
+    },
+    "packet/lint-scope.json": {
+      "bytes": 610,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/packet/lint-scope.json",
+      "sha256": "e47e9d04d0cf83d12eb85f87e92ae6f4f8bc898ead01924c74e7aa91d0248231"
+    },
+    "packet/logs/jvm.log.gz": {
+      "bytes": 3980,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/packet/logs/jvm.log.gz",
+      "sha256": "a89aefe9da0dfdda7041a3b866ab87102fe0c311fdd925fd9a440d8824b73821"
+    },
+    "packet/logs/qa.log.gz": {
+      "bytes": 2193,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/packet/logs/qa.log.gz",
+      "sha256": "45d3b0c873f6522c3f2027a12c6b6e9a82501f3d68e26ae6372a60ee562c6feb"
+    },
+    "packet/mapping.txt.gz": {
+      "bytes": 1500175,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/packet/mapping.txt.gz",
+      "sha256": "519d987500a6958199a59bbb935715c62a8fde86ba00e0ccd3246ac9c39bd864"
+    },
+    "packet/native-ui-compiled-delta.json": {
+      "bytes": 5244,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/packet/native-ui-compiled-delta.json",
+      "sha256": "cf3a3d802403095b31eb273083abc6fb7eb6ada0aaf28b240371f35101774e1f"
+    },
+    "packet/native-ui-source.json": {
+      "bytes": 128043,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/packet/native-ui-source.json",
+      "sha256": "f212c9de5d90d76d31211f801a3ff242070d7d1c4b69781831b030f86ae38d2f"
+    },
+    "packet/pin-preparer-verification.json": {
+      "bytes": 276,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/packet/pin-preparer-verification.json",
+      "sha256": "b8704ca84d24e25b08a7f304b98ee5543046f6816bc03a61e6a1c8ca64665fd7"
+    },
+    "packet/preservation-check.json": {
+      "bytes": 141,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/packet/preservation-check.json",
+      "sha256": "64eebc0dfe3c8af68bda37b064ebfb8d2d1e9ac98bb8bef9ab53af9c35b7ddf1"
+    },
+    "packet/provenance-start.json": {
+      "bytes": 3422,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/packet/provenance-start.json",
+      "sha256": "641463db66bb6749741f049fcb2872aca6dd2355aa228ecc2f11606a81dd6a1f"
+    },
+    "packet/provenance.json": {
+      "bytes": 6951,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/packet/provenance.json",
+      "sha256": "99dc1ce8f8f9c94597b82448bf0f2206ede0380e66708f5bed0709f5069192ca"
+    },
+    "packet/qa-app-proguard-rules.pro": {
+      "bytes": 10103,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/packet/qa-app-proguard-rules.pro",
+      "sha256": "10e2abe6308fb4dc2cf7c2e9420e8cf44a06c779ed31620517313a68ea7515ee"
+    },
+    "packet/qa-command.json": {
+      "bytes": 1011,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/packet/qa-command.json",
+      "sha256": "cd75ae3a3a40e35042b1a138503ee7340028b26c19caddb98169acf0ba340a76"
+    },
+    "packet/qa-result.json": {
+      "bytes": 1163,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/packet/qa-result.json",
+      "sha256": "1d445b78d4fad7988dd40159b43fcec63f83e58f29139378b6cfb67f00727b42"
+    },
+    "packet/r8-tool.json": {
+      "bytes": 1451,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/packet/r8-tool.json",
+      "sha256": "2cd4c19b34eb69454f425c762c35a151e88300e44660b8c4c100df0eae323573"
+    },
+    "packet/r8-version.json": {
+      "bytes": 912,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/packet/r8-version.json",
+      "sha256": "c9c47d7ea72546d0cc7f0a230ccff8716b69c9890051ce7f6c1ab559fe02e602"
+    },
+    "packet/r8-version.txt": {
+      "bytes": 283,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/packet/r8-version.txt",
+      "sha256": "5ba2a5e4240a4bd70c58c3e334cd4278e81b2d850c4be166568e6ceac187f8c9"
+    },
+    "packet/resolved-model/final-shared-jar-proof.json": {
+      "bytes": 123043,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/packet/resolved-model/final-shared-jar-proof.json",
+      "sha256": "e2784b786566a4ec4ea991d4cd2d1e4a41cb3bc71ac0655dba38f2499a6e47a9"
+    },
+    "packet/resolved-model/module.xml": {
+      "bytes": 672,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/packet/resolved-model/module.xml",
+      "sha256": "08782c207a1f56aafef991111d6e056c1232b3fa723b789356a9e25fb9db7779"
+    },
+    "packet/resolved-model/transfer-receipt.json": {
+      "bytes": 3912,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/packet/resolved-model/transfer-receipt.json",
+      "sha256": "c6b965376f9afee896b00a947da1b97b1d76218c04d95f4e62fad683e80fe095"
+    },
+    "packet/resolved-model/uiQa-artifact-dependencies.xml": {
+      "bytes": 17188,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/packet/resolved-model/uiQa-artifact-dependencies.xml",
+      "sha256": "40442207618f326af7550239ef9b2fe696c623556e78551556ca3c4e2f971f9e"
+    },
+    "packet/resolved-model/uiQa-artifact-libraries.xml": {
+      "bytes": 31462,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/packet/resolved-model/uiQa-artifact-libraries.xml",
+      "sha256": "f8aacee00a492f48c04e030e7c5f7b09dccbe293547597e14f99eed1d34606bb"
+    },
+    "packet/resolved-model/uiQa.xml": {
+      "bytes": 1862,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/packet/resolved-model/uiQa.xml",
+      "sha256": "e974d84c1ba978a996e06c74ff5fad012cb7703bda69a54075f8a93b01379c9f"
+    },
+    "packet/retained-final-shared-jar-request.json": {
+      "bytes": 6977,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/packet/retained-final-shared-jar-request.json",
+      "sha256": "1224f3060fcf0f3948b1c9e14eb25d44f52b47f459bb9efec0c091672a6e36bf"
+    },
+    "packet/retained-library-host-tests.json": {
+      "bytes": 20288,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/packet/retained-library-host-tests.json",
+      "sha256": "ff34173fc8e820acfbd4fd1d705ed5c4309f208db4d4b0a3aab1cdabb2805d6f"
+    },
+    "packet/run-build.py": {
+      "bytes": 13066,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/packet/run-build.py",
+      "sha256": "a04dfcb871b0ef8d7b29df18aeb84858040273457cc8053c0cf4240a597d31ef"
+    },
+    "packet/seed-output-inventory.json": {
+      "bytes": 5089,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/packet/seed-output-inventory.json",
+      "sha256": "60c1d542cab9fbe251df3d75b6c67cbcc9afa6d88e10054d0da2a9a878e6561a"
+    },
+    "packet/setup-receipt.json": {
+      "bytes": 1629,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/packet/setup-receipt.json",
+      "sha256": "afe0ebb4e0b5a8ae6948c40f1001b67fe6f43a124e26221d78117cf01af17b84"
+    },
+    "packet/snapshot.json": {
+      "bytes": 44000,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/packet/snapshot.json",
+      "sha256": "f688b6991c4e95e352819ab9be6f7689d8b908f13ecd4bed1caa1addc5899d5d"
+    },
+    "packet/source-delta.json": {
+      "bytes": 714,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/packet/source-delta.json",
+      "sha256": "70a84bde80ff24deadcccba8e1655d92d61b7bbe0eccc9d51be1f6bd934efdcc"
+    },
+    "packet/source-freeze.json": {
+      "bytes": 3435,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/packet/source-freeze.json",
+      "sha256": "0643ed06a9ffafcae9f45e5d8150a34a55f42aadc3001847818e85889e8c7841"
+    },
+    "packet/source-hashes-end.json": {
+      "bytes": 239842,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/packet/source-hashes-end.json",
+      "sha256": "4aef0319baed63db22a050e88fc02f98f45b7ebe70b9fae3618f2b193abda715"
+    },
+    "packet/source-hashes.json": {
+      "bytes": 239842,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/packet/source-hashes.json",
+      "sha256": "4aef0319baed63db22a050e88fc02f98f45b7ebe70b9fae3618f2b193abda715"
+    },
+    "packet/source-import-receipt.json": {
+      "bytes": 490,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/packet/source-import-receipt.json",
+      "sha256": "5bb671d2833b7db6b3d6fbe8bdd231e7c9e3fc7570ae7cfc6968baf83e7692d1"
+    },
+    "packet/terminal.json": {
+      "bytes": 5095,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/packet/terminal.json",
+      "sha256": "c129a408d3e62c7666bf990c19003c1f963c37e0a07c00ea2cfe9fa3c0196cd9"
+    },
+    "packet/toolchains.json": {
+      "bytes": 3431,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/packet/toolchains.json",
+      "sha256": "77c7cda7fcc2639d1388fb591af7afb5aeaf39b733bfbb22d51aa717e6a8b82c"
+    },
+    "packet/unsigned-qa-apk.json": {
+      "bytes": 21323,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/packet/unsigned-qa-apk.json",
+      "sha256": "138231d4f5395a192f956fdefe0a535a72e63440442a80a15a6ff41e0fcdf98a"
+    },
+    "packet/unsigned-qa-manifest.json": {
+      "bytes": 783,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/packet/unsigned-qa-manifest.json",
+      "sha256": "b0e093a353b1d9dd65292375c8fa5a572987f9e2a8f4993731677d66106fd1d3"
+    },
+    "packet/unsigned-qa-manifest.txt": {
+      "bytes": 6226,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/packet/unsigned-qa-manifest.txt",
+      "sha256": "4f1ead571790a692f2d8cc97f55a42ab0eeb71f35dbf8c42fa7f8e6db4829b3a"
+    },
+    "sealed-QA/capture": {
+      "bytes": 2008,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/packet-transfer-receipt.json",
+      "sha256": "78e67bf4a284399cf8d325d689b39a6f32328ca13c7d0a4c6cb7c975d6103571"
+    },
+    "sealed-QA/configuration": {
+      "bytes": 44558,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/app/build/outputs/mapping/uiQa/configuration.txt",
+      "sha256": "37986f39494224d63f157167babd22af6db6de0d2af3b719fecb46192c88d906"
+    },
+    "sealed-QA/jvm_summary": {
+      "bytes": 3029,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/jvm-summary.json",
+      "sha256": "0eb31177b754de92865e32f0ade6c3fe0551b282c9424aceba3575b3045baf31"
+    },
+    "sealed-QA/mapping": {
+      "bytes": 18458061,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/app/build/outputs/mapping/uiQa/mapping.txt",
+      "sha256": "c7cd1d4147ea6460a72ea941b27c80050e6689241e918a70798a514e37de830b"
+    },
+    "sealed-QA/mapping_gzip": {
+      "bytes": 1500175,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/packet/mapping.txt.gz",
+      "sha256": "519d987500a6958199a59bbb935715c62a8fde86ba00e0ccd3246ac9c39bd864"
+    },
+    "sealed-QA/native_ui_compiled_delta": {
+      "bytes": 5244,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/packet/native-ui-compiled-delta.json",
+      "sha256": "cf3a3d802403095b31eb273083abc6fb7eb6ada0aaf28b240371f35101774e1f"
+    },
+    "sealed-QA/native_ui_runtime_jar": {
+      "bytes": 10653112,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/runtime-jars/native-ui-release-runtime.jar",
+      "sha256": "558c8602a3283ce2a46444f2c6f86d979a68d4f0dd9f7633b3b8930ff12ee7f6"
+    },
+    "sealed-QA/qa_result": {
+      "bytes": 1163,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/qa-result.json",
+      "sha256": "1d445b78d4fad7988dd40159b43fcec63f83e58f29139378b6cfb67f00727b42"
+    },
+    "sealed-QA/signed_apk": {
+      "bytes": 34552153,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/artifacts/control-uiqa-signed.apk",
+      "sha256": "3cb65a6924f157a7dd09143d97bb2d705aaa21df77b7693bb1f62aaee640fd78"
+    },
+    "sealed-QA/signing/app-audit.json": {
+      "bytes": 11729,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/signing/app-audit.json",
+      "sha256": "6d53ca3c7df874aa378d6d58fa584b044d0b9682a802f092d2b1af6c20b416a9"
+    },
+    "sealed-QA/signing/signer-verification.txt": {
+      "bytes": 1155,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/signing/signer-verification.txt",
+      "sha256": "91c8b67babdebc4ca8e4dcc4d7ffe48b012232351791bfcf31b9048db53dc3cd"
+    },
+    "sealed-QA/signing/signing-receipt.json": {
+      "bytes": 737,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/signing/signing-receipt.json",
+      "sha256": "de0fa0287a19b75e245bab22dd7b8836cf1ba830cf6e9d284e2b889fae6c191d"
+    },
+    "sealed-QA/snapshot": {
+      "bytes": 44000,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/packet/snapshot.json",
+      "sha256": "f688b6991c4e95e352819ab9be6f7689d8b908f13ecd4bed1caa1addc5899d5d"
+    },
+    "sealed-QA/source_freeze": {
+      "bytes": 3435,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/source-freeze.json",
+      "sha256": "0643ed06a9ffafcae9f45e5d8150a34a55f42aadc3001847818e85889e8c7841"
+    },
+    "sealed-QA/source_pin": {
+      "bytes": 128043,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/third_party/native-ui/source.json",
+      "sha256": "f212c9de5d90d76d31211f801a3ff242070d7d1c4b69781831b030f86ae38d2f"
+    },
+    "sealed-QA/unsigned_apk": {
+      "bytes": 34534814,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/artifacts/control-uiqa-unsigned.apk",
+      "sha256": "153e148ee89d5b53a45b04379efde55f865d8ee61c3bb188f22de1655ba25e07"
+    }
+  }
+}

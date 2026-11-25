@@ -1,0 +1,29 @@
+{
+  "argv": [
+    "/usr/bin/python3",
+    "-B",
+    "/mnt/downloads/dev/ai/control/.tmp/observer06-outline-host-review-20261125-01/review-01/review-parent-renames.py"
+  ],
+  "source_sha256": "0c2cf3c9e57b0730381f03f067b06fad338afa6490461e864995484b390505d3",
+  "literal_replacements": [
+    [
+      "4b538a46a9fdd62a1e90a72fa1601939979e44837fcab3ec3129bad50750bc8a",
+      "88e8e37ab0ec96b2fd9acca556075bfd9ea89481b642540b8ad698e4b995243a"
+    ],
+    [
+      "2e1ccc3130763b42b15512947baa473af8e26d03b85fe4925280e3d50aa63e39",
+      "731a9ba4eb34e57493e65d1dde63b87ae65c1c988d687e9a9a335a13f991fa5d"
+    ],
+    [
+      ".worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125",
+      ".worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125"
+    ],
+    [
+      "ad78ba3c8d7947a160066ad6eae57948e0c83c22c539c8bc7dd484d8bab54999",
+      "519d987500a6958199a59bbb935715c62a8fde86ba00e0ccd3246ac9c39bd864"
+    ]
+  ],
+  "algorithms_unchanged": true,
+  "build_actions": false,
+  "device_actions": false
+}

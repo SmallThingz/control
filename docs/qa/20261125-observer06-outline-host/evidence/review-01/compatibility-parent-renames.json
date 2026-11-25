@@ -1,0 +1,1601 @@
+{
+  "all_prior_nonparent_checks_retained": true,
+  "ancestral_app_types": 71,
+  "ancestral_class_flags_equal": true,
+  "app": {
+    "bytes": 34552153,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/artifacts/control-uiqa-signed.apk",
+    "sha256": "3cb65a6924f157a7dd09143d97bb2d705aaa21df77b7693bb1f62aaee640fd78"
+  },
+  "build_actions": false,
+  "device_actions": false,
+  "direct_boundary_parent_spelling_changes": 8,
+  "exact_ordered_original_parent_vectors_equal": true,
+  "external_type_count": 56,
+  "inputs": [
+    {
+      "bytes": 18449,
+      "path": "/mnt/downloads/dev/ai/control/.tmp/observer06-outline-host-review-20261125-01/review-01/qa_shared_abi.py",
+      "sha256": "e9570ca724a373df5f9e543cbbe51b2db7e82a90ca5968ecc208fba4d1318203"
+    },
+    {
+      "bytes": 21437,
+      "path": "/mnt/downloads/dev/ai/control/.tmp/observer06-outline-host-review-20261125-01/review-01/review.py",
+      "sha256": "5cac4d25d3a7af2b6d075852f3e9b4d161fe4c2f1a26eac444a0d63ee2ef4411"
+    },
+    {
+      "bytes": 19227,
+      "path": "/mnt/downloads/dev/ai/control/.tmp/observer06-outline-host-review-20261125-01/review-01/typed/typed_review.py",
+      "sha256": "ef8f1622ec1bdd4d8872152dc2c84283e840ef5507f61b6149c78e9065c97fd5"
+    },
+    {
+      "bytes": 12873,
+      "path": "/mnt/downloads/dev/ai/control/.tmp/observer06-outline-host-review-20261125-01/review-01/typed/omission_structure.py",
+      "sha256": "e01acfde2e553e699d1eb3bc69c29e0fc8d31769e2053762ca5dd8321a129d89"
+    },
+    {
+      "bytes": 12474,
+      "path": "/mnt/downloads/dev/ai/control/.tmp/observer06-outline-host-review-20261125-01/review-01/review-spacing.py",
+      "sha256": "da6879bc9c8c4c4cb9e16926e32379334b3d2da80be1cf282c1c4ebb67777d9d"
+    },
+    {
+      "bytes": 34552153,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/artifacts/control-uiqa-signed.apk",
+      "sha256": "3cb65a6924f157a7dd09143d97bb2d705aaa21df77b7693bb1f62aaee640fd78"
+    },
+    {
+      "bytes": 836385,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-composite-observer-rd/.tmp/usb-composite-observer-20261124/artifacts/control-usb-observer-signed.apk",
+      "sha256": "06fcdc3421bffbac24b8e434a33c5d3f2c23f0bec83feb21c8e4d9c8d869c03c"
+    },
+    {
+      "bytes": 1500175,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/packet/mapping.txt.gz",
+      "sha256": "519d987500a6958199a59bbb935715c62a8fde86ba00e0ccd3246ac9c39bd864"
+    },
+    {
+      "bytes": 8581,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/packet/configuration.txt.gz",
+      "sha256": "ca66ad0e4f36d257d932dd943f3a075a82df34a375a58a011b0d34e7a670f4fa"
+    },
+    {
+      "bytes": 10103,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/packet/qa-app-proguard-rules.pro",
+      "sha256": "10e2abe6308fb4dc2cf7c2e9420e8cf44a06c779ed31620517313a68ea7515ee"
+    },
+    {
+      "bytes": 10103,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-composite-observer-rd/.tmp/usb-composite-observer-20261124/proof-packet/source/app/qa-app-proguard-rules.pro",
+      "sha256": "10e2abe6308fb4dc2cf7c2e9420e8cf44a06c779ed31620517313a68ea7515ee"
+    },
+    {
+      "bytes": 239842,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/packet/source-hashes.json",
+      "sha256": "4aef0319baed63db22a050e88fc02f98f45b7ebe70b9fae3618f2b193abda715"
+    },
+    {
+      "bytes": 123043,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/packet/resolved-model/final-shared-jar-proof.json",
+      "sha256": "e2784b786566a4ec4ea991d4cd2d1e4a41cb3bc71ac0655dba38f2499a6e47a9"
+    },
+    {
+      "bytes": 120423,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/usb-composite-observer-rd/.tmp/usb-composite-observer-20261124/proof-packet/retained-e4-final-shared-jar-proof.json",
+      "sha256": "2e31db0635a2e0536afbff76493ea6db8d73603eaca4282c8ccb25926bf8a91f"
+    },
+    {
+      "bytes": 672,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/app/build/intermediates/lint_report_lint_model/uiQa/generateUiQaLintReportModel/module.xml",
+      "sha256": "08782c207a1f56aafef991111d6e056c1232b3fa723b789356a9e25fb9db7779"
+    },
+    {
+      "bytes": 17188,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/app/build/intermediates/lint_report_lint_model/uiQa/generateUiQaLintReportModel/uiQa-artifact-dependencies.xml",
+      "sha256": "40442207618f326af7550239ef9b2fe696c623556e78551556ca3c4e2f971f9e"
+    },
+    {
+      "bytes": 31462,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/app/build/intermediates/lint_report_lint_model/uiQa/generateUiQaLintReportModel/uiQa-artifact-libraries.xml",
+      "sha256": "f8aacee00a492f48c04e030e7c5f7b09dccbe293547597e14f99eed1d34606bb"
+    },
+    {
+      "bytes": 1862,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/app/build/intermediates/lint_report_lint_model/uiQa/generateUiQaLintReportModel/uiQa.xml",
+      "sha256": "e974d84c1ba978a996e06c74ff5fad012cb7703bda69a54075f8a93b01379c9f"
+    },
+    {
+      "bytes": 4175,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/gradle-home/caches/9.8.2/transforms/07081a68a147c97674259ae0fd9bc408/transformed/tracing-1.2.0/jars/classes.jar",
+      "sha256": "ba2884d7e9f4e315fe99de295592280a8846a4c8bb4b7eefa5ed1aa52d6b468b"
+    },
+    {
+      "bytes": 62171,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/gradle-home/caches/modules-2/files-2.1/androidx.annotation/annotation-jvm/1.10.0/388cfaa79001d0f024d28f6a13d5a3dfc2f0e18f/annotation-jvm-1.10.0.jar",
+      "sha256": "ddd072ddbb553178e205517ce777b2f05aa9e412982d9ecb4eedc74f1212f697"
+    },
+    {
+      "bytes": 25987,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/gradle-home/caches/modules-2/files-2.1/androidx.concurrent/concurrent-futures/1.1.0/50b7fb98350d5f42a4e49704b03278542293ba48/concurrent-futures-1.1.0.jar",
+      "sha256": "0ce067c514a0d1049d1bebdf709e344ed3266fe9744275682937cdcb13334e9e"
+    },
+    {
+      "bytes": 60791,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/gradle-home/caches/modules-2/files-2.1/androidx.lifecycle/lifecycle-common-jvm/2.10.0/2b7a92c746f3339efc533a2da0024e596760f816/lifecycle-common-jvm-2.10.0.jar",
+      "sha256": "15943082d87bcd78830398fa377f2c8b12643de290d0906ed8e49a2d335ddb54"
+    },
+    {
+      "bytes": 3149,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/gradle-home/caches/modules-2/files-2.1/com.google.guava/listenablefuture/1.0/c949a840a6acbc5268d088e47b04177bf90b3cad/listenablefuture-1.0.jar",
+      "sha256": "e4ad7607e5c0477c6f890ef26a49cb8d1bb4dffb650bab4502afee64644e3069"
+    },
+    {
+      "bytes": 1853315,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/gradle-home/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.4.21/c343e135bd1e7dd94b7ed76b4159068d888d09db/kotlin-stdlib-2.4.21.jar",
+      "sha256": "bd8250210584cb659847dce9cda660f8e9906e5def7fbebcea93dc6dcb6a88a3"
+    },
+    {
+      "bytes": 1463587,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/gradle-home/caches/modules-2/files-2.1/org.jetbrains.kotlinx/kotlinx-coroutines-core-jvm/1.9.0/9beade4c1c1569e4f36cbd2c37e02e3e41502601/kotlinx-coroutines-core-jvm-1.9.0.jar",
+      "sha256": "ad89c2892235e670f222d819cb3d81188143cb19a05b59df9889ae4269f5c70a"
+    },
+    {
+      "bytes": 29371,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/gradle-home/caches/modules-2/files-2.1/org.jetbrains/annotations/23.0.0/8cc20c07506ec18e0834947b84a864bfc094484e/annotations-23.0.0.jar",
+      "sha256": "7b0f19724082cbfcbc66e5abea2b9bc92cf08a1ea11e191933ed43801eb3cd05"
+    },
+    {
+      "bytes": 938,
+      "path": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/replay-v1/typed/retained-reader.json",
+      "sha256": "f246b9290a7a350faab1e3ef4d4b8872d8de2153a9f86c51c15b8c33a7a54e6a"
+    },
+    {
+      "bytes": 4444,
+      "path": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/replay-v1/typed/TypedRetrace.java",
+      "sha256": "a3d9371961e97d214e8ef402face22041e9818a44e01eb6ec380ec59dbd895ef"
+    },
+    {
+      "bytes": 6800,
+      "path": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/replay-v1/typed/final-f1/controls/validation.json",
+      "sha256": "fd55006e23df8aef24a8d9120ce10212fdaf38d2228a179d111b2c0f8aaf6803"
+    },
+    {
+      "bytes": 1402,
+      "path": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/replay-v1/typed/classes/TypedRetrace$1.class",
+      "sha256": "29693a099ba06f05e957c4d3012491c511d5bc1e19c298069660e819644ea67e"
+    },
+    {
+      "bytes": 9085,
+      "path": "/mnt/downloads/dev/ai/control/.tmp/f1-fa370c-proof-heis/replay-v1/typed/classes/TypedRetrace.class",
+      "sha256": "a1bb18db2d2676aefbf86e6e76d26b457f080f53684c31837b60222cfba153a5"
+    },
+    {
+      "bytes": 17901541,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/plugin-final-rd/.tmp/gradle-home/caches/modules-2/files-2.1/com.android.tools.build/builder/9.5.0/a4c80a399819c3b217c52608a7d9efe96a1e937b/builder-9.5.0.jar",
+      "sha256": "9345243b3461be7aa4778d064689f279d7ec3133d79c98820e6516a4571a099b"
+    },
+    {
+      "bytes": 23456,
+      "path": "/home/a/.gradle/jdks/jetbrains_s_r_o_-21-amd64-linux.2/bin/java",
+      "sha256": "4f2f0066d49b352d05a39a87221a5292f741e9aff59627b5f25ca364570a7d2d"
+    },
+    {
+      "bytes": 4795,
+      "path": "/mnt/downloads/dev/ai/control/.tmp/observer06-outline-host-review-20261125-01/review-01/reconcile-flags.py",
+      "sha256": "919744fceb1597e51151909be6f7ebde6239544242751cc543d8b217dbfeb119"
+    },
+    {
+      "bytes": 67879,
+      "path": "/mnt/downloads/dev/ai/control/.tmp/observer06-outline-host-review-20261125-01/review-01/identity.json",
+      "sha256": "88e8e37ab0ec96b2fd9acca556075bfd9ea89481b642540b8ad698e4b995243a"
+    },
+    {
+      "bytes": 52639,
+      "path": "/mnt/downloads/dev/ai/control/.tmp/observer06-outline-host-review-20261125-01/review-01/compatibility.json",
+      "sha256": "731a9ba4eb34e57493e65d1dde63b87ae65c1c988d687e9a9a335a13f991fa5d"
+    },
+    {
+      "bytes": 7424,
+      "path": "/mnt/downloads/dev/ai/control/.tmp/observer06-outline-host-review-20261125-01/review-01/review-parent-renames.py",
+      "sha256": "f39887deaa45618ffb10f6396288b7886070f4490da40e16e78d9cb8652d64ae"
+    },
+    {
+      "bytes": 17582,
+      "path": "/mnt/downloads/dev/ai/control/.tmp/bd555487-two-app-proof-heis/canonical-06/original-symbol-review-bd555-06.json",
+      "sha256": "4972d15b8e03e04debdd672ac0ffe633dc89d893699ac9666c211925aaacd41f"
+    },
+    {
+      "bytes": 233775,
+      "path": "/mnt/downloads/dev/ai/control/.tmp/bd555487-two-app-proof-heis/replay-06/final-bd/review.json",
+      "sha256": "5f34db92bd3f3b157e43de9628f915e47317b54e6dfb16b62ca5cb7505ddbeb2"
+    },
+    {
+      "bytes": 1499462,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/final-lifecycle-qa-rd/.tmp/qa-build-final-lifecycle-20261125/packet/mapping.txt.gz",
+      "sha256": "9c875c3b8a404f8c9b9545c80c58641635303b983c04d8c8101dff434fbf6869"
+    },
+    {
+      "bytes": 34568537,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/final-lifecycle-qa-rd/.tmp/qa-build-final-lifecycle-20261125/artifacts/control-uiqa-signed.apk",
+      "sha256": "903efdfcfa1a6ef4c01ab0a161da31dfe3c228f211e714021a72945a17bfe51f"
+    },
+    {
+      "bytes": 2843,
+      "path": "/mnt/downloads/dev/ai/control/.tmp/observer06-outline-host-review-20261125-01/spacing-link.json",
+      "sha256": "ff28804aba5dfb03ee3ae9ca7aa3061bd46563868db09bd6fb575ae060ac426c"
+    },
+    {
+      "bytes": 43044472,
+      "path": "/home/a/.android/sdk/platforms/android-37.0/android.jar",
+      "sha256": "bf1b4387cc7ca94fc6ef684f040d9d16fbf16248e181819f020736ea2053f177"
+    },
+    {
+      "bytes": 15852,
+      "path": "/home/a/.android/sdk/platforms/android-37.0/optional/android.test.base.jar",
+      "sha256": "39cba5b2c198aadcbefc450fd0edd3e913162236669043dd634bc3eb196a7c4d"
+    },
+    {
+      "bytes": 25934,
+      "path": "/home/a/.android/sdk/platforms/android-37.0/optional/android.test.runner.jar",
+      "sha256": "9d37c9386454ac3e530a8a8ddce897524b573ff6f19cf30d68fb586984e367d5"
+    }
+  ],
+  "inputs_unchanged": true,
+  "limits": [
+    "Static target symbol/declaration compatibility only; no Android execution.",
+    "Five SDK-hidden delegation methods remain unverified in spacing-link.json.",
+    "Invocation-opcode/access-context, reflection, resource semantics, method bodies and timing are not proven.",
+    "Prior baseline proof is retained history; no fresh baseline pairing or campaign binder was run.",
+    "Only R8 class-name spelling differences are reconciled; no method-body or Android runtime proof."
+  ],
+  "observer": {
+    "bytes": 836385,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/usb-composite-observer-rd/.tmp/usb-composite-observer-20261124/artifacts/control-usb-observer-signed.apk",
+    "sha256": "06fcdc3421bffbac24b8e434a33c5d3f2c23f0bec83feb21c8e4d9c8d869c03c"
+  },
+  "original_shared_declarations_required": true,
+  "parents": [
+    {
+      "candidate_descriptor": "Landroidx/concurrent/futures/AbstractResolvableFuture;",
+      "candidate_parents": [
+        "Ljava/lang/Object;",
+        "Lcom/google/common/util/concurrent/ListenableFuture;"
+      ],
+      "class_flags": 1025,
+      "direct_boundary": true,
+      "original": "Landroidx/concurrent/futures/AbstractResolvableFuture;",
+      "prior_descriptor": "Landroidx/concurrent/futures/AbstractResolvableFuture;",
+      "prior_parents": [
+        "Ljava/lang/Object;",
+        "Lcom/google/common/util/concurrent/ListenableFuture;"
+      ],
+      "proven_original_parents": [
+        "Ljava/lang/Object;",
+        "Lcom/google/common/util/concurrent/ListenableFuture;"
+      ],
+      "spelling_changed": false
+    },
+    {
+      "candidate_descriptor": "Landroidx/concurrent/futures/CallbackToFutureAdapter$Completer;",
+      "candidate_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "class_flags": 17,
+      "direct_boundary": true,
+      "original": "Landroidx/concurrent/futures/CallbackToFutureAdapter$Completer;",
+      "prior_descriptor": "Landroidx/concurrent/futures/CallbackToFutureAdapter$Completer;",
+      "prior_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "proven_original_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "spelling_changed": false
+    },
+    {
+      "candidate_descriptor": "Landroidx/concurrent/futures/CallbackToFutureAdapter$Resolver;",
+      "candidate_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "class_flags": 1537,
+      "direct_boundary": true,
+      "original": "Landroidx/concurrent/futures/CallbackToFutureAdapter$Resolver;",
+      "prior_descriptor": "Landroidx/concurrent/futures/CallbackToFutureAdapter$Resolver;",
+      "prior_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "proven_original_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "spelling_changed": false
+    },
+    {
+      "candidate_descriptor": "Landroidx/concurrent/futures/CallbackToFutureAdapter;",
+      "candidate_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "class_flags": 17,
+      "direct_boundary": true,
+      "original": "Landroidx/concurrent/futures/CallbackToFutureAdapter;",
+      "prior_descriptor": "Landroidx/concurrent/futures/CallbackToFutureAdapter;",
+      "prior_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "proven_original_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "spelling_changed": false
+    },
+    {
+      "candidate_descriptor": "Landroidx/concurrent/futures/DirectExecutor;",
+      "candidate_parents": [
+        "Ljava/lang/Enum;",
+        "Ljava/util/concurrent/Executor;"
+      ],
+      "class_flags": 16401,
+      "direct_boundary": true,
+      "original": "Landroidx/concurrent/futures/DirectExecutor;",
+      "prior_descriptor": "Landroidx/concurrent/futures/DirectExecutor;",
+      "prior_parents": [
+        "Ljava/lang/Enum;",
+        "Ljava/util/concurrent/Executor;"
+      ],
+      "proven_original_parents": [
+        "Ljava/lang/Enum;",
+        "Ljava/util/concurrent/Executor;"
+      ],
+      "spelling_changed": false
+    },
+    {
+      "candidate_descriptor": "Landroidx/concurrent/futures/ResolvableFuture;",
+      "candidate_parents": [
+        "Landroidx/concurrent/futures/AbstractResolvableFuture;"
+      ],
+      "class_flags": 17,
+      "direct_boundary": true,
+      "original": "Landroidx/concurrent/futures/ResolvableFuture;",
+      "prior_descriptor": "Landroidx/concurrent/futures/ResolvableFuture;",
+      "prior_parents": [
+        "Landroidx/concurrent/futures/AbstractResolvableFuture;"
+      ],
+      "proven_original_parents": [
+        "Landroidx/concurrent/futures/AbstractResolvableFuture;"
+      ],
+      "spelling_changed": false
+    },
+    {
+      "candidate_descriptor": "Landroidx/lifecycle/Lifecycle$State;",
+      "candidate_parents": [
+        "Ljava/lang/Enum;"
+      ],
+      "class_flags": 16401,
+      "direct_boundary": true,
+      "original": "Landroidx/lifecycle/Lifecycle$State;",
+      "prior_descriptor": "Landroidx/lifecycle/Lifecycle$State;",
+      "prior_parents": [
+        "Ljava/lang/Enum;"
+      ],
+      "proven_original_parents": [
+        "Ljava/lang/Enum;"
+      ],
+      "spelling_changed": false
+    },
+    {
+      "candidate_descriptor": "Landroidx/tracing/Trace;",
+      "candidate_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "class_flags": 17,
+      "direct_boundary": true,
+      "original": "Landroidx/tracing/Trace;",
+      "prior_descriptor": "Landroidx/tracing/Trace;",
+      "prior_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "proven_original_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "spelling_changed": false
+    },
+    {
+      "candidate_descriptor": "Lcom/google/common/util/concurrent/ListenableFuture;",
+      "candidate_parents": [
+        "Ljava/lang/Object;",
+        "Ljava/util/concurrent/Future;"
+      ],
+      "class_flags": 1537,
+      "direct_boundary": true,
+      "original": "Lcom/google/common/util/concurrent/ListenableFuture;",
+      "prior_descriptor": "Lcom/google/common/util/concurrent/ListenableFuture;",
+      "prior_parents": [
+        "Ljava/lang/Object;",
+        "Ljava/util/concurrent/Future;"
+      ],
+      "proven_original_parents": [
+        "Ljava/lang/Object;",
+        "Ljava/util/concurrent/Future;"
+      ],
+      "spelling_changed": false
+    },
+    {
+      "candidate_descriptor": "Lkotlin/Deprecated;",
+      "candidate_parents": [
+        "Ljava/lang/Object;",
+        "Ljava/lang/annotation/Annotation;"
+      ],
+      "class_flags": 9729,
+      "direct_boundary": true,
+      "original": "Lkotlin/Deprecated;",
+      "prior_descriptor": "Lkotlin/Deprecated;",
+      "prior_parents": [
+        "Ljava/lang/Object;",
+        "Ljava/lang/annotation/Annotation;"
+      ],
+      "proven_original_parents": [
+        "Ljava/lang/Object;",
+        "Ljava/lang/annotation/Annotation;"
+      ],
+      "spelling_changed": false
+    },
+    {
+      "candidate_descriptor": "Lkp;",
+      "candidate_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "class_flags": 1537,
+      "direct_boundary": false,
+      "original": "Lkotlin/Function;",
+      "prior_descriptor": "Llp;",
+      "prior_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "proven_original_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "spelling_changed": false
+    },
+    {
+      "candidate_descriptor": "Lkotlin/Lazy;",
+      "candidate_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "class_flags": 1537,
+      "direct_boundary": true,
+      "original": "Lkotlin/Lazy;",
+      "prior_descriptor": "Lkotlin/Lazy;",
+      "prior_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "proven_original_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "spelling_changed": false
+    },
+    {
+      "candidate_descriptor": "Lkotlin/LazyKt;",
+      "candidate_parents": [
+        "Lkotlin/LazyKt__LazyJVMKt;"
+      ],
+      "class_flags": 17,
+      "direct_boundary": true,
+      "original": "Lkotlin/LazyKt;",
+      "prior_descriptor": "Lkotlin/LazyKt;",
+      "prior_parents": [
+        "Lkotlin/LazyKt__LazyJVMKt;"
+      ],
+      "proven_original_parents": [
+        "Lkotlin/LazyKt__LazyJVMKt;"
+      ],
+      "spelling_changed": false
+    },
+    {
+      "candidate_descriptor": "Lkotlin/LazyKt__LazyJVMKt;",
+      "candidate_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "class_flags": 0,
+      "direct_boundary": true,
+      "original": "Lkotlin/LazyKt__LazyJVMKt;",
+      "prior_descriptor": "Lkotlin/LazyKt__LazyJVMKt;",
+      "prior_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "proven_original_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "spelling_changed": false
+    },
+    {
+      "candidate_descriptor": "Lkotlin/Metadata;",
+      "candidate_parents": [
+        "Ljava/lang/Object;",
+        "Ljava/lang/annotation/Annotation;"
+      ],
+      "class_flags": 9729,
+      "direct_boundary": true,
+      "original": "Lkotlin/Metadata;",
+      "prior_descriptor": "Lkotlin/Metadata;",
+      "prior_parents": [
+        "Ljava/lang/Object;",
+        "Ljava/lang/annotation/Annotation;"
+      ],
+      "proven_original_parents": [
+        "Ljava/lang/Object;",
+        "Ljava/lang/annotation/Annotation;"
+      ],
+      "spelling_changed": false
+    },
+    {
+      "candidate_descriptor": "Lkotlin/ReplaceWith;",
+      "candidate_parents": [
+        "Ljava/lang/Object;",
+        "Ljava/lang/annotation/Annotation;"
+      ],
+      "class_flags": 9729,
+      "direct_boundary": true,
+      "original": "Lkotlin/ReplaceWith;",
+      "prior_descriptor": "Lkotlin/ReplaceWith;",
+      "prior_parents": [
+        "Ljava/lang/Object;",
+        "Ljava/lang/annotation/Annotation;"
+      ],
+      "proven_original_parents": [
+        "Ljava/lang/Object;",
+        "Ljava/lang/annotation/Annotation;"
+      ],
+      "spelling_changed": false
+    },
+    {
+      "candidate_descriptor": "Lkotlin/Result$Companion;",
+      "candidate_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "class_flags": 17,
+      "direct_boundary": true,
+      "original": "Lkotlin/Result$Companion;",
+      "prior_descriptor": "Lkotlin/Result$Companion;",
+      "prior_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "proven_original_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "spelling_changed": false
+    },
+    {
+      "candidate_descriptor": "Lkotlin/Result;",
+      "candidate_parents": [
+        "Ljava/lang/Object;",
+        "Ljava/io/Serializable;"
+      ],
+      "class_flags": 17,
+      "direct_boundary": true,
+      "original": "Lkotlin/Result;",
+      "prior_descriptor": "Lkotlin/Result;",
+      "prior_parents": [
+        "Ljava/lang/Object;",
+        "Ljava/io/Serializable;"
+      ],
+      "proven_original_parents": [
+        "Ljava/lang/Object;",
+        "Ljava/io/Serializable;"
+      ],
+      "spelling_changed": false
+    },
+    {
+      "candidate_descriptor": "Lkotlin/ResultKt;",
+      "candidate_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "class_flags": 17,
+      "direct_boundary": true,
+      "original": "Lkotlin/ResultKt;",
+      "prior_descriptor": "Lkotlin/ResultKt;",
+      "prior_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "proven_original_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "spelling_changed": false
+    },
+    {
+      "candidate_descriptor": "Lkotlin/Unit;",
+      "candidate_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "class_flags": 17,
+      "direct_boundary": true,
+      "original": "Lkotlin/Unit;",
+      "prior_descriptor": "Lkotlin/Unit;",
+      "prior_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "proven_original_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "spelling_changed": false
+    },
+    {
+      "candidate_descriptor": "Lj0;",
+      "candidate_parents": [
+        "Ljava/lang/Object;",
+        "Lyg;"
+      ],
+      "class_flags": 1025,
+      "direct_boundary": false,
+      "original": "Lkotlin/coroutines/AbstractCoroutineContextElement;",
+      "prior_descriptor": "Lj0;",
+      "prior_parents": [
+        "Ljava/lang/Object;",
+        "Lzg;"
+      ],
+      "proven_original_parents": [
+        "Ljava/lang/Object;",
+        "Lkotlin/coroutines/CoroutineContext$Element;"
+      ],
+      "spelling_changed": true
+    },
+    {
+      "candidate_descriptor": "Lkotlin/coroutines/Continuation;",
+      "candidate_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "class_flags": 1537,
+      "direct_boundary": true,
+      "original": "Lkotlin/coroutines/Continuation;",
+      "prior_descriptor": "Lkotlin/coroutines/Continuation;",
+      "prior_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "proven_original_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "spelling_changed": false
+    },
+    {
+      "candidate_descriptor": "Lkotlin/coroutines/ContinuationKt;",
+      "candidate_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "class_flags": 17,
+      "direct_boundary": true,
+      "original": "Lkotlin/coroutines/ContinuationKt;",
+      "prior_descriptor": "Lkotlin/coroutines/ContinuationKt;",
+      "prior_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "proven_original_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "spelling_changed": false
+    },
+    {
+      "candidate_descriptor": "Lyg;",
+      "candidate_parents": [
+        "Ljava/lang/Object;",
+        "Lkotlin/coroutines/CoroutineContext;"
+      ],
+      "class_flags": 1537,
+      "direct_boundary": false,
+      "original": "Lkotlin/coroutines/CoroutineContext$Element;",
+      "prior_descriptor": "Lzg;",
+      "prior_parents": [
+        "Ljava/lang/Object;",
+        "Lkotlin/coroutines/CoroutineContext;"
+      ],
+      "proven_original_parents": [
+        "Ljava/lang/Object;",
+        "Lkotlin/coroutines/CoroutineContext;"
+      ],
+      "spelling_changed": false
+    },
+    {
+      "candidate_descriptor": "Lkotlin/coroutines/CoroutineContext;",
+      "candidate_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "class_flags": 1537,
+      "direct_boundary": true,
+      "original": "Lkotlin/coroutines/CoroutineContext;",
+      "prior_descriptor": "Lkotlin/coroutines/CoroutineContext;",
+      "prior_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "proven_original_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "spelling_changed": false
+    },
+    {
+      "candidate_descriptor": "Lkotlin/coroutines/EmptyCoroutineContext;",
+      "candidate_parents": [
+        "Ljava/lang/Object;",
+        "Lkotlin/coroutines/CoroutineContext;",
+        "Ljava/io/Serializable;"
+      ],
+      "class_flags": 17,
+      "direct_boundary": true,
+      "original": "Lkotlin/coroutines/EmptyCoroutineContext;",
+      "prior_descriptor": "Lkotlin/coroutines/EmptyCoroutineContext;",
+      "prior_parents": [
+        "Ljava/lang/Object;",
+        "Lkotlin/coroutines/CoroutineContext;",
+        "Ljava/io/Serializable;"
+      ],
+      "proven_original_parents": [
+        "Ljava/lang/Object;",
+        "Lkotlin/coroutines/CoroutineContext;",
+        "Ljava/io/Serializable;"
+      ],
+      "spelling_changed": false
+    },
+    {
+      "candidate_descriptor": "Lkotlin/coroutines/intrinsics/IntrinsicsKt;",
+      "candidate_parents": [
+        "Lkotlin/coroutines/intrinsics/IntrinsicsKt__IntrinsicsKt;"
+      ],
+      "class_flags": 17,
+      "direct_boundary": true,
+      "original": "Lkotlin/coroutines/intrinsics/IntrinsicsKt;",
+      "prior_descriptor": "Lkotlin/coroutines/intrinsics/IntrinsicsKt;",
+      "prior_parents": [
+        "Lkotlin/coroutines/intrinsics/IntrinsicsKt__IntrinsicsKt;"
+      ],
+      "proven_original_parents": [
+        "Lkotlin/coroutines/intrinsics/IntrinsicsKt__IntrinsicsKt;"
+      ],
+      "spelling_changed": false
+    },
+    {
+      "candidate_descriptor": "Lkotlin/coroutines/intrinsics/IntrinsicsKt__IntrinsicsJvmKt;",
+      "candidate_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "class_flags": 0,
+      "direct_boundary": true,
+      "original": "Lkotlin/coroutines/intrinsics/IntrinsicsKt__IntrinsicsJvmKt;",
+      "prior_descriptor": "Lkotlin/coroutines/intrinsics/IntrinsicsKt__IntrinsicsJvmKt;",
+      "prior_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "proven_original_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "spelling_changed": false
+    },
+    {
+      "candidate_descriptor": "Lkotlin/coroutines/intrinsics/IntrinsicsKt__IntrinsicsKt;",
+      "candidate_parents": [
+        "Lkotlin/coroutines/intrinsics/IntrinsicsKt__IntrinsicsJvmKt;"
+      ],
+      "class_flags": 0,
+      "direct_boundary": true,
+      "original": "Lkotlin/coroutines/intrinsics/IntrinsicsKt__IntrinsicsKt;",
+      "prior_descriptor": "Lkotlin/coroutines/intrinsics/IntrinsicsKt__IntrinsicsKt;",
+      "prior_parents": [
+        "Lkotlin/coroutines/intrinsics/IntrinsicsKt__IntrinsicsJvmKt;"
+      ],
+      "proven_original_parents": [
+        "Lkotlin/coroutines/intrinsics/IntrinsicsKt__IntrinsicsJvmKt;"
+      ],
+      "spelling_changed": false
+    },
+    {
+      "candidate_descriptor": "Lv6;",
+      "candidate_parents": [
+        "Ljava/lang/Object;",
+        "Lkotlin/coroutines/Continuation;",
+        "Lhh;",
+        "Ljava/io/Serializable;"
+      ],
+      "class_flags": 1025,
+      "direct_boundary": false,
+      "original": "Lkotlin/coroutines/jvm/internal/BaseContinuationImpl;",
+      "prior_descriptor": "Lv6;",
+      "prior_parents": [
+        "Ljava/lang/Object;",
+        "Lkotlin/coroutines/Continuation;",
+        "Lih;",
+        "Ljava/io/Serializable;"
+      ],
+      "proven_original_parents": [
+        "Ljava/lang/Object;",
+        "Lkotlin/coroutines/Continuation;",
+        "Lkotlin/coroutines/jvm/internal/CoroutineStackFrame;",
+        "Ljava/io/Serializable;"
+      ],
+      "spelling_changed": true
+    },
+    {
+      "candidate_descriptor": "Lkotlin/coroutines/jvm/internal/ContinuationImpl;",
+      "candidate_parents": [
+        "Lv6;"
+      ],
+      "class_flags": 1025,
+      "direct_boundary": true,
+      "original": "Lkotlin/coroutines/jvm/internal/ContinuationImpl;",
+      "prior_descriptor": "Lkotlin/coroutines/jvm/internal/ContinuationImpl;",
+      "prior_parents": [
+        "Lv6;"
+      ],
+      "proven_original_parents": [
+        "Lkotlin/coroutines/jvm/internal/BaseContinuationImpl;"
+      ],
+      "spelling_changed": false
+    },
+    {
+      "candidate_descriptor": "Lhh;",
+      "candidate_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "class_flags": 1537,
+      "direct_boundary": false,
+      "original": "Lkotlin/coroutines/jvm/internal/CoroutineStackFrame;",
+      "prior_descriptor": "Lih;",
+      "prior_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "proven_original_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "spelling_changed": false
+    },
+    {
+      "candidate_descriptor": "Lkotlin/coroutines/jvm/internal/DebugMetadata;",
+      "candidate_parents": [
+        "Ljava/lang/Object;",
+        "Ljava/lang/annotation/Annotation;"
+      ],
+      "class_flags": 9729,
+      "direct_boundary": true,
+      "original": "Lkotlin/coroutines/jvm/internal/DebugMetadata;",
+      "prior_descriptor": "Lkotlin/coroutines/jvm/internal/DebugMetadata;",
+      "prior_parents": [
+        "Ljava/lang/Object;",
+        "Ljava/lang/annotation/Annotation;"
+      ],
+      "proven_original_parents": [
+        "Ljava/lang/Object;",
+        "Ljava/lang/annotation/Annotation;"
+      ],
+      "spelling_changed": false
+    },
+    {
+      "candidate_descriptor": "Lkotlin/coroutines/jvm/internal/DebugProbesKt;",
+      "candidate_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "class_flags": 17,
+      "direct_boundary": true,
+      "original": "Lkotlin/coroutines/jvm/internal/DebugProbesKt;",
+      "prior_descriptor": "Lkotlin/coroutines/jvm/internal/DebugProbesKt;",
+      "prior_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "proven_original_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "spelling_changed": false
+    },
+    {
+      "candidate_descriptor": "Lkotlin/coroutines/jvm/internal/SuspendFunction;",
+      "candidate_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "class_flags": 1537,
+      "direct_boundary": true,
+      "original": "Lkotlin/coroutines/jvm/internal/SuspendFunction;",
+      "prior_descriptor": "Lkotlin/coroutines/jvm/internal/SuspendFunction;",
+      "prior_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "proven_original_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "spelling_changed": false
+    },
+    {
+      "candidate_descriptor": "Lkotlin/coroutines/jvm/internal/SuspendLambda;",
+      "candidate_parents": [
+        "Lkotlin/coroutines/jvm/internal/ContinuationImpl;",
+        "Lkotlin/jvm/internal/FunctionBase;",
+        "Lkotlin/coroutines/jvm/internal/SuspendFunction;"
+      ],
+      "class_flags": 1025,
+      "direct_boundary": true,
+      "original": "Lkotlin/coroutines/jvm/internal/SuspendLambda;",
+      "prior_descriptor": "Lkotlin/coroutines/jvm/internal/SuspendLambda;",
+      "prior_parents": [
+        "Lkotlin/coroutines/jvm/internal/ContinuationImpl;",
+        "Lkotlin/jvm/internal/FunctionBase;",
+        "Lkotlin/coroutines/jvm/internal/SuspendFunction;"
+      ],
+      "proven_original_parents": [
+        "Lkotlin/coroutines/jvm/internal/ContinuationImpl;",
+        "Lkotlin/jvm/internal/FunctionBase;",
+        "Lkotlin/coroutines/jvm/internal/SuspendFunction;"
+      ],
+      "spelling_changed": false
+    },
+    {
+      "candidate_descriptor": "Lkotlin/io/CloseableKt;",
+      "candidate_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "class_flags": 17,
+      "direct_boundary": true,
+      "original": "Lkotlin/io/CloseableKt;",
+      "prior_descriptor": "Lkotlin/io/CloseableKt;",
+      "prior_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "proven_original_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "spelling_changed": false
+    },
+    {
+      "candidate_descriptor": "Lkotlin/jvm/JvmStatic;",
+      "candidate_parents": [
+        "Ljava/lang/Object;",
+        "Ljava/lang/annotation/Annotation;"
+      ],
+      "class_flags": 9729,
+      "direct_boundary": true,
+      "original": "Lkotlin/jvm/JvmStatic;",
+      "prior_descriptor": "Lkotlin/jvm/JvmStatic;",
+      "prior_parents": [
+        "Ljava/lang/Object;",
+        "Ljava/lang/annotation/Annotation;"
+      ],
+      "proven_original_parents": [
+        "Ljava/lang/Object;",
+        "Ljava/lang/annotation/Annotation;"
+      ],
+      "spelling_changed": false
+    },
+    {
+      "candidate_descriptor": "Lkotlin/jvm/functions/Function0;",
+      "candidate_parents": [
+        "Ljava/lang/Object;",
+        "Lkp;"
+      ],
+      "class_flags": 1537,
+      "direct_boundary": true,
+      "original": "Lkotlin/jvm/functions/Function0;",
+      "prior_descriptor": "Lkotlin/jvm/functions/Function0;",
+      "prior_parents": [
+        "Ljava/lang/Object;",
+        "Llp;"
+      ],
+      "proven_original_parents": [
+        "Ljava/lang/Object;",
+        "Lkotlin/Function;"
+      ],
+      "spelling_changed": true
+    },
+    {
+      "candidate_descriptor": "Lkotlin/jvm/functions/Function1;",
+      "candidate_parents": [
+        "Ljava/lang/Object;",
+        "Lkp;"
+      ],
+      "class_flags": 1537,
+      "direct_boundary": true,
+      "original": "Lkotlin/jvm/functions/Function1;",
+      "prior_descriptor": "Lkotlin/jvm/functions/Function1;",
+      "prior_parents": [
+        "Ljava/lang/Object;",
+        "Llp;"
+      ],
+      "proven_original_parents": [
+        "Ljava/lang/Object;",
+        "Lkotlin/Function;"
+      ],
+      "spelling_changed": true
+    },
+    {
+      "candidate_descriptor": "Lkotlin/jvm/functions/Function2;",
+      "candidate_parents": [
+        "Ljava/lang/Object;",
+        "Lkp;"
+      ],
+      "class_flags": 1537,
+      "direct_boundary": true,
+      "original": "Lkotlin/jvm/functions/Function2;",
+      "prior_descriptor": "Lkotlin/jvm/functions/Function2;",
+      "prior_parents": [
+        "Ljava/lang/Object;",
+        "Llp;"
+      ],
+      "proven_original_parents": [
+        "Ljava/lang/Object;",
+        "Lkotlin/Function;"
+      ],
+      "spelling_changed": true
+    },
+    {
+      "candidate_descriptor": "Lkotlin/jvm/internal/CallableReference;",
+      "candidate_parents": [
+        "Ljava/lang/Object;",
+        "Lot;",
+        "Ljava/io/Serializable;"
+      ],
+      "class_flags": 1025,
+      "direct_boundary": true,
+      "original": "Lkotlin/jvm/internal/CallableReference;",
+      "prior_descriptor": "Lkotlin/jvm/internal/CallableReference;",
+      "prior_parents": [
+        "Ljava/lang/Object;",
+        "Lpt;",
+        "Ljava/io/Serializable;"
+      ],
+      "proven_original_parents": [
+        "Ljava/lang/Object;",
+        "Lkotlin/reflect/KCallable;",
+        "Ljava/io/Serializable;"
+      ],
+      "spelling_changed": true
+    },
+    {
+      "candidate_descriptor": "Lkotlin/jvm/internal/FunctionBase;",
+      "candidate_parents": [
+        "Ljava/lang/Object;",
+        "Lkp;"
+      ],
+      "class_flags": 1537,
+      "direct_boundary": false,
+      "original": "Lkotlin/jvm/internal/FunctionBase;",
+      "prior_descriptor": "Lkotlin/jvm/internal/FunctionBase;",
+      "prior_parents": [
+        "Ljava/lang/Object;",
+        "Llp;"
+      ],
+      "proven_original_parents": [
+        "Ljava/lang/Object;",
+        "Lkotlin/Function;"
+      ],
+      "spelling_changed": true
+    },
+    {
+      "candidate_descriptor": "Lkotlin/jvm/internal/FunctionReferenceImpl;",
+      "candidate_parents": [
+        "Lkotlin/jvm/internal/CallableReference;",
+        "Lkotlin/jvm/internal/FunctionBase;",
+        "Lot;",
+        "Lkp;"
+      ],
+      "class_flags": 1,
+      "direct_boundary": true,
+      "original": "Lkotlin/jvm/internal/FunctionReferenceImpl;",
+      "prior_descriptor": "Lkotlin/jvm/internal/FunctionReferenceImpl;",
+      "prior_parents": [
+        "Lkotlin/jvm/internal/CallableReference;",
+        "Lkotlin/jvm/internal/FunctionBase;",
+        "Lpt;",
+        "Llp;"
+      ],
+      "proven_original_parents": [
+        "Lkotlin/jvm/internal/CallableReference;",
+        "Lkotlin/jvm/internal/FunctionBase;",
+        "Lkotlin/reflect/KCallable;",
+        "Lkotlin/Function;"
+      ],
+      "spelling_changed": true
+    },
+    {
+      "candidate_descriptor": "Lkotlin/jvm/internal/Intrinsics;",
+      "candidate_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "class_flags": 1,
+      "direct_boundary": true,
+      "original": "Lkotlin/jvm/internal/Intrinsics;",
+      "prior_descriptor": "Lkotlin/jvm/internal/Intrinsics;",
+      "prior_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "proven_original_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "spelling_changed": false
+    },
+    {
+      "candidate_descriptor": "Lkotlin/jvm/internal/Lambda;",
+      "candidate_parents": [
+        "Ljava/lang/Object;",
+        "Lkotlin/jvm/internal/FunctionBase;",
+        "Ljava/io/Serializable;"
+      ],
+      "class_flags": 1025,
+      "direct_boundary": true,
+      "original": "Lkotlin/jvm/internal/Lambda;",
+      "prior_descriptor": "Lkotlin/jvm/internal/Lambda;",
+      "prior_parents": [
+        "Ljava/lang/Object;",
+        "Lkotlin/jvm/internal/FunctionBase;",
+        "Ljava/io/Serializable;"
+      ],
+      "proven_original_parents": [
+        "Ljava/lang/Object;",
+        "Lkotlin/jvm/internal/FunctionBase;",
+        "Ljava/io/Serializable;"
+      ],
+      "spelling_changed": false
+    },
+    {
+      "candidate_descriptor": "Lkotlin/jvm/internal/Ref$ObjectRef;",
+      "candidate_parents": [
+        "Ljava/lang/Object;",
+        "Ljava/io/Serializable;"
+      ],
+      "class_flags": 17,
+      "direct_boundary": true,
+      "original": "Lkotlin/jvm/internal/Ref$ObjectRef;",
+      "prior_descriptor": "Lkotlin/jvm/internal/Ref$ObjectRef;",
+      "prior_parents": [
+        "Ljava/lang/Object;",
+        "Ljava/io/Serializable;"
+      ],
+      "proven_original_parents": [
+        "Ljava/lang/Object;",
+        "Ljava/io/Serializable;"
+      ],
+      "spelling_changed": false
+    },
+    {
+      "candidate_descriptor": "Lkotlin/jvm/internal/StringCompanionObject;",
+      "candidate_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "class_flags": 17,
+      "direct_boundary": true,
+      "original": "Lkotlin/jvm/internal/StringCompanionObject;",
+      "prior_descriptor": "Lkotlin/jvm/internal/StringCompanionObject;",
+      "prior_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "proven_original_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "spelling_changed": false
+    },
+    {
+      "candidate_descriptor": "Lkotlin/reflect/KAnnotatedElement;",
+      "candidate_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "class_flags": 1537,
+      "direct_boundary": false,
+      "original": "Lkotlin/reflect/KAnnotatedElement;",
+      "prior_descriptor": "Lkotlin/reflect/KAnnotatedElement;",
+      "prior_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "proven_original_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "spelling_changed": false
+    },
+    {
+      "candidate_descriptor": "Lot;",
+      "candidate_parents": [
+        "Ljava/lang/Object;",
+        "Lkotlin/reflect/KAnnotatedElement;"
+      ],
+      "class_flags": 1537,
+      "direct_boundary": false,
+      "original": "Lkotlin/reflect/KCallable;",
+      "prior_descriptor": "Lpt;",
+      "prior_parents": [
+        "Ljava/lang/Object;",
+        "Lkotlin/reflect/KAnnotatedElement;"
+      ],
+      "proven_original_parents": [
+        "Ljava/lang/Object;",
+        "Lkotlin/reflect/KAnnotatedElement;"
+      ],
+      "spelling_changed": false
+    },
+    {
+      "candidate_descriptor": "Lkotlin/time/Duration$Companion;",
+      "candidate_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "class_flags": 17,
+      "direct_boundary": true,
+      "original": "Lkotlin/time/Duration$Companion;",
+      "prior_descriptor": "Lkotlin/time/Duration$Companion;",
+      "prior_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "proven_original_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "spelling_changed": false
+    },
+    {
+      "candidate_descriptor": "Lkotlin/time/Duration;",
+      "candidate_parents": [
+        "Ljava/lang/Object;",
+        "Ljava/lang/Comparable;"
+      ],
+      "class_flags": 17,
+      "direct_boundary": true,
+      "original": "Lkotlin/time/Duration;",
+      "prior_descriptor": "Lkotlin/time/Duration;",
+      "prior_parents": [
+        "Ljava/lang/Object;",
+        "Ljava/lang/Comparable;"
+      ],
+      "proven_original_parents": [
+        "Ljava/lang/Object;",
+        "Ljava/lang/Comparable;"
+      ],
+      "spelling_changed": false
+    },
+    {
+      "candidate_descriptor": "Lkotlin/time/DurationKt;",
+      "candidate_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "class_flags": 17,
+      "direct_boundary": true,
+      "original": "Lkotlin/time/DurationKt;",
+      "prior_descriptor": "Lkotlin/time/DurationKt;",
+      "prior_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "proven_original_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "spelling_changed": false
+    },
+    {
+      "candidate_descriptor": "Lkotlin/time/DurationUnit;",
+      "candidate_parents": [
+        "Ljava/lang/Enum;"
+      ],
+      "class_flags": 16401,
+      "direct_boundary": true,
+      "original": "Lkotlin/time/DurationUnit;",
+      "prior_descriptor": "Lkotlin/time/DurationUnit;",
+      "prior_parents": [
+        "Ljava/lang/Enum;"
+      ],
+      "proven_original_parents": [
+        "Ljava/lang/Enum;"
+      ],
+      "spelling_changed": false
+    },
+    {
+      "candidate_descriptor": "Lkotlinx/coroutines/BuildersKt;",
+      "candidate_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "class_flags": 17,
+      "direct_boundary": true,
+      "original": "Lkotlinx/coroutines/BuildersKt;",
+      "prior_descriptor": "Lkotlinx/coroutines/BuildersKt;",
+      "prior_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "proven_original_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "spelling_changed": false
+    },
+    {
+      "candidate_descriptor": "Lkotlinx/coroutines/CancellableContinuation$DefaultImpls;",
+      "candidate_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "class_flags": 17,
+      "direct_boundary": true,
+      "original": "Lkotlinx/coroutines/CancellableContinuation$DefaultImpls;",
+      "prior_descriptor": "Lkotlinx/coroutines/CancellableContinuation$DefaultImpls;",
+      "prior_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "proven_original_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "spelling_changed": false
+    },
+    {
+      "candidate_descriptor": "Lkotlinx/coroutines/CancellableContinuation;",
+      "candidate_parents": [
+        "Ljava/lang/Object;",
+        "Lkotlin/coroutines/Continuation;"
+      ],
+      "class_flags": 1537,
+      "direct_boundary": true,
+      "original": "Lkotlinx/coroutines/CancellableContinuation;",
+      "prior_descriptor": "Lkotlinx/coroutines/CancellableContinuation;",
+      "prior_parents": [
+        "Ljava/lang/Object;",
+        "Lkotlin/coroutines/Continuation;"
+      ],
+      "proven_original_parents": [
+        "Ljava/lang/Object;",
+        "Lkotlin/coroutines/Continuation;"
+      ],
+      "spelling_changed": false
+    },
+    {
+      "candidate_descriptor": "Lkotlinx/coroutines/CancellableContinuationImpl;",
+      "candidate_parents": [
+        "Luk;",
+        "Lkotlinx/coroutines/CancellableContinuation;",
+        "Lhh;",
+        "Lq21;"
+      ],
+      "class_flags": 1,
+      "direct_boundary": true,
+      "original": "Lkotlinx/coroutines/CancellableContinuationImpl;",
+      "prior_descriptor": "Lkotlinx/coroutines/CancellableContinuationImpl;",
+      "prior_parents": [
+        "Lvk;",
+        "Lkotlinx/coroutines/CancellableContinuation;",
+        "Lih;",
+        "Lp21;"
+      ],
+      "proven_original_parents": [
+        "Lkotlinx/coroutines/DispatchedTask;",
+        "Lkotlinx/coroutines/CancellableContinuation;",
+        "Lkotlin/coroutines/jvm/internal/CoroutineStackFrame;",
+        "Lkotlinx/coroutines/Waiter;"
+      ],
+      "spelling_changed": true
+    },
+    {
+      "candidate_descriptor": "Lkotlinx/coroutines/CoroutineDispatcher;",
+      "candidate_parents": [
+        "Lj0;",
+        "Lyg;"
+      ],
+      "class_flags": 1025,
+      "direct_boundary": true,
+      "original": "Lkotlinx/coroutines/CoroutineDispatcher;",
+      "prior_descriptor": "Lkotlinx/coroutines/CoroutineDispatcher;",
+      "prior_parents": [
+        "Lj0;",
+        "Lzg;"
+      ],
+      "proven_original_parents": [
+        "Lkotlin/coroutines/AbstractCoroutineContextElement;",
+        "Lkotlin/coroutines/CoroutineContext$Element;"
+      ],
+      "spelling_changed": true
+    },
+    {
+      "candidate_descriptor": "Lkotlinx/coroutines/CoroutineScope;",
+      "candidate_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "class_flags": 1537,
+      "direct_boundary": true,
+      "original": "Lkotlinx/coroutines/CoroutineScope;",
+      "prior_descriptor": "Lkotlinx/coroutines/CoroutineScope;",
+      "prior_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "proven_original_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "spelling_changed": false
+    },
+    {
+      "candidate_descriptor": "Lkotlinx/coroutines/CoroutineStart;",
+      "candidate_parents": [
+        "Ljava/lang/Enum;"
+      ],
+      "class_flags": 16401,
+      "direct_boundary": true,
+      "original": "Lkotlinx/coroutines/CoroutineStart;",
+      "prior_descriptor": "Lkotlinx/coroutines/CoroutineStart;",
+      "prior_parents": [
+        "Ljava/lang/Enum;"
+      ],
+      "proven_original_parents": [
+        "Ljava/lang/Enum;"
+      ],
+      "spelling_changed": false
+    },
+    {
+      "candidate_descriptor": "Lkotlinx/coroutines/Deferred;",
+      "candidate_parents": [
+        "Ljava/lang/Object;",
+        "Lkotlinx/coroutines/Job;"
+      ],
+      "class_flags": 1537,
+      "direct_boundary": true,
+      "original": "Lkotlinx/coroutines/Deferred;",
+      "prior_descriptor": "Lkotlinx/coroutines/Deferred;",
+      "prior_parents": [
+        "Ljava/lang/Object;",
+        "Lkotlinx/coroutines/Job;"
+      ],
+      "proven_original_parents": [
+        "Ljava/lang/Object;",
+        "Lkotlinx/coroutines/Job;"
+      ],
+      "spelling_changed": false
+    },
+    {
+      "candidate_descriptor": "Luk;",
+      "candidate_parents": [
+        "Lxy0;"
+      ],
+      "class_flags": 1025,
+      "direct_boundary": false,
+      "original": "Lkotlinx/coroutines/DispatchedTask;",
+      "prior_descriptor": "Lvk;",
+      "prior_parents": [
+        "Lwy0;"
+      ],
+      "proven_original_parents": [
+        "Lkotlinx/coroutines/scheduling/Task;"
+      ],
+      "spelling_changed": true
+    },
+    {
+      "candidate_descriptor": "Lkotlinx/coroutines/Dispatchers;",
+      "candidate_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "class_flags": 17,
+      "direct_boundary": true,
+      "original": "Lkotlinx/coroutines/Dispatchers;",
+      "prior_descriptor": "Lkotlinx/coroutines/Dispatchers;",
+      "prior_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "proven_original_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "spelling_changed": false
+    },
+    {
+      "candidate_descriptor": "Lkotlinx/coroutines/ExecutorsKt;",
+      "candidate_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "class_flags": 17,
+      "direct_boundary": true,
+      "original": "Lkotlinx/coroutines/ExecutorsKt;",
+      "prior_descriptor": "Lkotlinx/coroutines/ExecutorsKt;",
+      "prior_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "proven_original_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "spelling_changed": false
+    },
+    {
+      "candidate_descriptor": "Lkotlinx/coroutines/Job$DefaultImpls;",
+      "candidate_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "class_flags": 17,
+      "direct_boundary": true,
+      "original": "Lkotlinx/coroutines/Job$DefaultImpls;",
+      "prior_descriptor": "Lkotlinx/coroutines/Job$DefaultImpls;",
+      "prior_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "proven_original_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "spelling_changed": false
+    },
+    {
+      "candidate_descriptor": "Lkotlinx/coroutines/Job;",
+      "candidate_parents": [
+        "Ljava/lang/Object;",
+        "Lyg;"
+      ],
+      "class_flags": 1537,
+      "direct_boundary": true,
+      "original": "Lkotlinx/coroutines/Job;",
+      "prior_descriptor": "Lkotlinx/coroutines/Job;",
+      "prior_parents": [
+        "Ljava/lang/Object;",
+        "Lzg;"
+      ],
+      "proven_original_parents": [
+        "Ljava/lang/Object;",
+        "Lkotlin/coroutines/CoroutineContext$Element;"
+      ],
+      "spelling_changed": true
+    },
+    {
+      "candidate_descriptor": "Lkotlinx/coroutines/MainCoroutineDispatcher;",
+      "candidate_parents": [
+        "Lkotlinx/coroutines/CoroutineDispatcher;"
+      ],
+      "class_flags": 1025,
+      "direct_boundary": true,
+      "original": "Lkotlinx/coroutines/MainCoroutineDispatcher;",
+      "prior_descriptor": "Lkotlinx/coroutines/MainCoroutineDispatcher;",
+      "prior_parents": [
+        "Lkotlinx/coroutines/CoroutineDispatcher;"
+      ],
+      "proven_original_parents": [
+        "Lkotlinx/coroutines/CoroutineDispatcher;"
+      ],
+      "spelling_changed": false
+    },
+    {
+      "candidate_descriptor": "Lkotlinx/coroutines/TimeoutKt;",
+      "candidate_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "class_flags": 17,
+      "direct_boundary": true,
+      "original": "Lkotlinx/coroutines/TimeoutKt;",
+      "prior_descriptor": "Lkotlinx/coroutines/TimeoutKt;",
+      "prior_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "proven_original_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "spelling_changed": false
+    },
+    {
+      "candidate_descriptor": "Lq21;",
+      "candidate_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "class_flags": 1537,
+      "direct_boundary": false,
+      "original": "Lkotlinx/coroutines/Waiter;",
+      "prior_descriptor": "Lp21;",
+      "prior_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "proven_original_parents": [
+        "Ljava/lang/Object;"
+      ],
+      "spelling_changed": false
+    },
+    {
+      "candidate_descriptor": "Lxy0;",
+      "candidate_parents": [
+        "Ljava/lang/Object;",
+        "Ljava/lang/Runnable;"
+      ],
+      "class_flags": 1025,
+      "direct_boundary": false,
+      "original": "Lkotlinx/coroutines/scheduling/Task;",
+      "prior_descriptor": "Lwy0;",
+      "prior_parents": [
+        "Ljava/lang/Object;",
+        "Ljava/lang/Runnable;"
+      ],
+      "proven_original_parents": [
+        "Ljava/lang/Object;",
+        "Ljava/lang/Runnable;"
+      ],
+      "spelling_changed": false
+    }
+  ],
+  "platform_parent_identity_supported_by_pinned_platform_jars": true,
+  "raw_parent_result": {
+    "bytes": 52639,
+    "path": "/mnt/downloads/dev/ai/control/.tmp/observer06-outline-host-review-20261125-01/review-01/compatibility.json",
+    "sha256": "731a9ba4eb34e57493e65d1dde63b87ae65c1c988d687e9a9a335a13f991fa5d"
+  },
+  "reference_count": 67,
+  "roots": 60,
+  "runtime_or_performance_acceptance": false,
+  "status": "STATIC_COMPATIBLE_WITH_RETAINED_OBSERVER",
+  "strict_cross_format_result": {
+    "passed": false,
+    "path": "/mnt/downloads/dev/ai/control/.tmp/observer06-outline-host-review-20261125-01/review-01/identity.json",
+    "sha256": "88e8e37ab0ec96b2fd9acca556075bfd9ea89481b642540b8ad698e4b995243a"
+  },
+  "unique_class_inverses_required": true
+}

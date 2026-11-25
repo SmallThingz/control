@@ -1,0 +1,14 @@
+--- fit/settings-close.py
++++ fit/settings-close.py
+@@ -10,9 +10,9 @@
+ import os
+ import re
+ 
+-APP = 'd3e8eef41bdec5c3f07b9323b3bad8417de0d38e781acd29c575086f9deee52f'
++APP = '3cb65a6924f157a7dd09143d97bb2d705aaa21df77b7693bb1f62aaee640fd78'
+ OBSERVER = '06fcdc3421bffbac24b8e434a33c5d3f2c23f0bec83feb21c8e4d9c8d869c03c'
+-DRIVER = '1f2bd481c98022ef3072d3589129f3634ec4a6ba26c8e8ea417ac9ee93f3ae9d'
++DRIVER = 'e9385685590b7a85d547e5d49f76d4f66a4813f6ca3b842ccc62d1d4e13eac18'
+ RECT = [40, 300, 1040, 1900]
+ 
+ 
