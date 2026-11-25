@@ -3,13 +3,30 @@
 The user rejected a handoff-only stopping point and explicitly requested a
 working, highly performant, production-ready application. The prior cloud
 handoff is historical evidence, not acceptance. This work remains active until
-the application and release candidate are qualified and council objections
-are resolved. Source work/builds are in the authorized cloud checkouts; CM and
+the application and release candidate are qualified. Source work/builds are in the authorized cloud checkouts; CM and
 a distinct USB handset are device targets. Since the user’s renewed parallel-work
 request at 23:52 UTC, root operates USB and Averroes exclusively operates CM;
 Halley supports CM backend/UI source work. Each phone has one active input owner.
 
 ## Current integration
+
+At **2026-11-25 00:56 UTC**, the combined `bd555487/a0e6` QA APK **903efdfc…**
+is installed on both CM and USB. USB observer **06fcdc34…** is also installed.
+Both USB updates completed at 00:47 with all declared preservation checks passing;
+[actual receipts](qa/20261124-control-app/bd555-usb-dual-update-01/README.md)
+retain their private-data and point-sampling limits. CM's update completed with
+exit0, closed EOF and twelve preservation checks passing. Fresh903 normal fit,
+provider/recovery flows and the combined performance workload remain in progress.
+Production release **fc44e597…** remains undeployed and unaccepted.
+
+The source candidate is merged and pushed on `codex/resume-control-ui` at
+`31cbe7e`; signed artifacts retain source identity `bd555487`. Exact app/observer
+proofs, update packets and workload inputs are bound. Normal-input performance
+controller and trace analysis work proceed independently; no old failed gate is
+reclassified as a pass. See the [current continuation](CONTROL_HANDOFF_20261125.md)
+for ownership and the external CM schema-deployment limitation.
+
+## Retained earlier checkpoints
 
 At the **2026-11-25 00:18 UTC** checkpoint, eleven workers cover separate
 implementation, build, review, proof and device lanes. USB remains on F1
@@ -33,7 +50,8 @@ release builds, signing and audits were complete. QA is **903efdfc…**, 34,568,
 bytes; production release is **fc44e597…**, 34,494,635 bytes. Both have zero lint
 errors/fatals and the same 150 warning signatures as e4. The
 [exact build archive](qa/20261124-control-app/final-lifecycle-bd555-build/README.md)
-records those outcomes. Neither artifact is installed or runtime-qualified.
+records those outcomes. At that build checkpoint neither artifact was installed
+or runtime-qualified; subsequent QA installations are recorded above.
 Separately, test-only commit4534da1 passed eight request-enable host tests and
 one public HTTP transport test against freshly compiled unchanged production
 code. Actual Android consent and external connector deployment remain open.
@@ -47,7 +65,7 @@ exact artifact binding. Any resulting difference will describe the combined
 candidate, not isolate a causal F1 speedup. Accepted campaign slots remain
 **0/12** and production readiness is still unaccepted.
 
-The new exact app freeze is **`e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9`**,
+The earlier e4 app freeze was **`e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9`**,
 with library **`e17bec64e38a2d4f1758f993dc1199a57b321a1a`** unchanged.
 
 The current e4 checkpoint has a **built, signed and audited release, undeployed**;
