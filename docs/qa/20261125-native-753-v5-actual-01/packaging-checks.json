@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "initial_check": {
+    "exit_code": 1,
+    "reason": "README forward-link manifest.json checked before manifest creation",
+    "runtime_or_evidence_failure": false,
+    "raw_inputs_changed": false
+  },
+  "correction": "Create archive manifest before resolving all README links; no raw receipt rewriting.",
+  "completed_checks": {
+    "all_json_parsed": true,
+    "all_README_links_exist": true,
+    "all_indexed_hashes_and_sizes_match": true
+  },
+  "tests_rerun": false,
+  "device_calls": false
+}

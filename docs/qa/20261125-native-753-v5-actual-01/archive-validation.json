@@ -1,0 +1,49 @@
+{
+  "all_member_hashes_sizes_match": true,
+  "archive_members_verified": 696,
+  "collector_exit": 0,
+  "collector_session": 281474976710661,
+  "collector_terminal_chunk": "7842",
+  "device_actions": false,
+  "image_and_trace_payloads_copied": false,
+  "rd_capture_checks": {
+    "actual_config_only_fresh_PID_substitution": true,
+    "actual_return_message_and_expired_release_distinguished": true,
+    "all_selected_originals_unchanged_after_capture": true,
+    "all_source_packet_payloads_hash_verified": true,
+    "before_after_process_identities_equal": true,
+    "binding_and_four_supplied_root_hashes_match": true,
+    "eight_image_hashes_and_trace_hash_observed": true,
+    "exact_lifecycle_stop_and_zero_sessions": true,
+    "exact_owned_closure_exit0_drained": true,
+    "four_input_commands_exit0_drained": true,
+    "fourteen_semantic_endpoint_checks_true": true,
+    "native_normalization_insufficient_retained": true,
+    "one_owned_init_stop_receipt_retained": true,
+    "properties_and_service_state_exact": true,
+    "raw_registry_hash_not_equal_retained": true
+  },
+  "root_integrated_source_review": "8ba7233",
+  "same_capture_index_and_transfer_manifest": true,
+  "schema": 1,
+  "selected_files_copied_exact": 12,
+  "selected_originals_verified": 693,
+  "source_review_commit": "111d6734a90a18deba9c4d698e1c4e0d6e1f1348",
+  "staging_archives": {
+    "packet-files-only.tar": {
+      "bytes": 153600,
+      "copied_into_archive": false,
+      "path": "/dev/shm/control-native-753-v5-root-stage-20261125-01/packet-files-only.tar",
+      "retained_in_place": true,
+      "sha256": "277b4f4345a71a86626d5775992d37a61267ed51c0ef530ac27852aa369e69f9"
+    },
+    "packet.tar": {
+      "bytes": 143360,
+      "copied_into_archive": false,
+      "path": "/dev/shm/control-native-753-v5-root-stage-20261125-01/packet.tar",
+      "retained_in_place": true,
+      "sha256": "89fc1bc886e85e56d17f6b2b6cfff96b6722497a28cbef0a69d76538447d6631"
+    }
+  },
+  "test_or_SQL_reruns": false
+}

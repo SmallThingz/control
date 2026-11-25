@@ -1,0 +1,20 @@
+{
+  "stopped_and_normalized": false,
+  "native": {
+    "states": {
+      "init.svc.traced_perf": "running",
+      "persist.traced_perf.enable": "",
+      "traced.lazy.traced_perf": "",
+      "sys.init.perf_lsm_hooks": "1"
+    },
+    "init_rc_sha256": "757876dc3c2c849394c600b5b823d7a1cd45cb8ba63923c90020be45525341eb"
+  },
+  "tracing_states": {
+    "persist.traced.enable": "false",
+    "init.svc.traced": "stopped",
+    "init.svc.traced_probes": "stopped",
+    "init.svc.traced_relay": "stopped"
+  },
+  "cleanup_mode": "normal_owner",
+  "cleanup_mechanism": "property_normalization"
+}

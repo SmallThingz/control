@@ -1,0 +1,9 @@
+{
+  "chunk": "7720",
+  "exit_code": 1,
+  "stage": "host extract guard",
+  "reason": "nonregular directory active-controls-01 refused; initial nonrecursive tar omitted nested manifest result files",
+  "original_tar_retained": true,
+  "partial_RD_directory_retained": true,
+  "device_actions": false
+}

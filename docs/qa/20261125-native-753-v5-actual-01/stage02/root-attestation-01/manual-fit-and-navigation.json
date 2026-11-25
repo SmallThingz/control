@@ -1,0 +1,78 @@
+{
+  "activity": "110643253",
+  "bounds": [
+    40,
+    300,
+    1040,
+    1900
+  ],
+  "density_dpi": 421,
+  "expected_controls_readable": true,
+  "images": {
+    "1-back": {
+      "bytes": 2566830,
+      "expected_screen": "Home",
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/native-cpu-753-normal-navigation-v5-01/1-back/screen.stdout",
+      "root_individually_viewed": true,
+      "sha256": "73286609db9e2d0d7a3296dd5570ef400cac96ef69e56f55c65e1b3649b61fd1"
+    },
+    "1-settings": {
+      "bytes": 2260564,
+      "expected_screen": "Settings",
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/native-cpu-753-normal-navigation-v5-01/1-settings/screen.stdout",
+      "root_individually_viewed": true,
+      "sha256": "37d27fd8a83508a51ce79e1392476cf54769c9eed7135a461e88155cc5b5855d"
+    },
+    "2-back": {
+      "bytes": 2567148,
+      "expected_screen": "Home",
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/native-cpu-753-normal-navigation-v5-01/2-back/screen.stdout",
+      "root_individually_viewed": true,
+      "sha256": "f654e434eec35b2c8c82e33e900f2e30a238230c4ce9111b13f3bd4a6c94f6ab"
+    },
+    "2-settings": {
+      "bytes": 2260564,
+      "expected_screen": "Settings",
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/native-cpu-753-normal-navigation-v5-01/2-settings/screen.stdout",
+      "root_individually_viewed": true,
+      "sha256": "37d27fd8a83508a51ce79e1392476cf54769c9eed7135a461e88155cc5b5855d"
+    },
+    "fresh_home": {
+      "bytes": 2570343,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/srgb753-pascal-observer06-fresh-home-view-01/screen.stdout",
+      "root_individually_viewed": true,
+      "sha256": "7cc00536564c6e9ab2f218dd5c6c819611be111e210ee5fdb75f2ebb18a5d308"
+    },
+    "initial_home": {
+      "bytes": 2569676,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/srgb753-pascal-observer06-normal-fit-01/home.png",
+      "root_individually_viewed": true,
+      "sha256": "a9b4a189d2c58a65f6ea89753a576990978acbfc6ccdd1c12fe66e2aff35719c"
+    },
+    "warm_home": {
+      "bytes": 2567270,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/srgb753-pascal-observer06-home-return-view-01/screen.stdout",
+      "root_individually_viewed": true,
+      "sha256": "09da4916dacc0cb5a0c9115f94a1e864fe2fe84e387090f79538478e99fd6683"
+    },
+    "warm_settings": {
+      "bytes": 2261408,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/srgb753-pascal-observer06-settings-view-01/screen.stdout",
+      "root_individually_viewed": true,
+      "sha256": "3a574e924c7ee7b8fecb6188ea5262c7aed0dce2c6b61168cf2a08d143ec1117"
+    }
+  },
+  "initial_visual_uncertainty": "Root initially confused similarly textured transparent QA content with background Reverb; distinct guarded read and scrutiny identified QA phone glyph and second toolbar inside owned bounds before Settings input. No presentation defect established.",
+  "no_credential_start_apply_or_foreign_activity_input": true,
+  "ordinary_input_actions": 4,
+  "performance_acceptance": false,
+  "rotation": 0,
+  "schema": 1,
+  "settings_point": [
+    944,
+    378
+  ],
+  "task": 37365,
+  "warm_input_actions": 2,
+  "window": "c064b64"
+}
