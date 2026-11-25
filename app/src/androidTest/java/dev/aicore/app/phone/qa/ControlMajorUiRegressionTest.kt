@@ -7,6 +7,8 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Matrix
 import android.graphics.Rect
+import android.graphics.RectF
+import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.Drawable
 import android.os.Bundle
 import android.view.ContextThemeWrapper
@@ -339,11 +341,28 @@ class ControlMajorUiRegressionTest {
         assertNull(mark.imageTintList)
         assertNull(mark.colorFilter)
         assertEquals(R.mipmap.ic_launcher, activity.applicationInfo.icon)
-        // Compare complete drawable output at common bounds, not screen coordinates or sampled pixels.
+        // Keep the launcher's actual colored foreground, without its adaptive-mask padding.
         val actual = renderDrawable(requireNotNull(mark.drawable))
-        val expected = renderDrawable(requireNotNull(activity.getDrawable(activity.applicationInfo.icon)))
-        try { assertTrue("Header retains launcher artwork", actual.sameAs(expected)) }
-        finally { actual.recycle(); expected.recycle() }
+        val launcher = activity.getDrawable(activity.applicationInfo.icon) as AdaptiveIconDrawable
+        val expected = renderDrawable(launcher.foreground)
+        val canonical = renderDrawable(requireNotNull(activity.getDrawable(R.drawable.ic_rc_foreground)))
+        try {
+            assertTrue("Canonical resource remains the launcher foreground", canonical.sameAs(expected))
+            assertTrue("Header retains colored launcher artwork", actual.sameAs(expected))
+        } finally { actual.recycle(); expected.recycle(); canonical.recycle() }
+        assertEquals(ImageView.ScaleType.MATRIX, mark.scaleType)
+        val drawable = requireNotNull(mark.drawable)
+        val ink = RectF(drawable.intrinsicWidth * 34f / 108f, drawable.intrinsicHeight * 26f / 108f,
+            drawable.intrinsicWidth * 74f / 108f, drawable.intrinsicHeight * 82f / 108f)
+        mark.imageMatrix.mapRect(ink)
+        assertTrue("Canonical ink is contained", ink.left >= -1f && ink.top >= -1f &&
+            ink.right <= mark.width + 1f && ink.bottom <= mark.height + 1f)
+        assertEquals("Ink is horizontally centered", mark.width / 2f, ink.centerX(), 1f)
+        assertEquals("Ink is vertically centered", mark.height / 2f, ink.centerY(), 1f)
+        assertTrue("Ink fills the shared identity slot", ink.height() >= dp(mark, 48) - 1f)
+        val markBounds = relativeBounds(productHeader(activity), mark)
+        assertEquals("Identity is centered in the product header", productHeader(activity).width / 2f,
+            markBounds.exactCenterX(), 1f)
     }
 
     private fun renderDrawable(drawable: Drawable): Bitmap {
