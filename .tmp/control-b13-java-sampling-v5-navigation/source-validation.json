@@ -1,0 +1,39 @@
+{
+  "status": "FINAL_SOURCE_AND_HOST_CONTROLS_READY_REVIEW_PENDING",
+  "sampler": {
+    "path": ".tmp/control-b13-java-sampling-v5-navigation/sampling.py",
+    "bytes": 18859,
+    "sha256": "41cf6ca8f01f5b9cd773ebab445f226110cb0bc60dfd64718c15347eae523dd0"
+  },
+  "navigation": {
+    "path": ".tmp/control-b13-java-sampling-v5-navigation/root-b13-sampling-navigation-02.py",
+    "bytes": 3280,
+    "sha256": "5552d09d052fe99fd1f43ee9ef1355c20caee78393ca485919f850618f3f8edf"
+  },
+  "template": {
+    "path": ".tmp/control-b13-java-sampling-v5-navigation/binding.pending.json",
+    "bytes": 1487,
+    "sha256": "e0e456c6764dc5880b2441c15782b575bae2353111090c7c48440bbe746843b5"
+  },
+  "changed_methods_vs_reviewed_v3": [
+    "Capture.file",
+    "Capture.status",
+    "Capture.export"
+  ],
+  "other_functions_methods_AST_equal": true,
+  "new_orchestration_wrapper": false,
+  "oem_qualification_gate": false,
+  "retained_controls": {
+    "pass": 9,
+    "seconds": 0.056,
+    "result": {
+      "path": "/dev/shm/control-b13-java-sampling-planck-v1/.tmp/private-parent-controls-01/result.json",
+      "bytes": 996,
+      "sha256": "1e1c2eb9c35825e803d84b9e542352795b9e98598d3828fd76c566d5797d4305"
+    }
+  },
+  "post_test_template_only_change": "Removed unused navigation argument object after root rejected wrapper; template is not an input consumed by focused mode tests. Python source/test/nav bytes unchanged. No suite rerun.",
+  "device_calls": false,
+  "runtime_admission": false,
+  "navigation_delta": "Exactly three namespace literals; reverse replacement hashes to retained953916."
+}

@@ -1,0 +1,18 @@
+{
+  "exit_code": 0,
+  "seconds": 0.18706209299853072,
+  "pins_before": {
+    "sampling.py": "41cf6ca8f01f5b9cd773ebab445f226110cb0bc60dfd64718c15347eae523dd0",
+    "test_private_parent.py": "36305fbb09696e76afdc5ae7cc2f77d915b5324d7f15114028864f69678b5e1e",
+    "root-b13-sampling-navigation-02.py": "5552d09d052fe99fd1f43ee9ef1355c20caee78393ca485919f850618f3f8edf",
+    "binding.pending.json": "2c4db769be2aa6a32b9a758617b38687e76434cc7e29a8918e32c9dd58327cca"
+  },
+  "pins_after": {
+    "sampling.py": "41cf6ca8f01f5b9cd773ebab445f226110cb0bc60dfd64718c15347eae523dd0",
+    "test_private_parent.py": "36305fbb09696e76afdc5ae7cc2f77d915b5324d7f15114028864f69678b5e1e",
+    "root-b13-sampling-navigation-02.py": "5552d09d052fe99fd1f43ee9ef1355c20caee78393ca485919f850618f3f8edf",
+    "binding.pending.json": "2c4db769be2aa6a32b9a758617b38687e76434cc7e29a8918e32c9dd58327cca"
+  },
+  "network": "sockets forbidden",
+  "scope": "nine private-parent focused controls only; retained20+7 not rerun"
+}

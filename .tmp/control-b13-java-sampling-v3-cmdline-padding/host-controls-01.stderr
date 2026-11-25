@@ -1,0 +1,12 @@
+test_actual_99_bytes_original_failure_new_pass (__main__.CmdlineControls.test_actual_99_bytes_original_failure_new_pass) ... ok
+test_entire_raw_hash_remains_exact_not_normalized (__main__.CmdlineControls.test_entire_raw_hash_remains_exact_not_normalized) ... ok
+test_pid_birth_and_each_uid_column_still_reject (__main__.CmdlineControls.test_pid_birth_and_each_uid_column_still_reject) ... ok
+test_prepare_actual_raw_hash_reaches_artifact_validation (__main__.CmdlineControls.test_prepare_actual_raw_hash_reaches_artifact_validation) ... ok
+test_prepare_bad_hash_syntax_holds_before_any_artifact_read (__main__.CmdlineControls.test_prepare_bad_hash_syntax_holds_before_any_artifact_read) ... ok
+test_terminated_exact_argv0_with_only_padding (__main__.CmdlineControls.test_terminated_exact_argv0_with_only_padding) ... ok
+test_wrong_or_unterminated_argv_reject_even_with_matching_raw_hash (__main__.CmdlineControls.test_wrong_or_unterminated_argv_reject_even_with_matching_raw_hash) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.002s
+
+OK

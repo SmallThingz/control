@@ -1,0 +1,7 @@
+{
+  "chunk_id": "chunk-6537",
+  "exit_code": 0,
+  "original_token_count": 294,
+  "output": "{\n  \"scope\": \"static host staging/readback only; no imports/device\",\n  \"files\": [\n    {\n      \"path\": \"/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/b13-java-sampling-v5-private-parent.py\",\n      \"sha256\": \"41cf6ca8f01f5b9cd773ebab445f226110cb0bc60dfd64718c15347eae523dd0\",\n      \"bytes\": 18859,\n      \"mode\": \"0o600\"\n    },\n    {\n      \"path\": \"/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/root-b13-sampling-navigation-02.py\",\n      \"sha256\": \"5552d09d052fe99fd1f43ee9ef1355c20caee78393ca485919f850618f3f8edf\",\n      \"bytes\": 3280,\n      \"mode\": \"0o600\"\n    },\n    {\n      \"path\": \"/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/b13-java-binding.pending-02.json\",\n      \"sha256\": \"e0e456c6764dc5880b2441c15782b575bae2353111090c7c48440bbe746843b5\",\n      \"bytes\": 1487,\n      \"mode\": \"0o600\"\n    },\n    {\n      \"path\": \"/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/b13-java-sampling-v5-RUN.md\",\n      \"sha256\": \"2aa9513b37c77d145ffce97de9721f0d98f8c6a11f4cd056c767b343f980614a\",\n      \"bytes\": 4441,\n      \"mode\": \"0o600\"\n    }\n  ]\n}\n",
+  "wall_time_seconds": 0.0793578
+}

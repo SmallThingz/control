@@ -1,0 +1,35 @@
+{
+  "schema": "control-sampling-preparation-manifest-v1",
+  "files": [
+    {
+      "path": ".tmp/control-b13-java-sampling-v3-cmdline-padding/host-controls-01.result.json",
+      "bytes": 643,
+      "sha256": "bbbaca3c13322a09d7be4980efa3722b4bf2b1ba73736b2ef4338b146b1d5268"
+    },
+    {
+      "path": ".tmp/control-b13-java-sampling-v3-cmdline-padding/host-controls-01.stderr",
+      "bytes": 1086,
+      "sha256": "e6c373f4183593fa488d74cd2e4a457764eeb04a9f430621b8a507df2a741e9e"
+    },
+    {
+      "path": ".tmp/control-b13-java-sampling-v3-cmdline-padding/host-controls-01.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": ".tmp/control-b13-java-sampling-v3-cmdline-padding/sampling.py",
+      "bytes": 18427,
+      "sha256": "e49194affc25bd3f1676b34e6b9490ba8eb0189f9f5da4992cd3ceb851af6ef0"
+    },
+    {
+      "path": ".tmp/control-b13-java-sampling-v3-cmdline-padding/source-validation.json",
+      "bytes": 601,
+      "sha256": "2e2fe84d8f26c2a75b48523f3e62336e00919b30869d4d161904a28e913674a0"
+    },
+    {
+      "path": ".tmp/control-b13-java-sampling-v3-cmdline-padding/test_cmdline.py",
+      "bytes": 4530,
+      "sha256": "be5a63ef74d31484605829ae49e8f8abb462e795167215d6e2b1186f16108fb1"
+    }
+  ]
+}

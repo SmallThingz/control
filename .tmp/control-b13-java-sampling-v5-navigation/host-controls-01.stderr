@@ -1,0 +1,14 @@
+test_770_not_accepted_without_explicit_opt_in (__main__.PrivateParentControls.test_770_not_accepted_without_explicit_opt_in) ... ok
+test_exact_mode_only_and_file_owner_type_link_guards (__main__.PrivateParentControls.test_exact_mode_only_and_file_owner_type_link_guards) ... ok
+test_export_preserves_raw_mode_hash_and_no_chmod (__main__.PrivateParentControls.test_export_preserves_raw_mode_hash_and_no_chmod) ... ok
+test_export_rejects_inode_drift_and_keeps_raw_stream (__main__.PrivateParentControls.test_export_rejects_inode_drift_and_keeps_raw_stream) ... ok
+test_missing_pinned_parent_never_authorizes_770 (__main__.PrivateParentControls.test_missing_pinned_parent_never_authorizes_770) ... ok
+test_original_mode_hold_preserved_and_new_status_accepts_private_770 (__main__.PrivateParentControls.test_original_mode_hold_preserved_and_new_status_accepts_private_770) ... ok
+test_original_safe_file_modes_still_work (__main__.PrivateParentControls.test_original_safe_file_modes_still_work) ... ok
+test_parent_mode_uid_and_inode_must_match_at_file_check (__main__.PrivateParentControls.test_parent_mode_uid_and_inode_must_match_at_file_check) ... ok
+test_parent_rechecked_after_file_stat_not_only_at_phase_entry (__main__.PrivateParentControls.test_parent_rechecked_after_file_stat_not_only_at_phase_entry) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.056s
+
+OK

@@ -1,0 +1,15 @@
+{
+  "source_sha256": "e49194affc25bd3f1676b34e6b9490ba8eb0189f9f5da4992cd3ceb851af6ef0",
+  "changed_top_level": [
+    "process_identity",
+    "prepare"
+  ],
+  "all_other_function_class_asts_equal": true,
+  "root_newton_source_delta_review": "CLEAR via direct user handoff",
+  "focused_controls": {
+    "pass": 7,
+    "seconds": 0.002,
+    "result_sha256": "bbbaca3c13322a09d7be4980efa3722b4bf2b1ba73736b2ef4338b146b1d5268"
+  },
+  "runtime": "Root reported actualstart0 and exactAMS status then mode770hold; ownedstop0; no navigation. Newton owns runtime archive. No host replay or new device call."
+}
