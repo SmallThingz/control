@@ -12,9 +12,6 @@
     <string name="rc_tunnel_guide_chatgpt_key">۲. در سازمان Platform مربوط به تونل، یک کلید زمان اجرا با دسترسی محدود Tunnels Read + Use بسازید.</string>
     <string name="rc_tunnel_guide_chatgpt_apply">۳. شناسهٔ تونل و کلید زمان اجرا را در control وارد کنید، تغییرات را اعمال کنید و یک نشست آغاز کنید.</string>
     <string name="rc_tunnel_guide_cloudflare_tunnel">1. به یک حساب Cloudflare و یک دامنه در Cloudflare نیاز دارید. در Networking → Tunnels یک تونل Cloudflared با مدیریت از راه دور بسازید یا انتخاب کنید. Overview → Add a replica را باز کنید و فقط توکن را از دستور نصب کپی کنید. Control تونل را برای شما اجرا می‌کند.</string>
-    <string name="rc_tunnel_guide_cloudflare_route">2. Routes → Add route → Published application را باز کنید. نام میزبان و دامنه را انتخاب کنید، Service URL را روی %1$s تنظیم کنید و Path را خالی بگذارید. مسیر را ذخیره کنید.</string>
-    <string name="rc_tunnel_guide_cloudflare_apply">3. در تنظیمات Control، در بخش ارائه‌دهنده Cloudflare را انتخاب کنید. توکن اتصال‌دهنده Cloudflare را جای‌گذاری کنید، تغییرات را اعمال کنید و یک نشست را شروع کنید. این توکن با توکن کلاینت متفاوت است.</string>
-    <string name="rc_tunnel_guide_cloudflare_client">4. توکن کلاینت را در Control نمایش دهید. در کلاینت MCP که از توکن bearer پشتیبانی می‌کند، نشانی سرور را روی https://your-hostname/mcp تنظیم کنید و your-hostname را با نام میزبان خود جایگزین کنید. از توکن کلاینت برای احراز هویت bearer استفاده کنید. هر دو توکن را محرمانه نگه دارید؛ هرگز آن‌ها را در نشانی URL یا گفتگو قرار ندهید.</string>
     <string name="rc_tunnel_guide_open_platform_tunnels">باز کردن تنظیمات تونل Platform</string>
     <string name="rc_tunnel_guide_open_platform_keys">باز کردن کلیدهای API در Platform</string>
     <string name="rc_tunnel_guide_open_cloudflare_tunnels">باز کردن Cloudflare Tunnels</string>
@@ -99,7 +96,5 @@
     <string name="rc_termux_permission_needed">دستورهای Termux و بررسی فضای کاری به مجوز Android برای control نیاز دارند.</string>
     <string name="rc_termux_permission_denied">Android به control اجازهٔ اجرای دستورهای Termux و بررسی فضای کاری را نداد.</string>
     <string name="rc_termux_permission_settings">Android دسترسی Termux را نداد. برای اجازه دادن، اطلاعات برنامهٔ control ← مجوزها را باز کنید.</string>
-    <string name="rc_tunnel_guide_cloudflare_chatgpt">ChatGPT نمی‌تواند با توکن کلاینت مستقیماً به این تنظیمات Cloudflare متصل شود؛ افزونه‌های MCP سفارشی آن توکن‌های bearer ثابت را نمی‌پذیرند. به‌جای آن، برای تونل خصوصی از ارائه‌دهنده ChatGPT در Control استفاده کنید.</string>
-    <string name="rc_tunnel_guide_cloudflare_plugin">5. برای سرور سازگار، در نسخه وب ChatGPT افزونه اضافه کنید: Plugins → + → Add custom MCP server. نامی وارد کنید و برای نشانی عمومی MCP یعنی https://your-hostname/mcp گزینه Server URL را انتخاب کنید. احراز هویت موردنیاز سرور را تنظیم کنید، هشدار را بخوانید و Create as a plugin را انتخاب کنید. افزونه را نصب کنید و سپس در گفتگوی جدید با @ آن را انتخاب کنید. مجوزهای حساب و فضای کاری اعمال می‌شوند.</string>
     <string name="rc_tunnel_guide_open_chatgpt_plugins">باز کردن راهنمای اتصال افزونه‌های ChatGPT</string>
 </resources>

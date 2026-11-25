@@ -469,9 +469,6 @@
     <string name="rc_tunnel_guide_chatgpt_key">2. ਟਨਲ ਦੀ Platform ਸੰਸਥਾ ਵਿੱਚ Tunnels Read + Use ਪਹੁੰਚ ਵਾਲੀ ਸੀਮਿਤ ਰਨਟਾਈਮ ਕੁੰਜੀ ਬਣਾਓ।</string>
     <string name="rc_tunnel_guide_chatgpt_title">ChatGPT ਨਿੱਜੀ ਟਨਲ ਸੈੱਟਅੱਪ</string>
     <string name="rc_tunnel_guide_chatgpt_tunnel">1. Platform ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਟਨਲ ਬਣਾਓ ਜਾਂ ਚੁਣੋ, ਇਸਨੂੰ ਆਪਣੇ ChatGPT ਵਰਕਸਪੇਸ ਨਾਲ ਜੋੜੋ ਅਤੇ ਇਸਦੀ ਟਨਲ ID ਕਾਪੀ ਕਰੋ।</string>
-    <string name="rc_tunnel_guide_cloudflare_apply">3. Control ਦੀਆਂ ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਪ੍ਰਦਾਤਾ ਹੇਠ Cloudflare ਚੁਣੋ। Cloudflare ਕਨੈਕਟਰ ਟੋਕਨ ਪੇਸਟ ਕਰੋ, ਤਬਦੀਲੀਆਂ ਲਾਗੂ ਕਰੋ ਅਤੇ ਸੈਸ਼ਨ ਸ਼ੁਰੂ ਕਰੋ। ਇਹ ਕਲਾਇੰਟ ਟੋਕਨ ਤੋਂ ਵੱਖਰਾ ਹੈ।</string>
-    <string name="rc_tunnel_guide_cloudflare_client">4. Control ਵਿੱਚ ਕਲਾਇੰਟ ਟੋਕਨ ਦਿਖਾਓ। bearer ਟੋਕਨਾਂ ਦਾ ਸਮਰਥਨ ਕਰਨ ਵਾਲੇ MCP ਕਲਾਇੰਟ ਵਿੱਚ ਸਰਵਰ URL ਨੂੰ https://your-hostname/mcp ਉੱਤੇ ਸੈੱਟ ਕਰੋ ਅਤੇ your-hostname ਦੀ ਥਾਂ ਆਪਣਾ ਹੋਸਟ ਨਾਮ ਪਾਓ। bearer ਪ੍ਰਮਾਣੀਕਰਨ ਲਈ ਕਲਾਇੰਟ ਟੋਕਨ ਵਰਤੋ। ਦੋਵੇਂ ਟੋਕਨ ਗੁਪਤ ਰੱਖੋ; ਉਨ੍ਹਾਂ ਨੂੰ ਕਦੇ ਵੀ URL ਜਾਂ ਚੈਟ ਵਿੱਚ ਨਾ ਪਾਓ।</string>
-    <string name="rc_tunnel_guide_cloudflare_route">2. Routes → Add route → Published application ਖੋਲ੍ਹੋ। ਆਪਣਾ ਹੋਸਟ ਨਾਮ ਅਤੇ ਡੋਮੇਨ ਚੁਣੋ, Service URL ਨੂੰ %1$s ਉੱਤੇ ਸੈੱਟ ਕਰੋ ਅਤੇ Path ਖਾਲੀ ਛੱਡੋ। ਰੂਟ ਸੇਵ ਕਰੋ।</string>
     <string name="rc_tunnel_guide_cloudflare_title">Cloudflare ਟਨਲ ਸੈੱਟਅੱਪ</string>
     <string name="rc_tunnel_guide_cloudflare_tunnel">1. ਤੁਹਾਨੂੰ Cloudflare ਖਾਤੇ ਅਤੇ Cloudflare ਉੱਤੇ ਇੱਕ ਡੋਮੇਨ ਦੀ ਲੋੜ ਹੈ। Networking → Tunnels ਵਿੱਚ ਦੂਰੋਂ ਪ੍ਰਬੰਧਿਤ Cloudflared ਟਨਲ ਬਣਾਓ ਜਾਂ ਚੁਣੋ। Overview → Add a replica ਖੋਲ੍ਹੋ ਅਤੇ ਇੰਸਟਾਲ ਕਮਾਂਡ ਵਿੱਚੋਂ ਸਿਰਫ਼ ਟੋਕਨ ਕਾਪੀ ਕਰੋ। Control ਤੁਹਾਡੇ ਲਈ ਟਨਲ ਚਲਾਉਂਦਾ ਹੈ।</string>
     <string name="rc_tunnel_guide_link_unavailable">ਇਹ ਲਿੰਕ ਨਹੀਂ ਖੁੱਲ੍ਹ ਸਕਿਆ। ਬ੍ਰਾਊਜ਼ਰ ਉਪਲਬਧ ਹੋਣ ਉੱਤੇ ਫਿਰ ਕੋਸ਼ਿਸ਼ ਕਰੋ।</string>
@@ -485,7 +482,5 @@
     <string name="rc_tunnel_setup_chatgpt">ਸ਼ੁਰੂ ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ ਆਪਣਾ ChatGPT ਟਨਲ ਸੈੱਟਅੱਪ ਭਰੋ।</string>
     <string name="rc_tunnel_setup_cloudflare">ਸ਼ੁਰੂ ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ ਆਪਣਾ Cloudflare ਕਨੈਕਟਰ ਟੋਕਨ ਭਰੋ।</string>
     <string name="rc_tunnel_show_values">ਕ੍ਰੈਡੈਂਸ਼ਲ ਦਿਖਾਓ</string>
-    <string name="rc_tunnel_guide_cloudflare_chatgpt">ChatGPT ਕਲਾਇੰਟ ਟੋਕਨ ਨਾਲ ਇਸ Cloudflare ਸੈੱਟਅੱਪ ਨਾਲ ਸਿੱਧਾ ਕਨੈਕਟ ਨਹੀਂ ਹੋ ਸਕਦਾ: ਇਸ ਦੇ ਕਸਟਮ MCP ਪਲੱਗਇਨ ਸਥਿਰ bearer ਟੋਕਨ ਸਵੀਕਾਰ ਨਹੀਂ ਕਰਦੇ। ਨਿੱਜੀ ਟਨਲ ਲਈ Control ਦਾ ChatGPT ਪ੍ਰਦਾਤਾ ਵਰਤੋ।</string>
-    <string name="rc_tunnel_guide_cloudflare_plugin">5. ਅਨੁਕੂਲ ਸਰਵਰ ਲਈ ChatGPT ਵੈੱਬ ਉੱਤੇ ਪਲੱਗਇਨ ਜੋੜੋ: Plugins → + → Add custom MCP server। ਨਾਮ ਦਾਖਲ ਕਰੋ ਅਤੇ ਜਨਤਕ MCP ਪਤੇ https://your-hostname/mcp ਲਈ Server URL ਚੁਣੋ। ਸਰਵਰ ਲਈ ਲੋੜੀਂਦਾ ਪ੍ਰਮਾਣੀਕਰਨ ਸੈੱਟ ਕਰੋ, ਚੇਤਾਵਨੀ ਪੜ੍ਹੋ ਅਤੇ Create as a plugin ਚੁਣੋ। ਪਲੱਗਇਨ ਇੰਸਟਾਲ ਕਰੋ, ਫਿਰ ਨਵੀਂ ਚੈਟ ਵਿੱਚ @ ਨਾਲ ਇਸ ਨੂੰ ਚੁਣੋ। ਖਾਤੇ ਅਤੇ ਵਰਕਸਪੇਸ ਦੀਆਂ ਇਜਾਜ਼ਤਾਂ ਲਾਗੂ ਹੁੰਦੀਆਂ ਹਨ।</string>
     <string name="rc_tunnel_guide_open_chatgpt_plugins">ChatGPT ਪਲੱਗਇਨ ਕਨੈਕਸ਼ਨ ਦੀਆਂ ਹਦਾਇਤਾਂ ਖੋਲ੍ਹੋ</string>
 </resources>

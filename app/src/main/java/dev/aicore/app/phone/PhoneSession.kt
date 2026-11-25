@@ -316,7 +316,8 @@ internal class PhoneSession(
                 listOfNotNull(pairingToken, activePairingToken, mcp?.value, id,
                     controllers.credentialsForExport(native = false)?.bearer,
                     controllers.credentialsForExport(native = true)?.bearer,
-                    tunnels.chatGptForExport()?.apiKey, tunnels.cloudflareTokenForExport()).distinct()
+                    tunnels.chatGptForExport()?.apiKey, tunnels.cloudflareTokenForExport(),
+                    tunnels.cloudflareOAuthForExport()?.config?.ownerKey).distinct()
             }.getOrNull()
             connected to knownSecrets
         }, failureMessage = if (local) app.getString(R.string.rc_diag_start_failed) else app.getString(R.string.rc_diag_connect_failed)) {
@@ -1418,8 +1419,11 @@ internal class PhoneSession(
     }
 
     private fun checkLocalMcp(mcp: McpBearer) {
+        // The listener captured OAuth on startup. A static bearer must not probe or bypass that boundary.
+        // Native startup acknowledgement and authenticated device pairing remain required independently.
+        if (PhoneBridgeAuthentication.isOAuthRunning) return
         connectionChecks.execute {
-            if (!active) return@execute
+            if (!active || PhoneBridgeAuthentication.isOAuthRunning) return@execute
             val result = runCatching { PhoneMcpCheck.check(mcp.value) }
             if (!active) return@execute
             result.fold(

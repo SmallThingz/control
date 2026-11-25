@@ -1,31 +1,32 @@
-# Connect Control through Cloudflare
+# Connect Control through Cloudflare with OAuth
 
-Use **Settings → Provider → Cloudflare** in Control. The provider help button opens these instructions; they also appear during first connection setup. Cloudflare requires an account and a domain on Cloudflare to publish a hostname. [Cloudflare setup](https://developers.cloudflare.com/tunnel/get-started/)
+Open **Settings → Provider → Cloudflare**. Control uses a dedicated named Cloudflare tunnel with a stable public HTTPS hostname. A temporary qualification uses a dedicated named tunnel that is removed afterward; it is not an anonymous Quick Tunnel fallback.
 
-## Set up the connection
+1. Create or select the dedicated remotely managed Cloudflared tunnel in your Cloudflare account and obtain its connector token. Paste it into **Cloudflare connector token** in Control. Control runs its own connector; do not run a second copy of the install command on the phone.
+2. Publish your chosen hostname to the local service address shown in Control’s provider help. Leave the route path empty so `/mcp`, `/.well-known/*` and `/oauth/*` reach the same MCP listener. Set the origin HTTP Host Header to the loopback host and port shown there. Never expose the separate device-pairing listener.
+3. In Control enter **Public HTTPS origin**, for example `https://control.example.com`, without a trailing slash, path, query, fragment or credentials. Select **Generate owner login key**, or enter an independent owner key with32–256 non-space ASCII characters. Use a randomly generated key, not a password reused elsewhere.
+4. Apply the changes and start a session. Editing/generating stays in the Settings draft until Apply. The displayed **MCP server URL (applied settings)** uses the committed public origin followed by `/mcp`.
 
-1. In the Cloudflare dashboard, open **Networking → Tunnels**. Create or select a remotely managed Cloudflared tunnel. Open **Overview → Add a replica** and copy just the token from the installation command into Control’s **Cloudflare connector token** field. Control runs the connector; you do not need to run that installation command on the phone. [Tunnel tokens](https://developers.cloudflare.com/tunnel/reference/tunnel-tokens/)
-2. In that tunnel, open **Routes → Add route → Published application**. Choose a hostname under your domain. Set **Service URL** to the local address displayed in Control’s provider help, leave **Path** empty, and save. The standard app displays `http://127.0.0.1:8766`; use the displayed value if your app differs. [Published application routes](https://developers.cloudflare.com/tunnel/get-started/#publish-an-application)
-3. Apply the changes in Control and start a session. Reveal the **Client token** in Control’s Cloudflare settings.
-4. In an MCP client that supports bearer authentication, use `https://your-hostname/mcp`, replacing `your-hostname` with the hostname you published. Use the **Client token** as the bearer token. If the client asks for an HTTP header instead, its name is `Authorization` and its value is `Bearer <Client token>`; replace the placeholder privately in the client’s credential settings.
+## Connection details in Settings
 
-The connector token lets Control connect to Cloudflare. The Client token lets your MCP client connect to Control. They are different credentials. Keep both private and out of URLs and chat messages. Keep Control’s connection running while using the client.
+- **MCP server URL:** the actual applied public address, with Copy.
+- **OAuth client ID:** `remote-control`, with Copy.
+- **OAuth client secret:** not required; this is a predefined public OAuth client.
+- **Owner login key:** masked by default, with Show/Hide, Copy after reveal and Generate/Replace. Enter this key only on your own hostname’s OAuth consent page. It is not a client secret, connector token, pairing credential or MCP bearer.
+- **Cloudflare connector token:** independently masked, with Show/Hide and Copy after reveal.
 
-If your hostname also has a Cloudflare Access policy, the client must satisfy that policy as well as Control’s bearer authentication. An Access service token is a separate credential; it does not replace either Control token. Check that your client supports the policy’s authentication method. [Cloudflare Access service tokens](https://developers.cloudflare.com/cloudflare-one/access-controls/service-credentials/service-tokens/)
+The separate **Client token** retains its local/static-MCP meaning. It is not used as the owner login key or as authentication to the Cloudflare OAuth endpoint. Credentials are not embedded in displayed URLs. Keep owner and connector keys private; do not put them in chat or logs.
 
-## Add a ChatGPT plugin
+## Add the ChatGPT plugin
 
-**The current Control Cloudflare endpoint cannot be added directly using its Client token.** Control requires that static bearer token on MCP requests and does not provide an OAuth sign-in flow. OpenAI’s documented custom MCP connection supports OAuth, no authentication, or their combination, and cannot present custom API keys. Selecting **No authentication** does not satisfy Control’s authentication requirement. This compatibility conclusion follows from Control’s current authentication and the [OpenAI authentication requirements](https://developers.openai.com/plugins/build/auth) and [custom MCP connection options](https://developers.openai.com/api/docs/guides/custom-mcp-server).
+Use the public server URL and OAuth, specifying public client ID `remote-control` and no client secret. The server uses scope `remote-control`, S256 PKCE and the callback `https://chatgpt.com/connector_platform_oauth_redirect`. Follow the [current ChatGPT custom MCP connection instructions](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt) for your account/workspace’s plugin creation flow. On the authorization page at your own HTTPS hostname, enter the independent Owner login key and explicitly approve. Review/install the resulting plugin and select it in the chat. Do not send the owner key as an MCP Authorization bearer.
 
-For a server with compatible authentication, the current ChatGPT web flow is:
+This OAuth contract is the existing desktop Remote Control contract at source `4f9fcd3a6f76e400103ebbee6d4f72024318748c`. It is not a claim that ChatGPT lacks API-key support. This Android connection deliberately uses OAuth for desktop login parity.
 
-1. Open **Plugins**, select **+**, then **Add custom MCP server**.
-2. Enter a name. Under **Connection**, use **Server URL** for the public HTTPS MCP endpoint, including `/mcp`. Cloudflare hostnames use this URL option.
-3. Configure the authentication that the server actually supports, review the warning, and select **Create as a plugin**.
-4. Review the discovered tools, install the plugin, then start a new chat and use **@** to select it.
+If Cloudflare Access also protects the hostname, its policy must permit the selected client’s OAuth flow; it is an additional authentication layer, not a replacement for Control consent. See [Cloudflare route instructions](https://developers.cloudflare.com/tunnel/get-started/#publish-an-application).
 
-Availability depends on your account and workspace permissions. Follow the [current OpenAI connection instructions](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt) if the options differ.
+## Persistence and qualification
 
-For Control’s built-in ChatGPT connection, select **ChatGPT** as the provider and follow its private tunnel help. In the plugin connection dialog, use **Tunnel** with the associated OpenAI Secure MCP Tunnel. A Cloudflare connector token is not an OpenAI tunnel ID. [OpenAI Secure MCP Tunnel](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels)
+Control commits origin, owner key and connector changes through its existing stopped-session Apply transaction. Owner/origin changes select a new private OAuth state generation; old token-state files are preserved and never restored from settings backups. OAuth token state lives in app-private no-backup files and is managed by the native durable store. Corrupt/unsafe state fails startup instead of silently resetting authorization. Merely opening Settings does not create an owner key or change authentication. Owner-key replacement is a deliberate credential change on Apply.
 
-Official instructions checked on 2026-11-25.
+A connected tunnel is not proof of a completed login or plugin connection. Actual acceptance requires the public OAuth consent flow, MCP initialization/discovery and an authorized bounded plugin tool invocation, followed by cleanup of the dedicated temporary tunnel/plugin and restoration of prior settings. Source tests do not replace that acceptance. Device execution and integration consent remain independently required.

@@ -69,7 +69,8 @@ internal object PhoneTunnel {
             val store = TunnelConfigStore(context)
             when (provider) {
                 TunnelProvider.CHATGPT -> store.chatGpt() != null
-                TunnelProvider.CLOUDFLARE -> store.cloudflareToken() != null
+                TunnelProvider.CLOUDFLARE -> store.cloudflareToken() != null &&
+                    runCatching { store.cloudflareOAuthForExport() != null }.getOrDefault(false)
             }
         }
     }

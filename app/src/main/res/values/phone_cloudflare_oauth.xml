@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_cloudflare_public_origin">Public HTTPS origin</string>
+    <string name="rc_cloudflare_server_url">MCP server URL (applied settings)</string>
+    <string name="rc_cloudflare_oauth_client_id">OAuth client ID</string>
+    <string name="rc_cloudflare_client_secret">OAuth client secret</string>
+    <string name="rc_cloudflare_no_secret">Not required — public OAuth client</string>
+    <string name="rc_cloudflare_owner_key">Owner login key</string>
+    <string name="rc_cloudflare_owner_generate">Generate owner login key</string>
+    <string name="rc_cloudflare_owner_regenerate">Replace owner login key on Apply</string>
+    <string name="rc_connection_copy">Copy connection detail</string>
+    <string name="rc_cloudflare_origin_invalid">Enter an HTTPS origin such as https://control.example.com, without a path, trailing slash, query, credentials or fragment.</string>
+    <string name="rc_cloudflare_owner_invalid">Generate an owner login key, or enter an independent key with 32–256 non-space ASCII characters. Do not use the Client token.</string>
+    <string name="rc_cloudflare_setup_oauth">Complete the Cloudflare connector token, public HTTPS origin and independent Owner login key in Settings before starting.</string>
+</resources>

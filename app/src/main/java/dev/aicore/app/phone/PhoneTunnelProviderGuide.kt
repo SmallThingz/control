@@ -28,7 +28,8 @@ internal class PhoneTunnelProviderGuide(
         content.bind(provider.guideSteps.map { step ->
             ReverbInformationStep(
                 if (step.instructions == R.string.rc_tunnel_guide_cloudflare_route)
-                    context.getString(step.instructions, PhoneRuntimeEndpoints.current.mcpOrigin)
+                    context.getString(step.instructions, PhoneRuntimeEndpoints.current.mcpOrigin,
+                        PhoneRuntimeEndpoints.current.mcpOrigin.removePrefix("http://"))
                 else context.getString(step.instructions),
                 step.link?.let { ReverbInformationLink(it, context.getString(it.label)) },
             )

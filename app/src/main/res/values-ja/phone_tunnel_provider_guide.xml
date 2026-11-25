@@ -7,15 +7,10 @@
     <string name="rc_tunnel_guide_chatgpt_key">2. トンネルのPlatform組織で、TunnelsのReadとUse権限を持つ制限付きランタイムキーを作成します。</string>
     <string name="rc_tunnel_guide_chatgpt_apply">3. トンネルIDとランタイムキーをcontrolに貼り付け、変更を適用してセッションを開始します。</string>
     <string name="rc_tunnel_guide_cloudflare_tunnel">1. Cloudflare アカウントと Cloudflare 上のドメインが必要です。Networking → Tunnels でリモート管理の Cloudflared トンネルを作成または選択します。Overview → Add a replica を開き、インストールコマンドからトークンだけをコピーします。トンネルは Control が実行します。</string>
-    <string name="rc_tunnel_guide_cloudflare_route">2. Routes → Add route → Published application を開きます。ホスト名とドメインを選び、Service URL を %1$s に設定し、Path は空欄のままにします。ルートを保存します。</string>
-    <string name="rc_tunnel_guide_cloudflare_apply">3. Control の設定で、プロバイダーから Cloudflare を選択します。Cloudflare コネクタートークンを貼り付け、変更を適用してセッションを開始します。これはクライアントトークンとは別のものです。</string>
-    <string name="rc_tunnel_guide_cloudflare_client">4. Control でクライアントトークンを表示します。Bearer トークンに対応した MCP クライアントで、サーバー URL を https://your-hostname/mcp に設定し、your-hostname を自分のホスト名に置き換えます。Bearer 認証にはクライアントトークンを使用します。どちらのトークンも秘密にし、URL やチャットには絶対に含めないでください。</string>
     <string name="rc_tunnel_guide_open_platform_tunnels">Platformのトンネル設定を開く</string>
     <string name="rc_tunnel_guide_open_platform_keys">PlatformのAPIキーを開く</string>
     <string name="rc_tunnel_guide_open_cloudflare_tunnels">Cloudflare Tunnelsを開く</string>
     <string name="rc_tunnel_guide_open_cloudflare_route">公開アプリケーションルートの手順を開く</string>
     <string name="rc_tunnel_guide_link_unavailable">リンクを開けませんでした。ブラウザが利用可能になってから再試行してください。</string>
-    <string name="rc_tunnel_guide_cloudflare_chatgpt">ChatGPT はクライアントトークンを使ってこの Cloudflare 構成に直接接続できません。カスタム MCP プラグインは固定の Bearer トークンに対応していません。プライベートトンネルには Control の ChatGPT プロバイダーを使用してください。</string>
-    <string name="rc_tunnel_guide_cloudflare_plugin">5. 対応するサーバーのプラグインを ChatGPT の Web 版で追加するには、Plugins → + → Add custom MCP server を開きます。名前を入力し、公開 MCP アドレス https://your-hostname/mcp には Server URL を選択します。サーバーが要求する認証を設定し、警告を確認して Create as a plugin を選択します。プラグインをインストールし、新しいチャットで @ を入力して選択します。アカウントとワークスペースの権限が適用されます。</string>
     <string name="rc_tunnel_guide_open_chatgpt_plugins">ChatGPT プラグインの接続手順を開く</string>
 </resources>

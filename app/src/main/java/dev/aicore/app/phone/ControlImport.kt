@@ -161,7 +161,14 @@ internal fun validateControlSettings(value: JSONObject) {
     value.optionalString("preparedControllerBearer")?.let { require(Regex("[0-9a-f]{64}").matches(it)) }
     value.optJSONObjectOrMissing("chatgpt")?.let(::chatGpt)
     value.optionalString("cloudflareToken")?.let { require(Regex("[A-Za-z0-9+/_-]{16,8190}={0,2}").matches(it)) }
+    value.optJSONObjectOrMissing("cloudflareOAuth")?.let(::cloudflareOAuthConfig)
 }
+
+private fun cloudflareOAuthConfig(value: JSONObject): CloudflareOAuthConfig =
+    requireNotNull(CloudflareOAuthConfig.fromFields(value.string("publicOrigin"), value.string("ownerKey")))
+
+private fun CloudflareOAuthConfig.toSettingsJson() =
+    JSONObject().put("publicOrigin", publicOrigin).put("ownerKey", ownerKey)
 
 private const val BROWSER_DISABLE_BUILT_IN = "browser_disable_builtin"
 private const val BROWSER_BACKEND_REVISION = "browser_backend_revision"
@@ -515,6 +522,7 @@ internal fun persistPhoneSettings(
     clientTokenRotation: ClientTokenRotation?,
     browserPreferences: PhoneBrowserPreferences? = null,
     requestPreferences: AgentRequestPreferences? = null,
+    cloudflareOAuth: CloudflareOAuthConfig? = null,
 ) {
     val settings = JSONObject()
         .putIntegrations(integrations)
@@ -524,6 +532,7 @@ internal fun persistPhoneSettings(
         .putAgentRequestPreferences(requestPreferences)
         .put("tunnelProvider", provider?.name)
         .put("cloudflareToken", cloudflare)
+        .put("cloudflareOAuth", cloudflareOAuth?.toSettingsJson())
         .put("clientTokenRotation", clientTokenRotation?.bearer)
         .put("clientTokenPreviousProfile", clientTokenRotation?.previousProfileId)
     chatGpt?.let {
@@ -553,7 +562,7 @@ internal fun activateSettingsImport(context: Context): String? {
         }
         applySettingsImport(context, pending, settings, hasTools = false, settingsEdit = true)
         AgentRequestSettings(context).reconcile()
-        if (settings.has("tunnelProvider") || settings.has("chatgpt") || settings.has("cloudflareToken")) PhoneTunnel.refresh()
+        if (settings.has("tunnelProvider") || settings.has("chatgpt") || settings.has("cloudflareToken") || settings.has("cloudflareOAuth")) PhoneTunnel.refresh()
         return null
     }
     validateControlSettings(settings)
@@ -600,6 +609,9 @@ private fun applySettingsImport(
                         check(tunnel.saveChatGpt(if (settingsEdit) config.keepOrganizationFrom(tunnel.chatGptForExport()) else config))
                     }
                     settings.optionalString("cloudflareToken")?.let { check(tunnel.saveCloudflare(it)) }
+                    settings.optJSONObjectOrMissing("cloudflareOAuth")?.let {
+                        tunnel.saveCloudflareOAuth(cloudflareOAuthConfig(it), freshGeneration = !settingsEdit)
+                    }
                     settings.optJSONObjectOrMissing("nativeController")?.let { store.restoreForImport(controller(it), native = true) }
                     settings.optJSONObjectOrMissing("controller")?.let { store.restoreForImport(controller(it), native = false) }
                     if (settingsEdit) {
@@ -658,5 +670,6 @@ internal fun controlSettingsBackup(context: Context, transientBearer: String?): 
             .put("organizationId", config.organizationId))
     }
     tunnel.cloudflareTokenForExport()?.let { settings.put("cloudflareToken", it) }
+    tunnel.cloudflareOAuthForExport()?.let { settings.put("cloudflareOAuth", it.config.toSettingsJson()) }
     settings
 }

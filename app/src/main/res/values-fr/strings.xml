@@ -109,9 +109,6 @@
     <string name="rc_tunnel_guide_chatgpt_key">2. Dans l’organisation Platform du tunnel, créez une clé d’exécution restreinte avec l’accès Tunnels Read + Use.</string>
     <string name="rc_tunnel_guide_chatgpt_apply">3. Collez l’identifiant du tunnel et la clé d’exécution dans control, appliquez les modifications et démarrez une session.</string>
     <string name="rc_tunnel_guide_cloudflare_tunnel">1. Vous avez besoin d’un compte Cloudflare et d’un domaine sur Cloudflare. Dans Networking → Tunnels, créez ou sélectionnez un tunnel Cloudflared géré à distance. Ouvrez Overview → Add a replica et copiez uniquement le jeton de la commande d’installation. Control exécute le tunnel pour vous.</string>
-    <string name="rc_tunnel_guide_cloudflare_route">2. Ouvrez Routes → Add route → Published application. Choisissez votre nom d’hôte et votre domaine, définissez Service URL sur %1$s et laissez Path vide. Enregistrez la route.</string>
-    <string name="rc_tunnel_guide_cloudflare_apply">3. Dans les paramètres de Control, sélectionnez Cloudflare sous Fournisseur. Collez le jeton du connecteur Cloudflare, appliquez les modifications et démarrez une session. Ce jeton est distinct du jeton client.</string>
-    <string name="rc_tunnel_guide_cloudflare_client">4. Affichez le jeton client dans Control. Dans un client MCP prenant en charge les jetons bearer, définissez l’URL du serveur sur https://your-hostname/mcp en remplaçant your-hostname par votre nom d’hôte. Utilisez le jeton client pour l’authentification bearer. Gardez les deux jetons privés ; ne les placez jamais dans une URL ou une conversation.</string>
     <string name="rc_tunnel_guide_open_platform_tunnels">Ouvrir les paramètres des tunnels Platform</string>
     <string name="rc_tunnel_guide_open_platform_keys">Ouvrir les clés API Platform</string>
     <string name="rc_tunnel_guide_open_cloudflare_tunnels">Ouvrir Cloudflare Tunnels</string>
@@ -487,7 +484,5 @@
     <string name="rc_main_browser_request_expired">Demande du navigateur expirée</string>
     <string name="rc_main_browser_form_attempted">Envoi du formulaire du navigateur tenté</string>
     <string name="rc_main_termux_background_required">Activez le mode arrière-plan avant d’ouvrir Termux à distance.</string>
-    <string name="rc_tunnel_guide_cloudflare_chatgpt">ChatGPT ne peut pas se connecter directement à cette configuration Cloudflare avec le jeton client : ses plugins MCP personnalisés n’acceptent pas les jetons bearer statiques. Utilisez plutôt le fournisseur ChatGPT de Control pour un tunnel privé.</string>
-    <string name="rc_tunnel_guide_cloudflare_plugin">5. Pour un serveur compatible, ajoutez un plugin dans ChatGPT sur le Web : Plugins → + → Add custom MCP server. Saisissez un nom et choisissez Server URL pour l’adresse MCP publique https://your-hostname/mcp. Configurez l’authentification requise par le serveur, lisez l’avertissement et sélectionnez Create as a plugin. Installez le plugin, puis sélectionnez-le avec @ dans une nouvelle conversation. Les autorisations du compte et de l’espace de travail s’appliquent.</string>
     <string name="rc_tunnel_guide_open_chatgpt_plugins">Ouvrir les instructions de connexion des plugins ChatGPT</string>
 </resources>

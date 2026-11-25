@@ -109,9 +109,6 @@
     <string name="rc_tunnel_guide_chatgpt_key">2. Tünelin Platform kuruluşunda Tunnels Read + Use erişimine sahip kısıtlı bir çalışma zamanı anahtarı oluşturun.</string>
     <string name="rc_tunnel_guide_chatgpt_apply">3. Tünel kimliğini ve çalışma zamanı anahtarını control içine yapıştırın, değişiklikleri uygulayın ve oturum başlatın.</string>
     <string name="rc_tunnel_guide_cloudflare_tunnel">1. Bir Cloudflare hesabına ve Cloudflare üzerinde bir alan adına ihtiyacınız var. Networking → Tunnels bölümünde uzaktan yönetilen bir Cloudflared tüneli oluşturun veya seçin. Overview → Add a replica bölümünü açıp kurulum komutundan yalnızca belirteci kopyalayın. Tüneli Control çalıştırır.</string>
-    <string name="rc_tunnel_guide_cloudflare_route">2. Routes → Add route → Published application bölümünü açın. Ana makine adını ve alan adını seçin, Service URL değerini %1$s olarak ayarlayın ve Path alanını boş bırakın. Rotayı kaydedin.</string>
-    <string name="rc_tunnel_guide_cloudflare_apply">3. Control Ayarlarında Sağlayıcı bölümünden Cloudflare seçin. Cloudflare bağlayıcı belirtecini yapıştırın, değişiklikleri uygulayın ve bir oturum başlatın. Bu belirteç, istemci belirtecinden ayrıdır.</string>
-    <string name="rc_tunnel_guide_cloudflare_client">4. Control içinde istemci belirtecini gösterin. Bearer belirteçlerini destekleyen bir MCP istemcisinde sunucu URL adresini https://your-hostname/mcp olarak ayarlayın ve your-hostname yerine ana makine adınızı yazın. Bearer kimlik doğrulaması için istemci belirtecini kullanın. Her iki belirteci de gizli tutun; asla URL veya sohbete eklemeyin.</string>
     <string name="rc_tunnel_guide_open_platform_tunnels">Platform tünel ayarlarını aç</string>
     <string name="rc_tunnel_guide_open_platform_keys">Platform API anahtarlarını aç</string>
     <string name="rc_tunnel_guide_open_cloudflare_tunnels">Cloudflare Tunnels bölümünü aç</string>
@@ -166,7 +163,5 @@
     <string name="rc_shizuku_access_help">Shizuku uygulamasını açıp Yetkili uygulamalar bölümünde control için izin verin.</string>
     <string name="rc_shizuku_start_service">Shizuku uygulamasını açıp hizmetini başlatın.</string>
     <string name="rc_shizuku_update_service">Shizuku uygulamasını güncelleyip hizmetini yeniden başlatın.</string>
-    <string name="rc_tunnel_guide_cloudflare_chatgpt">ChatGPT, istemci belirtecini kullanarak bu Cloudflare kurulumuna doğrudan bağlanamaz: özel MCP eklentileri sabit bearer belirteçlerini kabul etmez. Özel tünel için Control içindeki ChatGPT sağlayıcısını kullanın.</string>
-    <string name="rc_tunnel_guide_cloudflare_plugin">5. Uyumlu bir sunucu için ChatGPT web üzerinde eklenti ekleyin: Plugins → + → Add custom MCP server. Bir ad girin ve herkese açık MCP adresi https://your-hostname/mcp için Server URL seçin. Sunucunun gerektirdiği kimlik doğrulamayı yapılandırın, uyarıyı inceleyin ve Create as a plugin seçin. Eklentiyi yükleyin, ardından yeni sohbette @ ile seçin. Hesap ve çalışma alanı izinleri geçerlidir.</string>
     <string name="rc_tunnel_guide_open_chatgpt_plugins">ChatGPT eklentisi bağlantı yönergelerini aç</string>
 </resources>

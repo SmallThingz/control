@@ -7,15 +7,10 @@
     <string name="rc_tunnel_guide_chatgpt_key">2. 在隧道所属的 Platform 组织中创建受限运行时密钥，授予 Tunnels Read + Use 权限。</string>
     <string name="rc_tunnel_guide_chatgpt_apply">3. 将隧道 ID 和运行时密钥粘贴到 control，应用更改，然后启动会话。</string>
     <string name="rc_tunnel_guide_cloudflare_tunnel">1. 你需要 Cloudflare 账户和 Cloudflare 上的域名。在 Networking → Tunnels 中创建或选择一个远程管理的 Cloudflared 隧道。打开 Overview → Add a replica，仅复制安装命令中的令牌。Control 会为你运行隧道。</string>
-    <string name="rc_tunnel_guide_cloudflare_route">2. 打开 Routes → Add route → Published application。选择主机名和域名，将 Service URL 设为 %1$s，并将 Path 留空。保存路由。</string>
-    <string name="rc_tunnel_guide_cloudflare_apply">3. 在 Control 设置的提供商中选择 Cloudflare。粘贴 Cloudflare 连接器令牌，应用更改并启动会话。此令牌与客户端令牌不同。</string>
-    <string name="rc_tunnel_guide_cloudflare_client">4. 在 Control 中显示客户端令牌。在支持 Bearer 令牌的 MCP 客户端中，将服务器 URL 设为 https://your-hostname/mcp，并将 your-hostname 替换为你的主机名。使用客户端令牌进行 Bearer 身份验证。请对这两个令牌保密，切勿将其放入 URL 或聊天中。</string>
     <string name="rc_tunnel_guide_open_platform_tunnels">打开 Platform 隧道设置</string>
     <string name="rc_tunnel_guide_open_platform_keys">打开 Platform API 密钥</string>
     <string name="rc_tunnel_guide_open_cloudflare_tunnels">打开 Cloudflare Tunnels</string>
     <string name="rc_tunnel_guide_open_cloudflare_route">打开已发布应用路由说明</string>
     <string name="rc_tunnel_guide_link_unavailable">无法打开此链接。请在浏览器可用时重试。</string>
-    <string name="rc_tunnel_guide_cloudflare_chatgpt">ChatGPT 无法使用客户端令牌直接连接到此 Cloudflare 配置：其自定义 MCP 插件不接受静态 Bearer 令牌。请改用 Control 的 ChatGPT 提供商建立私有隧道。</string>
-    <string name="rc_tunnel_guide_cloudflare_plugin">5. 要为兼容的服务器添加插件，请在 ChatGPT 网页版打开 Plugins → + → Add custom MCP server。输入名称，并为公开 MCP 地址 https://your-hostname/mcp 选择 Server URL。配置服务器要求的身份验证，阅读警告，然后选择 Create as a plugin。安装插件后，在新聊天中输入 @ 并选择该插件。账户和工作区权限仍然适用。</string>
     <string name="rc_tunnel_guide_open_chatgpt_plugins">打开 ChatGPT 插件连接说明</string>
 </resources>

@@ -22,6 +22,12 @@ internal object PhoneAppTools {
             ?: runCatching { context.dataDir.resolve("files").absolutePath }.getOrNull()
     }
 
+    fun startBridge(bearer: String, pairingToken: String): Boolean {
+        val context = app ?: return false
+        val files = filesDir() ?: return false
+        return PhoneBridgeAuthentication.start(context, bearer, pairingToken, files)
+    }
+
     // This callback must finish synchronously and must not start or stop the bridge.
     fun <T> withExclusiveData(action: () -> T): T {
         var result: Result<T>? = null

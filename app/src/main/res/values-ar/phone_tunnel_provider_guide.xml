@@ -7,15 +7,10 @@
     <string name="rc_tunnel_guide_chatgpt_key">2. أنشئ مفتاح تشغيل مقيّدًا في مؤسسة النفق على Platform، مع صلاحيتي Tunnels Read وUse.</string>
     <string name="rc_tunnel_guide_chatgpt_apply">3. الصق معرّف النفق ومفتاح التشغيل في control، ثم طبّق التغييرات وابدأ جلسة.</string>
     <string name="rc_tunnel_guide_cloudflare_tunnel">1. تحتاج إلى حساب Cloudflare ونطاق على Cloudflare. من Networking → Tunnels، أنشئ نفق Cloudflared مُدارًا عن بُعد أو اختر نفقًا موجودًا. افتح Overview → Add a replica وانسخ الرمز فقط من أمر التثبيت. يتولى Control تشغيل النفق.</string>
-    <string name="rc_tunnel_guide_cloudflare_route">2. افتح Routes → Add route → Published application. اختر اسم المضيف والنطاق، واضبط Service URL على %1$s، واترك Path فارغًا. احفظ المسار.</string>
-    <string name="rc_tunnel_guide_cloudflare_apply">3. في إعدادات Control، اختر Cloudflare ضمن المزوّد. الصق رمز موصّل Cloudflare وطبّق التغييرات ثم ابدأ جلسة. هذا الرمز منفصل عن رمز العميل.</string>
-    <string name="rc_tunnel_guide_cloudflare_client">4. أظهر رمز العميل في Control. في عميل MCP يدعم رموز bearer، اضبط عنوان URL للخادم على https://your-hostname/mcp واستبدل your-hostname باسم المضيف لديك. استخدم رمز العميل لمصادقة bearer. حافظ على سرية الرمزين؛ ولا تضعهما أبدًا في عنوان URL أو محادثة.</string>
     <string name="rc_tunnel_guide_open_platform_tunnels">فتح إعدادات أنفاق Platform</string>
     <string name="rc_tunnel_guide_open_platform_keys">فتح مفاتيح API في Platform</string>
     <string name="rc_tunnel_guide_open_cloudflare_tunnels">فتح أنفاق Cloudflare</string>
     <string name="rc_tunnel_guide_open_cloudflare_route">فتح تعليمات مسار التطبيق المنشور</string>
     <string name="rc_tunnel_guide_link_unavailable">تعذّر فتح هذا الرابط. حاول مجددًا عندما يتوفر متصفح.</string>
-    <string name="rc_tunnel_guide_cloudflare_chatgpt">لا يستطيع ChatGPT الاتصال مباشرةً بإعداد Cloudflare هذا باستخدام رمز العميل؛ فإضافات MCP المخصصة لا تقبل رموز bearer الثابتة. استخدم مزوّد ChatGPT في Control لإنشاء نفق خاص بدلًا من ذلك.</string>
-    <string name="rc_tunnel_guide_cloudflare_plugin">5. لخادم متوافق، أضف إضافة في ChatGPT على الويب: Plugins → + → Add custom MCP server. أدخل اسمًا واختر Server URL لعنوان MCP العام https://your-hostname/mcp. اضبط المصادقة التي يطلبها الخادم، وراجع التحذير ثم اختر Create as a plugin. ثبّت الإضافة ثم اخترها باستخدام @ في محادثة جديدة. تنطبق أذونات الحساب ومساحة العمل.</string>
     <string name="rc_tunnel_guide_open_chatgpt_plugins">فتح تعليمات توصيل إضافات ChatGPT</string>
 </resources>

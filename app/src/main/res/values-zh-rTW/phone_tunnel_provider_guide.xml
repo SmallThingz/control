@@ -7,15 +7,10 @@
     <string name="rc_tunnel_guide_chatgpt_key">2. 在隧道所屬的 Platform 組織中建立受限執行階段金鑰，授予 Tunnels Read + Use 權限。</string>
     <string name="rc_tunnel_guide_chatgpt_apply">3. 將隧道 ID 和執行階段金鑰貼上到 control，套用變更，然後啟動工作階段。</string>
     <string name="rc_tunnel_guide_cloudflare_tunnel">1. 你需要 Cloudflare 帳戶和 Cloudflare 上的網域。在 Networking → Tunnels 中建立或選取遠端管理的 Cloudflared 通道。開啟 Overview → Add a replica，僅複製安裝指令中的權杖。Control 會為你執行通道。</string>
-    <string name="rc_tunnel_guide_cloudflare_route">2. 開啟 Routes → Add route → Published application。選擇主機名稱和網域，將 Service URL 設為 %1$s，並將 Path 留空。儲存路由。</string>
-    <string name="rc_tunnel_guide_cloudflare_apply">3. 在 Control 設定的供應商中選擇 Cloudflare。貼上 Cloudflare 連接器權杖，套用變更並啟動工作階段。此權杖與用戶端權杖不同。</string>
-    <string name="rc_tunnel_guide_cloudflare_client">4. 在 Control 中顯示用戶端權杖。在支援 Bearer 權杖的 MCP 用戶端中，將伺服器 URL 設為 https://your-hostname/mcp，並將 your-hostname 替換為你的主機名稱。使用用戶端權杖進行 Bearer 驗證。請對這兩個權杖保密，切勿將其放入 URL 或聊天中。</string>
     <string name="rc_tunnel_guide_open_platform_tunnels">開啟 Platform 隧道設定</string>
     <string name="rc_tunnel_guide_open_platform_keys">開啟 Platform API 金鑰</string>
     <string name="rc_tunnel_guide_open_cloudflare_tunnels">開啟 Cloudflare Tunnels</string>
     <string name="rc_tunnel_guide_open_cloudflare_route">開啟已發布應用程式路由說明</string>
     <string name="rc_tunnel_guide_link_unavailable">無法開啟此連結。請在瀏覽器可用時重試。</string>
-    <string name="rc_tunnel_guide_cloudflare_chatgpt">ChatGPT 無法使用用戶端權杖直接連線至此 Cloudflare 設定：其自訂 MCP 外掛不接受靜態 Bearer 權杖。請改用 Control 的 ChatGPT 供應商建立私人通道。</string>
-    <string name="rc_tunnel_guide_cloudflare_plugin">5. 若要為相容的伺服器新增外掛，請在 ChatGPT 網頁版開啟 Plugins → + → Add custom MCP server。輸入名稱，並為公開 MCP 位址 https://your-hostname/mcp 選擇 Server URL。設定伺服器要求的驗證方式，閱讀警告，然後選擇 Create as a plugin。安裝外掛後，在新聊天中輸入 @ 並選取該外掛。帳戶和工作區權限仍然適用。</string>
     <string name="rc_tunnel_guide_open_chatgpt_plugins">開啟 ChatGPT 外掛連線說明</string>
 </resources>

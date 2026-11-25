@@ -7,9 +7,6 @@
     <string name="rc_tunnel_guide_chatgpt_key">2. टनल के Platform संगठन में Tunnels Read + Use अनुमति वाली सीमित रनटाइम कुंजी बनाएँ।</string>
     <string name="rc_tunnel_guide_chatgpt_apply">3. Control में टनल ID और रनटाइम कुंजी पेस्ट करें, बदलाव लागू करें और सेशन शुरू करें।</string>
     <string name="rc_tunnel_guide_cloudflare_tunnel">1. आपको Cloudflare खाते और Cloudflare पर एक डोमेन की ज़रूरत है। Networking → Tunnels में दूर से प्रबंधित Cloudflared टनल बनाएँ या चुनें। Overview → Add a replica खोलें और इंस्टॉल कमांड से केवल टोकन कॉपी करें। Control आपके लिए टनल चलाता है।</string>
-    <string name="rc_tunnel_guide_cloudflare_route">2. Routes → Add route → Published application खोलें। अपना होस्टनेम और डोमेन चुनें, Service URL को %1$s पर सेट करें और Path खाली छोड़ दें। रूट सेव करें।</string>
-    <string name="rc_tunnel_guide_cloudflare_apply">3. Control की सेटिंग में प्रदाता के अंतर्गत Cloudflare चुनें। Cloudflare कनेक्टर टोकन पेस्ट करें, बदलाव लागू करें और सेशन शुरू करें। यह क्लाइंट टोकन से अलग है।</string>
-    <string name="rc_tunnel_guide_cloudflare_client">4. Control में क्लाइंट टोकन दिखाएँ। bearer टोकन समर्थित MCP क्लाइंट में सर्वर URL को https://your-hostname/mcp पर सेट करें और your-hostname की जगह अपना होस्टनेम डालें। bearer प्रमाणीकरण के लिए क्लाइंट टोकन का इस्तेमाल करें। दोनों टोकन निजी रखें; उन्हें कभी URL या चैट में न डालें।</string>
     <string name="rc_tunnel_guide_open_platform_tunnels">Platform की टनल सेटिंग खोलें</string>
     <string name="rc_tunnel_guide_open_platform_keys">Platform की API कुंजियाँ खोलें</string>
     <string name="rc_tunnel_guide_open_cloudflare_tunnels">Cloudflare Tunnels खोलें</string>
@@ -96,7 +93,5 @@
     <string name="rc_termux_permission_settings">Android ने Termux की अनुमति नहीं दी। अनुमति देने के लिए control की ऐप जानकारी → अनुमतियाँ खोलें।</string>
     <string name="rc_termux_permission_cancelled">Termux अनुमति का अनुरोध रद्द हुआ।</string>
     <string name="rc_termux_external_apps">Android की अनुमति मिल गई है। कमांड स्वीकार करने के लिए Termux में allow-external-apps भी चालू होना चाहिए।</string>
-    <string name="rc_tunnel_guide_cloudflare_chatgpt">ChatGPT क्लाइंट टोकन का इस्तेमाल करके इस Cloudflare सेटअप से सीधे कनेक्ट नहीं हो सकता: उसके कस्टम MCP प्लगइन स्थिर bearer टोकन स्वीकार नहीं करते। निजी टनल के लिए Control के ChatGPT प्रदाता का इस्तेमाल करें।</string>
-    <string name="rc_tunnel_guide_cloudflare_plugin">5. संगत सर्वर के लिए ChatGPT वेब पर प्लगइन जोड़ें: Plugins → + → Add custom MCP server। नाम दर्ज करें और सार्वजनिक MCP पते https://your-hostname/mcp के लिए Server URL चुनें। सर्वर के लिए ज़रूरी प्रमाणीकरण सेट करें, चेतावनी पढ़ें और Create as a plugin चुनें। प्लगइन इंस्टॉल करें, फिर नई चैट में @ से उसे चुनें। खाते और वर्कस्पेस की अनुमतियाँ लागू होती हैं।</string>
     <string name="rc_tunnel_guide_open_chatgpt_plugins">ChatGPT प्लगइन कनेक्शन के निर्देश खोलें</string>
 </resources>

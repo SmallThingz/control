@@ -1,6 +1,7 @@
 package dev.aicore.app.phone
 
 import android.content.Context
+import org.json.JSONObject
 
 internal enum class TunnelProvider { CHATGPT, CLOUDFLARE }
 internal class ChatGptTunnelConfig private constructor(val tunnelId: String, val apiKey: String, val organizationId: String?) {
@@ -50,7 +51,7 @@ internal class TunnelConfigStore(context: Context) {
     }
 
     fun <T> withTransferRecords(action: (Map<String, Int>) -> T): T = synchronized(lock) {
-        action(mapOf(chatGptRecord to maxLength, cloudflareRecord to maxLength))
+        action(mapOf(chatGptRecord to maxLength, cloudflareRecord to maxLength, cloudflareOAuthRecord to maxLength))
     }
 
     fun chatGptForExport(): ChatGptTunnelConfig? = synchronized(lock) {
@@ -80,11 +81,31 @@ internal class TunnelConfigStore(context: Context) {
         runCatching { storage.write(cloudflareRecord, value.toByteArray(Charsets.US_ASCII)) }.isSuccess
     }
 
+    fun cloudflareOAuthForExport(): StoredCloudflareOAuth? = synchronized(lock) {
+        val bytes = storage.read(cloudflareOAuthRecord, maxLength) ?: return@synchronized null
+        try {
+            val value = JSONObject(bytes.toString(Charsets.UTF_8))
+            check(value.getInt("schema") == 1)
+            StoredCloudflareOAuth(checkNotNull(CloudflareOAuthConfig.fromFields(
+                value.getString("publicOrigin"), value.getString("ownerKey"))), value.getString("generation"))
+        } finally { bytes.fill(0) }
+    }
+
+    // Called only inside the stopped-session settings transaction. Imports get a new state generation.
+    fun saveCloudflareOAuth(config: CloudflareOAuthConfig, freshGeneration: Boolean = false) = synchronized(lock) {
+        val previous = if (freshGeneration) null else cloudflareOAuthForExport()
+        val generation = StoredCloudflareOAuth.forCommit(config, previous, imported = freshGeneration).generation
+        val bytes = JSONObject().put("schema", 1).put("publicOrigin", config.publicOrigin)
+            .put("ownerKey", config.ownerKey).put("generation", generation).toString().toByteArray(Charsets.UTF_8)
+        try { storage.write(cloudflareOAuthRecord, bytes) } finally { bytes.fill(0) }
+    }
+
     companion object {
         fun validCloudflareToken(value: String): Boolean = token.matches(value)
 
         private val lock = Any()
         private const val cloudflareRecord = "control-cloudflare"
+        private const val cloudflareOAuthRecord = "control-cloudflare-oauth"
         private const val chatGptRecord = "control-chatgpt"
         private const val privateSeedRecord = "control-chatgpt-seeded"
         private const val maxLength = 8192

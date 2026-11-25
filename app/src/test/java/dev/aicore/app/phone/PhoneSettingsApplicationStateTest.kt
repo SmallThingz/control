@@ -11,11 +11,11 @@ import org.junit.Test
 class PhoneSettingsApplicationStateTest {
     private val original = mapOf(
         TunnelProvider.CHATGPT to listOf("tunnel_saved", "saved-key"),
-        TunnelProvider.CLOUDFLARE to listOf("saved_connector_123456"),
+        TunnelProvider.CLOUDFLARE to listOf("saved_connector_123456", "https://saved.example.com", "s".repeat(64)),
     )
     private val edits = mapOf(
         TunnelProvider.CHATGPT to listOf("tunnel_draft", " draft-key "),
-        TunnelProvider.CLOUDFLARE to listOf("draft_connector_123456"),
+        TunnelProvider.CLOUDFLARE to listOf("draft_connector_123456", "https://draft.example.com", "d".repeat(64)),
     )
 
     @Test fun delayedReadKeepsBothProvidersPendingAndReconcilesLosslessly() {
@@ -132,7 +132,7 @@ class PhoneSettingsApplicationStateTest {
         assertEquals(TunnelProvider.CHATGPT, phoneTunnelValidationFailure(changes)?.provider)
         changes[TunnelProvider.CHATGPT] = listOf("tunnel_draft", "synthetic-key")
         assertEquals(TunnelProvider.CLOUDFLARE, phoneTunnelValidationFailure(changes)?.provider)
-        changes[TunnelProvider.CLOUDFLARE] = listOf("synthetic_connector_123456")
+        changes[TunnelProvider.CLOUDFLARE] = listOf("synthetic_connector_123456", "https://control.example.com", "o".repeat(64))
         assertNull(phoneTunnelValidationFailure(changes))
         assertNull(phoneTunnelValidationFailure(emptyMap()))
     }
@@ -148,4 +148,20 @@ class PhoneSettingsApplicationStateTest {
             assertNotNull(phoneTunnelValidationFailure(mapOf(TunnelProvider.CLOUDFLARE to listOf(invalid))))
         }
     }
+    @Test fun cloudflareOriginFailureDoesNotBlameOrRevealTheOwnerKey() {
+        val failure = requireNotNull(phoneTunnelValidationFailure(mapOf(TunnelProvider.CLOUDFLARE to
+            listOf("synthetic_connector_123456", "https://control.example.com/mcp", "o".repeat(64)))))
+        assertEquals(R.string.rc_cloudflare_origin_invalid, failure.errorFor(PhoneTunnelCredentialField.CLOUDFLARE_ORIGIN))
+        assertNull(failure.errorFor(PhoneTunnelCredentialField.CLOUDFLARE_OWNER_KEY))
+        assertNull(failure.errorFor(PhoneTunnelCredentialField.CLIENT_TOKEN))
+    }
+
+    @Test fun cloudflareOwnerFailureDoesNotMutateThePublicOriginOrLegacyBearer() {
+        val failure = requireNotNull(phoneTunnelValidationFailure(mapOf(TunnelProvider.CLOUDFLARE to
+            listOf("synthetic_connector_123456", "https://control.example.com", "short"))))
+        assertEquals(R.string.rc_cloudflare_owner_invalid, failure.errorFor(PhoneTunnelCredentialField.CLOUDFLARE_OWNER_KEY))
+        assertNull(failure.errorFor(PhoneTunnelCredentialField.CLOUDFLARE_ORIGIN))
+        assertNull(failure.errorFor(PhoneTunnelCredentialField.CLIENT_TOKEN))
+    }
+
 }
