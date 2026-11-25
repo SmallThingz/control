@@ -10,24 +10,15 @@ Halley supports CM backend/UI source work. Each phone has one active input owner
 
 ## Current integration
 
-Latest checkpoint: spacing candidate **01be3f8e1f87b9a7668b64a2ab84df34ff406583**
-with library **d3aced** has completed QA/release builds, signing and audits.
-Its 57 targeted JVM tests passed; the two new Android geometry tests compiled
-and actual CM execution is underway. Signed QA is **3c16ae6c…**, release
-**180c3416…** remains undeployed. Root verified all 96 files in the
-[build archive](qa/20261125-segmented-spacing-build/README.md). This adds 8dp
-horizontal segment-content padding; it does not establish performance acceptance.
+Current checkpoint: **3c16 / source01be3f8e / libraryd3aced** is installed on both QA phones. Its57 targeted JVM tests passed, and **exactly two new Android geometry tests passed on CM in0.582s**. QA/release compilation, signing and audits completed; release180c3416 remains undeployed. Root verified the96-file [build archive](qa/20261125-segmented-spacing-build/README.md) and55-file [actual Android run archive](qa/20261125-segmented-spacing-cm-headless/README.md).
 
-USB remains on b13 for attribution. A separate Java diagnostic started on the
-fresh exact process, then held before navigation on Android's trace-file mode.
-The owned profiler was immediately stopped. Export from its unchanged private
-directory produced 6,721 bytes, SHA256 **6629da39…**; the pinned decoder exited0
-with 94 slices and no error/data-loss stats. No measured navigation ran and no
-performance or clock-alignment claim follows. Owned floating task37336 closed,
-original Reverb37175 returned, preservation checks passed and the final lease
-released successfully. Root has no outstanding USB task or profiler. The
-[current handoff](CONTROL_HANDOFF_20261125.md) records the exact failures,
-corrections, artifact identities and next owners.
+The actual USB full100 run completed with two JUnit tests passing in145.639s and14 expanded semantic endpoint checks true. The raw QA registry hash changed; whole raw equality is not claimed. Exact caller restoration and final lease release succeeded. **Strict timing analysis fails all p95 gates and navigation p99:** navigation31.414557/40.121941ms, edit7.537468/13.128620ms, theme4.715449/9.132144ms (p95/p99). Budgets remain0/16.666667ms at60Hz. All100/100/100 cycles,301 snapshots and2,881 frames are retained with no structural failures or recorder loss. See [actual result](qa/20261125-spacing-full100-analysis-01/README.md). CM's wide Home/Settings and Theme round-trip passed; Provider selection/Undo awaits a fresh attempt after a retained stale-coordinate QA-driver failure. The owned CM task closed and all streams reached terminal EOF. See [bounded CM outcomes](qa/20261125-segmented-cm-ui-01/README.md).
+
+The actual b13 [four-input Java capture](qa/20261125-b13-java-sampling-capture-02/README.md) and [method analysis](qa/20261125-b13-java-method-analysis-02/README.md) are integrated. Repeated rendering, credential binding and selection contrast merit narrow investigation; sampled wall intervals overlap and do not establish CPU share or frame causality. The diagnostic-only first attempt and all guard failures remain retained.
+
+Next candidate **b4d1fae / d3** skips bindings for the disabled external-controller section. Its341 focused exact-method host controls passed. QA compilation/lint/assembly and57 targeted JVM tests passed; signing/audits have completed and real phone comparison is pending. QA1037856f is34,552,153 bytes; release688ddced is undeployed. It is not installed and no speedup is claimed. Independent source/lookup experiments and native sampler cleanup work continue in parallel without stacking unqualified changes.
+
+Real connected MCP and active recovery remain blocked by legitimate credential issuanceHTTP403, old exposed connector schema and missing independent same-CM recovery. Production is unchanged. The [current handoff](CONTROL_HANDOFF_20261125.md) records exact artifacts, outcomes, owners and next steps. The paragraphs below retain **historical** earlier checkpoints; statements about their then-current next action are not current admission or acceptance.
 
 Previous built checkpoint: combined candidate **e99027b893339fa7bf0bca0d1e8f4221b2294be9**
 (marker lookup plus actual CM Undo-feedback fix), library **a0e6** unchanged,
