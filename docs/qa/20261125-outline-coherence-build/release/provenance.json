@@ -1,0 +1,122 @@
+{
+  "R": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd",
+  "combined_jvm_summary": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/jvm-summary.json",
+  "deployed": false,
+  "effective_cargo_target": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/app/build/native/phone-bridge",
+  "environment": {
+    "ANDROID_HOME": "/home/a/.android/sdk",
+    "ANDROID_NDK_HOME": "/home/a/.android/sdk/ndk/29.0.14206865",
+    "ANDROID_SDK_ROOT": "/home/a/.android/sdk",
+    "CARGO_NET_OFFLINE": "true",
+    "CARGO_TARGET_DIR": null,
+    "GRADLE_USER_HOME": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/gradle-home",
+    "JAVA_HOME": "/home/a/.gradle/jdks/jetbrains_s_r_o_-21-amd64-linux.2",
+    "JAVA_TOOL_OPTIONS": "-Djava.io.tmpdir=/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/release-build-outline-coherence-20261125/scratch",
+    "TMPDIR": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/release-build-outline-coherence-20261125/scratch"
+  },
+  "finished": "2026-11-25T05:19:49.188399+00:00",
+  "library_commit": "40b5aaf710af213eee30a5b2da619ee18d1e5da7",
+  "library_files": 929,
+  "no_device_acceptance": true,
+  "packet": {
+    "configuration.txt.gz": {
+      "bytes": 6585,
+      "compression": "gzip-mtime-0",
+      "original_bytes": 34181,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/app/build/outputs/mapping/release/configuration.txt",
+      "original_sha256": "df434c1cd42cf3eae1774704ba5ace8477ae50e99ecc5e54b32946a63ed8f3df",
+      "sha256": "75f8e17acebb07f27348c38cdaf6716844a76f8be23d696e9de53b9d31a3e553",
+      "source_unchanged_after_copy": true,
+      "stored_path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/release-build-outline-coherence-20261125/packet/configuration.txt.gz"
+    },
+    "lint-results-release.xml.gz": {
+      "bytes": 11456,
+      "compression": "gzip-mtime-0",
+      "original_bytes": 161679,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/app/build/reports/lint-results-release.xml",
+      "original_sha256": "58f638ac3e5ab0b6c4ebb65bfd2ef78e42a197ec8d2e3b368ca84eb283b3c4a1",
+      "sha256": "9fef2d7a745c715827491069875a60a60ca34d35994a2db0a96b6d444945212e",
+      "source_unchanged_after_copy": true,
+      "stored_path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/release-build-outline-coherence-20261125/packet/lint-results-release.xml.gz"
+    },
+    "mapping.txt.gz": {
+      "bytes": 1516944,
+      "compression": "gzip-mtime-0",
+      "original_bytes": 18706464,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/app/build/outputs/mapping/release/mapping.txt",
+      "original_sha256": "1069010872c486008987cfbe7fb71d17672c6312f064455e726950207fca068a",
+      "sha256": "f97eb4297ca2160d7354b005cd518f3b2083cb47ab7540982e74077b278fbe30",
+      "source_unchanged_after_copy": true,
+      "stored_path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/release-build-outline-coherence-20261125/packet/mapping.txt.gz"
+    },
+    "release.log.gz": {
+      "bytes": 2875,
+      "compression": "gzip-mtime-0",
+      "original_bytes": 12331,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/release-build-outline-coherence-20261125/logs/release.log",
+      "original_sha256": "0e932d300eb62e3fcdff24e9e3d48606954763f942596b930c1c547787e03263",
+      "sha256": "6ab06bd89d2cc00addd65d74434ba2990abfe1d54d3d5bb746fb1883eda78f53",
+      "source_unchanged_after_copy": true,
+      "stored_path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/release-build-outline-coherence-20261125/packet/release.log.gz"
+    }
+  },
+  "preexisting_release_manifest_sha256": "2abab00b58ea4add235656f6b5e283d4f254258ba30bc32e6c79bac819a6a29b",
+  "prior_outputs_historical_only": true,
+  "production_acceptance": false,
+  "protected_qa_and_original_release_unchanged": true,
+  "qa_directory": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125",
+  "qa_packet": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/packet",
+  "qa_snapshot_sha256": "f688b6991c4e95e352819ab9be6f7689d8b908f13ecd4bed1caa1addc5899d5d",
+  "results": [
+    {
+      "argv": [
+        "./gradlew",
+        "--offline",
+        "--no-daemon",
+        "-Dandroid.builder.sdkDownload=false",
+        "-Pkotlin.compiler.execution.strategy=in-process",
+        "-PrcOpenAiRuntimeBundle=/mnt/downloads/dev/ai/control/.tmp/control-rd-834ad/build.XBw2BS/openai",
+        "-PrcCloudflareRuntimeBundle=/mnt/downloads/dev/ai/control/.tmp/control-rd-834ad/build.XBw2BS/cloudflare",
+        ":app:lintRelease",
+        ":app:assembleRelease"
+      ],
+      "cwd": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd",
+      "exit_code": 0,
+      "finished": "2026-11-25T05:19:47.050504+00:00",
+      "library_commit": "40b5aaf710af213eee30a5b2da619ee18d1e5da7",
+      "log": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/release-build-outline-coherence-20261125/logs/release.log",
+      "log_sha256": "0e932d300eb62e3fcdff24e9e3d48606954763f942596b930c1c547787e03263",
+      "name": "release",
+      "source_commit": "c73aef34ddfb4e1be5cac5e36cd4a0a62b79460f",
+      "started": "2026-11-25T05:13:51.874433+00:00"
+    }
+  ],
+  "root_runtime_gate_sha256": "414bbbaab59bc8e5ddec976323760808edb7a207268c5deb2c8c95b7021be971",
+  "runtime_bundles": {
+    "cloudflare": {
+      "directory": "/mnt/downloads/dev/ai/control/.tmp/control-rd-834ad/build.XBw2BS/cloudflare",
+      "file": "cloudflared",
+      "sha256": "be226f356c308a3e66511650185cdc4008e92a81227d7c787a31cec062f29a02"
+    },
+    "openai": {
+      "directory": "/mnt/downloads/dev/ai/control/.tmp/control-rd-834ad/build.XBw2BS/openai",
+      "file": "tunnel-client-runtime",
+      "sha256": "5f1d01a0ee50afd17608bef2a844f4bd6ff3eecf727c38994523a7c21e1cc9d1"
+    }
+  },
+  "source_after_sha256": "4aef0319baed63db22a050e88fc02f98f45b7ebe70b9fae3618f2b193abda715",
+  "source_before_sha256": "4aef0319baed63db22a050e88fc02f98f45b7ebe70b9fae3618f2b193abda715",
+  "source_commit": "c73aef34ddfb4e1be5cac5e36cd4a0a62b79460f",
+  "source_files": 1691,
+  "source_parent": "7530138778fd37429fe5d9f00834b32426edfd2e",
+  "source_pin_sha256": "f212c9de5d90d76d31211f801a3ff242070d7d1c4b69781831b030f86ae38d2f",
+  "source_unchanged": true,
+  "started": "2026-11-25T05:13:46.169993+00:00",
+  "toolchains_sha256": "77c7cda7fcc2639d1388fb591af7afb5aeaf39b733bfbb22d51aa717e6a8b82c",
+  "unsigned_apk": {
+    "bytes": 34459032,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/app/build/outputs/apk/release/app-release-unsigned.apk",
+    "sha256": "ec2ada4ee8f9733707d1567970635e8fad22304cce6ddb7237215e07b2c29dbf",
+    "stable": true
+  }
+}

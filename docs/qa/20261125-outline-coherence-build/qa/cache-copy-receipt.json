@@ -1,0 +1,7 @@
+{
+  "destination": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/gradle-home",
+  "hardlink_copy_option": false,
+  "method": "cp -a --reflink=auto",
+  "source": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/gradle-home",
+  "source_mutated": false
+}

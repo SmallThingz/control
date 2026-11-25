@@ -1,0 +1,12 @@
+{
+  "original": "/workspace/control/docs/qa/20261125-srgb-channel-build/prep/setup-and-build.py",
+  "original_sha256": "6ab88adb015b5969bd1e04c8b78a4d41fb7ec64aac59dbeb57409659242d0109",
+  "adapted": "/dev/shm/control-outline-candidate-build-20261125/source-prep/setup-only.py",
+  "adapted_sha256": "e21a664d650855c9ef4e5bcc063ffb20dfd0e017f1478da6e763836e18717a52",
+  "changes": [
+    "paths to unique outline prep / srgb seed",
+    "copy source freeze only; scripts staged separately",
+    "new source count929",
+    "end before all build/capture/test/release dispatch"
+  ]
+}

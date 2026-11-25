@@ -1,0 +1,59 @@
+{
+  "schema": 1,
+  "status": "STATIC_ADAPTATION_READY",
+  "source_commit": "c73aef34ddfb4e1be5cac5e36cd4a0a62b79460f",
+  "library_commit": "40b5aaf710af213eee30a5b2da619ee18d1e5da7",
+  "checks": [
+    {
+      "script": "capture-build.py",
+      "unchanged_top_level_functions_classes": 8,
+      "syntax_only": true,
+      "sha256": "9677df3a74c2eb6bd413426dfd936e1d4c2875debed71eda264fe38d97178009"
+    },
+    {
+      "script": "finalize-handoff-v2.py",
+      "unchanged_top_level_functions_classes": 6,
+      "syntax_only": true,
+      "sha256": "1e9c2ad1b8008d444d2c09c0124ee768c9ea913c8100b05490bc58ae27b537b3"
+    },
+    {
+      "script": "pack-transfer.py",
+      "unchanged_top_level_functions_classes": 1,
+      "syntax_only": true,
+      "sha256": "16edcdf7391d3e0222a094083ba28690627812739dda416c09bfda93d46f06ad"
+    },
+    {
+      "script": "run-build.py",
+      "unchanged_top_level_functions_classes": 9,
+      "syntax_only": true,
+      "sha256": "a04dfcb871b0ef8d7b29df18aeb84858040273457cc8053c0cf4240a597d31ef"
+    },
+    {
+      "script": "run-release.py",
+      "unchanged_top_level_functions_classes": 10,
+      "syntax_only": true,
+      "sha256": "2f33299e91a1df1136664b00e0e2c4fe4934197fc1578492916705aeb520d112"
+    },
+    {
+      "script": "sign-release.py",
+      "unchanged_top_level_functions_classes": 6,
+      "syntax_only": true,
+      "sha256": "f7a07bf5728878f549fa570ea70c153aefcf4c64ad0b9ac0e4b8ed047ec4b1b2"
+    },
+    {
+      "script": "sign_qa.py",
+      "unchanged_top_level_functions_classes": 3,
+      "syntax_only": true,
+      "sha256": "d601d5f7a08516c8282443e8e622d59a260214489584197c1c97487dea500f50"
+    }
+  ],
+  "seven_scripts_syntax_checked": true,
+  "all_top_level_functions_classes_unchanged": true,
+  "fresh_57_jvm_and_explicit_app_androidtest_compile_preserved": true,
+  "mounted_fixture_tasks": false,
+  "old_fixture_historical_only": true,
+  "host_tests_rerun": false,
+  "producer_scripts_imported_or_executed": false,
+  "build_dispatched": false,
+  "device_actions": false
+}

@@ -1,0 +1,132 @@
+{
+  "R": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd",
+  "certificate_sha256": "7ec1120aabe42899d857c04fe90e24d4586cf3c4201b8a05b5dbcfb4ce49ffea",
+  "deployed": false,
+  "exit_code": 0,
+  "finished": "2026-11-25T05:19:56.828666+00:00",
+  "library_commit": "40b5aaf710af213eee30a5b2da619ee18d1e5da7",
+  "published": false,
+  "results": [
+    {
+      "R": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd",
+      "argv": [
+        "python3",
+        "-B",
+        "scripts/sign-preview.py",
+        "--sdk",
+        "/home/a/.android/sdk",
+        "--output-dir",
+        "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/release-build-outline-coherence-20261125/artifacts",
+        "--expected-certificate",
+        "7ec1120aabe42899d857c04fe90e24d4586cf3c4201b8a05b5dbcfb4ce49ffea"
+      ],
+      "exit_code": 0,
+      "finished": "2026-11-25T05:19:53.165176+00:00",
+      "library_commit": "40b5aaf710af213eee30a5b2da619ee18d1e5da7",
+      "log": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/release-build-outline-coherence-20261125/logs/sign-release.log",
+      "log_sha256": "19ec5f9619a123c90f3e6c9c0f14b9004545db358a57f66f1f38a9dd95b92369",
+      "name": "sign-release",
+      "source_commit": "c73aef34ddfb4e1be5cac5e36cd4a0a62b79460f",
+      "started": "2026-11-25T05:19:49.994213+00:00"
+    },
+    {
+      "R": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd",
+      "argv": [
+        "python3",
+        "-B",
+        "scripts/release-audit.py",
+        "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/release-build-outline-coherence-20261125/artifacts/control-arm64-v8a.apk",
+        "--sdk",
+        "/home/a/.android/sdk",
+        "--production",
+        "--expected-certificate",
+        "7ec1120aabe42899d857c04fe90e24d4586cf3c4201b8a05b5dbcfb4ce49ffea",
+        "--package",
+        "app.smallthingz.control",
+        "--version",
+        "0.1.0",
+        "--minimum-version-code",
+        "36",
+        "--current-control",
+        "--expected-abi",
+        "control-arm64-v8a.apk=arm64-v8a",
+        "--mapping",
+        "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/release-build-outline-coherence-20261125/artifacts/control-arm64-v8a-mapping.txt.gz",
+        "--output",
+        "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/release-build-outline-coherence-20261125/artifacts/control-arm64-v8a-current-audit.json"
+      ],
+      "exit_code": 0,
+      "finished": "2026-11-25T05:19:54.382628+00:00",
+      "library_commit": "40b5aaf710af213eee30a5b2da619ee18d1e5da7",
+      "log": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/release-build-outline-coherence-20261125/logs/current-production-audit.log",
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "name": "current-production-audit",
+      "source_commit": "c73aef34ddfb4e1be5cac5e36cd4a0a62b79460f",
+      "started": "2026-11-25T05:19:53.175109+00:00"
+    },
+    {
+      "R": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd",
+      "argv": [
+        "/home/a/.android/sdk/build-tools/37.0.0/apksigner",
+        "verify",
+        "--verbose",
+        "--print-certs",
+        "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/release-build-outline-coherence-20261125/artifacts/control-arm64-v8a.apk"
+      ],
+      "exit_code": 0,
+      "finished": "2026-11-25T05:19:54.808652+00:00",
+      "library_commit": "40b5aaf710af213eee30a5b2da619ee18d1e5da7",
+      "log": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/release-build-outline-coherence-20261125/logs/public-signer.log",
+      "log_sha256": "165ed966bbcda87c6e519d51f1c7311b542374bcef34fd5ad3f8dc3829320195",
+      "name": "public-signer",
+      "source_commit": "c73aef34ddfb4e1be5cac5e36cd4a0a62b79460f",
+      "started": "2026-11-25T05:19:54.387509+00:00"
+    },
+    {
+      "R": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd",
+      "argv": [
+        "/home/a/.android/sdk/build-tools/37.0.0/aapt2",
+        "dump",
+        "badging",
+        "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/release-build-outline-coherence-20261125/artifacts/control-arm64-v8a.apk"
+      ],
+      "exit_code": 0,
+      "finished": "2026-11-25T05:19:54.867551+00:00",
+      "library_commit": "40b5aaf710af213eee30a5b2da619ee18d1e5da7",
+      "log": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/release-build-outline-coherence-20261125/logs/public-manifest.log",
+      "log_sha256": "f87a5cbc68db541508c2173619490a528b5a644571c1940b8d6c630d51e2ee2c",
+      "name": "public-manifest",
+      "source_commit": "c73aef34ddfb4e1be5cac5e36cd4a0a62b79460f",
+      "started": "2026-11-25T05:19:54.812950+00:00"
+    },
+    {
+      "R": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd",
+      "argv": [
+        "/home/a/.android/sdk/build-tools/37.0.0/zipalign",
+        "-c",
+        "-P",
+        "16",
+        "4",
+        "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/release-build-outline-coherence-20261125/artifacts/control-arm64-v8a.apk"
+      ],
+      "exit_code": 0,
+      "finished": "2026-11-25T05:19:54.882734+00:00",
+      "library_commit": "40b5aaf710af213eee30a5b2da619ee18d1e5da7",
+      "log": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/release-build-outline-coherence-20261125/logs/zipalign.log",
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "name": "zipalign",
+      "source_commit": "c73aef34ddfb4e1be5cac5e36cd4a0a62b79460f",
+      "started": "2026-11-25T05:19:54.871819+00:00"
+    }
+  ],
+  "signed_apk": {
+    "bytes": 34478251,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/release-build-outline-coherence-20261125/artifacts/control-arm64-v8a.apk",
+    "sha256": "b017b9705178773c84b35d78cd462169199999538a3df36173256418429095c6",
+    "unchanged_during_read": true
+  },
+  "source_commit": "c73aef34ddfb4e1be5cac5e36cd4a0a62b79460f",
+  "source_unchanged": true,
+  "started": "2026-11-25T05:19:49.456208+00:00",
+  "state": "SIGNED_AND_AUDITED_UNPUBLISHED"
+}

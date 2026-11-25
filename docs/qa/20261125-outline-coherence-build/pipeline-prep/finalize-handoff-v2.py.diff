@@ -1,0 +1,58 @@
+--- /dev/shm/control-srgb-channel-build-pascal-v1/.tmp/prep/finalize-handoff-v2.py
++++ finalize-handoff-v2.py
+@@ -3,11 +3,10 @@
+ import collections, datetime, hashlib, json, re, subprocess, zipfile
+ import xml.etree.ElementTree as ET
+ 
+-R=Path('/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd')
+-Q=R/'.tmp/qa-build-srgb-channel-20261125'
+-E=R/'.tmp/release-build-srgb-channel-20261125'
+-T=R/'.tmp/library-androidtest-srgb-channel-20261125'
+-B=Path('/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd')
++R=Path('/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd')
++Q=R/'.tmp/qa-build-outline-coherence-20261125'
++E=R/'.tmp/release-build-outline-coherence-20261125'
++B=Path('/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd')
+ F=json.loads((Q/'source-freeze.json').read_text())
+ APP=F['source_commit'];LIB=F['library_commit']
+ def sha(p):
+@@ -26,11 +25,10 @@
+ 
+ assert load(Q/'terminal.json')['exit_code']==0
+ assert load(E/'signing-terminal.json')['exit_code']==0
+-assert load(T/'audit-reconciled-terminal.json')['exit_code']==0
+ initial=load(Q/'source-hashes.json');assert initial==load(Q/'source-hashes-end.json')
+ assert all(sha(R/p)==h for p,h in initial.items())
+ pin=load(R/'third_party/native-ui/source.json');L=R/'.tmp/gradle-home/caches/rc-kotlin-ui'/LIB
+-assert pin['base_commit']==LIB and len(pin['files'])==928
++assert pin['base_commit']==LIB and len(pin['files'])==929
+ assert all(sha(L/p)==h for p,h in pin['files'].items())
+ raw=Q/'artifacts/control-uiqa-unsigned.apk';signed=Q/'artifacts/control-uiqa-signed.apk'
+ sign=load(Q/'signing/signing-receipt.json');audit=load(Q/'signing/app-audit.json')
+@@ -63,21 +61,19 @@
+     return rec(p),counts,collections.Counter(rows)
+ for variant,dest in [('uiQa',Q),('release',E)]:
+     report,counts,a=lint(R,variant);baseline,oldcounts,b=lint(B,variant)
+-    save(dest/'lint-baseline-comparison.json',{'source_commit':APP,'baseline_source_commit':'b4d1fae436b01b18ee74a29929b34837977dbbaa','variant':variant,'report':report,'baseline':baseline,'counts':dict(counts),'baseline_counts':dict(oldcounts),'signatures_identical':a==b,'normalization':'id,severity,message,source-relative locations; excludes line/column shifts; library checkout commit normalized','added':list((a-b).elements()),'removed':list((b-a).elements())})
++    save(dest/'lint-baseline-comparison.json',{'source_commit':APP,'baseline_source_commit':'7530138778fd37429fe5d9f00834b32426edfd2e','variant':variant,'report':report,'baseline':baseline,'counts':dict(counts),'baseline_counts':dict(oldcounts),'signatures_identical':a==b,'normalization':'id,severity,message,source-relative locations; excludes line/column shifts; library checkout commit normalized','added':list((a-b).elements()),'removed':list((b-a).elements())})
+ 
+ release_provenance=load(E/'provenance.json')
+ save(E/'release-capture-manifest.json',{'source_commit':APP,'library_commit':LIB,'provenance_sha256':sha(E/'provenance.json'),'files':release_provenance['packet'],'signed_receipt':rec(E/'signed-release-source-receipt.json')})
+-fixture=load(T/'library-test-apk-receipt.json');assert fixture['source_commit']==APP and fixture['library_commit']==LIB and len(fixture['expected_methods'])==3
+-assert sha(T/'artifacts/control-nativeui-tests.apk')==fixture['apk']['retained']['sha256']
+-old_payload=payload(B/'.tmp/qa-build-hidden-controller-20261125/artifacts/control-uiqa-signed.apk')
++old_payload=payload(B/'.tmp/qa-build-srgb-channel-20261125/artifacts/control-uiqa-signed.apk')
+ native={n:v for n,v in after.items() if n.startswith('lib/') and n.endswith('.so')}
+ assert native=={n:v for n,v in old_payload.items() if n.startswith('lib/') and n.endswith('.so')}
+-save(Q/'signing/native-payload-preservation.json',{'source_commit':APP,'baseline_source_commit':'b4d1fae436b01b18ee74a29929b34837977dbbaa','all_native_payloads_identical':True,'entries':native})
++save(Q/'signing/native-payload-preservation.json',{'source_commit':APP,'baseline_source_commit':'7530138778fd37429fe5d9f00834b32426edfd2e','all_native_payloads_identical':True,'entries':native})
+ capture=load(Q/'packet-transfer-receipt.json');assert sha(Q/'packet-transfer.tar.gz')==capture['sha256']
+ snapshot=load(Q/'packet/snapshot.json');assert not snapshot['blockers']
+ assert sha(Q/'packet/snapshot.json')==capture['snapshot_sha256']
+ assert sha(Q/'packet/transfer-manifest.json')==capture['raw_transfer_manifest_sha256']
+ jar=load(Q/'packet/native-ui-compiled-delta.json')
+-handoff={'schema':1,'R':str(R),'E':str(Q),'source_commit':APP,'parent_commit':F['parent_commit'],'library_commit':LIB,'library_files':928,'source_files':len(initial),'source_pin':rec(R/'third_party/native-ui/source.json'),'source_freeze':rec(Q/'source-freeze.json'),'source_before':rec(Q/'source-hashes.json'),'source_after':rec(Q/'source-hashes-end.json'),'source_unchanged':True,'full_tree':F['tree'],'raw_apk':rec(raw),'signed_apk':rec(signed),'certificate_sha256':sign['certificate_sha256'],'signing':{n:rec(Q/'signing'/n) for n in ['signing-receipt.json','app-audit.json','signer-verification.txt','manifest.txt','payload-pairing.json','signed-r8-pairing.json']},'qa_build_result':rec(Q/'qa-result.json'),'jvm_summary':rec(Q/'jvm-summary.json'),'qa_lint':rec(Q/'lint-baseline-comparison.json'),'capture':capture,'capture_execution':{'collector':rec(Q/'capture-build.py'),'dispatch_receipt':rec(Q/'dispatch.json'),'initial_capture':True},'mapping':rec(R/'app/build/outputs/mapping/uiQa/mapping.txt'),'configuration':rec(R/'app/build/outputs/mapping/uiQa/configuration.txt'),'mapping_gzip':rec(Q/'packet/mapping.txt.gz'),'configuration_gzip':rec(Q/'packet/configuration.txt.gz'),'model_directory':str(R/'app/build/intermediates/lint_report_lint_model/uiQa/generateUiQaLintReportModel'),'observed_jar_proof':rec(Q/'packet/resolved-model/final-shared-jar-proof.json'),'native_ui_jar':rec(Q/'runtime-jars/native-ui-release-runtime.jar'),'native_ui_compiled_delta':rec(Q/'packet/native-ui-compiled-delta.json'),'native_ui_changed_classes':list(jar['changed_classes']),'candidate_test_classes_are_selected_observer':False,'library_androidtest':{'reused_without_rebuild':False,'actual_fixture_source_commit':APP,'receipt':rec(T/'library-test-apk-receipt.json'),'apk':rec(T/'artifacts/control-nativeui-tests.apk'),'terminal':rec(T/'audit-reconciled-terminal.json'),'original_wrapper_terminal':rec(T/'terminal.json'),'original_failure':rec(T/'failure.log'),'metadata_only_reconciliation':True,'methods':fixture['expected_methods'],'package':fixture['actual_package'],'runner':fixture['actual_runner'],'certificate_sha256':fixture['certificate_sha256'],'android_execution':False},'release':{'E':str(E),'signed_apk':rec(E/'artifacts/control-arm64-v8a.apk'),'source_receipt':rec(E/'signed-release-source-receipt.json'),'manifest':rec(E/'release-capture-manifest.json'),'lint':rec(E/'lint-baseline-comparison.json')},'parent_b4_and_old_canonical_inputs_preserved':True,'device_actions':False,'runtime_acceptance':False,'production_acceptance':False,'completed':datetime.datetime.now(datetime.timezone.utc).isoformat()}
++handoff={'schema':1,'R':str(R),'E':str(Q),'source_commit':APP,'parent_commit':F['parent_commit'],'library_commit':LIB,'library_files':929,'source_files':len(initial),'source_pin':rec(R/'third_party/native-ui/source.json'),'source_freeze':rec(Q/'source-freeze.json'),'source_before':rec(Q/'source-hashes.json'),'source_after':rec(Q/'source-hashes-end.json'),'source_unchanged':True,'full_tree':F['tree'],'raw_apk':rec(raw),'signed_apk':rec(signed),'certificate_sha256':sign['certificate_sha256'],'signing':{n:rec(Q/'signing'/n) for n in ['signing-receipt.json','app-audit.json','signer-verification.txt','manifest.txt','payload-pairing.json','signed-r8-pairing.json']},'qa_build_result':rec(Q/'qa-result.json'),'jvm_summary':rec(Q/'jvm-summary.json'),'qa_lint':rec(Q/'lint-baseline-comparison.json'),'capture':capture,'capture_execution':{'collector':rec(Q/'capture-build.py'),'dispatch_receipt':rec(Q/'dispatch.json'),'initial_capture':True},'mapping':rec(R/'app/build/outputs/mapping/uiQa/mapping.txt'),'configuration':rec(R/'app/build/outputs/mapping/uiQa/configuration.txt'),'mapping_gzip':rec(Q/'packet/mapping.txt.gz'),'configuration_gzip':rec(Q/'packet/configuration.txt.gz'),'model_directory':str(R/'app/build/intermediates/lint_report_lint_model/uiQa/generateUiQaLintReportModel'),'observed_jar_proof':rec(Q/'packet/resolved-model/final-shared-jar-proof.json'),'native_ui_jar':rec(Q/'runtime-jars/native-ui-release-runtime.jar'),'native_ui_compiled_delta':rec(Q/'packet/native-ui-compiled-delta.json'),'native_ui_changed_classes':list(jar['changed_classes']),'candidate_test_classes_are_selected_observer':False,'library_androidtest':{'built_in_this_run':False,'android_execution':False,'status':'DEFERRED_SEPARATE_FLOATING_PROTOCOL','historical_753_fixture_is_not_new_candidate_validation':True},'release':{'E':str(E),'signed_apk':rec(E/'artifacts/control-arm64-v8a.apk'),'source_receipt':rec(E/'signed-release-source-receipt.json'),'manifest':rec(E/'release-capture-manifest.json'),'lint':rec(E/'lint-baseline-comparison.json')},'parent_753_and_old_canonical_inputs_preserved':True,'device_actions':False,'runtime_acceptance':False,'production_acceptance':False,'completed':datetime.datetime.now(datetime.timezone.utc).isoformat()}
+ save(Q/'completed-handoff.json',handoff)
+-print(json.dumps({'handoff':rec(Q/'completed-handoff.json'),'qa':handoff['signed_apk'],'release':handoff['release']['signed_apk'],'fixture':handoff['library_androidtest']['apk'],'lint_uiQa':load(Q/'lint-baseline-comparison.json')['signatures_identical'],'lint_release':load(E/'lint-baseline-comparison.json')['signatures_identical']}))
++print(json.dumps({'handoff':rec(Q/'completed-handoff.json'),'qa':handoff['signed_apk'],'release':handoff['release']['signed_apk'],'lint_uiQa':load(Q/'lint-baseline-comparison.json')['signatures_identical'],'lint_release':load(E/'lint-baseline-comparison.json')['signatures_identical']}))

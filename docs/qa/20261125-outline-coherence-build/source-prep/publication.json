@@ -1,0 +1,21 @@
+{
+  "results": [
+    {
+      "repository": "library",
+      "commit": "40b5aaf710af213eee30a5b2da619ee18d1e5da7",
+      "branch": "refs/heads/codex/outline-coherence-20261125",
+      "push_exit": 0,
+      "verify_exit": 0,
+      "remote_exact": true
+    },
+    {
+      "repository": "control",
+      "commit": "c73aef34ddfb4e1be5cac5e36cd4a0a62b79460f",
+      "branch": "refs/heads/codex/outline-coherence-candidate-20261125",
+      "push_exit": 0,
+      "verify_exit": 0,
+      "remote_exact": true
+    }
+  ],
+  "completed": "2026-11-25T05:00:41.439389+00:00"
+}

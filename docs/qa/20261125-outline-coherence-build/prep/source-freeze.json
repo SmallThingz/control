@@ -1,0 +1,70 @@
+{
+  "E": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125",
+  "R": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd",
+  "branch": "refs/heads/codex/outline-coherence-candidate-20261125",
+  "bundle": {
+    "bytes": 966,
+    "path": "/dev/shm/control-outline-candidate-build-20261125/source-prep/candidate.bundle",
+    "sha256": "248d7724bc8736adb962be55ffe76e350eee52872239b53282419a995143774e"
+  },
+  "changed_paths": {
+    "third_party/native-ui/source.json": "f212c9de5d90d76d31211f801a3ff242070d7d1c4b69781831b030f86ae38d2f"
+  },
+  "created": "2026-11-25T05:01:16.800365+00:00",
+  "device_actions": false,
+  "host_tests_rerun": false,
+  "library_added_paths": {
+    "src/androidTest/java/smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest.kt": "c8d6e0483cac452b6a4266ccd27d7c3790a6ed05b4520fa2007f7c150ce2fd80"
+  },
+  "library_branch": "refs/heads/codex/outline-coherence-20261125",
+  "library_bundle": {
+    "bytes": 39420,
+    "path": "/dev/shm/control-outline-candidate-build-20261125/source-prep/library.bundle",
+    "sha256": "94eae7247a116f04a8483f592cb1478938d814096179107c4c086bd37457e992"
+  },
+  "library_changed_paths": {
+    "src/main/kotlin/smallthingz/ui/components/NativeMaterialButtonView.kt": {
+      "new": "fab0ce61e97f3be95abfabf543db7a8400b1b58749daa92cb7a65c99b8bdacac",
+      "old": "34822282a3a8e6c30b3a4d5ddc458d9e81098075c52a6218616f48d483cb2ca7"
+    }
+  },
+  "library_commit": "40b5aaf710af213eee30a5b2da619ee18d1e5da7",
+  "library_fixture_rebuild": false,
+  "library_removed_paths": [],
+  "library_source_count": 929,
+  "library_unchanged": false,
+  "library_unchanged_paths": 927,
+  "mounted_android_tests": "COMPILED_NOT_RUN; fixture build deferred pending separate floating protocol",
+  "native_production_changed": false,
+  "old_library_commit": "7e4b0c382d255d4251e60c81306c35a2eeb1977d",
+  "old_library_source_count": 928,
+  "parent_commit": "7530138778fd37429fe5d9f00834b32426edfd2e",
+  "production_release_deploy_authorized": false,
+  "publication": {
+    "bytes": 563,
+    "path": "/dev/shm/control-outline-candidate-build-20261125/source-prep/publication.json",
+    "sha256": "6933546b51ab77cf21ddb8701c2df2efd92a6e3b5e9e5622d521c440a841f60c"
+  },
+  "release_authorized": true,
+  "retained_host_evidence": {
+    "corrected_15_cases_70_assertions": {
+      "bytes": 18726,
+      "path": "/dev/shm/codex-outline-coherence-20261125/worktree/docs/qa/outline-cache-coherence-20261125/host-01/result.json",
+      "sha256": "2b078f256e280c817e3ef1f02d7f44aa7d20781f01a55e569bcb9852c53addbf"
+    },
+    "original_32_assertions_6_mutants": "Retained historical producer evidence; not rerun",
+    "selected_production_and_android_compile": {
+      "bytes": 32594,
+      "path": "/dev/shm/codex-outline-coherence-20261125/worktree/docs/qa/outline-cache-coherence-20261125/compile-01/result.json",
+      "sha256": "3af7c4d2a27c7d6489bf350322df4a9c1019dd5b68c220ad5cff041c67d0fb0f"
+    }
+  },
+  "root_review_clear": {
+    "bytes": 11837,
+    "path": "/dev/shm/control-outline-review-planck-20261125/fixed-40b5-review.json",
+    "sha256": "d67e4bcbedd172701bd92313789f91d27d34042c6252d63da0d6ec1733775279"
+  },
+  "source_commit": "c73aef34ddfb4e1be5cac5e36cd4a0a62b79460f",
+  "source_pin_sha256": "f212c9de5d90d76d31211f801a3ff242070d7d1c4b69781831b030f86ae38d2f",
+  "tree": "34def7102c154c034babd4f377571409532ea1d7"
+}

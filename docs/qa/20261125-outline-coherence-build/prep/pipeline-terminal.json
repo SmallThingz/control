@@ -1,0 +1,53 @@
+{
+  "source_commit": "c73aef34ddfb4e1be5cac5e36cd4a0a62b79460f",
+  "library_commit": "40b5aaf710af213eee30a5b2da619ee18d1e5da7",
+  "started": "2026-11-25T05:03:36.419327+00:00",
+  "phases": [
+    {
+      "phase": "qa",
+      "started": "2026-11-25T05:03:36.419373+00:00",
+      "script": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/run-build.py",
+      "log": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/driver.log",
+      "exit_code": 0,
+      "finished": "2026-11-25T05:13:39.898129+00:00"
+    },
+    {
+      "phase": "capture",
+      "started": "2026-11-25T05:13:39.923381+00:00",
+      "script": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/capture-build.py",
+      "log": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/capture-build.py.log",
+      "exit_code": 0,
+      "finished": "2026-11-25T05:13:45.617411+00:00"
+    },
+    {
+      "phase": "packet",
+      "started": "2026-11-25T05:13:45.618311+00:00",
+      "script": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/pack-transfer.py",
+      "log": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/pack-transfer.py.log",
+      "exit_code": 0,
+      "finished": "2026-11-25T05:13:46.045110+00:00"
+    },
+    {
+      "phase": "release",
+      "started": "2026-11-25T05:13:46.045621+00:00",
+      "script": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/release-build-outline-coherence-20261125/run-release.py",
+      "log": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/release-build-outline-coherence-20261125/release-driver.log",
+      "exit_code": 0,
+      "finished": "2026-11-25T05:19:49.362482+00:00"
+    },
+    {
+      "phase": "release-sign-audit",
+      "started": "2026-11-25T05:19:49.379509+00:00",
+      "script": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/release-build-outline-coherence-20261125/sign-release.py",
+      "log": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/release-build-outline-coherence-20261125/release-sign-audit-driver.log",
+      "exit_code": 0,
+      "finished": "2026-11-25T05:19:56.844093+00:00"
+    }
+  ],
+  "device_actions": false,
+  "fixture_built": false,
+  "deployed": false,
+  "exit_code": 0,
+  "state": "QA_CAPTURE_RELEASE_SIGN_AUDIT_COMPLETE_QA_SIGNING_SEPARATE",
+  "finished": "2026-11-25T05:19:56.846198+00:00"
+}

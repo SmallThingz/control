@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.aicore.app.phone.ControlSettingsImportTest" tests="15" skipped="0" failures="0" errors="0" timestamp="2026-11-25T05:06:10.022Z" hostname="dc-box" time="0.872">
+  <properties/>
+  <testcase name="committedReadersSeeNewSettingsOnlyAfterCommit" classname="dev.aicore.app.phone.ControlSettingsImportTest" time="0.209"/>
+  <testcase name="interruptedRollbackRetriesFromOriginalSnapshot" classname="dev.aicore.app.phone.ControlSettingsImportTest" time="0.036"/>
+  <testcase name="acceptsBrowserSelectionAndAgentPreferencesAsOptionalFields" classname="dev.aicore.app.phone.ControlSettingsImportTest" time="0.011"/>
+  <testcase name="unlockedStartupRetiresOrphanedDeviceMarkerAfterCommit" classname="dev.aicore.app.phone.ControlSettingsImportTest" time="0.045"/>
+  <testcase name="interruptedApplyKeepsOriginalAndRetriesRollbackBeforeAnyNewWrite" classname="dev.aicore.app.phone.ControlSettingsImportTest" time="0.033"/>
+  <testcase name="successfulCommitRetiresRollbackMarker" classname="dev.aicore.app.phone.ControlSettingsImportTest" time="0.041"/>
+  <testcase name="settingsJournalRestoresThemeCredentialAndIntegrationOnWriteFailure" classname="dev.aicore.app.phone.ControlSettingsImportTest" time="0.047"/>
+  <testcase name="browserReaderStaysOnCommittedOptionsThroughFailedImportAndRecovery" classname="dev.aicore.app.phone.ControlSettingsImportTest" time="0.146"/>
+  <testcase name="failedRecoveryReadsOriginalScalarsInsteadOfStagedPreferences" classname="dev.aicore.app.phone.ControlSettingsImportTest" time="0.027"/>
+  <testcase name="rejectsUnknownSchemaWrongTypesAndMalformedCredentials" classname="dev.aicore.app.phone.ControlSettingsImportTest" time="0.009"/>
+  <testcase name="acceptsSettingsWithOrWithoutCredentials" classname="dev.aicore.app.phone.ControlSettingsImportTest" time="0.001"/>
+  <testcase name="lateWriteFailureRestoresSettingsAndCredential" classname="dev.aicore.app.phone.ControlSettingsImportTest" time="0.057"/>
+  <testcase name="directBootWaitsForInterruptedSettingsRollback" classname="dev.aicore.app.phone.ControlSettingsImportTest" time="0.059"/>
+  <testcase name="committedReadersSeeOriginalOnlyAfterRollback" classname="dev.aicore.app.phone.ControlSettingsImportTest" time="0.131"/>
+  <testcase name="failureBeforeSnapshotLeavesOriginalAndNeverApplies" classname="dev.aicore.app.phone.ControlSettingsImportTest" time="0.016"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

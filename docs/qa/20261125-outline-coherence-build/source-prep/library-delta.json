@@ -1,0 +1,17 @@
+{
+  "added": {
+    "src/androidTest/java/smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest.kt": "c8d6e0483cac452b6a4266ccd27d7c3790a6ed05b4520fa2007f7c150ce2fd80"
+  },
+  "changed": {
+    "src/main/kotlin/smallthingz/ui/components/NativeMaterialButtonView.kt": {
+      "new": "fab0ce61e97f3be95abfabf543db7a8400b1b58749daa92cb7a65c99b8bdacac",
+      "old": "34822282a3a8e6c30b3a4d5ddc458d9e81098075c52a6218616f48d483cb2ca7"
+    }
+  },
+  "library": "40b5aaf710af213eee30a5b2da619ee18d1e5da7",
+  "old_library": "7e4b0c382d255d4251e60c81306c35a2eeb1977d",
+  "pin_sha256": "f212c9de5d90d76d31211f801a3ff242070d7d1c4b69781831b030f86ae38d2f",
+  "removed": [],
+  "source_count": 929,
+  "unchanged": 927
+}

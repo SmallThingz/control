@@ -1,0 +1,71 @@
+{
+  "R": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd",
+  "artifacts": {
+    "control-arm64-v8a-current-audit.json": {
+      "bytes": 12086,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/release-build-outline-coherence-20261125/artifacts/control-arm64-v8a-current-audit.json",
+      "sha256": "e44991e6eea1e4a0a538b046bd365d3f84eb77c4835c8bdb2f6fc627e286329e",
+      "unchanged_during_read": true
+    },
+    "control-arm64-v8a-mapping.txt.gz": {
+      "bytes": 1516944,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/release-build-outline-coherence-20261125/artifacts/control-arm64-v8a-mapping.txt.gz",
+      "sha256": "f97eb4297ca2160d7354b005cd518f3b2083cb47ab7540982e74077b278fbe30",
+      "unchanged_during_read": true
+    },
+    "control-arm64-v8a-release.json": {
+      "bytes": 12820,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/release-build-outline-coherence-20261125/artifacts/control-arm64-v8a-release.json",
+      "sha256": "05bf7a80bc7ba7d39b4a0f7768e5d8df2261360914a89a49278140a48eb42104",
+      "unchanged_during_read": true
+    },
+    "control-arm64-v8a.apk": {
+      "bytes": 34478251,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/release-build-outline-coherence-20261125/artifacts/control-arm64-v8a.apk",
+      "sha256": "b017b9705178773c84b35d78cd462169199999538a3df36173256418429095c6",
+      "unchanged_during_read": true
+    },
+    "control-arm64-v8a.apk.sha256": {
+      "bytes": 144,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/release-build-outline-coherence-20261125/artifacts/control-arm64-v8a.apk.sha256",
+      "sha256": "61c5d103b70b298714a80d0c2b45be0687dbc5b353f3b083c5b12338d9c5e743",
+      "unchanged_during_read": true
+    }
+  },
+  "build_provenance": {
+    "bytes": 7052,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/release-build-outline-coherence-20261125/provenance.json",
+    "sha256": "e9e3ef96462b0efa93453f2de1ccc3501bf38b758562a3476b0bfa4f3dea2fe5",
+    "unchanged_during_read": true
+  },
+  "completed": "2026-11-25T05:19:56.801148+00:00",
+  "deployed": false,
+  "library_commit": "40b5aaf710af213eee30a5b2da619ee18d1e5da7",
+  "no_private_signing_material_exported": true,
+  "payload_pairing": {
+    "bytes": 20592,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/release-build-outline-coherence-20261125/signed-payload-pairing.json",
+    "sha256": "1db3bbcba9a4b408ac95993b816c79e5687209d2b1c6f03dec83bb447abd6fe9",
+    "unchanged_during_read": true
+  },
+  "production_acceptance": false,
+  "published": false,
+  "runtime_gate": {
+    "bytes": 930,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/release-build-outline-coherence-20261125/root-runtime-gate.json",
+    "sha256": "414bbbaab59bc8e5ddec976323760808edb7a207268c5deb2c8c95b7021be971",
+    "unchanged_during_read": true
+  },
+  "signer_certificate_sha256": "7ec1120aabe42899d857c04fe90e24d4586cf3c4201b8a05b5dbcfb4ce49ffea",
+  "source_after_sha256": "4aef0319baed63db22a050e88fc02f98f45b7ebe70b9fae3618f2b193abda715",
+  "source_and_protected_qa_unchanged": true,
+  "source_before_sha256": "4aef0319baed63db22a050e88fc02f98f45b7ebe70b9fae3618f2b193abda715",
+  "source_commit": "c73aef34ddfb4e1be5cac5e36cd4a0a62b79460f",
+  "source_pin_sha256": "f212c9de5d90d76d31211f801a3ff242070d7d1c4b69781831b030f86ae38d2f",
+  "unsigned_apk": {
+    "bytes": 34459032,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/app/build/outputs/apk/release/app-release-unsigned.apk",
+    "sha256": "ec2ada4ee8f9733707d1567970635e8fad22304cce6ddb7237215e07b2c29dbf",
+    "unchanged_during_read": true
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "files": {
+    "configuration.txt.gz": {
+      "bytes": 6585,
+      "compression": "gzip-mtime-0",
+      "original_bytes": 34181,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/app/build/outputs/mapping/release/configuration.txt",
+      "original_sha256": "df434c1cd42cf3eae1774704ba5ace8477ae50e99ecc5e54b32946a63ed8f3df",
+      "sha256": "75f8e17acebb07f27348c38cdaf6716844a76f8be23d696e9de53b9d31a3e553",
+      "source_unchanged_after_copy": true,
+      "stored_path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/release-build-outline-coherence-20261125/packet/configuration.txt.gz"
+    },
+    "lint-results-release.xml.gz": {
+      "bytes": 11456,
+      "compression": "gzip-mtime-0",
+      "original_bytes": 161679,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/app/build/reports/lint-results-release.xml",
+      "original_sha256": "58f638ac3e5ab0b6c4ebb65bfd2ef78e42a197ec8d2e3b368ca84eb283b3c4a1",
+      "sha256": "9fef2d7a745c715827491069875a60a60ca34d35994a2db0a96b6d444945212e",
+      "source_unchanged_after_copy": true,
+      "stored_path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/release-build-outline-coherence-20261125/packet/lint-results-release.xml.gz"
+    },
+    "mapping.txt.gz": {
+      "bytes": 1516944,
+      "compression": "gzip-mtime-0",
+      "original_bytes": 18706464,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/app/build/outputs/mapping/release/mapping.txt",
+      "original_sha256": "1069010872c486008987cfbe7fb71d17672c6312f064455e726950207fca068a",
+      "sha256": "f97eb4297ca2160d7354b005cd518f3b2083cb47ab7540982e74077b278fbe30",
+      "source_unchanged_after_copy": true,
+      "stored_path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/release-build-outline-coherence-20261125/packet/mapping.txt.gz"
+    },
+    "release.log.gz": {
+      "bytes": 2875,
+      "compression": "gzip-mtime-0",
+      "original_bytes": 12331,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/release-build-outline-coherence-20261125/logs/release.log",
+      "original_sha256": "0e932d300eb62e3fcdff24e9e3d48606954763f942596b930c1c547787e03263",
+      "sha256": "6ab06bd89d2cc00addd65d74434ba2990abfe1d54d3d5bb746fb1883eda78f53",
+      "source_unchanged_after_copy": true,
+      "stored_path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/release-build-outline-coherence-20261125/packet/release.log.gz"
+    }
+  },
+  "library_commit": "40b5aaf710af213eee30a5b2da619ee18d1e5da7",
+  "provenance_sha256": "e9e3ef96462b0efa93453f2de1ccc3501bf38b758562a3476b0bfa4f3dea2fe5",
+  "signed_receipt": {
+    "bytes": 3832,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/release-build-outline-coherence-20261125/signed-release-source-receipt.json",
+    "sha256": "9509f4b18cb02bd68f3123005371a6b3680452eac088e8c7bac8d26d6282f119"
+  },
+  "source_commit": "c73aef34ddfb4e1be5cac5e36cd4a0a62b79460f"
+}

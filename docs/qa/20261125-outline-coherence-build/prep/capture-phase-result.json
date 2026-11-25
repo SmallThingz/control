@@ -1,0 +1,8 @@
+{
+  "phase": "capture",
+  "started": "2026-11-25T05:13:39.923381+00:00",
+  "script": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/capture-build.py",
+  "log": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/capture-build.py.log",
+  "exit_code": 0,
+  "finished": "2026-11-25T05:13:45.617411+00:00"
+}
