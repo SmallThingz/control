@@ -1,0 +1,33 @@
+{
+  "full_staged_diff_check_exit_code": 2,
+  "findings": [
+    {
+      "path": "evidence/stderr",
+      "line": 3,
+      "kind": "trailing whitespace in verbatim processor output"
+    },
+    {
+      "path": "evidence/stderr",
+      "line": 4,
+      "kind": "trailing whitespace in verbatim processor output"
+    },
+    {
+      "path": "evidence/stderr",
+      "line": 5,
+      "kind": "trailing whitespace in verbatim processor output"
+    },
+    {
+      "path": "evidence/stderr",
+      "line": 6,
+      "kind": "trailing whitespace in verbatim processor output"
+    },
+    {
+      "path": "evidence/stderr",
+      "line": 7,
+      "kind": "trailing whitespace in verbatim processor output"
+    }
+  ],
+  "disposition": "Preserved raw stderr unchanged",
+  "nonraw_staged_diff_check_exit_code": 0,
+  "nonraw_output": ""
+}

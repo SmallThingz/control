@@ -1,0 +1,80 @@
+{
+  "scope": "failed pre-navigation native capability analysis",
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 5569,
+      "sha256": "802b1948380c1e2e053d251a6eef9d16d18bd557b603a87df5bf234228eb5acd"
+    },
+    {
+      "path": "evidence/decode_perf_wire.py",
+      "bytes": 3861,
+      "sha256": "94ff2a024ea626813a258085c8b59356706b9afb1e471348d9536cfff6135f2d"
+    },
+    {
+      "path": "evidence/original-descriptors.json",
+      "bytes": 4751,
+      "sha256": "429e07b63a9739efd82def519735b42ef36b375b92fdb4071f964f8554f8faa4"
+    },
+    {
+      "path": "evidence/output-manifest.json",
+      "bytes": 4139,
+      "sha256": "8e2f565bf9b4d7a096611b8dd2457711c3f36ebbfd37614ad68057ac555854e7"
+    },
+    {
+      "path": "evidence/query-host-terminal.json.gz",
+      "bytes": 3820,
+      "sha256": "06ea13c8d67ef91c764e10e57c62d195bebc1b827247615549e16749f7722572"
+    },
+    {
+      "path": "evidence/query.sql",
+      "bytes": 4472,
+      "sha256": "2f579675459dc1fb3f0d1b3fe7e4a54a02fd99373d5063a5bfd9f5aeed8032d1"
+    },
+    {
+      "path": "evidence/query_run.py",
+      "bytes": 7367,
+      "sha256": "debf20898965e58acaf327a773381bb72a8e220c40be1be56ed05a6ffc059408"
+    },
+    {
+      "path": "evidence/result.json",
+      "bytes": 8159,
+      "sha256": "4ad8c27bf83bc4adb95dac3398a2112bc9a609dd5146ef1bbcf662a1f2d7323b"
+    },
+    {
+      "path": "evidence/stderr",
+      "bytes": 1077,
+      "sha256": "b9ba8fd9ba90db29b1b47e3f289af2291fb6a896232d1a3db21e361c456de039"
+    },
+    {
+      "path": "evidence/terminal.json",
+      "bytes": 1989,
+      "sha256": "932829e56e5f66332a65bb0733b648371d7f2add48c015db53b8af2477661c07"
+    },
+    {
+      "path": "evidence/trace-config.observed.pbtxt",
+      "bytes": 1571,
+      "sha256": "9f243c84da06260a7561a0f46a9ec6433ab499b55920cd3535fa0371325e4017"
+    },
+    {
+      "path": "evidence/wire-host-terminal.json.gz",
+      "bytes": 765,
+      "sha256": "cc9e35ed8afd33c4e26e7ffafb806b4473eec42e409ca0a455797724b7218c13"
+    },
+    {
+      "path": "evidence/wire-summary.json",
+      "bytes": 10365,
+      "sha256": "fb0e1853a05ff611817f2bfffd9657b5990d2b5f73d76b8b8e2e81fbe38ce717"
+    },
+    {
+      "path": "format-validation.json",
+      "bytes": 821,
+      "sha256": "9b04bddb70639df0188611a75b6e3b928c7f8ac6162f8f5871511c5bfbdc93fd"
+    },
+    {
+      "path": "validation.json",
+      "bytes": 1868,
+      "sha256": "094e40b0f5bef83564b7f05751407808904c0a921179a69262bbc1cbe532fd97"
+    }
+  ]
+}

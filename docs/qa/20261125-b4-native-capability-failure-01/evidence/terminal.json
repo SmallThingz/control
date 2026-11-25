@@ -1,0 +1,43 @@
+{
+  "exit_code": 0,
+  "before": {
+    "trace": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/native-cpu-normal-trace-v4-01/export/trace.pftrace",
+      "bytes": 637323,
+      "sha256": "9ab4923e12fb0597609c2414013249995bd518ef77411fe988773adcc950ff1b"
+    },
+    "processor": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/perfetto-v49/trace_processor_shell",
+      "bytes": 10935344,
+      "sha256": "6af6f87e6521eec186e74c68c0c6eeeeb557556e368d0e4f563be5ce5d9d936b"
+    }
+  },
+  "after": {
+    "trace": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/native-cpu-normal-trace-v4-01/export/trace.pftrace",
+      "bytes": 637323,
+      "sha256": "9ab4923e12fb0597609c2414013249995bd518ef77411fe988773adcc950ff1b"
+    },
+    "processor": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/perfetto-v49/trace_processor_shell",
+      "bytes": 10935344,
+      "sha256": "6af6f87e6521eec186e74c68c0c6eeeeb557556e368d0e4f563be5ce5d9d936b"
+    }
+  },
+  "inputs_unchanged": true,
+  "stdout": {
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/native-cpu-normal-trace-v4-01/planck-capability-analysis-01/stdout.csv",
+    "bytes": 3018558,
+    "sha256": "017ca5d6072d6a76120594871d3d4a9800d374928f811b5dbd92fa025d322e26"
+  },
+  "stderr": {
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/native-cpu-normal-trace-v4-01/planck-capability-analysis-01/stderr",
+    "bytes": 1077,
+    "sha256": "b9ba8fd9ba90db29b1b47e3f289af2291fb6a896232d1a3db21e361c456de039"
+  },
+  "query": {
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/native-cpu-normal-trace-v4-01/planck-capability-analysis-01/query.sql",
+    "bytes": 4472,
+    "sha256": "2f579675459dc1fb3f0d1b3fe7e4a54a02fd99373d5063a5bfd9f5aeed8032d1"
+  }
+}

@@ -1,0 +1,79 @@
+[
+  {
+    "name": "result.json",
+    "original_path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/native-cpu-normal-trace-v4-01/planck-capability-analysis-01/result.json",
+    "original_bytes": 8159,
+    "original_sha256": "4ad8c27bf83bc4adb95dac3398a2112bc9a609dd5146ef1bbcf662a1f2d7323b",
+    "stored_sha256": "4ad8c27bf83bc4adb95dac3398a2112bc9a609dd5146ef1bbcf662a1f2d7323b"
+  },
+  {
+    "name": "output-manifest.json",
+    "original_path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/native-cpu-normal-trace-v4-01/planck-capability-analysis-01/output-manifest.json",
+    "original_bytes": 4139,
+    "original_sha256": "8e2f565bf9b4d7a096611b8dd2457711c3f36ebbfd37614ad68057ac555854e7",
+    "stored_sha256": "8e2f565bf9b4d7a096611b8dd2457711c3f36ebbfd37614ad68057ac555854e7"
+  },
+  {
+    "name": "query.sql",
+    "original_path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/native-cpu-normal-trace-v4-01/planck-capability-analysis-01/query.sql",
+    "original_bytes": 4472,
+    "original_sha256": "2f579675459dc1fb3f0d1b3fe7e4a54a02fd99373d5063a5bfd9f5aeed8032d1",
+    "stored_sha256": "2f579675459dc1fb3f0d1b3fe7e4a54a02fd99373d5063a5bfd9f5aeed8032d1"
+  },
+  {
+    "name": "query_run.py",
+    "original_path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/native-cpu-normal-trace-v4-01/planck-capability-analysis-01/query_run.py",
+    "original_bytes": 7367,
+    "original_sha256": "debf20898965e58acaf327a773381bb72a8e220c40be1be56ed05a6ffc059408",
+    "stored_sha256": "debf20898965e58acaf327a773381bb72a8e220c40be1be56ed05a6ffc059408"
+  },
+  {
+    "name": "terminal.json",
+    "original_path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/native-cpu-normal-trace-v4-01/planck-capability-analysis-01/terminal.json",
+    "original_bytes": 1989,
+    "original_sha256": "932829e56e5f66332a65bb0733b648371d7f2add48c015db53b8af2477661c07",
+    "stored_sha256": "932829e56e5f66332a65bb0733b648371d7f2add48c015db53b8af2477661c07"
+  },
+  {
+    "name": "stderr",
+    "original_path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/native-cpu-normal-trace-v4-01/planck-capability-analysis-01/stderr",
+    "original_bytes": 1077,
+    "original_sha256": "b9ba8fd9ba90db29b1b47e3f289af2291fb6a896232d1a3db21e361c456de039",
+    "stored_sha256": "b9ba8fd9ba90db29b1b47e3f289af2291fb6a896232d1a3db21e361c456de039"
+  },
+  {
+    "name": "decode_perf_wire.py",
+    "original_path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/native-cpu-normal-trace-v4-01/planck-capability-analysis-01/decode_perf_wire.py",
+    "original_bytes": 3861,
+    "original_sha256": "94ff2a024ea626813a258085c8b59356706b9afb1e471348d9536cfff6135f2d",
+    "stored_sha256": "94ff2a024ea626813a258085c8b59356706b9afb1e471348d9536cfff6135f2d"
+  },
+  {
+    "name": "wire-summary.json",
+    "original_path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/native-cpu-normal-trace-v4-01/planck-capability-analysis-01/wire-summary.json",
+    "original_bytes": 10365,
+    "original_sha256": "fb0e1853a05ff611817f2bfffd9657b5990d2b5f73d76b8b8e2e81fbe38ce717",
+    "stored_sha256": "fb0e1853a05ff611817f2bfffd9657b5990d2b5f73d76b8b8e2e81fbe38ce717"
+  },
+  {
+    "name": "wire-host-terminal.json.gz",
+    "original_path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/native-cpu-normal-trace-v4-01/planck-capability-analysis-01/wire-host-terminal.json",
+    "original_bytes": 2329,
+    "original_sha256": "fc67da6193d25ddceafd336c5dce284c45cd37d505c2e136bf8da1d7161f4777",
+    "stored_sha256": "cc9e35ed8afd33c4e26e7ffafb806b4473eec42e409ca0a455797724b7218c13"
+  },
+  {
+    "name": "query-host-terminal.json.gz",
+    "original_path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/native-cpu-normal-trace-v4-01/planck-capability-analysis-01/query-host-terminal.json",
+    "original_bytes": 24748,
+    "original_sha256": "5a97c99daf6e47816042a596f8a0319d3ab1ccee5b01f07fe204758343cf4f78",
+    "stored_sha256": "06ea13c8d67ef91c764e10e57c62d195bebc1b827247615549e16749f7722572"
+  },
+  {
+    "name": "trace-config.observed.pbtxt",
+    "original_path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/native-cpu-normal-trace-v4-01/planck-capability-analysis-01/trace-config.observed.pbtxt",
+    "original_bytes": 1571,
+    "original_sha256": "9f243c84da06260a7561a0f46a9ec6433ab499b55920cd3535fa0371325e4017",
+    "stored_sha256": "9f243c84da06260a7561a0f46a9ec6433ab499b55920cd3535fa0371325e4017"
+  }
+]
