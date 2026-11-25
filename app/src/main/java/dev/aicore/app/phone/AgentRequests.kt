@@ -48,6 +48,7 @@ internal class AgentRequests private constructor(context: Context) {
 
     private val configurationChanges = object : ComponentCallbacks {
         override fun onConfigurationChanged(newConfig: Configuration) {
+            // This also reconciles the retained overlay against current configuration and mode.
             main.post { refreshLocalizedNotifications() }
         }
         override fun onLowMemory() = Unit
@@ -108,8 +109,15 @@ internal class AgentRequests private constructor(context: Context) {
                         val token = checkNotNull(store.responseToken(created.id))
                         if (delivery == "overlay") {
                             val shown = runCatching {
-                                AgentRequestOverlay(app, created, token, ::respondFromOverlay).also { it.show() }
-                            }.getOrNull()
+                                AgentRequestOverlay(app, created, token, ::respondFromOverlay).also {
+                                    // Own even a partially added window until removal is confirmed.
+                                    overlay = it
+                                    it.show()
+                                }
+                            }.getOrElse {
+                                overlay?.let(::closeOverlay)
+                                null
+                            }
                             if (shown == null) {
                                 if (!canNotify) {
                                     store.cancel(owner, created.id)
@@ -117,7 +125,7 @@ internal class AgentRequests private constructor(context: Context) {
                                     return error("overlay_denied")
                                 }
                                 created = store.delivery(owner, created.id, "notification")
-                            } else overlay = shown
+                            }
                         }
                         // A notification keeps an overlay request recoverable after the overlay is hidden.
                         if (canNotify) {
@@ -170,7 +178,7 @@ internal class AgentRequests private constructor(context: Context) {
         val item = store.pending(id) ?: return
         val settings = AgentRequestSettings(app).snapshot()
         val allowed = agentRequestResponseAllowed(surface, settings.enabled, settings.overlayEnabled,
-            AgentRequestSettings.overlayAvailable(app), overlay?.id == id,
+            AgentRequestSettings.overlayAvailable(app), overlay?.let { it.id == id && it.canRespond } == true,
             (visibleDialogs[id] ?: 0) > 0, unlocked())
         if (!ownerActive(item.owner) || store.responseToken(id) != token || !allowed) {
             reconcileSettings()
@@ -211,35 +219,54 @@ internal class AgentRequests private constructor(context: Context) {
 
     private fun reconcileSettings() {
         assertMain()
+        sweep()
         val settings = AgentRequestSettings(app).snapshot()
         if (!settings.enabled) {
             store.cancelAll().forEach(::finished)
+            overlay?.let(::closeOverlay)
             return
         }
         val canNotify = AgentRequestSettings.notificationsAvailable(app)
-        if (!settings.overlayEnabled || !AgentRequestSettings.overlayAvailable(app) || !unlocked()) {
-            overlay?.let { current ->
-                overlay = null
-                current.close()
-                // Keep a real notification route, not merely permission to create one.
-                store.pending(current.id)?.let { item ->
-                    val token = store.responseToken(item.id)
-                    val delivered = canNotify && (item.id in notified || token != null &&
-                        runCatching { notify(item, token) }.isSuccess)
-                    if (delivered || (visibleDialogs[item.id] ?: 0) > 0) {
-                        store.delivery(item.owner, item.id, "notification")
-                    } else {
-                        store.cancel(item.owner, item.id); finished(item.id)
-                    }
-                }
+        overlay?.let { current ->
+            val item = store.pending(current.id)
+            // pending() can expire the request and retire this owner synchronously.
+            if (overlay === current) {
+                val retain = item != null && ownerActive(item.owner) && current.isActive &&
+                    current.matches(item, store.responseToken(item.id)) &&
+                    agentRequestResponseAllowed(AgentRequestResponseSurface.OVERLAY, settings.enabled,
+                        settings.overlayEnabled, AgentRequestSettings.overlayAvailable(app),
+                        true, false, unlocked())
+                if (retain) current.reconcileAppearance()
+                if (!retain || !current.isActive) hideOverlay(current, canNotify)
             }
         }
         // Permission/channel revocation invalidates a notification route even if it was posted earlier.
         if (!canNotify) {
             store.pendingIds().forEach { id ->
-                if (overlay?.id != id && (visibleDialogs[id] ?: 0) == 0) {
+                if (overlay?.let { it.id == id && it.isActive } != true && (visibleDialogs[id] ?: 0) == 0) {
                     store.pending(id)?.let { store.cancel(it.owner, id); finished(id) }
                 }
+            }
+        }
+    }
+
+    private fun closeOverlay(current: AgentRequestOverlay) {
+        current.close()
+        // A failed removal is not absence. Keep a closed owner to prevent stacking new windows.
+        if (current.windowReleased && overlay === current) overlay = null
+    }
+
+    private fun hideOverlay(current: AgentRequestOverlay, canNotify: Boolean) {
+        closeOverlay(current)
+        // Keep a real notification route, not merely permission to create one.
+        store.pending(current.id)?.let { item ->
+            val token = store.responseToken(item.id)
+            val delivered = canNotify && (item.id in notified || token != null &&
+                runCatching { notify(item, token) }.isSuccess)
+            if (delivered || (visibleDialogs[item.id] ?: 0) > 0) {
+                store.delivery(item.owner, item.id, "notification")
+            } else {
+                store.cancel(item.owner, item.id); finished(item.id)
             }
         }
     }
@@ -259,11 +286,7 @@ internal class AgentRequests private constructor(context: Context) {
         deadlines.remove(id)?.let(main::removeCallbacks)
         notifications.cancel(TAG_PREFIX + id, 0)
         notified.remove(id)
-        if (overlay?.id == id) {
-            val old = overlay
-            overlay = null
-            old?.close()
-        }
+        overlay?.takeIf { it.id == id }?.let(::closeOverlay)
         observers[id]?.toList()?.forEach { it() }
         if (store.pendingIds().isEmpty()) {
             main.removeCallbacks(monitor)
