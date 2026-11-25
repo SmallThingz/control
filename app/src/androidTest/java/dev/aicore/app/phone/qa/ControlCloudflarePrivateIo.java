@@ -23,7 +23,7 @@ final class ControlCloudflarePrivateIo {
         finally {Arrays.fill(buffer,(byte)0);}
     }
     private String prefix() {
-        return "export LC_ALL=C; set -eu; umask 077; d='"+directory+"'; "
+        return "export LC_ALL=C; set -eu; umask 077; shell_pid=$$; d='"+directory+"'; "
             +"[ ! -L /data/local/tmp ] && [ ! -L \"$d\" ] && [ -d \"$d\" ]; "
             +"p=$(stat -c '%u:%a:%h:%F:%d:%i' \"$d\"); case \"$p\" in 2000:700:*:directory:*) ;; *) exit 70;; esac; ";
     }
@@ -33,8 +33,8 @@ final class ControlCloudflarePrivateIo {
             +(optional?"if [ ! -e \"$f\" ] && [ ! -L \"$f\" ]; then printf 'CFIO_MISSING|%s\\n' \"$p\" >&2; exit 0; fi; ":"")
             +"[ ! -L \"$f\" ] && [ -f \"$f\" ]; s=$(stat -c '%u:%a:%h:%F:%d:%i' \"$f\"); "
             +"case \"$s\" in 2000:600:1:'regular file':*) ;; *) exit 71;; esac; "
-            +"exec 3<\"$f\"; [ \"$(stat -L -c '%u:%a:%h:%F:%d:%i' /proc/self/fd/3)\" = \"$s\" ]; "
-            +"[ \"$(stat -L -c '%s' /proc/self/fd/3)\" -le "+bound+" ]; cat <&3; "
+            +"exec 3<\"$f\"; [ \"$(stat -L -c '%u:%a:%h:%F:%d:%i' /proc/$shell_pid/fd/3)\" = \"$s\" ]; "
+            +"[ \"$(stat -L -c '%s' /proc/$shell_pid/fd/3)\" -le "+bound+" ]; cat <&3; "
             +"[ \"$(stat -c '%u:%a:%h:%F:%d:%i' \"$f\")\" = \"$s\" ]; "
             +"[ \"$(stat -c '%u:%a:%h:%F:%d:%i' \"$d\")\" = \"$p\" ]; printf 'CFIO_OK|%s|%s\\n' \"$p\" \"$s\" >&2";
     }
