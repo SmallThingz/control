@@ -12,12 +12,15 @@ phone QA, and continued work until the application is production ready.
   `codex/final-lifecycle-candidate-20261125`. It includes MCP route retirement and
   binding-death handling, opening-listener recovery, and fewer intermediate
   credential-action allocations. Native bridge and build inputs are unchanged.
+- The candidate and library pin are also merged into the continuation branch at
+  `31cbe7e` and pushed. Later native changes are test-only; the signed artifact
+  source remains `bd555487`, not the documentation branch head.
 - Shared library: `a0e6cc74e6a5b16e4a4717e614d08aadab02ba88`, published on
   `codex/e17-icon-density-guard`; it avoids unchanged-density icon layout requests.
 - Reverb coordination and the shared-library contract remain active. Existing
   appearance contracts remain in the shared library.
 
-## Actual evidence at 00:32 UTC
+## Actual evidence at 00:45 UTC
 
 The combined candidate passed 143 JVM tests with no failures, errors or skips.
 Its QA build passed, including explicit Android test compilation and lint
@@ -50,13 +53,22 @@ The unchanged performance gates still fail: p95 frame overruns are 35.184874ms
 navigation, 9.90696ms editing and 11.101611ms theme. This is diagnostic evidence,
 not a controlled causal speedup or an accepted campaign slot. Slots remain 0/12.
 
-CM still has `e4/e17`. Its operator has launched new QA task8851 and is reconciling
-post-launch task/geometry checks before input. Requested wide bounds were
-replaced by HyperOS, and the previously protected hidden task8831 was absent
-from the post-launch inventory. Preserve the original failure, do not relaunch
-or reopen8831, and establish the exact current owned task before normal input.
-Actual provider consent flows, connection/revocation and active recovery remain
-unfinished; no normal Start or provider credential is claimed by this checkpoint.
+CM task8851 was reconciled and closed normally, with terminal exit0, closed EOF
+and preservation checks passing. The original launch failure remains: HyperOS
+replaced the requested wide bounds, and previously hidden task8831 was absent.
+Do not reopen8831 or turn its old absence into a prerequisite for every new action.
+The exact903 QA APK is staged on CM and one normal same-key update has been
+dispatched; its terminal result is not yet included in this checkpoint. Actual
+provider consent, connection/revocation and active recovery remain unfinished.
+No normal Start or provider credential is claimed here.
+
+Both exact903/observer9b and903/observer06 compatibility proofs are sealed. Each
+checks 67 supported references per app with no missing linkage, other gaps or
+inverse collisions. Five hidden SDK methods and the historical baseline compiled
+configuration remain explicit limits. This is artifact identity, not runtime
+acceptance. USB app and observer updates, fresh normal fit, and the combined
+workload packets are fully bound and staged. Execution awaits actual shared-phone
+font/rotation restoration and caller cleanup; lease expiry is not restoration.
 
 ## Current ownership and next steps
 
@@ -64,11 +76,13 @@ unfinished; no normal Start or provider credential is claimed by this checkpoint
   the full F1 workload; other apps have actual turns. No root input is queued.
 - Averroes: sole CM operator; Halley supports its normal UI/provider helpers.
   Use the independent `device/cm-amethyst-control-uiqa` coordination topic.
-- Pascal: completed exact QA/release build and signing evidence.
-- Heisenberg: signed combined candidate/observer06 compatibility proof.
+- Pascal: completed exact QA/release build and signing evidence; now implements
+  the separate external FrameTimeline report with Planck's normal-input controller.
+- Heisenberg: both signed combined-candidate compatibility proofs completed.
 - Boole and Kuhn: bind the exact new artifacts into update and measurement
   packets, then archive actual measurements without rerunning old recordings.
-- Linnaeus and Newton: finish public MCP contract tests and deployment evidence.
+- Linnaeus: public MCP tests completed; investigates the exact live connector
+  schema deployment path. Newton's lifecycle fixes and fresh fit packet are complete.
 
 After exact artifacts are ready, update the QA app and separate observer06, then
 measure that combined candidate. Do not describe the difference as an isolated
