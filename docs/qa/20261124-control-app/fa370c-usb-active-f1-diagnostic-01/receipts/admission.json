@@ -1,0 +1,41 @@
+{
+  "allowed": true,
+  "attempt_id": "active-f1-diagnostic-01",
+  "checks": {
+    "helper_reviewed": true,
+    "manual_home_settings_fit": true,
+    "no_conflicting_input_or_recording": true,
+    "no_external_change": true,
+    "notification_normal_choice": true,
+    "observer_audit_and_symbol_proof": true,
+    "onboarding_complete": true,
+    "unused_empty_editors": true
+  },
+  "device": {
+    "boot_id": "0fb741cc-14ad-4b55-983b-835b55278692",
+    "sdk": "36",
+    "serial": "MZONCYTO5DW8Y9S8",
+    "shell_uid": "2000",
+    "transport": {
+      "serial": "MZONCYTO5DW8Y9S8",
+      "transport_id": 1,
+      "usb": "3-2"
+    },
+    "user": "0"
+  },
+  "driver_sha256": "7db40f891b190b20e2fd9b0522227c2b233aa6493cf4b5542a686b4d21be1797",
+  "fit_sha256": "6994e9a387edd6a55df3c27446dfcc4991713f1ce797d5f11668ed05bf895261",
+  "focus": {
+    "activity": "167334774",
+    "component": "dev.zfm/dev.zfm.MainActivity",
+    "task": 37180,
+    "user": 0,
+    "window": "a790f86"
+  },
+  "mode": "perf-active",
+  "not_after_host_wall_ns": 1795565559391344957,
+  "profile_sha256": "f749bb42c7fe55100d10d72194812612d327d0f52a7f0b05f2dc033c40001105",
+  "purpose": "candidate-usb-f1-perf-active-diagnostic",
+  "schema": "control-usb-physical-active-f1-diagnostic-admission-v1",
+  "selected_ime": "org.futo.inputmethod.latin.playstore/org.futo.inputmethod.latin.LatinIME"
+}

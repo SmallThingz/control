@@ -1,0 +1,20 @@
+{
+  "corrected_semantic_public_checks": {
+    "device_identity_equal": true,
+    "external_activity_sha256": true,
+    "focus": true,
+    "ime": true,
+    "observer": true,
+    "production_public_samples_equal": true,
+    "target": true
+  },
+  "initial_assertion_failed": true,
+  "initial_raw_public_dictionary_equality": false,
+  "no_additional_device_action": true,
+  "public_changed_top_keys": [
+    "collection",
+    "finished_host_wall_ns",
+    "qa",
+    "started_host_wall_ns"
+  ]
+}

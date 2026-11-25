@@ -1,0 +1,84 @@
+--- /mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-lookup-diagnostic-01/strict-analysis-lookup-9b417-01/run.py
++++ /mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-f1-diagnostic-01/strict-analysis-f1-2aa1ff-01/run.py
+@@ -3,9 +3,9 @@
+ E=Path(__file__).resolve().parent
+ A=E.parent
+ B=A.parent
+-C=B/'lookup-analyzer-9b417-v1'
+-D=A/'export-inspection-01/control-perf-export-kqld3xdm'
+-OLD=B/'active-diagnostic-01/strict-reanalysis-usb-v4-19c9-01/strict-attempt.json'
++C=B/'f1-analyzer-2aa1ff-v1'
++D=A/'export-inspection-01/control-perf-export-157m_zou'
++OLD=B/'active-lookup-diagnostic-01/strict-analysis-lookup-9b417-01/strict-attempt.json'
+ sys.dont_write_bytecode=True
+ sys.path.insert(0,str(C))
+ def rec(p):
+@@ -18,9 +18,9 @@
+ pins=json.loads((E/'code-manifest.json').read_text())
+ for name,pin in pins.items():
+  actual=rec(C/name); assert all(actual[k]==pin[k] for k in ('bytes','sha256'))
+-assert rec(A/'instrument.stdout')['sha256']=='40a5dfa280cd6b02409228ec13c23e3ef1b4290c30587ad889f4208446412ca5'
+-assert rec(D/'retrieval.json')['sha256']=='408ba17e84ee86ed4f2123c415a38905b0c72828b49b891642a738c33009f4bf'
+-assert rec(OLD)['sha256']=='a37c61c052eeda43961151e981a4981a2ed496aa7560e52b2f282a80175f4a0f'
++assert rec(A/'instrument.stdout')['sha256']=='bf3e420eb2ead21b6ef42c378c0a719839e2c7711dd580faccd6c6f79b11f346'
++assert rec(D/'retrieval.json')['sha256']=='1843b232a3e293f238d858d2e427bfd20794933910806e36f947989c08ecca1d'
++assert rec(OLD)['sha256']=='871123298e98bb0abe1d77cec18769c006b814ed275b108696e05a93ac76b84a'
+ receipt=json.loads((D/'retrieval.json').read_text())
+ exports={name:rec(D/name) for name in receipt['files']}
+ assert len(exports)==5
+@@ -29,15 +29,15 @@
+ inputs=[A/'instrument.stdout',A/'instrument.stderr',A/'terminal.json',D/'retrieval.json',OLD]
+ inputs += [D/name for name in receipt['files']]+[C/name for name in pins]+[E/'run.py',E/'code-manifest.json']
+ before=[rec(p) for p in inputs]
+-attempt=dict(id='active-lookup-diagnostic-01',mode='perf-active',failures=[],
++attempt=dict(id='active-f1-diagnostic-01',mode='perf-active',failures=[],
+  transcript=dict(path=str((A/'instrument.stdout').relative_to(B)),sha256=rec(A/'instrument.stdout')['sha256']),
+  retrieval=dict(path=str((D/'retrieval.json').relative_to(B)),sha256=rec(D/'retrieval.json')['sha256']))
+-build=dict(controlqa_app_sha256='f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e',
++build=dict(controlqa_app_sha256='e0477f3824f6d75fea817844c328527701163b0003fe84be5ac483d495b61e53',
+  controlqa_test_sha256='9b752d1cc2ad53cd0ec13a736d34eb35631da5462e5b267c3be1a68c88ba6f6f',
+- controlqa_source_revision='e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9',
+- controlqa_library_revision='e17bec64e38a2d4f1758f993dc1199a57b321a1a')
+-profile=dict(path=str((C/'usb-v4-lookup-observer-profile.json').relative_to(B)),
+- sha256='9777227e47da035701cab6d056b33a9cf9e2400aa5358f16f98c1b10d8ec5a9d')
++ controlqa_source_revision='fa370c215c4c441ea05ada59a601b2ed08c8e484',
++ controlqa_library_revision='a0e6cc74e6a5b16e4a4717e614d08aadab02ba88')
++profile=dict(path=str((C/'usb-v4-f1-observer-profile.json').relative_to(B)),
++ sha256='308e4dee297d50ecf97226dd3fc43fb08bafc9f1140385a3fdeb31ac4a792d06')
+ save('inputs-before.json',before)
+ save('invocation.json',dict(function='analyze_recordings.inspect_attempt',attempt=attempt,expected_target_build=build,
+  evidence_root=str(B),data_kind='android_capture',intended_geometry='1000x1600@0',observer_profile=profile,
+@@ -58,13 +58,13 @@
+  if name not in strict['blocks']: continue
+  new= strict['blocks'][name]; prev=old['blocks'][name]
+  fields=('frames','non_first_draw_frames','overrun_p95_ms','overrun_p99_ms','missed_fraction','cpu_ms','seconds','sampled_peak_pss_kib','last20_median_pss_kib')
+- comparison[name]={'old_a78':{k:prev.get(k) for k in fields},'new_9b':{k:new.get(k) for k in fields},
++ comparison[name]={'old_f233_9b':{k:prev.get(k) for k in fields},'new_f1_9b':{k:new.get(k) for k in fields},
+   'p95_delta_ms':new['overrun_p95_ms']-prev['overrun_p95_ms'],
+   'old_cpu_ms_per_cycle':prev['fixed_work']['cpu_ms_per_completed_cycle'],
+   'new_cpu_ms_per_cycle':new['fixed_work']['cpu_ms_per_completed_cycle'],
+   'fixed_work':new['fixed_work']}
+ hz=strict.get('recorded_config',{}).get('reported_hz')
+-limits={'p95_limit_ms':0,'p99_limit_ms':1000/hz if hz else None,'origin':'unchanged analyze_recordings.compare_observations frame_overrun rule; descriptive single attempt only'}
++limits={'p95_limit_ms':0,'p99_limit_ms':1000/hz if hz else None,'origin':'unchanged analyze_recordings.compare_block frame_overrun rule; descriptive single attempt only'}
+ absolute={}
+ for name in ar.ACTIVE:
+  block=strict['blocks'].get(name)
+@@ -74,7 +74,7 @@
+    observed_budget='within' if block['overrun_p95_ms']<=0 and block['overrun_p99_ms']<=limits['p99_limit_ms'] else 'exceeds')
+ after=[rec(p) for p in inputs];save('inputs-after.json',after);assert before==after
+ junit=[line.strip() for line in (A/'instrument.stdout').read_text().splitlines() if line.startswith('Time: ') or line.startswith('OK (')]
+-result=dict(schema='control-usb-active-lookup-diagnostic-analysis-v1',purpose='single_attempt_diagnostic_not_campaign',
++result=dict(schema='control-usb-active-f1-diagnostic-analysis-v1',purpose='single_attempt_diagnostic_not_campaign',
+  source_transcript=rec(A/'instrument.stdout'),terminal=rec(A/'terminal.json'),retrieval=rec(D/'retrieval.json'),exports=exports,
+  strict_report=rec(E/'strict-attempt.json'),old_strict_report=rec(OLD),observer_profile=profile,
+  invocation=rec(E/'invocation.json'),inputs_before=rec(E/'inputs-before.json'),inputs_after=rec(E/'inputs-after.json'),
+@@ -86,7 +86,7 @@
+  raw_counts=dict(collections.Counter(r['type'] for r in rows)),frame_identity=frame_identity,
+  workload_counts=strict.get('workload_counts'),blocks=strict['blocks'],recorded_config=strict.get('recorded_config'),
+  absolute_frame_budget_limits=limits,absolute_frame_budget_observations=absolute,old_new_descriptive_comparison=comparison,
+- comparison_limits='Unpaired different-observer single diagnostics; includes observer and scheduling cost. No causal attribution or baseline/campaign inference.',
++ comparison_limits='Unpaired same-observer different-app single diagnostics; includes observer and scheduling cost. No causal attribution or baseline/campaign inference.',
+  decode_invocations_in_attempt=1,inspect_attempt_invocations=1,device_actions=False,trace=False,
+  campaign_slots=0,paired_performance_acceptance=False,physical_performance_acceptance=False,production_acceptance=False)
+ save('result.json',result)

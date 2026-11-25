@@ -1,0 +1,32 @@
+{
+  "argv": [
+    "/usr/bin/python3",
+    "-B",
+    "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/f1-analyzer-2aa1ff-v1/retrieve.py",
+    "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-f1-diagnostic-01/instrument.stdout",
+    "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-f1-diagnostic-01/export-inspection-01"
+  ],
+  "exit_code": 0,
+  "started_wall_ns": 1795565687614848002,
+  "finished_wall_ns": 1795565690034553187,
+  "source": {
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/f1-analyzer-2aa1ff-v1/retrieve.py",
+    "bytes": 7201,
+    "sha256": "af2bfc3e045e2ac68c73017be064dfc40906234254a55840aa34345aa43738d0"
+  },
+  "raw": {
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-f1-diagnostic-01/instrument.stdout",
+    "bytes": 4263337,
+    "sha256": "bf3e420eb2ead21b6ef42c378c0a719839e2c7711dd580faccd6c6f79b11f346"
+  },
+  "stdout": {
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-f1-diagnostic-01/export-inspection-01/invocation.stdout",
+    "bytes": 2797,
+    "sha256": "a901b394ae49187791a163c1398eed684e591c1f8d8bc6c5b1fe1eea6e96c6ba"
+  },
+  "stderr": {
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-f1-diagnostic-01/export-inspection-01/invocation.stderr",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

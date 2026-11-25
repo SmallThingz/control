@@ -1,0 +1,28 @@
+{
+  "predecessor": {
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-lookup-diagnostic-01/strict-analysis-lookup-9b417-01/run.py",
+    "bytes": 7427,
+    "sha256": "883d9296879893593165d44929a8e0e531344e17b7386237d31d362cc6f35fe2"
+  },
+  "replacements": {
+    "C=B/'lookup-analyzer-9b417-v1'": "C=B/'f1-analyzer-2aa1ff-v1'",
+    "D=A/'export-inspection-01/control-perf-export-kqld3xdm'": "D=A/'export-inspection-01/control-perf-export-157m_zou'",
+    "OLD=B/'active-diagnostic-01/strict-reanalysis-usb-v4-19c9-01/strict-attempt.json'": "OLD=B/'active-lookup-diagnostic-01/strict-analysis-lookup-9b417-01/strict-attempt.json'",
+    "40a5dfa280cd6b02409228ec13c23e3ef1b4290c30587ad889f4208446412ca5": "bf3e420eb2ead21b6ef42c378c0a719839e2c7711dd580faccd6c6f79b11f346",
+    "408ba17e84ee86ed4f2123c415a38905b0c72828b49b891642a738c33009f4bf": "1843b232a3e293f238d858d2e427bfd20794933910806e36f947989c08ecca1d",
+    "a37c61c052eeda43961151e981a4981a2ed496aa7560e52b2f282a80175f4a0f": "871123298e98bb0abe1d77cec18769c006b814ed275b108696e05a93ac76b84a",
+    "id='active-lookup-diagnostic-01'": "id='active-f1-diagnostic-01'",
+    "f23305fa1652303d7d1855ffece459188a9dafc9c168459f54f138badf023c4e": "e0477f3824f6d75fea817844c328527701163b0003fe84be5ac483d495b61e53",
+    "e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9": "fa370c215c4c441ea05ada59a601b2ed08c8e484",
+    "e17bec64e38a2d4f1758f993dc1199a57b321a1a": "a0e6cc74e6a5b16e4a4717e614d08aadab02ba88",
+    "usb-v4-lookup-observer-profile.json": "usb-v4-f1-observer-profile.json",
+    "9777227e47da035701cab6d056b33a9cf9e2400aa5358f16f98c1b10d8ec5a9d": "308e4dee297d50ecf97226dd3fc43fb08bafc9f1140385a3fdeb31ac4a792d06",
+    "'old_a78'": "'old_f233_9b'",
+    "'new_9b'": "'new_f1_9b'",
+    "compare_observations frame_overrun rule": "compare_block frame_overrun rule",
+    "control-usb-active-lookup-diagnostic-analysis-v1": "control-usb-active-f1-diagnostic-analysis-v1",
+    "Unpaired different-observer single diagnostics; includes observer and scheduling cost. No causal attribution or baseline/campaign inference.": "Unpaired same-observer different-app single diagnostics; includes observer and scheduling cost. No causal attribution or baseline/campaign inference."
+  },
+  "metric_functions_changed": false,
+  "analysis_executed": false
+}
