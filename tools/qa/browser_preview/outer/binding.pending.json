@@ -1,0 +1,19 @@
+{
+  "schema": "control-browser-public-preview-pending-v1",
+  "app_sha256": null,
+  "app_bytes": null,
+  "test_sha256": null,
+  "test_bytes": null,
+  "source_revision": null,
+  "library_revision": null,
+  "certificate_sha256": null,
+  "signed_pair_handoff": null,
+  "rd_readback": null,
+  "profile_hash": null,
+  "runtime_admission": false,
+  "fit": null,
+  "task": null,
+  "nonce": null,
+  "selected_ime": null,
+  "no_device_actions": true
+}

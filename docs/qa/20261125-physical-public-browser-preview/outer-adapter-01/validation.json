@@ -1,0 +1,81 @@
+{
+  "schema": "control-browser-preview-outer-source-validation-v1",
+  "parent_operator": {
+    "path": "/workspace/.tmp/control-major-1024118-operator-prep-20261125/bound-1024118/major/run_major_ui_once.py",
+    "bytes": 23422,
+    "sha256": "6a567d2b5abd8799136f13635ac99b65450a7a4f84da698e6979b0911a550aa3"
+  },
+  "parent_evaluator": {
+    "path": "/workspace/.tmp/control-major-1024118-operator-prep-20261125/bound-1024118/major/deps/major_ui_result.py",
+    "bytes": 17622,
+    "sha256": "ff5b31fdd84b9907ee979942df803155ca0728d3a8aa13d5c1a39553ac11c576"
+  },
+  "unchanged_ast_nodes": [
+    "need",
+    "sha",
+    "load_module",
+    "private_json",
+    "save",
+    "Capture",
+    "channel",
+    "ReaderTransport",
+    "invocation"
+  ],
+  "runtime_one_dependency_filename_only": true,
+  "changed_ast_nodes": [
+    "Runtime",
+    "Dispatch",
+    "validate_inputs",
+    "run",
+    "main"
+  ],
+  "strict_raw_frames_AST_equal": [
+    "Hold",
+    "need",
+    "frames"
+  ],
+  "engine_reader_byte_equal": true,
+  "new_outer_tests_unique_passed": 12,
+  "test_history": "outer01 import failed after path-preparation cwd mistake; outer02 11 new PASS +1 ENOSPC at /tmp (also imported18 leaf tests executed PASS); outer03 only previously failing sink case passed in own RAM. No full rerun.",
+  "initial_validation_assertion": "Expected invocation instead of Runtime in delta list; corrected source audit expectation; no implementation change.",
+  "old_Android_source_unchanged": true,
+  "artifact_identity_all_null": true,
+  "runtime_admission": false,
+  "new_sources": [
+    {
+      "path": "/dev/shm/control-real-preview-physical-implementation-20261125/worktree/tools/qa/browser_preview/outer/binding.pending.json",
+      "bytes": 442,
+      "sha256": "a45e1f5abc1a4444f7a6d7c61b6b95450e9a9fa68d1f7f8fa517ab576b1e46a7"
+    },
+    {
+      "path": "/dev/shm/control-real-preview-physical-implementation-20261125/worktree/tools/qa/browser_preview/outer/deps/browser_wire.py",
+      "bytes": 9891,
+      "sha256": "8e58426ea7d9ec9a55f5778d90a72c767a2347341269079992673835ff0aed13"
+    },
+    {
+      "path": "/dev/shm/control-real-preview-physical-implementation-20261125/worktree/tools/qa/browser_preview/outer/deps/engine.py",
+      "bytes": 26989,
+      "sha256": "f6f85f45fe94c493c2634990c8f60b4331051532acd99c1421e4c8607eb542e6"
+    },
+    {
+      "path": "/dev/shm/control-real-preview-physical-implementation-20261125/worktree/tools/qa/browser_preview/outer/deps/raw_frames.py",
+      "bytes": 2157,
+      "sha256": "9f7a2eb032e4bef39766705c841bff334c5803f5c133184d3faaec4e9a5ea246"
+    },
+    {
+      "path": "/dev/shm/control-real-preview-physical-implementation-20261125/worktree/tools/qa/browser_preview/outer/deps/reader.py",
+      "bytes": 37828,
+      "sha256": "6ef7fbb57aef5e5f12dca093005f137ab4c248c79f94f6c5227021c8c8e1dc71"
+    },
+    {
+      "path": "/dev/shm/control-real-preview-physical-implementation-20261125/worktree/tools/qa/browser_preview/outer/run_browser_preview_once.py",
+      "bytes": 24765,
+      "sha256": "d4a471ced82ff2aa2a52cdca0d031ec7f2ef2f6f8ea4ada2310f6c6c9323956b"
+    }
+  ],
+  "focused_controls": {
+    "path": "/dev/shm/control-real-preview-physical-implementation-20261125/worktree/tools/qa/browser_preview/test_outer_adapter.py",
+    "bytes": 5917,
+    "sha256": "f0dca833466aced3c948a8bff6f25c1ba714ed69039db210dfcefc0c04171b6e"
+  }
+}
