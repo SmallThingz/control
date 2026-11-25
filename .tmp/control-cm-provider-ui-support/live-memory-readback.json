@@ -1,0 +1,13 @@
+{
+  "schema": "cm-floating-preference-actual-readback-v1",
+  "key": "control-user-floating-size",
+  "stored_value": "User prefers wider/shorter readable floats; preserve newer user adjustments. Actual QA903 Home on amethyst 2026-11-25: display0 1220x2712/r0/464dpi, logical [64,350,1624,1570]1560x1220, physical [64,350,1156,1204]1092x854, observed0.70/identity. One normal same-task am task resize; viewed PNG f85ba11e showed Settings/modes/Start unobscured. This supersedes old tall portrait1220x1952 preference. Bounds/scale/task8866 are evidence, not presets: freshly derive orientation/insets/placement and verify transform/render; keep existing user changes, no fullscreen/global settings/relaunch to restore size. Other rotations need fresh fit. Repo guide .tmp/control-cm-provider-ui-support/CM_FLOATING_WINDOW_GUIDANCE.md d19a3396. Original direct07 preservation failure remains failed.",
+  "write_ack": "Remembered \"control-user-floating-size\" (16105/16384 bytes used).",
+  "prior_oversize_rejection": "Note rejected: notes would total 16481 bytes, over the 16384-byte budget.",
+  "write_ack_receipt": ".tmp/.cm-averroes-private/wide-memory-update-result.json",
+  "write_ack_receipt_sha256": "b10e0877b622f5d23a418a4a013bd6c8972c2e2c6c4ecf99db1adb9729599647",
+  "actual_readback": true,
+  "skill_file_modified": false,
+  "unrelated_notes_included": false,
+  "readback_at_utc": "2026-11-25T01:28:44.073466+00:00"
+}

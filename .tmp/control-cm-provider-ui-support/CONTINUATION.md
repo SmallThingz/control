@@ -3,6 +3,11 @@
 For the user's wider/shorter preference and the actual903 Home fit, use
 [the persistent CM floating-window guidance](CM_FLOATING_WINDOW_GUIDANCE.md).
 Its observed geometry is a starting reference; later user adjustments win.
+The live CM memory key `control-user-floating-size` now holds this preference,
+verified from Averroes's 2026-11-25 01:28:44 UTC readback. The
+[actual persistence receipt](live-floating-preference-receipt.json) preserves the
+successful write, stored content and prior oversize rejection. `SKILL.md` remains
+unchanged; no additional preference edit or native rebuild is needed.
 
 This is source support for Averroes, the sole CM operator. It sends no device
 commands. The original direct07 missing8831 and requested-versus-actual geometry
