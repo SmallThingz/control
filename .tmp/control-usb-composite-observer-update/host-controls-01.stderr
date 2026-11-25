@@ -1,0 +1,207 @@
+test_actual_profile_audit_manifest_signer_and_f1_proofs (__main__.Controls.test_actual_profile_audit_manifest_signer_and_f1_proofs) ... ok
+test_check_stage_then_one_observer_install_preserves_f1 (__main__.Controls.test_check_stage_then_one_observer_install_preserves_f1) ... FAIL
+test_expiry_after_dispatch_does_not_cap_install (__main__.Controls.test_expiry_after_dispatch_does_not_cap_install) ... FAIL
+test_expiry_before_pm_prevents_dispatch (__main__.Controls.test_expiry_before_pm_prevents_dispatch) ... FAIL
+test_false_admission_and_unmeasured_9b_block_before_adb (__main__.Controls.test_false_admission_and_unmeasured_9b_block_before_adb) ... ok
+test_lifecycle_failure_restores_engine_role (__main__.Controls.test_lifecycle_failure_restores_engine_role) ... ok
+test_module_drift_rejected_before_state (__main__.Controls.test_module_drift_rejected_before_state) ... ok
+test_observer_services_hold_without_pm (__main__.Controls.test_observer_services_hold_without_pm) ... FAIL
+test_old_proof_build_relabel_and_binder_drift_rejected (__main__.Controls.test_old_proof_build_relabel_and_binder_drift_rejected) ... ok
+test_pending_holds_before_import_or_state (__main__.Controls.test_pending_holds_before_import_or_state) ... ok
+test_pm_nonzero_is_not_success (__main__.Controls.test_pm_nonzero_is_not_success) ... FAIL
+test_pm_stderr_is_not_success (__main__.Controls.test_pm_stderr_is_not_success) ... FAIL
+test_postinstall_target_change_is_not_success (__main__.Controls.test_postinstall_target_change_is_not_success) ... FAIL
+test_postinstall_wrong_observer_size_is_not_success (__main__.Controls.test_postinstall_wrong_observer_size_is_not_success) ... FAIL
+test_preinstall_observer_hash_drift_prevents_pm (__main__.Controls.test_preinstall_observer_hash_drift_prevents_pm) ... FAIL
+test_preinstall_target_or_observer_drift_prevents_pm (__main__.Controls.test_preinstall_target_or_observer_drift_prevents_pm) ... FAIL
+test_prior_profile_mismatch_blocks_before_samples (__main__.Controls.test_prior_profile_mismatch_blocks_before_samples) ... FAIL
+test_production_change_blocks_pm (__main__.Controls.test_production_change_blocks_pm) ... FAIL
+test_unknown_preserves_output_and_no_replay (__main__.Controls.test_unknown_preserves_output_and_no_replay) ... FAIL
+test_wrong_candidate_and_boolean_geometry_rejected (__main__.Controls.test_wrong_candidate_and_boolean_geometry_rejected) ... ok
+
+======================================================================
+FAIL: test_check_stage_then_one_observer_install_preserves_f1 (__main__.Controls.test_check_stage_then_one_observer_install_preserves_f1)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/control/.tmp/control-usb-composite-observer-update/test_observer_update.py", line 161, in test_check_stage_then_one_observer_install_preserves_f1
+    self.seed();result=self.run_phase('install');self.assertEqual(result['status'],'replacement_verified')
+    ^^^^^^^^^^^
+  File "/workspace/control/.tmp/control-usb-composite-observer-update/test_observer_update.py", line 86, in seed
+    self.assertEqual(self.run_phase('check')['status'],'readonly_compatible')
+AssertionError: 'held' != 'readonly_compatible'
+- held
++ readonly_compatible
+
+
+======================================================================
+FAIL: test_expiry_after_dispatch_does_not_cap_install (__main__.Controls.test_expiry_after_dispatch_does_not_cap_install)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/control/.tmp/control-usb-composite-observer-update/test_observer_update.py", line 195, in test_expiry_after_dispatch_does_not_cap_install
+    self.seed();self.after_pm=lambda:setattr(self,'now',10000)
+    ^^^^^^^^^^^
+  File "/workspace/control/.tmp/control-usb-composite-observer-update/test_observer_update.py", line 86, in seed
+    self.assertEqual(self.run_phase('check')['status'],'readonly_compatible')
+AssertionError: 'held' != 'readonly_compatible'
+- held
++ readonly_compatible
+
+
+======================================================================
+FAIL: test_expiry_before_pm_prevents_dispatch (__main__.Controls.test_expiry_before_pm_prevents_dispatch)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/control/.tmp/control-usb-composite-observer-update/test_observer_update.py", line 192, in test_expiry_before_pm_prevents_dispatch
+    self.seed();self.before_pm=lambda:setattr(self,'now',1000)
+    ^^^^^^^^^^^
+  File "/workspace/control/.tmp/control-usb-composite-observer-update/test_observer_update.py", line 86, in seed
+    self.assertEqual(self.run_phase('check')['status'],'readonly_compatible')
+AssertionError: 'held' != 'readonly_compatible'
+- held
++ readonly_compatible
+
+
+======================================================================
+FAIL: test_observer_services_hold_without_pm (__main__.Controls.test_observer_services_hold_without_pm)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/control/.tmp/control-usb-composite-observer-update/test_observer_update.py", line 184, in test_observer_services_hold_without_pm
+    self.seed();self.active_observer=True
+    ^^^^^^^^^^^
+  File "/workspace/control/.tmp/control-usb-composite-observer-update/test_observer_update.py", line 86, in seed
+    self.assertEqual(self.run_phase('check')['status'],'readonly_compatible')
+AssertionError: 'held' != 'readonly_compatible'
+- held
++ readonly_compatible
+
+
+======================================================================
+FAIL: test_pm_nonzero_is_not_success (__main__.Controls.test_pm_nonzero_is_not_success)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/control/.tmp/control-usb-composite-observer-update/test_observer_update.py", line 205, in test_pm_nonzero_is_not_success
+    self.seed();self.pm_exit=1;self.assertEqual(self.run_phase('install')['status'],'held')
+    ^^^^^^^^^^^
+  File "/workspace/control/.tmp/control-usb-composite-observer-update/test_observer_update.py", line 86, in seed
+    self.assertEqual(self.run_phase('check')['status'],'readonly_compatible')
+AssertionError: 'held' != 'readonly_compatible'
+- held
++ readonly_compatible
+
+
+======================================================================
+FAIL: test_pm_stderr_is_not_success (__main__.Controls.test_pm_stderr_is_not_success)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/control/.tmp/control-usb-composite-observer-update/test_observer_update.py", line 208, in test_pm_stderr_is_not_success
+    self.seed();self.pm_stderr=b'synthetic warning\n';self.assertEqual(self.run_phase('install')['status'],'held')
+    ^^^^^^^^^^^
+  File "/workspace/control/.tmp/control-usb-composite-observer-update/test_observer_update.py", line 86, in seed
+    self.assertEqual(self.run_phase('check')['status'],'readonly_compatible')
+AssertionError: 'held' != 'readonly_compatible'
+- held
++ readonly_compatible
+
+
+======================================================================
+FAIL: test_postinstall_target_change_is_not_success (__main__.Controls.test_postinstall_target_change_is_not_success)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/control/.tmp/control-usb-composite-observer-update/test_observer_update.py", line 175, in test_postinstall_target_change_is_not_success
+    self.seed();self.drift=lambda n,s:s['target']['apk'].update(path='/data/app/changed/base.apk') if n==3 else None
+    ^^^^^^^^^^^
+  File "/workspace/control/.tmp/control-usb-composite-observer-update/test_observer_update.py", line 86, in seed
+    self.assertEqual(self.run_phase('check')['status'],'readonly_compatible')
+AssertionError: 'held' != 'readonly_compatible'
+- held
++ readonly_compatible
+
+
+======================================================================
+FAIL: test_postinstall_wrong_observer_size_is_not_success (__main__.Controls.test_postinstall_wrong_observer_size_is_not_success)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/control/.tmp/control-usb-composite-observer-update/test_observer_update.py", line 178, in test_postinstall_wrong_observer_size_is_not_success
+    self.seed();self.drift=lambda n,s:s['observer']['apk'].update(bytes=p.OLD_BYTES) if n==3 else None
+    ^^^^^^^^^^^
+  File "/workspace/control/.tmp/control-usb-composite-observer-update/test_observer_update.py", line 86, in seed
+    self.assertEqual(self.run_phase('check')['status'],'readonly_compatible')
+AssertionError: 'held' != 'readonly_compatible'
+- held
++ readonly_compatible
+
+
+======================================================================
+FAIL: test_preinstall_observer_hash_drift_prevents_pm (__main__.Controls.test_preinstall_observer_hash_drift_prevents_pm)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/control/.tmp/control-usb-composite-observer-update/test_observer_update.py", line 172, in test_preinstall_observer_hash_drift_prevents_pm
+    self.seed();self.drift=lambda n,s:s['observer']['apk'].update(sha256=p.NEW) if n==2 else None
+    ^^^^^^^^^^^
+  File "/workspace/control/.tmp/control-usb-composite-observer-update/test_observer_update.py", line 86, in seed
+    self.assertEqual(self.run_phase('check')['status'],'readonly_compatible')
+AssertionError: 'held' != 'readonly_compatible'
+- held
++ readonly_compatible
+
+
+======================================================================
+FAIL: test_preinstall_target_or_observer_drift_prevents_pm (__main__.Controls.test_preinstall_target_or_observer_drift_prevents_pm)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/control/.tmp/control-usb-composite-observer-update/test_observer_update.py", line 169, in test_preinstall_target_or_observer_drift_prevents_pm
+    self.seed();self.drift=lambda n,s:s['target'].update(uid=99) if n==2 else None
+    ^^^^^^^^^^^
+  File "/workspace/control/.tmp/control-usb-composite-observer-update/test_observer_update.py", line 86, in seed
+    self.assertEqual(self.run_phase('check')['status'],'readonly_compatible')
+AssertionError: 'held' != 'readonly_compatible'
+- held
++ readonly_compatible
+
+
+======================================================================
+FAIL: test_prior_profile_mismatch_blocks_before_samples (__main__.Controls.test_prior_profile_mismatch_blocks_before_samples)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/control/.tmp/control-usb-composite-observer-update/test_observer_update.py", line 215, in test_prior_profile_mismatch_blocks_before_samples
+    self.seed();f=self.state/'stage.final.json';d=json.loads(f.read_text());d['update_profile']['predecessor_sha256']='wrong';f.write_text(json.dumps(d))
+    ^^^^^^^^^^^
+  File "/workspace/control/.tmp/control-usb-composite-observer-update/test_observer_update.py", line 86, in seed
+    self.assertEqual(self.run_phase('check')['status'],'readonly_compatible')
+AssertionError: 'held' != 'readonly_compatible'
+- held
++ readonly_compatible
+
+
+======================================================================
+FAIL: test_production_change_blocks_pm (__main__.Controls.test_production_change_blocks_pm)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/control/.tmp/control-usb-composite-observer-update/test_observer_update.py", line 181, in test_production_change_blocks_pm
+    self.seed();self.drift=lambda n,s:s['public']['production'].update(identity='changed') if n==2 else None
+    ^^^^^^^^^^^
+  File "/workspace/control/.tmp/control-usb-composite-observer-update/test_observer_update.py", line 86, in seed
+    self.assertEqual(self.run_phase('check')['status'],'readonly_compatible')
+AssertionError: 'held' != 'readonly_compatible'
+- held
++ readonly_compatible
+
+
+======================================================================
+FAIL: test_unknown_preserves_output_and_no_replay (__main__.Controls.test_unknown_preserves_output_and_no_replay)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/control/.tmp/control-usb-composite-observer-update/test_observer_update.py", line 198, in test_unknown_preserves_output_and_no_replay
+    self.seed();self.unknown=True;result=self.run_phase('install')
+    ^^^^^^^^^^^
+  File "/workspace/control/.tmp/control-usb-composite-observer-update/test_observer_update.py", line 86, in seed
+    self.assertEqual(self.run_phase('check')['status'],'readonly_compatible')
+AssertionError: 'held' != 'readonly_compatible'
+- held
++ readonly_compatible
+
+
+----------------------------------------------------------------------
+Ran 20 tests in 0.366s
+
+FAILED (failures=13)

@@ -1,0 +1,26 @@
+test_actual_profile_audit_manifest_signer_and_f1_proofs (__main__.Controls.test_actual_profile_audit_manifest_signer_and_f1_proofs) ... ok
+test_check_stage_then_one_observer_install_preserves_f1 (__main__.Controls.test_check_stage_then_one_observer_install_preserves_f1) ... ok
+test_expiry_after_dispatch_does_not_cap_install (__main__.Controls.test_expiry_after_dispatch_does_not_cap_install) ... ok
+test_expiry_before_pm_prevents_dispatch (__main__.Controls.test_expiry_before_pm_prevents_dispatch) ... ok
+test_false_admission_and_unmeasured_9b_block_before_adb (__main__.Controls.test_false_admission_and_unmeasured_9b_block_before_adb) ... ok
+test_lifecycle_failure_restores_engine_role (__main__.Controls.test_lifecycle_failure_restores_engine_role) ... ok
+test_module_drift_rejected_before_state (__main__.Controls.test_module_drift_rejected_before_state) ... ok
+test_observer_services_hold_without_pm (__main__.Controls.test_observer_services_hold_without_pm) ... ok
+test_old_proof_build_relabel_and_binder_drift_rejected (__main__.Controls.test_old_proof_build_relabel_and_binder_drift_rejected) ... ok
+test_pending_holds_before_import_or_state (__main__.Controls.test_pending_holds_before_import_or_state) ... ok
+test_pm_nonzero_is_not_success (__main__.Controls.test_pm_nonzero_is_not_success) ... ok
+test_pm_stderr_is_not_success (__main__.Controls.test_pm_stderr_is_not_success) ... ok
+test_postinstall_target_change_is_not_success (__main__.Controls.test_postinstall_target_change_is_not_success) ... ok
+test_postinstall_wrong_observer_size_is_not_success (__main__.Controls.test_postinstall_wrong_observer_size_is_not_success) ... ok
+test_preinstall_observer_hash_drift_prevents_pm (__main__.Controls.test_preinstall_observer_hash_drift_prevents_pm) ... ok
+test_preinstall_observer_uid_drift_prevents_pm (__main__.Controls.test_preinstall_observer_uid_drift_prevents_pm) ... ok
+test_preinstall_target_or_observer_drift_prevents_pm (__main__.Controls.test_preinstall_target_or_observer_drift_prevents_pm) ... ok
+test_prior_profile_mismatch_blocks_before_samples (__main__.Controls.test_prior_profile_mismatch_blocks_before_samples) ... ok
+test_production_change_blocks_pm (__main__.Controls.test_production_change_blocks_pm) ... ok
+test_unknown_preserves_output_and_no_replay (__main__.Controls.test_unknown_preserves_output_and_no_replay) ... ok
+test_wrong_candidate_and_boolean_geometry_rejected (__main__.Controls.test_wrong_candidate_and_boolean_geometry_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 21 tests in 1.283s
+
+OK
