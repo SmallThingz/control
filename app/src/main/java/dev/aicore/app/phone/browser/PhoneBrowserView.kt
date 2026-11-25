@@ -40,6 +40,7 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.core.graphics.Insets
 import androidx.core.view.doOnLayout
 import androidx.webkit.Navigation
 import androidx.webkit.NavigationListener
@@ -127,6 +128,8 @@ internal class PhoneBrowserView(
     private val initialTab = Tab()
     private var activeTab = initialTab
     private val tabs = mutableListOf(activeTab)
+    private data class PageRoute(val tab: Tab, val address: String?, val fullscreen: Boolean)
+    private val screenTransition = ReverbScreenTransition(this)
     private val page get() = activeTab.page
     private class SettingsPresentation(val screen: BrowserSettings, val opener: View?) {
         var reloadOnReturn = false
@@ -174,6 +177,7 @@ internal class PhoneBrowserView(
     }
     private val fileSelection get() = pendingFilePicker.current
     private var tabOverview: BrowserTabOverview? = null
+    private var safeInsets = Insets.NONE
     private var tabSelectorHadFocus = false
     private var tabOverviewScrollY = 0
     private var nextLoadingOperation = 0L
@@ -245,6 +249,23 @@ internal class PhoneBrowserView(
     val canEnableCdp: Boolean get() = tabs.size == 1
     val tabUndoBottomInset: Int get() = tabOverview?.footerHeight ?: 0
 
+    /** The outer frame retains its own edges and forwards only the insets this browser owns. */
+    fun applySafeInsets(insets: Insets) {
+        if (panelClosed) return
+        safeInsets = insets
+        bindSafeInsets()
+    }
+
+    private fun bindSafeInsets() {
+        val overview = tabOverview
+        if (overview == null) {
+            applyContentSafeInsets(safeInsets)
+        } else {
+            applyContentSafeInsets(Insets.of(safeInsets.left, safeInsets.top, safeInsets.right, 0))
+            overview.applySafeInsets(Insets.of(0, 0, 0, safeInsets.bottom))
+        }
+    }
+
     data class RecreationState(val tabs: List<TabState>, val activeIndex: Int)
 
     data class TabState(
@@ -272,6 +293,7 @@ internal class PhoneBrowserView(
         updateTabSelector()
         updateAddressGlyph()
         requestFocus()
+        transitionToPage()
     }
 
     fun captureForRecreation(): RecreationState {
@@ -346,6 +368,13 @@ internal class PhoneBrowserView(
         renderStatus()
         renderLoadingProgress()
         updateTabSelector()
+        transitionToPage()
+    }
+
+    private fun transitionToPage() {
+        if (tabOverview == null && browserSettings == null) {
+            screenTransition.transitionTo(PageRoute(activeTab, activeTab.pageAddress, fullscreen.isShowing))
+        }
     }
 
     private fun canSwipeTabs() =
@@ -578,6 +607,7 @@ internal class PhoneBrowserView(
     }
 
     fun dispose() {
+        screenTransition.close()
         fullscreen.dismiss()
         dismissBrowserModal()
         removeBrowserSettings()
@@ -682,6 +712,7 @@ internal class PhoneBrowserView(
 
     override fun onWindowFocusChanged(hasWindowFocus: Boolean) {
         super.onWindowFocusChanged(hasWindowFocus)
+        if (!hasWindowFocus) screenTransition.cancel()
         if (hasWindowFocus) {
             val pending = pendingModalAction
             pendingModalAction = null
@@ -744,6 +775,7 @@ internal class PhoneBrowserView(
     }
 
     private fun suspendBrowser() {
+        screenTransition.cancel()
         activeTab.externalNavigation.clear()
         fullscreen.dismiss()
         clearDownloadActivation(activeTab)
@@ -804,6 +836,7 @@ internal class PhoneBrowserView(
         hideAddressKeyboard()
         val overview = BrowserTabOverview(context, style, onBack = ::returnFromTabOverview, onNewTab = ::newTab)
         tabOverview = overview
+        bindSafeInsets()
         browserToolbar.visibility = View.GONE
         pageContainer.visibility = View.GONE
         renderStatus()
@@ -813,6 +846,7 @@ internal class PhoneBrowserView(
         bindTabOverview()
         overview.restoreScrollPosition(tabOverviewScrollY)
         overview.focusBackAction()
+        screenTransition.transitionTo(overview)
     }
 
     private fun bindTabOverview() {
@@ -862,6 +896,7 @@ internal class PhoneBrowserView(
         overview.close()
         browserToolbar.visibility = View.VISIBLE
         pageContainer.visibility = View.VISIBLE
+        bindSafeInsets()
     }
 
     private fun canUseTabPreviews(): Boolean {
@@ -1004,6 +1039,7 @@ internal class PhoneBrowserView(
                 updateDraft(draft.pending.copy(searchEngine = it))
             },
         )
+        screenTransition.transitionTo(screen)
     }
 
     private fun showSiteSettings() {
@@ -1055,6 +1091,7 @@ internal class PhoneBrowserView(
             }
         }
         screen.group(R.string.browser_permissions, *permissions.toTypedArray())
+        screenTransition.transitionTo(screen)
     }
 
     private fun openPermissionSettings(screen: BrowserSettings, recovery: BrowserPermissionRecovery) {
@@ -1115,6 +1152,7 @@ internal class PhoneBrowserView(
         pageContainer.visibility = View.VISIBLE
         renderStatus()
         renderLoadingProgress()
+        transitionToPage()
         return settings
     }
 
@@ -1800,6 +1838,7 @@ internal class PhoneBrowserView(
         invalidateSharedPage()
         renderStatus()
         renderLoadingProgress()
+        if (canPresentPage()) transitionToPage()
     }
 
     private fun renderLoadingProgress() {
@@ -1863,6 +1902,9 @@ internal class PhoneBrowserView(
             resolveSitePermissionWhenVisible()
             updateAddressGlyph()
             if (tab.pageReady && canPresentPage()) localHistory.record(url, tab.title)
+            // Animate the settled document, not each redirect or loading-progress update.
+            if (canPresentPage() && hasWindowFocus() && !chromeModalShowing &&
+                sitePermissionRequest == null && fileSelection == null) transitionToPage()
         }
     }
 
