@@ -1,0 +1,41 @@
+{
+  "schema": "control-lifecycle-reviewed-preparation-v1",
+  "status": "CLEAR_EXACT_SOURCE_AND_RETAINED_HOST_CONTROLS_PREPARATION_ONLY",
+  "preparation_commit": "5c3fe016cf90e4812fc913faf8b1121b275c67ce",
+  "preparation_manifest": {
+    "path": "/workspace/control/.tmp/control-usb-lifecycle-diagnostic/manifest.preparation.json",
+    "bytes": 2367,
+    "sha256": "2ada90aca51c57d74177162ad9e1581442e70dc7ec692eaeadc3f230576f2b91"
+  },
+  "driver": {
+    "path": "/workspace/control/.tmp/control-usb-lifecycle-diagnostic/run_active_lifecycle_diagnostic.py",
+    "bytes": 13898,
+    "sha256": "86fb2372d9fe9793280997296ecf1ceaf115c56ac8e6b1ab09a8c02b7c6df786"
+  },
+  "runtime_profile": {
+    "path": "/workspace/control/.tmp/control-usb-lifecycle-diagnostic/active-lifecycle-profile.json",
+    "bytes": 966,
+    "sha256": "f12cab01be7b4a89bb29d22cafb6ff1c705866d62540b488fd84edd1036540b6"
+  },
+  "independent_review": {
+    "path": "/workspace/control/.tmp/control-usb-lifecycle-diagnostic/independent-driver-review.json",
+    "bytes": 2386,
+    "sha256": "47ee62e9eb662c27d7e58bf29f8290ea8dbefc62535ffb7628a60223a034854e"
+  },
+  "retained_host_controls": {
+    "count": 26,
+    "elapsed_seconds": 0.655,
+    "result": {
+      "path": "/workspace/control/.tmp/control-usb-lifecycle-diagnostic/driver-controls-01.result.json",
+      "bytes": 5513,
+      "sha256": "781d8de4cd0aa23d448a7d907793c1c5aca9d6ca686c5c20f78211a956ff79f1"
+    }
+  },
+  "new_bd555_06_proof": null,
+  "analyzer_binding": null,
+  "fresh_root_fit": null,
+  "runtime_admission": false,
+  "historical_pending_status_files_unchanged": true,
+  "tests_rerun": false,
+  "device_actions": false
+}
