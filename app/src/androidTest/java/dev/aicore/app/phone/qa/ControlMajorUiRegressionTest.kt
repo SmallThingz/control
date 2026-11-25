@@ -13,6 +13,8 @@ import android.view.ContextThemeWrapper
 import android.view.View
 import android.view.ViewGroup
 import android.view.accessibility.AccessibilityNodeInfo
+import android.widget.FrameLayout
+import android.widget.GridLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -27,6 +29,7 @@ import dev.aicore.app.phone.PhoneTheme
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
+import smallthingz.ui.components.NativeGroupLayout
 import smallthingz.ui.components.NativeThemeMode
 import smallthingz.ui.components.NativeThemeSelector
 import smallthingz.ui.graphics.NoiseDrawable
@@ -513,39 +516,135 @@ class ControlMajorUiRegressionTest {
         } finally { fixture.cancelTransition(); primary.close() }
     }
 
-    /** Detached geometry, not browser navigation, screenshot capture, or runtime qualification. */
+    /** Detached geometry only: no navigation, accessibility admission or device configuration writes. */
     private fun checkDetachedBrowserPreview(activity: Activity) = main {
-        val theme = ReverbDesign.theme(activity, night(activity.resources.configuration) == Configuration.UI_MODE_NIGHT_YES)
-        val preview = Bitmap.createBitmap(120, 480, Bitmap.Config.ARGB_8888)
-        val panel = ReverbBrowserPanelTabs<String>(activity, theme, "Synthetic tabs", "Back", "New")
-        try {
-            panel.layoutDirection = View.LAYOUT_DIRECTION_LTR
-            panel.bindTabs("Synthetic tabs", listOf(ReverbBrowserPanelTab("fixture", "Synthetic tab", null,
-                preview, null, true, "Current synthetic tab", "Close synthetic tab")))
-            panel.applySafeInsets(Insets.of(0, 0, 0, 31))
-            measure(panel, dp(panel, 538), dp(panel, 421))
-            assertFalse(panel.isAttachedToWindow)
-            val bounds = requireNotNull(panel.tabPreviewBounds("fixture"))
-            assertTrue(bounds.width() > 0 && bounds.height() > 0)
-            // Detached hosts intentionally expose no accessibility nodes. Resolve the public
-            // component by its named glyph, and claim geometry only (never accessibility admission).
-            val close = views(panel).filterIsInstance<ReverbStandardIconButtonView>().single {
-                it.visual.glyph.contentDescription?.toString() == "Close synthetic tab"
-            }.visual
-            val closeBounds = relativeBounds(panel, close)
-            assertTrue(bounds.contains(closeBounds))
-            assertTrue("Close action occupies preview's top end", closeBounds.centerY() < bounds.centerY())
-            assertTrue(closeBounds.centerX() > bounds.centerX())
-            val image = views(panel).filterIsInstance<ImageView>().single {
-                it.scaleType == ImageView.ScaleType.MATRIX
+        for (fontScale in listOf(1f, 2f)) for (direction in listOf(View.LAYOUT_DIRECTION_LTR, View.LAYOUT_DIRECTION_RTL)) {
+            val configuration = Configuration(activity.resources.configuration).apply {
+                densityDpi = 421
+                this.fontScale = fontScale
             }
+            val context = ContextThemeWrapper(activity.createConfigurationContext(configuration),
+                android.R.style.Theme_Material_Light_NoActionBar)
+            val theme = ReverbDesign.theme(context, night(configuration) == Configuration.UI_MODE_NIGHT_YES)
+            val preview = Bitmap.createBitmap(120, 480, Bitmap.Config.ARGB_8888)
+            val panel = ReverbBrowserPanelTabs<String>(context, theme, "Synthetic tabs", "Back", "New")
+            try {
+                panel.layoutDirection = direction
+                panel.bindTabs("Synthetic tabs", listOf(ReverbBrowserPanelTab("fixture", "Synthetic tab", null,
+                    preview, null, true, "Current synthetic tab", "Close synthetic tab")))
+                assertEquals(421, panel.resources.configuration.densityDpi)
+                assertEquals(fontScale, panel.resources.configuration.fontScale, 0f)
+                // These are pixels at the fixture's private 421dpi, not dp or a runtime fit claim.
+                // The tall reference is synthetic: it does not change the admitted phone window.
+                val tall = checkBrowserPreviewGeometry(panel, 1600, 31, direction, requirePreview = true)
+                val short = checkBrowserPreviewGeometry(panel, 782, 31, direction, requirePreview = fontScale == 1f)
+                assertTrue("Short host must reduce preview height", short.preview.height() < tall.preview.height())
+                val tallAgain = checkBrowserPreviewGeometry(panel, 1600, 31, direction, requirePreview = true)
+                assertEquals("Height-only resize must recover preview geometry", tall, tallAgain)
+                val noInset = checkBrowserPreviewGeometry(panel, 782, 0, direction, requirePreview = fontScale == 1f)
+                val withInset = checkBrowserPreviewGeometry(panel, 782, 31, direction, requirePreview = fontScale == 1f)
+                assertEquals("Returning to short host must not retain a stale budget", short, withInset)
+                assertEquals("Footer owns bottom inset exactly once", 31, withInset.footer.height() - noInset.footer.height())
+                assertEquals("Inset reduces the allocated scroll viewport once", 31, noInset.viewport.height() - withInset.viewport.height())
+                assertTrue(withInset.preview.height() <= noInset.preview.height())
+            } finally { panel.close(); preview.recycle() }
+        }
+    }
+
+    private data class BrowserPreviewGeometry(val preview: Rect, val viewport: Rect, val footer: Rect)
+
+    private fun checkBrowserPreviewGeometry(panel: ReverbBrowserPanelTabs<String>, height: Int,
+        bottomInset: Int, direction: Int, requirePreview: Boolean): BrowserPreviewGeometry {
+        panel.applySafeInsets(Insets.of(0, 0, 0, bottomInset))
+        measure(panel, 1000, height)
+        assertFalse(panel.isAttachedToWindow)
+        assertEquals(1000, panel.width)
+        assertEquals(height, panel.height)
+        val preview = requireNotNull(panel.tabPreviewBounds("fixture"))
+        assertTrue(preview.width() > 0)
+        assertTrue(preview.height() >= 0)
+        if (requirePreview) assertTrue("Usable preview required in this host", preview.height() > 0)
+
+        // Detached hosts expose no accessibility nodes. Use named public components and their
+        // public parent relationships; the target is the whole 48dp component, not its 40dp visual.
+        val close = views(panel).filterIsInstance<ReverbStandardIconButtonView>().single {
+            it.visual.glyph.contentDescription?.toString() == "Close synthetic tab"
+        }
+        val header = close.parent as? FrameLayout ?: error("Close must have a dedicated header")
+        val row = views(header).filterIsInstance<ReverbBrowserPanelSettingRow>().single {
+            it.titleView.text.toString() == "Synthetic tab"
+        }
+        assertSame("SELECT and CLOSE must be header siblings", header, row.parent)
+        assertEquals(direction, header.layoutDirection)
+        val closeBounds = relativeBounds(panel, close)
+        val rowBounds = relativeBounds(panel, row)
+        val titleBounds = relativeBounds(panel, row.titleView)
+        val headerBounds = relativeBounds(panel, header)
+        assertEquals(dp(panel, 48), closeBounds.width())
+        assertEquals(dp(panel, 48), closeBounds.height())
+        assertTrue(headerBounds.contains(closeBounds))
+        assertTrue(rowBounds.width() > 0 && rowBounds.height() > 0)
+        assertTrue(titleBounds.width() > 0 && titleBounds.height() > 0)
+        assertTrue(headerBounds.contains(rowBounds))
+        assertTrue(rowBounds.contains(titleBounds))
+        assertFalse("SELECT must not overlap CLOSE", Rect.intersects(rowBounds, closeBounds))
+        assertFalse("Title must not run under CLOSE", Rect.intersects(titleBounds, closeBounds))
+        if (direction == View.LAYOUT_DIRECTION_RTL) {
+            assertTrue("RTL close belongs at logical END", closeBounds.right <= rowBounds.left)
+        } else {
+            assertTrue("LTR close belongs at logical END", rowBounds.right <= closeBounds.left)
+        }
+        assertTrue("Close remains above the actual image region", closeBounds.bottom <= preview.top)
+        assertEquals("Preview starts below the complete header", headerBounds.bottom, preview.top)
+
+        val body = header.parent as? ViewGroup ?: error("Header must belong to a card body")
+        val card = generateSequence(body.parent as? View) { it.parent as? View }
+            .filterIsInstance<NativeGroupLayout>().firstOrNull()
+            ?: error("Body must belong to the public group surface")
+        assertSame("Body belongs to the group's public content layer", card.pointerContent, body.parent)
+        val gesture = card.parent as? ViewGroup ?: error("Card must belong to its gesture container")
+        val grid = gesture.parent as? GridLayout ?: error("Card must belong to the tab grid")
+        val scroll = grid.parent as? ScrollView ?: error("Tab grid must be scrollable")
+        val footer = views(panel).filterIsInstance<ReverbBottomActionDock>().single()
+        val viewport = relativeBounds(panel, scroll).apply {
+            left += scroll.paddingLeft; top += scroll.paddingTop
+            right -= scroll.paddingRight; bottom -= scroll.paddingBottom
+        }
+        val footerBounds = relativeBounds(panel, footer)
+        assertTrue("Scroll viewport stays above the footer", viewport.bottom <= footerBounds.top)
+        assertEquals(height, footerBounds.bottom)
+        assertEquals(panel.footerHeight, footerBounds.height())
+        assertEquals(bottomInset, footer.safeBottomInset)
+        val margins = gesture.layoutParams as ViewGroup.MarginLayoutParams
+        val available = Rect(viewport).apply {
+            left += grid.paddingLeft + margins.leftMargin
+            top += grid.paddingTop + margins.topMargin
+            right -= grid.paddingRight + margins.rightMargin
+            bottom -= grid.paddingBottom + margins.bottomMargin
+        }
+        val cardBounds = relativeBounds(panel, card)
+        assertEquals("First row starts inside the viewport", available.top, cardBounds.top)
+        assertTrue(cardBounds.left >= available.left && cardBounds.right <= available.right)
+        if (available.height() >= headerBounds.height()) {
+            assertTrue("First card fits above the footer when its header fits", cardBounds.bottom <= available.bottom)
+            assertTrue(preview.bottom <= available.bottom)
+        } else {
+            // Large fonts may leave only the header. Preserve its full target and allow scrolling;
+            // do not pretend every natural row must simultaneously fit inside the clipped viewport.
+            assertEquals("No preview may consume space needed by the header", 0, preview.height())
+            assertTrue(cardBounds.height() >= headerBounds.height())
+        }
+        val image = views(body).filterIsInstance<ImageView>().single { it.scaleType == ImageView.ScaleType.MATRIX }
+        assertSame("Public preview bounds describe the actual image region", body, image.parent.parent)
+        assertEquals(preview, relativeBounds(panel, image))
+        if (preview.height() > 0) {
             val matrix = FloatArray(9)
             image.imageMatrix.getValues(matrix)
             assertEquals("Tall preview keeps its top edge", 0f, matrix[Matrix.MTRANS_Y], 0f)
             assertTrue(matrix[Matrix.MSCALE_X] > 0f)
             assertEquals(matrix[Matrix.MSCALE_X], matrix[Matrix.MSCALE_Y], 0f)
-            assertTrue(panel.footerHeight >= 31)
-        } finally { panel.close(); preview.recycle() }
+        }
+        return BrowserPreviewGeometry(Rect(preview), viewport, footerBounds)
     }
 
     private fun frame(activity: Activity) = views(activity.window.decorView)
