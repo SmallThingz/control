@@ -42,6 +42,7 @@ public final class ControlPhysicalRunner extends AndroidJUnitRunner {
     static final String NONCE = "controlqa_floating_nonce";
     static final String CONTRACT_TEST = "dev.aicore.app.phone.qa.ControlPhysicalFloatingContractTest";
     private FloatingReference floating;
+    private ControlBrowserPreviewGuard.Owner browserPreview; // exact single-owner network case only
     private ControlThemeRecreationGuard recreation; // new mode only; synchronized pure ledger
     private final Set<Integer> initialTasks = new HashSet<>();
     private final Set<Integer> disposableTasks = new HashSet<>(); // main only, new QA tasks only
@@ -68,6 +69,10 @@ public final class ControlPhysicalRunner extends AndroidJUnitRunner {
                         identity.getString("qa_mode"), identity.getString("qa_contract"),
                         identity.getString("qa_selection"), identity.getString(ControlPhysicalContract.GEOMETRY));
                 floating = FloatingReference.parseVerifiedMajorUi(arguments.getString(FLOATING), verified);
+            } else if (ControlPhysicalContract.isBrowserPreviewSelection(selection)) {
+                identity = ControlPhysicalContract.verify(this, selection);
+                floating = FloatingReference.parseVerifiedBrowser(arguments.getString(FLOATING), identity);
+                browserPreview = new ControlBrowserPreviewGuard.Owner(floating.nonce);
             } else if (ControlPhysicalContract.isPerfSelection(selection)) {
                 // Routing is not admission: verify exact arguments/artifacts before either perf parser.
                 identity = ControlPhysicalContract.verify(this, selection);
@@ -94,7 +99,7 @@ public final class ControlPhysicalRunner extends AndroidJUnitRunner {
             }
             if (ControlPhysicalContract.MAJOR_UI_MODE.equals(identity.getString("qa_mode")))
                 recreation = new ControlThemeRecreationGuard(ControlQaContract.ACTIVITY, floating.nonce);
-            if (ControlPhysicalContract.PerfMode.fromArgument(identity.getString("qa_mode")) != null || recreation != null)
+            if (ControlPhysicalContract.PerfMode.fromArgument(identity.getString("qa_mode")) != null || recreation != null || browserPreview != null)
                 ControlPhysicalContract.require(floating.geometry().equals(arguments.getString(ControlPhysicalContract.GEOMETRY)),
                         "Performance geometry differs from this fixed floating contract");
             for (ActivityManager.AppTask task : getTargetContext().getSystemService(ActivityManager.class).getAppTasks())
@@ -123,6 +128,11 @@ public final class ControlPhysicalRunner extends AndroidJUnitRunner {
         }
     }
 
+    @Override protected boolean shouldWaitForActivitiesToComplete() {
+        // AndroidX's per-method ActivityFinisher must not bypass the new case's exact-owner cleanup.
+        return browserPreview == null && super.shouldWaitForActivitiesToComplete();
+    }
+
     @Override public UiAutomation getUiAutomation() {
         return getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES
                 | UiAutomation.FLAG_DONT_USE_ACCESSIBILITY);
@@ -136,6 +146,7 @@ public final class ControlPhysicalRunner extends AndroidJUnitRunner {
     }
 
     @Override public void callActivityOnCreate(Activity activity, Bundle state) {
+        if (browserPreview != null) { createBrowserOwner(activity, state); return; }
         if (recreation != null) { createThemeGeneration(activity, state); return; }
         requireActivity(activity);
         owned.add(activity); // fresh QA process: all observed QA Activities are cleaned up
@@ -181,6 +192,11 @@ public final class ControlPhysicalRunner extends AndroidJUnitRunner {
 
     @Override public void callActivityOnResume(Activity activity) {
         super.callActivityOnResume(activity);
+        if (browserPreview != null) {
+            try { browserPreview.resumed(activity); requireBrowserIdentity(activity); verifyWindow(activity); resumed = activity; }
+            catch (Throwable failure) { activity.setVisible(false); rejectBrowser(failure); }
+            return;
+        }
         if (recreation != null) { resumeThemeGeneration(activity); return; }
         if (activity != primary || activity.isFinishing()) return;
         try { verifyWindow(activity); resumed = activity; lifecycle("resume_exit", activity); }
@@ -204,6 +220,10 @@ public final class ControlPhysicalRunner extends AndroidJUnitRunner {
         if (resumed == activity) resumed = null;
         super.callActivityOnDestroy(activity);
         lifecycle("destroy_exit", activity);
+        if (browserPreview != null) {
+            try { browserPreview.destroyed(activity); }
+            catch (Throwable failure) { rejectBrowser(failure); }
+        }
         if (recreation != null) {
             try { recreation.destroyed(activity, activity.isChangingConfigurations()); }
             catch (Throwable failure) { rejectThemeGeneration(failure); }
@@ -288,7 +308,8 @@ public final class ControlPhysicalRunner extends AndroidJUnitRunner {
         try {
             // Individual creation synchronization only. Root launches exactly once through
             // the qualified shell floating route; the runner never starts/resizes a task.
-            if (!created.await(15, TimeUnit.SECONDS)) throw new IllegalStateException("External floating creation absent");
+            if (browserPreview != null) created.await(); // new case has no copied launch deadline or restart
+            else if (!created.await(15, TimeUnit.SECONDS)) throw new IllegalStateException("External floating creation absent");
             if (launchFailure != null) throw new IllegalStateException("External floating creation rejected", launchFailure);
             if (primary == null || owned.size() != 1) throw new IllegalStateException("One new QA Activity required");
             return primary;
@@ -299,6 +320,14 @@ public final class ControlPhysicalRunner extends AndroidJUnitRunner {
 
     /** Main thread only. Focus is a present-tense input precondition, not a human-activity detector. */
     public Activity readyActivity() {
+        if (browserPreview != null) {
+            Activity current = resumed;
+            if (poisoned || current == null || !browserPreview.eligible(current) || current.isFinishing() || current.isDestroyed()) return null;
+            try { requireBrowserIdentity(current); verifyWindow(current); }
+            catch (Throwable failure) { rejectBrowser(failure); return null; }
+            View decor = current.getWindow().getDecorView();
+            return decor.isAttachedToWindow() && decor.isShown() && current.hasWindowFocus() ? current : null;
+        }
         if (recreation != null) return readyThemeActivity();
         Activity activity = resumed;
         if (poisoned || activity == null || activity.isFinishing() || activity.isDestroyed()) return null;
@@ -527,10 +556,12 @@ public final class ControlPhysicalRunner extends AndroidJUnitRunner {
         receipt.putLong("qa_wall_ms", System.currentTimeMillis());
         receipt.putInt("physical_display", Display.DEFAULT_DISPLAY);
         if (recreation != null) receipt.putAll(recreationEvidence());
+        if (browserPreview != null) receipt.putAll(browserEvidence());
         sendStatus(0, receipt);
     }
 
     void finishOwnedActivities() {
+        if (browserPreview != null) { finishBrowserOwner(); return; }
         if (recreation != null) { finishThemeActivities(); return; }
         armed = false;
         ControlPhysicalUi.main(this, () -> {
@@ -547,6 +578,7 @@ public final class ControlPhysicalRunner extends AndroidJUnitRunner {
     }
 
     @Override public void finish(int resultCode, Bundle results) {
+        if (browserPreview != null) { finishBrowserRun(resultCode, results); return; }
         if (recreation != null) { finishThemeRun(resultCode, results); return; }
         if (finished) return;
         finished = true;
@@ -574,6 +606,123 @@ public final class ControlPhysicalRunner extends AndroidJUnitRunner {
             resultCode = Activity.RESULT_CANCELED;
         }
         super.finish(resultCode, receipt);
+    }
+
+    private boolean browserIdentity(Activity activity) {
+        Intent intent = activity.getIntent();
+        ComponentName component = intent == null ? null : intent.getComponent();
+        return component != null && ControlQaContract.APP_PACKAGE.equals(activity.getPackageName())
+                && ControlQaContract.APP_PACKAGE.equals(component.getPackageName())
+                && ControlQaContract.ACTIVITY.equals(component.getClassName())
+                && ControlQaContract.ACTIVITY.equals(activity.getClass().getName());
+    }
+
+    private void requireBrowserIdentity(Activity activity) {
+        ControlPhysicalContract.require(browserPreview.owns(activity) && browserIdentity(activity)
+                && activity.getTaskId() == primaryTaskId && activity.isTaskRoot()
+                && disposableTasks.contains(primaryTaskId) && !initialTasks.contains(primaryTaskId)
+                && floating.nonce.equals(activity.getIntent().getStringExtra(NONCE)), "Exact Browser owner changed");
+    }
+
+    private void createBrowserOwner(Activity activity, Bundle state) {
+        try {
+            guardedCreate(() -> activity.setVisible(false), () -> {
+                boolean fresh = disposableTask(activity.getTaskId(), initialTasks, activity.isTaskRoot());
+                Intent intent = activity.getIntent();
+                int required = Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_MULTIPLE_TASK;
+                browserPreview.create(activity, activity.getTaskId(), fresh, armed,
+                        intent != null && (intent.getFlags() & required) == required,
+                        intent == null ? null : intent.getStringExtra(NONCE), browserIdentity(activity));
+                // Record positive cleanup authority before actual onCreate, even if production throws.
+                primary = activity; primaryTaskId = activity.getTaskId();
+                owned.add(activity); disposableTasks.add(primaryTaskId);
+                verifyWindow(activity, "pre_create");
+            }, () -> super.callActivityOnCreate(activity, state), () -> {
+                requireBrowserIdentity(activity); verifyWindow(activity, "post_create");
+            }, () -> {
+                phase("physical_float_before_visible", floatingState(activity));
+                activity.setVisible(true);
+            }, this::rejectBrowser);
+        } catch (Throwable failure) {
+            rejectBrowser(failure);
+            if (failure instanceof Error) throw (Error) failure;
+            throw new IllegalStateException("Browser creation failed", failure);
+        } finally { created.countDown(); }
+    }
+
+    void browserFailure(Throwable failure) { rejectBrowser(failure); }
+
+    private void rejectBrowser(Throwable failure) {
+        poisoned = true; browserPreview.poison();
+        if (launchFailure == null) launchFailure = failure;
+        Bundle b = browserEvidence(); b.putString("qa_failure_class", failure.getClass().getName());
+        b.putString("qa_phase", "physical_browser_preview_failed");
+        try { addResults(b); } catch (Throwable diagnostic) { failure.addSuppressed(diagnostic); }
+        try { phase("physical_browser_preview_failed", b); } catch (Throwable diagnostic) { failure.addSuppressed(diagnostic); }
+        // Never finish an unowned object. Every negative remains visible even after final snapshot.
+    }
+
+    void assertBrowserAwaitingReady(Activity activity) {
+        requireMain(); requireBrowserIdentity(activity);
+        ControlPhysicalContract.require(!poisoned && launchFailure == null && !activity.isFinishing()
+                && !activity.isDestroyed() && !browserPreview.snapshot().cleanup, "Initial Browser owner lost");
+    }
+
+    String browserNonce(Activity activity) {
+        requireMain(); requireBrowserIdentity(activity);
+        return floating.nonce;
+    }
+
+    private Bundle browserEvidence() {
+        ControlBrowserPreviewGuard.Snapshot s = browserPreview.snapshot();
+        Bundle b = new Bundle();
+        b.putInt("browser_owned", s.owned ? 1 : 0); b.putInt("browser_task_id", s.task);
+        b.putInt("browser_created", s.owned ? 1 : 0); b.putInt("browser_destroyed", s.destroyed ? 1 : 0);
+        b.putBoolean("browser_ready_seen", s.ready); b.putBoolean("browser_cleanup_started", s.cleanup);
+        b.putBoolean("browser_poisoned", s.poisoned); b.putInt("browser_close_requests", s.closeRequested ? 1 : 0);
+        b.putBoolean("browser_close_returned", s.closeReturned); b.putInt("browser_rejected", s.rejected);
+        b.putInt("browser_unowned_debt", s.debt); b.putBoolean("browser_owner_complete", s.complete);
+        return b;
+    }
+
+    private void finishBrowserOwner() {
+        ControlPhysicalContract.require(Looper.myLooper() != Looper.getMainLooper(), "Browser cleanup must await off main");
+        armed = false;
+        ControlPhysicalUi.main(this, () -> {
+            browserPreview.beginCleanup(); resumed = null;
+            ControlBrowserPreviewGuard.Snapshot priorClose = browserPreview.snapshot();
+            // finish() may follow the test's cleanup. Do not re-query a destroyed Activity's task identity.
+            if (primary != null && !priorClose.closeRequested && !priorClose.destroyed) {
+                try {
+                    browserPreview.requestClose(primary, primary.getTaskId(), primary.isTaskRoot()
+                                    && disposableTasks.contains(primary.getTaskId()) && !initialTasks.contains(primary.getTaskId()),
+                            primary.getIntent().getStringExtra(NONCE), browserIdentity(primary), primary::finishAndRemoveTask);
+                } catch (Throwable failure) { rejectBrowser(failure); }
+            }
+            return null;
+        });
+        while (primary != null && !ControlPhysicalUi.main(this, primary::isDestroyed)) {
+            if (Thread.currentThread().isInterrupted()) throw new IllegalStateException("Owned destruction wait interrupted; cleanup unresolved");
+            ControlBrowserPreviewGuard.Snapshot s = browserPreview.snapshot();
+            if (!s.closeRequested || !s.closeReturned) throw new IllegalStateException("Owned close unresolved; no replay");
+            SystemClock.sleep(20); // wait for actual owned destruction, no deadline or foreign input
+        }
+    }
+
+    private void finishBrowserRun(int resultCode, Bundle results) {
+        if (finished) return;
+        finished = true;
+        Bundle receipt = results == null ? new Bundle() : new Bundle(results);
+        if (identity != null) receipt.putAll(identity);
+        try { finishBrowserOwner(); assertImeUnchanged(); receipt.putBoolean("physical_cleanup_complete", true); }
+        catch (Throwable failure) { rejectBrowser(failure); receipt.putBoolean("physical_cleanup_complete", false); }
+        receipt.putAll(browserEvidence());
+        boolean complete = identity != null && !poisoned && launchFailure == null && browserPreview.snapshot().complete;
+        receipt.putBoolean("physical_launch_contract_complete", complete);
+        receipt.putBoolean("physical_ime_selection_unchanged", complete);
+        if (!complete) { receipt.putString("qa_phase", "physical_browser_preview_failed"); sendStatus(-1, receipt); }
+        receipt.putAll(browserEvidence()); // live ledger immediately before terminal; late negatives still invalidate
+        super.finish(complete && browserPreview.snapshot().complete ? resultCode : Activity.RESULT_CANCELED, receipt);
     }
 
     private void resumeThemeGeneration(Activity activity) {
@@ -820,6 +969,20 @@ public final class ControlPhysicalRunner extends AndroidJUnitRunner {
             densityDpi = reference.densityDpi; rotation = reference.rotation;
             windowVersion = reference.version;
             // Policy admission only; current Window/display/mode checks and independent scale proof remain required.
+        }
+        static FloatingReference parseVerifiedBrowser(String raw, Bundle verified) throws Exception {
+            check(raw != null && raw.length() <= 4096, "Floating reference bound");
+            JSONObject object = new JSONObject(raw);
+            java.util.Map<String,Object> values = new java.util.HashMap<>();
+            java.util.Iterator<String> keys = object.keys();
+            while (keys.hasNext()) { String key = keys.next(); values.put(key,object.get(key)); }
+            return new FloatingReference(ControlBrowserPreviewGuard.reference(verified.getString("qa_mode"),
+                    verified.getString("qa_contract"), verified.getString("qa_selection"),
+                    verified.getString(ControlPhysicalContract.GEOMETRY), values));
+        }
+        private FloatingReference(ControlBrowserPreviewGuard.Reference reference) {
+            nonce=reference.nonce; referenceSha=reference.sha; widthPx=reference.width; heightPx=reference.height;
+            densityDpi=reference.density; rotation=reference.rotation;
         }
         private static int integer(JSONObject o, String key) throws Exception {
             Object v = o.get(key);

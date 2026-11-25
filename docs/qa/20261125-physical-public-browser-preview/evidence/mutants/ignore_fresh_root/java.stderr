@@ -1,0 +1,3 @@
+Exception in thread "main" java.lang.AssertionError: expected reject 39
+	at dev.aicore.app.phone.qa.BrowserPreviewGuardControls.no(BrowserPreviewGuardControls.java:6)
+	at dev.aicore.app.phone.qa.BrowserPreviewGuardControls.main(BrowserPreviewGuardControls.java:34)
