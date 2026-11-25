@@ -1,0 +1,25 @@
+{
+  "files": {
+    "README.md": {
+      "bytes": 2976,
+      "sha256": "a8f1bff2de2de93d7296f319456883cf8b95cee0050b5522be9df31964f936d1"
+    },
+    "packet-manifest.json": {
+      "bytes": 3172,
+      "sha256": "f0f8f1a7bcf5ab3c061c3e78ed945e34a93c44dac270630797b6ae8408a6aede"
+    },
+    "producer-host-controls-result.json": {
+      "bytes": 18808,
+      "sha256": "dc45b363ea0cb80519edaed6fdb632cf6d4e55d131a1792855506d38a907f9a8"
+    },
+    "producer-source-binding-checks.json": {
+      "bytes": 5692,
+      "sha256": "82bd4e4ef85037b70386e827740dd6cafec36e32a095b7ffa5b3f59085d63bc1"
+    },
+    "review.json": {
+      "bytes": 9774,
+      "sha256": "a98ae69a505f9965f921ce1d029f72c1f2b38fb62df558cc45c61ee9aa36fd25"
+    }
+  },
+  "schema": "control-independent-host-review-archive-v1"
+}
