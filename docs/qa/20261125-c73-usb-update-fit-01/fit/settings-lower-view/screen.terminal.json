@@ -1,0 +1,12 @@
+{
+  "drained": true,
+  "exit_code": 0,
+  "stderr": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "stdout": {
+    "bytes": 1858846,
+    "sha256": "55fd9b6aa96dd9e149b46485bea888034f0ee9a8df3793e28064540446f9b7ab"
+  }
+}

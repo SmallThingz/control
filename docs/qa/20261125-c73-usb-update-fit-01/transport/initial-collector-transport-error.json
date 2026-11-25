@@ -1,0 +1,10 @@
+{
+  "action": "read-only completed host packet collector",
+  "tool": "codex_apps/dc.exec",
+  "reported_error": "Mcp error: -32603: Internal error",
+  "session_id_returned": null,
+  "terminal_exit_returned": null,
+  "execution_outcome": "unconfirmed",
+  "collector_side_effects": "No writes, imports, subprocesses or device operations; selected completed host file reads and public JSON serialization only.",
+  "resolution": "Preserve the unconfirmed transport result; retry only these idempotent completed host reads using a smaller encoded command. No phone operation or live attempt is involved."
+}

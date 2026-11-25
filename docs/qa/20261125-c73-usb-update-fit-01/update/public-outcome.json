@@ -1,0 +1,205 @@
+{
+  "schema": "control-c73-public-update-projection-v1",
+  "projection_not_original_receipt": true,
+  "profile": {
+    "binding_sha256": "9024dee6598dd579fec6797b878ae752c717497d5095f4f84c5243fddd2cd09a",
+    "candidate": {
+      "apk_bytes": 34552153,
+      "apk_sha256": "3cb65a6924f157a7dd09143d97bb2d705aaa21df77b7693bb1f62aaee640fd78",
+      "host_apk": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/artifacts/control-uiqa-signed.apk"
+    },
+    "geometry": {
+      "content_height_px": 1600,
+      "content_width_px": 1000,
+      "density_dpi": 421,
+      "display_id": 0,
+      "rotation": 0
+    },
+    "library_commit": "40b5aaf710af213eee30a5b2da619ee18d1e5da7",
+    "modules": {
+      "engine": {
+        "path": "/mnt/downloads/dev/ai/control/.tmp/f1-usb-app-update-20261124/source/usb_stage_install.py",
+        "sha256": "f6f85f45fe94c493c2634990c8f60b4331051532acd99c1421e4c8607eb542e6"
+      },
+      "lifecycle": {
+        "path": "/mnt/downloads/dev/ai/control/.tmp/f1-usb-app-update-20261124/source/run_ime.py",
+        "sha256": "10197bb97a55c608bade4c76a2e4e6e39998065ab9ad2c99f58a47192160ac90"
+      },
+      "reader": {
+        "path": "/mnt/downloads/dev/ai/control/.tmp/f1-usb-app-update-20261124/source/launch-floating-usb-v1.py",
+        "sha256": "6ef7fbb57aef5e5f12dca093005f137ab4c248c79f94f6c5227021c8c8e1dc71"
+      },
+      "updater": {
+        "path": "/mnt/downloads/dev/ai/control/.tmp/f1-usb-app-update-20261124/source/observer-update.py",
+        "sha256": "bdd16867b46461355e5f3d4fd5c348b1226f49cf022a5d7ecab02b56521ce655"
+      }
+    },
+    "observer_library_commit": "e17bec64e38a2d4f1758f993dc1199a57b321a1a",
+    "observer_sha256": "06fcdc3421bffbac24b8e434a33c5d3f2c23f0bec83feb21c8e4d9c8d869c03c",
+    "observer_source_commit": "3d8c0c57e83ab33636f6cac4164e55d814f6aa90",
+    "predecessor_sha256": "d3e8eef41bdec5c3f07b9323b3bad8417de0d38e781acd29c575086f9deee52f",
+    "receipts": {
+      "app_audit": {
+        "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/signing/app-audit.json",
+        "sha256": "6d53ca3c7df874aa378d6d58fa584b044d0b9682a802f092d2b1af6c20b416a9"
+      },
+      "signing": {
+        "path": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125/signing/signing-receipt.json",
+        "sha256": "de0fa0287a19b75e245bab22dd7b8836cf1ba830cf6e9d284e2b889fae6c191d"
+      }
+    },
+    "schema": "control-usb-spacing-app-replacement-v1",
+    "source_commit": "c73aef34ddfb4e1be5cac5e36cd4a0a62b79460f",
+    "wrapper_sha256": "d49a304f654b47f5a545c96ca436277cd37f9af38867ccd1b3b3179cc029429b"
+  },
+  "qa_uid_from_later_owned_receipt": 11519,
+  "qa_uid_source": {
+    "original_path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/outline-observer06-normal-fit-01/owned.json",
+    "bytes": 939,
+    "sha256": "900940b0bd51babde27c2cd2c43d6aad752bbeadbc0b162d58f1156849cd9696",
+    "capture_method": "numbered text read reconstructed and matched immutable native export snapshot",
+    "public_copy": true
+  },
+  "phases": {
+    "check": {
+      "status": "readonly_compatible",
+      "checks": {
+        "app_uid_equal": true,
+        "device_identity_equal": true,
+        "external_activity_sha256_equal": true,
+        "focus_equal": true,
+        "ime_equal": true,
+        "observer_public_identity_equal": true,
+        "predecessor_public_identity_equal": true,
+        "production_public_samples_equal": true
+      },
+      "device_mutation_attempted": false,
+      "physical_qualification": false,
+      "production_ready": false,
+      "requires_root_reconciliation": false,
+      "source": {
+        "original_path": "/mnt/downloads/control-usb-outline-update-fit-prep-20261125-01/outline-app-update-01/check.final.json",
+        "bytes": 5681,
+        "sha256": "f2071d249f608c7bc2fed9fd9495d6805516f49a12ff22fe731de039e7d3ae1b",
+        "capture_method": "numbered text read reconstructed and matched immutable native export snapshot",
+        "public_copy": false
+      },
+      "root_admission": {
+        "allowed": true,
+        "source": {
+          "original_path": "/mnt/downloads/control-usb-outline-update-fit-prep-20261125-01/root-outline-app-operation-01/check-admission.json",
+          "bytes": 1360,
+          "sha256": "4c189c9500b4a4d9b41ea092173543a4633076325a6716db676c52c8901e4e0a",
+          "capture_method": "numbered text read reconstructed and matched immutable native export snapshot",
+          "public_copy": false
+        }
+      }
+    },
+    "stage": {
+      "status": "staged",
+      "checks": {
+        "app_uid_equal": true,
+        "device_identity_equal": true,
+        "external_activity_sha256_equal": true,
+        "focus_equal": true,
+        "ime_equal": true,
+        "observer_public_identity_equal": true,
+        "predecessor_public_identity_equal": true,
+        "production_public_samples_equal": true
+      },
+      "device_mutation_attempted": true,
+      "physical_qualification": false,
+      "production_ready": false,
+      "requires_root_reconciliation": false,
+      "source": {
+        "original_path": "/mnt/downloads/control-usb-outline-update-fit-prep-20261125-01/outline-app-update-01/stage.final.json",
+        "bytes": 5687,
+        "sha256": "8950a24a369020f1830714120f9442633a259a692b9e21774f91b5aa39efa6ba",
+        "capture_method": "numbered text read reconstructed and matched immutable native export snapshot",
+        "public_copy": false
+      },
+      "root_admission": {
+        "allowed": true,
+        "source": {
+          "original_path": "/mnt/downloads/control-usb-outline-update-fit-prep-20261125-01/root-outline-app-operation-01/stage-admission.json",
+          "bytes": 1360,
+          "sha256": "7eb6ef79b8368802e85c7fbb1c9dc57b55e830022ca52927f410da48963e89af",
+          "capture_method": "numbered text read reconstructed and matched immutable native export snapshot",
+          "public_copy": false
+        }
+      }
+    },
+    "install": {
+      "status": "replacement_verified",
+      "checks": {
+        "app_uid_equal": true,
+        "device_identity_equal": true,
+        "external_activity_sha256_equal": true,
+        "focus_equal": true,
+        "ime_equal": true,
+        "observer_public_identity_equal": true,
+        "production_public_samples_equal": true
+      },
+      "device_mutation_attempted": true,
+      "physical_qualification": false,
+      "production_ready": false,
+      "requires_root_reconciliation": false,
+      "source": {
+        "original_path": "/mnt/downloads/control-usb-outline-update-fit-prep-20261125-01/outline-app-update-01/install.final.json",
+        "bytes": 5752,
+        "sha256": "61bb4012ec20c2b6456ce0640290623a0c6d2b6dd901c29e8ef1aa267006dd76",
+        "capture_method": "numbered text read reconstructed and matched immutable native export snapshot",
+        "public_copy": false
+      },
+      "root_admission": {
+        "allowed": true,
+        "source": {
+          "original_path": "/mnt/downloads/control-usb-outline-update-fit-prep-20261125-01/root-outline-app-operation-01/install-admission.json",
+          "bytes": 1362,
+          "sha256": "25dbe55ff89c94a1b114d6e0109f5812cb5732482a5b4084a6bf84121459ed7e",
+          "capture_method": "numbered text read reconstructed and matched immutable native export snapshot",
+          "public_copy": false
+        }
+      }
+    }
+  },
+  "pm_result": {
+    "exit_code": 0,
+    "outcome": "known_exit",
+    "output_drained": true,
+    "stdout_sha256": "7fc0023a6402c7bd7abd98bb3e580968de4833eed07d88d1cc8d70819d69c7a0",
+    "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "pm_result_source": {
+    "original_path": "/mnt/downloads/control-usb-outline-update-fit-prep-20261125-01/outline-app-update-01/install-pm.result.json",
+    "bytes": 4442,
+    "sha256": "bd9ed5a23eff304eb0bc778971da5ecacf29266c04b6cc020cdf936da99ed117",
+    "capture_method": "numbered text read reconstructed and matched immutable native export snapshot",
+    "public_copy": false
+  },
+  "write_ahead_journal": {
+    "outcome": "unknown",
+    "retry_allowed": false,
+    "source": {
+      "original_path": "/mnt/downloads/control-usb-outline-update-fit-prep-20261125-01/outline-app-update-01/install-pm.unknown.json",
+      "bytes": 4574,
+      "sha256": "803b361f6ee496bdfb3a9843ff2ea8e6b21e0bf134eeb356e38a8d5c4d2b38e3",
+      "capture_method": "numbered text read reconstructed and matched immutable native export snapshot",
+      "public_copy": false
+    },
+    "interpretation": "Pre-dispatch unknown record retained; separate terminal0/drained result resolves this execution. No replay."
+  },
+  "limits": {
+    "physical_qualification": "app installation only; no observer compatibility/runtime, UI, migration or performance acceptance",
+    "private_app_data": "inaccessible; not read, preserved, or migration-qualified by this helper",
+    "production_sample": "shell-readable package/APK, AM process records and service metadata; point samples, not continuous isolation or kernel process-birth proof"
+  },
+  "excluded": [
+    "device serial/transport",
+    "admission timing and caller IME details",
+    "raw package/activity/process/service samples",
+    "private UI/images",
+    "private data",
+    "live full100"
+  ]
+}

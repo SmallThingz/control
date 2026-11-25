@@ -1,0 +1,153 @@
+{
+  "schema": "control-public-evidence-manifest-v1",
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 5518,
+      "sha256": "6c32752004886c18b2535d01c07cafa3f0600e8116abffacf6812919db66acda"
+    },
+    {
+      "path": "archive-validation.json",
+      "bytes": 794,
+      "sha256": "5439e2105c93de62c4252ad18e3dc79637a60eb563e8adba9a6adf57cd6599a3"
+    },
+    {
+      "path": "capture-receipt.json",
+      "bytes": 24100,
+      "sha256": "919713a4146a4b2a7bca629cabb894058e323627916071fbd5eb8b076a1b9232"
+    },
+    {
+      "path": "fit/home-return-view/hierarchy.terminal.json",
+      "bytes": 273,
+      "sha256": "4b38166e8b287794075c12f22fa0695bb8b98523ce56cedc3c912f59b43a7333"
+    },
+    {
+      "path": "fit/home-return-view/screen.terminal.json",
+      "bytes": 278,
+      "sha256": "db00fa965b31bf701d5696363e9b1e17ccdd741a69430da16e829d664892e66a"
+    },
+    {
+      "path": "fit/home-return-view/view.json",
+      "bytes": 100,
+      "sha256": "3bb80bd7f5d748d6cbcf48c12ea4d30a9ef64dc4442d80a81f96ac3ec27998c8"
+    },
+    {
+      "path": "fit/normal-fit/home-capture.json",
+      "bytes": 151,
+      "sha256": "c565624ef8c1e9c2f829f70d95ecdbaec5a1b2af3c37f93d24545e5f7eff5b06"
+    },
+    {
+      "path": "fit/normal-fit/home-screen.terminal.json",
+      "bytes": 278,
+      "sha256": "e16be734207528ebeb664b3b8201fcb1593f4363419583d03ec281436c3a0ba0"
+    },
+    {
+      "path": "fit/normal-fit/launch.terminal.json",
+      "bytes": 274,
+      "sha256": "d7fead02e5c15c59fbddce495a685be36c7476c0908cc55256bd56d5864f54c5"
+    },
+    {
+      "path": "fit/normal-fit/owned.json",
+      "bytes": 939,
+      "sha256": "900940b0bd51babde27c2cd2c43d6aad752bbeadbc0b162d58f1156849cd9696"
+    },
+    {
+      "path": "fit/normal-fit/probe.terminal.json",
+      "bytes": 274,
+      "sha256": "dcfc4bb53b5d6028af1d7029cd361d9ac784825f1ec19f31026cf6aca3a74f54"
+    },
+    {
+      "path": "fit/owned-close/closed.json",
+      "bytes": 151,
+      "sha256": "71da35ecfe180087176a045407a6d6d2cdd8013898883fbddf7d172a627447ee"
+    },
+    {
+      "path": "fit/owned-close/remove.terminal.json",
+      "bytes": 272,
+      "sha256": "0d049f78471e0beab905de3fd4d2741567922a0d1ebc1280272f01e1089afb8b"
+    },
+    {
+      "path": "fit/settings-lower-view/hierarchy.terminal.json",
+      "bytes": 273,
+      "sha256": "4b38166e8b287794075c12f22fa0695bb8b98523ce56cedc3c912f59b43a7333"
+    },
+    {
+      "path": "fit/settings-lower-view/screen.terminal.json",
+      "bytes": 278,
+      "sha256": "e31e7ce1893824dcdc7001228a2d1d4f5153e2b08eaea12b36388ada97090c4d"
+    },
+    {
+      "path": "fit/settings-lower-view/view.json",
+      "bytes": 100,
+      "sha256": "3bb80bd7f5d748d6cbcf48c12ea4d30a9ef64dc4442d80a81f96ac3ec27998c8"
+    },
+    {
+      "path": "fit/settings-view/hierarchy.terminal.json",
+      "bytes": 273,
+      "sha256": "4b38166e8b287794075c12f22fa0695bb8b98523ce56cedc3c912f59b43a7333"
+    },
+    {
+      "path": "fit/settings-view/screen.terminal.json",
+      "bytes": 278,
+      "sha256": "faaf7c1364d172d76fc4b345183be94b44a50a68e00496d247a25287bcb7872f"
+    },
+    {
+      "path": "fit/settings-view/view.json",
+      "bytes": 100,
+      "sha256": "3bb80bd7f5d748d6cbcf48c12ea4d30a9ef64dc4442d80a81f96ac3ec27998c8"
+    },
+    {
+      "path": "later-root-status.json",
+      "bytes": 480,
+      "sha256": "0aab9b82edcc9df34f26c952b6e9272b6b2666a613661795ef21560a4973be64"
+    },
+    {
+      "path": "root-attestation/manual-fit.json",
+      "bytes": 2474,
+      "sha256": "d4463a7ea33ebcc0e04b692daede7870734bd06a20d2628133a04d9872afc87a"
+    },
+    {
+      "path": "root-attestation/root-journal.json",
+      "bytes": 681,
+      "sha256": "f74107ce49eb9702542beb7a1e55a11c53ed77fc81807aae8b43b169c729b6a9"
+    },
+    {
+      "path": "root-attestation/root-postchecks.json",
+      "bytes": 1159,
+      "sha256": "ec8d6fa69fb5529f82ffbf53d61632567609d94b1de36eec183926ab174c7922"
+    },
+    {
+      "path": "transport/initial-collector-transport-error.json",
+      "bytes": 601,
+      "sha256": "26aceea332ef70a6a55199f45ca7ccbc3bbe4b09ad1c68cd0ac7774aa78dded5"
+    },
+    {
+      "path": "transport/unconfirmed-collector.py",
+      "bytes": 11588,
+      "sha256": "2518e56a98ba6705fd64292ebbb87fff3096d19351caacb250701241fed103bd"
+    },
+    {
+      "path": "transport.json",
+      "bytes": 1956,
+      "sha256": "b40bf14b52f7ef1ed26c6739ef206d0462e066d9773b9f5809dc951099201cfc"
+    },
+    {
+      "path": "update/install-pm.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "update/install-pm.stdout",
+      "bytes": 8,
+      "sha256": "7fc0023a6402c7bd7abd98bb3e580968de4833eed07d88d1cc8d70819d69c7a0"
+    },
+    {
+      "path": "update/public-outcome.json",
+      "bytes": 9421,
+      "sha256": "df4dcb3f701815d33752f4c5b5018a864346cd914374eb84f6563060d9369c29"
+    }
+  ],
+  "file_count": 29,
+  "indexed_bytes": 63072,
+  "scope": "Completed c73 QA update and wide fit/owned closure only; full100 excluded; performance and production unaccepted."
+}

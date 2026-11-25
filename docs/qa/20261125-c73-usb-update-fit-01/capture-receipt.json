@@ -1,0 +1,445 @@
+{
+  "schema": "control-c73-public-archive-capture-v2",
+  "capture_method": "DC numbered reads plus immutable native-exchange SHA/size; local byte reconstruction matched every exported snapshot",
+  "selection": "29 explicitly named small files in completed operation/update/fit/closure paths only; no recursive discovery, image read or live attempt read",
+  "descriptor_count": 29,
+  "public_original_copies": [
+    {
+      "path": "root-attestation/manual-fit.json",
+      "original_path": "/mnt/downloads/control-usb-outline-update-fit-prep-20261125-01/root-fit-attestation-01/manual-fit.json",
+      "bytes": 2474,
+      "sha256": "d4463a7ea33ebcc0e04b692daede7870734bd06a20d2628133a04d9872afc87a",
+      "capture_method": "numbered text read reconstructed and matched immutable native export snapshot",
+      "public_copy": true
+    },
+    {
+      "path": "root-attestation/root-postchecks.json",
+      "original_path": "/mnt/downloads/control-usb-outline-update-fit-prep-20261125-01/root-fit-attestation-01/root-postchecks.json",
+      "bytes": 1159,
+      "sha256": "ec8d6fa69fb5529f82ffbf53d61632567609d94b1de36eec183926ab174c7922",
+      "capture_method": "numbered text read reconstructed and matched immutable native export snapshot",
+      "public_copy": true
+    },
+    {
+      "path": "root-attestation/root-journal.json",
+      "original_path": "/mnt/downloads/control-usb-outline-update-fit-prep-20261125-01/root-fit-attestation-01/root-journal.json",
+      "bytes": 681,
+      "sha256": "f74107ce49eb9702542beb7a1e55a11c53ed77fc81807aae8b43b169c729b6a9",
+      "capture_method": "numbered text read reconstructed and matched immutable native export snapshot",
+      "public_copy": true
+    },
+    {
+      "path": "update/install-pm.stdout",
+      "original_path": "/mnt/downloads/control-usb-outline-update-fit-prep-20261125-01/outline-app-update-01/install-pm.stdout",
+      "bytes": 8,
+      "sha256": "7fc0023a6402c7bd7abd98bb3e580968de4833eed07d88d1cc8d70819d69c7a0",
+      "capture_method": "numbered text read reconstructed and matched immutable native export snapshot",
+      "public_copy": true
+    },
+    {
+      "path": "update/install-pm.stderr",
+      "original_path": "/mnt/downloads/control-usb-outline-update-fit-prep-20261125-01/outline-app-update-01/install-pm.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "capture_method": "numbered text read reconstructed and matched immutable native export snapshot",
+      "public_copy": true
+    },
+    {
+      "path": "fit/normal-fit/owned.json",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/outline-observer06-normal-fit-01/owned.json",
+      "bytes": 939,
+      "sha256": "900940b0bd51babde27c2cd2c43d6aad752bbeadbc0b162d58f1156849cd9696",
+      "capture_method": "numbered text read reconstructed and matched immutable native export snapshot",
+      "public_copy": true
+    },
+    {
+      "path": "fit/normal-fit/home-capture.json",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/outline-observer06-normal-fit-01/home-capture.json",
+      "bytes": 151,
+      "sha256": "c565624ef8c1e9c2f829f70d95ecdbaec5a1b2af3c37f93d24545e5f7eff5b06",
+      "capture_method": "numbered text read reconstructed and matched immutable native export snapshot",
+      "public_copy": true
+    },
+    {
+      "path": "fit/normal-fit/probe.terminal.json",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/outline-observer06-normal-fit-01/probe.terminal.json",
+      "bytes": 274,
+      "sha256": "dcfc4bb53b5d6028af1d7029cd361d9ac784825f1ec19f31026cf6aca3a74f54",
+      "capture_method": "numbered text read reconstructed and matched immutable native export snapshot",
+      "public_copy": true
+    },
+    {
+      "path": "fit/normal-fit/launch.terminal.json",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/outline-observer06-normal-fit-01/launch.terminal.json",
+      "bytes": 274,
+      "sha256": "d7fead02e5c15c59fbddce495a685be36c7476c0908cc55256bd56d5864f54c5",
+      "capture_method": "numbered text read reconstructed and matched immutable native export snapshot",
+      "public_copy": true
+    },
+    {
+      "path": "fit/normal-fit/home-screen.terminal.json",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/outline-observer06-normal-fit-01/home-screen.terminal.json",
+      "bytes": 278,
+      "sha256": "e16be734207528ebeb664b3b8201fcb1593f4363419583d03ec281436c3a0ba0",
+      "capture_method": "numbered text read reconstructed and matched immutable native export snapshot",
+      "public_copy": true
+    },
+    {
+      "path": "fit/settings-view/view.json",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/outline-observer06-settings-view-01/view.json",
+      "bytes": 100,
+      "sha256": "3bb80bd7f5d748d6cbcf48c12ea4d30a9ef64dc4442d80a81f96ac3ec27998c8",
+      "capture_method": "numbered text read reconstructed and matched immutable native export snapshot",
+      "public_copy": true
+    },
+    {
+      "path": "fit/settings-view/hierarchy.terminal.json",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/outline-observer06-settings-view-01/hierarchy.terminal.json",
+      "bytes": 273,
+      "sha256": "4b38166e8b287794075c12f22fa0695bb8b98523ce56cedc3c912f59b43a7333",
+      "capture_method": "numbered text read reconstructed and matched immutable native export snapshot",
+      "public_copy": true
+    },
+    {
+      "path": "fit/settings-view/screen.terminal.json",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/outline-observer06-settings-view-01/screen.terminal.json",
+      "bytes": 278,
+      "sha256": "faaf7c1364d172d76fc4b345183be94b44a50a68e00496d247a25287bcb7872f",
+      "capture_method": "numbered text read reconstructed and matched immutable native export snapshot",
+      "public_copy": true
+    },
+    {
+      "path": "fit/settings-lower-view/view.json",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/outline-observer06-settings-lower-view-01/view.json",
+      "bytes": 100,
+      "sha256": "3bb80bd7f5d748d6cbcf48c12ea4d30a9ef64dc4442d80a81f96ac3ec27998c8",
+      "capture_method": "numbered text read reconstructed and matched immutable native export snapshot",
+      "public_copy": true
+    },
+    {
+      "path": "fit/settings-lower-view/hierarchy.terminal.json",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/outline-observer06-settings-lower-view-01/hierarchy.terminal.json",
+      "bytes": 273,
+      "sha256": "4b38166e8b287794075c12f22fa0695bb8b98523ce56cedc3c912f59b43a7333",
+      "capture_method": "numbered text read reconstructed and matched immutable native export snapshot",
+      "public_copy": true
+    },
+    {
+      "path": "fit/settings-lower-view/screen.terminal.json",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/outline-observer06-settings-lower-view-01/screen.terminal.json",
+      "bytes": 278,
+      "sha256": "e31e7ce1893824dcdc7001228a2d1d4f5153e2b08eaea12b36388ada97090c4d",
+      "capture_method": "numbered text read reconstructed and matched immutable native export snapshot",
+      "public_copy": true
+    },
+    {
+      "path": "fit/home-return-view/view.json",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/outline-observer06-home-return-view-01/view.json",
+      "bytes": 100,
+      "sha256": "3bb80bd7f5d748d6cbcf48c12ea4d30a9ef64dc4442d80a81f96ac3ec27998c8",
+      "capture_method": "numbered text read reconstructed and matched immutable native export snapshot",
+      "public_copy": true
+    },
+    {
+      "path": "fit/home-return-view/hierarchy.terminal.json",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/outline-observer06-home-return-view-01/hierarchy.terminal.json",
+      "bytes": 273,
+      "sha256": "4b38166e8b287794075c12f22fa0695bb8b98523ce56cedc3c912f59b43a7333",
+      "capture_method": "numbered text read reconstructed and matched immutable native export snapshot",
+      "public_copy": true
+    },
+    {
+      "path": "fit/home-return-view/screen.terminal.json",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/outline-observer06-home-return-view-01/screen.terminal.json",
+      "bytes": 278,
+      "sha256": "db00fa965b31bf701d5696363e9b1e17ccdd741a69430da16e829d664892e66a",
+      "capture_method": "numbered text read reconstructed and matched immutable native export snapshot",
+      "public_copy": true
+    },
+    {
+      "path": "fit/owned-close/closed.json",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/outline-observer06-owned-close-01/closed.json",
+      "bytes": 151,
+      "sha256": "71da35ecfe180087176a045407a6d6d2cdd8013898883fbddf7d172a627447ee",
+      "capture_method": "numbered text read reconstructed and matched immutable native export snapshot",
+      "public_copy": true
+    },
+    {
+      "path": "fit/owned-close/remove.terminal.json",
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/outline-observer06-owned-close-01/remove.terminal.json",
+      "bytes": 272,
+      "sha256": "0d049f78471e0beab905de3fd4d2741567922a0d1ebc1280272f01e1089afb8b",
+      "capture_method": "numbered text read reconstructed and matched immutable native export snapshot",
+      "public_copy": true
+    }
+  ],
+  "all_source_descriptors": [
+    {
+      "original_path": "/mnt/downloads/control-usb-outline-update-fit-prep-20261125-01/root-fit-attestation-01/manual-fit.json",
+      "bytes": 2474,
+      "sha256": "d4463a7ea33ebcc0e04b692daede7870734bd06a20d2628133a04d9872afc87a",
+      "capture_method": "numbered text read reconstructed and matched immutable native export snapshot",
+      "public_copy": true
+    },
+    {
+      "original_path": "/mnt/downloads/control-usb-outline-update-fit-prep-20261125-01/root-fit-attestation-01/root-postchecks.json",
+      "bytes": 1159,
+      "sha256": "ec8d6fa69fb5529f82ffbf53d61632567609d94b1de36eec183926ab174c7922",
+      "capture_method": "numbered text read reconstructed and matched immutable native export snapshot",
+      "public_copy": true
+    },
+    {
+      "original_path": "/mnt/downloads/control-usb-outline-update-fit-prep-20261125-01/root-fit-attestation-01/root-journal.json",
+      "bytes": 681,
+      "sha256": "f74107ce49eb9702542beb7a1e55a11c53ed77fc81807aae8b43b169c729b6a9",
+      "capture_method": "numbered text read reconstructed and matched immutable native export snapshot",
+      "public_copy": true
+    },
+    {
+      "original_path": "/mnt/downloads/control-usb-outline-update-fit-prep-20261125-01/outline-app-update-01/check.final.json",
+      "bytes": 5681,
+      "sha256": "f2071d249f608c7bc2fed9fd9495d6805516f49a12ff22fe731de039e7d3ae1b",
+      "capture_method": "numbered text read reconstructed and matched immutable native export snapshot",
+      "public_copy": false
+    },
+    {
+      "original_path": "/mnt/downloads/control-usb-outline-update-fit-prep-20261125-01/outline-app-update-01/stage.final.json",
+      "bytes": 5687,
+      "sha256": "8950a24a369020f1830714120f9442633a259a692b9e21774f91b5aa39efa6ba",
+      "capture_method": "numbered text read reconstructed and matched immutable native export snapshot",
+      "public_copy": false
+    },
+    {
+      "original_path": "/mnt/downloads/control-usb-outline-update-fit-prep-20261125-01/outline-app-update-01/install.final.json",
+      "bytes": 5752,
+      "sha256": "61bb4012ec20c2b6456ce0640290623a0c6d2b6dd901c29e8ef1aa267006dd76",
+      "capture_method": "numbered text read reconstructed and matched immutable native export snapshot",
+      "public_copy": false
+    },
+    {
+      "original_path": "/mnt/downloads/control-usb-outline-update-fit-prep-20261125-01/outline-app-update-01/install-pm.result.json",
+      "bytes": 4442,
+      "sha256": "bd9ed5a23eff304eb0bc778971da5ecacf29266c04b6cc020cdf936da99ed117",
+      "capture_method": "numbered text read reconstructed and matched immutable native export snapshot",
+      "public_copy": false
+    },
+    {
+      "original_path": "/mnt/downloads/control-usb-outline-update-fit-prep-20261125-01/outline-app-update-01/install-pm.unknown.json",
+      "bytes": 4574,
+      "sha256": "803b361f6ee496bdfb3a9843ff2ea8e6b21e0bf134eeb356e38a8d5c4d2b38e3",
+      "capture_method": "numbered text read reconstructed and matched immutable native export snapshot",
+      "public_copy": false
+    },
+    {
+      "original_path": "/mnt/downloads/control-usb-outline-update-fit-prep-20261125-01/outline-app-update-01/install-pm.stdout",
+      "bytes": 8,
+      "sha256": "7fc0023a6402c7bd7abd98bb3e580968de4833eed07d88d1cc8d70819d69c7a0",
+      "capture_method": "numbered text read reconstructed and matched immutable native export snapshot",
+      "public_copy": true
+    },
+    {
+      "original_path": "/mnt/downloads/control-usb-outline-update-fit-prep-20261125-01/outline-app-update-01/install-pm.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "capture_method": "numbered text read reconstructed and matched immutable native export snapshot",
+      "public_copy": true
+    },
+    {
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/outline-observer06-normal-fit-01/owned.json",
+      "bytes": 939,
+      "sha256": "900940b0bd51babde27c2cd2c43d6aad752bbeadbc0b162d58f1156849cd9696",
+      "capture_method": "numbered text read reconstructed and matched immutable native export snapshot",
+      "public_copy": true
+    },
+    {
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/outline-observer06-normal-fit-01/home-capture.json",
+      "bytes": 151,
+      "sha256": "c565624ef8c1e9c2f829f70d95ecdbaec5a1b2af3c37f93d24545e5f7eff5b06",
+      "capture_method": "numbered text read reconstructed and matched immutable native export snapshot",
+      "public_copy": true
+    },
+    {
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/outline-observer06-normal-fit-01/probe.terminal.json",
+      "bytes": 274,
+      "sha256": "dcfc4bb53b5d6028af1d7029cd361d9ac784825f1ec19f31026cf6aca3a74f54",
+      "capture_method": "numbered text read reconstructed and matched immutable native export snapshot",
+      "public_copy": true
+    },
+    {
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/outline-observer06-normal-fit-01/launch.terminal.json",
+      "bytes": 274,
+      "sha256": "d7fead02e5c15c59fbddce495a685be36c7476c0908cc55256bd56d5864f54c5",
+      "capture_method": "numbered text read reconstructed and matched immutable native export snapshot",
+      "public_copy": true
+    },
+    {
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/outline-observer06-normal-fit-01/home-screen.terminal.json",
+      "bytes": 278,
+      "sha256": "e16be734207528ebeb664b3b8201fcb1593f4363419583d03ec281436c3a0ba0",
+      "capture_method": "numbered text read reconstructed and matched immutable native export snapshot",
+      "public_copy": true
+    },
+    {
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/outline-observer06-settings-view-01/view.json",
+      "bytes": 100,
+      "sha256": "3bb80bd7f5d748d6cbcf48c12ea4d30a9ef64dc4442d80a81f96ac3ec27998c8",
+      "capture_method": "numbered text read reconstructed and matched immutable native export snapshot",
+      "public_copy": true
+    },
+    {
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/outline-observer06-settings-view-01/hierarchy.terminal.json",
+      "bytes": 273,
+      "sha256": "4b38166e8b287794075c12f22fa0695bb8b98523ce56cedc3c912f59b43a7333",
+      "capture_method": "numbered text read reconstructed and matched immutable native export snapshot",
+      "public_copy": true
+    },
+    {
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/outline-observer06-settings-view-01/screen.terminal.json",
+      "bytes": 278,
+      "sha256": "faaf7c1364d172d76fc4b345183be94b44a50a68e00496d247a25287bcb7872f",
+      "capture_method": "numbered text read reconstructed and matched immutable native export snapshot",
+      "public_copy": true
+    },
+    {
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/outline-observer06-settings-lower-view-01/view.json",
+      "bytes": 100,
+      "sha256": "3bb80bd7f5d748d6cbcf48c12ea4d30a9ef64dc4442d80a81f96ac3ec27998c8",
+      "capture_method": "numbered text read reconstructed and matched immutable native export snapshot",
+      "public_copy": true
+    },
+    {
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/outline-observer06-settings-lower-view-01/hierarchy.terminal.json",
+      "bytes": 273,
+      "sha256": "4b38166e8b287794075c12f22fa0695bb8b98523ce56cedc3c912f59b43a7333",
+      "capture_method": "numbered text read reconstructed and matched immutable native export snapshot",
+      "public_copy": true
+    },
+    {
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/outline-observer06-settings-lower-view-01/screen.terminal.json",
+      "bytes": 278,
+      "sha256": "e31e7ce1893824dcdc7001228a2d1d4f5153e2b08eaea12b36388ada97090c4d",
+      "capture_method": "numbered text read reconstructed and matched immutable native export snapshot",
+      "public_copy": true
+    },
+    {
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/outline-observer06-home-return-view-01/view.json",
+      "bytes": 100,
+      "sha256": "3bb80bd7f5d748d6cbcf48c12ea4d30a9ef64dc4442d80a81f96ac3ec27998c8",
+      "capture_method": "numbered text read reconstructed and matched immutable native export snapshot",
+      "public_copy": true
+    },
+    {
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/outline-observer06-home-return-view-01/hierarchy.terminal.json",
+      "bytes": 273,
+      "sha256": "4b38166e8b287794075c12f22fa0695bb8b98523ce56cedc3c912f59b43a7333",
+      "capture_method": "numbered text read reconstructed and matched immutable native export snapshot",
+      "public_copy": true
+    },
+    {
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/outline-observer06-home-return-view-01/screen.terminal.json",
+      "bytes": 278,
+      "sha256": "db00fa965b31bf701d5696363e9b1e17ccdd741a69430da16e829d664892e66a",
+      "capture_method": "numbered text read reconstructed and matched immutable native export snapshot",
+      "public_copy": true
+    },
+    {
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/outline-observer06-owned-close-01/closed.json",
+      "bytes": 151,
+      "sha256": "71da35ecfe180087176a045407a6d6d2cdd8013898883fbddf7d172a627447ee",
+      "capture_method": "numbered text read reconstructed and matched immutable native export snapshot",
+      "public_copy": true
+    },
+    {
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/outline-observer06-owned-close-01/remove.terminal.json",
+      "bytes": 272,
+      "sha256": "0d049f78471e0beab905de3fd4d2741567922a0d1ebc1280272f01e1089afb8b",
+      "capture_method": "numbered text read reconstructed and matched immutable native export snapshot",
+      "public_copy": true
+    },
+    {
+      "original_path": "/mnt/downloads/control-usb-outline-update-fit-prep-20261125-01/root-outline-app-operation-01/check-admission.json",
+      "bytes": 1360,
+      "sha256": "4c189c9500b4a4d9b41ea092173543a4633076325a6716db676c52c8901e4e0a",
+      "capture_method": "numbered text read reconstructed and matched immutable native export snapshot",
+      "public_copy": false
+    },
+    {
+      "original_path": "/mnt/downloads/control-usb-outline-update-fit-prep-20261125-01/root-outline-app-operation-01/stage-admission.json",
+      "bytes": 1360,
+      "sha256": "7eb6ef79b8368802e85c7fbb1c9dc57b55e830022ca52927f410da48963e89af",
+      "capture_method": "numbered text read reconstructed and matched immutable native export snapshot",
+      "public_copy": false
+    },
+    {
+      "original_path": "/mnt/downloads/control-usb-outline-update-fit-prep-20261125-01/root-outline-app-operation-01/install-admission.json",
+      "bytes": 1362,
+      "sha256": "25dbe55ff89c94a1b114d6e0109f5812cb5732482a5b4084a6bf84121459ed7e",
+      "capture_method": "numbered text read reconstructed and matched immutable native export snapshot",
+      "public_copy": false
+    }
+  ],
+  "raw_sources_retained_in_place": true,
+  "source_images": {
+    "independently_rehashed_by_archiver": false,
+    "payloads_transferred": false,
+    "descriptor_origin": "exact root manual-fit attestation d4463a7e",
+    "descriptors": {
+      "fields": {
+        "bytes": 1858846,
+        "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/outline-observer06-settings-lower-view-01/screen.stdout",
+        "root_individually_viewed": true,
+        "sha256": "55fd9b6aa96dd9e149b46485bea888034f0ee9a8df3793e28064540446f9b7ab"
+      },
+      "home": {
+        "bytes": 1894999,
+        "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/outline-observer06-normal-fit-01/home.png",
+        "root_individually_viewed": true,
+        "sha256": "f3d3835f25a9dc50e4603722face1daf2d7747b0c064cccb40388c4a87b5e04a"
+      },
+      "home_return": {
+        "bytes": 1895577,
+        "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/outline-observer06-home-return-view-01/screen.stdout",
+        "root_individually_viewed": true,
+        "sha256": "37519aafa85ba9afd7d3366aaba99a74e3425d5394930f307250af05fef44d00"
+      },
+      "settings": {
+        "bytes": 1584570,
+        "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/outline-observer06-settings-view-01/screen.stdout",
+        "root_individually_viewed": true,
+        "sha256": "f7c306cb157b517fcc2550e307ff12eee9c248094cd6b4539220a6e18eebc65a"
+      }
+    },
+    "unconfirmed_collector_may_have_read_for_hashing": true,
+    "verified_image_rehash": false
+  },
+  "metadata_checks": {
+    "root_hashes_matched": 3,
+    "read_export_byte_matches": 29,
+    "final_update_statuses": 3,
+    "root_admission_hash_and_object_matches": 3,
+    "check_stage_install_chain_hashes": 3,
+    "install_checks_true": 7,
+    "closed_task": 37368,
+    "postchecks_true": 14,
+    "fit_terminal0_drained": 10
+  },
+  "history": {
+    "journal_full100_not_yet_started": true,
+    "interpretation": "Journal is pre-full100 history; user reported full100 active under the same custody at archive assignment. No live attempt collected.",
+    "actual_phone_return_claimed": false
+  },
+  "acceptance": {
+    "production": false,
+    "performance": false,
+    "full100": false
+  },
+  "archive_actions": {
+    "device": false,
+    "driver_import": false,
+    "test": false,
+    "build": false,
+    "trace_query": false,
+    "product_source_changes": false,
+    "live_attempt_read": false
+  }
+}

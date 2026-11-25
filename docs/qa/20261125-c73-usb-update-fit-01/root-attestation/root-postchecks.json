@@ -1,0 +1,36 @@
+{
+  "after_sha256": "5438373d209c695c4b47c4e7720778640a004a7238ef4ef6e91b7d04411f63d3",
+  "before_sha256": "17eb904a04619754cc5d4e5f6bbb538ffae72c01eb27f4d40c9263b53f616409",
+  "checks": {
+    "device_identity_equal": true,
+    "external_activity_sha256_equal": true,
+    "focus_equal": true,
+    "ime_equal": true,
+    "observer_equal": true,
+    "production_apk_equal": true,
+    "production_package_equal": true,
+    "production_processes_equal": true,
+    "production_services_equal": true,
+    "production_uid_equal": true,
+    "qa_0_including_retained_equal": true,
+    "qa_0_installed_equal": true,
+    "qa_global_registry_equal": true,
+    "target_equal": true
+  },
+  "closed": {
+    "private_data_preservation_claimed": false,
+    "status": "owned_task_closed_and_samples_restored",
+    "task": 37368,
+    "visual_fit_claimed": false
+  },
+  "count": 14,
+  "focus_restored": {
+    "activity": "49513882",
+    "component": "app.smallthingz.reverb.qualification/app.smallthingz.reverb.MainActivity",
+    "task": 37175,
+    "user": 0,
+    "window": "f6274d6"
+  },
+  "raw_qa_registry_sha256_equal": false,
+  "raw_whole_dump_preservation_claimed": false
+}

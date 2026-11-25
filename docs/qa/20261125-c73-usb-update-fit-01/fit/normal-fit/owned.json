@@ -1,0 +1,43 @@
+{
+  "classification": "qa_visible_freeform_observed",
+  "content_px": [
+    1000,
+    1600
+  ],
+  "current_focus": {
+    "activity": "73469062",
+    "component": "app.smallthingz.control.uiqa.cloud/dev.aicore.app.phone.PhoneActivity",
+    "task": 37368,
+    "user": 0,
+    "window": "2145e6"
+  },
+  "density_dpi": 421,
+  "logical_bounds": [
+    40,
+    300,
+    1040,
+    1900
+  ],
+  "onboarding_complete": false,
+  "permission_prompt": null,
+  "physical_frame": [
+    40,
+    300,
+    1040,
+    1900
+  ],
+  "qa_input_visible_observed": true,
+  "qa_root": {
+    "activity": "73469062",
+    "component": "app.smallthingz.control.uiqa.cloud/dev.aicore.app.phone.PhoneActivity",
+    "display": 0,
+    "launcher_package": "com.android.shell",
+    "launcher_uid": 2000,
+    "task": 37368,
+    "uid": 11519
+  },
+  "qa_window_visible_observed": true,
+  "rotation_degrees": 0,
+  "ui_test_pass_claimed": false,
+  "unobscured_fit_verified": false
+}
