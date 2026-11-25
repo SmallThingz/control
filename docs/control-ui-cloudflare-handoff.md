@@ -2,6 +2,14 @@
 
 Updated 25 November 2026. This is a work-in-progress handoff, not production acceptance.
 
+## Latest sealed candidate (22:22 UTC)
+
+`02c5aaeb7dad1da1d641a26df6c70fd1a2ea3036` / tree `9a10eebcfe4ee5568528c5970e23434d327b59ea` is now built and signed with published UI library `523f1ef95f286e4a182312d269008721eb09099f`. This includes the public presentation factory, corrected attached selection fixture and granular Cloudflare readiness diagnostics. Actual Android compilation succeeded. Fresh precise ABI generation added only exact referenced declarations; final rules are `b540f419eb2ba8976ee1e09fdb758755528bd0c6134064e57a843aa3d66d1110`. Lint reports zero errors and 151 warnings. The signed app/test audit reports zero missing symbols, duplicate classes and inaccessible parents; hidden SDK checks retain their explicit limitations.
+
+Signed app: `195d1217f7b3bef6850791669a7de44460f8bd86e587df0b8171abad64fa4272` (35,797,426 bytes). Signed test: `0319c83d8ccfdfb664cfe05e18bbd8131d57791b106bfcdba1f55535b2407066` (1,016,609 bytes). Both canonical RD artifacts passed stable-stat/full-hash readback. Root verified all 63 descriptors in `/workspace/.tmp/control-next-combined-build-20261125/evidence/pair-handoff-02c5aaeb.json` (`9f1a9d1a23baa52672cf1c55e175d91eb073d5349d8421c26ca1db30ae217dbe`). Native compilation reuse remains explicit.
+
+This candidate is **not yet installed or runtime-qualified** at this checkpoint. Installed `dad5` / `06bebb` and its earlier Cloudflare failure remain unchanged. The historical build-pending statements below describe prior checkpoints. The next actions are preserving app update, actual Home fit/closure, test update, then fresh performance and Cloudflare turns. Performance failure must not block OAuth verification; no private settings reset is authorized to satisfy a test precondition.
+
 ## Current implementation
 
 The current combined build freeze is `10e70bbbb0a25b85b04ce54fbffce13bdd57273f`, tree `c8d36e45f53e9ced1c199bf33f0449d940981592`, on working branch `codex/resume-control-ui`. It pins official UI library `ef1324052e6996aaa3dfb0072918d991c9cc9295`, observed as main at 20:26 UTC. All 1,119 inputs and the complete file set were verified. This supersedes the unbuilt `ba6119` and `efe3044`-only stages. It includes the test-only Android shell descriptor correction described below. The combined candidate has been built, signed and audited, and its app-only preserving update completed successfully. Its corrected Android test is also installed; the new Home window was visually inspected and closed with caller restoration. Later root source changes are pending a new combined build; they do not change this installed build identity.
