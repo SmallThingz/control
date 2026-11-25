@@ -1,0 +1,38 @@
+{
+  "source-freeze.json": {
+    "bytes": 1611,
+    "sha256": "abd00e7e861b6e402c908e65522153f477bfdb0e3440fda6eb85068714add4e9"
+  },
+  "candidate.bundle": {
+    "bytes": 1296,
+    "sha256": "cca015da12375a3e0f91252ca85c240f9620a9934698c456fa32ecd29302cc63"
+  },
+  "retained-source-host-controls.json": {
+    "bytes": 12831,
+    "sha256": "a2a3a2592882682a5325646d68dd02141c0bf063f91a262059504c32f4238ca5"
+  },
+  "setup-and-build.py": {
+    "bytes": 6049,
+    "sha256": "4001d89480b216b025989e85ab7a26027ead7e510810b6dae3b7a6b4954dcf64"
+  },
+  "run-build.py": {
+    "bytes": 12239,
+    "sha256": "020aa5dbc020f779e8ecdbce23e970a77110042f3a6d3b9cbb9ea0a5ca305879"
+  },
+  "capture-build.py": {
+    "bytes": 19354,
+    "sha256": "62aabd3c11c3ef7d6286486d31dcc81d6e727815e1daebfcc5039ca0b84d9419"
+  },
+  "pack-transfer.py": {
+    "bytes": 2778,
+    "sha256": "343c216b64ffcae5275ac2e27a5a4a0837011eb83ba13f67529f37bb0dd9cf63"
+  },
+  "run-release.py": {
+    "bytes": 11640,
+    "sha256": "145e0f3f234c9a5135de1dc7df607a24481afa0f534cb3c7293a0d106a7cfe47"
+  },
+  "sign-release.py": {
+    "bytes": 7522,
+    "sha256": "8672966cff801f8f3212ef11af3e31d0cc8d22d6c3b1837d7ea1fd1f4376c7b9"
+  }
+}

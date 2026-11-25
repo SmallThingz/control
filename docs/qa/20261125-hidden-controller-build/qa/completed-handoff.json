@@ -1,0 +1,245 @@
+{
+  "E": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/qa-build-hidden-controller-20261125",
+  "R": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd",
+  "candidate_test_classes_are_selected_observer": false,
+  "capture": {
+    "R": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd",
+    "actual_transfer_performed": false,
+    "archive_path": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/qa-build-hidden-controller-20261125/packet-transfer.tar.gz",
+    "archive_script_sha256": "343c216b64ffcae5275ac2e27a5a4a0837011eb83ba13f67529f37bb0dd9cf63",
+    "bytes": 1990016,
+    "capture_script_sha256": "62aabd3c11c3ef7d6286486d31dcc81d6e727815e1daebfcc5039ca0b84d9419",
+    "created_utc": "2026-11-25T03:45:05.844786+00:00",
+    "jvm_rerun": true,
+    "library_commit": "d3aced695a49d193f32edfb9abb21236c5147bfc",
+    "member_paths": "relative to raw packet; no renaming",
+    "members": 57,
+    "raw_packet": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/qa-build-hidden-controller-20261125/packet",
+    "raw_packet_unchanged": true,
+    "raw_transfer_manifest_sha256": "466026556b4db6c7ee6f357a7b5fee3ffab635ed362bd224bf46c539688b3ac0",
+    "round_trip_member_hashes_verified": true,
+    "run_binding": {
+      "build_session_id": 281474976710663,
+      "completed_qa_result_sha256": "02f2b1c4d0555ce7c57f7b506cc4ec1b77f3091452139b139cb15965c1636a35",
+      "configuration_sha256": "1c2edaea96d4926b5a6498a50702a646ebb9cce43aa4f45a085efd467d54285a",
+      "mapping_sha256": "9b78dfa61b927678bff8fc71c3814e6814960dd58f1faf2b6ab552c1ded1c45a",
+      "run_directory": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/qa-build-hidden-controller-20261125",
+      "source_after_sha256": "816af4e2c85571cbb6b4a92636949d4bafa197c2f1fd1863aea860599fb3a0a5",
+      "source_before_sha256": "816af4e2c85571cbb6b4a92636949d4bafa197c2f1fd1863aea860599fb3a0a5",
+      "source_pin_sha256": "16011e05fec174469226d2955b65cdc1e0af19dcd5ab641d385ca47a110ed7fc"
+    },
+    "schema": 1,
+    "sha256": "ffe1a1c6727ec91727bee75e5238eb0c1e55ed8aca052decb9a70520fe4938a1",
+    "snapshot_sha256": "e08c544ef603e38dbdb68437d9fbc5f6e5f4ae11c7b8c68cc0006e390f022ee9",
+    "source_commit": "b4d1fae436b01b18ee74a29929b34837977dbbaa"
+  },
+  "capture_execution": {
+    "dispatch_receipt": {
+      "bytes": 758,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/qa-build-hidden-controller-20261125/dispatch.json",
+      "sha256": "316e5f187075155a999a58bdc770534c146fab5798a1772310be407704819d97"
+    },
+    "executed_continuation": {
+      "bytes": 21123,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/qa-build-hidden-controller-20261125/capture-build-resume.py",
+      "sha256": "78f3c099a3967a386805d57585a4cdef78ca9307af52dfd2bf8098aabe59d53e"
+    },
+    "failure": {
+      "bytes": 11141,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/qa-build-hidden-controller-20261125/capture-01-failure.json",
+      "sha256": "b89b2d298e4e074277a0e86efc6933e629f96473c32bf918c7a96542b6e06829"
+    },
+    "original_collector": {
+      "bytes": 19354,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/qa-build-hidden-controller-20261125/capture-build.py",
+      "sha256": "62aabd3c11c3ef7d6286486d31dcc81d6e727815e1daebfcc5039ca0b84d9419"
+    },
+    "original_transfer_schema_unchanged": true,
+    "reconciliation": {
+      "bytes": 468,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/qa-build-hidden-controller-20261125/capture-reconciliation.json",
+      "sha256": "e0f158da706fe3c50d227177afdc6c2d3aafb6162ea5c4670c8d5bb1f6f15d4e"
+    }
+  },
+  "certificate_sha256": "52e99e059ac6720c9e09ff33766dca5eb90d97cead0ffa3566c60f18c7d01654",
+  "completed": "2026-11-25T03:50:22.680706+00:00",
+  "configuration": {
+    "bytes": 44558,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/app/build/outputs/mapping/uiQa/configuration.txt",
+    "sha256": "1c2edaea96d4926b5a6498a50702a646ebb9cce43aa4f45a085efd467d54285a"
+  },
+  "configuration_gzip": {
+    "bytes": 8581,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/qa-build-hidden-controller-20261125/packet/configuration.txt.gz",
+    "sha256": "0807df8c0767d708c468124bb71a50410186255385a785e8b84f43ba54894d29"
+  },
+  "device_actions": false,
+  "full_tree": "641d7ac36787d4004b6f6a90dcd820a26a8c3e95",
+  "jvm_summary": {
+    "bytes": 3029,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/qa-build-hidden-controller-20261125/jvm-summary.json",
+    "sha256": "e0d555f7467b8146a0d18ca731def45992d5a8c847c493cbf68de96eac8b15d1"
+  },
+  "library_androidtest": {
+    "actual_fixture_source_commit": "01be3f8e1f87b9a7668b64a2ab84df34ff406583",
+    "android_execution": false,
+    "apk": {
+      "bytes": 16076509,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/library-androidtest-segmented-spacing-20261125/artifacts/control-nativeui-tests.apk",
+      "sha256": "95724a2dab228af444f08f47d24592dd14f8b4a8eab25a212abe5ca09c38409a"
+    },
+    "audit_reconciliation": {
+      "bytes": 1179,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/library-androidtest-segmented-spacing-20261125/audit-reconciled-terminal.json",
+      "sha256": "7515df6f468ebe87173d954196d939a1375424a22d6c8fee3fea944957ebc415"
+    },
+    "first_reconciliation_failure": {
+      "bytes": 188,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/library-androidtest-segmented-spacing-20261125/audit-reconcile-01-outcome.json",
+      "sha256": "ed4ce2b30bf08b23a6de18a733e5f0421b41b2d7dbd3852f4e286b8d70693197"
+    },
+    "original_wrapper_failure": {
+      "bytes": 577,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/library-androidtest-segmented-spacing-20261125/terminal.json",
+      "sha256": "c942162da1db6ef814c5d50d3f1f2e515ce62cef03d5e8c629cc22cb3fe20bd4"
+    },
+    "receipt": {
+      "bytes": 5692,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/segmented-spacing-qa-rd/.tmp/library-androidtest-segmented-spacing-20261125/library-test-apk-receipt.json",
+      "sha256": "291dadf502428fb462eed5cc92e5536e0ae21f89f9b16be6ec009d4b67870ac1"
+    },
+    "reused_without_rebuild": true
+  },
+  "library_commit": "d3aced695a49d193f32edfb9abb21236c5147bfc",
+  "library_files": 926,
+  "mapping": {
+    "bytes": 18428690,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/app/build/outputs/mapping/uiQa/mapping.txt",
+    "sha256": "9b78dfa61b927678bff8fc71c3814e6814960dd58f1faf2b6ab552c1ded1c45a"
+  },
+  "mapping_gzip": {
+    "bytes": 1498914,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/qa-build-hidden-controller-20261125/packet/mapping.txt.gz",
+    "sha256": "7b6b4d68b7c070a6186b4f5c1805cb5a5693a574319e4b653d5ec8a14568a3a0"
+  },
+  "model_directory": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/app/build/intermediates/lint_report_lint_model/uiQa/generateUiQaLintReportModel",
+  "native_ui_changed_classes": [],
+  "native_ui_compiled_delta": {
+    "bytes": 2346,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/qa-build-hidden-controller-20261125/packet/native-ui-compiled-delta.json",
+    "sha256": "aacc0df940a06c8726b9399c0f938deb198d6ba737b430d3e7ae19d1fb6ce3e3"
+  },
+  "native_ui_jar": {
+    "bytes": 10648167,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/qa-build-hidden-controller-20261125/runtime-jars/native-ui-release-runtime.jar",
+    "sha256": "fbe6d63c503aed144a19e52f2e3b70c10fb9912e7d8661dffee3e9ba1f7251e4"
+  },
+  "observed_jar_proof": {
+    "bytes": 123059,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/qa-build-hidden-controller-20261125/packet/resolved-model/final-shared-jar-proof.json",
+    "sha256": "7e4598b505d66dae0a5dc7daae4b0fb4871080fda3342e90be1388ce710d713f"
+  },
+  "parent_3c16_and_old_canonical_inputs_preserved": true,
+  "parent_commit": "01be3f8e1f87b9a7668b64a2ab84df34ff406583",
+  "production_acceptance": false,
+  "qa_build_result": {
+    "bytes": 1163,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/qa-build-hidden-controller-20261125/qa-result.json",
+    "sha256": "02f2b1c4d0555ce7c57f7b506cc4ec1b77f3091452139b139cb15965c1636a35"
+  },
+  "qa_lint": {
+    "bytes": 923,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/qa-build-hidden-controller-20261125/lint-baseline-comparison.json",
+    "sha256": "518bb90f363d0ac105488e17ff1cda4e80d3387cc108c98a9679b06288c4ec93"
+  },
+  "raw_apk": {
+    "bytes": 34534326,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/qa-build-hidden-controller-20261125/artifacts/control-uiqa-unsigned.apk",
+    "sha256": "3726a9b842347a07ed026714c157b3dc938c187a490c7a87b3faa5bbe6704739"
+  },
+  "release": {
+    "E": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/release-build-hidden-controller-20261125",
+    "lint": {
+      "bytes": 932,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/release-build-hidden-controller-20261125/lint-baseline-comparison.json",
+      "sha256": "842784556e8f81de3114fd039e65334e260deeef16d140e8576a37a287dc5d33"
+    },
+    "manifest": {
+      "bytes": 3115,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/release-build-hidden-controller-20261125/release-capture-manifest.json",
+      "sha256": "9e9562c2d7aaffc8e7329a567a72fb7e0d3a52812508ca941b64b6bb5d473317"
+    },
+    "signed_apk": {
+      "bytes": 34478251,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/release-build-hidden-controller-20261125/artifacts/control-arm64-v8a.apk",
+      "sha256": "688ddcedce27399bf46c9cc9909d1160778c7f7d392be0e54e5c14efc8bb1daf"
+    },
+    "source_receipt": {
+      "bytes": 3832,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/release-build-hidden-controller-20261125/signed-release-source-receipt.json",
+      "sha256": "93003c1afd7041c9da3a1deaffa441a9f8ba66413537e81c28fff3efcaec84f7"
+    }
+  },
+  "runtime_acceptance": false,
+  "schema": 1,
+  "signed_apk": {
+    "bytes": 34552153,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/qa-build-hidden-controller-20261125/artifacts/control-uiqa-signed.apk",
+    "sha256": "1037856f948024f5040f8ac4d6b29741d91a9a0f9b23a49bfbf747bd7a55d2c8"
+  },
+  "signing": {
+    "app-audit.json": {
+      "bytes": 11730,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/qa-build-hidden-controller-20261125/signing/app-audit.json",
+      "sha256": "1f44433206fc5aba0fd525aba3899f4b07f1dffca28d5746b3afa099b33e2ca9"
+    },
+    "manifest.txt": {
+      "bytes": 24079,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/qa-build-hidden-controller-20261125/signing/manifest.txt",
+      "sha256": "97f1fcfb8479926470de47b675921f5dc16f4a763479b09cd8124a1ea0a28080"
+    },
+    "payload-pairing.json": {
+      "bytes": 20409,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/qa-build-hidden-controller-20261125/signing/payload-pairing.json",
+      "sha256": "6a5b0f511823d5a015d53f85a9e6fd5744ad8f0b21eb3b6a96e54e732e37964b"
+    },
+    "signed-r8-pairing.json": {
+      "bytes": 646,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/qa-build-hidden-controller-20261125/signing/signed-r8-pairing.json",
+      "sha256": "d0d8cbbc02a4a9f34d05d3ac23b7893176ce1908cada764aebcfbc0986b76f1e"
+    },
+    "signer-verification.txt": {
+      "bytes": 1156,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/qa-build-hidden-controller-20261125/signing/signer-verification.txt",
+      "sha256": "989fb65097a688a33e4d559dc1fb6671cbbd87ab6f53cdfe70d4172f09078cf4"
+    },
+    "signing-receipt.json": {
+      "bytes": 737,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/qa-build-hidden-controller-20261125/signing/signing-receipt.json",
+      "sha256": "cac71cb720c117582a24c41f1ad2d38c019afefb08d296c91db86ee84870612f"
+    }
+  },
+  "source_after": {
+    "bytes": 239842,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/qa-build-hidden-controller-20261125/source-hashes-end.json",
+    "sha256": "816af4e2c85571cbb6b4a92636949d4bafa197c2f1fd1863aea860599fb3a0a5"
+  },
+  "source_before": {
+    "bytes": 239842,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/qa-build-hidden-controller-20261125/source-hashes.json",
+    "sha256": "816af4e2c85571cbb6b4a92636949d4bafa197c2f1fd1863aea860599fb3a0a5"
+  },
+  "source_commit": "b4d1fae436b01b18ee74a29929b34837977dbbaa",
+  "source_files": 1691,
+  "source_freeze": {
+    "bytes": 1611,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/qa-build-hidden-controller-20261125/source-freeze.json",
+    "sha256": "abd00e7e861b6e402c908e65522153f477bfdb0e3440fda6eb85068714add4e9"
+  },
+  "source_pin": {
+    "bytes": 127588,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/third_party/native-ui/source.json",
+    "sha256": "16011e05fec174469226d2955b65cdc1e0af19dcd5ab641d385ca47a110ed7fc"
+  },
+  "source_unchanged": true
+}

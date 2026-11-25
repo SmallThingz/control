@@ -1,0 +1,23 @@
+{
+  "argv": [
+    "./gradlew",
+    "--offline",
+    "--no-daemon",
+    "-Dandroid.builder.sdkDownload=false",
+    "-Pkotlin.compiler.execution.strategy=in-process",
+    "-PrcUiQaInstrumentation=true",
+    "-PrcUiQaRunner=physical",
+    "-PrcOpenAiRuntimeBundle=/mnt/downloads/dev/ai/control/.tmp/control-rd-834ad/build.XBw2BS/openai",
+    "-PrcCloudflareRuntimeBundle=/mnt/downloads/dev/ai/control/.tmp/control-rd-834ad/build.XBw2BS/cloudflare",
+    ":app:lintUiQa",
+    ":app:generateUiQaLintReportModel",
+    ":app:generateUiQaAndroidTestLintModel",
+    ":app:compileUiQaAndroidTestJavaWithJavac",
+    ":app:assembleUiQa"
+  ],
+  "cwd": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd",
+  "library_commit": "d3aced695a49d193f32edfb9abb21236c5147bfc",
+  "log": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/qa-build-hidden-controller-20261125/logs/qa.log",
+  "source_commit": "b4d1fae436b01b18ee74a29929b34837977dbbaa",
+  "started": "2026-11-25T03:39:44.414586+00:00"
+}

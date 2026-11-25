@@ -1,0 +1,195 @@
+{
+  "original_driver_session": 281474976710663,
+  "original_driver_exit": 1,
+  "qa_gradle_exit": 0,
+  "reason": "Capture missing dispatch.json, FileNotFoundError; release not started",
+  "log": {
+    "path": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/qa-build-hidden-controller-20261125/capture-build.py.log",
+    "bytes": 1031,
+    "sha256": "05e5692a22cc0eb49a7cd267930d530c7ebddcb286623aeac9f9920319720aed"
+  },
+  "partial_packet": {
+    "capture-start.json": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/qa-build-hidden-controller-20261125/packet/capture-start.json",
+      "bytes": 253,
+      "sha256": "c462caa18568fe4ef7e7bb5ede562cd8620d38d5c219cfaf0760ee67a20ae6cd"
+    },
+    "source-hashes.json": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/qa-build-hidden-controller-20261125/packet/source-hashes.json",
+      "bytes": 239842,
+      "sha256": "816af4e2c85571cbb6b4a92636949d4bafa197c2f1fd1863aea860599fb3a0a5"
+    },
+    "source-hashes-end.json": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/qa-build-hidden-controller-20261125/packet/source-hashes-end.json",
+      "bytes": 239842,
+      "sha256": "816af4e2c85571cbb6b4a92636949d4bafa197c2f1fd1863aea860599fb3a0a5"
+    },
+    "library-source-hashes.json": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/qa-build-hidden-controller-20261125/packet/library-source-hashes.json",
+      "bytes": 125579,
+      "sha256": "150b7cdf2cecb0adc7834a77ac016dfc8ab502c10ea508837f800975f781e8c2"
+    },
+    "provenance.json": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/qa-build-hidden-controller-20261125/packet/provenance.json",
+      "bytes": 6951,
+      "sha256": "98528aa3a2f70e74e66c3be1ce39f70ee0b4151eb75a2281a28caa79723beebb"
+    },
+    "provenance-start.json": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/qa-build-hidden-controller-20261125/packet/provenance-start.json",
+      "bytes": 3422,
+      "sha256": "6b55614c943bfb23eb224be1c375635746dd31e3b161912743554f5577fce60a"
+    },
+    "toolchains.json": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/qa-build-hidden-controller-20261125/packet/toolchains.json",
+      "bytes": 3431,
+      "sha256": "77c7cda7fcc2639d1388fb591af7afb5aeaf39b733bfbb22d51aa717e6a8b82c"
+    },
+    "terminal.json": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/qa-build-hidden-controller-20261125/packet/terminal.json",
+      "bytes": 5095,
+      "sha256": "4c2e043d0a179f74b2b57d50531d2bc627f36dc001b826e1831e79e25e80a425"
+    },
+    "run-build.py": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/qa-build-hidden-controller-20261125/packet/run-build.py",
+      "bytes": 12239,
+      "sha256": "020aa5dbc020f779e8ecdbce23e970a77110042f3a6d3b9cbb9ea0a5ca305879"
+    },
+    "pin-preparer-verification.json": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/qa-build-hidden-controller-20261125/packet/pin-preparer-verification.json",
+      "bytes": 276,
+      "sha256": "1bff60d5966f698b60d1f92df03cfbb4f44275bac3f1edb6907a969a59d082b9"
+    },
+    "setup-receipt.json": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/qa-build-hidden-controller-20261125/packet/setup-receipt.json",
+      "bytes": 1649,
+      "sha256": "5461893700c2b061da90ad2211b36e2fd26aa33829353005909a1d8b34b67053"
+    },
+    "source-import-receipt.json": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/qa-build-hidden-controller-20261125/packet/source-import-receipt.json",
+      "bytes": 512,
+      "sha256": "8eb5f9380dcd807df7b13b9905d5f354b8899b21fe5d83ade550c06e2ba24fda"
+    },
+    "source-freeze.json": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/qa-build-hidden-controller-20261125/packet/source-freeze.json",
+      "bytes": 1611,
+      "sha256": "abd00e7e861b6e402c908e65522153f477bfdb0e3440fda6eb85068714add4e9"
+    },
+    "source-delta.json": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/qa-build-hidden-controller-20261125/packet/source-delta.json",
+      "bytes": 766,
+      "sha256": "dccf1953823c580f6f8cb9d1863b27fa55650505b72bb23b9c9a72f9bc54df79"
+    },
+    "retained-library-focused-compile.json": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/qa-build-hidden-controller-20261125/packet/retained-library-focused-compile.json",
+      "bytes": 29917,
+      "sha256": "dfdb6071b5ac7a088510d3bc66a65e37f9ca7179d190d5cd3f84ef9de323c853"
+    },
+    "historical-jvm-reference.json": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/qa-build-hidden-controller-20261125/packet/historical-jvm-reference.json",
+      "bytes": 603,
+      "sha256": "9b7d57cda2b9363d79547d7ded2e24f04677e4909a16c6a66249cf1ca957a807"
+    },
+    "retained-source-host-controls.json": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/qa-build-hidden-controller-20261125/packet/retained-source-host-controls.json",
+      "bytes": 12831,
+      "sha256": "a2a3a2592882682a5325646d68dd02141c0bf063f91a262059504c32f4238ca5"
+    },
+    "jvm-summary.json": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/qa-build-hidden-controller-20261125/packet/jvm-summary.json",
+      "bytes": 3029,
+      "sha256": "e0d555f7467b8146a0d18ca731def45992d5a8c847c493cbf68de96eac8b15d1"
+    },
+    "jvm-command.json": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/qa-build-hidden-controller-20261125/packet/jvm-command.json",
+      "bytes": 1060,
+      "sha256": "df68dee12411793ddbaeb66f5c09d807205e5436d34a60d2a3e18f41628424e7"
+    },
+    "qa-command.json": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/qa-build-hidden-controller-20261125/packet/qa-command.json",
+      "bytes": 1011,
+      "sha256": "dc04209729785c1a78e02bd87293709932c72b292f1f3496ae6e857ed686e228"
+    },
+    "seed-output-inventory.json": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/qa-build-hidden-controller-20261125/packet/seed-output-inventory.json",
+      "bytes": 5094,
+      "sha256": "bfa59aa536a91ec28b157c9b1bf7f70e99d54ca5cde80542dadcd886c04b1253"
+    },
+    "library-import-receipt.json": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/qa-build-hidden-controller-20261125/packet/library-import-receipt.json",
+      "bytes": 527,
+      "sha256": "1c489088cdc92587e7f434cd58bd4aa120d1570c34c3f9dc97436fae6f1609ff"
+    },
+    "cache-copy-receipt.json": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/qa-build-hidden-controller-20261125/packet/cache-copy-receipt.json",
+      "bytes": 296,
+      "sha256": "2b136c238762f62b9227309dc635e92edc1d6d1587e77e3606465a2d3ef7b8c0"
+    },
+    "preservation-check.json": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/qa-build-hidden-controller-20261125/packet/preservation-check.json",
+      "bytes": 141,
+      "sha256": "d9bd1fdbaf7b09ac17ebe7afea49fc771c004ab759973247612457ba0054344e"
+    },
+    "capture-build.py": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/qa-build-hidden-controller-20261125/packet/capture-build.py",
+      "bytes": 19354,
+      "sha256": "62aabd3c11c3ef7d6286486d31dcc81d6e727815e1daebfcc5039ca0b84d9419"
+    },
+    "retained-final-shared-jar-request.json": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/qa-build-hidden-controller-20261125/packet/retained-final-shared-jar-request.json",
+      "bytes": 6977,
+      "sha256": "1224f3060fcf0f3948b1c9e14eb25d44f52b47f459bb9efec0c091672a6e36bf"
+    },
+    "jvm-result.json": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/qa-build-hidden-controller-20261125/packet/jvm-result.json",
+      "bytes": 1212,
+      "sha256": "84f64ba5d1382147685bed2df52a330fe062eb26a1a628a42a8fe1e8a30c900e"
+    },
+    "qa-result.json": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/qa-build-hidden-controller-20261125/packet/qa-result.json",
+      "bytes": 1163,
+      "sha256": "02f2b1c4d0555ce7c57f7b506cc4ec1b77f3091452139b139cb15965c1636a35"
+    },
+    "focused-jvm-results.tar.gz": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/qa-build-hidden-controller-20261125/packet/focused-jvm-results.tar.gz",
+      "bytes": 2563,
+      "sha256": "87980a48d768519761b17d2f5cd7e3c33d1b0a12e14ab640a7bce847087af2e9"
+    },
+    "focused-jvm-results.tar.gz.members.json": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/qa-build-hidden-controller-20261125/packet/focused-jvm-results.tar.gz.members.json",
+      "bytes": 3225,
+      "sha256": "f16eda14eb375d10048edb9eec602decce51e33d8e0372674bf0ecbf7328b6ea"
+    },
+    "qa-app-proguard-rules.pro": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/qa-build-hidden-controller-20261125/packet/qa-app-proguard-rules.pro",
+      "bytes": 10103,
+      "sha256": "10e2abe6308fb4dc2cf7c2e9420e8cf44a06c779ed31620517313a68ea7515ee"
+    },
+    "native-ui-source.json": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/qa-build-hidden-controller-20261125/packet/native-ui-source.json",
+      "bytes": 127588,
+      "sha256": "16011e05fec174469226d2955b65cdc1e0af19dcd5ab641d385ca47a110ed7fc"
+    },
+    "mapping.txt.gz": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/qa-build-hidden-controller-20261125/packet/mapping.txt.gz",
+      "bytes": 1498914,
+      "sha256": "7b6b4d68b7c070a6186b4f5c1805cb5a5693a574319e4b653d5ec8a14568a3a0"
+    },
+    "configuration.txt.gz": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/qa-build-hidden-controller-20261125/packet/configuration.txt.gz",
+      "bytes": 8581,
+      "sha256": "0807df8c0767d708c468124bb71a50410186255385a785e8b84f43ba54894d29"
+    },
+    "logs/jvm.log.gz": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/qa-build-hidden-controller-20261125/packet/logs/jvm.log.gz",
+      "bytes": 2107,
+      "sha256": "d81355ea9c646633d585a296981981b8ca779e0276b691914dd0e9698e86cec5"
+    },
+    "logs/qa.log.gz": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/qa-build-hidden-controller-20261125/packet/logs/qa.log.gz",
+      "bytes": 2173,
+      "sha256": "6f2e28e968aa0ede5cf7368f7560348f683e8e9c00fcf691b8cfe73e596adaa2"
+    }
+  },
+  "no_build_or_test_rerun": true,
+  "recorded": "2026-11-25T03:44:50.563752+00:00"
+}

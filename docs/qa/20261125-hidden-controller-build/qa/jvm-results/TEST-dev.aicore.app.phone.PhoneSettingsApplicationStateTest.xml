@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.aicore.app.phone.PhoneSettingsApplicationStateTest" tests="10" skipped="0" failures="0" errors="0" timestamp="2026-11-25T03:39:42.796Z" hostname="dc-box" time="0.011">
+  <properties/>
+  <testcase name="hiddenChatGptFailureMarksItsPairWithoutMarkingCloudflareOrClientToken" classname="dev.aicore.app.phone.PhoneSettingsApplicationStateTest" time="0.002"/>
+  <testcase name="discardWarningCanBeHeardBeforeConfirmationAndEditsOrPauseDisarmIt" classname="dev.aicore.app.phone.PhoneSettingsApplicationStateTest" time="0.001"/>
+  <testcase name="hiddenCloudflareFailureNeverMarksTheIndependentClientToken" classname="dev.aicore.app.phone.PhoneSettingsApplicationStateTest" time="0.0"/>
+  <testcase name="validationUsesTheExistingCredentialLimitsIncludingOverflowAndControlCharacters" classname="dev.aicore.app.phone.PhoneSettingsApplicationStateTest" time="0.003"/>
+  <testcase name="providerOnlyDraftIsDirtyWhileRestoredNonCredentialSettingsStillAwaitStorage" classname="dev.aicore.app.phone.PhoneSettingsApplicationStateTest" time="0.001"/>
+  <testcase name="overlappingReadsCannotConsumeTheNewOwnersPendingDraft" classname="dev.aicore.app.phone.PhoneSettingsApplicationStateTest" time="0.0"/>
+  <testcase name="undoRejectsLateSuccessAndRetryCannotResurrectDiscardedCredentials" classname="dev.aicore.app.phone.PhoneSettingsApplicationStateTest" time="0.001"/>
+  <testcase name="failureAndAnotherRecreationKeepTheDraftBlockedUntilSuccessfulRead" classname="dev.aicore.app.phone.PhoneSettingsApplicationStateTest" time="0.0"/>
+  <testcase name="delayedReadKeepsBothProvidersPendingAndReconcilesLosslessly" classname="dev.aicore.app.phone.PhoneSettingsApplicationStateTest" time="0.001"/>
+  <testcase name="validationRequiresEveryEditedProviderToBeCorrectBeforeReturningSuccess" classname="dev.aicore.app.phone.PhoneSettingsApplicationStateTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -1,0 +1,45 @@
+{
+  "source_commit": "b4d1fae436b01b18ee74a29929b34837977dbbaa",
+  "library_commit": "d3aced695a49d193f32edfb9abb21236c5147bfc",
+  "source_files": 1691,
+  "library_files": 926,
+  "source_unchanged": true,
+  "original_source_host_controls_not_rerun": 341,
+  "jvm": {
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0,
+    "tests": 57
+  },
+  "qa_signed": {
+    "bytes": 34552153,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/qa-build-hidden-controller-20261125/artifacts/control-uiqa-signed.apk",
+    "sha256": "1037856f948024f5040f8ac4d6b29741d91a9a0f9b23a49bfbf747bd7a55d2c8"
+  },
+  "release_signed": {
+    "bytes": 34478251,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/release-build-hidden-controller-20261125/artifacts/control-arm64-v8a.apk",
+    "sha256": "688ddcedce27399bf46c9cc9909d1160778c7f7d392be0e54e5c14efc8bb1daf"
+  },
+  "handoff": {
+    "path": "/workspace/control/.worktree/usb-v4-analyzer-profile/docs/qa/20261125-hidden-controller-build/qa/completed-handoff.json",
+    "sha256": "444fa7017d5d465b47cf098dc3498bd309cb911e3ddda6fe5192d157dd373f49"
+  },
+  "archive": {
+    "path": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/qa-build-hidden-controller-20261125/public-build-archive.tar.gz",
+    "bytes": 86067,
+    "sha256": "51fc6db4abc28bb3d588b513274c87694196c519f63fafed238c9faccc49d03b",
+    "members": 77
+  },
+  "executed_archive_collector_sha256": "b8cad27aec83408437d76831b5c6dcc37c4070f7dbffff2104660f4cb6949101",
+  "bridge_compiled_by_standard_qa_dependency": true,
+  "native_payload_identical": true,
+  "native_ui_classes_identical": 2004,
+  "library_fixture_rebuilt": false,
+  "resource_released": true,
+  "all_build_sessions_terminal": true,
+  "device_actions": false,
+  "runtime_acceptance": false,
+  "performance_claim": false,
+  "created_utc": "2026-11-25T03:54:05.023421+00:00"
+}

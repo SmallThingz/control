@@ -1,0 +1,21 @@
+{
+  "authority": "Root user explicitly authorized required production release after completed QA, current thread 2026-11-25",
+  "build_only": true,
+  "deployed": false,
+  "device_or_runtime_acceptance": false,
+  "jvm_summary": {
+    "bytes": 3029,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/qa-build-hidden-controller-20261125/jvm-summary.json",
+    "sha256": "e0d555f7467b8146a0d18ca731def45992d5a8c847c493cbf68de96eac8b15d1",
+    "stable": true
+  },
+  "library_commit": "d3aced695a49d193f32edfb9abb21236c5147bfc",
+  "production_acceptance": false,
+  "qa_result": {
+    "bytes": 1163,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/qa-build-hidden-controller-20261125/qa-result.json",
+    "sha256": "02f2b1c4d0555ce7c57f7b506cc4ec1b77f3091452139b139cb15965c1636a35",
+    "stable": true
+  },
+  "source_commit": "b4d1fae436b01b18ee74a29929b34837977dbbaa"
+}

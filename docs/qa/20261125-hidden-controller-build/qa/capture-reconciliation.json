@@ -1,0 +1,12 @@
+{
+  "original_failure_sha256": "b89b2d298e4e074277a0e86efc6933e629f96473c32bf918c7a96542b6e06829",
+  "exit_code": 0,
+  "partial_packet_all_bytes_unchanged": true,
+  "partial_members": 36,
+  "dispatch": {
+    "path": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/qa-build-hidden-controller-20261125/dispatch.json",
+    "bytes": 758,
+    "sha256": "316e5f187075155a999a58bdc770534c146fab5798a1772310be407704819d97"
+  },
+  "no_build_rerun": true
+}

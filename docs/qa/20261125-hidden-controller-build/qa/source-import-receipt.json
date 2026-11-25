@@ -1,0 +1,11 @@
+{
+  "bundle_sha256": "cca015da12375a3e0f91252ca85c240f9620a9934698c456fa32ecd29302cc63",
+  "changed_path_hashes": {
+    "app/src/main/java/dev/aicore/app/phone/PhoneActivity.kt": "9fc86e3d80e7058bc91eac15271b8576549f8459754ea7d94d928676fdd01f35"
+  },
+  "clean": true,
+  "network_fetch": false,
+  "parent_commit": "01be3f8e1f87b9a7668b64a2ab84df34ff406583",
+  "source_commit": "b4d1fae436b01b18ee74a29929b34837977dbbaa",
+  "source_pin_sha256": "16011e05fec174469226d2955b65cdc1e0af19dcd5ab641d385ca47a110ed7fc"
+}

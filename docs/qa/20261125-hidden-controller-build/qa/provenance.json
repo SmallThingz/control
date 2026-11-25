@@ -1,0 +1,143 @@
+{
+  "E": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/qa-build-hidden-controller-20261125",
+  "R": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd",
+  "argv": [
+    "./gradlew",
+    "--offline",
+    "--no-daemon",
+    "-Dandroid.builder.sdkDownload=false",
+    "-Pkotlin.compiler.execution.strategy=in-process",
+    "-PrcUiQaInstrumentation=true",
+    "-PrcUiQaRunner=physical",
+    "-PrcOpenAiRuntimeBundle=/mnt/downloads/dev/ai/control/.tmp/control-rd-834ad/build.XBw2BS/openai",
+    "-PrcCloudflareRuntimeBundle=/mnt/downloads/dev/ai/control/.tmp/control-rd-834ad/build.XBw2BS/cloudflare",
+    ":app:lintUiQa",
+    ":app:generateUiQaLintReportModel",
+    ":app:generateUiQaAndroidTestLintModel",
+    ":app:compileUiQaAndroidTestJavaWithJavac",
+    ":app:assembleUiQa"
+  ],
+  "candidate_test_classes_are_selected_observer": false,
+  "device_actions": false,
+  "effective_cargo_target": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/app/build/native/phone-bridge",
+  "environment": {
+    "ANDROID_HOME": "/home/a/.android/sdk",
+    "ANDROID_NDK_HOME": "/home/a/.android/sdk/ndk/29.0.14206865",
+    "CARGO_NET_OFFLINE": "true",
+    "CARGO_TARGET_DIR": null,
+    "GRADLE_USER_HOME": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/gradle-home",
+    "JAVA_HOME": "/home/a/.gradle/jdks/jetbrains_s_r_o_-21-amd64-linux.2",
+    "JAVA_TOOL_OPTIONS": "-Djava.io.tmpdir=/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/qa-build-hidden-controller-20261125/scratch",
+    "TMPDIR": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/qa-build-hidden-controller-20261125/scratch"
+  },
+  "finished": "2026-11-25T03:43:07.660762+00:00",
+  "focused_combined_jvm_requested": true,
+  "jvm_result": {
+    "argv": [
+      "./gradlew",
+      "--offline",
+      "--no-daemon",
+      "-Dandroid.builder.sdkDownload=false",
+      "-Pkotlin.compiler.execution.strategy=in-process",
+      "-PrcUiQaInstrumentation=true",
+      "-PrcUiQaRunner=physical",
+      "-PrcOpenAiRuntimeBundle=/mnt/downloads/dev/ai/control/.tmp/control-rd-834ad/build.XBw2BS/openai",
+      "-PrcCloudflareRuntimeBundle=/mnt/downloads/dev/ai/control/.tmp/control-rd-834ad/build.XBw2BS/cloudflare",
+      ":app:testUiQaUnitTest",
+      "--tests",
+      "dev.aicore.app.phone.PhoneSettings*",
+      "--tests",
+      "dev.aicore.app.phone.AppControlSettingsVisitTest",
+      "--tests",
+      "dev.aicore.app.phone.ControlSettingsImportTest"
+    ],
+    "cwd": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd",
+    "exit_code": 0,
+    "finished": "2026-11-25T03:39:43.948695+00:00",
+    "library_commit": "d3aced695a49d193f32edfb9abb21236c5147bfc",
+    "log": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/qa-build-hidden-controller-20261125/logs/jvm.log",
+    "log_sha256": "ba09a00aaf992611b28ef3b18d7353da12a3755d672ecb081ae61e712f33af88",
+    "source_commit": "b4d1fae436b01b18ee74a29929b34837977dbbaa",
+    "started": "2026-11-25T03:38:14.966471+00:00"
+  },
+  "jvm_summary": {
+    "bytes": 3029,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/qa-build-hidden-controller-20261125/jvm-summary.json",
+    "sha256": "e0d555f7467b8146a0d18ca731def45992d5a8c847c493cbf68de96eac8b15d1",
+    "stable_during_hash": true
+  },
+  "library_commit": "d3aced695a49d193f32edfb9abb21236c5147bfc",
+  "library_directory": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/gradle-home/caches/rc-kotlin-ui/d3aced695a49d193f32edfb9abb21236c5147bfc",
+  "library_files": 926,
+  "lint_uiqa_requested": true,
+  "new_observer_requested": false,
+  "old_inputs_unchanged": true,
+  "parent_commit": "01be3f8e1f87b9a7668b64a2ab84df34ff406583",
+  "qa_result": {
+    "argv": [
+      "./gradlew",
+      "--offline",
+      "--no-daemon",
+      "-Dandroid.builder.sdkDownload=false",
+      "-Pkotlin.compiler.execution.strategy=in-process",
+      "-PrcUiQaInstrumentation=true",
+      "-PrcUiQaRunner=physical",
+      "-PrcOpenAiRuntimeBundle=/mnt/downloads/dev/ai/control/.tmp/control-rd-834ad/build.XBw2BS/openai",
+      "-PrcCloudflareRuntimeBundle=/mnt/downloads/dev/ai/control/.tmp/control-rd-834ad/build.XBw2BS/cloudflare",
+      ":app:lintUiQa",
+      ":app:generateUiQaLintReportModel",
+      ":app:generateUiQaAndroidTestLintModel",
+      ":app:compileUiQaAndroidTestJavaWithJavac",
+      ":app:assembleUiQa"
+    ],
+    "cwd": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd",
+    "exit_code": 0,
+    "finished": "2026-11-25T03:43:00.082329+00:00",
+    "library_commit": "d3aced695a49d193f32edfb9abb21236c5147bfc",
+    "log": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/qa-build-hidden-controller-20261125/logs/qa.log",
+    "log_sha256": "eaeac71cc3992d8b6a921d7559ff3392bb4629f39bcc008a0ebf0cf1bd6efeee",
+    "source_commit": "b4d1fae436b01b18ee74a29929b34837977dbbaa",
+    "started": "2026-11-25T03:39:44.414586+00:00"
+  },
+  "raw_apk": {
+    "bytes": 34534326,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/qa-build-hidden-controller-20261125/artifacts/control-uiqa-unsigned.apk",
+    "sha256": "3726a9b842347a07ed026714c157b3dc938c187a490c7a87b3faa5bbe6704739",
+    "stable_during_hash": true
+  },
+  "release_requested": true,
+  "runtime_bundles": {
+    "cloudflare": {
+      "directory": "/mnt/downloads/dev/ai/control/.tmp/control-rd-834ad/build.XBw2BS/cloudflare",
+      "file": "cloudflared",
+      "sha256": "be226f356c308a3e66511650185cdc4008e92a81227d7c787a31cec062f29a02"
+    },
+    "openai": {
+      "directory": "/mnt/downloads/dev/ai/control/.tmp/control-rd-834ad/build.XBw2BS/openai",
+      "file": "tunnel-client-runtime",
+      "sha256": "5f1d01a0ee50afd17608bef2a844f4bd6ff3eecf727c38994523a7c21e1cc9d1"
+    }
+  },
+  "source_after": {
+    "bytes": 239842,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/qa-build-hidden-controller-20261125/source-hashes-end.json",
+    "sha256": "816af4e2c85571cbb6b4a92636949d4bafa197c2f1fd1863aea860599fb3a0a5",
+    "stable_during_hash": true
+  },
+  "source_before": {
+    "bytes": 239842,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/qa-build-hidden-controller-20261125/source-hashes.json",
+    "sha256": "816af4e2c85571cbb6b4a92636949d4bafa197c2f1fd1863aea860599fb3a0a5",
+    "stable_during_hash": true
+  },
+  "source_commit": "b4d1fae436b01b18ee74a29929b34837977dbbaa",
+  "source_files": 1691,
+  "source_pin_sha256": "16011e05fec174469226d2955b65cdc1e0af19dcd5ab641d385ca47a110ed7fc",
+  "source_unchanged": true,
+  "toolchains": {
+    "bytes": 3431,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.tmp/qa-build-hidden-controller-20261125/toolchains.json",
+    "sha256": "77c7cda7fcc2639d1388fb591af7afb5aeaf39b733bfbb22d51aa717e6a8b82c",
+    "stable_during_hash": true
+  }
+}
