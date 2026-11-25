@@ -1,0 +1,12 @@
+{
+  "diagnostic_only": true,
+  "errors": [],
+  "exit_code": 0,
+  "launch_consumed": true,
+  "outcome": "known_shell_exit",
+  "purpose": "candidate-usb-lifecycle-perf-active-diagnostic",
+  "retry_allowed": false,
+  "runtime_acceptance": "not_assessed_diagnostic_only",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdout_sha256": "81ab83ab2da73c4b4981abc25e456df60c30ddf5c0ce796347c2c7ac7d9b1dfe"
+}

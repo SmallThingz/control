@@ -1,0 +1,22 @@
+{
+  "argv": [
+    "/usr/bin/python3",
+    "-B",
+    "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/lifecycle-diagnostic-86fb2372-v1/analyzer/retrieve.py",
+    "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-lifecycle-diagnostic-01/instrument.stdout",
+    "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-lifecycle-diagnostic-01/export-inspection-01"
+  ],
+  "source_before": {
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-lifecycle-diagnostic-01/instrument.stdout",
+    "bytes": 4273470,
+    "sha256": "81ab83ab2da73c4b4981abc25e456df60c30ddf5c0ce796347c2c7ac7d9b1dfe"
+  },
+  "decoder": {
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/lifecycle-diagnostic-86fb2372-v1/analyzer/retrieve.py",
+    "bytes": 7201,
+    "sha256": "af2bfc3e045e2ac68c73017be064dfc40906234254a55840aa34345aa43738d0"
+  },
+  "expected_invocations": 1,
+  "device_actions": false,
+  "started_wall_ns": 1795568625976367450
+}

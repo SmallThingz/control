@@ -1,0 +1,21 @@
+{
+  "exit_code": 0,
+  "argv": [
+    "/usr/bin/python3",
+    "-B",
+    "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-lifecycle-diagnostic-01/strict-analysis-lifecycle-c790-01/run.py"
+  ],
+  "stdout": {
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-lifecycle-diagnostic-01/strict-analysis-lifecycle-c790-01/invocation.stdout",
+    "bytes": 5029,
+    "sha256": "c163af38ed4e4ac781f1cedbec70819fe4cd032ee27d6ed8b69effe8c455e0ac"
+  },
+  "stderr": {
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-lifecycle-diagnostic-01/strict-analysis-lifecycle-c790-01/invocation.stderr",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "finished_wall_ns": 1795568659137745517,
+  "device_actions": false,
+  "strict_process_invocations": 1
+}

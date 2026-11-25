@@ -1,0 +1,38 @@
+{
+  "attempt": {
+    "failures": [],
+    "id": "active-lifecycle-diagnostic-01",
+    "mode": "perf-active",
+    "retrieval": {
+      "path": "active-lifecycle-diagnostic-01/export-inspection-01/control-perf-export-ew8sjtnh/retrieval.json",
+      "sha256": "fbf654a72864754db90b1330588e16ca209d13b21c9aca35d68d5a39b89eee95"
+    },
+    "transcript": {
+      "path": "active-lifecycle-diagnostic-01/instrument.stdout",
+      "sha256": "81ab83ab2da73c4b4981abc25e456df60c30ddf5c0ce796347c2c7ac7d9b1dfe"
+    }
+  },
+  "campaign_fields_added": false,
+  "data_kind": "android_capture",
+  "device_actions": false,
+  "evidence_root": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124",
+  "expected_invocation_count": 1,
+  "expected_target_build": {
+    "controlqa_app_sha256": "903efdfcfa1a6ef4c01ab0a161da31dfe3c228f211e714021a72945a17bfe51f",
+    "controlqa_library_revision": "a0e6cc74e6a5b16e4a4717e614d08aadab02ba88",
+    "controlqa_source_revision": "bd555487b3c746c65006b606fe1dab2ac7197977",
+    "controlqa_test_sha256": "06fcdc3421bffbac24b8e434a33c5d3f2c23f0bec83feb21c8e4d9c8d869c03c"
+  },
+  "function": "analyze_recordings.inspect_attempt",
+  "intended_geometry": "1000x1600@0",
+  "observer_profile": {
+    "path": "lifecycle-diagnostic-86fb2372-v1/analyzer/usb-v4-lifecycle-observer-profile.json",
+    "sha256": "a4fdcda144d9fb2689fc374631ef62baa96829a1df9c200cfc3da6b080cb64a9"
+  },
+  "script": {
+    "bytes": 7479,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-lifecycle-diagnostic-01/strict-analysis-lifecycle-c790-01/run.py",
+    "sha256": "b8acb0bcd125b13ffffe5752ee0de4d57594e614fc5dc5ff624ec27978244975"
+  },
+  "started": "2026-11-25T01:04:18.842825+00:00"
+}

@@ -1,0 +1,26 @@
+{
+  "app_sha256": "903efdfcfa1a6ef4c01ab0a161da31dfe3c228f211e714021a72945a17bfe51f",
+  "dimensions": {
+    "content_height_px": 1600,
+    "content_width_px": 1000,
+    "density_dpi": 421,
+    "display_id": 0,
+    "rotation": 0
+  },
+  "helper_class": "ControlFloatingLaunch",
+  "helper_device_path": "/data/local/tmp/control-usb-physical-e4-20261124/control-floating-launch-usb.jar",
+  "helper_sha256": "8ad24562bf0d4c66a221744b9f6670f56003989783ff20ec0bc580cf32401284",
+  "launch_rect": [
+    40,
+    300,
+    1040,
+    1900
+  ],
+  "library_revision": "a0e6cc74e6a5b16e4a4717e614d08aadab02ba88",
+  "mode": "perf-active",
+  "observer_sha256": "06fcdc3421bffbac24b8e434a33c5d3f2c23f0bec83feb21c8e4d9c8d869c03c",
+  "purpose": "candidate-usb-lifecycle-perf-active-diagnostic",
+  "schema": "control-usb-physical-active-lifecycle-diagnostic-profile-v1",
+  "source_revision": "bd555487b3c746c65006b606fe1dab2ac7197977",
+  "window_contract": "external-floating-fresh-v4"
+}

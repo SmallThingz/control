@@ -1,0 +1,20 @@
+{
+  "argv": [
+    "/usr/bin/python3",
+    "-B",
+    "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-lifecycle-diagnostic-01/strict-analysis-lifecycle-c790-01/run.py"
+  ],
+  "script": {
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-lifecycle-diagnostic-01/strict-analysis-lifecycle-c790-01/run.py",
+    "bytes": 7479,
+    "sha256": "b8acb0bcd125b13ffffe5752ee0de4d57594e614fc5dc5ff624ec27978244975"
+  },
+  "root_postchecks": {
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/active-lifecycle-diagnostic-01/root-postchecks-01.json",
+    "bytes": 1236,
+    "sha256": "7825d3dbb82208360ddbc1fb43af0a2a5b11994e387f1e8a12d9a3e93914ee45"
+  },
+  "expected_inspect_attempt_invocations": 1,
+  "started_wall_ns": 1795568658796585929,
+  "device_actions": false
+}
