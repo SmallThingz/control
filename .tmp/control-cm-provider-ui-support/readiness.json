@@ -1,0 +1,48 @@
+{
+  "schema": "control-cm-provider-support-readiness-v1",
+  "status": "SOURCE_ONLY_ACTUAL_WINDOW_UNBOUND",
+  "owner_scope": ".tmp/control-cm-provider-ui-support/",
+  "operator": "Averroes exclusively after root handoff; root USB only",
+  "inputs": [
+    {
+      "path": "/workspace/control/scripts/qa/mcp-provider-fixture/feature_flow.py",
+      "bytes": 29787,
+      "sha256": "edd45d8106a3e886ae98d2eb4b0ce8c5ba0ec612f7b161d395bf7bc3b53cceef"
+    },
+    {
+      "path": "/workspace/control/scripts/qa_recovery.py",
+      "bytes": 13533,
+      "sha256": "8cd277547dbeb00ca0ee3eb7c9de4a3c44900c72b1736d2657b2c577819ba7e2"
+    },
+    {
+      "path": "/workspace/control/scripts/qa_recovery_mcp.py",
+      "bytes": 11025,
+      "sha256": "4563b022aca5530b4dd76eb19d1117af11a081215f23ac81ed3848173f8887b8"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-cm-provider-e4/launch_owned_cm.py",
+      "bytes": 23079,
+      "sha256": "391daf7b958db9395e1244c1dab8cd0b0de19207e70e3c63617280140ed4f7c2"
+    },
+    {
+      "path": "/workspace/control/.tmp/provision-control-qa-quick-tunnel.py",
+      "bytes": 12675,
+      "sha256": "72f4abcf2ec29553490e5e621daddd5225fa785be132a26bc1b688dde41954a8"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-cm-provider-e4/evidence/control-cm-provider-staging-result.json",
+      "bytes": 2123,
+      "sha256": "0a6cb765aadb53ee355baea92f0cdae70b465cae561ab87107a77e6ec11ccca8"
+    }
+  ],
+  "controls": {
+    "result": "controls-01.result.json",
+    "passed": 21,
+    "exit_code": 0,
+    "scope": "Synthetic offline semantics/argv controls, not Android capture/runtime evidence"
+  },
+  "device_actions": false,
+  "credential_issuance": false,
+  "app_edits": false,
+  "runtime_acceptance": false
+}

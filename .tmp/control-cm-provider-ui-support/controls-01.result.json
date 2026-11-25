@@ -1,0 +1,27 @@
+{
+  "exit_code": 0,
+  "elapsed_s": 0.09486734800157137,
+  "files": {
+    "semantic_guard.py": {
+      "sha256": "ef8c83fcdd952f1b539bf20e2d667a12c9961721e25b90251a7dba4566ada9ee",
+      "bytes": 8590
+    },
+    "phase_commands.py": {
+      "sha256": "91827d0f05601ab8d57763231abb4a935f77d2711a3cb8aef2986df0968839ef",
+      "bytes": 1570
+    },
+    "test_support.py": {
+      "sha256": "ed7178dfc03c0f2d1afc52e23df18119743c7c4b529c61fbb710bc8fb9c8e064",
+      "bytes": 6608
+    },
+    "controls-01.stdout": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "controls-01.stderr": {
+      "sha256": "05385506a31e24af735a7703ab21c0a9a0009a43e7e70ee3819231ec5a38345f",
+      "bytes": 1878
+    }
+  },
+  "scope": "Synthetic offline guard and argv controls only; no Android parser/runtime, device, issuance or backend execution."
+}
