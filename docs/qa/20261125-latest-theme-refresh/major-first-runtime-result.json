@@ -1,0 +1,50 @@
+{
+  "active_session_handoff_covered": false,
+  "dispatch_errors": [
+    "negative_or_unknown_status"
+  ],
+  "endpoint_preservation": {
+    "caller": true,
+    "device_identity_equal": true,
+    "external_activities": true,
+    "ime": true,
+    "observer": true,
+    "production_public_samples_equal": true,
+    "target": true
+  },
+  "error_type": "ValueError",
+  "instrument_dispatched": true,
+  "instrument_terminal": {
+    "dispatched": true,
+    "exit_code": 0,
+    "outcome": "known_terminal_eof",
+    "retry_allowed": false,
+    "side_effect_feed_held": false,
+    "signal": null,
+    "stderr_bytes": 0,
+    "stderr_closed": true,
+    "stderr_delivered_bytes": 0,
+    "stderr_delivered_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stderr_eof_observed": true,
+    "stderr_lost_bytes": 0,
+    "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stderr_storage_complete": true,
+    "stderr_storage_errors": [],
+    "stdout_bytes": 44102,
+    "stdout_closed": true,
+    "stdout_delivered_bytes": 44102,
+    "stdout_delivered_sha256": "926cebaaf95490e51c5964b193e5a2bfbd6b22a2b226ebb74fcbfe7c90f3653e",
+    "stdout_eof_observed": true,
+    "stdout_lost_bytes": 0,
+    "stdout_sha256": "926cebaaf95490e51c5964b193e5a2bfbd6b22a2b226ebb74fcbfe7c90f3653e",
+    "stdout_storage_complete": true,
+    "stdout_storage_errors": []
+  },
+  "launch_consumed": true,
+  "owned_task_id": 37506,
+  "reason": "dispatch_or_positive_owner_incomplete",
+  "retry_allowed": false,
+  "root_reconciliation_required": true,
+  "status": "held",
+  "theme_restoration": "UNVERIFIED"
+}

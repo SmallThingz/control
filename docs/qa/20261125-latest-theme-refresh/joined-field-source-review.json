@@ -1,0 +1,121 @@
+{
+  "schema": 1,
+  "reviewer": "Halley",
+  "created_utc": "2026-11-25T12:01:42.238213+00:00",
+  "verdict": "CLEAR_EXACT_FROZEN_SOURCE_DELTA_NO_CONCRETE_BLOCKER_FOUND",
+  "commit": "0ce5fe9788f903463519e1cee60250148282db12",
+  "tree": "60d74a41dab688e99b0117f024b261949e4457f8",
+  "parent": "6d1fc5bf7848e5390e8d3d2fd257f692e0e70d17",
+  "freeze": {
+    "path": "/dev/shm/control-permission-grain-newton-20261125/JOINED_FIELD_FREEZE.json",
+    "sha256": "32a93d96faeadb2ad2391ab4b5afefebd95a28299fa5d59302f9bad85e1916fa",
+    "bytes": 2074
+  },
+  "verified_descriptors": [
+    {
+      "path": "/dev/shm/control-permission-grain-newton-20261125/joined-field-library/src/main/kotlin/smallthingz/ui/components/NativeJoinedFieldRecipe.kt",
+      "sha256": "a883f5af89cf2d26459747c06e3e15e55fc06708bdb07e5cfcdc3d4a45b05eea",
+      "bytes": 3383
+    },
+    {
+      "path": "/dev/shm/control-permission-grain-newton-20261125/JOINED_FIELD.diff",
+      "sha256": "6a3f934be323b0229da02b90fa67f28628718ba8fe55eacbdf5280f1f611b987",
+      "bytes": 726
+    },
+    {
+      "path": "/dev/shm/control-permission-grain-newton-20261125/JOINED_FIELD_SOURCE_CHECKS.json",
+      "sha256": "920e51404e166055aabd2be023ea0060a9e8b23ed658543515192845ab2a296c",
+      "bytes": 1048
+    },
+    {
+      "path": "/dev/shm/control-permission-grain-newton-20261125/JOINED_FIELD_FINDING.md",
+      "sha256": "3d28ed353d30b5c4d463a6f7050bad9eb3a104485fd18ff22305f5d32cad2326",
+      "bytes": 2418
+    },
+    {
+      "path": "/dev/shm/control-foreground-paint-audit-20261125/APP_AUDIT.md",
+      "sha256": "7374e9fd3089062cd6a746c4caddebbd6d5022548ce4a770810b5d4ec60c0b7d",
+      "bytes": 8357
+    },
+    {
+      "path": "/dev/shm/control-foreground-paint-audit-20261125/SHARED_AUDIT.md",
+      "sha256": "aba5813d944c020ebed2f8f519218268c75ffa013ad937b62097a2720922db5f",
+      "bytes": 10132
+    }
+  ],
+  "unchanged_support_sources": [
+    {
+      "path": "/dev/shm/control-permission-grain-newton-20261125/joined-field-library/src/main/kotlin/smallthingz/ui/components/NativeGroupLayout.kt",
+      "sha256": "1e891bc5e0fe7a69d96b0121508c1404fbb6a21c9d0d15aadfe0f1f5416e1b40",
+      "bytes": 23896
+    },
+    {
+      "path": "/dev/shm/control-permission-grain-newton-20261125/joined-field-library/src/main/kotlin/smallthingz/ui/components/NativeGroupSurfaceRecipes.kt",
+      "sha256": "a307ed886dc8ae4fb9bbd8dea1a57bfafc85f2c9588a94bf5a6b1085980b1feb",
+      "bytes": 7714
+    },
+    {
+      "path": "/dev/shm/control-permission-grain-newton-20261125/joined-field-library/src/main/kotlin/smallthingz/ui/components/NativeLabeledTextField.kt",
+      "sha256": "ec25315037bbec5e131b890efd2237eb5e3cd0690f1f5fc14d1ef15f2ab4a2f7",
+      "bytes": 43995
+    },
+    {
+      "path": "/dev/shm/control-permission-grain-newton-20261125/joined-field-library/src/main/kotlin/smallthingz/ui/graphics/ViewGrain.kt",
+      "sha256": "ed05b2701dc9c25c6bd98f93d18e8f40560d2e5c471de7c5762bfc39ec98a818",
+      "bytes": 1471
+    },
+    {
+      "path": "/dev/shm/control-permission-grain-newton-20261125/joined-field-library/src/main/kotlin/smallthingz/ui/common/CredentialFieldGroup.kt",
+      "sha256": "8ee32e15319bdbf3720575ca8ab2e10d48732992e2ac8674f9dd2c7e33dc0543",
+      "bytes": 15799
+    }
+  ],
+  "findings": [],
+  "independent_checks": {
+    "commit_parent_tree": true,
+    "sole_changed_path": true,
+    "clean_worktree_observed": true,
+    "committed_source_equals_worktree": true,
+    "six_freeze_descriptors_verified": true,
+    "deleting_only_added_line_reproduces_entire_parent_file": true,
+    "preset_before_palette_before_child_bind": true,
+    "five_supporting_sources_equal_parent_and_candidate": true
+  },
+  "assessment": [
+    {
+      "area": "FG-01 confirmed",
+      "source": "NativeJoinedFieldRecipe.kt:38-60,80-84; CredentialFieldGroup.kt:147,237",
+      "detail": "The actual credential group is a legitimate opaque owner; its parent bind omitted grain installation while transparent children could not supply that group underlay. One added preset bind repairs this omission on initial creation and later palette rebinding without removing the group or altering its palette roles."
+    },
+    {
+      "area": "Established shared binding contract",
+      "source": "NativeGroupSurfaceRecipes.kt:61-63; NativeGroupLayout.kt:198-210",
+      "detail": "Preset-before-palette order matches the existing group recipe. Existing intensity equality avoids duplicate rebinds. Zero/null preset follows existing zero-intensity handling; no new grain policy, constant color or contrast algorithm is introduced."
+    },
+    {
+      "area": "Actual underlay and child ownership",
+      "source": "NativeJoinedFieldRecipe.kt:38-40,49-52,68-72; NativeLabeledTextField.kt:292-304,640-656",
+      "detail": "setSurfacePreset updates text-surface range then invokes the existing callback, which publishes only to fields still parented to pointerContent. Initial explicit publication remains for unchanged default black fill. Child applyPalette retains joinedUnderlay; bindJoinedUnderlay refreshes decoration ink. Palette transitions continue publishing actual intermediate paint. Resolved rendered ink is not claimed byte-identical because the underlay now includes the intended preset."
+    },
+    {
+      "area": "Lifecycle and retained behavior",
+      "source": "ViewGrain.kt:8-28; complete one-line reverse comparison",
+      "detail": "Grain remains owned by the existing view callback and introduces no scheduled runnable. Field/editor identities, membership, geometry, input, dividers, callbacks, public API and cleanup code are unchanged. No new lifecycle owner or disposal contract is added."
+    }
+  ],
+  "retained_source_checks": {
+    "exact_parent": true,
+    "only_one_source_file_changed": true,
+    "exact_one_line_addition_all_other_bytes_unchanged": true,
+    "preset_before_palette_then_child_bind": true,
+    "latest_observed_published_main_same_file_equals_parent": true,
+    "no_untracked_worktree_files": true,
+    "diff_check": true
+  },
+  "reviewer_process_note": "A preliminary verification assertion expected the earlier uncommitted HEAD and failed when the owner froze the commit concurrently. No review file or source was changed by that failed script. The final verification binds the explicit immutable child and parent above.",
+  "limits": [
+    "Source-only clearance. No tests, compiler, build, target-module imports, device, RD, network, screenshot, implementation or index mutation by this reviewer.",
+    "No actual visibility, noise amplitude, accessibility or input qualification; no attribution of the separate five-pixel screenshot hold.",
+    "Existing sealed artifacts and permission-notice review remain unchanged. No additional approval gate is introduced."
+  ]
+}

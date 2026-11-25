@@ -1,0 +1,573 @@
+INSTRUMENTATION_STATUS: admitted_existing_ime=org.futo.inputmethod.latin.playstore/org.futo.inputmethod.latin.LatinIME
+INSTRUMENTATION_STATUS: controlqa_geometry=1000x782@0
+INSTRUMENTATION_STATUS: operator_library_revision=db2892abaa0568ba314feaa36f6c2c869342e1c7
+INSTRUMENTATION_STATUS: operator_source_revision=cc1600006a63848e181d57f461f17a88a84996a8
+INSTRUMENTATION_STATUS: physical_display=0
+INSTRUMENTATION_STATUS: physical_floating_reference={"version":"external-floating-fresh-v3","nonce":"53f952a7df17f718c70fdecd15ca9a28","reference_sha256":"f3a177069b3bd35bf1cf84e39d6044642c3cf5d0979d56505f2cd9c9f161a013","content_width_px":1000,"content_height_px":782,"density_dpi":421,"rotation":0,"display_id":0}
+INSTRUMENTATION_STATUS: physical_launch_scope=external_new_task_fresh_instrumentation_process
+INSTRUMENTATION_STATUS: physical_recreation_actual_creations=0
+INSTRUMENTATION_STATUS: physical_recreation_actual_destructions=0
+INSTRUMENTATION_STATUS: physical_recreation_cleanup_started=false
+INSTRUMENTATION_STATUS: physical_recreation_close_dispatch_returned=false
+INSTRUMENTATION_STATUS: physical_recreation_close_requests=0
+INSTRUMENTATION_STATUS: physical_recreation_complete=false
+INSTRUMENTATION_STATUS: physical_recreation_consumed=0
+INSTRUMENTATION_STATUS: physical_recreation_owned_generations=0
+INSTRUMENTATION_STATUS: physical_recreation_pending=0
+INSTRUMENTATION_STATUS: physical_recreation_poisoned=false
+INSTRUMENTATION_STATUS: physical_recreation_rejected_creations=0
+INSTRUMENTATION_STATUS: physical_recreation_requested=0
+INSTRUMENTATION_STATUS: physical_recreation_same_task=true
+INSTRUMENTATION_STATUS: physical_recreation_task_id=-1
+INSTRUMENTATION_STATUS: physical_recreation_unowned=0
+INSTRUMENTATION_STATUS: physical_recreation_unowned_cleanup_debt=0
+INSTRUMENTATION_STATUS: physical_window_contract=external-floating-fresh-v3
+INSTRUMENTATION_STATUS: qa_artifact_verifier=control-normal-app-v1
+INSTRUMENTATION_STATUS: qa_contract=control-major-ui-regression-v1
+INSTRUMENTATION_STATUS: qa_elapsed_ms=966029035
+INSTRUMENTATION_STATUS: qa_mode=major-ui-regression
+INSTRUMENTATION_STATUS: qa_phase=physical_artifacts_verified
+INSTRUMENTATION_STATUS: qa_selection=dev.aicore.app.phone.qa.ControlMajorUiRegressionTest#launcherDockRoutesAndThemeApplyRestoreAcrossOwnedRecreation
+INSTRUMENTATION_STATUS: qa_sequence=1
+INSTRUMENTATION_STATUS: qa_target_package=app.smallthingz.control.uiqa.cloud
+INSTRUMENTATION_STATUS: qa_target_uid=11519
+INSTRUMENTATION_STATUS: qa_test_package=app.smallthingz.control.uiqa.cloud.test
+INSTRUMENTATION_STATUS: qa_uptime_ms=966029035
+INSTRUMENTATION_STATUS: qa_wall_ms=1795608326672
+INSTRUMENTATION_STATUS: verified_app_sha256=1bb625f3dd748a660c657056c81dbf50fbaa0fa3cccd21e95bebf52672f003ad
+INSTRUMENTATION_STATUS: verified_certificate_sha256=52e99e059ac6720c9e09ff33766dca5eb90d97cead0ffa3566c60f18c7d01654
+INSTRUMENTATION_STATUS: verified_test_sha256=8122fb5a6ea8b0b41df1953a27254feedf6af5f09ebde43a94093d45b259c459
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=dev.aicore.app.phone.qa.ControlMajorUiRegressionTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=1
+INSTRUMENTATION_STATUS: stream=
+dev.aicore.app.phone.qa.ControlMajorUiRegressionTest:
+INSTRUMENTATION_STATUS: test=launcherDockRoutesAndThemeApplyRestoreAcrossOwnedRecreation
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: admitted_existing_ime=org.futo.inputmethod.latin.playstore/org.futo.inputmethod.latin.LatinIME
+INSTRUMENTATION_STATUS: controlqa_geometry=1000x782@0
+INSTRUMENTATION_STATUS: operator_library_revision=db2892abaa0568ba314feaa36f6c2c869342e1c7
+INSTRUMENTATION_STATUS: operator_source_revision=cc1600006a63848e181d57f461f17a88a84996a8
+INSTRUMENTATION_STATUS: physical_display=0
+INSTRUMENTATION_STATUS: physical_floating_reference={"version":"external-floating-fresh-v3","nonce":"53f952a7df17f718c70fdecd15ca9a28","reference_sha256":"f3a177069b3bd35bf1cf84e39d6044642c3cf5d0979d56505f2cd9c9f161a013","content_width_px":1000,"content_height_px":782,"density_dpi":421,"rotation":0,"display_id":0}
+INSTRUMENTATION_STATUS: physical_launch_scope=external_new_task_fresh_instrumentation_process
+INSTRUMENTATION_STATUS: physical_recreation_actual_creations=0
+INSTRUMENTATION_STATUS: physical_recreation_actual_destructions=0
+INSTRUMENTATION_STATUS: physical_recreation_cleanup_started=false
+INSTRUMENTATION_STATUS: physical_recreation_close_dispatch_returned=false
+INSTRUMENTATION_STATUS: physical_recreation_close_requests=0
+INSTRUMENTATION_STATUS: physical_recreation_complete=false
+INSTRUMENTATION_STATUS: physical_recreation_consumed=0
+INSTRUMENTATION_STATUS: physical_recreation_owned_generations=0
+INSTRUMENTATION_STATUS: physical_recreation_pending=0
+INSTRUMENTATION_STATUS: physical_recreation_poisoned=false
+INSTRUMENTATION_STATUS: physical_recreation_rejected_creations=0
+INSTRUMENTATION_STATUS: physical_recreation_requested=0
+INSTRUMENTATION_STATUS: physical_recreation_same_task=true
+INSTRUMENTATION_STATUS: physical_recreation_task_id=-1
+INSTRUMENTATION_STATUS: physical_recreation_unowned=0
+INSTRUMENTATION_STATUS: physical_recreation_unowned_cleanup_debt=0
+INSTRUMENTATION_STATUS: physical_window_contract=external-floating-fresh-v3
+INSTRUMENTATION_STATUS: qa_artifact_verifier=control-normal-app-v1
+INSTRUMENTATION_STATUS: qa_contract=control-major-ui-regression-v1
+INSTRUMENTATION_STATUS: qa_elapsed_ms=966029057
+INSTRUMENTATION_STATUS: qa_mode=major-ui-regression
+INSTRUMENTATION_STATUS: qa_phase=physical_float_launch_armed
+INSTRUMENTATION_STATUS: qa_selection=dev.aicore.app.phone.qa.ControlMajorUiRegressionTest#launcherDockRoutesAndThemeApplyRestoreAcrossOwnedRecreation
+INSTRUMENTATION_STATUS: qa_sequence=2
+INSTRUMENTATION_STATUS: qa_target_package=app.smallthingz.control.uiqa.cloud
+INSTRUMENTATION_STATUS: qa_target_uid=11519
+INSTRUMENTATION_STATUS: qa_test_package=app.smallthingz.control.uiqa.cloud.test
+INSTRUMENTATION_STATUS: qa_uptime_ms=966029057
+INSTRUMENTATION_STATUS: qa_wall_ms=1795608326694
+INSTRUMENTATION_STATUS: verified_app_sha256=1bb625f3dd748a660c657056c81dbf50fbaa0fa3cccd21e95bebf52672f003ad
+INSTRUMENTATION_STATUS: verified_certificate_sha256=52e99e059ac6720c9e09ff33766dca5eb90d97cead0ffa3566c60f18c7d01654
+INSTRUMENTATION_STATUS: verified_test_sha256=8122fb5a6ea8b0b41df1953a27254feedf6af5f09ebde43a94093d45b259c459
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: admitted_existing_ime=org.futo.inputmethod.latin.playstore/org.futo.inputmethod.latin.LatinIME
+INSTRUMENTATION_STATUS: controlqa_geometry=1000x782@0
+INSTRUMENTATION_STATUS: operator_library_revision=db2892abaa0568ba314feaa36f6c2c869342e1c7
+INSTRUMENTATION_STATUS: operator_source_revision=cc1600006a63848e181d57f461f17a88a84996a8
+INSTRUMENTATION_STATUS: physical_display=0
+INSTRUMENTATION_STATUS: physical_floating_reference={"version":"external-floating-fresh-v3","nonce":"53f952a7df17f718c70fdecd15ca9a28","reference_sha256":"f3a177069b3bd35bf1cf84e39d6044642c3cf5d0979d56505f2cd9c9f161a013","content_width_px":1000,"content_height_px":782,"density_dpi":421,"rotation":0,"display_id":0}
+INSTRUMENTATION_STATUS: physical_launch_scope=external_new_task_fresh_instrumentation_process
+INSTRUMENTATION_STATUS: physical_observed_config_height_dp=297
+INSTRUMENTATION_STATUS: physical_observed_config_width_dp=380
+INSTRUMENTATION_STATUS: physical_observed_density_dpi=421
+INSTRUMENTATION_STATUS: physical_observed_display_id=0
+INSTRUMENTATION_STATUS: physical_observed_display_valid=true
+INSTRUMENTATION_STATUS: physical_observed_height_px=782
+INSTRUMENTATION_STATUS: physical_observed_logical_bounds=40 300 1040 1082
+INSTRUMENTATION_STATUS: physical_observed_modes_initialized=false
+INSTRUMENTATION_STATUS: physical_observed_multi_window=false
+INSTRUMENTATION_STATUS: physical_observed_numeric_windowing_mode_available=false
+INSTRUMENTATION_STATUS: physical_observed_pip=false
+INSTRUMENTATION_STATUS: physical_observed_poisoned=false
+INSTRUMENTATION_STATUS: physical_observed_rotation=0
+INSTRUMENTATION_STATUS: physical_observed_task_id=37506
+INSTRUMENTATION_STATUS: physical_observed_width_px=1000
+INSTRUMENTATION_STATUS: physical_observed_window_flags=-2139029248
+INSTRUMENTATION_STATUS: physical_owned_task_id=37506
+INSTRUMENTATION_STATUS: physical_recreation_actual_creations=1
+INSTRUMENTATION_STATUS: physical_recreation_actual_destructions=0
+INSTRUMENTATION_STATUS: physical_recreation_cleanup_started=false
+INSTRUMENTATION_STATUS: physical_recreation_close_dispatch_returned=false
+INSTRUMENTATION_STATUS: physical_recreation_close_requests=0
+INSTRUMENTATION_STATUS: physical_recreation_complete=false
+INSTRUMENTATION_STATUS: physical_recreation_consumed=0
+INSTRUMENTATION_STATUS: physical_recreation_owned_generations=1
+INSTRUMENTATION_STATUS: physical_recreation_pending=0
+INSTRUMENTATION_STATUS: physical_recreation_poisoned=false
+INSTRUMENTATION_STATUS: physical_recreation_rejected_creations=0
+INSTRUMENTATION_STATUS: physical_recreation_requested=0
+INSTRUMENTATION_STATUS: physical_recreation_same_task=true
+INSTRUMENTATION_STATUS: physical_recreation_task_id=37506
+INSTRUMENTATION_STATUS: physical_recreation_unowned=0
+INSTRUMENTATION_STATUS: physical_recreation_unowned_cleanup_debt=0
+INSTRUMENTATION_STATUS: physical_validation_stage=pre_create
+INSTRUMENTATION_STATUS: physical_visual_scale_independently_verified=false
+INSTRUMENTATION_STATUS: physical_window_contract=external-floating-fresh-v3
+INSTRUMENTATION_STATUS: qa_artifact_verifier=control-normal-app-v1
+INSTRUMENTATION_STATUS: qa_contract=control-major-ui-regression-v1
+INSTRUMENTATION_STATUS: qa_elapsed_ms=966029908
+INSTRUMENTATION_STATUS: qa_mode=major-ui-regression
+INSTRUMENTATION_STATUS: qa_phase=physical_float_window_observed
+INSTRUMENTATION_STATUS: qa_selection=dev.aicore.app.phone.qa.ControlMajorUiRegressionTest#launcherDockRoutesAndThemeApplyRestoreAcrossOwnedRecreation
+INSTRUMENTATION_STATUS: qa_sequence=3
+INSTRUMENTATION_STATUS: qa_target_package=app.smallthingz.control.uiqa.cloud
+INSTRUMENTATION_STATUS: qa_target_uid=11519
+INSTRUMENTATION_STATUS: qa_test_package=app.smallthingz.control.uiqa.cloud.test
+INSTRUMENTATION_STATUS: qa_uptime_ms=966029908
+INSTRUMENTATION_STATUS: qa_wall_ms=1795608327545
+INSTRUMENTATION_STATUS: verified_app_sha256=1bb625f3dd748a660c657056c81dbf50fbaa0fa3cccd21e95bebf52672f003ad
+INSTRUMENTATION_STATUS: verified_certificate_sha256=52e99e059ac6720c9e09ff33766dca5eb90d97cead0ffa3566c60f18c7d01654
+INSTRUMENTATION_STATUS: verified_test_sha256=8122fb5a6ea8b0b41df1953a27254feedf6af5f09ebde43a94093d45b259c459
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: admitted_existing_ime=org.futo.inputmethod.latin.playstore/org.futo.inputmethod.latin.LatinIME
+INSTRUMENTATION_STATUS: controlqa_geometry=1000x782@0
+INSTRUMENTATION_STATUS: operator_library_revision=db2892abaa0568ba314feaa36f6c2c869342e1c7
+INSTRUMENTATION_STATUS: operator_source_revision=cc1600006a63848e181d57f461f17a88a84996a8
+INSTRUMENTATION_STATUS: physical_display=0
+INSTRUMENTATION_STATUS: physical_floating_reference={"version":"external-floating-fresh-v3","nonce":"53f952a7df17f718c70fdecd15ca9a28","reference_sha256":"f3a177069b3bd35bf1cf84e39d6044642c3cf5d0979d56505f2cd9c9f161a013","content_width_px":1000,"content_height_px":782,"density_dpi":421,"rotation":0,"display_id":0}
+INSTRUMENTATION_STATUS: physical_launch_scope=external_new_task_fresh_instrumentation_process
+INSTRUMENTATION_STATUS: physical_observed_config_height_dp=297
+INSTRUMENTATION_STATUS: physical_observed_config_width_dp=380
+INSTRUMENTATION_STATUS: physical_observed_density_dpi=421
+INSTRUMENTATION_STATUS: physical_observed_display_id=0
+INSTRUMENTATION_STATUS: physical_observed_display_valid=true
+INSTRUMENTATION_STATUS: physical_observed_height_px=782
+INSTRUMENTATION_STATUS: physical_observed_logical_bounds=40 300 1040 1082
+INSTRUMENTATION_STATUS: physical_observed_modes_initialized=true
+INSTRUMENTATION_STATUS: physical_observed_multi_window=true
+INSTRUMENTATION_STATUS: physical_observed_numeric_windowing_mode_available=false
+INSTRUMENTATION_STATUS: physical_observed_pip=false
+INSTRUMENTATION_STATUS: physical_observed_poisoned=false
+INSTRUMENTATION_STATUS: physical_observed_rotation=0
+INSTRUMENTATION_STATUS: physical_observed_task_id=37506
+INSTRUMENTATION_STATUS: physical_observed_width_px=1000
+INSTRUMENTATION_STATUS: physical_observed_window_flags=-2139029248
+INSTRUMENTATION_STATUS: physical_owned_task_id=37506
+INSTRUMENTATION_STATUS: physical_recreation_actual_creations=1
+INSTRUMENTATION_STATUS: physical_recreation_actual_destructions=0
+INSTRUMENTATION_STATUS: physical_recreation_cleanup_started=false
+INSTRUMENTATION_STATUS: physical_recreation_close_dispatch_returned=false
+INSTRUMENTATION_STATUS: physical_recreation_close_requests=0
+INSTRUMENTATION_STATUS: physical_recreation_complete=false
+INSTRUMENTATION_STATUS: physical_recreation_consumed=0
+INSTRUMENTATION_STATUS: physical_recreation_owned_generations=1
+INSTRUMENTATION_STATUS: physical_recreation_pending=0
+INSTRUMENTATION_STATUS: physical_recreation_poisoned=false
+INSTRUMENTATION_STATUS: physical_recreation_rejected_creations=0
+INSTRUMENTATION_STATUS: physical_recreation_requested=0
+INSTRUMENTATION_STATUS: physical_recreation_same_task=true
+INSTRUMENTATION_STATUS: physical_recreation_task_id=37506
+INSTRUMENTATION_STATUS: physical_recreation_unowned=0
+INSTRUMENTATION_STATUS: physical_recreation_unowned_cleanup_debt=0
+INSTRUMENTATION_STATUS: physical_validation_stage=post_create
+INSTRUMENTATION_STATUS: physical_visual_scale_independently_verified=false
+INSTRUMENTATION_STATUS: physical_window_contract=external-floating-fresh-v3
+INSTRUMENTATION_STATUS: qa_artifact_verifier=control-normal-app-v1
+INSTRUMENTATION_STATUS: qa_contract=control-major-ui-regression-v1
+INSTRUMENTATION_STATUS: qa_elapsed_ms=966030033
+INSTRUMENTATION_STATUS: qa_mode=major-ui-regression
+INSTRUMENTATION_STATUS: qa_phase=physical_float_window_observed
+INSTRUMENTATION_STATUS: qa_selection=dev.aicore.app.phone.qa.ControlMajorUiRegressionTest#launcherDockRoutesAndThemeApplyRestoreAcrossOwnedRecreation
+INSTRUMENTATION_STATUS: qa_sequence=4
+INSTRUMENTATION_STATUS: qa_target_package=app.smallthingz.control.uiqa.cloud
+INSTRUMENTATION_STATUS: qa_target_uid=11519
+INSTRUMENTATION_STATUS: qa_test_package=app.smallthingz.control.uiqa.cloud.test
+INSTRUMENTATION_STATUS: qa_uptime_ms=966030033
+INSTRUMENTATION_STATUS: qa_wall_ms=1795608327670
+INSTRUMENTATION_STATUS: verified_app_sha256=1bb625f3dd748a660c657056c81dbf50fbaa0fa3cccd21e95bebf52672f003ad
+INSTRUMENTATION_STATUS: verified_certificate_sha256=52e99e059ac6720c9e09ff33766dca5eb90d97cead0ffa3566c60f18c7d01654
+INSTRUMENTATION_STATUS: verified_test_sha256=8122fb5a6ea8b0b41df1953a27254feedf6af5f09ebde43a94093d45b259c459
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: admitted_existing_ime=org.futo.inputmethod.latin.playstore/org.futo.inputmethod.latin.LatinIME
+INSTRUMENTATION_STATUS: controlqa_geometry=1000x782@0
+INSTRUMENTATION_STATUS: operator_library_revision=db2892abaa0568ba314feaa36f6c2c869342e1c7
+INSTRUMENTATION_STATUS: operator_source_revision=cc1600006a63848e181d57f461f17a88a84996a8
+INSTRUMENTATION_STATUS: physical_display=0
+INSTRUMENTATION_STATUS: physical_floating_reference={"version":"external-floating-fresh-v3","nonce":"53f952a7df17f718c70fdecd15ca9a28","reference_sha256":"f3a177069b3bd35bf1cf84e39d6044642c3cf5d0979d56505f2cd9c9f161a013","content_width_px":1000,"content_height_px":782,"density_dpi":421,"rotation":0,"display_id":0}
+INSTRUMENTATION_STATUS: physical_launch_scope=external_new_task_fresh_instrumentation_process
+INSTRUMENTATION_STATUS: physical_observed_config_height_dp=297
+INSTRUMENTATION_STATUS: physical_observed_config_width_dp=380
+INSTRUMENTATION_STATUS: physical_observed_density_dpi=421
+INSTRUMENTATION_STATUS: physical_observed_display_id=0
+INSTRUMENTATION_STATUS: physical_observed_display_valid=true
+INSTRUMENTATION_STATUS: physical_observed_height_px=782
+INSTRUMENTATION_STATUS: physical_observed_logical_bounds=40 300 1040 1082
+INSTRUMENTATION_STATUS: physical_observed_multi_window=true
+INSTRUMENTATION_STATUS: physical_observed_numeric_windowing_mode_available=false
+INSTRUMENTATION_STATUS: physical_observed_pip=false
+INSTRUMENTATION_STATUS: physical_observed_poisoned=false
+INSTRUMENTATION_STATUS: physical_observed_rotation=0
+INSTRUMENTATION_STATUS: physical_observed_task_id=37506
+INSTRUMENTATION_STATUS: physical_observed_width_px=1000
+INSTRUMENTATION_STATUS: physical_observed_window_flags=-2139029248
+INSTRUMENTATION_STATUS: physical_owned_task_id=37506
+INSTRUMENTATION_STATUS: physical_recreation_actual_creations=1
+INSTRUMENTATION_STATUS: physical_recreation_actual_destructions=0
+INSTRUMENTATION_STATUS: physical_recreation_cleanup_started=false
+INSTRUMENTATION_STATUS: physical_recreation_close_dispatch_returned=false
+INSTRUMENTATION_STATUS: physical_recreation_close_requests=0
+INSTRUMENTATION_STATUS: physical_recreation_complete=false
+INSTRUMENTATION_STATUS: physical_recreation_consumed=0
+INSTRUMENTATION_STATUS: physical_recreation_owned_generations=1
+INSTRUMENTATION_STATUS: physical_recreation_pending=0
+INSTRUMENTATION_STATUS: physical_recreation_poisoned=false
+INSTRUMENTATION_STATUS: physical_recreation_rejected_creations=0
+INSTRUMENTATION_STATUS: physical_recreation_requested=0
+INSTRUMENTATION_STATUS: physical_recreation_same_task=true
+INSTRUMENTATION_STATUS: physical_recreation_task_id=37506
+INSTRUMENTATION_STATUS: physical_recreation_unowned=0
+INSTRUMENTATION_STATUS: physical_recreation_unowned_cleanup_debt=0
+INSTRUMENTATION_STATUS: physical_visual_scale_independently_verified=false
+INSTRUMENTATION_STATUS: physical_window_contract=external-floating-fresh-v3
+INSTRUMENTATION_STATUS: qa_artifact_verifier=control-normal-app-v1
+INSTRUMENTATION_STATUS: qa_contract=control-major-ui-regression-v1
+INSTRUMENTATION_STATUS: qa_elapsed_ms=966030035
+INSTRUMENTATION_STATUS: qa_mode=major-ui-regression
+INSTRUMENTATION_STATUS: qa_phase=physical_float_before_visible
+INSTRUMENTATION_STATUS: qa_selection=dev.aicore.app.phone.qa.ControlMajorUiRegressionTest#launcherDockRoutesAndThemeApplyRestoreAcrossOwnedRecreation
+INSTRUMENTATION_STATUS: qa_sequence=5
+INSTRUMENTATION_STATUS: qa_target_package=app.smallthingz.control.uiqa.cloud
+INSTRUMENTATION_STATUS: qa_target_uid=11519
+INSTRUMENTATION_STATUS: qa_test_package=app.smallthingz.control.uiqa.cloud.test
+INSTRUMENTATION_STATUS: qa_uptime_ms=966030035
+INSTRUMENTATION_STATUS: qa_wall_ms=1795608327672
+INSTRUMENTATION_STATUS: verified_app_sha256=1bb625f3dd748a660c657056c81dbf50fbaa0fa3cccd21e95bebf52672f003ad
+INSTRUMENTATION_STATUS: verified_certificate_sha256=52e99e059ac6720c9e09ff33766dca5eb90d97cead0ffa3566c60f18c7d01654
+INSTRUMENTATION_STATUS: verified_test_sha256=8122fb5a6ea8b0b41df1953a27254feedf6af5f09ebde43a94093d45b259c459
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: admitted_existing_ime=org.futo.inputmethod.latin.playstore/org.futo.inputmethod.latin.LatinIME
+INSTRUMENTATION_STATUS: apply_ticket_attempted=false
+INSTRUMENTATION_STATUS: campaign_body_succeeded=false
+INSTRUMENTATION_STATUS: controlqa_geometry=1000x782@0
+INSTRUMENTATION_STATUS: current_choice=SYSTEM
+INSTRUMENTATION_STATUS: current_observation=READY_OWNED_ACTIVITY
+INSTRUMENTATION_STATUS: last_verified_current_choice=SYSTEM
+INSTRUMENTATION_STATUS: normal_restore_verified=false
+INSTRUMENTATION_STATUS: operator_library_revision=db2892abaa0568ba314feaa36f6c2c869342e1c7
+INSTRUMENTATION_STATUS: operator_source_revision=cc1600006a63848e181d57f461f17a88a84996a8
+INSTRUMENTATION_STATUS: original_choice=SYSTEM
+INSTRUMENTATION_STATUS: original_observed=true
+INSTRUMENTATION_STATUS: physical_display=0
+INSTRUMENTATION_STATUS: physical_floating_reference={"version":"external-floating-fresh-v3","nonce":"53f952a7df17f718c70fdecd15ca9a28","reference_sha256":"f3a177069b3bd35bf1cf84e39d6044642c3cf5d0979d56505f2cd9c9f161a013","content_width_px":1000,"content_height_px":782,"density_dpi":421,"rotation":0,"display_id":0}
+INSTRUMENTATION_STATUS: physical_launch_scope=external_new_task_fresh_instrumentation_process
+INSTRUMENTATION_STATUS: physical_recreation_actual_creations=1
+INSTRUMENTATION_STATUS: physical_recreation_actual_destructions=0
+INSTRUMENTATION_STATUS: physical_recreation_cleanup_started=false
+INSTRUMENTATION_STATUS: physical_recreation_close_dispatch_returned=false
+INSTRUMENTATION_STATUS: physical_recreation_close_requests=0
+INSTRUMENTATION_STATUS: physical_recreation_complete=false
+INSTRUMENTATION_STATUS: physical_recreation_consumed=0
+INSTRUMENTATION_STATUS: physical_recreation_owned_generations=1
+INSTRUMENTATION_STATUS: physical_recreation_pending=0
+INSTRUMENTATION_STATUS: physical_recreation_poisoned=false
+INSTRUMENTATION_STATUS: physical_recreation_rejected_creations=0
+INSTRUMENTATION_STATUS: physical_recreation_requested=0
+INSTRUMENTATION_STATUS: physical_recreation_same_task=true
+INSTRUMENTATION_STATUS: physical_recreation_task_id=37506
+INSTRUMENTATION_STATUS: physical_recreation_unowned=0
+INSTRUMENTATION_STATUS: physical_recreation_unowned_cleanup_debt=0
+INSTRUMENTATION_STATUS: physical_window_contract=external-floating-fresh-v3
+INSTRUMENTATION_STATUS: qa_artifact_verifier=control-normal-app-v1
+INSTRUMENTATION_STATUS: qa_contract=control-major-ui-regression-v1
+INSTRUMENTATION_STATUS: qa_elapsed_ms=966030241
+INSTRUMENTATION_STATUS: qa_mode=major-ui-regression
+INSTRUMENTATION_STATUS: qa_phase=major_ui_theme_restoration
+INSTRUMENTATION_STATUS: qa_selection=dev.aicore.app.phone.qa.ControlMajorUiRegressionTest#launcherDockRoutesAndThemeApplyRestoreAcrossOwnedRecreation
+INSTRUMENTATION_STATUS: qa_sequence=6
+INSTRUMENTATION_STATUS: qa_target_package=app.smallthingz.control.uiqa.cloud
+INSTRUMENTATION_STATUS: qa_target_uid=11519
+INSTRUMENTATION_STATUS: qa_test_package=app.smallthingz.control.uiqa.cloud.test
+INSTRUMENTATION_STATUS: qa_uptime_ms=966030241
+INSTRUMENTATION_STATUS: qa_wall_ms=1795608327878
+INSTRUMENTATION_STATUS: restoration_action=NO_EDIT_ATTEMPTED
+INSTRUMENTATION_STATUS: restoration_required=false
+INSTRUMENTATION_STATUS: root_fresh_safe_restore_hold=false
+INSTRUMENTATION_STATUS: theme_edit_attempted=false
+INSTRUMENTATION_STATUS: verified_app_sha256=1bb625f3dd748a660c657056c81dbf50fbaa0fa3cccd21e95bebf52672f003ad
+INSTRUMENTATION_STATUS: verified_certificate_sha256=52e99e059ac6720c9e09ff33766dca5eb90d97cead0ffa3566c60f18c7d01654
+INSTRUMENTATION_STATUS: verified_test_sha256=8122fb5a6ea8b0b41df1953a27254feedf6af5f09ebde43a94093d45b259c459
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=dev.aicore.app.phone.qa.ControlMajorUiRegressionTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=1
+INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: Major UI campaign failed; original-theme restoration is not certified. See restoration debt and hold for a fresh safe normal-UI reconciliation; no recovery Apply is attempted.
+	at dev.aicore.app.phone.qa.ControlMajorUiRegressionTest.launcherDockRoutesAndThemeApplyRestoreAcrossOwnedRecreation(r8-map-id-c6c973750cb7034d58e3ad33c2c1c2b89cd2e88939c99a9f7464b5012d916d77:788)
+	... 32 trimmed
+Caused by: java.lang.AssertionError: Owned QA operation failed
+	at dev.aicore.app.phone.qa.ControlPhysicalUi.main(r8-map-id-c6c973750cb7034d58e3ad33c2c1c2b89cd2e88939c99a9f7464b5012d916d77:56)
+	at dev.aicore.app.phone.qa.ControlMajorUiRegressionTest.main(r8-map-id-c6c973750cb7034d58e3ad33c2c1c2b89cd2e88939c99a9f7464b5012d916d77:11)
+	at dev.aicore.app.phone.qa.ControlMajorUiRegressionTest.launcherDockRoutesAndThemeApplyRestoreAcrossOwnedRecreation(r8-map-id-c6c973750cb7034d58e3ad33c2c1c2b89cd2e88939c99a9f7464b5012d916d77:145)
+	... 33 more
+Caused by: java.lang.AssertionError: Header retains colored launcher artwork
+	at org.junit.Assert.fail(r8-map-id-c6c973750cb7034d58e3ad33c2c1c2b89cd2e88939c99a9f7464b5012d916d77:11)
+	at org.junit.Assert.assertTrue(r8-map-id-c6c973750cb7034d58e3ad33c2c1c2b89cd2e88939c99a9f7464b5012d916d77:3)
+	at dev.aicore.app.phone.qa.ControlMajorUiRegressionTest.assertLauncherIdentity(r8-map-id-c6c973750cb7034d58e3ad33c2c1c2b89cd2e88939c99a9f7464b5012d916d77:180)
+	at dev.aicore.app.phone.qa.ControlMajorUiRegressionTest.launcherDockRoutesAndThemeApplyRestoreAcrossOwnedRecreation$lambda$5(r8-map-id-c6c973750cb7034d58e3ad33c2c1c2b89cd2e88939c99a9f7464b5012d916d77:32)
+	at dev.aicore.app.phone.qa.ControlMajorUiRegressionTest.Q(r8-map-id-c6c973750cb7034d58e3ad33c2c1c2b89cd2e88939c99a9f7464b5012d916d77:1)
+	at dev.aicore.app.phone.qa.obfuscated.o.invoke(r8-map-id-c6c973750cb7034d58e3ad33c2c1c2b89cd2e88939c99a9f7464b5012d916d77:13)
+	at dev.aicore.app.phone.qa.ControlMajorUiRegressionTest.main$lambda$0(r8-map-id-c6c973750cb7034d58e3ad33c2c1c2b89cd2e88939c99a9f7464b5012d916d77:1)
+	at dev.aicore.app.phone.qa.ControlMajorUiRegressionTest.y(r8-map-id-c6c973750cb7034d58e3ad33c2c1c2b89cd2e88939c99a9f7464b5012d916d77:1)
+	at dev.aicore.app.phone.qa.obfuscated.t.get(r8-map-id-c6c973750cb7034d58e3ad33c2c1c2b89cd2e88939c99a9f7464b5012d916d77:21)
+	at dev.aicore.app.phone.qa.ControlPhysicalUi.lambda$main$30(r8-map-id-c6c973750cb7034d58e3ad33c2c1c2b89cd2e88939c99a9f7464b5012d916d77:1)
+	at dev.aicore.app.phone.qa.ControlPhysicalUi.x(r8-map-id-c6c973750cb7034d58e3ad33c2c1c2b89cd2e88939c99a9f7464b5012d916d77:1)
+	at dev.aicore.app.phone.qa.l.run(r8-map-id-c6c973750cb7034d58e3ad33c2c1c2b89cd2e88939c99a9f7464b5012d916d77:38)
+	at java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:520)
+	at java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at android.app.Instrumentation$SyncRunnable.run(Instrumentation.java:2647)
+	at android.os.Handler.handleCallback(Handler.java:1070)
+	at android.os.Handler.dispatchMessage(Handler.java:125)
+	at android.os.Looper.dispatchMessage(Looper.java:333)
+	at android.os.Looper.loopOnce(Looper.java:263)
+	at android.os.Looper.loop(Looper.java:367)
+	at android.app.ActivityThread.main(ActivityThread.java:9287)
+	at java.lang.reflect.Method.invoke(Native Method)
+	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:566)
+	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:929)
+
+INSTRUMENTATION_STATUS: stream=
+Error in launcherDockRoutesAndThemeApplyRestoreAcrossOwnedRecreation(dev.aicore.app.phone.qa.ControlMajorUiRegressionTest):
+java.lang.AssertionError: Major UI campaign failed; original-theme restoration is not certified. See restoration debt and hold for a fresh safe normal-UI reconciliation; no recovery Apply is attempted.
+	at dev.aicore.app.phone.qa.ControlMajorUiRegressionTest.launcherDockRoutesAndThemeApplyRestoreAcrossOwnedRecreation(r8-map-id-c6c973750cb7034d58e3ad33c2c1c2b89cd2e88939c99a9f7464b5012d916d77:788)
+	... 32 trimmed
+Caused by: java.lang.AssertionError: Owned QA operation failed
+	at dev.aicore.app.phone.qa.ControlPhysicalUi.main(r8-map-id-c6c973750cb7034d58e3ad33c2c1c2b89cd2e88939c99a9f7464b5012d916d77:56)
+	at dev.aicore.app.phone.qa.ControlMajorUiRegressionTest.main(r8-map-id-c6c973750cb7034d58e3ad33c2c1c2b89cd2e88939c99a9f7464b5012d916d77:11)
+	at dev.aicore.app.phone.qa.ControlMajorUiRegressionTest.launcherDockRoutesAndThemeApplyRestoreAcrossOwnedRecreation(r8-map-id-c6c973750cb7034d58e3ad33c2c1c2b89cd2e88939c99a9f7464b5012d916d77:145)
+	... 33 more
+Caused by: java.lang.AssertionError: Header retains colored launcher artwork
+	at org.junit.Assert.fail(r8-map-id-c6c973750cb7034d58e3ad33c2c1c2b89cd2e88939c99a9f7464b5012d916d77:11)
+	at org.junit.Assert.assertTrue(r8-map-id-c6c973750cb7034d58e3ad33c2c1c2b89cd2e88939c99a9f7464b5012d916d77:3)
+	at dev.aicore.app.phone.qa.ControlMajorUiRegressionTest.assertLauncherIdentity(r8-map-id-c6c973750cb7034d58e3ad33c2c1c2b89cd2e88939c99a9f7464b5012d916d77:180)
+	at dev.aicore.app.phone.qa.ControlMajorUiRegressionTest.launcherDockRoutesAndThemeApplyRestoreAcrossOwnedRecreation$lambda$5(r8-map-id-c6c973750cb7034d58e3ad33c2c1c2b89cd2e88939c99a9f7464b5012d916d77:32)
+	at dev.aicore.app.phone.qa.ControlMajorUiRegressionTest.Q(r8-map-id-c6c973750cb7034d58e3ad33c2c1c2b89cd2e88939c99a9f7464b5012d916d77:1)
+	at dev.aicore.app.phone.qa.obfuscated.o.invoke(r8-map-id-c6c973750cb7034d58e3ad33c2c1c2b89cd2e88939c99a9f7464b5012d916d77:13)
+	at dev.aicore.app.phone.qa.ControlMajorUiRegressionTest.main$lambda$0(r8-map-id-c6c973750cb7034d58e3ad33c2c1c2b89cd2e88939c99a9f7464b5012d916d77:1)
+	at dev.aicore.app.phone.qa.ControlMajorUiRegressionTest.y(r8-map-id-c6c973750cb7034d58e3ad33c2c1c2b89cd2e88939c99a9f7464b5012d916d77:1)
+	at dev.aicore.app.phone.qa.obfuscated.t.get(r8-map-id-c6c973750cb7034d58e3ad33c2c1c2b89cd2e88939c99a9f7464b5012d916d77:21)
+	at dev.aicore.app.phone.qa.ControlPhysicalUi.lambda$main$30(r8-map-id-c6c973750cb7034d58e3ad33c2c1c2b89cd2e88939c99a9f7464b5012d916d77:1)
+	at dev.aicore.app.phone.qa.ControlPhysicalUi.x(r8-map-id-c6c973750cb7034d58e3ad33c2c1c2b89cd2e88939c99a9f7464b5012d916d77:1)
+	at dev.aicore.app.phone.qa.l.run(r8-map-id-c6c973750cb7034d58e3ad33c2c1c2b89cd2e88939c99a9f7464b5012d916d77:38)
+	at java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:520)
+	at java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at android.app.Instrumentation$SyncRunnable.run(Instrumentation.java:2647)
+	at android.os.Handler.handleCallback(Handler.java:1070)
+	at android.os.Handler.dispatchMessage(Handler.java:125)
+	at android.os.Looper.dispatchMessage(Looper.java:333)
+	at android.os.Looper.loopOnce(Looper.java:263)
+	at android.os.Looper.loop(Looper.java:367)
+	at android.app.ActivityThread.main(ActivityThread.java:9287)
+	at java.lang.reflect.Method.invoke(Native Method)
+	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:566)
+	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:929)
+
+INSTRUMENTATION_STATUS: test=launcherDockRoutesAndThemeApplyRestoreAcrossOwnedRecreation
+INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_STATUS: admitted_existing_ime=org.futo.inputmethod.latin.playstore/org.futo.inputmethod.latin.LatinIME
+INSTRUMENTATION_STATUS: controlqa_geometry=1000x782@0
+INSTRUMENTATION_STATUS: operator_library_revision=db2892abaa0568ba314feaa36f6c2c869342e1c7
+INSTRUMENTATION_STATUS: operator_source_revision=cc1600006a63848e181d57f461f17a88a84996a8
+INSTRUMENTATION_STATUS: physical_cleanup_complete=true
+INSTRUMENTATION_STATUS: physical_floating_reference={"version":"external-floating-fresh-v3","nonce":"53f952a7df17f718c70fdecd15ca9a28","reference_sha256":"f3a177069b3bd35bf1cf84e39d6044642c3cf5d0979d56505f2cd9c9f161a013","content_width_px":1000,"content_height_px":782,"density_dpi":421,"rotation":0,"display_id":0}
+INSTRUMENTATION_STATUS: physical_ime_selection_unchanged=true
+INSTRUMENTATION_STATUS: physical_launch_contract_complete=false
+INSTRUMENTATION_STATUS: physical_launch_scope=external_new_task_fresh_instrumentation_process
+INSTRUMENTATION_STATUS: physical_owned_activities=1
+INSTRUMENTATION_STATUS: physical_owned_task_id=37506
+INSTRUMENTATION_STATUS: physical_recreation_actual_creations=1
+INSTRUMENTATION_STATUS: physical_recreation_actual_destructions=1
+INSTRUMENTATION_STATUS: physical_recreation_cleanup_started=true
+INSTRUMENTATION_STATUS: physical_recreation_close_dispatch_returned=true
+INSTRUMENTATION_STATUS: physical_recreation_close_requests=1
+INSTRUMENTATION_STATUS: physical_recreation_complete=false
+INSTRUMENTATION_STATUS: physical_recreation_consumed=0
+INSTRUMENTATION_STATUS: physical_recreation_owned_generations=1
+INSTRUMENTATION_STATUS: physical_recreation_pending=0
+INSTRUMENTATION_STATUS: physical_recreation_poisoned=false
+INSTRUMENTATION_STATUS: physical_recreation_rejected_creations=0
+INSTRUMENTATION_STATUS: physical_recreation_requested=0
+INSTRUMENTATION_STATUS: physical_recreation_same_task=true
+INSTRUMENTATION_STATUS: physical_recreation_task_id=37506
+INSTRUMENTATION_STATUS: physical_recreation_unowned=0
+INSTRUMENTATION_STATUS: physical_recreation_unowned_cleanup_debt=0
+INSTRUMENTATION_STATUS: physical_rejected_creations=0
+INSTRUMENTATION_STATUS: physical_window_contract=external-floating-fresh-v3
+INSTRUMENTATION_STATUS: qa_artifact_verifier=control-normal-app-v1
+INSTRUMENTATION_STATUS: qa_contract=control-major-ui-regression-v1
+INSTRUMENTATION_STATUS: qa_mode=major-ui-regression
+INSTRUMENTATION_STATUS: qa_phase=physical_theme_recreation_failed
+INSTRUMENTATION_STATUS: qa_selection=dev.aicore.app.phone.qa.ControlMajorUiRegressionTest#launcherDockRoutesAndThemeApplyRestoreAcrossOwnedRecreation
+INSTRUMENTATION_STATUS: qa_target_package=app.smallthingz.control.uiqa.cloud
+INSTRUMENTATION_STATUS: qa_target_uid=11519
+INSTRUMENTATION_STATUS: qa_test_package=app.smallthingz.control.uiqa.cloud.test
+INSTRUMENTATION_STATUS: shortMsg=Major UI recreation contract failed
+INSTRUMENTATION_STATUS: stream=
+
+Time: 1.276
+There was 1 failure:
+1) launcherDockRoutesAndThemeApplyRestoreAcrossOwnedRecreation(dev.aicore.app.phone.qa.ControlMajorUiRegressionTest)
+java.lang.AssertionError: Major UI campaign failed; original-theme restoration is not certified. See restoration debt and hold for a fresh safe normal-UI reconciliation; no recovery Apply is attempted.
+	at dev.aicore.app.phone.qa.ControlMajorUiRegressionTest.launcherDockRoutesAndThemeApplyRestoreAcrossOwnedRecreation(r8-map-id-c6c973750cb7034d58e3ad33c2c1c2b89cd2e88939c99a9f7464b5012d916d77:788)
+	... 32 trimmed
+Caused by: java.lang.AssertionError: Owned QA operation failed
+	at dev.aicore.app.phone.qa.ControlPhysicalUi.main(r8-map-id-c6c973750cb7034d58e3ad33c2c1c2b89cd2e88939c99a9f7464b5012d916d77:56)
+	at dev.aicore.app.phone.qa.ControlMajorUiRegressionTest.main(r8-map-id-c6c973750cb7034d58e3ad33c2c1c2b89cd2e88939c99a9f7464b5012d916d77:11)
+	at dev.aicore.app.phone.qa.ControlMajorUiRegressionTest.launcherDockRoutesAndThemeApplyRestoreAcrossOwnedRecreation(r8-map-id-c6c973750cb7034d58e3ad33c2c1c2b89cd2e88939c99a9f7464b5012d916d77:145)
+	... 33 more
+Caused by: java.lang.AssertionError: Header retains colored launcher artwork
+	at org.junit.Assert.fail(r8-map-id-c6c973750cb7034d58e3ad33c2c1c2b89cd2e88939c99a9f7464b5012d916d77:11)
+	at org.junit.Assert.assertTrue(r8-map-id-c6c973750cb7034d58e3ad33c2c1c2b89cd2e88939c99a9f7464b5012d916d77:3)
+	at dev.aicore.app.phone.qa.ControlMajorUiRegressionTest.assertLauncherIdentity(r8-map-id-c6c973750cb7034d58e3ad33c2c1c2b89cd2e88939c99a9f7464b5012d916d77:180)
+	at dev.aicore.app.phone.qa.ControlMajorUiRegressionTest.launcherDockRoutesAndThemeApplyRestoreAcrossOwnedRecreation$lambda$5(r8-map-id-c6c973750cb7034d58e3ad33c2c1c2b89cd2e88939c99a9f7464b5012d916d77:32)
+	at dev.aicore.app.phone.qa.ControlMajorUiRegressionTest.Q(r8-map-id-c6c973750cb7034d58e3ad33c2c1c2b89cd2e88939c99a9f7464b5012d916d77:1)
+	at dev.aicore.app.phone.qa.obfuscated.o.invoke(r8-map-id-c6c973750cb7034d58e3ad33c2c1c2b89cd2e88939c99a9f7464b5012d916d77:13)
+	at dev.aicore.app.phone.qa.ControlMajorUiRegressionTest.main$lambda$0(r8-map-id-c6c973750cb7034d58e3ad33c2c1c2b89cd2e88939c99a9f7464b5012d916d77:1)
+	at dev.aicore.app.phone.qa.ControlMajorUiRegressionTest.y(r8-map-id-c6c973750cb7034d58e3ad33c2c1c2b89cd2e88939c99a9f7464b5012d916d77:1)
+	at dev.aicore.app.phone.qa.obfuscated.t.get(r8-map-id-c6c973750cb7034d58e3ad33c2c1c2b89cd2e88939c99a9f7464b5012d916d77:21)
+	at dev.aicore.app.phone.qa.ControlPhysicalUi.lambda$main$30(r8-map-id-c6c973750cb7034d58e3ad33c2c1c2b89cd2e88939c99a9f7464b5012d916d77:1)
+	at dev.aicore.app.phone.qa.ControlPhysicalUi.x(r8-map-id-c6c973750cb7034d58e3ad33c2c1c2b89cd2e88939c99a9f7464b5012d916d77:1)
+	at dev.aicore.app.phone.qa.l.run(r8-map-id-c6c973750cb7034d58e3ad33c2c1c2b89cd2e88939c99a9f7464b5012d916d77:38)
+	at java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:520)
+	at java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at android.app.Instrumentation$SyncRunnable.run(Instrumentation.java:2647)
+	at android.os.Handler.handleCallback(Handler.java:1070)
+	at android.os.Handler.dispatchMessage(Handler.java:125)
+	at android.os.Looper.dispatchMessage(Looper.java:333)
+	at android.os.Looper.loopOnce(Looper.java:263)
+	at android.os.Looper.loop(Looper.java:367)
+	at android.app.ActivityThread.main(ActivityThread.java:9287)
+	at java.lang.reflect.Method.invoke(Native Method)
+	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:566)
+	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:929)
+
+FAILURES!!!
+Tests run: 1,  Failures: 1
+
+
+INSTRUMENTATION_STATUS: verified_app_sha256=1bb625f3dd748a660c657056c81dbf50fbaa0fa3cccd21e95bebf52672f003ad
+INSTRUMENTATION_STATUS: verified_certificate_sha256=52e99e059ac6720c9e09ff33766dca5eb90d97cead0ffa3566c60f18c7d01654
+INSTRUMENTATION_STATUS: verified_test_sha256=8122fb5a6ea8b0b41df1953a27254feedf6af5f09ebde43a94093d45b259c459
+INSTRUMENTATION_STATUS_CODE: -1
+INSTRUMENTATION_RESULT: admitted_existing_ime=org.futo.inputmethod.latin.playstore/org.futo.inputmethod.latin.LatinIME
+INSTRUMENTATION_RESULT: apply_ticket_attempted=false
+INSTRUMENTATION_RESULT: campaign_body_succeeded=false
+INSTRUMENTATION_RESULT: controlqa_geometry=1000x782@0
+INSTRUMENTATION_RESULT: current_choice=SYSTEM
+INSTRUMENTATION_RESULT: current_observation=READY_OWNED_ACTIVITY
+INSTRUMENTATION_RESULT: last_verified_current_choice=SYSTEM
+INSTRUMENTATION_RESULT: normal_restore_verified=false
+INSTRUMENTATION_RESULT: operator_library_revision=db2892abaa0568ba314feaa36f6c2c869342e1c7
+INSTRUMENTATION_RESULT: operator_source_revision=cc1600006a63848e181d57f461f17a88a84996a8
+INSTRUMENTATION_RESULT: original_choice=SYSTEM
+INSTRUMENTATION_RESULT: original_observed=true
+INSTRUMENTATION_RESULT: physical_cleanup_complete=true
+INSTRUMENTATION_RESULT: physical_floating_reference={"version":"external-floating-fresh-v3","nonce":"53f952a7df17f718c70fdecd15ca9a28","reference_sha256":"f3a177069b3bd35bf1cf84e39d6044642c3cf5d0979d56505f2cd9c9f161a013","content_width_px":1000,"content_height_px":782,"density_dpi":421,"rotation":0,"display_id":0}
+INSTRUMENTATION_RESULT: physical_ime_selection_unchanged=true
+INSTRUMENTATION_RESULT: physical_launch_contract_complete=false
+INSTRUMENTATION_RESULT: physical_launch_scope=external_new_task_fresh_instrumentation_process
+INSTRUMENTATION_RESULT: physical_owned_activities=1
+INSTRUMENTATION_RESULT: physical_owned_task_id=37506
+INSTRUMENTATION_RESULT: physical_recreation_actual_creations=1
+INSTRUMENTATION_RESULT: physical_recreation_actual_destructions=1
+INSTRUMENTATION_RESULT: physical_recreation_cleanup_started=true
+INSTRUMENTATION_RESULT: physical_recreation_close_dispatch_returned=true
+INSTRUMENTATION_RESULT: physical_recreation_close_requests=1
+INSTRUMENTATION_RESULT: physical_recreation_complete=false
+INSTRUMENTATION_RESULT: physical_recreation_consumed=0
+INSTRUMENTATION_RESULT: physical_recreation_owned_generations=1
+INSTRUMENTATION_RESULT: physical_recreation_pending=0
+INSTRUMENTATION_RESULT: physical_recreation_poisoned=false
+INSTRUMENTATION_RESULT: physical_recreation_rejected_creations=0
+INSTRUMENTATION_RESULT: physical_recreation_requested=0
+INSTRUMENTATION_RESULT: physical_recreation_same_task=true
+INSTRUMENTATION_RESULT: physical_recreation_task_id=37506
+INSTRUMENTATION_RESULT: physical_recreation_unowned=0
+INSTRUMENTATION_RESULT: physical_recreation_unowned_cleanup_debt=0
+INSTRUMENTATION_RESULT: physical_rejected_creations=0
+INSTRUMENTATION_RESULT: physical_window_contract=external-floating-fresh-v3
+INSTRUMENTATION_RESULT: qa_artifact_verifier=control-normal-app-v1
+INSTRUMENTATION_RESULT: qa_contract=control-major-ui-regression-v1
+INSTRUMENTATION_RESULT: qa_mode=major-ui-regression
+INSTRUMENTATION_RESULT: qa_phase=physical_theme_recreation_failed
+INSTRUMENTATION_RESULT: qa_selection=dev.aicore.app.phone.qa.ControlMajorUiRegressionTest#launcherDockRoutesAndThemeApplyRestoreAcrossOwnedRecreation
+INSTRUMENTATION_RESULT: qa_target_package=app.smallthingz.control.uiqa.cloud
+INSTRUMENTATION_RESULT: qa_target_uid=11519
+INSTRUMENTATION_RESULT: qa_test_package=app.smallthingz.control.uiqa.cloud.test
+INSTRUMENTATION_RESULT: restoration_action=NO_EDIT_ATTEMPTED
+INSTRUMENTATION_RESULT: restoration_required=false
+INSTRUMENTATION_RESULT: root_fresh_safe_restore_hold=false
+INSTRUMENTATION_RESULT: shortMsg=Major UI recreation contract failed
+INSTRUMENTATION_RESULT: stream=
+
+Time: 1.276
+There was 1 failure:
+1) launcherDockRoutesAndThemeApplyRestoreAcrossOwnedRecreation(dev.aicore.app.phone.qa.ControlMajorUiRegressionTest)
+java.lang.AssertionError: Major UI campaign failed; original-theme restoration is not certified. See restoration debt and hold for a fresh safe normal-UI reconciliation; no recovery Apply is attempted.
+	at dev.aicore.app.phone.qa.ControlMajorUiRegressionTest.launcherDockRoutesAndThemeApplyRestoreAcrossOwnedRecreation(r8-map-id-c6c973750cb7034d58e3ad33c2c1c2b89cd2e88939c99a9f7464b5012d916d77:788)
+	... 32 trimmed
+Caused by: java.lang.AssertionError: Owned QA operation failed
+	at dev.aicore.app.phone.qa.ControlPhysicalUi.main(r8-map-id-c6c973750cb7034d58e3ad33c2c1c2b89cd2e88939c99a9f7464b5012d916d77:56)
+	at dev.aicore.app.phone.qa.ControlMajorUiRegressionTest.main(r8-map-id-c6c973750cb7034d58e3ad33c2c1c2b89cd2e88939c99a9f7464b5012d916d77:11)
+	at dev.aicore.app.phone.qa.ControlMajorUiRegressionTest.launcherDockRoutesAndThemeApplyRestoreAcrossOwnedRecreation(r8-map-id-c6c973750cb7034d58e3ad33c2c1c2b89cd2e88939c99a9f7464b5012d916d77:145)
+	... 33 more
+Caused by: java.lang.AssertionError: Header retains colored launcher artwork
+	at org.junit.Assert.fail(r8-map-id-c6c973750cb7034d58e3ad33c2c1c2b89cd2e88939c99a9f7464b5012d916d77:11)
+	at org.junit.Assert.assertTrue(r8-map-id-c6c973750cb7034d58e3ad33c2c1c2b89cd2e88939c99a9f7464b5012d916d77:3)
+	at dev.aicore.app.phone.qa.ControlMajorUiRegressionTest.assertLauncherIdentity(r8-map-id-c6c973750cb7034d58e3ad33c2c1c2b89cd2e88939c99a9f7464b5012d916d77:180)
+	at dev.aicore.app.phone.qa.ControlMajorUiRegressionTest.launcherDockRoutesAndThemeApplyRestoreAcrossOwnedRecreation$lambda$5(r8-map-id-c6c973750cb7034d58e3ad33c2c1c2b89cd2e88939c99a9f7464b5012d916d77:32)
+	at dev.aicore.app.phone.qa.ControlMajorUiRegressionTest.Q(r8-map-id-c6c973750cb7034d58e3ad33c2c1c2b89cd2e88939c99a9f7464b5012d916d77:1)
+	at dev.aicore.app.phone.qa.obfuscated.o.invoke(r8-map-id-c6c973750cb7034d58e3ad33c2c1c2b89cd2e88939c99a9f7464b5012d916d77:13)
+	at dev.aicore.app.phone.qa.ControlMajorUiRegressionTest.main$lambda$0(r8-map-id-c6c973750cb7034d58e3ad33c2c1c2b89cd2e88939c99a9f7464b5012d916d77:1)
+	at dev.aicore.app.phone.qa.ControlMajorUiRegressionTest.y(r8-map-id-c6c973750cb7034d58e3ad33c2c1c2b89cd2e88939c99a9f7464b5012d916d77:1)
+	at dev.aicore.app.phone.qa.obfuscated.t.get(r8-map-id-c6c973750cb7034d58e3ad33c2c1c2b89cd2e88939c99a9f7464b5012d916d77:21)
+	at dev.aicore.app.phone.qa.ControlPhysicalUi.lambda$main$30(r8-map-id-c6c973750cb7034d58e3ad33c2c1c2b89cd2e88939c99a9f7464b5012d916d77:1)
+	at dev.aicore.app.phone.qa.ControlPhysicalUi.x(r8-map-id-c6c973750cb7034d58e3ad33c2c1c2b89cd2e88939c99a9f7464b5012d916d77:1)
+	at dev.aicore.app.phone.qa.l.run(r8-map-id-c6c973750cb7034d58e3ad33c2c1c2b89cd2e88939c99a9f7464b5012d916d77:38)
+	at java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:520)
+	at java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at android.app.Instrumentation$SyncRunnable.run(Instrumentation.java:2647)
+	at android.os.Handler.handleCallback(Handler.java:1070)
+	at android.os.Handler.dispatchMessage(Handler.java:125)
+	at android.os.Looper.dispatchMessage(Looper.java:333)
+	at android.os.Looper.loopOnce(Looper.java:263)
+	at android.os.Looper.loop(Looper.java:367)
+	at android.app.ActivityThread.main(ActivityThread.java:9287)
+	at java.lang.reflect.Method.invoke(Native Method)
+	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:566)
+	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:929)
+
+FAILURES!!!
+Tests run: 1,  Failures: 1
+
+
+INSTRUMENTATION_RESULT: theme_edit_attempted=false
+INSTRUMENTATION_RESULT: verified_app_sha256=1bb625f3dd748a660c657056c81dbf50fbaa0fa3cccd21e95bebf52672f003ad
+INSTRUMENTATION_RESULT: verified_certificate_sha256=52e99e059ac6720c9e09ff33766dca5eb90d97cead0ffa3566c60f18c7d01654
+INSTRUMENTATION_RESULT: verified_test_sha256=8122fb5a6ea8b0b41df1953a27254feedf6af5f09ebde43a94093d45b259c459
+INSTRUMENTATION_CODE: 0

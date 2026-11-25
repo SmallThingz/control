@@ -1,0 +1,279 @@
+{
+  "app_sha256": "1bb625f3dd748a660c657056c81dbf50fbaa0fa3cccd21e95bebf52672f003ad",
+  "cleanup": {
+    "conclusion": "Retained runner ledger records one positive owned task37506, one close request returned, one Activity destruction and cleanup complete; zero unowned/rejected/debt/pending entries. Full recreation contract remains false because the body failed before three tickets/four generations.",
+    "fields": {
+      "physical_cleanup_complete": "true",
+      "physical_ime_selection_unchanged": "true",
+      "physical_launch_contract_complete": "false",
+      "physical_owned_activities": "1",
+      "physical_owned_task_id": "37506",
+      "physical_recreation_actual_creations": "1",
+      "physical_recreation_actual_destructions": "1",
+      "physical_recreation_cleanup_started": "true",
+      "physical_recreation_close_dispatch_returned": "true",
+      "physical_recreation_close_requests": "1",
+      "physical_recreation_complete": "false",
+      "physical_recreation_consumed": "0",
+      "physical_recreation_owned_generations": "1",
+      "physical_recreation_pending": "0",
+      "physical_recreation_poisoned": "false",
+      "physical_recreation_rejected_creations": "0",
+      "physical_recreation_requested": "0",
+      "physical_recreation_same_task": "true",
+      "physical_recreation_task_id": "37506",
+      "physical_recreation_unowned": "0",
+      "physical_recreation_unowned_cleanup_debt": "0",
+      "physical_rejected_creations": "0"
+    },
+    "fresh_device_observation": false,
+    "helper_launch_record": {
+      "bounds": "40 300 1040 1082",
+      "display": 0,
+      "launch_method": "public abstract int android.app.IActivityManager.startActivityAsUserWithFeature(android.app.IApplicationThread,java.lang.String,java.lang.String,android.content.Intent,java.lang.String,android.os.IBinder,java.lang.String,int,int,android.app.ProfilerInfo,android.os.Bundle,int) throws android.os.RemoteException",
+      "mode": "launch",
+      "nonce": "53f952a7df17f718c70fdecd15ca9a28",
+      "schema": 1,
+      "start_result": 0,
+      "uid": 2000,
+      "windowing_mode": 5
+    },
+    "source_authority": "ControlThemeRecreationGuard.requestTaskClose marks one request before dispatch; repeat cleanup skips destroyed/requested owner. Runner finishes only positively owned fresh-task object, waits for destruction and records final ledger."
+  },
+  "created_utc": "2026-11-25T12:08:18.972830+00:00",
+  "device_actions": false,
+  "endpoint": {
+    "caller_restore_supported_by_retained_checks": true,
+    "input_row_equality_claim": false,
+    "retained_checks": {
+      "caller": true,
+      "device_identity_equal": true,
+      "external_activities": true,
+      "ime": true,
+      "observer": true,
+      "production_public_samples_equal": true,
+      "target": true
+    },
+    "scope": "Seven retained wrapper endpoint booleans, matching result.json; no raw before/after sample in this compact directory independently replayed."
+  },
+  "evidence": [
+    {
+      "bytes": 181,
+      "path": "/dev/shm/control-major-cc160-runtime-evidence-20261125-01/endpoint-checks.json",
+      "sha256": "fdd08fedb2313e4467dfc258a3763c60883efb9e1c9a9566b4ae8e6d41ebd684"
+    },
+    {
+      "bytes": 5325,
+      "path": "/dev/shm/control-major-cc160-runtime-evidence-20261125-01/evidence.tar.gz",
+      "sha256": "7227fc2c235b4ae8e9e6452022d010f11ad89f5278bb08af6d8cc36a42aa679c"
+    },
+    {
+      "bytes": 0,
+      "path": "/dev/shm/control-major-cc160-runtime-evidence-20261125-01/instrument.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 44102,
+      "path": "/dev/shm/control-major-cc160-runtime-evidence-20261125-01/instrument.stdout",
+      "sha256": "926cebaaf95490e51c5964b193e5a2bfbd6b22a2b226ebb74fcbfe7c90f3653e"
+    },
+    {
+      "bytes": 932,
+      "path": "/dev/shm/control-major-cc160-runtime-evidence-20261125-01/instrument.terminal.json",
+      "sha256": "2e449f221157763ef89c9df1ff0457a38491b4e751b6d78035e70f75f78db7c5"
+    },
+    {
+      "bytes": 5510,
+      "path": "/dev/shm/control-major-cc160-runtime-evidence-20261125-01/invocation.json",
+      "sha256": "9de20cce31b50e64fde870cf027565a1865e34eefd1fdfdc9dd928596139225f"
+    },
+    {
+      "bytes": 488,
+      "path": "/dev/shm/control-major-cc160-runtime-evidence-20261125-01/launch.stdout",
+      "sha256": "c1714d1006842e87dfe692740b42775d3b4ce24743de6fdcb48524c74e1b38cf"
+    },
+    {
+      "bytes": 928,
+      "path": "/dev/shm/control-major-cc160-runtime-evidence-20261125-01/launch.terminal.json",
+      "sha256": "273b4ee8f57af0bde7fa2f20ad49d5a6ba1b919977574df25e02be880fe6530f"
+    },
+    {
+      "bytes": 1632,
+      "path": "/dev/shm/control-major-cc160-runtime-evidence-20261125-01/result.json",
+      "sha256": "ffee39542d7480f823df171483610f5a477bc1fb613fd8b7a83cd8d98a6c528e"
+    }
+  ],
+  "failure": {
+    "assertion": "Header retains colored launcher artwork",
+    "diagnostic_cause": "Not determined here; Einstein owns artwork assertion diagnosis. No claim of app crash or coordinate failure.",
+    "source_function": "assertLauncherIdentity",
+    "source_order": "Initial ready owner and committed SYSTEM observation precede assertLauncherIdentity; that assertion precedes first openSettings, all theme edits and all Apply tickets.",
+    "test_result": "Tests run: 1, Failures: 1"
+  },
+  "library_commit": "db2892abaa0568ba314feaa36f6c2c869342e1c7",
+  "limits": [
+    "No new acceptance of header/Home/dock/routes/theme/recreation/performance/active-session handoff.",
+    "One shell launch success and native exit0 do not imply successful JUnit or visual fit.",
+    "Cleanup and no-edit reconciliation do not rewrite original held result or strict pass counters.",
+    "No new input-row equality, custody/lease success, device-current-state or foreign-window claim.",
+    "Future af086 candidate is separate and was neither read nor bound."
+  ],
+  "outer": {
+    "dispatch_errors": [
+      "negative_or_unknown_status"
+    ],
+    "explanation": "Dispatch rejects JUnit status -2 as negative_or_unknown_status, latches failure while raw capture continues through final EOF. The subsequent consumed/not-failed/owner check raises the generic dispatch_or_positive_owner_incomplete before pure evaluator execution. This generic reason does not establish missing owner: task37506 and launch_consumed=true are retained. Conservative UNVERIFIED/root_reconciliation_required fields stay unchanged; this additive source/transcript reconciliation explains no-edit and cleanup evidence without converting failure to pass.",
+    "native_exit_zero_not_test_success": true,
+    "reason": "dispatch_or_positive_owner_incomplete",
+    "retained_result_unchanged": true,
+    "root_reconciliation_required_original": true,
+    "status": "held",
+    "theme_restoration_original": "UNVERIFIED"
+  },
+  "reported_external_context": {
+    "outer_chunk": 21071,
+    "outer_exit": 1,
+    "provenance": "Root message only; no primary outer-process/update/release receipt in this compact directory independently read",
+    "release_result": "INVALID_ARGUMENT (expired)",
+    "release_true_claim": false,
+    "return_topic": 27078,
+    "test_update": "reported succeeded old06 to8122 UID11522; app1bb UID11519 preserved",
+    "test_update_chunk": 21045
+  },
+  "runtime_acceptance": false,
+  "schema": "control-major-cc160-retained-runtime-reconciliation-v1",
+  "scope": "Independent local retained-source/transcript reconciliation only; no implementation, import of operators, evaluation rerun, device/probe/replay or new acceptance.",
+  "source_bindings": [
+    {
+      "bytes": 42179,
+      "path": "/dev/shm/control-latest-theme-build-20261125/lint-fix-evidence/source/app/src/androidTest/java/dev/aicore/app/phone/qa/ControlMajorUiRegressionTest.kt",
+      "sha256": "1658a5c2f92d446429bb7491ec5ff7720e186ad427c8e80d6712a158ea4b0828"
+    },
+    {
+      "bytes": 48243,
+      "path": "/dev/shm/control-latest-theme-build-20261125/lint-fix-evidence/source/app/src/androidTest/java/dev/aicore/app/phone/qa/ControlPhysicalRunner.java",
+      "sha256": "6348adf19f932e8a630e9151bbbbdf5a0f9b3cc23d01d6123e02405ba3fff1b7"
+    },
+    {
+      "bytes": 7571,
+      "path": "/dev/shm/control-latest-theme-build-20261125/lint-fix-evidence/source/app/src/androidTest/java/dev/aicore/app/phone/qa/ControlThemeRecreationGuard.java",
+      "sha256": "bf91dd72622d8620a0e0f952b149d8800d48d60b7df40721146a776d5be85d7a"
+    },
+    {
+      "bytes": 23422,
+      "path": "/dev/shm/control-latest-theme-operator-prep-20261125/bound-cc160/major/run_major_ui_once.py",
+      "sha256": "3b31e01621f230a5f029c66eee70606890406964532f3dacaa4248efa79b4c94"
+    },
+    {
+      "bytes": 17622,
+      "path": "/dev/shm/control-latest-theme-operator-prep-20261125/bound-cc160/major/deps/major_ui_result.py",
+      "sha256": "b1ce1afe8d3ec775fccec4b95db1b3b411871d8505f4cc32720e5bcfa4a6cd20"
+    }
+  ],
+  "source_commit": "cc1600006a63848e181d57f461f17a88a84996a8",
+  "status": "FAILED_BEFORE_THEME_EDIT_WITH_RETAINED_OWNED_CLEANUP_EVIDENCE",
+  "stream": {
+    "bytes": 44102,
+    "final_negative_retained": true,
+    "late_status_and_final_result_failure_summary_identical": true,
+    "lines": 573,
+    "lost_bytes": 0,
+    "native_exit": 0,
+    "negative_frames": [
+      {
+        "code": -2,
+        "first_line": 316,
+        "last_line": 391,
+        "phase": null,
+        "test": "launcherDockRoutesAndThemeApplyRestoreAcrossOwnedRecreation"
+      },
+      {
+        "code": -1,
+        "first_line": 392,
+        "last_line": 476,
+        "phase": "physical_theme_recreation_failed",
+        "test": null
+      }
+    ],
+    "phase_timeline": [
+      {
+        "first_line": 1,
+        "last_line": 40,
+        "phase": "physical_artifacts_verified",
+        "sequence": "1",
+        "status_code": 0
+      },
+      {
+        "first_line": 49,
+        "last_line": 88,
+        "phase": "physical_float_launch_armed",
+        "sequence": "2",
+        "status_code": 0
+      },
+      {
+        "first_line": 89,
+        "last_line": 147,
+        "phase": "physical_float_window_observed",
+        "sequence": "3",
+        "status_code": 0
+      },
+      {
+        "first_line": 148,
+        "last_line": 206,
+        "phase": "physical_float_window_observed",
+        "sequence": "4",
+        "status_code": 0
+      },
+      {
+        "first_line": 207,
+        "last_line": 263,
+        "phase": "physical_float_before_visible",
+        "sequence": "5",
+        "status_code": 0
+      },
+      {
+        "first_line": 264,
+        "last_line": 315,
+        "phase": "major_ui_theme_restoration",
+        "sequence": "6",
+        "status_code": 0
+      },
+      {
+        "first_line": 392,
+        "last_line": 476,
+        "phase": "physical_theme_recreation_failed",
+        "sequence": null,
+        "status_code": -1
+      }
+    ],
+    "retained_hashes_match_delivered_hashes": true,
+    "status_frames": 9,
+    "stdout_stderr_actual_eof_recorded": true,
+    "storage_errors": [],
+    "terminal_code": 0
+  },
+  "test_sha256": "8122fb5a6ea8b0b41df1953a27254feedf6af5f09ebde43a94093d45b259c459",
+  "tests_run": false,
+  "theme": {
+    "armed_apply_phases": 0,
+    "conclusion": "No theme edit or Apply ticket was attempted in this retained run; source and both emitted theme records agree. No restoration action debt is indicated for this run. This is not successful theme restoration/recreation acceptance.",
+    "fields": {
+      "apply_ticket_attempted": "false",
+      "campaign_body_succeeded": "false",
+      "current_choice": "SYSTEM",
+      "current_observation": "READY_OWNED_ACTIVITY",
+      "last_verified_current_choice": "SYSTEM",
+      "normal_restore_verified": "false",
+      "original_choice": "SYSTEM",
+      "original_observed": "true",
+      "restoration_action": "NO_EDIT_ATTEMPTED",
+      "restoration_required": "false",
+      "root_fresh_safe_restore_hold": "false",
+      "theme_edit_attempted": "false"
+    },
+    "normal_restore_verified": false,
+    "restore_input_requested": false,
+    "status_result_fields_identical": true,
+    "three_apply_four_generation_contract_completed": false
+  }
+}
