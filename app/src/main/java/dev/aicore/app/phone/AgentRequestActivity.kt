@@ -11,6 +11,7 @@ import android.widget.FrameLayout
 import dev.aicore.app.R
 import smallthingz.ui.components.NativePermissionDialog
 import smallthingz.ui.reverb.ReverbRequestWindowPlacement
+import smallthingz.ui.reverb.ReverbScreenTransition
 import smallthingz.ui.reverb.createReverbRequestPermissionDialog
 
 private class AgentRequestPanel(
@@ -115,7 +116,17 @@ internal class AgentRequestOverlay(
     private val app = PhoneTheme.wrap(context.applicationContext)
     private val windows = requireNotNull(app.getSystemService(WindowManager::class.java))
     private val panel = AgentRequestPanel(app, request) { resolve(request.id, token, it) }
+    private val entryMotion = ReverbScreenTransition(panel.surface).also { it.transitionTo("pending") }
+    private val entryAttachment = object : View.OnAttachStateChangeListener {
+        override fun onViewAttachedToWindow(view: View) {
+            view.removeOnAttachStateChangeListener(this)
+            entryMotion.transitionTo("opened")
+        }
+        override fun onViewDetachedFromWindow(view: View) = Unit
+    }
     private var attached = false
+
+    init { panel.surface.addOnAttachStateChangeListener(entryAttachment) }
 
     fun show() {
         check(!attached)
@@ -131,12 +142,16 @@ internal class AgentRequestOverlay(
             windows.addView(panel.surface, params)
             attached = true
         } catch (failure: RuntimeException) {
+            panel.surface.removeOnAttachStateChangeListener(entryAttachment)
+            entryMotion.close()
             panel.close()
             throw failure
         }
     }
 
     override fun close() {
+        panel.surface.removeOnAttachStateChangeListener(entryAttachment)
+        entryMotion.close()
         if (attached) {
             attached = false
             runCatching { windows.removeViewImmediate(panel.surface) }
