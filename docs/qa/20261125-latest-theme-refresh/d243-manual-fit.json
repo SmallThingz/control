@@ -1,0 +1,17 @@
+{
+  "app_sha256": "d2431d544d7692289cb354c6bba3ca931efc092e049b43b3cf1dd322981037b4",
+  "density_dpi": 421,
+  "display_id": 0,
+  "evidence_path": "/mnt/downloads/control-d243-root-result-20261125-01/result.json",
+  "evidence_sha256": "6c22426f51f50c8b0e123628da3c1f8079bcbcced01762d5d44b26f889260743",
+  "logical_bounds": [
+    40,
+    300,
+    1040,
+    1082
+  ],
+  "manual_visual_fit": true,
+  "owned_task": 37523,
+  "rotation": 0,
+  "scope": "Actual fresh Home startup/identity/visible grain/geometry only; no pixel-identity, all-page/theme, instrumentation or performance acceptance."
+}

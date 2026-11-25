@@ -3,8 +3,8 @@
   "files": [
     {
       "path": "README.md",
-      "bytes": 10007,
-      "sha256": "9a0a8b26f20e732341e18eb989fbbddd5c52ff3f7940b56116e399306d04e793"
+      "bytes": 10346,
+      "sha256": "7bd374bb3677d21e3b20e45bd3f93a92a5c937b1ec8b6f4fe8f2aebae6d064c0"
     },
     {
       "path": "browser-app-update-public.json",
@@ -45,6 +45,21 @@
       "path": "combined-source-freeze.json",
       "bytes": 916,
       "sha256": "b392045e5ea3d82de103a9acd321be8209d288c33b24ff2dc22e51943eb7029b"
+    },
+    {
+      "path": "d243-home-closure.json",
+      "bytes": 1142,
+      "sha256": "1814e5e9e10aafbf6ad21a378887a7fbb9e10e110ba32bd83956ccdb1a908345"
+    },
+    {
+      "path": "d243-home-result.json",
+      "bytes": 4891,
+      "sha256": "6c22426f51f50c8b0e123628da3c1f8079bcbcced01762d5d44b26f889260743"
+    },
+    {
+      "path": "d243-manual-fit.json",
+      "bytes": 591,
+      "sha256": "1b4d1c9d54937f724b85cfac7afd0889b79e758a0bd8a9d44d1358296b40d702"
     },
     {
       "path": "description-checks.json",
