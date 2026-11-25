@@ -1,0 +1,42 @@
+{
+  "app": "1037856f948024f5040f8ac4d6b29741d91a9a0f9b23a49bfbf747bd7a55d2c8",
+  "images": {
+    "1-back": {
+      "bytes": 1879445,
+      "expected_screen_observed": "Home",
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/b4-planck-normal-navigation-diagnostic-01/1-back/screen.stdout",
+      "root_individually_viewed": true,
+      "sha256": "2529e2be67ea875a8b047b1b6a444c4a3b80fc1b47f753d1f172fd539111f576"
+    },
+    "1-settings": {
+      "bytes": 1567283,
+      "expected_screen_observed": "Settings",
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/b4-planck-normal-navigation-diagnostic-01/1-settings/screen.stdout",
+      "root_individually_viewed": true,
+      "sha256": "e0e15b56da3f8a4700b009dd81ec62d08b0fda8745f2696cf2b24f9c96881910"
+    },
+    "2-back": {
+      "bytes": 1878475,
+      "expected_screen_observed": "Home",
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/b4-planck-normal-navigation-diagnostic-01/2-back/screen.stdout",
+      "root_individually_viewed": true,
+      "sha256": "683adf94c6fe539fac282a3e59dedf0b11175871f9cef587d9f6f5ed3cfd5dc1"
+    },
+    "2-settings": {
+      "bytes": 1566763,
+      "expected_screen_observed": "Settings",
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/b4-planck-normal-navigation-diagnostic-01/2-settings/screen.stdout",
+      "root_individually_viewed": true,
+      "sha256": "fcacc30c4931f3e4438df2174e15ea74dd330823c7db67e2eb4a5f367139b6d4"
+    }
+  },
+  "library": "d3aced695a49d193f32edfb9abb21236c5147bfc",
+  "observations": "Root individually viewed all four saved actual-input images after sampler stop/restoration and owned task closure. Both Settings screens show readable Theme/Permissions/Provider with separated labels; both Back images show Home with expected Android selection and Start. No Start, credential, Apply or foreign caller permission action was sent. Existing Reverb background sheet remained external and untouched. Original machine semantic-review-pending flags remain historical.",
+  "performance_acceptance": false,
+  "phone_requery_for_review": false,
+  "root_final_claim_release": true,
+  "root_yield_message": 25337,
+  "schema": "root-b4-normal-navigation-visual-review-v1",
+  "semantic_navigation_verified": true,
+  "source": "b4d1fae436b01b18ee74a29929b34837977dbbaa"
+}

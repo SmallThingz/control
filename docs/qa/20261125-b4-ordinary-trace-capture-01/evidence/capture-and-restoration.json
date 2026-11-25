@@ -1,0 +1,257 @@
+{
+  "baseline": {
+    "original_property": "false",
+    "original_services": "stopped",
+    "source": "B/b4-planck-normal-trace-01/enable-stage/baseline.json"
+  },
+  "capture_start": {
+    "capture_active": true,
+    "owner": {
+      "cmdline_sha256": "183fd4b9fb01cb32a82097e52d396ace04beb62bac2f6813c492c322420fad22",
+      "pid": 31008,
+      "start_ticks": 93754571,
+      "uid": 2000
+    },
+    "performance_acceptance": false,
+    "source": "B/b4-planck-normal-trace-01/start/ready.json",
+    "source_start_acknowledged": true
+  },
+  "config": {
+    "bytes": 1067,
+    "config_path": "/data/misc/perfetto-configs/control-normal-nav-b4-planck-20261125-01.pbtxt",
+    "original_property": "false",
+    "sha256": "93408722979d1b523b8ce36882cc4975c18a8ed6c4dca643e062be84645c3e5e",
+    "source": "B/b4-planck-normal-trace-01/enable-stage/config.json",
+    "trace_path": "/data/misc/perfetto-traces/control-normal-nav-b4-planck-20261125-01.pftrace"
+  },
+  "evidence_kind": "allowlisted projections of saved receipts; trace file hashed only",
+  "export": {
+    "performance_acceptance": false,
+    "source": "B/b4-planck-normal-trace-01/export/result.json",
+    "trace": {
+      "bytes": 3851897,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/b4-planck-normal-trace-01/export/trace.pftrace",
+      "sha256": "1ad105ec94d7bb85277158f69e4614c3ee030344fa08b91248a0f66d0afc87cc"
+    }
+  },
+  "export_restoration_binding": {
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/b4-planck-normal-trace-01/restore-check/result.json",
+    "sha256": "a66826f075539c6258f0fa826ed297c4b9cd48c08a5e0e770d383439896d1ab4",
+    "source": "B/b4-planck-normal-trace-01/export/restoration-binding.json"
+  },
+  "limits": [
+    "Known nonzero absence observations are preserved as exit 1; they are not reported as successful commands.",
+    "Earlier readiness_pending, service_settlement_pending and capture_active values remain historical snapshot values.",
+    "PID/UID/birth/cmdline and clock ticks are archived identity observations, not trace-derived analysis or performance attribution.",
+    "No trace parsing, queries, frame metrics, comparisons or analysis was performed; Planck owns analysis."
+  ],
+  "process_identity": {
+    "after": {
+      "app": {
+        "cmdline_sha256": "c2d294664fd1cab4d05c8dace6e3bbf4744259e0b77c39293ea76834350337d4",
+        "pid": 29617,
+        "start_ticks": 93743229,
+        "uid": 11519
+      },
+      "surfaceflinger": {
+        "cmdline_sha256": "844600346e0e5278dce593f733e9cbc9cd83aa80ddedef77ed6f9f9272707460",
+        "pid": 1068,
+        "start_ticks": 2128,
+        "uid": 1000
+      }
+    },
+    "before": {
+      "app": {
+        "cmdline_sha256": "c2d294664fd1cab4d05c8dace6e3bbf4744259e0b77c39293ea76834350337d4",
+        "pid": 29617,
+        "start_ticks": 93743229,
+        "uid": 11519
+      },
+      "surfaceflinger": {
+        "cmdline_sha256": "844600346e0e5278dce593f733e9cbc9cd83aa80ddedef77ed6f9f9272707460",
+        "pid": 1068,
+        "start_ticks": 2128,
+        "uid": 1000
+      }
+    },
+    "before_after_device_identity_equal": true,
+    "before_after_records_equal": true,
+    "clock_ticks": 100,
+    "sources": [
+      "B/b4-planck-normal-trace-01/process-before/processes.json",
+      "B/b4-planck-normal-trace-01/process-after/processes.json"
+    ]
+  },
+  "readiness": {
+    "ready": true,
+    "receipt": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/b4-planck-normal-trace-01/ready/result.json",
+    "source": "B/b4-planck-normal-trace-01/readiness.json",
+    "states": {
+      "init.svc.traced": "running",
+      "init.svc.traced_probes": "running",
+      "init.svc.traced_relay": "stopped",
+      "persist.traced.enable": "1"
+    }
+  },
+  "restoration_confirmation": {
+    "restoration_confirmed": true,
+    "source": "B/b4-planck-normal-trace-01/restore-check/result.json",
+    "states": {
+      "init.svc.traced": "stopped",
+      "init.svc.traced_probes": "stopped",
+      "init.svc.traced_relay": "stopped",
+      "persist.traced.enable": "false"
+    }
+  },
+  "restore_original_receipt": {
+    "capture_sessions_remaining": 0,
+    "original_property": "false",
+    "owned_capture_pid": 31008,
+    "owned_capture_process_end": "absent",
+    "restoration_commands_terminal": true,
+    "service_settlement_pending": true,
+    "source": "B/b4-planck-normal-trace-01/restore/result.json"
+  },
+  "saved_terminals": [
+    {
+      "drained": true,
+      "exit_code": 0,
+      "source": "B/b4-planck-normal-trace-01/start/start.json",
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 6,
+        "sha256": "eee661b7f9a45db686943f3716d1e03deb6c876a0145355e7f12ee0f39b8636b"
+      },
+      "terminal": true,
+      "time_ns": 1795579844161449155
+    },
+    {
+      "drained": true,
+      "exit_code": 0,
+      "source": "B/b4-planck-normal-trace-01/stop/term.json",
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "terminal": true,
+      "time_ns": 1795579873237999421
+    },
+    {
+      "drained": true,
+      "exit_code": 0,
+      "source": "B/b4-planck-normal-trace-01/stop/exit-stat-0.json",
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 300,
+        "sha256": "a59ae4adc58696ad84d8b322841b9cf5c6c7a402abb60ed292f17c055f6fb091"
+      },
+      "terminal": true,
+      "time_ns": 1795579873323682614
+    },
+    {
+      "drained": true,
+      "exit_code": 1,
+      "source": "B/b4-planck-normal-trace-01/stop/exit-stat-1.json",
+      "stderr": {
+        "bytes": 49,
+        "sha256": "e39047607428c1c9d6983a552095b762a83d773c5c9a2b8db6683e73640a0e83"
+      },
+      "stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "terminal": true,
+      "time_ns": 1795579873604115338
+    },
+    {
+      "drained": true,
+      "exit_code": 1,
+      "source": "B/b4-planck-normal-trace-01/restore/capture-absent.json",
+      "stderr": {
+        "bytes": 49,
+        "sha256": "e39047607428c1c9d6983a552095b762a83d773c5c9a2b8db6683e73640a0e83"
+      },
+      "stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "terminal": true,
+      "time_ns": 1795579880193957141
+    },
+    {
+      "drained": true,
+      "exit_code": 0,
+      "source": "B/b4-planck-normal-trace-01/restore/stop-services.json",
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "terminal": true,
+      "time_ns": 1795579880273998815
+    },
+    {
+      "drained": true,
+      "exit_code": 0,
+      "source": "B/b4-planck-normal-trace-01/restore/restore-property.json",
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "terminal": true,
+      "time_ns": 1795579880302753533
+    },
+    {
+      "drained": true,
+      "exit_code": 0,
+      "source": "B/b4-planck-normal-trace-01/export/trace-read.json",
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 3851897,
+        "sha256": "1ad105ec94d7bb85277158f69e4614c3ee030344fa08b91248a0f66d0afc87cc"
+      },
+      "terminal": true,
+      "time_ns": 1795579898914162454
+    }
+  ],
+  "schema": 1,
+  "staging_original_receipt": {
+    "enabled": true,
+    "no_capture_started": true,
+    "original_property": "false",
+    "readiness_pending": true,
+    "source": "B/b4-planck-normal-trace-01/enable-stage/result.json",
+    "staged": true
+  },
+  "stop": {
+    "capture_sessions_remaining": 0,
+    "owned_capture_pid": 31008,
+    "owned_capture_process_end": "absent",
+    "source": "B/b4-planck-normal-trace-01/stop/result.json"
+  },
+  "trace_original_bytes_verified": {
+    "bytes": 3851897,
+    "sha256": "1ad105ec94d7bb85277158f69e4614c3ee030344fa08b91248a0f66d0afc87cc",
+    "source": "B/b4-planck-normal-trace-01/export/trace.pftrace"
+  }
+}

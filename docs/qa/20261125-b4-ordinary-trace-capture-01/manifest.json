@@ -1,0 +1,53 @@
+{
+  "files": [
+    {
+      "bytes": 6130,
+      "path": "README.md",
+      "sha256": "83d6e43b686a80b532f7dbef35d1a5a26bcb307fbe653a05b5c00a095307a3f4"
+    },
+    {
+      "bytes": 8804,
+      "path": "evidence/capture-and-restoration.json",
+      "sha256": "5cf2cd2c4f6516b2e63637e8993811c32138c0c57153937a41c4256ebb5dfb62"
+    },
+    {
+      "bytes": 10187,
+      "path": "evidence/fit-and-cleanup.json",
+      "sha256": "dac088e9c982448d08f4ad2a6451132608da4df9d94b1385a561152f4c1c0768"
+    },
+    {
+      "bytes": 1330,
+      "path": "evidence/history-and-handoff.json",
+      "sha256": "f77ec1ca2808edcdab7b338d67b5199a22073c5ed506a35f8b08490f07637cb4"
+    },
+    {
+      "bytes": 8405,
+      "path": "evidence/ordinary-navigation.json",
+      "sha256": "9e544350b08c30cd6113f21b922dd45c431e7cb341eb9c75b65e09501ee085f1"
+    },
+    {
+      "bytes": 1439,
+      "path": "evidence/root-postchecks.json",
+      "sha256": "eb629dcc8a4dffa82ed3f87a7457b2ca5769095f1d62a955d152aa5eb178149f"
+    },
+    {
+      "bytes": 2462,
+      "path": "evidence/root-visual-review.json",
+      "sha256": "b53944fa1bc15557bef2d09befc96e816f50143c86c4bd6c4079f09a9356ccac"
+    },
+    {
+      "bytes": 2055,
+      "path": "integrity.json",
+      "sha256": "334aca99e6621974ed6bcdedc8edd9d511ca09befce9391a2de16c032a314cc9"
+    },
+    {
+      "bytes": 16524,
+      "path": "source-manifest.json",
+      "sha256": "d19e7975918324bddfcdb585a807b25b798e3c55b743b2a6011b7b0b9f9d9412"
+    }
+  ],
+  "payload_bytes": 57336,
+  "payload_file_count": 9,
+  "schema": 1,
+  "scope": "Archive payload files; excludes this manifest. Original source hashes are in source-manifest.json."
+}
