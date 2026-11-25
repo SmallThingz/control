@@ -273,6 +273,7 @@
 }
 -keep class kotlin.sequences.SequencesKt___SequencesKt {
   public static kotlin.sequences.Sequence filter(kotlin.sequences.Sequence, kotlin.jvm.functions.Function1);
+  public static java.lang.Object firstOrNull(kotlin.sequences.Sequence);
   public static kotlin.sequences.Sequence plus(kotlin.sequences.Sequence, kotlin.sequences.Sequence);
   public static java.lang.Object single(kotlin.sequences.Sequence);
 }
@@ -347,8 +348,14 @@
 }
 -keep class smallthingz.ui.components.NativeColorScheme {
 }
+-keep class smallthingz.ui.components.NativeGroupLayout {
+  public android.view.ViewGroup getPointerContent();
+}
 -keep class smallthingz.ui.components.NativeMaterialButtonView {
   public void close();
+}
+-keep class smallthingz.ui.components.NativeSettingsRow {
+  public smallthingz.ui.components.NativeText getTitleView();
 }
 -keep class smallthingz.ui.components.NativeStandardIconButtonView$ActionVisual {
   public android.view.View getGlyph();
@@ -380,6 +387,8 @@
   public int getMinimumActionHeightPx();
   public int getSafeBottomInset();
   public float getTopCornerRadiusPx();
+}
+-keep class smallthingz.ui.reverb.ReverbBrowserPanelSettingRow {
 }
 -keep class smallthingz.ui.reverb.ReverbBrowserPanelTab {
   public <init>(java.lang.Object, java.lang.String, java.lang.String, android.graphics.Bitmap, android.graphics.drawable.Drawable, boolean, java.lang.String, java.lang.String, boolean, int, kotlin.jvm.internal.DefaultConstructorMarker);
