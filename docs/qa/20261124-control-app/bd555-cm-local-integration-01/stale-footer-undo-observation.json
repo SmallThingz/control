@@ -1,0 +1,70 @@
+{
+  "schema": "cm-903-stale-integration-footer-actual-v1",
+  "observed_by": "Averroes sole CM operator",
+  "candidate_sha256": "903efdfcfa1a6ef4c01ab0a161da31dfe3c228f211e714021a72945a17bfe51f",
+  "source_revision": "bd555487b3c746c65006b606fe1dab2ac7197977",
+  "library_revision": "a0e6cc74e6a5b16e4a4717e614d08aadab02ba88",
+  "task": 8866,
+  "activity": "65308754",
+  "window": "1774870",
+  "qa_uid": 10716,
+  "phone_attempt": "/data/local/.tmp/control-cm-provider-e4-20261124/cm-qa903-denied-long-draft-undo-01",
+  "retained_tool_result": {
+    "path": ".tmp/.cm-averroes-private/denied-long-undo01-read01.json",
+    "sha256": "7e5956f4307e3bb00aed314781fd724d08d7a9ffac018e546942611113cc9475",
+    "bytes": 5889,
+    "terminal_exit": 0,
+    "stream_bytes": 801,
+    "closed_empty_eof_observed_separately": true
+  },
+  "actual_action_result": {
+    "action": "Undo denied LongDescription draft; preserve actual provider denial",
+    "hierarchy": {
+      "exists": true,
+      "path": "/data/local/.tmp/control-cm-provider-e4-20261124/cm-qa903-denied-long-draft-undo-01/hierarchy-private.xml",
+      "sha256": "9f4bf18d5381f55f921550f1ddec908b5f549b81aff61e2b8761c1876e7d7a4a"
+    },
+    "original_direct07_passed": false,
+    "screenshot": {
+      "bytes": 992068,
+      "path": "/data/local/.tmp/control-cm-provider-e4-20261124/cm-qa903-denied-long-draft-undo-01/screen-private.png",
+      "sha256": "9ad2b2405f65a1e53de78cd5a3fd846ba9ce9f7767b564a88410bdc69d3acde9"
+    },
+    "status": "normal_own_draft_undo_terminal_observed",
+    "tap_attempted": true,
+    "terminal": {
+      "argv": [
+        "/system/bin/input",
+        "-d",
+        "0",
+        "tap",
+        "139",
+        "484"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": ""
+    },
+    "visual_settings_acceptance": false
+  },
+  "operator_visual_observation": {
+    "all_three_fixture_switches_off": true,
+    "apply_disabled": true,
+    "header_back_not_undo": true,
+    "footer_text": "Some integration changes are pending. Check the integration status and try again.",
+    "screenshot_sha256": "9ad2b2405f65a1e53de78cd5a3fd846ba9ce9f7767b564a88410bdc69d3acde9"
+  },
+  "sequence": [
+    "Normal long-service provider Deny in genuine ConsentActivity",
+    "Returned to QA Settings with uncommitted long draft and pending footer",
+    "Separate normal ReApply stayed denied, no second consent",
+    "Normal Undo of own long draft turned all fixtures off and disabled Apply",
+    "Same actual screenshot still displays pending-changes footer"
+  ],
+  "limits": [
+    "Actual903 only; prospective source fixes/c93 not installed or runtime-qualified",
+    "No new capture/reproduction for this handoff",
+    "No provider grant/reset/storage manipulation",
+    "Original direct07 preservation failure remains failed"
+  ]
+}

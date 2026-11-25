@@ -1,0 +1,90 @@
+{
+  "schema": "control-cm-local-integration-actual-v1",
+  "recorded_at_utc": "2026-11-25T02:19:59.346560+00:00",
+  "device": "CM amethyst",
+  "apk_sha256": "903efdfcfa1a6ef4c01ab0a161da31dfe3c228f211e714021a72945a17bfe51f",
+  "source_commit": "bd555487b3c746c65006b606fe1dab2ac7197977",
+  "library_commit": "a0e6cc74e6a5b16e4a4717e614d08aadab02ba88",
+  "qa_uid": 10716,
+  "fixture_uid": 10714,
+  "fixture_sha256": "8bbda04b1b4ac1e9616e6ddd11bb43eb6b4839a881abba88bc27374a69126cbc",
+  "owned_task": 8866,
+  "owned_activity": "65308754",
+  "owned_window": "1774870",
+  "logical_bounds": [
+    64,
+    350,
+    1624,
+    1570
+  ],
+  "physical_frame": [
+    64,
+    350,
+    1156,
+    1204
+  ],
+  "rotation": 0,
+  "effective_density": 464,
+  "scale": 0.7,
+  "observed": {
+    "long_provider_deny": true,
+    "long_reapply_retained_denial": true,
+    "long_draft_undo": true,
+    "plain_provider_allow": true,
+    "plain_saved_on_after_reopen": true,
+    "plain_normal_off_apply_returned_home": true,
+    "all_three_off_after_reopen": true,
+    "apply_disabled": true,
+    "pending_integration_labels_absent": true,
+    "plain_missing_long_descriptions_exact": true,
+    "full_signer_service_scopes_disclosure_viewed": true,
+    "theme_dark_auto_draft_roundtrip": true,
+    "theme_committed": false,
+    "own_unused_connection_draft_undone": true,
+    "wide_geometry_preserved": true
+  },
+  "final_evidence": {
+    "phone_attempt": "/data/local/.tmp/control-cm-provider-e4-20261124/cm-qa903-settings-after-disable-scroll-01",
+    "screenshot_sha256": "d96e48371fbde3daec412ba9b12b5ae0d085b529f5846a10d634ea19a45210af",
+    "screenshot_bytes": 940596,
+    "hierarchy_sha256": "95a9f1197112572dd4ea73d9c01df86378e0f16c59ca89b777ebcc49ffa0f365",
+    "exit_code": 0,
+    "closed_empty_eof": true,
+    "terminal_cursor": 1705
+  },
+  "saved_on_evidence": {
+    "screenshot_sha256": "85c8e45ccf0e5ff729b5d28aa3e053897dc96b1130bdba8a79370a3102c46753",
+    "hierarchy_sha256": "b00c3fb18ca0560050be41cd6beaa4f0b1a2a5f3c7d9577f34898401a359d2a9",
+    "apply_disabled": true,
+    "literal_enabled_in_control_label_observed": false
+  },
+  "unaccepted": {
+    "provider_ledger_revocation": true,
+    "same_service_deny_then_allow": true,
+    "agent_control_approval": true,
+    "authenticated_mcp_active_inactive_and_tools": true,
+    "public_edge": true,
+    "zero_binder_attempts": true,
+    "active_recovery": true,
+    "production_readiness": true
+  },
+  "credentials_issued": false,
+  "credentials_entered": false,
+  "home_start_pressed": false,
+  "backend_flow_executed": false,
+  "new_candidate_installed": false,
+  "original_direct07_preservation_passed": false,
+  "original_strict_performance_failures_preserved": true,
+  "actual_footer_defect_preserved": true,
+  "source_fix_runtime_verified": false,
+  "host_mask_checks": {
+    "passed": 5,
+    "source_sha256": "731bff0b50c8c8089004350ff3b451f2d404f907cd47db8f80c5f42b61e9b884"
+  },
+  "peer_turn_offered": {
+    "dc_message": 24940,
+    "native_message": 1602,
+    "our_device_calls_paused": true
+  },
+  "privacy": "No raw screenshot/hierarchy, receipt proof, run key or credential copied to public archive."
+}
