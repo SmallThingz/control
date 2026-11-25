@@ -946,6 +946,92 @@ mod tests {
     }
 
     #[test]
+    fn request_enable_malformed_success_shapes_remain_rejected_after_normalization() {
+        let request = ProviderRequest::RequestEnable {
+            provider: PROVIDER.into(),
+        };
+        let success = json!({
+            "op": "request_enable", "status": "ok",
+            "value": {"provider": PROVIDER, "enabled": true}
+        });
+        let cases: [(&str, fn(&mut Value)); 12] = [
+            ("enabled_false", |wire| {
+                wire["value"]["enabled"] = json!(false)
+            }),
+            ("enabled_string", |wire| {
+                wire["value"]["enabled"] = json!("true")
+            }),
+            ("enabled_number", |wire| wire["value"]["enabled"] = json!(1)),
+            ("enabled_null", |wire| {
+                wire["value"]["enabled"] = json!(null)
+            }),
+            ("enabled_array", |wire| wire["value"]["enabled"] = json!([])),
+            ("enabled_object", |wire| {
+                wire["value"]["enabled"] = json!({})
+            }),
+            ("missing_enabled", |wire| {
+                wire["value"].as_object_mut().unwrap().remove("enabled");
+            }),
+            ("missing_provider", |wire| {
+                wire["value"].as_object_mut().unwrap().remove("provider");
+            }),
+            ("extra_route_ref", |wire| {
+                wire["value"]["route_ref"] = json!(REF)
+            }),
+            ("extra_tools", |wire| {
+                wire["value"]["tools"] = json!({"tools": []})
+            }),
+            ("extra_description", |wire| {
+                wire["value"]["description"] = json!("Example integration");
+            }),
+            ("wrong_operation", |wire| {
+                // Otherwise-valid discovery must not satisfy an enable request.
+                *wire = json!({
+                    "op": "discover", "status": "ok", "value": {"providers": []}
+                });
+            }),
+        ];
+        for (name, mutate) in cases {
+            let mut wire = success.clone();
+            mutate(&mut wire);
+            let mut result: ProviderResult = serde_json::from_value(wire).unwrap();
+            let original = result.clone();
+            assert!(
+                bounded_json(&result),
+                "{name}: fixture must fit the native budget"
+            );
+            assert!(!result.valid_shape(&request), "{name}: shape");
+            assert!(!result.valid(&request), "{name}: validity");
+            assert_eq!(result.normalize_for_receipt(&request), Err(()), "{name}");
+            assert!(
+                result == original,
+                "{name}: rejection must not rewrite the receipt"
+            );
+            assert!(!result.valid_shape(&request), "{name}: normalized shape");
+            assert!(!result.valid(&request), "{name}: normalized validity");
+        }
+    }
+
+    #[test]
+    fn request_enable_matching_success_is_unchanged_after_normalization() {
+        let request = ProviderRequest::RequestEnable {
+            provider: PROVIDER.into(),
+        };
+        let wire = json!({
+            "op": "request_enable", "status": "ok",
+            "value": {"provider": PROVIDER, "enabled": true}
+        });
+        let mut result: ProviderResult = serde_json::from_value(wire.clone()).unwrap();
+        assert!(request.valid());
+        assert!(result.valid_shape(&request));
+        assert!(result.valid(&request));
+        assert_eq!(result.normalize_for_receipt(&request), Ok(()));
+        assert!(result.valid_shape(&request));
+        assert!(result.valid(&request));
+        assert_eq!(serde_json::to_value(result).unwrap(), wire);
+    }
+
+    #[test]
     fn stale_and_denied_provider_errors_remain_tied_to_the_requested_operation() {
         for request in [
             plugins(PluginMode::Active, true),

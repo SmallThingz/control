@@ -1,0 +1,236 @@
+{
+  "source_freeze_head": "5c3fe016cf90e4812fc913faf8b1121b275c67ce",
+  "changed_test_files": [
+    {
+      "path": "native/bridge/src/mcp_provider.rs",
+      "sha256": "418e924f5643dd14fac90581102af8afc3b3f2de99b8645db77e1873847e0675",
+      "base_sha256": "a96f0daa5a861a22b0e7376643466024bdd5ea67d971171d973f1791fc3a1bb1",
+      "production_prefix_unchanged": true,
+      "production_prefix_sha256": "1cbb798d006f1ecaba1f8563adc22fdeb37e37ad5d2478e1317720a3142fd6ed"
+    },
+    {
+      "path": "native/bridge/src/state.rs",
+      "sha256": "3569c4129b5eeb7c7d99a7ac9716f308a208919e5eb9ffae292e1cfbea4e102a",
+      "base_sha256": "57e4764f75563019145c2ee711c2c866286f38ac954168002b987e9638eed8b6",
+      "production_prefix_unchanged": true,
+      "production_prefix_sha256": "848e76ef949e5b2108ae389228a617c700fee1649a456f4ab2bb704f75b6e969"
+    },
+    {
+      "path": "native/bridge/tests/transport.py",
+      "sha256": "1f7ef9bace1f973aba7d7b780d0b54c2fb9621ba45efdb5c0827007c385759c6",
+      "base_sha256": "df7702e38bdf82dcee32e64696a6a7bde8081ecdf91a34fff22b1fead49b25f1"
+    }
+  ],
+  "all_compiled_files": [
+    {
+      "path": "native/bridge/Cargo.lock",
+      "bytes": 35767,
+      "sha256": "a8eda104b18f53b3d5289b9fd2c8e48a852a71ced300fc3d0edce4c66184aee6"
+    },
+    {
+      "path": "native/bridge/Cargo.toml",
+      "bytes": 912,
+      "sha256": "6e4bed32ae16c84957f8d4f7d31c5a99178a7b2e3305c42fb67175e6777af5ee"
+    },
+    {
+      "path": "native/bridge/LICENSE.codex-free",
+      "bytes": 1070,
+      "sha256": "65d15ccbe8e8875d7e4f64371e833a4662e6000cab53625cc8a19edaf7c9f124"
+    },
+    {
+      "path": "native/bridge/PROTOCOL.md",
+      "bytes": 44569,
+      "sha256": "4c147c01e9357f15398fc30ad085592a0cc6ebefd9c0e5a4657fdc4b49af1d4d"
+    },
+    {
+      "path": "native/bridge/build-android.sh",
+      "bytes": 1976,
+      "sha256": "d16edd641ac816465ec7528045ba1af8d6b741d26ba8fbc03a972eadaa32d701"
+    },
+    {
+      "path": "native/bridge/generate-notices.py",
+      "bytes": 2522,
+      "sha256": "577aeaff683ca9ee98e53fb2d29a7cb00d89cfdba26157ef33fecf1160c46088"
+    },
+    {
+      "path": "native/bridge/src/android_topics.rs",
+      "bytes": 9000,
+      "sha256": "951e881bc959d084b2ac4c250e4aa0e33e88ae5f047890e1a36593712f8d98d9"
+    },
+    {
+      "path": "native/bridge/src/app_tools.rs",
+      "bytes": 6603,
+      "sha256": "c7f2885a054b8ac2250dd9495b5fd6aec6331454cb6993a228dbe95a9921161d"
+    },
+    {
+      "path": "native/bridge/src/bin/phone-files.rs",
+      "bytes": 1064,
+      "sha256": "0ec48067a3bf544436f83aa982f9895466bba4c5cc8eb7031f12d5fc5a1e5071"
+    },
+    {
+      "path": "native/bridge/src/bin/phone-run.rs",
+      "bytes": 21147,
+      "sha256": "b1411064509b699846a858c3453e4813202c4f8a48e8176c305edd9d726b5152"
+    },
+    {
+      "path": "native/bridge/src/binary_transfer.rs",
+      "bytes": 7819,
+      "sha256": "39d2fc82918b0b2d4e99c96774e4a404b1c5c5b5c472067062e2e332824cb3da"
+    },
+    {
+      "path": "native/bridge/src/cat_image.rs",
+      "bytes": 2789,
+      "sha256": "461ee58382730ff06780ee8e2df6579bd356e30dfda7d7a6a3d694eb2c524aab"
+    },
+    {
+      "path": "native/bridge/src/create_skills.md",
+      "bytes": 2519,
+      "sha256": "9be60da848d6bfaeb75abdc490166676bf5dd2c72061902ea9d01c4ac68660f3"
+    },
+    {
+      "path": "native/bridge/src/files.rs",
+      "bytes": 22279,
+      "sha256": "2be7a63a12811929a2b4181e6e10f677c45fc7562676344f25eeafc775d62adc"
+    },
+    {
+      "path": "native/bridge/src/files/backend.rs",
+      "bytes": 48330,
+      "sha256": "59e5780421e098acd4de2643ce69eed1adbe0f5853ca68f5378d19c4132fae2c"
+    },
+    {
+      "path": "native/bridge/src/files/backend/binary.rs",
+      "bytes": 7817,
+      "sha256": "161ce04a1bd979d6b5e46bc91c25c8c416d1a6f9e8d3d217160dd455d4f62975"
+    },
+    {
+      "path": "native/bridge/src/floating_windows_skill.md",
+      "bytes": 4976,
+      "sha256": "738c00085eabe0fcc44b892561da3a006bfcd4f39751e0df71dc5172148b0bb7"
+    },
+    {
+      "path": "native/bridge/src/lib.rs",
+      "bytes": 13845,
+      "sha256": "80e2e75886381857065c1abd10378c2656cfb5a75c0b109e254cbf1bdf53334e"
+    },
+    {
+      "path": "native/bridge/src/lifecycle.rs",
+      "bytes": 8894,
+      "sha256": "719d150ab51a8e62e8eb3ad42fa9f149c7776822e8413b378d782a0d707472a8"
+    },
+    {
+      "path": "native/bridge/src/local_child.rs",
+      "bytes": 5636,
+      "sha256": "8e757c1b7f347c99ce64d09555a2c5a3f937ca5f4247aa0a083961971e4dccbd"
+    },
+    {
+      "path": "native/bridge/src/main.rs",
+      "bytes": 1310,
+      "sha256": "17a18be6a9293c5ffea52cdffeb03169b298f8ff4b1ba95cc12d5d14706d421f"
+    },
+    {
+      "path": "native/bridge/src/mcp_provider.rs",
+      "bytes": 59738,
+      "sha256": "418e924f5643dd14fac90581102af8afc3b3f2de99b8645db77e1873847e0675"
+    },
+    {
+      "path": "native/bridge/src/memory/LICENSE",
+      "bytes": 1070,
+      "sha256": "65d15ccbe8e8875d7e4f64371e833a4662e6000cab53625cc8a19edaf7c9f124"
+    },
+    {
+      "path": "native/bridge/src/memory/mod.rs",
+      "bytes": 14447,
+      "sha256": "9f487ae2da3f6b30e9c5b189dfe78af187d8798e832840da36ecab29fb8ed6ab"
+    },
+    {
+      "path": "native/bridge/src/memory/tests.rs",
+      "bytes": 17138,
+      "sha256": "69381e0e604c8f0f6dfd6310ba837a4980fa6abd9d334c7f56790668f26a481d"
+    },
+    {
+      "path": "native/bridge/src/messaging.rs",
+      "bytes": 7066,
+      "sha256": "18340642bff193f779a5e0d58b922404f0d91a0d97908dff3e590dd76b309356"
+    },
+    {
+      "path": "native/bridge/src/policy_jni.rs",
+      "bytes": 1057,
+      "sha256": "bf4409db125d3a7bd5a3db383c353975af4de66ad80e0e4144f321e513fb645f"
+    },
+    {
+      "path": "native/bridge/src/process.rs",
+      "bytes": 11538,
+      "sha256": "091bf69ec1a34b6c7796c43b95eebcf037cc854bc7cabd13f2d3ea66260f4f2e"
+    },
+    {
+      "path": "native/bridge/src/report.rs",
+      "bytes": 25952,
+      "sha256": "7ba8dea7604cc99e01b4ecb4c7bc7e177373bc8f1f683b573c4eacc51fb47e51"
+    },
+    {
+      "path": "native/bridge/src/skills.rs",
+      "bytes": 34955,
+      "sha256": "f3b0cb7d935a0db25f9eaf31a61444cd476b24bef0aafb2c25d2e1a91e507ba9"
+    },
+    {
+      "path": "native/bridge/src/state.rs",
+      "bytes": 167854,
+      "sha256": "3569c4129b5eeb7c7d99a7ac9716f308a208919e5eb9ffae292e1cfbea4e102a"
+    },
+    {
+      "path": "native/bridge/src/submissions.rs",
+      "bytes": 27079,
+      "sha256": "894fa181b7cf845e0fd5771a65f3f11613adaa2e28f18669c5ad5818e5147fa4"
+    },
+    {
+      "path": "native/bridge/src/tools.rs",
+      "bytes": 53853,
+      "sha256": "2e375bfb81b14b3d58b890dc89cabdf2f1643d2224e5f2181cf4bf879730196a"
+    },
+    {
+      "path": "native/bridge/src/tools/modules.rs",
+      "bytes": 31175,
+      "sha256": "c7b717b5472ce44be21256482c3abea9d86479bdddc16f3097c03cf7c6016a20"
+    },
+    {
+      "path": "native/bridge/src/ui_testing_skill.md",
+      "bytes": 1531,
+      "sha256": "94db63ac017e9896fe9a4724f8f273f2d7305ccefe13e778c726e983a7176912"
+    },
+    {
+      "path": "native/bridge/src/user_request.rs",
+      "bytes": 8854,
+      "sha256": "bdf5fb64b03d63ed268f1382002a03ee4c03d92404c683005111de98f33491e0"
+    },
+    {
+      "path": "native/bridge/tests/cli_ports.py",
+      "bytes": 3634,
+      "sha256": "9f7aa254f160570f683f7594d1c9ddc64845efca9d8922fdb0ef1bfe21a1b16f"
+    },
+    {
+      "path": "native/bridge/tests/file_cd.rs",
+      "bytes": 6376,
+      "sha256": "6f81b612e0e12b6d1c81c29f456082c3c19fcb83f946445db56503003442e870"
+    },
+    {
+      "path": "native/bridge/tests/file_transfer_transactions.rs",
+      "bytes": 24932,
+      "sha256": "253c0690061e928dd280da57ab5e6648379c2afa08f02f2b15d0d18102c80ad0"
+    },
+    {
+      "path": "native/bridge/tests/phone_run.rs",
+      "bytes": 17569,
+      "sha256": "8e1a13c9609ddec4f5b734203fa0bfce88cb971d734f154054d558e8ef7ece15"
+    },
+    {
+      "path": "native/bridge/tests/transport.py",
+      "bytes": 109738,
+      "sha256": "1f7ef9bace1f973aba7d7b780d0b54c2fb9621ba45efdb5c0827007c385759c6"
+    },
+    {
+      "path": "native/bridge/tests/transport.rs",
+      "bytes": 1052,
+      "sha256": "738edf6eeaf02304b88037b2d914a2528bad17796ef6e5e2b0360204a48ee60e"
+    }
+  ]
+}

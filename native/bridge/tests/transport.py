@@ -543,6 +543,73 @@ phone("result", session=approval_session, id=approval_id, outcome="completed", m
 assert call(one, "job", {"id": approval_id})["mcp_result"] == enable_result
 phone("disconnect", session=approval_session)
 
+# Exercise advertised plugin discovery through the public MCP and phone endpoints.
+# The phone below is a synthetic host fixture, not an Android authorization test.
+discovery_schema = tools["mcp_get"]["inputSchema"]["properties"]
+assert discovery_schema["mode"]["enum"] == ["active", "inactive"]
+discovery_defaults = {name: schema["default"] for name, schema in discovery_schema.items()
+                      if "default" in schema}
+assert call(one, "mcp_get", discovery_defaults) == call(one, "mcp_get")
+discovery_session = phone("session", targets=["android"])["session"]
+for arguments, expected_error in [
+    ({"mode": "active", "name": "apps"}, "MCP discovery name and mode cannot be combined"),
+    ({"mode": "inactive", "show_tools": True}, "Inactive plugins cannot include tools"),
+    ({"mode": None}, "Invalid plugin mode"),
+]:
+    assert call(one, "mcp_get", arguments, error=True) == expected_error
+    assert phone("poll", session=discovery_session) == {"request": None}
+
+plugin_metadata = {"id": "example.notes/example.notes.Service", "label": "Notes",
+                   "description": "Read notes you choose to share — café."}
+for arguments in [
+    {"mode": "active"},
+    {"mode": "active", "show_tools": True},
+    {"mode": "inactive", "receipt_continuation": False},
+]:
+    mode = arguments["mode"]
+    show_tools = arguments.get("show_tools", False)
+    submitted = call(one, "mcp_get", arguments)
+    discovery_id = submitted["id"]
+    assert submitted["outcome"] == "queued"
+    assert ("receipt_proof" in submitted) == arguments.get("receipt_continuation", True)
+    assert phone("poll", session=discovery_session) == {"request": {
+        "id": discovery_id, "target": "android", "action": "mcp_provider",
+        "provider_request": {"op": "plugins", "mode": mode, "show_tools": show_tools},
+    }}
+    assert call(two, "job", {"id": discovery_id}, error=True) == "Unknown request"
+    phone("claim", session=discovery_session, id=discovery_id)
+    row = dict(plugin_metadata)
+    if mode == "active":
+        row["route_ref"] = token_hex(16)
+    if show_tools:
+        row["tools"] = {"tools": [{"name": "get_notes", "description": "Read approved notes.",
+                                   "inputSchema": {"type": "object"}}], "nextCursor": "next-notes"}
+    result = {"op": "plugins", "status": "ok", "value": {"mode": mode, "providers": [row]}}
+    # Rejected reports must leave the claimed request available for a valid result.
+    wrong_mode = {**result, "value": {"mode": "inactive" if mode == "active" else "active",
+                                      "providers": []}}
+    phone("result", session=discovery_session, id=discovery_id, outcome="completed",
+          mcp_result=wrong_mode, expected=400)
+    malformed_row = dict(row)
+    if mode == "inactive":
+        malformed_row["route_ref"] = token_hex(16)
+    elif show_tools:
+        malformed_row.pop("tools")
+    else:
+        malformed_row.pop("description")
+    phone("result", session=discovery_session, id=discovery_id, outcome="completed",
+          mcp_result={**result, "value": {"mode": mode, "providers": [malformed_row]}}, expected=400)
+    assert call(one, "job", {"id": discovery_id}) == {"id": discovery_id, "outcome": "claimed"}
+    phone("result", session=discovery_session, id=discovery_id, outcome="completed", mcp_result=result)
+    expected = {"id": discovery_id, "outcome": "completed", "mcp_result": result}
+    assert call(one, "job", {"id": discovery_id}) == expected
+    if "receipt_proof" in submitted:
+        assert call(two, "job", {"id": discovery_id, "receipt_proof": submitted["receipt_proof"]}) == expected
+    else:
+        assert call(two, "job", {"id": discovery_id}, error=True) == "Unknown request"
+    assert phone("poll", session=discovery_session) == {"request": None}
+phone("disconnect", session=discovery_session)
+
 pairing = phone("session", targets=["termux", "android"], process_modes=["android"])
 assert pairing["workspace_unknown"] is True
 assert pairing["root_shell"] is True

@@ -2509,6 +2509,291 @@ mod tests {
     }
 
     #[test]
+    fn request_enable_rejects_same_owner_different_provider_while_active() {
+        for stage in ["queued", "awaiting_approval", "claimed"] {
+            let mut hub = paired_with_test_clock();
+            let issued = hub
+                .submit_provider(
+                    "owner",
+                    ProviderRequest::RequestEnable {
+                        provider: "dev.fixture/Service".into(),
+                    },
+                    Continuations::default(),
+                )
+                .unwrap();
+            let id = issued["id"].as_str().unwrap();
+            if stage != "queued" {
+                assert_eq!(hub.poll()["integration_offer"]["request"]["id"], id);
+            }
+            if stage == "claimed" {
+                hub.claim(id).unwrap();
+            }
+            let other = ProviderRequest::RequestEnable {
+                provider: "dev.other/Service".into(),
+            };
+            assert_eq!(
+                hub.submit_provider("owner", other.clone(), Continuations::default()),
+                Err("Another integration approval is pending"),
+                "{stage}"
+            );
+            assert_eq!(hub.jobs.len(), 1);
+            assert_eq!(hub.receipt("owner", id).unwrap()["outcome"], stage);
+
+            if stage == "claimed" {
+                hub.finish(id, "denied", None, None).unwrap();
+            } else {
+                hub.cancel("owner", id, None).unwrap();
+            }
+            let replacement = hub
+                .submit_provider("owner", other, Continuations::default())
+                .unwrap();
+            assert_ne!(replacement["id"], id);
+            let offer = hub.poll()["integration_offer"].clone();
+            assert_eq!(offer["request"]["id"], replacement["id"]);
+            assert_eq!(
+                offer["request"]["provider_request"]["provider"],
+                "dev.other/Service"
+            );
+        }
+    }
+
+    #[test]
+    fn request_enable_reuses_claimed_consent_without_extending_deadline() {
+        let mut hub = paired_with_test_clock();
+        let session = hub.session.as_ref().unwrap().id.clone();
+        let enable = ProviderRequest::RequestEnable {
+            provider: "dev.fixture/Service".into(),
+        };
+        let issued = hub
+            .submit_provider("owner", enable.clone(), Continuations::default())
+            .unwrap();
+        let id = issued["id"].as_str().unwrap();
+        let deadline = hub.jobs[0].deadline;
+        assert_eq!(hub.poll()["integration_offer"]["request"]["id"], id);
+        hub.claim(id).unwrap();
+
+        let mut receipt_proof = None;
+        for seconds in [110, 111] {
+            BOOT_SECONDS.set(Some(seconds));
+            hub.authenticate(&session).unwrap();
+            let reused = hub
+                .submit_provider(
+                    "owner",
+                    enable.clone(),
+                    Continuations {
+                        receipt: true,
+                        cancel: true,
+                        ..Continuations::default()
+                    },
+                )
+                .unwrap();
+            assert_eq!(reused["id"], id);
+            assert_eq!(reused["outcome"], "claimed");
+            assert!(reused.get("cancel_proof").is_none());
+            let proof = reused["receipt_proof"].as_str().unwrap().to_owned();
+            assert_eq!(receipt_proof.get_or_insert(proof.clone()).as_str(), proof);
+            assert_eq!(
+                hub.receipt_with_proof(id, &proof).unwrap()["outcome"],
+                "claimed"
+            );
+            assert_eq!(hub.jobs.len(), 1);
+            assert_eq!(hub.jobs[0].deadline, deadline);
+            assert_eq!(hub.jobs[0].proof_expires_at, Some(CONTINUATION_LIFE));
+            assert_eq!(hub.poll(), json!({"request":null}));
+        }
+    }
+
+    #[test]
+    fn request_enable_suspend_resume_clears_prompt_and_decision() {
+        for accept in [false, true] {
+            let mut hub = paired_with_test_clock();
+            hub.admit_app_control().unwrap();
+            hub.set_app_control_enabled(1, true).unwrap();
+            let issued = hub
+                .submit_provider(
+                    "owner",
+                    ProviderRequest::RequestEnable {
+                        provider: "dev.fixture/Service".into(),
+                    },
+                    Continuations::default(),
+                )
+                .unwrap();
+            let id = issued["id"].as_str().unwrap();
+            hub.poll();
+            hub.observe_visible_approval(Some(id));
+            hub.respond_to_integration("owner", id, accept).unwrap();
+            assert_eq!(hub.poll()["integration_offer"]["agent_accept"], accept);
+
+            hub.set_app_control_enabled(2, false).unwrap();
+            assert!(hub.respond_to_integration("owner", id, accept).is_err());
+            let offer = hub.poll()["integration_offer"].clone();
+            assert_eq!(offer["request"]["id"], id);
+            assert!(offer["agent_accept"].is_null());
+
+            // Keep the clock fixed: the old prompt must be cleared, not merely stale.
+            hub.set_app_control_enabled(3, true).unwrap();
+            assert!(
+                hub.receipt("owner", id)
+                    .unwrap()
+                    .get("prompt_visible")
+                    .is_none()
+            );
+            assert!(hub.respond_to_integration("owner", id, !accept).is_err());
+            hub.observe_visible_approval(Some(id));
+            assert_eq!(hub.receipt("owner", id).unwrap()["prompt_visible"], true);
+            hub.respond_to_integration("owner", id, !accept).unwrap();
+            assert_eq!(hub.poll()["integration_offer"]["agent_accept"], !accept);
+        }
+    }
+
+    #[test]
+    fn request_enable_deadline_rejects_expired_responses_and_late_completion() {
+        for claimed in [false, true] {
+            let mut hub = paired_with_test_clock();
+            let session = hub.session.as_ref().unwrap().id.clone();
+            hub.admit_app_control().unwrap();
+            hub.set_app_control_enabled(1, true).unwrap();
+            let enable = ProviderRequest::RequestEnable {
+                provider: "dev.fixture/Service".into(),
+            };
+            let issued = hub
+                .submit_provider("owner", enable.clone(), Continuations::default())
+                .unwrap();
+            let id = issued["id"].as_str().unwrap();
+            hub.poll();
+            hub.observe_visible_approval(Some(id));
+            hub.respond_to_integration("owner", id, true).unwrap();
+            if claimed {
+                hub.claim(id).unwrap();
+            }
+            renew_test_pairing_until(&mut hub, 219);
+            assert_eq!(
+                hub.receipt("owner", id).unwrap()["outcome"],
+                if claimed {
+                    "claimed"
+                } else {
+                    "awaiting_approval"
+                }
+            );
+            if !claimed {
+                assert_eq!(hub.poll()["integration_offer"]["remaining_ms"], 1_000);
+            }
+
+            BOOT_SECONDS.set(Some(220));
+            // Phone authentication sweeps before accepting a claim or result.
+            hub.authenticate(&session).unwrap();
+            assert!(hub.connected());
+            let terminal = hub.receipt("owner", id).unwrap();
+            assert_eq!(
+                terminal,
+                json!({"id":id,"outcome":if claimed { "unknown" } else { "expired" }})
+            );
+            hub.observe_visible_approval(Some(id));
+            assert!(hub.respond_to_integration("owner", id, true).is_err());
+            assert_eq!(hub.claim(id), Err(StatusCode::CONFLICT));
+            let report: Report = serde_json::from_value(json!({"mcp_result":{
+                "op":"request_enable","status":"ok",
+                "value":{"provider":"dev.fixture/Service","enabled":true}
+            }}))
+            .unwrap();
+            assert_eq!(
+                hub.finish(id, "completed", Some(report), None),
+                Err(StatusCode::CONFLICT)
+            );
+            assert_eq!(hub.receipt("owner", id).unwrap(), terminal);
+            assert_eq!(hub.poll(), json!({"request":null}));
+            let replacement = hub
+                .submit_provider("owner", enable, Continuations::default())
+                .unwrap();
+            assert_ne!(replacement["id"], id);
+            assert_eq!(
+                hub.poll()["integration_offer"]["request"]["id"],
+                replacement["id"]
+            );
+        }
+    }
+
+    #[test]
+    fn request_enable_lease_expiry_revokes_proofs_and_late_completion() {
+        for claimed in [false, true] {
+            let mut hub = paired_with_test_clock();
+            let session = hub.session.as_ref().unwrap().id.clone();
+            let enable = ProviderRequest::RequestEnable {
+                provider: "dev.fixture/Service".into(),
+            };
+            let issued = hub
+                .submit_provider(
+                    "owner",
+                    enable.clone(),
+                    Continuations {
+                        receipt: true,
+                        ..Continuations::default()
+                    },
+                )
+                .unwrap();
+            let id = issued["id"].as_str().unwrap();
+            let proof = issued["receipt_proof"].as_str().unwrap();
+            hub.poll();
+            if claimed {
+                hub.claim(id).unwrap();
+            }
+            BOOT_SECONDS.set(Some(144));
+            hub.sweep();
+            assert!(hub.connected());
+            assert_eq!(
+                hub.receipt_with_proof(id, proof).unwrap()["outcome"],
+                if claimed {
+                    "claimed"
+                } else {
+                    "awaiting_approval"
+                }
+            );
+            BOOT_SECONDS.set(Some(145));
+            assert_eq!(hub.authenticate(&session), Err(StatusCode::GONE));
+            assert!(!hub.connected());
+            let terminal = hub.receipt("owner", id).unwrap();
+            assert_eq!(
+                terminal,
+                json!({"id":id,"outcome":if claimed { "unknown" } else { "cancelled" }})
+            );
+            assert_eq!(hub.receipt_with_proof(id, proof), Err("Unknown request"));
+            assert_eq!(hub.poll(), json!({"request":null}));
+
+            let replacement_session = hub
+                .connect(vec!["android".into()], Enabled, vec![], 0)
+                .unwrap();
+            assert_ne!(replacement_session["session"], session);
+            let new_session = hub.session.as_mut().unwrap();
+            new_session.submissions = Submissions::with_clock(random_id(), || {
+                BOOT_SECONDS.get().map(Duration::from_secs)
+            });
+            new_session.seen = Duration::ZERO;
+            assert_eq!(hub.authenticate(&session), Err(StatusCode::UNAUTHORIZED));
+            hub.observe_visible_approval(Some(id));
+            assert!(hub.respond_to_integration("owner", id, true).is_err());
+            assert_eq!(hub.claim(id), Err(StatusCode::CONFLICT));
+            let report: Report = serde_json::from_value(json!({"mcp_result":{
+                "op":"request_enable","status":"ok",
+                "value":{"provider":"dev.fixture/Service","enabled":true}
+            }}))
+            .unwrap();
+            assert_eq!(
+                hub.finish(id, "completed", Some(report), None),
+                Err(StatusCode::CONFLICT)
+            );
+            assert_eq!(hub.receipt("owner", id).unwrap(), terminal);
+            assert_eq!(hub.receipt_with_proof(id, proof), Err("Unknown request"));
+            let replacement = hub
+                .submit_provider("owner", enable, Continuations::default())
+                .unwrap();
+            assert_ne!(replacement["id"], id);
+            let offer = hub.poll()["integration_offer"].clone();
+            assert_eq!(offer["request"]["id"], replacement["id"]);
+            assert!(offer["agent_accept"].is_null());
+        }
+    }
+
+    #[test]
     fn app_control_is_an_additive_capability_with_session_revocation() {
         let mut hub = Hub::default();
         assert!(
