@@ -1,0 +1,11 @@
+{
+  "schema": "control-external-navigation-admission-v1",
+  "authorized": false,
+  "attempt_id": null,
+  "profile_sha256": null,
+  "issued_wall_ms": null,
+  "start_expires_wall_ms": null,
+  "normal_fixture_qualified": false,
+  "capability_checked": false,
+  "capture_ready_sha256": null
+}

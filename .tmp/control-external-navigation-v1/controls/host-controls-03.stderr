@@ -1,0 +1,42 @@
+test_all_bad_framing_rejected_without_retry (test_backend.Backend.test_all_bad_framing_rejected_without_retry) ... ok
+test_clock_before_bound_process_birth_rejected (test_backend.Backend.test_clock_before_bound_process_birth_rejected) ... ok
+test_drain_matches_exact_f6_valid_stdout_stderr_exit (test_backend.Backend.test_drain_matches_exact_f6_valid_stdout_stderr_exit) ... ok
+test_exact_transport_change_holds_before_connect_input (test_backend.Backend.test_exact_transport_change_holds_before_connect_input) ... ok
+test_exit_then_extra_packet_unknown_not_drained (test_backend.Backend.test_exit_then_extra_packet_unknown_not_drained) ... ok
+test_freshness_after_real_selection_before_input_service (test_backend.Backend.test_freshness_after_real_selection_before_input_service) ... ok
+test_no_terminal_not_success (test_backend.Backend.test_no_terminal_not_success) ... ok
+test_partial_header_retained (test_backend.Backend.test_partial_header_retained) ... ok
+test_partial_stdout_bytes_and_framing_survive_eof (test_backend.Backend.test_partial_stdout_bytes_and_framing_survive_eof) ... ok
+test_single_normal_input_argv_and_terminal (test_backend.Backend.test_single_normal_input_argv_and_terminal) ... ok
+test_clock_quantization_retained (test_controller.Guards.test_clock_quantization_retained) ... ok
+test_foreign_visible_input_overlay_rejected (test_controller.Guards.test_foreign_visible_input_overlay_rejected) ... ok
+test_only_exact_empty_nonchannel_sink_exemption (test_controller.Guards.test_only_exact_empty_nonchannel_sink_exemption) ... ok
+test_process_birth_and_uid_no_comm_identity (test_controller.Guards.test_process_birth_and_uid_no_comm_identity) ... ok
+test_valid_owned_tuple (test_controller.Guards.test_valid_owned_tuple) ... ok
+test_wrong_identity_flags_and_geometry (test_controller.Guards.test_wrong_identity_flags_and_geometry) ... ok
+test_ack_survives_clock_read_failure (test_controller.Host.test_ack_survives_clock_read_failure) ... ok
+test_actual_cli_check_decodes_private_references_without_network (test_controller.Host.test_actual_cli_check_decodes_private_references_without_network) ... ok
+test_boolean_exit_not_terminal_evidence (test_controller.Host.test_boolean_exit_not_terminal_evidence) ... ok
+test_capture_duration_and_clock_not_silent_fallback (test_controller.Host.test_capture_duration_and_clock_not_silent_fallback) ... ok
+test_expired_initial_admission_no_input (test_controller.Host.test_expired_initial_admission_no_input) ... ok
+test_freshness_after_slow_guard_and_connect (test_controller.Host.test_freshness_after_slow_guard_and_connect) ... ok
+test_full_200_exact_order_and_settle (test_controller.Host.test_full_200_exact_order_and_settle) ... ok
+test_known_nonzero_and_stderr_retained_single_input (test_controller.Host.test_known_nonzero_and_stderr_retained_single_input) ... ok
+test_missing_terminal_is_unknown_single_input (test_controller.Host.test_missing_terminal_is_unknown_single_input) ... ok
+test_pending_template_rejected_before_backend_import (test_controller.Host.test_pending_template_rejected_before_backend_import) ... ok
+test_pre_input_failures_preserve_intent_no_replay (test_controller.Host.test_pre_input_failures_preserve_intent_no_replay) ... ok
+test_private_input_symlink_hardlink_and_mode (test_controller.Host.test_private_input_symlink_hardlink_and_mode) ... ok
+test_profile_exact_arms_and_no_placeholders (test_controller.Host.test_profile_exact_arms_and_no_placeholders) ... ok
+test_start_admission_is_not_workload_cap (test_controller.Host.test_start_admission_is_not_workload_cap) ... ok
+test_start_failure_preserved_without_fake_block (test_controller.Host.test_start_failure_preserved_without_fake_block) ... ok
+test_strict_json_duplicates_nonfinite (test_controller.Host.test_strict_json_duplicates_nonfinite) ... ok
+test_umask022_outputs600_no_normalization (test_controller.Host.test_umask022_outputs600_no_normalization) ... ok
+test_visual_and_postguard_failure_not_counted_complete (test_controller.Host.test_visual_and_postguard_failure_not_counted_complete) ... ok
+test_all_png_filters_actual_pixels (test_controller.Visual.test_all_png_filters_actual_pixels) ... ok
+test_bad_crc_truncation_size_and_nonopaque_rejected (test_controller.Visual.test_bad_crc_truncation_size_and_nonopaque_rejected) ... ok
+test_crop_and_rgba_opaque_equivalent (test_controller.Visual.test_crop_and_rgba_opaque_equivalent) ... ok
+
+----------------------------------------------------------------------
+Ran 37 tests in 1.050s
+
+OK
