@@ -4,7 +4,7 @@ The latest-theme migration is integrated through source `f4553184`, with shared 
 
 ## Current UI refresh
 
-The prior responsive-browser candidate has completed Android compilation, lint, assembly, signing and the strengthened app/test ABI/access audit: app `3ca69012` / test `752fb039`, source `5a38ccdf` / library `5e6193e`. Its reviewed app-only updater is staged, but the installed USB app remains corrected f2 `88e032bb`, with observer06 unchanged. Shared-phone coordination is awaiting the actual turn; no new launch, theme test or performance acceptance is claimed. See the [latest source and artifact checkpoint](qa/20261125-latest-theme-refresh/README.md) and [UI refresh](CONTROL_UI_REFRESH_20261125.md).
+The prior responsive-browser candidate has completed Android compilation, lint, assembly, signing and the strengthened app/test ABI/access audit: app `3ca69012` / test `752fb039`, source `5a38ccdf` / library `5e6193e`. Its reviewed app-only updater completed with terminal 0/chunk15368: `3ca69012` is now installed at unchanged UID11519, observer06/UID11522 and current caller/public comparisons remain unchanged. The phone was released and returned26709. No new launch, theme test or performance acceptance is claimed. See the [latest source and artifact checkpoint](qa/20261125-latest-theme-refresh/README.md) and [UI refresh](CONTROL_UI_REFRESH_20261125.md).
 
 The user requires internal worker coordination rather than worker reports injected into chat. Workers must report through local status/files and finish without chat prose. No new user permission is pending for implementation/build/authorized QA. The user does require consultation before changing visibility/contrast beyond an established Reverb decision.
 

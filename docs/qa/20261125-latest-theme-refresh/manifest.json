@@ -3,8 +3,13 @@
   "files": [
     {
       "path": "README.md",
-      "sha256": "1c4686a16905ba6a141ab99ebfe47d47f7f7359ecaf63ac7595e323d21528147",
-      "bytes": 2874
+      "sha256": "8eb2decce6414e13bae8c1a403135991c0555fedc560e4aa2b672f5ff9e19f27",
+      "bytes": 3030
+    },
+    {
+      "path": "browser-app-update-public.json",
+      "sha256": "e452dd5552245f95863229d340320ac6d3fe4feeacfe3015a5e89ae39ba1149a",
+      "bytes": 2579
     },
     {
       "path": "browser-manual-source-review.json",

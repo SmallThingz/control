@@ -1,0 +1,73 @@
+{
+  "schema": 1,
+  "status": "APP_ONLY_REPLACEMENT_VERIFIED",
+  "source": "5a38ccdfd2f7b6cc2e434dc83e23bed498898a4a",
+  "library": "5e6193e82c0ea20a705354b6277953e1ed9e8109",
+  "candidate": {
+    "bytes": 34650530,
+    "path": "/data/local/tmp/control-usb-spacing-app-3ca69012c0930692/control-uiqa.apk",
+    "sha256": "3ca69012c09306922950ab8d56ea8643a03e9bc0ba3951228aa6890b6e0c9692"
+  },
+  "uid": 11519,
+  "observer_sha256": "06fcdc3421bffbac24b8e434a33c5d3f2c23f0bec83feb21c8e4d9c8d869c03c",
+  "observer_uid": 11522,
+  "checks": {
+    "app_uid_equal": true,
+    "device_identity_equal": true,
+    "external_activity_sha256_equal": true,
+    "focus_equal": true,
+    "ime_equal": true,
+    "observer_public_identity_equal": true,
+    "production_public_samples_equal": true
+  },
+  "phase_terminal_chunks": {
+    "observe": 15325,
+    "check": 15336,
+    "stage": 15352,
+    "install": 15368
+  },
+  "all_phase_exit_codes": 0,
+  "shell_mutations_known_exit_drained": true,
+  "claim_release": true,
+  "actual_return_topic": 26709,
+  "launch_input_settings_or_instrumentation": false,
+  "runtime_acceptance": false,
+  "latest_theme_build": false,
+  "local_receipts": [
+    {
+      "path": "/dev/shm/control-3ca-app-update-root-20261125/check.final.json",
+      "sha256": "c66b7a7240bcef5ce485090ff1cf0a97c3f22e9be5b05b3fbe095722a8cc4cbf",
+      "bytes": 5617
+    },
+    {
+      "path": "/dev/shm/control-3ca-app-update-root-20261125/install-pm.result.json",
+      "sha256": "34d7401d9accd3514da2cbac0ac9a1aed061e738e28982c3fa3549a5dac27e18",
+      "bytes": 4392
+    },
+    {
+      "path": "/dev/shm/control-3ca-app-update-root-20261125/install.final.json",
+      "sha256": "77f3f3443931d895e5d4b32e1e28c49654353df18ac2d65f1bdbadfab62d8a47",
+      "bytes": 5702
+    },
+    {
+      "path": "/dev/shm/control-3ca-app-update-root-20261125/stage-chmod.result.json",
+      "sha256": "bd21408d2137d1a3088096c296b4dd17c5940e739b530a514b6ea49fdfca620b",
+      "bytes": 4390
+    },
+    {
+      "path": "/dev/shm/control-3ca-app-update-root-20261125/stage-mkdir.result.json",
+      "sha256": "bd21408d2137d1a3088096c296b4dd17c5940e739b530a514b6ea49fdfca620b",
+      "bytes": 4390
+    },
+    {
+      "path": "/dev/shm/control-3ca-app-update-root-20261125/stage-send.result.json",
+      "sha256": "134a78d3e39ad296cb270b1efc323202f600793e61f75daa3f82b104c1c2410c",
+      "bytes": 4272
+    },
+    {
+      "path": "/dev/shm/control-3ca-app-update-root-20261125/stage.final.json",
+      "sha256": "0c799231e8d6c12baa6c7c4ce2ac37dc346dadc9756fbddc7652441fb75eaf93",
+      "bytes": 5637
+    }
+  ]
+}
