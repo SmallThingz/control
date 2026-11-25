@@ -1,0 +1,7 @@
+{
+  "status": "held",
+  "input_attempted": true,
+  "text_entered": false,
+  "original_provider_tap_failed": true,
+  "reason": "ime_input_conflict"
+}

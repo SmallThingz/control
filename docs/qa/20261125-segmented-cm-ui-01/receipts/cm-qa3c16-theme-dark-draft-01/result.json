@@ -1,0 +1,30 @@
+{
+  "status": "normal_theme_draft_terminal_observed",
+  "tap_attempted": true,
+  "action": "Select Dark theme draft without committing settings",
+  "original_direct07_passed": false,
+  "terminal": {
+    "argv": [
+      "/system/bin/input",
+      "-d",
+      "0",
+      "tap",
+      "970",
+      "626"
+    ],
+    "exit_code": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  "screenshot": {
+    "path": "/data/local/.tmp/control-cm-provider-e4-20261124/cm-qa3c16-theme-dark-draft-01/screen-private.png",
+    "sha256": "53bf7669708abee8a44616245ec2937c224218fc937ef06765d128f577bfbfa8",
+    "bytes": 1043715
+  },
+  "hierarchy": {
+    "path": "/data/local/.tmp/control-cm-provider-e4-20261124/cm-qa3c16-theme-dark-draft-01/hierarchy-private.xml",
+    "exists": true,
+    "sha256": "0aa912a67824ccd923160ba984d34737fe75ccfd60b6d2f36a8f7e1ff676bdf6"
+  },
+  "visual_settings_acceptance": false
+}

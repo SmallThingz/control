@@ -1,0 +1,13 @@
+{
+  "prepared_source_sha256": "519747b80e094e48d1f8a2408a4643e04c0f0881f25b618489499dc9fd9494bd",
+  "prior_source_sha256": "74029e00efae6e986fc65cdb15de01ece0bdd0dc75ed2491de4fb84b4dfdb1d6",
+  "runtime_functions_ast_unchanged": true,
+  "source_commit": "01be3f8e1f87b9a7668b64a2ab84df34ff406583",
+  "library_commit": "d3aced695a49d193f32edfb9abb21236c5147bfc",
+  "actual_artifact_sha256": "3c16ae6ce82fdf32f9edabd7109ec595a19b82168e43e563530c1dae3ca2baaa",
+  "artifact_bytes": 34568537,
+  "actual_handoff_sha256": "199ef43f91e08de3fd06aea298924edd9cdb130338dd561295134b1fd11ffb50",
+  "device_staged": false,
+  "installed": false,
+  "root_alternate_commit_not_relabelled": true
+}

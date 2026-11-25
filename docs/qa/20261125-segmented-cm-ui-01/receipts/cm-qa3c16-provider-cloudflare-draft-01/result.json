@@ -1,0 +1,7 @@
+{
+  "status": "held_after_tap",
+  "tap_attempted": true,
+  "action": "Select Cloudflare provider draft without committing settings",
+  "original_direct07_passed": false,
+  "reason": "ime_input_conflict"
+}

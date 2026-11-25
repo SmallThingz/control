@@ -1,0 +1,11 @@
+{
+  "updated_utc": "2026-11-25T03:44:58.120254+00:00",
+  "phase": "Complete bounded run; CM released; host archive",
+  "native_tests_passed": 2,
+  "qa_installed": "3c16ae6ce82fdf32f9edabd7109ec595a19b82168e43e563530c1dae3ca2baaa",
+  "wide_home_theme": true,
+  "provider_selection_accepted": false,
+  "owned_task": null,
+  "claim_held": false,
+  "outcome": "docs/qa/20261125-segmented-cm-ui-01/outcome.json"
+}

@@ -1,0 +1,222 @@
+{
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 2870,
+      "sha256": "9d8d7b795dbf0fc87457210a1ac59d662a44c4e30780292d9bf2f4ed492ccb88"
+    },
+    {
+      "path": "outcome.json",
+      "bytes": 3559,
+      "sha256": "bf6d7dd0874f3053d0120616233426abfec440fb8718322eb396c6aab5dbdfd6"
+    },
+    {
+      "path": "receipts/cm-qa3c16-close8886-after-settings-02/closure-terminal.json",
+      "bytes": 53,
+      "sha256": "0765c95806b10addb2925536a0666d0b35b8703c31ba49a46d8b52c83412f8be"
+    },
+    {
+      "path": "receipts/cm-qa3c16-close8886-after-settings-02/public-private-comparison.json",
+      "bytes": 801,
+      "sha256": "5e959a3011864b8922cfc0236c3b0b01445333cf1650af1c79d9575504768e65"
+    },
+    {
+      "path": "receipts/cm-qa3c16-close8886-after-settings-02/result.json",
+      "bytes": 657,
+      "sha256": "9e86ffeb7f41c0911e2648cd1856ccca9b80b4fe34dc089e2c8a719b37ce0e49"
+    },
+    {
+      "path": "receipts/cm-qa3c16-close8886-reconcile-01/result.json",
+      "bytes": 1269,
+      "sha256": "772ab970803b6580d570e00e742c4aa4ab09b9918b52725d8efadb837dab83f3"
+    },
+    {
+      "path": "receipts/cm-qa3c16-dismiss-owned-editor-01/result.json",
+      "bytes": 158,
+      "sha256": "19cadf181230ec7950f79113caf98f7888c919126f1fc351e31091ef982a593f"
+    },
+    {
+      "path": "receipts/cm-qa3c16-dismiss-owned-editor-02/input-terminal.json",
+      "bytes": 149,
+      "sha256": "41e5b1ed733f5ae0389825b32a0cd624e63a730ef1e0262169d6bf09462d4a68"
+    },
+    {
+      "path": "receipts/cm-qa3c16-dismiss-owned-editor-02/result.json",
+      "bytes": 149,
+      "sha256": "b8063a13b393c7842821ced4710f70424f85c3848d4bab900180464ff93d2359"
+    },
+    {
+      "path": "receipts/cm-qa3c16-inactive-update-01/comparison.json",
+      "bytes": 802,
+      "sha256": "dce3502281c00be7ee01e3189fd845dde7b86647054c5f6b94a386c8d024e1ae"
+    },
+    {
+      "path": "receipts/cm-qa3c16-inactive-update-01/install-terminal.json",
+      "bytes": 62,
+      "sha256": "f532f6f6b06499a93b842c83a0e4b62782dc34d1604bee154d9ca0478f46f532"
+    },
+    {
+      "path": "receipts/cm-qa3c16-inactive-update-01/result.json",
+      "bytes": 1455,
+      "sha256": "5f57adaa2625b65d55291b259ea8042081a97447c75f2586a7728607d393c4db"
+    },
+    {
+      "path": "receipts/cm-qa3c16-normal-open-01/result.json",
+      "bytes": 1860,
+      "sha256": "8c82317edba92d2f8a829cd4b9090e4015f659a8033934a9543daa8f65a137c6"
+    },
+    {
+      "path": "receipts/cm-qa3c16-owned8886-resize-01/result.json",
+      "bytes": 2751,
+      "sha256": "a801bda43146382fdd276b0d912383d7ea17fe85f4257c758545c05790573d77"
+    },
+    {
+      "path": "receipts/cm-qa3c16-provider-cloudflare-draft-01/result.json",
+      "bytes": 205,
+      "sha256": "70b683d7dd39d2e0c6f7d998a1951156b1ca3aaea8908412e8e63f69b01217f9"
+    },
+    {
+      "path": "receipts/cm-qa3c16-provider-cloudflare-draft-01/tap-terminal.json",
+      "bytes": 147,
+      "sha256": "9ab522fc0cab3b164ca0867dd1e0d0ad82b05a5f9935ba02accea32653c9e564"
+    },
+    {
+      "path": "receipts/cm-qa3c16-settings-open-02/result.json",
+      "bytes": 918,
+      "sha256": "a7e2e78a089e6f1da21c5a09c5d0625f7f83e6cf973b87186c188b4eddd4ade7"
+    },
+    {
+      "path": "receipts/cm-qa3c16-settings-scroll-01/result.json",
+      "bytes": 912,
+      "sha256": "d14eeb298eefd1eb7c5f20901a78b0e5cf8a3daf62b9e73a460248477def601e"
+    },
+    {
+      "path": "receipts/cm-qa3c16-theme-auto-restore-01/result.json",
+      "bytes": 894,
+      "sha256": "e71be5b2ec64729a2ebf34d8abc3338eb4160a5c528933dae3da9fb17bc9d8f6"
+    },
+    {
+      "path": "receipts/cm-qa3c16-theme-dark-draft-01/result.json",
+      "bytes": 886,
+      "sha256": "ae05fec531a589f684d7559a4ef4f433c34c2770a63601942da352b143a7b0ac"
+    },
+    {
+      "path": "receipts/retained-ui-structural-projection.json",
+      "bytes": 1841,
+      "sha256": "0a4648554fe37ad08dc4dd499ae01bef92f5932eef09ad8714518f3d5a8c3be1"
+    },
+    {
+      "path": "terminal-eof-index.json",
+      "bytes": 3614,
+      "sha256": "05273a1fc73b03dda5a4ed1d3be8c2de90f2298cc01634b96e193380c64b613a"
+    }
+  ],
+  "executed_or_prepared_local_sources": [
+    {
+      "path": ".tmp/control-cm-segmented-20261125/archive-runtime.py",
+      "bytes": 8096,
+      "sha256": "634f07808032a6078a14d4ec4dc1969c79324b013865747d192751e92bb2c658"
+    },
+    {
+      "path": ".tmp/control-cm-segmented-20261125/close-owned8886-once.py",
+      "bytes": 6919,
+      "sha256": "452db0e3401d61e93e6812b364412dc1ffba099274e68c9959f9d0525831cda8"
+    },
+    {
+      "path": ".tmp/control-cm-segmented-20261125/close-owned8886-own-editor.py",
+      "bytes": 7431,
+      "sha256": "b2fb3b8959055c17fce7c26f0af1f22c8a510cdddd391875a360391762f7bbed"
+    },
+    {
+      "path": ".tmp/control-cm-segmented-20261125/dismiss-owned-editor-once-v2.py",
+      "bytes": 4446,
+      "sha256": "24a1b7c3abed84deefab783b907da0700f98adb141efc3f04b15242669866901"
+    },
+    {
+      "path": ".tmp/control-cm-segmented-20261125/dismiss-owned-editor-once.py",
+      "bytes": 4418,
+      "sha256": "451af44da8f2a01bbdb21815c977d6b8bfcb29af4cb5763e931caf35985d910e"
+    },
+    {
+      "path": ".tmp/control-cm-segmented-20261125/export-public-receipts.py",
+      "bytes": 2392,
+      "sha256": "0c565035502491ab718cb6a352d3dcd81b2b2db10e2f133d06acbcc3854d51d0"
+    },
+    {
+      "path": ".tmp/control-cm-segmented-20261125/install_nativeui_fresh.py",
+      "bytes": 7461,
+      "sha256": "f78f028fc89deed6af92eafb2928303e7f57b84e8be05fb82e9dbd15f2dda379"
+    },
+    {
+      "path": ".tmp/control-cm-segmented-20261125/install_nativeui_fresh_d162_history.py",
+      "bytes": 6528,
+      "sha256": "d162c29e9a4c0a6ca92a5226878368505026b49f7378d6e6ac699c8845672be7"
+    },
+    {
+      "path": ".tmp/control-cm-segmented-20261125/open-qa3c16-normal-01.py",
+      "bytes": 5995,
+      "sha256": "1c94a33518d14c723565ae1623057d6eea14e076cfaa1435f281685dfe1b241c"
+    },
+    {
+      "path": ".tmp/control-cm-segmented-20261125/open-settings-owned8886.py",
+      "bytes": 5071,
+      "sha256": "f2b8cbb21ab2edf224dff2ddb3734fa8087ab1f3de31b151d758d34f1406cc5e"
+    },
+    {
+      "path": ".tmp/control-cm-segmented-20261125/reconcile-close8886.py",
+      "bytes": 1630,
+      "sha256": "eb3e296f4ed53c0c81aaea564f69b4a0283597d5385169784aa5ecf44dfbdb99"
+    },
+    {
+      "path": ".tmp/control-cm-segmented-20261125/resize-qa3c16-owned8886-once.py",
+      "bytes": 4116,
+      "sha256": "2e9804ddc0000425f4c33f35eb8a3400cbe9fa1dd22d704fea7b296eb435efff"
+    },
+    {
+      "path": ".tmp/control-cm-segmented-20261125/restore-theme-auto-owned8886.py",
+      "bytes": 4815,
+      "sha256": "3a4ccd7a30be29ec3b69ea9e8eadf456ccb2d1f4f753c1e6daf3115303508f91"
+    },
+    {
+      "path": ".tmp/control-cm-segmented-20261125/run_headless_segmented.py",
+      "bytes": 15733,
+      "sha256": "b60cd2338ef64b6c328569b98c787f144457c30063f047a3ece308651d55fb2a"
+    },
+    {
+      "path": ".tmp/control-cm-segmented-20261125/run_headless_segmented_96f25_history.py",
+      "bytes": 15731,
+      "sha256": "96f25ccc0f8a3938995d9ba1d89c04178e164d3ec8565f9772f47f652754c7cc"
+    },
+    {
+      "path": ".tmp/control-cm-segmented-20261125/run_headless_segmented_ef52_history.py",
+      "bytes": 15438,
+      "sha256": "ef52a553565d87df006f0db9a2b5dee88910a82ac8ef5482bac163be5f038e17"
+    },
+    {
+      "path": ".tmp/control-cm-segmented-20261125/run_two_headless_once.py",
+      "bytes": 3722,
+      "sha256": "00920181453c637e52920b497e43dbc62f0e259dbbaab93337ae75adc5892d31"
+    },
+    {
+      "path": ".tmp/control-cm-segmented-20261125/scroll-provider-owned8886-01.py",
+      "bytes": 4340,
+      "sha256": "028f7bc783a21ee02ac1594df44812f6edb4bb53147abc8727b0cba0dcf7c9cf"
+    },
+    {
+      "path": ".tmp/control-cm-segmented-20261125/select-provider-cloudflare-owned8886.py",
+      "bytes": 4857,
+      "sha256": "33ca24e54576bba9624094eca62bb523b50d707516b3a39cefad7ba07c4b6d2b"
+    },
+    {
+      "path": ".tmp/control-cm-segmented-20261125/select-theme-dark-owned8886.py",
+      "bytes": 4810,
+      "sha256": "bcfcacfdd21d315a76015fddb0789417cc8e969ab2201bd6cb324fb860149550"
+    },
+    {
+      "path": ".tmp/control-cm-segmented-20261125/update-qa3c16-once.py",
+      "bytes": 6288,
+      "sha256": "519747b80e094e48d1f8a2408a4643e04c0f0881f25b618489499dc9fd9494bd"
+    }
+  ],
+  "raw_ui_exported": false
+}

@@ -1,0 +1,33 @@
+{
+  "status": "normal_settings_scroll_terminal_observed",
+  "input_attempted": true,
+  "action": "Settings scroll toward provider",
+  "original_direct07_passed": false,
+  "terminal": {
+    "argv": [
+      "/system/bin/input",
+      "-d",
+      "0",
+      "swipe",
+      "900",
+      "1100",
+      "900",
+      "650",
+      "450"
+    ],
+    "exit_code": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  "screenshot": {
+    "path": "/data/local/.tmp/control-cm-provider-e4-20261124/cm-qa3c16-settings-scroll-01/screen-private.png",
+    "sha256": "dc9db8e8f52b34383498fc9ef44130fd2ea843a2f0ed9388a417d4d6f172e3ec",
+    "bytes": 1200599
+  },
+  "hierarchy": {
+    "path": "/data/local/.tmp/control-cm-provider-e4-20261124/cm-qa3c16-settings-scroll-01/hierarchy-private.xml",
+    "exists": true,
+    "sha256": "a405c5a50af789da29779b8296a60dd94d9f8e7ce3fa6cbd1b5b64838eb0fd3a"
+  },
+  "visual_settings_acceptance": false
+}

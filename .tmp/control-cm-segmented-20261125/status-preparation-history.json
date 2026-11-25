@@ -1,0 +1,10 @@
+{
+  "updated_utc": "2026-11-25T03:12:10.747117+00:00",
+  "phase": "Host preparation; Reverb actual CM install/21tests turn1617 pending handback",
+  "device_action_performed": false,
+  "claim_held": false,
+  "expected_library": "d3aced695a49d193f32edfb9abb21236c5147bfc",
+  "expected_test_apk_sha256": "95724a2dab228af444f08f47d24592dd14f8b4a8eab25a212abe5ca09c38409a",
+  "package": "app.smallthingz.control.nativeui.tests",
+  "scope": "only2 NativeSegmentedSpacingIntegrationTest methods; no globals/input; QA stillb13 untilseparateactualsealedupdate"
+}
