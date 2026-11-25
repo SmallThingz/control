@@ -3,8 +3,8 @@
   "files": [
     {
       "path": "README.md",
-      "bytes": 7230,
-      "sha256": "78713c4118834974bae23917dee2b1b538f7905d816d3ba6d8bfd15947e91e88"
+      "bytes": 7680,
+      "sha256": "b2a1f75704429ae0062a846a30b4286c29e31990cae0c8a7b1def00880e32249"
     },
     {
       "path": "browser-app-update-public.json",
@@ -75,6 +75,26 @@
       "path": "focused-unit-result.json",
       "bytes": 4878,
       "sha256": "310f40cd267666fd3d8e60259d18c208314c2fb686fd423ef428c9a499b78fa8"
+    },
+    {
+      "path": "foreground-app-audit.md",
+      "bytes": 8357,
+      "sha256": "7374e9fd3089062cd6a746c4caddebbd6d5022548ce4a770810b5d4ec60c0b7d"
+    },
+    {
+      "path": "foreground-app-bindings.json",
+      "bytes": 6725,
+      "sha256": "54eda720cdb05ade25886898dbf749784f2e289873ef883805d0c1be179cf419"
+    },
+    {
+      "path": "foreground-shared-audit.md",
+      "bytes": 10132,
+      "sha256": "aba5813d944c020ebed2f8f519218268c75ffa013ad937b62097a2720922db5f"
+    },
+    {
+      "path": "foreground-shared-bindings.json",
+      "bytes": 14912,
+      "sha256": "1ae4a387c27065a5e6c3bf494bc0a5fb8f8a10cb5e5b7bc93b0a8defd6c0d5d7"
     },
     {
       "path": "home-source-review.json",

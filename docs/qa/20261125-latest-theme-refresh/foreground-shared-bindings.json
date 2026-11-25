@@ -1,0 +1,336 @@
+{
+  "state": "complete_read_only",
+  "verdict": "NO_ADDITIONAL_CONCRETE_SAME_MECHANISM_DEFECT_FOUND_IN_BOUNDED_PATHS",
+  "control_commit": "cc1600006a63848e181d57f461f17a88a84996a8",
+  "control_tree": "aa364cadf361f195d3a70008c88c5ae27c8bbb97",
+  "control_pin": "db2892abaa0568ba314feaa36f6c2c869342e1c7",
+  "control_manifest_sha256": "80f343bccfa39e02be6469c01f85e1ee1df1fd2dab671a137c26604d4e9890f3",
+  "reviewed_library_commit": "6d1fc5bf7848e5390e8d3d2fd257f692e0e70d17",
+  "reviewed_library_tree": "1008a21a2a85d6aac939b7b7416d299340f61a08",
+  "reviewed_library_path": "/dev/shm/control-permission-grain-newton-20261125/library",
+  "known_notice_fix_excluded": true,
+  "notice_child_only_changed_path": "src/main/kotlin/smallthingz/ui/reverb/ReverbPermissionNotices.kt",
+  "read_prior_evidence": [
+    "/dev/shm/control-permission-grain-newton-20261125/FINDING.md",
+    "/dev/shm/control-permission-grain-newton-20261125/SOURCE_REVIEW.json"
+  ],
+  "new_findings": [],
+  "unchanged_good_paths": [
+    "Browser toolbar/address field",
+    "Browser menus/history/site popup/start page",
+    "Browser settings and segmented choices",
+    "Control browser backend selector and installed-app trigger/picker",
+    "Browser tab cards and close surface",
+    "Retained request panel/body/actions",
+    "Request and site permission dialogs",
+    "Browser undo group and common informational-sheet shell"
+  ],
+  "shared_source_provenance": [
+    {
+      "path": "src/main/kotlin/smallthingz/ui/reverb/ReverbBrowserChrome.kt",
+      "sha256": "5010fb03d05647d3b0660db24fd869108b4cfb0291702addd5ec1fc7a71cdaf3",
+      "bytes": 12348,
+      "matches_control_pin_and_db289_and_notice_child": true
+    },
+    {
+      "path": "src/main/kotlin/smallthingz/ui/reverb/ReverbBrowserChromeContent.kt",
+      "sha256": "95592edb5218028203e17b2c032ab72535c6fdac6367b64b57632f4012fed6f0",
+      "bytes": 6094,
+      "matches_control_pin_and_db289_and_notice_child": true
+    },
+    {
+      "path": "src/main/kotlin/smallthingz/ui/reverb/ReverbBrowserChromeHost.kt",
+      "sha256": "aca329bcfecf36dfd2e037509c468d352f638c287a2da08f487e7f09c0bb9a62",
+      "bytes": 3277,
+      "matches_control_pin_and_db289_and_notice_child": true
+    },
+    {
+      "path": "src/main/kotlin/smallthingz/ui/reverb/ReverbBrowserChromePopup.kt",
+      "sha256": "2327d1b602d716778e5ea58c80017996377a4fbe46df6c998d3d8b60915959e2",
+      "bytes": 13701,
+      "matches_control_pin_and_db289_and_notice_child": true
+    },
+    {
+      "path": "src/main/kotlin/smallthingz/ui/reverb/ReverbBrowserPanel.kt",
+      "sha256": "f01d629124d415c3b5e377633e13a188ad6857423a9870ee2b2da0d97568ae26",
+      "bytes": 3229,
+      "matches_control_pin_and_db289_and_notice_child": true
+    },
+    {
+      "path": "src/main/kotlin/smallthingz/ui/reverb/ReverbBrowserPanelSettings.kt",
+      "sha256": "2a959241b39782fa524d14835101e8b9ccf943c3905e73869593088a90e4135a",
+      "bytes": 12987,
+      "matches_control_pin_and_db289_and_notice_child": true
+    },
+    {
+      "path": "src/main/kotlin/smallthingz/ui/reverb/ReverbBrowserPanelTabs.kt",
+      "sha256": "9ee6cc1c999e98d4975e1f17df21e7e82f1a8106a819b5daa09a4437e42dabba",
+      "bytes": 16719,
+      "matches_control_pin_and_db289_and_notice_child": true
+    },
+    {
+      "path": "src/main/kotlin/smallthingz/ui/reverb/ReverbBrowserPanelFullscreen.kt",
+      "sha256": "388eb70ab7a2b719ad41a04cf76f8a854f8ee97a8df43aff89b18d90a4697130",
+      "bytes": 947,
+      "matches_control_pin_and_db289_and_notice_child": true
+    },
+    {
+      "path": "src/main/kotlin/smallthingz/ui/reverb/ReverbApplicationWidgets.kt",
+      "sha256": "67c6030b068fce8caf62fc0053459a88d7786ac1e8dbf0b64cf9658d363f504a",
+      "bytes": 10351,
+      "matches_control_pin_and_db289_and_notice_child": true
+    },
+    {
+      "path": "src/main/kotlin/smallthingz/ui/reverb/ReverbControlScreenSections.kt",
+      "sha256": "09dcf4358ed4fb5d348fb7fdd67a1447aca01c4dc8a142de31389e9b6c0d00f8",
+      "bytes": 7725,
+      "matches_control_pin_and_db289_and_notice_child": true
+    },
+    {
+      "path": "src/main/kotlin/smallthingz/ui/reverb/ReverbAppChoice.kt",
+      "sha256": "a93ed8b26c298236eaa960e54b32b3db99da3fa352df493d408fc92d8528e00e",
+      "bytes": 6983,
+      "matches_control_pin_and_db289_and_notice_child": true
+    },
+    {
+      "path": "src/main/kotlin/smallthingz/ui/reverb/ReverbAppChoiceTrigger.kt",
+      "sha256": "7ef343d4ce29c9b7bbc2a015496e0c116f2163ba6f2cd5190069c66ac7eb3e9f",
+      "bytes": 2081,
+      "matches_control_pin_and_db289_and_notice_child": true
+    },
+    {
+      "path": "src/main/kotlin/smallthingz/ui/reverb/ReverbAppChoicePicker.kt",
+      "sha256": "f390cb85f281d9108d7a5bcd8fe7ed38ba1dc3ce8bfa655989d4f79fc6989e90",
+      "bytes": 12707,
+      "matches_control_pin_and_db289_and_notice_child": true
+    },
+    {
+      "path": "src/main/kotlin/smallthingz/ui/reverb/ReverbRequestPanel.kt",
+      "sha256": "5c3cc8a981719ed01def5e3ebc37d61714fed49b1372529e4d2d5bb96f38ba24",
+      "bytes": 5239,
+      "matches_control_pin_and_db289_and_notice_child": true
+    },
+    {
+      "path": "src/main/kotlin/smallthingz/ui/reverb/ReverbRequestPermissionDialog.kt",
+      "sha256": "711ec0426bac012f37ee0960c75b39c6f212f85d12f53a7a02db146dafbca2df",
+      "bytes": 2090,
+      "matches_control_pin_and_db289_and_notice_child": true
+    },
+    {
+      "path": "src/main/kotlin/smallthingz/ui/reverb/ReverbRequestWindowPlacement.kt",
+      "sha256": "34d9b1c5d822dd6129a83aa97d6a6021733bc699dd9fbd7d04480cad80e67650",
+      "bytes": 2036,
+      "matches_control_pin_and_db289_and_notice_child": true
+    },
+    {
+      "path": "src/main/kotlin/smallthingz/ui/reverb/ReverbSheetAppearance.kt",
+      "sha256": "8e6142d4ff00b4030e2d1711e04b05e040fbc534ec1501926f9ba8d5fac7a7df",
+      "bytes": 1689,
+      "matches_control_pin_and_db289_and_notice_child": true
+    },
+    {
+      "path": "src/main/kotlin/smallthingz/ui/components/NativeGroupLayout.kt",
+      "sha256": "1e891bc5e0fe7a69d96b0121508c1404fbb6a21c9d0d15aadfe0f1f5416e1b40",
+      "bytes": 23896,
+      "matches_control_pin_and_db289_and_notice_child": true
+    },
+    {
+      "path": "src/main/kotlin/smallthingz/ui/components/NativeGroupSurfaceRecipes.kt",
+      "sha256": "a307ed886dc8ae4fb9bbd8dea1a57bfafc85f2c9588a94bf5a6b1085980b1feb",
+      "bytes": 7714,
+      "matches_control_pin_and_db289_and_notice_child": true
+    },
+    {
+      "path": "src/main/kotlin/smallthingz/ui/components/NativeTextSurface.kt",
+      "sha256": "146855d53fe6540508820cfd01f176f2c03d81c52fd15ed04bc61e3a8989748c",
+      "bytes": 3247,
+      "matches_control_pin_and_db289_and_notice_child": true
+    },
+    {
+      "path": "src/main/kotlin/smallthingz/ui/components/NativeMergedActionLayout.kt",
+      "sha256": "fa5ba4a305c541eb19feda544834acde7a58514457af58eb8d53232fb9d96098",
+      "bytes": 8962,
+      "matches_control_pin_and_db289_and_notice_child": true
+    },
+    {
+      "path": "src/main/kotlin/smallthingz/ui/common/GroupedControls.kt",
+      "sha256": "c909eb671820480be2caf9c92a4512e51d88f3a34188cd68c9db2a7982db37ef",
+      "bytes": 1043,
+      "matches_control_pin_and_db289_and_notice_child": true
+    },
+    {
+      "path": "src/main/kotlin/smallthingz/ui/components/NativeFloatingPanelSurface.kt",
+      "sha256": "c2a3ab0f35873f0381437055040163a0d4f2f39391d91999d144b621f07bc652",
+      "bytes": 6804,
+      "matches_control_pin_and_db289_and_notice_child": true
+    },
+    {
+      "path": "src/main/kotlin/smallthingz/ui/components/NativePermissionDialog.kt",
+      "sha256": "b45d5418e96776a2002250321f2e1ce6ce702a95509aa120533fc71141d9e686",
+      "bytes": 20106,
+      "matches_control_pin_and_db289_and_notice_child": true
+    },
+    {
+      "path": "src/main/kotlin/smallthingz/ui/components/NativeControls.kt",
+      "sha256": "bad420e54e4b0fa2ccb465ea38da5ef7dfbeb9aa5b603697f8834af618bf9a4c",
+      "bytes": 27614,
+      "matches_control_pin_and_db289_and_notice_child": true
+    },
+    {
+      "path": "src/main/kotlin/smallthingz/ui/components/NativeSettings.kt",
+      "sha256": "64909afd5e929092b9503c6fbb5d40711ce28c3bb7ff3620a7d3e38d68de2ea2",
+      "bytes": 22057,
+      "matches_control_pin_and_db289_and_notice_child": true
+    },
+    {
+      "path": "src/main/kotlin/smallthingz/ui/components/NativeClickableRow.kt",
+      "sha256": "9efec71a65c5bace1e230a2c88386fa6ed64917a590045f3eb199f0db0364417",
+      "bytes": 4695,
+      "matches_control_pin_and_db289_and_notice_child": true
+    },
+    {
+      "path": "src/main/kotlin/smallthingz/ui/components/NativeUiAppearance.kt",
+      "sha256": "1a196aa061768b857f3e73ac74b212a886be7622fc812286d41e5d50b22ef290",
+      "bytes": 11750,
+      "matches_control_pin_and_db289_and_notice_child": true
+    },
+    {
+      "path": "src/main/kotlin/smallthingz/ui/components/NativeSegmentedControl.kt",
+      "sha256": "786d0dcf2cb9a88b58197e2db4516feda3186bf113abf80844266f2edee0add1",
+      "bytes": 11431,
+      "matches_control_pin_and_db289_and_notice_child": true
+    },
+    {
+      "path": "src/main/kotlin/smallthingz/ui/components/NativeChoices.kt",
+      "sha256": "4614f40e35f044a79084cfb7fde3da413c600de93b8ab7122aad15d656c0983e",
+      "bytes": 71542,
+      "matches_control_pin_and_db289_and_notice_child": true
+    },
+    {
+      "path": "src/main/kotlin/smallthingz/ui/components/NativeAnchoredMenuPanel.kt",
+      "sha256": "5f13f5bd2b870307053176a441a476ec726a5f5523b1ef6586d0c9e03bd0bae8",
+      "bytes": 13031,
+      "matches_control_pin_and_db289_and_notice_child": true
+    },
+    {
+      "path": "src/main/kotlin/smallthingz/ui/components/NativeMaterialButtonView.kt",
+      "sha256": "40193ec5b865dc92ab4855e95f86e7b00b5a34ff43a9f96ce7c8b8cf761b04b1",
+      "bytes": 23525,
+      "matches_control_pin_and_db289_and_notice_child": true
+    },
+    {
+      "path": "src/main/kotlin/smallthingz/ui/components/NativeActionSheet.kt",
+      "sha256": "e98574b5d90a8326ead2af0e47c41c18e4bc1c08617b26fc5b0b78af463bb7cc",
+      "bytes": 39086,
+      "matches_control_pin_and_db289_and_notice_child": true
+    },
+    {
+      "path": "src/main/kotlin/smallthingz/ui/components/NativeActionSheetSurface.kt",
+      "sha256": "e3753565a02d21c54f12862f9a74a8892e27ca8a5477122774657a8e39372516",
+      "bytes": 19067,
+      "matches_control_pin_and_db289_and_notice_child": true
+    },
+    {
+      "path": "src/main/kotlin/smallthingz/ui/controls/StateColorSurface.kt",
+      "sha256": "5d03944edb80d90e7e2c021fb389c1e4d14bf91f52f165f7a81084592cf477be",
+      "bytes": 7355,
+      "matches_control_pin_and_db289_and_notice_child": true
+    },
+    {
+      "path": "src/main/kotlin/smallthingz/ui/interaction/view/RowIndication.kt",
+      "sha256": "83e1ddf27af6625595055d71780d28e08bb5f5b530493051841bed369629c3d0",
+      "bytes": 13742,
+      "matches_control_pin_and_db289_and_notice_child": true
+    },
+    {
+      "path": "src/main/kotlin/smallthingz/ui/components/NativeToolbarPaint.kt",
+      "sha256": "b4a1879ede7cb9a4b7c0b78d5ce4e9840b265738525165864e0b5b63f796b7f2",
+      "bytes": 3304,
+      "matches_control_pin_and_db289_and_notice_child": true
+    },
+    {
+      "path": "src/main/kotlin/smallthingz/ui/components/NativeSurface.kt",
+      "sha256": "471b5b0ca321e3c8fcb77e6e825964c4c8f8e0525967553cba6d382c996222d3",
+      "bytes": 17442,
+      "matches_control_pin_and_db289_and_notice_child": true
+    }
+  ],
+  "control_callsite_provenance": [
+    {
+      "path": "app/src/main/java/dev/aicore/app/phone/AgentRequestActivity.kt",
+      "sha256": "4db948cfd8cfdd09c46ab650a8c0338d93c64ba5f742643f731b5ce1635d5beb",
+      "bytes": 9446,
+      "source": "git show cc1600006a63848e181d57f461f17a88a84996a8"
+    },
+    {
+      "path": "app/src/main/java/dev/aicore/app/phone/PhoneStyle.kt",
+      "sha256": "b97856cea463f146f1462f82ba1b28f0d46935959186a2d9724f900c224d7730",
+      "bytes": 7811,
+      "source": "git show cc1600006a63848e181d57f461f17a88a84996a8"
+    },
+    {
+      "path": "app/src/main/java/dev/aicore/app/phone/PhoneActivity.kt",
+      "sha256": "5e451c1fe0984cab2ca7b4fdff85319b57d039b22a708b6b8f87cf6376afc455",
+      "bytes": 130556,
+      "source": "git show cc1600006a63848e181d57f461f17a88a84996a8"
+    },
+    {
+      "path": "app/src/main/java/dev/aicore/app/phone/PhoneChromiumChoice.kt",
+      "sha256": "c614407b465393c1e3c1a9955c4a0dc301e388313654c7ea07872102aad467ac",
+      "bytes": 1869,
+      "source": "git show cc1600006a63848e181d57f461f17a88a84996a8"
+    },
+    {
+      "path": "app/src/main/java/dev/aicore/app/phone/PhoneChromiumPicker.kt",
+      "sha256": "e8ce3a65cd7c677f7cf5e7479e45c1371bfbdc3553b3b2153bd2969851bd57ef",
+      "bytes": 1685,
+      "source": "git show cc1600006a63848e181d57f461f17a88a84996a8"
+    },
+    {
+      "path": "app/src/main/java/dev/aicore/app/phone/browser/PhoneBrowserView.kt",
+      "sha256": "bb434e81a0d0e3f070e46808a3bec325e5bae6bd3f34d19fea07d63a3c094ae0",
+      "bytes": 101657,
+      "source": "git show cc1600006a63848e181d57f461f17a88a84996a8"
+    },
+    {
+      "path": "app/src/main/java/dev/aicore/app/phone/browser/BrowserTabOverview.kt",
+      "sha256": "ff25d5225e626a7bb2f0a010c7f04b19b54ae26389f674a47a6f9edc27b74cfd",
+      "bytes": 3003,
+      "source": "git show cc1600006a63848e181d57f461f17a88a84996a8"
+    },
+    {
+      "path": "app/src/main/java/dev/aicore/app/phone/browser/BrowserSettings.kt",
+      "sha256": "430a9483c7f31d0aeb66250963692c5ff5760127838ed73245a3a6a796586d16",
+      "bytes": 7219,
+      "source": "git show cc1600006a63848e181d57f461f17a88a84996a8"
+    },
+    {
+      "path": "app/src/main/java/dev/aicore/app/phone/browser/BrowserPermissionDialog.kt",
+      "sha256": "0b2e9c1717c199f153b45db7cc17b8e9425bae37aa16a504290369320cf8313f",
+      "bytes": 1901,
+      "source": "git show cc1600006a63848e181d57f461f17a88a84996a8"
+    }
+  ],
+  "source_checks": {
+    "all_38_shared_sources_match_control_pin_hashes": true,
+    "all_38_shared_sources_identical_in_db289_and_notice_child": true,
+    "notice_child_parent_is_db289": true,
+    "notice_child_diff_is_only_known_notice_path": true
+  },
+  "report": {
+    "path": "/dev/shm/control-foreground-paint-audit-20261125/SHARED_AUDIT.md",
+    "sha256": "aba5813d944c020ebed2f8f519218268c75ffa013ad937b62097a2720922db5f",
+    "bytes": 10132
+  },
+  "implementation_changes": false,
+  "builds": false,
+  "tests": false,
+  "network_remote": false,
+  "device": false,
+  "limits": [
+    "Source paint ownership only; no visible-grain, pixel, contrast or runtime acceptance claims.",
+    "Bounded named Control-used component routes and their described descendants; not exhaustive library or arbitrary caller-body review.",
+    "Explicit palette-bound semantic surfaces, renderer/preview content and media backdrops are not treated as defects merely because they cover parent pixels.",
+    "Known permission-notice fix is excluded; no duplicate implementation or default/contrast changes."
+  ]
+}

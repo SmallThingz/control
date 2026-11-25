@@ -1,0 +1,66 @@
+{
+  "control_commit": "68cb124d3898deba7b2a726b90e4cdaaed0257b7",
+  "control_tree": "9f3ce3aec354f945b84ac4e30bc542cb6d4aa54e",
+  "library_pin": "db2892abaa0568ba314feaa36f6c2c869342e1c7",
+  "manifest_sha256": "80f343bccfa39e02be6469c01f85e1ee1df1fd2dab671a137c26604d4e9890f3",
+  "library_cache": "/dev/shm/control-emerald-newton-20261125/prepared-published-db2892a",
+  "manifest_files_verified": 1078,
+  "complete_library_input_file_set_matches": true,
+  "app_files_match_frozen_git_blobs": true,
+  "app_files": {
+    "app/src/main/java/dev/aicore/app/phone/PhoneActivity.kt": "5e451c1fe0984cab2ca7b4fdff85319b57d039b22a708b6b8f87cf6376afc455",
+    "app/src/main/java/dev/aicore/app/phone/PhoneStyle.kt": "b97856cea463f146f1462f82ba1b28f0d46935959186a2d9724f900c224d7730",
+    "app/src/main/java/dev/aicore/app/phone/PhoneSettingsConnectionSections.kt": "ce9af09202cf66f9b3795a36cfab58ab44c81fb3e67a9242de1481bdfac6f700",
+    "app/src/main/java/dev/aicore/app/phone/PhoneMcpProviderSettings.kt": "eb27f043a88d75d92c10014f55c910074f0e786ef781337e4e7bcebe24a85a68",
+    "app/src/main/java/dev/aicore/app/phone/PhoneAboutDialog.kt": "1f4ad578f1ba5987eb9b160e48e6c77a4111b2f65544415f6061b4e3aebac9f9",
+    "app/src/main/java/dev/aicore/app/phone/PhoneCommandTranscriptView.kt": "00a73d338e45da2933a9da5d22ae8ebc9d75ae2c72cba2e3ee8345730c1ec012",
+    "app/src/main/java/dev/aicore/app/phone/PhoneIntegrationApproval.kt": "ca80f4eacfbb128abfae53a90d8f6717f43f7c774084e4f1436767a28a8b9d3c",
+    "app/src/main/java/dev/aicore/app/phone/AgentRequestActivity.kt": "4db948cfd8cfdd09c46ab650a8c0338d93c64ba5f742643f731b5ce1635d5beb",
+    "app/src/main/java/dev/aicore/app/phone/browser/PhoneBrowserView.kt": "bb434e81a0d0e3f070e46808a3bec325e5bae6bd3f34d19fea07d63a3c094ae0",
+    "app/src/main/java/dev/aicore/app/phone/browser/BrowserPermissionDialog.kt": "0b2e9c1717c199f153b45db7cc17b8e9425bae37aa16a504290369320cf8313f",
+    "app/src/main/java/dev/aicore/app/phone/browser/BrowserTabOverview.kt": "ff25d5225e626a7bb2f0a010c7f04b19b54ae26389f674a47a6f9edc27b74cfd",
+    "docs/qa/20261125-latest-theme-refresh/final-route-audit.md": "31a6fb52a7ccd0d7aacaa12df99b9030112fc5c7d97aee997ac19af4644f5b9b"
+  },
+  "library_read_paths": {
+    "src/main/kotlin/smallthingz/ui/components/NativeJoinedFieldRecipe.kt": "905f9b8eaff364af91898c7b718a728ae573377eeec44f7b1fd2dfcac3a053e2",
+    "src/main/kotlin/smallthingz/ui/common/CredentialFieldGroup.kt": "8ee32e15319bdbf3720575ca8ab2e10d48732992e2ac8674f9dd2c7e33dc0543",
+    "src/main/kotlin/smallthingz/ui/components/NativeGroupLayout.kt": "1e891bc5e0fe7a69d96b0121508c1404fbb6a21c9d0d15aadfe0f1f5416e1b40",
+    "src/main/kotlin/smallthingz/ui/components/NativeGroupSurfaceRecipes.kt": "a307ed886dc8ae4fb9bbd8dea1a57bfafc85f2c9588a94bf5a6b1085980b1feb",
+    "src/main/kotlin/smallthingz/ui/components/NativeLabeledTextField.kt": "ec25315037bbec5e131b890efd2237eb5e3cd0690f1f5fc14d1ef15f2ab4a2f7",
+    "src/main/kotlin/smallthingz/ui/components/NativeSurface.kt": "471b5b0ca321e3c8fcb77e6e825964c4c8f8e0525967553cba6d382c996222d3",
+    "src/main/kotlin/smallthingz/ui/components/NativeDefaultColorScheme.kt": "5afa98c7733f6c7ca017d4821b88a0b7b1823a9daeed95c6fb2e96be474cae39",
+    "src/main/kotlin/smallthingz/ui/components/NativeColorScheme.kt": "ec8efd5f3a9c9d502a1e9c98495baf9e744147759f3885b998226973779a7a5d",
+    "src/main/kotlin/smallthingz/ui/components/NativeTopBarAction.kt": "329b91b58b31ae32d9e79ae86d1517189a1696aa7dced293bc31243bda576358",
+    "src/main/kotlin/smallthingz/ui/components/NativeMaterialButtonView.kt": "40193ec5b865dc92ab4855e95f86e7b00b5a34ff43a9f96ce7c8b8cf761b04b1",
+    "src/main/kotlin/smallthingz/ui/components/NativeMaterialSwitchView.kt": "7ad8541e6df37745de1e5c5d4ecaae4720975652546fc11100ff8d3756dc21d4",
+    "src/main/kotlin/smallthingz/ui/components/NativeUiAppearance.kt": "1a196aa061768b857f3e73ac74b212a886be7622fc812286d41e5d50b22ef290",
+    "src/main/kotlin/smallthingz/ui/components/NativeFloatingPanelSurface.kt": "c2a3ab0f35873f0381437055040163a0d4f2f39391d91999d144b621f07bc652",
+    "src/main/kotlin/smallthingz/ui/components/NativePermissionDialog.kt": "b45d5418e96776a2002250321f2e1ce6ce702a95509aa120533fc71141d9e686",
+    "src/main/kotlin/smallthingz/ui/components/NativeDetailCardRow.kt": "ce7b1dcba4fab7edf259226d83329a4c13eb1fe77a8f572bce1ca8e74f3570f1",
+    "src/main/kotlin/smallthingz/ui/reverb/ReverbApplicationWidgets.kt": "67c6030b068fce8caf62fc0053459a88d7786ac1e8dbf0b64cf9658d363f504a",
+    "src/main/kotlin/smallthingz/ui/reverb/ReverbControlScreenFrame.kt": "7a749cd6dd6269a12bcd39deeb1156f984ee43b1b061aa519f1634536121b3f7",
+    "src/main/kotlin/smallthingz/ui/reverb/ReverbControlScreenSections.kt": "09dcf4358ed4fb5d348fb7fdd67a1447aca01c4dc8a142de31389e9b6c0d00f8",
+    "src/main/kotlin/smallthingz/ui/reverb/ReverbBottomActionDock.kt": "f188dc555f3b6e6b120dee4298a89a5edabbbdbf820ea1f79773325ba7cdafb2",
+    "src/main/kotlin/smallthingz/ui/reverb/ReverbAboutContentView.kt": "c5197eba60a33aa8be461db8babc8742d45739f23f31c871fc924eb7d28b4713",
+    "src/main/kotlin/smallthingz/ui/reverb/ReverbCommandRecordView.kt": "57440e1d280b26be8dbc711d4cf4cdb6b9c4b8beb3f7f084cdfedc06f2eda930",
+    "src/main/kotlin/smallthingz/ui/reverb/ReverbRequestPanel.kt": "5c3cc8a981719ed01def5e3ebc37d61714fed49b1372529e4d2d5bb96f38ba24",
+    "src/main/kotlin/smallthingz/ui/reverb/ReverbBrowserChrome.kt": "5010fb03d05647d3b0660db24fd869108b4cfb0291702addd5ec1fc7a71cdaf3",
+    "src/main/kotlin/smallthingz/ui/reverb/ReverbBrowserChromeHost.kt": "aca329bcfecf36dfd2e037509c468d352f638c287a2da08f487e7f09c0bb9a62",
+    "src/main/kotlin/smallthingz/ui/reverb/ReverbBrowserPanelTabs.kt": "9ee6cc1c999e98d4975e1f17df21e7e82f1a8106a819b5daa09a4437e42dabba",
+    "src/main/kotlin/smallthingz/ui/reverb/ReverbBrowserPanelFullscreen.kt": "388eb70ab7a2b719ad41a04cf76f8a854f8ee97a8df43aff89b18d90a4697130",
+    "src/main/kotlin/smallthingz/ui/reverb/ReverbInformationToggleList.kt": "ec5658c7d1a100670eead6c33d271d51963d52fd024765f287e7a3a3058ed8e1",
+    "src/main/kotlin/smallthingz/ui/reverb/ReverbPermissionOnboarding.kt": "40039e2587f3defdd9964b4f44c7823f510fe1b3042843da8a525ad812b2ffa6"
+  },
+  "supplied_review_files": {
+    "/dev/shm/control-permission-grain-newton-20261125/FINDING.md": {
+      "sha256": "17c421d439a371a2f20061a9d548bcc9abd02da52aeb1398b624e21ed868ea1f",
+      "bytes": 4498
+    },
+    "/dev/shm/control-permission-grain-newton-20261125/SOURCE_REVIEW.json": {
+      "sha256": "52415a61c69bb06134a7bc60bd07f37d8164a9e0924c40ef6e065f3e09d0c528",
+      "bytes": 5961
+    }
+  },
+  "root_head_at_completion": "c2fd4c88e75c6e7d6659b667835ebdacab6fa463",
+  "kind": "read-only source/hash verification; not tests/build/runtime"
+}
