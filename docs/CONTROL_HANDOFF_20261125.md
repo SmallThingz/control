@@ -1,6 +1,6 @@
 # Control continuation — 25 November 2026
 
-The latest-theme migration is integrated through source `cc160000`, with shared UI `db2892ab` incorporating the final upstream snapshot `964ca7f`. Home now uses larger centered canonical colored launcher artwork, Chromium provides truthful unavailable-state feedback, and integration descriptions are bounded. The retained-overlay appearance propagation fix is integrated and source-reviewed; all89focused tests and combined compilation passed; two overlay child-layout lint errors are fixed through a shared factory and the incremental final build is running. **Production readiness is not accepted.**
+The latest-theme migration is integrated through source `cc160000`, with shared UI `db2892ab` incorporating the final upstream snapshot `964ca7f`. Home now uses larger centered canonical colored launcher artwork, Chromium provides truthful unavailable-state feedback, and integration descriptions are bounded. The retained-overlay appearance propagation fix is integrated and source-reviewed; all89focused tests and combined compilation passed; two overlay child-layout lint errors are fixed through a shared factory. The incremental build, lint (zero errors/150 warnings), signing and strong signed-pair audit passed: app `1bb625f3`, test `8122fb5a`. All36 handoff descriptors and both APK hashes were independently verified; latest-theme installation and runtime checks remain pending. **Production readiness is not accepted.**
 
 ## Current UI refresh
 

@@ -1,0 +1,316 @@
+{
+  "schema": 3,
+  "app_source_commit": "cc1600006a63848e181d57f461f17a88a84996a8",
+  "test_source_commit": "cc1600006a63848e181d57f461f17a88a84996a8",
+  "source_tree": "aa364cadf361f195d3a70008c88c5ae27c8bbb97",
+  "library_commit": "db2892abaa0568ba314feaa36f6c2c869342e1c7",
+  "signed_app": {
+    "path": "/dev/shm/control-latest-theme-build-20261125/lint-fix-signing/control-uiqa.apk",
+    "bytes": 34634090,
+    "sha256": "1bb625f3dd748a660c657056c81dbf50fbaa0fa3cccd21e95bebf52672f003ad"
+  },
+  "certificate_sha256": "52e99e059ac6720c9e09ff33766dca5eb90d97cead0ffa3566c60f18c7d01654",
+  "app_manifest": {
+    "package": "app.smallthingz.control.uiqa.cloud",
+    "version_name": "0.1.0-uiqa.cloud",
+    "version_code": 36,
+    "debuggable": false,
+    "test_only": false,
+    "shell_profileable": true,
+    "bootstrap_credential_assets": []
+  },
+  "map_ids": [
+    "f04b9ea52792a29845dda76c3b64e4cb36567d595279381a9770b8b1447ebdcc"
+  ],
+  "map_dex_pairing_pass": true,
+  "mapping_snapshot": {
+    "path": "/dev/shm/control-latest-theme-build-20261125/lint-fix-evidence/build/packet/snapshot.json",
+    "bytes": 4116,
+    "sha256": "feb85b5d7df13be84bcac939a1dd1ccc234e0fbba408d30f110519c9b9397247"
+  },
+  "build_session_id": 281474976710657,
+  "build_dispatch_chunk": "chunk-17523",
+  "precompile_source": "cc1600006a63848e181d57f461f17a88a84996a8",
+  "jvm_tests_rerun": false,
+  "prior_3ca_752_artifacts_preserved": true,
+  "android_execution": false,
+  "runtime_acceptance": false,
+  "device_actions": false,
+  "production_release_built": false,
+  "operator_binding_pending": true,
+  "lint_errors": 0,
+  "lint_warnings": 150,
+  "prior_failed_assembly_preserved": true,
+  "prior_failed_source": "f2aafacb7851af403019da524fd290188c49a93f",
+  "precise_rules_regenerated_unchanged": true,
+  "native_compile_source_commit": "62e0be8bd7e0f0004c889cdc7c16aa7d1bb931db",
+  "native_source_fingerprint_sha256": "17ac2a8dd29dd2640b8ddeeffd05a1e6acfbc2e46ebb6a9947b29f35d61c17c1",
+  "native_apk_entries_verified": 3,
+  "native_apk_binding": {
+    "path": "/dev/shm/control-latest-theme-build-20261125/lint-fix-evidence/build/native-apk-binding.json",
+    "bytes": 6016,
+    "sha256": "7009ebe8d2cfa38978f2fab8f306d015251d02c9523f5f3c3e7db2876bf16501"
+  },
+  "focused_jvm_passed": 89,
+  "focused_jvm_source": "62e0be8bd7e0f0004c889cdc7c16aa7d1bb931db",
+  "native_rust_tests_rerun": false,
+  "signed_test": {
+    "path": "/dev/shm/control-latest-theme-build-20261125/lint-fix-signing/test/control-uiqa-androidTest.apk",
+    "bytes": 906017,
+    "sha256": "8122fb5a6ea8b0b41df1953a27254feedf6af5f09ebde43a94093d45b259c459"
+  },
+  "canonical_rd_signed_app": {
+    "path": "/mnt/downloads/dev/ai/control/.worktree/major-ui-qa-rd-20261125/.tmp/latest-theme-overlay-lint-fix-01/artifacts/control-uiqa-signed.apk",
+    "sha256": "1bb625f3dd748a660c657056c81dbf50fbaa0fa3cccd21e95bebf52672f003ad",
+    "bytes": 34634090,
+    "stable_fstat": true
+  },
+  "canonical_rd_signed_test": {
+    "path": "/mnt/downloads/dev/ai/control/.worktree/major-ui-qa-rd-20261125/.tmp/latest-theme-overlay-lint-fix-01/artifacts/control-uiqa-androidTest-signed.apk",
+    "sha256": "8122fb5a6ea8b0b41df1953a27254feedf6af5f09ebde43a94093d45b259c459",
+    "bytes": 906017,
+    "stable_fstat": true
+  },
+  "test_manifest": {
+    "package": {
+      "name": "app.smallthingz.control.uiqa.cloud.test",
+      "versionCode": "",
+      "versionName": "",
+      "platformBuildVersionName": "17",
+      "platformBuildVersionCode": "37",
+      "compileSdkVersion": "37",
+      "compileSdkVersionCodename": "17"
+    },
+    "instrumentation_runner": "dev.aicore.app.phone.qa.ControlPhysicalRunner",
+    "target_package": "app.smallthingz.control.uiqa.cloud",
+    "application_attributes": [
+      "        A: http://schemas.android.com/apk/res/android:extractNativeLibs(0x010104ea)=true"
+    ]
+  },
+  "abi_counts": {
+    "missing_types": 0,
+    "missing_methods": 0,
+    "missing_fields": 0,
+    "inaccessible_parents": 0
+  },
+  "inaccessible_parents": [],
+  "duplicate_classes": 0,
+  "app_classes": 2389,
+  "test_classes": 985,
+  "abi_scope": "DEX symbolic type/member presence with superclass/interface lookup and direct parent package access; not member access, class-loader identity, invocation kind, reflection or execution",
+  "sdk_hidden_methods_unverified": [
+    [
+      "Landroidx/test/internal/runner/hidden/ExposedInstrumentationApi;",
+      "execStartActivity",
+      "(Landroid/content/Context;Landroid/os/IBinder;Landroid/os/IBinder;Landroid/app/Activity;Landroid/content/Intent;I)Landroid/app/Instrumentation$ActivityResult;"
+    ],
+    [
+      "Landroidx/test/internal/runner/hidden/ExposedInstrumentationApi;",
+      "execStartActivity",
+      "(Landroid/content/Context;Landroid/os/IBinder;Landroid/os/IBinder;Landroid/app/Activity;Landroid/content/Intent;ILandroid/os/Bundle;)Landroid/app/Instrumentation$ActivityResult;"
+    ],
+    [
+      "Landroidx/test/internal/runner/hidden/ExposedInstrumentationApi;",
+      "execStartActivity",
+      "(Landroid/content/Context;Landroid/os/IBinder;Landroid/os/IBinder;Landroid/app/Activity;Landroid/content/Intent;ILandroid/os/Bundle;Landroid/os/UserHandle;)Landroid/app/Instrumentation$ActivityResult;"
+    ],
+    [
+      "Landroidx/test/internal/runner/hidden/ExposedInstrumentationApi;",
+      "execStartActivity",
+      "(Landroid/content/Context;Landroid/os/IBinder;Landroid/os/IBinder;Landroid/app/Fragment;Landroid/content/Intent;ILandroid/os/Bundle;)Landroid/app/Instrumentation$ActivityResult;"
+    ],
+    [
+      "Landroidx/test/internal/runner/hidden/ExposedInstrumentationApi;",
+      "execStartActivity",
+      "(Landroid/content/Context;Landroid/os/IBinder;Landroid/os/IBinder;Ljava/lang/String;Landroid/content/Intent;ILandroid/os/Bundle;)Landroid/app/Instrumentation$ActivityResult;"
+    ]
+  ],
+  "signing_audit_exit_codes": [
+    0,
+    0
+  ],
+  "app_only_seal": false,
+  "signed_pair_audit_pending": false,
+  "descriptors": {
+    "lint-fix-evidence/LINT_FIX_REVIEW.json": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/lint-fix-evidence/LINT_FIX_REVIEW.json",
+      "bytes": 5036,
+      "sha256": "39edb7c9bec704691cd952b22eab83243d69ab58290f94f6de94af105cee0318"
+    },
+    "lint-fix-evidence/build/incremental-precompile-terminal.json": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/lint-fix-evidence/build/incremental-precompile-terminal.json",
+      "bytes": 332,
+      "sha256": "1a19c45753f9faf53a9176285bac4c91c62b0eff0e3ce671081d3627e7fd413d"
+    },
+    "lint-fix-evidence/build/abi-rules-comparison.json": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/lint-fix-evidence/build/abi-rules-comparison.json",
+      "bytes": 524,
+      "sha256": "01a414a31d67fcc7eef4a5c0954a1e0ce6852503c28e8afa581b4c503766a2b5"
+    },
+    "lint-fix-evidence/build/abi-generate-command.json": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/lint-fix-evidence/build/abi-generate-command.json",
+      "bytes": 1604,
+      "sha256": "a2d78a0f3d2ed2cd53acb892c170bb3a02ea4e1f90b0adf018b8510f52421622"
+    },
+    "lint-fix-evidence/build/abi-generate-terminal.json": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/lint-fix-evidence/build/abi-generate-terminal.json",
+      "bytes": 319,
+      "sha256": "7b1ab5af3f5820b891c9276d487c810e0b77102a9196cd1dfd39e3cbe165cc7e"
+    },
+    "lint-fix-evidence/build/abi-generate/inputs.json": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/lint-fix-evidence/build/abi-generate/inputs.json",
+      "bytes": 30431,
+      "sha256": "c459ae884051c9b4860b0f2148c9777c498a686ba0646a38fee50614ea640c3b"
+    },
+    "lint-fix-evidence/build/abi-generate/rules.pro": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/lint-fix-evidence/build/abi-generate/rules.pro",
+      "bytes": 19681,
+      "sha256": "7e94aad7f6f3fef3967a2a1e69d1f32da558ce7487244f88d3f37f0cdc72bbf2"
+    },
+    "lint-fix-evidence/build/native-apk-binding.json": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/lint-fix-evidence/build/native-apk-binding.json",
+      "bytes": 6016,
+      "sha256": "7009ebe8d2cfa38978f2fab8f306d015251d02c9523f5f3c3e7db2876bf16501"
+    },
+    "lint-fix-evidence/build/native-apk-binding-command.json": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/lint-fix-evidence/build/native-apk-binding-command.json",
+      "bytes": 806,
+      "sha256": "ead300b0f6ca516df3b4ecffc7855c1431bed60745b0e555a997c67a8a0449ff"
+    },
+    "lint-fix-evidence/build/native-apk-binding-terminal.json": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/lint-fix-evidence/build/native-apk-binding-terminal.json",
+      "bytes": 326,
+      "sha256": "c4645677acf223db99d33fd9c5a90736f5ebe9910b4611b8d969cd9c22b94385"
+    },
+    "lint-fix-evidence/precompile/native-build-receipt.json": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/lint-fix-evidence/precompile/native-build-receipt.json",
+      "bytes": 2521,
+      "sha256": "0fc34cb592864ede19c579ab5166f2ebc8120f6952353ede932e62857296ef51"
+    },
+    "lint-fix-evidence/precompile/native-source-inputs.json": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/lint-fix-evidence/precompile/native-source-inputs.json",
+      "bytes": 12593,
+      "sha256": "1fe5eba79a75a4c06a37d381bcea1a2f09aff90aa9f0670138cd3dacefadb114"
+    },
+    "lint-fix-evidence/precompile/focused-unit-result.json": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/lint-fix-evidence/precompile/focused-unit-result.json",
+      "bytes": 4878,
+      "sha256": "310f40cd267666fd3d8e60259d18c208314c2fb686fd423ef428c9a499b78fa8"
+    },
+    "lint-fix-evidence/source-descriptors.json": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/lint-fix-evidence/source-descriptors.json",
+      "bytes": 5781,
+      "sha256": "a646f228ec3bd1a084aeff242fe89e29ecae7e1083fb46174e4fa18371ed2364"
+    },
+    "KEEP_REVIEW.json": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/KEEP_REVIEW.json",
+      "bytes": 5075,
+      "sha256": "55c1ec2939477d77aa6a7c6233d5537236eb5e0bd3dcb3f3555b3abe01dcefc8"
+    },
+    "lint-fix-evidence/KEEP_SOURCE_FREEZE.json": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/lint-fix-evidence/KEEP_SOURCE_FREEZE.json",
+      "bytes": 6313,
+      "sha256": "703f7179c5f9ff2c0a77c55e6ebe360135aef06e506ea68544648f8c21921e1c"
+    },
+    "lint-fix-evidence/final-source-preparation.json": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/lint-fix-evidence/final-source-preparation.json",
+      "bytes": 1325,
+      "sha256": "954b64b0b8949afe2544aaad676158a93d16a41cf9a7764d2a4aec1acb0eb54e"
+    },
+    "lint-fix-evidence/build/source-freeze.json": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/lint-fix-evidence/build/source-freeze.json",
+      "bytes": 3669,
+      "sha256": "d9b59e5b3a9ab75212460d03855c56e9188199162792fb8861076b2cba1dae86"
+    },
+    "lint-fix-evidence/build/terminal.json": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/lint-fix-evidence/build/terminal.json",
+      "bytes": 698,
+      "sha256": "f7e285bcf1ef390abe6c84a49ad91ea7d49b136720611e617c172d624d96b1ca"
+    },
+    "lint-fix-evidence/build/qa-terminal.json": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/lint-fix-evidence/build/qa-terminal.json",
+      "bytes": 311,
+      "sha256": "7a4a886e91a9ab98580a82320aecf6039a1c5bb3840ef2942355ddad8e3a17c8"
+    },
+    "lint-fix-evidence/build/abi-check.json": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/lint-fix-evidence/build/abi-check.json",
+      "bytes": 2936,
+      "sha256": "325bedd9e820138ba5c6bde2f498541539bbbb9f49a5d6934a362c0769877795"
+    },
+    "lint-fix-evidence/build/packet/snapshot.json": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/lint-fix-evidence/build/packet/snapshot.json",
+      "bytes": 4116,
+      "sha256": "feb85b5d7df13be84bcac939a1dd1ccc234e0fbba408d30f110519c9b9397247"
+    },
+    "lint-fix-signing/root-exact-delta-reconstruction.json": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/lint-fix-signing/root-exact-delta-reconstruction.json",
+      "bytes": 625,
+      "sha256": "47fc7aa948751030df730d1db712da5f55c230a493f4ea7f311e4017ccfa0c9a"
+    },
+    "lint-fix-signing/signing-receipt.json": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/lint-fix-signing/signing-receipt.json",
+      "bytes": 737,
+      "sha256": "dce94999a0f3318567569debbb23eaaf133c94f091e2ee6cc7c7d21b6b453fe5"
+    },
+    "lint-fix-signing/app-audit.json": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/lint-fix-signing/app-audit.json",
+      "bytes": 11734,
+      "sha256": "99d2d98bcb1fa4d7dda8c7f1e7755f0b370c75b74842db52fde85b5db2368190"
+    },
+    "lint-fix-signing/app-audit-exit.json": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/lint-fix-signing/app-audit-exit.json",
+      "bytes": 21,
+      "sha256": "81868a6e94ffc0178bf833deb1c9013d9fab4ee95ddb876a5e8ec4f1d26376d2"
+    },
+    "lint-fix-signing/sign_qa.py": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/lint-fix-signing/sign_qa.py",
+      "bytes": 4439,
+      "sha256": "d26e9c5279f38f6e768f60576e6cd08dba776c4797d71454ffb177c9b0412a78"
+    },
+    "lint-fix-evidence/signed-pair-rd-readback.json": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/lint-fix-evidence/signed-pair-rd-readback.json",
+      "bytes": 908,
+      "sha256": "e46dc819e96cf5757c50daf1a33e91b72b06e759a813da38bcc84a124038b817"
+    },
+    "lint-fix-evidence/signed-pair-check-provenance.json": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/lint-fix-evidence/signed-pair-check-provenance.json",
+      "bytes": 2467,
+      "sha256": "efcd5ebf99830fbea6b0a58894854ac2ff353b00e7b696e1b203280e66bff554"
+    },
+    "lint-fix-evidence/source/scripts/qa_shared_abi.py": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/lint-fix-evidence/source/scripts/qa_shared_abi.py",
+      "bytes": 22603,
+      "sha256": "f8652b52ed7bdf8b25d8d188def731a47ff4d30a6c61381c0fda991a91ebfdf2"
+    },
+    "lint-fix-signing/test/sign-test.py": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/lint-fix-signing/test/sign-test.py",
+      "bytes": 7568,
+      "sha256": "2269c5dbcf03f7bb89ab93f5b606ed38142b5b2c1cd488c7fe12c6470e10ed9b"
+    },
+    "lint-fix-signing/test/test-signing-audit.json": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/lint-fix-signing/test/test-signing-audit.json",
+      "bytes": 2307,
+      "sha256": "0f381e54ccd1f58d095a2896cb09c659804d9c8029e6e3fc5f7ba7197639b332"
+    },
+    "lint-fix-signing/test/signed-pair-abi-command.json": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/lint-fix-signing/test/signed-pair-abi-command.json",
+      "bytes": 662,
+      "sha256": "4484a4aed831f4f174590ab7146725549920014e0309807a13168d146266a2ac"
+    },
+    "lint-fix-signing/test/signed-pair-abi.json": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/lint-fix-signing/test/signed-pair-abi.json",
+      "bytes": 2972,
+      "sha256": "f8eccad63a3e0f8171352b660c3e0d2382bf7d3faabdd5ed093561d9dfcbd333"
+    },
+    "lint-fix-signing/test/signed-pair-abi-exit.json": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/lint-fix-signing/test/signed-pair-abi-exit.json",
+      "bytes": 240,
+      "sha256": "b634b5bd4c4825d1efd754ef0bcf497ed31ee67bcc08ac5897b17e6a5d14c2c3"
+    },
+    "lint-fix-evidence/signing-sessions.json": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/lint-fix-evidence/signing-sessions.json",
+      "bytes": 126,
+      "sha256": "f49d53f9ea95ee4e7b74c21201a5b12d203028c9ad1683591c81f43f7823b9b4"
+    }
+  }
+}

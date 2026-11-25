@@ -3,8 +3,8 @@
   "files": [
     {
       "path": "README.md",
-      "bytes": 5145,
-      "sha256": "04631a82a2f943493591b1413507c0bef96eeb21a7c5e8dbd1a4c71f1772c972"
+      "bytes": 5924,
+      "sha256": "b4cbd0d65de57c1e83fb565e44fc98ea776936eceede2e36337d6efe2b34fd05"
     },
     {
       "path": "browser-app-update-public.json",
@@ -112,6 +112,11 @@
       "sha256": "1f0abc8efb9f252348bba54f96844ab5a6646a8e4ef457d4fa358d7eb41f216f"
     },
     {
+      "path": "native-apk-binding.json",
+      "bytes": 6016,
+      "sha256": "7009ebe8d2cfa38978f2fab8f306d015251d02c9523f5f3c3e7db2876bf16501"
+    },
+    {
       "path": "native-build-receipt.json",
       "bytes": 2521,
       "sha256": "0fc34cb592864ede19c579ab5166f2ebc8120f6952353ede932e62857296ef51"
@@ -132,9 +137,19 @@
       "sha256": "787d8c73aa183f0b9f035563a39fca2440bd5ba7d275b6011047b0e661819f2c"
     },
     {
+      "path": "root-pair-verification.json",
+      "bytes": 194,
+      "sha256": "f0c676015b89f20a0b37a06cdc51748216934fc41fe10ebec3ae9a0e65bb380b"
+    },
+    {
       "path": "route-inventory.md",
       "bytes": 14158,
       "sha256": "eb53ddee3c9fc6957046a7480d8c5213f00aa5fcf9f610f2e1315d1bc66e2e99"
+    },
+    {
+      "path": "runtime-wire-binding.json",
+      "bytes": 4331,
+      "sha256": "302fa9d7f8e700fefd752c2ba450dac2f4c518454dbb0c55d609d39195b127ca"
     },
     {
       "path": "shared-disclosure-source-checks.json",
@@ -160,6 +175,26 @@
       "path": "shared-theme-contract.md",
       "bytes": 15635,
       "sha256": "74abedd150e515178ca4e7302e2ddc88fcbb52a42ba8720c9683fd4683bd0e3b"
+    },
+    {
+      "path": "signed-pair-abi.json",
+      "bytes": 2972,
+      "sha256": "f8eccad63a3e0f8171352b660c3e0d2382bf7d3faabdd5ed093561d9dfcbd333"
+    },
+    {
+      "path": "signed-pair-check-provenance.json",
+      "bytes": 2467,
+      "sha256": "efcd5ebf99830fbea6b0a58894854ac2ff353b00e7b696e1b203280e66bff554"
+    },
+    {
+      "path": "signed-pair-handoff.json",
+      "bytes": 15757,
+      "sha256": "01eafc79059a86153ca0c71e0a955375c8e0652102a1f7faf0af40269425fcad"
+    },
+    {
+      "path": "signed-pair-rd-readback.json",
+      "bytes": 908,
+      "sha256": "e46dc819e96cf5757c50daf1a33e91b72b06e759a813da38bcc84a124038b817"
     }
   ]
 }
