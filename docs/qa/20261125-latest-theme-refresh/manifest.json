@@ -3,8 +3,8 @@
   "files": [
     {
       "path": "README.md",
-      "bytes": 12820,
-      "sha256": "557b20883676d2297a7eb63ae19a6447229318ac136311686efbb71c3ac8defd"
+      "bytes": 14138,
+      "sha256": "ec71bd8c6bcfde0f413325e71e3f73ff081f68581b7d716e0de2a1c25511c735"
     },
     {
       "path": "browser-app-update-public.json",
@@ -75,6 +75,11 @@
       "path": "canonical63-signed-readback.json",
       "bytes": 594,
       "sha256": "17b868b7aa288a81112371d3dcd9473bb72a6ff87a60daa0df54cd6d85e047c8"
+    },
+    {
+      "path": "canonical849-runtime-home.json",
+      "bytes": 3153,
+      "sha256": "49d4c127421f6fc68ccd7b446b76ea4bb2cd73dc2649fa67d20cba5dd0cc3282"
     },
     {
       "path": "chromium-source-review.json",

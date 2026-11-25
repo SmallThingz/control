@@ -1,0 +1,92 @@
+{
+  "schema": 1,
+  "evidence_kind": "sanitized_root_attestation",
+  "candidate": {
+    "source": "849390459d0348b537eba95f30de51bc730ef952",
+    "library": "63aeb4e807498285bf1921f78681e3eed6aef999",
+    "app_sha256": "fc0e6f2f93b03c71b82c1edc3b067a2ae86d2aef7ef13b3f9690a9b4093b8548",
+    "installed_test_sha256": "367b2f123ca825cf0acfaae027496e875b000e3d7c2b9e26b587340da9f0d7ca",
+    "installed_test_unchanged": true
+  },
+  "root_receipts": {
+    "install_terminal": 26499,
+    "startup_terminal": 26509,
+    "close_terminal": 26536,
+    "close_readback": 26553,
+    "actual_return_topic": 27510,
+    "claim_release": true
+  },
+  "home_observation": {
+    "reviewer": "root",
+    "manual_visual_fit": true,
+    "scope": "Actual fresh Home startup/identity/visible grain/geometry only; no pixel-identity, all-page/theme, instrumentation or performance acceptance.",
+    "logical_size": [
+      1000,
+      782
+    ],
+    "density_dpi": 421,
+    "rotation": 0,
+    "visual_observations": [
+      "Large centered colored canonical artwork visible",
+      "Shared grain visible in notice/card/Start dock",
+      "Home labels readable; scrolling body and bottom dock present within1000x782@421"
+    ],
+    "no_input": true,
+    "no_theme_edit": true
+  },
+  "closure": {
+    "owned_task": 37540,
+    "status": "owned_task_closed_and_samples_restored",
+    "claim_release": true,
+    "actual_return_topic": 27510,
+    "private_data_preservation_claimed": false,
+    "visual_fit_from_separate_root_review": true
+  },
+  "acceptance": {
+    "bounded_home_manual_pass": true,
+    "strict_launcher_bitmap_pass": false,
+    "known_launcher_bitmap_failure_unresolved": true,
+    "all_page_or_all_theme_pass": false,
+    "instrumentation_pass": false,
+    "performance_pass": false,
+    "runtime_full_acceptance": false,
+    "production_readiness_accepted": false
+  },
+  "historical_failure": {
+    "source": "6ea0f8583da8cd51c85c22ee3eac1df2fb0cb80a",
+    "reference": "diagnostic-6ea-runtime-reconciliation.json",
+    "status": "failed_retained_not_waived"
+  },
+  "separate_test_work": {
+    "source": "1024118bacff1990b229dfc5955cc241c776170f",
+    "owner": "Helm",
+    "state_at_root_checkpoint": "compilation_active",
+    "basis": "root instruction; this documentation lane did not poll the process",
+    "runtime_result": null,
+    "changes_installed_test_identity": false
+  },
+  "source_attestation_bindings": [
+    {
+      "name": "result.json",
+      "bytes": 3363,
+      "sha256": "533288dcf4e41f7eca7e3d807d2094fbdb8db4b941925fae8cf2aa3cfa71a712"
+    },
+    {
+      "name": "manual-fit.json",
+      "bytes": 591,
+      "sha256": "298d61424ab6315cdb27d751c11b81f99c26a0602cbcba5af7d8206fc8766361"
+    },
+    {
+      "name": "closure.json",
+      "bytes": 1100,
+      "sha256": "7d546bdc86ce41a5bbea724d77398b81b38390d21c92190807b3b5d9bb200dea"
+    }
+  ],
+  "sanitization": {
+    "private_images_included": false,
+    "raw_ui_or_device_dumps_included": false,
+    "remote_paths_included": false,
+    "caller_activity_window_identifiers_included": false,
+    "basis": "Allowlisted result fields only; no screenshots/raw descriptors copied or opened."
+  }
+}
