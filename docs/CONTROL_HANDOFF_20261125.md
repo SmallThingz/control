@@ -6,7 +6,7 @@ updates, and continued work. No new permission or user response is pending.
 
 ## Current source and artifacts
 
-The final built candidate is **e99027b893339fa7bf0bca0d1e8f4221b2294be9**, published
+The installed b13 candidate is **e99027b893339fa7bf0bca0d1e8f4221b2294be9**, published
 on `codex/settings-status-candidate-20261125`. Its parent is marker candidate
 `462b65bd6051c9054e83221171ecb40f87e6358c`, itself on lifecycle candidate
 `bd555487b3c746c65006b606fe1dab2ac7197977`. Shared library remains
@@ -32,6 +32,33 @@ were stable. Earlier locked/offline native execution passed 8 request-enable
 tests plus the public HTTP transport test; native production source is unchanged.
 See [the exact build archive](qa/20261125-settings-status-build/README.md).
 Intermediate c93 marker-only APKs were built and preserved, but never installed.
+
+The new built UI candidate is **01be3f8e1f87b9a7668b64a2ab84df34ff406583**,
+direct parent e990, published on `codex/segmented-spacing-candidate-20261125`.
+Root's separately published **344a4d8cbcd2442a01c18047a6e0662c0050a2c9** has the
+identical full tree `c9337bf95d05b87da47c21c12d0a5d7edde63723`, but is not the
+actual build commit. Preserve both identities; no rebuild or relabel is implied.
+Its only Control change is the library manifest pin to
+**d3aced695a49d193f32edfb9abb21236c5147bfc**. Of 925 previous library files, only
+`NativeSegmentedControl.kt` changes; the new two-method geometry regression file
+raises the manifest to 926. The production default adds 8dp horizontal padding on
+each side of segment content. All 924 other previous file hashes are unchanged.
+Shared wrapping, RTL/input semantics and explicit custom styles remain in place.
+Independent source review passed; the two Android methods compile but have not
+run. QA and release builds, signing and audits have completed; 57 targeted JVM
+tests passed with zero failures, errors or skips. These are not a fresh rerun of
+all 200 b13 tests. New QA SHA256 is
+`3c16ae6ce82fdf32f9edabd7109ec595a19b82168e43e563530c1dae3ca2baaa`
+(34,568,537 bytes); undeployed release is
+`180c341660e0585853cfb357ffc0391f399822d19717c6341cf2157cd23c48a8`
+(34,494,635 bytes). The isolated two-method test APK is
+`95724a2dab228af444f08f47d24592dd14f8b4a8eab25a212abe5ca09c38409a`
+(16,076,509 bytes), package `app.smallthingz.control.nativeui.tests`.
+Averroes owns actual CM tests and post-fix fit. Installed USB b13 and its mapping
+remain unchanged for the current sampling run; runtime acceptance is pending.
+The [completed build archive](qa/20261125-segmented-spacing-build/README.md)
+retains exact commands, signatures, source inventories and original wrapper
+failures. Root verified all 96 archived files against its manifest.
 
 ## USB runtime and performance
 
@@ -61,8 +88,28 @@ Original Launcher task 37296/activity 51631433/window 2c0d286 returned; target,
 observer, production/public samples and IME passed. Historical external-record
 preservation is explicitly **not claimed**, and the cause of that drift remains
 unresolved. Both expired lease releases returned `INVALID_ARGUMENT`, not
-success. No root USB job, UI or restoration debt remains; Reverb received the
-immediate handoff.
+success. That turn ended with no root USB job, UI or restoration debt; Reverb
+received the immediate handoff. A new sampling turn owns task37336, activity
+25062565/window488fc3d at the same geometry. Original caller is Reverb37175,
+activity49513882/window48c0110. Warm Settings/Back completed and were visually
+checked. Initial read-only process binding refused Android NUL-padded cmdline
+before any profiler start; exact raw bytes and failure are retained. Cleanup of
+this new task subsequently completed normally, restoring the exact Reverb caller
+and passing the existing preservation checks. The final cooperative lease was
+released successfully; message25179 records actual terminal/yield.
+
+The corrected NUL-padding parser retained the full raw command-line hash. Java
+sampler start succeeded for PID12488/UID11519/birth93408027ticks. Status verified
+the exact owned AMS profiler, then refused Android's trace file mode770. Root
+immediately stopped that owned profiler; **no measured navigation inputs ran**.
+An export-only mode correction accepted this specific mode beneath the unchanged
+shell-owned private700 directory, with no chmod. The inactive AMS state and
+stable source/export hashes passed. The retained 6,721-byte diagnostic has SHA256
+`6629da3966bd9828d6f4011fdc31175b9edba39c79ba3cf13601a7325f08771f`.
+The pinned v49 decoder exited0 with 94 slices and no error/data-loss stats,
+confirming a complete ART stream. This is sampler capability evidence, not
+navigation attribution, clock alignment or performance acceptance. No profiler
+restart occurred in that turn; next sampling needs fresh admission and binding.
 
 The new [b13 analysis](qa/20261125-b13-normal-navigation-analysis-01/README.md)
 reused two queries, both exit0, with matching config semantics. Settings
@@ -124,6 +171,17 @@ spoofed headers, fake credentials or production-secret reuse is authorized.
 ExternalBridge is unsupported in this artifact; source review found no supported
 fresh credential-free local MCP startup path. Opening the installed production
 app cannot be assumed read-only because it may resume a persisted controller.
+
+A source-only recovery review also confirms that no independent recovery route
+to the same CM handset is verified. CM Termux still traverses Control. The
+candidate's same-key package-replacement recovery requires a compatible persisted
+grant (formats 2–4), an unchanged provider, notification admission, the same boot
+and an advanced update timestamp; it creates a new pairing and does not retain
+in-flight request capabilities. The installed production version's compatible
+grant is unverified. Complete genuine QA recovery and establish an independent
+same-handset recovery route before a production self-update; the separate USB
+phone does not supply one. See the retained
+[recovery assessment](qa/20261124-control-app/recovery/README.md).
 
 Still unverified: real agent-requested Control Reject/Accept plus provider
 Deny/Allow, readyConnections>0, authenticated status/echo/read/write, inactive→
