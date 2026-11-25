@@ -45,13 +45,27 @@
     },
     {
       "path": "README.md",
-      "bytes": 3290,
-      "sha256": "dadc644606957d8471d31bfaa313c5f2f461d4efde7a74ba9814e8efd9f3d538"
+      "bytes": 3884,
+      "sha256": "32b3154675b9cb4dd4244302b0e6ce199de684b05bc116e021bd80fb4278b0bd"
     },
     {
       "path": "sealed-e8d8f654-binding.json",
       "bytes": 3707,
       "sha256": "b35b762f412ec65238935d7f42dd38af4af2d532c921304e62bd3b7db8dca702"
+    },
+    {
+      "path": "evaluator-0b715-review.json",
+      "bytes": 4506,
+      "sha256": "5e29366f0f276ebfa29f3bb7ca278142dd9268f1713c17ca08025f2766fc12f3",
+      "source_path": "/dev/shm/control-plugin-discovery-docs-v1-preserved/.tmp/outline-floating-review-halley/evaluator-0b715-review.json",
+      "byte_exact": true
+    },
+    {
+      "path": "evaluator-bfb103-closure.json",
+      "bytes": 2933,
+      "sha256": "4b8ae9ffb054b45d3883a4ab843ce4694ccec72edddce37345db3f9cdde7ffa4",
+      "source_path": "/dev/shm/control-plugin-discovery-docs-v1-preserved/.tmp/outline-floating-review-halley/evaluator-bfb103-closure.json",
+      "byte_exact": true
     }
   ],
   "original_reviews_byte_exact": true,
@@ -59,5 +73,6 @@
   "reviewer_device_calls": false,
   "corrected_producer_commit_pending_at_archive": true,
   "followup_sealed_source_commit": "e8d8f6540b4ec9c2f127abcef30ee18a25115161",
-  "followup_source_binding_only": true
+  "followup_source_binding_only": true,
+  "pure_evaluator_followup": "bfb103ee9a2b61be303320eb2ef9095542bdaab63ad129a3c0d019c4f98f9f50"
 }

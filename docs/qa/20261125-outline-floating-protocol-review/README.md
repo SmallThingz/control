@@ -48,3 +48,13 @@ modules, APK/JAR copies or main-worktree changes were performed for this review.
 Root acceptance was coordinator authorization relayed through user messages,
 not an independently observed runtime result. Sealed fixture/operator review
 remains required before Android execution; archive completion is not a new gate.
+
+## Pure outer evaluator follow-up
+
+The [0b715 review](evaluator-0b715-review.json) found an unverified discarded
+summary and missing fixture-to-JUnit-method association. Both were reproduced
+by the owner in three retained failing controls. The [bfb103 closure](evaluator-bfb103-closure.json)
+records the narrow correction and five retained passing controls, without a
+reviewer rerun. This clears the pure evaluator for its pinned e8d8 API only;
+new role-fix/source and actual artifact bindings plus full orchestration remain
+pending. No phone execution or new production clearance is implied.

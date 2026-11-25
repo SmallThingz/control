@@ -1,0 +1,42 @@
+{
+  "verdict": "CLEAR_PURE_EVALUATOR_DELTA_FOR_PINNED_E8D8_API",
+  "reviewer": "Halley",
+  "evaluator_sha256": "bfb103ee9a2b61be303320eb2ef9095542bdaab63ad129a3c0d019c4f98f9f50",
+  "evaluator_bytes": 20070,
+  "endpoint_sha256": "ae1d16b0e5091b27a036ce473a5cf210f2e67d32c5c872f6c024bd88cfe32e0d",
+  "api_sha256": "9eedc5f15c1655dd33fc4cd58a6f5a96b8f92b65d8329d443e46bbabc01feb47",
+  "junit_parser_sha256": "7eb58b9f64fa9852d03e9ced51ecc60ce3a487dfb0f90849939c4f5c41d9a922",
+  "test_sha256": "4c23c7ee6d59b4754cbcf204a7a70c0f87bf33870da2fdb777d1440b696749f8",
+  "prior_review": {
+    "path": "evaluator-0b715-review.json",
+    "sha256": "5e29366f0f276ebfa29f3bb7ca278142dd9268f1713c17ca08025f2766fc12f3",
+    "preserved": true
+  },
+  "closure": [
+    "The cleanup STATUS stream must be a string exactly equal to the final RESULT stream before the duplicate is excluded from the JUnit view. Raw protocol frames and the final result remain retained and validated.",
+    "Each fixture pair is bound to the active JUnit method/index. A method cannot finish with an open fixture; each named method must have its frozen1/1/1/1/4 count. Aggregate eight alone is insufficient.",
+    "The positive fixture oracle now uses the actual frozen body counts. The old incorrect oracle and accepted source are retained separately."
+  ],
+  "delta_check": {
+    "only_changed_top_level_function": "evaluate",
+    "other_top_level_functions_ast_identical": 12,
+    "endpoint_unchanged": true,
+    "no_other_concrete_blocker_found_in_bounded_delta": true
+  },
+  "retained_evidence": {
+    "original_06_result_sha256": "82709d2b57ff69d9c2c99bebcf7167a2042bb0a143377ba119d78382d3604da4",
+    "original_06_failures": 3,
+    "fixed_07_result_sha256": "ca2d65a9bb5d22872fd3771f95b8566cc247763e2137b68532266ca235ab2e9f",
+    "fixed_07_log_sha256": "da14b3eb4843cca6e0a1b69a071b72e2ed4c2869b342f897b91faffb4a0272b3",
+    "fixed_07_passed": 5,
+    "fixed_cases": ["conflicting cleanup summary", "fixture crossing method boundary", "wrong per-method coverage", "correct duplicate-summary positive", "late negative phase before/after final terminal"],
+    "review_activity": "Read and hash-verified source, historical source, result descriptors and raw logs. No module import, new counterexample execution or suite rerun."
+  },
+  "limits": [
+    "This is a pure evaluator/constructor and endpoint-delta clearance against the currently pinned e8d8 API; it is not a phone orchestration or dispatch clearance.",
+    "Actual APK/helper-JAR identities, future Newton role-fix source binding and complete operator orchestration remain pending owner work.",
+    "No Android execution is authorized or established by these synthetic host controls."
+  ],
+  "owner_notified": {"name": "Averroes", "submission": "01a2113c-037b-70b0-a60c-09571446dc0f"},
+  "reviewer_execution": {"tests": false, "imports": false, "builds": false, "device": false, "owner_source_edits": false}
+}

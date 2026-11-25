@@ -1,0 +1,48 @@
+{
+  "verdict": "HELD_TWO_SOURCE_ACCEPTANCE_GAPS",
+  "reviewer": "Halley",
+  "scope": "Pure whole-stream phase/JUnit evaluator, constructors and endpoint delta; source and retained controls only. No orchestration, device, build, import or test execution.",
+  "evaluator": {
+    "path": "/workspace/control/.tmp/control-cm-outline-20261125/outline_phase_evaluator.py",
+    "sha256": "0b715f27185fd0f4eeb944ecbc4935e9ce0443b3e3148a64be82dc14dd369f34",
+    "bytes": 18623
+  },
+  "endpoint_sha256": "ae1d16b0e5091b27a036ce473a5cf210f2e67d32c5c872f6c024bd88cfe32e0d",
+  "api_sha256": "9eedc5f15c1655dd33fc4cd58a6f5a96b8f92b65d8329d443e46bbabc01feb47",
+  "junit_parser_sha256": "7eb58b9f64fa9852d03e9ced51ecc60ce3a487dfb0f90849939c4f5c41d9a922",
+  "test_source_sha256": "e2fb7ab47ed5fabfc793f9a4aac252f3d8d032d2d272098b39674ef2a4c5e1a7",
+  "findings": [
+    {
+      "id": "unverified_discarded_summary",
+      "lines": [204, 215, 228, 280, 285, 310],
+      "description": "All outline STATUS frames are excluded from the JUnit view, but the cleanup STATUS stream is never compared with the final RESULT stream. A cleanup summary saying OK4 while the final says OK5 is not rejected by the current predicates. The frozen runner copies the unchanged result receipt into the cleanup status then passes that same receipt to super.finish.",
+      "minimal_resolution": "Require exact duplicated stream content before excluding the cleanup copy; preserve and hold a missing or conflicting copy. Keep full raw protocol frames and final RESULT intact.",
+      "evidence_type": "Source-derived acceptance path, not an executed counterexample."
+    },
+    {
+      "id": "fixture_pair_method_association",
+      "lines": [214, 222, 225, 275, 279],
+      "description": "Cross-order checks require any active JUnit method, but do not bind each fixture begin/closed pair to the same method/index or forbid a method finishing while its fixture remains active. Aggregate eight-pair checks therefore allow a pair to cross method boundaries. The retained positive fixture generator assigns2/1/1/2/2 fixtures to the five methods; the frozen source/API requires1/1/1/1/4.",
+      "minimal_resolution": "Bind pair ownership to active method/index, reject JUnit completion with an open fixture, and require each frozen method's exact fixture count. Correct the positive fixture oracle while preserving old evidence.",
+      "evidence_type": "Source analysis plus retained accepted synthetic positive distribution; no Android behavior or new test execution claimed."
+    }
+  ],
+  "confirmed": [
+    "Only outline STATUS frames are projected away; final RESULT including outline identity and its stream remains in the JUnit view.",
+    "Whole raw stream is scanned for all negative phases before parsing, including negatives after instrumentation terminal; trailing nonempty content is rejected.",
+    "Exact five methods, aggregate eight pairs, source/nonce/APK/UID/task and helper receipt/inode joins, corrected cleanup flags and snapshot interval are checked.",
+    "Known process exit/signal and both drained streams with strict integer zero losses are required; malformed and unknown terminal states hold.",
+    "Endpoint acceptance now requires the structured protocol result and all ten strict-true preservation/absence/order checks; caller must derive those actual observations."
+  ],
+  "retained_evidence_read": {
+    "controls02": {"reported_passed": 20, "result_sha256": "2a10f23cf2cb18f405e82d53abbd84f968b56c2b62bc87b3dd26326e3c1a1714"},
+    "controls03_original": {"observed_failures": 2, "result_sha256": "86f972730e05a249b15827505e60299dd73e12a07ab6045c141dd41164f9315f"},
+    "controls04": {"reported_passed": 3, "result_sha256": "89d3bdfbbf37a31e1a64b54ab1feab85a92083f6534d8d6c5876297c1db0f47c"},
+    "controls05": {"reported_passed": 3, "result_sha256": "bd015f07ea80185c8c495bc7dcf5c6dba93375467fb135ac163a723d7426ae50", "log_sha256": "9e0743922f4132bd3f714d59289833375ca3a62e2003b7dcb7eae4d8aed3338d"},
+    "raw_log_hashes_verified": true,
+    "limits": "Historical controls retain their original distinct source bindings. They are not represented as a rerun of the final frozen evaluator."
+  },
+  "coordination": {"owner": "Averroes", "submission": "01a2113a-0d03-7157-804e-6ea176c3f729", "owner_source_edits_by_reviewer": false},
+  "source_runner_clearance_unchanged": "e8d8f654 / dda265 remains source-cleared; these findings concern the separate pure outer evaluator.",
+  "device_execution_authorized": false
+}
