@@ -1,0 +1,11 @@
+{
+  "status": "FAILED_HOST_VALIDATION_BEFORE_OUTPUT_WRITES",
+  "exit_code": 1,
+  "error": "AssertionError at original V3 source hash check, validator line 6",
+  "input": "Retained HOST read stdout after its SOURCE header; transport printing boundary not yet stripped",
+  "controller_import_or_execution": false,
+  "device_calls": false,
+  "validation_result_written": false,
+  "source_or_config_modified_by_validation": false,
+  "next_step": "Inspect transport byte boundary against the known source length/hash; preserve this failed attempt"
+}
