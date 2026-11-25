@@ -203,8 +203,14 @@ class ControlMajorUiRegressionTest {
         } catch (failure: Throwable) {
             artworkFailures.attachTo(failure)
             try {
-                failure.addSuppressed(AssertionError("Major UI completed stages (not campaign acceptance): " +
-                    completedStages.joinToString(",")))
+                val detail = StringBuilder("Major UI completed stages (not campaign acceptance): ")
+                var firstStage = true
+                for (stage in completedStages) {
+                    if (!firstStage) detail.append(',')
+                    detail.append(stage)
+                    firstStage = false
+                }
+                failure.addSuppressed(AssertionError(detail.toString()))
             } catch (_: Throwable) { /* Diagnostic allocation must not mask the primary failure. */ }
             val reported = AssertionError("Major UI campaign failed; original-theme restoration is not certified. " +
                 "See restoration debt and hold for a fresh safe normal-UI reconciliation; no recovery Apply is attempted.", failure)
