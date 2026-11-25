@@ -95,6 +95,7 @@ class PhoneActivity : Activity() {
     )
 
     private var appearanceSession: RetainedAppearanceSession? = null
+    private var incomingAppearanceSession: RetainedAppearanceSession? = null
     private var showReconnectNotice = false
     private var browser: PhoneBrowserView? = null
     private val closedBrowserTab = ClosedBrowserTab<Bundle>()
@@ -241,6 +242,8 @@ class PhoneActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Android clears lastNonConfigurationInstance before onResume.
+        incomingAppearanceSession = lastNonConfigurationInstance as? RetainedAppearanceSession
         activityTheme = PhoneTheme.mode(this)
         exports = ControlExports(this, savedInstanceState, ::closeBrowser, { preparedToken?.value }, ::render)
         ControlExports.takeImportedPreparedBearer()?.let { preparedToken = McpBearer.supplied(it) }
@@ -1503,8 +1506,10 @@ class PhoneActivity : Activity() {
     }
 
     private fun restoreAppearanceSession(): Boolean {
+        if (!foreground) return false
+        val retained = incomingAppearanceSession ?: return false
+        incomingAppearanceSession = null
         if (pairing != null) return false
-        val retained = lastNonConfigurationInstance as? RetainedAppearanceSession ?: return false
         if (!retained.session.finishAppearanceRecreation(retained.token, sessionPresentation)) return false
         pairing = retained.session
         showReconnectNotice = false
@@ -2430,6 +2435,7 @@ class PhoneActivity : Activity() {
     }
 
     override fun onDestroy() {
+        incomingAppearanceSession = null
         screenFrame.cancelTransition()
         ++browserAccessGeneration
         browserPermissionResult = null
