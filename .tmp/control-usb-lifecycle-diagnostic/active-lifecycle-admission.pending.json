@@ -1,0 +1,24 @@
+{
+  "schema": "control-usb-physical-active-lifecycle-diagnostic-admission-v1",
+  "purpose": "candidate-usb-lifecycle-perf-active-diagnostic",
+  "mode": "perf-active",
+  "allowed": false,
+  "checks": {
+    "manual_home_settings_fit": null,
+    "onboarding_complete": null,
+    "unused_empty_editors": null,
+    "notification_normal_choice": null,
+    "observer_audit_and_symbol_proof": null,
+    "helper_reviewed": null,
+    "no_external_change": null,
+    "no_conflicting_input_or_recording": null
+  },
+  "profile_sha256": "f12cab01be7b4a89bb29d22cafb6ff1c705866d62540b488fd84edd1036540b6",
+  "fit_sha256": null,
+  "driver_sha256": "86fb2372d9fe9793280997296ecf1ceaf115c56ac8e6b1ab09a8c02b7c6df786",
+  "attempt_id": null,
+  "selected_ime": null,
+  "device": null,
+  "focus": null,
+  "not_after_host_wall_ns": null
+}

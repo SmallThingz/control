@@ -1,0 +1,29 @@
+{
+  "schema": "control-lifecycle-driver-delta-v1",
+  "predecessor": {
+    "path": "/workspace/control/.tmp/control-usb-composite-diagnostic/run_active_composite_f1_diagnostic.py",
+    "bytes": 13901,
+    "sha256": "3c495b205734d644ac2f0335f8facde54627e28f3e0e94eb34c988570c0b7cb8"
+  },
+  "driver": {
+    "path": "/workspace/control/.tmp/control-usb-lifecycle-diagnostic/run_active_lifecycle_diagnostic.py",
+    "bytes": 13898,
+    "sha256": "86fb2372d9fe9793280997296ecf1ceaf115c56ac8e6b1ab09a8c02b7c6df786"
+  },
+  "profile": {
+    "path": "/workspace/control/.tmp/control-usb-lifecycle-diagnostic/active-lifecycle-profile.json",
+    "bytes": 966,
+    "sha256": "f12cab01be7b4a89bb29d22cafb6ff1c705866d62540b488fd84edd1036540b6"
+  },
+  "whole_module_ast_equal_after_only_docstring_and_constants": [
+    "ADMISSION_SCHEMA",
+    "APP",
+    "PROFILE_SCHEMA",
+    "PURPOSE",
+    "SOURCE"
+  ],
+  "function_asts_identical": 11,
+  "runtime_admission": false,
+  "proof_binding_pending": true,
+  "analyzer_profile_not_created": true
+}

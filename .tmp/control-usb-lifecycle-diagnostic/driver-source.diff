@@ -1,0 +1,32 @@
+--- retained-composite-f1-3c495
++++ lifecycle-86fb2372
+@@ -1,4 +1,4 @@
+-"""One F1-target USB perf-active diagnostic; composite observer, no qualification verdict."""
++"""One bd555487-target USB perf-active diagnostic; composite observer, no qualification verdict."""
+ import argparse
+ import hashlib
+ import json
+@@ -8,8 +8,8 @@
+ import time
+ import types
+ 
+-APP='e0477f3824f6d75fea817844c328527701163b0003fe84be5ac483d495b61e53'
+-SOURCE='fa370c215c4c441ea05ada59a601b2ed08c8e484'
++APP='903efdfcfa1a6ef4c01ab0a161da31dfe3c228f211e714021a72945a17bfe51f'
++SOURCE='bd555487b3c746c65006b606fe1dab2ac7197977'
+ LIBRARY='a0e6cc74e6a5b16e4a4717e614d08aadab02ba88'
+ ENGINE='f6f85f45fe94c493c2634990c8f60b4331051532acd99c1421e4c8607eb542e6'
+ READER='6ef7fbb57aef5e5f12dca093005f137ab4c248c79f94f6c5227021c8c8e1dc71'
+@@ -19,9 +19,9 @@
+ MODE='perf-active'
+ CONTRACT='control-physical-perf-v2'
+ GEOMETRY='1000x1600@0'
+-PURPOSE='candidate-usb-composite-f1-perf-active-diagnostic'
+-PROFILE_SCHEMA='control-usb-physical-active-composite-f1-diagnostic-profile-v1'
+-ADMISSION_SCHEMA='control-usb-physical-active-composite-f1-diagnostic-admission-v1'
++PURPOSE='candidate-usb-lifecycle-perf-active-diagnostic'
++PROFILE_SCHEMA='control-usb-physical-active-lifecycle-diagnostic-profile-v1'
++ADMISSION_SCHEMA='control-usb-physical-active-lifecycle-diagnostic-admission-v1'
+ OBSERVER='06fcdc3421bffbac24b8e434a33c5d3f2c23f0bec83feb21c8e4d9c8d869c03c'
+ HELPER='8ad24562bf0d4c66a221744b9f6670f56003989783ff20ec0bc580cf32401284'
+ RUNNER=QA+'.test/dev.aicore.app.phone.qa.ControlPhysicalRunner'

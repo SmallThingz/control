@@ -1,0 +1,8 @@
+{
+  "schema": "control-lifecycle-preparation-format-v1",
+  "raw_check_exit": 2,
+  "raw_findings": ".tmp/control-usb-lifecycle-diagnostic/driver-source.diff:12: trailing whitespace.\n+ \n",
+  "raw_diff_preserved": true,
+  "editorial_check_exit": 0,
+  "editorial_findings": ""
+}

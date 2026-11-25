@@ -1,0 +1,42 @@
+{
+  "schema": "control-usb-lifecycle-diagnostic-status-v1",
+  "status": "ACTUAL_CANDIDATE_BOUND_PENDING_FRESH_06_PROOF_AND_CONTROLS",
+  "target_source_commit": "bd555487b3c746c65006b606fe1dab2ac7197977",
+  "target_library_commit": "a0e6cc74e6a5b16e4a4717e614d08aadab02ba88",
+  "target_sha256": "903efdfcfa1a6ef4c01ab0a161da31dfe3c228f211e714021a72945a17bfe51f",
+  "observer_sha256": "06fcdc3421bffbac24b8e434a33c5d3f2c23f0bec83feb21c8e4d9c8d869c03c",
+  "accepted_proof": null,
+  "analyzer_profile": null,
+  "runtime_admission": false,
+  "device_actions": false,
+  "source_bindings": {
+    "control-uiqa.apk": {
+      "path": "/workspace/control/.tmp/control-final-lifecycle-signing-20261125/control-uiqa.apk",
+      "bytes": 34568537,
+      "sha256": "903efdfcfa1a6ef4c01ab0a161da31dfe3c228f211e714021a72945a17bfe51f"
+    },
+    "app-audit.json": {
+      "path": "/workspace/control/.tmp/control-final-lifecycle-signing-20261125/app-audit.json",
+      "bytes": 11727,
+      "sha256": "081e064cb4674da74ece34164ed8b6f4b415862523ee6695f03b40ae549979ff"
+    },
+    "signing-receipt.json": {
+      "path": "/workspace/control/.tmp/control-final-lifecycle-signing-20261125/signing-receipt.json",
+      "bytes": 737,
+      "sha256": "ab9b737692a664e2e2c5f9aa46906286ef06d9dbf27cd7c23030a0d132cf1e42"
+    }
+  },
+  "driver": {
+    "path": "/workspace/control/.tmp/control-usb-lifecycle-diagnostic/run_active_lifecycle_diagnostic.py",
+    "bytes": 13898,
+    "sha256": "86fb2372d9fe9793280997296ecf1ceaf115c56ac8e6b1ab09a8c02b7c6df786"
+  },
+  "profile": {
+    "path": "/workspace/control/.tmp/control-usb-lifecycle-diagnostic/active-lifecycle-profile.json",
+    "bytes": 966,
+    "sha256": "f12cab01be7b4a89bb29d22cafb6ff1c705866d62540b488fd84edd1036540b6"
+  },
+  "unchanged_function_asts": 11,
+  "original_preparation_assertion_failure": "preparation-01-failure.json",
+  "correction": "pending inherited checks are null, not false; allowed remains false, all checks unadmitted"
+}

@@ -1,0 +1,22 @@
+{
+  "verdict": "CLEAR_EXACT_SOURCE_AND_RUNTIME_PROFILE_DELTA_ONLY",
+  "source_sha256": "86fb2372d9fe9793280997296ecf1ceaf115c56ac8e6b1ab09a8c02b7c6df786",
+  "profile_sha256": "f12cab01be7b4a89bb29d22cafb6ff1c705866d62540b488fd84edd1036540b6",
+  "all_11_function_asts_including_nested_equal": true,
+  "module_changes": [
+    "docstring",
+    "APP",
+    "SOURCE",
+    "PURPOSE",
+    "PROFILE_SCHEMA",
+    "ADMISSION_SCHEMA"
+  ],
+  "actual_signed_candidate_locally_hashed": "903efdfcfa1a6ef4c01ab0a161da31dfe3c228f211e714021a72945a17bfe51f",
+  "limits": "Source/runtime-profile only; actual new06 proof and hostcontrol review pending. No imports/suite/rerun/device/build.",
+  "reviewer_initial_assertion": {
+    "tool_chunk": "a0e09b",
+    "exit_code": 1,
+    "reason": "Reviewer counted top-level functions (7), incorrectly required11; nested-inclusive ast.walk count11 and allbodiesequal. Source/profile hashes were correct and unchanged.",
+    "followup_chunk": "21d27b"
+  }
+}

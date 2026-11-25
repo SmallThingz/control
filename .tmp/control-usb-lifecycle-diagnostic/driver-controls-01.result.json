@@ -1,0 +1,123 @@
+{
+  "schema": "control-lifecycle-driver-controls-v1",
+  "argv": [
+    "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+    "-B",
+    "-c",
+    "import socket,sys,unittest;from unittest.mock import patch;guard=patch.object(socket,'socket',side_effect=AssertionError('network forbidden'));guard.start();suite=unittest.defaultTestLoader.loadTestsFromName('test_run_active_lifecycle_diagnostic.LifecycleDiagnosticControls');result=unittest.TextTestRunner(verbosity=2).run(suite);sys.exit(0 if result.wasSuccessful() else 1)"
+  ],
+  "cwd": "/workspace/control/.tmp/control-usb-lifecycle-diagnostic",
+  "started_wall_ns": 1795566305289717159,
+  "finished_wall_ns": 1795566306098814602,
+  "exit_code": 0,
+  "network_forbidden": true,
+  "device_actions": false,
+  "actual_capture_read": false,
+  "before": [
+    {
+      "path": "/workspace/control/.tmp/control-usb-lifecycle-diagnostic/run_active_lifecycle_diagnostic.py",
+      "bytes": 13898,
+      "sha256": "86fb2372d9fe9793280997296ecf1ceaf115c56ac8e6b1ab09a8c02b7c6df786"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-usb-lifecycle-diagnostic/active-lifecycle-profile.json",
+      "bytes": 966,
+      "sha256": "f12cab01be7b4a89bb29d22cafb6ff1c705866d62540b488fd84edd1036540b6"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-usb-lifecycle-diagnostic/test_run_active_lifecycle_diagnostic.py",
+      "bytes": 7252,
+      "sha256": "530f78f7644501916b797aa18c0771547c9909834e2bf7b2c1f0e0ed9540e6d2"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-usb-lifecycle-diagnostic/active-lifecycle-admission.pending.json",
+      "bytes": 816,
+      "sha256": "bfdbed0814e2e1ea386210611362060d6aa6c9238ceb8054b7a231877cf7172f"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-usb-composite-diagnostic/run_active_composite_f1_diagnostic.py",
+      "bytes": 13901,
+      "sha256": "3c495b205734d644ac2f0335f8facde54627e28f3e0e94eb34c988570c0b7cb8"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-usb-composite-diagnostic/active-composite-f1-profile.json",
+      "bytes": 972,
+      "sha256": "7143695d37806d833411d96ed081049ebcb1239a370a8c97400abed5d38cd53a"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-usb-composite-diagnostic/test_run_active_composite_f1_diagnostic.py",
+      "bytes": 7219,
+      "sha256": "8234f01e7d175a67923f575ef35f9253f15c039c3327684be76bd555b6ef0c89"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-usb-physical/test_run_active_diagnostic.py",
+      "bytes": 8413,
+      "sha256": "1b34dc894dc22db153ab3ff255c7707be1b21643ef44baaca3f43031345d51b6"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-usb-physical/test_run_ime.py",
+      "bytes": 20259,
+      "sha256": "065e989a25f13cf6e67c83310aea0df08e367af7a420b208929270a7cc2bb666"
+    },
+    {
+      "path": "/workspace/control/docs/qa/20261124-control-app/performance/campaign2-binding/run_interface.py",
+      "bytes": 14932,
+      "sha256": "f07dfda6c5a4a8818d23d78dd5f72c4a27df266fef8dfcfcdd7451e4aecdadad"
+    }
+  ],
+  "after": [
+    {
+      "path": "/workspace/control/.tmp/control-usb-lifecycle-diagnostic/run_active_lifecycle_diagnostic.py",
+      "bytes": 13898,
+      "sha256": "86fb2372d9fe9793280997296ecf1ceaf115c56ac8e6b1ab09a8c02b7c6df786"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-usb-lifecycle-diagnostic/active-lifecycle-profile.json",
+      "bytes": 966,
+      "sha256": "f12cab01be7b4a89bb29d22cafb6ff1c705866d62540b488fd84edd1036540b6"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-usb-lifecycle-diagnostic/test_run_active_lifecycle_diagnostic.py",
+      "bytes": 7252,
+      "sha256": "530f78f7644501916b797aa18c0771547c9909834e2bf7b2c1f0e0ed9540e6d2"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-usb-lifecycle-diagnostic/active-lifecycle-admission.pending.json",
+      "bytes": 816,
+      "sha256": "bfdbed0814e2e1ea386210611362060d6aa6c9238ceb8054b7a231877cf7172f"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-usb-composite-diagnostic/run_active_composite_f1_diagnostic.py",
+      "bytes": 13901,
+      "sha256": "3c495b205734d644ac2f0335f8facde54627e28f3e0e94eb34c988570c0b7cb8"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-usb-composite-diagnostic/active-composite-f1-profile.json",
+      "bytes": 972,
+      "sha256": "7143695d37806d833411d96ed081049ebcb1239a370a8c97400abed5d38cd53a"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-usb-composite-diagnostic/test_run_active_composite_f1_diagnostic.py",
+      "bytes": 7219,
+      "sha256": "8234f01e7d175a67923f575ef35f9253f15c039c3327684be76bd555b6ef0c89"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-usb-physical/test_run_active_diagnostic.py",
+      "bytes": 8413,
+      "sha256": "1b34dc894dc22db153ab3ff255c7707be1b21643ef44baaca3f43031345d51b6"
+    },
+    {
+      "path": "/workspace/control/.tmp/control-usb-physical/test_run_ime.py",
+      "bytes": 20259,
+      "sha256": "065e989a25f13cf6e67c83310aea0df08e367af7a420b208929270a7cc2bb666"
+    },
+    {
+      "path": "/workspace/control/docs/qa/20261124-control-app/performance/campaign2-binding/run_interface.py",
+      "bytes": 14932,
+      "sha256": "f07dfda6c5a4a8818d23d78dd5f72c4a27df266fef8dfcfcdd7451e4aecdadad"
+    }
+  ],
+  "sources_unchanged": true,
+  "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stderr_sha256": "b775d91cefebabc700d1569baaed8edd24fa85236830041f642d5722df37eadc"
+}
