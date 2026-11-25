@@ -1,7 +1,6 @@
 package dev.aicore.app.phone.qa
 
 import android.app.Activity
-import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -14,7 +13,6 @@ import org.junit.Assert.*
 import smallthingz.ui.components.NativeChip
 import smallthingz.ui.components.NativeChoice
 import smallthingz.ui.components.NativeGrainPreset
-import smallthingz.ui.components.NativeGroupLayout
 import smallthingz.ui.components.NativeSegmentedChoice
 import smallthingz.ui.components.NativeSegmentedControl
 import smallthingz.ui.components.NativeSegmentedPresentation
@@ -206,19 +204,14 @@ internal class ControlSelectionVisibilityFixture(
         }
     }
 
-    /** Public grouped Settings recipe, with independently counted surface and range suppliers. */
-    private class CountedPresentation(context: Context) : NativeSegmentedPresentation {
-        override val surface = NativeGroupLayout(context,
-            ReverbDesign.appearance.settingsSelectors.segmented.surfaceRadiusDp)
+    /** Retain the public recipe delegate; only its two supplier observations are counted. */
+    private class CountedPresentation(
+        private val delegate: NativeSegmentedPresentation,
+    ) : NativeSegmentedPresentation by delegate {
         var colorReads = 0
         var rangeReads = 0
-        override fun setContent(content: View) = surface.addRow(content, NativeGroupLayout.LayoutParams(-1, -2))
-        override fun bindSurface(palette: ControlPalette) {
-            surface.setSurfacePreset(palette.surfacePreset)
-            surface.setPalette(palette.surface, palette.outline)
-        }
-        override val paintedSurfaceColor: Int get() { colorReads++; return surface.paintedFillColor }
-        override val paintedTextSurface: Long get() { rangeReads++; return surface.paintedTextSurface }
+        override val paintedSurfaceColor: Int? get() { colorReads++; return delegate.paintedSurfaceColor }
+        override val paintedTextSurface: Long get() { rangeReads++; return delegate.paintedTextSurface }
         fun reset() { colorReads = 0; rangeReads = 0 }
     }
 
@@ -230,7 +223,8 @@ internal class ControlSelectionVisibilityFixture(
         var selected = "one"
         var requests = 0
         var retired = false
-        val presentation = CountedPresentation(activity)
+        val presentation = CountedPresentation(
+            ReverbDesign.appearance.settingsSelectors.createSegmentedPresentation(activity))
         val control = NativeSegmentedControl(activity, palette,
             ReverbDesign.appearance.settingsSelectors.segmented,
             activity.resources.displayMetrics.density, { true }, presentation).apply {
