@@ -1,0 +1,17 @@
+{
+  "control_changed": {
+    "third_party/native-ui/source.json": "281febb0e01dfa6375321855b6612fde5294a204797cec1f6ce6b546d936b10c"
+  },
+  "integration_inputs": [],
+  "library_changed_paths": {
+    "src/main/kotlin/smallthingz/ui/controls/SelectionContrast.kt": {
+      "new": "31c50eafd47a657516d7bde73dedd4896bd0dea66d4d218ac1d5fd555dbedea4",
+      "old": "f986c8d61974b853c4ca4f091a8d366d26c804ba1b7ca4f93df318c6f661e675"
+    }
+  },
+  "library_commit": "7e4b0c382d255d4251e60c81306c35a2eeb1977d",
+  "library_unchanged": false,
+  "native_build_module_inputs_changed": false,
+  "parent_commit": "b4d1fae436b01b18ee74a29929b34837977dbbaa",
+  "source_commit": "7530138778fd37429fe5d9f00834b32426edfd2e"
+}

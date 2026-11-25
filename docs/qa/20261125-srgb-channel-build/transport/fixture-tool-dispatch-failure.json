@@ -1,0 +1,1 @@
+{"stage": "tool callback lookup before any transfer call", "error": "TypeError: f is not a function", "remote_call_started": false, "cause": "ephemeral functions store unavailable after runtime resume", "reconciliation": "reconstructed same bounded read helper from retained source; original files preserved"}

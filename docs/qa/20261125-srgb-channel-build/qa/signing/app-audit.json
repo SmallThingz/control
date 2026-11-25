@@ -1,0 +1,417 @@
+{
+  "result": "pass",
+  "mode": "preview",
+  "scope": "Signature, manifest, absence of bootstrap credential assets, and 16 KiB packaging checks.",
+  "apks": [
+    {
+      "path": "/dev/shm/control-srgb-channel-signing-pascal-v1/.tmp/control-uiqa.apk",
+      "bytes": 34552153,
+      "sha256": "d3e8eef41bdec5c3f07b9323b3bad8417de0d38e781acd29c575086f9deee52f",
+      "package": "app.smallthingz.control.uiqa.cloud",
+      "version_name": "0.1.0-uiqa.cloud",
+      "version_code": 36,
+      "certificate_sha256": "52e99e059ac6720c9e09ff33766dca5eb90d97cead0ffa3566c60f18c7d01654",
+      "certificate_subjects": [
+        "C=US, O=Android, CN=Android Debug"
+      ],
+      "debuggable": false,
+      "test_only": false,
+      "shell_profileable": true,
+      "bootstrap_credential_assets": [],
+      "native_libraries": [
+        {
+          "path": "lib/arm64-v8a/libchaquopy_java.so",
+          "bytes": 156744,
+          "compressed_bytes": 60796,
+          "zip_method": 8,
+          "zip_data_offset": 2090571,
+          "abi": "arm64-v8a",
+          "elf_machine": 183,
+          "load_segments": [
+            {
+              "offset": 0,
+              "address": 0,
+              "alignment": 16384
+            },
+            {
+              "offset": 150624,
+              "address": 167008,
+              "alignment": 16384
+            },
+            {
+              "offset": 152528,
+              "address": 185296,
+              "alignment": 16384
+            }
+          ]
+        },
+        {
+          "path": "lib/arm64-v8a/libcrypto_chaquopy.so",
+          "bytes": 3784,
+          "compressed_bytes": 1138,
+          "zip_method": 8,
+          "zip_data_offset": 2151432,
+          "abi": "arm64-v8a",
+          "elf_machine": 183,
+          "load_segments": [
+            {
+              "offset": 0,
+              "address": 0,
+              "alignment": 16384
+            },
+            {
+              "offset": 1704,
+              "address": 18088,
+              "alignment": 16384
+            }
+          ]
+        },
+        {
+          "path": "lib/arm64-v8a/libcrypto_python.so",
+          "bytes": 4544368,
+          "compressed_bytes": 1681714,
+          "zip_method": 8,
+          "zip_data_offset": 2152633,
+          "abi": "arm64-v8a",
+          "elf_machine": 183,
+          "load_segments": [
+            {
+              "offset": 0,
+              "address": 0,
+              "alignment": 16384
+            },
+            {
+              "offset": 4059744,
+              "address": 4076128,
+              "alignment": 16384
+            },
+            {
+              "offset": 4533744,
+              "address": 4566512,
+              "alignment": 16384
+            }
+          ]
+        },
+        {
+          "path": "lib/arm64-v8a/libphone_bridge.so",
+          "bytes": 4804936,
+          "compressed_bytes": 1856902,
+          "zip_method": 8,
+          "zip_data_offset": 3834409,
+          "abi": "arm64-v8a",
+          "elf_machine": 183,
+          "load_segments": [
+            {
+              "offset": 0,
+              "address": 0,
+              "alignment": 16384
+            },
+            {
+              "offset": 4671536,
+              "address": 4687920,
+              "alignment": 16384
+            },
+            {
+              "offset": 4797848,
+              "address": 4830616,
+              "alignment": 16384
+            }
+          ]
+        },
+        {
+          "path": "lib/arm64-v8a/libpython3.13.so",
+          "bytes": 5419800,
+          "compressed_bytes": 1706287,
+          "zip_method": 8,
+          "zip_data_offset": 5691371,
+          "abi": "arm64-v8a",
+          "elf_machine": 183,
+          "load_segments": [
+            {
+              "offset": 0,
+              "address": 0,
+              "alignment": 16384
+            },
+            {
+              "offset": 4587648,
+              "address": 4604032,
+              "alignment": 16384
+            },
+            {
+              "offset": 4906984,
+              "address": 4939752,
+              "alignment": 16384
+            }
+          ]
+        },
+        {
+          "path": "lib/arm64-v8a/libpython3.so",
+          "bytes": 3736,
+          "compressed_bytes": 1108,
+          "zip_method": 8,
+          "zip_data_offset": 7397715,
+          "abi": "arm64-v8a",
+          "elf_machine": 183,
+          "load_segments": [
+            {
+              "offset": 0,
+              "address": 0,
+              "alignment": 16384
+            },
+            {
+              "offset": 1584,
+              "address": 17968,
+              "alignment": 16384
+            }
+          ]
+        },
+        {
+          "path": "lib/arm64-v8a/librc_cloudflared.so",
+          "bytes": 25751080,
+          "compressed_bytes": 9151788,
+          "zip_method": 8,
+          "zip_data_offset": 7398887,
+          "abi": "arm64-v8a",
+          "elf_machine": 183,
+          "load_segments": [
+            {
+              "offset": 0,
+              "address": 0,
+              "alignment": 16384
+            },
+            {
+              "offset": 21660064,
+              "address": 21676448,
+              "alignment": 16384
+            },
+            {
+              "offset": 25042272,
+              "address": 25075040,
+              "alignment": 16384
+            }
+          ]
+        },
+        {
+          "path": "lib/arm64-v8a/librc_files.so",
+          "bytes": 1182528,
+          "compressed_bytes": 501137,
+          "zip_method": 8,
+          "zip_data_offset": 16550733,
+          "abi": "arm64-v8a",
+          "elf_machine": 183,
+          "load_segments": [
+            {
+              "offset": 0,
+              "address": 0,
+              "alignment": 16384
+            },
+            {
+              "offset": 1159888,
+              "address": 1176272,
+              "alignment": 16384
+            },
+            {
+              "offset": 1177488,
+              "address": 1210256,
+              "alignment": 16384
+            }
+          ]
+        },
+        {
+          "path": "lib/arm64-v8a/librc_openai_tunnel.so",
+          "bytes": 21678952,
+          "compressed_bytes": 7767949,
+          "zip_method": 8,
+          "zip_data_offset": 17051936,
+          "abi": "arm64-v8a",
+          "elf_machine": 183,
+          "load_segments": [
+            {
+              "offset": 0,
+              "address": 0,
+              "alignment": 16384
+            },
+            {
+              "offset": 18392032,
+              "address": 18408416,
+              "alignment": 16384
+            },
+            {
+              "offset": 21205344,
+              "address": 21238112,
+              "alignment": 16384
+            }
+          ]
+        },
+        {
+          "path": "lib/arm64-v8a/librc_run.so",
+          "bytes": 985576,
+          "compressed_bytes": 421153,
+          "zip_method": 8,
+          "zip_data_offset": 24819941,
+          "abi": "arm64-v8a",
+          "elf_machine": 183,
+          "load_segments": [
+            {
+              "offset": 0,
+              "address": 0,
+              "alignment": 16384
+            },
+            {
+              "offset": 965120,
+              "address": 981504,
+              "alignment": 16384
+            },
+            {
+              "offset": 980488,
+              "address": 1013256,
+              "alignment": 16384
+            }
+          ]
+        },
+        {
+          "path": "lib/arm64-v8a/librc_tunnel_launcher.so",
+          "bytes": 4696,
+          "compressed_bytes": 1730,
+          "zip_method": 8,
+          "zip_data_offset": 25241162,
+          "abi": "arm64-v8a",
+          "elf_machine": 183,
+          "load_segments": [
+            {
+              "offset": 0,
+              "address": 0,
+              "alignment": 16384
+            },
+            {
+              "offset": 2208,
+              "address": 18592,
+              "alignment": 16384
+            },
+            {
+              "offset": 2648,
+              "address": 35416,
+              "alignment": 16384
+            }
+          ]
+        },
+        {
+          "path": "lib/arm64-v8a/libsqlite3_chaquopy.so",
+          "bytes": 3784,
+          "compressed_bytes": 1138,
+          "zip_method": 8,
+          "zip_data_offset": 25242958,
+          "abi": "arm64-v8a",
+          "elf_machine": 183,
+          "load_segments": [
+            {
+              "offset": 0,
+              "address": 0,
+              "alignment": 16384
+            },
+            {
+              "offset": 1704,
+              "address": 18088,
+              "alignment": 16384
+            }
+          ]
+        },
+        {
+          "path": "lib/arm64-v8a/libsqlite3_python.so",
+          "bytes": 1217120,
+          "compressed_bytes": 636174,
+          "zip_method": 8,
+          "zip_data_offset": 25244160,
+          "abi": "arm64-v8a",
+          "elf_machine": 183,
+          "load_segments": [
+            {
+              "offset": 0,
+              "address": 0,
+              "alignment": 16384
+            },
+            {
+              "offset": 1188480,
+              "address": 1204864,
+              "alignment": 16384
+            },
+            {
+              "offset": 1199952,
+              "address": 1232720,
+              "alignment": 16384
+            }
+          ]
+        },
+        {
+          "path": "lib/arm64-v8a/libssl_chaquopy.so",
+          "bytes": 3768,
+          "compressed_bytes": 1137,
+          "zip_method": 8,
+          "zip_data_offset": 25880396,
+          "abi": "arm64-v8a",
+          "elf_machine": 183,
+          "load_segments": [
+            {
+              "offset": 0,
+              "address": 0,
+              "alignment": 16384
+            },
+            {
+              "offset": 1688,
+              "address": 18072,
+              "alignment": 16384
+            }
+          ]
+        },
+        {
+          "path": "lib/arm64-v8a/libssl_python.so",
+          "bytes": 963112,
+          "compressed_bytes": 405331,
+          "zip_method": 8,
+          "zip_data_offset": 25881593,
+          "abi": "arm64-v8a",
+          "elf_machine": 183,
+          "load_segments": [
+            {
+              "offset": 0,
+              "address": 0,
+              "alignment": 16384
+            },
+            {
+              "offset": 907728,
+              "address": 924112,
+              "alignment": 16384
+            },
+            {
+              "offset": 947032,
+              "address": 979800,
+              "alignment": 16384
+            }
+          ]
+        }
+      ],
+      "control_payload": {
+        "embedded_python": {
+          "version": "3.13.16",
+          "topicsSha256": "f134aa175d0c1f2650544a70786ff28c0b07570a68d807cce2a27b23bd228c25",
+          "sqliteExtension": "_sqlite3.cpython-313-aarch64-linux-android.so",
+          "publicNotices": [
+            "assets/licenses/chaquopy.txt",
+            "assets/licenses/cpython.txt",
+            "assets/licenses/openssl-python.txt"
+          ]
+        },
+        "tunnel_binaries": {
+          "lib/arm64-v8a/librc_openai_tunnel.so": "5f1d01a0ee50afd17608bef2a844f4bd6ff3eecf727c38994523a7c21e1cc9d1",
+          "lib/arm64-v8a/librc_cloudflared.so": "be226f356c308a3e66511650185cdc4008e92a81227d7c787a31cec062f29a02"
+        },
+        "tunnel_notices": {
+          "assets/cloudflared-LICENSE.txt": "58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd",
+          "assets/cloudflared-THIRD-PARTY-NOTICES.txt": "e2721bfbf9e6d284476bf00073df2e69db2c8275b385ff2f7626dba1d2ca538e",
+          "assets/openai-tunnel-LICENSE.txt": "f4c1d7ba32ef5bcf5cf03e2eefec5825ebafedf50fa330a36700a49c605c1ef4",
+          "assets/openai-tunnel-NOTICE.txt": "1364c020d86ecf948b78b7c655175032068203d13aece70fb0bfe112d7802dc2"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "argv": [
+    "./gradlew",
+    "--offline",
+    "--no-daemon",
+    "-Dandroid.builder.sdkDownload=false",
+    "-Pkotlin.compiler.execution.strategy=in-process",
+    "-PrcUiQaInstrumentation=true",
+    "-PrcUiQaRunner=physical",
+    "-PrcOpenAiRuntimeBundle=/mnt/downloads/dev/ai/control/.tmp/control-rd-834ad/build.XBw2BS/openai",
+    "-PrcCloudflareRuntimeBundle=/mnt/downloads/dev/ai/control/.tmp/control-rd-834ad/build.XBw2BS/cloudflare",
+    ":app:lintUiQa",
+    ":app:generateUiQaLintReportModel",
+    ":app:generateUiQaAndroidTestLintModel",
+    ":app:compileUiQaAndroidTestJavaWithJavac",
+    ":app:assembleUiQa"
+  ],
+  "cwd": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd",
+  "library_commit": "7e4b0c382d255d4251e60c81306c35a2eeb1977d",
+  "log": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/logs/qa.log",
+  "source_commit": "7530138778fd37429fe5d9f00834b32426edfd2e",
+  "started": "2026-11-25T04:14:22.617944+00:00"
+}

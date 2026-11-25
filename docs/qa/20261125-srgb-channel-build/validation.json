@@ -1,0 +1,9 @@
+{
+  "archive_consistency_checks": 285,
+  "original_rd_archive_members": 95,
+  "original_rd_archive_sha256": "7dc0fd4c66745203033240caab0f856f0ffe107e8db155eb61327f367cd94cae",
+  "tests_or_builds_rerun_for_archive": false,
+  "source_commit": "7530138778fd37429fe5d9f00834b32426edfd2e",
+  "library_commit": "7e4b0c382d255d4251e60c81306c35a2eeb1977d",
+  "all_checks_passed": true
+}

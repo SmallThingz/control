@@ -1,0 +1,34 @@
+{
+  "library-test.init.gradle": {
+    "bytes": 1410,
+    "sha256": "9bce5fe7b966c42534aedf236eb4f31f55a934e9e11ef50b6e9f62ef0817560f"
+  },
+  "run-library-test-build.py": {
+    "bytes": 8378,
+    "sha256": "411f4d55033b49cd705a73d021327a755b59ffa6ec9c0619afa5577a1b9d5c9f"
+  },
+  "setup-and-build.py": {
+    "bytes": 6957,
+    "sha256": "6ab88adb015b5969bd1e04c8b78a4d41fb7ec64aac59dbeb57409659242d0109"
+  },
+  "sign-release.py": {
+    "bytes": 7512,
+    "sha256": "c1218e654560aa10daebad4f865b9892db3c1628ed4563768cc56a9f9df8185b"
+  },
+  "run-release.py": {
+    "bytes": 11625,
+    "sha256": "bdc9e88713ede1df62b38430bacfb1013370f18fdcaa5d7b2f8a2eeca7b16d27"
+  },
+  "pack-transfer.py": {
+    "bytes": 2768,
+    "sha256": "5e6298f228fd14ddade9b5ea9405b234a7059e38b244ad3fed85f78b67dbde60"
+  },
+  "capture-build.py": {
+    "bytes": 19477,
+    "sha256": "7a64a66c6d83af0d2fed2c3c06f18c5c53551b433512a0e04960f58ffab7139d"
+  },
+  "run-build.py": {
+    "bytes": 12710,
+    "sha256": "cd5a67043da3c9be75f17cf7b836c6e96f0f36f8edb35585d7c271dab4d0ca4c"
+  }
+}

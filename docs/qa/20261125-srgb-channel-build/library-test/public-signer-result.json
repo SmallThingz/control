@@ -1,0 +1,17 @@
+{
+  "argv": [
+    "/home/a/.android/sdk/build-tools/37.0.0/apksigner",
+    "verify",
+    "--verbose",
+    "--print-certs",
+    "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/build/native-ui/7e4b0c382d255d4251e60c81306c35a2eeb1977d/outputs/apk/androidTest/debug/native-ui-debug-androidTest.apk"
+  ],
+  "cwd": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd",
+  "exit_code": 0,
+  "finished": "2026-11-25T04:21:06.164258+00:00",
+  "library_commit": "7e4b0c382d255d4251e60c81306c35a2eeb1977d",
+  "log": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/library-androidtest-srgb-channel-20261125/logs/public-signer.log",
+  "log_sha256": "76cf5a7be9d678735ec43a2555993090992ef6f3db9108477199b31325b6426b",
+  "source_commit": "7530138778fd37429fe5d9f00834b32426edfd2e",
+  "started": "2026-11-25T04:21:04.720769+00:00"
+}

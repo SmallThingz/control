@@ -1,0 +1,95 @@
+{
+  "changed_classes": {
+    "smallthingz/ui/controls/SelectionContrastKt.class": {
+      "new": {
+        "bytes": 4528,
+        "sha256": "7a7ef956f61f634479472d57e86974d9d65b81aad3f47af2da92839ae6f8974c"
+      },
+      "old": {
+        "bytes": 4223,
+        "sha256": "5f4b13c72fc6a5ba9ce5e8f23c94e5626b3f65172f4d22930e4f3fd3c82fb897"
+      }
+    }
+  },
+  "changed_outside_family": [],
+  "comparison_library_commit": "d3aced695a49d193f32edfb9abb21236c5147bfc",
+  "family": {
+    "smallthingz/ui/controls/SelectionContrast$Companion.class": {
+      "new": {
+        "bytes": 1134,
+        "sha256": "82c2a733de742244f622ea71fd7bb41c4cca1ba0936a7f8cbd8f9a454f8c9ad7"
+      },
+      "old": {
+        "bytes": 1134,
+        "sha256": "82c2a733de742244f622ea71fd7bb41c4cca1ba0936a7f8cbd8f9a454f8c9ad7"
+      }
+    },
+    "smallthingz/ui/controls/SelectionContrast.class": {
+      "new": {
+        "bytes": 4681,
+        "sha256": "f1f695f865c0a17b922215d9c9ceb938c463334be77e967f36df90de48031855"
+      },
+      "old": {
+        "bytes": 4681,
+        "sha256": "f1f695f865c0a17b922215d9c9ceb938c463334be77e967f36df90de48031855"
+      }
+    },
+    "smallthingz/ui/controls/SelectionContrastKt.class": {
+      "new": {
+        "bytes": 4528,
+        "sha256": "7a7ef956f61f634479472d57e86974d9d65b81aad3f47af2da92839ae6f8974c"
+      },
+      "old": {
+        "bytes": 4223,
+        "sha256": "5f4b13c72fc6a5ba9ce5e8f23c94e5626b3f65172f4d22930e4f3fd3c82fb897"
+      }
+    }
+  },
+  "includes_debug_line_metadata_changes": true,
+  "library_commit": "7e4b0c382d255d4251e60c81306c35a2eeb1977d",
+  "new_class_count": 2004,
+  "new_observer_classes": false,
+  "new_runtime_jar": {
+    "after": [
+      66310,
+      2729967527,
+      10648472,
+      1795580265996423954,
+      1795580265996423954
+    ],
+    "before": [
+      66310,
+      2729967527,
+      10648472,
+      1795580265996423954,
+      1795580265996423954
+    ],
+    "bytes": 10648472,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/runtime-jars/native-ui-release-runtime.jar",
+    "sha256": "c53cedc5951941fe1a7e58f06df6380708cacfa2e5f8199b0d528d1a1465ad33",
+    "unchanged_during_capture": true
+  },
+  "old_class_count": 2004,
+  "old_runtime_jar": {
+    "after": [
+      66310,
+      26519306,
+      10648167,
+      1795577920207586738,
+      1795577920207586738
+    ],
+    "before": [
+      66310,
+      26519306,
+      10648167,
+      1795577920207586738,
+      1795577920207586738
+    ],
+    "bytes": 10648167,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/build/native-ui/d3aced695a49d193f32edfb9abb21236c5147bfc/intermediates/runtime_library_classes_jar/release/bundleLibRuntimeToJarRelease/classes.jar",
+    "sha256": "fbe6d63c503aed144a19e52f2e3b70c10fb9912e7d8661dffee3e9ba1f7251e4",
+    "unchanged_during_capture": true
+  },
+  "only_one_changed_class_assumed": false,
+  "source_commit": "7530138778fd37429fe5d9f00834b32426edfd2e"
+}

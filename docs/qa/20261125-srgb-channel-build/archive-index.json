@@ -1,0 +1,856 @@
+{
+  "E": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125",
+  "R": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd",
+  "captured": "2026-11-25T04:30:04.933994+00:00",
+  "device_actions": false,
+  "files": [
+    {
+      "bytes": 12710,
+      "lossless_gzip": false,
+      "name": "prep/run-build.py",
+      "original_bytes": 12710,
+      "original_path": "/mnt/downloads/dev/ai/control/.tmp/srgb-channel-build-prep-20261125/run-build.py",
+      "original_sha256": "cd5a67043da3c9be75f17cf7b836c6e96f0f36f8edb35585d7c271dab4d0ca4c",
+      "sha256": "cd5a67043da3c9be75f17cf7b836c6e96f0f36f8edb35585d7c271dab4d0ca4c"
+    },
+    {
+      "bytes": 11625,
+      "lossless_gzip": false,
+      "name": "prep/run-release.py",
+      "original_bytes": 11625,
+      "original_path": "/mnt/downloads/dev/ai/control/.tmp/srgb-channel-build-prep-20261125/run-release.py",
+      "original_sha256": "bdc9e88713ede1df62b38430bacfb1013370f18fdcaa5d7b2f8a2eeca7b16d27",
+      "sha256": "bdc9e88713ede1df62b38430bacfb1013370f18fdcaa5d7b2f8a2eeca7b16d27"
+    },
+    {
+      "bytes": 7512,
+      "lossless_gzip": false,
+      "name": "prep/sign-release.py",
+      "original_bytes": 7512,
+      "original_path": "/mnt/downloads/dev/ai/control/.tmp/srgb-channel-build-prep-20261125/sign-release.py",
+      "original_sha256": "c1218e654560aa10daebad4f865b9892db3c1628ed4563768cc56a9f9df8185b",
+      "sha256": "c1218e654560aa10daebad4f865b9892db3c1628ed4563768cc56a9f9df8185b"
+    },
+    {
+      "bytes": 6957,
+      "lossless_gzip": false,
+      "name": "prep/setup-and-build.py",
+      "original_bytes": 6957,
+      "original_path": "/mnt/downloads/dev/ai/control/.tmp/srgb-channel-build-prep-20261125/setup-and-build.py",
+      "original_sha256": "6ab88adb015b5969bd1e04c8b78a4d41fb7ec64aac59dbeb57409659242d0109",
+      "sha256": "6ab88adb015b5969bd1e04c8b78a4d41fb7ec64aac59dbeb57409659242d0109"
+    },
+    {
+      "bytes": 2203,
+      "lossless_gzip": false,
+      "name": "prep/source-freeze.json",
+      "original_bytes": 2203,
+      "original_path": "/mnt/downloads/dev/ai/control/.tmp/srgb-channel-build-prep-20261125/source-freeze.json",
+      "original_sha256": "55d814f184f9f2fd77cd0508a7bf7b62a6c6db7c2b21803405ac61d63d255148",
+      "sha256": "55d814f184f9f2fd77cd0508a7bf7b62a6c6db7c2b21803405ac61d63d255148"
+    },
+    {
+      "bytes": 1050,
+      "lossless_gzip": false,
+      "name": "prep/prepared-scripts.json",
+      "original_bytes": 1050,
+      "original_path": "/mnt/downloads/dev/ai/control/.tmp/srgb-channel-build-prep-20261125/prepared-scripts.json",
+      "original_sha256": "dd0f3b71d8b87d010afa29066d4148b727f6469e905c9ba42240634cd3f394ea",
+      "sha256": "dd0f3b71d8b87d010afa29066d4148b727f6469e905c9ba42240634cd3f394ea"
+    },
+    {
+      "bytes": 564,
+      "lossless_gzip": false,
+      "name": "prep/publication.json",
+      "original_bytes": 564,
+      "original_path": "/mnt/downloads/dev/ai/control/.tmp/srgb-channel-build-prep-20261125/publication.json",
+      "original_sha256": "bdedfc0661c76fc6f89d85c747dcb6fa86b772049c98e2fcf989cb6bb042e3b3",
+      "sha256": "bdedfc0661c76fc6f89d85c747dcb6fa86b772049c98e2fcf989cb6bb042e3b3"
+    },
+    {
+      "bytes": 8957,
+      "lossless_gzip": false,
+      "name": "prep/finalize-handoff.py",
+      "original_bytes": 8957,
+      "original_path": "/mnt/downloads/dev/ai/control/.tmp/srgb-channel-build-prep-20261125/finalize-handoff.py",
+      "original_sha256": "6367ba17908bb265cb372ee4ee2220c3e055995425ef2ff63d13221819d86c9f",
+      "sha256": "6367ba17908bb265cb372ee4ee2220c3e055995425ef2ff63d13221819d86c9f"
+    },
+    {
+      "bytes": 9118,
+      "lossless_gzip": false,
+      "name": "prep/finalize-handoff-v2.py",
+      "original_bytes": 9118,
+      "original_path": "/mnt/downloads/dev/ai/control/.tmp/srgb-channel-build-prep-20261125/finalize-handoff-v2.py",
+      "original_sha256": "36a7cff968b283f45e031a394d0639a9864971d8eab59da9180a4568590c46c4",
+      "sha256": "36a7cff968b283f45e031a394d0639a9864971d8eab59da9180a4568590c46c4"
+    },
+    {
+      "bytes": 6045,
+      "lossless_gzip": false,
+      "name": "prep/reconcile-library-audit.py",
+      "original_bytes": 6045,
+      "original_path": "/mnt/downloads/dev/ai/control/.tmp/srgb-channel-build-prep-20261125/reconcile-library-audit.py",
+      "original_sha256": "63875e30edd0e1b3de30761dcadedfeb284fd6b2ce02229b0ce5256e948072b5",
+      "sha256": "63875e30edd0e1b3de30761dcadedfeb284fd6b2ce02229b0ce5256e948072b5"
+    },
+    {
+      "bytes": 4932,
+      "lossless_gzip": false,
+      "name": "prep/archive-build.py",
+      "original_bytes": 4932,
+      "original_path": "/mnt/downloads/dev/ai/control/.tmp/srgb-channel-build-prep-20261125/archive-build.py",
+      "original_sha256": "d688d24fb6bcc1084ff8ced77b330a505d33ce2f28673ab945050a9cb72c9dea",
+      "sha256": "d688d24fb6bcc1084ff8ced77b330a505d33ce2f28673ab945050a9cb72c9dea"
+    },
+    {
+      "bytes": 2203,
+      "lossless_gzip": false,
+      "name": "qa/source-freeze.json",
+      "original_bytes": 2203,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/source-freeze.json",
+      "original_sha256": "55d814f184f9f2fd77cd0508a7bf7b62a6c6db7c2b21803405ac61d63d255148",
+      "sha256": "55d814f184f9f2fd77cd0508a7bf7b62a6c6db7c2b21803405ac61d63d255148"
+    },
+    {
+      "bytes": 705,
+      "lossless_gzip": false,
+      "name": "qa/source-delta.json",
+      "original_bytes": 705,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/source-delta.json",
+      "original_sha256": "370fea59ea07aa7d9dee0ec1b579afa5032dc1c6b2aff0bd23f9f2d8e8986193",
+      "sha256": "370fea59ea07aa7d9dee0ec1b579afa5032dc1c6b2aff0bd23f9f2d8e8986193"
+    },
+    {
+      "bytes": 490,
+      "lossless_gzip": false,
+      "name": "qa/source-import-receipt.json",
+      "original_bytes": 490,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/source-import-receipt.json",
+      "original_sha256": "5ba4f8af9a07c75a766bf41bc0198e6fc536a6daeaa425f2d8e365dcbf2f9ca0",
+      "sha256": "5ba4f8af9a07c75a766bf41bc0198e6fc536a6daeaa425f2d8e365dcbf2f9ca0"
+    },
+    {
+      "bytes": 1614,
+      "lossless_gzip": false,
+      "name": "qa/setup-receipt.json",
+      "original_bytes": 1614,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/setup-receipt.json",
+      "original_sha256": "8b7dc7b1e2934fb6867c1648067973e8b814c114e4f6a5f897fc139b838c7274",
+      "sha256": "8b7dc7b1e2934fb6867c1648067973e8b814c114e4f6a5f897fc139b838c7274"
+    },
+    {
+      "bytes": 291,
+      "lossless_gzip": false,
+      "name": "qa/cache-copy-receipt.json",
+      "original_bytes": 291,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/cache-copy-receipt.json",
+      "original_sha256": "2cfff53c9ba93f6a272c492fb3a56142cd3441de596cfb41e5eada3d64ba8ab3",
+      "sha256": "2cfff53c9ba93f6a272c492fb3a56142cd3441de596cfb41e5eada3d64ba8ab3"
+    },
+    {
+      "bytes": 706,
+      "lossless_gzip": false,
+      "name": "qa/library-import-receipt.json",
+      "original_bytes": 706,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/library-import-receipt.json",
+      "original_sha256": "d7ea7b8e022a28b6c5ca89f62bb75e4c83eb1b34fcade124c3976f9afc5717bb",
+      "sha256": "d7ea7b8e022a28b6c5ca89f62bb75e4c83eb1b34fcade124c3976f9afc5717bb"
+    },
+    {
+      "bytes": 1045,
+      "lossless_gzip": false,
+      "name": "qa/jvm-command.json",
+      "original_bytes": 1045,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/jvm-command.json",
+      "original_sha256": "06db7239c89b8a7eb49594f4c65f0d482c9a128ac06e1b53096bde55c31c47ae",
+      "sha256": "06db7239c89b8a7eb49594f4c65f0d482c9a128ac06e1b53096bde55c31c47ae"
+    },
+    {
+      "bytes": 1197,
+      "lossless_gzip": false,
+      "name": "qa/jvm-result.json",
+      "original_bytes": 1197,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/jvm-result.json",
+      "original_sha256": "2a72f7926cdad12160983c1a4f28a1f6396221fae23dd669462c2ed28f683b2a",
+      "sha256": "2a72f7926cdad12160983c1a4f28a1f6396221fae23dd669462c2ed28f683b2a"
+    },
+    {
+      "bytes": 2979,
+      "lossless_gzip": false,
+      "name": "qa/jvm-summary.json",
+      "original_bytes": 2979,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/jvm-summary.json",
+      "original_sha256": "3d4a7bf56474423c992af4e3c132586191620e59a1cbc290f0ac47b01327a868",
+      "sha256": "3d4a7bf56474423c992af4e3c132586191620e59a1cbc290f0ac47b01327a868"
+    },
+    {
+      "bytes": 996,
+      "lossless_gzip": false,
+      "name": "qa/qa-command.json",
+      "original_bytes": 996,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/qa-command.json",
+      "original_sha256": "7cedc8c7b0714665a7b9f506bd45e0e3e222da893fc86c15cb6ce406d92e8adf",
+      "sha256": "7cedc8c7b0714665a7b9f506bd45e0e3e222da893fc86c15cb6ce406d92e8adf"
+    },
+    {
+      "bytes": 1148,
+      "lossless_gzip": false,
+      "name": "qa/qa-result.json",
+      "original_bytes": 1148,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/qa-result.json",
+      "original_sha256": "1ef1a09a501214c4e5da4ab79867437cefc86001a47da9273127979f56ca6034",
+      "sha256": "1ef1a09a501214c4e5da4ab79867437cefc86001a47da9273127979f56ca6034"
+    },
+    {
+      "bytes": 5020,
+      "lossless_gzip": false,
+      "name": "qa/terminal.json",
+      "original_bytes": 5020,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/terminal.json",
+      "original_sha256": "738dd94774d8a370f6492046fea30c7136b25e7bd959d2db3c859acb0b71bd32",
+      "sha256": "738dd94774d8a370f6492046fea30c7136b25e7bd959d2db3c859acb0b71bd32"
+    },
+    {
+      "bytes": 141,
+      "lossless_gzip": false,
+      "name": "qa/preservation-check.json",
+      "original_bytes": 141,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/preservation-check.json",
+      "original_sha256": "7d5e8aa7f93a43a856886229677a7381746cb58b232fe94d139d0dec673b30fb",
+      "sha256": "7d5e8aa7f93a43a856886229677a7381746cb58b232fe94d139d0dec673b30fb"
+    },
+    {
+      "bytes": 6821,
+      "lossless_gzip": false,
+      "name": "qa/provenance.json",
+      "original_bytes": 6821,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/provenance.json",
+      "original_sha256": "0e29a3a514be726dcca25c1d7be8c7649799ff80068d2ba4d30a2f8fc9c4f04c",
+      "sha256": "0e29a3a514be726dcca25c1d7be8c7649799ff80068d2ba4d30a2f8fc9c4f04c"
+    },
+    {
+      "bytes": 3431,
+      "lossless_gzip": false,
+      "name": "qa/toolchains.json",
+      "original_bytes": 3431,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/toolchains.json",
+      "original_sha256": "77c7cda7fcc2639d1388fb591af7afb5aeaf39b733bfbb22d51aa717e6a8b82c",
+      "sha256": "77c7cda7fcc2639d1388fb591af7afb5aeaf39b733bfbb22d51aa717e6a8b82c"
+    },
+    {
+      "bytes": 12933,
+      "lossless_gzip": false,
+      "name": "qa/completed-handoff.json",
+      "original_bytes": 12933,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/completed-handoff.json",
+      "original_sha256": "feec95a7798df9b21b41cb607db32777a6fec2a292077f3fe703d5c37fcb891c",
+      "sha256": "feec95a7798df9b21b41cb607db32777a6fec2a292077f3fe703d5c37fcb891c"
+    },
+    {
+      "bytes": 918,
+      "lossless_gzip": false,
+      "name": "qa/lint-baseline-comparison.json",
+      "original_bytes": 918,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/lint-baseline-comparison.json",
+      "original_sha256": "c9323290e7d5af6cad9faf3fb752914f1ef30704782caff3054347645cdedb87",
+      "sha256": "c9323290e7d5af6cad9faf3fb752914f1ef30704782caff3054347645cdedb87"
+    },
+    {
+      "bytes": 1973,
+      "lossless_gzip": false,
+      "name": "qa/packet-transfer-receipt.json",
+      "original_bytes": 1973,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/packet-transfer-receipt.json",
+      "original_sha256": "d894c1a3a1e526adb1df40bf5c7d0bf92d371ec7838027f543dc7b651a6e9692",
+      "sha256": "d894c1a3a1e526adb1df40bf5c7d0bf92d371ec7838027f543dc7b651a6e9692"
+    },
+    {
+      "bytes": 19477,
+      "lossless_gzip": false,
+      "name": "qa/capture-build.py",
+      "original_bytes": 19477,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/capture-build.py",
+      "original_sha256": "7a64a66c6d83af0d2fed2c3c06f18c5c53551b433512a0e04960f58ffab7139d",
+      "sha256": "7a64a66c6d83af0d2fed2c3c06f18c5c53551b433512a0e04960f58ffab7139d"
+    },
+    {
+      "bytes": 2768,
+      "lossless_gzip": false,
+      "name": "qa/pack-transfer.py",
+      "original_bytes": 2768,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/pack-transfer.py",
+      "original_sha256": "5e6298f228fd14ddade9b5ea9405b234a7059e38b244ad3fed85f78b67dbde60",
+      "sha256": "5e6298f228fd14ddade9b5ea9405b234a7059e38b244ad3fed85f78b67dbde60"
+    },
+    {
+      "bytes": 568,
+      "lossless_gzip": false,
+      "name": "qa/packet/candidate-test-inventory.json",
+      "original_bytes": 568,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/packet/candidate-test-inventory.json",
+      "original_sha256": "ed2e067df371735d14561970d19e1dc735724f1bd0578330d01f61356e0212e6",
+      "sha256": "ed2e067df371735d14561970d19e1dc735724f1bd0578330d01f61356e0212e6"
+    },
+    {
+      "bytes": 2988,
+      "lossless_gzip": false,
+      "name": "qa/packet/native-ui-compiled-delta.json",
+      "original_bytes": 2988,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/packet/native-ui-compiled-delta.json",
+      "original_sha256": "ec4be2148be67772406078c9bacfcd4d5e6d3b94116bb440fc20a2e581ff4deb",
+      "sha256": "ec4be2148be67772406078c9bacfcd4d5e6d3b94116bb440fc20a2e581ff4deb"
+    },
+    {
+      "bytes": 3837,
+      "lossless_gzip": false,
+      "name": "qa/packet/resolved-model/transfer-receipt.json",
+      "original_bytes": 3837,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/packet/resolved-model/transfer-receipt.json",
+      "original_sha256": "f171764843d09dc4fff7aee5efa07fa63d59f109fd7deb7c5631dff4609136f2",
+      "sha256": "f171764843d09dc4fff7aee5efa07fa63d59f109fd7deb7c5631dff4609136f2"
+    },
+    {
+      "bytes": 347,
+      "lossless_gzip": false,
+      "name": "qa/dispatch.json",
+      "original_bytes": 347,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/dispatch.json",
+      "original_sha256": "45a713380ae5ec28d2f7ad89da590ff767fc627c6683b5d2b33e5955b9b9eaf1",
+      "sha256": "45a713380ae5ec28d2f7ad89da590ff767fc627c6683b5d2b33e5955b9b9eaf1"
+    },
+    {
+      "bytes": 945,
+      "lossless_gzip": false,
+      "name": "qa/jvm-results/TEST-dev.aicore.app.phone.AppControlSettingsVisitTest.xml",
+      "original_bytes": 945,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/jvm-results/TEST-dev.aicore.app.phone.AppControlSettingsVisitTest.xml",
+      "original_sha256": "9f417516309632893203f565b4ff1a32e931c5bd56e3483ef5c352308297afbb",
+      "sha256": "9f417516309632893203f565b4ff1a32e931c5bd56e3483ef5c352308297afbb"
+    },
+    {
+      "bytes": 2506,
+      "lossless_gzip": false,
+      "name": "qa/jvm-results/TEST-dev.aicore.app.phone.ControlSettingsImportTest.xml",
+      "original_bytes": 2506,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/jvm-results/TEST-dev.aicore.app.phone.ControlSettingsImportTest.xml",
+      "original_sha256": "e8bb8da2e791cdace652ecb46ecf9984a6b01fc0edc5046f73e63a3379bbeeb7",
+      "sha256": "e8bb8da2e791cdace652ecb46ecf9984a6b01fc0edc5046f73e63a3379bbeeb7"
+    },
+    {
+      "bytes": 2007,
+      "lossless_gzip": false,
+      "name": "qa/jvm-results/TEST-dev.aicore.app.phone.PhoneSettingsApplicationStateTest.xml",
+      "original_bytes": 2007,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/jvm-results/TEST-dev.aicore.app.phone.PhoneSettingsApplicationStateTest.xml",
+      "original_sha256": "f41c8c13a3391e1dd302185ca835069f826da54b9068c618d7d380a6914fd031",
+      "sha256": "f41c8c13a3391e1dd302185ca835069f826da54b9068c618d7d380a6914fd031"
+    },
+    {
+      "bytes": 3333,
+      "lossless_gzip": false,
+      "name": "qa/jvm-results/TEST-dev.aicore.app.phone.PhoneSettingsDraftTest.xml",
+      "original_bytes": 3333,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/jvm-results/TEST-dev.aicore.app.phone.PhoneSettingsDraftTest.xml",
+      "original_sha256": "e17406c180ae9e502a75abc04b6fba3109e1913f175e125aec2e6fbe8be3a3b8",
+      "sha256": "e17406c180ae9e502a75abc04b6fba3109e1913f175e125aec2e6fbe8be3a3b8"
+    },
+    {
+      "bytes": 1355,
+      "lossless_gzip": false,
+      "name": "qa/jvm-results/TEST-dev.aicore.app.phone.PhoneSettingsStatusTest.xml",
+      "original_bytes": 1355,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/jvm-results/TEST-dev.aicore.app.phone.PhoneSettingsStatusTest.xml",
+      "original_sha256": "eabfa425fb348e9ca50193f246eeb6cc29c354fc8f04d1ef2e3de31398113a8a",
+      "sha256": "eabfa425fb348e9ca50193f246eeb6cc29c354fc8f04d1ef2e3de31398113a8a"
+    },
+    {
+      "bytes": 369,
+      "lossless_gzip": false,
+      "name": "qa/signing/signing-request.json",
+      "original_bytes": 369,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/signing/signing-request.json",
+      "original_sha256": "b11f8b21b2dbd8915853323b738108b8b145dfc059c92ff6ccd9ff784abe57e7",
+      "sha256": "b11f8b21b2dbd8915853323b738108b8b145dfc059c92ff6ccd9ff784abe57e7"
+    },
+    {
+      "bytes": 21,
+      "lossless_gzip": false,
+      "name": "qa/signing/signing-exit.json",
+      "original_bytes": 21,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/signing/signing-exit.json",
+      "original_sha256": "81868a6e94ffc0178bf833deb1c9013d9fab4ee95ddb876a5e8ec4f1d26376d2",
+      "sha256": "81868a6e94ffc0178bf833deb1c9013d9fab4ee95ddb876a5e8ec4f1d26376d2"
+    },
+    {
+      "bytes": 737,
+      "lossless_gzip": false,
+      "name": "qa/signing/signing-receipt.json",
+      "original_bytes": 737,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/signing/signing-receipt.json",
+      "original_sha256": "a3ad3ecdb46b7119744dd2b44f7be4495217f7e6258023d7d5bd1b6d230dfe30",
+      "sha256": "a3ad3ecdb46b7119744dd2b44f7be4495217f7e6258023d7d5bd1b6d230dfe30"
+    },
+    {
+      "bytes": 11725,
+      "lossless_gzip": false,
+      "name": "qa/signing/app-audit.json",
+      "original_bytes": 11725,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/signing/app-audit.json",
+      "original_sha256": "efcb447d2296138e27ba5622ab9f449f389471fc4ea6a8f70b751ec06efd1464",
+      "sha256": "efcb447d2296138e27ba5622ab9f449f389471fc4ea6a8f70b751ec06efd1464"
+    },
+    {
+      "bytes": 21,
+      "lossless_gzip": false,
+      "name": "qa/signing/app-audit-exit.json",
+      "original_bytes": 21,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/signing/app-audit-exit.json",
+      "original_sha256": "81868a6e94ffc0178bf833deb1c9013d9fab4ee95ddb876a5e8ec4f1d26376d2",
+      "sha256": "81868a6e94ffc0178bf833deb1c9013d9fab4ee95ddb876a5e8ec4f1d26376d2"
+    },
+    {
+      "bytes": 1151,
+      "lossless_gzip": false,
+      "name": "qa/signing/signer-verification.txt",
+      "original_bytes": 1151,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/signing/signer-verification.txt",
+      "original_sha256": "1f6344a59ca8c2d16352c1ceb94fa18fbb75d5b92a03342043be24a4113abce0",
+      "sha256": "1f6344a59ca8c2d16352c1ceb94fa18fbb75d5b92a03342043be24a4113abce0"
+    },
+    {
+      "bytes": 0,
+      "lossless_gzip": false,
+      "name": "qa/signing/zipalign-verification.txt",
+      "original_bytes": 0,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/signing/zipalign-verification.txt",
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 24079,
+      "lossless_gzip": false,
+      "name": "qa/signing/manifest.txt",
+      "original_bytes": 24079,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/signing/manifest.txt",
+      "original_sha256": "97f1fcfb8479926470de47b675921f5dc16f4a763479b09cd8124a1ea0a28080",
+      "sha256": "97f1fcfb8479926470de47b675921f5dc16f4a763479b09cd8124a1ea0a28080"
+    },
+    {
+      "bytes": 545,
+      "lossless_gzip": false,
+      "name": "qa/signing/manifest-command.json",
+      "original_bytes": 545,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/signing/manifest-command.json",
+      "original_sha256": "e7d021df7fa84e2448a94218a29d1097bcd993d44968320f6f26532134f2121e",
+      "sha256": "e7d021df7fa84e2448a94218a29d1097bcd993d44968320f6f26532134f2121e"
+    },
+    {
+      "bytes": 20389,
+      "lossless_gzip": false,
+      "name": "qa/signing/payload-pairing.json",
+      "original_bytes": 20389,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/signing/payload-pairing.json",
+      "original_sha256": "5af555374e0d0ea536cf735808ccdcd161c7bb09a713bda9a9da83cfda801f31",
+      "sha256": "5af555374e0d0ea536cf735808ccdcd161c7bb09a713bda9a9da83cfda801f31"
+    },
+    {
+      "bytes": 646,
+      "lossless_gzip": false,
+      "name": "qa/signing/signed-r8-pairing.json",
+      "original_bytes": 646,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/signing/signed-r8-pairing.json",
+      "original_sha256": "48f1623060c5e7fd72b70e882e92d941aa66c902262550c947d198ba7218250c",
+      "sha256": "48f1623060c5e7fd72b70e882e92d941aa66c902262550c947d198ba7218250c"
+    },
+    {
+      "bytes": 2526,
+      "lossless_gzip": false,
+      "name": "qa/signing/native-payload-preservation.json",
+      "original_bytes": 2526,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/signing/native-payload-preservation.json",
+      "original_sha256": "3417939fbd04e0fe51619b5fb229a374d37d8b6e3bd97005829322f185491aba",
+      "sha256": "3417939fbd04e0fe51619b5fb229a374d37d8b6e3bd97005829322f185491aba"
+    },
+    {
+      "bytes": 6902,
+      "lossless_gzip": false,
+      "name": "release/provenance.json",
+      "original_bytes": 6902,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/release-build-srgb-channel-20261125/provenance.json",
+      "original_sha256": "cd50f4a287c72d53a42b98e1503c5585de9cec5adbf51179c011f260eb12a06b",
+      "sha256": "cd50f4a287c72d53a42b98e1503c5585de9cec5adbf51179c011f260eb12a06b"
+    },
+    {
+      "bytes": 833,
+      "lossless_gzip": false,
+      "name": "release/release-command.json",
+      "original_bytes": 833,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/release-build-srgb-channel-20261125/release-command.json",
+      "original_sha256": "345918d7c31ab91b0e02b2015c546d4e6537e1d957d04338533fe136e80e0bda",
+      "sha256": "345918d7c31ab91b0e02b2015c546d4e6537e1d957d04338533fe136e80e0bda"
+    },
+    {
+      "bytes": 985,
+      "lossless_gzip": false,
+      "name": "release/release-result.json",
+      "original_bytes": 985,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/release-build-srgb-channel-20261125/release-result.json",
+      "original_sha256": "64c24ed3350440a2ddb478aca8328b8b7c046cccdefe4a8fa26f888128ba65eb",
+      "sha256": "64c24ed3350440a2ddb478aca8328b8b7c046cccdefe4a8fa26f888128ba65eb"
+    },
+    {
+      "bytes": 910,
+      "lossless_gzip": false,
+      "name": "release/root-runtime-gate.json",
+      "original_bytes": 910,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/release-build-srgb-channel-20261125/root-runtime-gate.json",
+      "original_sha256": "b5543c0492012e704250401f477c32035c872518106d0beb94b5687a22ee6703",
+      "sha256": "b5543c0492012e704250401f477c32035c872518106d0beb94b5687a22ee6703"
+    },
+    {
+      "bytes": 21,
+      "lossless_gzip": false,
+      "name": "release/lint-summary.json",
+      "original_bytes": 21,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/release-build-srgb-channel-20261125/lint-summary.json",
+      "original_sha256": "b2c296c3570c5086e12a21dab1c1625ce155a0ddfbcbd1b312f4f4998ec7a2b4",
+      "sha256": "b2c296c3570c5086e12a21dab1c1625ce155a0ddfbcbd1b312f4f4998ec7a2b4"
+    },
+    {
+      "bytes": 927,
+      "lossless_gzip": false,
+      "name": "release/lint-baseline-comparison.json",
+      "original_bytes": 927,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/release-build-srgb-channel-20261125/lint-baseline-comparison.json",
+      "original_sha256": "7e1c16265b2f4d1148a432460aeb162c74732ce07ed61ab44c75e22d463356fd",
+      "sha256": "7e1c16265b2f4d1148a432460aeb162c74732ce07ed61ab44c75e22d463356fd"
+    },
+    {
+      "bytes": 20577,
+      "lossless_gzip": false,
+      "name": "release/signed-payload-pairing.json",
+      "original_bytes": 20577,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/release-build-srgb-channel-20261125/signed-payload-pairing.json",
+      "original_sha256": "c2c00c53b77b85bbd6583e0b5652c0e406b3795678127ded2649cbc8bddd7289",
+      "sha256": "c2c00c53b77b85bbd6583e0b5652c0e406b3795678127ded2649cbc8bddd7289"
+    },
+    {
+      "bytes": 3742,
+      "lossless_gzip": false,
+      "name": "release/signed-release-source-receipt.json",
+      "original_bytes": 3742,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/release-build-srgb-channel-20261125/signed-release-source-receipt.json",
+      "original_sha256": "150d0cb64d65da7cb70116233f116ea50ecb40bb2dc5642474c1b7a56b190dcd",
+      "sha256": "150d0cb64d65da7cb70116233f116ea50ecb40bb2dc5642474c1b7a56b190dcd"
+    },
+    {
+      "bytes": 6142,
+      "lossless_gzip": false,
+      "name": "release/signing-terminal.json",
+      "original_bytes": 6142,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/release-build-srgb-channel-20261125/signing-terminal.json",
+      "original_sha256": "61247560bd69d87dacd80f1e18f92a45d0b4effc8cca54deb92784968f83747d",
+      "sha256": "61247560bd69d87dacd80f1e18f92a45d0b4effc8cca54deb92784968f83747d"
+    },
+    {
+      "bytes": 3040,
+      "lossless_gzip": false,
+      "name": "release/release-capture-manifest.json",
+      "original_bytes": 3040,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/release-build-srgb-channel-20261125/release-capture-manifest.json",
+      "original_sha256": "e6279b13dedb7b7a264ca8fe719ae80baa9e44767f0409dc1a1d3cf61d0d5b08",
+      "sha256": "e6279b13dedb7b7a264ca8fe719ae80baa9e44767f0409dc1a1d3cf61d0d5b08"
+    },
+    {
+      "bytes": 12066,
+      "lossless_gzip": false,
+      "name": "release/artifacts/control-arm64-v8a-current-audit.json",
+      "original_bytes": 12066,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/release-build-srgb-channel-20261125/artifacts/control-arm64-v8a-current-audit.json",
+      "original_sha256": "bc065d93e323e50a228dc87b1d80bf42a54d7b11b8a012847cc4c8307693d2ef",
+      "sha256": "bc065d93e323e50a228dc87b1d80bf42a54d7b11b8a012847cc4c8307693d2ef"
+    },
+    {
+      "bytes": 5926,
+      "lossless_gzip": false,
+      "name": "release/logs/public-manifest.log",
+      "original_bytes": 5926,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/release-build-srgb-channel-20261125/logs/public-manifest.log",
+      "original_sha256": "f87a5cbc68db541508c2173619490a528b5a644571c1940b8d6c630d51e2ee2c",
+      "sha256": "f87a5cbc68db541508c2173619490a528b5a644571c1940b8d6c630d51e2ee2c"
+    },
+    {
+      "bytes": 1211,
+      "lossless_gzip": false,
+      "name": "release/logs/public-signer.log",
+      "original_bytes": 1211,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/release-build-srgb-channel-20261125/logs/public-signer.log",
+      "original_sha256": "6c6dd98166ca1fcc49bde0d952bae2e352b3af11f69be5b1859f4c989a93f3d3",
+      "sha256": "6c6dd98166ca1fcc49bde0d952bae2e352b3af11f69be5b1859f4c989a93f3d3"
+    },
+    {
+      "bytes": 0,
+      "lossless_gzip": false,
+      "name": "release/logs/zipalign.log",
+      "original_bytes": 0,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/release-build-srgb-channel-20261125/logs/zipalign.log",
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 3972,
+      "lossless_gzip": true,
+      "name": "qa/logs/jvm.log.gz",
+      "original_bytes": 36979,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/logs/jvm.log",
+      "original_sha256": "4ddaf64c60660eb415f45ff250a7d11eb1541a05f00ab715217ae3eb08c5839a",
+      "sha256": "4378c354355d3231c5dc50d9b3a92dcaabf0d94045e9d608c890b37e8277f3af"
+    },
+    {
+      "bytes": 2182,
+      "lossless_gzip": true,
+      "name": "qa/logs/qa.log.gz",
+      "original_bytes": 8610,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/logs/qa.log",
+      "original_sha256": "40cd5b0d0da5729e5338fb300066bcb4486f98043a5f2d5da5802c71a4e1c7b7",
+      "sha256": "14999d120d5f9a92ffab1e012f9688132df04b555455f00b9e9947df3466abde"
+    },
+    {
+      "bytes": 2859,
+      "lossless_gzip": true,
+      "name": "release/logs/release.log.gz",
+      "original_bytes": 12221,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/release-build-srgb-channel-20261125/logs/release.log",
+      "original_sha256": "ee62567e2069ba49b615b54c794a254b3728e2bfb96958e4251051127dd50b59",
+      "sha256": "5bfc9c26549d0015009993fa6943f2309faec5dab81eb45ab90a5590cacd71bc"
+    },
+    {
+      "bytes": 986,
+      "lossless_gzip": true,
+      "name": "prep/setup.log.gz",
+      "original_bytes": 4233,
+      "original_path": "/mnt/downloads/dev/ai/control/.tmp/srgb-channel-build-prep-20261125/setup.log",
+      "original_sha256": "acf90beefb173f7084f9aa9c8218b09694ed79d26f3dcc87f7d8082d8c99aca9",
+      "sha256": "597158ae2b22abb09c457c971a0c1fd5a0106111ca429adf3465345a18ba2992"
+    },
+    {
+      "bytes": 376,
+      "lossless_gzip": true,
+      "name": "qa/capture-build.py.log.gz",
+      "original_bytes": 676,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/capture-build.py.log",
+      "original_sha256": "45548cc20690aef1ecde7da26c33db4da042d66a29bfcbd19d5878fa3149adf9",
+      "sha256": "6b38f6eb1410c846d29bf2c749b27b9e4baf013351261c3cf324c46b08470115"
+    },
+    {
+      "bytes": 452,
+      "lossless_gzip": true,
+      "name": "qa/finalize-handoff-v2.log.gz",
+      "original_bytes": 1040,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/finalize-handoff-v2.log",
+      "original_sha256": "247ce144ad7bbda3247c93a11e492fac4f65453ba273dded78c1cdd41a8f2de3",
+      "sha256": "ecf5ad0d897823fc7bfda30233ed53f79cc7cbfc872713a5b79fdedca218ddd3"
+    },
+    {
+      "bytes": 1544,
+      "lossless_gzip": false,
+      "name": "library-test/audit-reconciled-terminal.json",
+      "original_bytes": 1544,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/library-androidtest-srgb-channel-20261125/audit-reconciled-terminal.json",
+      "original_sha256": "56b1e0d30491cc14d8a006900afe15c1ab13705ee677f71df3d8ec78badc8555",
+      "sha256": "56b1e0d30491cc14d8a006900afe15c1ab13705ee677f71df3d8ec78badc8555"
+    },
+    {
+      "bytes": 700,
+      "lossless_gzip": false,
+      "name": "library-test/failure.log",
+      "original_bytes": 700,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/library-androidtest-srgb-channel-20261125/failure.log",
+      "original_sha256": "29d377f485c8e34477a9f222bc231275d10739c0ece4d752bbc5c0139b32b6f2",
+      "sha256": "29d377f485c8e34477a9f222bc231275d10739c0ece4d752bbc5c0139b32b6f2"
+    },
+    {
+      "bytes": 6352,
+      "lossless_gzip": false,
+      "name": "library-test/library-test-apk-receipt.json",
+      "original_bytes": 6352,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/library-androidtest-srgb-channel-20261125/library-test-apk-receipt.json",
+      "original_sha256": "85b0ca614155810dc3bb6c18e888d4c29c570340e891082dcfb8315b6a1e8da2",
+      "sha256": "85b0ca614155810dc3bb6c18e888d4c29c570340e891082dcfb8315b6a1e8da2"
+    },
+    {
+      "bytes": 1129,
+      "lossless_gzip": false,
+      "name": "library-test/library-test-build-command.json",
+      "original_bytes": 1129,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/library-androidtest-srgb-channel-20261125/library-test-build-command.json",
+      "original_sha256": "3730cd3f0d656b848d1ba72abe6c19f24c2600835a907a4f72c98ca12f563106",
+      "sha256": "3730cd3f0d656b848d1ba72abe6c19f24c2600835a907a4f72c98ca12f563106"
+    },
+    {
+      "bytes": 1281,
+      "lossless_gzip": false,
+      "name": "library-test/library-test-build-result.json",
+      "original_bytes": 1281,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/library-androidtest-srgb-channel-20261125/library-test-build-result.json",
+      "original_sha256": "c2665897a477fffe3168d7bd9bc14a428a9b91d65f38a5f5a26e91e22fd27eed",
+      "sha256": "c2665897a477fffe3168d7bd9bc14a428a9b91d65f38a5f5a26e91e22fd27eed"
+    },
+    {
+      "bytes": 556,
+      "lossless_gzip": false,
+      "name": "library-test/terminal.json",
+      "original_bytes": 556,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/library-androidtest-srgb-channel-20261125/terminal.json",
+      "original_sha256": "575635801342eb6bb8df5c88726b3137a97c4e4c44201684fedb500f660f18fa",
+      "sha256": "575635801342eb6bb8df5c88726b3137a97c4e4c44201684fedb500f660f18fa"
+    },
+    {
+      "bytes": 1410,
+      "lossless_gzip": false,
+      "name": "library-test/library-test.init.gradle",
+      "original_bytes": 1410,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/library-androidtest-srgb-channel-20261125/library-test.init.gradle",
+      "original_sha256": "9bce5fe7b966c42534aedf236eb4f31f55a934e9e11ef50b6e9f62ef0817560f",
+      "sha256": "9bce5fe7b966c42534aedf236eb4f31f55a934e9e11ef50b6e9f62ef0817560f"
+    },
+    {
+      "bytes": 346,
+      "lossless_gzip": false,
+      "name": "library-test/effective-config.json",
+      "original_bytes": 346,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/library-androidtest-srgb-channel-20261125/effective-config.json",
+      "original_sha256": "bb6257f8f0c7608a2a3a3ddf95d4aa11da9723e1a197de137a08be5da7f35fae",
+      "sha256": "bb6257f8f0c7608a2a3a3ddf95d4aa11da9723e1a197de137a08be5da7f35fae"
+    },
+    {
+      "bytes": 701,
+      "lossless_gzip": false,
+      "name": "library-test/public-signer-command.json",
+      "original_bytes": 701,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/library-androidtest-srgb-channel-20261125/public-signer-command.json",
+      "original_sha256": "3feddde9edc0d072a6af0a251962fd7c5f310764994cb89c43e16434fe8a9084",
+      "sha256": "3feddde9edc0d072a6af0a251962fd7c5f310764994cb89c43e16434fe8a9084"
+    },
+    {
+      "bytes": 853,
+      "lossless_gzip": false,
+      "name": "library-test/public-signer-result.json",
+      "original_bytes": 853,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/library-androidtest-srgb-channel-20261125/public-signer-result.json",
+      "original_sha256": "219bdcf69a5cbc710c270434af5dd6bb9d2c5901050807b61ee6cfeaaba5d272",
+      "sha256": "219bdcf69a5cbc710c270434af5dd6bb9d2c5901050807b61ee6cfeaaba5d272"
+    },
+    {
+      "bytes": 712,
+      "lossless_gzip": false,
+      "name": "library-test/manifest-xml-command.json",
+      "original_bytes": 712,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/library-androidtest-srgb-channel-20261125/manifest-xml-command.json",
+      "original_sha256": "a1ce3a029437744bbe46287dd4fe8584f7ebc87e4aa6d1afc66f692363740e5a",
+      "sha256": "a1ce3a029437744bbe46287dd4fe8584f7ebc87e4aa6d1afc66f692363740e5a"
+    },
+    {
+      "bytes": 864,
+      "lossless_gzip": false,
+      "name": "library-test/manifest-xml-result.json",
+      "original_bytes": 864,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/library-androidtest-srgb-channel-20261125/manifest-xml-result.json",
+      "original_sha256": "87751779e13d2c1c2f290393b041559d3d66ca7835f5eb519c51d7ff73166185",
+      "sha256": "87751779e13d2c1c2f290393b041559d3d66ca7835f5eb519c51d7ff73166185"
+    },
+    {
+      "bytes": 492,
+      "lossless_gzip": false,
+      "name": "library-test/test-class-javap-command.json",
+      "original_bytes": 492,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/library-androidtest-srgb-channel-20261125/test-class-javap-command.json",
+      "original_sha256": "e91a72617f5043765d0428cdf74033577de8fac8d5a84c563ff0d090eff18b6f",
+      "sha256": "e91a72617f5043765d0428cdf74033577de8fac8d5a84c563ff0d090eff18b6f"
+    },
+    {
+      "bytes": 283,
+      "lossless_gzip": false,
+      "name": "library-test/test-class-javap-result.json",
+      "original_bytes": 283,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/library-androidtest-srgb-channel-20261125/test-class-javap-result.json",
+      "original_sha256": "1e16c6badfacb6e17609d4c45883e4702c301032faffb83d62a928fb0e4a1740",
+      "sha256": "1e16c6badfacb6e17609d4c45883e4702c301032faffb83d62a928fb0e4a1740"
+    },
+    {
+      "bytes": 731,
+      "lossless_gzip": false,
+      "name": "library-test/protected-qa.json",
+      "original_bytes": 731,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/library-androidtest-srgb-channel-20261125/protected-qa.json",
+      "original_sha256": "61597d9b73bc4b04f0d3b12f4f06e27ed8ea9500dabaeba9138984c4b888e163",
+      "sha256": "61597d9b73bc4b04f0d3b12f4f06e27ed8ea9500dabaeba9138984c4b888e163"
+    },
+    {
+      "bytes": 3677,
+      "lossless_gzip": true,
+      "name": "library-test/logs/library-test-build.log.gz",
+      "original_bytes": 39990,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/library-androidtest-srgb-channel-20261125/logs/library-test-build.log",
+      "original_sha256": "578be6328f290355311b65f7eaeed27d222cb7d291dfe1936d2d25ca3d310c0e",
+      "sha256": "815e11941cd58efe2b606164f3631099c033214f526d2e89a9eb20088c3a5f4d"
+    },
+    {
+      "bytes": 573,
+      "lossless_gzip": true,
+      "name": "library-test/logs/public-signer.log.gz",
+      "original_bytes": 1186,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/library-androidtest-srgb-channel-20261125/logs/public-signer.log",
+      "original_sha256": "76cf5a7be9d678735ec43a2555993090992ef6f3db9108477199b31325b6426b",
+      "sha256": "1e2af720c9f0e7bd09ad3c29fbae5c8739080adcb42a12b536f7a27d2f2f2988"
+    },
+    {
+      "bytes": 619,
+      "lossless_gzip": true,
+      "name": "library-test/logs/manifest-badging.log.gz",
+      "original_bytes": 1255,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/library-androidtest-srgb-channel-20261125/logs/manifest-badging.log",
+      "original_sha256": "120cb1647adf8f62e2f2177f6bd4f370ef986960aa4123d27627af0648a96b47",
+      "sha256": "ecb7c13e0f7f39a0fb09183937e13dc703a5198c13fa233b3bb4abb51993cdc6"
+    },
+    {
+      "bytes": 1325,
+      "lossless_gzip": true,
+      "name": "library-test/logs/manifest-xml.log.gz",
+      "original_bytes": 9563,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/library-androidtest-srgb-channel-20261125/logs/manifest-xml.log",
+      "original_sha256": "8df6405e3141458ea8fee4daf268f06947815f73434db1bc3177789be9b0ae5f",
+      "sha256": "0bb05cc6782843e6f954314cb474eb0c7be3b4ff0f1657d31352198586cb82f8"
+    },
+    {
+      "bytes": 268,
+      "lossless_gzip": true,
+      "name": "library-test/logs/test-class-javap.log.gz",
+      "original_bytes": 569,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/library-androidtest-srgb-channel-20261125/logs/test-class-javap.log",
+      "original_sha256": "e6eb6a70077677d1fdf4a5843d7df7d351b4095708a41134315835a321d63a21",
+      "sha256": "20e2196faaf9310ac44e58cdcd8a3e6e581588ac3e3591298e5320c9e0a38162"
+    },
+    {
+      "bytes": 11290,
+      "lossless_gzip": false,
+      "name": "qa/retained-library-host-tests.json",
+      "original_bytes": 11290,
+      "original_path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/retained-library-host-tests.json",
+      "original_sha256": "60aa5ff1789a3c0f635dea64ca848efc2b488649e725f5b68fbfd90fc36ff3a9",
+      "sha256": "60aa5ff1789a3c0f635dea64ca848efc2b488649e725f5b68fbfd90fc36ff3a9"
+    },
+    {
+      "bytes": 19,
+      "lossless_gzip": false,
+      "name": "prep/resource-release.json",
+      "original_bytes": 19,
+      "original_path": "/mnt/downloads/dev/ai/control/.tmp/srgb-channel-build-prep-20261125/resource-release.json",
+      "original_sha256": "2304edcfd12215cbba1b8cd510d81fcaa475fd79ba1fe68ef3721dcb6e332065",
+      "sha256": "2304edcfd12215cbba1b8cd510d81fcaa475fd79ba1fe68ef3721dcb6e332065"
+    }
+  ],
+  "library_commit": "7e4b0c382d255d4251e60c81306c35a2eeb1977d",
+  "source_commit": "7530138778fd37429fe5d9f00834b32426edfd2e"
+}

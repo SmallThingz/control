@@ -1,0 +1,45 @@
+{
+  "E": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125",
+  "R": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd",
+  "branch": "refs/heads/codex/srgb-channel-table-candidate-20261125",
+  "bundle": {
+    "bytes": 939,
+    "path": "/dev/shm/control-srgb-channel-build-pascal-v1/.tmp/prep/candidate.bundle",
+    "sha256": "0dcee6e7d4200a66b881ba47009b287907ac5056bfa68628d395dd469db49e31"
+  },
+  "changed_paths": {
+    "third_party/native-ui/source.json": "281febb0e01dfa6375321855b6612fde5294a204797cec1f6ce6b546d936b10c"
+  },
+  "created": "2026-11-25T04:07:41.308560+00:00",
+  "device_actions": false,
+  "library_added_paths": {
+    "src/androidTest/java/smallthingz/ui/controls/SrgbLuminanceAndroidTest.kt": "2efa7da5c3497a78508858be114be232669b1ca9a4ebee8a20c509a0c796f14f",
+    "src/test/kotlin/smallthingz/ui/controls/SrgbLuminanceTableTest.kt": "24b92cc985d52ce510d9239b04ea5b05645096c8398da29ba28aeec7552cb97d"
+  },
+  "library_branch": "refs/heads/codex/srgb-channel-table-20261125",
+  "library_bundle": {
+    "bytes": 42698,
+    "path": "/dev/shm/control-srgb-channel-build-pascal-v1/.tmp/prep/library.bundle",
+    "sha256": "ec58a68521566a886325d182d1c6d41a3771bc565afb316cca1ab7090b26b76a"
+  },
+  "library_changed_paths": {
+    "src/main/kotlin/smallthingz/ui/controls/SelectionContrast.kt": {
+      "new": "31c50eafd47a657516d7bde73dedd4896bd0dea66d4d218ac1d5fd555dbedea4",
+      "old": "f986c8d61974b853c4ca4f091a8d366d26c804ba1b7ca4f93df318c6f661e675"
+    }
+  },
+  "library_commit": "7e4b0c382d255d4251e60c81306c35a2eeb1977d",
+  "library_fixture_rebuild": true,
+  "library_removed_paths": [],
+  "library_source_count": 928,
+  "library_unchanged": false,
+  "library_unchanged_paths": 925,
+  "native_production_changed": false,
+  "old_library_commit": "d3aced695a49d193f32edfb9abb21236c5147bfc",
+  "old_library_source_count": 926,
+  "parent_commit": "b4d1fae436b01b18ee74a29929b34837977dbbaa",
+  "release_authorized": true,
+  "source_commit": "7530138778fd37429fe5d9f00834b32426edfd2e",
+  "source_pin_sha256": "281febb0e01dfa6375321855b6612fde5294a204797cec1f6ce6b546d936b10c",
+  "tree": "4bf86f63e6ff784e2fe539a19e757c65747c7059"
+}

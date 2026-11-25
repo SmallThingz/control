@@ -1,0 +1,6 @@
+{
+  "exit_code": 2,
+  "stdout": "docs/qa/20261125-srgb-channel-build/prep/setup-and-build.py:103: new blank line at EOF.\ndocs/qa/20261125-srgb-channel-build/qa/capture-build.py:267: new blank line at EOF.\ndocs/qa/20261125-srgb-channel-build/qa/pack-transfer.py:52: new blank line at EOF.\ndocs/qa/20261125-srgb-channel-build/release/logs/public-manifest.log:114: trailing whitespace.\n+property: name='android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE' value='User-enabled authenticated remote-control listener for explicitly enabled targets' \ndocs/qa/20261125-srgb-channel-build/release/logs/public-manifest.log:115: trailing whitespace.\n+property: name='android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE' value='User-started control of visible app windows with a session notification' \n",
+  "stderr": "",
+  "disposition": "Preserved byte-exact producer scripts and raw aapt output; three blank-EOF and two raw trailing-space notices. Authored documentation/JSON checked separately."
+}

@@ -1,0 +1,31 @@
+{
+  "R": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd",
+  "actual_transfer_performed": false,
+  "archive_path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/packet-transfer.tar.gz",
+  "archive_script_sha256": "5e6298f228fd14ddade9b5ea9405b234a7059e38b244ad3fed85f78b67dbde60",
+  "bytes": 1987647,
+  "capture_script_sha256": "7a64a66c6d83af0d2fed2c3c06f18c5c53551b433512a0e04960f58ffab7139d",
+  "created_utc": "2026-11-25T04:17:47.735292+00:00",
+  "jvm_rerun": true,
+  "library_commit": "7e4b0c382d255d4251e60c81306c35a2eeb1977d",
+  "member_paths": "relative to raw packet; no renaming",
+  "members": 56,
+  "raw_packet": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125/packet",
+  "raw_packet_unchanged": true,
+  "raw_transfer_manifest_sha256": "0fc877917e375d5fffa9afa11671452dfa2be45458cdccbdc93529c1fe0d4b1e",
+  "round_trip_member_hashes_verified": true,
+  "run_binding": {
+    "build_session_id": 281474976710666,
+    "completed_qa_result_sha256": "1ef1a09a501214c4e5da4ab79867437cefc86001a47da9273127979f56ca6034",
+    "configuration_sha256": "b52c49a0a8796c409bfa2a4eaca36ee2852e48decb6343e1c6d8d5de3377e8d5",
+    "mapping_sha256": "5d9d2bfe7d5ccd2135714a31baf73ddb2902b730a173fdc0ba34cd3d5835abf9",
+    "run_directory": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125",
+    "source_after_sha256": "12b15898aad6108318c90057f6b9c9f2a984e45a4ac652cae886c749f47225b9",
+    "source_before_sha256": "12b15898aad6108318c90057f6b9c9f2a984e45a4ac652cae886c749f47225b9",
+    "source_pin_sha256": "281febb0e01dfa6375321855b6612fde5294a204797cec1f6ce6b546d936b10c"
+  },
+  "schema": 1,
+  "sha256": "afce432cad71f0a44cacbf1cf40953d26520443b3689d4778a682e50f17193b0",
+  "snapshot_sha256": "4077f5cf6fd3d59600cb3c9b590262c02162057832ba7af15e82b9014ff00a20",
+  "source_commit": "7530138778fd37429fe5d9f00834b32426edfd2e"
+}

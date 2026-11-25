@@ -1,0 +1,132 @@
+{
+  "R": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd",
+  "certificate_sha256": "7ec1120aabe42899d857c04fe90e24d4586cf3c4201b8a05b5dbcfb4ce49ffea",
+  "deployed": false,
+  "exit_code": 0,
+  "finished": "2026-11-25T04:27:41.474401+00:00",
+  "library_commit": "7e4b0c382d255d4251e60c81306c35a2eeb1977d",
+  "published": false,
+  "results": [
+    {
+      "R": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd",
+      "argv": [
+        "python3",
+        "-B",
+        "scripts/sign-preview.py",
+        "--sdk",
+        "/home/a/.android/sdk",
+        "--output-dir",
+        "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/release-build-srgb-channel-20261125/artifacts",
+        "--expected-certificate",
+        "7ec1120aabe42899d857c04fe90e24d4586cf3c4201b8a05b5dbcfb4ce49ffea"
+      ],
+      "exit_code": 0,
+      "finished": "2026-11-25T04:27:31.781457+00:00",
+      "library_commit": "7e4b0c382d255d4251e60c81306c35a2eeb1977d",
+      "log": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/release-build-srgb-channel-20261125/logs/sign-release.log",
+      "log_sha256": "db58ffa30c00839b05d0a25b79055135eb186a1c05f001abdd914e55914aee1d",
+      "name": "sign-release",
+      "source_commit": "7530138778fd37429fe5d9f00834b32426edfd2e",
+      "started": "2026-11-25T04:27:26.334980+00:00"
+    },
+    {
+      "R": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd",
+      "argv": [
+        "python3",
+        "-B",
+        "scripts/release-audit.py",
+        "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/release-build-srgb-channel-20261125/artifacts/control-arm64-v8a.apk",
+        "--sdk",
+        "/home/a/.android/sdk",
+        "--production",
+        "--expected-certificate",
+        "7ec1120aabe42899d857c04fe90e24d4586cf3c4201b8a05b5dbcfb4ce49ffea",
+        "--package",
+        "app.smallthingz.control",
+        "--version",
+        "0.1.0",
+        "--minimum-version-code",
+        "36",
+        "--current-control",
+        "--expected-abi",
+        "control-arm64-v8a.apk=arm64-v8a",
+        "--mapping",
+        "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/release-build-srgb-channel-20261125/artifacts/control-arm64-v8a-mapping.txt.gz",
+        "--output",
+        "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/release-build-srgb-channel-20261125/artifacts/control-arm64-v8a-current-audit.json"
+      ],
+      "exit_code": 0,
+      "finished": "2026-11-25T04:27:33.092995+00:00",
+      "library_commit": "7e4b0c382d255d4251e60c81306c35a2eeb1977d",
+      "log": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/release-build-srgb-channel-20261125/logs/current-production-audit.log",
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "name": "current-production-audit",
+      "source_commit": "7530138778fd37429fe5d9f00834b32426edfd2e",
+      "started": "2026-11-25T04:27:31.831849+00:00"
+    },
+    {
+      "R": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd",
+      "argv": [
+        "/home/a/.android/sdk/build-tools/37.0.0/apksigner",
+        "verify",
+        "--verbose",
+        "--print-certs",
+        "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/release-build-srgb-channel-20261125/artifacts/control-arm64-v8a.apk"
+      ],
+      "exit_code": 0,
+      "finished": "2026-11-25T04:27:33.507953+00:00",
+      "library_commit": "7e4b0c382d255d4251e60c81306c35a2eeb1977d",
+      "log": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/release-build-srgb-channel-20261125/logs/public-signer.log",
+      "log_sha256": "6c6dd98166ca1fcc49bde0d952bae2e352b3af11f69be5b1859f4c989a93f3d3",
+      "name": "public-signer",
+      "source_commit": "7530138778fd37429fe5d9f00834b32426edfd2e",
+      "started": "2026-11-25T04:27:33.106013+00:00"
+    },
+    {
+      "R": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd",
+      "argv": [
+        "/home/a/.android/sdk/build-tools/37.0.0/aapt2",
+        "dump",
+        "badging",
+        "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/release-build-srgb-channel-20261125/artifacts/control-arm64-v8a.apk"
+      ],
+      "exit_code": 0,
+      "finished": "2026-11-25T04:27:33.706818+00:00",
+      "library_commit": "7e4b0c382d255d4251e60c81306c35a2eeb1977d",
+      "log": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/release-build-srgb-channel-20261125/logs/public-manifest.log",
+      "log_sha256": "f87a5cbc68db541508c2173619490a528b5a644571c1940b8d6c630d51e2ee2c",
+      "name": "public-manifest",
+      "source_commit": "7530138778fd37429fe5d9f00834b32426edfd2e",
+      "started": "2026-11-25T04:27:33.520842+00:00"
+    },
+    {
+      "R": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd",
+      "argv": [
+        "/home/a/.android/sdk/build-tools/37.0.0/zipalign",
+        "-c",
+        "-P",
+        "16",
+        "4",
+        "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/release-build-srgb-channel-20261125/artifacts/control-arm64-v8a.apk"
+      ],
+      "exit_code": 0,
+      "finished": "2026-11-25T04:27:33.753244+00:00",
+      "library_commit": "7e4b0c382d255d4251e60c81306c35a2eeb1977d",
+      "log": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/release-build-srgb-channel-20261125/logs/zipalign.log",
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "name": "zipalign",
+      "source_commit": "7530138778fd37429fe5d9f00834b32426edfd2e",
+      "started": "2026-11-25T04:27:33.726609+00:00"
+    }
+  ],
+  "signed_apk": {
+    "bytes": 34478251,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/release-build-srgb-channel-20261125/artifacts/control-arm64-v8a.apk",
+    "sha256": "2eeebe74032c948906c940a5a501f518e4cd6379631c5ddc236f6052640091ea",
+    "unchanged_during_read": true
+  },
+  "source_commit": "7530138778fd37429fe5d9f00834b32426edfd2e",
+  "source_unchanged": true,
+  "started": "2026-11-25T04:27:21.397540+00:00",
+  "state": "SIGNED_AND_AUDITED_UNPUBLISHED"
+}

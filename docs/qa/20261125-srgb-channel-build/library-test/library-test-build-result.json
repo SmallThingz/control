@@ -1,0 +1,23 @@
+{
+  "argv": [
+    "./gradlew",
+    "--offline",
+    "--no-daemon",
+    "-Dandroid.builder.sdkDownload=false",
+    "-Pkotlin.compiler.execution.strategy=in-process",
+    "-PrcOpenAiRuntimeBundle=/mnt/downloads/dev/ai/control/.tmp/control-rd-834ad/build.XBw2BS/openai",
+    "-PrcCloudflareRuntimeBundle=/mnt/downloads/dev/ai/control/.tmp/control-rd-834ad/build.XBw2BS/cloudflare",
+    "-I",
+    "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/library-androidtest-srgb-channel-20261125/library-test.init.gradle",
+    "-Dcontrol.fixture.receipt=/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/library-androidtest-srgb-channel-20261125/effective-config.json",
+    ":native-ui:assembleDebugAndroidTest"
+  ],
+  "cwd": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd",
+  "exit_code": 0,
+  "finished": "2026-11-25T04:21:04.296286+00:00",
+  "library_commit": "7e4b0c382d255d4251e60c81306c35a2eeb1977d",
+  "log": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/library-androidtest-srgb-channel-20261125/logs/library-test-build.log",
+  "log_sha256": "578be6328f290355311b65f7eaeed27d222cb7d291dfe1936d2d25ca3d310c0e",
+  "source_commit": "7530138778fd37429fe5d9f00834b32426edfd2e",
+  "started": "2026-11-25T04:17:48.552068+00:00"
+}

@@ -1,0 +1,36 @@
+{
+  "E": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/qa-build-srgb-channel-20261125",
+  "R": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd",
+  "copies": [
+    {
+      "destination": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/app/build",
+      "independent_inodes": true,
+      "regular_files": 4905,
+      "source": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/app/build"
+    },
+    {
+      "destination": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.gradle",
+      "independent_inodes": true,
+      "regular_files": 13,
+      "source": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/.gradle"
+    },
+    {
+      "destination": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/ui-ownership-lint/build",
+      "independent_inodes": true,
+      "regular_files": 111,
+      "source": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/ui-ownership-lint/build"
+    },
+    {
+      "destination": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/build/native-ui/7e4b0c382d255d4251e60c81306c35a2eeb1977d",
+      "independent_inodes": true,
+      "regular_files": 10380,
+      "source": "/mnt/downloads/dev/ai/control/.worktree/hidden-controller-qa-rd/build/native-ui/d3aced695a49d193f32edfb9abb21236c5147bfc"
+    }
+  ],
+  "finished": "2026-11-25T04:12:24.339549+00:00",
+  "library_commit": "7e4b0c382d255d4251e60c81306c35a2eeb1977d",
+  "main_checkout_mutated": false,
+  "no_hardlinks": true,
+  "source_clean": true,
+  "source_commit": "7530138778fd37429fe5d9f00834b32426edfd2e"
+}

@@ -1,0 +1,6 @@
+{
+  "failure": "Requested publication branch did not yet exist in producer library repository",
+  "exit_code": 128,
+  "candidate_already_created": "7530138778fd37429fe5d9f00834b32426edfd2e",
+  "resolution": "Created requested isolated publication ref at exact7e4; reused original candidate unchanged; no build dispatched"
+}

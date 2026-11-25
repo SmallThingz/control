@@ -1,0 +1,21 @@
+{
+  "results": [
+    {
+      "repository": "library",
+      "commit": "7e4b0c382d255d4251e60c81306c35a2eeb1977d",
+      "branch": "refs/heads/codex/srgb-channel-table-20261125",
+      "push_exit": 0,
+      "verify_exit": 0,
+      "remote_exact": true
+    },
+    {
+      "repository": "control",
+      "commit": "7530138778fd37429fe5d9f00834b32426edfd2e",
+      "branch": "refs/heads/codex/srgb-channel-table-candidate-20261125",
+      "push_exit": 0,
+      "verify_exit": 0,
+      "remote_exact": true
+    }
+  ],
+  "completed": "2026-11-25T04:08:16.695154+00:00"
+}

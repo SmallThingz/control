@@ -1,0 +1,15 @@
+{
+  "argv": [
+    "/home/a/.android/sdk/build-tools/37.0.0/aapt2",
+    "dump",
+    "xmltree",
+    "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/build/native-ui/7e4b0c382d255d4251e60c81306c35a2eeb1977d/outputs/apk/androidTest/debug/native-ui-debug-androidTest.apk",
+    "--file",
+    "AndroidManifest.xml"
+  ],
+  "cwd": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd",
+  "library_commit": "7e4b0c382d255d4251e60c81306c35a2eeb1977d",
+  "log": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/library-androidtest-srgb-channel-20261125/logs/manifest-xml.log",
+  "source_commit": "7530138778fd37429fe5d9f00834b32426edfd2e",
+  "started": "2026-11-25T04:21:04.652883+00:00"
+}

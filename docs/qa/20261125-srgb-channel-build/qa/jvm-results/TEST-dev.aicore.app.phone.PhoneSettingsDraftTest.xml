@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.aicore.app.phone.PhoneSettingsDraftTest" tests="21" skipped="0" failures="0" errors="0" timestamp="2026-11-25T04:14:16.509Z" hostname="dc-box" time="0.039">
+  <properties/>
+  <testcase name="readOnlyClientTokenTextDoesNotContainTheBearerUntilRevealed" classname="dev.aicore.app.phone.PhoneSettingsDraftTest" time="0.0"/>
+  <testcase name="providerChangeStaysPendingUntilAppliedOrDiscarded" classname="dev.aicore.app.phone.PhoneSettingsDraftTest" time="0.002"/>
+  <testcase name="grantedNotificationsDoNotConsumeTheFirstRunRequest" classname="dev.aicore.app.phone.PhoneSettingsDraftTest" time="0.006"/>
+  <testcase name="choosingANewTunnelUsesItsOwnCredential" classname="dev.aicore.app.phone.PhoneSettingsDraftTest" time="0.0"/>
+  <testcase name="firstSystemBackWarnsAndAChangedDraftRequiresASecondWarning" classname="dev.aicore.app.phone.PhoneSettingsDraftTest" time="0.001"/>
+  <testcase name="sameProviderCredentialChangeRefreshesTheTunnel" classname="dev.aicore.app.phone.PhoneSettingsDraftTest" time="0.001"/>
+  <testcase name="failedWriteKeepsTheCommittedProvider" classname="dev.aicore.app.phone.PhoneSettingsDraftTest" time="0.0"/>
+  <testcase name="anOlderPreparedBearerCannotOverrideACommittedTokenRotation" classname="dev.aicore.app.phone.PhoneSettingsDraftTest" time="0.001"/>
+  <testcase name="themeIsPendingUntilApplyAndEditingBackToSavedIsClean" classname="dev.aicore.app.phone.PhoneSettingsDraftTest" time="0.002"/>
+  <testcase name="replacingAKeyKeepsTheOrganizationForTheSameTunnel" classname="dev.aicore.app.phone.PhoneSettingsDraftTest" time="0.0"/>
+  <testcase name="switchingProviderWaitsForItsCredentialWrite" classname="dev.aicore.app.phone.PhoneSettingsDraftTest" time="0.001"/>
+  <testcase name="clientTokenOnlyGeneratesOnAnExplicitEditAndUndoDiscardsIt" classname="dev.aicore.app.phone.PhoneSettingsDraftTest" time="0.012"/>
+  <testcase name="explicitConsentCancelCannotAuthorizeAndOldResultsAreIgnored" classname="dev.aicore.app.phone.PhoneSettingsDraftTest" time="0.001"/>
+  <testcase name="populatedCredentialsStayCleanAndUndoRestoresSavedValues" classname="dev.aicore.app.phone.PhoneSettingsDraftTest" time="0.0"/>
+  <testcase name="pickerHandoffKeepsPrivateDraftUntilAnOrdinaryPause" classname="dev.aicore.app.phone.PhoneSettingsDraftTest" time="0.001"/>
+  <testcase name="acceptedSaveTransfersToRecreatedOwnerWithoutResubmitting" classname="dev.aicore.app.phone.PhoneSettingsDraftTest" time="0.004"/>
+  <testcase name="canceledSecondConsentMakesNoLocalSubmissionAndKeepsEveryEdit" classname="dev.aicore.app.phone.PhoneSettingsDraftTest" time="0.004"/>
+  <testcase name="applyingOneProviderKeepsTheOtherProvidersDraftUntilUndo" classname="dev.aicore.app.phone.PhoneSettingsDraftTest" time="0.001"/>
+  <testcase name="acceptedSaveFailureRemainsAvailableWhenItFinishesBetweenOwners" classname="dev.aicore.app.phone.PhoneSettingsDraftTest" time="0.0"/>
+  <testcase name="recreationRestoresDraftWithoutTreatingRecreatedValuesAsSaved" classname="dev.aicore.app.phone.PhoneSettingsDraftTest" time="0.0"/>
+  <testcase name="notificationDenialDoesNotPromptAgainWhenTheActivityReturns" classname="dev.aicore.app.phone.PhoneSettingsDraftTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

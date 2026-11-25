@@ -1,0 +1,119 @@
+{
+  "R": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd",
+  "T": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/library-androidtest-srgb-channel-20261125",
+  "actual_package": "app.smallthingz.control.nativeui.tests",
+  "actual_runner": "androidx.test.runner.AndroidJUnitRunner",
+  "actual_target_package": "app.smallthingz.control.nativeui.tests",
+  "android_test_execution": false,
+  "apk": {
+    "original": {
+      "bytes": 16080553,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/build/native-ui/7e4b0c382d255d4251e60c81306c35a2eeb1977d/outputs/apk/androidTest/debug/native-ui-debug-androidTest.apk",
+      "sha256": "e0553260f86e55eafe368d03bed1e6e2f531a58451dc5af7e70617b69b8f985c"
+    },
+    "retained": {
+      "bytes": 16080553,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/library-androidtest-srgb-channel-20261125/artifacts/control-nativeui-tests.apk",
+      "sha256": "e0553260f86e55eafe368d03bed1e6e2f531a58451dc5af7e70617b69b8f985c"
+    }
+  },
+  "build": {
+    "argv": [
+      "./gradlew",
+      "--offline",
+      "--no-daemon",
+      "-Dandroid.builder.sdkDownload=false",
+      "-Pkotlin.compiler.execution.strategy=in-process",
+      "-PrcOpenAiRuntimeBundle=/mnt/downloads/dev/ai/control/.tmp/control-rd-834ad/build.XBw2BS/openai",
+      "-PrcCloudflareRuntimeBundle=/mnt/downloads/dev/ai/control/.tmp/control-rd-834ad/build.XBw2BS/cloudflare",
+      "-I",
+      "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/library-androidtest-srgb-channel-20261125/library-test.init.gradle",
+      "-Dcontrol.fixture.receipt=/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/library-androidtest-srgb-channel-20261125/effective-config.json",
+      ":native-ui:assembleDebugAndroidTest"
+    ],
+    "cwd": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd",
+    "exit_code": 0,
+    "finished": "2026-11-25T04:21:04.296286+00:00",
+    "library_commit": "7e4b0c382d255d4251e60c81306c35a2eeb1977d",
+    "log": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/library-androidtest-srgb-channel-20261125/logs/library-test-build.log",
+    "log_sha256": "578be6328f290355311b65f7eaeed27d222cb7d291dfe1936d2d25ca3d310c0e",
+    "source_commit": "7530138778fd37429fe5d9f00834b32426edfd2e",
+    "started": "2026-11-25T04:17:48.552068+00:00"
+  },
+  "certificate_sha256": "8f5ae8eba6876572b86c6838f395e74402e1b79d1ff2fbef4cc279fa28455825",
+  "class_files": [
+    {
+      "original": {
+        "bytes": 5325,
+        "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/build/native-ui/7e4b0c382d255d4251e60c81306c35a2eeb1977d/intermediates/built_in_kotlinc/debugAndroidTest/compileDebugAndroidTestKotlin/classes/smallthingz/ui/controls/SrgbLuminanceAndroidTest.class",
+        "sha256": "a8c7740ee5b749b72400381f22921fb094bc544fb2d8522d20b92a2e7bc0b7ac"
+      },
+      "retained": {
+        "bytes": 5325,
+        "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/library-androidtest-srgb-channel-20261125/classes/0-SrgbLuminanceAndroidTest.class",
+        "sha256": "a8c7740ee5b749b72400381f22921fb094bc544fb2d8522d20b92a2e7bc0b7ac"
+      }
+    }
+  ],
+  "debuggable_attribute_lines": [
+    "A: http://schemas.android.com/apk/res/android:debuggable(0x0101000f)=true"
+  ],
+  "device_actions": false,
+  "effective_config": {
+    "bytes": 346,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/library-androidtest-srgb-channel-20261125/effective-config.json",
+    "sha256": "bb6257f8f0c7608a2a3a3ddf95d4aa11da9723e1a197de137a08be5da7f35fae"
+  },
+  "expected_methods": [
+    "everyRuntimeTableEntryMatchesTheOriginalChannelBits",
+    "fullArgbLuminanceMatchesOriginalBitsAcrossRepresentativeColors",
+    "alphaIsIgnoredForEveryPrefixAcrossRepresentativeRgb"
+  ],
+  "filter_class": "smallthingz.ui.controls.SrgbLuminanceAndroidTest",
+  "init": {
+    "bytes": 1410,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/library-androidtest-srgb-channel-20261125/library-test.init.gradle",
+    "sha256": "9bce5fe7b966c42534aedf236eb4f31f55a934e9e11ef50b6e9f62ef0817560f"
+  },
+  "library_commit": "7e4b0c382d255d4251e60c81306c35a2eeb1977d",
+  "manifest_badging": {
+    "bytes": 1255,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/library-androidtest-srgb-channel-20261125/logs/manifest-badging.log",
+    "sha256": "120cb1647adf8f62e2f2177f6bd4f370ef986960aa4123d27627af0648a96b47"
+  },
+  "manifest_xml": {
+    "bytes": 9563,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/library-androidtest-srgb-channel-20261125/logs/manifest-xml.log",
+    "sha256": "8df6405e3141458ea8fee4daf268f06947815f73434db1bc3177789be9b0ae5f"
+  },
+  "metadata_reconciliation_only": true,
+  "original_failure": {
+    "bytes": 700,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/library-androidtest-srgb-channel-20261125/failure.log",
+    "sha256": "29d377f485c8e34477a9f222bc231275d10739c0ece4d752bbc5c0139b32b6f2"
+  },
+  "original_wrapper_terminal": {
+    "bytes": 556,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/library-androidtest-srgb-channel-20261125/terminal.json",
+    "sha256": "575635801342eb6bb8df5c88726b3137a97c4e4c44201684fedb500f660f18fa"
+  },
+  "production_namespace_unchanged": true,
+  "public_signer": {
+    "bytes": 1186,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/library-androidtest-srgb-channel-20261125/logs/public-signer.log",
+    "sha256": "76cf5a7be9d678735ec43a2555993090992ef6f3db9108477199b31325b6426b"
+  },
+  "qa_unchanged": true,
+  "rebuild": false,
+  "schema": 1,
+  "signer_check_rerun": false,
+  "source_commit": "7530138778fd37429fe5d9f00834b32426edfd2e",
+  "source_pin_sha256": "281febb0e01dfa6375321855b6612fde5294a204797cec1f6ce6b546d936b10c",
+  "source_unchanged": true,
+  "test_only_attribute_present": false,
+  "test_source": {
+    "bytes": 3528,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/gradle-home/caches/rc-kotlin-ui/7e4b0c382d255d4251e60c81306c35a2eeb1977d/src/androidTest/java/smallthingz/ui/controls/SrgbLuminanceAndroidTest.kt",
+    "sha256": "2efa7da5c3497a78508858be114be232669b1ca9a4ebee8a20c509a0c796f14f"
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "R": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd",
+  "artifacts": {
+    "control-arm64-v8a-current-audit.json": {
+      "bytes": 12066,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/release-build-srgb-channel-20261125/artifacts/control-arm64-v8a-current-audit.json",
+      "sha256": "bc065d93e323e50a228dc87b1d80bf42a54d7b11b8a012847cc4c8307693d2ef",
+      "unchanged_during_read": true
+    },
+    "control-arm64-v8a-mapping.txt.gz": {
+      "bytes": 1516086,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/release-build-srgb-channel-20261125/artifacts/control-arm64-v8a-mapping.txt.gz",
+      "sha256": "1f8b953a03f79fb087367e5cfbf1d762771b049ef0ff303a61851231ba93da49",
+      "unchanged_during_read": true
+    },
+    "control-arm64-v8a-release.json": {
+      "bytes": 12820,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/release-build-srgb-channel-20261125/artifacts/control-arm64-v8a-release.json",
+      "sha256": "7bce481e5de1048fc260f14cfe59a73ad0eab9704d495bc32cc35ddd25c267ac",
+      "unchanged_during_read": true
+    },
+    "control-arm64-v8a.apk": {
+      "bytes": 34478251,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/release-build-srgb-channel-20261125/artifacts/control-arm64-v8a.apk",
+      "sha256": "2eeebe74032c948906c940a5a501f518e4cd6379631c5ddc236f6052640091ea",
+      "unchanged_during_read": true
+    },
+    "control-arm64-v8a.apk.sha256": {
+      "bytes": 139,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/release-build-srgb-channel-20261125/artifacts/control-arm64-v8a.apk.sha256",
+      "sha256": "fbb100fe0c49e4f880e3798b7875b9a764c4aa13cd43a09eff7a8944094c20cf",
+      "unchanged_during_read": true
+    }
+  },
+  "build_provenance": {
+    "bytes": 6902,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/release-build-srgb-channel-20261125/provenance.json",
+    "sha256": "cd50f4a287c72d53a42b98e1503c5585de9cec5adbf51179c011f260eb12a06b",
+    "unchanged_during_read": true
+  },
+  "completed": "2026-11-25T04:27:41.439175+00:00",
+  "deployed": false,
+  "library_commit": "7e4b0c382d255d4251e60c81306c35a2eeb1977d",
+  "no_private_signing_material_exported": true,
+  "payload_pairing": {
+    "bytes": 20577,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/release-build-srgb-channel-20261125/signed-payload-pairing.json",
+    "sha256": "c2c00c53b77b85bbd6583e0b5652c0e406b3795678127ded2649cbc8bddd7289",
+    "unchanged_during_read": true
+  },
+  "production_acceptance": false,
+  "published": false,
+  "runtime_gate": {
+    "bytes": 910,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/.tmp/release-build-srgb-channel-20261125/root-runtime-gate.json",
+    "sha256": "b5543c0492012e704250401f477c32035c872518106d0beb94b5687a22ee6703",
+    "unchanged_during_read": true
+  },
+  "signer_certificate_sha256": "7ec1120aabe42899d857c04fe90e24d4586cf3c4201b8a05b5dbcfb4ce49ffea",
+  "source_after_sha256": "12b15898aad6108318c90057f6b9c9f2a984e45a4ac652cae886c749f47225b9",
+  "source_and_protected_qa_unchanged": true,
+  "source_before_sha256": "12b15898aad6108318c90057f6b9c9f2a984e45a4ac652cae886c749f47225b9",
+  "source_commit": "7530138778fd37429fe5d9f00834b32426edfd2e",
+  "source_pin_sha256": "281febb0e01dfa6375321855b6612fde5294a204797cec1f6ce6b546d936b10c",
+  "unsigned_apk": {
+    "bytes": 34458472,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/srgb-channel-qa-rd/app/build/outputs/apk/release/app-release-unsigned.apk",
+    "sha256": "156c9a79e498de325186a31e1d41369b7370edf4ae605c3c1612bf9afa2b1c90",
+    "unchanged_during_read": true
+  }
+}
