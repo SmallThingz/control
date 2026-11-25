@@ -1,0 +1,1483 @@
+{
+  "schema": "control-actual-update-archival-validation-v1",
+  "archival_consistency_checks": 367,
+  "passed": 367,
+  "checks": [
+    {
+      "check": "regular directory:root-app-operation-01",
+      "passed": true
+    },
+    {
+      "check": "regular directory:app-update-01",
+      "passed": true
+    },
+    {
+      "check": "regular directory:root-observer-operation-01",
+      "passed": true
+    },
+    {
+      "check": "regular directory:observer-update-01",
+      "passed": true
+    },
+    {
+      "check": "regular bounded file:app-profile.json",
+      "passed": true
+    },
+    {
+      "check": "stable read:app-profile.json",
+      "passed": true
+    },
+    {
+      "check": "regular bounded file:app-update-01/check.after.json",
+      "passed": true
+    },
+    {
+      "check": "stable read:check.after.json",
+      "passed": true
+    },
+    {
+      "check": "regular bounded file:app-update-01/check.before.json",
+      "passed": true
+    },
+    {
+      "check": "stable read:check.before.json",
+      "passed": true
+    },
+    {
+      "check": "regular bounded file:app-update-01/check.final.json",
+      "passed": true
+    },
+    {
+      "check": "stable read:check.final.json",
+      "passed": true
+    },
+    {
+      "check": "regular bounded file:app-update-01/check.start.json",
+      "passed": true
+    },
+    {
+      "check": "stable read:check.start.json",
+      "passed": true
+    },
+    {
+      "check": "regular bounded file:app-update-01/install-pm.result.json",
+      "passed": true
+    },
+    {
+      "check": "stable read:install-pm.result.json",
+      "passed": true
+    },
+    {
+      "check": "regular bounded file:app-update-01/install-pm.stderr",
+      "passed": true
+    },
+    {
+      "check": "stable read:install-pm.stderr",
+      "passed": true
+    },
+    {
+      "check": "regular bounded file:app-update-01/install-pm.stdout",
+      "passed": true
+    },
+    {
+      "check": "stable read:install-pm.stdout",
+      "passed": true
+    },
+    {
+      "check": "regular bounded file:app-update-01/install-pm.unknown.json",
+      "passed": true
+    },
+    {
+      "check": "stable read:install-pm.unknown.json",
+      "passed": true
+    },
+    {
+      "check": "regular bounded file:app-update-01/install.admission.json",
+      "passed": true
+    },
+    {
+      "check": "stable read:install.admission.json",
+      "passed": true
+    },
+    {
+      "check": "regular bounded file:app-update-01/install.after.json",
+      "passed": true
+    },
+    {
+      "check": "stable read:install.after.json",
+      "passed": true
+    },
+    {
+      "check": "regular bounded file:app-update-01/install.before.json",
+      "passed": true
+    },
+    {
+      "check": "stable read:install.before.json",
+      "passed": true
+    },
+    {
+      "check": "regular bounded file:app-update-01/install.final.json",
+      "passed": true
+    },
+    {
+      "check": "stable read:install.final.json",
+      "passed": true
+    },
+    {
+      "check": "regular bounded file:app-update-01/install.start.json",
+      "passed": true
+    },
+    {
+      "check": "stable read:install.start.json",
+      "passed": true
+    },
+    {
+      "check": "regular bounded file:app-update-01/stage-chmod.result.json",
+      "passed": true
+    },
+    {
+      "check": "stable read:stage-chmod.result.json",
+      "passed": true
+    },
+    {
+      "check": "regular bounded file:app-update-01/stage-chmod.stderr",
+      "passed": true
+    },
+    {
+      "check": "stable read:stage-chmod.stderr",
+      "passed": true
+    },
+    {
+      "check": "regular bounded file:app-update-01/stage-chmod.stdout",
+      "passed": true
+    },
+    {
+      "check": "stable read:stage-chmod.stdout",
+      "passed": true
+    },
+    {
+      "check": "regular bounded file:app-update-01/stage-chmod.unknown.json",
+      "passed": true
+    },
+    {
+      "check": "stable read:stage-chmod.unknown.json",
+      "passed": true
+    },
+    {
+      "check": "regular bounded file:app-update-01/stage-mkdir.result.json",
+      "passed": true
+    },
+    {
+      "check": "stable read:stage-mkdir.result.json",
+      "passed": true
+    },
+    {
+      "check": "regular bounded file:app-update-01/stage-mkdir.stderr",
+      "passed": true
+    },
+    {
+      "check": "stable read:stage-mkdir.stderr",
+      "passed": true
+    },
+    {
+      "check": "regular bounded file:app-update-01/stage-mkdir.stdout",
+      "passed": true
+    },
+    {
+      "check": "stable read:stage-mkdir.stdout",
+      "passed": true
+    },
+    {
+      "check": "regular bounded file:app-update-01/stage-mkdir.unknown.json",
+      "passed": true
+    },
+    {
+      "check": "stable read:stage-mkdir.unknown.json",
+      "passed": true
+    },
+    {
+      "check": "regular bounded file:app-update-01/stage-send.result.json",
+      "passed": true
+    },
+    {
+      "check": "stable read:stage-send.result.json",
+      "passed": true
+    },
+    {
+      "check": "regular bounded file:app-update-01/stage-send.unknown.json",
+      "passed": true
+    },
+    {
+      "check": "stable read:stage-send.unknown.json",
+      "passed": true
+    },
+    {
+      "check": "regular bounded file:app-update-01/stage.after.json",
+      "passed": true
+    },
+    {
+      "check": "stable read:stage.after.json",
+      "passed": true
+    },
+    {
+      "check": "regular bounded file:app-update-01/stage.before.json",
+      "passed": true
+    },
+    {
+      "check": "stable read:stage.before.json",
+      "passed": true
+    },
+    {
+      "check": "regular bounded file:app-update-01/stage.final.json",
+      "passed": true
+    },
+    {
+      "check": "stable read:stage.final.json",
+      "passed": true
+    },
+    {
+      "check": "regular bounded file:app-update-01/stage.start.json",
+      "passed": true
+    },
+    {
+      "check": "stable read:stage.start.json",
+      "passed": true
+    },
+    {
+      "check": "regular bounded file:app_update.py",
+      "passed": true
+    },
+    {
+      "check": "stable read:app_update.py",
+      "passed": true
+    },
+    {
+      "check": "regular bounded file:observer-profile.json",
+      "passed": true
+    },
+    {
+      "check": "stable read:observer-profile.json",
+      "passed": true
+    },
+    {
+      "check": "regular bounded file:observer-update-01/check.after.json",
+      "passed": true
+    },
+    {
+      "check": "stable read:check.after.json",
+      "passed": true
+    },
+    {
+      "check": "regular bounded file:observer-update-01/check.before.json",
+      "passed": true
+    },
+    {
+      "check": "stable read:check.before.json",
+      "passed": true
+    },
+    {
+      "check": "regular bounded file:observer-update-01/check.final.json",
+      "passed": true
+    },
+    {
+      "check": "stable read:check.final.json",
+      "passed": true
+    },
+    {
+      "check": "regular bounded file:observer-update-01/check.start.json",
+      "passed": true
+    },
+    {
+      "check": "stable read:check.start.json",
+      "passed": true
+    },
+    {
+      "check": "regular bounded file:observer-update-01/install-pm.result.json",
+      "passed": true
+    },
+    {
+      "check": "stable read:install-pm.result.json",
+      "passed": true
+    },
+    {
+      "check": "regular bounded file:observer-update-01/install-pm.stderr",
+      "passed": true
+    },
+    {
+      "check": "stable read:install-pm.stderr",
+      "passed": true
+    },
+    {
+      "check": "regular bounded file:observer-update-01/install-pm.stdout",
+      "passed": true
+    },
+    {
+      "check": "stable read:install-pm.stdout",
+      "passed": true
+    },
+    {
+      "check": "regular bounded file:observer-update-01/install-pm.unknown.json",
+      "passed": true
+    },
+    {
+      "check": "stable read:install-pm.unknown.json",
+      "passed": true
+    },
+    {
+      "check": "regular bounded file:observer-update-01/install.admission.json",
+      "passed": true
+    },
+    {
+      "check": "stable read:install.admission.json",
+      "passed": true
+    },
+    {
+      "check": "regular bounded file:observer-update-01/install.after.json",
+      "passed": true
+    },
+    {
+      "check": "stable read:install.after.json",
+      "passed": true
+    },
+    {
+      "check": "regular bounded file:observer-update-01/install.before.json",
+      "passed": true
+    },
+    {
+      "check": "stable read:install.before.json",
+      "passed": true
+    },
+    {
+      "check": "regular bounded file:observer-update-01/install.final.json",
+      "passed": true
+    },
+    {
+      "check": "stable read:install.final.json",
+      "passed": true
+    },
+    {
+      "check": "regular bounded file:observer-update-01/install.start.json",
+      "passed": true
+    },
+    {
+      "check": "stable read:install.start.json",
+      "passed": true
+    },
+    {
+      "check": "regular bounded file:observer-update-01/stage-chmod.result.json",
+      "passed": true
+    },
+    {
+      "check": "stable read:stage-chmod.result.json",
+      "passed": true
+    },
+    {
+      "check": "regular bounded file:observer-update-01/stage-chmod.stderr",
+      "passed": true
+    },
+    {
+      "check": "stable read:stage-chmod.stderr",
+      "passed": true
+    },
+    {
+      "check": "regular bounded file:observer-update-01/stage-chmod.stdout",
+      "passed": true
+    },
+    {
+      "check": "stable read:stage-chmod.stdout",
+      "passed": true
+    },
+    {
+      "check": "regular bounded file:observer-update-01/stage-chmod.unknown.json",
+      "passed": true
+    },
+    {
+      "check": "stable read:stage-chmod.unknown.json",
+      "passed": true
+    },
+    {
+      "check": "regular bounded file:observer-update-01/stage-mkdir.result.json",
+      "passed": true
+    },
+    {
+      "check": "stable read:stage-mkdir.result.json",
+      "passed": true
+    },
+    {
+      "check": "regular bounded file:observer-update-01/stage-mkdir.stderr",
+      "passed": true
+    },
+    {
+      "check": "stable read:stage-mkdir.stderr",
+      "passed": true
+    },
+    {
+      "check": "regular bounded file:observer-update-01/stage-mkdir.stdout",
+      "passed": true
+    },
+    {
+      "check": "stable read:stage-mkdir.stdout",
+      "passed": true
+    },
+    {
+      "check": "regular bounded file:observer-update-01/stage-mkdir.unknown.json",
+      "passed": true
+    },
+    {
+      "check": "stable read:stage-mkdir.unknown.json",
+      "passed": true
+    },
+    {
+      "check": "regular bounded file:observer-update-01/stage-send.result.json",
+      "passed": true
+    },
+    {
+      "check": "stable read:stage-send.result.json",
+      "passed": true
+    },
+    {
+      "check": "regular bounded file:observer-update-01/stage-send.unknown.json",
+      "passed": true
+    },
+    {
+      "check": "stable read:stage-send.unknown.json",
+      "passed": true
+    },
+    {
+      "check": "regular bounded file:observer-update-01/stage.after.json",
+      "passed": true
+    },
+    {
+      "check": "stable read:stage.after.json",
+      "passed": true
+    },
+    {
+      "check": "regular bounded file:observer-update-01/stage.before.json",
+      "passed": true
+    },
+    {
+      "check": "stable read:stage.before.json",
+      "passed": true
+    },
+    {
+      "check": "regular bounded file:observer-update-01/stage.final.json",
+      "passed": true
+    },
+    {
+      "check": "stable read:stage.final.json",
+      "passed": true
+    },
+    {
+      "check": "regular bounded file:observer-update-01/stage.start.json",
+      "passed": true
+    },
+    {
+      "check": "stable read:stage.start.json",
+      "passed": true
+    },
+    {
+      "check": "regular bounded file:observer_update.py",
+      "passed": true
+    },
+    {
+      "check": "stable read:observer_update.py",
+      "passed": true
+    },
+    {
+      "check": "regular bounded file:root-app-operation-01/check-admission.json",
+      "passed": true
+    },
+    {
+      "check": "stable read:check-admission.json",
+      "passed": true
+    },
+    {
+      "check": "regular bounded file:root-app-operation-01/check-preflight.json",
+      "passed": true
+    },
+    {
+      "check": "stable read:check-preflight.json",
+      "passed": true
+    },
+    {
+      "check": "regular bounded file:root-app-operation-01/install-admission.json",
+      "passed": true
+    },
+    {
+      "check": "stable read:install-admission.json",
+      "passed": true
+    },
+    {
+      "check": "regular bounded file:root-app-operation-01/install-preflight.json",
+      "passed": true
+    },
+    {
+      "check": "stable read:install-preflight.json",
+      "passed": true
+    },
+    {
+      "check": "regular bounded file:root-app-operation-01/observe-preflight.json",
+      "passed": true
+    },
+    {
+      "check": "stable read:observe-preflight.json",
+      "passed": true
+    },
+    {
+      "check": "regular bounded file:root-app-operation-01/stage-admission.json",
+      "passed": true
+    },
+    {
+      "check": "stable read:stage-admission.json",
+      "passed": true
+    },
+    {
+      "check": "regular bounded file:root-app-operation-01/stage-preflight.json",
+      "passed": true
+    },
+    {
+      "check": "stable read:stage-preflight.json",
+      "passed": true
+    },
+    {
+      "check": "regular bounded file:root-app-phase-01.py",
+      "passed": true
+    },
+    {
+      "check": "stable read:root-app-phase-01.py",
+      "passed": true
+    },
+    {
+      "check": "regular bounded file:root-observer-operation-01/check-admission.json",
+      "passed": true
+    },
+    {
+      "check": "stable read:check-admission.json",
+      "passed": true
+    },
+    {
+      "check": "regular bounded file:root-observer-operation-01/check-preflight.json",
+      "passed": true
+    },
+    {
+      "check": "stable read:check-preflight.json",
+      "passed": true
+    },
+    {
+      "check": "regular bounded file:root-observer-operation-01/install-admission.json",
+      "passed": true
+    },
+    {
+      "check": "stable read:install-admission.json",
+      "passed": true
+    },
+    {
+      "check": "regular bounded file:root-observer-operation-01/install-preflight.json",
+      "passed": true
+    },
+    {
+      "check": "stable read:install-preflight.json",
+      "passed": true
+    },
+    {
+      "check": "regular bounded file:root-observer-operation-01/observe-preflight.json",
+      "passed": true
+    },
+    {
+      "check": "stable read:observe-preflight.json",
+      "passed": true
+    },
+    {
+      "check": "regular bounded file:root-observer-operation-01/stage-admission.json",
+      "passed": true
+    },
+    {
+      "check": "stable read:stage-admission.json",
+      "passed": true
+    },
+    {
+      "check": "regular bounded file:root-observer-operation-01/stage-preflight.json",
+      "passed": true
+    },
+    {
+      "check": "stable read:stage-preflight.json",
+      "passed": true
+    },
+    {
+      "check": "regular bounded file:root-observer-phase-01.py",
+      "passed": true
+    },
+    {
+      "check": "stable read:root-observer-phase-01.py",
+      "passed": true
+    },
+    {
+      "check": "regular bounded file:root-observer-preparation.json",
+      "passed": true
+    },
+    {
+      "check": "stable read:root-observer-preparation.json",
+      "passed": true
+    },
+    {
+      "check": "regular bounded file:root-staging-receipt.json",
+      "passed": true
+    },
+    {
+      "check": "stable read:root-staging-receipt.json",
+      "passed": true
+    },
+    {
+      "check": "source pin:app_update.py",
+      "passed": true
+    },
+    {
+      "check": "source pin:app-profile.json",
+      "passed": true
+    },
+    {
+      "check": "source pin:observer_update.py",
+      "passed": true
+    },
+    {
+      "check": "source pin:observer-profile.json",
+      "passed": true
+    },
+    {
+      "check": "source pin:root-app-phase-01.py",
+      "passed": true
+    },
+    {
+      "check": "source pin:root-observer-phase-01.py",
+      "passed": true
+    },
+    {
+      "check": "app/check:status",
+      "passed": true
+    },
+    {
+      "check": "app/check:all reported checks",
+      "passed": true
+    },
+    {
+      "check": "app/check:profile",
+      "passed": true
+    },
+    {
+      "check": "app/check:admission bytes/content",
+      "passed": true
+    },
+    {
+      "check": "app/check:source/profile admission",
+      "passed": true
+    },
+    {
+      "check": "app/check:allowed checks",
+      "passed": true
+    },
+    {
+      "check": "app/check:dispatch window",
+      "passed": true
+    },
+    {
+      "check": "app/check:fresh operator preflight",
+      "passed": true
+    },
+    {
+      "check": "app/check:public preservation independently compared",
+      "passed": true
+    },
+    {
+      "check": "app/check:production UID",
+      "passed": true
+    },
+    {
+      "check": "app/check:root reference unchanged",
+      "passed": true
+    },
+    {
+      "check": "app/check:root reference public unchanged",
+      "passed": true
+    },
+    {
+      "check": "app/check:same profile/admission on samples",
+      "passed": true
+    },
+    {
+      "check": "app/check:no qualification implied",
+      "passed": true
+    },
+    {
+      "check": "app/stage:status",
+      "passed": true
+    },
+    {
+      "check": "app/stage:all reported checks",
+      "passed": true
+    },
+    {
+      "check": "app/stage:profile",
+      "passed": true
+    },
+    {
+      "check": "app/stage:admission bytes/content",
+      "passed": true
+    },
+    {
+      "check": "app/stage:source/profile admission",
+      "passed": true
+    },
+    {
+      "check": "app/stage:allowed checks",
+      "passed": true
+    },
+    {
+      "check": "app/stage:dispatch window",
+      "passed": true
+    },
+    {
+      "check": "app/stage:fresh operator preflight",
+      "passed": true
+    },
+    {
+      "check": "app/stage:public preservation independently compared",
+      "passed": true
+    },
+    {
+      "check": "app/stage:production UID",
+      "passed": true
+    },
+    {
+      "check": "app/stage:root reference unchanged",
+      "passed": true
+    },
+    {
+      "check": "app/stage:root reference public unchanged",
+      "passed": true
+    },
+    {
+      "check": "app/stage:same profile/admission on samples",
+      "passed": true
+    },
+    {
+      "check": "app/stage:no qualification implied",
+      "passed": true
+    },
+    {
+      "check": "app/stage:check chain",
+      "passed": true
+    },
+    {
+      "check": "app/install:status",
+      "passed": true
+    },
+    {
+      "check": "app/install:all reported checks",
+      "passed": true
+    },
+    {
+      "check": "app/install:profile",
+      "passed": true
+    },
+    {
+      "check": "app/install:admission bytes/content",
+      "passed": true
+    },
+    {
+      "check": "app/install:source/profile admission",
+      "passed": true
+    },
+    {
+      "check": "app/install:allowed checks",
+      "passed": true
+    },
+    {
+      "check": "app/install:dispatch window",
+      "passed": true
+    },
+    {
+      "check": "app/install:fresh operator preflight",
+      "passed": true
+    },
+    {
+      "check": "app/install:public preservation independently compared",
+      "passed": true
+    },
+    {
+      "check": "app/install:production UID",
+      "passed": true
+    },
+    {
+      "check": "app/install:root reference unchanged",
+      "passed": true
+    },
+    {
+      "check": "app/install:root reference public unchanged",
+      "passed": true
+    },
+    {
+      "check": "app/install:same profile/admission on samples",
+      "passed": true
+    },
+    {
+      "check": "app/install:no qualification implied",
+      "passed": true
+    },
+    {
+      "check": "app/install:check chain",
+      "passed": true
+    },
+    {
+      "check": "app:stage chain",
+      "passed": true
+    },
+    {
+      "check": "app:immediate preinstall owned identities",
+      "passed": true
+    },
+    {
+      "check": "app:target transition",
+      "passed": true
+    },
+    {
+      "check": "app:observer transition",
+      "passed": true
+    },
+    {
+      "check": "app/stage-mkdir:known drained exit0",
+      "passed": true
+    },
+    {
+      "check": "app/stage-mkdir:raw stream hashes",
+      "passed": true
+    },
+    {
+      "check": "app/stage-mkdir:unknown-before retained",
+      "passed": true
+    },
+    {
+      "check": "app/stage-mkdir:empty stderr",
+      "passed": true
+    },
+    {
+      "check": "app/stage-chmod:known drained exit0",
+      "passed": true
+    },
+    {
+      "check": "app/stage-chmod:raw stream hashes",
+      "passed": true
+    },
+    {
+      "check": "app/stage-chmod:unknown-before retained",
+      "passed": true
+    },
+    {
+      "check": "app/stage-chmod:empty stderr",
+      "passed": true
+    },
+    {
+      "check": "app/install-pm:known drained exit0",
+      "passed": true
+    },
+    {
+      "check": "app/install-pm:raw stream hashes",
+      "passed": true
+    },
+    {
+      "check": "app/install-pm:unknown-before retained",
+      "passed": true
+    },
+    {
+      "check": "app/install-pm:empty stderr",
+      "passed": true
+    },
+    {
+      "check": "app:one normal pm replacement",
+      "passed": true
+    },
+    {
+      "check": "app:pm success stdout",
+      "passed": true
+    },
+    {
+      "check": "app:sync acknowledged exact artifact",
+      "passed": true
+    },
+    {
+      "check": "observer/check:status",
+      "passed": true
+    },
+    {
+      "check": "observer/check:all reported checks",
+      "passed": true
+    },
+    {
+      "check": "observer/check:profile",
+      "passed": true
+    },
+    {
+      "check": "observer/check:admission bytes/content",
+      "passed": true
+    },
+    {
+      "check": "observer/check:source/profile admission",
+      "passed": true
+    },
+    {
+      "check": "observer/check:allowed checks",
+      "passed": true
+    },
+    {
+      "check": "observer/check:dispatch window",
+      "passed": true
+    },
+    {
+      "check": "observer/check:fresh operator preflight",
+      "passed": true
+    },
+    {
+      "check": "observer/check:public preservation independently compared",
+      "passed": true
+    },
+    {
+      "check": "observer/check:production UID",
+      "passed": true
+    },
+    {
+      "check": "observer/check:root reference unchanged",
+      "passed": true
+    },
+    {
+      "check": "observer/check:root reference public unchanged",
+      "passed": true
+    },
+    {
+      "check": "observer/check:same profile/admission on samples",
+      "passed": true
+    },
+    {
+      "check": "observer/check:no qualification implied",
+      "passed": true
+    },
+    {
+      "check": "observer/stage:status",
+      "passed": true
+    },
+    {
+      "check": "observer/stage:all reported checks",
+      "passed": true
+    },
+    {
+      "check": "observer/stage:profile",
+      "passed": true
+    },
+    {
+      "check": "observer/stage:admission bytes/content",
+      "passed": true
+    },
+    {
+      "check": "observer/stage:source/profile admission",
+      "passed": true
+    },
+    {
+      "check": "observer/stage:allowed checks",
+      "passed": true
+    },
+    {
+      "check": "observer/stage:dispatch window",
+      "passed": true
+    },
+    {
+      "check": "observer/stage:fresh operator preflight",
+      "passed": true
+    },
+    {
+      "check": "observer/stage:public preservation independently compared",
+      "passed": true
+    },
+    {
+      "check": "observer/stage:production UID",
+      "passed": true
+    },
+    {
+      "check": "observer/stage:root reference unchanged",
+      "passed": true
+    },
+    {
+      "check": "observer/stage:root reference public unchanged",
+      "passed": true
+    },
+    {
+      "check": "observer/stage:same profile/admission on samples",
+      "passed": true
+    },
+    {
+      "check": "observer/stage:no qualification implied",
+      "passed": true
+    },
+    {
+      "check": "observer/stage:check chain",
+      "passed": true
+    },
+    {
+      "check": "observer/install:status",
+      "passed": true
+    },
+    {
+      "check": "observer/install:all reported checks",
+      "passed": true
+    },
+    {
+      "check": "observer/install:profile",
+      "passed": true
+    },
+    {
+      "check": "observer/install:admission bytes/content",
+      "passed": true
+    },
+    {
+      "check": "observer/install:source/profile admission",
+      "passed": true
+    },
+    {
+      "check": "observer/install:allowed checks",
+      "passed": true
+    },
+    {
+      "check": "observer/install:dispatch window",
+      "passed": true
+    },
+    {
+      "check": "observer/install:fresh operator preflight",
+      "passed": true
+    },
+    {
+      "check": "observer/install:public preservation independently compared",
+      "passed": true
+    },
+    {
+      "check": "observer/install:production UID",
+      "passed": true
+    },
+    {
+      "check": "observer/install:root reference unchanged",
+      "passed": true
+    },
+    {
+      "check": "observer/install:root reference public unchanged",
+      "passed": true
+    },
+    {
+      "check": "observer/install:same profile/admission on samples",
+      "passed": true
+    },
+    {
+      "check": "observer/install:no qualification implied",
+      "passed": true
+    },
+    {
+      "check": "observer/install:check chain",
+      "passed": true
+    },
+    {
+      "check": "observer:stage chain",
+      "passed": true
+    },
+    {
+      "check": "observer:immediate preinstall owned identities",
+      "passed": true
+    },
+    {
+      "check": "observer:target transition",
+      "passed": true
+    },
+    {
+      "check": "observer:observer transition",
+      "passed": true
+    },
+    {
+      "check": "observer/stage-mkdir:known drained exit0",
+      "passed": true
+    },
+    {
+      "check": "observer/stage-mkdir:raw stream hashes",
+      "passed": true
+    },
+    {
+      "check": "observer/stage-mkdir:unknown-before retained",
+      "passed": true
+    },
+    {
+      "check": "observer/stage-mkdir:empty stderr",
+      "passed": true
+    },
+    {
+      "check": "observer/stage-chmod:known drained exit0",
+      "passed": true
+    },
+    {
+      "check": "observer/stage-chmod:raw stream hashes",
+      "passed": true
+    },
+    {
+      "check": "observer/stage-chmod:unknown-before retained",
+      "passed": true
+    },
+    {
+      "check": "observer/stage-chmod:empty stderr",
+      "passed": true
+    },
+    {
+      "check": "observer/install-pm:known drained exit0",
+      "passed": true
+    },
+    {
+      "check": "observer/install-pm:raw stream hashes",
+      "passed": true
+    },
+    {
+      "check": "observer/install-pm:unknown-before retained",
+      "passed": true
+    },
+    {
+      "check": "observer/install-pm:empty stderr",
+      "passed": true
+    },
+    {
+      "check": "observer:one normal pm replacement",
+      "passed": true
+    },
+    {
+      "check": "observer:pm success stdout",
+      "passed": true
+    },
+    {
+      "check": "observer:sync acknowledged exact artifact",
+      "passed": true
+    },
+    {
+      "check": "cross-role exact target continuity",
+      "passed": true
+    },
+    {
+      "check": "cross-role exact observer continuity",
+      "passed": true
+    },
+    {
+      "check": "cross-role public continuity",
+      "passed": true
+    },
+    {
+      "check": "end readback:app-profile.json",
+      "passed": true
+    },
+    {
+      "check": "end readback:app-update-01/check.after.json",
+      "passed": true
+    },
+    {
+      "check": "end readback:app-update-01/check.before.json",
+      "passed": true
+    },
+    {
+      "check": "end readback:app-update-01/check.final.json",
+      "passed": true
+    },
+    {
+      "check": "end readback:app-update-01/check.start.json",
+      "passed": true
+    },
+    {
+      "check": "end readback:app-update-01/install-pm.result.json",
+      "passed": true
+    },
+    {
+      "check": "end readback:app-update-01/install-pm.stderr",
+      "passed": true
+    },
+    {
+      "check": "end readback:app-update-01/install-pm.stdout",
+      "passed": true
+    },
+    {
+      "check": "end readback:app-update-01/install-pm.unknown.json",
+      "passed": true
+    },
+    {
+      "check": "end readback:app-update-01/install.admission.json",
+      "passed": true
+    },
+    {
+      "check": "end readback:app-update-01/install.after.json",
+      "passed": true
+    },
+    {
+      "check": "end readback:app-update-01/install.before.json",
+      "passed": true
+    },
+    {
+      "check": "end readback:app-update-01/install.final.json",
+      "passed": true
+    },
+    {
+      "check": "end readback:app-update-01/install.start.json",
+      "passed": true
+    },
+    {
+      "check": "end readback:app-update-01/stage-chmod.result.json",
+      "passed": true
+    },
+    {
+      "check": "end readback:app-update-01/stage-chmod.stderr",
+      "passed": true
+    },
+    {
+      "check": "end readback:app-update-01/stage-chmod.stdout",
+      "passed": true
+    },
+    {
+      "check": "end readback:app-update-01/stage-chmod.unknown.json",
+      "passed": true
+    },
+    {
+      "check": "end readback:app-update-01/stage-mkdir.result.json",
+      "passed": true
+    },
+    {
+      "check": "end readback:app-update-01/stage-mkdir.stderr",
+      "passed": true
+    },
+    {
+      "check": "end readback:app-update-01/stage-mkdir.stdout",
+      "passed": true
+    },
+    {
+      "check": "end readback:app-update-01/stage-mkdir.unknown.json",
+      "passed": true
+    },
+    {
+      "check": "end readback:app-update-01/stage-send.result.json",
+      "passed": true
+    },
+    {
+      "check": "end readback:app-update-01/stage-send.unknown.json",
+      "passed": true
+    },
+    {
+      "check": "end readback:app-update-01/stage.after.json",
+      "passed": true
+    },
+    {
+      "check": "end readback:app-update-01/stage.before.json",
+      "passed": true
+    },
+    {
+      "check": "end readback:app-update-01/stage.final.json",
+      "passed": true
+    },
+    {
+      "check": "end readback:app-update-01/stage.start.json",
+      "passed": true
+    },
+    {
+      "check": "end readback:app_update.py",
+      "passed": true
+    },
+    {
+      "check": "end readback:observer-profile.json",
+      "passed": true
+    },
+    {
+      "check": "end readback:observer-update-01/check.after.json",
+      "passed": true
+    },
+    {
+      "check": "end readback:observer-update-01/check.before.json",
+      "passed": true
+    },
+    {
+      "check": "end readback:observer-update-01/check.final.json",
+      "passed": true
+    },
+    {
+      "check": "end readback:observer-update-01/check.start.json",
+      "passed": true
+    },
+    {
+      "check": "end readback:observer-update-01/install-pm.result.json",
+      "passed": true
+    },
+    {
+      "check": "end readback:observer-update-01/install-pm.stderr",
+      "passed": true
+    },
+    {
+      "check": "end readback:observer-update-01/install-pm.stdout",
+      "passed": true
+    },
+    {
+      "check": "end readback:observer-update-01/install-pm.unknown.json",
+      "passed": true
+    },
+    {
+      "check": "end readback:observer-update-01/install.admission.json",
+      "passed": true
+    },
+    {
+      "check": "end readback:observer-update-01/install.after.json",
+      "passed": true
+    },
+    {
+      "check": "end readback:observer-update-01/install.before.json",
+      "passed": true
+    },
+    {
+      "check": "end readback:observer-update-01/install.final.json",
+      "passed": true
+    },
+    {
+      "check": "end readback:observer-update-01/install.start.json",
+      "passed": true
+    },
+    {
+      "check": "end readback:observer-update-01/stage-chmod.result.json",
+      "passed": true
+    },
+    {
+      "check": "end readback:observer-update-01/stage-chmod.stderr",
+      "passed": true
+    },
+    {
+      "check": "end readback:observer-update-01/stage-chmod.stdout",
+      "passed": true
+    },
+    {
+      "check": "end readback:observer-update-01/stage-chmod.unknown.json",
+      "passed": true
+    },
+    {
+      "check": "end readback:observer-update-01/stage-mkdir.result.json",
+      "passed": true
+    },
+    {
+      "check": "end readback:observer-update-01/stage-mkdir.stderr",
+      "passed": true
+    },
+    {
+      "check": "end readback:observer-update-01/stage-mkdir.stdout",
+      "passed": true
+    },
+    {
+      "check": "end readback:observer-update-01/stage-mkdir.unknown.json",
+      "passed": true
+    },
+    {
+      "check": "end readback:observer-update-01/stage-send.result.json",
+      "passed": true
+    },
+    {
+      "check": "end readback:observer-update-01/stage-send.unknown.json",
+      "passed": true
+    },
+    {
+      "check": "end readback:observer-update-01/stage.after.json",
+      "passed": true
+    },
+    {
+      "check": "end readback:observer-update-01/stage.before.json",
+      "passed": true
+    },
+    {
+      "check": "end readback:observer-update-01/stage.final.json",
+      "passed": true
+    },
+    {
+      "check": "end readback:observer-update-01/stage.start.json",
+      "passed": true
+    },
+    {
+      "check": "end readback:observer_update.py",
+      "passed": true
+    },
+    {
+      "check": "end readback:root-app-operation-01/check-admission.json",
+      "passed": true
+    },
+    {
+      "check": "end readback:root-app-operation-01/check-preflight.json",
+      "passed": true
+    },
+    {
+      "check": "end readback:root-app-operation-01/install-admission.json",
+      "passed": true
+    },
+    {
+      "check": "end readback:root-app-operation-01/install-preflight.json",
+      "passed": true
+    },
+    {
+      "check": "end readback:root-app-operation-01/observe-preflight.json",
+      "passed": true
+    },
+    {
+      "check": "end readback:root-app-operation-01/stage-admission.json",
+      "passed": true
+    },
+    {
+      "check": "end readback:root-app-operation-01/stage-preflight.json",
+      "passed": true
+    },
+    {
+      "check": "end readback:root-app-phase-01.py",
+      "passed": true
+    },
+    {
+      "check": "end readback:root-observer-operation-01/check-admission.json",
+      "passed": true
+    },
+    {
+      "check": "end readback:root-observer-operation-01/check-preflight.json",
+      "passed": true
+    },
+    {
+      "check": "end readback:root-observer-operation-01/install-admission.json",
+      "passed": true
+    },
+    {
+      "check": "end readback:root-observer-operation-01/install-preflight.json",
+      "passed": true
+    },
+    {
+      "check": "end readback:root-observer-operation-01/observe-preflight.json",
+      "passed": true
+    },
+    {
+      "check": "end readback:root-observer-operation-01/stage-admission.json",
+      "passed": true
+    },
+    {
+      "check": "end readback:root-observer-operation-01/stage-preflight.json",
+      "passed": true
+    },
+    {
+      "check": "end readback:root-observer-phase-01.py",
+      "passed": true
+    },
+    {
+      "check": "end readback:root-observer-preparation.json",
+      "passed": true
+    },
+    {
+      "check": "end readback:root-staging-receipt.json",
+      "passed": true
+    }
+  ],
+  "provenance": {
+    "tool_chunk": "chunk-53726",
+    "exit_code": 0,
+    "collector_sha256": "7f8fcf42e1b959276e4868ebac1a2eb1e5f9404762f9efe6d7ade7ee3a746841",
+    "host_read_only": true,
+    "updater_imported": false
+  },
+  "scope": "Only archival consistency checks on retained host records; no qualification or device/test/install replay."
+}

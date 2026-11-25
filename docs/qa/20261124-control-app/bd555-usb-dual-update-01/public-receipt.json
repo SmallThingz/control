@@ -1,0 +1,596 @@
+{
+  "schema": "control-bd555-usb-actual-dual-update-public-v1",
+  "canonical_rd_root": "/mnt/downloads/dev/ai/control/.tmp/root-final-usb-update-20261125",
+  "scope": "Read-only archival projections of completed host files. No updater import or device/test/install replay.",
+  "roles": {
+    "app": {
+      "phases": [
+        {
+          "phase": "check",
+          "status": "readonly_compatible",
+          "checks": {
+            "app_uid_equal": true,
+            "device_identity_equal": true,
+            "external_activity_sha256_equal": true,
+            "focus_equal": true,
+            "ime_equal": true,
+            "observer_public_identity_equal": true,
+            "predecessor_public_identity_equal": true,
+            "production_public_samples_equal": true
+          },
+          "independently_compared_public_preservation": {
+            "device_equal": true,
+            "production_equal": true,
+            "focus_equal": true,
+            "ime_equal": true,
+            "external_activity_sha256_equal": true,
+            "target_uid_equal": true,
+            "observer_uid_equal": true,
+            "untouched_package_equal": true
+          },
+          "device_mutation_attempted": false,
+          "final_origin": {
+            "path": "app-update-01/check.final.json",
+            "bytes": 6366,
+            "sha256": "b5a1050095f9f4eaec5b4e2123035887a49cd8eb6b04b0cbcd39f0c1b528a20b"
+          },
+          "before_origin": {
+            "path": "app-update-01/check.before.json",
+            "bytes": 10659,
+            "sha256": "1edf1f8a2a59784e992f31ab2f6d4c6f0ea66ec4032643e84151a613e111f9ac"
+          },
+          "after_origin": {
+            "path": "app-update-01/check.after.json",
+            "bytes": 10659,
+            "sha256": "f4a9ae15c78b5c3061e97da327fc44d8398ee960881ac795c8283104428b232b"
+          },
+          "admission_origin": {
+            "path": "root-app-operation-01/check-admission.json",
+            "bytes": 1364,
+            "sha256": "c10a7d0ef07fbdbb0a61afed6a0111d109ac882df4671e9f8bbd0fa18992edc4"
+          },
+          "admission_issued_utc": "2026-11-25T00:46:51.867779+00:00",
+          "dispatch_freshness_seconds": 90,
+          "completed_sample_utc": "2026-11-25T00:46:54.263910+00:00",
+          "observer_runtime_qualified": false,
+          "physical_qualification": false,
+          "production_ready": false
+        },
+        {
+          "phase": "stage",
+          "status": "staged",
+          "checks": {
+            "app_uid_equal": true,
+            "device_identity_equal": true,
+            "external_activity_sha256_equal": true,
+            "focus_equal": true,
+            "ime_equal": true,
+            "observer_public_identity_equal": true,
+            "predecessor_public_identity_equal": true,
+            "production_public_samples_equal": true
+          },
+          "independently_compared_public_preservation": {
+            "device_equal": true,
+            "production_equal": true,
+            "focus_equal": true,
+            "ime_equal": true,
+            "external_activity_sha256_equal": true,
+            "target_uid_equal": true,
+            "observer_uid_equal": true,
+            "untouched_package_equal": true
+          },
+          "device_mutation_attempted": true,
+          "final_origin": {
+            "path": "app-update-01/stage.final.json",
+            "bytes": 6374,
+            "sha256": "e3134a469090985a16f08fa4eaf766144f3c5ed3f7f293989817092411e79de5"
+          },
+          "before_origin": {
+            "path": "app-update-01/stage.before.json",
+            "bytes": 10659,
+            "sha256": "b26f2f65bc157497b3851aa707f9460c1303607e004843716b8c91ce0868a0a4"
+          },
+          "after_origin": {
+            "path": "app-update-01/stage.after.json",
+            "bytes": 10659,
+            "sha256": "a493be84aeb99d3b02b6123a77c7252c5852cefeee301ae044c13be110064079"
+          },
+          "admission_origin": {
+            "path": "root-app-operation-01/stage-admission.json",
+            "bytes": 1364,
+            "sha256": "ec0e99dc4c1c941c0d2d7e540ecdebddf8e039575b107d02952d66567a1ff76d"
+          },
+          "admission_issued_utc": "2026-11-25T00:46:56.132780+00:00",
+          "dispatch_freshness_seconds": 90,
+          "completed_sample_utc": "2026-11-25T00:46:59.628386+00:00",
+          "observer_runtime_qualified": false,
+          "physical_qualification": false,
+          "production_ready": false
+        },
+        {
+          "phase": "install",
+          "status": "replacement_verified",
+          "checks": {
+            "app_uid_equal": true,
+            "device_identity_equal": true,
+            "external_activity_sha256_equal": true,
+            "focus_equal": true,
+            "ime_equal": true,
+            "observer_public_identity_equal": true,
+            "production_public_samples_equal": true
+          },
+          "independently_compared_public_preservation": {
+            "device_equal": true,
+            "production_equal": true,
+            "focus_equal": true,
+            "ime_equal": true,
+            "external_activity_sha256_equal": true,
+            "target_uid_equal": true,
+            "observer_uid_equal": true,
+            "untouched_package_equal": true
+          },
+          "device_mutation_attempted": true,
+          "final_origin": {
+            "path": "app-update-01/install.final.json",
+            "bytes": 6439,
+            "sha256": "9fb82ca8daaca89984157c12c412326130aae0896e325bc08a9c1b7a64b5d88c"
+          },
+          "before_origin": {
+            "path": "app-update-01/install.before.json",
+            "bytes": 10661,
+            "sha256": "0bf7971546efd1cc4919081fc8c9cab9fb4d6936487ef517724457520bbbe805"
+          },
+          "after_origin": {
+            "path": "app-update-01/install.after.json",
+            "bytes": 10661,
+            "sha256": "92cacf7c5c8f39815f541d00f1514bf67e84341cca6a1ed351b8f63a055c737e"
+          },
+          "admission_origin": {
+            "path": "root-app-operation-01/install-admission.json",
+            "bytes": 1366,
+            "sha256": "57947f4541690e78a30ce96cda2baf317f9c56569352db0d326e5297837cb22d"
+          },
+          "admission_issued_utc": "2026-11-25T00:47:01.546652+00:00",
+          "dispatch_freshness_seconds": 90,
+          "completed_sample_utc": "2026-11-25T00:47:06.823177+00:00",
+          "observer_runtime_qualified": false,
+          "physical_qualification": false,
+          "production_ready": false
+        }
+      ],
+      "target_before": {
+        "uid": 11519,
+        "sha256": "e0477f3824f6d75fea817844c328527701163b0003fe84be5ac483d495b61e53",
+        "bytes": 34564441
+      },
+      "target_after": {
+        "uid": 11519,
+        "sha256": "903efdfcfa1a6ef4c01ab0a161da31dfe3c228f211e714021a72945a17bfe51f",
+        "bytes": 34568537
+      },
+      "observer_before": {
+        "uid": 11522,
+        "sha256": "9b752d1cc2ad53cd0ec13a736d34eb35631da5462e5b267c3be1a68c88ba6f6f",
+        "bytes": 832289
+      },
+      "observer_after": {
+        "uid": 11522,
+        "sha256": "9b752d1cc2ad53cd0ec13a736d34eb35631da5462e5b267c3be1a68c88ba6f6f",
+        "bytes": 832289
+      },
+      "mutations": [
+        {
+          "name": "stage-mkdir",
+          "exit_code": 0,
+          "outcome": "known_exit",
+          "output_drained": true,
+          "result_origin": {
+            "path": "app-update-01/stage-mkdir.result.json",
+            "bytes": 5166,
+            "sha256": "291fa6337725fe4daffb49d5a4a3d58b3d34564781c8f27e033a7bcbfae930e7"
+          },
+          "unknown_before_origin": {
+            "path": "app-update-01/stage-mkdir.unknown.json",
+            "bytes": 5255,
+            "sha256": "e6cef83ed782b2ebed5ed86fdf9e6b75525db2712f3bfa84d5a4add914b5f3d0"
+          },
+          "stdout_origin": {
+            "path": "app-update-01/stage-mkdir.stdout",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stderr_origin": {
+            "path": "app-update-01/stage-mkdir.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "name": "stage-chmod",
+          "exit_code": 0,
+          "outcome": "known_exit",
+          "output_drained": true,
+          "result_origin": {
+            "path": "app-update-01/stage-chmod.result.json",
+            "bytes": 5166,
+            "sha256": "291fa6337725fe4daffb49d5a4a3d58b3d34564781c8f27e033a7bcbfae930e7"
+          },
+          "unknown_before_origin": {
+            "path": "app-update-01/stage-chmod.unknown.json",
+            "bytes": 5262,
+            "sha256": "2105e3379f19d7785c16dd9a57a037fc579daad2e1b9b14f3d692f837cbedc6f"
+          },
+          "stdout_origin": {
+            "path": "app-update-01/stage-chmod.stdout",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stderr_origin": {
+            "path": "app-update-01/stage-chmod.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "name": "install-pm",
+          "exit_code": 0,
+          "outcome": "known_exit",
+          "output_drained": true,
+          "result_origin": {
+            "path": "app-update-01/install-pm.result.json",
+            "bytes": 5168,
+            "sha256": "1dada5445e88d0b2a2ecff798418369b9fb0df68c87ef60689dc2c0de17dc7c0"
+          },
+          "unknown_before_origin": {
+            "path": "app-update-01/install-pm.unknown.json",
+            "bytes": 5298,
+            "sha256": "32b78bb05f9a25c52689edcd3af28ad055c3a92dde6af8d7d1dc0c83a2de9b37"
+          },
+          "stdout_origin": {
+            "path": "app-update-01/install-pm.stdout",
+            "bytes": 8,
+            "sha256": "7fc0023a6402c7bd7abd98bb3e580968de4833eed07d88d1cc8d70819d69c7a0"
+          },
+          "stderr_origin": {
+            "path": "app-update-01/install-pm.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        }
+      ],
+      "sync_origin": {
+        "path": "app-update-01/stage-send.result.json",
+        "bytes": 5048,
+        "sha256": "880515d351776040bff26bfcd687ae028a0867015d4e02d44b11e52e1435a694"
+      },
+      "pm_command_prefix": [
+        "/system/bin/pm",
+        "install",
+        "-r",
+        "--user",
+        "0"
+      ],
+      "pm_stdout": "Success\n",
+      "pm_stderr_bytes": 0,
+      "install_final_origin": {
+        "path": "app-update-01/install.final.json",
+        "bytes": 6439,
+        "sha256": "9fb82ca8daaca89984157c12c412326130aae0896e325bc08a9c1b7a64b5d88c"
+      },
+      "root_helper_origin": {
+        "path": "root-app-phase-01.py",
+        "bytes": 2761,
+        "sha256": "8ff9c503cf485752241f711866bd26b05d43944446b185b300d3c9fbcc343308"
+      },
+      "root_observe_origin": {
+        "path": "root-app-operation-01/observe-preflight.json",
+        "bytes": 3471,
+        "sha256": "27d5f2354866af7d8faa89f45bd9a51eae768fbec1f2650fd2e7e290585bcf5f"
+      }
+    },
+    "observer": {
+      "phases": [
+        {
+          "phase": "check",
+          "status": "readonly_compatible",
+          "checks": {
+            "device_identity_equal": true,
+            "external_activity_sha256_equal": true,
+            "focus_equal": true,
+            "ime_equal": true,
+            "observer_uid_equal": true,
+            "predecessor_public_identity_equal": true,
+            "production_public_samples_equal": true,
+            "target_public_identity_equal": true
+          },
+          "independently_compared_public_preservation": {
+            "device_equal": true,
+            "production_equal": true,
+            "focus_equal": true,
+            "ime_equal": true,
+            "external_activity_sha256_equal": true,
+            "target_uid_equal": true,
+            "observer_uid_equal": true,
+            "untouched_package_equal": true
+          },
+          "device_mutation_attempted": false,
+          "final_origin": {
+            "path": "observer-update-01/check.final.json",
+            "bytes": 7027,
+            "sha256": "0088fd28356d463b4ccefaeb9be12054d0afe4c4b4a70041bece117a2566dcbd"
+          },
+          "before_origin": {
+            "path": "observer-update-01/check.before.json",
+            "bytes": 11739,
+            "sha256": "24f18532880fd5f067334204f23e0f9970fa82988d2037e4bcfad68fe8621836"
+          },
+          "after_origin": {
+            "path": "observer-update-01/check.after.json",
+            "bytes": 11739,
+            "sha256": "f00bd3485e364abbf5e2d9bde94e0b296b54d4aa101c81123fa44eed9ac403d6"
+          },
+          "admission_origin": {
+            "path": "root-observer-operation-01/check-admission.json",
+            "bytes": 1441,
+            "sha256": "d48a512b6146d3b48cafad42d967cd2d8553ed4d478c5a008996bfd6a6344cbb"
+          },
+          "admission_issued_utc": "2026-11-25T00:47:14.576212+00:00",
+          "dispatch_freshness_seconds": 90,
+          "completed_sample_utc": "2026-11-25T00:47:17.058441+00:00",
+          "observer_runtime_qualified": false,
+          "physical_qualification": false,
+          "production_ready": false
+        },
+        {
+          "phase": "stage",
+          "status": "staged",
+          "checks": {
+            "device_identity_equal": true,
+            "external_activity_sha256_equal": true,
+            "focus_equal": true,
+            "ime_equal": true,
+            "observer_uid_equal": true,
+            "predecessor_public_identity_equal": true,
+            "production_public_samples_equal": true,
+            "target_public_identity_equal": true
+          },
+          "independently_compared_public_preservation": {
+            "device_equal": true,
+            "production_equal": true,
+            "focus_equal": true,
+            "ime_equal": true,
+            "external_activity_sha256_equal": true,
+            "target_uid_equal": true,
+            "observer_uid_equal": true,
+            "untouched_package_equal": true
+          },
+          "device_mutation_attempted": true,
+          "final_origin": {
+            "path": "observer-update-01/stage.final.json",
+            "bytes": 7048,
+            "sha256": "e5693ede938da2d9e2757c6470f4de93589cd170138e7493184d4c312eed9334"
+          },
+          "before_origin": {
+            "path": "observer-update-01/stage.before.json",
+            "bytes": 11739,
+            "sha256": "0a16e70a7ac59778c1a4d5124357c7ec6c307999e278744257571eea3ea8e9e9"
+          },
+          "after_origin": {
+            "path": "observer-update-01/stage.after.json",
+            "bytes": 11739,
+            "sha256": "849fb27ebedf59e7aa0b43a4b04d0e31fd40c10ed3c26eed568b6a6fbe03ef65"
+          },
+          "admission_origin": {
+            "path": "root-observer-operation-01/stage-admission.json",
+            "bytes": 1441,
+            "sha256": "2f75738fc12e60357bf5c8f92336973765bed119f7734ca9a39f87cc424477c3"
+          },
+          "admission_issued_utc": "2026-11-25T00:47:19.042769+00:00",
+          "dispatch_freshness_seconds": 90,
+          "completed_sample_utc": "2026-11-25T00:47:21.706905+00:00",
+          "observer_runtime_qualified": false,
+          "physical_qualification": false,
+          "production_ready": false
+        },
+        {
+          "phase": "install",
+          "status": "replacement_verified",
+          "checks": {
+            "device_identity_equal": true,
+            "external_activity_sha256_equal": true,
+            "focus_equal": true,
+            "ime_equal": true,
+            "observer_uid_equal": true,
+            "production_public_samples_equal": true,
+            "target_public_identity_equal": true
+          },
+          "independently_compared_public_preservation": {
+            "device_equal": true,
+            "production_equal": true,
+            "focus_equal": true,
+            "ime_equal": true,
+            "external_activity_sha256_equal": true,
+            "target_uid_equal": true,
+            "observer_uid_equal": true,
+            "untouched_package_equal": true
+          },
+          "device_mutation_attempted": true,
+          "final_origin": {
+            "path": "observer-update-01/install.final.json",
+            "bytes": 7113,
+            "sha256": "14309d6996edb2b2761f73660c25c8a3d03506d4157d393a0f3512009d45d757"
+          },
+          "before_origin": {
+            "path": "observer-update-01/install.before.json",
+            "bytes": 11741,
+            "sha256": "977929ec0e06cdbbf051e89cbf9891373ab17e24e049dde97f262cb1c42cdee2"
+          },
+          "after_origin": {
+            "path": "observer-update-01/install.after.json",
+            "bytes": 11741,
+            "sha256": "c7106de9d300c5791244bc4ddb23741eb604d1eb3ab1e95fc3ebed0897386957"
+          },
+          "admission_origin": {
+            "path": "root-observer-operation-01/install-admission.json",
+            "bytes": 1443,
+            "sha256": "eff054217eb354f7d4b107797cdb44ca9df3fc9b7f3adf10ba1e00cb8928a7f9"
+          },
+          "admission_issued_utc": "2026-11-25T00:47:23.699145+00:00",
+          "dispatch_freshness_seconds": 90,
+          "completed_sample_utc": "2026-11-25T00:47:28.153240+00:00",
+          "observer_runtime_qualified": false,
+          "physical_qualification": false,
+          "production_ready": false
+        }
+      ],
+      "target_before": {
+        "uid": 11519,
+        "sha256": "903efdfcfa1a6ef4c01ab0a161da31dfe3c228f211e714021a72945a17bfe51f",
+        "bytes": 34568537
+      },
+      "target_after": {
+        "uid": 11519,
+        "sha256": "903efdfcfa1a6ef4c01ab0a161da31dfe3c228f211e714021a72945a17bfe51f",
+        "bytes": 34568537
+      },
+      "observer_before": {
+        "uid": 11522,
+        "sha256": "9b752d1cc2ad53cd0ec13a736d34eb35631da5462e5b267c3be1a68c88ba6f6f",
+        "bytes": 832289
+      },
+      "observer_after": {
+        "uid": 11522,
+        "sha256": "06fcdc3421bffbac24b8e434a33c5d3f2c23f0bec83feb21c8e4d9c8d869c03c",
+        "bytes": 836385
+      },
+      "mutations": [
+        {
+          "name": "stage-mkdir",
+          "exit_code": 0,
+          "outcome": "known_exit",
+          "output_drained": true,
+          "result_origin": {
+            "path": "observer-update-01/stage-mkdir.result.json",
+            "bytes": 5816,
+            "sha256": "b972766f2fd96b5089496678b688ccd2420fef2fccab8c705af333fe57673c9c"
+          },
+          "unknown_before_origin": {
+            "path": "observer-update-01/stage-mkdir.unknown.json",
+            "bytes": 5920,
+            "sha256": "626a3a11b9ecc46424bd57e5e68d0729e6ae829526ec3c3642585c1a60ecfb56"
+          },
+          "stdout_origin": {
+            "path": "observer-update-01/stage-mkdir.stdout",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stderr_origin": {
+            "path": "observer-update-01/stage-mkdir.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "name": "stage-chmod",
+          "exit_code": 0,
+          "outcome": "known_exit",
+          "output_drained": true,
+          "result_origin": {
+            "path": "observer-update-01/stage-chmod.result.json",
+            "bytes": 5816,
+            "sha256": "b972766f2fd96b5089496678b688ccd2420fef2fccab8c705af333fe57673c9c"
+          },
+          "unknown_before_origin": {
+            "path": "observer-update-01/stage-chmod.unknown.json",
+            "bytes": 5935,
+            "sha256": "1d54d5e89509e41b542fe10ff0216e8301d20685b6686c6e05cf526564c474fd"
+          },
+          "stdout_origin": {
+            "path": "observer-update-01/stage-chmod.stdout",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stderr_origin": {
+            "path": "observer-update-01/stage-chmod.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "name": "install-pm",
+          "exit_code": 0,
+          "outcome": "known_exit",
+          "output_drained": true,
+          "result_origin": {
+            "path": "observer-update-01/install-pm.result.json",
+            "bytes": 5818,
+            "sha256": "ca34e234621b5b28195b43dc9df8b84af14cbd47edb44669829a96b2609c89ab"
+          },
+          "unknown_before_origin": {
+            "path": "observer-update-01/install-pm.unknown.json",
+            "bytes": 5971,
+            "sha256": "0dd6df2641df1b6fa5f22898af6188fcd99e952d9dba788ac57fae6ce4ec0583"
+          },
+          "stdout_origin": {
+            "path": "observer-update-01/install-pm.stdout",
+            "bytes": 8,
+            "sha256": "7fc0023a6402c7bd7abd98bb3e580968de4833eed07d88d1cc8d70819d69c7a0"
+          },
+          "stderr_origin": {
+            "path": "observer-update-01/install-pm.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        }
+      ],
+      "sync_origin": {
+        "path": "observer-update-01/stage-send.result.json",
+        "bytes": 5696,
+        "sha256": "8c0ae6e63573623a3b2cfe52079bb30b6bfdd5e77417bc08df40b47f25390e90"
+      },
+      "pm_command_prefix": [
+        "/system/bin/pm",
+        "install",
+        "-r",
+        "--user",
+        "0"
+      ],
+      "pm_stdout": "Success\n",
+      "pm_stderr_bytes": 0,
+      "install_final_origin": {
+        "path": "observer-update-01/install.final.json",
+        "bytes": 7113,
+        "sha256": "14309d6996edb2b2761f73660c25c8a3d03506d4157d393a0f3512009d45d757"
+      },
+      "root_helper_origin": {
+        "path": "root-observer-phase-01.py",
+        "bytes": 2843,
+        "sha256": "6713c9f8a8ff1e822f8544cb157cb7e90828ca73b834a461af726ebb5982cd4f"
+      },
+      "root_observe_origin": {
+        "path": "root-observer-operation-01/observe-preflight.json",
+        "bytes": 3471,
+        "sha256": "81dba3f81a45e7110dd3d661318a0c19276ce4f716843d06d10564061f594978"
+      }
+    }
+  },
+  "root_reported": {
+    "outer_phase_exit_codes": 0,
+    "no_ui_input_or_qa_launch": true,
+    "preserved_reverb_task": 37175,
+    "limits": "Outer process terminals and UI history were reported by root; this selected host folder directly establishes phase statuses, PM terminals and public sample comparisons."
+  },
+  "limits": [
+    "Full private samples/admissions/operator helpers remain on RD; only hashes and explicit public projections are archived.",
+    "Unknown-before-dispatch records remain preserved; known terminal records close the corresponding mutation. They are not erased or represented as retries.",
+    "Public equality is point-sample evidence, not private data or continuous process-birth preservation.",
+    "Both receipts retain physical_qualification=false and production_ready=false. No runtime, visual-fit, performance or campaign acceptance."
+  ],
+  "collection_provenance": {
+    "tool_chunk": "chunk-53726",
+    "exit_code": 0,
+    "collector_sha256": "7f8fcf42e1b959276e4868ebac1a2eb1e5f9404762f9efe6d7ade7ee3a746841",
+    "host_read_only": true,
+    "updater_imported": false
+  }
+}
