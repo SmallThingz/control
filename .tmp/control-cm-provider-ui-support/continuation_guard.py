@@ -50,6 +50,11 @@ def display0_transform(raw_input):
     if len(windows) != 1:
         return None
     header = block[:windows[0].start()]
+    # AOSP Transform::dump returns before matrix rows for IDENTITY.
+    # Admit only the exact observed short ROT_0 header within this complete block.
+    if re.fullmatch(r'\n    logicalSize=[1-9]\d*x[1-9]\d*\n'
+                    r'        transform \(ROT_0\) \(IDENTITY\)\n', header):
+        return [1., 0., 0., 0., 1., 0., 0., 0., 1.]
     number = r'[-+]?(?:\d+(?:\.\d*)?|\.\d+)'
     row = r'[ \t]+(' + number + r')[ \t]+(' + number + r')[ \t]+(' + number + r')[ \t]*\n'
     matrices = re.findall(r'^        transform[^\n]*\n' + row * 3, header, re.M)

@@ -1,0 +1,14 @@
+test_reported_exact_short_identity (__main__.ShortIdentity.test_reported_exact_short_identity) ... FAIL
+
+======================================================================
+FAIL: test_reported_exact_short_identity (__main__.ShortIdentity.test_reported_exact_short_identity)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/control/.tmp/control-cm-provider-ui-support/test_short_identity.py", line 15, in test_reported_exact_short_identity
+    self.assertEqual(g.display0_transform(SHORT),IDENTITY)
+AssertionError: None != [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0]
+
+----------------------------------------------------------------------
+Ran 1 test in 0.001s
+
+FAILED (failures=1)

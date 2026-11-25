@@ -1,0 +1,82 @@
+{
+  "schema": "control-cm-short-identity-source-validation-v1",
+  "status": "FOCUSED_SOURCE_AND_SYNTHETIC_CONTROLS_PASS",
+  "source": {
+    "path": "/workspace/control/.tmp/control-cm-provider-ui-support/continuation_guard.py",
+    "sha256": "30c01d8b74d66ec2d95101465505072c477fae040128e3199866683eff798ff4",
+    "bytes": 8330
+  },
+  "original_source_retained": {
+    "path": "/workspace/control/.tmp/control-cm-provider-ui-support/history/continuation_guard-88306312.py",
+    "sha256": "8830631288581b3165c289199a65ea052553cb5cc34f8286d934778d9c7c4e00",
+    "bytes": 7990
+  },
+  "tests": {
+    "path": "/workspace/control/.tmp/control-cm-provider-ui-support/test_short_identity.py",
+    "sha256": "2e282ccb4ead096c620c51e3e20328e08dbc0f29bc183b08750afb354dd90804",
+    "bytes": 2471
+  },
+  "primary_source": {
+    "url": "https://android.googlesource.com/platform/frameworks/native/+/caf62faed339c3b1fd439609348a7617550f2c46/libs/ui/Transform.cpp",
+    "revision": "caf62faed339c3b1fd439609348a7617550f2c46",
+    "verified_semantics": "Transform::dump prints rotation/type and returns for IDENTITY before numeric matrix rows.",
+    "anchors": {
+      "rotation_label": "461-462",
+      "identity_label": "480-481",
+      "early_return": "517-519",
+      "numeric_rows": "521-524"
+    }
+  },
+  "operator_reported_format": [
+    "  Display: 0",
+    "    logicalSize=1220x2712",
+    "        transform (ROT_0) (IDENTITY)",
+    "    Windows:"
+  ],
+  "delta": {
+    "changed_top_level_ast": [
+      "display0_transform"
+    ],
+    "short_format": "Only positive logicalSize and exact ROT_0 IDENTITY line with no numeric/extra header rows.",
+    "scope": "Exactly one complete Display0 block, terminated by its own Windows boundary before any next Display header.",
+    "unchanged": [
+      "numeric matrix parsing",
+      "observe ownership/focus/process/provenance gates",
+      "input_point rotation0 plus identity and fresh visual-obscuration review",
+      "phase builders",
+      "all prior acceptance limits"
+    ]
+  },
+  "original_control": {
+    "path": "/workspace/control/.tmp/control-cm-provider-ui-support/controls-11-original-short-identity/result.json",
+    "sha256": "830c9bb13f2785993799c8578e13ed78d1b9ec9c798c351ded8f71deb32990a2",
+    "bytes": 834
+  },
+  "fixed_control": {
+    "path": "/workspace/control/.tmp/control-cm-provider-ui-support/controls-12-short-identity-fixed/result.json",
+    "sha256": "1c87917d2d1d86ba1468ffb57b2059ea336b2dfbe237c0368312dc4c09bf2f5e",
+    "bytes": 1305
+  },
+  "validation": {
+    "original_expected_failure": true,
+    "focused_tests_passed": 4,
+    "fixed_exit_code": 0,
+    "only_expected_top_level_ast_changed": true
+  },
+  "provenance": {
+    "original_result_source_path_is_mutable": "Use original_source_retained for exact883 bytes; original result retained unchanged.",
+    "old_continuation_source_validation": "Remains the prior883 validation, not relabeled for new30c source.",
+    "old_pending_903_binding": "Unchanged; it pins883 and must not be represented as a new30c binding."
+  },
+  "limits": [
+    "Synthetic source/parser controls only; no helper/device/input execution.",
+    "Actual CM format and task observations are operator-reported, not independently recollected here.",
+    "No fit, obscuration, resize, phone coordinate, runtime or production acceptance.",
+    "Rotated, translated, scaled and unknown input_point paths remain held.",
+    "Actual current owner/visibility/focus and operator visual-obscuration review remain required.",
+    "No broad suite, build, old proof replay or compute timeout."
+  ],
+  "device_actions": false,
+  "build": false,
+  "proof_replay": false
+}
