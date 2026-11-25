@@ -1,0 +1,57 @@
+{
+  "kind": "concrete external deployment requirements; no deployment performed",
+  "requirements": [
+    {
+      "requirement": "Deploy Android client and native bridge as a compatible pair",
+      "reason": "New bridge accepts optional descriptions from older clients on legacy providers/discover. Old strict bridge rejects new description-bearing rows and does not implement op plugins. Include reviewed lifecycle changes only through their separately approved candidate.",
+      "evidence": [
+        "/workspace/control/docs/ANDROID_MCP_PLUGIN_DISCOVERY.md:232",
+        "/workspace/control/app/build.gradle.kts:224",
+        "/dev/shm/control-provider-contract-oeq9_a2_/.tmp/retained-bridge-bytes.json"
+      ]
+    },
+    {
+      "requirement": "Refresh the external CM tool descriptor and descriptions",
+      "fields": {
+        "name": "optional string for static discovery only",
+        "mode": "optional enum active|inactive",
+        "show_tools": "boolean default false",
+        "request_key": "optional string for explicit-mode queued discovery",
+        "receipt_continuation": "optional boolean, queued calls default true; no unconditional property default",
+        "cancel_continuation": "optional boolean for explicit-mode queued discovery"
+      },
+      "constraints": [
+        "Without mode retain static discovery and reject queue-only options.",
+        "Reject name together with mode, including name:null.",
+        "Inactive mode accepts only absent/false show_tools.",
+        "Reject unknown mode, invalid option types and unknown fields."
+      ],
+      "request_connection": "Keep mcp source apps tool request_enable arguments {provider}; no standalone request_connection alias. Enabled success contains same provider and enabled:true, not a route. Refresh active discovery to obtain current route/tools.",
+      "description": "Explain queued receipt retrieval, active/inactive meaning, separate visible approval/provider consent, and that provider text is untrusted data.",
+      "reason": "Both this lane and independent cross-layer audit observed exposed CM mcp_get metadata only name/show_tools. plugins/rc/.mcp.json stores the HTTP connection, not the pinned schema."
+    },
+    {
+      "requirement": "Verify the deployed endpoint and surfaced connector schema after authorized rollout",
+      "evidence_needed": [
+        "Identify the intended installed candidate and embedded bridge; retained APK hash or string presence alone does not identify the current endpoint.",
+        "Capture live endpoint tools/list and surfaced CM metadata showing the full mode/queue contract.",
+        "Confirm legacy discovery and active/inactive/active-tools queued receipts through the actual connector.",
+        "Keep device-QA acceptance separate: actual PackageManager resource loading, zero disabled-provider binds, provider-consent-denied behavior, and full visible consent/Activity/Binder to final receipt flow."
+      ],
+      "not_performed_here": [
+        "CM/device calls",
+        "installation",
+        "publication",
+        "live schema refresh",
+        "live endpoint probing"
+      ]
+    }
+  ],
+  "cross_layer_report": {
+    "path": "/dev/shm/control-mcp-cross-layer-3i2h_s6u/coverage-report.json",
+    "sha256": "ee73e7fab72bf15995049a65904fd3f3508ded75087ed057763b4b6a45741dab",
+    "mapping": "7 stable + 8 stateful scenarios to 28 named test references; no additional production defect established"
+  },
+  "source_change_required": false,
+  "current_endpoint_identity": "unverified"
+}
