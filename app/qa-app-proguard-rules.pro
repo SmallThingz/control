@@ -393,6 +393,8 @@
 }
 -keep class smallthingz.ui.reverb.ReverbBottomActionDock {
 }
+-keep class smallthingz.ui.reverb.ReverbBrowserChrome {
+}
 -keep class smallthingz.ui.reverb.ReverbBrowserPanelSettingRow {
 }
 -keep class smallthingz.ui.reverb.ReverbBrowserPanelTab {
