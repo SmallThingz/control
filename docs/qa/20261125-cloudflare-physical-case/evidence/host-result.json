@@ -1,0 +1,96 @@
+{
+  "scope": "host fake descriptors only; no Android compilation/shell/device/network/token access",
+  "commands": [
+    {
+      "name": "compile",
+      "argv": [
+        "/workspace/android-toolchain/jdk-21.0.13.1+2/bin/javac",
+        "-d",
+        "/dev/shm/control-cloudflare-physical-case-planck-20261125/host-controls-01/classes",
+        "/dev/shm/control-cloudflare-physical-case-planck-20261125/worktree/app/src/androidTest/java/dev/aicore/app/phone/qa/ControlBrowserPreviewGuard.java",
+        "/dev/shm/control-cloudflare-physical-case-planck-20261125/worktree/app/src/androidTest/java/dev/aicore/app/phone/qa/ControlCloudflareGuard.java",
+        "/dev/shm/control-cloudflare-physical-case-planck-20261125/worktree/app/src/androidTest/java/dev/aicore/app/phone/qa/ControlCloudflarePrivateIo.java",
+        "/dev/shm/control-cloudflare-physical-case-planck-20261125/worktree/docs/qa/20261125-cloudflare-physical-case/host/android/app/UiAutomation.java",
+        "/dev/shm/control-cloudflare-physical-case-planck-20261125/worktree/docs/qa/20261125-cloudflare-physical-case/host/android/os/ParcelFileDescriptor.java",
+        "/dev/shm/control-cloudflare-physical-case-planck-20261125/worktree/docs/qa/20261125-cloudflare-physical-case/host/dev/aicore/app/phone/qa/CloudflareHostControls.java"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 1.2303818220098037
+    },
+    {
+      "name": "run",
+      "argv": [
+        "/workspace/android-toolchain/jdk-21.0.13.1+2/bin/java",
+        "-cp",
+        "/dev/shm/control-cloudflare-physical-case-planck-20261125/host-controls-01/classes",
+        "dev.aicore.app.phone.qa.CloudflareHostControls"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.09105868999904487
+    }
+  ],
+  "before": [
+    {
+      "path": "app/src/androidTest/java/dev/aicore/app/phone/qa/ControlBrowserPreviewGuard.java",
+      "bytes": 6004,
+      "sha256": "0bf8be5323d35a051a3f6a9947216b153a2f7a9d6c0617d5ba6ccff545bda944"
+    },
+    {
+      "path": "app/src/androidTest/java/dev/aicore/app/phone/qa/ControlCloudflareGuard.java",
+      "bytes": 2907,
+      "sha256": "f52263ce4db10baa31bfcc5074822af81a7e2b7f154bac79ee801c20c45752e7"
+    },
+    {
+      "path": "app/src/androidTest/java/dev/aicore/app/phone/qa/ControlCloudflarePrivateIo.java",
+      "bytes": 6085,
+      "sha256": "af28a8f529dac23bce39b8c396caec074193acd47825fa03e00061f3e77c3216"
+    },
+    {
+      "path": "docs/qa/20261125-cloudflare-physical-case/host/android/app/UiAutomation.java",
+      "bytes": 1656,
+      "sha256": "0b74b745b2b264e6b472ae3bd6fcf533610cc33592ab5ab6a2320adac8b4abec"
+    },
+    {
+      "path": "docs/qa/20261125-cloudflare-physical-case/host/android/os/ParcelFileDescriptor.java",
+      "bytes": 913,
+      "sha256": "bca39316116b732acaf51e456f07cf7814ec374839366e088f0dacc2198356e5"
+    },
+    {
+      "path": "docs/qa/20261125-cloudflare-physical-case/host/dev/aicore/app/phone/qa/CloudflareHostControls.java",
+      "bytes": 8365,
+      "sha256": "542332298bab2f8d47f52e9eb28a7425faa844fd57d6b2af32b3c37a83e8e1e8"
+    }
+  ],
+  "after": [
+    {
+      "path": "app/src/androidTest/java/dev/aicore/app/phone/qa/ControlBrowserPreviewGuard.java",
+      "bytes": 6004,
+      "sha256": "0bf8be5323d35a051a3f6a9947216b153a2f7a9d6c0617d5ba6ccff545bda944"
+    },
+    {
+      "path": "app/src/androidTest/java/dev/aicore/app/phone/qa/ControlCloudflareGuard.java",
+      "bytes": 2907,
+      "sha256": "f52263ce4db10baa31bfcc5074822af81a7e2b7f154bac79ee801c20c45752e7"
+    },
+    {
+      "path": "app/src/androidTest/java/dev/aicore/app/phone/qa/ControlCloudflarePrivateIo.java",
+      "bytes": 6085,
+      "sha256": "af28a8f529dac23bce39b8c396caec074193acd47825fa03e00061f3e77c3216"
+    },
+    {
+      "path": "docs/qa/20261125-cloudflare-physical-case/host/android/app/UiAutomation.java",
+      "bytes": 1656,
+      "sha256": "0b74b745b2b264e6b472ae3bd6fcf533610cc33592ab5ab6a2320adac8b4abec"
+    },
+    {
+      "path": "docs/qa/20261125-cloudflare-physical-case/host/android/os/ParcelFileDescriptor.java",
+      "bytes": 913,
+      "sha256": "bca39316116b732acaf51e456f07cf7814ec374839366e088f0dacc2198356e5"
+    },
+    {
+      "path": "docs/qa/20261125-cloudflare-physical-case/host/dev/aicore/app/phone/qa/CloudflareHostControls.java",
+      "bytes": 8365,
+      "sha256": "542332298bab2f8d47f52e9eb28a7425faa844fd57d6b2af32b3c37a83e8e1e8"
+    }
+  ]
+}

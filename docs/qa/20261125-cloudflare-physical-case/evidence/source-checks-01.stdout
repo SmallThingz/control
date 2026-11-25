@@ -1,0 +1,61 @@
+{
+  "status": "PASS",
+  "scope": "source isolation and ordering only, not Android execution",
+  "checks": [
+    "exact routing segment 0",
+    "exact routing segment 1",
+    "contract all remaining bytes equal base",
+    "exact routing segment 3",
+    "exact routing segment 4",
+    "exact routing segment 5",
+    "exact routing segment 6",
+    "exact routing segment 7",
+    "exact routing segment 8",
+    "runner all remaining bytes equal base",
+    "production and build config unchanged",
+    "ControlBrowserPreviewGuard.java byte equal base",
+    "ControlPhysicalUi.java byte equal base",
+    "ControlPhysicalPerfTest.java byte equal base",
+    "ControlPhysicalImeSmokeTest.java byte equal base",
+    "ControlPhysicalBrowserPreviewTest.java byte equal base",
+    "ControlThemeRecreationGuard.java byte equal base",
+    "stop before owner close before final case result",
+    "absent recheck before Apply",
+    "no draft semantic before provider mutation",
+    "no task close without Stop proof",
+    "Stop normal semantics once",
+    "Start normal semantics once",
+    "no direct production mutations",
+    "no secret archive/hierarchy/screen path",
+    "no copied time deadline",
+    "fixed descriptor transport only",
+    "private transfer drops exception cause"
+  ],
+  "sources": [
+    {
+      "path": "app/src/androidTest/java/dev/aicore/app/phone/qa/ControlPhysicalContract.java",
+      "bytes": 8423,
+      "sha256": "467c6f7bb46ba505d2d857e42fac542aae4a7a0b8a26922031fcd4583de40e9a"
+    },
+    {
+      "path": "app/src/androidTest/java/dev/aicore/app/phone/qa/ControlPhysicalRunner.java",
+      "bytes": 61187,
+      "sha256": "86a0d0ec66fb22af36bd2db1b147c8ba90e78e083503a1f648ca6e7f8763c5b3"
+    },
+    {
+      "path": "app/src/androidTest/java/dev/aicore/app/phone/qa/ControlCloudflareGuard.java",
+      "bytes": 2907,
+      "sha256": "f52263ce4db10baa31bfcc5074822af81a7e2b7f154bac79ee801c20c45752e7"
+    },
+    {
+      "path": "app/src/androidTest/java/dev/aicore/app/phone/qa/ControlCloudflarePrivateIo.java",
+      "bytes": 6085,
+      "sha256": "af28a8f529dac23bce39b8c396caec074193acd47825fa03e00061f3e77c3216"
+    },
+    {
+      "path": "app/src/androidTest/java/dev/aicore/app/phone/qa/ControlPhysicalCloudflareTest.kt",
+      "bytes": 18399,
+      "sha256": "f5565faff7437f6898cfb87be6eefe491eedebb0ce6ce201e9245f5b3eb4ea77"
+    }
+  ]
+}

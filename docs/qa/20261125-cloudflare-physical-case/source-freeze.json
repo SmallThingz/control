@@ -1,0 +1,105 @@
+{
+  "schema": "control-cloudflare-physical-source-freeze-v1",
+  "base": "00c58b9e7109961dbf64d86209b78643880f52d7",
+  "created_utc": "2026-11-25T15:01:16.329014+00:00",
+  "test_only": true,
+  "production_unchanged": true,
+  "sources": [
+    {
+      "path": "app/src/androidTest/java/dev/aicore/app/phone/qa/ControlCloudflareGuard.java",
+      "bytes": 2907,
+      "sha256": "f52263ce4db10baa31bfcc5074822af81a7e2b7f154bac79ee801c20c45752e7"
+    },
+    {
+      "path": "app/src/androidTest/java/dev/aicore/app/phone/qa/ControlCloudflarePrivateIo.java",
+      "bytes": 6085,
+      "sha256": "af28a8f529dac23bce39b8c396caec074193acd47825fa03e00061f3e77c3216"
+    },
+    {
+      "path": "app/src/androidTest/java/dev/aicore/app/phone/qa/ControlPhysicalCloudflareTest.kt",
+      "bytes": 18399,
+      "sha256": "f5565faff7437f6898cfb87be6eefe491eedebb0ce6ce201e9245f5b3eb4ea77"
+    },
+    {
+      "path": "app/src/androidTest/java/dev/aicore/app/phone/qa/ControlPhysicalContract.java",
+      "bytes": 8423,
+      "sha256": "467c6f7bb46ba505d2d857e42fac542aae4a7a0b8a26922031fcd4583de40e9a"
+    },
+    {
+      "path": "app/src/androidTest/java/dev/aicore/app/phone/qa/ControlPhysicalRunner.java",
+      "bytes": 61187,
+      "sha256": "86a0d0ec66fb22af36bd2db1b147c8ba90e78e083503a1f648ca6e7f8763c5b3"
+    }
+  ],
+  "evidence": [
+    {
+      "path": "docs/qa/20261125-cloudflare-physical-case/README.md",
+      "bytes": 9108,
+      "sha256": "aab6666549de8ba6c14c7aa98e2250f74c569bcdb5c03ed80ed754c7a05679d3"
+    },
+    {
+      "path": "docs/qa/20261125-cloudflare-physical-case/evidence/host-compile.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/qa/20261125-cloudflare-physical-case/evidence/host-compile.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/qa/20261125-cloudflare-physical-case/evidence/host-result.json",
+      "bytes": 4387,
+      "sha256": "db084a1eede1ce7d3596b43759681a4e3f24f2350bcc2bf70d1d9c49775251ae"
+    },
+    {
+      "path": "docs/qa/20261125-cloudflare-physical-case/evidence/host-run.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/qa/20261125-cloudflare-physical-case/evidence/host-run.stdout",
+      "bytes": 902,
+      "sha256": "698e27cf402e0eeddc906b0dfd5c5c3b5c716a331606f82dbf7639b9b27cc139"
+    },
+    {
+      "path": "docs/qa/20261125-cloudflare-physical-case/evidence/source-checks-01.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/qa/20261125-cloudflare-physical-case/evidence/source-checks-01.stdout",
+      "bytes": 2361,
+      "sha256": "60d4aa36e9f4de6b6de261829e43df36bbf13cc9fb89ebf0c8f69f960b422bb8"
+    },
+    {
+      "path": "docs/qa/20261125-cloudflare-physical-case/host/android/app/UiAutomation.java",
+      "bytes": 1656,
+      "sha256": "0b74b745b2b264e6b472ae3bd6fcf533610cc33592ab5ab6a2320adac8b4abec"
+    },
+    {
+      "path": "docs/qa/20261125-cloudflare-physical-case/host/android/os/ParcelFileDescriptor.java",
+      "bytes": 913,
+      "sha256": "bca39316116b732acaf51e456f07cf7814ec374839366e088f0dacc2198356e5"
+    },
+    {
+      "path": "docs/qa/20261125-cloudflare-physical-case/host/dev/aicore/app/phone/qa/CloudflareHostControls.java",
+      "bytes": 8365,
+      "sha256": "542332298bab2f8d47f52e9eb28a7425faa844fd57d6b2af32b3c37a83e8e1e8"
+    },
+    {
+      "path": "docs/qa/20261125-cloudflare-physical-case/source_checks.py",
+      "bytes": 6873,
+      "sha256": "c55609109d71c871efa3a9cf6e1f6c8237f75461bd46a6151403465010336767"
+    }
+  ],
+  "artifact_identity": null,
+  "android_compiled": false,
+  "android_executed": false,
+  "review": "PENDING",
+  "secret_read": false,
+  "host_cases": 21,
+  "host_assertions": 158,
+  "source_checks": 28,
+  "source_commit": "39900299bce62d4ab05b320a6755ae89d1021719"
+}
