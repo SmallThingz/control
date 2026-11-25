@@ -1,0 +1,59 @@
+{
+  "settings_xml_reduction": {
+    "source": "bd555-observer06-settings-lower-view-01/hierarchy.stdout",
+    "sha256": "be64aaa2e4891315b402adf5a4513857b921f049e3422edd2aea0db5cac8638f",
+    "selected_nodes": [
+      {
+        "text": "Tunnel ID",
+        "resource-id": "",
+        "class": "android.widget.EditText",
+        "content-desc": "",
+        "enabled": "true",
+        "checked": "false",
+        "checkable": "false",
+        "focused": "false",
+        "bounds": "[82,579][998,727]"
+      },
+      {
+        "text": "Runtime key",
+        "resource-id": "",
+        "class": "android.widget.EditText",
+        "content-desc": "",
+        "enabled": "true",
+        "checked": "false",
+        "checkable": "false",
+        "focused": "false",
+        "bounds": "[82,749][998,897]"
+      },
+      {
+        "text": "",
+        "class": "android.widget.Button",
+        "content-desc": "Apply changes",
+        "enabled": "false",
+        "checked": "false",
+        "checkable": "false",
+        "focused": "false",
+        "bounds": "[883,317][1004,438]"
+      },
+      {
+        "text": "",
+        "class": "android.view.View",
+        "content-desc": "Request notifications",
+        "enabled": "true",
+        "checked": "false",
+        "checkable": "true",
+        "focused": "false",
+        "bounds": "[82,1225][998,1393]"
+      }
+    ],
+    "empty_editor_semantics": "Root-observed empty hint editors; XML text alone does not distinguish hint from entered content."
+  },
+  "tty_acknowledgement": {
+    "source": "bd555-observer06-settings-view-01/hierarchy.stdout",
+    "text": "UI hierchary dumped to: /dev/tty\n"
+  },
+  "normal_dump_acknowledgement": {
+    "source": "bd555-observer06-settings-lower-view-01/dump.stdout",
+    "text": "UI hierchary dumped to: /data/local/tmp/control-usb-bd555-fit-20261125-001.xml\n"
+  }
+}

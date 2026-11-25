@@ -1,0 +1,496 @@
+{
+  "rd_base": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124",
+  "scope": "Five completed manual-fit directories and only lifecycle-root-admission-01/fit.json. No workload files inspected.",
+  "files": [
+    {
+      "path": "bd555-observer06-normal-fit-01/before.json",
+      "bytes": 3471,
+      "sha256": "f0a4931914b3b1d697a9b95d7947bf72312d78383188a33ae7fb1f13ff11ade6",
+      "retention": "RD_original",
+      "archive_path": null
+    },
+    {
+      "path": "bd555-observer06-normal-fit-01/dispatch-before.json",
+      "bytes": 3471,
+      "sha256": "709e0a2792431b5fcdd40e48a60ee31c6450d8809a2fb18bf9c2d5e64347410f",
+      "retention": "RD_original",
+      "archive_path": null
+    },
+    {
+      "path": "bd555-observer06-normal-fit-01/guard.json",
+      "bytes": 1289,
+      "sha256": "41a28d6fea76f7c0147dc1356f5d7986e194f966d319503d13738c00a3449b41",
+      "retention": "RD_original",
+      "archive_path": null
+    },
+    {
+      "path": "bd555-observer06-normal-fit-01/home-capture.json",
+      "bytes": 151,
+      "sha256": "a534d5a22f28328ff93bca7a1d42cf91922f502a3731ba12efa890b9a8f45c31",
+      "retention": "RD_original",
+      "archive_path": "receipts/bd555-observer06-normal-fit-01/home-capture.json"
+    },
+    {
+      "path": "bd555-observer06-normal-fit-01/home-screen.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "retention": "RD_original",
+      "archive_path": null
+    },
+    {
+      "path": "bd555-observer06-normal-fit-01/home-screen.stdout",
+      "bytes": 1959105,
+      "sha256": "2b2d1f5cc117e936c8d6613b46772e7c3f6d527ad9d04a4e7b665aabdbbca966",
+      "retention": "RD_original",
+      "archive_path": null
+    },
+    {
+      "path": "bd555-observer06-normal-fit-01/home-screen.terminal.json",
+      "bytes": 278,
+      "sha256": "7382f5c058026591d6ad489773866436ef9a9e2b59473b0ddfdd061fadfbb565",
+      "retention": "RD_original",
+      "archive_path": "receipts/bd555-observer06-normal-fit-01/home-screen.terminal.json"
+    },
+    {
+      "path": "bd555-observer06-normal-fit-01/home-screen.unknown.json",
+      "bytes": 108,
+      "sha256": "1288203d74ef0152e74958c4866e968d2a0c16bf664a962e2a993cdd96338072",
+      "retention": "RD_original",
+      "archive_path": null
+    },
+    {
+      "path": "bd555-observer06-normal-fit-01/home.png",
+      "bytes": 1959105,
+      "sha256": "2b2d1f5cc117e936c8d6613b46772e7c3f6d527ad9d04a4e7b665aabdbbca966",
+      "retention": "RD_original",
+      "archive_path": null
+    },
+    {
+      "path": "bd555-observer06-normal-fit-01/launch.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "retention": "RD_original",
+      "archive_path": null
+    },
+    {
+      "path": "bd555-observer06-normal-fit-01/launch.stdout",
+      "bytes": 488,
+      "sha256": "6ac2a22c3c3b75bd1d34b01ed7b723ee59842e8b6c4cb7663064e0d48988a125",
+      "retention": "RD_original",
+      "archive_path": null
+    },
+    {
+      "path": "bd555-observer06-normal-fit-01/launch.terminal.json",
+      "bytes": 274,
+      "sha256": "6c045da0c321ed77dc5f85f8b6f7b1adc1395a3704240864e00bbb800c72eb51",
+      "retention": "RD_original",
+      "archive_path": "receipts/bd555-observer06-normal-fit-01/launch.terminal.json"
+    },
+    {
+      "path": "bd555-observer06-normal-fit-01/launch.unknown.json",
+      "bytes": 429,
+      "sha256": "845e2189858b60d688bbd0c59c6886f6d653bd1f4834b20ba246d5fbbe2ede92",
+      "retention": "RD_original",
+      "archive_path": null
+    },
+    {
+      "path": "bd555-observer06-normal-fit-01/owned.json",
+      "bytes": 942,
+      "sha256": "acdf2e631bad5fd5c9b2ffdd89f1f0945603aa5b4a2fcc051be11a01e27aab01",
+      "retention": "RD_original",
+      "archive_path": "receipts/bd555-observer06-normal-fit-01/owned.json"
+    },
+    {
+      "path": "bd555-observer06-normal-fit-01/probe.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "retention": "RD_original",
+      "archive_path": null
+    },
+    {
+      "path": "bd555-observer06-normal-fit-01/probe.stdout",
+      "bytes": 487,
+      "sha256": "96d45bf22584cd8dde0acf3cb1d0676b673edf23224f28adcc010898f5e9a5c7",
+      "retention": "RD_original",
+      "archive_path": null
+    },
+    {
+      "path": "bd555-observer06-normal-fit-01/probe.terminal.json",
+      "bytes": 274,
+      "sha256": "6b925dc65929f3074eecdc1ebaee66c5d955d7c0b9881c8b87ea7e6e657e9ad7",
+      "retention": "RD_original",
+      "archive_path": "receipts/bd555-observer06-normal-fit-01/probe.terminal.json"
+    },
+    {
+      "path": "bd555-observer06-normal-fit-01/probe.unknown.json",
+      "bytes": 428,
+      "sha256": "2ee8c66e9d4ddb2aeb295ebce99528c1348defe93984d5ea044a5d420f2b04bb",
+      "retention": "RD_original",
+      "archive_path": null
+    },
+    {
+      "path": "bd555-observer06-normal-fit-01/projection.json",
+      "bytes": 11988,
+      "sha256": "1ed0f247cac865b8f41ff3ee96cea867fcb7f5e88675dd8c503b108b9cfae7e9",
+      "retention": "RD_original",
+      "archive_path": null
+    },
+    {
+      "path": "bd555-observer06-settings-click-01/after.json",
+      "bytes": 15623,
+      "sha256": "6d9ab66f6ea3597f23a3e01b66d7e0cea2e0a831e6500baa6f1b0aa9be52753b",
+      "retention": "RD_original",
+      "archive_path": null
+    },
+    {
+      "path": "bd555-observer06-settings-click-01/before.json",
+      "bytes": 15622,
+      "sha256": "e3c924dc4248936d2be9999f48d0ce6fa667308b1283e2240d879806c37b0f72",
+      "retention": "RD_original",
+      "archive_path": null
+    },
+    {
+      "path": "bd555-observer06-settings-click-01/context.json",
+      "bytes": 6510,
+      "sha256": "94f008c50269ccbb3a8f3fbb9d811065a7f8b4dc39728753ce83b1d0292892a1",
+      "retention": "RD_original",
+      "archive_path": null
+    },
+    {
+      "path": "bd555-observer06-settings-click-01/input.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "retention": "RD_original",
+      "archive_path": null
+    },
+    {
+      "path": "bd555-observer06-settings-click-01/input.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "retention": "RD_original",
+      "archive_path": null
+    },
+    {
+      "path": "bd555-observer06-settings-click-01/input.terminal.json",
+      "bytes": 272,
+      "sha256": "0d049f78471e0beab905de3fd4d2741567922a0d1ebc1280272f01e1089afb8b",
+      "retention": "RD_original",
+      "archive_path": "receipts/bd555-observer06-settings-click-01/input.terminal.json"
+    },
+    {
+      "path": "bd555-observer06-settings-click-01/input.unknown.json",
+      "bytes": 146,
+      "sha256": "2893db1fea014de5e9195c17314178b502e83a5f51a1d03f8078fb07c15f05b9",
+      "retention": "RD_original",
+      "archive_path": null
+    },
+    {
+      "path": "bd555-observer06-settings-click-01/selection.json",
+      "bytes": 308,
+      "sha256": "6dde5ceb5033d110f8565b5976028f4fac52529afafbd4593a6ece9b03340385",
+      "retention": "RD_original",
+      "archive_path": "receipts/bd555-observer06-settings-click-01/selection.json"
+    },
+    {
+      "path": "bd555-observer06-settings-view-01/after.json",
+      "bytes": 15623,
+      "sha256": "48acd043f5be4255368ba711a99b2252cb9197e22721f670107c812eb3f8ecfe",
+      "retention": "RD_original",
+      "archive_path": null
+    },
+    {
+      "path": "bd555-observer06-settings-view-01/before.json",
+      "bytes": 15623,
+      "sha256": "935e754d75b84aab1b4d0e99cdddb5f498af01f51c0ec6cbaec7d0eaf93282fa",
+      "retention": "RD_original",
+      "archive_path": null
+    },
+    {
+      "path": "bd555-observer06-settings-view-01/context.json",
+      "bytes": 6491,
+      "sha256": "18e74bfb9654682f67ee6c2069076ac9dc2515a80274fdd6387ee3d07dd4d1a6",
+      "retention": "RD_original",
+      "archive_path": null
+    },
+    {
+      "path": "bd555-observer06-settings-view-01/hierarchy.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "retention": "RD_original",
+      "archive_path": null
+    },
+    {
+      "path": "bd555-observer06-settings-view-01/hierarchy.stdout",
+      "bytes": 33,
+      "sha256": "c2147cc54c0d6fa195fb43b9e2471e4f714db73de8a0d3771f9be22b921e58ed",
+      "retention": "RD_original",
+      "archive_path": null
+    },
+    {
+      "path": "bd555-observer06-settings-view-01/hierarchy.terminal.json",
+      "bytes": 273,
+      "sha256": "4b38166e8b287794075c12f22fa0695bb8b98523ce56cedc3c912f59b43a7333",
+      "retention": "RD_original",
+      "archive_path": "receipts/bd555-observer06-settings-view-01/hierarchy.terminal.json"
+    },
+    {
+      "path": "bd555-observer06-settings-view-01/hierarchy.unknown.json",
+      "bytes": 128,
+      "sha256": "7d9f5026a9f1132abee90a61132bd17b85171723b845dbe1d9dd4bd4886438fe",
+      "retention": "RD_original",
+      "archive_path": null
+    },
+    {
+      "path": "bd555-observer06-settings-view-01/pre-png.json",
+      "bytes": 15623,
+      "sha256": "0a57632719897733647f27daf8c859261b468b410986821f4605c80f57ef675a",
+      "retention": "RD_original",
+      "archive_path": null
+    },
+    {
+      "path": "bd555-observer06-settings-view-01/screen.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "retention": "RD_original",
+      "archive_path": null
+    },
+    {
+      "path": "bd555-observer06-settings-view-01/screen.stdout",
+      "bytes": 1655875,
+      "sha256": "a7110906948a76aa568715bccdd00eccd17ddefa572db847cca51da593138ddf",
+      "retention": "RD_original",
+      "archive_path": null
+    },
+    {
+      "path": "bd555-observer06-settings-view-01/screen.terminal.json",
+      "bytes": 278,
+      "sha256": "e2487ebb1a91d77a13767d41b42ef28c907671a2792c6303620841747f3bd9f9",
+      "retention": "RD_original",
+      "archive_path": "receipts/bd555-observer06-settings-view-01/screen.terminal.json"
+    },
+    {
+      "path": "bd555-observer06-settings-view-01/screen.unknown.json",
+      "bytes": 108,
+      "sha256": "1288203d74ef0152e74958c4866e968d2a0c16bf664a962e2a993cdd96338072",
+      "retention": "RD_original",
+      "archive_path": null
+    },
+    {
+      "path": "bd555-observer06-settings-view-01/view.json",
+      "bytes": 100,
+      "sha256": "3bb80bd7f5d748d6cbcf48c12ea4d30a9ef64dc4442d80a81f96ac3ec27998c8",
+      "retention": "RD_original",
+      "archive_path": "receipts/bd555-observer06-settings-view-01/view.json"
+    },
+    {
+      "path": "bd555-observer06-settings-lower-view-01/after-scroll.json",
+      "bytes": 15627,
+      "sha256": "dd6239a7ad6618be3665f179020984a489e3164a2e6d3c0cadac69aa0cf2d354",
+      "retention": "RD_original",
+      "archive_path": null
+    },
+    {
+      "path": "bd555-observer06-settings-lower-view-01/after.json",
+      "bytes": 15627,
+      "sha256": "3a898a699461068301fe2ab14ab4bd0ddf1dc370777a6735baf2da198702cc0f",
+      "retention": "RD_original",
+      "archive_path": null
+    },
+    {
+      "path": "bd555-observer06-settings-lower-view-01/before.json",
+      "bytes": 15625,
+      "sha256": "709b10fa122298dcae273686a8e69977ac84f0ce706c8caad6ff26b2bc307a13",
+      "retention": "RD_original",
+      "archive_path": null
+    },
+    {
+      "path": "bd555-observer06-settings-lower-view-01/context.json",
+      "bytes": 6510,
+      "sha256": "f220ca14703215ff6309d5b40e357190a7d831d43d9b625ad33f1f4970296340",
+      "retention": "RD_original",
+      "archive_path": null
+    },
+    {
+      "path": "bd555-observer06-settings-lower-view-01/dump.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "retention": "RD_original",
+      "archive_path": null
+    },
+    {
+      "path": "bd555-observer06-settings-lower-view-01/dump.stdout",
+      "bytes": 79,
+      "sha256": "7c1b3831b18c3bc536abb4af6ed0285656e9f0f951ee35697be213ded17b0479",
+      "retention": "RD_original",
+      "archive_path": null
+    },
+    {
+      "path": "bd555-observer06-settings-lower-view-01/dump.terminal.json",
+      "bytes": 273,
+      "sha256": "ebeddc8a419a17f505f0271f0f2a64084d051d9d27327da3b9e018cea1ec9525",
+      "retention": "RD_original",
+      "archive_path": "receipts/bd555-observer06-settings-lower-view-01/dump.terminal.json"
+    },
+    {
+      "path": "bd555-observer06-settings-lower-view-01/dump.unknown.json",
+      "bytes": 174,
+      "sha256": "20cf228c190c5e9eae0a557efc784851ab124684454b283e771e6d2582fb4d6f",
+      "retention": "RD_original",
+      "archive_path": "receipts/bd555-observer06-settings-lower-view-01/dump.unknown.json"
+    },
+    {
+      "path": "bd555-observer06-settings-lower-view-01/hierarchy.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "retention": "RD_original",
+      "archive_path": null
+    },
+    {
+      "path": "bd555-observer06-settings-lower-view-01/hierarchy.stdout",
+      "bytes": 27862,
+      "sha256": "be64aaa2e4891315b402adf5a4513857b921f049e3422edd2aea0db5cac8638f",
+      "retention": "RD_original",
+      "archive_path": null
+    },
+    {
+      "path": "bd555-observer06-settings-lower-view-01/hierarchy.terminal.json",
+      "bytes": 276,
+      "sha256": "6ac9d16450786288c3d1da10ffc945084c419805d9da4bc449f282ea2a46516b",
+      "retention": "RD_original",
+      "archive_path": "receipts/bd555-observer06-settings-lower-view-01/hierarchy.terminal.json"
+    },
+    {
+      "path": "bd555-observer06-settings-lower-view-01/hierarchy.unknown.json",
+      "bytes": 154,
+      "sha256": "ce579fded49e3bea13b8d6ed6982cb65c3e001fa25f7340f4363cb78ceaecb76",
+      "retention": "RD_original",
+      "archive_path": "receipts/bd555-observer06-settings-lower-view-01/hierarchy.unknown.json"
+    },
+    {
+      "path": "bd555-observer06-settings-lower-view-01/screen.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "retention": "RD_original",
+      "archive_path": null
+    },
+    {
+      "path": "bd555-observer06-settings-lower-view-01/screen.stdout",
+      "bytes": 1895526,
+      "sha256": "262936b59bac9b50423d74b3824cd29de87c7fba660f742710e6de9d1810bce0",
+      "retention": "RD_original",
+      "archive_path": null
+    },
+    {
+      "path": "bd555-observer06-settings-lower-view-01/screen.terminal.json",
+      "bytes": 278,
+      "sha256": "3a3346b7ce2a95d3480393c9b1989818d96849c6876f461514707b403c87decb",
+      "retention": "RD_original",
+      "archive_path": "receipts/bd555-observer06-settings-lower-view-01/screen.terminal.json"
+    },
+    {
+      "path": "bd555-observer06-settings-lower-view-01/screen.unknown.json",
+      "bytes": 108,
+      "sha256": "1288203d74ef0152e74958c4866e968d2a0c16bf664a962e2a993cdd96338072",
+      "retention": "RD_original",
+      "archive_path": "receipts/bd555-observer06-settings-lower-view-01/screen.unknown.json"
+    },
+    {
+      "path": "bd555-observer06-settings-lower-view-01/scroll.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "retention": "RD_original",
+      "archive_path": null
+    },
+    {
+      "path": "bd555-observer06-settings-lower-view-01/scroll.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "retention": "RD_original",
+      "archive_path": null
+    },
+    {
+      "path": "bd555-observer06-settings-lower-view-01/scroll.terminal.json",
+      "bytes": 272,
+      "sha256": "0d049f78471e0beab905de3fd4d2741567922a0d1ebc1280272f01e1089afb8b",
+      "retention": "RD_original",
+      "archive_path": "receipts/bd555-observer06-settings-lower-view-01/scroll.terminal.json"
+    },
+    {
+      "path": "bd555-observer06-settings-lower-view-01/scroll.unknown.json",
+      "bytes": 182,
+      "sha256": "01542f48d59f7cbe69c2faa4bbafb7d0b3756f794f3d6de2ecd578437fdb4d5e",
+      "retention": "RD_original",
+      "archive_path": "receipts/bd555-observer06-settings-lower-view-01/scroll.unknown.json"
+    },
+    {
+      "path": "bd555-observer06-owned-close-01/after.json",
+      "bytes": 3471,
+      "sha256": "5a5270a03eeed73bc9fc08c8cf7099f0355b567959f27d0591053ca1b9e02d04",
+      "retention": "RD_original",
+      "archive_path": null
+    },
+    {
+      "path": "bd555-observer06-owned-close-01/before.json",
+      "bytes": 15627,
+      "sha256": "a6873b2c39de547f8839efe2358fd20c36be365a5350cdcf3e042e0bc4706e14",
+      "retention": "RD_original",
+      "archive_path": null
+    },
+    {
+      "path": "bd555-observer06-owned-close-01/closed.json",
+      "bytes": 151,
+      "sha256": "a515f30df9a74e717e1c4a436bbc542329b5ffc2b69a7e08ef7e6bbfcb5362d0",
+      "retention": "RD_original",
+      "archive_path": "receipts/bd555-observer06-owned-close-01/closed.json"
+    },
+    {
+      "path": "bd555-observer06-owned-close-01/context.json",
+      "bytes": 6504,
+      "sha256": "3c563bb69e71b3ccb29e459eb21e613b34691e61511a719ead7b5f0749d26eaf",
+      "retention": "RD_original",
+      "archive_path": null
+    },
+    {
+      "path": "bd555-observer06-owned-close-01/post-projection.json",
+      "bytes": 6769,
+      "sha256": "127f93192ac6088d5a82fc9434ce745933d736687c4ca59c8a45f01936d75c3c",
+      "retention": "RD_original",
+      "archive_path": null
+    },
+    {
+      "path": "bd555-observer06-owned-close-01/remove.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "retention": "RD_original",
+      "archive_path": null
+    },
+    {
+      "path": "bd555-observer06-owned-close-01/remove.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "retention": "RD_original",
+      "archive_path": null
+    },
+    {
+      "path": "bd555-observer06-owned-close-01/remove.terminal.json",
+      "bytes": 272,
+      "sha256": "0d049f78471e0beab905de3fd4d2741567922a0d1ebc1280272f01e1089afb8b",
+      "retention": "RD_original",
+      "archive_path": "receipts/bd555-observer06-owned-close-01/remove.terminal.json"
+    },
+    {
+      "path": "bd555-observer06-owned-close-01/remove.unknown.json",
+      "bytes": 131,
+      "sha256": "67de08cc402625b5fd647272cacfcd11e2a1d9afe55c76c1b66be1ff69c2a134",
+      "retention": "RD_original",
+      "archive_path": null
+    },
+    {
+      "path": "lifecycle-root-admission-01/fit.json",
+      "bytes": 2153,
+      "sha256": "6567439ce8d809af2980b3b69a412b8e699597f4f32d29d3906f5ed68ca610b6",
+      "retention": "RD_original",
+      "archive_path": "receipts/lifecycle-root-admission-01/fit.json"
+    }
+  ]
+}

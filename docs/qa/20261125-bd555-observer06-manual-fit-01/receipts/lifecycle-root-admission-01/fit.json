@@ -1,0 +1,46 @@
+{
+  "app_sha256": "903efdfcfa1a6ef4c01ab0a161da31dfe3c228f211e714021a72945a17bfe51f",
+  "dimensions": {
+    "content_height_px": 1600,
+    "content_width_px": 1000,
+    "density_dpi": 421,
+    "display_id": 0,
+    "rotation": 0
+  },
+  "evidence": {
+    "bd555-observer06-normal-fit-01/home.png": "2b2d1f5cc117e936c8d6613b46772e7c3f6d527ad9d04a4e7b665aabdbbca966",
+    "bd555-observer06-owned-close-01/after.json": "5a5270a03eeed73bc9fc08c8cf7099f0355b567959f27d0591053ca1b9e02d04",
+    "bd555-observer06-owned-close-01/closed.json": "a515f30df9a74e717e1c4a436bbc542329b5ffc2b69a7e08ef7e6bbfcb5362d0",
+    "bd555-observer06-settings-lower-view-01/hierarchy.stdout": "be64aaa2e4891315b402adf5a4513857b921f049e3422edd2aea0db5cac8638f",
+    "bd555-observer06-settings-lower-view-01/screen.stdout": "262936b59bac9b50423d74b3824cd29de87c7fba660f742710e6de9d1810bce0",
+    "bd555-observer06-settings-view-01/screen.stdout": "a7110906948a76aa568715bccdd00eccd17ddefa572db847cca51da593138ddf"
+  },
+  "helper_sha256": "8ad24562bf0d4c66a221744b9f6670f56003989783ff20ec0bc580cf32401284",
+  "launch_rect": [
+    40,
+    300,
+    1040,
+    1900
+  ],
+  "library_revision": "a0e6cc74e6a5b16e4a4717e614d08aadab02ba88",
+  "manual_guard_source_sha256": "7aff386dcdf570027345f374b0006787a28a9d040d51aee62411ead118357bdc",
+  "observations": {
+    "apply_disabled": true,
+    "credentials_entered": false,
+    "home_readable": true,
+    "notification_permission_preserved_from_prior_normal_allow": true,
+    "onboarding_complete": true,
+    "owned_task_closed_and_caller_restored": true,
+    "request_notifications_unchecked": true,
+    "settings_readable_with_normal_scroll": true,
+    "unused_tunnel_id_and_runtime_key_empty_hints": true
+  },
+  "observer_sha256": "06fcdc3421bffbac24b8e434a33c5d3f2c23f0bec83feb21c8e4d9c8d869c03c",
+  "owned_task": 37219,
+  "retained_limits": [
+    "uiautomator /dev/tty returned acknowledgement only; unique normal dump produced actual lower-view XML",
+    "fit is not performance or production acceptance"
+  ],
+  "schema": "control-root-actual-lifecycle-floating-fit-v1",
+  "source_revision": "bd555487b3c746c65006b606fe1dab2ac7197977"
+}

@@ -1,0 +1,15 @@
+{
+  "argv": [
+    "/system/bin/input",
+    "-d",
+    "0",
+    "swipe",
+    "985",
+    "1750",
+    "985",
+    "850",
+    "450"
+  ],
+  "outcome": "unknown",
+  "retry_allowed": false
+}

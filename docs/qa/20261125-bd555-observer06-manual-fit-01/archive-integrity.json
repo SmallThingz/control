@@ -1,0 +1,14 @@
+{
+  "scope": "Host archival integrity only; no new tests, device commands, replays, workload inspection, or performance analysis.",
+  "source_files_indexed": 70,
+  "verbatim_receipts": 21,
+  "verbatim_receipt_sha256_matches": 21,
+  "fit_evidence_references": 6,
+  "fit_evidence_sha256_matches": 6,
+  "terminal_receipts": 11,
+  "all_terminals_exit_zero_drained_empty_stderr": true,
+  "source_prep_commit": "be99c0de54eb920c99a1100133899039ab3ee7dc",
+  "private_raw_baseline_exported": false,
+  "full_screenshots_exported": false,
+  "full_xml_exported": false
+}
