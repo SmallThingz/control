@@ -64,6 +64,8 @@ class ControlMajorUiRegressionTest {
         var campaignSucceeded = false
         var themeEditAttempted = false
         var applyTicketAttempted = false
+        val artworkFailures = ControlArtworkFailureDeferral()
+        val completedStages = ArrayList<String>()
         try {
             var current = r.launch()
             await("initial owned PhoneActivity ready") {
@@ -83,14 +85,22 @@ class ControlMajorUiRegressionTest {
                 assertTrue(nonce.isNotEmpty())
                 assertCommitted(current, original, originalEffectiveNight)
                 lastVerifiedCurrent = original
-                assertLauncherIdentity(current)
+                // Detached synthetic contract; the live artwork predicates below remain exact.
+                ControlLauncherRasterHistoryFixture.verify(current)
+                completedStages.add("synthetic_raster_and_failure_retention_controls")
+                assertLauncherIdentity(current) { failure ->
+                    artworkFailures.retain(failure)
+                    completedStages.add("initial_artwork_failed")
+                }
                 assertHomeDock(current)
+                completedStages.add("initial_identity_geometry_and_home")
             }
 
             openSettings(current)
             main { assertEqualSettingsRoute(current) }
             backHome(current)
             openSettings(current)
+            completedStages.add("settings_home_settings_round_trip")
 
             val visits = listOf(NativeThemeMode.LIGHT, NativeThemeMode.DARK, NativeThemeMode.SYSTEM)
                 .filter { it != original } + original
@@ -160,6 +170,7 @@ class ControlMajorUiRegressionTest {
                 main {
                     assertSelected(current, mode)
                     assertEqualSettingsRoute(current)
+                    completedStages.add("apply_${applies}_replacement_and_settings_verified")
                 }
             }
             main {
@@ -169,18 +180,32 @@ class ControlMajorUiRegressionTest {
                 assertTrue(generations.dropLast(1).all { it.isDestroyed })
                 assertCommitted(current, original, originalEffectiveNight)
                 normalRestoreVerified = true
+                completedStages.add("original_mode_verified_three_applies_four_generations")
             }
             backHome(current)
             checkPermissionComponentEvidence(current)
+            completedStages.add("synthetic_permission_component")
             checkDetachedFrameInsets(current)
+            completedStages.add("detached_frame_insets")
             checkDetachedBrowserPreview(current)
+            completedStages.add("detached_browser_preview")
             main {
                 assertSame(current, r.readyActivity())
                 assertCommitted(current, original, originalEffectiveNight)
-                assertLauncherIdentity(current)
+                assertLauncherIdentity(current) { failure ->
+                    artworkFailures.retain(failure)
+                    completedStages.add("restored_artwork_failed")
+                }
+                completedStages.add("restored_identity_geometry")
             }
+            artworkFailures.finish() // Either artwork failure still fails the entire JUnit method.
             campaignSucceeded = true
         } catch (failure: Throwable) {
+            artworkFailures.attachTo(failure)
+            try {
+                failure.addSuppressed(AssertionError("Major UI completed stages (not campaign acceptance): " +
+                    completedStages.joinToString(",")))
+            } catch (_: Throwable) { /* Diagnostic allocation must not mask the primary failure. */ }
             val reported = AssertionError("Major UI campaign failed; original-theme restoration is not certified. " +
                 "See restoration debt and hold for a fresh safe normal-UI reconciliation; no recovery Apply is attempted.", failure)
             campaignFailure = reported
@@ -335,7 +360,7 @@ class ControlMajorUiRegressionTest {
         }
     }
 
-    private fun assertLauncherIdentity(activity: Activity) {
+    private fun assertLauncherIdentity(activity: Activity, recordArtworkFailure: (AssertionError) -> Unit) {
         val about = action(productHeader(activity), activity.getString(R.string.rc_about_control))
         assertClickable(activity, about)
         val mark = views(about).filterIsInstance<ImageView>().single { it.isShown && it.drawable != null }
@@ -360,7 +385,8 @@ class ControlMajorUiRegressionTest {
                 } catch (_: Throwable) {
                     failure
                 }
-                throw diagnosed
+                // Only this exact pixel assertion is deferred; record before later geometry can fail.
+                recordArtworkFailure(diagnosed)
             }
         } finally { actual.recycle(); expected.recycle(); canonical.recycle() }
         assertEquals(ImageView.ScaleType.MATRIX, mark.scaleType)
@@ -822,4 +848,32 @@ class ControlMajorUiRegressionTest {
     }
     private fun await(condition: String, predicate: () -> Boolean) = ControlPhysicalUi.await(runner, condition, predicate)
     private fun <T> main(operation: () -> T): T = ControlPhysicalUi.main(runner, operation)
+}
+
+/** Two existing artwork observation sites only; no generic soft-assertion or retry facility. */
+internal class ControlArtworkFailureDeferral {
+    private val failures = ArrayList<AssertionError>(2)
+
+    fun retain(failure: AssertionError) {
+        check(failures.size < 2) { "Only the initial and restored artwork observations may be deferred" }
+        failures.add(failure)
+    }
+
+    fun attachTo(primary: Throwable) {
+        // Suppression is diagnostic: never replace a later ownership/geometry/cleanup failure.
+        try {
+            for (failure in failures) {
+                if (failure !== primary && primary.suppressed.none { it === failure }) {
+                    primary.addSuppressed(failure)
+                }
+            }
+        } catch (_: Throwable) { /* Preserve primary if diagnostic aggregation cannot complete. */ }
+    }
+
+    fun finish() {
+        if (failures.isEmpty()) return
+        val primary = failures[0]
+        attachTo(primary)
+        throw primary
+    }
 }
