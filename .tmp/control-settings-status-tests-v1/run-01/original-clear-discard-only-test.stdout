@@ -1,0 +1,36 @@
+JUnit version 4.13.2
+..E.E.E.E.E.
+Time: 0.029
+There were 5 failures:
+1) statusMatchingUsesTheCurrentLocalizedMessages(dev.aicore.app.phone.PhoneSettingsStatusTest)
+java.lang.AssertionError
+	at org.junit.Assert.fail(Assert.java:87)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at org.junit.Assert.assertTrue(Assert.java:53)
+	at dev.aicore.app.phone.PhoneSettingsStatusTest.statusMatchingUsesTheCurrentLocalizedMessages(PhoneSettingsStatusTest.kt:99)
+2) undoAfterRepeatedDeniedApplyClearsTheSummaryWithoutCommittingOptIns(dev.aicore.app.phone.PhoneSettingsStatusTest)
+org.junit.ComparisonFailure: expected:<[]> but was:<[Some integration changes are pending.]>
+	at org.junit.Assert.assertEquals(Assert.java:117)
+	at org.junit.Assert.assertEquals(Assert.java:146)
+	at dev.aicore.app.phone.PhoneSettingsStatusTest.undoAfterRepeatedDeniedApplyClearsTheSummaryWithoutCommittingOptIns(PhoneSettingsStatusTest.kt:35)
+3) successfulRetryCannotCarryThePreviousAttemptSummaryHome(dev.aicore.app.phone.PhoneSettingsStatusTest)
+org.junit.ComparisonFailure: expected:<[]> but was:<[Some integration changes are pending.]>
+	at org.junit.Assert.assertEquals(Assert.java:117)
+	at org.junit.Assert.assertEquals(Assert.java:146)
+	at dev.aicore.app.phone.PhoneSettingsStatusTest.successfulRetryCannotCarryThePreviousAttemptSummaryHome(PhoneSettingsStatusTest.kt:79)
+4) editingAfterEitherApplyFailureClearsOnlyTheOutdatedSummary(dev.aicore.app.phone.PhoneSettingsStatusTest)
+java.lang.AssertionError: expected:<> but was:<Some integration changes are pending.>
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotEquals(Assert.java:835)
+	at org.junit.Assert.assertEquals(Assert.java:120)
+	at org.junit.Assert.assertEquals(Assert.java:146)
+	at dev.aicore.app.phone.PhoneSettingsStatusTest.editingAfterEitherApplyFailureClearsOnlyTheOutdatedSummary(PhoneSettingsStatusTest.kt:45)
+5) aNewSaveFailureRemainsVisibleUntilTheDraftChangesAgain(dev.aicore.app.phone.PhoneSettingsStatusTest)
+org.junit.ComparisonFailure: expected:<[]> but was:<[Settings could not be saved.]>
+	at org.junit.Assert.assertEquals(Assert.java:117)
+	at org.junit.Assert.assertEquals(Assert.java:146)
+	at dev.aicore.app.phone.PhoneSettingsStatusTest.aNewSaveFailureRemainsVisibleUntilTheDraftChangesAgain(PhoneSettingsStatusTest.kt:60)
+
+FAILURES!!!
+Tests run: 7,  Failures: 5
+

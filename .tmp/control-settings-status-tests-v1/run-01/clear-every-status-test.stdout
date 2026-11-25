@@ -1,0 +1,34 @@
+JUnit version 4.13.2
+.E.E....E.E
+Time: 0.019
+There were 4 failures:
+1) unrelatedErrorsSurviveDraftEditsUndoAndConfigurationChanges(dev.aicore.app.phone.PhoneSettingsStatusTest)
+java.lang.AssertionError: expected same:<A background session needs recovery.> was not:<>
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotSame(Assert.java:829)
+	at org.junit.Assert.assertSame(Assert.java:772)
+	at org.junit.Assert.assertSame(Assert.java:783)
+	at dev.aicore.app.phone.PhoneSettingsStatusTest.unrelatedErrorsSurviveDraftEditsUndoAndConfigurationChanges(PhoneSettingsStatusTest.kt:85)
+2) statusMatchingUsesTheCurrentLocalizedMessages(dev.aicore.app.phone.PhoneSettingsStatusTest)
+java.lang.AssertionError
+	at org.junit.Assert.fail(Assert.java:87)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at org.junit.Assert.assertFalse(Assert.java:65)
+	at org.junit.Assert.assertFalse(Assert.java:75)
+	at dev.aicore.app.phone.PhoneSettingsStatusTest.statusMatchingUsesTheCurrentLocalizedMessages(PhoneSettingsStatusTest.kt:101)
+3) aNewSaveFailureRemainsVisibleUntilTheDraftChangesAgain(dev.aicore.app.phone.PhoneSettingsStatusTest)
+java.lang.AssertionError: expected same:<Settings could not be saved.> was not:<>
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotSame(Assert.java:829)
+	at org.junit.Assert.assertSame(Assert.java:772)
+	at org.junit.Assert.assertSame(Assert.java:783)
+	at dev.aicore.app.phone.PhoneSettingsStatusTest.aNewSaveFailureRemainsVisibleUntilTheDraftChangesAgain(PhoneSettingsStatusTest.kt:57)
+4) configurationOnlyDisarmsTheDiscardWarningNotApplyFailures(dev.aicore.app.phone.PhoneSettingsStatusTest)
+org.junit.ComparisonFailure: expected:<[Some integration changes are pending.]> but was:<[]>
+	at org.junit.Assert.assertEquals(Assert.java:117)
+	at org.junit.Assert.assertEquals(Assert.java:146)
+	at dev.aicore.app.phone.PhoneSettingsStatusTest.configurationOnlyDisarmsTheDiscardWarningNotApplyFailures(PhoneSettingsStatusTest.kt:93)
+
+FAILURES!!!
+Tests run: 7,  Failures: 4
+

@@ -2,6 +2,16 @@ package dev.aicore.app.phone
 
 import smallthingz.ui.components.NativeThemeMode
 
+/** Apply summaries describe the attempted draft; unrelated errors retain their own lifecycle. */
+internal fun shouldClearSettingsDraftStatus(
+    current: CharSequence,
+    discardWarning: CharSequence,
+    integrationApplyFailure: CharSequence,
+    applyFailure: CharSequence,
+    draftChanged: Boolean,
+): Boolean = discardWarning.contentEquals(current) || (draftChanged &&
+    (integrationApplyFailure.contentEquals(current) || applyFailure.contentEquals(current)))
+
 /** A system Back warning applies only to an unchanged Settings draft. */
 internal class PhoneSettingsBackConfirmation {
     private var armedAt: Long? = null

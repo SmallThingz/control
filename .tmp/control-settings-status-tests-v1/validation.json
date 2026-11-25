@@ -1,0 +1,75 @@
+{
+  "schema": "control-settings-status-fix-validation-v1",
+  "base": "727ad0688901007dc0d74f3294da8653ad0353cd",
+  "marker_cherry_in_base": true,
+  "actual_bug_observation": {
+    "path": "/workspace/control/docs/qa/20261124-control-app/bd555-cm-local-integration-01/stale-footer-undo-observation.json",
+    "sha256": "415414e1f39666054bbf9a0db40f4c6f856c69d88a3c3f5cb7be02c2a186523a",
+    "bytes": 2809
+  },
+  "source_inputs": [
+    {
+      "path": "/dev/shm/control-settings-status-halley-20261125/app/src/main/java/dev/aicore/app/phone/PhoneActivity.kt",
+      "sha256": "7130ca3196605c2f0ba20d1faa14c9b94152dac0fb3768bd6b11bd83bbccdc2a",
+      "bytes": 126664
+    },
+    {
+      "path": "/dev/shm/control-settings-status-halley-20261125/app/src/main/java/dev/aicore/app/phone/PhoneSettingsDraft.kt",
+      "sha256": "c68ecde913be0fb0ffe3fb7128885b92a19620c2acd8424b388115c5e6601aba",
+      "bytes": 6744
+    },
+    {
+      "path": "/dev/shm/control-settings-status-halley-20261125/app/src/test/java/dev/aicore/app/phone/PhoneSettingsStatusTest.kt",
+      "sha256": "82e360af1bcafcea34537ea8ae5690794e12e22363217d755ddaedc26cc3ebc7",
+      "bytes": 5020
+    }
+  ],
+  "host_result": {
+    "path": "/dev/shm/control-settings-status-halley-20261125/.tmp/control-settings-status-tests-v1/run-01/result.json",
+    "sha256": "ffff208be7768e2d5a89c9392bda308b11215c1117cff18821bed9124a733d5f",
+    "bytes": 21161
+  },
+  "new_tests": 7,
+  "candidate_exit": 0,
+  "old_behavior_failures": 5,
+  "blanket_clear_failures": 4,
+  "all_compilations_exit": 0,
+  "actual_activity_delta": "Only status-reset method and configuration-only call; all draft discard/apply/consent/persistence callbacks otherwise byte-identical.",
+  "actual_models_delta": "Only pure settings-status clearing policy; existing draft/verification/apply-operation models byte-identical.",
+  "protected_sources": [
+    {
+      "path": "app/src/main/java/dev/aicore/app/phone/PhoneMcpProviderSettings.kt",
+      "sha256": "cbe04fe86e881dee6c532f34215fe4756e2b25d94ec9c51b15382822c8331814",
+      "unchanged_from_base": true
+    },
+    {
+      "path": "app/src/main/java/dev/aicore/app/phone/mcp/AndroidMcpClient.kt",
+      "sha256": "f1db6b89f97b9cc3ab7c605511280a7ef773ad4f90d748ac8d6975b239f52a96",
+      "unchanged_from_base": true
+    },
+    {
+      "path": "app/src/main/java/dev/aicore/app/phone/mcp/AndroidMcpState.kt",
+      "sha256": "32028dd84bcb6c28e97beb0d91ef6a1fd9238d7afaf2f5e4bb217b9e57887a49",
+      "unchanged_from_base": true
+    },
+    {
+      "path": "app/src/main/java/dev/aicore/app/phone/ControlImport.kt",
+      "sha256": "9a6d596cccee7fd1ec2169088d64edecd20dd49472a2043f60512de2864337af",
+      "unchanged_from_base": true
+    }
+  ],
+  "scope": "Settings-specific discard and failed-Apply feedback clears after a draft interaction, Undo or leaving Settings; configuration changes clear only discard warning; unrelated status untouched.",
+  "limits": [
+    "Host tests execute exact extracted pure production code and new JUnit class; Activity wiring verified statically, no Android Activity compilation/execution.",
+    "Provider DENIED ledger/auth code not changed; no runtime ledger mutation or device test claimed.",
+    "No app/native build; current903/c93 artifacts and root trace comparison unchanged."
+  ],
+  "optional_peer_review": {
+    "target": "Kant",
+    "outcome": "agent not_found; no independent peer clearance claimed and no retries"
+  },
+  "device_actions": false,
+  "network_requests": false,
+  "issuer_requests": false,
+  "main_tracked_files_touched": false
+}

@@ -459,7 +459,7 @@ class PhoneActivity : Activity() {
         headerTheme = ReverbDesign.theme(this, style.dark)
         settingsEnvironment = ReverbEnvironment(this, style.dark).forSettings()
         screenFrame.bindTheme(headerTheme)
-        onSettingsEdited()
+        resetSettingsStatus(draftChanged = false)
         render()
     }
 
@@ -1318,10 +1318,15 @@ class PhoneActivity : Activity() {
 
     private fun canApplyTunnelDraft() = foreground && hasWindowFocus() && settingsApplyAvailable()
 
-    private fun onSettingsEdited() {
+    private fun onSettingsEdited() = resetSettingsStatus(draftChanged = true)
+
+    private fun resetSettingsStatus(draftChanged: Boolean) {
         settingsBackConfirmation.reset()
         settingsHeader.clearPendingCue()
-        if (getString(R.string.rc_settings_discard_warning).contentEquals(status.text)) status.text = ""
+        if (shouldClearSettingsDraftStatus(status.text,
+                getString(R.string.rc_settings_discard_warning),
+                getString(R.string.rc_settings_integration_apply_failed),
+                getString(R.string.rc_tunnel_apply_failed), draftChanged)) status.text = ""
     }
 
     private fun dismissTunnelKeyboard() {

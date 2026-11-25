@@ -1,0 +1,13 @@
+{
+  "original_check_exit": 2,
+  "original_findings": [
+    ".tmp/control-settings-status-tests-v1/run-01/candidate-test.stdout:6: new blank line at EOF.",
+    ".tmp/control-settings-status-tests-v1/run-01/candidate/StatusProduction.kt:80: new blank line at EOF.",
+    ".tmp/control-settings-status-tests-v1/run-01/clear-every-status-test.stdout:34: new blank line at EOF.",
+    ".tmp/control-settings-status-tests-v1/run-01/clear-every-status/StatusProduction.kt:79: new blank line at EOF.",
+    ".tmp/control-settings-status-tests-v1/run-01/original-clear-discard-only-test.stdout:36: new blank line at EOF.",
+    ".tmp/control-settings-status-tests-v1/run-01/original-clear-discard-only/StatusProduction.kt:79: new blank line at EOF."
+  ],
+  "resolution": "Retain raw JUnit streams and exact generated Kotlin unchanged; source/editorial check separately excludes these raw artifacts. No test rerun or source rewrite.",
+  "commit_started_before_first_failure": false
+}
