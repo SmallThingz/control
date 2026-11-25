@@ -1,0 +1,18 @@
+{
+  "source_revision": "462b65bd6051c9054e83221171ecb40f87e6358c",
+  "library_revision": "a0e6cc74e6a5b16e4a4717e614d08aadab02ba88",
+  "unsigned_sha256": "35392c9334eb937569d11b9e7912a6c0dd446ab037a9c68fcc30c3f3b11ec08f",
+  "signed_sha256": "c93c1b1cfd0ee3d9125b5f4ea7b2f6dbe96705ef286f8419eab13bd15f46ab22",
+  "signed_bytes": 34568537,
+  "certificate_sha256": "52e99e059ac6720c9e09ff33766dca5eb90d97cead0ffa3566c60f18c7d01654",
+  "unsigned_payload_entries_unchanged": true,
+  "added_v1_signature_entries": [
+    "META-INF/ANDROIDD.RSA",
+    "META-INF/ANDROIDD.SF",
+    "META-INF/MANIFEST.MF"
+  ],
+  "zipalign_16k_pass": true,
+  "verification_utc": "2026-11-25T01:51:49.332754+00:00",
+  "installed": false,
+  "production_ready": false
+}

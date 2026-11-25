@@ -1,0 +1,23 @@
+{
+  "argv": [
+    "./gradlew",
+    "--offline",
+    "--no-daemon",
+    "-Dandroid.builder.sdkDownload=false",
+    "-Pkotlin.compiler.execution.strategy=in-process",
+    "-PrcUiQaInstrumentation=true",
+    "-PrcUiQaRunner=physical",
+    "-PrcOpenAiRuntimeBundle=/mnt/downloads/dev/ai/control/.tmp/control-rd-834ad/build.XBw2BS/openai",
+    "-PrcCloudflareRuntimeBundle=/mnt/downloads/dev/ai/control/.tmp/control-rd-834ad/build.XBw2BS/cloudflare",
+    ":app:lintUiQa",
+    ":app:generateUiQaLintReportModel",
+    ":app:generateUiQaAndroidTestLintModel",
+    ":app:compileUiQaAndroidTestJavaWithJavac",
+    ":app:assembleUiQa"
+  ],
+  "cwd": "/mnt/downloads/dev/ai/control/.worktree/provider-marker-qa-rd",
+  "library_commit": "a0e6cc74e6a5b16e4a4717e614d08aadab02ba88",
+  "log": "/mnt/downloads/dev/ai/control/.worktree/provider-marker-qa-rd/.tmp/qa-build-provider-marker-20261125/logs/qa.log",
+  "source_commit": "462b65bd6051c9054e83221171ecb40f87e6358c",
+  "started": "2026-11-25T01:44:17.062605+00:00"
+}

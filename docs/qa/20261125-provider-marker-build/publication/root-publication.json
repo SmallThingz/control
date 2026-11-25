@@ -1,0 +1,12 @@
+{
+  "authority": "root user reported successful push; no repeat push performed",
+  "commit": "462b65bd6051c9054e83221171ecb40f87e6358c",
+  "branch": "refs/heads/codex/provider-marker-candidate-20261125",
+  "earlier_cloud_attempts_exit": [
+    128,
+    128
+  ],
+  "earlier_rd_session": 281474976710671,
+  "earlier_rd_terminal_exit": 128,
+  "all_prior_failures_preserved": true
+}

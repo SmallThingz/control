@@ -1,0 +1,25 @@
+{
+  "source_commit": "462b65bd6051c9054e83221171ecb40f87e6358c",
+  "baseline_source_commit": "bd555487b3c746c65006b606fe1dab2ac7197977",
+  "variant": "uiQa",
+  "report": {
+    "path": "/mnt/downloads/dev/ai/control/.worktree/provider-marker-qa-rd/app/build/reports/lint-results-uiQa.xml",
+    "sha256": "5d7fb8fa57735105a1c9023b10cd2dfd367198da12268258a1f40b0ba466d028",
+    "bytes": 161715
+  },
+  "baseline": {
+    "path": "/mnt/downloads/dev/ai/control/.worktree/final-lifecycle-qa-rd/app/build/reports/lint-results-uiQa.xml",
+    "sha256": "28bdb75af1013bed7b36d3eec4e02d413bcbe448e746564d86300a5bd6eeb2ad"
+  },
+  "counts": {
+    "Warning": 150
+  },
+  "baseline_counts": {
+    "Warning": 150
+  },
+  "normalization": "id,severity,message,source-relative location; excludes line and column shifts; cache/build-root prefixes canonicalized",
+  "added": [],
+  "removed": [],
+  "signatures_identical": true,
+  "no_error_or_fatal": true
+}

@@ -1,0 +1,33 @@
+{
+  "bundle_sha256": "75e61b0e0dd8e3b08b10c563d5235d1a3adaf67a836278923608018ea119b1aa",
+  "changed_path_hashes": {
+    ".tmp/control-product-provider-marker-v1/MarkerFixture.kt": "bdd2e28e40681bd4c2fd47dac15596ec12e497a5dffbe2df23af9516f2da6f52",
+    ".tmp/control-product-provider-marker-v1/README.md": "a952f71562ab15edf5941e9ee346c440ea3b583950646eeebd781498021daa60",
+    ".tmp/control-product-provider-marker-v1/format-check.json": "0ee4cfb6c8c6b7e9543e7f42cdc3af0e0530dd97ab7922327f98ec7c8a7a69c6",
+    ".tmp/control-product-provider-marker-v1/framework-source.json": "e2c1ff4467f75a9fd04f29424489a3894e5d1635c68b177546b2b9dba612eb21",
+    ".tmp/control-product-provider-marker-v1/host-controls-01/MarkerFixture.kt.gz": "44ba26171dd3631a3ae55a7e9261dae1b8fad00fe3f375c542a368724561895f",
+    ".tmp/control-product-provider-marker-v1/host-controls-01/baseline-work-control.stderr": "0e8f76ca1e91a6241e710663e24d30c9d4f109a0ee2a90c57719669d1c9648a2",
+    ".tmp/control-product-provider-marker-v1/host-controls-01/baseline-work-control.stdout": "d94bc638f88f49d052b2c3b9ac31834c7fb5b00014832dbe026e3162210cc7ef",
+    ".tmp/control-product-provider-marker-v1/host-controls-01/candidate.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    ".tmp/control-product-provider-marker-v1/host-controls-01/candidate.stdout": "87855470ce92f94b8047eded6c881225678252ac8f35101e566475aa948976e2",
+    ".tmp/control-product-provider-marker-v1/host-controls-01/compile.stderr": "78287750fe47ac45def9b4788a647df73afaa1a1ac4df88cf9b1d99b6a7c7b26",
+    ".tmp/control-product-provider-marker-v1/host-controls-01/compile.stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    ".tmp/control-product-provider-marker-v1/host-controls-01/result.json": "7e15bbdd196c69f6ca6f61042f563ee8a324c1b71277567259392e6c658c65a2",
+    ".tmp/control-product-provider-marker-v1/host-controls-01/skip-locked-marker.stderr": "0576a4b87ac6f6a6743d5b0b32720a907c753e4fc71085a41e3d1412180e5005",
+    ".tmp/control-product-provider-marker-v1/host-controls-01/skip-locked-marker.stdout": "0ff06fffda3eb72b4cb6bf50c67a3cc2ee8f8e9d63e76dc933e9df67855e5e04",
+    ".tmp/control-product-provider-marker-v1/host-controls-01/skip-rollback.stderr": "d3610a589b8a7fee8d4356eeba0e6d652b61e45c8007b8de882ef62f74ed9655",
+    ".tmp/control-product-provider-marker-v1/host-controls-01/skip-rollback.stdout": "b91656b30c01fd9e54b28aff239ed168b5d6f79d3e23840a0fd2a5037e2e2235",
+    ".tmp/control-product-provider-marker-v1/manifest.json": "d446cf8234437377d8727ff755556cf5fedc68318a3475bdbbab89e0bd72cc16",
+    ".tmp/control-product-provider-marker-v1/mapping-evidence.json": "54fc89fbbc4a26effbb90271412f6881942dc97ff3edb35647c31f11e9e76689",
+    ".tmp/control-product-provider-marker-v1/provider-marker.patch": "31acfdb5a996643d032a72ff8aab87da526ce7590d319ffd57f142cc1ad052ca",
+    ".tmp/control-product-provider-marker-v1/run_host_controls.py": "fde3fc4976e0d1d3a7e12f24c2238913e29b29ec788db592f909edf638c8e691",
+    ".tmp/control-product-provider-marker-v1/source-evidence.json": "617a77f12db7ca154c259287b58a364d893e34f30751675e1f64fba5405ba80e",
+    ".tmp/control-product-provider-marker-v1/source-freeze.json": "9ce7b1ed80faccd0ad49783964712b67df5cde19aacf4b402a82f1b4254a6898",
+    "app/src/main/java/dev/aicore/app/phone/ControlImport.kt": "9a6d596cccee7fd1ec2169088d64edecd20dd49472a2043f60512de2864337af"
+  },
+  "clean": true,
+  "network_fetch": false,
+  "parent_commit": "bd555487b3c746c65006b606fe1dab2ac7197977",
+  "source_commit": "462b65bd6051c9054e83221171ecb40f87e6358c",
+  "source_pin_sha256": "f174d9df28b7cc5006d2358b6cb95c776b3e869350946c0b6755632cd5acd7e4"
+}

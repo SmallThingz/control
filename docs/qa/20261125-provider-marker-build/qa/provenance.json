@@ -1,0 +1,147 @@
+{
+  "E": "/mnt/downloads/dev/ai/control/.worktree/provider-marker-qa-rd/.tmp/qa-build-provider-marker-20261125",
+  "R": "/mnt/downloads/dev/ai/control/.worktree/provider-marker-qa-rd",
+  "argv": [
+    "./gradlew",
+    "--offline",
+    "--no-daemon",
+    "-Dandroid.builder.sdkDownload=false",
+    "-Pkotlin.compiler.execution.strategy=in-process",
+    "-PrcUiQaInstrumentation=true",
+    "-PrcUiQaRunner=physical",
+    "-PrcOpenAiRuntimeBundle=/mnt/downloads/dev/ai/control/.tmp/control-rd-834ad/build.XBw2BS/openai",
+    "-PrcCloudflareRuntimeBundle=/mnt/downloads/dev/ai/control/.tmp/control-rd-834ad/build.XBw2BS/cloudflare",
+    ":app:lintUiQa",
+    ":app:generateUiQaLintReportModel",
+    ":app:generateUiQaAndroidTestLintModel",
+    ":app:compileUiQaAndroidTestJavaWithJavac",
+    ":app:assembleUiQa"
+  ],
+  "candidate_test_classes_are_selected_observer": false,
+  "device_actions": false,
+  "effective_cargo_target": "/mnt/downloads/dev/ai/control/.worktree/provider-marker-qa-rd/app/build/native/phone-bridge",
+  "environment": {
+    "ANDROID_HOME": "/home/a/.android/sdk",
+    "ANDROID_NDK_HOME": "/home/a/.android/sdk/ndk/29.0.14206865",
+    "CARGO_NET_OFFLINE": "true",
+    "CARGO_TARGET_DIR": null,
+    "GRADLE_USER_HOME": "/mnt/downloads/dev/ai/control/.worktree/provider-marker-qa-rd/.tmp/gradle-home",
+    "JAVA_HOME": "/home/a/.gradle/jdks/jetbrains_s_r_o_-21-amd64-linux.2",
+    "JAVA_TOOL_OPTIONS": "-Djava.io.tmpdir=/mnt/downloads/dev/ai/control/.worktree/provider-marker-qa-rd/.tmp/qa-build-provider-marker-20261125/scratch",
+    "TMPDIR": "/mnt/downloads/dev/ai/control/.worktree/provider-marker-qa-rd/.tmp/qa-build-provider-marker-20261125/scratch"
+  },
+  "finished": "2026-11-25T01:47:27.146915+00:00",
+  "focused_combined_jvm_requested": true,
+  "jvm_result": {
+    "argv": [
+      "./gradlew",
+      "--offline",
+      "--no-daemon",
+      "-Dandroid.builder.sdkDownload=false",
+      "-Pkotlin.compiler.execution.strategy=in-process",
+      "-PrcUiQaInstrumentation=true",
+      "-PrcUiQaRunner=physical",
+      "-PrcOpenAiRuntimeBundle=/mnt/downloads/dev/ai/control/.tmp/control-rd-834ad/build.XBw2BS/openai",
+      "-PrcCloudflareRuntimeBundle=/mnt/downloads/dev/ai/control/.tmp/control-rd-834ad/build.XBw2BS/cloudflare",
+      ":app:testUiQaUnitTest",
+      "--tests",
+      "dev.aicore.app.phone.ControlSettingsImportTest",
+      "--tests",
+      "dev.aicore.app.phone.mcp.*",
+      "--tests",
+      "dev.aicore.app.phone.PhoneSession*",
+      "--tests",
+      "dev.aicore.app.phone.BackgroundTargetRecoveryTest",
+      "--tests",
+      "dev.aicore.app.phone.AppControlRecoveryTest"
+    ],
+    "cwd": "/mnt/downloads/dev/ai/control/.worktree/provider-marker-qa-rd",
+    "exit_code": 0,
+    "finished": "2026-11-25T01:44:16.597781+00:00",
+    "library_commit": "a0e6cc74e6a5b16e4a4717e614d08aadab02ba88",
+    "log": "/mnt/downloads/dev/ai/control/.worktree/provider-marker-qa-rd/.tmp/qa-build-provider-marker-20261125/logs/jvm.log",
+    "log_sha256": "5811b662a7b6d79d9d09c4cffd63cbad87de40e9a9171d260308eb9133ef49b8",
+    "source_commit": "462b65bd6051c9054e83221171ecb40f87e6358c",
+    "started": "2026-11-25T01:43:29.912479+00:00"
+  },
+  "jvm_summary": {
+    "bytes": 9344,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/provider-marker-qa-rd/.tmp/qa-build-provider-marker-20261125/jvm-summary.json",
+    "sha256": "e25936519428a24e55e0170498f1fc8b81bc44a3ca062da72ac9c2b9be95eba2",
+    "stable_during_hash": true
+  },
+  "library_commit": "a0e6cc74e6a5b16e4a4717e614d08aadab02ba88",
+  "library_directory": "/mnt/downloads/dev/ai/control/.worktree/provider-marker-qa-rd/.tmp/gradle-home/caches/rc-kotlin-ui/a0e6cc74e6a5b16e4a4717e614d08aadab02ba88",
+  "library_files": 925,
+  "lint_uiqa_requested": true,
+  "new_observer_requested": false,
+  "old_inputs_unchanged": true,
+  "parent_commit": "bd555487b3c746c65006b606fe1dab2ac7197977",
+  "qa_result": {
+    "argv": [
+      "./gradlew",
+      "--offline",
+      "--no-daemon",
+      "-Dandroid.builder.sdkDownload=false",
+      "-Pkotlin.compiler.execution.strategy=in-process",
+      "-PrcUiQaInstrumentation=true",
+      "-PrcUiQaRunner=physical",
+      "-PrcOpenAiRuntimeBundle=/mnt/downloads/dev/ai/control/.tmp/control-rd-834ad/build.XBw2BS/openai",
+      "-PrcCloudflareRuntimeBundle=/mnt/downloads/dev/ai/control/.tmp/control-rd-834ad/build.XBw2BS/cloudflare",
+      ":app:lintUiQa",
+      ":app:generateUiQaLintReportModel",
+      ":app:generateUiQaAndroidTestLintModel",
+      ":app:compileUiQaAndroidTestJavaWithJavac",
+      ":app:assembleUiQa"
+    ],
+    "cwd": "/mnt/downloads/dev/ai/control/.worktree/provider-marker-qa-rd",
+    "exit_code": 0,
+    "finished": "2026-11-25T01:47:25.113701+00:00",
+    "library_commit": "a0e6cc74e6a5b16e4a4717e614d08aadab02ba88",
+    "log": "/mnt/downloads/dev/ai/control/.worktree/provider-marker-qa-rd/.tmp/qa-build-provider-marker-20261125/logs/qa.log",
+    "log_sha256": "8ae7f230191c342aabd559a672bf062fd93560a68b755c8047dfe2d33e4e20da",
+    "source_commit": "462b65bd6051c9054e83221171ecb40f87e6358c",
+    "started": "2026-11-25T01:44:17.062605+00:00"
+  },
+  "raw_apk": {
+    "bytes": 34550158,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/provider-marker-qa-rd/.tmp/qa-build-provider-marker-20261125/artifacts/control-uiqa-unsigned.apk",
+    "sha256": "35392c9334eb937569d11b9e7912a6c0dd446ab037a9c68fcc30c3f3b11ec08f",
+    "stable_during_hash": true
+  },
+  "release_requested": true,
+  "runtime_bundles": {
+    "cloudflare": {
+      "directory": "/mnt/downloads/dev/ai/control/.tmp/control-rd-834ad/build.XBw2BS/cloudflare",
+      "file": "cloudflared",
+      "sha256": "be226f356c308a3e66511650185cdc4008e92a81227d7c787a31cec062f29a02"
+    },
+    "openai": {
+      "directory": "/mnt/downloads/dev/ai/control/.tmp/control-rd-834ad/build.XBw2BS/openai",
+      "file": "tunnel-client-runtime",
+      "sha256": "5f1d01a0ee50afd17608bef2a844f4bd6ff3eecf727c38994523a7c21e1cc9d1"
+    }
+  },
+  "source_after": {
+    "bytes": 236789,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/provider-marker-qa-rd/.tmp/qa-build-provider-marker-20261125/source-hashes-end.json",
+    "sha256": "5ce59baf5bab0594840ff2a538af1b06934977b67803772927038d420e4863ff",
+    "stable_during_hash": true
+  },
+  "source_before": {
+    "bytes": 236789,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/provider-marker-qa-rd/.tmp/qa-build-provider-marker-20261125/source-hashes.json",
+    "sha256": "5ce59baf5bab0594840ff2a538af1b06934977b67803772927038d420e4863ff",
+    "stable_during_hash": true
+  },
+  "source_commit": "462b65bd6051c9054e83221171ecb40f87e6358c",
+  "source_files": 1670,
+  "source_pin_sha256": "f174d9df28b7cc5006d2358b6cb95c776b3e869350946c0b6755632cd5acd7e4",
+  "source_unchanged": true,
+  "toolchains": {
+    "bytes": 3431,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/provider-marker-qa-rd/.tmp/qa-build-provider-marker-20261125/toolchains.json",
+    "sha256": "77c7cda7fcc2639d1388fb591af7afb5aeaf39b733bfbb22d51aa717e6a8b82c",
+    "stable_during_hash": true
+  }
+}

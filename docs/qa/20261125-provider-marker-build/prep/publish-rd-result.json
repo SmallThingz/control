@@ -1,0 +1,10 @@
+{
+  "argv": [
+    "git",
+    "push",
+    "https://github.com/ItsMeSamey/control.git",
+    "462b65bd6051c9054e83221171ecb40f87e6358c:refs/heads/codex/provider-marker-qa-candidate-20261125"
+  ],
+  "exit_code": 128,
+  "finished": "2026-11-25T01:49:02.424271+00:00"
+}

@@ -1,0 +1,16 @@
+{
+  "argv": [
+    "git",
+    "-C",
+    "/workspace/control",
+    "-c",
+    "credential.helper=",
+    "-c",
+    "credential.helper=!gh auth git-credential",
+    "push",
+    "origin",
+    "462b65bd6051c9054e83221171ecb40f87e6358c:refs/heads/codex/provider-marker-qa-candidate-20261125"
+  ],
+  "exit_code": 128,
+  "finished": "2026-11-25T01:43:56.116772+00:00"
+}
