@@ -20,7 +20,7 @@ phone QA, and continued work until the application is production ready.
 - Reverb coordination and the shared-library contract remain active. Existing
   appearance contracts remain in the shared library.
 
-## Actual evidence at 00:45 UTC
+## Actual evidence at 00:55 UTC
 
 The combined candidate passed 143 JVM tests with no failures, errors or skips.
 Its QA build passed, including explicit Android test compilation and lint
@@ -29,7 +29,8 @@ complete. The 150 warning signatures match e4, with no errors or fatal issues.
 QA APK SHA256 is `903efdfcfa1a6ef4c01ab0a161da31dfe3c228f211e714021a72945a17bfe51f`
 (34,568,537 bytes). Production release SHA256 is
 `fc44e597c9e4c600211bf52f769fb01912ceb5db6823b2b236428db5042fff10`
-(34,494,635 bytes). Neither is installed or runtime-qualified. See the
+(34,494,635 bytes). The QA app is now installed on both phones; the production
+release is undeployed and runtime qualification remains open. See the
 [exact build archive](qa/20261124-control-app/final-lifecycle-bd555-build/README.md).
 
 Commit `4534da1` adds tests without changing native production code. Fresh locked,
@@ -38,8 +39,15 @@ the public HTTP transport test, including three discovery cases and twelve
 malformed-result vectors. This closes the earlier host execution gap; it does
 not establish Android provider consent or deployed connector behavior.
 
-USB still has F1 `fa370c/a0e6`, signed APK `e0477f38…`, and observer9b. Actual
-normal Home and Settings fit passed at 1000×1600, 421dpi, rotation0, display0.
+USB now has the exact903 QA APK (`bd555487/a0e6`) and observer06. Both normal
+same-key replacements completed at 00:47 with verified identities and all declared
+endpoint preservation checks passing. Caller Reverb task37175, focus, IME and
+production samples were preserved; no QA launch or input was part of the update.
+See [the actual dual-update archive](qa/20261124-control-app/bd555-usb-dual-update-01/README.md).
+Fresh903 fit and workload are ready for the next coordinated USB gap.
+
+The preceding F1 `fa370c/a0e6`, signed APK `e0477f38…`, and observer9b had actual
+normal Home and Settings fit passing at 1000×1600, 421dpi, rotation0, display0.
 Unused credential editors were empty, Apply disabled, and the prior normal
 notification choice preserved. Owned task37203 was closed normally and its
 incoming caller restored. No credentials or Start action were used in this check.
@@ -57,8 +65,9 @@ CM task8851 was reconciled and closed normally, with terminal exit0, closed EOF
 and preservation checks passing. The original launch failure remains: HyperOS
 replaced the requested wide bounds, and previously hidden task8831 was absent.
 Do not reopen8831 or turn its old absence into a prerequisite for every new action.
-The exact903 QA APK is staged on CM and one normal same-key update has been
-dispatched; its terminal result is not yet included in this checkpoint. Actual
+The exact903 QA APK is installed on CM with terminal exit0, closed EOF and all
+twelve update-preservation checks passing. Its fresh normal floating launch is
+still in progress; no successful new fit is claimed here. Actual
 provider consent, connection/revocation and active recovery remain unfinished.
 No normal Start or provider credential is claimed here.
 
@@ -67,8 +76,10 @@ checks 67 supported references per app with no missing linkage, other gaps or
 inverse collisions. Five hidden SDK methods and the historical baseline compiled
 configuration remain explicit limits. This is artifact identity, not runtime
 acceptance. USB app and observer updates, fresh normal fit, and the combined
-workload packets are fully bound and staged. Execution awaits actual shared-phone
-font/rotation restoration and caller cleanup; lease expiry is not restoration.
+workload packets are fully bound and staged. Both USB updates are complete. Gallery
+font/rotation restoration and AllDoc caller cleanup are also terminal; the next
+fit/workload awaits Reverb's actual short turn and ZFM's background update. Lease
+expiry alone does not establish that a phone is available.
 
 ## Current ownership and next steps
 
