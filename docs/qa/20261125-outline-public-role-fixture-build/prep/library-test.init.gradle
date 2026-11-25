@@ -1,0 +1,27 @@
+import groovy.json.JsonOutput
+// Build-local test identity only; the reviewed library and production namespace stay frozen.
+gradle.beforeProject { p ->
+    if (p.path == ':native-ui') {
+        p.plugins.withId('com.android.library') {
+            p.extensions.getByName('androidComponents').finalizeDsl { android ->
+                def originalNamespace = android.namespace
+                def originalRunner = android.defaultConfig.testInstrumentationRunner
+                assert originalNamespace == 'smallthingz.ui'
+                assert originalRunner == 'androidx.test.runner.AndroidJUnitRunner'
+                android.defaultConfig.testApplicationId = 'app.smallthingz.control.nativeui.tests'
+                android.defaultConfig.testInstrumentationRunner = 'smallthingz.ui.components.NativeOutlineFloatingRunner'
+                assert android.namespace == originalNamespace
+                def receipt = new File(System.getProperty('control.fixture.receipt'))
+                assert receipt.createNewFile(): 'Fixture config receipt already exists; reconcile first.'
+                receipt.text = JsonOutput.prettyPrint(JsonOutput.toJson([
+                    project: p.path, namespace: android.namespace,
+                    testApplicationId: android.defaultConfig.testApplicationId,
+                    originalRunner: originalRunner,
+                    runner: android.defaultConfig.testInstrumentationRunner,
+                    override: 'AGP testApplicationId and testInstrumentationRunner via AndroidComponents.finalizeDsl',
+                    productionNamespaceChanged: false, deviceActions: false
+                ])) + '\n'
+            }
+        }
+    }
+}

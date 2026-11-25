@@ -1,0 +1,33 @@
+{
+  "scope": "Exact c338 source/pin descendant; existing task pair unchanged; direct XML attributes + actual literal Boolean parsing; source-only old e8 defect and audit failure retained. No fixture implementation changes.",
+  "scripts": {
+    "run-library-test-build.py": {
+      "bytes": 9227,
+      "sha256": "94dc9d8969f82c2699fac5d39321e6a5ded9950cd634ff900a303213735a4af9"
+    },
+    "fixture_audit.py": {
+      "bytes": 12083,
+      "sha256": "e119eb0de59b3fa93babe375b9891731ebe87e216112132aae80688bb734d23a"
+    },
+    "library-test.init.gradle": {
+      "bytes": 1683,
+      "sha256": "6ba02bd393ea832683593aeed12566ac195ebe0df6d0e837878eebe7ae9e9522"
+    },
+    "build-helper.py": {
+      "bytes": 5617,
+      "sha256": "b06e1769fb328644178e47ae9762057d5f5a7e16db5e5093fdb54b372fa8bbc5"
+    },
+    "seal-fixture.py": {
+      "bytes": 6210,
+      "sha256": "482dcc24e89acd5bec61c3b58887a70b2ca1b5e07b434af060d47834a7bc82b3"
+    },
+    "setup-only.py": {
+      "bytes": 3785,
+      "sha256": "48b64fc0e0c5ccd27c551dc8c5408e52f18007e56a3291f894d41cc359df3c8e"
+    }
+  },
+  "old_audit_failure": "e8 manifest nested-name parser, retained original terminal",
+  "parser_verification": "6 focused parser controls PASS, /mnt/downloads/dev/ai/control/.tmp/outline-floating-fixture-build-prep-20261125/manifest-parser-v2-verification.json",
+  "syntax_only": true,
+  "producer_execution": false
+}

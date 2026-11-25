@@ -1,0 +1,25 @@
+{
+  "builder_device_actions": false,
+  "cm_owner": "Averroes",
+  "confirmation": "Root directly confirmed matching CODEX_SESSION_ID and CODEX_THREAD_ID",
+  "confirmed_root_id": "6b053efa-2d3c-83ec-b6f4-0adfb11ee0a2",
+  "existing_combined_seal": {
+    "chunk": "chunk-8510",
+    "dispatch_count": 1,
+    "exit_code": 0
+  },
+  "existing_helper_reconciliation": {
+    "chunk": "chunk-8490",
+    "exit_code": 0
+  },
+  "no_rebuild_compile_package_reconciliation_reseal": true,
+  "recorded_at": "2026-11-25T06:06:09.535848+00:00",
+  "remaining_work": "READONLY export of existing sealed artifacts, then cloud verification/assembly",
+  "retired_destination": "6b05d432-9bac-83ec-b9d8-41dbdfb6b084",
+  "root_read_attempt": "Root owns one attempt to retrieve existing three small sealed files; no duplicate builder remote read dispatched",
+  "root_received_checkpoint04": {
+    "bytes": 5502,
+    "sha256": "43ee5dd76c6a9305dc5c497c336a6adc3b2d0409656aaddba0304a6a27cc6542"
+  },
+  "usb_owner": "Root"
+}

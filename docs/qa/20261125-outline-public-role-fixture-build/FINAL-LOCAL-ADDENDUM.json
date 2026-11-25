@@ -1,0 +1,221 @@
+{
+  "apk": {
+    "bytes": 16144993,
+    "certificate_sha256": "8f5ae8eba6876572b86c6838f395e74402e1b79d1ff2fbef4cc279fa28455825",
+    "path": "/mnt/downloads/dev/ai/control/.worktree/outline-floating-fixture-rd/.tmp/library-androidtest-outline-public-role-20261125/audit-reconciliation-01/artifacts/control-nativeui-tests.apk",
+    "sha256": "f39eeed0e47a0e2be6bcfc201547ab8616c4cff3b1e3cffde53a9264ff63de46",
+    "signature_custom_runner_self_target_private_activity_audited": true
+  },
+  "checkpoint04_immutable": {
+    "bytes": 5502,
+    "path": "/dev/shm/control-outline-floating-role-builder-prep-20261125/recovery-checkpoint-04.json",
+    "sha256": "43ee5dd76c6a9305dc5c497c336a6adc3b2d0409656aaddba0304a6a27cc6542"
+  },
+  "completed": {
+    "active_compilers": 0,
+    "all_production_classes_equal_to_actual40": 2005,
+    "android_methods_status": "COMPILED_NOT_RUN",
+    "apk_audit_reconciliation": {
+      "exit_code": 0,
+      "receipt_sha256": "3fbc0e05d10825f87e2e39bfa478162821c5e1b048ccf1581440ad2710411a43",
+      "session": 281474976711585,
+      "terminal_chunk": "chunk-68121"
+    },
+    "combined_seal_and_remote_archive": {
+      "chunk": "chunk-8510",
+      "dispatch_count": 1,
+      "exit_code": 0
+    },
+    "gradle": {
+      "actionable_tasks": 57,
+      "duration": "1m28s",
+      "executed": 23,
+      "exit_code": 0,
+      "from_cache": 34,
+      "session": 281474976711579
+    },
+    "helper_original": {
+      "durable_exit_code": 1,
+      "durable_terminal_read_chunk": "chunk-8401",
+      "finished": "2026-11-25T05:50:25.578859+00:00",
+      "reason": "D8 synthetic lambda name allowlist; javac and D8 both exited0",
+      "session": 281474976711587
+    },
+    "helper_reconciliation": {
+      "chunk": "chunk-8490",
+      "compiler_rerun": false,
+      "dex_sha256": "bcd0107b2f801c60775d5a9992e48316b3a629d2adc81ce02e1eaf148879ca87",
+      "exit_code": 0
+    },
+    "production_source_files_equal": 782
+  },
+  "confirmed_root_id": "6b053efa-2d3c-83ec-b6f4-0adfb11ee0a2",
+  "coordination": {
+    "builder_device_actions": false,
+    "cm_owner": "Averroes",
+    "cm_unclaimed": true,
+    "no_phone_or_root_debt_created": true,
+    "production_acceptance_claimed": false,
+    "production_release_undeployed": true,
+    "usb_owner": "Root"
+  },
+  "critical_small_reads": [
+    "/mnt/downloads/dev/ai/control/.worktree/outline-floating-fixture-rd/.tmp/library-androidtest-outline-public-role-20261125/audit-reconciliation-01/artifact-handoff.json",
+    "/mnt/downloads/dev/ai/control/.worktree/outline-floating-fixture-rd/.tmp/library-androidtest-outline-public-role-20261125/audit-reconciliation-01/helper/helper-package-receipt.json",
+    "/mnt/downloads/dev/ai/control/.worktree/outline-floating-fixture-rd/.tmp/library-androidtest-outline-public-role-20261125/audit-reconciliation-01/helper/audit-reconciliation-terminal.json"
+  ],
+  "export": {
+    "archive_not_runtime_gate": true,
+    "cloud_helper_jar": false,
+    "cloud_small_seal": false,
+    "complete_cloud_apk": false,
+    "missing_indices": [
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30
+    ],
+    "partial_raw_bytes": 3145728,
+    "partial_raw_sha256": "ee9e1c9a59ee7881c9641df2e75421de943af963f9e9ed61323727646ed54f6b",
+    "remote_mutations_remaining": false,
+    "retained_parts": [
+      {
+        "bytes": 699053,
+        "decoded_bytes": 524288,
+        "index": 0,
+        "path": "/dev/shm/control-outline-public-role-artifacts-20261125/apk/control-nativeui-tests.apk.part-000.b64",
+        "sha256": "515c381efa135e5b25e4491eca0241f3bba1cff3b2cbfd71682838c757664d30"
+      },
+      {
+        "bytes": 699053,
+        "decoded_bytes": 524288,
+        "index": 1,
+        "path": "/dev/shm/control-outline-public-role-artifacts-20261125/apk/control-nativeui-tests.apk.part-001.b64",
+        "sha256": "5886c4ae85e988c2ed27dd8491069298b9c9e2e265ad98f19dc0d83d5fed7542"
+      },
+      {
+        "bytes": 699053,
+        "decoded_bytes": 524288,
+        "index": 2,
+        "path": "/dev/shm/control-outline-public-role-artifacts-20261125/apk/control-nativeui-tests.apk.part-002.b64",
+        "sha256": "d723f923079ce3f120a253b56e6ebfd1d2c1144c736b665af265097e89f39219"
+      },
+      {
+        "bytes": 699053,
+        "decoded_bytes": 524288,
+        "index": 3,
+        "path": "/dev/shm/control-outline-public-role-artifacts-20261125/apk/control-nativeui-tests.apk.part-003.b64",
+        "sha256": "07b50ee24d424f4b61786b146f549c726e2632f47bc9c921ef3a94cac5d7f8af"
+      },
+      {
+        "bytes": 699053,
+        "decoded_bytes": 524288,
+        "index": 4,
+        "path": "/dev/shm/control-outline-public-role-artifacts-20261125/apk/control-nativeui-tests.apk.part-004.b64",
+        "sha256": "cdc94bf0358eada1a2a54e166984eedd7f0c594d52c5dba489730b93131da763"
+      },
+      {
+        "bytes": 699053,
+        "decoded_bytes": 524288,
+        "index": 5,
+        "path": "/dev/shm/control-outline-public-role-artifacts-20261125/apk/control-nativeui-tests.apk.part-005.b64",
+        "sha256": "18de08e617569a398954dff0d71f78c657d02add9e28ff6ffcc94fdb83730a07"
+      }
+    ],
+    "spec": {
+      "bytes": 16144993,
+      "chunk": 524288,
+      "local": "/dev/shm/control-outline-public-role-artifacts-20261125/apk/control-nativeui-tests.apk",
+      "remote": "/mnt/downloads/dev/ai/control/.worktree/outline-floating-fixture-rd/.tmp/library-androidtest-outline-public-role-20261125/audit-reconciliation-01/artifacts/control-nativeui-tests.apk",
+      "sha256": "f39eeed0e47a0e2be6bcfc201547ab8616c4cff3b1e3cffde53a9264ff63de46"
+    }
+  },
+  "header": "FINAL LOCAL HANDOFF \u2014 CONFIRMED ROOT 6b053efa-2d3c-83ec-b6f4-0adfb11ee0a2",
+  "helper_jar": {
+    "bytes": null,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/outline-floating-fixture-rd/.tmp/library-androidtest-outline-public-role-20261125/audit-reconciliation-01/helper/native-outline-floating-launch.jar",
+    "sha256": null,
+    "status": "Created and audited remotely; actual digest/size await receipt retrieval; never infer them."
+  },
+  "historical_terminal_not_current": "/mnt/downloads/dev/ai/control/.worktree/outline-floating-fixture-rd/.tmp/library-androidtest-outline-public-role-20261125/audit-reconciliation-01/helper/terminal.json",
+  "local_archive_limit": "Contains source/build-prep evidence, checkpoints and six partial transport chunks. It is NOT a complete APK/JAR export or a complete copy of the remote artifact receipts.",
+  "optional_remote_archive_receipt": "/mnt/downloads/dev/ai/control/.worktree/outline-floating-fixture-rd/.tmp/library-androidtest-outline-public-role-20261125/audit-reconciliation-01/public-archive-receipt.json",
+  "pending_readonly_export_sequence": [
+    {
+      "action": "After external transport restoration, one owner reads the three existing critical small files; record actual returned byte lengths and SHA256. Do not run any build, compiler, helper source, package/audit reconciliation or seal script.",
+      "step": 1
+    },
+    {
+      "action": "Read and export the existing helper JAR. Verify against its actual retrieved package receipt and combined handoff. Leave runtime nonce, admission, current task and fit evidence unset.",
+      "step": 2
+    },
+    {
+      "action": "Resume APK reads for missing chunk indices6..30 only using the existing524288-byte transfer spec. Existing parts0..5 remain immutable; final chunk contains416353 bytes.",
+      "step": 3
+    },
+    {
+      "action": "Once all31 chunks exist, run the retained cloud-only assembler exactly once from the transfer directory. It verifies16144993 bytes and full f39eeed0e47a0e2be6bcfc201547ab8616c4cff3b1e3cffde53a9264ff63de46 hash. This is file reconstruction, not an Android build.",
+      "step": 4
+    },
+    {
+      "action": "Deliver complete APK/JAR and retrieved small seal to root and sole CM operator Averroes. Actual CM execution requires exact artifact binding and fresh admission; no execution in this builder lane.",
+      "step": 5
+    },
+    {
+      "action": "Retrieve the already-generated remote compact archive later using its existing public-archive-receipt.json; comprehensive archival is not a runtime gate and must not be regenerated.",
+      "step": 6
+    }
+  ],
+  "prohibited_replays": [
+    "Gradle",
+    "javac",
+    "Kotlin compile",
+    "D8",
+    "helper execution",
+    "helper package reconciliation",
+    "combined seal",
+    "remote archive creation"
+  ],
+  "recorded_at": "2026-11-25T06:11:04.926131+00:00",
+  "retired_planck_id": "6b05d432-9bac-83ec-b9d8-41dbdfb6b084",
+  "schema": "control-outline-fixture-final-local-addendum-v1",
+  "scope": "Separate addendum. All previous checkpoint04 bytes and original artifacts remain unchanged. No remote actions for this handoff.",
+  "source": {
+    "control_commit": "40d39e7b4bc5524c1f12303c35bc62cc472c0cce",
+    "control_parent": "9770f3c27a2a4711a30e252a2b9805e5290bdf8a",
+    "control_tree": "c33a0292c427045175d2bd589ccafb99470eb1ae",
+    "library_commit": "c3382c5cb49400093544aa3df84760286e4cb8d6",
+    "library_tree": "0a938e80dd12a8221b70a7ca0c27e87aa66065fc",
+    "production_library": "40b5aaf710af213eee30a5b2da619ee18d1e5da7",
+    "source_pin_sha256": "6f50425f29ff26ef8f52a88d8bcc952c15a37fdc42a6361130673c72241211ae"
+  },
+  "state": "REMOTE_APK_AND_HELPER_SEALED_READONLY_EXPORT_BLOCKED",
+  "transport_final_evidence": {
+    "builder_dc_reads": "-32603 Internal error",
+    "builder_rd_read_exchange": "HTTP404 NOT_FOUND tunnel_client_not_seen; zero returned artifact bytes",
+    "repeated_remote_probes_stopped": true,
+    "root_report": "RD pc inspect HTTP404 tunnel_client_not_seen after300seconds; DC exactseal read and PC inspect -32603. External transport restoration required.",
+    "service_or_process_restart": false
+  }
+}

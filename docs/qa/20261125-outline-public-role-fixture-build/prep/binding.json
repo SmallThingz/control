@@ -1,0 +1,45 @@
+{
+  "Q": "/mnt/downloads/dev/ai/control/.worktree/outline-coherence-qa-rd/.tmp/qa-build-outline-coherence-20261125",
+  "R": "/mnt/downloads/dev/ai/control/.worktree/outline-floating-fixture-rd",
+  "T": "/mnt/downloads/dev/ai/control/.worktree/outline-floating-fixture-rd/.tmp/library-androidtest-outline-public-role-20261125",
+  "base_control_commit": "c73aef34ddfb4e1be5cac5e36cd4a0a62b79460f",
+  "base_library_commit": "40b5aaf710af213eee30a5b2da619ee18d1e5da7",
+  "expected_fixture_lifetimes": 8,
+  "expected_test_source_hashes": {
+    "src/androidTest/java/smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest.kt": "201b80745fa20adb149147bf5a80f0c3dbb495817ec396616e5dafa435f0f1fa",
+    "src/androidTest/java/smallthingz/ui/components/NativeOutlineFloatingContract.java": "4fa49d1238c91f043e4f93f3e50d6c81b596431ea513899cbeb9881a30d558b6",
+    "src/androidTest/java/smallthingz/ui/components/NativeOutlineFloatingRunner.java": "dda265ba0f1cb78795c80192abc95d156065246e0040ee5b383bb9c58232e113"
+  },
+  "launch_helper": {
+    "path": "/mnt/downloads/dev/ai/control/.tmp/outline-public-role-fixture-build-prep-20261125/producer/NativeOutlineFloatingLaunch.java",
+    "sha256": "3d73203b76d1f7586b6215fac8147f2993e4fd5ef36190c5b04d7d637f0b9d89"
+  },
+  "library_commit": "c3382c5cb49400093544aa3df84760286e4cb8d6",
+  "library_freeze": {
+    "path": "/mnt/downloads/dev/ai/control/.tmp/outline-public-role-fixture-build-prep-20261125/producer/source-freeze.json",
+    "sha256": "516e8b108fa1a82bf281218b049bf06dfae69ee546539359604ece64c88e4f54"
+  },
+  "library_review_clear": true,
+  "package": "app.smallthingz.control.nativeui.tests",
+  "predecessor_fixture_control": "9770f3c27a2a4711a30e252a2b9805e5290bdf8a",
+  "predecessor_fixture_execution_prohibited": true,
+  "predecessor_fixture_library": "e8d8f6540b4ec9c2f127abcef30ee18a25115161",
+  "private_activity": "smallthingz.ui.components.NativeMenuAccessibilityTestActivity",
+  "production_classes": 2005,
+  "production_runtime_jar_sha256": "558c8602a3283ce2a46444f2c6f86d979a68d4f0dd9f7633b3b8930ff12ee7f6",
+  "production_source_files": 782,
+  "qa_handoff_sha256": "d3801c752051c4dcae2088437d432542d8d2f9070aeb11196950c503080fc2b4",
+  "review_receipt": {
+    "path": "/mnt/downloads/dev/ai/control/.tmp/outline-public-role-fixture-build-prep-20261125/root-source-clearance.json",
+    "sha256": "d17beb7879100bad10f79cf1cfe02f0fce5f0e008cf0724528a3b363946752ea"
+  },
+  "root_authorization_reference": "Root continuing fixture packaging lane: sealed c338 receiver-only correction, Erdos independently Git/blob/freeze-bound CLEAR; preserve e8 history, no execution until sealed artifact/operator review.",
+  "root_build_authorized": true,
+  "runner": "smallthingz.ui.components.NativeOutlineFloatingRunner",
+  "schema": 1,
+  "source_commit": "40d39e7b4bc5524c1f12303c35bc62cc472c0cce",
+  "source_parent_commit": "9770f3c27a2a4711a30e252a2b9805e5290bdf8a",
+  "source_pin_sha256": "6f50425f29ff26ef8f52a88d8bcc952c15a37fdc42a6361130673c72241211ae",
+  "state": "BOUND_CORRECTED_SOURCE",
+  "test_class": "smallthingz.ui.components.NativeButtonOutlineLayoutIntegrationTest"
+}
