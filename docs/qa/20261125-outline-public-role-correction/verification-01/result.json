@@ -1,0 +1,146 @@
+{
+  "prior_compile": {
+    "path": "/dev/shm/codex-outline-floating-20261125/compile-06/result.json",
+    "bytes": 44145,
+    "sha256": "b072120f3f7de59b00d5967b724f1ac257b4d2d3860848a332eef4b1e4783ad0"
+  },
+  "test": {
+    "path": "/dev/shm/codex-outline-role-receiver-20261125/worktree/src/androidTest/java/smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest.kt",
+    "bytes": 15575,
+    "sha256": "201b80745fa20adb149147bf5a80f0c3dbb495817ec396616e5dafa435f0f1fa"
+  },
+  "script": {
+    "path": "/dev/shm/codex-outline-role-receiver-20261125/verification-01/verify-role-receiver.py",
+    "bytes": 3491,
+    "sha256": "6beb0fa373dd5715c96fdd87952faedfbadb7069557617edb9f64a71a4f12e97"
+  },
+  "single_receiver_replacement_only": true,
+  "production_changed_paths": [],
+  "compile_inputs": "Verified retained compile06 dependencies/compiler hashes and every retained classfile; reuse unchanged runner/production/Activity classes",
+  "argv": [
+    "/workspace/android-toolchain/jdk/bin/java",
+    "-XX:-UsePerfData",
+    "-Xmx512m",
+    "-Djava.io.tmpdir=/dev/shm/codex-outline-role-receiver-20261125/verification-01/scratch",
+    "-cp",
+    "/home/agent/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-compiler-embeddable/2.4.21/3cd9c37c505fb9879e03ebeaf91d9c9500ab6eca/kotlin-compiler-embeddable-2.4.21.jar:/home/agent/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-build-tools-api/2.4.21/f5fd68c20ba38519b91ab2411b004a1730453d6f/kotlin-build-tools-api-2.4.21.jar:/home/agent/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.4.21/c343e135bd1e7dd94b7ed76b4159068d888d09db/kotlin-stdlib-2.4.21.jar:/home/agent/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-script-runtime/2.4.21/abc7ff9f7e229cb6bdfadad81e93c871e6cdde41/kotlin-script-runtime-2.4.21.jar:/home/agent/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-reflect/1.6.10/1cbe9c92c12a94eea200d23c2bbaedaf3daf5132/kotlin-reflect-1.6.10.jar:/home/agent/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-daemon-embeddable/2.4.21/5d9b0394b3ff65cd3dd33c6c31a2956b1d59885a/kotlin-daemon-embeddable-2.4.21.jar:/home/agent/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlinx/kotlinx-coroutines-core-jvm/1.8.0/ac1dc37a30a93150b704022f8d895ee1bd3a36b3/kotlinx-coroutines-core-jvm-1.8.0.jar:/home/agent/.gradle/caches/modules-2/files-2.1/org.jetbrains/annotations/23.0.0/8cc20c07506ec18e0834947b84a864bfc094484e/annotations-23.0.0.jar",
+    "org.jetbrains.kotlin.cli.jvm.K2JVMCompiler",
+    "-no-stdlib",
+    "-no-reflect",
+    "-jvm-target",
+    "17",
+    "-Xfriend-paths=/workspace/control/.tmp/control-final-107/build-evidence/native-ui-release-runtime.jar",
+    "-classpath",
+    "/dev/shm/codex-outline-floating-20261125/compile-06/kotlin:/dev/shm/codex-outline-floating-20261125/compile-06/java:/home/agent/.gradle/caches/9.8.2/transforms/0014b6bdd8da3ce67804914475b9f50b/transformed/annotation-experimental-1.4.1/jars/classes.jar:/home/agent/.gradle/caches/9.8.2/transforms/047659ea040de7103e872bbd4278ce99/transformed/aidl-13.1.5/jars/classes.jar:/home/agent/.gradle/caches/9.8.2/transforms/07081a68a147c97674259ae0fd9bc408/transformed/tracing-1.2.0/jars/classes.jar:/home/agent/.gradle/caches/9.8.2/transforms/267fe072fdcff53828c8fde6873e66a2/transformed/navigationevent/jars/classes.jar:/home/agent/.gradle/caches/9.8.2/transforms/27d4b4b1957a9255d0fb85f489a8dce2/transformed/lifecycle-runtime/jars/classes.jar:/home/agent/.gradle/caches/9.8.2/transforms/282bd3d11cb56ba87386533335537d47/transformed/savedstate/jars/classes.jar:/home/agent/.gradle/caches/9.8.2/transforms/2865be0f005c3b0fa170d73dcda7418c/transformed/shared-13.1.5/jars/classes.jar:/home/agent/.gradle/caches/9.8.2/transforms/2ab3d5c235dd196e14c12aeec4fdbaf1/transformed/core-1.19.1/jars/classes.jar:/home/agent/.gradle/caches/9.8.2/transforms/2ae7a10cf83ee7dd66c8bd880c3b6702/transformed/lifecycle-runtime-ktx/jars/classes.jar:/home/agent/.gradle/caches/9.8.2/transforms/2fdc15d6935c75ee7b1dab83502c78fc/transformed/webkit-1.18.0/jars/classes.jar:/home/agent/.gradle/caches/9.8.2/transforms/3f552eb8c18abb4adcd88f968843bcee/transformed/core-ktx-1.19.1/jars/classes.jar:/home/agent/.gradle/caches/9.8.2/transforms/44517fd9bbd0c312b27591687b48ed20/transformed/recyclerview-1.4.0/jars/classes.jar:/home/agent/.gradle/caches/9.8.2/transforms/608a7c397930371162d4404210003205/transformed/lifecycle-livedata-core-2.10.0/jars/classes.jar:/home/agent/.gradle/caches/9.8.2/transforms/6c2a578156ef17054b4cfde72aafc653/transformed/lifecycle-process-2.10.0/jars/classes.jar:/home/agent/.gradle/caches/9.8.2/transforms/73e51fbcdc30d3cd25720ab998bace18/transformed/profileinstaller-1.4.0/jars/classes.jar:/home/agent/.gradle/caches/9.8.2/transforms/73fe2614f621368592cf9b0cf35141f4/transformed/lifecycle-viewmodel-savedstate/jars/classes.jar:/home/agent/.gradle/caches/9.8.2/transforms/76b09bf1ae039c665d61c53bb50ed331/transformed/startup-runtime-1.2.0/jars/classes.jar:/home/agent/.gradle/caches/9.8.2/transforms/7f621289703b1eaa517cdfe37aad8dea/transformed/savedstate-ktx-1.4.0/jars/classes.jar:/home/agent/.gradle/caches/9.8.2/transforms/8dc7fe43a548f7d2440ff9b5c18168f0/transformed/activity-ktx-1.13.0/jars/classes.jar:/home/agent/.gradle/caches/9.8.2/transforms/8e8dbbe8c996a93c1dc797b70fcd8854/transformed/core-runtime-2.2.0/jars/classes.jar:/home/agent/.gradle/caches/9.8.2/transforms/965cecb580c9f1933ee50016cd5627a9/transformed/versionedparcelable-1.1.1/jars/classes.jar:/home/agent/.gradle/caches/9.8.2/transforms/99b091da9cbe1f2961cd8e9b1e2ef5cf/transformed/api-13.1.5/jars/classes.jar:/home/agent/.gradle/caches/9.8.2/transforms/9eb0310ff526765b4f5a081e3dab1b23/transformed/lifecycle-viewmodel/jars/classes.jar:/home/agent/.gradle/caches/9.8.2/transforms/a7364de7514cf22b5b0738fde4bdea80/transformed/activity-1.13.0/jars/classes.jar:/home/agent/.gradle/caches/9.8.2/transforms/b57c52a78ffcf62bead9466e281fedbc/transformed/customview-poolingcontainer-1.0.0/jars/classes.jar:/home/agent/.gradle/caches/9.8.2/transforms/b899b955be50ea286db7e722ed5aeff6/transformed/interpolator-1.0.0/jars/classes.jar:/home/agent/.gradle/caches/9.8.2/transforms/cd07711e71adb875d6c4b12f17143c93/transformed/runtime-annotation/jars/classes.jar:/home/agent/.gradle/caches/9.8.2/transforms/d3c9ed4bd301e95b85c18887bd22a666/transformed/emoji2-1.4.0/jars/classes.jar:/home/agent/.gradle/caches/9.8.2/transforms/d3c9ed4bd301e95b85c18887bd22a666/transformed/emoji2-1.4.0/jars/libs/repackaged.jar:/home/agent/.gradle/caches/9.8.2/transforms/d9312537817cabdd70bb2d6cb501bcc5/transformed/lifecycle-viewmodel-ktx-2.10.0/jars/classes.jar:/home/agent/.gradle/caches/9.8.2/transforms/d9a3a418b86a5ad75e0cbf9e1f9cd0aa/transformed/core-viewtree-1.0.0/jars/classes.jar:/home/agent/.gradle/caches/9.8.2/transforms/e7896062a07d4ac3440acf425b9f73ef/transformed/provider-13.1.5/jars/classes.jar:/home/agent/.gradle/caches/9.8.2/transforms/f5767e80fd253006cbe6d538476ebfcc/transformed/okhttp/jars/classes.jar:/home/agent/.gradle/caches/9.8.2/transforms/fd7ca5d3ebcd90748fd5af948eb063b9/transformed/customview-1.0.0/jars/classes.jar:/home/agent/.gradle/caches/modules-2/files-2.1/androidx.annotation/annotation-jvm/1.10.0/388cfaa79001d0f024d28f6a13d5a3dfc2f0e18f/annotation-jvm-1.10.0.jar:/home/agent/.gradle/caches/modules-2/files-2.1/androidx.arch.core/core-common/2.2.0/5e1b8b81dfd5f52c56a8d53b18ca759c19a301f3/core-common-2.2.0.jar:/home/agent/.gradle/caches/modules-2/files-2.1/androidx.collection/collection-jvm/1.4.2/bc60b5568a66d765a9fe8e266fd0c6c727e0b50b/collection-jvm-1.4.2.jar:/home/agent/.gradle/caches/modules-2/files-2.1/androidx.concurrent/concurrent-futures/1.1.0/50b7fb98350d5f42a4e49704b03278542293ba48/concurrent-futures-1.1.0.jar:/home/agent/.gradle/caches/modules-2/files-2.1/androidx.lifecycle/lifecycle-common-jvm/2.10.0/2b7a92c746f3339efc533a2da0024e596760f816/lifecycle-common-jvm-2.10.0.jar:/home/agent/.gradle/caches/modules-2/files-2.1/com.chaquo.python.runtime/chaquopy_java/17.2.0/5ad39ab4974c49416dab58ef5797aa5cf4efaee3/chaquopy_java-17.2.0.jar:/home/agent/.gradle/caches/modules-2/files-2.1/com.google.guava/listenablefuture/1.0/c949a840a6acbc5268d088e47b04177bf90b3cad/listenablefuture-1.0.jar:/home/agent/.gradle/caches/modules-2/files-2.1/com.squareup.okio/okio-jvm/3.18.1/a3a8128bb3a0157d23ecc18c17e8330d9c0ac96c/okio-jvm-3.18.1.jar:/home/agent/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.4.21/c343e135bd1e7dd94b7ed76b4159068d888d09db/kotlin-stdlib-2.4.21.jar:/home/agent/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlinx/kotlinx-coroutines-android/1.9.0/6cf3b8df5a2ce8c6b0dffe55657a827c405ee2fe/kotlinx-coroutines-android-1.9.0.jar:/home/agent/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlinx/kotlinx-coroutines-core-jvm/1.9.0/9beade4c1c1569e4f36cbd2c37e02e3e41502601/kotlinx-coroutines-core-jvm-1.9.0.jar:/home/agent/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlinx/kotlinx-serialization-core-jvm/1.7.3/1f226780b845ff9206474c05159245d861556249/kotlinx-serialization-core-jvm-1.7.3.jar:/home/agent/.gradle/caches/modules-2/files-2.1/org.jetbrains/annotations/23.0.0/8cc20c07506ec18e0834947b84a864bfc094484e/annotations-23.0.0.jar:/home/agent/.gradle/caches/modules-2/files-2.1/org.jspecify/jspecify/1.0.0/7425a601c1c7ec76645a78d22b8c6a627edee507/jspecify-1.0.0.jar:/home/agent/.gradle/caches/9.8.2/transforms/9c5a641c45a3344b507fad009f9424e3/transformed/monitor-1.8.0/jars/classes.jar:/home/agent/.gradle/caches/9.8.2/transforms/b60bf656d0f58bca47191d75d28f8f58/transformed/runner-1.7.0/jars/classes.jar:/home/agent/.gradle/caches/9.8.2/transforms/cfd357b5262536825d0278b37595acbe/transformed/core-1.7.0/jars/classes.jar:/home/agent/.gradle/caches/9.8.2/transforms/d79f793f0b2b31246512b2b2927fe02a/transformed/junit-1.3.0/jars/classes.jar:/home/agent/.gradle/caches/9.8.2/transforms/e542006d36f516e37b8d81a4d13bd2b7/transformed/storage-1.6.0/jars/classes.jar:/home/agent/.gradle/caches/modules-2/files-2.1/androidx.concurrent/concurrent-futures-ktx/1.2.0/13b49fdb58c74bdfb12eb131b5e22d6d09683e30/concurrent-futures-ktx-1.2.0.jar:/home/agent/.gradle/caches/modules-2/files-2.1/junit/junit/4.13.2/8ac9e16d933b6fb43bc7f576336b8f4d7eb5ba12/junit-4.13.2.jar:/home/agent/.gradle/caches/modules-2/files-2.1/org.hamcrest/hamcrest-core/1.3/42a25dc3219429f0e5d060061f71acb49bf010a0/hamcrest-core-1.3.jar:/workspace/android-toolchain/sdk/platforms/android-37.0/android.jar:/workspace/android-toolchain/sdk/platforms/android-37.0/optional/android.test.base.jar:/workspace/android-toolchain/sdk/platforms/android-37.0/optional/android.test.runner.jar:/workspace/control/.tmp/control-final-107/build-evidence/native-ui-release-runtime.jar",
+    "-d",
+    "/dev/shm/codex-outline-role-receiver-20261125/verification-01/kotlin",
+    "/dev/shm/codex-outline-role-receiver-20261125/worktree/src/androidTest/java/smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest.kt"
+  ],
+  "android_execution": false,
+  "control_suites_rerun": false,
+  "apk_build": false,
+  "operations": [
+    {
+      "label": "compile-test-only",
+      "argv": [
+        "/workspace/android-toolchain/jdk/bin/java",
+        "-XX:-UsePerfData",
+        "-Xmx512m",
+        "-Djava.io.tmpdir=/dev/shm/codex-outline-role-receiver-20261125/verification-01/scratch",
+        "-cp",
+        "/home/agent/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-compiler-embeddable/2.4.21/3cd9c37c505fb9879e03ebeaf91d9c9500ab6eca/kotlin-compiler-embeddable-2.4.21.jar:/home/agent/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-build-tools-api/2.4.21/f5fd68c20ba38519b91ab2411b004a1730453d6f/kotlin-build-tools-api-2.4.21.jar:/home/agent/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.4.21/c343e135bd1e7dd94b7ed76b4159068d888d09db/kotlin-stdlib-2.4.21.jar:/home/agent/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-script-runtime/2.4.21/abc7ff9f7e229cb6bdfadad81e93c871e6cdde41/kotlin-script-runtime-2.4.21.jar:/home/agent/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-reflect/1.6.10/1cbe9c92c12a94eea200d23c2bbaedaf3daf5132/kotlin-reflect-1.6.10.jar:/home/agent/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-daemon-embeddable/2.4.21/5d9b0394b3ff65cd3dd33c6c31a2956b1d59885a/kotlin-daemon-embeddable-2.4.21.jar:/home/agent/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlinx/kotlinx-coroutines-core-jvm/1.8.0/ac1dc37a30a93150b704022f8d895ee1bd3a36b3/kotlinx-coroutines-core-jvm-1.8.0.jar:/home/agent/.gradle/caches/modules-2/files-2.1/org.jetbrains/annotations/23.0.0/8cc20c07506ec18e0834947b84a864bfc094484e/annotations-23.0.0.jar",
+        "org.jetbrains.kotlin.cli.jvm.K2JVMCompiler",
+        "-no-stdlib",
+        "-no-reflect",
+        "-jvm-target",
+        "17",
+        "-Xfriend-paths=/workspace/control/.tmp/control-final-107/build-evidence/native-ui-release-runtime.jar",
+        "-classpath",
+        "/dev/shm/codex-outline-floating-20261125/compile-06/kotlin:/dev/shm/codex-outline-floating-20261125/compile-06/java:/home/agent/.gradle/caches/9.8.2/transforms/0014b6bdd8da3ce67804914475b9f50b/transformed/annotation-experimental-1.4.1/jars/classes.jar:/home/agent/.gradle/caches/9.8.2/transforms/047659ea040de7103e872bbd4278ce99/transformed/aidl-13.1.5/jars/classes.jar:/home/agent/.gradle/caches/9.8.2/transforms/07081a68a147c97674259ae0fd9bc408/transformed/tracing-1.2.0/jars/classes.jar:/home/agent/.gradle/caches/9.8.2/transforms/267fe072fdcff53828c8fde6873e66a2/transformed/navigationevent/jars/classes.jar:/home/agent/.gradle/caches/9.8.2/transforms/27d4b4b1957a9255d0fb85f489a8dce2/transformed/lifecycle-runtime/jars/classes.jar:/home/agent/.gradle/caches/9.8.2/transforms/282bd3d11cb56ba87386533335537d47/transformed/savedstate/jars/classes.jar:/home/agent/.gradle/caches/9.8.2/transforms/2865be0f005c3b0fa170d73dcda7418c/transformed/shared-13.1.5/jars/classes.jar:/home/agent/.gradle/caches/9.8.2/transforms/2ab3d5c235dd196e14c12aeec4fdbaf1/transformed/core-1.19.1/jars/classes.jar:/home/agent/.gradle/caches/9.8.2/transforms/2ae7a10cf83ee7dd66c8bd880c3b6702/transformed/lifecycle-runtime-ktx/jars/classes.jar:/home/agent/.gradle/caches/9.8.2/transforms/2fdc15d6935c75ee7b1dab83502c78fc/transformed/webkit-1.18.0/jars/classes.jar:/home/agent/.gradle/caches/9.8.2/transforms/3f552eb8c18abb4adcd88f968843bcee/transformed/core-ktx-1.19.1/jars/classes.jar:/home/agent/.gradle/caches/9.8.2/transforms/44517fd9bbd0c312b27591687b48ed20/transformed/recyclerview-1.4.0/jars/classes.jar:/home/agent/.gradle/caches/9.8.2/transforms/608a7c397930371162d4404210003205/transformed/lifecycle-livedata-core-2.10.0/jars/classes.jar:/home/agent/.gradle/caches/9.8.2/transforms/6c2a578156ef17054b4cfde72aafc653/transformed/lifecycle-process-2.10.0/jars/classes.jar:/home/agent/.gradle/caches/9.8.2/transforms/73e51fbcdc30d3cd25720ab998bace18/transformed/profileinstaller-1.4.0/jars/classes.jar:/home/agent/.gradle/caches/9.8.2/transforms/73fe2614f621368592cf9b0cf35141f4/transformed/lifecycle-viewmodel-savedstate/jars/classes.jar:/home/agent/.gradle/caches/9.8.2/transforms/76b09bf1ae039c665d61c53bb50ed331/transformed/startup-runtime-1.2.0/jars/classes.jar:/home/agent/.gradle/caches/9.8.2/transforms/7f621289703b1eaa517cdfe37aad8dea/transformed/savedstate-ktx-1.4.0/jars/classes.jar:/home/agent/.gradle/caches/9.8.2/transforms/8dc7fe43a548f7d2440ff9b5c18168f0/transformed/activity-ktx-1.13.0/jars/classes.jar:/home/agent/.gradle/caches/9.8.2/transforms/8e8dbbe8c996a93c1dc797b70fcd8854/transformed/core-runtime-2.2.0/jars/classes.jar:/home/agent/.gradle/caches/9.8.2/transforms/965cecb580c9f1933ee50016cd5627a9/transformed/versionedparcelable-1.1.1/jars/classes.jar:/home/agent/.gradle/caches/9.8.2/transforms/99b091da9cbe1f2961cd8e9b1e2ef5cf/transformed/api-13.1.5/jars/classes.jar:/home/agent/.gradle/caches/9.8.2/transforms/9eb0310ff526765b4f5a081e3dab1b23/transformed/lifecycle-viewmodel/jars/classes.jar:/home/agent/.gradle/caches/9.8.2/transforms/a7364de7514cf22b5b0738fde4bdea80/transformed/activity-1.13.0/jars/classes.jar:/home/agent/.gradle/caches/9.8.2/transforms/b57c52a78ffcf62bead9466e281fedbc/transformed/customview-poolingcontainer-1.0.0/jars/classes.jar:/home/agent/.gradle/caches/9.8.2/transforms/b899b955be50ea286db7e722ed5aeff6/transformed/interpolator-1.0.0/jars/classes.jar:/home/agent/.gradle/caches/9.8.2/transforms/cd07711e71adb875d6c4b12f17143c93/transformed/runtime-annotation/jars/classes.jar:/home/agent/.gradle/caches/9.8.2/transforms/d3c9ed4bd301e95b85c18887bd22a666/transformed/emoji2-1.4.0/jars/classes.jar:/home/agent/.gradle/caches/9.8.2/transforms/d3c9ed4bd301e95b85c18887bd22a666/transformed/emoji2-1.4.0/jars/libs/repackaged.jar:/home/agent/.gradle/caches/9.8.2/transforms/d9312537817cabdd70bb2d6cb501bcc5/transformed/lifecycle-viewmodel-ktx-2.10.0/jars/classes.jar:/home/agent/.gradle/caches/9.8.2/transforms/d9a3a418b86a5ad75e0cbf9e1f9cd0aa/transformed/core-viewtree-1.0.0/jars/classes.jar:/home/agent/.gradle/caches/9.8.2/transforms/e7896062a07d4ac3440acf425b9f73ef/transformed/provider-13.1.5/jars/classes.jar:/home/agent/.gradle/caches/9.8.2/transforms/f5767e80fd253006cbe6d538476ebfcc/transformed/okhttp/jars/classes.jar:/home/agent/.gradle/caches/9.8.2/transforms/fd7ca5d3ebcd90748fd5af948eb063b9/transformed/customview-1.0.0/jars/classes.jar:/home/agent/.gradle/caches/modules-2/files-2.1/androidx.annotation/annotation-jvm/1.10.0/388cfaa79001d0f024d28f6a13d5a3dfc2f0e18f/annotation-jvm-1.10.0.jar:/home/agent/.gradle/caches/modules-2/files-2.1/androidx.arch.core/core-common/2.2.0/5e1b8b81dfd5f52c56a8d53b18ca759c19a301f3/core-common-2.2.0.jar:/home/agent/.gradle/caches/modules-2/files-2.1/androidx.collection/collection-jvm/1.4.2/bc60b5568a66d765a9fe8e266fd0c6c727e0b50b/collection-jvm-1.4.2.jar:/home/agent/.gradle/caches/modules-2/files-2.1/androidx.concurrent/concurrent-futures/1.1.0/50b7fb98350d5f42a4e49704b03278542293ba48/concurrent-futures-1.1.0.jar:/home/agent/.gradle/caches/modules-2/files-2.1/androidx.lifecycle/lifecycle-common-jvm/2.10.0/2b7a92c746f3339efc533a2da0024e596760f816/lifecycle-common-jvm-2.10.0.jar:/home/agent/.gradle/caches/modules-2/files-2.1/com.chaquo.python.runtime/chaquopy_java/17.2.0/5ad39ab4974c49416dab58ef5797aa5cf4efaee3/chaquopy_java-17.2.0.jar:/home/agent/.gradle/caches/modules-2/files-2.1/com.google.guava/listenablefuture/1.0/c949a840a6acbc5268d088e47b04177bf90b3cad/listenablefuture-1.0.jar:/home/agent/.gradle/caches/modules-2/files-2.1/com.squareup.okio/okio-jvm/3.18.1/a3a8128bb3a0157d23ecc18c17e8330d9c0ac96c/okio-jvm-3.18.1.jar:/home/agent/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.4.21/c343e135bd1e7dd94b7ed76b4159068d888d09db/kotlin-stdlib-2.4.21.jar:/home/agent/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlinx/kotlinx-coroutines-android/1.9.0/6cf3b8df5a2ce8c6b0dffe55657a827c405ee2fe/kotlinx-coroutines-android-1.9.0.jar:/home/agent/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlinx/kotlinx-coroutines-core-jvm/1.9.0/9beade4c1c1569e4f36cbd2c37e02e3e41502601/kotlinx-coroutines-core-jvm-1.9.0.jar:/home/agent/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlinx/kotlinx-serialization-core-jvm/1.7.3/1f226780b845ff9206474c05159245d861556249/kotlinx-serialization-core-jvm-1.7.3.jar:/home/agent/.gradle/caches/modules-2/files-2.1/org.jetbrains/annotations/23.0.0/8cc20c07506ec18e0834947b84a864bfc094484e/annotations-23.0.0.jar:/home/agent/.gradle/caches/modules-2/files-2.1/org.jspecify/jspecify/1.0.0/7425a601c1c7ec76645a78d22b8c6a627edee507/jspecify-1.0.0.jar:/home/agent/.gradle/caches/9.8.2/transforms/9c5a641c45a3344b507fad009f9424e3/transformed/monitor-1.8.0/jars/classes.jar:/home/agent/.gradle/caches/9.8.2/transforms/b60bf656d0f58bca47191d75d28f8f58/transformed/runner-1.7.0/jars/classes.jar:/home/agent/.gradle/caches/9.8.2/transforms/cfd357b5262536825d0278b37595acbe/transformed/core-1.7.0/jars/classes.jar:/home/agent/.gradle/caches/9.8.2/transforms/d79f793f0b2b31246512b2b2927fe02a/transformed/junit-1.3.0/jars/classes.jar:/home/agent/.gradle/caches/9.8.2/transforms/e542006d36f516e37b8d81a4d13bd2b7/transformed/storage-1.6.0/jars/classes.jar:/home/agent/.gradle/caches/modules-2/files-2.1/androidx.concurrent/concurrent-futures-ktx/1.2.0/13b49fdb58c74bdfb12eb131b5e22d6d09683e30/concurrent-futures-ktx-1.2.0.jar:/home/agent/.gradle/caches/modules-2/files-2.1/junit/junit/4.13.2/8ac9e16d933b6fb43bc7f576336b8f4d7eb5ba12/junit-4.13.2.jar:/home/agent/.gradle/caches/modules-2/files-2.1/org.hamcrest/hamcrest-core/1.3/42a25dc3219429f0e5d060061f71acb49bf010a0/hamcrest-core-1.3.jar:/workspace/android-toolchain/sdk/platforms/android-37.0/android.jar:/workspace/android-toolchain/sdk/platforms/android-37.0/optional/android.test.base.jar:/workspace/android-toolchain/sdk/platforms/android-37.0/optional/android.test.runner.jar:/workspace/control/.tmp/control-final-107/build-evidence/native-ui-release-runtime.jar",
+        "-d",
+        "/dev/shm/codex-outline-role-receiver-20261125/verification-01/kotlin",
+        "/dev/shm/codex-outline-role-receiver-20261125/worktree/src/androidTest/java/smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest.kt"
+      ],
+      "exit_code": 0,
+      "stdout": {
+        "path": "/dev/shm/codex-outline-role-receiver-20261125/verification-01/compile-test-only.stdout",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stderr": {
+        "path": "/dev/shm/codex-outline-role-receiver-20261125/verification-01/compile-test-only.stderr",
+        "bytes": 704,
+        "sha256": "86e71e25be998b0a9104a71e849bae7573025ef57fca539bcfdc06112c5faaa7"
+      }
+    },
+    {
+      "label": "javap-test",
+      "argv": [
+        "/workspace/android-toolchain/jdk/bin/javap",
+        "-classpath",
+        "/dev/shm/codex-outline-role-receiver-20261125/verification-01/kotlin",
+        "-p",
+        "-c",
+        "smallthingz.ui.components.NativeButtonOutlineLayoutIntegrationTest"
+      ],
+      "exit_code": 0,
+      "stdout": {
+        "path": "/dev/shm/codex-outline-role-receiver-20261125/verification-01/javap-test.stdout",
+        "bytes": 96734,
+        "sha256": "4f789d535deb67f5f89f10917aff1891b86e6bee8490968162e347781fee4ff4"
+      },
+      "stderr": {
+        "path": "/dev/shm/codex-outline-role-receiver-20261125/verification-01/javap-test.stderr",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    }
+  ],
+  "status": "PASS",
+  "source_unchanged": true,
+  "public_button_receiver_invocations": 1,
+  "internal_view_node_invocations": 0,
+  "classfiles": [
+    {
+      "path": "/dev/shm/codex-outline-role-receiver-20261125/verification-01/kotlin/smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Companion.class",
+      "bytes": 1571,
+      "sha256": "63b77e8adab0a2143ab4162b2859c755d981cec2a53bb9508254b5de4e5d8018"
+    },
+    {
+      "path": "/dev/shm/codex-outline-role-receiver-20261125/verification-01/kotlin/smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.class",
+      "bytes": 7980,
+      "sha256": "e301f731fb60cd82978ae979b0b6b0d76fa278c40f22f8c5016b41fe11549de3"
+    },
+    {
+      "path": "/dev/shm/codex-outline-role-receiver-20261125/verification-01/kotlin/smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$QueryDensity.class",
+      "bytes": 3026,
+      "sha256": "7416f008976524e82d883e79aa11d8d0043b1884c51523ad9917afbdc6928639"
+    },
+    {
+      "path": "/dev/shm/codex-outline-role-receiver-20261125/verification-01/kotlin/smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$QueryMeter.class",
+      "bytes": 4172,
+      "sha256": "8e88ad9d23230603efc71245f4e382fceda1f9621f5dc5e7703646c1227710de"
+    },
+    {
+      "path": "/dev/shm/codex-outline-role-receiver-20261125/verification-01/kotlin/smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$customButtonAndContentProvidersRemainIndependentAndReturnToOwnedRefreshes$1$custom$1.class",
+      "bytes": 1977,
+      "sha256": "99f07c8df8c8a267995079d74ebcf64f335ec7a17c0f2caf8f2f4bcb76a99bab"
+    },
+    {
+      "path": "/dev/shm/codex-outline-role-receiver-20261125/verification-01/kotlin/smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$customButtonAndContentProvidersRemainIndependentAndReturnToOwnedRefreshes$1$replacement$1.class",
+      "bytes": 1480,
+      "sha256": "10f624fa79b55c06865f125f19c6fbda8fdaae09620d76ff9291db31bec735fa"
+    },
+    {
+      "path": "/dev/shm/codex-outline-role-receiver-20261125/verification-01/kotlin/smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$failedReturnToOwnedProviderCannotReuseAPreviousLayoutKey$1$1.class",
+      "bytes": 1509,
+      "sha256": "fe475ff4107f95c3e40e0a7999c87697b827a9233cddf9b5c19916018dda2079"
+    },
+    {
+      "path": "/dev/shm/codex-outline-role-receiver-20261125/verification-01/kotlin/smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest.class",
+      "bytes": 21250,
+      "sha256": "9942a9d8fc657b9e6178c59a382e9ce159afe191ea65776df86b3c989ffad6b6"
+    }
+  ],
+  "limits": "Selected corrected test source compiled against retained exact compile06 classes and historical e17 dependencies. Bytecode confirms public receiver; no Android node creation, mounted methods, runtime fit or test PASS claimed."
+}

@@ -1,0 +1,13 @@
+diff --git a/src/androidTest/java/smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest.kt b/src/androidTest/java/smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest.kt
+index b2d9f4f..4b482e8 100644
+--- a/src/androidTest/java/smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest.kt
++++ b/src/androidTest/java/smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest.kt
+@@ -179,7 +179,7 @@ class NativeButtonOutlineLayoutIntegrationTest {
+                 } else {
+                     assertTrue(glyph.bounds.right < f.button.label.left)
+                 }
+-                val role = checkNotNull(f.button.getChildAt(1).createAccessibilityNodeInfo())
++                val role = checkNotNull(f.button.createAccessibilityNodeInfo())
+                 try { assertEquals("android.widget.Button", role.className.toString()) }
+                 finally { role.recycle() }
+                 f.button.isFocusableInTouchMode = true

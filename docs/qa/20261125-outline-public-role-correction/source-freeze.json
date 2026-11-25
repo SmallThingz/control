@@ -1,0 +1,109 @@
+{
+  "source_commit": "c3382c5cb49400093544aa3df84760286e4cb8d6",
+  "source_tree": "0a938e80dd12a8221b70a7ca0c27e87aa66065fc",
+  "source_parent": "e8d8f6540b4ec9c2f127abcef30ee18a25115161",
+  "source_branch": "codex/outline-public-role-fixture-20261125",
+  "source_worktree": "/dev/shm/codex-outline-role-receiver-20261125/worktree",
+  "production_base": "40b5aaf710af213eee30a5b2da619ee18d1e5da7",
+  "production_paths": 782,
+  "production_all_bytes_equal": true,
+  "no_extra_production_paths": true,
+  "source_manifest": {
+    "path": "/dev/shm/codex-outline-role-receiver-20261125/source-freeze-01/source-manifest.json",
+    "bytes": 173432,
+    "sha256": "2714134066cad5b248e8cf1ed2b321721f5a125060da99dcf57a0e45500bfeb3"
+  },
+  "input_manifest": {
+    "path": "/dev/shm/codex-outline-role-receiver-20261125/source-freeze-01/input-manifest.json",
+    "bytes": 173710,
+    "sha256": "3cf1f496bdaaad81e974d1f24d9629dbeaaf51a74bec8d782d8445673c65a22e"
+  },
+  "production_inventory": {
+    "path": "/dev/shm/codex-outline-role-receiver-20261125/source-freeze-01/production-inventory.json",
+    "bytes": 144222,
+    "sha256": "4777e38d21df411a8ffa705266f76cdec18f5ecbc4814a7279b8cfcc862666be"
+  },
+  "sources": [
+    {
+      "path": "src/androidTest/java/smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest.kt",
+      "bytes": 15575,
+      "sha256": "201b80745fa20adb149147bf5a80f0c3dbb495817ec396616e5dafa435f0f1fa"
+    },
+    {
+      "path": "src/androidTest/java/smallthingz/ui/components/NativeOutlineFloatingContract.java",
+      "bytes": 8570,
+      "sha256": "4fa49d1238c91f043e4f93f3e50d6c81b596431ea513899cbeb9881a30d558b6"
+    },
+    {
+      "path": "src/androidTest/java/smallthingz/ui/components/NativeOutlineFloatingRunner.java",
+      "bytes": 30953,
+      "sha256": "dda265ba0f1cb78795c80192abc95d156065246e0040ee5b383bb9c58232e113"
+    }
+  ],
+  "helper": {
+    "path": "/workspace/control/.worktree/srgb-cm-headless-prep/docs/qa/20261125-outline-floating-protocol/source/NativeOutlineFloatingLaunch.java",
+    "bytes": 7813,
+    "sha256": "3d73203b76d1f7586b6215fac8147f2993e4fd5ef36190c5b04d7d637f0b9d89"
+  },
+  "package": "app.smallthingz.control.nativeui.tests",
+  "target_package": "app.smallthingz.control.nativeui.tests",
+  "runner": "smallthingz.ui.components.NativeOutlineFloatingRunner",
+  "activity": "smallthingz.ui.components.NativeMenuAccessibilityTestActivity",
+  "activity_exported": false,
+  "activity_source": {
+    "path": "src/androidTest/java/smallthingz/ui/components/NativeMenuAccessibilityIntegrationTest.kt",
+    "bytes": 7609,
+    "sha256": "cc067652c22951292332256cac8f4692b33363a033bd606def05adaa1cce662b"
+  },
+  "android_test_manifest": {
+    "path": "src/androidTest/AndroidManifest.xml",
+    "bytes": 542,
+    "sha256": "83079ddc7872409eb1041abb05830d7e1b9ef8717078405e5c09f0e3dabfaef4"
+  },
+  "test_class": "smallthingz.ui.components.NativeButtonOutlineLayoutIntegrationTest",
+  "methods": [
+    "customButtonAndContentProvidersRemainIndependentAndReturnToOwnedRefreshes",
+    "failedReturnToOwnedProviderCannotReuseAPreviousLayoutKey",
+    "intermediateExternalOutlineRefreshCannotReuseAnOlderLayoutKey",
+    "ownedQueriesRepeatOnlyForChangedGeometryOrDensity",
+    "privateFontAndRtlContextsKeepLayoutClippingActionsAndRole"
+  ],
+  "fixtures": 8,
+  "activities": 1,
+  "delta": {
+    "path": "/dev/shm/codex-outline-role-receiver-20261125/source-freeze-01/receiver-only.diff",
+    "bytes": 975,
+    "sha256": "c6628f99e38f92b2d68c4eb79bcdc94fa7b814c0a1aaa12c1e128ce0a926c459"
+  },
+  "sole_change": "checkNotNull receiver from internal role child to public standalone button; every other test byte unchanged",
+  "review": "Erdos independent DELTA CLEAR exact201b test; prior preservation-only CLEAR retained with runtime-bug limitation",
+  "predecessor_runtime_status": "Original/e8 role-child assertion is defective; e8 artifacts preserved BUILD_ONLY, not for device execution",
+  "peer_failure_evidence": {
+    "topic": "ui-library",
+    "message_id": 25674,
+    "artifact_short_sha": "fe4056",
+    "status": "peer actual failure report read; raw receipt path requested and pending; not independently executed"
+  },
+  "verification": {
+    "path": "/dev/shm/codex-outline-role-receiver-20261125/verification-01/result.json",
+    "bytes": 25391,
+    "sha256": "c16fa19bd127ac9f986fe990b843bdaffe72ac78eab613be43957a142462128c"
+  },
+  "verification_summary": {
+    "compile_test_only_exit": 0,
+    "javap_exit": 0,
+    "public_button_node_invocations": 1,
+    "internal_view_node_invocations": 0,
+    "control_suites_rerun": false,
+    "android_tests_executed": false
+  },
+  "unchanged_protocol_freeze": {
+    "path": "/dev/shm/codex-outline-floating-20261125/source-freeze-02/source-freeze.json",
+    "bytes": 6365,
+    "sha256": "f8cd3b2529ced9c75a07a55eb3a2f4045b74f83aa2c5a26da06869f6e0aabf69"
+  },
+  "android_execution": false,
+  "apk_build": false,
+  "fixture_apk_sha256": null,
+  "protocol_behavior_changed": false
+}

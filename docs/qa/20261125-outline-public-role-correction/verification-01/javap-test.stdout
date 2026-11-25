@@ -1,0 +1,1441 @@
+Compiled from "NativeButtonOutlineLayoutIntegrationTest.kt"
+public final class smallthingz.ui.components.NativeButtonOutlineLayoutIntegrationTest {
+  private static final smallthingz.ui.components.NativeButtonOutlineLayoutIntegrationTest$Companion Companion;
+
+  public smallthingz.ui.components.NativeButtonOutlineLayoutIntegrationTest();
+    Code:
+       0: aload_0
+       1: invokespecial #8                  // Method java/lang/Object."<init>":()V
+       4: return
+
+  public final void ownedQueriesRepeatOnlyForChangedGeometryOrDensity();
+    Code:
+       0: aload_0
+       1: fconst_0
+       2: iconst_0
+       3: invokedynamic #31,  0             // InvokeDynamic #0:invoke:()Lkotlin/jvm/functions/Function1;
+       8: iconst_3
+       9: aconst_null
+      10: invokestatic  #35                 // Method withButton$default:(Lsmallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest;FILkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+      13: return
+
+  public final void customButtonAndContentProvidersRemainIndependentAndReturnToOwnedRefreshes();
+    Code:
+       0: aload_0
+       1: fconst_0
+       2: iconst_0
+       3: invokedynamic #41,  0             // InvokeDynamic #1:invoke:()Lkotlin/jvm/functions/Function1;
+       8: iconst_3
+       9: aconst_null
+      10: invokestatic  #35                 // Method withButton$default:(Lsmallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest;FILkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+      13: return
+
+  public final void intermediateExternalOutlineRefreshCannotReuseAnOlderLayoutKey();
+    Code:
+       0: aload_0
+       1: fconst_0
+       2: iconst_0
+       3: invokedynamic #47,  0             // InvokeDynamic #2:invoke:()Lkotlin/jvm/functions/Function1;
+       8: iconst_3
+       9: aconst_null
+      10: invokestatic  #35                 // Method withButton$default:(Lsmallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest;FILkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+      13: return
+
+  public final void failedReturnToOwnedProviderCannotReuseAPreviousLayoutKey();
+    Code:
+       0: aload_0
+       1: fconst_0
+       2: iconst_0
+       3: invokedynamic #53,  0             // InvokeDynamic #3:invoke:()Lkotlin/jvm/functions/Function1;
+       8: iconst_3
+       9: aconst_null
+      10: invokestatic  #35                 // Method withButton$default:(Lsmallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest;FILkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+      13: return
+
+  public final void privateFontAndRtlContextsKeepLayoutClippingActionsAndRole();
+    Code:
+       0: iconst_2
+       1: anewarray     #56                 // class java/lang/Float
+       4: astore_2
+       5: aload_2
+       6: iconst_0
+       7: fconst_1
+       8: invokestatic  #60                 // Method java/lang/Float.valueOf:(F)Ljava/lang/Float;
+      11: aastore
+      12: aload_2
+      13: iconst_1
+      14: fconst_2
+      15: invokestatic  #60                 // Method java/lang/Float.valueOf:(F)Ljava/lang/Float;
+      18: aastore
+      19: aload_2
+      20: invokestatic  #66                 // Method kotlin/collections/CollectionsKt.listOf:([Ljava/lang/Object;)Ljava/util/List;
+      23: invokeinterface #72,  1           // InterfaceMethod java/util/List.iterator:()Ljava/util/Iterator;
+      28: astore_1
+      29: aload_1
+      30: invokeinterface #78,  1           // InterfaceMethod java/util/Iterator.hasNext:()Z
+      35: ifeq          124
+      38: aload_1
+      39: invokeinterface #82,  1           // InterfaceMethod java/util/Iterator.next:()Ljava/lang/Object;
+      44: checkcast     #84                 // class java/lang/Number
+      47: invokevirtual #88                 // Method java/lang/Number.floatValue:()F
+      50: fstore_2
+      51: iconst_2
+      52: anewarray     #90                 // class java/lang/Integer
+      55: astore        4
+      57: aload         4
+      59: iconst_0
+      60: iconst_0
+      61: invokestatic  #93                 // Method java/lang/Integer.valueOf:(I)Ljava/lang/Integer;
+      64: aastore
+      65: aload         4
+      67: iconst_1
+      68: iconst_1
+      69: invokestatic  #93                 // Method java/lang/Integer.valueOf:(I)Ljava/lang/Integer;
+      72: aastore
+      73: aload         4
+      75: invokestatic  #66                 // Method kotlin/collections/CollectionsKt.listOf:([Ljava/lang/Object;)Ljava/util/List;
+      78: invokeinterface #72,  1           // InterfaceMethod java/util/List.iterator:()Ljava/util/Iterator;
+      83: astore_3
+      84: aload_3
+      85: invokeinterface #78,  1           // InterfaceMethod java/util/Iterator.hasNext:()Z
+      90: ifeq          29
+      93: aload_3
+      94: invokeinterface #82,  1           // InterfaceMethod java/util/Iterator.next:()Ljava/lang/Object;
+      99: checkcast     #84                 // class java/lang/Number
+     102: invokevirtual #97                 // Method java/lang/Number.intValue:()I
+     105: istore        4
+     107: aload_0
+     108: fload_2
+     109: iload         4
+     111: iload         4
+     113: invokedynamic #105,  0            // InvokeDynamic #4:invoke:(I)Lkotlin/jvm/functions/Function1;
+     118: invokespecial #109                // Method withButton:(FILkotlin/jvm/functions/Function1;)V
+     121: goto          84
+     124: return
+
+  private final void withButton(float, int, kotlin.jvm.functions.Function1<? super smallthingz.ui.components.NativeButtonOutlineLayoutIntegrationTest$Fixture, kotlin.Unit>);
+    Code:
+       0: invokestatic  #122                // Method androidx/test/platform/app/InstrumentationRegistry.getInstrumentation:()Landroid/app/Instrumentation;
+       3: astore        6
+       5: aload         6
+       7: instanceof    #124                // class smallthingz/ui/components/NativeOutlineFloatingRunner
+      10: ifeq          21
+      13: aload         6
+      15: checkcast     #124                // class smallthingz/ui/components/NativeOutlineFloatingRunner
+      18: goto          22
+      21: aconst_null
+      22: dup
+      23: ifnonnull     37
+      26: pop
+      27: new           #126                // class java/lang/AssertionError
+      30: dup
+      31: ldc           #128                // String Exact floating fixture runner required; bare Activity launch disabled
+      33: invokespecial #131                // Method java/lang/AssertionError."<init>":(Ljava/lang/Object;)V
+      36: athrow
+      37: astore        4
+      39: aload         4
+      41: invokevirtual #135                // Method smallthingz/ui/components/NativeOutlineFloatingRunner.awaitFloatingHost:()Landroid/app/Activity;
+      44: astore        5
+      46: new           #137                // class kotlin/jvm/internal/Ref$ObjectRef
+      49: dup
+      50: invokespecial #138                // Method kotlin/jvm/internal/Ref$ObjectRef."<init>":()V
+      53: astore        6
+      55: new           #137                // class kotlin/jvm/internal/Ref$ObjectRef
+      58: dup
+      59: invokespecial #138                // Method kotlin/jvm/internal/Ref$ObjectRef."<init>":()V
+      62: astore        7
+      64: new           #140                // class kotlin/jvm/internal/Ref$BooleanRef
+      67: dup
+      68: invokespecial #141                // Method kotlin/jvm/internal/Ref$BooleanRef."<init>":()V
+      71: astore        8
+      73: aconst_null
+      74: astore        9
+      76: nop
+      77: aload         4
+      79: aload         4
+      81: aload         5
+      83: aload         8
+      85: aload         6
+      87: fload_1
+      88: iload_2
+      89: aload         7
+      91: invokedynamic #151,  0            // InvokeDynamic #5:run:(Lsmallthingz/ui/components/NativeOutlineFloatingRunner;Landroid/app/Activity;Lkotlin/jvm/internal/Ref$BooleanRef;Lkotlin/jvm/internal/Ref$ObjectRef;FILkotlin/jvm/internal/Ref$ObjectRef;)Ljava/lang/Runnable;
+      96: invokevirtual #155                // Method smallthingz/ui/components/NativeOutlineFloatingRunner.runOnMainSync:(Ljava/lang/Runnable;)V
+      99: aload         4
+     101: invokevirtual #158                // Method smallthingz/ui/components/NativeOutlineFloatingRunner.waitForIdleSync:()V
+     104: aload         4
+     106: aload         4
+     108: aload         5
+     110: aload         6
+     112: aload_3
+     113: invokedynamic #166,  0            // InvokeDynamic #6:run:(Lsmallthingz/ui/components/NativeOutlineFloatingRunner;Landroid/app/Activity;Lkotlin/jvm/internal/Ref$ObjectRef;Lkotlin/jvm/functions/Function1;)Ljava/lang/Runnable;
+     118: invokevirtual #155                // Method smallthingz/ui/components/NativeOutlineFloatingRunner.runOnMainSync:(Ljava/lang/Runnable;)V
+     121: nop
+     122: aload         4
+     124: aload         6
+     126: aload         7
+     128: aload         8
+     130: aload         4
+     132: aload         5
+     134: invokedynamic #174,  0            // InvokeDynamic #7:run:(Lkotlin/jvm/internal/Ref$ObjectRef;Lkotlin/jvm/internal/Ref$ObjectRef;Lkotlin/jvm/internal/Ref$BooleanRef;Lsmallthingz/ui/components/NativeOutlineFloatingRunner;Landroid/app/Activity;)Ljava/lang/Runnable;
+     139: invokevirtual #155                // Method smallthingz/ui/components/NativeOutlineFloatingRunner.runOnMainSync:(Ljava/lang/Runnable;)V
+     142: goto          157
+     145: astore        10
+     147: aload         4
+     149: aload         10
+     151: invokevirtual #178                // Method smallthingz/ui/components/NativeOutlineFloatingRunner.fixtureCleanupFailed:(Ljava/lang/Throwable;)V
+     154: aload         10
+     156: athrow
+     157: goto          222
+     160: astore        10
+     162: aload         10
+     164: astore        9
+     166: aload         10
+     168: athrow
+     169: astore        10
+     171: nop
+     172: aload         4
+     174: aload         6
+     176: aload         7
+     178: aload         8
+     180: aload         4
+     182: aload         5
+     184: invokedynamic #174,  0            // InvokeDynamic #7:run:(Lkotlin/jvm/internal/Ref$ObjectRef;Lkotlin/jvm/internal/Ref$ObjectRef;Lkotlin/jvm/internal/Ref$BooleanRef;Lsmallthingz/ui/components/NativeOutlineFloatingRunner;Landroid/app/Activity;)Ljava/lang/Runnable;
+     189: invokevirtual #155                // Method smallthingz/ui/components/NativeOutlineFloatingRunner.runOnMainSync:(Ljava/lang/Runnable;)V
+     192: goto          219
+     195: astore        11
+     197: aload         4
+     199: aload         11
+     201: invokevirtual #178                // Method smallthingz/ui/components/NativeOutlineFloatingRunner.fixtureCleanupFailed:(Ljava/lang/Throwable;)V
+     204: aload         9
+     206: dup
+     207: ifnonnull     214
+     210: pop
+     211: aload         11
+     213: athrow
+     214: aload         11
+     216: invokestatic  #184                // Method kotlin/ExceptionsKt.addSuppressed:(Ljava/lang/Throwable;Ljava/lang/Throwable;)V
+     219: aload         10
+     221: athrow
+     222: return
+    Exception table:
+       from    to  target type
+         121   142   145   Class java/lang/Throwable
+          76   121   160   Class java/lang/Throwable
+         171   192   195   Class java/lang/Throwable
+          76   121   169   any
+         160   169   169   any
+         169   171   169   any
+
+  static void withButton$default(smallthingz.ui.components.NativeButtonOutlineLayoutIntegrationTest, float, int, kotlin.jvm.functions.Function1, int, java.lang.Object);
+    Code:
+       0: iload         4
+       2: iconst_1
+       3: iand
+       4: ifeq          9
+       7: fconst_1
+       8: fstore_1
+       9: iload         4
+      11: iconst_2
+      12: iand
+      13: ifeq          18
+      16: iconst_0
+      17: istore_2
+      18: aload_0
+      19: fload_1
+      20: iload_2
+      21: aload_3
+      22: invokespecial #109                // Method withButton:(FILkotlin/jvm/functions/Function1;)V
+      25: return
+
+  private static final kotlin.Unit ownedQueriesRepeatOnlyForChangedGeometryOrDensity$lambda$0(smallthingz.ui.components.NativeButtonOutlineLayoutIntegrationTest$Fixture);
+    Code:
+       0: aload_0
+       1: ldc           #206                // String f
+       3: invokestatic  #212                // Method kotlin/jvm/internal/Intrinsics.checkNotNullParameter:(Ljava/lang/Object;Ljava/lang/String;)V
+       6: aload_0
+       7: sipush        320
+      10: bipush        96
+      12: invokevirtual #218                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.layout:(II)V
+      15: aload_0
+      16: invokevirtual #222                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getMeter:()Lsmallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$QueryMeter;
+      19: invokevirtual #227                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$QueryMeter.getQueries:()I
+      22: ifle          29
+      25: iconst_1
+      26: goto          30
+      29: iconst_0
+      30: invokestatic  #233                // Method org/junit/Assert.assertTrue:(Z)V
+      33: aload_0
+      34: invokevirtual #237                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getOwned:()Landroid/view/ViewOutlineProvider;
+      37: aload_0
+      38: invokevirtual #241                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getContent:()Landroid/view/ViewGroup;
+      41: invokevirtual #246                // Method android/view/ViewGroup.getOutlineProvider:()Landroid/view/ViewOutlineProvider;
+      44: invokestatic  #250                // Method org/junit/Assert.assertSame:(Ljava/lang/Object;Ljava/lang/Object;)V
+      47: aload_0
+      48: invokevirtual #222                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getMeter:()Lsmallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$QueryMeter;
+      51: iconst_0
+      52: invokevirtual #254                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$QueryMeter.setQueries:(I)V
+      55: aload_0
+      56: invokevirtual #258                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getButton:()Lsmallthingz/ui/components/NativeMaterialButtonView;
+      59: invokevirtual #263                // Method smallthingz/ui/components/NativeMaterialButtonView.invalidateOutline:()V
+      62: aload_0
+      63: invokevirtual #241                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getContent:()Landroid/view/ViewGroup;
+      66: invokevirtual #264                // Method android/view/ViewGroup.invalidateOutline:()V
+      69: iconst_2
+      70: invokestatic  #93                 // Method java/lang/Integer.valueOf:(I)Ljava/lang/Integer;
+      73: aload_0
+      74: invokevirtual #222                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getMeter:()Lsmallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$QueryMeter;
+      77: invokevirtual #227                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$QueryMeter.getQueries:()I
+      80: invokestatic  #93                 // Method java/lang/Integer.valueOf:(I)Ljava/lang/Integer;
+      83: invokestatic  #267                // Method org/junit/Assert.assertEquals:(Ljava/lang/Object;Ljava/lang/Object;)V
+      86: aload_0
+      87: invokevirtual #222                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getMeter:()Lsmallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$QueryMeter;
+      90: iconst_0
+      91: invokevirtual #254                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$QueryMeter.setQueries:(I)V
+      94: aload_0
+      95: iconst_0
+      96: iconst_0
+      97: iconst_3
+      98: aconst_null
+      99: invokestatic  #271                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.layout$default:(Lsmallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture;IIILjava/lang/Object;)V
+     102: ldc_w         #273                // String external queries dirty both layout keys
+     105: iconst_2
+     106: invokestatic  #93                 // Method java/lang/Integer.valueOf:(I)Ljava/lang/Integer;
+     109: aload_0
+     110: invokevirtual #222                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getMeter:()Lsmallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$QueryMeter;
+     113: invokevirtual #227                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$QueryMeter.getQueries:()I
+     116: invokestatic  #93                 // Method java/lang/Integer.valueOf:(I)Ljava/lang/Integer;
+     119: invokestatic  #276                // Method org/junit/Assert.assertEquals:(Ljava/lang/String;Ljava/lang/Object;Ljava/lang/Object;)V
+     122: aload_0
+     123: invokevirtual #279                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.expectStable:()V
+     126: iconst_2
+     127: anewarray     #281                // class kotlin/Pair
+     130: astore_2
+     131: aload_2
+     132: iconst_0
+     133: sipush        336
+     136: invokestatic  #93                 // Method java/lang/Integer.valueOf:(I)Ljava/lang/Integer;
+     139: bipush        96
+     141: invokestatic  #93                 // Method java/lang/Integer.valueOf:(I)Ljava/lang/Integer;
+     144: invokestatic  #287                // Method kotlin/TuplesKt.to:(Ljava/lang/Object;Ljava/lang/Object;)Lkotlin/Pair;
+     147: aastore
+     148: aload_2
+     149: iconst_1
+     150: sipush        336
+     153: invokestatic  #93                 // Method java/lang/Integer.valueOf:(I)Ljava/lang/Integer;
+     156: bipush        112
+     158: invokestatic  #93                 // Method java/lang/Integer.valueOf:(I)Ljava/lang/Integer;
+     161: invokestatic  #287                // Method kotlin/TuplesKt.to:(Ljava/lang/Object;Ljava/lang/Object;)Lkotlin/Pair;
+     164: aastore
+     165: aload_2
+     166: invokestatic  #66                 // Method kotlin/collections/CollectionsKt.listOf:([Ljava/lang/Object;)Ljava/util/List;
+     169: invokeinterface #72,  1           // InterfaceMethod java/util/List.iterator:()Ljava/util/Iterator;
+     174: astore_1
+     175: aload_1
+     176: invokeinterface #78,  1           // InterfaceMethod java/util/Iterator.hasNext:()Z
+     181: ifeq          289
+     184: aload_1
+     185: invokeinterface #82,  1           // InterfaceMethod java/util/Iterator.next:()Ljava/lang/Object;
+     190: checkcast     #281                // class kotlin/Pair
+     193: astore_2
+     194: aload_2
+     195: invokevirtual #290                // Method kotlin/Pair.component1:()Ljava/lang/Object;
+     198: checkcast     #84                 // class java/lang/Number
+     201: invokevirtual #97                 // Method java/lang/Number.intValue:()I
+     204: istore_3
+     205: aload_2
+     206: invokevirtual #293                // Method kotlin/Pair.component2:()Ljava/lang/Object;
+     209: checkcast     #84                 // class java/lang/Number
+     212: invokevirtual #97                 // Method java/lang/Number.intValue:()I
+     215: istore        4
+     217: aload_0
+     218: invokevirtual #222                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getMeter:()Lsmallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$QueryMeter;
+     221: iconst_0
+     222: invokevirtual #254                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$QueryMeter.setQueries:(I)V
+     225: aload_0
+     226: iload_3
+     227: iload         4
+     229: invokevirtual #218                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.layout:(II)V
+     232: ldc_w         #295                // String changed size must query owned outlines
+     235: aload_0
+     236: invokevirtual #222                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getMeter:()Lsmallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$QueryMeter;
+     239: invokevirtual #227                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$QueryMeter.getQueries:()I
+     242: iconst_2
+     243: if_icmplt     250
+     246: iconst_1
+     247: goto          251
+     250: iconst_0
+     251: invokestatic  #298                // Method org/junit/Assert.assertTrue:(Ljava/lang/String;Z)V
+     254: aload_0
+     255: invokevirtual #279                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.expectStable:()V
+     258: aload_0
+     259: aload_0
+     260: invokevirtual #258                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getButton:()Lsmallthingz/ui/components/NativeMaterialButtonView;
+     263: checkcast     #300                // class android/view/View
+     266: ldc_w         #301                // float 8.0f
+     269: invokevirtual #305                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.assertOutline:(Landroid/view/View;F)V
+     272: aload_0
+     273: aload_0
+     274: invokevirtual #241                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getContent:()Landroid/view/ViewGroup;
+     277: checkcast     #300                // class android/view/View
+     280: ldc_w         #301                // float 8.0f
+     283: invokevirtual #305                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.assertOutline:(Landroid/view/View;F)V
+     286: goto          175
+     289: aload_0
+     290: invokevirtual #258                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getButton:()Lsmallthingz/ui/components/NativeMaterialButtonView;
+     293: getstatic     #311                // Field smallthingz/ui/text/TextStyle.Companion:Lsmallthingz/ui/text/TextStyle$Companion;
+     296: invokevirtual #317                // Method smallthingz/ui/text/TextStyle$Companion.getDefault:()Lsmallthingz/ui/text/TextStyle;
+     299: new           #319                // class smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$QueryDensity
+     302: dup
+     303: fconst_2
+     304: fconst_1
+     305: aload_0
+     306: invokevirtual #222                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getMeter:()Lsmallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$QueryMeter;
+     309: invokespecial #322                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$QueryDensity."<init>":(FFLsmallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$QueryMeter;)V
+     312: checkcast     #324                // class smallthingz/ui/unit/Density
+     315: aload_0
+     316: invokevirtual #328                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getResolver:()Lsmallthingz/ui/text/font/FontFamily$Resolver;
+     319: invokevirtual #332                // Method smallthingz/ui/components/NativeMaterialButtonView.bindTypography:(Lsmallthingz/ui/text/TextStyle;Lsmallthingz/ui/unit/Density;Lsmallthingz/ui/text/font/FontFamily$Resolver;)V
+     322: aload_0
+     323: invokevirtual #222                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getMeter:()Lsmallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$QueryMeter;
+     326: iconst_0
+     327: invokevirtual #254                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$QueryMeter.setQueries:(I)V
+     330: aload_0
+     331: iconst_0
+     332: iconst_0
+     333: iconst_3
+     334: aconst_null
+     335: invokestatic  #271                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.layout$default:(Lsmallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture;IIILjava/lang/Object;)V
+     338: ldc_w         #334                // String equal bounds/new density
+     341: aload_0
+     342: invokevirtual #222                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getMeter:()Lsmallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$QueryMeter;
+     345: invokevirtual #227                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$QueryMeter.getQueries:()I
+     348: iconst_2
+     349: if_icmplt     356
+     352: iconst_1
+     353: goto          357
+     356: iconst_0
+     357: invokestatic  #298                // Method org/junit/Assert.assertTrue:(Ljava/lang/String;Z)V
+     360: aload_0
+     361: aload_0
+     362: invokevirtual #258                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getButton:()Lsmallthingz/ui/components/NativeMaterialButtonView;
+     365: checkcast     #300                // class android/view/View
+     368: ldc_w         #335                // float 16.0f
+     371: invokevirtual #305                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.assertOutline:(Landroid/view/View;F)V
+     374: aload_0
+     375: aload_0
+     376: invokevirtual #241                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getContent:()Landroid/view/ViewGroup;
+     379: checkcast     #300                // class android/view/View
+     382: ldc_w         #335                // float 16.0f
+     385: invokevirtual #305                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.assertOutline:(Landroid/view/View;F)V
+     388: aload_0
+     389: invokevirtual #279                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.expectStable:()V
+     392: aload_0
+     393: sipush        336
+     396: bipush        12
+     398: invokevirtual #218                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.layout:(II)V
+     401: aload_0
+     402: invokevirtual #258                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getButton:()Lsmallthingz/ui/components/NativeMaterialButtonView;
+     405: getstatic     #311                // Field smallthingz/ui/text/TextStyle.Companion:Lsmallthingz/ui/text/TextStyle$Companion;
+     408: invokevirtual #317                // Method smallthingz/ui/text/TextStyle$Companion.getDefault:()Lsmallthingz/ui/text/TextStyle;
+     411: new           #319                // class smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$QueryDensity
+     414: dup
+     415: ldc_w         #336                // float 3.0f
+     418: fconst_1
+     419: aload_0
+     420: invokevirtual #222                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getMeter:()Lsmallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$QueryMeter;
+     423: invokespecial #322                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$QueryDensity."<init>":(FFLsmallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$QueryMeter;)V
+     426: checkcast     #324                // class smallthingz/ui/unit/Density
+     429: aload_0
+     430: invokevirtual #328                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getResolver:()Lsmallthingz/ui/text/font/FontFamily$Resolver;
+     433: invokevirtual #332                // Method smallthingz/ui/components/NativeMaterialButtonView.bindTypography:(Lsmallthingz/ui/text/TextStyle;Lsmallthingz/ui/unit/Density;Lsmallthingz/ui/text/font/FontFamily$Resolver;)V
+     436: aload_0
+     437: invokevirtual #222                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getMeter:()Lsmallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$QueryMeter;
+     440: iconst_0
+     441: invokevirtual #254                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$QueryMeter.setQueries:(I)V
+     444: aload_0
+     445: iconst_0
+     446: iconst_0
+     447: iconst_3
+     448: aconst_null
+     449: invokestatic  #271                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.layout$default:(Lsmallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture;IIILjava/lang/Object;)V
+     452: ldc_w         #338                // String clamped radius does not hide density changes
+     455: aload_0
+     456: invokevirtual #222                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getMeter:()Lsmallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$QueryMeter;
+     459: invokevirtual #227                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$QueryMeter.getQueries:()I
+     462: iconst_2
+     463: if_icmplt     470
+     466: iconst_1
+     467: goto          471
+     470: iconst_0
+     471: invokestatic  #298                // Method org/junit/Assert.assertTrue:(Ljava/lang/String;Z)V
+     474: aload_0
+     475: aload_0
+     476: invokevirtual #258                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getButton:()Lsmallthingz/ui/components/NativeMaterialButtonView;
+     479: checkcast     #300                // class android/view/View
+     482: ldc_w         #339                // float 6.0f
+     485: invokevirtual #305                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.assertOutline:(Landroid/view/View;F)V
+     488: aload_0
+     489: invokevirtual #279                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.expectStable:()V
+     492: getstatic     #345                // Field kotlin/Unit.INSTANCE:Lkotlin/Unit;
+     495: areturn
+
+  private static final kotlin.Unit customButtonAndContentProvidersRemainIndependentAndReturnToOwnedRefreshes$lambda$0(smallthingz.ui.components.NativeButtonOutlineLayoutIntegrationTest$Fixture);
+    Code:
+       0: aload_0
+       1: ldc           #206                // String f
+       3: invokestatic  #212                // Method kotlin/jvm/internal/Intrinsics.checkNotNullParameter:(Ljava/lang/Object;Ljava/lang/String;)V
+       6: aload_0
+       7: sipush        320
+      10: bipush        96
+      12: invokevirtual #218                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.layout:(II)V
+      15: aload_0
+      16: invokevirtual #279                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.expectStable:()V
+      19: iconst_2
+      20: anewarray     #300                // class android/view/View
+      23: astore_2
+      24: aload_2
+      25: iconst_0
+      26: aload_0
+      27: invokevirtual #258                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getButton:()Lsmallthingz/ui/components/NativeMaterialButtonView;
+      30: aastore
+      31: aload_2
+      32: iconst_1
+      33: aload_0
+      34: invokevirtual #241                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getContent:()Landroid/view/ViewGroup;
+      37: aastore
+      38: aload_2
+      39: invokestatic  #66                 // Method kotlin/collections/CollectionsKt.listOf:([Ljava/lang/Object;)Ljava/util/List;
+      42: invokeinterface #72,  1           // InterfaceMethod java/util/List.iterator:()Ljava/util/Iterator;
+      47: astore_1
+      48: aload_1
+      49: invokeinterface #78,  1           // InterfaceMethod java/util/Iterator.hasNext:()Z
+      54: ifeq          305
+      57: aload_1
+      58: invokeinterface #82,  1           // InterfaceMethod java/util/Iterator.next:()Ljava/lang/Object;
+      63: checkcast     #300                // class android/view/View
+      66: astore_2
+      67: new           #352                // class smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$customButtonAndContentProvidersRemainIndependentAndReturnToOwnedRefreshes$1$custom$1
+      70: dup
+      71: invokespecial #353                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$customButtonAndContentProvidersRemainIndependentAndReturnToOwnedRefreshes$1$custom$1."<init>":()V
+      74: astore_3
+      75: aload_2
+      76: aload_3
+      77: checkcast     #355                // class android/view/ViewOutlineProvider
+      80: invokevirtual #359                // Method android/view/View.setOutlineProvider:(Landroid/view/ViewOutlineProvider;)V
+      83: iconst_3
+      84: istore        4
+      86: iconst_0
+      87: istore        5
+      89: iload         5
+      91: iload         4
+      93: if_icmpge     188
+      96: iload         5
+      98: istore        6
+     100: iconst_0
+     101: istore        7
+     103: aload_2
+     104: iload         6
+     106: iconst_2
+     107: irem
+     108: ifne          115
+     111: iconst_1
+     112: goto          116
+     115: iconst_0
+     116: invokevirtual #362                // Method android/view/View.setPressed:(Z)V
+     119: aload_3
+     120: invokevirtual #363                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$customButtonAndContentProvidersRemainIndependentAndReturnToOwnedRefreshes$1$custom$1.getQueries:()I
+     123: istore        8
+     125: aload_0
+     126: invokevirtual #222                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getMeter:()Lsmallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$QueryMeter;
+     129: iconst_0
+     130: invokevirtual #254                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$QueryMeter.setQueries:(I)V
+     133: aload_0
+     134: iconst_0
+     135: iconst_0
+     136: iconst_3
+     137: aconst_null
+     138: invokestatic  #271                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.layout$default:(Lsmallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture;IIILjava/lang/Object;)V
+     141: ldc_w         #365                // String custom provider queried every layout
+     144: iload         8
+     146: iconst_1
+     147: iadd
+     148: invokestatic  #93                 // Method java/lang/Integer.valueOf:(I)Ljava/lang/Integer;
+     151: aload_3
+     152: invokevirtual #363                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$customButtonAndContentProvidersRemainIndependentAndReturnToOwnedRefreshes$1$custom$1.getQueries:()I
+     155: invokestatic  #93                 // Method java/lang/Integer.valueOf:(I)Ljava/lang/Integer;
+     158: invokestatic  #276                // Method org/junit/Assert.assertEquals:(Ljava/lang/String;Ljava/lang/Object;Ljava/lang/Object;)V
+     161: ldc_w         #367                // String other owned outline retains its separate key
+     164: iconst_0
+     165: invokestatic  #93                 // Method java/lang/Integer.valueOf:(I)Ljava/lang/Integer;
+     168: aload_0
+     169: invokevirtual #222                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getMeter:()Lsmallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$QueryMeter;
+     172: invokevirtual #227                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$QueryMeter.getQueries:()I
+     175: invokestatic  #93                 // Method java/lang/Integer.valueOf:(I)Ljava/lang/Integer;
+     178: invokestatic  #276                // Method org/junit/Assert.assertEquals:(Ljava/lang/String;Ljava/lang/Object;Ljava/lang/Object;)V
+     181: nop
+     182: iinc          5, 1
+     185: goto          89
+     188: aload_2
+     189: iconst_0
+     190: invokevirtual #362                // Method android/view/View.setPressed:(Z)V
+     193: aload_2
+     194: aload_0
+     195: invokevirtual #237                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getOwned:()Landroid/view/ViewOutlineProvider;
+     198: invokevirtual #359                // Method android/view/View.setOutlineProvider:(Landroid/view/ViewOutlineProvider;)V
+     201: aload_0
+     202: invokevirtual #222                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getMeter:()Lsmallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$QueryMeter;
+     205: iconst_0
+     206: invokevirtual #254                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$QueryMeter.setQueries:(I)V
+     209: aload_0
+     210: iconst_0
+     211: iconst_0
+     212: iconst_3
+     213: aconst_null
+     214: invokestatic  #271                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.layout$default:(Lsmallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture;IIILjava/lang/Object;)V
+     217: ldc_w         #369                // String only the returning target invalidates
+     220: iconst_1
+     221: invokestatic  #93                 // Method java/lang/Integer.valueOf:(I)Ljava/lang/Integer;
+     224: aload_0
+     225: invokevirtual #222                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getMeter:()Lsmallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$QueryMeter;
+     228: invokevirtual #227                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$QueryMeter.getQueries:()I
+     231: invokestatic  #93                 // Method java/lang/Integer.valueOf:(I)Ljava/lang/Integer;
+     234: invokestatic  #276                // Method org/junit/Assert.assertEquals:(Ljava/lang/String;Ljava/lang/Object;Ljava/lang/Object;)V
+     237: aload_0
+     238: invokevirtual #279                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.expectStable:()V
+     241: aload_2
+     242: aconst_null
+     243: invokevirtual #359                // Method android/view/View.setOutlineProvider:(Landroid/view/ViewOutlineProvider;)V
+     246: aload_0
+     247: iconst_0
+     248: iconst_0
+     249: iconst_3
+     250: aconst_null
+     251: invokestatic  #271                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.layout$default:(Lsmallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture;IIILjava/lang/Object;)V
+     254: aload_2
+     255: aload_0
+     256: invokevirtual #237                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getOwned:()Landroid/view/ViewOutlineProvider;
+     259: invokevirtual #359                // Method android/view/View.setOutlineProvider:(Landroid/view/ViewOutlineProvider;)V
+     262: aload_0
+     263: invokevirtual #222                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getMeter:()Lsmallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$QueryMeter;
+     266: iconst_0
+     267: invokevirtual #254                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$QueryMeter.setQueries:(I)V
+     270: aload_0
+     271: iconst_0
+     272: iconst_0
+     273: iconst_3
+     274: aconst_null
+     275: invokestatic  #271                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.layout$default:(Lsmallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture;IIILjava/lang/Object;)V
+     278: ldc_w         #371                // String null provider also resets only its own key
+     281: iconst_1
+     282: invokestatic  #93                 // Method java/lang/Integer.valueOf:(I)Ljava/lang/Integer;
+     285: aload_0
+     286: invokevirtual #222                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getMeter:()Lsmallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$QueryMeter;
+     289: invokevirtual #227                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$QueryMeter.getQueries:()I
+     292: invokestatic  #93                 // Method java/lang/Integer.valueOf:(I)Ljava/lang/Integer;
+     295: invokestatic  #276                // Method org/junit/Assert.assertEquals:(Ljava/lang/String;Ljava/lang/Object;Ljava/lang/Object;)V
+     298: aload_0
+     299: invokevirtual #279                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.expectStable:()V
+     302: goto          48
+     305: new           #373                // class smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$customButtonAndContentProvidersRemainIndependentAndReturnToOwnedRefreshes$1$replacement$1
+     308: dup
+     309: invokespecial #374                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$customButtonAndContentProvidersRemainIndependentAndReturnToOwnedRefreshes$1$replacement$1."<init>":()V
+     312: astore_1
+     313: aload_0
+     314: invokevirtual #258                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getButton:()Lsmallthingz/ui/components/NativeMaterialButtonView;
+     317: aload_1
+     318: checkcast     #355                // class android/view/ViewOutlineProvider
+     321: invokevirtual #375                // Method smallthingz/ui/components/NativeMaterialButtonView.setOutlineProvider:(Landroid/view/ViewOutlineProvider;)V
+     324: aload_0
+     325: invokevirtual #222                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getMeter:()Lsmallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$QueryMeter;
+     328: iconst_0
+     329: invokevirtual #254                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$QueryMeter.setQueries:(I)V
+     332: aload_0
+     333: invokevirtual #258                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getButton:()Lsmallthingz/ui/components/NativeMaterialButtonView;
+     336: aload_0
+     337: invokevirtual #237                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getOwned:()Landroid/view/ViewOutlineProvider;
+     340: invokevirtual #375                // Method smallthingz/ui/components/NativeMaterialButtonView.setOutlineProvider:(Landroid/view/ViewOutlineProvider;)V
+     343: iconst_1
+     344: invokestatic  #93                 // Method java/lang/Integer.valueOf:(I)Ljava/lang/Integer;
+     347: aload_0
+     348: invokevirtual #222                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getMeter:()Lsmallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$QueryMeter;
+     351: invokevirtual #227                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$QueryMeter.getQueries:()I
+     354: invokestatic  #93                 // Method java/lang/Integer.valueOf:(I)Ljava/lang/Integer;
+     357: invokestatic  #267                // Method org/junit/Assert.assertEquals:(Ljava/lang/Object;Ljava/lang/Object;)V
+     360: aload_0
+     361: aload_0
+     362: invokevirtual #258                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getButton:()Lsmallthingz/ui/components/NativeMaterialButtonView;
+     365: checkcast     #300                // class android/view/View
+     368: ldc_w         #301                // float 8.0f
+     371: invokevirtual #305                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.assertOutline:(Landroid/view/View;F)V
+     374: getstatic     #345                // Field kotlin/Unit.INSTANCE:Lkotlin/Unit;
+     377: areturn
+
+  private static final kotlin.Unit intermediateExternalOutlineRefreshCannotReuseAnOlderLayoutKey$lambda$0(smallthingz.ui.components.NativeButtonOutlineLayoutIntegrationTest$Fixture);
+    Code:
+       0: aload_0
+       1: ldc           #206                // String f
+       3: invokestatic  #212                // Method kotlin/jvm/internal/Intrinsics.checkNotNullParameter:(Ljava/lang/Object;Ljava/lang/String;)V
+       6: aload_0
+       7: sipush        320
+      10: bipush        96
+      12: invokevirtual #218                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.layout:(II)V
+      15: aload_0
+      16: invokevirtual #279                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.expectStable:()V
+      19: iconst_2
+      20: anewarray     #300                // class android/view/View
+      23: astore_2
+      24: aload_2
+      25: iconst_0
+      26: aload_0
+      27: invokevirtual #258                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getButton:()Lsmallthingz/ui/components/NativeMaterialButtonView;
+      30: aastore
+      31: aload_2
+      32: iconst_1
+      33: aload_0
+      34: invokevirtual #241                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getContent:()Landroid/view/ViewGroup;
+      37: aastore
+      38: aload_2
+      39: invokestatic  #66                 // Method kotlin/collections/CollectionsKt.listOf:([Ljava/lang/Object;)Ljava/util/List;
+      42: invokeinterface #72,  1           // InterfaceMethod java/util/List.iterator:()Ljava/util/Iterator;
+      47: astore_1
+      48: aload_1
+      49: invokeinterface #78,  1           // InterfaceMethod java/util/Iterator.hasNext:()Z
+      54: ifeq          213
+      57: aload_1
+      58: invokeinterface #82,  1           // InterfaceMethod java/util/Iterator.next:()Ljava/lang/Object;
+      63: checkcast     #300                // class android/view/View
+      66: astore_2
+      67: aload_0
+      68: invokevirtual #258                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getButton:()Lsmallthingz/ui/components/NativeMaterialButtonView;
+      71: getstatic     #311                // Field smallthingz/ui/text/TextStyle.Companion:Lsmallthingz/ui/text/TextStyle$Companion;
+      74: invokevirtual #317                // Method smallthingz/ui/text/TextStyle$Companion.getDefault:()Lsmallthingz/ui/text/TextStyle;
+      77: new           #319                // class smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$QueryDensity
+      80: dup
+      81: fconst_2
+      82: fconst_1
+      83: aload_0
+      84: invokevirtual #222                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getMeter:()Lsmallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$QueryMeter;
+      87: invokespecial #322                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$QueryDensity."<init>":(FFLsmallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$QueryMeter;)V
+      90: checkcast     #324                // class smallthingz/ui/unit/Density
+      93: aload_0
+      94: invokevirtual #328                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getResolver:()Lsmallthingz/ui/text/font/FontFamily$Resolver;
+      97: invokevirtual #332                // Method smallthingz/ui/components/NativeMaterialButtonView.bindTypography:(Lsmallthingz/ui/text/TextStyle;Lsmallthingz/ui/unit/Density;Lsmallthingz/ui/text/font/FontFamily$Resolver;)V
+     100: aload_0
+     101: invokevirtual #222                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getMeter:()Lsmallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$QueryMeter;
+     104: iconst_0
+     105: invokevirtual #254                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$QueryMeter.setQueries:(I)V
+     108: aload_2
+     109: invokevirtual #385                // Method android/view/View.invalidateOutline:()V
+     112: iconst_1
+     113: invokestatic  #93                 // Method java/lang/Integer.valueOf:(I)Ljava/lang/Integer;
+     116: aload_0
+     117: invokevirtual #222                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getMeter:()Lsmallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$QueryMeter;
+     120: invokevirtual #227                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$QueryMeter.getQueries:()I
+     123: invokestatic  #93                 // Method java/lang/Integer.valueOf:(I)Ljava/lang/Integer;
+     126: invokestatic  #267                // Method org/junit/Assert.assertEquals:(Ljava/lang/Object;Ljava/lang/Object;)V
+     129: aload_0
+     130: invokevirtual #258                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getButton:()Lsmallthingz/ui/components/NativeMaterialButtonView;
+     133: getstatic     #311                // Field smallthingz/ui/text/TextStyle.Companion:Lsmallthingz/ui/text/TextStyle$Companion;
+     136: invokevirtual #317                // Method smallthingz/ui/text/TextStyle$Companion.getDefault:()Lsmallthingz/ui/text/TextStyle;
+     139: new           #319                // class smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$QueryDensity
+     142: dup
+     143: fconst_1
+     144: fconst_1
+     145: aload_0
+     146: invokevirtual #222                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getMeter:()Lsmallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$QueryMeter;
+     149: invokespecial #322                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$QueryDensity."<init>":(FFLsmallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$QueryMeter;)V
+     152: checkcast     #324                // class smallthingz/ui/unit/Density
+     155: aload_0
+     156: invokevirtual #328                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getResolver:()Lsmallthingz/ui/text/font/FontFamily$Resolver;
+     159: invokevirtual #332                // Method smallthingz/ui/components/NativeMaterialButtonView.bindTypography:(Lsmallthingz/ui/text/TextStyle;Lsmallthingz/ui/unit/Density;Lsmallthingz/ui/text/font/FontFamily$Resolver;)V
+     162: aload_0
+     163: invokevirtual #222                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getMeter:()Lsmallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$QueryMeter;
+     166: iconst_0
+     167: invokevirtual #254                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$QueryMeter.setQueries:(I)V
+     170: aload_0
+     171: iconst_0
+     172: iconst_0
+     173: iconst_3
+     174: aconst_null
+     175: invokestatic  #271                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.layout$default:(Lsmallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture;IIILjava/lang/Object;)V
+     178: ldc_w         #387                // String returning to density1 must replace the intermediate outline
+     181: iconst_1
+     182: invokestatic  #93                 // Method java/lang/Integer.valueOf:(I)Ljava/lang/Integer;
+     185: aload_0
+     186: invokevirtual #222                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getMeter:()Lsmallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$QueryMeter;
+     189: invokevirtual #227                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$QueryMeter.getQueries:()I
+     192: invokestatic  #93                 // Method java/lang/Integer.valueOf:(I)Ljava/lang/Integer;
+     195: invokestatic  #276                // Method org/junit/Assert.assertEquals:(Ljava/lang/String;Ljava/lang/Object;Ljava/lang/Object;)V
+     198: aload_0
+     199: aload_2
+     200: ldc_w         #301                // float 8.0f
+     203: invokevirtual #305                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.assertOutline:(Landroid/view/View;F)V
+     206: aload_0
+     207: invokevirtual #279                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.expectStable:()V
+     210: goto          48
+     213: getstatic     #345                // Field kotlin/Unit.INSTANCE:Lkotlin/Unit;
+     216: areturn
+
+  private static final kotlin.Unit failedReturnToOwnedProviderCannotReuseAPreviousLayoutKey$lambda$0(smallthingz.ui.components.NativeButtonOutlineLayoutIntegrationTest$Fixture);
+    Code:
+       0: aload_0
+       1: ldc           #206                // String f
+       3: invokestatic  #212                // Method kotlin/jvm/internal/Intrinsics.checkNotNullParameter:(Ljava/lang/Object;Ljava/lang/String;)V
+       6: aload_0
+       7: sipush        320
+      10: bipush        96
+      12: invokevirtual #218                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.layout:(II)V
+      15: aload_0
+      16: invokevirtual #279                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.expectStable:()V
+      19: iconst_2
+      20: anewarray     #300                // class android/view/View
+      23: astore_2
+      24: aload_2
+      25: iconst_0
+      26: aload_0
+      27: invokevirtual #258                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getButton:()Lsmallthingz/ui/components/NativeMaterialButtonView;
+      30: aastore
+      31: aload_2
+      32: iconst_1
+      33: aload_0
+      34: invokevirtual #241                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getContent:()Landroid/view/ViewGroup;
+      37: aastore
+      38: aload_2
+      39: invokestatic  #66                 // Method kotlin/collections/CollectionsKt.listOf:([Ljava/lang/Object;)Ljava/util/List;
+      42: invokeinterface #72,  1           // InterfaceMethod java/util/List.iterator:()Ljava/util/Iterator;
+      47: astore_1
+      48: aload_1
+      49: invokeinterface #78,  1           // InterfaceMethod java/util/Iterator.hasNext:()Z
+      54: ifeq          204
+      57: aload_1
+      58: invokeinterface #82,  1           // InterfaceMethod java/util/Iterator.next:()Ljava/lang/Object;
+      63: checkcast     #300                // class android/view/View
+      66: astore_2
+      67: aload_2
+      68: new           #391                // class smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$failedReturnToOwnedProviderCannotReuseAPreviousLayoutKey$1$1
+      71: dup
+      72: invokespecial #392                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$failedReturnToOwnedProviderCannotReuseAPreviousLayoutKey$1$1."<init>":()V
+      75: checkcast     #355                // class android/view/ViewOutlineProvider
+      78: invokevirtual #359                // Method android/view/View.setOutlineProvider:(Landroid/view/ViewOutlineProvider;)V
+      81: aload_0
+      82: invokevirtual #222                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getMeter:()Lsmallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$QueryMeter;
+      85: iconst_1
+      86: invokevirtual #395                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$QueryMeter.setFailOwnedQuery:(Z)V
+      89: nop
+      90: aload_2
+      91: aload_0
+      92: invokevirtual #237                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getOwned:()Landroid/view/ViewOutlineProvider;
+      95: invokevirtual #359                // Method android/view/View.setOutlineProvider:(Landroid/view/ViewOutlineProvider;)V
+      98: new           #126                // class java/lang/AssertionError
+     101: dup
+     102: ldc_w         #397                // String owned callback must fail during provider replacement
+     105: invokespecial #131                // Method java/lang/AssertionError."<init>":(Ljava/lang/Object;)V
+     108: athrow
+     109: astore_3
+     110: ldc_w         #399                // String owned outline query
+     113: aload_3
+     114: invokevirtual #403                // Method java/lang/IllegalStateException.getMessage:()Ljava/lang/String;
+     117: invokestatic  #267                // Method org/junit/Assert.assertEquals:(Ljava/lang/Object;Ljava/lang/Object;)V
+     120: aload_0
+     121: invokevirtual #222                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getMeter:()Lsmallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$QueryMeter;
+     124: iconst_0
+     125: invokevirtual #395                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$QueryMeter.setFailOwnedQuery:(Z)V
+     128: goto          142
+     131: astore_3
+     132: aload_0
+     133: invokevirtual #222                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getMeter:()Lsmallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$QueryMeter;
+     136: iconst_0
+     137: invokevirtual #395                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$QueryMeter.setFailOwnedQuery:(Z)V
+     140: aload_3
+     141: athrow
+     142: aload_0
+     143: invokevirtual #237                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getOwned:()Landroid/view/ViewOutlineProvider;
+     146: aload_2
+     147: invokevirtual #404                // Method android/view/View.getOutlineProvider:()Landroid/view/ViewOutlineProvider;
+     150: invokestatic  #250                // Method org/junit/Assert.assertSame:(Ljava/lang/Object;Ljava/lang/Object;)V
+     153: aload_0
+     154: invokevirtual #222                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getMeter:()Lsmallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$QueryMeter;
+     157: iconst_0
+     158: invokevirtual #254                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$QueryMeter.setQueries:(I)V
+     161: aload_0
+     162: iconst_0
+     163: iconst_0
+     164: iconst_3
+     165: aconst_null
+     166: invokestatic  #271                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.layout$default:(Lsmallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture;IIILjava/lang/Object;)V
+     169: ldc_w         #406                // String recovering owned provider must replace the retained custom outline
+     172: iconst_1
+     173: invokestatic  #93                 // Method java/lang/Integer.valueOf:(I)Ljava/lang/Integer;
+     176: aload_0
+     177: invokevirtual #222                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getMeter:()Lsmallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$QueryMeter;
+     180: invokevirtual #227                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$QueryMeter.getQueries:()I
+     183: invokestatic  #93                 // Method java/lang/Integer.valueOf:(I)Ljava/lang/Integer;
+     186: invokestatic  #276                // Method org/junit/Assert.assertEquals:(Ljava/lang/String;Ljava/lang/Object;Ljava/lang/Object;)V
+     189: aload_0
+     190: aload_2
+     191: ldc_w         #301                // float 8.0f
+     194: invokevirtual #305                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.assertOutline:(Landroid/view/View;F)V
+     197: aload_0
+     198: invokevirtual #279                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.expectStable:()V
+     201: goto          48
+     204: getstatic     #345                // Field kotlin/Unit.INSTANCE:Lkotlin/Unit;
+     207: areturn
+    Exception table:
+       from    to  target type
+          89   109   109   Class java/lang/IllegalStateException
+          89   109   131   any
+         109   120   131   any
+         131   132   131   any
+
+  private static final kotlin.Unit privateFontAndRtlContextsKeepLayoutClippingActionsAndRole$lambda$0(int, smallthingz.ui.components.NativeButtonOutlineLayoutIntegrationTest$Fixture);
+    Code:
+       0: aload_1
+       1: ldc           #206                // String f
+       3: invokestatic  #212                // Method kotlin/jvm/internal/Intrinsics.checkNotNullParameter:(Ljava/lang/Object;Ljava/lang/String;)V
+       6: new           #410                // class android/graphics/drawable/ColorDrawable
+       9: dup
+      10: iconst_m1
+      11: invokespecial #412                // Method android/graphics/drawable/ColorDrawable."<init>":(I)V
+      14: astore_2
+      15: aload_1
+      16: invokevirtual #258                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getButton:()Lsmallthingz/ui/components/NativeMaterialButtonView;
+      19: aload_2
+      20: checkcast     #414                // class android/graphics/drawable/Drawable
+      23: invokevirtual #418                // Method smallthingz/ui/components/NativeMaterialButtonView.setLeadingIcon:(Landroid/graphics/drawable/Drawable;)V
+      26: aload_1
+      27: sipush        420
+      30: sipush        140
+      33: invokevirtual #218                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.layout:(II)V
+      36: aload_1
+      37: invokevirtual #279                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.expectStable:()V
+      40: iconst_2
+      41: invokestatic  #93                 // Method java/lang/Integer.valueOf:(I)Ljava/lang/Integer;
+      44: aload_1
+      45: invokevirtual #258                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getButton:()Lsmallthingz/ui/components/NativeMaterialButtonView;
+      48: invokevirtual #421                // Method smallthingz/ui/components/NativeMaterialButtonView.getChildCount:()I
+      51: invokestatic  #93                 // Method java/lang/Integer.valueOf:(I)Ljava/lang/Integer;
+      54: invokestatic  #267                // Method org/junit/Assert.assertEquals:(Ljava/lang/Object;Ljava/lang/Object;)V
+      57: aload_1
+      58: invokevirtual #241                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getContent:()Landroid/view/ViewGroup;
+      61: invokevirtual #424                // Method android/view/ViewGroup.getClipToOutline:()Z
+      64: invokestatic  #233                // Method org/junit/Assert.assertTrue:(Z)V
+      67: aload_1
+      68: invokevirtual #241                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getContent:()Landroid/view/ViewGroup;
+      71: invokevirtual #427                // Method android/view/ViewGroup.getClipChildren:()Z
+      74: ifeq          91
+      77: aload_1
+      78: invokevirtual #241                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getContent:()Landroid/view/ViewGroup;
+      81: invokevirtual #430                // Method android/view/ViewGroup.getClipToPadding:()Z
+      84: ifeq          91
+      87: iconst_1
+      88: goto          92
+      91: iconst_0
+      92: invokestatic  #233                // Method org/junit/Assert.assertTrue:(Z)V
+      95: new           #432                // class android/graphics/Rect
+      98: dup
+      99: iconst_0
+     100: iconst_0
+     101: sipush        420
+     104: sipush        140
+     107: invokespecial #435                // Method android/graphics/Rect."<init>":(IIII)V
+     110: getstatic     #438                // Field Companion:Lsmallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Companion;
+     113: aload_1
+     114: invokevirtual #241                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getContent:()Landroid/view/ViewGroup;
+     117: checkcast     #300                // class android/view/View
+     120: invokevirtual #444                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Companion.bounds:(Landroid/view/View;)Landroid/graphics/Rect;
+     123: invokestatic  #267                // Method org/junit/Assert.assertEquals:(Ljava/lang/Object;Ljava/lang/Object;)V
+     126: new           #432                // class android/graphics/Rect
+     129: dup
+     130: iconst_0
+     131: iconst_0
+     132: sipush        420
+     135: sipush        140
+     138: invokespecial #435                // Method android/graphics/Rect."<init>":(IIII)V
+     141: getstatic     #438                // Field Companion:Lsmallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Companion;
+     144: aload_1
+     145: invokevirtual #258                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getButton:()Lsmallthingz/ui/components/NativeMaterialButtonView;
+     148: iconst_1
+     149: invokevirtual #448                // Method smallthingz/ui/components/NativeMaterialButtonView.getChildAt:(I)Landroid/view/View;
+     152: dup
+     153: ldc_w         #450                // String getChildAt(...)
+     156: invokestatic  #453                // Method kotlin/jvm/internal/Intrinsics.checkNotNullExpressionValue:(Ljava/lang/Object;Ljava/lang/String;)V
+     159: invokevirtual #444                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Companion.bounds:(Landroid/view/View;)Landroid/graphics/Rect;
+     162: invokestatic  #267                // Method org/junit/Assert.assertEquals:(Ljava/lang/Object;Ljava/lang/Object;)V
+     165: aload_1
+     166: invokevirtual #258                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getButton:()Lsmallthingz/ui/components/NativeMaterialButtonView;
+     169: invokevirtual #457                // Method smallthingz/ui/components/NativeMaterialButtonView.getLabel:()Lsmallthingz/ui/text/view/ParagraphView;
+     172: invokevirtual #462                // Method smallthingz/ui/text/view/ParagraphView.getWidth:()I
+     175: ifle          195
+     178: aload_1
+     179: invokevirtual #258                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getButton:()Lsmallthingz/ui/components/NativeMaterialButtonView;
+     182: invokevirtual #457                // Method smallthingz/ui/components/NativeMaterialButtonView.getLabel:()Lsmallthingz/ui/text/view/ParagraphView;
+     185: invokevirtual #465                // Method smallthingz/ui/text/view/ParagraphView.getHeight:()I
+     188: ifle          195
+     191: iconst_1
+     192: goto          196
+     195: iconst_0
+     196: invokestatic  #233                // Method org/junit/Assert.assertTrue:(Z)V
+     199: aload_1
+     200: invokevirtual #258                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getButton:()Lsmallthingz/ui/components/NativeMaterialButtonView;
+     203: invokevirtual #457                // Method smallthingz/ui/components/NativeMaterialButtonView.getLabel:()Lsmallthingz/ui/text/view/ParagraphView;
+     206: invokevirtual #468                // Method smallthingz/ui/text/view/ParagraphView.getLeft:()I
+     209: iflt          236
+     212: aload_1
+     213: invokevirtual #258                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getButton:()Lsmallthingz/ui/components/NativeMaterialButtonView;
+     216: invokevirtual #457                // Method smallthingz/ui/components/NativeMaterialButtonView.getLabel:()Lsmallthingz/ui/text/view/ParagraphView;
+     219: invokevirtual #471                // Method smallthingz/ui/text/view/ParagraphView.getRight:()I
+     222: aload_1
+     223: invokevirtual #241                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getContent:()Landroid/view/ViewGroup;
+     226: invokevirtual #472                // Method android/view/ViewGroup.getWidth:()I
+     229: if_icmpgt     236
+     232: iconst_1
+     233: goto          237
+     236: iconst_0
+     237: invokestatic  #233                // Method org/junit/Assert.assertTrue:(Z)V
+     240: iload_0
+     241: iconst_1
+     242: if_icmpne     276
+     245: aload_1
+     246: invokevirtual #258                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getButton:()Lsmallthingz/ui/components/NativeMaterialButtonView;
+     249: invokevirtual #457                // Method smallthingz/ui/components/NativeMaterialButtonView.getLabel:()Lsmallthingz/ui/text/view/ParagraphView;
+     252: invokevirtual #471                // Method smallthingz/ui/text/view/ParagraphView.getRight:()I
+     255: aload_2
+     256: invokevirtual #476                // Method android/graphics/drawable/ColorDrawable.getBounds:()Landroid/graphics/Rect;
+     259: getfield      #479                // Field android/graphics/Rect.left:I
+     262: if_icmpge     269
+     265: iconst_1
+     266: goto          270
+     269: iconst_0
+     270: invokestatic  #233                // Method org/junit/Assert.assertTrue:(Z)V
+     273: goto          304
+     276: aload_2
+     277: invokevirtual #476                // Method android/graphics/drawable/ColorDrawable.getBounds:()Landroid/graphics/Rect;
+     280: getfield      #482                // Field android/graphics/Rect.right:I
+     283: aload_1
+     284: invokevirtual #258                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getButton:()Lsmallthingz/ui/components/NativeMaterialButtonView;
+     287: invokevirtual #457                // Method smallthingz/ui/components/NativeMaterialButtonView.getLabel:()Lsmallthingz/ui/text/view/ParagraphView;
+     290: invokevirtual #468                // Method smallthingz/ui/text/view/ParagraphView.getLeft:()I
+     293: if_icmpge     300
+     296: iconst_1
+     297: goto          301
+     300: iconst_0
+     301: invokestatic  #233                // Method org/junit/Assert.assertTrue:(Z)V
+     304: aload_1
+     305: invokevirtual #258                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getButton:()Lsmallthingz/ui/components/NativeMaterialButtonView;
+     308: invokevirtual #486                // Method smallthingz/ui/components/NativeMaterialButtonView.createAccessibilityNodeInfo:()Landroid/view/accessibility/AccessibilityNodeInfo;
+     311: dup
+     312: ifnonnull     334
+     315: pop
+     316: ldc_w         #488                // String Required value was null.
+     319: astore        5
+     321: new           #389                // class java/lang/IllegalStateException
+     324: dup
+     325: aload         5
+     327: invokevirtual #491                // Method java/lang/Object.toString:()Ljava/lang/String;
+     330: invokespecial #494                // Method java/lang/IllegalStateException."<init>":(Ljava/lang/String;)V
+     333: athrow
+     334: astore_3
+     335: nop
+     336: ldc_w         #496                // String android.widget.Button
+     339: aload_3
+     340: invokevirtual #502                // Method android/view/accessibility/AccessibilityNodeInfo.getClassName:()Ljava/lang/CharSequence;
+     343: invokevirtual #491                // Method java/lang/Object.toString:()Ljava/lang/String;
+     346: invokestatic  #267                // Method org/junit/Assert.assertEquals:(Ljava/lang/Object;Ljava/lang/Object;)V
+     349: aload_3
+     350: invokevirtual #505                // Method android/view/accessibility/AccessibilityNodeInfo.recycle:()V
+     353: goto          365
+     356: astore        4
+     358: aload_3
+     359: invokevirtual #505                // Method android/view/accessibility/AccessibilityNodeInfo.recycle:()V
+     362: aload         4
+     364: athrow
+     365: aload_1
+     366: invokevirtual #258                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getButton:()Lsmallthingz/ui/components/NativeMaterialButtonView;
+     369: iconst_1
+     370: invokevirtual #508                // Method smallthingz/ui/components/NativeMaterialButtonView.setFocusableInTouchMode:(Z)V
+     373: aload_1
+     374: invokevirtual #258                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getButton:()Lsmallthingz/ui/components/NativeMaterialButtonView;
+     377: invokevirtual #511                // Method smallthingz/ui/components/NativeMaterialButtonView.requestFocus:()Z
+     380: invokestatic  #233                // Method org/junit/Assert.assertTrue:(Z)V
+     383: aload_1
+     384: invokevirtual #279                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.expectStable:()V
+     387: aload_1
+     388: invokevirtual #258                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getButton:()Lsmallthingz/ui/components/NativeMaterialButtonView;
+     391: invokevirtual #514                // Method smallthingz/ui/components/NativeMaterialButtonView.hasFocus:()Z
+     394: invokestatic  #233                // Method org/junit/Assert.assertTrue:(Z)V
+     397: fconst_0
+     398: aload_1
+     399: invokevirtual #258                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getButton:()Lsmallthingz/ui/components/NativeMaterialButtonView;
+     402: invokevirtual #517                // Method smallthingz/ui/components/NativeMaterialButtonView.getElevation:()F
+     405: fconst_0
+     406: invokestatic  #520                // Method org/junit/Assert.assertEquals:(FFF)V
+     409: invokestatic  #526                // Method android/os/SystemClock.uptimeMillis:()J
+     412: lstore        4
+     414: lload         4
+     416: lload         4
+     418: iconst_0
+     419: ldc_w         #527                // float 210.0f
+     422: ldc_w         #528                // float 70.0f
+     425: iconst_0
+     426: invokestatic  #534                // Method android/view/MotionEvent.obtain:(JJIFFI)Landroid/view/MotionEvent;
+     429: astore        6
+     431: lload         4
+     433: lload         4
+     435: lconst_1
+     436: ladd
+     437: iconst_1
+     438: ldc_w         #527                // float 210.0f
+     441: ldc_w         #528                // float 70.0f
+     444: iconst_0
+     445: invokestatic  #534                // Method android/view/MotionEvent.obtain:(JJIFFI)Landroid/view/MotionEvent;
+     448: astore        7
+     450: nop
+     451: aload_1
+     452: invokevirtual #258                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getButton:()Lsmallthingz/ui/components/NativeMaterialButtonView;
+     455: aload         6
+     457: invokestatic  #537                // Method kotlin/jvm/internal/Intrinsics.checkNotNull:(Ljava/lang/Object;)V
+     460: aload         6
+     462: invokevirtual #541                // Method smallthingz/ui/components/NativeMaterialButtonView.onTouchEvent:(Landroid/view/MotionEvent;)Z
+     465: invokestatic  #233                // Method org/junit/Assert.assertTrue:(Z)V
+     468: aload_1
+     469: invokevirtual #279                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.expectStable:()V
+     472: aload_1
+     473: invokevirtual #258                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getButton:()Lsmallthingz/ui/components/NativeMaterialButtonView;
+     476: aload         7
+     478: invokestatic  #537                // Method kotlin/jvm/internal/Intrinsics.checkNotNull:(Ljava/lang/Object;)V
+     481: aload         7
+     483: invokevirtual #541                // Method smallthingz/ui/components/NativeMaterialButtonView.onTouchEvent:(Landroid/view/MotionEvent;)Z
+     486: invokestatic  #233                // Method org/junit/Assert.assertTrue:(Z)V
+     489: aload         6
+     491: invokevirtual #542                // Method android/view/MotionEvent.recycle:()V
+     494: aload         7
+     496: invokevirtual #542                // Method android/view/MotionEvent.recycle:()V
+     499: goto          517
+     502: astore        8
+     504: aload         6
+     506: invokevirtual #542                // Method android/view/MotionEvent.recycle:()V
+     509: aload         7
+     511: invokevirtual #542                // Method android/view/MotionEvent.recycle:()V
+     514: aload         8
+     516: athrow
+     517: iconst_1
+     518: invokestatic  #93                 // Method java/lang/Integer.valueOf:(I)Ljava/lang/Integer;
+     521: aload_1
+     522: invokevirtual #545                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getClicks:()I
+     525: invokestatic  #93                 // Method java/lang/Integer.valueOf:(I)Ljava/lang/Integer;
+     528: invokestatic  #267                // Method org/junit/Assert.assertEquals:(Ljava/lang/Object;Ljava/lang/Object;)V
+     531: aload_1
+     532: invokevirtual #258                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getButton:()Lsmallthingz/ui/components/NativeMaterialButtonView;
+     535: ldc_w         #547                // String Outline test
+     538: iconst_0
+     539: ldc_w         #548                // int -16776961
+     542: iconst_m1
+     543: aconst_null
+     544: iconst_0
+     545: bipush        48
+     547: aconst_null
+     548: invokestatic  #552                // Method smallthingz/ui/components/NativeMaterialButtonView.bind$default:(Lsmallthingz/ui/components/NativeMaterialButtonView;Ljava/lang/String;ZIILkotlin/jvm/functions/Function0;IILjava/lang/Object;)V
+     551: aload_1
+     552: iconst_0
+     553: iconst_0
+     554: iconst_3
+     555: aconst_null
+     556: invokestatic  #271                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.layout$default:(Lsmallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture;IIILjava/lang/Object;)V
+     559: aload_1
+     560: invokevirtual #258                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getButton:()Lsmallthingz/ui/components/NativeMaterialButtonView;
+     563: invokevirtual #555                // Method smallthingz/ui/components/NativeMaterialButtonView.isEnabled:()Z
+     566: invokestatic  #558                // Method org/junit/Assert.assertFalse:(Z)V
+     569: aload_1
+     570: invokevirtual #258                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getButton:()Lsmallthingz/ui/components/NativeMaterialButtonView;
+     573: invokevirtual #561                // Method smallthingz/ui/components/NativeMaterialButtonView.isFocusable:()Z
+     576: invokestatic  #558                // Method org/junit/Assert.assertFalse:(Z)V
+     579: aload_1
+     580: invokevirtual #258                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getButton:()Lsmallthingz/ui/components/NativeMaterialButtonView;
+     583: invokevirtual #564                // Method smallthingz/ui/components/NativeMaterialButtonView.performClick:()Z
+     586: invokestatic  #558                // Method org/junit/Assert.assertFalse:(Z)V
+     589: iconst_1
+     590: invokestatic  #93                 // Method java/lang/Integer.valueOf:(I)Ljava/lang/Integer;
+     593: aload_1
+     594: invokevirtual #545                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getClicks:()I
+     597: invokestatic  #93                 // Method java/lang/Integer.valueOf:(I)Ljava/lang/Integer;
+     600: invokestatic  #267                // Method org/junit/Assert.assertEquals:(Ljava/lang/Object;Ljava/lang/Object;)V
+     603: aload_1
+     604: invokevirtual #258                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getButton:()Lsmallthingz/ui/components/NativeMaterialButtonView;
+     607: ldc_w         #547                // String Outline test
+     610: iconst_1
+     611: ldc_w         #548                // int -16776961
+     614: iconst_m1
+     615: aconst_null
+     616: iconst_0
+     617: bipush        48
+     619: aconst_null
+     620: invokestatic  #552                // Method smallthingz/ui/components/NativeMaterialButtonView.bind$default:(Lsmallthingz/ui/components/NativeMaterialButtonView;Ljava/lang/String;ZIILkotlin/jvm/functions/Function0;IILjava/lang/Object;)V
+     623: aload_1
+     624: iconst_0
+     625: iconst_0
+     626: iconst_3
+     627: aconst_null
+     628: invokestatic  #271                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.layout$default:(Lsmallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture;IIILjava/lang/Object;)V
+     631: aload_1
+     632: invokevirtual #258                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getButton:()Lsmallthingz/ui/components/NativeMaterialButtonView;
+     635: invokevirtual #555                // Method smallthingz/ui/components/NativeMaterialButtonView.isEnabled:()Z
+     638: ifeq          655
+     641: aload_1
+     642: invokevirtual #258                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getButton:()Lsmallthingz/ui/components/NativeMaterialButtonView;
+     645: invokevirtual #561                // Method smallthingz/ui/components/NativeMaterialButtonView.isFocusable:()Z
+     648: ifeq          655
+     651: iconst_1
+     652: goto          656
+     655: iconst_0
+     656: invokestatic  #233                // Method org/junit/Assert.assertTrue:(Z)V
+     659: aload_1
+     660: invokevirtual #258                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getButton:()Lsmallthingz/ui/components/NativeMaterialButtonView;
+     663: invokevirtual #564                // Method smallthingz/ui/components/NativeMaterialButtonView.performClick:()Z
+     666: invokestatic  #233                // Method org/junit/Assert.assertTrue:(Z)V
+     669: iconst_2
+     670: invokestatic  #93                 // Method java/lang/Integer.valueOf:(I)Ljava/lang/Integer;
+     673: aload_1
+     674: invokevirtual #545                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getClicks:()I
+     677: invokestatic  #93                 // Method java/lang/Integer.valueOf:(I)Ljava/lang/Integer;
+     680: invokestatic  #267                // Method org/junit/Assert.assertEquals:(Ljava/lang/Object;Ljava/lang/Object;)V
+     683: fconst_0
+     684: aload_1
+     685: invokevirtual #258                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getButton:()Lsmallthingz/ui/components/NativeMaterialButtonView;
+     688: invokevirtual #517                // Method smallthingz/ui/components/NativeMaterialButtonView.getElevation:()F
+     691: fconst_0
+     692: invokestatic  #520                // Method org/junit/Assert.assertEquals:(FFF)V
+     695: sipush        420
+     698: sipush        140
+     701: getstatic     #570                // Field android/graphics/Bitmap$Config.ARGB_8888:Landroid/graphics/Bitmap$Config;
+     704: invokestatic  #576                // Method android/graphics/Bitmap.createBitmap:(IILandroid/graphics/Bitmap$Config;)Landroid/graphics/Bitmap;
+     707: dup
+     708: ldc_w         #578                // String createBitmap(...)
+     711: invokestatic  #453                // Method kotlin/jvm/internal/Intrinsics.checkNotNullExpressionValue:(Ljava/lang/Object;Ljava/lang/String;)V
+     714: astore        8
+     716: nop
+     717: aload_1
+     718: invokevirtual #258                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getButton:()Lsmallthingz/ui/components/NativeMaterialButtonView;
+     721: new           #580                // class android/graphics/Canvas
+     724: dup
+     725: aload         8
+     727: invokespecial #583                // Method android/graphics/Canvas."<init>":(Landroid/graphics/Bitmap;)V
+     730: invokevirtual #587                // Method smallthingz/ui/components/NativeMaterialButtonView.draw:(Landroid/graphics/Canvas;)V
+     733: aload         8
+     735: sipush        210
+     738: bipush        70
+     740: invokevirtual #591                // Method android/graphics/Bitmap.getPixel:(II)I
+     743: invokestatic  #597                // Method android/graphics/Color.alpha:(I)I
+     746: ifle          753
+     749: iconst_1
+     750: goto          754
+     753: iconst_0
+     754: invokestatic  #233                // Method org/junit/Assert.assertTrue:(Z)V
+     757: aload         8
+     759: invokevirtual #598                // Method android/graphics/Bitmap.recycle:()V
+     762: goto          775
+     765: astore        9
+     767: aload         8
+     769: invokevirtual #598                // Method android/graphics/Bitmap.recycle:()V
+     772: aload         9
+     774: athrow
+     775: getstatic     #345                // Field kotlin/Unit.INSTANCE:Lkotlin/Unit;
+     778: areturn
+    Exception table:
+       from    to  target type
+         335   349   356   any
+         356   358   356   any
+         450   489   502   any
+         502   504   502   any
+         716   757   765   any
+         765   767   765   any
+
+  private static final void withButton$lambda$0(smallthingz.ui.components.NativeOutlineFloatingRunner, android.app.Activity, kotlin.jvm.internal.Ref$BooleanRef, kotlin.jvm.internal.Ref$ObjectRef, float, int, kotlin.jvm.internal.Ref$ObjectRef);
+    Code:
+       0: aload_0
+       1: aload_1
+       2: invokevirtual #614                // Method smallthingz/ui/components/NativeOutlineFloatingRunner.beginFixture:(Landroid/app/Activity;)V
+       5: aload_2
+       6: iconst_1
+       7: putfield      #618                // Field kotlin/jvm/internal/Ref$BooleanRef.element:Z
+      10: aload_1
+      11: new           #620                // class android/content/res/Configuration
+      14: dup
+      15: aload_1
+      16: invokevirtual #624                // Method android/app/Activity.getResources:()Landroid/content/res/Resources;
+      19: invokevirtual #630                // Method android/content/res/Resources.getConfiguration:()Landroid/content/res/Configuration;
+      22: invokespecial #633                // Method android/content/res/Configuration."<init>":(Landroid/content/res/Configuration;)V
+      25: astore        8
+      27: aload         8
+      29: astore        9
+      31: astore        11
+      33: iconst_0
+      34: istore        10
+      36: aload         9
+      38: sipush        160
+      41: putfield      #636                // Field android/content/res/Configuration.densityDpi:I
+      44: aload         9
+      46: fload         4
+      48: putfield      #638                // Field android/content/res/Configuration.fontScale:F
+      51: nop
+      52: aload         11
+      54: aload         8
+      56: invokevirtual #642                // Method android/app/Activity.createConfigurationContext:(Landroid/content/res/Configuration;)Landroid/content/Context;
+      59: astore        7
+      61: aload_3
+      62: new           #214                // class smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture
+      65: dup
+      66: aload         7
+      68: invokestatic  #537                // Method kotlin/jvm/internal/Intrinsics.checkNotNull:(Ljava/lang/Object;)V
+      71: aload         7
+      73: fload         4
+      75: iload         5
+      77: invokespecial #645                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture."<init>":(Landroid/content/Context;FI)V
+      80: putfield      #648                // Field kotlin/jvm/internal/Ref$ObjectRef.element:Ljava/lang/Object;
+      83: aload_1
+      84: new           #650                // class android/widget/FrameLayout
+      87: dup
+      88: aload_1
+      89: checkcast     #652                // class android/content/Context
+      92: invokespecial #655                // Method android/widget/FrameLayout."<init>":(Landroid/content/Context;)V
+      95: astore        8
+      97: aload         8
+      99: astore        9
+     101: astore        11
+     103: iconst_0
+     104: istore        10
+     106: aload         6
+     108: aload         9
+     110: putfield      #648                // Field kotlin/jvm/internal/Ref$ObjectRef.element:Ljava/lang/Object;
+     113: aload         9
+     115: aload_3
+     116: getfield      #648                // Field kotlin/jvm/internal/Ref$ObjectRef.element:Ljava/lang/Object;
+     119: dup
+     120: invokestatic  #537                // Method kotlin/jvm/internal/Intrinsics.checkNotNull:(Ljava/lang/Object;)V
+     123: checkcast     #214                // class smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture
+     126: invokevirtual #258                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getButton:()Lsmallthingz/ui/components/NativeMaterialButtonView;
+     129: checkcast     #300                // class android/view/View
+     132: new           #657                // class android/widget/FrameLayout$LayoutParams
+     135: dup
+     136: sipush        420
+     139: sipush        140
+     142: invokespecial #659                // Method android/widget/FrameLayout$LayoutParams."<init>":(II)V
+     145: checkcast     #661                // class android/view/ViewGroup$LayoutParams
+     148: invokevirtual #665                // Method android/widget/FrameLayout.addView:(Landroid/view/View;Landroid/view/ViewGroup$LayoutParams;)V
+     151: nop
+     152: aload         11
+     154: aload         8
+     156: checkcast     #300                // class android/view/View
+     159: invokevirtual #669                // Method android/app/Activity.setContentView:(Landroid/view/View;)V
+     162: return
+
+  private static final void withButton$lambda$1(smallthingz.ui.components.NativeOutlineFloatingRunner, android.app.Activity, kotlin.jvm.internal.Ref$ObjectRef, kotlin.jvm.functions.Function1);
+    Code:
+       0: aload_0
+       1: aload_1
+       2: invokevirtual #686                // Method smallthingz/ui/components/NativeOutlineFloatingRunner.checkFixtureHost:(Landroid/app/Activity;)V
+       5: aload_2
+       6: getfield      #648                // Field kotlin/jvm/internal/Ref$ObjectRef.element:Ljava/lang/Object;
+       9: dup
+      10: ifnonnull     32
+      13: pop
+      14: ldc_w         #488                // String Required value was null.
+      17: astore        5
+      19: new           #389                // class java/lang/IllegalStateException
+      22: dup
+      23: aload         5
+      25: invokevirtual #491                // Method java/lang/Object.toString:()Ljava/lang/String;
+      28: invokespecial #494                // Method java/lang/IllegalStateException."<init>":(Ljava/lang/String;)V
+      31: athrow
+      32: checkcast     #214                // class smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture
+      35: astore        4
+      37: aload         4
+      39: invokevirtual #258                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getButton:()Lsmallthingz/ui/components/NativeMaterialButtonView;
+      42: invokevirtual #689                // Method smallthingz/ui/components/NativeMaterialButtonView.isAttachedToWindow:()Z
+      45: ifeq          63
+      48: aload         4
+      50: invokevirtual #241                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getContent:()Landroid/view/ViewGroup;
+      53: invokevirtual #690                // Method android/view/ViewGroup.isAttachedToWindow:()Z
+      56: ifeq          63
+      59: iconst_1
+      60: goto          64
+      63: iconst_0
+      64: invokestatic  #233                // Method org/junit/Assert.assertTrue:(Z)V
+      67: aload_3
+      68: aload         4
+      70: invokeinterface #692,  2          // InterfaceMethod kotlin/jvm/functions/Function1.invoke:(Ljava/lang/Object;)Ljava/lang/Object;
+      75: pop
+      76: return
+
+  private static final void withButton$lambda$2(kotlin.jvm.internal.Ref$ObjectRef, kotlin.jvm.internal.Ref$ObjectRef, kotlin.jvm.internal.Ref$BooleanRef, smallthingz.ui.components.NativeOutlineFloatingRunner, android.app.Activity);
+    Code:
+       0: aconst_null
+       1: astore        5
+       3: nop
+       4: aload_0
+       5: getfield      #648                // Field kotlin/jvm/internal/Ref$ObjectRef.element:Ljava/lang/Object;
+       8: checkcast     #214                // class smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture
+      11: dup
+      12: ifnull        28
+      15: invokevirtual #258                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Fixture.getButton:()Lsmallthingz/ui/components/NativeMaterialButtonView;
+      18: dup
+      19: ifnull        28
+      22: invokevirtual #696                // Method smallthingz/ui/components/NativeMaterialButtonView.close:()V
+      25: goto          38
+      28: pop
+      29: goto          38
+      32: astore        7
+      34: aload         7
+      36: astore        5
+      38: nop
+      39: aload_1
+      40: getfield      #648                // Field kotlin/jvm/internal/Ref$ObjectRef.element:Ljava/lang/Object;
+      43: checkcast     #650                // class android/widget/FrameLayout
+      46: dup
+      47: ifnull        56
+      50: invokevirtual #699                // Method android/widget/FrameLayout.removeAllViews:()V
+      53: goto          57
+      56: pop
+      57: aload_2
+      58: getfield      #618                // Field kotlin/jvm/internal/Ref$BooleanRef.element:Z
+      61: ifeq          94
+      64: aload_3
+      65: aload         4
+      67: invokevirtual #702                // Method smallthingz/ui/components/NativeOutlineFloatingRunner.endFixture:(Landroid/app/Activity;)V
+      70: goto          94
+      73: astore        6
+      75: aload         5
+      77: dup
+      78: ifnonnull     89
+      81: pop
+      82: aload         6
+      84: astore        5
+      86: goto          94
+      89: aload         6
+      91: invokestatic  #184                // Method kotlin/ExceptionsKt.addSuppressed:(Ljava/lang/Throwable;Ljava/lang/Throwable;)V
+      94: aload         5
+      96: astore        6
+      98: aload         6
+     100: ifnull        113
+     103: aload         6
+     105: astore        8
+     107: iconst_0
+     108: istore        9
+     110: aload         8
+     112: athrow
+     113: nop
+     114: return
+    Exception table:
+       from    to  target type
+           3    29    32   Class java/lang/Throwable
+          38    70    73   Class java/lang/Throwable
+
+  static {};
+    Code:
+       0: new           #440                // class smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Companion
+       3: dup
+       4: aconst_null
+       5: invokespecial #709                // Method smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Companion."<init>":(Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+       8: putstatic     #438                // Field Companion:Lsmallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest$Companion;
+      11: return
+}
