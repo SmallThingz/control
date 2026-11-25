@@ -1,0 +1,116 @@
+[
+  {
+    "name": "1-settings",
+    "uptime_before": "928644.92 7160716.19\n",
+    "uptime_after": "928645.02 7160717.77\n",
+    "input_unknown": {
+      "argv": [
+        "/system/bin/input",
+        "-d",
+        "0",
+        "tap",
+        "944",
+        "378"
+      ],
+      "outcome": "unknown",
+      "retry_allowed": false
+    },
+    "input_terminal": {
+      "drained": true,
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    }
+  },
+  {
+    "name": "1-back",
+    "uptime_before": "928648.13 7160740.42\n",
+    "uptime_after": "928648.22 7160741.12\n",
+    "input_unknown": {
+      "argv": [
+        "/system/bin/input",
+        "-d",
+        "0",
+        "keyevent",
+        "4"
+      ],
+      "outcome": "unknown",
+      "retry_allowed": false
+    },
+    "input_terminal": {
+      "drained": true,
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    }
+  },
+  {
+    "name": "2-settings",
+    "uptime_before": "928651.45 7160763.48\n",
+    "uptime_after": "928651.54 7160764.96\n",
+    "input_unknown": {
+      "argv": [
+        "/system/bin/input",
+        "-d",
+        "0",
+        "tap",
+        "944",
+        "378"
+      ],
+      "outcome": "unknown",
+      "retry_allowed": false
+    },
+    "input_terminal": {
+      "drained": true,
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    }
+  },
+  {
+    "name": "2-back",
+    "uptime_before": "928654.74 7160787.04\n",
+    "uptime_after": "928654.84 7160788.87\n",
+    "input_unknown": {
+      "argv": [
+        "/system/bin/input",
+        "-d",
+        "0",
+        "keyevent",
+        "4"
+      ],
+      "outcome": "unknown",
+      "retry_allowed": false
+    },
+    "input_terminal": {
+      "drained": true,
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    }
+  }
+]
