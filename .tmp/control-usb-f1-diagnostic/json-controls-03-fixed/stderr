@@ -1,0 +1,11 @@
+test_duplicate_nested_keys_still_rejected (__main__.JsonBoundary.test_duplicate_nested_keys_still_rejected) ... ok
+test_finite_nested_numbers (__main__.JsonBoundary.test_finite_nested_numbers) ... ok
+test_negative_overflow_in_nested_object (__main__.JsonBoundary.test_negative_overflow_in_nested_object) ... ok
+test_nonfinite_constants_still_rejected (__main__.JsonBoundary.test_nonfinite_constants_still_rejected) ... ok
+test_object_requirement_unchanged (__main__.JsonBoundary.test_object_requirement_unchanged) ... ok
+test_positive_overflow_in_nested_array (__main__.JsonBoundary.test_positive_overflow_in_nested_array) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.002s
+
+OK
