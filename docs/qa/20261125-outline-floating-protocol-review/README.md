@@ -58,3 +58,9 @@ records the narrow correction and five retained passing controls, without a
 reviewer rerun. This clears the pure evaluator for its pinned e8d8 API only;
 new role-fix/source and actual artifact bindings plus full orchestration remain
 pending. No phone execution or new production clearance is implied.
+
+## Corrected public-role source binding
+
+The current pure evaluator is source-clear at `6b8d20b6561236c10e55ae0f5cd98f9e644d2153eefc8183313d9bf1a3f4b6bf`, bound to corrected test-only source `c3382c5cb49400093544aa3df84760286e4cb8d6` and canonical API `7c02532c2e37d4ee1383e1d033afea3137059ec69d98a2b25d9f22e0d9ed742d`. [The independent binding review](c338-evaluator-binding-review.json) verifies the exact four literal substitutions, canonical API delta and committed source pins. Protocol logic and both evaluator finding closures are unchanged. No controls were rerun.
+
+Actual sealed fixture APK/helper JAR bindings and the complete runtime collector/action journal remain pending. This is pure source clearance, not an executable phone-operator or Android outcome. The earlier e8 binding and known-bad test remain historical and must not be used for execution.
