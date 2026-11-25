@@ -1,5 +1,5 @@
 {
-  "base_commit": "d609cbc00c08b88aa4e1bd1430428d4e2dd15d19",
+  "base_commit": "523f1ef95f286e4a182312d269008721eb09099f",
   "files": {
     "build.gradle": "2f31914f6f4db667d97415dbb93d6e022f7dd46ff62d2a9ded67f427ae2a79de",
     "gradle.properties": "b6675914bd7206b986e5d1a2418ac8500d3a806757afe64e9c57ce3f1dee4b7b",
@@ -328,7 +328,7 @@
     "src/main/kotlin/smallthingz/ui/components/NativeTopBarGeometry.kt": "4a851108daa90a5de1d43027ba7970cc67c45395d7a61836e77ded9dd2a38da1",
     "src/main/kotlin/smallthingz/ui/components/NativeTopBarLayout.kt": "699cf7e295554894a1057a14e6527cec7888603430482cbc33120357f4d16ab5",
     "src/main/kotlin/smallthingz/ui/components/NativeTrailingActionPair.kt": "145b7fe47021c1f056c7ea4ac72065b9ce7e7095bc0bcce989d65818c7f2a81a",
-    "src/main/kotlin/smallthingz/ui/components/NativeUiAppearance.kt": "c6fe52a7d450f18e53a4109905626571159034a55ae81380c1d3aa540b6455a4",
+    "src/main/kotlin/smallthingz/ui/components/NativeUiAppearance.kt": "e6699ec25f5a9911d7c9721708ab806c2731f24bd7d502ad5b480a846cefc5a6",
     "src/main/kotlin/smallthingz/ui/components/NativeWindowInsetsBinding.kt": "54f23136864c321abbe9a500310bfc2c1308925c4c3bdfa5fcdf35dcb49ad479",
     "src/main/kotlin/smallthingz/ui/components/NativeWindowOutline.kt": "97a0d861b1f4395189d5da5ed506957a6105214ce058def4b7599ed0ab1950fe",
     "src/main/kotlin/smallthingz/ui/components/RangeSliderGrid.kt": "a583709338dac80c65dc0abb976d508c46e0293d0c606edff11efded8a504316",
