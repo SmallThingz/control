@@ -31,6 +31,13 @@ phone QA, and continued work until the application is production ready.
   `126d2c467ba70e5fb23d4b45ef7c94f673e826f28b4ceea1958c675ba08877d4`
   (34,494,635 bytes). Neither phone has this
   new candidate installed, and no measured speedup is claimed.
+- CM subsequently exposed stale integration-Apply feedback after normal Undo.
+  Fix `7c85e46` is integrated here as `df3575e`. The clean combined candidate is
+  `e99027b893339fa7bf0bca0d1e8f4221b2294be9`, direct parent `462b65bd`, published
+  on `codex/settings-status-candidate-20261125`. It clears obsolete draft feedback
+  while preserving unrelated errors, configuration-only failure feedback and
+  provider authorization. Seven focused regression tests and 200 actual combined
+  JVM tests passed; QA/release packaging is still running. No phone has this fix.
 
 ## Actual evidence
 
@@ -157,10 +164,12 @@ lease expiry alone does not establish phone availability.
   update/trace preparation is host-only until a genuine shared-phone gap.
 - Averroes: sole CM operator, exercising normal Integrations consent and disable.
   Use the independent `device/cm-amethyst-control-uiqa` coordination topic.
-- Pascal: completed exact462 QA/release build/signing; archives actual results.
+- Pascal: completed exact462 QA/release build/signing; now builds exacte99027b
+  with the independently reviewed Settings feedback fix.
 - Planck: completed903 raw-trace analysis; prepares comparable candidate analysis.
 - Newton: prepares exactc93 same-key update and fresh floating-fit packet.
-- Halley: independently reviews the marker patch's locked-storage/rollback semantics.
+- Halley: independently reviewed the marker patch and implemented/tested the
+  actual CM Undo feedback fix; source work complete, runtime verification pending.
 - Boole: completed issuer/network and external-bridge reviews; no device actions.
 
 The exact QA app/observer updates and combined-candidate measurement are complete.
