@@ -1,0 +1,223 @@
+{
+  "scope": "Retained records only; no live checks or performance analysis.",
+  "actions": [
+    {
+      "action": "1-settings",
+      "guards": [
+        {
+          "source": "normal-navigation-diagnostic-01/1-settings/before.json",
+          "sha256": "b811b314715954483a0f52ba1de74090e2c761d4bf4efeff835d7a73a88053e3",
+          "owned_root_equal_initial": true,
+          "current_focus_equal_initial": true,
+          "logical_bounds": [
+            40,
+            300,
+            1040,
+            1900
+          ],
+          "physical_frame": [
+            40,
+            300,
+            1040,
+            1900
+          ],
+          "density_dpi": 421,
+          "rotation_degrees": 0,
+          "permission_prompt": null
+        },
+        {
+          "source": "normal-navigation-diagnostic-01/1-settings/after.json",
+          "sha256": "41f5439bc21d9d6dc0e8bb495cd2d899a18fa87793ab32d842d7b95c448ace30",
+          "owned_root_equal_initial": true,
+          "current_focus_equal_initial": true,
+          "logical_bounds": [
+            40,
+            300,
+            1040,
+            1900
+          ],
+          "physical_frame": [
+            40,
+            300,
+            1040,
+            1900
+          ],
+          "density_dpi": 421,
+          "rotation_degrees": 0,
+          "permission_prompt": null
+        }
+      ],
+      "image_source": "normal-navigation-diagnostic-01/1-settings/screen.stdout",
+      "image_sha256": "ae9fe0bd734b2a7a6dfb4fad2331c3aa5b370a2282b076bc994d994844355581"
+    },
+    {
+      "action": "1-back",
+      "guards": [
+        {
+          "source": "normal-navigation-diagnostic-01/1-back/before.json",
+          "sha256": "376bc850ef3e51153681044b8d7be05c510a56ec4a59e1084cb9243219779b9d",
+          "owned_root_equal_initial": true,
+          "current_focus_equal_initial": true,
+          "logical_bounds": [
+            40,
+            300,
+            1040,
+            1900
+          ],
+          "physical_frame": [
+            40,
+            300,
+            1040,
+            1900
+          ],
+          "density_dpi": 421,
+          "rotation_degrees": 0,
+          "permission_prompt": null
+        },
+        {
+          "source": "normal-navigation-diagnostic-01/1-back/after.json",
+          "sha256": "a1a514e9f77094c9e92a1e4a4778943abf123738a189590ebe245d6158d423c9",
+          "owned_root_equal_initial": true,
+          "current_focus_equal_initial": true,
+          "logical_bounds": [
+            40,
+            300,
+            1040,
+            1900
+          ],
+          "physical_frame": [
+            40,
+            300,
+            1040,
+            1900
+          ],
+          "density_dpi": 421,
+          "rotation_degrees": 0,
+          "permission_prompt": null
+        }
+      ],
+      "image_source": "normal-navigation-diagnostic-01/1-back/screen.stdout",
+      "image_sha256": "674e0597ec74ecdd3e56cf740fafd4ebb8eb0326fab7051d2f207b243bd80339"
+    },
+    {
+      "action": "2-settings",
+      "guards": [
+        {
+          "source": "normal-navigation-diagnostic-01/2-settings/before.json",
+          "sha256": "1907d6afb271309b8e58967e5a0ffd20dee8e99149de6110e6170544cac01bd2",
+          "owned_root_equal_initial": true,
+          "current_focus_equal_initial": true,
+          "logical_bounds": [
+            40,
+            300,
+            1040,
+            1900
+          ],
+          "physical_frame": [
+            40,
+            300,
+            1040,
+            1900
+          ],
+          "density_dpi": 421,
+          "rotation_degrees": 0,
+          "permission_prompt": null
+        },
+        {
+          "source": "normal-navigation-diagnostic-01/2-settings/after.json",
+          "sha256": "98e8fb9b02c7e7ed5e6b993a310f341d817ed1187934b15f6f48b9ef2da1b3ff",
+          "owned_root_equal_initial": true,
+          "current_focus_equal_initial": true,
+          "logical_bounds": [
+            40,
+            300,
+            1040,
+            1900
+          ],
+          "physical_frame": [
+            40,
+            300,
+            1040,
+            1900
+          ],
+          "density_dpi": 421,
+          "rotation_degrees": 0,
+          "permission_prompt": null
+        }
+      ],
+      "image_source": "normal-navigation-diagnostic-01/2-settings/screen.stdout",
+      "image_sha256": "ae9fe0bd734b2a7a6dfb4fad2331c3aa5b370a2282b076bc994d994844355581"
+    },
+    {
+      "action": "2-back",
+      "guards": [
+        {
+          "source": "normal-navigation-diagnostic-01/2-back/before.json",
+          "sha256": "0a7655ae1121811000e257cfbbde41b16207966554c5ddfe5da231089faa46e9",
+          "owned_root_equal_initial": true,
+          "current_focus_equal_initial": true,
+          "logical_bounds": [
+            40,
+            300,
+            1040,
+            1900
+          ],
+          "physical_frame": [
+            40,
+            300,
+            1040,
+            1900
+          ],
+          "density_dpi": 421,
+          "rotation_degrees": 0,
+          "permission_prompt": null
+        },
+        {
+          "source": "normal-navigation-diagnostic-01/2-back/after.json",
+          "sha256": "89b214e4bd8dcfacfca2865884c7c04de9320fc3f789d48c9e24f44f72b96a06",
+          "owned_root_equal_initial": true,
+          "current_focus_equal_initial": true,
+          "logical_bounds": [
+            40,
+            300,
+            1040,
+            1900
+          ],
+          "physical_frame": [
+            40,
+            300,
+            1040,
+            1900
+          ],
+          "density_dpi": 421,
+          "rotation_degrees": 0,
+          "permission_prompt": null
+        }
+      ],
+      "image_source": "normal-navigation-diagnostic-01/2-back/screen.stdout",
+      "image_sha256": "674e0597ec74ecdd3e56cf740fafd4ebb8eb0326fab7051d2f207b243bd80339"
+    }
+  ],
+  "closure": {
+    "before_source": "bd555-observer06-normal-fit-02/before.json",
+    "after_source": "bd555-observer06-owned-close-02/after.json",
+    "before_sha256": "dc31eb009b1a06856691845c58c519d8ef2cd6fb2076b6ff2d164843f9f551d6",
+    "after_sha256": "6823689ca9679e8acbc6794f8264102e2e1b0b74c905612cb89747b2f2eb7546",
+    "sample_equal": {
+      "target": true,
+      "observer": true,
+      "focus": true,
+      "ime": true,
+      "external_activity_sha256": true
+    },
+    "device_identity_equal": true,
+    "production_public_samples_equal": true,
+    "restored_caller": {
+      "activity": "57070888",
+      "component": "app.smallthingz.alldoc/app.smallthingz.alldoc.MainActivity",
+      "task": 37256,
+      "user": 0,
+      "window": "fba4891"
+    }
+  }
+}

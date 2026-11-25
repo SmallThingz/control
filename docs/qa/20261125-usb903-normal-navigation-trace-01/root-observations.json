@@ -1,0 +1,75 @@
+{
+  "attribution": "User/root handoff reporting actual completed fit02 and first normal trace. Archiver did not view or replay the UI.",
+  "owned_task": {
+    "task": 37273,
+    "activity": "211638400",
+    "window": "fca25a4",
+    "uid": 11519,
+    "bounds": [
+      40,
+      300,
+      1040,
+      1900
+    ],
+    "density_dpi": 421,
+    "rotation_degrees": 0,
+    "display_id": 0
+  },
+  "root_visual_reviews": [
+    {
+      "source": "bd555-observer06-normal-fit-02/home.png",
+      "sha256": "e2fef8af86d102665db8127969ceea16f31526b1223c3dbb5ea8506be460adcd",
+      "root_reported_reviewed_state": "Home"
+    },
+    {
+      "source": "bd555-observer06-settings-view-02/screen.stdout",
+      "sha256": "e8220cd1c263f02f6dd89b866a580cddf9c29107f843705705a519b5b328b015",
+      "root_reported_reviewed_state": "Settings"
+    },
+    {
+      "source": "bd555-observer06-home-return-view-02/screen.stdout",
+      "sha256": "95cfcf2bfeb7fd9af9541bf64b06cacd4dbd91e209a16b98bfcfeb257b0c02fc",
+      "root_reported_reviewed_state": "Home"
+    },
+    {
+      "source": "normal-navigation-diagnostic-01/1-settings/screen.stdout",
+      "sha256": "ae9fe0bd734b2a7a6dfb4fad2331c3aa5b370a2282b076bc994d994844355581",
+      "root_reported_reviewed_state": "Settings"
+    },
+    {
+      "source": "normal-navigation-diagnostic-01/1-back/screen.stdout",
+      "sha256": "674e0597ec74ecdd3e56cf740fafd4ebb8eb0326fab7051d2f207b243bd80339",
+      "root_reported_reviewed_state": "Home"
+    },
+    {
+      "source": "normal-navigation-diagnostic-01/2-settings/screen.stdout",
+      "sha256": "ae9fe0bd734b2a7a6dfb4fad2331c3aa5b370a2282b076bc994d994844355581",
+      "root_reported_reviewed_state": "Settings"
+    },
+    {
+      "source": "normal-navigation-diagnostic-01/2-back/screen.stdout",
+      "sha256": "674e0597ec74ecdd3e56cf740fafd4ebb8eb0326fab7051d2f207b243bd80339",
+      "root_reported_reviewed_state": "Home"
+    }
+  ],
+  "lease_release": {
+    "provenance": "Root handoff; no separate release receipt among the named evidence files.",
+    "result_kind": "tool_error",
+    "error_code": "INVALID_ARGUMENT",
+    "reason": "lease expired",
+    "boolean_result": "not returned; do not coerce error to true or false"
+  },
+  "root_reported_end_state": "No active job/capture/UI/global debt; owned task closed and AllDoc caller windowfba4891/task37256 restored.",
+  "root_reported_full_apk_hashing": "Outside navigation inputs",
+  "original_record_flags": "All original false/pending/active-at-start flags are preserved. Derived root visual reviews do not rewrite semantic_review_pending or analysis_pending.",
+  "analysis_owner": "Planck",
+  "performance_acceptance": false,
+  "archiver_actions": {
+    "host_files_only": true,
+    "device_calls": false,
+    "replay": false,
+    "new_tests": false,
+    "trace_analysis": false,
+    "private_pngs_or_trace_exported": false
+  }
+}

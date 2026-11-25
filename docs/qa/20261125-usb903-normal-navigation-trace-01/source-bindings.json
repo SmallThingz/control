@@ -1,0 +1,52 @@
+{
+  "sources": {
+    "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/root-normal-navigation-diagnostic-01.py": {
+      "bytes": 3332,
+      "sha256": "fa527126e293e6cbe671f1661bcfced3dc6e2f2f06e02d2612073f929892a087"
+    },
+    "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/usb903-navigation-diagnostic-01.pbtxt": {
+      "bytes": 1053,
+      "sha256": "477c21f0911a54aee1548f357b0789830b37729d6495a2b93aa5a83ce7ac29d0"
+    },
+    "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/usb-stage-install-f6f85f45.py": {
+      "bytes": 26989,
+      "sha256": "f6f85f45fe94c493c2634990c8f60b4331051532acd99c1421e4c8607eb542e6"
+    },
+    "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/launch-floating-usb-6ef7fbb5.py": {
+      "bytes": 37828,
+      "sha256": "6ef7fbb57aef5e5f12dca093005f137ab4c248c79f94f6c5227021c8c8e1dc71"
+    },
+    "/mnt/downloads/control-usb-903-trace-fit-prep-20261125-02/sources/root-903-normal-fit-02.py": {
+      "bytes": 3201,
+      "sha256": "723f5a1278ff45c031dc49b999ad373936f5f88f3007f0a37abdd8434800baf2"
+    },
+    "/mnt/downloads/control-usb-903-trace-fit-prep-20261125-02/sources/root-903-continue-02.py": {
+      "bytes": 1878,
+      "sha256": "fe8995c759fe28548f23b9dce963010e7cc5ee37d524c77faa0fc888f1b2f6c0"
+    },
+    "/mnt/downloads/control-usb-903-normal-fit-prep-20261125-01/sources/settings-close-root-v4-903.py": {
+      "bytes": 9823,
+      "sha256": "7aff386dcdf570027345f374b0006787a28a9d040d51aee62411ead118357bdc"
+    },
+    "/mnt/downloads/control-usb-903-normal-fit-prep-20261125-01/sources/run-active-lifecycle-86fb2372.py": {
+      "bytes": 13898,
+      "sha256": "86fb2372d9fe9793280997296ecf1ceaf115c56ac8e6b1ab09a8c02b7c6df786"
+    }
+  },
+  "source_prep_commit": "da0c59dd2149515066e4dab8c5ef142913e9568f",
+  "copied_sources": {
+    "sources/root-normal-navigation-diagnostic-01.py": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/root-normal-navigation-diagnostic-01.py",
+    "sources/usb903-navigation-diagnostic-01.pbtxt": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/usb903-navigation-diagnostic-01.pbtxt"
+  },
+  "readback_provenance": {
+    "authoritative": [
+      "normal-nav-corrected-config-02/sha.stdout",
+      "normal-nav-perfetto-02/config-sha.stdout"
+    ],
+    "authoritative_device_config_path": "/data/misc/perfetto-configs/control-normal-nav-903-20261125-02.pbtxt",
+    "config_sha256": "477c21f0911a54aee1548f357b0789830b37729d6495a2b93aa5a83ce7ac29d0",
+    "inherited_stale_field": "normal-nav-perfetto-02/ready.json:config.readback_sha256_stdout",
+    "inherited_path": "/data/local/tmp/control-normal-nav-903-20261125-01.pbtxt",
+    "handling": "Preserved verbatim; this nested field does not prove the corrected path."
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "scope": "Archive file-byte/hash verification only; not tests or performance analysis.",
+  "rd_evidence_files_indexed": 325,
+  "verbatim_receipts_verified": 136,
+  "copied_sources_verified": 2,
+  "trace_bytes": 4191465,
+  "trace_sha256": "21b6e6be204524b98581477cdb994bb39e13776e5e16bfe274bf0bdc46ff44e8",
+  "raw_trace_copied": false,
+  "device_actions": false,
+  "tests_run": false
+}
