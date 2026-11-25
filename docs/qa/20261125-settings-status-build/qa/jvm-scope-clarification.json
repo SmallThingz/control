@@ -1,0 +1,41 @@
+{
+  "actual_candidate_tests": 200,
+  "prior_scope_rerun": 158,
+  "additional_settings_suites": [
+    {
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0,
+      "suite": "dev.aicore.app.phone.AppControlSettingsVisitTest",
+      "tests": 4
+    },
+    {
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0,
+      "suite": "dev.aicore.app.phone.PhoneSettingsApplicationStateTest",
+      "tests": 10
+    },
+    {
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0,
+      "suite": "dev.aicore.app.phone.PhoneSettingsDraftTest",
+      "tests": 21
+    },
+    {
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0,
+      "suite": "dev.aicore.app.phone.PhoneSettingsStatusTest",
+      "tests": 7
+    }
+  ],
+  "all_counts": {
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0,
+    "tests": 200
+  },
+  "historical_results_not_substituted": true
+}

@@ -1,0 +1,109 @@
+{
+  "R": "/mnt/downloads/dev/ai/control/.worktree/settings-status-qa-rd",
+  "deployed": false,
+  "files": {
+    "artifacts/control-arm64-v8a-current-audit.json": {
+      "bytes": 12078,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/settings-status-qa-rd/.tmp/release-build-settings-status-20261125/artifacts/control-arm64-v8a-current-audit.json",
+      "sha256": "c5c9421bd1a0ad09b035cd34020dcf41a4910b3c5bbce863d102e98a708cfcdd"
+    },
+    "artifacts/control-arm64-v8a-mapping.txt.gz": {
+      "bytes": 1517178,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/settings-status-qa-rd/.tmp/release-build-settings-status-20261125/artifacts/control-arm64-v8a-mapping.txt.gz",
+      "sha256": "209d1b057c09fbd042466ff66b8ba9e247522288da6b2e63f9616b267f435402"
+    },
+    "artifacts/control-arm64-v8a-release.json": {
+      "bytes": 12820,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/settings-status-qa-rd/.tmp/release-build-settings-status-20261125/artifacts/control-arm64-v8a-release.json",
+      "sha256": "259a9acd95432334bb5a6e4024b7c1cb696ee8a63c442fd738803e3f0a9ed187"
+    },
+    "artifacts/control-arm64-v8a.apk": {
+      "bytes": 34494635,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/settings-status-qa-rd/.tmp/release-build-settings-status-20261125/artifacts/control-arm64-v8a.apk",
+      "sha256": "06c4ee6e5c297d24ac1674e8c808dfb20a5139d5737be807045ae5a99482ee17"
+    },
+    "artifacts/control-arm64-v8a.apk.sha256": {
+      "bytes": 142,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/settings-status-qa-rd/.tmp/release-build-settings-status-20261125/artifacts/control-arm64-v8a.apk.sha256",
+      "sha256": "e29c8ceedf3b84f4a608d448108b542b20d40a567f89031e720bd467fc587bfb"
+    },
+    "library-source-hashes.json": {
+      "bytes": 125418,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/settings-status-qa-rd/.tmp/release-build-settings-status-20261125/library-source-hashes.json",
+      "sha256": "5f3af38e171f4ba612b868b284afb686652df7359e348592f047abbbe5703b57"
+    },
+    "lint-baseline-comparison.json": {
+      "bytes": 891,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/settings-status-qa-rd/.tmp/release-build-settings-status-20261125/lint-baseline-comparison.json",
+      "sha256": "694a2517a747b313e57cc3d13b2e3f846bef784f09d35ef64adfc303f337c868"
+    },
+    "packet/configuration.txt.gz": {
+      "bytes": 6585,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/settings-status-qa-rd/.tmp/release-build-settings-status-20261125/packet/configuration.txt.gz",
+      "sha256": "737b43a83fb92ab1ad1c4bb3dce8224544599cea48b908331edc211ac77e4758"
+    },
+    "packet/lint-results-release.xml.gz": {
+      "bytes": 11453,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/settings-status-qa-rd/.tmp/release-build-settings-status-20261125/packet/lint-results-release.xml.gz",
+      "sha256": "2045f93c96cba8477f287aeaed77bb325d9f85325c0dbc33aca45a4167e41816"
+    },
+    "packet/mapping.txt.gz": {
+      "bytes": 1517178,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/settings-status-qa-rd/.tmp/release-build-settings-status-20261125/packet/mapping.txt.gz",
+      "sha256": "209d1b057c09fbd042466ff66b8ba9e247522288da6b2e63f9616b267f435402"
+    },
+    "packet/release.log.gz": {
+      "bytes": 2863,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/settings-status-qa-rd/.tmp/release-build-settings-status-20261125/packet/release.log.gz",
+      "sha256": "caf603f7fb5f332d4963999a2f1ac74bdd6ded7851eab4cf2602f9690047bae4"
+    },
+    "provenance.json": {
+      "bytes": 6992,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/settings-status-qa-rd/.tmp/release-build-settings-status-20261125/provenance.json",
+      "sha256": "a062c3b411c17dbcc57d9de2b529a7af052e2e8831ece8dcf98fd614da30d515"
+    },
+    "release-command.json": {
+      "bytes": 842,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/settings-status-qa-rd/.tmp/release-build-settings-status-20261125/release-command.json",
+      "sha256": "3de26b760ffd51a5e1953997afeac2453700236d44efaf9346745ee0a891ffab"
+    },
+    "release-result.json": {
+      "bytes": 994,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/settings-status-qa-rd/.tmp/release-build-settings-status-20261125/release-result.json",
+      "sha256": "f07042c535f060a1a93e39a3cb9c7e4c75fb6bdb69b0a72d53bba77c592fc6a0"
+    },
+    "signed-payload-pairing.json": {
+      "bytes": 20586,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/settings-status-qa-rd/.tmp/release-build-settings-status-20261125/signed-payload-pairing.json",
+      "sha256": "be0525bddd5de5f2ba230f91d2d9360b4539eb856e20be50af657d29de312e5b"
+    },
+    "signed-release-source-receipt.json": {
+      "bytes": 3796,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/settings-status-qa-rd/.tmp/release-build-settings-status-20261125/signed-release-source-receipt.json",
+      "sha256": "052d3dfbdbf972b1ed96bfa826fa2233da68bf436876a212fd6597dbefed1b0b"
+    },
+    "signing-terminal.json": {
+      "bytes": 6238,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/settings-status-qa-rd/.tmp/release-build-settings-status-20261125/signing-terminal.json",
+      "sha256": "ddd23c6d95efb05c74ce0e658e42ba382ab840ac4e10271c6bce98846b80c5e0"
+    },
+    "source-after.json": {
+      "bytes": 239842,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/settings-status-qa-rd/.tmp/release-build-settings-status-20261125/source-after.json",
+      "sha256": "8add4a3bbb9b552c09f293d50299cf4e1d8ae006ba1c047aeb792b71895c01c7"
+    },
+    "source-before.json": {
+      "bytes": 239842,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/settings-status-qa-rd/.tmp/release-build-settings-status-20261125/source-before.json",
+      "sha256": "8add4a3bbb9b552c09f293d50299cf4e1d8ae006ba1c047aeb792b71895c01c7"
+    },
+    "terminal.json": {
+      "bytes": 1840,
+      "path": "/mnt/downloads/dev/ai/control/.worktree/settings-status-qa-rd/.tmp/release-build-settings-status-20261125/terminal.json",
+      "sha256": "e6a51c8f3b45e1689ecd50b8c52b4cbc382bc943233f28534dac0decb4102dc7"
+    }
+  },
+  "library_commit": "a0e6cc74e6a5b16e4a4717e614d08aadab02ba88",
+  "production_acceptance": false,
+  "source_commit": "e99027b893339fa7bf0bca0d1e8f4221b2294be9"
+}

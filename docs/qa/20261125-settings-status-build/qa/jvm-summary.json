@@ -1,0 +1,295 @@
+{
+  "filters": [
+    "dev.aicore.app.phone.PhoneSettings*",
+    "dev.aicore.app.phone.AppControlSettingsVisitTest",
+    "dev.aicore.app.phone.ControlSettingsImportTest",
+    "dev.aicore.app.phone.mcp.*",
+    "dev.aicore.app.phone.PhoneSession*",
+    "dev.aicore.app.phone.BackgroundTargetRecoveryTest",
+    "dev.aicore.app.phone.AppControlRecoveryTest"
+  ],
+  "library_commit": "a0e6cc74e6a5b16e4a4717e614d08aadab02ba88",
+  "new_candidate_result": true,
+  "source_commit": "e99027b893339fa7bf0bca0d1e8f4221b2294be9",
+  "suites": [
+    {
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0,
+      "suite": "dev.aicore.app.phone.AppControlRecoveryTest",
+      "tests": 17,
+      "xml": {
+        "bytes": 2805,
+        "path": "/mnt/downloads/dev/ai/control/.worktree/settings-status-qa-rd/.tmp/qa-build-settings-status-20261125/jvm-results/TEST-dev.aicore.app.phone.AppControlRecoveryTest.xml",
+        "sha256": "732559dc6fe19c0f244e19ba41f24c97eabd0b880f645fdf7b047b28de3a1af6",
+        "stable_during_hash": true
+      }
+    },
+    {
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0,
+      "suite": "dev.aicore.app.phone.AppControlSettingsVisitTest",
+      "tests": 4,
+      "xml": {
+        "bytes": 945,
+        "path": "/mnt/downloads/dev/ai/control/.worktree/settings-status-qa-rd/.tmp/qa-build-settings-status-20261125/jvm-results/TEST-dev.aicore.app.phone.AppControlSettingsVisitTest.xml",
+        "sha256": "9fc68dab90c68333c8ab93b38b78afee4d1716ac36e26eaef81ca2406c2542ad",
+        "stable_during_hash": true
+      }
+    },
+    {
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0,
+      "suite": "dev.aicore.app.phone.BackgroundTargetRecoveryTest",
+      "tests": 6,
+      "xml": {
+        "bytes": 1257,
+        "path": "/mnt/downloads/dev/ai/control/.worktree/settings-status-qa-rd/.tmp/qa-build-settings-status-20261125/jvm-results/TEST-dev.aicore.app.phone.BackgroundTargetRecoveryTest.xml",
+        "sha256": "c651d58f9af0483c59f9354abc0cb379420fdd6fdf1a9368efaf9034526a6371",
+        "stable_during_hash": true
+      }
+    },
+    {
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0,
+      "suite": "dev.aicore.app.phone.ControlSettingsImportTest",
+      "tests": 15,
+      "xml": {
+        "bytes": 2506,
+        "path": "/mnt/downloads/dev/ai/control/.worktree/settings-status-qa-rd/.tmp/qa-build-settings-status-20261125/jvm-results/TEST-dev.aicore.app.phone.ControlSettingsImportTest.xml",
+        "sha256": "8555f46526eed239075421a211e8b563c91890fdf9681d526c488b5f14f12593",
+        "stable_during_hash": true
+      }
+    },
+    {
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0,
+      "suite": "dev.aicore.app.phone.PhoneSessionOpeningRecoveryTest",
+      "tests": 8,
+      "xml": {
+        "bytes": 1573,
+        "path": "/mnt/downloads/dev/ai/control/.worktree/settings-status-qa-rd/.tmp/qa-build-settings-status-20261125/jvm-results/TEST-dev.aicore.app.phone.PhoneSessionOpeningRecoveryTest.xml",
+        "sha256": "51ed6eb7060cbcd892438c0784e3159bd846a2819908d75034881d474e92327e",
+        "stable_during_hash": true
+      }
+    },
+    {
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0,
+      "suite": "dev.aicore.app.phone.PhoneSessionOwnershipTest",
+      "tests": 7,
+      "xml": {
+        "bytes": 1400,
+        "path": "/mnt/downloads/dev/ai/control/.worktree/settings-status-qa-rd/.tmp/qa-build-settings-status-20261125/jvm-results/TEST-dev.aicore.app.phone.PhoneSessionOwnershipTest.xml",
+        "sha256": "462fb3b4a07ce655cf181de719fb4a8eff3f11ba5d1411695a4e4c7b75298558",
+        "stable_during_hash": true
+      }
+    },
+    {
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0,
+      "suite": "dev.aicore.app.phone.PhoneSessionRequestsTest",
+      "tests": 2,
+      "xml": {
+        "bytes": 621,
+        "path": "/mnt/downloads/dev/ai/control/.worktree/settings-status-qa-rd/.tmp/qa-build-settings-status-20261125/jvm-results/TEST-dev.aicore.app.phone.PhoneSessionRequestsTest.xml",
+        "sha256": "330d28873000a64720a692629c503bd7a38bf26ab23b5a8e7e00ef9389bb4724",
+        "stable_during_hash": true
+      }
+    },
+    {
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0,
+      "suite": "dev.aicore.app.phone.PhoneSessionTranscriptTest",
+      "tests": 7,
+      "xml": {
+        "bytes": 1385,
+        "path": "/mnt/downloads/dev/ai/control/.worktree/settings-status-qa-rd/.tmp/qa-build-settings-status-20261125/jvm-results/TEST-dev.aicore.app.phone.PhoneSessionTranscriptTest.xml",
+        "sha256": "8e81733dcdabc6bb8157b5fb974fa66922fd8dcfa5bbd0731af199e2b76f91c7",
+        "stable_during_hash": true
+      }
+    },
+    {
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0,
+      "suite": "dev.aicore.app.phone.PhoneSessionTransportRecoveryTest",
+      "tests": 8,
+      "xml": {
+        "bytes": 1608,
+        "path": "/mnt/downloads/dev/ai/control/.worktree/settings-status-qa-rd/.tmp/qa-build-settings-status-20261125/jvm-results/TEST-dev.aicore.app.phone.PhoneSessionTransportRecoveryTest.xml",
+        "sha256": "376872e14daf969e19ff854442d65b47cf2ffe8b5db566242484eee47a9b56bd",
+        "stable_during_hash": true
+      }
+    },
+    {
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0,
+      "suite": "dev.aicore.app.phone.PhoneSettingsApplicationStateTest",
+      "tests": 10,
+      "xml": {
+        "bytes": 2004,
+        "path": "/mnt/downloads/dev/ai/control/.worktree/settings-status-qa-rd/.tmp/qa-build-settings-status-20261125/jvm-results/TEST-dev.aicore.app.phone.PhoneSettingsApplicationStateTest.xml",
+        "sha256": "d20de3e7e94e9b0fc9743a90671a93ea19471f473eda2ab9788c3ba510c17948",
+        "stable_during_hash": true
+      }
+    },
+    {
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0,
+      "suite": "dev.aicore.app.phone.PhoneSettingsDraftTest",
+      "tests": 21,
+      "xml": {
+        "bytes": 3322,
+        "path": "/mnt/downloads/dev/ai/control/.worktree/settings-status-qa-rd/.tmp/qa-build-settings-status-20261125/jvm-results/TEST-dev.aicore.app.phone.PhoneSettingsDraftTest.xml",
+        "sha256": "c9d0fc89a31baf61dbe0a4ecfe402b33e2d0238558a7309f19b7f349bd611eb8",
+        "stable_during_hash": true
+      }
+    },
+    {
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0,
+      "suite": "dev.aicore.app.phone.PhoneSettingsStatusTest",
+      "tests": 7,
+      "xml": {
+        "bytes": 1355,
+        "path": "/mnt/downloads/dev/ai/control/.worktree/settings-status-qa-rd/.tmp/qa-build-settings-status-20261125/jvm-results/TEST-dev.aicore.app.phone.PhoneSettingsStatusTest.xml",
+        "sha256": "f09ff0f80b904c9c61a56f546bb02328d8c880b65da67d66b28969878a958454",
+        "stable_during_hash": true
+      }
+    },
+    {
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0,
+      "suite": "dev.aicore.app.phone.mcp.AndroidMcpBinderTest",
+      "tests": 11,
+      "xml": {
+        "bytes": 1862,
+        "path": "/mnt/downloads/dev/ai/control/.worktree/settings-status-qa-rd/.tmp/qa-build-settings-status-20261125/jvm-results/TEST-dev.aicore.app.phone.mcp.AndroidMcpBinderTest.xml",
+        "sha256": "59f52839d61f8a97dd4ba2d6134da3cbb3b8ac4fb95c6e14f64c96cc7c6fb766",
+        "stable_during_hash": true
+      }
+    },
+    {
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0,
+      "suite": "dev.aicore.app.phone.mcp.AndroidMcpDescriptionTest",
+      "tests": 13,
+      "xml": {
+        "bytes": 2137,
+        "path": "/mnt/downloads/dev/ai/control/.worktree/settings-status-qa-rd/.tmp/qa-build-settings-status-20261125/jvm-results/TEST-dev.aicore.app.phone.mcp.AndroidMcpDescriptionTest.xml",
+        "sha256": "5338e28ae14fb2f7c8de056d215be46c9426abf4e92f2d38681735176d6269fa",
+        "stable_during_hash": true
+      }
+    },
+    {
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0,
+      "suite": "dev.aicore.app.phone.mcp.AndroidMcpDiscoveryAdmissionTest",
+      "tests": 10,
+      "xml": {
+        "bytes": 1984,
+        "path": "/mnt/downloads/dev/ai/control/.worktree/settings-status-qa-rd/.tmp/qa-build-settings-status-20261125/jvm-results/TEST-dev.aicore.app.phone.mcp.AndroidMcpDiscoveryAdmissionTest.xml",
+        "sha256": "e55170fd9d5b58405ec03c0c9c6491b0cddd5baa5c1b65a339a73a1b04785230",
+        "stable_during_hash": true
+      }
+    },
+    {
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0,
+      "suite": "dev.aicore.app.phone.mcp.AndroidMcpPluginContractTest",
+      "tests": 12,
+      "xml": {
+        "bytes": 2291,
+        "path": "/mnt/downloads/dev/ai/control/.worktree/settings-status-qa-rd/.tmp/qa-build-settings-status-20261125/jvm-results/TEST-dev.aicore.app.phone.mcp.AndroidMcpPluginContractTest.xml",
+        "sha256": "0e9b7848225ade2bbf8e2299e24b1e1bcb2b78c93d7a8c6ea8cba96cf57dbe35",
+        "stable_during_hash": true
+      }
+    },
+    {
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0,
+      "suite": "dev.aicore.app.phone.mcp.AndroidMcpPluginQueryBudgetTest",
+      "tests": 13,
+      "xml": {
+        "bytes": 2491,
+        "path": "/mnt/downloads/dev/ai/control/.worktree/settings-status-qa-rd/.tmp/qa-build-settings-status-20261125/jvm-results/TEST-dev.aicore.app.phone.mcp.AndroidMcpPluginQueryBudgetTest.xml",
+        "sha256": "17181a387b614f9ffdff303d8381a2b55808585d23bc61807f052317726cfd12",
+        "stable_during_hash": true
+      }
+    },
+    {
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0,
+      "suite": "dev.aicore.app.phone.mcp.AndroidMcpPostCallAdmissionTest",
+      "tests": 5,
+      "xml": {
+        "bytes": 1164,
+        "path": "/mnt/downloads/dev/ai/control/.worktree/settings-status-qa-rd/.tmp/qa-build-settings-status-20261125/jvm-results/TEST-dev.aicore.app.phone.mcp.AndroidMcpPostCallAdmissionTest.xml",
+        "sha256": "8b1883a176ea5c0a5e7b588cdfadf05e17fbbe0ccfcf0eabb8abe494937f72e6",
+        "stable_during_hash": true
+      }
+    },
+    {
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0,
+      "suite": "dev.aicore.app.phone.mcp.AndroidMcpProtocolTest",
+      "tests": 11,
+      "xml": {
+        "bytes": 1877,
+        "path": "/mnt/downloads/dev/ai/control/.worktree/settings-status-qa-rd/.tmp/qa-build-settings-status-20261125/jvm-results/TEST-dev.aicore.app.phone.mcp.AndroidMcpProtocolTest.xml",
+        "sha256": "31786286a5b991dc255dd6fc2d1173e8209fe3869a75d0aebc49caca34ed79e6",
+        "stable_during_hash": true
+      }
+    },
+    {
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0,
+      "suite": "dev.aicore.app.phone.mcp.AndroidMcpRouteLifecycleTest",
+      "tests": 5,
+      "xml": {
+        "bytes": 1149,
+        "path": "/mnt/downloads/dev/ai/control/.worktree/settings-status-qa-rd/.tmp/qa-build-settings-status-20261125/jvm-results/TEST-dev.aicore.app.phone.mcp.AndroidMcpRouteLifecycleTest.xml",
+        "sha256": "ef6be3c64ea9ce96e4ee49ab583c22cf381cc275d876d809066614113aa3d7b3",
+        "stable_during_hash": true
+      }
+    },
+    {
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0,
+      "suite": "dev.aicore.app.phone.mcp.AndroidMcpStateTest",
+      "tests": 8,
+      "xml": {
+        "bytes": 1411,
+        "path": "/mnt/downloads/dev/ai/control/.worktree/settings-status-qa-rd/.tmp/qa-build-settings-status-20261125/jvm-results/TEST-dev.aicore.app.phone.mcp.AndroidMcpStateTest.xml",
+        "sha256": "bab75b570446f767b95b867e25165af0c8567099beb16a10a3dc788f7cd751a4",
+        "stable_during_hash": true
+      }
+    }
+  ],
+  "summary": {
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0,
+    "tests": 200
+  }
+}

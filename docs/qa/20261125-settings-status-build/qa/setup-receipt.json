@@ -1,0 +1,36 @@
+{
+  "E": "/mnt/downloads/dev/ai/control/.worktree/settings-status-qa-rd/.tmp/qa-build-settings-status-20261125",
+  "R": "/mnt/downloads/dev/ai/control/.worktree/settings-status-qa-rd",
+  "copies": [
+    {
+      "destination": "/mnt/downloads/dev/ai/control/.worktree/settings-status-qa-rd/app/build",
+      "independent_inodes": true,
+      "regular_files": 4917,
+      "source": "/mnt/downloads/dev/ai/control/.worktree/provider-marker-qa-rd/app/build"
+    },
+    {
+      "destination": "/mnt/downloads/dev/ai/control/.worktree/settings-status-qa-rd/.gradle",
+      "independent_inodes": true,
+      "regular_files": 13,
+      "source": "/mnt/downloads/dev/ai/control/.worktree/provider-marker-qa-rd/.gradle"
+    },
+    {
+      "destination": "/mnt/downloads/dev/ai/control/.worktree/settings-status-qa-rd/ui-ownership-lint/build",
+      "independent_inodes": true,
+      "regular_files": 111,
+      "source": "/mnt/downloads/dev/ai/control/.worktree/provider-marker-qa-rd/ui-ownership-lint/build"
+    },
+    {
+      "destination": "/mnt/downloads/dev/ai/control/.worktree/settings-status-qa-rd/build/native-ui/a0e6cc74e6a5b16e4a4717e614d08aadab02ba88",
+      "independent_inodes": true,
+      "regular_files": 8369,
+      "source": "/mnt/downloads/dev/ai/control/.worktree/provider-marker-qa-rd/build/native-ui/a0e6cc74e6a5b16e4a4717e614d08aadab02ba88"
+    }
+  ],
+  "finished": "2026-11-25T02:09:07.632297+00:00",
+  "library_commit": "a0e6cc74e6a5b16e4a4717e614d08aadab02ba88",
+  "main_checkout_mutated": false,
+  "no_hardlinks": true,
+  "source_clean": true,
+  "source_commit": "e99027b893339fa7bf0bca0d1e8f4221b2294be9"
+}

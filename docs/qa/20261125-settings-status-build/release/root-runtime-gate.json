@@ -1,0 +1,21 @@
+{
+  "authority": "Root user explicitly authorized required production release after completed QA, current thread 2026-11-25",
+  "build_only": true,
+  "deployed": false,
+  "device_or_runtime_acceptance": false,
+  "jvm_summary": {
+    "bytes": 11498,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/settings-status-qa-rd/.tmp/qa-build-settings-status-20261125/jvm-summary.json",
+    "sha256": "0a58d32a7ccd088ad0757b6fd20250b79a7c427287df59c1d36e12c896db223f",
+    "stable": true
+  },
+  "library_commit": "a0e6cc74e6a5b16e4a4717e614d08aadab02ba88",
+  "production_acceptance": false,
+  "qa_result": {
+    "bytes": 1157,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/settings-status-qa-rd/.tmp/qa-build-settings-status-20261125/qa-result.json",
+    "sha256": "769600737573a061b7154896efc21a55ab835dcc5fc3827175697c4659944f28",
+    "stable": true
+  },
+  "source_commit": "e99027b893339fa7bf0bca0d1e8f4221b2294be9"
+}
