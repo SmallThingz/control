@@ -1,0 +1,236 @@
+[
+  {
+    "stored": "evidence/query.sql",
+    "original": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/native-cpu-753-normal-trace-v5-01/planck-native-analysis-01/query.sql",
+      "bytes": 4472,
+      "sha256": "2f579675459dc1fb3f0d1b3fe7e4a54a02fd99373d5063a5bfd9f5aeed8032d1"
+    },
+    "stored_sha256": "2f579675459dc1fb3f0d1b3fe7e4a54a02fd99373d5063a5bfd9f5aeed8032d1"
+  },
+  {
+    "stored": "evidence/02-rows.sql",
+    "original": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/native-cpu-753-normal-trace-v5-01/planck-native-analysis-01/02-rows.sql",
+      "bytes": 1916,
+      "sha256": "8097f5c46d6d326713277c983f37dc83706d7f26fce77a9e10bc742e0d51e902"
+    },
+    "stored_sha256": "8097f5c46d6d326713277c983f37dc83706d7f26fce77a9e10bc742e0d51e902"
+  },
+  {
+    "stored": "evidence/02-rows.runner.py",
+    "original": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/native-cpu-753-normal-trace-v5-01/planck-native-analysis-01/02-rows.runner.py",
+      "bytes": 5503,
+      "sha256": "ce8e96977e544b6da66ec94b17c6e48e712e3e730115e31b798da1aec054b74a"
+    },
+    "stored_sha256": "ce8e96977e544b6da66ec94b17c6e48e712e3e730115e31b798da1aec054b74a"
+  },
+  {
+    "stored": "evidence/decode_perf_wire.py",
+    "original": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/native-cpu-753-normal-trace-v5-01/planck-native-analysis-01/decode_perf_wire.py",
+      "bytes": 3876,
+      "sha256": "82f83d55200f8422d0c3bbaa9e3a13e64ea66ddd445a48377f8cac81af62ca11"
+    },
+    "stored_sha256": "82f83d55200f8422d0c3bbaa9e3a13e64ea66ddd445a48377f8cac81af62ca11"
+  },
+  {
+    "stored": "evidence/analyze_native_saved.py",
+    "original": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/native-cpu-753-normal-trace-v5-01/planck-native-analysis-01/analyze_native_saved.py",
+      "bytes": 8780,
+      "sha256": "53180516550fddc36ca664ff8a4073826e4163fafe578ee6eff130ba614b77f9"
+    },
+    "stored_sha256": "53180516550fddc36ca664ff8a4073826e4163fafe578ee6eff130ba614b77f9"
+  },
+  {
+    "stored": "evidence/summarize_retained.py",
+    "original": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/native-cpu-753-normal-trace-v5-01/planck-native-analysis-01/summarize_retained.py",
+      "bytes": 7366,
+      "sha256": "b8844fa0444aa005c913fcaeff5c0b3aafc51acdea707b5901ef4e57217711a5"
+    },
+    "stored_sha256": "b8844fa0444aa005c913fcaeff5c0b3aafc51acdea707b5901ef4e57217711a5"
+  },
+  {
+    "stored": "evidence/derive-decision.py",
+    "original": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/native-cpu-753-normal-trace-v5-01/planck-native-analysis-01/derive-decision.py",
+      "bytes": 3523,
+      "sha256": "f204df1b8a4417b60de83f74dd5461398edb81a2a275f0e5649aec949e7a7d82"
+    },
+    "stored_sha256": "f204df1b8a4417b60de83f74dd5461398edb81a2a275f0e5649aec949e7a7d82"
+  },
+  {
+    "stored": "evidence/terminal.json",
+    "original": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/native-cpu-753-normal-trace-v5-01/planck-native-analysis-01/terminal.json",
+      "bytes": 2000,
+      "sha256": "24774562950ee17e7f3652b53c58d6f7dab52acc024a093cf2799df7d40e9267"
+    },
+    "stored_sha256": "24774562950ee17e7f3652b53c58d6f7dab52acc024a093cf2799df7d40e9267"
+  },
+  {
+    "stored": "evidence/02-rows.terminal.json",
+    "original": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/native-cpu-753-normal-trace-v5-01/planck-native-analysis-01/02-rows.terminal.json",
+      "bytes": 1765,
+      "sha256": "6a8c24160ced5658063dc56f630b8a6b0808fd87e95582f2afa5fcd6df499d58"
+    },
+    "stored_sha256": "6a8c24160ced5658063dc56f630b8a6b0808fd87e95582f2afa5fcd6df499d58"
+  },
+  {
+    "stored": "evidence/stderr",
+    "original": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/native-cpu-753-normal-trace-v5-01/planck-native-analysis-01/stderr",
+      "bytes": 1079,
+      "sha256": "7e5e02349ff7514c880f06448315f13ec61c92a3bb1dd9a288349395680b5af5"
+    },
+    "stored_sha256": "7e5e02349ff7514c880f06448315f13ec61c92a3bb1dd9a288349395680b5af5"
+  },
+  {
+    "stored": "evidence/02-rows.stderr",
+    "original": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/native-cpu-753-normal-trace-v5-01/planck-native-analysis-01/02-rows.stderr",
+      "bytes": 1078,
+      "sha256": "8912ea1f4ee5860a120d0e13729621bff07ab265606ead4152a02ca2b73cbf29"
+    },
+    "stored_sha256": "8912ea1f4ee5860a120d0e13729621bff07ab265606ead4152a02ca2b73cbf29"
+  },
+  {
+    "stored": "evidence/summary-preparation-01.failure.json",
+    "original": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/native-cpu-753-normal-trace-v5-01/planck-native-analysis-01/summary-preparation-01.failure.json",
+      "bytes": 724,
+      "sha256": "c2e830838359d46bfa6f0099986e155c7dcb9bec2daf45be96eef14bc37b2b60"
+    },
+    "stored_sha256": "c2e830838359d46bfa6f0099986e155c7dcb9bec2daf45be96eef14bc37b2b60"
+  },
+  {
+    "stored": "evidence/inputs.json",
+    "original": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/native-cpu-753-normal-trace-v5-01/planck-native-analysis-01/inputs.json",
+      "bytes": 503,
+      "sha256": "ac9a60558a189cc0e4034423da375b5e1012e7ecba0a1cedd7ddd01ba27ccc20"
+    },
+    "stored_sha256": "ac9a60558a189cc0e4034423da375b5e1012e7ecba0a1cedd7ddd01ba27ccc20"
+  },
+  {
+    "stored": "evidence/decision-brief.json",
+    "original": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/native-cpu-753-normal-trace-v5-01/planck-native-analysis-01/decision-brief.json",
+      "bytes": 7905,
+      "sha256": "662bb8c0f2deafc968f1b597f277ce72ad500750e3e75ef27ff5cb1023e7eb24"
+    },
+    "stored_sha256": "662bb8c0f2deafc968f1b597f277ce72ad500750e3e75ef27ff5cb1023e7eb24"
+  },
+  {
+    "stored": "evidence/01-native.runner.py",
+    "original": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/native-cpu-753-normal-trace-v5-01/planck-native-analysis-01.run.py",
+      "bytes": 7520,
+      "sha256": "7a1a35809f3fdcb9456348bdfb2f289e363dcdaf8a01e6c28a6ae1b102ed1722"
+    },
+    "stored_sha256": "7a1a35809f3fdcb9456348bdfb2f289e363dcdaf8a01e6c28a6ae1b102ed1722"
+  },
+  {
+    "stored": "evidence/native-summary.json.gz",
+    "original": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/native-cpu-753-normal-trace-v5-01/planck-native-analysis-01/native-summary.json",
+      "bytes": 45138,
+      "sha256": "1dd933c1dc931212e131e5bd0f2274e16260c22e62cb20f46b72a4d1b4c80187"
+    },
+    "stored_sha256": "11a8d455fd783ec24cd6b41ab03cef3ba3811b7b267d24deaa145bb4e50c8ea2",
+    "encoding": "gzip"
+  },
+  {
+    "stored": "evidence/summary.json.gz",
+    "original": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/native-cpu-753-normal-trace-v5-01/planck-native-analysis-01/summary.json",
+      "bytes": 210574,
+      "sha256": "8319564c3c4eb3939763e66b177036baafc607d1ac569a5bdd8875cc1acbf392"
+    },
+    "stored_sha256": "692b9276a2469f497580c0491dcb79694c2b501be45c5c1144308fc8f9869795",
+    "encoding": "gzip"
+  },
+  {
+    "stored": "evidence/app-frame-rows.json.gz",
+    "original": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/native-cpu-753-normal-trace-v5-01/planck-native-analysis-01/app-frame-rows.json",
+      "bytes": 185748,
+      "sha256": "edef887ba0849564c63b1603f71f328efed9764c6257903d32d6e5c3f0b450c8"
+    },
+    "stored_sha256": "2f222e21cd79ac201fe02d5d5e33290bc7068f77defeda6abeada1ea7149e709",
+    "encoding": "gzip"
+  },
+  {
+    "stored": "evidence/samples-resolved.json.gz",
+    "original": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/native-cpu-753-normal-trace-v5-01/planck-native-analysis-01/samples-resolved.json",
+      "bytes": 71290,
+      "sha256": "9c4abcb637701280160bd129605ed31f2f0e6f731cdbf0144c4235465f8991a7"
+    },
+    "stored_sha256": "36d5f91b6a2a09fe60e990b6a3f01f1541542684bf83458c7b68a33c5f8fb84a",
+    "encoding": "gzip"
+  },
+  {
+    "stored": "evidence/residual-rows.json.gz",
+    "original": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/native-cpu-753-normal-trace-v5-01/planck-native-analysis-01/residual-rows.json",
+      "bytes": 239293,
+      "sha256": "7a76e4c57dcc65abe3ff7c8df7f7718b165f0af7dcbf6a0d1b69ff0c38628d9b"
+    },
+    "stored_sha256": "0bdbdffec5d40450a26503adf745378bb016b284406adf03a3d29df58bba0cda",
+    "encoding": "gzip"
+  },
+  {
+    "not_copied": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/native-cpu-753-normal-trace-v5-01/planck-native-analysis-01/rows.json",
+      "bytes": 14167377,
+      "sha256": "f0e18ad1f4de75a5eae8fabdb4cccee3d7c707702cfff12ffbb31a079d6ef543"
+    }
+  },
+  {
+    "not_copied": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/native-cpu-753-normal-trace-v5-01/planck-native-analysis-01/stdout.csv",
+      "bytes": 19219522,
+      "sha256": "2c8f9f26712f5d31c3823e0ce281b9428e6ba05c81f4909b646b58216c143fdd"
+    }
+  },
+  {
+    "not_copied": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/native-cpu-753-normal-trace-v5-01/planck-native-analysis-01/02-rows.json",
+      "bytes": 2574249,
+      "sha256": "3e492a3fa8399ccdceb9afa13d309f97aaf0f621620ef9b631dd911659c6f712"
+    }
+  },
+  {
+    "not_copied": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/native-cpu-753-normal-trace-v5-01/planck-native-analysis-01/02-rows.csv",
+      "bytes": 3317184,
+      "sha256": "9d7ec3df4e8d01cfc90b82ba106413d9a72612b4d98d1bc07168ad3ba225137c"
+    }
+  },
+  {
+    "not_copied": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/native-cpu-753-normal-trace-v5-01/planck-native-analysis-01/symbolization.json",
+      "bytes": 3917669,
+      "sha256": "381f9854b458e661bea1a697031b5241c7e9db12cc253d7f391fd2d3dcce7641"
+    }
+  },
+  {
+    "not_copied": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/native-cpu-753-normal-trace-v5-01/planck-native-analysis-01/perf-wire-records.jsonl",
+      "bytes": 14588990,
+      "sha256": "aaa898e0a6cc46cbb6a7f99cd4c9cc8682c34efdc30d5791c0823aa65ca62f67"
+    }
+  },
+  {
+    "not_copied": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/native-cpu-753-normal-trace-v5-01/planck-native-analysis-01/wire-summary.json",
+      "bytes": 90545,
+      "sha256": "795f1eb6455edb567641d79f9510c0d284e5aff9ae78f00c65cd7fa441c277bc"
+    }
+  }
+]

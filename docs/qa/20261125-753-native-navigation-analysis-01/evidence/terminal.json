@@ -1,0 +1,43 @@
+{
+  "exit_code": 0,
+  "before": {
+    "trace": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/native-cpu-753-normal-trace-v5-01/export/trace.pftrace",
+      "bytes": 6320232,
+      "sha256": "2cf7ae6c604327f35c687b0a098b16a02d8c3d41e1c35e5b38a29403362c5d68"
+    },
+    "processor": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/perfetto-v49/trace_processor_shell",
+      "bytes": 10935344,
+      "sha256": "6af6f87e6521eec186e74c68c0c6eeeeb557556e368d0e4f563be5ce5d9d936b"
+    }
+  },
+  "after": {
+    "trace": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/native-cpu-753-normal-trace-v5-01/export/trace.pftrace",
+      "bytes": 6320232,
+      "sha256": "2cf7ae6c604327f35c687b0a098b16a02d8c3d41e1c35e5b38a29403362c5d68"
+    },
+    "processor": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/perfetto-v49/trace_processor_shell",
+      "bytes": 10935344,
+      "sha256": "6af6f87e6521eec186e74c68c0c6eeeeb557556e368d0e4f563be5ce5d9d936b"
+    }
+  },
+  "inputs_unchanged": true,
+  "stdout": {
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/native-cpu-753-normal-trace-v5-01/planck-native-analysis-01/stdout.csv",
+    "bytes": 19219522,
+    "sha256": "2c8f9f26712f5d31c3823e0ce281b9428e6ba05c81f4909b646b58216c143fdd"
+  },
+  "stderr": {
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/native-cpu-753-normal-trace-v5-01/planck-native-analysis-01/stderr",
+    "bytes": 1079,
+    "sha256": "7e5e02349ff7514c880f06448315f13ec61c92a3bb1dd9a288349395680b5af5"
+  },
+  "query": {
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/native-cpu-753-normal-trace-v5-01/planck-native-analysis-01/query.sql",
+    "bytes": 4472,
+    "sha256": "2f579675459dc1fb3f0d1b3fe7e4a54a02fd99373d5063a5bfd9f5aeed8032d1"
+  }
+}

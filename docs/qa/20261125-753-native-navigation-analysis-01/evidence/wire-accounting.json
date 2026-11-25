@@ -1,0 +1,75 @@
+{
+  "trace_sha256": "2cf7ae6c604327f35c687b0a098b16a02d8c3d41e1c35e5b38a29403362c5d68",
+  "top_level_packets": 48124,
+  "compressed_packets": 0,
+  "perf_records": 43592,
+  "reasons": {
+    "NOT_IN_SCOPE": 43522,
+    "UNRECOGNIZED_OR_ABSENT": 70
+  },
+  "target_pid": 12032,
+  "field_occurrences": [
+    {
+      "field": 1,
+      "wire_type": 0,
+      "count": 43592
+    },
+    {
+      "field": 2,
+      "wire_type": 0,
+      "count": 43592
+    },
+    {
+      "field": 3,
+      "wire_type": 0,
+      "count": 43592
+    },
+    {
+      "field": 4,
+      "wire_type": 0,
+      "count": 70
+    },
+    {
+      "field": 5,
+      "wire_type": 0,
+      "count": 43592
+    },
+    {
+      "field": 6,
+      "wire_type": 0,
+      "count": 43592
+    },
+    {
+      "field": 16,
+      "wire_type": 0,
+      "count": 1
+    },
+    {
+      "field": 18,
+      "wire_type": 0,
+      "count": 43522
+    }
+  ],
+  "no_measured_inputs": false,
+  "performance_acceptance": false,
+  "source_urls": [
+    "https://raw.githubusercontent.com/google/perfetto/v51.2/protos/perfetto/trace/trace.proto",
+    "https://raw.githubusercontent.com/google/perfetto/v51.2/protos/perfetto/trace/trace_packet.proto",
+    "https://raw.githubusercontent.com/google/perfetto/v51.2/protos/perfetto/trace/profiling/profile_packet.proto"
+  ],
+  "v49_skipped_count_matches_raw": true,
+  "original_full_summary": {
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/native-cpu-753-normal-trace-v5-01/planck-native-analysis-01/wire-summary.json",
+    "bytes": 90545,
+    "sha256": "795f1eb6455edb567641d79f9510c0d284e5aff9ae78f00c65cd7fa441c277bc"
+  },
+  "original_full_records": {
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/native-cpu-753-normal-trace-v5-01/planck-native-analysis-01/perf-wire-records.jsonl",
+    "bytes": 14588990,
+    "sha256": "aaa898e0a6cc46cbb6a7f99cd4c9cc8682c34efdc30d5791c0823aa65ca62f67"
+  },
+  "target_record_count": 70,
+  "target_skips": 0,
+  "successful_records_have_absent_skip_reason": true,
+  "absent_reason_label_explanation": "UNRECOGNIZED_OR_ABSENT in the mechanical decoder means missing optional skip_reason on70 successful records, not70 unknown owners/errors."
+}

@@ -1,0 +1,22 @@
+[
+  {
+    "name": "1-settings",
+    "uptime_before": "941204.26 7257699.15\n",
+    "uptime_after": "941204.37 7257700.12\n"
+  },
+  {
+    "name": "1-back",
+    "uptime_before": "941210.91 7257748.44\n",
+    "uptime_after": "941211.24 7257751.35\n"
+  },
+  {
+    "name": "2-settings",
+    "uptime_before": "941217.32 7257795.36\n",
+    "uptime_after": "941217.44 7257796.78\n"
+  },
+  {
+    "name": "2-back",
+    "uptime_before": "941222.10 7257829.97\n",
+    "uptime_after": "941222.20 7257831.37\n"
+  }
+]

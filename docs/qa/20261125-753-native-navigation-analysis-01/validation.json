@@ -1,0 +1,30 @@
+{
+  "schema": "control-native753-analysis-validation-v1",
+  "trace_sha256": "2cf7ae6c604327f35c687b0a098b16a02d8c3d41e1c35e5b38a29403362c5d68",
+  "query1_exit0": true,
+  "query2_exit0": true,
+  "inputs_unchanged_both": true,
+  "only2SQL_queries": true,
+  "all70target": true,
+  "all43522skips_outside": true,
+  "all70frames_exactexpected": true,
+  "allframes_retained": true,
+  "samples_partition69plus1": true,
+  "main17_RT37_other16": true,
+  "one_invalid_map": true,
+  "main_states_complete_selected": true,
+  "unknown_RT_retained": true,
+  "metric_AST_equal": {
+    "val": true,
+    "key": true,
+    "states": true
+  },
+  "source_only_extra_no_tests": true,
+  "device_actions": false,
+  "acceptance": false,
+  "initial_preparation_failure_preserved": {
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/native-cpu-753-normal-trace-v5-01/planck-native-analysis-01/summary-preparation-01.failure.json",
+    "bytes": 724,
+    "sha256": "c2e830838359d46bfa6f0099986e155c7dcb9bec2daf45be96eef14bc37b2b60"
+  }
+}

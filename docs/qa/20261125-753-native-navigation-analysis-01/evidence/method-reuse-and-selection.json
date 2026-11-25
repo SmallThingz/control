@@ -1,0 +1,231 @@
+{
+  "original_summary_source": {
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/b4-planck-normal-navigation-diagnostic-01/planck-raw-analysis-01/summarize_retained.py",
+    "bytes": 7103,
+    "sha256": "fb44193cb4b609cdd37495ccd2610b463b369edd0aaa4e1a4970eb6f638727d0"
+  },
+  "new_summary_source": {
+    "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/native-cpu-753-normal-trace-v5-01/planck-native-analysis-01/summarize_retained.py",
+    "bytes": 7366,
+    "sha256": "b8844fa0444aa005c913fcaeff5c0b3aafc51acdea707b5901ef4e57217711a5"
+  },
+  "metric_functions_AST_equal": {
+    "val": true,
+    "key": true,
+    "states": true
+  },
+  "selection": [
+    {
+      "name": "1-settings",
+      "input_delivery_rows": [
+        {
+          "id": 4,
+          "ts": 941204317814484,
+          "dur": 607769,
+          "name": "deliverInputEvent src=0x1002 eventTimeNano=941204317000000 id=0xea030f2b",
+          "depth": 0,
+          "parent": null,
+          "track": 10,
+          "type": "thread_execution",
+          "utid": 370,
+          "upid": null,
+          "arg_set_id": null
+        },
+        {
+          "id": 22,
+          "ts": 941204319451715,
+          "dur": 21113923,
+          "name": "deliverInputEvent src=0x1002 eventTimeNano=941204317000000 id=0xd097eae2",
+          "depth": 0,
+          "parent": null,
+          "track": 10,
+          "type": "thread_execution",
+          "utid": 370,
+          "upid": null,
+          "arg_set_id": null
+        }
+      ],
+      "selected_handler_id": 22,
+      "first_following_outer_doFrame_id": 129,
+      "exact_token": "25519714",
+      "nested_resync_rows": [
+        {
+          "id": 131,
+          "ts": 941204362473022,
+          "dur": 14483616,
+          "name": "Choreographer#doFrame - resynced to 25519717 in 25.9ms",
+          "depth": 1,
+          "parent": 129,
+          "track": 10,
+          "type": "thread_execution",
+          "utid": 370,
+          "upid": null,
+          "arg_set_id": null
+        }
+      ]
+    },
+    {
+      "name": "1-back",
+      "input_delivery_rows": [
+        {
+          "id": 2991,
+          "ts": 941210974665869,
+          "dur": 473308,
+          "name": "deliverInputEvent src=0x0 eventTimeNano=941210973000000 id=0xcafe4ce7",
+          "depth": 0,
+          "parent": null,
+          "track": 10,
+          "type": "thread_execution",
+          "utid": 370,
+          "upid": null,
+          "arg_set_id": null
+        },
+        {
+          "id": 3001,
+          "ts": 941210976846792,
+          "dur": 12673846,
+          "name": "deliverInputEvent src=0x0 eventTimeNano=941210975000000 id=0xc2a3043a",
+          "depth": 0,
+          "parent": null,
+          "track": 10,
+          "type": "thread_execution",
+          "utid": 370,
+          "upid": null,
+          "arg_set_id": null
+        }
+      ],
+      "selected_handler_id": 3001,
+      "first_following_outer_doFrame_id": 3056,
+      "exact_token": "25519788",
+      "nested_resync_rows": []
+    },
+    {
+      "name": "2-settings",
+      "input_delivery_rows": [
+        {
+          "id": 11089,
+          "ts": 941217381632100,
+          "dur": 385462,
+          "name": "deliverInputEvent src=0x1002 eventTimeNano=941217380000000 id=0xfde2d03d",
+          "depth": 0,
+          "parent": null,
+          "track": 10,
+          "type": "thread_execution",
+          "utid": 370,
+          "upid": null,
+          "arg_set_id": null
+        },
+        {
+          "id": 11122,
+          "ts": 941217383251485,
+          "dur": 16253769,
+          "name": "deliverInputEvent src=0x1002 eventTimeNano=941217380000000 id=0xdb632461",
+          "depth": 0,
+          "parent": null,
+          "track": 10,
+          "type": "thread_execution",
+          "utid": 370,
+          "upid": null,
+          "arg_set_id": null
+        }
+      ],
+      "selected_handler_id": 11122,
+      "first_following_outer_doFrame_id": 11220,
+      "exact_token": "25520053",
+      "nested_resync_rows": []
+    },
+    {
+      "name": "2-back",
+      "input_delivery_rows": [
+        {
+          "id": 14154,
+          "ts": 941222150394254,
+          "dur": 158769,
+          "name": "deliverInputEvent src=0x0 eventTimeNano=941222149000000 id=0xfd6c8e0b",
+          "depth": 0,
+          "parent": null,
+          "track": 10,
+          "type": "thread_execution",
+          "utid": 370,
+          "upid": null,
+          "arg_set_id": null
+        },
+        {
+          "id": 14164,
+          "ts": 941222151534870,
+          "dur": 9480307,
+          "name": "deliverInputEvent src=0x0 eventTimeNano=941222150000000 id=0xe3e1ea18",
+          "depth": 0,
+          "parent": null,
+          "track": 10,
+          "type": "thread_execution",
+          "utid": 370,
+          "upid": null,
+          "arg_set_id": null
+        }
+      ],
+      "selected_handler_id": 14164,
+      "first_following_outer_doFrame_id": 14219,
+      "exact_token": "25520133",
+      "nested_resync_rows": []
+    }
+  ],
+  "new_process_ids": {
+    "app": {
+      "upid": 127,
+      "pid": 12032,
+      "uid": 11519,
+      "name": "app.smallthingz.control.uiqa.cloud",
+      "cmdline": "app.smallthingz.control.uiqa.cloud",
+      "start_ts": 940746850000000,
+      "end_ts": null,
+      "machine_id": null
+    },
+    "surfaceflinger": {
+      "upid": 130,
+      "pid": 1068,
+      "uid": 1000,
+      "name": "/system/bin/surfaceflinger",
+      "cmdline": "/system/bin/surfaceflinger",
+      "start_ts": 21280000000,
+      "end_ts": null,
+      "machine_id": null
+    },
+    "process_before": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/native-cpu-753-normal-trace-v5-01/process-before/processes.json",
+      "bytes": 821,
+      "sha256": "2d3ba26d2cc58958e007dff0f67bdbc22857c62bc292820ba0166c19e22540e8"
+    },
+    "process_after": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/native-cpu-753-normal-trace-v5-01/process-after/processes.json",
+      "bytes": 821,
+      "sha256": "2d3ba26d2cc58958e007dff0f67bdbc22857c62bc292820ba0166c19e22540e8"
+    },
+    "clock": 6
+  },
+  "uncertainty": "Unchanged /proc/uptime floor and after+10ms; analytical extension500ms. Temporal relation only; no causal input token assumption.",
+  "unfinished_scheduler_states": [
+    {
+      "id": 177758,
+      "ts": 941223419875716,
+      "dur": -1,
+      "utid": 370,
+      "state": "S",
+      "cpu": null,
+      "io_wait": null,
+      "blocked_function": null,
+      "waker_utid": null
+    },
+    {
+      "id": 165347,
+      "ts": 941222612547793,
+      "dur": -1,
+      "utid": 412,
+      "state": "S",
+      "cpu": null,
+      "io_wait": null,
+      "blocked_function": null,
+      "waker_utid": null
+    }
+  ]
+}
