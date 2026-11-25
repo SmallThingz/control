@@ -2,6 +2,18 @@
 
 Work remains active. **Production readiness is not accepted.** The user authorized parallel implementation, actual phone QA, readable floating windows, live QA updates and continued work. No user answer or new permission is pending. Reverb coordination remains active; no cancellation of its work or replacement of the shared contract was observed.
 
+## Latest checkpoint
+
+The coherent-outline candidate **c73aef34 / library40b5** is now built, signed and audited. Root verified28 sealed handoff descriptors and125 [build archive](qa/20261125-outline-coherence-build/README.md) payloads; main pin is8f3a10c, archive d09dfdd. QA is **3cb65a6924f157a7dd09143d97bb2d705aaa21df77b7693bb1f62aaee640fd78**,34,552,153 bytes, same52e signer. Release **b017b9705178773c84b35d78cd462169199999538a3df36173256418429095c6**,34,478,251 bytes, is undeployed. All57 app JVM tests, explicit Android compilation, QA/release audits passed;150 lint warning signatures remain unchanged. Only the expected NativeMaterialButtonView family changed among compiled library classes.
+
+Averroes is performing the separately authorized CM app-only preserving update/wide fit; its actual completion is still pending here. Root has made **no c73 USB device call**. The reviewed app-update/fit packet is `/mnt/downloads/control-usb-outline-update-fit-prep-20261125-01`;22 payload hashes and34 unchanged function/class ASTs passed root review. Observer06/full100 preparation is separate. Reverb currently owns USB, with Icebox also queued; actual return and fresh admission are required. No prior task/admission may be reused.
+
+Native753 V5 actual capture/cleanup is archived as4a424e7 after19 payload hashes checked. Planck's preliminary actual analysis has70 correct-target samples (17 main/37 RenderThread/16 other), one retained RenderThread invalid-map error, and43,522 NOT_IN_SCOPE skips outside the target. Four ordinary-input frame timings still overrun; profiling overhead and sparse sampling prevent causal or CPU-share claims. Pascal now audits the observed Settings callback/editor rebinding and queued render path for a narrow safe optimization; deleting the entire credential binding loop remains unjustified.
+
+A saved-image discrepancy also remains open: permanent rounded fill/border behind side toolbar actions is present in warm Home and absent in measured Back images. Source review found no expected hover/disabled rule explaining this; the central identity icon intentionally has no box. Epicurus investigates the exact library drawing/invalidation path separately. Readable-control smoke does not establish pixel equivalence or close this issue.
+
+The test-only floating fixture407908b preserves all782 production files from40b5 and all five test bodies/eight fresh fixtures. Erdos's independent semantic review is clear with limits, receiptf4256af3d78a8300e6be0789b911bed6742df43c3b2224173b722f50c55cec44. Halley found a late-positive-creation cleanup snapshot gap; Newton corrects it before final freeze, packaging and CM execution. **407 is not authorized for device execution or stale packaging.** Helmholtz prepares the custom-runner build independently while this correction/review finishes. Nine agents now have disjoint lanes.
+
 ## Current source and artifacts
 
 The continuation branch is `codex/resume-control-ui` in `/workspace/control`. Main includes lifecycle/library `31cbe7e`, marker lookup `b3a8189`, Undo feedback fix `df3575e`, spacing library pin `16c695f`, disabled-controller rendering optimization `045b571`, and exact sRGB table library pin `7645db3` (new candidate validation pending). Documentation HEAD is not an APK build identity.
@@ -100,14 +112,15 @@ No independent recovery route to the same CM handset is verified. CM Termux stil
 ## Parallel ownership and continuation
 
 - Root: sole USB operator;753 update/fit/full100 and native V5 four-input capture complete. Actualreturn25571 to Reverb, no phone debt. Main integration is root-owned; future device work needs fresh admission.
-- Pascal: native V5 independent review integrated8ba7233; archives actual753 V5 capture/closure, without repeated analysis.
+- Pascal: actual native V5 archive integrated4a424e7; owns narrow Settings callback/rebinding source audit and a safe patch only if supported.
 - Aristotle: actual753 full100 analysis integratedc188cc7; no repeated decode/inspection. Prepares next c73 observer compatibility only after sealed build.
 - Averroes: sole CM operator;753/e055 numeric/wide smoke complete and released. Prepares custom mounted-fixture replacement/parser/operator handling in parallel, with no device execution yet.
 - Planck: corrected40b5 review integrated60e4962; analyzes actual753 V5 trace after confirmed terminal/restoration.
 - Newton:40b5 coherence fix complete; implements the chosen floating-only test runner/helper and test-only fixture adaptation, no production changes or phone calls.
 - Halley: native V5 implementation complete; independently reviews Newton's concrete floating fixture protocol and focused controls.
-- Epicurus: public-handler expiry tests integratedc432512;13 tests passed, production unchanged. Audits exact remaining deployed connector schema work, no device/network calls.
-- Helmholtz: eighth parallel agent, isolated direct753→40b5 app candidate/publish/build/sign/audit authorized after root/Planck review. QA/release build independent of pending custom fixture. No production deployment.
+- Epicurus: public-handler expiry tests integratedc432512; investigates observed toolbar permanent-surface discrepancy in isolated library sources, with no device/network calls; connector deployment details remain separately requested.
+- Helmholtz: c73/40b5 app build sealed and integratedd09dfdd; prepares future custom-runner fixture packaging, awaiting corrected source freeze/review. No production deployment.
+- Erdos: ninth agent; independent five-method/eight-fixture semantics review clear for407, compact receipt packaging. Runner protocol review remains Halley-owned.
 
 Use isolated RD worktrees; never edit shared tracked RD checkout or inspect, existence-check, query or signal protected RD PID21768. No broad RD process scans, emulators or runtime/build/compute caps. Preserve artifacts, caches, failures, history and credentials. Keep secrets/private raw UI out of Git. Expired leases do not establish device availability; actual jobs and restoration debts govern handoff. Main commits are root-owned; agents return isolated commits.
 
