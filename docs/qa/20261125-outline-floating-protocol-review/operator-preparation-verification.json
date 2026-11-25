@@ -1,0 +1,78 @@
+{
+  "scope": "Source-only unbound preparation; no operational API/admission clearance",
+  "manifest_checks": [
+    {
+      "path": "/workspace/control/.tmp/control-cm-outline-20261125/README.md",
+      "sha256": "c3257af338921485e5f8afb23f5a65e92c91339a522deb0bb8e9eb52bf2eb027",
+      "bytes": 3014,
+      "passed": true
+    },
+    {
+      "path": "/workspace/control/.tmp/control-cm-outline-20261125/controls-01/result.json",
+      "sha256": "f2e9f0c1b9e40caae2e92b241399ec6d4a1e466fe6eda1713a5395b92a380443",
+      "bytes": 1114,
+      "passed": true
+    },
+    {
+      "path": "/workspace/control/.tmp/control-cm-outline-20261125/controls-01/stderr.log",
+      "sha256": "6204e6187ab68679c5bd95c8abe597bf68eeacd5c8d02180bf06e65a24877179",
+      "bytes": 2061,
+      "passed": true
+    },
+    {
+      "path": "/workspace/control/.tmp/control-cm-outline-20261125/controls-01/stdout.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "passed": true
+    },
+    {
+      "path": "/workspace/control/.tmp/control-cm-outline-20261125/five_method_result.py",
+      "sha256": "7eb58b9f64fa9852d03e9ced51ecc60ce3a487dfb0f90849939c4f5c41d9a922",
+      "bytes": 3368,
+      "passed": true
+    },
+    {
+      "path": "/workspace/control/.tmp/control-cm-outline-20261125/operator-api.pending.json",
+      "sha256": "9c1a716b5dcb2ec7545e5a96bcf51514ded24999a5dbf1fa6c57741da5299059",
+      "bytes": 1619,
+      "passed": true
+    },
+    {
+      "path": "/workspace/control/.tmp/control-cm-outline-20261125/operator_endpoints.py",
+      "sha256": "dd1557454cae86a413c2419c2829b34faae2e91aacbac3bd0ecb234c7ba8a40f",
+      "bytes": 2837,
+      "passed": true
+    },
+    {
+      "path": "/workspace/control/.tmp/control-cm-outline-20261125/profile.pending.json",
+      "sha256": "cafdca2c82da1758a5876408e764915093a59c217d27e06a9c50e0d084724cd6",
+      "bytes": 1533,
+      "passed": true
+    },
+    {
+      "path": "/workspace/control/.tmp/control-cm-outline-20261125/replace_nativeui_outline.py",
+      "sha256": "ce4d4b4af9e0268b8a05555fa0fc2bf9702992f6d5a07fc76f925f8f02b5561a",
+      "bytes": 10052,
+      "passed": true
+    },
+    {
+      "path": "/workspace/control/.tmp/control-cm-outline-20261125/status.json",
+      "sha256": "62c3e5a487dd5195f4710cd616aa830eafdbadb12a90382b211f7df4c390839c",
+      "bytes": 1018,
+      "passed": true
+    },
+    {
+      "path": "/workspace/control/.tmp/control-cm-outline-20261125/test_outline_delta.py",
+      "sha256": "28273f69f14551026c793086b4474278dcdb2b10088463873f9c2604538bd6cf",
+      "bytes": 7650,
+      "passed": true
+    }
+  ],
+  "changed_inherited_functions": [
+    "validate_bindings",
+    "main",
+    "installed"
+  ],
+  "old_replacement_sha256": "68bc2a64c694a08f140f24caf73b3f5b2076ab521cd77197f4c038de4ad703e2",
+  "no_execution": true
+}

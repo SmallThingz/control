@@ -1,0 +1,154 @@
+{
+  "runner_sha256": "dda265ba0f1cb78795c80192abc95d156065246e0040ee5b383bb9c58232e113",
+  "checks": [
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/compile-06/result.json",
+      "sha256": "b072120f3f7de59b00d5967b724f1ac257b4d2d3860848a332eef4b1e4783ad0",
+      "bytes": 44145,
+      "passed": true
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/worktree/scripts/compile_outline_floating_host.py",
+      "sha256": "69ac0271998dc8504e9f119d7b83f519ca7f6c6fada2dacecce47447ed635365",
+      "bytes": 4231,
+      "passed": true
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/worktree/src/androidTest/java/smallthingz/ui/components/NativeOutlineFloatingContract.java",
+      "sha256": "4fa49d1238c91f043e4f93f3e50d6c81b596431ea513899cbeb9881a30d558b6",
+      "bytes": 8570,
+      "passed": true
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/worktree/src/androidTest/java/smallthingz/ui/components/NativeOutlineFloatingRunner.java",
+      "sha256": "dda265ba0f1cb78795c80192abc95d156065246e0040ee5b383bb9c58232e113",
+      "bytes": 30953,
+      "passed": true
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/worktree/src/androidTest/java/smallthingz/ui/components/NativeButtonOutlineLayoutIntegrationTest.kt",
+      "sha256": "2cdd574a15b5efe6449fb39ef4fba6ee5326b4f1f36533fb9983775a9b66515d",
+      "bytes": 15589,
+      "passed": true
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/worktree/src/androidTest/java/smallthingz/ui/components/NativeMenuAccessibilityIntegrationTest.kt",
+      "sha256": "cc067652c22951292332256cac8f4692b33363a033bd606def05adaa1cce662b",
+      "bytes": 7609,
+      "passed": true
+    },
+    {
+      "path": "/workspace/control/.worktree/srgb-cm-headless-prep/docs/qa/20261125-outline-floating-protocol/source/NativeOutlineFloatingLaunch.java",
+      "sha256": "3d73203b76d1f7586b6215fac8147f2993e4fd5ef36190c5b04d7d637f0b9d89",
+      "bytes": 7813,
+      "passed": true
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/compile-06/javac.stdout",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "passed": true
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/compile-06/javac.stderr",
+      "sha256": "c114479391aff6cc8d0f188c6a135ccd4d381a58be125d7a2c083b2861884ac6",
+      "bytes": 225,
+      "passed": true
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/compile-06/kotlin.stdout",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "passed": true
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/compile-06/kotlin.stderr",
+      "sha256": "41eaa5657577ae754688170b9f9121e6c2a7b7acacdd7f9642f1a1a0d1154e99",
+      "bytes": 1749,
+      "passed": true
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/late-debt-host-01/result.json",
+      "sha256": "a95a791129ae28d95087510e033b1e1df54d68ddf07822dadf6825d3b1a06306",
+      "bytes": 12683,
+      "passed": true
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/worktree/src/androidTest/java/smallthingz/ui/components/NativeOutlineFloatingRunner.java",
+      "sha256": "dda265ba0f1cb78795c80192abc95d156065246e0040ee5b383bb9c58232e113",
+      "bytes": 30953,
+      "passed": true
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/worktree/src/androidTest/java/smallthingz/ui/components/NativeOutlineFloatingContract.java",
+      "sha256": "4fa49d1238c91f043e4f93f3e50d6c81b596431ea513899cbeb9881a30d558b6",
+      "bytes": 8570,
+      "passed": true
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/late-debt-host-01/control-source.java",
+      "sha256": "1247d24091aadca18a5a54e84694fb8fe9145221f6592c9c3efbe67f106ecc4e",
+      "bytes": 10178,
+      "passed": true
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/late-debt-host-01/control_driver.py",
+      "sha256": "e58bb9764cc54c91fabf5a9d0b403b165722aabdbeeef17e12ecaedad95fea2a",
+      "bytes": 7479,
+      "passed": true
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/close-once-host-01/result.json",
+      "sha256": "64ce523b5345b7e099228c315ecf8dfa309312c678f3c0c1da5df62fd2e82950",
+      "bytes": 10751,
+      "passed": true
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/late-debt-host-01/runtime-version.stdout.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "passed": true
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/late-debt-host-01/runtime-version.stderr.log",
+      "sha256": "8a710a5f14701a0b8dd97ae64ae9e2e7951078fe036190b0b59d37a51fb9ef7c",
+      "bytes": 205,
+      "passed": true
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/late-debt-host-01/compile.stdout.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "passed": true
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/late-debt-host-01/compile.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "passed": true
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/late-debt-host-01/controls.stdout.log",
+      "sha256": "ed47ae7c1880fc276c575c5ac859c55e70c13388bb3a4c914220c35e33b9dc24",
+      "bytes": 762,
+      "passed": true
+    },
+    {
+      "path": "/dev/shm/codex-outline-floating-20261125/late-debt-host-01/controls.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "passed": true
+    }
+  ],
+  "prior_methods": 28,
+  "changed_methods": [
+    "callActivityOnCreate",
+    "finishAfterCleanup"
+  ],
+  "added_methods": [
+    "cleanupState",
+    "recordOwnedCreation"
+  ],
+  "closeIfOwned_exact": true,
+  "tests_or_imports_executed": false
+}

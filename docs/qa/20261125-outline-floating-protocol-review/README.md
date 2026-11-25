@@ -1,0 +1,44 @@
+# Floating outline fixture protocol review
+
+**Corrected source bytes CLEAR; no Android execution or artifact admission.**
+Runner `dda265ba0f1cb78795c80192abc95d156065246e0040ee5b383bb9c58232e113`
+(30,953 bytes) closes the two recorded cleanup findings. Its producer child commit
+was still pending when this packet was captured. **Do not package predecessor
+407908b as the correction.** Newton owns the exact corrected freeze.
+
+The [accepted source review](dda265-accepted-source-review.json) records the
+correction, exact source/retained-control bindings, operator schema changes and
+limits. Nine focused retained controls and selected-source compile06 passed;
+Halley read and hashed the evidence without rerunning tests or compilation.
+This supplements the prior 55 contract, 36 writer, 20 ownership and 8 close-once
+controls, each with its original host/platform limitations.
+
+The [original draft review](lifecycle-draft-01.json) found non-disposable Activity
+cleanup outside the stated ownership boundary. Frozen407908b removed that path.
+The [407908b review](frozen-407908b-review.json) then found that a late owned Activity
+could escape the cleanup target snapshot while cleanup_complete became true.
+Overall protocol success still failed; the finding concerned truthful cleanup
+debt. Both original findings remain intact. The corrected runner records late
+debt and captures fresh lifecycle state on the main thread, with all-owned
+destruction, exactly one primary close request and a snapshot timestamp.
+
+Verification records: [frozen407 descriptors/Git/logs](frozen-407908b-verification.json),
+[corrected delta](dda265-delta-verification.json), and
+[unbound operator subset](operator-preparation-verification.json).
+Historical observations are preserved; source paths later modified by the owner
+must not be mistaken for immutable snapshots. Exact committed sources and the
+producer's retained source snapshots establish those earlier identities.
+
+Averroes owns the final outer evaluator and actual CM operation. The evaluator
+must reject late/unowned/admission/cleanup failure phases through final terminal
+and drained EOF, including after the positive point-in-time cleanup snapshot.
+The reviewed replacement/parser/endpoint subset remains unbound; JUnit success
+alone does not establish eight-fixture, cleanup or preservation acceptance.
+Erdos separately owns assertion preservation, fixture isolation and production
+byte equality; his aggregate-meter/direct-provider-sample limits are unchanged.
+
+No device calls, producer edits, test reruns, builds, imports of device-capable
+modules, APK/JAR copies or main-worktree changes were performed for this review.
+Root acceptance was coordinator authorization relayed through user messages,
+not an independently observed runtime result. Sealed fixture/operator review
+remains required before Android execution; archive completion is not a new gate.

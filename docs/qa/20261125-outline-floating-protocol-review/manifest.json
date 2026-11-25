@@ -1,0 +1,56 @@
+{
+  "status": "COMPACT_SOURCE_REVIEW_ARCHIVE",
+  "files": [
+    {
+      "path": "lifecycle-draft-01.json",
+      "bytes": 2879,
+      "sha256": "6ab13f072a7632e545ec9b6496e6522ebd344ab76e0f97021ebc2e4f9b501b10",
+      "source_path": "/dev/shm/control-plugin-discovery-docs-v1-preserved/.tmp/outline-floating-review-halley/lifecycle-draft-01.json",
+      "byte_exact": true
+    },
+    {
+      "path": "frozen-407908b-review.json",
+      "bytes": 4606,
+      "sha256": "e67c4dd72af5ffb654622d8f7b467e50c89c8f38e66e9963045122e89dbe2c43",
+      "source_path": "/dev/shm/control-plugin-discovery-docs-v1-preserved/.tmp/outline-floating-review-halley/frozen-407908b-review.json",
+      "byte_exact": true
+    },
+    {
+      "path": "frozen-407908b-verification.json",
+      "bytes": 14733,
+      "sha256": "e42a04d55c00a085b6066852446cfa1b834c7c6e4b74bd3bc56dd727152f8e7d",
+      "source_path": "/dev/shm/control-plugin-discovery-docs-v1-preserved/.tmp/outline-floating-review-halley/frozen-407908b-verification.json",
+      "byte_exact": true
+    },
+    {
+      "path": "operator-preparation-verification.json",
+      "bytes": 2848,
+      "sha256": "dcc56f09b0e018497f41f9fb7fcd57244cd41ef37ea449bbdb22462810cc38a7",
+      "source_path": "/dev/shm/control-plugin-discovery-docs-v1-preserved/.tmp/outline-floating-review-halley/operator-preparation-verification.json",
+      "byte_exact": true
+    },
+    {
+      "path": "dda265-delta-verification.json",
+      "bytes": 6066,
+      "sha256": "d541bdeafd3139ceb9d43c3463a1cd2aac6c7d51e5fb2f0f82fcbf24387f1d3c",
+      "source_path": "/dev/shm/control-plugin-discovery-docs-v1-preserved/.tmp/outline-floating-review-halley/dda265-delta-verification.json",
+      "byte_exact": true
+    },
+    {
+      "path": "dda265-accepted-source-review.json",
+      "bytes": 4585,
+      "sha256": "308e980f2c61764ae532dadb90ab467e74699d421dc85af8c4db46d6c25dc5fc",
+      "source_path": "/dev/shm/control-plugin-discovery-docs-v1-preserved/.tmp/outline-floating-review-halley/dda265-accepted-source-review.json",
+      "byte_exact": true
+    },
+    {
+      "path": "README.md",
+      "bytes": 2904,
+      "sha256": "4a4bcbdd25e39c1a72b85efa7bbb45a641e269b226b973077ba009bfa9df2e46"
+    }
+  ],
+  "original_reviews_byte_exact": true,
+  "reviewer_reran_tests": false,
+  "reviewer_device_calls": false,
+  "corrected_producer_commit_pending_at_archive": true
+}
