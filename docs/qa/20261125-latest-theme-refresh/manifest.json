@@ -3,8 +3,8 @@
   "files": [
     {
       "path": "README.md",
-      "bytes": 10346,
-      "sha256": "7bd374bb3677d21e3b20e45bd3f93a92a5c937b1ec8b6f4fe8f2aebae6d064c0"
+      "bytes": 11061,
+      "sha256": "9b583fd1ad4f82ba3b8c0048899c8d25977d5d00cd95d95109c57bedbdfac6b7"
     },
     {
       "path": "browser-app-update-public.json",
@@ -70,6 +70,21 @@
       "path": "diagnostic6ea-build-terminal.json",
       "bytes": 698,
       "sha256": "0bf866ec8b95e24626f6999119c5f66984788e8a002caba7d39afb65e5bed34b"
+    },
+    {
+      "path": "diagnostic6ea-lint-source-bindings.json",
+      "bytes": 12778,
+      "sha256": "dfb73184bd66e2db2b45ad2917da150fee55fca4d4b40f82dbce83e9d1485de7"
+    },
+    {
+      "path": "diagnostic6ea-lint-triage.json",
+      "bytes": 3130,
+      "sha256": "90c3870c2caf12923a809d9ff64c16417a790dc386c6b004eb015f6f5a8aeb91"
+    },
+    {
+      "path": "diagnostic6ea-lint-triage.md",
+      "bytes": 9385,
+      "sha256": "6b0a8eb9c3ddfaf6080b4a77d62381b38c768e635cdaad1e295bcfaa761d6ff7"
     },
     {
       "path": "diagnostic6ea-pair-handoff.json",

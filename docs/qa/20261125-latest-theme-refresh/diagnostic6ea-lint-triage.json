@@ -1,0 +1,83 @@
+{
+  "state": "complete",
+  "communication": "file_only",
+  "reports": {
+    "lint-results-uiQa.xml": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/diagnostic-evidence/build/lint/lint-results-uiQa.xml",
+      "sha256": "77429e989d0f0bfe0e898776fd04789442c6693b03d48722ec1afb8a9fc729b0",
+      "bytes": 162015
+    },
+    "lint-results-uiQa.txt": {
+      "path": "/dev/shm/control-latest-theme-build-20261125/diagnostic-evidence/build/lint/lint-results-uiQa.txt",
+      "sha256": "16e382926838c06da3b878e34df7798e06e49a64cc874f27354879cbeaaa457c",
+      "bytes": 61415
+    }
+  },
+  "issue_count": 150,
+  "category_counts": {
+    "Correctness": 7,
+    "Correctness:Messages": 2,
+    "Correctness:Chrome OS": 1,
+    "Security": 1,
+    "Performance": 83,
+    "Usability": 6,
+    "Productivity": 50
+  },
+  "root_head": "51295f395aee0e964cd40ddee30270c34e4e8b3d",
+  "scope": "read-only concrete material production risks only",
+  "limits": [
+    "Bounded warning triage, not production certification or exhaustive lifecycle/security review.",
+    "No runtime, heap, energy, store-policy, OEM transfer, or cross-version compatibility verification.",
+    "Supplied report provenance linked by supplied source-preparation metadata; lint was not independently rerun."
+  ],
+  "completed_at_utc": "2026-11-25T12:59:00.586053+00:00",
+  "source_commit": "6ea0f8583da8cd51c85c22ee3eac1df2fb0cb80a",
+  "source_tree": "ac3f79ff82c8dd79d550b4fcbac508bd7ef13221",
+  "library_revision": "0ce5fe9788f903463519e1cee60250148282db12",
+  "library_tree": "60d74a41dab688e99b0117f024b261949e4457f8",
+  "manifest_sha256": "9a14c821ff3bfa1a42ae5a099d9df18cc17d09a32b3d571df9a07e56f1558df7",
+  "issue_id_counts": {
+    "PrivateApi": 1,
+    "SdCardPath": 2,
+    "UnusedAttribute": 2,
+    "BatteryLife": 1,
+    "GradleDependency": 1,
+    "Typos": 2,
+    "ChromeOsAbiSupport": 1,
+    "DataExtractionRules": 1,
+    "Wakelock": 1,
+    "ObsoleteSdkInt": 1,
+    "StaticFieldLeak": 10,
+    "UnusedResources": 71,
+    "ViewConstructor": 6,
+    "UseKtx": 50
+  },
+  "severity_counts": {
+    "Warning": 150
+  },
+  "actionable_findings": [],
+  "actionable_finding_count": 0,
+  "conclusion": "No concrete actionable material production risk established from the supplied 150 warnings and targeted exact-6ea source review.",
+  "existing_warning_disposition": "All 150 retained; this is not a new lint pass or warning waiver.",
+  "validation": {
+    "report_parsing": "150 Warning issues; supplied TXT reports 0 errors, 150 warnings",
+    "source_bindings": 63,
+    "source_byte_mismatches": [],
+    "tests_run": false,
+    "build_run": false,
+    "lint_rerun": false,
+    "device_actions": false,
+    "remote_actions": false,
+    "source_changes": false
+  },
+  "outputs": {
+    "FINDINGS.md": {
+      "path": "/dev/shm/control-6ea-lint-triage-20261125/FINDINGS.md",
+      "sha256": "6b0a8eb9c3ddfaf6080b4a77d62381b38c768e635cdaad1e295bcfaa761d6ff7"
+    },
+    "SOURCE_BINDINGS.json": {
+      "path": "/dev/shm/control-6ea-lint-triage-20261125/SOURCE_BINDINGS.json",
+      "sha256": "dfb73184bd66e2db2b45ad2917da150fee55fca4d4b40f82dbce83e9d1485de7"
+    }
+  }
+}
