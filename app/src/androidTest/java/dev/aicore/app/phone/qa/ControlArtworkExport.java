@@ -145,6 +145,7 @@ final class ControlArtworkExport {
             if (index == 1 || index == 4 || index == 7) require(before.st_size == 36864, "Complete ARGB size");
         }
         FileDescriptor descriptor = Os.open(file.getPath(), OsConstants.O_RDONLY | OsConstants.O_NOFOLLOW | OsConstants.O_CLOEXEC, 0);
+        Throwable readFailure = null;
         try (FileInputStream input = new FileInputStream(descriptor)) {
             require(sameFile(before, Os.fstat(descriptor)), "Opened file identity changed");
             byte[] bytes = new byte[(int) before.st_size];
@@ -158,6 +159,18 @@ final class ControlArtworkExport {
                     && sameFile(before, Os.lstat(file.getPath())), "Owned file changed while reading");
             verifyDirectory(observation);
             return bytes;
+        } catch (Exception | Error failure) {
+            readFailure = failure;
+            throw failure;
+        } finally {
+            // Android FileInputStream(FileDescriptor) borrows; this scope owns Os.open's FD.
+            // Also runs if stream construction fails. Do not retry an uncertain close.
+            try { Os.close(descriptor); }
+            catch (Exception | Error closeFailure) {
+                if (readFailure != null) {
+                    if (closeFailure != readFailure) readFailure.addSuppressed(closeFailure);
+                } else throw closeFailure;
+            }
         }
     }
 
