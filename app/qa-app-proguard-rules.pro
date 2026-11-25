@@ -78,6 +78,9 @@
 -keep interface com.google.common.util.concurrent.ListenableFuture {
   public void addListener(java.lang.Runnable, java.util.concurrent.Executor);
 }
+-keep class dev.aicore.app.R$drawable {
+  int ic_rc_foreground;
+}
 -keep class dev.aicore.app.R$mipmap {
   int ic_launcher;
 }
@@ -346,6 +349,12 @@
 -keep class smallthingz.ui.components.NativeBackdropStyle {
   public smallthingz.ui.graphics.NoiseDrawable pageBackground(smallthingz.ui.components.NativeColorScheme);
 }
+-keep class smallthingz.ui.components.NativeBottomActionDock {
+  public smallthingz.ui.components.NativeMaterialButtonView getAction();
+  public int getMinimumActionHeightPx();
+  public int getSafeBottomInset();
+  public float getTopCornerRadiusPx();
+}
 -keep class smallthingz.ui.components.NativeColorScheme {
 }
 -keep class smallthingz.ui.components.NativeGroupLayout {
@@ -383,10 +392,6 @@
   public long getPaintedTextSurface();
 }
 -keep class smallthingz.ui.reverb.ReverbBottomActionDock {
-  public smallthingz.ui.components.NativeMaterialButtonView getAction();
-  public int getMinimumActionHeightPx();
-  public int getSafeBottomInset();
-  public float getTopCornerRadiusPx();
 }
 -keep class smallthingz.ui.reverb.ReverbBrowserPanelSettingRow {
 }
