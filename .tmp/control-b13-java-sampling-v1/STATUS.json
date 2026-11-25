@@ -1,0 +1,47 @@
+{
+  "schema": "control-b13-java-sampling-preparation-v1",
+  "status": "SOURCE_AND_HOST_CONTROLS_READY_INDEPENDENT_REVIEW_PENDING",
+  "source": {
+    "path": ".tmp/control-b13-java-sampling-v1/sampling.py",
+    "bytes": 18343,
+    "sha256": "1f742ae2d8b662cb9ebe71293aac40e0cfa1ff0f86b155c48ebfcfe2cde004cf"
+  },
+  "tests": {
+    "path": ".tmp/control-b13-java-sampling-v1/test_sampling.py",
+    "bytes": 15107,
+    "sha256": "97d44d9e9adf3837d1111ba02bfdd4ae155ca2391720e2e66c9b51f03a3a0e1c"
+  },
+  "host_result": {
+    "path": ".tmp/control-b13-java-sampling-v1/host-controls-01.result.json",
+    "bytes": 597,
+    "sha256": "8264ededd613b397bc746fc015f9fd00a9fb95440293145d1d79e4fcddd77557"
+  },
+  "host_tests": {
+    "passed": 20,
+    "failed": 0,
+    "seconds": 0.116,
+    "socket_forbidden": true,
+    "rerun": false
+  },
+  "static_validation": "Python AST, retained result/source bindings, pending-null fields and nine exact host paths checked; no imports/device/actual decoder",
+  "independent_review": null,
+  "device_calls": false,
+  "runtime_acceptance": false,
+  "performance_acceptance": false,
+  "fresh_binding_pending": [
+    "device",
+    "process",
+    "context_sha256",
+    "remote_dir"
+  ],
+  "limitations": [
+    "AOSP source contract is not observed OEM profiler visibility",
+    "no atomic ownership compare-and-start/stop; exclusive root coordination required",
+    "host decoder tests mocked; actual ART/v49 compatibility pending",
+    "header not completion; sampled wall intervals not CPU shares; no BOOTTIME alignment"
+  ],
+  "existing_ui_source_sha256": "953916f1e9ffa8d96de176226920ce50c7372a788f581aa2d63fd4771dd0da6c",
+  "target_apk_sha256": "b13e227f40b9fca124e17b5cf75cc3f5b07f3b436c86fde669db2827186401f4",
+  "target_source_commit": "e99027b893339fa7bf0bca0d1e8f4221b2294be9",
+  "target_library_commit": "a0e6cc74e6a5b16e4a4717e614d08aadab02ba88"
+}

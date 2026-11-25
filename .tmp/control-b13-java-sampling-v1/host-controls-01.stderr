@@ -1,0 +1,25 @@
+test_all_outputs_private_with_starting_022 (__main__.Controls.test_all_outputs_private_with_starting_022) ... ok
+test_complete_absence_and_exact_unfiltered_command (__main__.Controls.test_complete_absence_and_exact_unfiltered_command) ... ok
+test_export_preserves_partial_transport_failure (__main__.Controls.test_export_preserves_partial_transport_failure) ... ok
+test_export_refuses_active_foreign_or_replaced_directory (__main__.Controls.test_export_refuses_active_foreign_or_replaced_directory) ... ok
+test_foreign_or_malformed_profile_never_absent (__main__.Controls.test_foreign_or_malformed_profile_never_absent) ... ok
+test_header_is_not_completion_and_rejects_wrong_formats (__main__.Controls.test_header_is_not_completion_and_rejects_wrong_formats) ... ok
+test_incomplete_parser_is_retained_failure (__main__.Controls.test_incomplete_parser_is_retained_failure) ... ok
+test_missing_header_does_not_block_owned_cleanup (__main__.Controls.test_missing_header_does_not_block_owned_cleanup) ... ok
+test_pending_binding_and_missing_review_hold_without_network (__main__.Controls.test_pending_binding_and_missing_review_hold_without_network) ... ok
+test_process_all_uids_cmdline_and_birth (__main__.Controls.test_process_all_uids_cmdline_and_birth) ... ok
+test_profiler_pid_path_and_process_are_exact (__main__.Controls.test_profiler_pid_path_and_process_are_exact) ... ok
+test_start_exact_flags_and_no_runtime_ack_from_exit (__main__.Controls.test_start_exact_flags_and_no_runtime_ack_from_exit) ... ok
+test_start_holds_foreign_before_mutation (__main__.Controls.test_start_holds_foreign_before_mutation) ... ok
+test_start_rechecks_after_directory_creation (__main__.Controls.test_start_rechecks_after_directory_creation) ... ok
+test_stop_never_foreign_or_reused_pid (__main__.Controls.test_stop_never_foreign_or_reused_pid) ... ok
+test_truncated_denied_or_duplicate_dump_rejected (__main__.Controls.test_truncated_denied_or_duplicate_dump_rejected) ... ok
+test_uncertain_start_preserves_partial_and_can_stop_only_observed_owner (__main__.Controls.test_uncertain_start_preserves_partial_and_can_stop_only_observed_owner) ... ok
+test_uncertain_stop_retained_then_read_only_export (__main__.Controls.test_uncertain_stop_retained_then_read_only_export) ... ok
+test_unknown_start_never_replayed (__main__.Controls.test_unknown_start_never_replayed) ... ok
+test_validate_uses_full_parser_completion_not_header_only (__main__.Controls.test_validate_uses_full_parser_completion_not_header_only) ... ok
+
+----------------------------------------------------------------------
+Ran 20 tests in 0.116s
+
+OK

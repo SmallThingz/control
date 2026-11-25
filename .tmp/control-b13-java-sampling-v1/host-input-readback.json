@@ -1,0 +1,55 @@
+{
+  "scope": "host file hashes only; no imports, device, or processor execution",
+  "chunk_id": "chunk-6257",
+  "exit_code": 0,
+  "original_token_count": 541,
+  "output": "{\n  \"engine\": {\n    \"path\": \"/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/usb-stage-install-f6f85f45.py\",\n    \"bytes\": 26989,\n    \"sha256\": \"f6f85f45fe94c493c2634990c8f60b4331051532acd99c1421e4c8607eb542e6\"\n  },\n  \"reader\": {\n    \"path\": \"/mnt/downloads/dev/ai/control/.tmp/f1-usb-app-update-20261124/source/launch-floating-usb-v1.py\",\n    \"bytes\": 37828,\n    \"sha256\": \"6ef7fbb57aef5e5f12dca093005f137ab4c248c79f94f6c5227021c8c8e1dc71\"\n  },\n  \"driver\": {\n    \"path\": \"/mnt/downloads/control-usb-b13-update-fit-prep-20261125-01/fit/driver.py\",\n    \"bytes\": 13898,\n    \"sha256\": \"e3b19d93c26c6c56a82ee1d933b5e040431faaba2745ef6a9d38630787668c89\"\n  },\n  \"helper\": {\n    \"path\": \"/mnt/downloads/control-usb-b13-update-fit-prep-20261125-01/fit/settings-close.py\",\n    \"bytes\": 9823,\n    \"sha256\": \"2957340d5ffec708ee7b03da0914cfe09eb1a94565792fc97d964af39ddb23d5\"\n  },\n  \"navigation_source\": {\n    \"path\": \"/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/root-b13-sampling-navigation-01.py\",\n    \"bytes\": 3280,\n    \"sha256\": \"953916f1e9ffa8d96de176226920ce50c7372a788f581aa2d63fd4771dd0da6c\"\n  },\n  \"audit\": {\n    \"path\": \"/mnt/downloads/dev/ai/control/.worktree/settings-status-qa-rd/.tmp/qa-build-settings-status-20261125/signing/app-audit.json\",\n    \"bytes\": 11728,\n    \"sha256\": \"e02822cffb2262f0f7e355de9b18897604718195e56ea699e9d3bfc38bc91677\"\n  },\n  \"handoff\": {\n    \"path\": \"/mnt/downloads/dev/ai/control/.worktree/settings-status-qa-rd/.tmp/qa-build-settings-status-20261125/completed-handoff.json\",\n    \"bytes\": 10659,\n    \"sha256\": \"6ca2101e562c775d96421d6fe223a358ae9c3d9938b76532949dd6dad2512d68\"\n  },\n  \"mapping\": {\n    \"path\": \"/mnt/downloads/dev/ai/control/.worktree/settings-status-qa-rd/app/build/outputs/mapping/uiQa/mapping.txt\",\n    \"bytes\": 18434910,\n    \"sha256\": \"0a087099b9c58c6109a6721193a2e6603d72dd43d6ae9c795c5b1997f5190f0d\"\n  },\n  \"processor\": {\n    \"path\": \"/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/perfetto-v49/trace_processor_shell\",\n    \"bytes\": 10935344,\n    \"sha256\": \"6af6f87e6521eec186e74c68c0c6eeeeb557556e368d0e4f563be5ce5d9d936b\"\n  }\n}\n",
+  "wall_time_seconds": 0.208170729,
+  "files": {
+    "engine": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/usb-stage-install-f6f85f45.py",
+      "bytes": 26989,
+      "sha256": "f6f85f45fe94c493c2634990c8f60b4331051532acd99c1421e4c8607eb542e6"
+    },
+    "reader": {
+      "path": "/mnt/downloads/dev/ai/control/.tmp/f1-usb-app-update-20261124/source/launch-floating-usb-v1.py",
+      "bytes": 37828,
+      "sha256": "6ef7fbb57aef5e5f12dca093005f137ab4c248c79f94f6c5227021c8c8e1dc71"
+    },
+    "driver": {
+      "path": "/mnt/downloads/control-usb-b13-update-fit-prep-20261125-01/fit/driver.py",
+      "bytes": 13898,
+      "sha256": "e3b19d93c26c6c56a82ee1d933b5e040431faaba2745ef6a9d38630787668c89"
+    },
+    "helper": {
+      "path": "/mnt/downloads/control-usb-b13-update-fit-prep-20261125-01/fit/settings-close.py",
+      "bytes": 9823,
+      "sha256": "2957340d5ffec708ee7b03da0914cfe09eb1a94565792fc97d964af39ddb23d5"
+    },
+    "navigation_source": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/usb-qa-e4-20261124/root-b13-sampling-navigation-01.py",
+      "bytes": 3280,
+      "sha256": "953916f1e9ffa8d96de176226920ce50c7372a788f581aa2d63fd4771dd0da6c"
+    },
+    "audit": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/settings-status-qa-rd/.tmp/qa-build-settings-status-20261125/signing/app-audit.json",
+      "bytes": 11728,
+      "sha256": "e02822cffb2262f0f7e355de9b18897604718195e56ea699e9d3bfc38bc91677"
+    },
+    "handoff": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/settings-status-qa-rd/.tmp/qa-build-settings-status-20261125/completed-handoff.json",
+      "bytes": 10659,
+      "sha256": "6ca2101e562c775d96421d6fe223a358ae9c3d9938b76532949dd6dad2512d68"
+    },
+    "mapping": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/settings-status-qa-rd/app/build/outputs/mapping/uiQa/mapping.txt",
+      "bytes": 18434910,
+      "sha256": "0a087099b9c58c6109a6721193a2e6603d72dd43d6ae9c795c5b1997f5190f0d"
+    },
+    "processor": {
+      "path": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/perfetto-v49/trace_processor_shell",
+      "bytes": 10935344,
+      "sha256": "6af6f87e6521eec186e74c68c0c6eeeeb557556e368d0e4f563be5ce5d9d936b"
+    }
+  }
+}
