@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "FINDINGS.md",
+      "bytes": 4941,
+      "sha256": "b678bfb61879b385d384e9388df31dbc612711971b97ba066020ac9ff6f8f6df"
+    },
+    {
+      "path": "assessment.json",
+      "bytes": 9124,
+      "sha256": "cf7516ff8846dbeb0aa0f53d15854b7b96a54224b3ab152228c5eeae44f8cb33"
+    }
+  ],
+  "root_verified_source_and_retained_bindings": 17,
+  "packaging_only": true
+}
