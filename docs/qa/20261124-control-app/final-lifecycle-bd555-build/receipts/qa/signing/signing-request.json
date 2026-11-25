@@ -1,0 +1,8 @@
+{
+  "source_revision": "bd555487b3c746c65006b606fe1dab2ac7197977",
+  "library_revision": "a0e6cc74e6a5b16e4a4717e614d08aadab02ba88",
+  "unsigned_sha256": "1ce793bbc7769904d1b35ef4e95a9ffcbc71ae8b88530bbebfc67b205d071aef",
+  "unsigned_bytes": 34550150,
+  "expected_certificate": "52e99e059ac6720c9e09ff33766dca5eb90d97cead0ffa3566c60f18c7d01654",
+  "installed": false
+}

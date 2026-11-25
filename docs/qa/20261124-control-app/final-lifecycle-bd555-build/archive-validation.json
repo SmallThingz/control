@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "source_commit": "bd555487b3c746c65006b606fe1dab2ac7197977",
+  "library_commit": "a0e6cc74e6a5b16e4a4717e614d08aadab02ba88",
+  "rd_archive": "/mnt/downloads/dev/ai/control/.worktree/final-lifecycle-qa-rd/.tmp/final-lifecycle-public-receipts.tar.gz",
+  "archive_bytes": 85746,
+  "archive_sha256": "04e8591c06cecbfa6981d3e7ddda4fd7a06c3bbe5b3f06f7a483013c3b43f97c",
+  "public_manifest_sha256": "71aa2c1cd3083831abacfa43969d7c88c039fb6f8665a6d49eab74a25223d4db",
+  "members_verified": 60,
+  "hash_size_and_json_checks": 103,
+  "payload_copies": false,
+  "tests_build_sign_rerun_for_archive": false,
+  "verified_utc": "2026-11-25T00:26:00.479349+00:00",
+  "raw_whitespace_check": {
+    "exit_code": 2,
+    "preserved_unchanged": true,
+    "findings": [
+      {
+        "path": "receipts/qa/capture-build.py",
+        "line": 266,
+        "kind": "blank EOF"
+      },
+      {
+        "path": "receipts/qa/pack-transfer.py",
+        "line": 52,
+        "kind": "blank EOF"
+      },
+      {
+        "path": "receipts/qa/signing/badging.txt",
+        "lines": [
+          114,
+          115
+        ],
+        "kind": "tool-emitted trailing spaces"
+      },
+      {
+        "path": "receipts/release/logs/public-manifest.log",
+        "lines": [
+          114,
+          115
+        ],
+        "kind": "tool-emitted trailing spaces"
+      }
+    ],
+    "total_findings": 6
+  }
+}

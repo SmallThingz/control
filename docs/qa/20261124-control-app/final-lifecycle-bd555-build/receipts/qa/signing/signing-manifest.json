@@ -1,0 +1,70 @@
+{
+  "app-audit-exit.json": {
+    "bytes": 21,
+    "sha256": "81868a6e94ffc0178bf833deb1c9013d9fab4ee95ddb876a5e8ec4f1d26376d2"
+  },
+  "app-audit.json": {
+    "bytes": 11727,
+    "sha256": "081e064cb4674da74ece34164ed8b6f4b415862523ee6695f03b40ae549979ff"
+  },
+  "app-audit.log": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "audit-tools/release-audit.py": {
+    "bytes": 13416,
+    "sha256": "161155170e7fc4cc59e4d717db70fc03efc1614a7a59c44d2ea675ee990d03ca"
+  },
+  "audit-tools/release_payload.py": {
+    "bytes": 6953,
+    "sha256": "dec7a8ab23eb1e35a5cdacff90f55dcacf329ba700cea79cbc2000cad52bf4d6"
+  },
+  "badging.txt": {
+    "bytes": 6226,
+    "sha256": "4f1ead571790a692f2d8cc97f55a42ab0eeb71f35dbf8c42fa7f8e6db4829b3a"
+  },
+  "manifest.txt": {
+    "bytes": 24079,
+    "sha256": "97f1fcfb8479926470de47b675921f5dc16f4a763479b09cd8124a1ea0a28080"
+  },
+  "payload-pairing.json": {
+    "bytes": 20333,
+    "sha256": "77d519b05ed72c58f7407a3f7cc7bc06c4056483f81bdfc824a1e5c9e147bbf1"
+  },
+  "raw-transfer-receipt.json": {
+    "bytes": 11277,
+    "sha256": "c89b2733a5e324fbb9294abf45f91abe49c3d4f291d706fc89059549ad24b191"
+  },
+  "sign_qa.py": {
+    "bytes": 4295,
+    "sha256": "203b5408b0dd63d01e9f4640d8b63fe08f878f1d89b845cd2de71655f8c2a1bf"
+  },
+  "signed-r8-pairing.json": {
+    "bytes": 1840,
+    "sha256": "3c60d281311a89e1fc4f2414ebed95a3ca143dd357247308bd80966353a68312"
+  },
+  "signer-verification.txt": {
+    "bytes": 1163,
+    "sha256": "8c2935ff7af4f947473902a6e85d32bef0a265f7ea3d2e91233cf36c6a5821b5"
+  },
+  "signing-exit.json": {
+    "bytes": 21,
+    "sha256": "81868a6e94ffc0178bf833deb1c9013d9fab4ee95ddb876a5e8ec4f1d26376d2"
+  },
+  "signing-receipt.json": {
+    "bytes": 737,
+    "sha256": "ab9b737692a664e2e2c5f9aa46906286ef06d9dbf27cd7c23030a0d132cf1e42"
+  },
+  "signing-request.json": {
+    "bytes": 369,
+    "sha256": "26e2f871aa679cd7e0ff1e8d62593ffae5d907fbd7863c9b8d7ef85cd4c113b5"
+  },
+  "signing.log": {
+    "bytes": 119,
+    "sha256": "1920a8c16aee53cc610657eda48d5e61881efd7285369c7fa4c9e72ecba32158"
+  },
+  "zipalign-verification.txt": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

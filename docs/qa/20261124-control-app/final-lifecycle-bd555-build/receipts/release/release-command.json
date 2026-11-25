@@ -1,0 +1,19 @@
+{
+  "argv": [
+    "./gradlew",
+    "--offline",
+    "--no-daemon",
+    "-Dandroid.builder.sdkDownload=false",
+    "-Pkotlin.compiler.execution.strategy=in-process",
+    "-PrcOpenAiRuntimeBundle=/mnt/downloads/dev/ai/control/.tmp/control-rd-834ad/build.XBw2BS/openai",
+    "-PrcCloudflareRuntimeBundle=/mnt/downloads/dev/ai/control/.tmp/control-rd-834ad/build.XBw2BS/cloudflare",
+    ":app:lintRelease",
+    ":app:assembleRelease"
+  ],
+  "cwd": "/mnt/downloads/dev/ai/control/.worktree/final-lifecycle-qa-rd",
+  "library_commit": "a0e6cc74e6a5b16e4a4717e614d08aadab02ba88",
+  "log": "/mnt/downloads/dev/ai/control/.worktree/final-lifecycle-qa-rd/.tmp/release-build-final-lifecycle-20261125/logs/release.log",
+  "name": "release",
+  "source_commit": "bd555487b3c746c65006b606fe1dab2ac7197977",
+  "started": "2026-11-25T00:16:56.286307+00:00"
+}

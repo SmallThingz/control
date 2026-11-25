@@ -1,0 +1,22 @@
+{
+  "R": "/mnt/downloads/dev/ai/control/.worktree/final-lifecycle-qa-rd",
+  "E": "/mnt/downloads/dev/ai/control/.worktree/final-lifecycle-qa-rd/.tmp/release-build-final-lifecycle-20261125",
+  "status": "PREPARED_NOT_DISPATCHED",
+  "source_commit": "bd555487b3c746c65006b606fe1dab2ac7197977",
+  "library_commit": "a0e6cc74e6a5b16e4a4717e614d08aadab02ba88",
+  "root_authorization": "Explicit user continuation after successful QA plus immutable capture; no deploy",
+  "files": {
+    "run-release.py": {
+      "sha256": "e7713ef06773218da8b7e599169665ce9ee1513fb759cc7785e905ab5b94a011",
+      "bytes": 11636,
+      "adapted_from": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/release-build-e4c20fb-20261124/run-release.py",
+      "original_sha256": "16e670ea81a9fd9d9ab914d14b3f0d339dcc9e007941780fcf6bb8dc407cd2cf"
+    },
+    "sign-release.py": {
+      "sha256": "2d45b1f93ae78b4abfbdf3caf0e027bfb1bb82e0fbc4c73fa355321d5a9facba",
+      "bytes": 7578,
+      "adapted_from": "/mnt/downloads/dev/ai/control/.worktree/e4c20fb-final-rd/.tmp/release-build-e4c20fb-20261124/sign-release.py",
+      "original_sha256": "2c8aac2add7f59b5a19be1ee87655d9cd6ebe81909511fb8ecf376cede69b8e5"
+    }
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "E": "/mnt/downloads/dev/ai/control/.worktree/final-lifecycle-qa-rd/.tmp/qa-build-final-lifecycle-20261125",
+  "R": "/mnt/downloads/dev/ai/control/.worktree/final-lifecycle-qa-rd",
+  "copies": [
+    {
+      "destination": "/mnt/downloads/dev/ai/control/.worktree/final-lifecycle-qa-rd/app/build",
+      "independent_inodes": true,
+      "regular_files": 5043,
+      "source": "/mnt/downloads/dev/ai/control/.worktree/f1-icon-density-qa-rd/app/build"
+    },
+    {
+      "destination": "/mnt/downloads/dev/ai/control/.worktree/final-lifecycle-qa-rd/.gradle",
+      "independent_inodes": true,
+      "regular_files": 13,
+      "source": "/mnt/downloads/dev/ai/control/.worktree/f1-icon-density-qa-rd/.gradle"
+    },
+    {
+      "destination": "/mnt/downloads/dev/ai/control/.worktree/final-lifecycle-qa-rd/ui-ownership-lint/build",
+      "independent_inodes": true,
+      "regular_files": 111,
+      "source": "/mnt/downloads/dev/ai/control/.worktree/f1-icon-density-qa-rd/ui-ownership-lint/build"
+    },
+    {
+      "destination": "/mnt/downloads/dev/ai/control/.worktree/final-lifecycle-qa-rd/build/native-ui/a0e6cc74e6a5b16e4a4717e614d08aadab02ba88",
+      "independent_inodes": true,
+      "regular_files": 8369,
+      "source": "/mnt/downloads/dev/ai/control/.worktree/f1-icon-density-qa-rd/build/native-ui/a0e6cc74e6a5b16e4a4717e614d08aadab02ba88"
+    }
+  ],
+  "finished": "2026-11-25T00:09:15.755912+00:00",
+  "library_commit": "a0e6cc74e6a5b16e4a4717e614d08aadab02ba88",
+  "main_checkout_mutated": false,
+  "no_hardlinks": true,
+  "source_clean": true,
+  "source_commit": "bd555487b3c746c65006b606fe1dab2ac7197977"
+}

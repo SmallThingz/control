@@ -1,0 +1,68 @@
+{
+  "schema": "control-final-candidate-build-reuse-independent-review-v1",
+  "verdict": "CLEAR_EXACT_SOURCE_FREEZE_AND_PREPARED_BUILD_COMMANDS",
+  "source_commit": "bd555487b3c746c65006b606fe1dab2ac7197977",
+  "parent": "fa370c215c4c441ea05ada59a601b2ed08c8e484",
+  "library_commit": "a0e6cc74e6a5b16e4a4717e614d08aadab02ba88",
+  "source_freeze": {
+    "path": "/workspace/control/.tmp/final-lifecycle-build-prep-20261125/source-freeze.json",
+    "sha256": "1ceb3d182efdd144b92871a4e2eb357201b71efa28fd7e68a4670aa768993407"
+  },
+  "run_build": {
+    "path": "/workspace/control/.tmp/final-lifecycle-build-prep-20261125/run-build.py",
+    "sha256": "fbb739d17305717f45e8b7360012bbb60f80a638e9149abd77e0d8703636b0e1",
+    "bytes": 11785
+  },
+  "setup": {
+    "path": "/workspace/control/.tmp/final-lifecycle-build-prep-20261125/setup-and-build.py",
+    "sha256": "146f4fc5573d0b20b2108ceef5e557818167bbd2025466cdf7f825e9c7688450",
+    "bytes": 4172
+  },
+  "checks": {
+    "all_nine_changed_file_hashes_match": true,
+    "all_nine_match_last_assigned_integration_commit": true,
+    "no_native_or_build_configuration_change": true,
+    "unchanged_library_pin_sha256": "f174d9df28b7cc5006d2358b6cb95c776b3e869350946c0b6755632cd5acd7e4",
+    "library_pin_files": 925,
+    "android_test_sources": 19,
+    "android_test_source_language": "Java only",
+    "explicit_android_test_compile": ":app:compileUiQaAndroidTestJavaWithJavac",
+    "instrumentation_opt_in": true,
+    "runner_selection": "physical",
+    "candidate_jvm_checks": "new focused :app:testUiQaUnitTest; mcp.*, PhoneSession*, BackgroundTargetRecoveryTest, AppControlRecoveryTest",
+    "changed_jvm_classes_required": [
+      "AndroidMcpBinderTest",
+      "AndroidMcpRouteLifecycleTest",
+      "PhoneSessionOpeningRecoveryTest"
+    ],
+    "jvm_zero_failure_error_skip_required": true,
+    "qa_tasks": [
+      ":app:lintUiQa",
+      ":app:generateUiQaLintReportModel",
+      ":app:generateUiQaAndroidTestLintModel",
+      ":app:compileUiQaAndroidTestJavaWithJavac",
+      ":app:assembleUiQa"
+    ],
+    "release_derived_minification_and_resource_shrinking": true,
+    "assemble_uiqa_payload_verifier_dependency": true,
+    "native_bridge_generated_jni_dependency": true,
+    "both_runtime_bundles_required_and_rehashed": true,
+    "source_library_and_protected_old_artifact_preservation_checks": true,
+    "new_destination_refuses_existing_directory": true,
+    "seed_clone_no_hardlinks_and_cache_copy_independent_inodes": true,
+    "old_seed_outputs_marked_historical": true,
+    "no_observer_assembly": true,
+    "no_release_build_requested": true
+  },
+  "limits": [
+    "Source-only review; no build, test, signing, capture, RD read or device action by reviewer.",
+    "Gradle task execution and fresh XML/build/log outcomes remain producer runtime evidence; planned tasks are not results.",
+    "Copied cached/generated outputs are seed material, not fresh evidence. Seeded Android-test APKs must not be selected as the reused06 observer or published as a new observer.",
+    "19 app AndroidTest Java sources are explicitly compiled. Unchanged library AndroidTest suites are not newly run or accepted by this plan.",
+    "QA inherits production compilation/minification, but assembleUiQa is not a production release APK build or release acceptance.",
+    "Capture/signing and fresh exact signed-candidate/selected-observer two-app proof are still required; old F1/e047 proof does not authorize a new APK."
+  ],
+  "device_actions": false,
+  "suite_rerun": false,
+  "build_started_by_reviewer": false
+}

@@ -1,0 +1,44 @@
+{
+  "R": "/mnt/downloads/dev/ai/control/.worktree/final-lifecycle-qa-rd",
+  "deployed": false,
+  "exit_code": 0,
+  "finished": "2026-11-25T00:23:12.702927+00:00",
+  "library_commit": "a0e6cc74e6a5b16e4a4717e614d08aadab02ba88",
+  "lint": {
+    "Warning": 150
+  },
+  "results": [
+    {
+      "argv": [
+        "./gradlew",
+        "--offline",
+        "--no-daemon",
+        "-Dandroid.builder.sdkDownload=false",
+        "-Pkotlin.compiler.execution.strategy=in-process",
+        "-PrcOpenAiRuntimeBundle=/mnt/downloads/dev/ai/control/.tmp/control-rd-834ad/build.XBw2BS/openai",
+        "-PrcCloudflareRuntimeBundle=/mnt/downloads/dev/ai/control/.tmp/control-rd-834ad/build.XBw2BS/cloudflare",
+        ":app:lintRelease",
+        ":app:assembleRelease"
+      ],
+      "cwd": "/mnt/downloads/dev/ai/control/.worktree/final-lifecycle-qa-rd",
+      "exit_code": 0,
+      "finished": "2026-11-25T00:23:01.772119+00:00",
+      "library_commit": "a0e6cc74e6a5b16e4a4717e614d08aadab02ba88",
+      "log": "/mnt/downloads/dev/ai/control/.worktree/final-lifecycle-qa-rd/.tmp/release-build-final-lifecycle-20261125/logs/release.log",
+      "log_sha256": "355eab2d0625f285b3406eb2c184d106feb91bf384a06b216db7e51f267f04e9",
+      "name": "release",
+      "source_commit": "bd555487b3c746c65006b606fe1dab2ac7197977",
+      "started": "2026-11-25T00:16:56.286307+00:00"
+    }
+  ],
+  "source_commit": "bd555487b3c746c65006b606fe1dab2ac7197977",
+  "source_unchanged": true,
+  "started": "2026-11-25T00:16:47.164307+00:00",
+  "state": "RELEASE_BUILD_COMPLETE_SIGNING_PENDING",
+  "unsigned_apk": {
+    "bytes": 34474188,
+    "path": "/mnt/downloads/dev/ai/control/.worktree/final-lifecycle-qa-rd/app/build/outputs/apk/release/app-release-unsigned.apk",
+    "sha256": "c818f72fbddc17e59bdd0166f9684d188a8e2652932319b9f5f0fa27e66340aa",
+    "stable": true
+  }
+}
