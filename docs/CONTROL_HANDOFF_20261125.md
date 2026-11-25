@@ -19,8 +19,14 @@ phone QA, and continued work until the application is production ready.
   `codex/e17-icon-density-guard`; it avoids unchanged-density icon layout requests.
 - Reverb coordination and the shared-library contract remain active. Existing
   appearance contracts remain in the shared library.
+- The next candidate is `462b65bd6051c9054e83221171ecb40f87e6358c`, directly on
+  `bd555487`, published as `codex/provider-marker-candidate-20261125`. It skips
+  unused device-storage directory resolution on unlocked provider reads. The
+  four-line production change is integrated here as `b3a8189`; focused controls
+  passed. Pascal's isolated QA/release build is underway. Neither phone has this
+  new candidate installed, and no measured speedup is claimed.
 
-## Actual evidence at 01:29 UTC
+## Actual evidence
 
 The combined candidate passed 143 JVM tests with no failures, errors or skips.
 Its QA build passed, including explicit Android test compilation and lint
@@ -96,10 +102,15 @@ inverse collisions. Five hidden SDK methods and the historical baseline compiled
 configuration remain explicit limits. This is artifact identity, not runtime
 acceptance. USB app and observer updates, fresh normal fit, and the combined
 workload packets are fully bound and staged. Both USB updates, new manual fit and the full diagnostic are complete.
-Root now prepares a short normal-input trace of the current903 app to locate
-slow navigation work. A baseline/candidate comparison is prepared for later use
-if the actual trace justifies it; the first diagnostic need not run another
-100-cycle campaign. No old failure is rewritten into a pass.
+Root completed a short normal-input trace of the current903 app. Fresh task37273
+passed Home/Settings/Home fit, then two ordinary Settings/Back cycles completed
+with all four resulting screens visually verified. Per-input guards check the
+actual owned window/task/geometry and quiet input state. Full APK hashing stays
+outside these four inputs, with 500ms quiet intervals before and after each input;
+all trace data, including guard work, is retained. The 4,191,465-byte trace has
+SHA256 `21b6e6be204524b98581477cdb994bb39e13776e5e16bfe274bf0bdc46ff44e8`.
+Planck owns analysis; no old failure is rewritten into a pass. A baseline/candidate
+comparison remains available if justified by the actual findings.
 
 The initial Perfetto query failed because the consumer socket was absent. Actual
 metadata then showed `persist.traced.enable=false`, never-started tracing
@@ -110,6 +121,15 @@ the exact original `false` property. Volatile init states changed from empty to
 `stopped`; that difference is retained. No trace or UI action occurred during
 this capability check. See the [original failure](qa/20261124-control-app/usb-external-capability-01/README.md)
 and [successful enable/query/restoration](qa/20261124-control-app/usb-external-capability-enable-01/README.md).
+The first real capture start then failed before capture because Perfetto could
+not read `/data/local/tmp`. Moving the unchanged config to its documented
+`/data/misc/perfetto-configs` directory produced a successful source-start
+acknowledgment. The original failure remains retained. After the four inputs,
+the exact owned capture process was stopped normally, zero sessions remained,
+the file readback matched its device hash, and the original tracing property was
+restored. Exact-task closure restored the AllDoc caller with all endpoint checks
+passing. The expired lease release returned `INVALID_ARGUMENT`; it is not recorded
+as a successful release. No Control USB job, UI or restoration debt remains.
 Fresh coordination and actual ownership remain necessary for each UI workload;
 lease expiry alone does not establish phone availability.
 
