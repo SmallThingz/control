@@ -38,8 +38,12 @@ final class ControlMajorUiFloatingGuard {
             densityDpi = integer(values, "density_dpi");
             rotation = integer(values, "rotation");
             int display = integer(values, "display_id");
-            require(widthPx == 1560 && heightPx == 1220 && densityDpi == 464 && rotation == 0 && display == 0,
-                    "Only the additional exact major UI tuple 1560x1220@464/r0/d0 is allowed");
+            // These are logical user-window dimensions, unchanged at r1/r3; never rotate or resize.
+            boolean cmWide = widthPx == 1560 && heightPx == 1220 && densityDpi == 464
+                    && (rotation == 0 || rotation == 1 || rotation == 3);
+            boolean usbFallback = widthPx == 1000 && heightPx == 782 && densityDpi == 421 && rotation == 0;
+            require(display == 0 && (cmWide || usbFallback),
+                    "Only the explicit additional major UI CM-wide or USB-fallback profiles are allowed");
         }
     }
 

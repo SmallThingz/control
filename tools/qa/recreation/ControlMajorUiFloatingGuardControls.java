@@ -36,6 +36,57 @@ public final class ControlMajorUiFloatingGuardControls {
         denied(() -> ControlMajorUiFloatingGuard.additionalReference(verified(GEOMETRY), values),
                 "must reject " + key + " = " + value);
     }
+    private static Map<String, Object> profile(int width, int height, int density, int rotation, int display) {
+        Map<String, Object> values = reference();
+        values.put("content_width_px", width); values.put("content_height_px", height);
+        values.put("density_dpi", density); values.put("rotation", rotation); values.put("display_id", display);
+        return values;
+    }
+
+    private static void exactProfileControls() {
+        // Root-confirmed contract fixtures, independent of the production predicate.
+        int[][] allowed = {{1560, 1220, 464, 0, 0}, {1560, 1220, 464, 1, 0},
+                {1560, 1220, 464, 3, 0}, {1000, 782, 421, 0, 0}};
+        java.util.Set<String> fixtures = new java.util.HashSet<>();
+        for (int[] tuple : allowed) {
+            fixtures.add(java.util.Arrays.toString(tuple));
+            String geometry = tuple[0] + "x" + tuple[1] + "@" + tuple[3];
+            ControlMajorUiFloatingGuard.Reference admitted = ControlMajorUiFloatingGuard.additionalReference(
+                    verified(geometry), profile(tuple[0], tuple[1], tuple[2], tuple[3], tuple[4]));
+            check(admitted.widthPx == tuple[0] && admitted.heightPx == tuple[1]
+                    && admitted.densityDpi == tuple[2] && admitted.rotation == tuple[3],
+                    "retain exact logical dimensions/density/rotation; no swaps or conversion");
+            for (int[] other : allowed) {
+                if (other == tuple) continue;
+                String mismatch = other[0] + "x" + other[1] + "@" + other[3];
+                denied(() -> ControlMajorUiFloatingGuard.additionalReference(verified(mismatch),
+                        profile(tuple[0], tuple[1], tuple[2], tuple[3], tuple[4])),
+                        "each admitted profile requires its own exact geometry argument");
+            }
+        }
+        int accepted = 0;
+        // Cross-products catch swapped dimensions, density mixing, nonzero displays, wide r2,
+        // USB r1/r2/r3, and accidental generic acceptance. Only the four supplied fixtures pass.
+        for (int width : new int[] {1560, 1220, 1000, 782})
+            for (int height : new int[] {1560, 1220, 1000, 782})
+                for (int density : new int[] {464, 421})
+                    for (int rotation : new int[] {0, 1, 2, 3})
+                        for (int display : new int[] {0, 1}) {
+                            int[] candidate = {width, height, density, rotation, display};
+                            boolean admitted = false;
+                            try {
+                                ControlMajorUiFloatingGuard.additionalReference(
+                                        verified(width + "x" + height + "@" + rotation),
+                                        profile(width, height, density, rotation, display));
+                                admitted = true;
+                            } catch (IllegalArgumentException expected) { /* exact-profile rejection */ }
+                            check(admitted == fixtures.contains(java.util.Arrays.toString(candidate)),
+                                    "exact fixture membership " + java.util.Arrays.toString(candidate));
+                            if (admitted) accepted++;
+                        }
+        check(accepted == 4, "exactly four additional profiles across the full cross-product");
+    }
+
     public static void main(String[] args) {
         ControlMajorUiFloatingGuard.Reference r = ControlMajorUiFloatingGuard.additionalReference(verified(GEOMETRY), reference());
         check(r.widthPx == 1560 && r.heightPx == 1220 && r.densityDpi == 464 && r.rotation == 0,
@@ -88,6 +139,8 @@ public final class ControlMajorUiFloatingGuardControls {
             for (Object bad : new Object[] {null, 0, true, valid.substring(1), valid + "0", valid.toUpperCase(), "g" + valid.substring(1)})
                 rejectValue(key, bad);
         }
-        System.out.println("PASS focused major UI additional floating policy: " + checks + " checks");
+        exactProfileControls();
+        System.out.println("PASS focused major UI additional floating policy: " + checks
+                + " checks; four exact profiles, 256 profile combinations");
     }
 }
