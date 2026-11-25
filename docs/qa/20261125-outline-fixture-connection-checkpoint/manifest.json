@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 2125,
+      "sha256": "aac556759da44467082be51af9e17b5e22b8570aed1d133eb86cb42a880c9139"
+    },
+    {
+      "path": "producer-checkpoint.json",
+      "bytes": 6252,
+      "sha256": "64dc0f181fe342b7ac91d3b2e8a0d379657c45a65d603ac6e0e3849853cc974e"
+    }
+  ]
+}
