@@ -30,7 +30,7 @@ import java.util.function.Supplier;
 /** Actual-app smoke: guarded input, own-lifecycle diagnostics, and explicitly synthetic IC checks. */
 final class ControlPhysicalUi implements AutoCloseable {
     // Synchronization bound for individual conditions, not an overall run limit or performance gate.
-    private static final long CONDITION_WAIT_MS = 15000;
+    static final long CONDITION_WAIT_MS = 15000;
     private final ControlPhysicalRunner runner;
     private final OwnLifecycle lifecycle = new OwnLifecycle();
     private Activity activity;

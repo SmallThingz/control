@@ -60,15 +60,22 @@ class ControlPhysicalCloudflareTest {
             // before opening Settings or reading/editing any new credential. The existing
             // prelaunch snapshot of prior private records remains read-only and unchanged.
             stage = "ACCESSIBILITY_BINDING"
-            await {
-                main {
+            val bindingDeadline = SystemClock.uptimeMillis() + ControlPhysicalUi.CONDITION_WAIT_MS
+            while (!main {
                     own()
                     need(BridgeAvailabilityService.canNotify(app) && app.crossAppPermissionGranted() == true,
                         "CF_EXISTING_GRANTS_CHANGED")
                     val ready = CrossAppSessionService.setupStatus(app) == null
                     need(ready || CrossAppSessionService.permittedBindingPending(app), "CF_BINDING_NOT_PERMITTED")
                     ready
+                }) {
+                // Reuse the existing UI-condition budget, not an OAuth/performance/run cap.
+                // A permitted but persistently disconnected service is not readiness.
+                if (SystemClock.uptimeMillis() >= bindingDeadline) {
+                    stage = "ACCESSIBILITY_BINDING_TIMEOUT"
+                    error("CF_BINDING_NOT_READY")
                 }
+                pause()
             }
             val nonce = main { own(); runner.browserNonce(activity) }
             io = ControlCloudflarePrivateIo(runner.uiAutomation, nonce, once)
