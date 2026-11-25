@@ -1,0 +1,33 @@
+test_builtin_alone_rejected (__main__.Controls.test_builtin_alone_rejected) ... ok
+test_changed_audit_rejected (__main__.Controls.test_changed_audit_rejected) ... ok
+test_complete_synthetic_binding_passes_source_contract_only (__main__.Controls.test_complete_synthetic_binding_passes_source_contract_only) ... ok
+test_duplicate_header_rejected (__main__.Controls.test_duplicate_header_rejected) ... ok
+test_duplicate_id_rejected (__main__.Controls.test_duplicate_id_rejected) ... ok
+test_duplicate_real_producer_rejected (__main__.Controls.test_duplicate_real_producer_rejected) ... ok
+test_duplicate_real_source_rejected (__main__.Controls.test_duplicate_real_source_rejected) ... ok
+test_empty_lazy_is_forced_availability_not_sampling (__main__.Controls.test_empty_lazy_is_forced_availability_not_sampling) ... ok
+test_exact_real_join (__main__.Controls.test_exact_real_join) ... ok
+test_fake_alias_rejected (__main__.Controls.test_fake_alias_rejected) ... ok
+test_forced_state_and_security_still_required (__main__.Controls.test_forced_state_and_security_still_required) ... ok
+test_foreign_flags_on_real_rejected (__main__.Controls.test_foreign_flags_on_real_rejected) ... ok
+test_foreign_pid_rejected (__main__.Controls.test_foreign_pid_rejected) ... ok
+test_foreign_uid_rejected (__main__.Controls.test_foreign_uid_rejected) ... ok
+test_malformed_row_rejected (__main__.Controls.test_malformed_row_rejected) ... ok
+test_missing_header_rejected (__main__.Controls.test_missing_header_rejected) ... ok
+test_one_lazy_is_forced_availability_not_sampling (__main__.Controls.test_one_lazy_is_forced_availability_not_sampling) ... ok
+test_pending_binding_not_admitted (__main__.Controls.test_pending_binding_not_admitted) ... ok
+test_pid_birth_not_inherited (__main__.Controls.test_pid_birth_not_inherited) ... ok
+test_pid_only_config_exact_narrow_derivation (__main__.Controls.test_pid_only_config_exact_narrow_derivation) ... ok
+test_protected_functions_phases_and_input_loop_unchanged (__main__.Controls.test_protected_functions_phases_and_input_loop_unchanged) ... ok
+test_source_missing_real_rejected (__main__.Controls.test_source_missing_real_rejected) ... ok
+test_source_outside_section_cannot_satisfy (__main__.Controls.test_source_outside_section_cannot_satisfy) ... ok
+test_stale_owner_rejected (__main__.Controls.test_stale_owner_rejected) ... ok
+test_stale_registration_id_rejected (__main__.Controls.test_stale_registration_id_rejected) ... ok
+test_unknown_lazy_rejected (__main__.Controls.test_unknown_lazy_rejected) ... ok
+test_wrong_artifact_or_source_rejected (__main__.Controls.test_wrong_artifact_or_source_rejected) ... ok
+test_wrong_source_id_rejected (__main__.Controls.test_wrong_source_id_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 28 tests in 0.037s
+
+OK

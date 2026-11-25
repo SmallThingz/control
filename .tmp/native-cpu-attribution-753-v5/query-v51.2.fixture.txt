@@ -1,0 +1,21 @@
+Service: Perfetto v51.2 (N/A)
+Tracing sessions: 0 (started: 0)
+
+PRODUCER PROCESSES CONNECTED:
+
+ID     PID      UID      FLAGS  NAME                                       SDK
+==     ===      ===      =====  ====                                       ===
+1      4996     9999            traced
+29     5074     9999            perfetto.traced_perf                       Perfetto v51.2 (N/A)
+
+DATA SOURCES REGISTERED:
+
+NAME                                     PRODUCER                     DETAILS
+===                                      ========                     ========
+linux.perf                               traced (1)
+linux.perf                               perfetto.traced_perf (29)
+
+TRACING SESSIONS:
+
+ID      UID     STATE      BUF (#) KB   DUR (s)   #DS  STARTED  NAME
+===     ===     =====      ==========   =======   ===  =======  ====

@@ -1,0 +1,19 @@
+--- native-cpu-v4.pending.pbtxt
++++ native-cpu-753-v5.pending.pbtxt
+@@ -1,6 +1,6 @@
+-# Native CPU V4, ordinary two-cycle/four-input root-owned diagnostic.
++# Native CPU 753 V5, ordinary two-cycle/four-input root-owned diagnostic.
+ # 16MiB is service buffer allocation only. No file-size or duration stop.
+-unique_session_name: "control-native-cpu-normal-navigation-v4-01"
++unique_session_name: "control-native-cpu-753-normal-navigation-v5-01"
+ buffers { size_kb: 16384 fill_policy: DISCARD }
+ data_sources { config {
+   name: "android.surfaceflinger.frametimeline"
+@@ -44,7 +44,6 @@
+     callstack_sampling {
+       scope {
+         target_pid: __FRESH_QA_TGID__
+-        target_cmdline: "app.smallthingz.control.uiqa.cloud"
+       }
+       kernel_frames: false
+       user_frames: UNWIND_DWARF
