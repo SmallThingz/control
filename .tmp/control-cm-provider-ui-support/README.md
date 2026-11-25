@@ -50,6 +50,15 @@ normal UI; do not disable protection to obtain a hierarchy or screenshot.
 
 `semantic_guard.py` performs no I/O. Supply the separately hash-loaded **core391**
 (`../control-cm-provider-e4/launch_owned_cm.py`, SHA391daf7b958db9395e1244c1dab8cd0b0de19207e70e3c63617280140ed4f7c2).
+The explicit allowlist also accepts wide core91adffd3b8cc0615a99c7b1ca9b34a67620f77b3262555b33e899d92879c6e10
+(`../control-cm-provider-e4/wide-helper-01/launch_owned_cm_wide.py`). Its only
+source differences are the helper hash and main's geometry admission; every
+other function/class AST, including projection and protected-task checks, matches.
+The operator must hash-check the actual loaded bytes against the exact
+`binding.core_sha256`; this pure planner does not inspect or load modules itself.
+Loading actual391 for UI projection while retaining a separate91ad launch record
+is also valid. Never relabel loaded91ad bytes as391. The source change accepts
+one additional exact projection implementation; it does not admit a new window.
 Use `context(core, raw, binding, identities)` on fresh raw dictionaries in core's
 existing shape, before and after the exact XML capture. It reuses the core's
 task/focus/input/conflict parser, preserves hidden8831 and checks actual QA root,

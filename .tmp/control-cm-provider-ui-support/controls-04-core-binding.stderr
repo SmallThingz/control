@@ -1,0 +1,6 @@
+test_both_exact_cores_and_reject_unreviewed_core (__main__.CoreBindings.test_both_exact_cores_and_reject_unreviewed_core) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+OK

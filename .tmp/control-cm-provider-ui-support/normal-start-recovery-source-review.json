@@ -1,0 +1,87 @@
+{
+  "schema": "control-normal-start-recovery-source-review-v1",
+  "verdict": "R1_PROVENANCE_AND_TIMEOUT_WORDING_REQUIRE_ALIGNMENT",
+  "reviewed_draft": {
+    "path": "/dev/shm/control-background-session-restart.QBwxUb/normal-start-recovery-acceptance-v1.json",
+    "bytes": 8873,
+    "sha256": "40634be7bb31bf06d095bcb7796cf9d6914bd5dadddc8f800f778f873a55ad94"
+  },
+  "scope": "Read-only source and retained receipt review; no tests, helper execution, device action, credential access or acceptance-draft mutation.",
+  "source_commit": "db2dcee277c632e79af7cf4a852df85200dcd7a9",
+  "integrated_target_reported": "bd555487b3c746c65006b606fe1dab2ac7197977",
+  "actual_candidate_runtime_proven": false,
+  "source_binding": {
+    "manifest": {
+      "path": "/dev/shm/control-background-session-restart.QBwxUb/paced-source-sha256.json",
+      "bytes": 2096,
+      "sha256": "0a4618ffffcd9d651ad1b0bfcdeae138ee525f31e9ea49cb96fbdd4fddec4b2e"
+    },
+    "all_15_file_hashes_match_git_commit": true
+  },
+  "host_evidence": [
+    {
+      "path": "/dev/shm/control-background-session-restart.QBwxUb/committed-receipt.json",
+      "bytes": 2417,
+      "sha256": "94a56bf4fe9f217d85b78a2fb1bdfe4f9e4ef35ab66bd9d45392fa9e06e37810"
+    },
+    {
+      "path": "/dev/shm/control-background-session-restart.QBwxUb/focused.log",
+      "bytes": 109,
+      "sha256": "47b62a15a80a922b8a7c50b67c2a90fc53fe87e8cb854c5a4022f979f88ab097"
+    },
+    {
+      "path": "/dev/shm/control-background-session-restart.QBwxUb/paced-focused.log",
+      "bytes": 68,
+      "sha256": "0778f313bd5c9607cdcbdcb5ac2f0f00908f417a4aff496f16f2b54b7eac2d57"
+    },
+    {
+      "path": "/dev/shm/control-background-session-restart.QBwxUb/paced-callsite-baseline.log",
+      "bytes": 955,
+      "sha256": "a160d413ff969804feb1a901dd61b456aeb1dd12bc45591cb157337cb511fec3"
+    },
+    {
+      "path": "/dev/shm/control-background-session-restart.QBwxUb/paced-callsite-fixed.log",
+      "bytes": 54,
+      "sha256": "f1ffbf5fe55d1f882ce4cb12e6a2934ee4fb73908ea3a4b1ab627124c3c4ba14"
+    }
+  ],
+  "findings": [
+    {
+      "case": "R1",
+      "kind": "required_source_alignment",
+      "finding": "BackgroundRunGrant.admitsRecovery(PACKAGE_REPLACED) requires bootNow==boot AND packageUpdatedNow>packageUpdatedAt. Add explicit same-boot evidence to R1. A changed boot belongs to separate BOOT origin; global permission for provenance change cannot substitute."
+    },
+    {
+      "case": "invariants",
+      "kind": "required_constraint_clarification",
+      "finding": "Clarify predeclared bounded observation timeout so it does not authorize an overall test/compute cap, elapsed-time kill or automatic retry. An operator-ended observation/short I/O admission limit is not evidence of Stop."
+    },
+    {
+      "case": "N1/R1/R2",
+      "kind": "unfulfilled_edge_evidence_as_written",
+      "finding": "Fresh authenticated public-edge request is distinct from local MCP and connector /ready. Retained issuer and PhoneTunnel cloudflare run source do not establish a usable public origin. Keep the edge criterion pending unless actually observed; do not silently substitute loopback evidence or optionalize required /ready evidence."
+    },
+    {
+      "case": "R2",
+      "kind": "source_consistent",
+      "finding": "Sticky restoration requires unchanged boot/package provenance and rejects user Stop/force-stop substitution; draft distinguishes genuine process death."
+    },
+    {
+      "case": "R3",
+      "kind": "source_consistent_pending_runtime",
+      "finding": "releaseExpiredPairing schedules 1000ms after pairing cleanup callback; service retains retired owner and rechecks grant. Confirmed native false liveness and owned bridge are required, not timeout/failed inspection. Actual pre-ACK phase and monotonic pacing remain unproved by host tests, update or generic death receipts."
+    },
+    {
+      "case": "S1",
+      "kind": "retain_phase_specific_limit",
+      "finding": "Normal Stop evidence alone cannot establish that an actual late-ready callback race was exercised. Preserve any unobserved late-callback subcase as a gap; no fault injection or new execution requested."
+    }
+  ],
+  "preserved_limits": [
+    "Current CM f233/e4/e17 is not the prospective aggregate candidate.",
+    "Same legitimate connector and persisted run/controller/provider/approved scope are distinct from rotating transient MCP sessions; no old request replay.",
+    "Safe grant observability missing remains a gap, not permission to add a secret reader.",
+    "59/18/5 passing host controls and baseline2 failures are retained source evidence, not runtime acceptance."
+  ],
+  "coordination": "Findings delivered directly to Averroes and Heisenberg. Darwin full agent ID unavailable; only prefix6b062366 was supplied."
+}

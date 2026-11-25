@@ -1,6 +1,6 @@
 """Offline CM hierarchy-to-tap planner. No capture, input, storage or network I/O.
 
-Use actual core391 projections and a separately admitted owned-window binding.
+Use an explicitly pinned approved core and a separately admitted owned-window binding.
 This never establishes a task/window identity from XML or grants UI approval.
 """
 import hashlib
@@ -19,6 +19,10 @@ PROVIDER = FIXTURE + '/' + FIXTURE + '.LongDescriptionProvider'
 LONG = 'QA provider with Unicode bidi safe 多言語 😀 onetwo ' + 'é' * 227
 QA_LABELS = {'Settings', 'Cloudflare', 'Apply changes', 'Android', 'Start', 'Accept', 'Reject'}
 CONSENT_LABELS = {'Allow these two tools', 'Deny'}
+CORE_HASHES = frozenset((
+    '391daf7b958db9395e1244c1dab8cd0b0de19207e70e3c63617280140ed4f7c2',
+    '91adffd3b8cc0615a99c7b1ca9b34a67620f77b3262555b33e899d92879c6e10',
+))
 
 
 def need(ok, code):
@@ -41,9 +45,9 @@ def contains(outer, inner):
 
 
 def context(core, raw, binding, identities):
-    """core is exact391, loaded by operator from independently hash-checked bytes."""
+    """Operator loads core from bytes checked against binding.core_sha256."""
     need(binding.get('schema') == 'control-cm-owned-ui-binding-v1', 'binding_schema')
-    need(binding.get('core_sha256') == '391daf7b958db9395e1244c1dab8cd0b0de19207e70e3c63617280140ed4f7c2', 'core_binding')
+    need(binding.get('core_sha256') in CORE_HASHES, 'core_binding')
     need(identities.get('qa') == {'uid': 10716, 'sha256': APP}, 'qa_identity')
     task = str(binding['qa_task'])
     need(task.isdigit() and task != '8831', 'protected_or_unknown_task')
