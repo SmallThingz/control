@@ -1,0 +1,58 @@
+{
+  "files": {
+    "README.md": {
+      "bytes": 5747,
+      "sha256": "f2c896187532119be11f7ae28d1a4bf98a2291e8d01caa30b774c70b99b86b6a"
+    },
+    "archive-receipt.json": {
+      "bytes": 459,
+      "sha256": "b7cc212ea294d4e0a4a9020292d07b2e7031919ec7aba1cfb121e5cf58ca595b"
+    },
+    "archive-transfer-status.json": {
+      "bytes": 1216,
+      "sha256": "bc92b16914a6d268c276d0dca36189e6f4a339303badc00b0a1fcf809886adcf"
+    },
+    "dispatch/archive-public.py": {
+      "bytes": 3840,
+      "sha256": "ab7c62e17769bdad431c848cf3ef2660e458f4cfd56523896a6175b1bb6c9584"
+    },
+    "dispatch/decode-dispatch-01.sh": {
+      "bytes": 4662,
+      "sha256": "f8288e95392eff8eae224d52627c1c8b814cb8458922ba6a41b843684946317c"
+    },
+    "dispatch/inspect-dispatch-01.sh": {
+      "bytes": 3495,
+      "sha256": "532d90f36a3bca3361a494077e2e91eed8f17b148eabad9b972765e80fd1cbc3"
+    },
+    "host-observed/decode-dispatch.json": {
+      "bytes": 3182,
+      "sha256": "1e90a2f9194d26c3d6834ef9271a93cbe26af58510c4eadf95da3ab69d147b67"
+    },
+    "host-observed/inspect-dispatch.json": {
+      "bytes": 3001,
+      "sha256": "34ec6aa2e2debb88a103d8076de46cc6f2c7b0a2f5021100de82898f8e6d1969"
+    },
+    "host-observed/summary.json": {
+      "bytes": 3370,
+      "sha256": "dd7cb7dabf1f93838d24e78079ef08ab56955d408d038db47e445931f09cd63b"
+    },
+    "preparation/code-manifest.json": {
+      "bytes": 1082,
+      "sha256": "712bb0baf14a3b7a4535fd7b77d402f96030808a02fdf646e7d616bb3295bf79"
+    },
+    "preparation/pending-binding.json": {
+      "bytes": 6301,
+      "sha256": "1122b1294f5135315a28c88f3c55727da2b3a40b4f5867614f5b8630a6ab8a6b"
+    },
+    "preparation/run.py.pending": {
+      "bytes": 7508,
+      "sha256": "5b68ca43abf73e1b0bfe6d0222e9f141d1150666cbb96e8316246494b347e245"
+    },
+    "preparation/source-adaptation.json": {
+      "bytes": 1932,
+      "sha256": "c27e5763e3c99b83d002bd31e0ece5dc8b2fa7db739aa494379eb08a103a13e9"
+    }
+  },
+  "schema": "control-outline-full100-local-receipt-manifest-v1",
+  "scope": "Completed tool receipts and local preparation; original RD payload byte transfer pending"
+}
