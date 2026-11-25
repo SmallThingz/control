@@ -11,21 +11,34 @@ Halley supports CM backend/UI source work. Each phone has one active input owner
 
 ## Current integration
 
-At the **2026-11-25 00:06 UTC** checkpoint, eleven workers cover separate
+At the **2026-11-25 00:18 UTC** checkpoint, eleven workers cover separate
 implementation, build, review, proof and device lanes. USB remains on F1
-`fa370c/a0e6` with observer9b; CM remains on `e4/e17`. Fresh F1 visible fit and
-measurement are waiting for the active shared-USB operator's terminal handoff.
-No claim refusal resulted in a Control launch or input. Averroes independently
-owns CM operations, with Halley providing source support.
+`fa370c/a0e6` with observer9b; CM remains on `e4/e17`. F1's actual normal Home
+and Settings fit passed, followed by normal closure of owned task37203. The
+full workload passed two JUnit tests in 147.738 seconds and all fourteen
+postchecks; the original ZFM caller was restored and USB released. Averroes
+independently owns CM operations, with Halley providing source support.
 
-Two prospective fixes are ready for the next isolated candidate: Newton's
+The next isolated candidate includes Newton's
 `bdbdd8c`, `ebb54eb`, `f8020d9` retire stale MCP routes and handle binding death
 (29 focused host tests), and Darwin's `db2dcee` preserves the persisted run grant
 when the opening native listener dies (18 final targeted tests and five exact
-call-site checks, following 59 initial checks). These commits are not installed
-or runtime-qualified. A combined QA build and Android test compilation have been
-requested. Current performance gates still fail and accepted campaign slots
-remain **0/12**.
+call-site checks, following 59 initial checks). Planck's `264344f` preserves the
+same ordered credential actions while eliminating intermediate lists. These
+changes are combined at **`bd555487b3c746c65006b606fe1dab2ac7197977`**, with
+library a0e6 unchanged, and published on `codex/final-lifecycle-candidate-20261125`.
+The exact combined candidate passed 143 JVM tests and its QA build, including
+explicit Android test compilation and lint. Signing, release build and fresh
+runtime qualification remain separate work; it is not installed.
+
+F1's single decoded/strictly analyzed recording has no workload or structural
+issues and no recorder loss, but p95 frame-overrun gates still fail: navigation
+**35.184874ms**, editing **9.90696ms**, theme **11.101611ms**. The raw stream is
+4,263,337 bytes, SHA256 **bf3e420eb2ead21b6ef42c378c0a719839e2c7711dd580faccd6c6f79b11f346**.
+The new candidate will be measured with the separate revised observer06 after
+exact artifact binding. Any resulting difference will describe the combined
+candidate, not isolate a causal F1 speedup. Accepted campaign slots remain
+**0/12** and production readiness is still unaccepted.
 
 The new exact app freeze is **`e4c20fbc9f47c9e24ac130fb42bb85cf97798ed9`**,
 with library **`e17bec64e38a2d4f1758f993dc1199a57b321a1a`** unchanged.
