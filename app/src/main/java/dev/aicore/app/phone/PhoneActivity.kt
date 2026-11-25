@@ -959,17 +959,19 @@ class PhoneActivity : Activity() {
             filterTouchesWhenObscured = true
             onSelectionRequest = { id ->
                 if (!canEditBrowserAndRequests() ||
-                    id !in setOf(BUILT_IN_BROWSER_CHOICE, CHROMIUM_BROWSER_CHOICE) ||
-                    (id == CHROMIUM_BROWSER_CHOICE && !installedCdpAccessAvailable(this@PhoneActivity))) false else {
+                    id !in setOf(BUILT_IN_BROWSER_CHOICE, CHROMIUM_BROWSER_CHOICE)) false
+                else if (id == CHROMIUM_BROWSER_CHOICE) requestChromiumCandidates { candidates ->
                     editBrowserSettings { current ->
-                        val packageName = when {
-                            id == BUILT_IN_BROWSER_CHOICE -> BrowserBackend.BUILT_IN
-                            current.usesChromium -> current.packageName
-                            else -> browserDraft.packageForChromium(savedBrowserPreferences()) {
-                                BrowserBackend.chromiumCandidates(this@PhoneActivity).singleOrNull()?.packageName
-                            }
-                        }
+                        val preferred = if (current.usesChromium) current.packageName
+                            else browserDraft.packageForChromium(savedBrowserPreferences()) { null }
+                        val packageName = preferred?.takeIf { saved -> candidates.any { it.packageName == saved } }
+                            ?: candidates.singleOrNull()?.packageName
                         current.copy(packageName = packageName)
+                    }
+                } else {
+                    clearChromiumFeedback()
+                    editBrowserSettings { current ->
+                        current.copy(packageName = BrowserBackend.BUILT_IN)
                     }
                     true
                 }
@@ -1029,22 +1031,57 @@ class PhoneActivity : Activity() {
         }
     }
 
+    private fun requestChromiumCandidates(available: (List<InstalledBrowser>) -> Unit): Boolean =
+        requestPhoneChromiumCandidates(
+            inputAllowed = canEditBrowserAndRequests() && !isFinishing && !isDestroyed,
+            accessAvailable = installedCdpAccessAvailable(this),
+            accessChecking = installedCdpAccessChecking(),
+            candidates = ::chromiumPickerCandidates,
+            unavailable = ::showChromiumFeedback,
+            available = available,
+        )
+
+    private fun chromiumFeedbackMessage(reason: PhoneChromiumFeedback): String = when (reason) {
+        PhoneChromiumFeedback.ACCESS_REQUIRED -> getString(R.string.rc_settings_browser_access_required)
+        PhoneChromiumFeedback.CHECKING -> getString(R.string.rc_settings_browser_chromium) + ": " +
+            getString(R.string.rc_settings_browser_access_checking)
+        PhoneChromiumFeedback.NO_BROWSER -> getString(R.string.rc_settings_browser_empty)
+    }
+
+    private fun showingChromiumFeedback(): Boolean =
+        PhoneChromiumFeedback.entries.any { chromiumFeedbackMessage(it).contentEquals(status.text) }
+
+    private fun clearChromiumFeedback() {
+        if (!showingChromiumFeedback()) return
+        status.text = ""
+        screenFrame.showStatus(show = false, actionRequired = false)
+    }
+
+    private fun showChromiumFeedback(reason: PhoneChromiumFeedback) {
+        if (!canEditBrowserAndRequests() || isFinishing || isDestroyed) return
+        val message = chromiumFeedbackMessage(reason)
+        val repeated = message.contentEquals(status.text)
+        status.text = message
+        screenFrame.showStatus(show = true, actionRequired = false)
+        // The shared status is a polite live region; repeated requests also need a response.
+        if (repeated) status.announceForAccessibility(message)
+    }
+
     private fun showChromiumPicker() {
-        if (!canEditBrowserAndRequests() || !installedCdpAccessAvailable(this)) return
-        val selection = browserDraft.displayed(savedBrowserPreferences()).packageName
-        val candidates = chromiumPickerCandidates()
-        if (candidates.isEmpty()) return
-        showPhoneChromiumPicker(chromiumPackageChoice, candidates, selection,
-            canSelect = {
-                foreground && !isFinishing && !isDestroyed && browserAndRequestSettingsAvailable() &&
-                    installedCdpAccessAvailable(this)
-            },
-        ) { packageName ->
-            // The focused popup owns window focus; Activity.hasWindowFocus() is false here.
-            if (foreground && !isFinishing && !isDestroyed && browserAndRequestSettingsAvailable() &&
-                installedCdpAccessAvailable(this) &&
-                chromiumPickerCandidates().any { it.packageName == packageName }) {
-                editBrowserSettings { it.copy(packageName = packageName) }
+        requestChromiumCandidates { candidates ->
+            val selection = browserDraft.displayed(savedBrowserPreferences()).packageName
+            showPhoneChromiumPicker(chromiumPackageChoice, candidates, selection,
+                canSelect = {
+                    foreground && !isFinishing && !isDestroyed && browserAndRequestSettingsAvailable() &&
+                        installedCdpAccessAvailable(this)
+                },
+            ) { packageName ->
+                // The focused popup owns window focus; Activity.hasWindowFocus() is false here.
+                if (foreground && !isFinishing && !isDestroyed && browserAndRequestSettingsAvailable() &&
+                    installedCdpAccessAvailable(this) &&
+                    chromiumPickerCandidates().any { it.packageName == packageName }) {
+                    editBrowserSettings { it.copy(packageName = packageName) }
+                }
             }
         }
     }
@@ -1088,7 +1125,8 @@ class PhoneActivity : Activity() {
             listOf(
                 NativeChoice(BUILT_IN_BROWSER_CHOICE, getString(R.string.rc_settings_browser_builtin), enabled = available),
                 NativeChoice(CHROMIUM_BROWSER_CHOICE, getString(R.string.rc_settings_browser_chromium),
-                    enabled = available && accessAvailable,
+                    // Activation can explain unavailable access without selecting this backend.
+                    enabled = available,
                     contentDescription = chromiumAccessReason(accessAvailable)),
             ),
             if (browserSettings.usesChromium) CHROMIUM_BROWSER_CHOICE else BUILT_IN_BROWSER_CHOICE,
@@ -1097,13 +1135,25 @@ class PhoneActivity : Activity() {
         chromiumSettings.visibility = if (browserSettings.usesChromium) View.VISIBLE else View.GONE
         val installed = if (browserSettings.usesChromium) chromiumPickerCandidates() else emptyList()
         val chosen = installed.firstOrNull { it.packageName == selected }
-        chromiumPackageChoice.bind(chosen, selected, installed.isNotEmpty(), editable && accessAvailable)
+        // The focused picker temporarily owns window focus. Keep its trigger bound;
+        // request/open and picker selection each enforce their own foreground admission.
+        chromiumPackageChoice.bind(chosen, selected, installed.isNotEmpty(), available)
         style.bindToggle(disableBuiltInChoice, browserSettings.disableBuiltIn, available)
         val browserAccess = execution.shizukuAccess()
         val needsBrowserGrant = !accessAvailable && chosen != null &&
             browserAccess.uid?.let { isShizukuBrokerUid(it) && !browserAccess.matchesCommandUid(it) } == true
         browserAuthorization.visibility = if (needsBrowserGrant) View.VISIBLE else View.GONE
         style.bindButton(browserAuthorization, editable && !requestingShizuku)
+        // Only refresh feedback requested by the user; never replace unrelated status.
+        if (showingChromiumFeedback()) {
+            val reason = when {
+                !accessAvailable -> if (installedCdpAccessChecking()) PhoneChromiumFeedback.CHECKING
+                    else PhoneChromiumFeedback.ACCESS_REQUIRED
+                chromiumPickerCandidates().isEmpty() -> PhoneChromiumFeedback.NO_BROWSER
+                else -> null
+            }
+            if (reason == null) clearChromiumFeedback() else status.text = chromiumFeedbackMessage(reason)
+        }
     }
 
     private fun renderBrowserAndRequestSettings() {

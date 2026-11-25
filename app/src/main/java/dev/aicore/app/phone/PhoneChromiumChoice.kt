@@ -34,7 +34,9 @@ internal class PhoneChromiumChoice(
             label = title,
             packageName = browser?.packageName,
             icon = icon,
-            enabled = enabled && hasCandidates && hasAction,
+            // Keep admitted taps available for missing-access/empty-inventory feedback.
+            // The Activity independently checks capability before opening or selecting.
+            enabled = enabled && hasAction,
             disabledReason = disabledReason,
         ), style.reverbTheme)
     }
