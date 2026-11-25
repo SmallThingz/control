@@ -1,0 +1,6 @@
+{
+  "url": "https://android.googlesource.com/platform/frameworks/base/+/android16-qpr2-release/core/java/android/app/ContextImpl.java?format=TEXT",
+  "sha256": "8b18ea9dbe2aaea77c9c1a629b669c3e6a7b7c13f9a76408e0a6ccd5d2997b3d",
+  "bytes": 163704,
+  "scope": "AOSP named source, not actual OEM implementation or latency proof"
+}

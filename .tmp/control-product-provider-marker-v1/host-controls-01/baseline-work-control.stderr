@@ -1,0 +1,2 @@
+Exception in thread "main" java.lang.AssertionError: 3 controls failed
+	at MarkerFixtureKt.main(MarkerFixture.kt:301)

@@ -1,0 +1,20 @@
+FAIL unlocked-current-no-unused-context IllegalStateException: expected=0 actual=100
+FAIL unlocked-rollback-authoritative IllegalStateException: expected=0 actual=1
+FAIL unlocked-does-not-touch-inaccessible-unused-dp SecurityException: synthetic unavailable unused directory
+PASS unlocked-missing-original-fails-closed
+PASS unlocked-oversized-original-fails-closed
+PASS unlocked-missing-key-remains-null
+PASS unlocked-null-current-remains-null
+PASS fresh-current-no-cross-call-cache
+PASS fresh-rollback-no-cross-call-cache
+PASS locked-absent-marker-reads-current-once
+PASS locked-marker-wins-over-current
+PASS locked-empty-marker-preserved
+PASS locked-sixteen-byte-boundary
+PASS locked-seventeen-byte-marker-fails-closed
+PASS locked-directory-marker-fails-closed
+PASS locked-inaccessible-directory-error-preserved
+PASS locked-marker-fresh-on-every-call
+PASS current-read-exception-still-propagates
+PASS transaction-monitor-still-guards-read
+RESULT passed=16 failed=3

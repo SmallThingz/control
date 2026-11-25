@@ -334,8 +334,8 @@ private fun settingsDeviceMarker(context: Context) =
 
 internal fun tunnelProviderBeforeSettingsRecovery(context: Context, pending: File?, read: () -> String?): String? =
     CommittedPhoneSettings.access {
-        val marker = settingsDeviceMarker(context)
-        if (pending != null || !CommittedPhoneSettings.markerPresent(marker)) {
+        val marker = if (pending == null) settingsDeviceMarker(context) else null
+        if (marker == null || !CommittedPhoneSettings.markerPresent(marker)) {
             readCommittedSettingsString(pending, "tunnelProvider", read)
         } else {
             runCatching { marker.inputStream().use { readControlBytes(it, 16).toString(Charsets.US_ASCII) } }.getOrNull()

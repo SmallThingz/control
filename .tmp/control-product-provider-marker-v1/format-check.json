@@ -1,0 +1,9 @@
+{
+  "schema": "control-provider-marker-format-check-v1",
+  "original_check_exit_code": 2,
+  "original_finding": ".tmp/control-product-provider-marker-v1/provider-marker.patch:4: trailing whitespace.\n+ \n",
+  "cause": "Verbatim unified-diff blank context line; original raw patch retained unchanged",
+  "commit_created_by_failed_attempt": false,
+  "editorial_check_excludes_only": ".tmp/control-product-provider-marker-v1/provider-marker.patch",
+  "editorial_exit_code": 0
+}
