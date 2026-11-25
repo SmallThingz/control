@@ -112,15 +112,13 @@ fn identity_name_exact_callback_and_required_flow_metadata_are_not_inferred() {
             json!("https://chatgpt.com/oauth/client.json?auth=none"),
         ),
         ("client_name", json!("")),
-        ("client_name", json!("Other")),
+        ("client_name", json!("   ")),
+        ("client_name", json!("n".repeat(129))),
         ("redirect_uris", json!([])),
         ("redirect_uris", json!([format!("{CALLBACK}/extra")])),
         ("redirect_uris", json!(["https://chatgpt.com/*"])),
-        ("redirect_uris", json!([CALLBACK, CALLBACK])),
-        (
-            "redirect_uris",
-            json!([CALLBACK, "https://other.invalid/callback"]),
-        ),
+        ("redirect_uris", json!([CALLBACK, "https://chatgpt.com/*"])),
+        ("redirect_uris", json!([CALLBACK, "not-an-absolute-uri"])),
         ("grant_types", json!(["refresh_token"])),
         ("grant_types", json!("authorization_code")),
         ("response_types", json!(["token"])),
@@ -139,6 +137,27 @@ fn identity_name_exact_callback_and_required_flow_metadata_are_not_inferred() {
     assert!(parse_document(duplicate.as_bytes()).is_err());
     assert!(parse_document(b"{").is_err());
     assert!(parse_document(&vec![b' '; MAX_BODY + 1]).is_err());
+}
+
+#[test]
+fn friendly_name_and_other_valid_redirect_metadata_do_not_change_callback_policy() {
+    let mut d = document();
+    d["client_name"] = json!("ChatGPT by OpenAI");
+    d["redirect_uris"] = json!([CALLBACK, "https://chatgpt.com/other-valid-callback"]);
+    let resolved = parse_document(&bytes(&d)).unwrap();
+    assert_eq!(resolved.client_id, CHATGPT_CLIENT_ID);
+    assert_eq!(resolved.redirect_uris, [CALLBACK]);
+    for invalid in [
+        "http://localhost/callback",
+        "https://chatgpt.com/callback#fragment",
+        "https://user@chatgpt.com/callback",
+        "https://chatgpt.com/*",
+    ] {
+        d["redirect_uris"] = json!([CALLBACK, invalid]);
+        assert!(parse_document(&bytes(&d)).is_err());
+    }
+    d["redirect_uris"] = json!(["https://chatgpt.com/other-valid-callback"]);
+    assert!(parse_document(&bytes(&d)).is_err());
 }
 
 #[tokio::test]

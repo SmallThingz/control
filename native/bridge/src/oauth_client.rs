@@ -75,12 +75,16 @@ fn parse_document(bytes: &[u8]) -> Result<ResolvedClient> {
     let doc: Document =
         serde_json::from_slice(bytes).map_err(|_| anyhow!("invalid client metadata"))?;
     if doc.client_id != CHATGPT_CLIENT_ID
-        || doc.client_name != "ChatGPT"
+        || doc.client_name.trim().is_empty()
+        || doc.client_name.len() > 128
+        || doc.client_name.chars().any(char::is_control)
         || doc.redirect_uris.is_empty()
         || doc.redirect_uris.len() > 16
         || !doc.redirect_uris.iter().any(|v| v == CALLBACK)
-        || doc.redirect_uris.iter().any(|v| v != CALLBACK)
-        || doc.redirect_uris.len() != 1
+        || doc
+            .redirect_uris
+            .iter()
+            .any(|v| !valid_redirect_metadata(v))
         || !valid_list(&doc.grant_types)
         || !doc.grant_types.iter().any(|v| v == "authorization_code")
         || !valid_list(&doc.response_types)
@@ -116,6 +120,23 @@ fn valid_list(values: &[String]) -> bool {
     !values.is_empty()
         && values.len() <= 16
         && values.iter().all(|v| !v.is_empty() && v.len() <= 256)
+}
+
+fn valid_redirect_metadata(value: &str) -> bool {
+    if value.is_empty()
+        || value.len() > 2048
+        || !value.bytes().all(|b| (0x21..=0x7e).contains(&b))
+        || value.contains('*')
+    {
+        return false;
+    }
+    url::Url::parse(value).is_ok_and(|url| {
+        url.scheme() == "https"
+            && url.host_str().is_some()
+            && url.username().is_empty()
+            && url.password().is_none()
+            && url.fragment().is_none()
+    })
 }
 
 fn public_address(ip: IpAddr) -> bool {
