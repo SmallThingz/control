@@ -1,0 +1,156 @@
+{
+  "schema": 1,
+  "actual_source": "01be3f8e1f87b9a7668b64a2ab84df34ff406583",
+  "library": "d3aced695a49d193f32edfb9abb21236c5147bfc",
+  "changes": {
+    "app_update.py": {
+      "source_sha256": "b6f98cfc447a63c0bfa5a8b862014df2156cfebbab55e62e2841ea17cc67f7e2",
+      "changes": [
+        [
+          "903-to-b13",
+          "b13-to-spacing",
+          1
+        ],
+        [
+          "f98aae0998095d45ba5895e1d31b65cf1dfab2dad184096b95410cc1bfd8af99",
+          "d9d6f742aefffdbc49d398f3e98371a6621034dc5f975220cc80ba36149c0901",
+          1
+        ],
+        [
+          "e99027b893339fa7bf0bca0d1e8f4221b2294be9",
+          "01be3f8e1f87b9a7668b64a2ab84df34ff406583",
+          1
+        ],
+        [
+          "a0e6cc74e6a5b16e4a4717e614d08aadab02ba88",
+          "d3aced695a49d193f32edfb9abb21236c5147bfc",
+          1
+        ],
+        [
+          "903efdfcfa1a6ef4c01ab0a161da31dfe3c228f211e714021a72945a17bfe51f",
+          "b13e227f40b9fca124e17b5cf75cc3f5b07f3b436c86fde669db2827186401f4",
+          1
+        ],
+        [
+          "control-usb-b13-app",
+          "control-usb-spacing-app",
+          3
+        ]
+      ],
+      "sha256": "c0292044e7943efdba251f6090ed711fa68c52fedc060e13e3108c12788dc1c5",
+      "bytes": 13342
+    },
+    "root-app-phase-01.py": {
+      "source_sha256": "d3a1f0c4f504363c4f277a1f53cb30ed36e7e5f2694accea0166b369fdaa2f08",
+      "changes": [
+        [
+          "/mnt/downloads/control-usb-b13-update-fit-prep-20261125-01",
+          "/mnt/downloads/control-usb-spacing-update-fit-prep-20261125-01",
+          1
+        ],
+        [
+          "b6f98cfc447a63c0bfa5a8b862014df2156cfebbab55e62e2841ea17cc67f7e2",
+          "c0292044e7943efdba251f6090ed711fa68c52fedc060e13e3108c12788dc1c5",
+          1
+        ],
+        [
+          "root-b13-app-operation",
+          "root-spacing-app-operation",
+          1
+        ],
+        [
+          "b13-app-update",
+          "spacing-app-update",
+          1
+        ],
+        [
+          "control-usb-b13-app-admission",
+          "control-usb-spacing-app-admission",
+          1
+        ]
+      ],
+      "sha256": "099d8b060059d64a9d407323fe27c42f51f2b58eb3cc335e0ec1d86dcbbc608f",
+      "bytes": 2765
+    },
+    "fit/driver.py": {
+      "source_sha256": "e3b19d93c26c6c56a82ee1d933b5e040431faaba2745ef6a9d38630787668c89",
+      "changes": [
+        [
+          "bd555487-target",
+          "01be3f8e-target",
+          1
+        ],
+        [
+          "b13e227f40b9fca124e17b5cf75cc3f5b07f3b436c86fde669db2827186401f4",
+          "3c16ae6ce82fdf32f9edabd7109ec595a19b82168e43e563530c1dae3ca2baaa",
+          1
+        ],
+        [
+          "e99027b893339fa7bf0bca0d1e8f4221b2294be9",
+          "01be3f8e1f87b9a7668b64a2ab84df34ff406583",
+          1
+        ],
+        [
+          "a0e6cc74e6a5b16e4a4717e614d08aadab02ba88",
+          "d3aced695a49d193f32edfb9abb21236c5147bfc",
+          1
+        ]
+      ],
+      "sha256": "6ff0bfaf927b0c0997f336d776c2b5945408817b6af2582ca298b26993427b89",
+      "bytes": 13898
+    },
+    "root-spacing-normal-fit-01.py": {
+      "source_sha256": "28922194d7a30d47976bcbf3b03b6441d332196ae1d2556a593be39135d0aa7a",
+      "changes": [
+        [
+          "/mnt/downloads/control-usb-b13-update-fit-prep-20261125-01",
+          "/mnt/downloads/control-usb-spacing-update-fit-prep-20261125-01",
+          2
+        ],
+        [
+          "e3b19d93c26c6c56a82ee1d933b5e040431faaba2745ef6a9d38630787668c89",
+          "6ff0bfaf927b0c0997f336d776c2b5945408817b6af2582ca298b26993427b89",
+          1
+        ],
+        [
+          "b13-observer06-",
+          "spacing-observer06-",
+          1
+        ]
+      ],
+      "sha256": "f096774bc8ccc4ff71b8d24f0cdbe05bd118f8cad8afa1a871dbbe5f7941e83b",
+      "bytes": 3168
+    },
+    "root-spacing-continue-01.py": {
+      "source_sha256": "31ef2ac4d2367fa009162bb541fdfae53497482f50ca78275bd030c53189587b",
+      "changes": [
+        [
+          "/mnt/downloads/control-usb-b13-update-fit-prep-20261125-01",
+          "/mnt/downloads/control-usb-spacing-update-fit-prep-20261125-01",
+          2
+        ],
+        [
+          "e3b19d93c26c6c56a82ee1d933b5e040431faaba2745ef6a9d38630787668c89",
+          "6ff0bfaf927b0c0997f336d776c2b5945408817b6af2582ca298b26993427b89",
+          1
+        ],
+        [
+          "b13-observer06-",
+          "spacing-observer06-",
+          6
+        ]
+      ],
+      "sha256": "431ee26c07ef112a339db6cfa9033db04399cac372d9ac1e92fbacaa7048a567",
+      "bytes": 1855
+    }
+  },
+  "literal_only_AST_checks": [
+    "app_update.py",
+    "root-app-phase-01.py",
+    "fit/driver.py",
+    "root-spacing-normal-fit-01.py",
+    "root-spacing-continue-01.py"
+  ],
+  "phone_actions": false,
+  "host_prepare_pending": true
+}

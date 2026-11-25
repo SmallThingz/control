@@ -1,0 +1,60 @@
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "RUN.md",
+      "bytes": 2505,
+      "sha256": "50955c9bd5a0a9de3c67aa973829e7ae9ea62524adea0baa667bec25596fadd0"
+    },
+    {
+      "path": "app-profile.json",
+      "bytes": 2347,
+      "sha256": "d9d6f742aefffdbc49d398f3e98371a6621034dc5f975220cc80ba36149c0901"
+    },
+    {
+      "path": "app_update.py",
+      "bytes": 13342,
+      "sha256": "c0292044e7943efdba251f6090ed711fa68c52fedc060e13e3108c12788dc1c5"
+    },
+    {
+      "path": "fit/driver.py",
+      "bytes": 13898,
+      "sha256": "6ff0bfaf927b0c0997f336d776c2b5945408817b6af2582ca298b26993427b89"
+    },
+    {
+      "path": "fit/settings-close.py",
+      "bytes": 9823,
+      "sha256": "2957340d5ffec708ee7b03da0914cfe09eb1a94565792fc97d964af39ddb23d5"
+    },
+    {
+      "path": "host-readiness.json",
+      "bytes": 1290,
+      "sha256": "922079a7622c2eae83dfb246d9defec0938a5398b39d3038871ed7faa859b3e0"
+    },
+    {
+      "path": "producer-completed-handoff.json",
+      "bytes": 12327,
+      "sha256": "199ef43f91e08de3fd06aea298924edd9cdb130338dd561295134b1fd11ffb50"
+    },
+    {
+      "path": "root-app-phase-01.py",
+      "bytes": 2765,
+      "sha256": "099d8b060059d64a9d407323fe27c42f51f2b58eb3cc335e0ec1d86dcbbc608f"
+    },
+    {
+      "path": "root-spacing-continue-01.py",
+      "bytes": 1855,
+      "sha256": "431ee26c07ef112a339db6cfa9033db04399cac372d9ac1e92fbacaa7048a567"
+    },
+    {
+      "path": "root-spacing-normal-fit-01.py",
+      "bytes": 3168,
+      "sha256": "f096774bc8ccc4ff71b8d24f0cdbe05bd118f8cad8afa1a871dbbe5f7941e83b"
+    },
+    {
+      "path": "source-binding-checks.json",
+      "bytes": 4726,
+      "sha256": "494a721347bb9ae9616d33d59c2d4418afde2df34bea9f8dec1f455caa9434aa"
+    }
+  ]
+}
