@@ -3,8 +3,8 @@
   "files": [
     {
       "path": "README.md",
-      "bytes": 14138,
-      "sha256": "ec71bd8c6bcfde0f413325e71e3f73ff081f68581b7d716e0de2a1c25511c735"
+      "bytes": 15534,
+      "sha256": "a543835fc367d4642a18c9aad5301efcaabaf88e9b9fc1a5058c9836b85ec610"
     },
     {
       "path": "browser-app-update-public.json",
@@ -377,6 +377,156 @@
       "sha256": "302fa9d7f8e700fefd752c2ba450dac2f4c518454dbb0c55d609d39195b127ca"
     },
     {
+      "path": "settings-case01-receipt-bindings.json",
+      "bytes": 10291,
+      "sha256": "b28d0e5dc7ce393aa1f49bb5c2469a17abc90339e2a09dd91c84c21a4b2f960d"
+    },
+    {
+      "path": "settings-case01-receipts/canonical849-fc0e-manual-case01-owned-close/closed.json",
+      "bytes": 151,
+      "sha256": "1308931f502b1c2ecab4373f42d6af44eca67f71881e862d4d1c8c34250fb52c"
+    },
+    {
+      "path": "settings-case01-receipts/canonical849-fc0e-manual-case01-owned-close/remove.terminal.json",
+      "bytes": 272,
+      "sha256": "0d049f78471e0beab905de3fd4d2741567922a0d1ebc1280272f01e1089afb8b"
+    },
+    {
+      "path": "settings-case01-receipts/canonical849-fc0e-manual-case01-owned-pixels-act-home-settings-01/after-screen.image.json",
+      "bytes": 659,
+      "sha256": "7d4d7a46ee36fb0b97ce8bca4a99f781f08759f2548c74028620f49aff7343d2"
+    },
+    {
+      "path": "settings-case01-receipts/canonical849-fc0e-manual-case01-owned-pixels-act-home-settings-01/image-comparison.json",
+      "bytes": 848,
+      "sha256": "07eddadcba27888584c68808fdc0c67885e3ee0b9486474ccf235814aa7a0d76"
+    },
+    {
+      "path": "settings-case01-receipts/canonical849-fc0e-manual-case01-owned-pixels-act-home-settings-01/input.terminal.json",
+      "bytes": 272,
+      "sha256": "0d049f78471e0beab905de3fd4d2741567922a0d1ebc1280272f01e1089afb8b"
+    },
+    {
+      "path": "settings-case01-receipts/canonical849-fc0e-manual-case01-owned-pixels-act-home-settings-01/result.json",
+      "bytes": 895,
+      "sha256": "ca4f6f8fa482b97ba4c2bca0866f74d605c7d1d06db8eab4ca8ddfdd35a61dd7"
+    },
+    {
+      "path": "settings-case01-receipts/canonical849-fc0e-manual-case01-owned-pixels-act-settings-chromium-feedback-01/after-screen.image.json",
+      "bytes": 659,
+      "sha256": "49941da992d900da4205aae715223824b4062c45051785d7e21913a873792ed9"
+    },
+    {
+      "path": "settings-case01-receipts/canonical849-fc0e-manual-case01-owned-pixels-act-settings-chromium-feedback-01/image-comparison.json",
+      "bytes": 848,
+      "sha256": "47392887386be1f69fd0a43c66d5025f1d71e3ea9c7fd1518dea0141b986c4e8"
+    },
+    {
+      "path": "settings-case01-receipts/canonical849-fc0e-manual-case01-owned-pixels-act-settings-chromium-feedback-01/input.terminal.json",
+      "bytes": 272,
+      "sha256": "0d049f78471e0beab905de3fd4d2741567922a0d1ebc1280272f01e1089afb8b"
+    },
+    {
+      "path": "settings-case01-receipts/canonical849-fc0e-manual-case01-owned-pixels-act-settings-chromium-feedback-01/result.json",
+      "bytes": 908,
+      "sha256": "99e897c546eabaf6e59d4b69cb4459a995280565711e85ff46d8e9d0ec32c271"
+    },
+    {
+      "path": "settings-case01-receipts/canonical849-fc0e-manual-case01-owned-pixels-act-settings-scroll-down-01/after-screen.image.json",
+      "bytes": 659,
+      "sha256": "224609db948175399fcc519db8f0978bd617bfcf8ed10ff61e36733ac3172e0c"
+    },
+    {
+      "path": "settings-case01-receipts/canonical849-fc0e-manual-case01-owned-pixels-act-settings-scroll-down-01/image-comparison.json",
+      "bytes": 848,
+      "sha256": "8fe6335a6fffcae438141b3811de7d94cc6c531c628d86b7aad5ff2d137f247f"
+    },
+    {
+      "path": "settings-case01-receipts/canonical849-fc0e-manual-case01-owned-pixels-act-settings-scroll-down-01/input.terminal.json",
+      "bytes": 272,
+      "sha256": "0d049f78471e0beab905de3fd4d2741567922a0d1ebc1280272f01e1089afb8b"
+    },
+    {
+      "path": "settings-case01-receipts/canonical849-fc0e-manual-case01-owned-pixels-act-settings-scroll-down-01/result.json",
+      "bytes": 902,
+      "sha256": "e9477215a2c112ea6a7626408cd966edb1230135ca70a28c1c816acc9c71ee54"
+    },
+    {
+      "path": "settings-case01-receipts/canonical849-fc0e-manual-case01-owned-pixels-act-settings-scroll-down-1-01/after-screen.image.json",
+      "bytes": 659,
+      "sha256": "d8113a26631c8714fba466e5292b7cd335344216426101411df1640d7a8ccf28"
+    },
+    {
+      "path": "settings-case01-receipts/canonical849-fc0e-manual-case01-owned-pixels-act-settings-scroll-down-1-01/image-comparison.json",
+      "bytes": 848,
+      "sha256": "a2de756bacb58b6b1b536f406227bc9a9761a95604d5e003d28110aa70c33db9"
+    },
+    {
+      "path": "settings-case01-receipts/canonical849-fc0e-manual-case01-owned-pixels-act-settings-scroll-down-1-01/input.terminal.json",
+      "bytes": 272,
+      "sha256": "0d049f78471e0beab905de3fd4d2741567922a0d1ebc1280272f01e1089afb8b"
+    },
+    {
+      "path": "settings-case01-receipts/canonical849-fc0e-manual-case01-owned-pixels-act-settings-scroll-down-1-01/result.json",
+      "bytes": 904,
+      "sha256": "fb44ef0a9ebc9dcca18853d299cbb24c89f8861a5447b75f72443fce45b8d6ec"
+    },
+    {
+      "path": "settings-case01-receipts/canonical849-fc0e-manual-case01-owned-pixels-act-settings-scroll-down-2-01/after-screen.image.json",
+      "bytes": 659,
+      "sha256": "3d04a2b71b2a1db9f43b9db3663e4ba24c9fa97b4a6e45070b8af203ed54e893"
+    },
+    {
+      "path": "settings-case01-receipts/canonical849-fc0e-manual-case01-owned-pixels-act-settings-scroll-down-2-01/image-comparison.json",
+      "bytes": 848,
+      "sha256": "3ecc54816d5257b7d6100d37f3b0db8b73ff76368b7f8e8f61684e75fbf34cfc"
+    },
+    {
+      "path": "settings-case01-receipts/canonical849-fc0e-manual-case01-owned-pixels-act-settings-scroll-down-2-01/input.terminal.json",
+      "bytes": 272,
+      "sha256": "0d049f78471e0beab905de3fd4d2741567922a0d1ebc1280272f01e1089afb8b"
+    },
+    {
+      "path": "settings-case01-receipts/canonical849-fc0e-manual-case01-owned-pixels-act-settings-scroll-down-2-01/result.json",
+      "bytes": 904,
+      "sha256": "292ef5d4148b19c7645a7c3781b196bfe020b013c8b0d302af570ad3741414c5"
+    },
+    {
+      "path": "settings-case01-receipts/canonical849-fc0e-manual-case01-owned-pixels-act-settings-scroll-down-3-01/after-screen.image.json",
+      "bytes": 659,
+      "sha256": "f8d5a81449b3a31cab61d3eb9bc0a7631af2322a44a5319e8cd0c15cfe0335e6"
+    },
+    {
+      "path": "settings-case01-receipts/canonical849-fc0e-manual-case01-owned-pixels-act-settings-scroll-down-3-01/image-comparison.json",
+      "bytes": 848,
+      "sha256": "bdb0d11321e1ec168adeb89b65bb158df5fae1992bb11f351b94ce6d7bbdfb45"
+    },
+    {
+      "path": "settings-case01-receipts/canonical849-fc0e-manual-case01-owned-pixels-act-settings-scroll-down-3-01/input.terminal.json",
+      "bytes": 272,
+      "sha256": "0d049f78471e0beab905de3fd4d2741567922a0d1ebc1280272f01e1089afb8b"
+    },
+    {
+      "path": "settings-case01-receipts/canonical849-fc0e-manual-case01-owned-pixels-act-settings-scroll-down-3-01/result.json",
+      "bytes": 904,
+      "sha256": "6a7b66dd416d3aa65713150f72860d6a7f301dde760563cb970dd500ea87b9bd"
+    },
+    {
+      "path": "settings-case01-receipts/canonical849-fc0e-manual-case01-postclose-reconcile-01/checks.json",
+      "bytes": 206,
+      "sha256": "0a3a2aa5371667ddadf2c984e52f97cb5c26c188dbe623ac37d3ca1739e46294"
+    },
+    {
+      "path": "settings-case01-root-observations.json",
+      "bytes": 7587,
+      "sha256": "c1c47ed0b2b2b7561d913c0b20570f4dbcda6439dc3a2ad6c877dd77e81e0f7e"
+    },
+    {
+      "path": "settings-case01-summary.md",
+      "bytes": 3579,
+      "sha256": "c9e17718255ee82494e5b5b302e2268b318eab6e16d66c0e6b2129c12be0d07c"
+    },
+    {
       "path": "shared-disclosure-source-checks.json",
       "bytes": 1184,
       "sha256": "fc22ef32a546e71c97c9f16f820880079acfe01f7c8ca6774bcb4d85fad298c1"
@@ -425,6 +575,11 @@
       "path": "signed-pair-review.json",
       "bytes": 6066,
       "sha256": "8a5db0123c3e813a1e6f9fb253838b103d3a80746d74b547ef03a3ef797908e1"
+    },
+    {
+      "path": "strict102-pair-handoff-public.json",
+      "bytes": 2764,
+      "sha256": "0523ececac770b77115bee93aa72499640da20f67f751fa01703853c340785ee"
     }
   ]
 }

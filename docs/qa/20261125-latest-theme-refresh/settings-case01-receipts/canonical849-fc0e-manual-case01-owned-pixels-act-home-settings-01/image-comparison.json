@@ -1,0 +1,31 @@
+{
+  "actual": {
+    "owned_crop_png": {
+      "bytes": 697963,
+      "path": "before-screen.owned.png",
+      "sha256": "6b97dcf6de13e005e494e02728a6d287b865486d266f8e36da1df576a81be1d3"
+    },
+    "owned_pixels": {
+      "bytes": 3128000,
+      "height": 782,
+      "mode": "RGBA",
+      "rect": [
+        40,
+        300,
+        1040,
+        1082
+      ],
+      "schema": "control-owned-rect-rgba-v1",
+      "sha256": "341e88db41404a8318575c01a9bdc8a2cd3cf074884859cd2fd2f9b4275d0f92",
+      "width": 1000
+    },
+    "root_visual_reviewed": false,
+    "source_png": {
+      "bytes": 2133454,
+      "path": "before-screen.stdout",
+      "sha256": "edee37749b61a7d84cb09fb38cfeaf51223b6c744e733cc078dc7bedc7fc9ca9"
+    }
+  },
+  "equal": true,
+  "expected_owned_pixels_sha256": "341e88db41404a8318575c01a9bdc8a2cd3cf074884859cd2fd2f9b4275d0f92"
+}

@@ -1,0 +1,182 @@
+{
+  "schema": 1,
+  "status": "BOUNDED_ROOT_VISUAL_OBSERVATIONS_AND_POSTCLOSE_ENDPOINTS",
+  "source": "Exact27 retained small receipts plus explicit root visual/turn observation supplied for documentation; no new device calls or image review by archivist",
+  "owned_task": 37544,
+  "installed_app": "fc0e6f2f93b03c71b82c1edc3b067a2ae86d2aef7ef13b3f9690a9b4093b8548",
+  "installed_test": "367b2f123ca825cf0acfaae027496e875b000e3d7c2b9e26b587340da9f0d7ca",
+  "app_source": "849390459d0348b537eba95f30de51bc730ef952",
+  "library": "63aeb4e807498285bf1921f78681e3eed6aef999",
+  "geometry": {
+    "width": 1000,
+    "height": 782,
+    "density_dpi": 421,
+    "rotation": 0
+  },
+  "root_reported_launch_chunks": [
+    27593,
+    27604
+  ],
+  "actions": [
+    {
+      "slot": "home-settings",
+      "root_reported_chunk": 27687,
+      "actual_result_status": "one_input_terminal_and_owner_checks_passed",
+      "input_exit_code": 0,
+      "input_drained": true,
+      "pre_input_owned_pixel_comparison_equal": true,
+      "original_semantic_success": false,
+      "original_visual_fit": false,
+      "original_root_visual_reviewed": false,
+      "owned_after_png": {
+        "bytes": 651102,
+        "path": "after-screen.owned.png",
+        "sha256": "340cbb52bb60ccab7b12e35c59e1b09b8646a917c7c6f6fed775250e2806ed6d"
+      },
+      "receipts_relative": "settings-case01-receipts/canonical849-fc0e-manual-case01-owned-pixels-act-home-settings-01"
+    },
+    {
+      "slot": "settings-scroll-down",
+      "root_reported_chunk": 27790,
+      "actual_result_status": "one_input_terminal_and_owner_checks_passed",
+      "input_exit_code": 0,
+      "input_drained": true,
+      "pre_input_owned_pixel_comparison_equal": true,
+      "original_semantic_success": false,
+      "original_visual_fit": false,
+      "original_root_visual_reviewed": false,
+      "owned_after_png": {
+        "bytes": 621913,
+        "path": "after-screen.owned.png",
+        "sha256": "b7e500fd81486aead427031de7dc0774ea6321a5c51a33e0028bb9ffbfb2db3f"
+      },
+      "receipts_relative": "settings-case01-receipts/canonical849-fc0e-manual-case01-owned-pixels-act-settings-scroll-down-01"
+    },
+    {
+      "slot": "settings-chromium-feedback",
+      "root_reported_chunk": 27873,
+      "actual_result_status": "one_input_terminal_and_owner_checks_passed",
+      "input_exit_code": 0,
+      "input_drained": true,
+      "pre_input_owned_pixel_comparison_equal": true,
+      "original_semantic_success": false,
+      "original_visual_fit": false,
+      "original_root_visual_reviewed": false,
+      "owned_after_png": {
+        "bytes": 651662,
+        "path": "after-screen.owned.png",
+        "sha256": "c389b48ec0ed5fbd9e94b5112046ed0fcb8e97e31fcd3b87419ff79d0c3a2c2f"
+      },
+      "receipts_relative": "settings-case01-receipts/canonical849-fc0e-manual-case01-owned-pixels-act-settings-chromium-feedback-01"
+    },
+    {
+      "slot": "settings-scroll-down-1",
+      "root_reported_chunk": 27937,
+      "actual_result_status": "one_input_terminal_and_owner_checks_passed",
+      "input_exit_code": 0,
+      "input_drained": true,
+      "pre_input_owned_pixel_comparison_equal": true,
+      "original_semantic_success": false,
+      "original_visual_fit": false,
+      "original_root_visual_reviewed": false,
+      "owned_after_png": {
+        "bytes": 635521,
+        "path": "after-screen.owned.png",
+        "sha256": "f23e8eee1acddc4916627827b98a9b33c0a3afb3f137e81228c676dbe386b00f"
+      },
+      "receipts_relative": "settings-case01-receipts/canonical849-fc0e-manual-case01-owned-pixels-act-settings-scroll-down-1-01"
+    },
+    {
+      "slot": "settings-scroll-down-2",
+      "root_reported_chunk": 27984,
+      "actual_result_status": "one_input_terminal_and_owner_checks_passed",
+      "input_exit_code": 0,
+      "input_drained": true,
+      "pre_input_owned_pixel_comparison_equal": true,
+      "original_semantic_success": false,
+      "original_visual_fit": false,
+      "original_root_visual_reviewed": false,
+      "owned_after_png": {
+        "bytes": 657427,
+        "path": "after-screen.owned.png",
+        "sha256": "a5b847aaa7ff311b07d9eb485cb24c73fa975fe961d4dd74ac09434cfc42e45a"
+      },
+      "receipts_relative": "settings-case01-receipts/canonical849-fc0e-manual-case01-owned-pixels-act-settings-scroll-down-2-01"
+    },
+    {
+      "slot": "settings-scroll-down-3",
+      "root_reported_chunk": 28041,
+      "actual_result_status": "one_input_terminal_and_owner_checks_passed",
+      "input_exit_code": 0,
+      "input_drained": true,
+      "pre_input_owned_pixel_comparison_equal": true,
+      "original_semantic_success": false,
+      "original_visual_fit": false,
+      "original_root_visual_reviewed": false,
+      "owned_after_png": {
+        "bytes": 639306,
+        "path": "after-screen.owned.png",
+        "sha256": "153282af1f2838e17a97507ca54a6c1bb5e122f056b7ae4bbaed8efcb1817f80"
+      },
+      "receipts_relative": "settings-case01-receipts/canonical849-fc0e-manual-case01-owned-pixels-act-settings-scroll-down-3-01"
+    }
+  ],
+  "root_visual_observations": {
+    "home": "Centered colored canonical launcher artwork and shared grain.",
+    "settings": "Theme/provider areas padded and readable; Apply disabled.",
+    "credentials": "Scrolled empty credential fields show grain; no credential text entered.",
+    "chromium": "Tapping Chromium showed: Enable Root or Shizuku access to use Chromium. Built-in remained selected and Apply stayed disabled.",
+    "notifications": "Shared grain visible; no toggle dispatched.",
+    "integrations": "No compatible MCP providers found; integration icons not runtime-qualified."
+  },
+  "separate_root_visual_record_does_not_rewrite_raw_flags": true,
+  "close": {
+    "root_reported_remove_chunk": 28062,
+    "remove_exit_code": 0,
+    "remove_drained": true,
+    "single_remove": true,
+    "transient_state": "Root observed owned Activity STOPPING after the removal; not concealed as immediate disappearance.",
+    "root_reported_readonly_reconcile_chunk": 28084,
+    "actual_fresh_endpoint_checks": {
+      "device_identity_equal": true,
+      "external_activity_sha256": true,
+      "focus": true,
+      "ime": true,
+      "observer": true,
+      "production_public_samples_equal": true,
+      "qa_absent": true,
+      "target": true
+    },
+    "second_remove_or_replay": false,
+    "original_closed_json_claims": {
+      "private_data_preservation_claimed": false,
+      "status": "owned_task_closed_and_samples_restored",
+      "task": 37544,
+      "visual_fit_claimed": false
+    }
+  },
+  "lease_and_turn": {
+    "root_reported_renewal_failure_preserved": true,
+    "root_reported_near_expiry_scroll_preserved": true,
+    "continuous_lease_or_global_preservation_claimed": false,
+    "root_reported_release": true,
+    "root_reported_actual_return": 27634,
+    "root_reported_no_debt": true,
+    "limitation": "Lease/return/STOPPING/visual narrative supplied by root; corresponding raw tool receipts are not among the27 exported files."
+  },
+  "not_executed": [
+    "Apply",
+    "Start",
+    "text entry",
+    "toggle input",
+    "performance measurement",
+    "Browser navigation",
+    "instrumentation"
+  ],
+  "runtime_limits": [
+    "Manual source appearance observations only; strict launcher bitmap failure is not repaired or requalified.",
+    "No all-page/all-theme/recreation/performance/production-readiness acceptance.",
+    "No provider was available; integration icon runtime coverage remains absent.",
+    "Fresh endpoint checks are point-in-time evidence, not continuous global or private-data preservation."
+  ]
+}

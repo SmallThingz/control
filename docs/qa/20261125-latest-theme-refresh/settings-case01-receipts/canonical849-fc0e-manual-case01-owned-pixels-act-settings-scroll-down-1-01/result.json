@@ -1,0 +1,34 @@
+{
+  "after_image": {
+    "owned_crop_png": {
+      "bytes": 635521,
+      "path": "after-screen.owned.png",
+      "sha256": "f23e8eee1acddc4916627827b98a9b33c0a3afb3f137e81228c676dbe386b00f"
+    },
+    "owned_pixels": {
+      "bytes": 3128000,
+      "height": 782,
+      "mode": "RGBA",
+      "rect": [
+        40,
+        300,
+        1040,
+        1082
+      ],
+      "schema": "control-owned-rect-rgba-v1",
+      "sha256": "42d830bc653443b616f0a1cb3ea108f34b27a6924c5cdbdfacf406fd2bc57927",
+      "width": 1000
+    },
+    "root_visual_reviewed": false,
+    "source_png": {
+      "bytes": 2106073,
+      "path": "after-screen.stdout",
+      "sha256": "db6560a1b51a5a3ccb8e944739194185db781398d8507c0b16452ca5d43f63eb"
+    }
+  },
+  "retry_allowed": false,
+  "semantic_success": false,
+  "slot": "settings-scroll-down-1",
+  "status": "one_input_terminal_and_owner_checks_passed",
+  "visual_fit": false
+}

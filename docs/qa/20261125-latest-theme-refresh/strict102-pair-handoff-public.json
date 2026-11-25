@@ -1,0 +1,69 @@
+{
+  "app_source_commit": "849390459d0348b537eba95f30de51bc730ef952",
+  "app_source_tree": "c0e74ecc670b3c401746e33442ba80480bf3a18f",
+  "test_source_commit": "1024118bacff1990b229dfc5955cc241c776170f",
+  "test_source_tree": "e889628a345091b783f8573848bfa8a63cded797",
+  "library_commit": "63aeb4e807498285bf1921f78681e3eed6aef999",
+  "certificate_sha256": "52e99e059ac6720c9e09ff33766dca5eb90d97cead0ffa3566c60f18c7d01654",
+  "app_reused_signed": true,
+  "app_rebuilt": false,
+  "app_resigned": false,
+  "test_signing_executed": true,
+  "fresh_signed_pair_audit": true,
+  "signing_audit_exit_codes": [
+    0,
+    0
+  ],
+  "signing_audit_exit_code_roles": [
+    "retained_849_app_audit",
+    "fresh_1024118_test_audit"
+  ],
+  "abi_counts": {
+    "missing_types": 0,
+    "missing_methods": 0,
+    "missing_fields": 0,
+    "inaccessible_parents": 0
+  },
+  "duplicate_classes": 0,
+  "app_classes": 2389,
+  "test_classes": 990,
+  "abi_scope": "DEX symbolic type/member presence with superclass/interface lookup and direct parent package access; not member access, class-loader identity, invocation kind, reflection or execution",
+  "map_dex_pairing_pass": true,
+  "mapping_source_commit": "849390459d0348b537eba95f30de51bc730ef952",
+  "fresh_rules_byte_identical": true,
+  "rules_sha256": "7e94aad7f6f3fef3967a2a1e69d1f32da558ce7487244f88d3f37f0cdc72bbf2",
+  "rules_bytes": 19681,
+  "build_dispatch_chunk": "chunk-26749",
+  "build_terminal_chunk": "chunk-26863",
+  "historical_3e443_keep_hold_preserved": true,
+  "prior_artifacts_preserved": true,
+  "jvm_tests_rerun": false,
+  "native_rebuilt": false,
+  "android_execution": false,
+  "runtime_acceptance": false,
+  "device_actions": false,
+  "new_fixture_controls_status": "COMPILED_NOT_RUN",
+  "known_artwork_failure_preserved_not_repaired": true,
+  "operator_binding_pending": true,
+  "schema": 1,
+  "status": "COMPILED_SIGNED_NOTINSTALLED",
+  "source_handoff": {
+    "name": "pair-handoff-1024118.json",
+    "sha256": "d52d732353f08e4751488d0ee16bf39eda3ba3a4975e8ba60452768c241ab8cd",
+    "bytes": 16465
+  },
+  "signed_app": {
+    "sha256": "fc0e6f2f93b03c71b82c1edc3b067a2ae86d2aef7ef13b3f9690a9b4093b8548",
+    "bytes": 34634090
+  },
+  "signed_test": {
+    "sha256": "b774567522ad228e52ba8a1f73262e4651c075b322f1194f893f2a3776c62e84",
+    "bytes": 918305
+  },
+  "hidden_sdk_references_unverified": 5,
+  "sanitization": "Host/RD paths and descriptor paths omitted; exact original handoff bound by SHA. Original pending/false flags retained. No APK bytes copied or freshly rehashed in this docs task.",
+  "installed_pair_for_case01": {
+    "app_sha256": "fc0e6f2f93b03c71b82c1edc3b067a2ae86d2aef7ef13b3f9690a9b4093b8548",
+    "test_sha256": "367b2f123ca825cf0acfaae027496e875b000e3d7c2b9e26b587340da9f0d7ca"
+  }
+}

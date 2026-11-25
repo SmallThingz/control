@@ -1,0 +1,10 @@
+{
+  "device_identity_equal": true,
+  "external_activity_sha256": true,
+  "focus": true,
+  "ime": true,
+  "observer": true,
+  "production_public_samples_equal": true,
+  "qa_absent": true,
+  "target": true
+}
