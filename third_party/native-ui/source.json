@@ -1,5 +1,5 @@
 {
-  "base_commit": "5c443299e9c7a2917222850431cc4ebec5e7e8e9",
+  "base_commit": "5e6193e82c0ea20a705354b6277953e1ed9e8109",
   "files": {
     "build.gradle": "4147c79c063f84801655405ddf01c2b223bcbb3a996266be972fba8ae46477ec",
     "gradle.properties": "b6675914bd7206b986e5d1a2418ac8500d3a806757afe64e9c57ce3f1dee4b7b",
@@ -388,7 +388,8 @@
     "src/main/kotlin/smallthingz/ui/reverb/ReverbBrowserPanelFullscreen.kt": "388eb70ab7a2b719ad41a04cf76f8a854f8ee97a8df43aff89b18d90a4697130",
     "src/main/kotlin/smallthingz/ui/reverb/ReverbBrowserPanelSettings.kt": "2a959241b39782fa524d14835101e8b9ccf943c3905e73869593088a90e4135a",
     "src/main/kotlin/smallthingz/ui/reverb/ReverbBrowserPanelSwipe.kt": "33a6c0d264e944b833247b33004acdbb0405aeba7dc8e6ca62672eb9709e1705",
-    "src/main/kotlin/smallthingz/ui/reverb/ReverbBrowserPanelTabs.kt": "4b431dd81482eb634931e9f18ddd44bfa729bf6bfa7a6f4465eb8b9280054f4a",
+    "src/main/kotlin/smallthingz/ui/reverb/ReverbBrowserPanelTabs.kt": "9ee6cc1c999e98d4975e1f17df21e7e82f1a8106a819b5daa09a4437e42dabba",
+    "src/main/kotlin/smallthingz/ui/reverb/ReverbBrowserTabGeometry.kt": "e766a4b7d0957fbdef09c4a027a106b538d35167a76f7bff6177856c4e5fb2c8",
     "src/main/kotlin/smallthingz/ui/reverb/ReverbCaptureSheets.kt": "c769040dfd0ee758fa08078695e524c5a754b756ff788a565abe6aee66c587c4",
     "src/main/kotlin/smallthingz/ui/reverb/ReverbCommandFullTextBody.kt": "8642cae2f405fe4dcefde1c2648582312a6f31c90c0712bd804d8c292cce66ef",
     "src/main/kotlin/smallthingz/ui/reverb/ReverbCommandRecordView.kt": "57440e1d280b26be8dbc711d4cf4cdb6b9c4b8beb3f7f084cdfedc06f2eda930",
@@ -993,6 +994,7 @@
     "src/test/kotlin/smallthingz/ui/interaction/view/CachedAnimatorDurationScaleTest.kt": "db29bd5d491ed78af6a9256f7ccaf97771f3b1736d1acdf2481c1025db10c17b",
     "src/test/kotlin/smallthingz/ui/reverb/ReverbBrowserChromeResponseTest.kt": "1b9c528e8f5977be58bf1ce1cce096e0dfc9141f980e5343f7f3bcaaec2b3137",
     "src/test/kotlin/smallthingz/ui/reverb/ReverbBrowserPanelSwipeTest.kt": "af054a8a5c1560f5b856ab09bf30aa6c0da89923300fb54c008bed64285674c3",
+    "src/test/kotlin/smallthingz/ui/reverb/ReverbBrowserTabGeometryTest.kt": "3499dae21735fbdebfabdd1ffa4c9e84a07898fff298360df9d8d100015ff5c4",
     "src/test/kotlin/smallthingz/ui/reverb/ReverbFadeMotionTest.kt": "666818afe45da8707bacb28634126775c765889cd5dcb9a13e5a2f7ef4441595",
     "src/test/kotlin/smallthingz/ui/reverb/ReverbInformationActionsTest.kt": "94994a0b1f6f07ecc0b202d85a5aa983b6cf383656abf01a4ff75b383635732b",
     "src/test/kotlin/smallthingz/ui/reverb/ReverbPermissionNoticeStateTest.kt": "fb505fffa87b7d57a64433bc861190d562e90c8b99aba54e7add32a9724779f0",
