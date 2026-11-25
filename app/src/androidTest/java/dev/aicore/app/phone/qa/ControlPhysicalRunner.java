@@ -42,6 +42,8 @@ public final class ControlPhysicalRunner extends AndroidJUnitRunner {
     static final String NONCE = "controlqa_floating_nonce";
     static final String CONTRACT_TEST = "dev.aicore.app.phone.qa.ControlPhysicalFloatingContractTest";
     private FloatingReference floating;
+    private boolean cloudflareMode;
+    private volatile boolean cloudflareStopVerified, cloudflareCleanupUnresolved;
     private ControlBrowserPreviewGuard.Owner browserPreview; // exact single-owner network case only
     private ControlThemeRecreationGuard recreation; // new mode only; synchronized pure ledger
     private final Set<Integer> initialTasks = new HashSet<>();
@@ -69,6 +71,11 @@ public final class ControlPhysicalRunner extends AndroidJUnitRunner {
                         identity.getString("qa_mode"), identity.getString("qa_contract"),
                         identity.getString("qa_selection"), identity.getString(ControlPhysicalContract.GEOMETRY));
                 floating = FloatingReference.parseVerifiedMajorUi(arguments.getString(FLOATING), verified);
+            } else if (ControlPhysicalContract.isCloudflareSelection(selection)) {
+                identity = ControlPhysicalContract.verify(this, selection);
+                floating = FloatingReference.parseVerifiedCloudflare(arguments.getString(FLOATING), identity);
+                cloudflareMode = true;
+                browserPreview = new ControlBrowserPreviewGuard.Owner(floating.nonce);
             } else if (ControlPhysicalContract.isBrowserPreviewSelection(selection)) {
                 identity = ControlPhysicalContract.verify(this, selection);
                 floating = FloatingReference.parseVerifiedBrowser(arguments.getString(FLOATING), identity);
@@ -652,13 +659,20 @@ public final class ControlPhysicalRunner extends AndroidJUnitRunner {
 
     void browserFailure(Throwable failure) { rejectBrowser(failure); }
 
+    void requireCloudflareCase() { ControlPhysicalContract.require(cloudflareMode, "CF_EXACT_CASE"); }
+    void cloudflareStopVerified(boolean verified) { requireCloudflareCase(); cloudflareStopVerified = verified; }
+    void cloudflareFailure() { requireCloudflareCase(); rejectBrowser(new IllegalStateException("CF_CASE_FAILED")); }
+    void cloudflareOwnerPresent(Activity activity) { requireCloudflareCase(); assertBrowserAwaitingReady(activity); }
+    private String singleOwnerFailurePhase() { return cloudflareMode ? "physical_cloudflare_failed" : "physical_browser_preview_failed"; }
+
+
     private void rejectBrowser(Throwable failure) {
         poisoned = true; browserPreview.poison();
         if (launchFailure == null) launchFailure = failure;
         Bundle b = browserEvidence(); b.putString("qa_failure_class", failure.getClass().getName());
-        b.putString("qa_phase", "physical_browser_preview_failed");
+        b.putString("qa_phase", singleOwnerFailurePhase());
         try { addResults(b); } catch (Throwable diagnostic) { failure.addSuppressed(diagnostic); }
-        try { phase("physical_browser_preview_failed", b); } catch (Throwable diagnostic) { failure.addSuppressed(diagnostic); }
+        try { phase(singleOwnerFailurePhase(), b); } catch (Throwable diagnostic) { failure.addSuppressed(diagnostic); }
         // Never finish an unowned object. Every negative remains visible even after final snapshot.
     }
 
@@ -682,11 +696,17 @@ public final class ControlPhysicalRunner extends AndroidJUnitRunner {
         b.putBoolean("browser_poisoned", s.poisoned); b.putInt("browser_close_requests", s.closeRequested ? 1 : 0);
         b.putBoolean("browser_close_returned", s.closeReturned); b.putInt("browser_rejected", s.rejected);
         b.putInt("browser_unowned_debt", s.debt); b.putBoolean("browser_owner_complete", s.complete);
+        if (cloudflareMode) {
+            b.putBoolean("cloudflare_session_stopped", cloudflareStopVerified);
+            b.putBoolean("cloudflare_cleanup_debt", cloudflareCleanupUnresolved);
+        }
         return b;
     }
 
     private void finishBrowserOwner() {
         ControlPhysicalContract.require(Looper.myLooper() != Looper.getMainLooper(), "Browser cleanup must await off main");
+        if (cloudflareMode && !cloudflareStopVerified) cloudflareCleanupUnresolved = true;
+        ControlPhysicalContract.require(!cloudflareMode || cloudflareStopVerified, "CF_STOP_UNVERIFIED_NO_TASK_CLOSE");
         armed = false;
         ControlPhysicalUi.main(this, () -> {
             browserPreview.beginCleanup(); resumed = null;
@@ -720,7 +740,7 @@ public final class ControlPhysicalRunner extends AndroidJUnitRunner {
         boolean complete = identity != null && !poisoned && launchFailure == null && browserPreview.snapshot().complete;
         receipt.putBoolean("physical_launch_contract_complete", complete);
         receipt.putBoolean("physical_ime_selection_unchanged", complete);
-        if (!complete) { receipt.putString("qa_phase", "physical_browser_preview_failed"); sendStatus(-1, receipt); }
+        if (!complete) { receipt.putString("qa_phase", singleOwnerFailurePhase()); sendStatus(-1, receipt); }
         receipt.putAll(browserEvidence()); // live ledger immediately before terminal; late negatives still invalidate
         super.finish(complete && browserPreview.snapshot().complete ? resultCode : Activity.RESULT_CANCELED, receipt);
     }
@@ -969,6 +989,16 @@ public final class ControlPhysicalRunner extends AndroidJUnitRunner {
             densityDpi = reference.densityDpi; rotation = reference.rotation;
             windowVersion = reference.version;
             // Policy admission only; current Window/display/mode checks and independent scale proof remain required.
+        }
+        static FloatingReference parseVerifiedCloudflare(String raw, Bundle verified) throws Exception {
+            check(raw != null && raw.length() <= 4096, "CF_FLOATING_BOUND");
+            JSONObject object = new JSONObject(raw);
+            java.util.Map<String,Object> values = new java.util.HashMap<>();
+            java.util.Iterator<String> keys = object.keys();
+            while (keys.hasNext()) { String key=keys.next(); values.put(key,object.get(key)); }
+            return new FloatingReference(ControlCloudflareGuard.reference(verified.getString("qa_mode"),
+                    verified.getString("qa_contract"), verified.getString("qa_selection"),
+                    verified.getString(ControlPhysicalContract.GEOMETRY), values));
         }
         static FloatingReference parseVerifiedBrowser(String raw, Bundle verified) throws Exception {
             check(raw != null && raw.length() <= 4096, "Floating reference bound");

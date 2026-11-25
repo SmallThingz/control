@@ -75,6 +75,11 @@ final class ControlPhysicalContract {
                 arguments.getString("controlqa_contract"), arguments.getString("class"));
     }
 
+    static boolean isCloudflareSelection(Bundle arguments) {
+        return arguments != null && ControlCloudflareGuard.selection(arguments.getString("controlqa_mode"),
+                arguments.getString("controlqa_contract"), arguments.getString("class"));
+    }
+
     static Bundle verify(Instrumentation runner, Bundle arguments) throws Exception {
         require(arguments != null, "Physical QA arguments required");
         boolean ime = CONTRACT.equals(arguments.getString("controlqa_contract")) &&
@@ -85,12 +90,13 @@ final class ControlPhysicalContract {
                 PERF_SELECTION.equals(arguments.getString("class"));
         boolean majorUi = isMajorUiSelection(arguments);
         boolean browserPreview = isBrowserPreviewSelection(arguments);
-        require(ime || perf || majorUi || browserPreview, "Exact reviewed physical IME, performance or major UI selection required");
+        boolean cloudflare = isCloudflareSelection(arguments);
+        require(ime || perf || majorUi || browserPreview || cloudflare, "Exact reviewed physical IME, performance or major UI selection required");
         Set<String> expected = new HashSet<>(KEYS);
-        if (perf || majorUi || browserPreview) expected.add(GEOMETRY);
+        if (perf || majorUi || browserPreview || cloudflare) expected.add(GEOMETRY);
         require(arguments.keySet().equals(expected), "Exact physical QA argument set required");
         for (String key : expected) require(arguments.get(key) instanceof String, "Physical arguments must be strings");
-        if (perf || majorUi || browserPreview) geometry(arguments.getString(GEOMETRY));
+        if (perf || majorUi || browserPreview || cloudflare) geometry(arguments.getString(GEOMETRY));
         require(RUNNER.equals(runner.getComponentName().getClassName()), "Wrong physical instrumentation component");
         require(Build.VERSION.SDK_INT >= 30, "Physical IME visibility evidence requires API 30 or newer");
         require(!perf || Build.VERSION.SDK_INT >= 36, "Performance requires public frame timeline IDs (API 36+)");
@@ -107,7 +113,7 @@ final class ControlPhysicalContract {
         receipt.putString("qa_contract", arguments.getString("controlqa_contract"));
         receipt.putString("qa_selection", arguments.getString("class"));
         receipt.putString("qa_mode", arguments.getString("controlqa_mode"));
-        if (perf || majorUi || browserPreview) receipt.putString(GEOMETRY, arguments.getString(GEOMETRY));
+        if (perf || majorUi || browserPreview || cloudflare) receipt.putString(GEOMETRY, arguments.getString(GEOMETRY));
         receipt.putString("qa_artifact_verifier", ControlQaContract.CONTRACT);
         receipt.putString("admitted_existing_ime", currentEnabledIme(runner.getTargetContext()));
         return receipt;
